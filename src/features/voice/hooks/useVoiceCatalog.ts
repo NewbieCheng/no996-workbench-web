@@ -8,6 +8,7 @@ import {
   type VoiceCloneRecord,
 } from '../../../api/voice-clone'
 import { apiErrorMessage } from '../../../api/client'
+import { ensurePlatformVoiceCatalog } from '../../../api/platform-voice-catalog'
 import { mergeLocalVoiceDisplayNames } from '../../../lib/voice-display-name-local'
 
 /** 间隔略长，减轻对上游 refresh 的压力 */
@@ -37,7 +38,10 @@ export function useVoiceCatalog() {
     setListLoading(true)
     setError('')
     try {
-      const res = await listVoices()
+      const [res] = await Promise.all([
+        listVoices(),
+        ensurePlatformVoiceCatalog().catch(() => null),
+      ])
       setVoices(mergeLocalVoiceDisplayNames(res.data ?? []))
       setMeta(res.meta)
       if (!res.meta?.enabled) {

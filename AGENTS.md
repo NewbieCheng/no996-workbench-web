@@ -5,7 +5,7 @@
 ## 1. 产品与系统边界
 - **独立运行**：纯前端项目，可在无桌面/其他源码环境独立构建。严禁跨仓绝对路径/junction/Electron/DSH 依赖。
 - **页面范围**：仅开发首页与导航所列功能页。严禁聊天输入框、会话列表、续聊及全局任务过程侧栏。
-- **Agent 边界**：业务流程在 `src/features/agent-flows.ts` 统一注册；Agent loop 在浏览器，凭证绝不入浏览器。不改后端仓，接口契约见 `API_CONTRACTS.md`。
+- **Agent 边界**：业务流程在 `src/features/agent-flows.ts` 统一注册；Agent loop 在浏览器，凭证绝不入浏览器。不改后端仓，接口契约见 `API_CONTRACTS.md`（含 `GET /api/v1/ai/audio/voices/catalog` 统一音色矩阵与 DeepSeek `stella`/`tide` 固定音色在 `src/api/tts.ts` 的参数收敛）。
 - **IP 视频组件组装例外**：仅规格明确要求时，Agent 输出结构化组装计划；仅能选择静态登记组件/布局/动效，严禁生成/下发任意代码、TSX、HTML、CSS 或任意 URL；经本机可信编译入公共视频工程；详见 `docs/video-assembly.md`。
 - **查看创作过程边界**：业务页内默认折叠面板；**绝不渲染/复制提示词**（`actualPrompt` 仅留存快照本机排障）；JSON 流式正文必须经 `src/agent/stream-filter.ts` 的 `createDisplayDelta` 过滤；工具信息仅展示摘要；仅在页面订阅时请求上游流式，思考内容依遮挡交互展示。
 - **知源插件素材导入**：经既有扩展桥接显式导入本机 IndexedDB（`ExtensionMaterialImport.tsx` + `workbench-bridge-contract.ts`）；插件素材库由扩展共享不跨账号隔离；桥接不传凭证；发布须保留线上插件下载包并核对校验值。

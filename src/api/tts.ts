@@ -1,5 +1,6 @@
 import { api } from './client';
 import { throwApiError } from './errors';
+import { isFixedRatePlatformVoice } from './platform-voice-catalog';
 
 /**
  * 语音合成请求超时时间（毫秒）。
@@ -30,10 +31,12 @@ export async function createSpeech(params: CreateSpeechParams, signal?: AbortSig
     voice: params.voice,
     response_format: params.response_format ?? 'wav',
   };
-  if (params.rate !== undefined) body.rate = params.rate;
-  if (params.volume !== undefined) body.volume = params.volume;
-  if (params.pitch !== undefined) body.pitch = params.pitch;
-  if (params.instruction?.trim()) body.instruction = params.instruction.trim();
+  if (!isFixedRatePlatformVoice(params.voice)) {
+    if (params.rate !== undefined) body.rate = params.rate;
+    if (params.volume !== undefined) body.volume = params.volume;
+    if (params.pitch !== undefined) body.pitch = params.pitch;
+    if (params.instruction?.trim()) body.instruction = params.instruction.trim();
+  }
 
   try {
     const res = await api.post<CreateSpeechResult>('/ai/audio/speech', body, {

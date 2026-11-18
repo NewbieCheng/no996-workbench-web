@@ -58,6 +58,8 @@
 |---|---|---|---|
 | `GET` | `/api/v1/models/default-chat` | 解析平台默认聊天 `model_code`（文本对话链首位） | `src/api/models.ts` 的 `resolveDefaultChatModel()` |
 | `GET` | `/api/v1/models/default-tts` | 默认 TTS `model_code`、`default_voice`、`platform_voices` | `resolveTtsSynthesisConfig()` |
+| `GET` | `/api/v1/ai/audio/voices/catalog` | 统一音色与能力目录（DeepSeek `stella`/`tide` 固定音色 + 百炼系统音色 + 个人 `vc_*` 复刻） | `ensurePlatformVoiceCatalog()` |
+| `POST` | `/v1/ocr` | 万物通三通道统一文档/图片 OCR（支持 `file` / `file_base64` / `url`） | 对外开放网关接口 |
 | `GET` | `/api/v1/models/default-lipsync` | 默认口型替换 `model_code` | `resolveDefaultLipsyncModel()` |
 | `GET` | `/api/v1/models/default-vision` | 默认可视对话 `model_code`（带图 chat） | `resolveVisionChatModel()` |
 | `POST` | `/api/v1/ai/chat/completions` | LLM 对话（OpenAI 形状，支持 tools 与 SSE 流式；`model` 可省略，服务端按是否含图选择 chat / vision 能力链默认） | `src/api/chat.ts`；由 `src/agent/clients.ts` 统一封装，浏览器不解析或发送模型标识。流式时解析 `choices[].delta.content` 与 `delta.reasoning_content`；本地验收 `npm run verify:chat-stream`（需 `WORKBENCH_ACCESS_TOKEN`） |
@@ -67,7 +69,7 @@
 | `POST` | `/v1/tools/web_search` | 网页搜索（`queries: string[]`） | `src/api/tools.ts`；由 `src/agent/clients.ts` 暴露给 `kind: 'tool'` 阶段 |
 | `POST` | `/v1/tools/web_fetch` | 网页抓取（`url`，默认 DeepSeek `POST /v1/tools/fetch` 源） | `src/api/tools.ts` 的 `webFetch()`；通用网页正文；按次计费，反爬见 `WEB_FETCH_BLOCKED_BY_SITE` |
 | `POST` | `/v1/tools/wechat_fetch` | 微信公众号专用抽取（`url` → `kind` / `title` / `account` / `content` / `images[]`） | `src/api/tools.ts` 的 `wechatFetch()`；公众号向导「单链接采集」经 `src/services/wechat-article/resolve-wechat-article-url.ts` 映射首图为 `coverUrl`（专用接口关闭时回退 `web_fetch`） |
-| `POST` | `/api/v1/ai/audio/speech` | TTS（请求省略 `model`，由后端使用 voice-synthesis 链首位；直配与高阶配音共用） | `src/api/tts.ts` |
+| `POST` | `/api/v1/ai/audio/speech` | TTS（请求按 `voice` 自动分流：传入 `stella`/`tide` 走 DeepSeek TTS 且省略不支持的 `rate`/`volume`/`pitch`/`instruction`；其余走百炼/复刻通道） | `src/api/tts.ts` |
 | `GET` | `/v1/audio/voices` | 列出自己的复刻音色 + `meta` | `src/api/voice-clone.ts` |
 | `POST` | `/v1/audio/voices` | multipart 创建复刻；`target_model` 可省略，由 voice-enrollment 默认配置裁决 | `VoicePage` |
 | `POST` | `/v1/audio/voices/{id}/refresh` | 轮询审核 | `VoicePage` |

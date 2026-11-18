@@ -79,6 +79,8 @@ export const VOICE_WAVE_HEIGHTS = [
 ]
 
 export const PLATFORM_VOICE_TAGS: Record<string, string> = {
+  stella: 'DeepSeek 官方女声（固定音色）',
+  tide: 'DeepSeek 官方男声（固定音色）',
   longanlingxin: '知识分享',
   'longanhuan_v3.6': '教程课程',
   longanlufeng: '商业口播',
