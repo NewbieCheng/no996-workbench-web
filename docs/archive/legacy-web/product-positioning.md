@@ -1,5 +1,7 @@
 # 产品定位与优势分析（网页工作台）
 
+> **归档：旧 Web 业务实现参考。** 内容描述此前「产品定位」页面的浏览器流程，不代表新架构或当前迭代要求。保留的 UI 原则见 [UI 规范](../../ui-guidelines.md)。
+
 > 页面：左侧「内容创作 → 产品定位」，路由 `/workbench/product-position`。
 > 来源：外部 Skill 包「2-产品定位与分析 skill」（SKILL.md / 网页端 PRD v1 / 线框原型 / 报告模板），登记见 `MIGRATION_PROVENANCE.md`。
 

@@ -7,7 +7,7 @@ import { ThemeProvider } from './app/ThemeProvider'
 import { ZoomProvider } from './app/ZoomProvider'
 import WorkbenchLayout from './app/WorkbenchLayout'
 import { WorkbenchTaskProvider } from './services/workbench-tasks'
-import { legacyRoutes } from './app/navigation'
+import { legacyRoutes, showTeamPages, teamNavigation } from './app/navigation'
 import LoginPage from './features/auth/LoginPage'
 import HomePage from './features/home/HomePage'
 import PersonaPage from './features/persona/PersonaPage'
@@ -23,6 +23,8 @@ import IPVideoPage from './features/ip-video/IPVideoPage'
 import { Suspense, lazy } from 'react'
 
 const VideoFactoryPage = lazy(() => import('./features/video-factory/VideoFactoryPage'))
+const TeamHome = showTeamPages ? lazy(() => import('./features/home/TeamHome')) : null
+const localPreview = import.meta.env.MODE === 'team-demo'
 
 // 开发专用：镜头渲染自检页。生产构建不会引用到它。
 const ShotCheckPage = lazy(() => import('./features/video-factory/dev/ShotCheckPage'))
@@ -57,13 +59,20 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/" element={<Navigate to={isAuthenticated ? '/workbench' : '/login'} replace />} />
+      <Route path="/" element={<Navigate to={localPreview ? teamNavigation[0].path : isAuthenticated ? '/workbench' : '/login'} replace />} />
       <Route path="/login" element={isAuthenticated ? <Navigate to="/workbench" replace /> : <LoginPage />} />
       <Route
         path="/workbench"
-        element={isAuthenticated ? <WorkbenchLayout onExit={handleLogout} /> : <Navigate to="/login" replace />}
+        element={isAuthenticated || localPreview ? <WorkbenchLayout onExit={handleLogout} /> : <Navigate to="/login" replace />}
       >
         <Route index element={<HomePage />} />
+        {TeamHome && teamNavigation.map(({ id, path }) => (
+          <Route key={id} path={path} element={
+            <Suspense fallback={<AuthBootPlaceholder />}>
+              <TeamHome page={id} />
+            </Suspense>
+          } />
+        ))}
         <Route path="persona" element={<PersonaPage />} />
         <Route path="product-position" element={<ProductPositionPage />} />
         <Route path="titles" element={<TitlesPage />} />
@@ -77,10 +86,10 @@ function AppRoutes() {
         <Route path="video-factory" element={<Suspense fallback={<div className="auth-session-boot" aria-busy="true" />}><VideoFactoryPage /></Suspense>} />
         <Route path="digital-human" element={<DigitalHumanPage />} />
         <Route path="extension" element={<ExtensionPage />} />
-        <Route path="account" element={<AccountPage />} />
-        <Route path="membership" element={<MembershipPage />} />
-        <Route path="ui-kit" element={<PrivateComponentCatalogRoute />} />
-        {import.meta.env.DEV ? (
+        <Route path="account" element={isAuthenticated ? <AccountPage /> : <Navigate to="/login" replace />} />
+        <Route path="membership" element={isAuthenticated ? <MembershipPage /> : <Navigate to="/login" replace />} />
+        <Route path="ui-kit" element={isAuthenticated ? <PrivateComponentCatalogRoute /> : <Navigate to="/login" replace />} />
+        {import.meta.env.DEV && isAuthenticated ? (
           <>
             <Route path="shot-check" element={<Suspense fallback={null}><ShotCheckPage /></Suspense>} />
             <Route path="social-studio-prototype" element={<SocialStudioPrototypePage />} />
@@ -111,7 +120,7 @@ export default function App() {
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
     >
       <ZoomProvider>
-      <ThemeProvider>
+      <ThemeProvider timed={showTeamPages}>
         <TooltipProvider delay={180}>
           <AuthProvider>
             <WorkbenchTaskProvider>

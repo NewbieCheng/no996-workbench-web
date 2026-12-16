@@ -1,15 +1,13 @@
 # 可复用资产清单（Reusable Assets）
 
-> **这是新功能开发的第一个入口。**
-> 要加一个 AI 生成能力、要接一个后台任务、要做进度/历史/人设/素材/导出？
-> **先在本文件里搜一遍**。这里登记项目已有的共享能力与入口；使用前仍应核对当前页面接线、组件导出和适用范围。是否有自动化测试或浏览器验收以各资产条目及实际测试为准。
+> **定位（2026-12-16 主线重整后）：保留的旧 Web 组件与实现索引，不是新架构的开发清单。**
+> 先用 [架构目标](./architecture.md) 与 [UI 规范](./ui-guidelines.md) 判断是否该用、该怎么接，再到本文件定位已有资产。下文 Agent、后台队列、旧接口与演示页面记录了原有实现，保留用于查代码与复用组件；它们不要求新主线恢复浏览器 Agent loop、原 Go 后端、账号／会员或旧请求封装。新 AI 内核由原生 DSH Runtime 承担，新业务服务归本项目 Node.js + TypeScript。
 >
-> 维护约定：新增可复用件（内核模块、公共组件、服务层接口）时顺手登记到本文件。
-> 注意 `npm run test:docs` 只核对**已经写进来**的路径与标识名是否存在，不检查有没有漏登记 —— 漏了不会被拦住，但下一个功能就翻不到它。
-> 只给「功能页内部用」的私有件不必写进来 —— 本文件只收「下一个功能大概率还要用」的东西。
+> 维护约定：本清单只收现有可复用件和跨页面使用的旧实现；新增共享组件／服务时顺手登记，并注明是旧实现复用还是新架构能力。`npm run test:docs` 只核对**已经写进来**的路径、标识名与旧路由表层登记，不检查漏登记，也不验证运行行为、架构或文档真实性。旧条目的验收记录属于当时上下文，不代表本轮重新测试。
 >
-> 最后核对时间：2026-10-12（核对手法见文末「怎么保证这份清单没写错」）。
-> 2026-10-12 起，创作三页的步骤进度条已抽成通用件（§3.4 `StageProgress`），不再只服务这一处。
+> 历史整理核对：2026-12-16。工作台首页的团队／海岛／平面指挥源码仍在，仅作本地 UI 演示，不是真实派工或 DSH 调度服务。本机团队演示由 `src/features/home/island/Island.tsx` 提供七工位交互海岛、缩放、成员点击、交接与 WebGL2 后备；`src/features/home/board/CommandBoard.tsx`、`src/features/home/board/model.ts`、`src/features/home/board/BoardPanels.tsx` 与 `board.css` / `panels.css` 提供平面指挥 V2「四路汇审」横向二维画布、九线十步状态机、反向反馈流光、自由布局与像素人物成果面板；`src/features/home/TeamViews.tsx` 提供 `Avatar`、`Attachment`、成员列表与沟通视图；`src/features/home/TeamShortcuts.tsx` 复用原工作台导航与 `src/features/home/Checklist.tsx`，提供固定入口及本机检查表。源码许可见 `MIGRATION_PROVENANCE.md`。
+
+以下选型表是**旧 Web 复用实现的历史入口**，不是新主线技术选型。
 
 ---
 
@@ -465,7 +463,7 @@ runner.runModel(id, { …, background })         // 单步级：覆盖 runner �
 
 `src/api/workbench-ai.ts` 的 `defaultReasoningEffort()` 统一给出默认档（**当前默认 `low`**，用户指定），经 `ChatCompletionParams.reasoning_effort` 下发。`VITE_CHAT_REASONING_EFFORT` 可覆盖；设为 `off`/`none` 或空则不下发该字段。
 
-后端契约见 `API_CONTRACTS.md`：取值必须在该模型的 `reasoning_efforts` 列表内，`off` 会被接受但不转发上游，**不支持的取值直接 400**。
+旧后端契约见已归档的 `docs/archive/legacy-web/API_CONTRACTS.md`：当时取值必须在该模型的 `reasoning_efforts` 列表内，`off` 会被接受但不转发上游，**不支持的取值直接 400**。这是旧实现事实，不是新工作台模型接口。
 
 真机实测（同一提示词，各 2 次）：不传 12.9s / `low` 16.3s / `off` 12.1s / `high` 20.0s，**`minimal` 被上游 400 拒绝**。
 
@@ -1214,7 +1212,7 @@ npm run test:flows   # 122 项
 
 ## 10. 产品定位与分析（2026-10-27；2026-10-28 顶栏切换 + 字段 AI）
 
-页面与设计说明见 `docs/product-positioning.md`。**本页不再用左侧记录轨**：产品切换在 Page `top-chrome`；`actions` 顺序为自动保存（有状态才显示）→ 人设 → `+` 新建（仅图标）→ **生成定位分析（最右）**。表单渐进披露；字段壳 + `AIEditPopover` 对齐人设问卷。管理型「左轨 + 右内容」不是本页强制版式。
+旧页面与设计说明见 `docs/archive/legacy-web/product-positioning.md`。**本页不再用左侧记录轨**：产品切换在 Page `top-chrome`；`actions` 顺序为自动保存（有状态才显示）→ 人设 → `+` 新建（仅图标）→ **生成定位分析（最右）**。表单渐进披露；字段壳 + `AIEditPopover` 对齐人设问卷。管理型「左轨 + 右内容」不是本页强制版式。
 
 可直接复用的部分：
 
@@ -1235,7 +1233,7 @@ npm run test:flows   # 122 项
 
 ## 11. 图文生产任务（2026-10-29：爆款复刻 + 灵感创作统一入队）
 
-页面与流程说明见 `docs/social-wizard.md`。爆款复刻与灵感创作共用 `social_compose` 后台任务，
+旧页面与流程说明见 `docs/archive/legacy-web/social-wizard.md`。爆款复刻与灵感创作共用 `social_compose` 后台任务，
 演示模式不入队。
 
 可直接复用的部分：

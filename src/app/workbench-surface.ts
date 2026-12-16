@@ -2,6 +2,11 @@
 const TOOL_PAGE = 'workbench-tool-page'
 
 const WORKBENCH_SURFACE_BY_SEGMENT: Record<string, string> = {
+  control: `workbench-page--fluid ${TOOL_PAGE}`,
+  team: `workbench-page--fluid ${TOOL_PAGE}`,
+  memory: `workbench-page--fluid ${TOOL_PAGE}`,
+  knowledge: `workbench-page--fluid ${TOOL_PAGE}`,
+  projects: `workbench-page--fluid ${TOOL_PAGE}`,
   persona: `workbench-page--fluid ${TOOL_PAGE} persona-workbench-page`,
   'product-position': `workbench-page--fluid ${TOOL_PAGE} product-position-workbench-page`,
   titles: `workbench-page--fluid ${TOOL_PAGE}`,

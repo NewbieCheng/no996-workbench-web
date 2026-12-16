@@ -109,6 +109,9 @@ function attachAuthInterceptors(instance: typeof api) {
       url.includes('/auth/invitations/accept');
     if (!isPublicAuth) {
       const token = getAccessToken();
+      if (import.meta.env.MODE === 'team-demo' && !token) {
+        throw new Error('演示访客仅可预览，请登录后使用在线服务。');
+      }
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }

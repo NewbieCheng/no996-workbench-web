@@ -38,7 +38,7 @@ function walk(dir, out = []) {
 // 光栅化管线与音频混音器，不扫这个目录就核不到它们的标识名。
 const SCAN_DIRS = ['src', 'packages/ui/src', 'packages/video-editor/src', 'scripts', 'docs']
 const ALL_SOURCE_FILES = SCAN_DIRS.filter((d) => existsSync(join(ROOT, d))).flatMap((d) => walk(join(ROOT, d)))
-// 仓库根目录下的顶层文件（AGENTS.md / README.md / API_CONTRACTS.md …）也要能被裸文件名解析到，
+// 仓库根目录下的顶层文件（AGENTS.md / README.md / MIGRATION_PROVENANCE.md …）也要能被裸文件名解析到，
 // 否则文档里引用它们会被误报成「路径不存在」。只取顶层，不递归（避免走进 node_modules）。
 for (const name of readdirSync(ROOT)) {
   const full = join(ROOT, name)

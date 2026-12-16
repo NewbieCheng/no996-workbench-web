@@ -1,4 +1,5 @@
 import {
+  Boxes,
   ChevronDown,
   ChevronRight,
   Download,
@@ -12,7 +13,7 @@ import {
   WalletCards,
 } from 'lucide-react'
 import { LayoutGroup, motion, useReducedMotion } from 'framer-motion'
-import { useCallback, useEffect, useId, useRef, useState, forwardRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, forwardRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import WorkbenchOutlet from './WorkbenchOutlet'
@@ -39,6 +40,8 @@ import {
   navGroupBrandIcons,
   navGroupKeys,
   navGroups,
+  showTeamPages,
+  teamNavigation,
   DESKTOP_ONLY_GROUP,
   type NavItem,
 } from './navigation'
@@ -64,6 +67,11 @@ import { spaceKey, type SpaceSummary } from '../api/space'
 import { apiErrorMessage } from '../api/client'
 
 const ABOUT_URL = 'https://no996ai.cn'
+const TeamShortcuts = showTeamPages ? lazy(() => import('../features/home/TeamShortcuts')) : null
+type SidebarItem = Pick<NavItem, 'labelKey' | 'path' | 'icon' | 'brandIcon' | 'badge'> & {
+  id: NavItem['id'] | (typeof teamNavigation)[number]['id']
+  availability?: NavItem['availability']
+}
 
 const SIDEBAR_EXPANDED_PX = 216
 const SIDEBAR_RAIL_PX = 55
@@ -255,7 +263,7 @@ function SidebarCollapseToggle({
 function WorkbenchConfigurationMenu() {
   const { t, i18n } = useTranslation('workbench')
   const { t: tc } = useTranslation('common')
-  const { dark, setMode } = useTheme()
+  const { mode, dark, setMode } = useTheme()
   const language = normalizeAppLanguage(i18n.resolvedLanguage ?? i18n.language)
 
   return (
@@ -287,11 +295,12 @@ function WorkbenchConfigurationMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuLabel>{t('themeMenuLabel')}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
-          value={dark ? 'dark' : 'light'}
+          value={mode === 'system' ? (dark ? 'dark' : 'light') : mode}
           onValueChange={(value) => {
-            if (value === 'light' || value === 'dark') setMode(value)
+            if (value === 'light' || value === 'dark' || value === 'auto') setMode(value)
           }}
         >
+          {showTeamPages && <DropdownMenuRadioItem value="auto">{t('themeAuto')}</DropdownMenuRadioItem>}
           <DropdownMenuRadioItem value="light">{t('themeLight')}</DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="dark">{t('themeDark')}</DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
@@ -300,6 +309,31 @@ function WorkbenchConfigurationMenu() {
         <div className="wb-configuration-menu__zoom">
           <WorkbenchZoomControl />
         </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function WorkspaceMenu() {
+  const { t } = useTranslation('workbench')
+  const { currentSpace, spaces, isAuthenticated } = useAuth()
+  const current = spaces.find(space => spaceKey(space) === spaceKey(currentSpace))
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="wb-topbar-nav-action inline-flex items-center gap-1.5" aria-label={t('workspaceMenu')}>
+        <Boxes size={16} />
+        <span className="hidden sm:inline">{t('workspaceMenu')}</span>
+        <ChevronDown size={13} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>{isAuthenticated ? current?.name || t('workspaceMenu') : t('previewGuest')}</DropdownMenuLabel>
+        <SpaceSwitcher />
+        <DropdownMenuSeparator />
+        {teamNavigation.filter(item => item.id === 'control' || item.id === 'projects').map(item => (
+          <DropdownMenuItem key={item.id} render={<Link to={item.path} />}>
+            <item.icon />{t(item.labelKey)}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -366,8 +400,8 @@ function SpaceSwitcher() {
 function UserMenu({ onExit, bottom = false }: { onExit: () => void; bottom?: boolean }) {
   const { t } = useTranslation('workbench')
   const { t: tc } = useTranslation('common')
-  const { userEmail, userDisplayName } = useAuth()
-  const displayName = userDisplayName || t('accountFallbackName')
+  const { userEmail, userDisplayName, isAuthenticated } = useAuth()
+  const displayName = isAuthenticated ? userDisplayName || t('accountFallbackName') : t('previewGuest')
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -383,8 +417,8 @@ function UserMenu({ onExit, bottom = false }: { onExit: () => void; bottom?: boo
         <ChevronDown className="wb-disclosure-chevron" size={14} aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side={bottom ? 'top' : 'bottom'} className="min-w-48">
-        <DropdownMenuLabel>{userEmail || t('accountCurrent')}</DropdownMenuLabel>
-        <SpaceSwitcher />
+        <DropdownMenuLabel>{isAuthenticated ? userEmail || t('accountCurrent') : t('previewGuest')}</DropdownMenuLabel>
+        {!showTeamPages && <SpaceSwitcher />}
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link to="/workbench/account" />}>
           <WalletCards />
@@ -395,10 +429,14 @@ function UserMenu({ onExit, bottom = false }: { onExit: () => void; bottom?: boo
           {t('accountMembership')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={onExit}>
-          <LogOut />
-          {tc('logout')}
-        </DropdownMenuItem>
+        {isAuthenticated ? (
+          <DropdownMenuItem onClick={onExit}>
+            <LogOut />
+            {tc('logout')}
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem render={<Link to="/login" />}>{t('previewLogin')}</DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -432,7 +470,7 @@ function Sidebar({
     return init
   })
 
-  const labelOf = (item: NavItem) => t(item.labelKey, { defaultValue: item.labelKey })
+  const labelOf = (item: SidebarItem) => t(item.labelKey, { defaultValue: item.labelKey })
 
   const groupDefaultOpen = (group: string) => group !== DESKTOP_ONLY_GROUP_ID
 
@@ -450,7 +488,7 @@ function Sidebar({
     }))
   }
 
-  const renderLink = (item: NavItem) => {
+  const renderLink = (item: SidebarItem) => {
     const label = labelOf(item)
     if (!item.path || item.availability === 'desktop') {
       return (
@@ -578,6 +616,9 @@ function Sidebar({
           </div>
           <LayoutGroup id={navMotionScope}>
           <nav className="wb-nav" aria-label={t('sidebarNav')}>
+            {showTeamPages && <section className="wb-nav-group wb-team-links">
+              {teamNavigation.map(renderLink)}
+            </section>}
             {navGroups.map((group) =>
               renderGroup(
                 group,
@@ -593,6 +634,11 @@ function Sidebar({
               desktopOnlyNavigation,
               navGroupIcons[DESKTOP_ONLY_GROUP],
               navGroupBrandIcons[DESKTOP_ONLY_GROUP],
+            )}
+            {TeamShortcuts && (
+              <Suspense fallback={null}>
+                <TeamShortcuts iconRail={iconRail} onNavigate={onNavigate} />
+              </Suspense>
             )}
           </nav>
           </LayoutGroup>
@@ -838,6 +884,7 @@ export default function WorkbenchLayout({ onExit }: { onExit: () => void }) {
           </Button>
         </div>
         <div className="wb-topbar-actions">
+          {showTeamPages && <WorkspaceMenu />}
           <TaskCenterTrigger />
           <WorkbenchConfigurationMenu />
           <span className="topbar-divider" />

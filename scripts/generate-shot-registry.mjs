@@ -26,7 +26,7 @@ const SHOTS = path.join(DEMOS, 'shots')
 const OUT = path.join(DEMOS, 'registry.generated.ts')
 
 /**
- * 竖屏构图元数据（人工校准的结果，见 docs/shot-color-coverage-and-vertical-plan.md 的 V 阶段）。
+ * 竖屏构图元数据（人工校准的结果，历史背景见 docs/archive/legacy-web/shot-color-coverage-and-vertical-plan.md 的 V 阶段）。
  * 文件不存在 = 全部走默认（cover + 中心焦点）。逐镜头覆盖而不改组件源码。
  */
 const VERTICAL_PATH = path.join(DEMOS, 'vertical-presets.json')

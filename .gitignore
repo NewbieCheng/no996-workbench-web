@@ -44,3 +44,9 @@ deploy/artifact.sha256
 
 # 本机 codegraph 索引缓存
 .codegraph/
+
+# 归档备份只留本机，不随源码分支推送到远端。
+# 包括历史前端快照、第三方来源压缩包、原始交付压缩包与 Word 文档。
+/docs/archive/legacy-web/artifacts/
+/docs/archive/v0.3/source-references/
+/docs/archive/v0.3/deliverables/

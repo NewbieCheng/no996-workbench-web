@@ -1,5 +1,7 @@
 # 视频脚本（script-lab）模块说明
 
+> **归档：旧 Web 业务实现参考。** 下文流程、限额与测试为当时实现说明，不是新工作台架构规范或当前待开发功能。
+
 - 页面：`/workbench/video-script`（视频）与 `/workbench/live-script`（直播），共用 `ScriptLabPage` + 同一套 Agent flow
 - 代码：`src/features/script-lab/`、流程内核 `src/agent/`
 - 相关计划与复盘：[video-script-four-purpose-plan.md](video-script-four-purpose-plan.md)

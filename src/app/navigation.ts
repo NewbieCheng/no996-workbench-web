@@ -1,5 +1,10 @@
 import {
   AudioLines,
+  BookOpen,
+  Brain,
+  FolderKanban,
+  LayoutDashboard,
+  Users,
   BadgeHelp,
   Clapperboard,
   Film,
@@ -86,6 +91,16 @@ export type NavItem = {
 
 export const DESKTOP_ONLY_GROUP = '桌面端专属'
 export const DESKTOP_ONLY_GROUP_KEY = 'navGroupDesktopOnly'
+
+/** 本地开发和演示版共用工作台，保留原首页与业务分组。 */
+export const showTeamPages = import.meta.env.DEV || import.meta.env.MODE === 'team-demo'
+export const teamNavigation = [
+  { id: 'control', labelKey: 'navControl', icon: LayoutDashboard, path: '/workbench/control' },
+  { id: 'team', labelKey: 'navTeam', icon: Users, path: '/workbench/team' },
+  { id: 'memory', labelKey: 'navMemory', icon: Brain, path: '/workbench/memory' },
+  { id: 'knowledge', labelKey: 'navKnowledge', icon: BookOpen, path: '/workbench/knowledge' },
+  { id: 'projects', labelKey: 'navProjects', icon: FolderKanban, path: '/workbench/projects' },
+] as const
 
 export const navigation: NavItem[] = [
   {

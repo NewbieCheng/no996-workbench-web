@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from 'react-router-dom'
+import { teamNavigation } from './navigation'
 
 /**
  * 工作台子路由出口：路径变化时播放一次进入过渡，避免侧栏切页时内容硬切。
@@ -6,9 +7,11 @@ import { Outlet, useLocation } from 'react-router-dom'
  */
 export default function WorkbenchOutlet() {
   const { pathname } = useLocation()
+  // Keep the shared replay position, drafts and messages across team views.
+  const transitionKey = teamNavigation.some(item => item.path === pathname) ? 'team-workspace' : pathname
 
   return (
-    <div key={pathname} className="wb-page-transition" data-wb-page={pathname}>
+    <div key={transitionKey} className="wb-page-transition" data-wb-page={pathname}>
       <Outlet />
     </div>
   )

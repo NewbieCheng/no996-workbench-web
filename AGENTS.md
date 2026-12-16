@@ -1,46 +1,45 @@
-# 网页项目 AI 开发约束
+# 不加班 AI 工作台 · AI 开发约束
 
-开工必读：`README.md`、`API_CONTRACTS.md`（接口与接入态）、`DEPLOYMENT.md`。代码查询与分析优先用 CodeGraph（`codegraph query/explore/node/callers`）。复用资产查 `docs/reusable-assets.md`（新增顺手补入，`npm run test:docs` 校验）。外部来源见 `MIGRATION_PROVENANCE.md`。
+本文件面向所有接手本项目的 AI 与协作者。开工先读 [README.md](./README.md)、[架构目标](./docs/architecture.md) 和 [近期开发计划](./docs/development.md)。**用户当前明确提出的要求优先于任何文档、历史代码与归档。**
 
-## 1. 产品与系统边界
-- **独立运行**：纯前端项目，可在无桌面/其他源码环境独立构建。严禁跨仓绝对路径/junction/Electron/DSH 依赖。
-- **页面范围**：仅开发首页与导航所列功能页。严禁聊天输入框、会话列表、续聊及全局任务过程侧栏。
-- **Agent 边界**：业务流程在 `src/features/agent-flows.ts` 统一注册；Agent loop 在浏览器，凭证绝不入浏览器。不改后端仓，接口契约见 `API_CONTRACTS.md`（含 `GET /api/v1/ai/audio/voices/catalog` 统一音色矩阵与 DeepSeek `stella`/`tide` 固定音色在 `src/api/tts.ts` 的参数收敛）。
-- **IP 视频组件组装例外**：仅规格明确要求时，Agent 输出结构化组装计划；仅能选择静态登记组件/布局/动效，严禁生成/下发任意代码、TSX、HTML、CSS 或任意 URL；经本机可信编译入公共视频工程；详见 `docs/video-assembly.md`。
-- **查看创作过程边界**：业务页内默认折叠面板；**绝不渲染/复制提示词**（`actualPrompt` 仅留存快照本机排障）；JSON 流式正文必须经 `src/agent/stream-filter.ts` 的 `createDisplayDelta` 过滤；工具信息仅展示摘要；仅在页面订阅时请求上游流式，思考内容依遮挡交互展示。
-- **知源插件素材导入**：经既有扩展桥接显式导入本机 IndexedDB（`ExtensionMaterialImport.tsx` + `workbench-bridge-contract.ts`）；插件素材库由扩展共享不跨账号隔离；桥接不传凭证；发布须保留线上插件下载包并核对校验值。
-- **演示与凭证边界**：本地模拟必须标注「演示」；禁止冒充真实模型、扣款或云端存储；人设本机存 IndexedDB；未提供插件/语音保持待接入；正式 API 失败显示真实错误。
+## 1. 唯一项目方向
 
-## 2. Agent 内核与生成规范（`src/agent/`）
-- **分层**：业务页 → 业务 flow（`features/<name>/agent/`）→ 内核（`src/agent/`）→ 传输层（`src/api/`）。内核不引 `features`，flow 不引 `workbench-tasks`（落库走 `AgentSink`）。
-- **流程定义**：`defineFlow(id, stages)`，并在 `src/features/agent-flows.ts` 汇总注册。`kind: 'model'|'algo'|'tool'` 真实标注，算法步骤不记提示词。
-- **执行与输出**：统一用 `StageRunner`；流式输出经 `createDisplayDelta` 过滤；模板 `renderTemplate` 用 `«变量»`（缺失填 empty）；大图侧栏文案走 `src/agent/stage-output-preview.ts`。
-- **人设注入与预填**：消费页统一用 `usePersonaInjection()` + 右上角 `PersonaBinding`（挂在 `Page` 的 `actions`，禁在正文造关联卡片）；关闭时传 `undefined` 且 flow 绝不注入；表单预填走 `derive*PrefillPatch` + `usePersonaFormPrefill`，**只填空**不覆盖用户改动；人设仅进提示词，不进流式展示。
-- **合规校验与收敛**：`runHardCheck` 为唯一合规入口（分段字数容差 1.3，硬上限传 1，`segmentId` 用序号）；禁止中间截断伪造合格产物；收敛上限 ≤ 3 轮；留存曲线单调不增且始于 100；预测值不得随机派生。
-- **演示 Mock**：`createMockAgentClients({ mockResponder })`，应答器由调用方显式传业务上下文，禁正则抠提示词。
+本项目是 **本地运行、独立窗口、由原生 DSH Runtime 驱动的 AI 工作台**。
 
-## 3. 页面骨架与控件规范
-- **导航与路由**：唯一源 `src/app/navigation.ts`；旧地址走 `legacyRoutes`。
-- **Page 骨架（`chrome="workbench-tool"`）**：
-  - `title`：功能名（导航同名，2-4 字）。
-  - `titleExtra`：流程说明/视图切换（`AgentFlowExplain`, `WorkbenchPageViewTabs`）。
-  - `actions`：必须包 `WorkbenchPageChromeActions`，放 `PersonaBinding`、主操作、次要工具。
-  - `headerTrailing`：全局工具（直接传节点，不包 actions）。
-- **顶栏贴齐铁律**：必须在 `src/app/workbench-surface.ts` 的 `WORKBENCH_SURFACE_BY_SEGMENT` 登记路由段，至少含 `workbench-page--fluid workbench-tool-page`。严禁在 CSS 里加 padding 补丁。
-- **控件归属**：人设→右上角 `PersonaBinding`；附件→`AttachmentUploader`；Tab/Table/表单项→`@no996/ui`（Select 须 value/label 映射，Tooltip 用公共组件）；结构化产物解析为模型渲染，禁直接丢 Markdown。
-- **长页面向导与调试**：长产物向导支持整块折叠收起；调试用例与一键填入必须用 `import.meta.env.DEV` 包裹，生产构建物理剔除。
-- **后台任务（`src/services/workbench-tasks`）**：IndexedDB 存储；`WorkbenchTaskKind` 登记 → `executors/` 实现 → `enqueue*` 入队；产物存 `payload`，`meta` 纯字符串；全局串行 Runner，登出暂停；演示模式不入队。
+- 工作台页面独立，不绑定 DSH、豆包工作、Codex 中任何一个宿主。它们可以启动项目，开发辅助工具也可以参与开发，但都不是工作台的运行时依赖。
+- Node.js + TypeScript 是工作台自己的本地业务后端，负责工作区、业务 API 与生命周期管理。
+- AI 内核使用 `@deepseek-ai/dsh-sdk-client` 经 stdio JSON-RPC 连接原生 DSH Runtime。Agent、Session、工具调用、权限等底层能力复用 DSH。
+- Runtime 使用独立 Profile、独立 `DSH_HOME` 与独立数据区域；不依赖修改 DSH 源码，不把用户原有配置和工作区当作工作台数据目录。
+- Cordis 插件拓展层是后续能力接入位置，包括记忆、多智能体、视频制作工具、自定义 Skill 等；每项能力以实际验证的 SDK／插件通道为准。
+- 数据与素材归入工作台自己的记忆库、自定义工作区及业务工程。旧版不加班后端、账号、会员、计费与代理不是新架构的必要组成。
 
-## 4. 新增左侧功能最小清单
-1. `src/app/navigation.ts` 加导航；`App.tsx` 加路由；`locales/*/workbench.json` 加文案。
-2. `src/app/workbench-surface.ts` 登记路由段（`workbench-page--fluid workbench-tool-page`）。
-3. 页面：`src/features/<name>/<Name>Page.tsx`，用 `Page` 套骨架。
-4. 数据服务：`src/services/<name>/`（IndexedDB + `ownerSub` 隔离）。
-5. 生成流程：`features/<name>/agent/*-flow.ts` 并在 `src/features/agent-flows.ts` 注册；提示词放 `src/prompts/`。
-6. 后台任务：`WorkbenchTaskKind` 登记并实现执行器。
-7. 质量：补 `*.test.mjs`，`test:docs` 校验，可复用件记入 `docs/reusable-assets.md`。
+**统一启动 `npm start` 是后续目标，不是当前已实现能力。** 到阶段 00 为止只重整了文档；没有新增本地业务服务，没有安装或连接 SDK，也没有运行中的新架构后端。实际进度只看 [开发计划](./docs/development.md) 和用户当前要求，不把目标写成现状。
 
-## 5. UI、质量、交付与部署
-- **UI 质感**：延用 CSS 令牌；输入框/文本域聚焦**不出现** outline/ring/边框变色，以光标指示；保留中性 `:focus-visible` 与错误态辨识。
-- **验证梯度**：默认免测（文档/文案/样式/局部页面小改直接交付）；仅在改动涉及构建/公共契约/流程算法或用户要求时跑 `npm run test:agent` / `test:voice-tts` / `test:docs` / `typecheck` / `build`。收尾如实汇报。
-- **交付与部署**：默认**只改本地工作区**，不自动 commit/push；默认**只部署测试环境**；生产环境部署须用户明确授权，主机与凭据只存本地 `DEPLOYMENT.md`（严禁入库），发布前先备份数据库与程序，核对迁移，严禁测试数据覆盖生产。
+## 2. 架构与开发边界
+
+1. 浏览器工作台只访问本项目自己的 Node.js 服务，不直接拉起 Runtime 或持有模型密钥；本地 HTTP／WebSocket 的端点与事件契约在设计落地时另行确认。
+2. Node.js 服务通过官方 SDK／RPC 驱动 Runtime。不要自研一套 Agent loop、Session、工具调度或权限体系来替代 DSH 原生能力，也不要假设未经核验的 SDK 方法存在。
+3. 现有 `src/agent/`、浏览器后台任务、`src/api/`、登录与账号逻辑属于旧 Web 实现。保留它们不等于要继续扩写这套架构，也不授权在本轮删除、迁移或重构。
+4. 代码、旧接口与当前架构冲突时，以用户当前要求、[架构目标](./docs/architecture.md) 与 [开发计划](./docs/development.md) 为准。旧代码只能证明「以前这样实现」，不能证明「现在必须接入」。
+5. 不启动或依赖原 Go 后端来证明新主线完成。未经用户明确要求，不部署、不提交、不推送、不安装新依赖、不修改 Runtime 源码或外部仓库。
+6. 真实执行、本地演示、尚未实现、等待验证必须明确区分。浏览器不保存模型长期密钥；不要把测试、演示或模拟回复冒充真实运行结果。
+
+## 3. 保护已有 UI 与资产
+
+- 保留现有 UI 样式、主题、组件、页面骨架、导航与已经做出的面板；包括首页团队／海岛／平面指挥等交互原型、视频编辑器与视频工厂、媒体工具和设计稿。它们是后续工作台的外观与交互资产，不因旧运行时退役而删除。
+- [UI 规范](./docs/ui-guidelines.md) 约束现有界面的维护与复用；[可复用资产清单](./docs/reusable-assets.md) 是可查阅的旧 Web 实现索引，里面的旧模型调用、浏览器 Agent、队列与接口不是新架构必做项。
+- 样式复用与旧后端接线是两件事。不要为了「统一架构」擅自整套重画 UI，也未经要求不要继续给旧 API 添加业务页面、会员逻辑或部署流程。
+
+## 4. 开发节奏
+
+- 每次只推进用户当前要求的阶段与范围，不沿 V0.3 或旧需求稿自行续做功能。文档中的后续阶段是待命工作，不构成自动开工授权。
+- 先打通最小真实核心链路：统一启动 → 本地业务服务 → SDK 连接独立 Runtime → 创建真实会话 → 一条消息的流式回复。之后按用户指定顺序逐个接入面板。
+- 小步实施：改动前核对实际代码与未提交的工作区；保留用户已有修改。只改必要文件，完成后如实说明改动、验证证据与未验证范围。
+- 默认只改本地工作区，不自动 commit／push／发布。文档任务不顺手修改业务代码；需要代码变动的任务先说明边界。
+
+## 5. 文档与验证
+
+- 现役入口只有本文件、[README.md](./README.md)、[架构目标](./docs/architecture.md)、[开发计划](./docs/development.md)、[UI 规范](./docs/ui-guidelines.md)、[可复用资产清单](./docs/reusable-assets.md)。媒体技术参考与许可登记在 README 中单独列出，只用于对应资产。
+- `docs/archive/` 是历史备份，不进入默认开发上下文，不据此新增功能或要求先做 V0.3。新事实改变架构时直接更新现役文档，不另起一套重复方案。
+- `docs/reusable-assets.md` 新增可复用件时同步登记。`npm run test:docs` 机械核对清单路径、导出名与旧网页路由表层登记；**它不验证新架构、运行行为、安全性或文档描述的真实性**。其余旧测试也不等于新架构验收。
+- 外部来源、字体许可与改编证据登记在 [MIGRATION_PROVENANCE.md](./MIGRATION_PROVENANCE.md)，保留署名与许可文件；历史路径只作溯源，不是运行时读取或安装指令。

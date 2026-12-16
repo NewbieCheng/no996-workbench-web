@@ -1,8 +1,10 @@
 # IP 口播视频：架构调用图、设计思路与提示词维护指南
 
-> 源码核对日期：2026-10-23。本文描述独立网页项目当前的 IP 口播 V2 实现。
+> **旧实现参考 · 已移出主线：** 本文件保留旧 Web 口播的调用链、交互与媒体能力说明，只供维护或复用既有资产时查阅。旧浏览器流程、代理与后台任务不构成新工作台架构要求；旧接口文字保存在 [API 契约归档](./archive/legacy-web/API_CONTRACTS.md)，不再作为当前接口权威。以下路径已按整理后的归档位置更新。
 >
-> **阅读定位**：用于后续调整交互、生成策略、提示词、模板、配音和导出。源码及 [API 契约](../API_CONTRACTS.md) 是实现权威；本文是维护导航，不把接线完成等同于运行验收通过。
+> 源码核对日期：2026-10-23。当时描述的是旧网页项目的 IP 口播 V2 实现。
+>
+> **阅读定位**：用于查阅旧交互、生成策略、提示词、模板、配音和导出；源码用于核对旧实现事实，旧 API 契约只作历史归档。本文不把接线完成等同于运行验收通过。
 >
 > 本次整理只阅读源码和更新文档，未运行测试、类型检查、构建、浏览器或真实模型调用。
 
@@ -493,7 +495,7 @@ flowchart TD
 - 改字体、模板、构图、镜头或切换简洁 / 高级视图，不触发配音。
 - TTS 是 Text-to-Speech，即文本转语音；它的结果不是语音转写或逐字对齐数据。
 
-接口权威见 [API_CONTRACTS.md 的 IP 口播章节](../API_CONTRACTS.md#ip-口播视频)，配音请求经项目 API 封装访问 `/api/v1/ai/audio/speech`，不由页面直连厂商。
+历史接口说明见 [旧 API 契约的 IP 口播章节](./archive/legacy-web/API_CONTRACTS.md#ip-口播视频)：旧实现经项目 API 封装访问 `/api/v1/ai/audio/speech`，不由页面直连厂商；这描述旧代理接线，不是新工作台接口承诺。
 
 ## 10. 预览和导出
 
@@ -716,6 +718,6 @@ AI 应用、手工字幕、模板、舞台拖动和时间轴都使用同一公�
 - [可复用资产清单](reusable-assets.md)。
 - [口播内容镜头兼容性](ip-talk-shot-compatibility.md)。
 - [口播字体授权说明](ip-talk-font-license-notes.md)。
-- [公共视频工厂与导出](video-factory.md)。
+- [公共视频工厂与导出：历史方案归档](./archive/legacy-web/video-factory.md)。
 - [项目 README](../README.md)。
-- [API 契约](../API_CONTRACTS.md)。
+- [旧 API 契约：历史归档](./archive/legacy-web/API_CONTRACTS.md)。
