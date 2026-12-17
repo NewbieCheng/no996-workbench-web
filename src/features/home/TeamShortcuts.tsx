@@ -1,25 +1,47 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Check, ListChecks, Plus } from 'lucide-react'
+import { Check, ListChecks, Plus, type LucideIcon } from 'lucide-react'
 import { Button } from '@no996/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@no996/ui/dialog'
 import { HoverTip } from '@no996/ui/tooltip'
-import { navigation, teamNavigation } from '@/app/navigation'
+import { localWorkbenchNavigation, navigation, teamNavigation } from '@/app/navigation'
 import { WorkbenchNavIcon } from '@/app/WorkbenchNavIcon'
 import { ChecklistView, PanelEditor, useChecklists } from './Checklist'
 import './team-home.css'
 
-const tools = navigation.filter((t) => t.path && t.group && t.group !== '账号')
+type ShortcutTool = { id: string; labelKey: string; path: string; icon: LucideIcon; brandIcon?: string }
+
+const tools: ShortcutTool[] = navigation
+  .filter((t) => t.path && t.group && t.group !== '账号')
+  .map((item) => ({
+    id: item.id,
+    labelKey: item.labelKey,
+    path: item.path!,
+    icon: item.icon,
+    brandIcon: item.brandIcon,
+  }))
+
+/** 本地壳只列既有团队演示页；固定项与检查表仍是 `team-demo:` 前缀的浏览器演示数据。 */
+const localTools: ShortcutTool[] = localWorkbenchNavigation.map((item) => ({
+  id: item.id,
+  labelKey: item.labelKey,
+  path: item.path,
+  icon: item.icon,
+}))
 
 export default function TeamShortcuts({
   iconRail,
   onNavigate,
+  localDemo = false,
 }: {
   iconRail: boolean
   onNavigate?: () => void
+  /** 由本地工作台壳层显式传入：只提供可访问的演示页，并在面板里注明不会创建真实任务。 */
+  localDemo?: boolean
 }) {
   const { t } = useTranslation('workbench')
+  const availableTools = localDemo ? localTools : tools
   const [modal, setModal] = useState<'add' | 'checklist' | 'editPanel' | null>(null)
   const { panels, update, error } = useChecklists()
   const [panelId, setPanelId] = useState('')
@@ -36,8 +58,8 @@ export default function TeamShortcuts({
   const [pinError, setPinError] = useState(false)
   const add = t('navAddPanel')
   return (
-    <section className="wb-nav-group">
-      {tools
+    <section className="wb-nav-group" data-wb-shortcuts={localDemo ? 'local-demo' : 'legacy'}>
+      {availableTools
         .filter((item) => pins.includes(item.id))
         .map((item) => (
           <HoverTip key={item.id} label={t(item.labelKey)} side="right" enabled={iconRail}>
@@ -95,7 +117,7 @@ export default function TeamShortcuts({
               item={panel}
               names={[
                 ...panels.filter((p) => p.id !== panelId).map((p) => p.name),
-                ...tools.map((item) => t(item.labelKey)),
+                ...availableTools.map((item) => t(item.labelKey)),
                 ...teamNavigation.map((nav) => t(nav.labelKey)),
               ]}
               onSave={(item) => {
@@ -135,8 +157,13 @@ export default function TeamShortcuts({
                   </button>
                 ))}
               <p>选择常用模块固定到侧栏，取消固定不会删除资料。</p>
+              {localDemo && (
+                <p className="lw-shortcuts-note" role="note">
+                  {t('localShortcutsHint')}
+                </p>
+              )}
               <div className="th-choices">
-                {tools.map((item) => (
+                {availableTools.map((item) => (
                   <button
                     key={item.id}
                     className="th-choice"

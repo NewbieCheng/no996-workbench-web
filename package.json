@@ -3,7 +3,18 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
   "scripts": {
+    "start": "node scripts/start-local.mjs",
+    "dev:local": "node scripts/start-local.mjs --dev",
+    "build:local": "node scripts/start-local.mjs --build-only",
+    "setup:subscription": "node scripts/setup-subscription.mjs",
+    "build:server": "node scripts/build-server.mjs",
+    "test:local": "node scripts/test-local.mjs",
+    "test:local:offline": "node scripts/test-local.mjs",
+    "test:local:e2e": "node scripts/test-local.mjs --e2e",
     "dev": "node scripts/ensure-tailwind.mjs && vite --host 127.0.0.1 --port 8897 --strictPort",
     "dev:team": "node scripts/ensure-tailwind.mjs && vite --mode team-demo --host 127.0.0.1 --port 8898 --strictPort",
     "build:team": "tsc -b && vite build --mode team-demo --outDir dist/team-demo",
@@ -80,14 +91,19 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@deepseek-ai/dsh-sdk-client": "0.3.0-rc.3",
     "@types/canvas-confetti": "^1.9.0",
     "@types/marked": "^5.0.2",
     "@types/node": "^22.10.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@types/three": "0.185.0",
+    "@types/ws": "8.18.2",
     "@vitejs/plugin-react": "^4.3.4",
+    "node": "24.22.3",
+    "playwright-core": "1.66.0",
     "typescript": "^5.6.3",
-    "vite": "^6.0.3"
+    "vite": "^6.0.3",
+    "ws": "8.23.3"
   }
 }

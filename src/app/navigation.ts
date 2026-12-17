@@ -12,6 +12,7 @@ import {
   Globe,
   House,
   Images,
+  LayoutTemplate,
   Mic,
   Monitor,
   Package,
@@ -21,6 +22,7 @@ import {
   Puzzle,
   Scissors,
   ShieldCheck,
+  Sparkles,
   SquareTerminal,
   Target,
   TrendingUp,
@@ -101,6 +103,84 @@ export const teamNavigation = [
   { id: 'knowledge', labelKey: 'navKnowledge', icon: BookOpen, path: '/workbench/knowledge' },
   { id: 'projects', labelKey: 'navProjects', icon: FolderKanban, path: '/workbench/projects' },
 ] as const
+
+/**
+ * 本地工作台（独立入口，D06）显式使用的页面集合：只保留既有团队演示，
+ * 不要求旧登录，也不包含账号/会员与第二批尚未迁入的五页入口。
+ * 旧 `showTeamPages`（DEV / team-demo）语义保持原样；本地入口不依赖它。
+ */
+export const localWorkbenchNavigation = teamNavigation
+export type LocalWorkbenchPageId = (typeof localWorkbenchNavigation)[number]['id']
+
+/**
+ * 第二批五页 UI 参考（U1–U5）的本地导航。
+ * 只由本地壳显式渲染，不加入旧版 `navigation`（旧 dev/team-demo 的 App 未注册这些路由）；
+ * 顺序对齐 §2.4：位于“人设定位”之后、“产品定位”之前——本地壳没有这两个业务页，
+ * 因此作为“内容创作”分组的前五个入口出现。
+ */
+export type LocalReferencePageId =
+  | 'product-hub'
+  | 'product-images'
+  | 'template-posters'
+  | 'poster-remake'
+  | 'detail-page'
+
+export type LocalReferenceNavItem = {
+  id: LocalReferencePageId
+  /** i18n key under `workbench` namespace */
+  labelKey: string
+  /** i18n key under `workbench` namespace */
+  descriptionKey: string
+  icon: LucideIcon
+  path: string
+  groupKey: 'navGroupContent'
+}
+
+export const localReferenceNavigation: readonly LocalReferenceNavItem[] = [
+  {
+    id: 'product-hub',
+    labelKey: 'navProductHub',
+    descriptionKey: 'navDescProductHub',
+    icon: Package,
+    path: '/workbench/product-hub',
+    groupKey: 'navGroupContent',
+  },
+  {
+    id: 'product-images',
+    labelKey: 'navProductImages',
+    descriptionKey: 'navDescProductImages',
+    icon: Images,
+    path: '/workbench/product-images',
+    groupKey: 'navGroupContent',
+  },
+  {
+    id: 'template-posters',
+    labelKey: 'navTemplatePosters',
+    descriptionKey: 'navDescTemplatePosters',
+    icon: Palette,
+    path: '/workbench/template-posters',
+    groupKey: 'navGroupContent',
+  },
+  {
+    id: 'poster-remake',
+    labelKey: 'navPosterRemake',
+    descriptionKey: 'navDescPosterRemake',
+    icon: Sparkles,
+    path: '/workbench/poster-remake',
+    groupKey: 'navGroupContent',
+  },
+  {
+    id: 'detail-page',
+    labelKey: 'navDetailPage',
+    descriptionKey: 'navDescDetailPage',
+    icon: LayoutTemplate,
+    path: '/workbench/detail-page',
+    groupKey: 'navGroupContent',
+  },
+]
+
+/** 五页参考路由的本地 surface 修饰（`workbench-surface.ts` 由主控补充；本地壳用包装器兜底）。 */
+export const localReferencePaths: readonly string[] = localReferenceNavigation.map((item) => item.path)
 
 export const navigation: NavItem[] = [
   {

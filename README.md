@@ -2,7 +2,7 @@
 
 本地运行、独立窗口、由 **原生 DSH Runtime** 驱动的 AI 工作台。它是一款独立应用，不是 DSH 桌面端插件，也不默认依赖原不加班 Go 后端。
 
-> **当前状态：阶段 00 · 文档与开发主线重整。** 这份 README 描述的是已确认的目标。[架构目标](./docs/architecture.md) 还没有完整落地：本轮没有新增 Node.js 业务服务、没有接入 DSH SDK、没有新增 `npm start`，也没有改变或验收现有 UI。
+> **当前状态：阶段 01–04 的本地实现已落地。** `npm start` 会构建并启动自有 Node.js 服务，经官方 SDK 连接独立 DSH Home，右侧 AI 对话走工作台自己的 HTTP/WebSocket 契约。左侧新增的五个创作页面已完整迁入为可操作的 UI 参考，尚未接真实业务或持久化。真实订阅登录与调用由使用者本人在自己的电脑完成；本仓库不保存账号、令牌或模型密钥。SDK 当前按真实最终答案返回（`streamMode: "final"`），逐字原生流式仍属后续验收。
 
 ## 目标架构
 
@@ -31,14 +31,32 @@ DSH / 豆包工作 / Codex ──启动──▶ npm start（目标入口）
 
 完整职责、数据边界与尚未确认的实现项见 [架构目标](./docs/architecture.md)。
 
+## 快速开始
+
+需要 Node.js `^24.22.3 || >=26.13.1`。项目已带兼容的 `node@24.22.3` 开发依赖；启动器会在当前 Node 版本不够时自动用项目内版本重新执行。
+
+```text
+npm install
+npm run setup:subscription -- --install
+npm run setup:subscription -- --login
+# 在打开的原生 DSH 设置页：设置 → Codex 订阅 → 由本人完成浏览器登录并选模型
+# 登录完成后回到终端按 Ctrl+C 结束临时设置页
+npm run setup:subscription -- --model <账号实际可用的模型 ID> --verify
+npm start
+```
+
+- 只向工作台专属 `DSH_HOME` 安装 `dsh-codex-subscription@3.4.0`，不修改桌面 DSH profile，也不复制桌面账号。
+- `npm start` 自动选回环端口并打开独立应用窗口；`npm start -- --no-open` 把一次性入口写到数据目录的 `open-url.txt`。`npm run dev:local` 提供 Vite 热更新和同一本地服务。
+- `npm run build:local` 只构建本地入口；`npm run test:local` 运行离线契约、服务、Runtime、UI 与启动器测试。
+- 当前真实账户验收由使用者完成；开发环境的自动化证据不代表已经替任何人登录或消耗额度。
+
 ## 现在能做什么、还不能做什么
 
-- **已经完成**：现役文档统一到新定位；旧 V0.3、旧网页接口与历史交付归档；现有 UI 与业务代码未因本轮整理删除。
-- **仓库里仍有**：保留的 React 18 + TypeScript + Vite 前端、`packages/ui` 的本地组件快照、`packages/video-editor` 与各业务页。其中不少页面仍按旧浏览器 Agent／原后端契约编写，只能作为界面、组件与领域实现资产，不能视为新架构已接通。
-- **尚未接通**：独立本地 Node.js 服务、真实 SDK 到原生 Runtime 的连接、真实会话与流式回复、新工作台业务接口。当前 [package.json](./package.json) 没有 `start` 脚本；`npm run dev` 仍是旧前端的开发命令，本次未验证其运行、登录或模型能力。
-- **后续怎么走**：按 [近期开发计划](./docs/development.md) 逐阶段推进，每个阶段由负责人指定何时开始。先跑通最小真实核心链路，再接入面板。
-
-目标统一启动为 `npm start`。在计划中的启动阶段完成之前，请不要把它当成当前可用命令。
+- **本地底层已实现**：统一启动、自有 Node.js/TypeScript 服务、原生 DSH SDK 适配器、独立 Home/工作区、会话绑定、请求幂等、真实停止、原子状态恢复、安全 HTTP/WebSocket、右侧 AI 对话。
+- **左侧五页 UI 已迁入**：产品中心、产品细节图、模板海报、海报复刻、电商详情页。它们使用虚构共享样例与页内状态，覆盖主要步骤、编辑、预览、历史与导出反馈；不会发网络请求、上传、写持久存储或生成真实文件。
+- **仍是旧实现**：`src/App.tsx`、`src/main.tsx`、旧登录/任务/API、浏览器 Agent 与既有业务页继续保留作资产；`npm run dev`、`npm run dev:team` 不经过新本地入口。
+- **尚未完成**：五页真实业务与导出接线、原生逐字流式转发、其他页面接入、跨系统实机验收。真实模型输出目前在生成结束后一次显示。
+- **计划与分工**：[改造与并行施工手册](./docs/dsh-workbench-integration-plan.md)记录原始边界、任务和验收；当前实现以本 README 与 [近期开发计划](./docs/development.md) 为准。
 
 ## 开工先读
 
@@ -49,6 +67,7 @@ DSH / 豆包工作 / Codex ──启动──▶ npm start（目标入口）
 | [近期开发计划](./docs/development.md) | 已完成阶段、下一步待命目标、验收门槛 |
 | [UI 规范](./docs/ui-guidelines.md) | 现有界面与面板的维护规则、复用优先级 |
 | [可复用资产清单](./docs/reusable-assets.md) | 现有组件、编辑器与旧 Web 实现索引；旧运行机制不是新规范 |
+| [改造与并行施工手册](./docs/dsh-workbench-integration-plan.md) | 两批交付的调研依据、接口、分工、测试与已知限制 |
 | [外部来源与许可登记](./MIGRATION_PROVENANCE.md) | 第三方素材、字体、组件来源与许可证据；不表示本项目运行依赖外部目录 |
 
 ## 现有技术与参考入口

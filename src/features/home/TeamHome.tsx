@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
   AtSign,
@@ -41,6 +42,7 @@ import {
 } from './demo'
 import Poster from './library/Poster'
 import islandLicense from './island/LICENSE?raw'
+import { planCompose } from '@/local/shell-model'
 import './team-home.css'
 
 const Island = lazy(() => import('./island/Island'))
@@ -89,8 +91,23 @@ function getSaved(key: string, fallback: string[]) {
   return fallback
 }
 
-export default function TeamHome({ page }: { page: Page }) {
+/**
+ * `onOpenAssistant` / `assistantOpen` 只由本地工作台壳层传入（D06）：
+ * - 普通工作安排变成可选草稿交给唯一的 D05 面板，由用户确认发送；
+ * - 群聊、@成员、演示提案仍是页面级演示，不发真实请求；
+ * - 旧 dev / team-demo 入口不传这两个 prop，行为保持原样。
+ */
+export default function TeamHome({
+  page,
+  onOpenAssistant,
+  assistantOpen = false,
+}: {
+  page: Page
+  onOpenAssistant?: (draft?: string) => void
+  assistantOpen?: boolean
+}) {
   const go = useNavigate()
+  const { t } = useTranslation('workbench')
   const [tab, setTab] = useState<Tab>('island')
   const [focus, setFocus] = useState(false)
   const [modal, setModal] = useState<Modal | null>(null)
@@ -107,10 +124,13 @@ export default function TeamHome({ page }: { page: Page }) {
   const [messages, setMessages] = useState<LocalMessage[]>([])
   const controls = useRef<{ zoom: (d: number) => void; reset: () => void } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const handedOffRef = useRef(false)
   const member = getMember(memberId)
   const current = handoffs[step]
   const revised = copy.some((line, i) => line !== initialCopy[i])
   const chatting = tab === 'chat'
+  /** 本地模式且不在演示群聊里：底部输入框成为 D05 面板的草稿入口。 */
+  const draftMode = !chatting && !!onOpenAssistant
 
   useEffect(() => {
     setModal(null)
@@ -187,14 +207,35 @@ export default function TeamHome({ page }: { page: Page }) {
     }
   }
   function post() {
-    const text = input.trim()
-    if (!text) return
-    if (!chatting) return setModal('plan')
+    const outcome = planCompose({
+      text: input,
+      chatting,
+      assistantEnabled: !!onOpenAssistant,
+      assistantOpen: assistantOpen && !!onOpenAssistant,
+    })
+    if (outcome.kind === 'ignore' || outcome.kind === 'assistant-open') return
+    if (outcome.kind === 'handoff') {
+      handedOffRef.current = true
+      setInput('')
+      // 只作为草稿交给面板；D05 打开并聚焦输入框，不自动发送。
+      onOpenAssistant?.(outcome.draft)
+      return
+    }
+    if (outcome.kind === 'demo-plan') return setModal('plan')
+    const text = outcome.text
     const recipient = members.find((m) => text.startsWith('@' + m.role) || text.startsWith('@' + m.name))
     setMessages((previous) => [...previous, { text, target: recipient?.id ?? target }])
     if (recipient) setTarget(recipient.id)
     setInput('')
   }
+
+  // 面板关闭（X / Escape / 面板内关闭）后回到原草稿输入焦点；打开时焦点交给面板。
+  useEffect(() => {
+    if (assistantOpen || !handedOffRef.current) return
+    handedOffRef.current = false
+    const frame = requestAnimationFrame(() => inputRef.current?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [assistantOpen])
   const shared = { step, revised, inspect, openFile }
   const popupTitles: Record<Modal, string> = {
     ...filenames,
@@ -336,17 +377,31 @@ export default function TeamHome({ page }: { page: Page }) {
                 maxLength={1200}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={
-                  !chatting
-                    ? '今天有什么工作需要安排？'
-                    : target === 'group'
-                      ? '给项目群留言，或 @ 团队成员'
-                      : `给${getMember(target).role}留言…`
+                  draftMode
+                    ? assistantOpen
+                      ? t('localComposeOpenHint')
+                      : t('localComposePlaceholder')
+                    : chatting
+                      ? onOpenAssistant
+                        ? target === 'group'
+                          ? t('localChatPlaceholderGroup')
+                          : t('localChatPlaceholderMember', { role: getMember(target).role })
+                        : target === 'group'
+                          ? '给项目群留言，或 @ 团队成员'
+                          : `给${getMember(target).role}留言…`
+                      : '今天有什么工作需要安排？'
                 }
               />
-              <button className="th-send" type="submit" disabled={!input.trim()}>
-                <Send size={16} />
-                发送
-              </button>
+              {draftMode && assistantOpen ? (
+                <span className="lw-th-open-hint" role="status" aria-live="polite">
+                  {t('localComposeOpenHint')}
+                </span>
+              ) : (
+                <button className="th-send" type="submit" disabled={!input.trim()}>
+                  <Send size={16} />
+                  {draftMode ? t('localComposeAction') : '发送'}
+                </button>
+              )}
             </form>
           </>
         ) : page === 'team' ? (
@@ -404,6 +459,11 @@ export default function TeamHome({ page }: { page: Page }) {
           )}
           {modal === 'mention' && (
             <>
+              {onOpenAssistant && (
+                <p className="lw-th-demo-note" role="note">
+                  {t('localDemoMentionHint')}
+                </p>
+              )}
               <button className="th-choice" onClick={() => message('group')}>
                 <Users size={19} />
                 项目群聊

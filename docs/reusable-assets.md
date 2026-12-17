@@ -273,7 +273,7 @@ function listFlows(): AgentFlowDefinition[]
 function roleTagFor(kind: AgentStageDef['kind'], override?: string): string
 ```
 
-**必须在 `src/features/agent-flows.ts` 里统一 import 一次**（`main.tsx` 已引入该文件）。否则「声明」不会生效，流程会从注册表里静默消失 —— 这是踩过的坑：注册靠 import 副作用，页面不再引用自己的 `features/<name>/agent/stages.ts` 时就丢了。
+**必须在 `src/features/agent-flows.ts` 里统一 import 一次**（`src/main.tsx` 已引入该文件）。否则「声明」不会生效，流程会从注册表里静默消失 —— 这是踩过的坑：注册靠 import 副作用，页面不再引用自己的 `features/<name>/agent/stages.ts` 时就丢了。
 
 ### 2.9 落库抽象 · `createMemorySink` / `createTaskSink`
 
@@ -1076,7 +1076,7 @@ IP 旧模板侧的 `TemplatePainter.draw()` 是同步的，采用注入模式：
 | `tts.ts` | `createSpeech(params)` | 语音合成 |
 | `src/api/voice-clone.ts` | `listVoices` / `createVoice` / `refreshVoice` / `deleteVoice` | 声音克隆 |
 | `src/api/media.ts` | `resolveMediaUrl(path)` | 媒体地址解析 |
-| `client.ts` | `api` / `v1Api`（axios 实例）、`ensureAccessToken`、`getAccessToken`、`setTokens`、`clearTokens`、`apiErrorMessage`、`apiRetryAfterSeconds` | 鉴权与通用请求 |
+| `src/api/client.ts` | `api` / `v1Api`（axios 实例）、`ensureAccessToken`、`getAccessToken`、`setTokens`、`clearTokens`、`apiErrorMessage`、`apiRetryAfterSeconds` | 鉴权与通用请求 |
 | `src/api/errors.ts` | `ApiError`、`parseApiError`、`throwApiError` | 错误归类 |
 | `workbench-ai.ts` | `isWorkbenchAiDemoMode()`、`defaultChatModel()`、`defaultReasoningEffort()`、`TTS_MODEL`、`PLATFORM_VOICES` | 模式判定与常量 |
 
