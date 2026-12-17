@@ -6,11 +6,13 @@
 
 **三阶段专项，所有开发者和 AI：开发优先，只做必要的阶段衔接检查，不等逐阶段人验。** 三阶段完成后由用户统一手测和反馈。下方启动及命令是参考，不是每张工单要跑的步骤。
 
-**下一步从[三阶段总规划与进度板](./docs/development.md)开始。** ① [记忆、模板](./docs/01-memory-templates-and-plugins.md)与[右侧助手、插件](./docs/01b-assistant-and-connections.md) → ② [平面、工作群、3D 团队](./docs/02-agent-mission-control.md) → ③ [全页接入与个人协作面板](./docs/03-workbench-panels.md)。以下是已有底座，不代表阶段已交付。
+**三阶段主线已落盘，状态为“已开发·待统测”，还没有经过真实账号/模型的人测。** 总进度、逐项交付范围、验证证据和未接项以[三阶段总规划与进度板](./docs/development.md)与[三阶段实现与待测清单](./docs/implementation-status.md)为准。规划分册：① [记忆、模板](./docs/01-memory-templates-and-plugins.md)与[右侧助手、插件](./docs/01b-assistant-and-connections.md) → ② [平面、工作群、3D 团队](./docs/02-agent-mission-control.md) → ③ [全页接入与个人协作面板](./docs/03-workbench-panels.md)。**“已开发”不等于 87 张定义卡全部通过，未接与部分接入项已单列。**
 
 - 统一启动、本地 Node/TypeScript 服务、官方 SDK 接入、独立 `DSH_HOME`、会话/恢复/停止、右侧 AI 对话和原生逐字流式通道已实现。
 - 原版 UI 已迁入为可操作的 **UI 参考**：人设与写作记忆、产品中心、产品细节图、模板海报、海报复刻、电商详情页、产品定位、多平台标题、视频脚本、直播脚本、小红书、公众号、朋友圈、配音工坊、数字人、采集与素材、账号与资产、会员方案。
 - UI 参考只使用本地虚构样例和页内状态，**不接真实业务、旧 API、旧 Agent、网络、持久化、支付或真实导出**。
+- **已替换为真实本机数据的入口**：总控台/我的团队（原生 Agent Teams 观察投影、工作群留言与发给总管）、我的记忆（MyBrain 本地库、提案审核、版本/恢复/两步删除、主体/模板、场景预览）、知识库与我的项目（复用记忆中枢的上下文过滤）、我的面板（三栏面板库/设计器/使用收稿/历史），以及侧栏“我的面板”。业务页左下的“本页面板”是通用桥接，能把输入整理成右栏草稿并收稿到输出槽；**不会自动改原页控件，回填为人工复制粘贴**。
+- **尚未实现或仅部分接入**：模型自动记忆召回/注入、Mnemon 自动学习/空闲复盘、应用内订阅安装与登录、模型切换、真实 23 页逐动作适配与控件级回填、D 组媒体生成、E 组真实账号/会员服务、原生 Teams 在真实模型下的多成员群聊实跑。详见[实现与待测清单](./docs/implementation-status.md)。
 - IP 口播视频、视频工厂两个视频制作平台已排除。
 - 真实订阅账号登录与模型调用由使用者本人在自己的电脑完成；仓库不保存账号、令牌或模型密钥。
 
@@ -47,13 +49,21 @@ npm start
 local.html / src/local/       本地工作台入口、壳层与路由
 src/app/                     工作台展示骨架、主题、导航
 src/features/ai-assistant/   真实 AI 对话抽屉
-src/features/*/               各业务 UI 参考（含 ui-reference 子目录）
+src/features/brain/           我的记忆/知识库/我的项目共用的真实记忆中枢
+src/features/mission/         总控台、平面指挥、3D 空间、工作群、我的团队
+src/features/panels/          我的面板工作台、23 页通用桥接、共享领域组件
+src/features/system/          插件与订阅只读连接状态
+src/features/*/               其余业务页仍为 UI 参考（含 ui-reference 子目录）
 src/services/local-workbench/ 浏览器同源 API 客户端
-server/local/                 HTTP/WS、授权、启动生命周期、总装
+server/local/                 HTTP/WS、授权、启动生命周期、系统总览、总装
+server/brain/                 本地 MyBrain 记忆库、提案、上下文预览、删除记录
+server/panels/                面板模板/工作/输出槽的持久化服务
+server/team/                  原生团队通知观察投影、房间消息与发给总管
 server/runtime/               DSH SDK 唯一适配器与流式投影
 server/workbench/             会话、幂等、停止、恢复、持久化
 shared/                       前后端共享契约
 plugins/assistant-stream/     只读 Cordis 逐字流式转发器
+plugins/team-mode/            agent-team 最大任务数与根启用配置补丁
 tests/local/                  本地测试与浏览器验收脚本
 ```
 

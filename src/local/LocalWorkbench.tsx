@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback } from 'react'
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { LayoutTemplate } from 'lucide-react'
 import { TooltipProvider } from '@no996/ui/tooltip'
 import { ThemeProvider } from '@/app/ThemeProvider'
 import { ZoomProvider } from '@/app/ZoomProvider'
@@ -9,6 +10,7 @@ import WorkbenchFrame, {
   useWorkbenchSidebarState,
 } from '@/app/WorkbenchFrame'
 import WorkbenchOutlet from '@/app/WorkbenchOutlet'
+import { WorkbenchNavIcon } from '@/app/WorkbenchNavIcon'
 import { InkCapsuleToaster } from '@/components/InkCapsuleToaster'
 import {
   LocalAssistantPanel,
@@ -37,8 +39,10 @@ import './local-workbench.css'
  */
 
 const TeamShortcuts = lazy(() => import('@/features/home/TeamShortcuts'))
+const PageWorkbenchBridge = lazy(() => import('@/features/panels/page-bridge'))
 const BrainPage = lazy(() => import('@/features/brain/BrainPage'))
 const MissionControlPage = lazy(() => import('@/features/mission/MissionControlPage'))
+const PanelsPage = lazy(() => import('@/features/panels/PanelsPage'))
 const ScriptLabReference = lazy(() => import('@/features/script-lab/ui-reference/ScriptLabReferencePage'))
 const referencePages = {
   'persona': lazy(() => import('@/features/persona/ui-reference/PersonaReferencePage')),
@@ -90,6 +94,29 @@ function LocalLoading() {
   )
 }
 
+/** 本地壳独有入口：真实的“我的面板”，不改动旧团队演示导航常量。 */
+function LocalPanelsLink({
+  iconRail,
+  onNavigate,
+}: {
+  iconRail: boolean
+  onNavigate?: () => void
+}) {
+  return (
+    <section className={`wb-nav-group lw-panels-link${iconRail ? ' lw-panels-link--rail' : ''}`} aria-label="我的面板">
+      <NavLink
+        to="/workbench/panels"
+        onClick={onNavigate}
+        className={({ isActive }) => `wb-nav-item ${isActive ? 'wb-nav-item--active' : ''}`}
+        aria-label="我的面板"
+      >
+        <WorkbenchNavIcon icon={LayoutTemplate} />
+        <span>我的面板</span>
+      </NavLink>
+    </section>
+  )
+}
+
 /** 壳层（顶栏/侧栏）本身不依赖登录或任务状态。 */
 function LocalShellLayout() {
   const { t } = useTranslation('workbench')
@@ -104,6 +131,10 @@ function LocalShellLayout() {
         full: false,
         shortcuts: (
           <>
+            <LocalPanelsLink
+              iconRail={sidebar.iconRail}
+              onNavigate={() => sidebar.setMobileOpen(false)}
+            />
             <LocalReferenceLinks
               iconRail={sidebar.iconRail}
               onNavigate={() => sidebar.setMobileOpen(false)}
@@ -131,6 +162,9 @@ function LocalShellLayout() {
       }
     >
       <WorkbenchOutlet />
+      <Suspense fallback={null}>
+        <PageWorkbenchBridge />
+      </Suspense>
     </WorkbenchFrame>
   )
 }
@@ -210,6 +244,14 @@ function LocalRoutes() {
       <Route path="/" element={<Navigate to={LOCAL_HOME_PATH} replace />} />
       <Route path="/workbench" element={<LocalShellLayout />}>
         <Route index element={<Navigate to="control" replace />} />
+        <Route
+          path="panels"
+          element={
+            <Suspense fallback={<LocalLoading />}>
+              <PanelsPage onOpenAssistant={(draft) => openAssistant(draft ? { draft } : undefined)} />
+            </Suspense>
+          }
+        />
         {LOCAL_TEAM_PAGES.map((page) => (
           <Route key={page} path={page} element={<LocalTeamPage page={page} />} />
         ))}

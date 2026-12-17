@@ -173,6 +173,7 @@ test('local shell mounts exactly one D05 assistant panel and opens it through th
   assert.ok(localEntry.includes('<LocalAssistantProvider>'))
   assert.ok(localEntry.includes('<BrainPage context="memory" />'))
   assert.ok(localEntry.includes('<MissionControlPage'))
+  assert.ok(localEntry.includes('<PanelsPage'))
   assert.ok(localEntry.includes('openAssistant({ draft })'))
   assert.ok(localEntry.includes("from '@/features/ai-assistant'"))
   assert.ok(!localEntry.includes('dangerouslySetInnerHTML'))
