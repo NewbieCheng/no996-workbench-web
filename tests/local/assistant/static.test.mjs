@@ -146,3 +146,16 @@ test('导出契约：Provider/View、命令式草稿/设置入口与壳层只读
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
   assert.match(css, /white-space: pre-wrap/)
 })
+
+test('“记住”允许在保存前删减、校对正文，原消息仅作来源，不直接当正文', () => {
+  const panel = read('src/features/ai-assistant/LocalAssistantPanel.tsx')
+  assert.ok(panel.includes('rememberBody'))
+  assert.ok(panel.includes('要记住的正文'))
+  assert.ok(panel.includes('value={rememberBody}'))
+  assert.ok(panel.includes('body,'))
+  assert.ok(panel.includes('sourceText: target.text.slice(0, 20_000)'))
+  assert.ok(panel.includes('记忆正文不能为空'))
+  assert.ok(panel.includes('记忆正文不能超过 60000 个字符'))
+  const css = read('src/features/ai-assistant/assistant-panel.css')
+  assert.match(css, /\.la-memory-dialog__textarea\s*\{[^}]*min-height:\s*120px/)
+})

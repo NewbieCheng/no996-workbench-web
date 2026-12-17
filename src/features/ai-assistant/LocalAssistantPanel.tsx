@@ -768,6 +768,7 @@ export function LocalAssistantPanel({ launcher = true, className }: LocalAssista
   const showNewInHeader = true
   const [rememberTarget, setRememberTarget] = useState<DisplayItem | null>(null)
   const [rememberTitle, setRememberTitle] = useState('')
+  const [rememberBody, setRememberBody] = useState('')
   const [rememberBusy, setRememberBusy] = useState<'proposal' | 'save' | null>(null)
   const [rememberError, setRememberError] = useState<string | null>(null)
   const [panelProposal, setPanelProposal] = useState<PanelProposal | null>(null)
@@ -784,6 +785,7 @@ export function LocalAssistantPanel({ launcher = true, className }: LocalAssista
     const firstLine = item.text.split(/\r?\n/, 1)[0]?.replace(/\s+/g, ' ').trim() ?? ''
     const short = [...firstLine].slice(0, 22).join('')
     setRememberTitle(`来自对话 · ${short || '新记忆'}`)
+    setRememberBody(item.text)
     setRememberError(null)
     setRememberTarget(item)
   }
@@ -791,9 +793,18 @@ export function LocalAssistantPanel({ launcher = true, className }: LocalAssista
   const submitRemember = async (mode: 'proposal' | 'save'): Promise<void> => {
     const target = rememberTarget
     const title = rememberTitle.trim()
+    const body = rememberBody.trim()
     if (!target) return
     if (title.length === 0) {
       setRememberError('请先填写记忆标题。')
+      return
+    }
+    if (body.length === 0) {
+      setRememberError('记忆正文不能为空；请填入要记住的内容，或取消本次保存。')
+      return
+    }
+    if ([...body].length > 60_000) {
+      setRememberError('记忆正文不能超过 60000 个字符；请删减后再保存。')
       return
     }
     setRememberBusy(mode)
@@ -806,7 +817,7 @@ export function LocalAssistantPanel({ launcher = true, className }: LocalAssista
           {
             requestId: crypto.randomUUID(),
             title,
-            body: target.text,
+            body,
             templateKey: 'blank',
             sourceKind: 'conversation',
             sourceText: target.text.slice(0, 20_000),
@@ -821,7 +832,7 @@ export function LocalAssistantPanel({ launcher = true, className }: LocalAssista
           {
             requestId: crypto.randomUUID(),
             title,
-            body: target.text,
+            body,
             templateKey: 'blank',
             authority: 'user_confirmed',
             attribution: target.role === 'user' ? 'self' : 'ai',
@@ -1226,6 +1237,16 @@ export function LocalAssistantPanel({ launcher = true, className }: LocalAssista
               <span>将保存的正文</span>
               <p>{rememberTarget.text}</p>
             </div>
+            <label className="la-memory-dialog__label">
+              要记住的正文（已从原消息填入，可删减为其中一句、校对或补充；不会改动原会话）
+              <textarea
+                className="la-memory-dialog__input la-memory-dialog__textarea"
+                value={rememberBody}
+                maxLength={60_000}
+                rows={6}
+                onChange={(event) => setRememberBody(event.target.value)}
+              />
+            </label>
             {rememberError ? (
               <p className="la-memory-dialog__error" role="alert">{rememberError}</p>
             ) : null}
