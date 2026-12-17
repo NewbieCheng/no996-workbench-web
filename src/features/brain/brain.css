@@ -567,6 +567,21 @@
   margin: 0;
 }
 
+.brain-preview-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  color: var(--brain-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.brain-preview-check input {
+  accent-color: var(--brain-primary);
+  cursor: pointer;
+}
+
 /* 模板与引擎 */
 .brain-template-list {
   display: flex;

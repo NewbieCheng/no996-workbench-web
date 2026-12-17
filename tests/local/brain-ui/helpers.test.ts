@@ -661,3 +661,19 @@ test('buildContextDraft 空结果明确不带入正文；超预算时截断并�
   assert.ok(limited.text.length < BRAIN_CONTEXT_DRAFT_MAX_CHARS + 400)
   assert.ok(limited.text.includes('以下是我的本次请求'))
 })
+
+test('buildContextDraft 记录用户未勾选的可用条数，不把它们说成被隐私/权限排除', () => {
+  const result = BrainContextPreviewResultSchema.parse({
+    selection: { projectId: null, personaId: null, productId: null, channel: null, purpose: null },
+    items: [
+      { document: makeDoc({ id: 'mem_a', title: '已勾选的规则', body: '正文 A' }), reasons: ['作用域匹配'] },
+    ],
+    missing: [],
+    counts: { ...EMPTY_COUNTS, evaluated: 3, included: 3 },
+  })
+  const { text } = buildContextDraft(result, [], { skippedByUser: 2 })
+  assert.match(text, /可用 3 条（本次勾选带入 1 条，未勾选 2 条；评估 3 条/)
+  assert.match(text, /已排除 隐私 1/)
+  assert.ok(text.includes('已勾选的规则'))
+  assert.ok(!text.includes('未勾选的第二篇'))
+})

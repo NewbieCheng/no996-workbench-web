@@ -253,6 +253,7 @@ export default function BrainPage({ initialTab = 'memory', context = 'memory' }:
   const [previewChannel, setPreviewChannel] = useState('')
   const [previewPurpose, setPreviewPurpose] = useState('')
   const [preview, setPreview] = useState<PreviewState>({ kind: 'idle' })
+  const [previewIncluded, setPreviewIncluded] = useState<Record<string, boolean>>({})
 
   // 自定义模板
   const [templateNameInput, setTemplateNameInput] = useState('')
@@ -978,6 +979,9 @@ export default function BrainPage({ initialTab = 'memory', context = 'memory' }:
         controller.signal,
       )
       if (seq !== previewSeq.current) return
+      const included: Record<string, boolean> = {}
+      for (const item of result.items) included[item.document.id] = true
+      setPreviewIncluded(included)
       setPreview({ kind: 'results', result })
     } catch (error) {
       if (seq !== previewSeq.current) return
@@ -988,16 +992,22 @@ export default function BrainPage({ initialTab = 'memory', context = 'memory' }:
   /** 把当前预览结果整理成右栏草稿；不发送、不调用模型、不改变库或授权。 */
   const handoffPreviewToAssistant = () => {
     if (preview.kind !== 'results') return
-    if (preview.result.items.length === 0) {
-      setNotice('当前预览没有可用记忆，未带入右栏；不会退回使用其他项目或未授权资料。')
+    const chosen = preview.result.items.filter((item) => previewIncluded[item.document.id] !== false)
+    if (chosen.length === 0) {
+      setNotice('没有勾选任何可用记忆，未带入右栏；不会退回使用其他项目或未授权资料。')
       return
     }
-    const { text, truncated } = buildContextDraft(preview.result, entities)
+    const skippedByUser = preview.result.items.length - chosen.length
+    const { text, truncated } = buildContextDraft(
+      { ...preview.result, items: chosen },
+      entities,
+      { skippedByUser },
+    )
     openAssistant({ draft: text })
     setNotice(
       truncated
-        ? '已把可用记忆草稿带入右侧助手输入框（未发送）；草稿达到长度上限，部分正文已截断，请回记忆页核对完整内容后再手动补充请求并发送。'
-        : '已把可用记忆草稿带入右侧助手输入框（未发送）；请核对引用范围，在末尾补充本次请求后手动发送。',
+        ? `已把 ${chosen.length}/${preview.result.items.length} 条可用记忆草稿带入右侧助手输入框（未发送）；草稿达到长度上限，部分正文已截断，请回记忆页核对完整内容后再手动补充请求并发送。`
+        : `已把 ${chosen.length}/${preview.result.items.length} 条可用记忆草稿带入右侧助手输入框（未发送）；请核对引用范围，在末尾补充本次请求后手动发送。`,
     )
   }
 
@@ -1799,12 +1809,12 @@ export default function BrainPage({ initialTab = 'memory', context = 'memory' }:
                 type="button"
                 size="sm"
                 onClick={handoffPreviewToAssistant}
-                disabled={preview.result.items.length === 0}
+                disabled={preview.result.items.every((item) => previewIncluded[item.document.id] === false)}
               >
                 带入右栏草稿（不发送）
               </Button>
               <span className="domain-muted domain-small">
-                只写入右侧助手输入框，仍需你核对后手动补充请求并发送；不会自动注入，也不会调用模型。
+                只带入上面勾选的条目并写入右侧助手输入框，仍需你核对后手动补充请求并发送；不会自动注入，也不会调用模型。
               </span>
             </div>
             {preview.result.items.length === 0 ? (
@@ -1816,6 +1826,20 @@ export default function BrainPage({ initialTab = 'memory', context = 'memory' }:
                 {preview.result.items.map((item) => (
                   <li key={item.document.id} className="brain-preview-item">
                     <div className="brain-doc-item__top">
+                      <label className="brain-preview-check">
+                        <input
+                          type="checkbox"
+                          checked={previewIncluded[item.document.id] !== false}
+                          onChange={(event) =>
+                            setPreviewIncluded((prev) => ({
+                              ...prev,
+                              [item.document.id]: event.target.checked,
+                            }))
+                          }
+                          aria-label={`带入记忆《${item.document.title}》`}
+                        />
+                        <span>带入</span>
+                      </label>
                       <span className="brain-doc-item__title">{item.document.title}</span>
                       <span className="domain-mono domain-muted">v{item.document.revision}</span>
                     </div>
