@@ -782,10 +782,20 @@ export function LocalAssistantPanel({ launcher = true, className }: LocalAssista
   }
 
   const openRemember = (item: DisplayItem): void => {
-    const firstLine = item.text.split(/\r?\n/, 1)[0]?.replace(/\s+/g, ' ').trim() ?? ''
+    // 若用户先在消息里划选了一段文字，就以该段预填正文；选择不属于这条消息时退回整条消息。
+    let selected = ''
+    try {
+      selected = window.getSelection()?.toString().trim() ?? ''
+    } catch {
+      selected = ''
+    }
+    const body = selected.length > 0 && [...selected].length <= 60_000 && item.text.includes(selected)
+      ? selected
+      : item.text
+    const firstLine = body.split(/\r?\n/, 1)[0]?.replace(/\s+/g, ' ').trim() ?? ''
     const short = [...firstLine].slice(0, 22).join('')
     setRememberTitle(`来自对话 · ${short || '新记忆'}`)
-    setRememberBody(item.text)
+    setRememberBody(body)
     setRememberError(null)
     setRememberTarget(item)
   }
@@ -1222,6 +1232,7 @@ export function LocalAssistantPanel({ launcher = true, className }: LocalAssista
             <p className="la-memory-dialog__hint">
               你正在手动保存{rememberTarget.role === 'user' ? '自己发送的原话' : '助手的回复内容'}。
               来源将标为“右侧对话”；这不会把其它消息或整段历史一起保存，也不会自动改写已有规则。
+              若你先在消息里划选了一段文字，正文会预填该段；未划选则填入整条消息，两种方式都可以继续删减或校对。
             </p>
             <label className="la-memory-dialog__label">
               记忆标题
