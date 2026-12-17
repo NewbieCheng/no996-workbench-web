@@ -76,6 +76,7 @@ test('P3 只依赖 react、zod、共享合同、DomainLayout、助手 Provider �
     '../ai-assistant/LocalAssistantProvider.tsx',
     '../../services/local-workbench/errors.ts',
     '../../../shared/panel-contract.ts',
+    '../../../shared/brain-contract.ts',
   ])
   for (const file of OWN_FILES.filter((name) => /\.(ts|tsx)$/.test(name))) {
     const source = stripComments(read(`${FEATURE_DIR}/${file}`))
@@ -223,4 +224,18 @@ test('P7 样式全部限定在 .panels-* 前缀，三栏宽屏网格 + 窄屏堆
   assert.match(css, /var\(--panels-muted-fg\)/)
   assert.match(css, /:focus-visible/)
   assert.match(read(`${FEATURE_DIR}/PanelsPage.tsx`), /import '\.\/panels\.css'/)
+})
+
+test('P8 我的面板输出可人工存为待确认记忆候选，且只经 api.ts 发起请求', () => {
+  const api = read(`${FEATURE_DIR}/api.ts`)
+  const page = stripComments(read(`${FEATURE_DIR}/PanelsPage.tsx`))
+  assert.ok(api.includes("client.postDomain('/brain/proposal/create', input, BrainProposalCreateResultSchema, signal)"))
+  assert.ok(api.includes('createMemoryProposal(input'))
+  assert.equal(/\bpostDomain\s*\(/.test(page), false)
+  assert.ok(page.includes('handleSaveOutputAsMemory'))
+  assert.ok(page.includes("sourceKind: 'manual'"))
+  assert.ok(page.includes('存为记忆候选'))
+  assert.ok(page.includes('已存为记忆候选（待确认）'))
+  assert.ok(page.includes("window.dispatchEvent(new Event('no996:brain-updated'))"))
+  assert.ok(page.includes('不会自动改写规则，也不会调用模型'))
 })

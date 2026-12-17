@@ -15,6 +15,10 @@ import {
   type WorkCreateInput,
 } from '../../../shared/panel-contract.ts'
 import {
+  BrainProposalCreateRequestSchema,
+  type BrainProposalCreateRequest,
+} from '../../../shared/brain-contract.ts'
+import {
   Alert,
   Badge,
   DomainLoading,
@@ -132,6 +136,8 @@ export default function PanelsPage({ onOpenAssistant, initialPageId }: PanelsPag
   const [receiveSource, setReceiveSource] = useState(DEFAULT_RECEIVE_SOURCE)
   const [receipt, setReceipt] = useState<ReceiptState | null>(null)
   const [archiveWorkArmed, setArchiveWorkArmed] = useState<string | null>(null)
+  const [memoryCandidateBusy, setMemoryCandidateBusy] = useState<string | null>(null)
+  const [memoryCandidateSaved, setMemoryCandidateSaved] = useState<string[]>([])
 
   const controllersRef = useRef(new Map<string, AbortController>())
   const seqRef = useRef(new Map<string, number>())
@@ -1107,6 +1113,55 @@ export default function PanelsPage({ onOpenAssistant, initialPageId }: PanelsPag
       )
     } catch {
       failCopy()
+    }
+  }
+
+  /** 面板输出版本 → 我的记忆待确认提案；只创建候选，不写正式记忆、不改规则、不调用模型。 */
+  async function handleSaveOutputAsMemory(
+    work: PanelWork,
+    slotName: string,
+    output: PanelOutput,
+    key: string,
+  ): Promise<void> {
+    if (memoryCandidateBusy !== null || memoryCandidateSaved.includes(key)) return
+    const text = output.text.trim()
+    if (text === '') {
+      setNotice({ tone: 'danger', text: '这份输出没有正文，不能存为记忆候选。' })
+      return
+    }
+    const request: BrainProposalCreateRequest = {
+      requestId: newRequestId(),
+      title: `${work.name} · ${slotName}`.slice(0, 100),
+      body: text.slice(0, 60_000),
+      sourceKind: 'manual',
+      sourceText: text.slice(0, 8_000),
+      rationale: `来自面板工作「${work.name}」槽位「${slotName}」的手动输出，由我选择存为待确认记忆候选。`.slice(0, 400),
+    }
+    const checked = BrainProposalCreateRequestSchema.safeParse(request)
+    if (!checked.success) {
+      setNotice({
+        tone: 'danger',
+        text: `输出内容不能创建记忆候选：${checked.error.issues[0]?.message ?? '请检查内容与长度'}`,
+      })
+      return
+    }
+    const controller = new AbortController()
+    setMemoryCandidateBusy(key)
+    try {
+      await api.createMemoryProposal(checked.data, controller.signal)
+      setMemoryCandidateSaved((prev) => (prev.includes(key) ? prev : [...prev, key]))
+      setNotice({
+        tone: 'ok',
+        text: '已存为记忆候选（待确认）。请到“我的记忆 → 待确认”审核并接受后才会写入正式记忆；不会自动改写规则，也不会调用模型。',
+      })
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('no996:brain-updated'))
+    } catch (error) {
+      setNotice({
+        tone: 'danger',
+        text: `保存记忆候选失败：${describePanelError(error)} 不会自动重试或改写正式记忆。`,
+      })
+    } finally {
+      setMemoryCandidateBusy(null)
     }
   }
 
@@ -2643,6 +2698,7 @@ export default function PanelsPage({ onOpenAssistant, initialPageId }: PanelsPag
                             </div>
                             {group.versions.map((entry) => {
                               const sourceMeta = outputSourceMeta(entry.output.source)
+                              const memoryKey = `${selectedWork.id}:${group.slot}:${entry.version}:${entry.output.updatedAt}`
                               return (
                                 <div key={`${group.slot}-${entry.version}`} className="panels-output-version">
                                   <div className="panels-output-version__head">
@@ -2655,14 +2711,29 @@ export default function PanelsPage({ onOpenAssistant, initialPageId }: PanelsPag
                                     </span>
                                   </div>
                                   <p className="domain-prose panels-output-text">{entry.output.text}</p>
-                                  <button
-                                    type="button"
-                                    className="panels-btn panels-btn--sm"
-                                    onClick={() => handleCopyOutput(entry.output.text)}
-                                    aria-label={`复制 ${group.slot} 第 ${entry.version} 版为回填稿`}
-                                  >
-                                    复制为回填稿
-                                  </button>
+                                  <div className="panels-actions">
+                                    <button
+                                      type="button"
+                                      className="panels-btn panels-btn--sm"
+                                      onClick={() => handleCopyOutput(entry.output.text)}
+                                      aria-label={`复制 ${group.slot} 第 ${entry.version} 版为回填稿`}
+                                    >
+                                      复制为回填稿
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="panels-btn panels-btn--sm"
+                                      onClick={() => void handleSaveOutputAsMemory(selectedWork, group.slot, entry.output, memoryKey)}
+                                      disabled={memoryCandidateBusy !== null || memoryCandidateSaved.includes(memoryKey)}
+                                      aria-label={`将 ${group.slot} 第 ${entry.version} 版存为记忆候选`}
+                                    >
+                                      {memoryCandidateBusy === memoryKey
+                                        ? '保存中…'
+                                        : memoryCandidateSaved.includes(memoryKey)
+                                          ? '已存为候选'
+                                          : '存为记忆候选'}
+                                    </button>
+                                  </div>
                                 </div>
                               )
                             })}
@@ -2671,6 +2742,7 @@ export default function PanelsPage({ onOpenAssistant, initialPageId }: PanelsPag
                       )}
                       <p className="panels-input-meta">
                         “复制为回填稿”只复制文本，并提示你到来源页面粘贴、校对；本页不会自动修改原页面控件，也不会自动发布。
+                        “存为记忆候选”只创建待确认提案，不会直接写正式记忆、修改规则或调用模型；请到“我的记忆 → 待确认”审核接受。
                       </p>
                     </div>
                   </div>

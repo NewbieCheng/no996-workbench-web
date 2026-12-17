@@ -27,6 +27,11 @@ import {
   type WorkUpdateInput,
 } from '../../../shared/panel-contract.ts'
 import { LocalApiError } from '../../services/local-workbench/errors.ts'
+import {
+  BrainProposalCreateResultSchema,
+  type BrainProposalCreateRequest,
+  type BrainProposalCreateResult,
+} from '../../../shared/brain-contract.ts'
 
 const CLIENT_API_BASE = '/local/v1'
 const PANELS_BASE = PANEL_API_PREFIX.startsWith(CLIENT_API_BASE)
@@ -110,6 +115,8 @@ export interface PanelApi {
   workList(input: WorkListInput, signal?: AbortSignal): Promise<PanelWork[]>
   workGet(input: WorkGetRequest, signal?: AbortSignal): Promise<PanelWork>
   workArchive(input: WorkArchiveRequest, signal?: AbortSignal): Promise<PanelWork>
+  /** 把面板输出手动保存为待确认记忆候选；不直接写正式记忆、不调用模型。 */
+  createMemoryProposal(input: BrainProposalCreateRequest, signal?: AbortSignal): Promise<BrainProposalCreateResult>
 }
 
 /** UUIDs satisfy RequestIdSchema's 8-128 safe character rule. */
@@ -171,6 +178,9 @@ export function createPanelApi(client: PanelApiClient): PanelApi {
     },
     workArchive(input, signal) {
       return client.postDomain(PANEL_PATHS.workArchive, input, PanelWorkSchema, signal)
+    },
+    createMemoryProposal(input, signal) {
+      return client.postDomain('/brain/proposal/create', input, BrainProposalCreateResultSchema, signal)
     },
   }
 }
