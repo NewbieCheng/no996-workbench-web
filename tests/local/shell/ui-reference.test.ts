@@ -409,7 +409,8 @@ test('local shell mounts the five reference routes and navigation slot without o
   assert.ok(entry.includes('data-lw-reference-page={page}'))
   assert.ok(entry.includes("team: true") && entry.includes('full: false'))
   assert.equal((entry.match(/<LocalAssistantPanel\b/g) ?? []).length, 1)
-  assert.ok(entry.includes('useAssistantPanelOpen'))
+  assert.ok(entry.includes("import('@/features/mission/MissionControlPage')"))
+  assert.ok(entry.includes('<MissionControlPage'))
   for (const bad of ['auth/AuthContext', 'services/workbench-tasks', 'features/auth', 'app/WorkbenchLayout']) {
     assert.equal(importsOf(entry).some((specifier) => specifier.includes(bad)), false, bad)
   }

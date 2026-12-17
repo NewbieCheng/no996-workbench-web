@@ -14,7 +14,6 @@ import {
   LocalAssistantPanel,
   LocalAssistantProvider,
   openAssistant,
-  useAssistantPanelOpen,
 } from '@/features/ai-assistant'
 import {
   LOCAL_HOME_PATH,
@@ -37,9 +36,9 @@ import './local-workbench.css'
  * - 旧 src/main.tsx、src/App.tsx、dev:team 完全不经过这里。
  */
 
-const TeamHome = lazy(() => import('@/features/home/TeamHome'))
 const TeamShortcuts = lazy(() => import('@/features/home/TeamShortcuts'))
 const BrainPage = lazy(() => import('@/features/brain/BrainPage'))
+const MissionControlPage = lazy(() => import('@/features/mission/MissionControlPage'))
 const ScriptLabReference = lazy(() => import('@/features/script-lab/ui-reference/ScriptLabReferencePage'))
 const referencePages = {
   'persona': lazy(() => import('@/features/persona/ui-reference/PersonaReferencePage')),
@@ -138,7 +137,6 @@ function LocalShellLayout() {
 
 /** 团队页：总控台草稿只交给 D05 面板（不自动发送）；其余页面保持演示。 */
 function LocalTeamPage({ page }: { page: LocalTeamPage }) {
-  const assistantOpen = useAssistantPanelOpen()
   const handOffDraft = useCallback((draft?: string) => {
     // D05 约定：非空字符串才会覆盖输入框草稿；不会自动发送或创建轮次。
     if (draft && draft.trim()) openAssistant({ draft })
@@ -153,7 +151,10 @@ function LocalTeamPage({ page }: { page: LocalTeamPage }) {
       ) : page === 'projects' ? (
         <BrainPage context="projects" />
       ) : (
-        <TeamHome page={page} onOpenAssistant={handOffDraft} assistantOpen={assistantOpen} />
+        <MissionControlPage
+          initialView={page === 'team' ? 'team' : 'board'}
+          onOpenAssistant={handOffDraft}
+        />
       )}
     </Suspense>
   )
