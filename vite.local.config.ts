@@ -108,14 +108,10 @@ export default defineConfig(() => {
     worker: {
       format: 'es',
     },
-    optimizeDeps: {
-      include: ['mammoth', 'jszip'],
-    },
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
         '@no996/ui': fileURLToPath(new URL('./packages/ui/src', import.meta.url)),
-        '@no996/video-editor': fileURLToPath(new URL('./packages/video-editor/src', import.meta.url)),
         tailwindcss: fileURLToPath(new URL('./node_modules/tailwindcss', import.meta.url)),
       },
     },

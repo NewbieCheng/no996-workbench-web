@@ -315,7 +315,7 @@ test('preview notices keep the UI preview wording in both locales and never clai
 test('ui-reference pure modules stay free of React, old services, network and storage', () => {
   const dir = join(process.cwd(), 'src', 'local', 'ui-reference')
   const files = readdirSync(dir).filter((name) => /\.(?:ts|tsx|css)$/.test(name))
-  assert.ok(files.includes('index.ts') && files.includes('PageStubs.tsx'))
+  assert.ok(files.includes('index.ts'))
   const pureModules = ['index.ts', 'types.ts', 'catalog.ts', 'fixtures.ts', 'assets.ts', 'notices.ts']
   for (const file of pureModules) {
     const source = read(`src/local/ui-reference/${file}`)
@@ -333,7 +333,7 @@ test('ui-reference pure modules stay free of React, old services, network and st
     assert.equal(/\b(?:fetch|XMLHttpRequest|WebSocket|localStorage|sessionStorage|indexedDB)\s*\(/.test(source), false, file)
     assert.equal(/https?:\/\/(?!www\.w3\.org\/2000\/svg)/.test(source), false, file)
   }
-  const tsxImports = [...importsOf(read('src/local/ui-reference/PageStubs.tsx')), ...importsOf(read('src/local/ui-reference/LocalReferenceLinks.tsx'))]
+  const tsxImports = importsOf(read('src/local/ui-reference/LocalReferenceLinks.tsx'))
   for (const specifier of tsxImports) {
     assert.equal(
       /auth|services\/|@\/api|workbench-tasks|features\/(?!ai-assistant)/.test(specifier),
@@ -363,7 +363,6 @@ test('local navigation lists all original UI reference pages by group with local
   assert.equal((block.match(/groupKey:\s*'navGroupAccount'/g) ?? []).length, 2)
   assert.equal((block.match(/labelKey:\s*'[^']+'/g) ?? []).length, 18)
   assert.equal((block.match(/descriptionKey:\s*'[^']+'/g) ?? []).length, 18)
-  assert.ok(navigation.includes('export const showTeamPages = import.meta.env.DEV || import.meta.env.MODE === \'team-demo\''))
   assert.ok(navigation.includes('export const localWorkbenchNavigation = teamNavigation'))
 
   const zh = JSON.parse(read('src/i18n/locales/zh-CN/workbench.json')) as Record<string, string>

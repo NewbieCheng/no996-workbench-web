@@ -7,13 +7,8 @@
 @import './styles/toast-inkcapsule.css';
 @import './styles/components.css';
 @import './styles/workbench.css';
-@import './styles/video-export-diagnostic.css';
 @import './styles/workbench-page-chrome.css';
 @import './styles/workbench-page-transition.css';
-@import './styles/agent-ui.css';
-@import './styles/features.css';
-@import './styles/capture-filters.css';
-@import './styles/login.css';
 @source './';
 @source '../packages/ui/src';
 @custom-variant dark (&:where(.dark, .dark *));

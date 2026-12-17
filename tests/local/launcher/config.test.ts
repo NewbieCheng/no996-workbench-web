@@ -43,7 +43,7 @@ test('vite.local.config.ts: isolated /workbench/ base, local-entry plugin, no le
   const alias = config.resolve.alias
   assert.equal(normalizePath(alias['@']), normalizePath(join(repoRoot, 'src')))
   assert.equal(normalizePath(alias['@no996/ui']), normalizePath(join(repoRoot, 'packages', 'ui', 'src')))
-  assert.equal(normalizePath(alias['@no996/video-editor']), normalizePath(join(repoRoot, 'packages', 'video-editor', 'src')))
+  assert.equal(alias['@no996/video-editor'], undefined)
   assert.equal(normalizePath(alias.tailwindcss), normalizePath(join(repoRoot, 'node_modules', 'tailwindcss')))
 })
 

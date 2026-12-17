@@ -1,45 +1,37 @@
 # 不加班 AI 工作台 · AI 开发约束
 
-本文件面向所有接手本项目的 AI 与协作者。开工先读 [README.md](./README.md)、[架构目标](./docs/architecture.md) 和 [近期开发计划](./docs/development.md)。**用户当前明确提出的要求优先于任何文档、历史代码与归档。**
+开工先读 [README.md](./README.md)、[架构](./docs/architecture.md)、[开发计划](./docs/development.md) 和 [UI 规范](./docs/ui-guidelines.md)。
 
-## 1. 唯一项目方向
+## 方向
 
-本项目是 **本地运行、独立窗口、由原生 DSH Runtime 驱动的 AI 工作台**。
+- 本项目是本地运行、独立窗口的 AI 工作台，不是 DSH/豆包/Codex 插件。
+- `@deepseek-ai/dsh-sdk-client` + 独立 `DSH_HOME` 是唯一执行通道；DSH 负责 Agent、Session、模型、上下文、工具与权限。
+- Codex 订阅只使用 `dsh-codex-subscription@3.4.0`（provider `openai-codex`），不恢复 Codex CLI、旧 API Key 设置或旧 Go 后端。
+- 浏览器只访问同源 `/local/v1`；Node.js + TypeScript 负责本地业务边界、生命周期与数据。
+- 不修改 DSH 源码，不复制桌面凭证，不把用户原有 profile 当工作区。
 
-- 工作台页面独立，不绑定 DSH、豆包工作、Codex 中任何一个宿主。它们可以启动项目，开发辅助工具也可以参与开发，但都不是工作台的运行时依赖。
-- Node.js + TypeScript 是工作台自己的本地业务后端，负责工作区、业务 API 与生命周期管理。
-- AI 内核使用 `@deepseek-ai/dsh-sdk-client` 经 stdio JSON-RPC 连接原生 DSH Runtime。Agent、Session、工具调用、权限等底层能力复用 DSH。
-- Runtime 使用独立 Profile、独立 `DSH_HOME` 与独立数据区域；不依赖修改 DSH 源码，不把用户原有配置和工作区当作工作台数据目录。
-- Cordis 插件拓展层是后续能力接入位置，包括记忆、多智能体、视频制作工具、自定义 Skill 等；每项能力以实际验证的 SDK／插件通道为准。
-- 数据与素材归入工作台自己的记忆库、自定义工作区及业务工程。旧版不加班后端、账号、会员、计费与代理不是新架构的必要组成。
+## UI 参考规则
 
-**统一启动 `npm start` 是后续目标，不是当前已实现能力。** 到阶段 00 为止只重整了文档；没有新增本地业务服务，没有安装或连接 SDK，也没有运行中的新架构后端。实际进度只看 [开发计划](./docs/development.md) 和用户当前要求，不把目标写成现状。
+- `src/features/` 下的页面目前是 **UI 参考**，使用虚构本地样例和页内状态。
+- 不接真实模型、旧 Agent、旧 API、IndexedDB 队列、真实上传/下载/支付/持久化。
+- 页面动作必须有明确的“UI 预览”反馈；不能把模拟进度或样张写成真实结果。
+- 保留本仓主题令牌、响应式、深色模式与可访问性；样式限定在页面根作用域。
+- IP 口播视频、视频工厂两个视频制作平台不进入本地 UI 参考。
 
-## 2. 架构与开发边界
+## 开发规则
 
-1. 浏览器工作台只访问本项目自己的 Node.js 服务，不直接拉起 Runtime 或持有模型密钥；本地 HTTP／WebSocket 的端点与事件契约在设计落地时另行确认。
-2. Node.js 服务通过官方 SDK／RPC 驱动 Runtime。不要自研一套 Agent loop、Session、工具调度或权限体系来替代 DSH 原生能力，也不要假设未经核验的 SDK 方法存在。
-3. 现有 `src/agent/`、浏览器后台任务、`src/api/`、登录与账号逻辑属于旧 Web 实现。保留它们不等于要继续扩写这套架构，也不授权在本轮删除、迁移或重构。
-4. 代码、旧接口与当前架构冲突时，以用户当前要求、[架构目标](./docs/architecture.md) 与 [开发计划](./docs/development.md) 为准。旧代码只能证明「以前这样实现」，不能证明「现在必须接入」。
-5. 不启动或依赖原 Go 后端来证明新主线完成。未经用户明确要求，不部署、不提交、不推送、不安装新依赖、不修改 Runtime 源码或外部仓库。
-6. 真实执行、本地演示、尚未实现、等待验证必须明确区分。浏览器不保存模型长期密钥；不要把测试、演示或模拟回复冒充真实运行结果。
+- 先跑基线：`npm run typecheck`、`npm run test:local`、`npm run build:local`。
+- 只改当前任务范围；真实业务接线由负责人逐项指定，不能把全部 UI 参考一次性改成假成功。
+- 不擅自恢复已删除的旧页面、旧运行时、旧文档或归档。
+- 不在仓库、日志、文档或提交中写入账号、密钥、令牌、私人素材或本机绝对路径。
+- 未经明确要求不 commit/push/发布；需要提交时只提交源码、测试与文档，不提交 `dist/`、`.verify/`、`.local` 或数据目录。
+- 外部来源与许可登记见 [MIGRATION_PROVENANCE.md](./MIGRATION_PROVENANCE.md)。
 
-## 3. 保护已有 UI 与资产
+## 当前保留文档
 
-- 保留现有 UI 样式、主题、组件、页面骨架、导航与已经做出的面板；包括首页团队／海岛／平面指挥等交互原型、视频编辑器与视频工厂、媒体工具和设计稿。它们是后续工作台的外观与交互资产，不因旧运行时退役而删除。
-- [UI 规范](./docs/ui-guidelines.md) 约束现有界面的维护与复用；[可复用资产清单](./docs/reusable-assets.md) 是可查阅的旧 Web 实现索引，里面的旧模型调用、浏览器 Agent、队列与接口不是新架构必做项。
-- 样式复用与旧后端接线是两件事。不要为了「统一架构」擅自整套重画 UI，也未经要求不要继续给旧 API 添加业务页面、会员逻辑或部署流程。
-
-## 4. 开发节奏
-
-- 每次只推进用户当前要求的阶段与范围，不沿 V0.3 或旧需求稿自行续做功能。文档中的后续阶段是待命工作，不构成自动开工授权。
-- 先打通最小真实核心链路：统一启动 → 本地业务服务 → SDK 连接独立 Runtime → 创建真实会话 → 一条消息的流式回复。之后按用户指定顺序逐个接入面板。
-- 小步实施：改动前核对实际代码与未提交的工作区；保留用户已有修改。只改必要文件，完成后如实说明改动、验证证据与未验证范围。
-- 默认只改本地工作区，不自动 commit／push／发布。文档任务不顺手修改业务代码；需要代码变动的任务先说明边界。
-
-## 5. 文档与验证
-
-- 现役入口只有本文件、[README.md](./README.md)、[架构目标](./docs/architecture.md)、[开发计划](./docs/development.md)、[UI 规范](./docs/ui-guidelines.md)、[可复用资产清单](./docs/reusable-assets.md)。媒体技术参考与许可登记在 README 中单独列出，只用于对应资产。
-- `docs/archive/` 是历史备份，不进入默认开发上下文，不据此新增功能或要求先做 V0.3。新事实改变架构时直接更新现役文档，不另起一套重复方案。
-- `docs/reusable-assets.md` 新增可复用件时同步登记。`npm run test:docs` 机械核对清单路径、导出名与旧网页路由表层登记；**它不验证新架构、运行行为、安全性或文档描述的真实性**。其余旧测试也不等于新架构验收。
-- 外部来源、字体许可与改编证据登记在 [MIGRATION_PROVENANCE.md](./MIGRATION_PROVENANCE.md)，保留署名与许可文件；历史路径只作溯源，不是运行时读取或安装指令。
+- [README.md](./README.md)
+- [架构](./docs/architecture.md)
+- [开发计划](./docs/development.md)
+- [UI 规范](./docs/ui-guidelines.md)
+- [协作者接手提示词](./docs/collaborator-handoff-prompt.md)
+- [迁移来源与许可](./MIGRATION_PROVENANCE.md)

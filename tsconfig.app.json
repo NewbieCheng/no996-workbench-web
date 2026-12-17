@@ -18,9 +18,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@no996/ui": ["./packages/ui/src/index.ts"],
-      "@no996/ui/*": ["./packages/ui/src/*"],
-      "@no996/video-editor": ["./packages/video-editor/src/index.ts"],
-      "@no996/video-editor/*": ["./packages/video-editor/src/*"]
+      "@no996/ui/*": ["./packages/ui/src/*"]
     },
 
     /* Linting */

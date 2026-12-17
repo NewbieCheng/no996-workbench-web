@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   LOCAL_HOME_PATH,
@@ -178,29 +178,23 @@ test('local shell mounts exactly one D05 assistant panel and opens it through th
   assert.ok(!/fetch\s*\(|XMLHttpRequest|WebSocket/.test(localEntry), 'local shell itself must not call the network')
 })
 
-test('WorkbenchFrame is presentational and old WorkbenchLayout keeps its public call shape', () => {
+test('WorkbenchFrame is presentational and legacy WorkbenchLayout was removed', () => {
   const frame = stripComments(read('src/app/WorkbenchFrame.tsx'))
-  const layout = read('src/app/WorkbenchLayout.tsx')
   const frameImports = importsOf(frame)
   for (const specifier of frameImports) {
     assert.ok(!/AuthContext|workbench-tasks|useWorkbenchAnnouncements|AnnouncementDialog|TaskCenterDrawer|features\/tasks/.test(specifier), specifier)
   }
   assert.ok(!frame.includes('import.meta.env'), 'frame nav must come from explicit props, not env flags')
   assert.ok(!frame.includes('showTeamPages'), 'frame nav must come from explicit props, not the legacy env flag')
-  assert.ok(layout.includes('<WorkbenchFrame'))
-  assert.ok(/export default function WorkbenchLayout\(\{ onExit \}: \{ onExit: \(\) => void \}\)/.test(layout))
-  assert.ok(layout.includes('useAuth()'), 'old layout keeps its auth wiring')
-  assert.ok(layout.includes('showTeamPages'), 'old layout keeps the DEV/team-demo switch')
-  assert.ok(layout.includes('WorkbenchConfigurationMenu allowAutoTheme={showTeamPages}'))
+  assert.equal(existsSync(join(process.cwd(), 'src/app/WorkbenchLayout.tsx')), false)
 })
 
-test('navigation keeps legacy showTeamPages semantics and adds an explicit local list', () => {
+test('navigation exposes only team demo and UI reference routes', () => {
   const navigation = read('src/app/navigation.ts')
-  assert.ok(
-    navigation.includes("export const showTeamPages = import.meta.env.DEV || import.meta.env.MODE === 'team-demo'"),
-    'legacy DEV/team-demo flag must stay unchanged',
-  )
   assert.ok(navigation.includes('export const localWorkbenchNavigation = teamNavigation'))
+  assert.equal(navigation.includes('ip-video'), false)
+  assert.equal(navigation.includes('video-factory'), false)
+  assert.equal(navigation.includes('legacyRoutes'), false)
   for (const page of LOCAL_TEAM_PAGES) {
     assert.ok(navigation.includes(`path: '/workbench/${page}'`), page)
   }
@@ -260,12 +254,8 @@ test('new workbench locale keys exist in both languages', () => {
   assert.ok(en.localChatPlaceholderMember.includes('{{role}}'))
 })
 
-test('legacy entries remain wired to the old App and its providers', () => {
-  const main = read('src/main.tsx')
-  const app = read('src/App.tsx')
-  assert.ok(main.includes("import App from './App.tsx'"))
-  assert.ok(app.includes('<AuthProvider>'))
-  assert.ok(app.includes('<WorkbenchTaskProvider>'))
-  assert.ok(app.includes('<WorkbenchLayout onExit={handleLogout} />'))
-  assert.ok(app.includes("const localPreview = import.meta.env.MODE === 'team-demo'"))
+test('legacy app entry and old browser runtime are removed', () => {
+  for (const removed of ['src/main.tsx', 'src/App.tsx', 'src/app/WorkbenchLayout.tsx', 'src/agent', 'src/api', 'src/auth']) {
+    assert.equal(existsSync(join(process.cwd(), removed)), false, removed)
+  }
 })
