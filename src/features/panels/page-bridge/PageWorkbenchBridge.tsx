@@ -32,6 +32,11 @@ import {
   type PanelSnapshot,
   type PanelWork,
 } from '../../../../shared/panel-contract.ts'
+import {
+  BrainProposalCreateRequestSchema,
+  BrainProposalCreateResultSchema,
+  type BrainProposalCreateRequest,
+} from '../../../../shared/brain-contract.ts'
 import { openAssistant, useLocalAssistant } from '@/features/ai-assistant'
 import { DomainDialog, DomainTabs, formatLocalTime } from '@/features/domain/DomainLayout'
 import { LocalApiError } from '../../../services/local-workbench/errors.ts'
@@ -237,6 +242,10 @@ export function PageWorkbenchBridge({ onOpenAssistant, className }: PageWorkbenc
   const [receiveNotice, setReceiveNotice] = useState<string | null>(null)
   const [copyError, setCopyError] = useState<string | null>(null)
   const [copiedRef, setCopiedRef] = useState<{ workId: string; slot: string; text: string } | null>(null)
+  const [memoryBusyKey, setMemoryBusyKey] = useState<string | null>(null)
+  const [memoryError, setMemoryError] = useState<string | null>(null)
+  const [memoryNotice, setMemoryNotice] = useState<string | null>(null)
+  const [memorySavedKeys, setMemorySavedKeys] = useState<string[]>([])
 
   /** Bumped on page change/unmount; stale write responses are ignored. */
   const epochRef = useRef(0)
@@ -708,6 +717,53 @@ export function PageWorkbenchBridge({ onOpenAssistant, className }: PageWorkbenc
     }
   }
 
+  /** 面板输出 → 我的记忆“待确认”候选；只创建提案，不直接写正式记忆或调用模型。 */
+  const handleSaveOutputAsMemory = async (output: PanelOutput, outputKey: string) => {
+    if (memoryBusyKey !== null || memorySavedKeys.includes(outputKey)) return
+    const text = output.text.trim()
+    setMemoryError(null)
+    setMemoryNotice(null)
+    if (text === '') {
+      setMemoryError('这份输出没有正文，不能存为记忆候选。')
+      return
+    }
+    const request: BrainProposalCreateRequest = {
+      requestId: createRequestId(),
+      title: `${page?.label ?? '面板输出'} · ${output.slot}`.slice(0, 100),
+      body: text.slice(0, 60_000),
+      sourceKind: 'manual',
+      sourceText: text.slice(0, 8_000),
+      rationale: `来自面板工作「${selectedWork?.name ?? '本次工作'}」槽位「${output.slot}」的手动输出，由我选择存为待确认记忆候选。`.slice(0, 400),
+    }
+    const checked = BrainProposalCreateRequestSchema.safeParse(request)
+    if (!checked.success) {
+      setMemoryError(`输出内容不能创建记忆候选：${checked.error.issues[0]?.message ?? '请检查内容与长度'}`)
+      return
+    }
+    const epoch = epochRef.current
+    setMemoryBusyKey(outputKey)
+    try {
+      await store
+        .getClient()
+        .postDomain('/brain/proposal/create', checked.data, BrainProposalCreateResultSchema)
+      if (epoch !== epochRef.current) return
+      setMemorySavedKeys((prev) => [...prev, outputKey])
+      setMemoryNotice(
+        '已存为记忆候选（待确认）。请到“我的记忆 → 待确认”审核、修改并接受后，才会写入正式记忆；不会自动改写规则，也不会调用模型。',
+      )
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('no996:brain-updated'))
+    } catch (error) {
+      if (epoch !== epochRef.current) return
+      setMemoryError(
+        error instanceof LocalApiError
+          ? `保存记忆候选失败：${error.message}`
+          : '保存记忆候选失败，请稍后重试；不会自动重试或改写正式记忆。',
+      )
+    } finally {
+      if (epoch === epochRef.current) setMemoryBusyKey(null)
+    }
+  }
+
   if (!pageId || !page) return null
 
   const disabled = busy !== null
@@ -1147,6 +1203,20 @@ export function PageWorkbenchBridge({ onOpenAssistant, className }: PageWorkbenc
                                     <Copy size={13} aria-hidden="true" />
                                     复制为回填稿
                                   </button>
+                                  <button
+                                    type="button"
+                                    className="page-bridge-btn page-bridge-btn--small"
+                                    onClick={() => void handleSaveOutputAsMemory(output, `${selectedWork?.id}:${output.slot}:${output.updatedAt}:${index}`)}
+                                    disabled={memoryBusyKey !== null || memorySavedKeys.includes(`${selectedWork?.id}:${output.slot}:${output.updatedAt}:${index}`)}
+                                    aria-label={`将槽位「${output.slot}」的这份输出存为记忆候选`}
+                                  >
+                                    <Sparkles size={13} aria-hidden="true" />
+                                    {memoryBusyKey === `${selectedWork?.id}:${output.slot}:${output.updatedAt}:${index}`
+                                      ? '保存中…'
+                                      : memorySavedKeys.includes(`${selectedWork?.id}:${output.slot}:${output.updatedAt}:${index}`)
+                                        ? '已存为候选'
+                                        : '存为记忆候选'}
+                                  </button>
                                 </div>
                                 <pre className="page-bridge-output__text">{output.text}</pre>
                               </li>
@@ -1154,6 +1224,13 @@ export function PageWorkbenchBridge({ onOpenAssistant, className }: PageWorkbenc
                           </ul>
                         )}
                         {copyError ? <div className="page-bridge-error" role="alert">{copyError}</div> : null}
+                        {memoryError ? <div className="page-bridge-error" role="alert">{memoryError}</div> : null}
+                        {memoryNotice ? (
+                          <div className="page-bridge-success" role="status" aria-live="polite">
+                            <Sparkles size={15} aria-hidden="true" />
+                            <p>{memoryNotice}</p>
+                          </div>
+                        ) : null}
                         {copiedVisible ? (
                           <div className="page-bridge-success" role="status" aria-live="polite">
                             <ClipboardList size={15} aria-hidden="true" />
@@ -1162,6 +1239,7 @@ export function PageWorkbenchBridge({ onOpenAssistant, className }: PageWorkbenc
                         ) : null}
                         <p className="page-bridge-hint">
                           复制只写入系统剪贴板，不改动原页面任何控件；回填需要你本人回到原页粘贴并校对。
+                          “存为记忆候选”只创建待确认提案，不会直接写入正式记忆、修改规则或调用模型。
                         </p>
                       </section>
                     </>

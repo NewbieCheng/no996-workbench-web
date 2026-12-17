@@ -86,6 +86,22 @@ test('bridge source uses no direct network, storage, token or unsafe DOM APIs', 
   }
 })
 
+test('output history can explicitly save a pending memory candidate without claiming direct commit', () => {
+  const component = stripComments(readBridge('PageWorkbenchBridge.tsx'))
+  assert.ok(component.includes("postDomain('/brain/proposal/create'"))
+  assert.ok(component.includes('BrainProposalCreateRequestSchema'))
+  assert.ok(component.includes('BrainProposalCreateResultSchema'))
+  assert.ok(component.includes("sourceKind: 'manual'"))
+  assert.ok(component.includes('setMemorySavedKeys'))
+  assert.ok(component.includes("window.dispatchEvent(new Event('no996:brain-updated'))"))
+  const text = readBridge('PageWorkbenchBridge.tsx')
+  assert.ok(text.includes('存为记忆候选'))
+  assert.ok(text.includes('已存为记忆候选（待确认）'))
+  assert.ok(text.includes('才会写入正式记忆'))
+  assert.ok(text.includes('不会自动改写规则，也不会调用模型'))
+  assert.equal(/fetch\s*\(|XMLHttpRequest|WebSocket|localStorage/.test(component), false)
+})
+
 test('all network calls go through the store client postDomain with the six panel paths and schemas', () => {
   const component = stripComments(readBridge('PageWorkbenchBridge.tsx'))
   const calls = findAll(component, /postDomain\(\s*PAGE_BRIDGE_PATHS\.(\w+)/)
