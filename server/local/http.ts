@@ -104,6 +104,18 @@ const ACTION_SET: ReadonlySet<string> = new Set<string>(ACTIONS)
 export interface LocalServerOptions {
   /** Business port created by D04 (RuntimePort is already injected there). */
   workbench: WorkbenchPort
+  /**
+   * Optional extension for authenticated domain routes (brain, panels, team).
+   * It runs after Host/Origin/Bearer/query checks and before the legacy routes.
+   * Return true when the request was fully handled.
+   */
+  extraRoute?: (context: {
+    req: IncomingMessage
+    res: ServerResponse
+    method: string
+    path: string
+    scope: Readonly<Scope>
+  }) => Promise<boolean>
   /** Local frontend build output directory (contains index.html and assets). */
   staticDir: string
   /** Only loopback 127.0.0.1 is allowed. */
@@ -691,6 +703,17 @@ export async function createLocalServer(options: LocalServerOptions): Promise<Lo
         })
       }
       if (url.search !== '') throw invalidInput('本地接口不接受查询参数')
+
+      if (options.extraRoute) {
+        const handled = await options.extraRoute({
+          req,
+          res,
+          method,
+          path,
+          scope,
+        })
+        if (handled) return
+      }
 
       // ---- POST /conversations ----
       if (path === `${API_PREFIX}/conversations`) {

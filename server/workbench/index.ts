@@ -23,6 +23,18 @@ import type {
 import type { RuntimeDelta, RuntimeEnd, RuntimePort } from '../../shared/runtime-port.ts'
 import type { Scope, WorkbenchPort } from '../../shared/workbench-port.ts'
 import {
+  ConversationArchiveRequestSchema,
+  ConversationRenameRequestSchema,
+  ConversationSelectRequestSchema,
+  ConversationTranscriptRequestSchema,
+} from '../../shared/conversation-contract.ts'
+import type {
+  ConversationListResponse,
+  ConversationMutationResponse,
+  ConversationSummary,
+  ConversationTranscriptResponse,
+} from '../../shared/conversation-contract.ts'
+import {
   failureFor,
   normalizeFailure,
   normalizeThrown,
@@ -56,6 +68,18 @@ import { createFileWorkbenchStore } from './store.ts'
 import type { WorkbenchStore } from './store.ts'
 
 export const DEFAULT_WORKSPACE_ID = 'local-workbench'
+
+function deriveConversationTitle(runs: readonly { text: string }[]): string {
+  const first = runs.find((run) => run.text.trim().length > 0)
+  if (!first) return '新对话'
+  const compact = first.text.replace(/\s+/g, ' ').trim()
+  const chars = [...compact]
+  return chars.length > 28 ? `${chars.slice(0, 28).join('')}…` : compact || '新对话'
+}
+
+function nowIso(): string {
+  return new Date().toISOString()
+}
 
 export interface WorkbenchOptions {
   /** Injected runtime adapter; the only path to a model/native session. */
@@ -340,6 +364,14 @@ export function createWorkbench(options: WorkbenchOptions): WorkbenchPort {
           stopPromise: null,
         })),
         events: [],
+        title: conv.title ?? deriveConversationTitle(conv.runs),
+        createdAt: conv.createdAt ?? null,
+        updatedAt: conv.updatedAt ?? null,
+        archived: conv.archived ?? false,
+        metadataVersion: conv.metadataVersion ?? 1,
+        model: conv.model ?? null,
+        projectId: conv.projectId ?? null,
+        shareMode: conv.shareMode ?? 'off',
         restoredInRuntime: false,
       }
       conversations.set(record.conversationId, record)
@@ -441,6 +473,14 @@ export function createWorkbench(options: WorkbenchOptions): WorkbenchPort {
           finalText: run.finalText,
           error: run.error,
         })),
+        title: conv.title,
+        createdAt: conv.createdAt,
+        updatedAt: conv.updatedAt,
+        archived: conv.archived,
+        metadataVersion: conv.metadataVersion,
+        model: conv.model,
+        projectId: conv.projectId,
+        shareMode: conv.shareMode,
       })),
       requests: [...requests.values()].map((req) => ({ ...req })),
       creates: [...creates.values()].map((create) => ({ ...create })),
@@ -603,6 +643,8 @@ export function createWorkbench(options: WorkbenchOptions): WorkbenchPort {
     req.state = next
     run.seqFinal = seq
     run.previewText = ''
+    conv.updatedAt = nowIso()
+    if (next === 'completed' && conv.model === null) conv.model = null
     if (next === 'completed') {
       run.finalText = data.text ?? ''
       run.error = null
@@ -1206,6 +1248,14 @@ export function createWorkbench(options: WorkbenchOptions): WorkbenchPort {
         historyTruncated: false,
         runs: [],
         events: [],
+        title: '新对话',
+        createdAt: nowIso(),
+        updatedAt: nowIso(),
+        archived: false,
+        metadataVersion: 1,
+        model: null,
+        projectId: null,
+        shareMode: 'off',
         restoredInRuntime: false,
       }
       const createRecord: CreateRecord = {
@@ -1317,6 +1367,10 @@ export function createWorkbench(options: WorkbenchOptions): WorkbenchPort {
 
       conv.runs.push(run)
       conv.seq = seq
+      conv.updatedAt = nowIso()
+      if (conv.runs.length === 1 && (conv.title === '新对话' || conv.title.trim() === '')) {
+        conv.title = deriveConversationTitle([{ text: input.text }])
+      }
       requests.set(request.requestId, request)
       runToRequest.set(runId, request)
       pruneRuns(conv)
@@ -1457,6 +1511,209 @@ export function createWorkbench(options: WorkbenchOptions): WorkbenchPort {
     })
   }
 
+  function summaryOf(conv: ConversationRecord): ConversationSummary {
+    const active = conv.runs.find((run) => !isTerminalState(run.state))
+    return {
+      conversationId: conv.conversationId,
+      title: conv.title || deriveConversationTitle(conv.runs),
+      createdAt: conv.createdAt,
+      updatedAt: conv.updatedAt,
+      archived: conv.archived,
+      metadataVersion: conv.metadataVersion,
+      model: conv.model,
+      projectId: conv.projectId,
+      shareMode: conv.shareMode,
+      activeRunId: active?.runId ?? null,
+    }
+  }
+
+  async function listConversations(
+    scope: Scope,
+    input: { includeArchived?: boolean } = {},
+  ): Promise<ConversationListResponse> {
+    await ensureInit()
+    assertStorageReadable()
+    const validScope = assertScope(scope)
+    return withLock(async () => {
+      const items = [...conversations.values()]
+        .filter((conv) => conv.principalId === validScope.principalId)
+        .filter((conv) => input.includeArchived === true || !conv.archived)
+        .map(summaryOf)
+        .sort((left, right) => {
+          const a = left.updatedAt ?? left.createdAt ?? ''
+          const b = right.updatedAt ?? right.createdAt ?? ''
+          return b.localeCompare(a) || left.conversationId.localeCompare(right.conversationId)
+        })
+      return { currentConversationId: currentFor(validScope), items }
+    })
+  }
+
+  async function selectConversation(
+    scope: Scope,
+    conversationId: string,
+    body: { requestId: string; expectedVersion: number },
+  ): Promise<ConversationMutationResponse> {
+    await ensureInit()
+    assertStorageReadable()
+    const validScope = assertScope(scope)
+    const parsed = ConversationSelectRequestSchema.safeParse(body)
+    if (!parsed.success || !UuidSchema.safeParse(conversationId).success) {
+      throw workbenchError('INVALID_INPUT', '会话选择请求不符合要求')
+    }
+    return withLock(async () => {
+      assertWritable()
+      const conv = ownedConversation(validScope, conversationId)
+      if (parsed.data.expectedVersion !== conv.metadataVersion) {
+        throw workbenchError('REQUEST_CONFLICT', `会话信息已变化，当前版本为 ${conv.metadataVersion}`)
+      }
+      if (conv.archived && currentConversationId !== conversationId) {
+        throw workbenchError('INVALID_INPUT', '归档的会话不能设为当前会话，请先取消归档')
+      }
+      if (
+        currentConversationId !== conversationId
+        && activeRun !== null
+        && !isTerminalState(activeRun.state)
+      ) {
+        throw workbenchError('BUSY', '当前有运行中的任务，暂不能切换会话')
+      }
+      if (currentConversationId !== conversationId) {
+        const previous = currentConversationId
+        currentConversationId = conversationId
+        try {
+          await persistCurrent()
+        } catch {
+          currentConversationId = previous
+          storageFaulted = true
+          throw storageUnavailableError()
+        }
+      }
+      return { currentConversationId: currentFor(validScope), item: summaryOf(conv) }
+    })
+  }
+
+  async function renameConversation(
+    scope: Scope,
+    conversationId: string,
+    body: { requestId: string; expectedVersion: number; title: string },
+  ): Promise<ConversationMutationResponse> {
+    await ensureInit()
+    assertStorageReadable()
+    const validScope = assertScope(scope)
+    const parsed = ConversationRenameRequestSchema.safeParse(body)
+    if (!parsed.success || !UuidSchema.safeParse(conversationId).success) {
+      throw workbenchError('INVALID_INPUT', '会话重命名请求不符合要求')
+    }
+    return withLock(async () => {
+      assertWritable()
+      const conv = ownedConversation(validScope, conversationId)
+      if (conv.runs.some((run) => !isTerminalState(run.state))) {
+        throw workbenchError('BUSY', '会话正在运行，暂不能重命名')
+      }
+      if (parsed.data.expectedVersion !== conv.metadataVersion) {
+        throw workbenchError('REQUEST_CONFLICT', `会话信息已变化，当前版本为 ${conv.metadataVersion}`)
+      }
+      const previous = { title: conv.title, version: conv.metadataVersion, updatedAt: conv.updatedAt }
+      conv.title = parsed.data.title
+      conv.metadataVersion += 1
+      conv.updatedAt = nowIso()
+      try {
+        await persistCurrent()
+      } catch {
+        conv.title = previous.title
+        conv.metadataVersion = previous.version
+        conv.updatedAt = previous.updatedAt
+        storageFaulted = true
+        throw storageUnavailableError()
+      }
+      return { currentConversationId: currentFor(validScope), item: summaryOf(conv) }
+    })
+  }
+
+  async function archiveConversation(
+    scope: Scope,
+    conversationId: string,
+    body: { requestId: string; expectedVersion: number; archived: boolean },
+  ): Promise<ConversationMutationResponse> {
+    await ensureInit()
+    assertStorageReadable()
+    const validScope = assertScope(scope)
+    const parsed = ConversationArchiveRequestSchema.safeParse(body)
+    if (!parsed.success || !UuidSchema.safeParse(conversationId).success) {
+      throw workbenchError('INVALID_INPUT', '会话归档请求不符合要求')
+    }
+    return withLock(async () => {
+      assertWritable()
+      const conv = ownedConversation(validScope, conversationId)
+      if (conv.runs.some((run) => !isTerminalState(run.state))) {
+        throw workbenchError('BUSY', '会话正在运行，暂不能归档')
+      }
+      if (parsed.data.expectedVersion !== conv.metadataVersion) {
+        throw workbenchError('REQUEST_CONFLICT', `会话信息已变化，当前版本为 ${conv.metadataVersion}`)
+      }
+      const previous = {
+        archived: conv.archived,
+        version: conv.metadataVersion,
+        updatedAt: conv.updatedAt,
+        current: currentConversationId,
+      }
+      conv.archived = parsed.data.archived
+      conv.metadataVersion += 1
+      conv.updatedAt = nowIso()
+      if (conv.archived && currentConversationId === conv.conversationId) currentConversationId = null
+      try {
+        await persistCurrent()
+      } catch {
+        conv.archived = previous.archived
+        conv.metadataVersion = previous.version
+        conv.updatedAt = previous.updatedAt
+        currentConversationId = previous.current
+        storageFaulted = true
+        throw storageUnavailableError()
+      }
+      return { currentConversationId: currentFor(validScope), item: summaryOf(conv) }
+    })
+  }
+
+  async function getNativeSession(scope: Scope, conversationId: string): Promise<string | null> {
+    await ensureInit()
+    assertStorageReadable()
+    const validScope = assertScope(scope)
+    return withLock(async () => ownedConversation(validScope, conversationId).nativeSessionId)
+  }
+
+  async function getTranscript(
+    scope: Scope,
+    body: { conversationId: string; runId: string; role: 'user' | 'assistant' },
+  ): Promise<ConversationTranscriptResponse> {
+    await ensureInit()
+    assertStorageReadable()
+    const validScope = assertScope(scope)
+    const parsed = ConversationTranscriptRequestSchema.safeParse(body)
+    if (!parsed.success) throw workbenchError('INVALID_INPUT', '原文读取请求不符合要求')
+    return withLock(async () => {
+      const conv = ownedConversation(validScope, parsed.data.conversationId)
+      const run = conv.runs.find((candidate) => candidate.runId === parsed.data.runId)
+      if (!run) throw workbenchError('NOT_FOUND', '该轮对话不在当前可读取记录中')
+      if (parsed.data.role === 'user') {
+        return {
+          conversationId: conv.conversationId,
+          runId: run.runId,
+          role: 'user' as const,
+          text: run.text,
+          available: true,
+        }
+      }
+      const available = run.state === 'completed' && run.finalText !== null
+      return {
+        conversationId: conv.conversationId,
+        runId: run.runId,
+        role: 'assistant' as const,
+        text: available ? (run.finalText ?? '') : '',
+        available,
+      }
+    })
+  }
+
   function close(): Promise<void> {
     if (closePromise) return closePromise
     closed = true
@@ -1487,6 +1744,12 @@ export function createWorkbench(options: WorkbenchOptions): WorkbenchPort {
     submit,
     stop,
     subscribe,
+    listConversations,
+    selectConversation,
+    renameConversation,
+    archiveConversation,
+    getNativeSession,
+    getTranscript,
     close,
   }
 }

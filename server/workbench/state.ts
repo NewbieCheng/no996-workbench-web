@@ -56,6 +56,16 @@ export const PersistedConversationSchema = z
     seq: z.number().int().nonnegative(),
     historyTruncated: z.boolean(),
     runs: z.array(PersistedRunSchema),
+    // Added by the workbench directory migration. Optional so existing v1
+    // envelopes keep parsing without rewriting their original checksum first.
+    title: z.string().min(1).max(120).optional(),
+    createdAt: z.string().datetime().nullable().optional(),
+    updatedAt: z.string().datetime().nullable().optional(),
+    archived: z.boolean().optional(),
+    metadataVersion: z.number().int().positive().optional(),
+    model: z.string().min(1).max(200).nullable().optional(),
+    projectId: z.string().min(1).max(200).nullable().optional(),
+    shareMode: z.enum(['off', 'project', 'session']).optional(),
   })
   .strict()
 export type PersistedConversation = z.infer<typeof PersistedConversationSchema>
@@ -138,6 +148,14 @@ export interface ConversationRecord {
   historyTruncated: boolean
   runs: RunRecord[]
   events: EventFrame[]
+  title: string
+  createdAt: string | null
+  updatedAt: string | null
+  archived: boolean
+  metadataVersion: number
+  model: string | null
+  projectId: string | null
+  shareMode: 'off' | 'project' | 'session'
   /** In-memory only: whether this runtime instance has opened/resumed the binding. */
   restoredInRuntime: boolean
 }

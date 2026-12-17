@@ -39,6 +39,7 @@ import './local-workbench.css'
 
 const TeamHome = lazy(() => import('@/features/home/TeamHome'))
 const TeamShortcuts = lazy(() => import('@/features/home/TeamShortcuts'))
+const BrainPage = lazy(() => import('@/features/brain/BrainPage'))
 const ScriptLabReference = lazy(() => import('@/features/script-lab/ui-reference/ScriptLabReferencePage'))
 const referencePages = {
   'persona': lazy(() => import('@/features/persona/ui-reference/PersonaReferencePage')),
@@ -145,7 +146,15 @@ function LocalTeamPage({ page }: { page: LocalTeamPage }) {
 
   return (
     <Suspense fallback={<LocalLoading />}>
-      <TeamHome page={page} onOpenAssistant={handOffDraft} assistantOpen={assistantOpen} />
+      {page === 'memory' ? (
+        <BrainPage context="memory" />
+      ) : page === 'knowledge' ? (
+        <BrainPage context="knowledge" />
+      ) : page === 'projects' ? (
+        <BrainPage context="projects" />
+      ) : (
+        <TeamHome page={page} onOpenAssistant={handOffDraft} assistantOpen={assistantOpen} />
+      )}
     </Suspense>
   )
 }

@@ -7,11 +7,18 @@ import {
   type MouseEvent,
 } from 'react'
 import {
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+  Brain,
   Check,
   CircleAlert,
   Copy,
+  History,
+  LayoutTemplate,
   LoaderCircle,
   MessageCircle,
+  Pencil,
   RefreshCw,
   Send,
   Settings,
@@ -22,7 +29,18 @@ import {
 import { Button } from '@no996/ui/button'
 import type { Failure, RunState } from '../../../shared/workbench-contract.ts'
 import { shouldSubmitOnEnter } from '../../services/local-workbench/input.ts'
-import type { AssistantState } from '../../services/local-workbench/store.ts'
+import type { AssistantActions, AssistantState } from '../../services/local-workbench/store.ts'
+import {
+  BrainProposalCreateResultSchema,
+  BrainSaveResultSchema,
+} from '../../../shared/brain-contract.ts'
+import {
+  PanelProposalSchema,
+  PanelSpecSchema,
+  type PanelProposal,
+} from '../../../shared/panel-contract.ts'
+import { toastError, toastSuccess } from '../../lib/toast.ts'
+import { DomainDialog } from '../domain/DomainLayout.tsx'
 import {
   describeFailure,
   selectAssistantView,
@@ -30,6 +48,7 @@ import {
   type ConnectionNotice,
   type DisplayItem,
 } from './presentation.ts'
+import { loadConversationHistory } from './conversation-history.ts'
 import { useLocalAssistant } from './LocalAssistantProvider.tsx'
 import './assistant-panel.css'
 
@@ -164,7 +183,17 @@ function FailureAlert({
   )
 }
 
-function MessageBubble({ item, runState }: { item: DisplayItem; runState: RunState | null }) {
+function MessageBubble({
+  item,
+  runState,
+  onRemember,
+  onSaveAsPanel,
+}: {
+  item: DisplayItem
+  runState: RunState | null
+  onRemember?: () => void
+  onSaveAsPanel?: () => void
+}) {
   const isUser = item.role === 'user'
   const incomplete = !isUser && item.status === 'incomplete'
   let badge: string | null = null
@@ -191,6 +220,20 @@ function MessageBubble({ item, runState }: { item: DisplayItem; runState: RunSta
         {item.status === 'streaming' ? <span className="la-assistant-caret" aria-hidden="true" /> : null}
         {badge ? <span className="la-assistant-badge">{badge}</span> : null}
       </div>
+      {item.status === 'final' && onRemember ? (
+        <div className="la-assistant-message-actions">
+          <button type="button" className="la-assistant-message-action" onClick={onRemember}>
+            <Brain size={12} aria-hidden="true" />
+            记住
+          </button>
+          {onSaveAsPanel ? (
+            <button type="button" className="la-assistant-message-action" onClick={onSaveAsPanel}>
+              <LayoutTemplate size={12} aria-hidden="true" />
+              存为面板
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -376,12 +419,195 @@ function SettingsDialog({ state, onClose, onRefresh }: SettingsDialogProps) {
   )
 }
 
+function ConversationHistoryView({
+  state,
+  actions,
+}: {
+  state: AssistantState
+  actions: AssistantActions
+}) {
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [titleDraft, setTitleDraft] = useState('')
+  const sections = loadConversationHistory(state.conversations)
+  const currentId = state.conversationId
+  const busy = state.turnPending || state.conversationPending || state.stopPending
+
+  const beginRename = (id: string, title: string): void => {
+    setEditingId(id)
+    setTitleDraft(title)
+  }
+  const commitRename = (): void => {
+    if (editingId === null) return
+    const title = titleDraft.trim()
+    if (title.length > 0) void actions.renameConversation(editingId, title)
+    setEditingId(null)
+    setTitleDraft('')
+  }
+
+  return (
+    <section className="la-history" aria-label="历史会话">
+      <header className="la-history__header">
+        <div className="la-history__heading">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => actions.setShowHistory(false)}
+            aria-label="返回对话"
+          >
+            <ArrowLeft aria-hidden="true" />
+          </Button>
+          <div>
+            <h3 className="la-history__title">历史会话</h3>
+            <p className="la-history__subtitle">
+              {state.conversationsLoading ? '正在读取…' : `本机共 ${state.conversations.length} 个会话`}
+            </p>
+          </div>
+        </div>
+        <div className="la-history__header-actions">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => void actions.loadConversations(true)}
+            aria-label="刷新历史会话"
+            disabled={state.conversationsLoading}
+          >
+            <RefreshCw aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => {
+              actions.setShowHistory(false)
+              void actions.newConversation()
+            }}
+            disabled={busy}
+          >
+            <SquarePen aria-hidden="true" />
+            新对话
+          </Button>
+        </div>
+      </header>
+      <div className="la-history__body">
+        {state.conversationsError ? (
+          <p className="la-history__error" role="alert">
+            {state.conversationsError.message}
+          </p>
+        ) : null}
+        {!state.conversationsLoading && sections.length === 0 ? (
+          <p className="la-history__empty">
+            还没有可以列出的会话。点击“新对话”后发送第一句话，它会保存在本机工作台的数据目录中。
+          </p>
+        ) : null}
+        {sections.map((section) => (
+          <section key={section.key} className="la-history__section" aria-label={section.label}>
+            <h4 className="la-history__section-label">{section.label}</h4>
+            <ul className="la-history__list">
+              {section.items.map((item) => {
+                const active = item.conversationId === currentId
+                const editing = editingId === item.conversationId
+                return (
+                  <li
+                    key={item.conversationId}
+                    className={`la-history__item${active ? ' la-history__item--active' : ''}${item.archived ? ' la-history__item--archived' : ''}`}
+                  >
+                    {editing ? (
+                      <div className="la-history__rename">
+                        <input
+                          className="la-history__rename-input"
+                          value={titleDraft}
+                          maxLength={120}
+                          aria-label="会话标题"
+                          onChange={(event) => setTitleDraft(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                              event.preventDefault()
+                              commitRename()
+                            } else if (event.key === 'Escape') {
+                              event.preventDefault()
+                              setEditingId(null)
+                            }
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="保存标题"
+                          onClick={commitRename}
+                        >
+                          <Check aria-hidden="true" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="la-history__select"
+                        onClick={() => void actions.selectConversation(item.conversationId)}
+                        aria-current={active ? 'true' : undefined}
+                        disabled={item.archived || (busy && !active)}
+                      >
+                        <span className="la-history__item-title">{item.title}</span>
+                        <span className="la-history__item-meta">
+                          {item.archived
+                            ? '已归档 · '
+                            : active
+                              ? '当前会话 · '
+                              : ''}
+                          {item.activeRunId
+                            ? '正在回复'
+                            : item.updatedAt
+                              ? new Date(item.updatedAt).toLocaleDateString('zh-CN')
+                              : '时间未知'}
+                        </span>
+                      </button>
+                    )}
+                    <div className="la-history__item-actions">
+                      <button
+                        type="button"
+                        className="la-history__icon-btn"
+                        aria-label="重命名会话"
+                        title="重命名"
+                        disabled={editing || busy}
+                        onClick={() => beginRename(item.conversationId, item.title)}
+                      >
+                        <Pencil size={14} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="la-history__icon-btn"
+                        aria-label={item.archived ? '取消归档会话' : '归档会话'}
+                        title={item.archived ? '取消归档' : '归档（不删除数据）'}
+                        disabled={busy}
+                        onClick={() => void actions.archiveConversation(item.conversationId, !item.archived)}
+                      >
+                        {item.archived ? (
+                          <ArchiveRestore size={14} aria-hidden="true" />
+                        ) : (
+                          <Archive size={14} aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <footer className="la-history__foot">历史与草稿只保存在本机；归档不会删除原生会话。</footer>
+    </section>
+  )
+}
+
 /**
  * 右侧 AI 对话抽屉：视觉层级对齐外部样本（悬浮入口、420px 右侧抽屉、消息区、
  * 发送/停止、新对话、设置弹窗），但只消费同源 /local/v1 的真实状态。
  */
 export function LocalAssistantPanel({ launcher = true, className }: LocalAssistantPanelProps) {
-  const { state, actions } = useLocalAssistant()
+  const { state, actions, store } = useLocalAssistant()
   const view: AssistantView = selectAssistantView(state)
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
   const launcherRef = useRef<HTMLButtonElement | null>(null)
@@ -540,6 +766,127 @@ export function LocalAssistantPanel({ launcher = true, className }: LocalAssista
       ? `输入已超过 ${view.maxCodePoints} 个字符上限（当前 ${view.codePointCount} 字），请缩短后再发送。`
       : null)
   const showNewInHeader = true
+  const [rememberTarget, setRememberTarget] = useState<DisplayItem | null>(null)
+  const [rememberTitle, setRememberTitle] = useState('')
+  const [rememberBusy, setRememberBusy] = useState<'proposal' | 'save' | null>(null)
+  const [rememberError, setRememberError] = useState<string | null>(null)
+  const [panelProposal, setPanelProposal] = useState<PanelProposal | null>(null)
+  const [panelName, setPanelName] = useState('')
+  const [panelBusy, setPanelBusy] = useState(false)
+  const [panelError, setPanelError] = useState<string | null>(null)
+
+  const errorMessage = (error: unknown, fallback: string): string => {
+    const failure = (error as { failure?: { message?: unknown } } | null)?.failure
+    return typeof failure?.message === 'string' && failure.message.length > 0 ? failure.message : fallback
+  }
+
+  const openRemember = (item: DisplayItem): void => {
+    const firstLine = item.text.split(/\r?\n/, 1)[0]?.replace(/\s+/g, ' ').trim() ?? ''
+    const short = [...firstLine].slice(0, 22).join('')
+    setRememberTitle(`来自对话 · ${short || '新记忆'}`)
+    setRememberError(null)
+    setRememberTarget(item)
+  }
+
+  const submitRemember = async (mode: 'proposal' | 'save'): Promise<void> => {
+    const target = rememberTarget
+    const title = rememberTitle.trim()
+    if (!target) return
+    if (title.length === 0) {
+      setRememberError('请先填写记忆标题。')
+      return
+    }
+    setRememberBusy(mode)
+    setRememberError(null)
+    const client = store.getClient()
+    try {
+      if (mode === 'proposal') {
+        await client.postDomain(
+          '/brain/proposal/create',
+          {
+            requestId: crypto.randomUUID(),
+            title,
+            body: target.text,
+            templateKey: 'blank',
+            sourceKind: 'conversation',
+            sourceText: target.text.slice(0, 20_000),
+            rationale: '用户从右侧对话中手动选择内容，保存为待确认候选。',
+          },
+          BrainProposalCreateResultSchema,
+        )
+        toastSuccess('已加入待确认', '请到“我的记忆 → 等待确认”审核后才会成为正式版本。')
+      } else {
+        await client.postDomain(
+          '/brain/document/save',
+          {
+            requestId: crypto.randomUUID(),
+            title,
+            body: target.text,
+            templateKey: 'blank',
+            authority: 'user_confirmed',
+            attribution: target.role === 'user' ? 'self' : 'ai',
+            sourceKind: 'conversation',
+            sourceText: target.text.slice(0, 20_000),
+            revisionNote: '从右侧对话手动保存',
+          },
+          BrainSaveResultSchema,
+        )
+        toastSuccess('已保存为正式记忆', '来源为你在右侧对话中手动选择的这一条内容。')
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('no996:brain-updated'))
+      }
+      setRememberTarget(null)
+    } catch (error) {
+      setRememberError(errorMessage(error, '保存记忆失败，请稍后重试；你的草稿内容没有丢失。'))
+    } finally {
+      setRememberBusy(null)
+    }
+  }
+
+  const proposePanelFromMessage = async (text: string): Promise<void> => {
+    setPanelError(null)
+    setPanelBusy(true)
+    try {
+      const proposal = await store.getClient().postDomain(
+        '/panels/proposal-from-text',
+        { text: text.slice(0, 4000), requestId: crypto.randomUUID() },
+        PanelProposalSchema,
+      )
+      setPanelProposal(proposal)
+      setPanelName(proposal.name)
+    } catch (error) {
+      toastError('无法生成面板草案', errorMessage(error, '请检查本地面板服务后重试。'))
+    } finally {
+      setPanelBusy(false)
+    }
+  }
+
+  const savePanelProposal = async (): Promise<void> => {
+    if (!panelProposal) return
+    const name = panelName.trim()
+    if (name.length === 0) {
+      setPanelError('请填写面板名称。')
+      return
+    }
+    setPanelBusy(true)
+    setPanelError(null)
+    try {
+      const { proposalId: _proposalId, generatedBy: _generatedBy, notice: _notice, missing: _missing, ...core } =
+        panelProposal
+      const saved = await store.getClient().postDomain(
+        '/panels/save',
+        { ...core, name, requestId: crypto.randomUUID() },
+        PanelSpecSchema,
+      )
+      toastSuccess('面板已保存', `${saved.name} · 修订 ${saved.revision}，可在“我的面板”继续编辑和复用。`)
+      setPanelProposal(null)
+    } catch (error) {
+      setPanelError(errorMessage(error, '保存面板失败，草案仍保留在这里。'))
+    } finally {
+      setPanelBusy(false)
+    }
+  }
 
   return (
     <div className={`la-assistant-root${className ? ` ${className}` : ''}`}>
@@ -564,6 +911,9 @@ export function LocalAssistantPanel({ launcher = true, className }: LocalAssista
           aria-modal="false"
           aria-labelledby="la-assistant-title"
         >
+          {state.showHistory ? (
+            <ConversationHistoryView state={state} actions={actions} />
+          ) : null}
           <header className="la-assistant-header">
             <div className="la-assistant-title-wrap">
               <span className="la-assistant-title-icon" aria-hidden="true">
@@ -585,6 +935,20 @@ export function LocalAssistantPanel({ launcher = true, className }: LocalAssista
               </div>
             </div>
             <div className="la-assistant-header-actions">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => {
+                  const next = !state.showHistory
+                  actions.setShowHistory(next)
+                  if (next) void actions.loadConversations(true)
+                }}
+                aria-label="历史会话"
+                title="历史会话"
+              >
+                <History />
+              </Button>
               <Button
                 type="button"
                 variant="ghost"
@@ -665,6 +1029,8 @@ export function LocalAssistantPanel({ launcher = true, className }: LocalAssista
                   key={item.key}
                   item={item}
                   runState={item.runId === state.projection.latestRun?.runId ? runState : null}
+                  onRemember={() => openRemember(item)}
+                  onSaveAsPanel={() => void proposePanelFromMessage(item.text)}
                 />
               ))
             )}
@@ -801,6 +1167,132 @@ export function LocalAssistantPanel({ launcher = true, className }: LocalAssista
           onRefresh={() => void actions.refreshStatus()}
         />
       ) : null}
+
+      <DomainDialog
+        open={rememberTarget !== null}
+        title="记住这条对话"
+        onClose={() => {
+          if (rememberBusy) return
+          setRememberTarget(null)
+        }}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setRememberTarget(null)}
+              disabled={rememberBusy !== null}
+            >
+              取消
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void submitRemember('proposal')}
+              disabled={rememberBusy !== null}
+            >
+              {rememberBusy === 'proposal' ? '保存中…' : '保存到待确认'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => void submitRemember('save')}
+              disabled={rememberBusy !== null}
+            >
+              {rememberBusy === 'save' ? '保存中…' : '确认保存为正式记忆'}
+            </Button>
+          </>
+        }
+      >
+        {rememberTarget ? (
+          <div className="la-memory-dialog">
+            <p className="la-memory-dialog__hint">
+              你正在手动保存{rememberTarget.role === 'user' ? '自己发送的原话' : '助手的回复内容'}。
+              来源将标为“右侧对话”；这不会把其它消息或整段历史一起保存，也不会自动改写已有规则。
+            </p>
+            <label className="la-memory-dialog__label">
+              记忆标题
+              <input
+                className="la-memory-dialog__input"
+                value={rememberTitle}
+                maxLength={200}
+                onChange={(event) => setRememberTitle(event.target.value)}
+                autoFocus
+              />
+            </label>
+            <div className="la-memory-dialog__preview">
+              <span>将保存的正文</span>
+              <p>{rememberTarget.text}</p>
+            </div>
+            {rememberError ? (
+              <p className="la-memory-dialog__error" role="alert">{rememberError}</p>
+            ) : null}
+            <p className="la-memory-dialog__note">
+              “保存到待确认”不会生效，需在“我的记忆 → 等待确认”审核；“确认保存”直接生成 v1，
+              正文与来源均可在记忆页查看、修订或删除。
+            </p>
+          </div>
+        ) : null}
+      </DomainDialog>
+
+      <DomainDialog
+        open={panelProposal !== null}
+        title="存为我的面板"
+        onClose={() => {
+          if (panelBusy) return
+          setPanelProposal(null)
+        }}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setPanelProposal(null)}
+              disabled={panelBusy}
+            >
+              取消
+            </Button>
+            <Button type="button" size="sm" onClick={() => void savePanelProposal()} disabled={panelBusy}>
+              {panelBusy ? '保存中…' : '保存为我的面板'}
+            </Button>
+          </>
+        }
+      >
+        {panelProposal ? (
+          <div className="la-memory-dialog">
+            <p className="la-memory-dialog__hint">{panelProposal.notice}</p>
+            <label className="la-memory-dialog__label">
+              面板名称
+              <input
+                className="la-memory-dialog__input"
+                value={panelName}
+                maxLength={80}
+                onChange={(event) => setPanelName(event.target.value)}
+              />
+            </label>
+            <div className="la-panel-preview">
+              <p><strong>类型</strong>：{panelProposal.kind === 'collab' ? '协作面板' : '快捷面板'} · 来源：当前对话（本地规则草案，未另行调用模型）</p>
+              <p><strong>输入字段</strong>：{panelProposal.fields.length ? panelProposal.fields.map((field) => field.label).join('、') : '暂无（可保存后在“我的面板”编辑）'}</p>
+              <p><strong>岗位</strong>：{panelProposal.roles.map((role) => role.name).join('、') || '暂无'}</p>
+              <p><strong>步骤</strong>：{panelProposal.steps.map((step) => step.name).join(' → ') || '暂无'}</p>
+              <p><strong>交付槽</strong>：{panelProposal.steps.map((step) => step.outputSlot).join('、') || '暂无'}</p>
+              {panelProposal.missing.length ? (
+                <p><strong>待补充</strong>：{panelProposal.missing.join('；')}</p>
+              ) : null}
+            </div>
+            {panelError ? (
+              <p className="la-memory-dialog__error" role="alert">{panelError}</p>
+            ) : null}
+            <p className="la-memory-dialog__note">
+              保存只创建可编辑模板，不创建成员、不发送任务，也不复制本次对话授权。
+              之后可在“我的面板”继续改字段、岗位和步骤，或带入右侧助手。
+            </p>
+          </div>
+        ) : null}
+      </DomainDialog>
     </div>
   )
 }

@@ -3,10 +3,15 @@ import { fileURLToPath } from 'node:url'
 import { createRuntime, defaultDataRoot } from '../runtime/index.ts'
 import { createWorkbench } from '../workbench/index.ts'
 import { createLocalServer } from './http.ts'
+import { createDomainRouteHandler } from './domain-routes.ts'
+import { readSystemOverview } from './system-overview.ts'
 import { launch, launchOptionsFromEnv } from './launcher.ts'
 import type { LaunchReadyInfo } from './launcher.ts'
 import type { LocalServer } from './http.ts'
 import type { RuntimePort } from '../../shared/runtime-port.ts'
+import { createPanelService, handlePanelRoute } from '../panels/index.ts'
+import { createTeamService, handleTeamRoute } from '../team/index.ts'
+import { createBrainService, handleBrainRoute } from '../brain/index.ts'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
 const STATIC_DIR = resolve(REPO_ROOT, 'dist', 'local-workbench')
@@ -34,6 +39,7 @@ export async function runMain(options: MainOptions = {}) {
   const workspaceDir = join(dataRoot, 'workspace')
   const dshHome = join(dataRoot, 'dsh-home')
   const staticDir = resolve(options.staticDir ?? STATIC_DIR)
+  let teamService: ReturnType<typeof createTeamService> | null = null
   const runtime = options.runtimeFactory
     ? options.runtimeFactory()
     : createRuntime({
@@ -43,12 +49,59 @@ export async function runMain(options: MainOptions = {}) {
         env,
         // First launch of an isolated DSH Home may load plugins longer than the SDK's 10s default.
         initializeTimeoutMs: 30_000,
+        onNativeNotification: (rootSessionId, notification) => {
+          try {
+            teamService?.observeNativeNotification(rootSessionId, notification)
+          } catch {
+            // Observation is strictly additive and must never disturb chat generation.
+          }
+        },
       })
   const workbench = createWorkbench({
     runtime,
     rootDir: dataRoot,
     workspaceId: WORKSPACE_ID,
     principalId: PRINCIPAL_ID,
+  })
+  const panels = createPanelService({ rootDir: dataRoot, principalId: PRINCIPAL_ID })
+  const brain = createBrainService({ rootDir: dataRoot, principalId: PRINCIPAL_ID })
+  const principalScope = { workspaceId: WORKSPACE_ID, principalId: PRINCIPAL_ID }
+  teamService = createTeamService({
+    rootDir: dataRoot,
+    principalId: PRINCIPAL_ID,
+    workspaceId: WORKSPACE_ID,
+    getNativeSession: async (conversationId) => {
+      if (typeof workbench.getNativeSession !== 'function') return null
+      return workbench.getNativeSession(principalScope, conversationId)
+    },
+    submitTurn: (scope, conversationId, body) => workbench.submit(scope, conversationId, body),
+  })
+  const extraRoute = createDomainRouteHandler({
+    workbench,
+    backend: {
+      systemOverview: () => readSystemOverview({ rootDir: dataRoot }),
+      brainRoute: (request) =>
+        handleBrainRoute({
+          method: request.method,
+          path: request.path,
+          body: request.body,
+          service: brain,
+        }),
+      panelRoute: (request) =>
+        handlePanelRoute({
+          method: request.method,
+          path: request.path,
+          body: request.body ?? {},
+          service: panels,
+        }),
+      teamRoute: (request) =>
+        handleTeamRoute({
+          method: request.method,
+          path: request.path,
+          body: request.body,
+          service: teamService!,
+        }),
+    },
   })
   let server: LocalServer | undefined
   let workbenchClosed = false
@@ -75,6 +128,7 @@ export async function runMain(options: MainOptions = {}) {
           bootstrapTtlMs: config.bootstrapTtlMs,
           workspaceId: WORKSPACE_ID,
           principalId: PRINCIPAL_ID,
+          extraRoute,
           onUnexpectedError: () => {
             // Detailed exceptions are deliberately not written to logs here.
             console.error('[local-workbench] internal request failure')

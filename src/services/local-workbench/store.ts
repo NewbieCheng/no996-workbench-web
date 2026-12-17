@@ -6,6 +6,11 @@ import type {
   Snapshot,
   Status,
 } from '../../../shared/workbench-contract.ts'
+import type {
+  ConversationListResponse,
+  ConversationMutationResponse,
+  ConversationSummary,
+} from '../../../shared/conversation-contract.ts'
 import type { LocalWorkbenchClient } from './client.ts'
 import { asLocalApiError, fallbackFailure, toFailure } from './errors.ts'
 import {
@@ -64,6 +69,13 @@ export interface AssistantState {
   /** 失败时可一键填回输入框的原输入（不自动发送）。 */
   retryText: string | null
   uncertain: UncertainTurn | null
+  /** Real persisted conversation directory; empty when the endpoint is unavailable. */
+  conversations: ConversationSummary[]
+  conversationsLoading: boolean
+  conversationsError: Failure | null
+  showHistory: boolean
+  /** In-memory drafts keyed by conversation id (or "new" before the first send). */
+  conversationDrafts: Record<string, string>
 }
 
 export interface LocalAssistantStoreOptions {
@@ -85,6 +97,11 @@ export interface AssistantActions {
   manualReconnect(): Promise<void>
   fillRetryText(): void
   dismissError(): void
+  loadConversations(includeArchived?: boolean): Promise<void>
+  selectConversation(conversationId: string): Promise<void>
+  renameConversation(conversationId: string, title: string): Promise<void>
+  archiveConversation(conversationId: string, archived: boolean): Promise<void>
+  setShowHistory(show: boolean): void
 }
 
 const INITIAL_STATE: AssistantState = {
@@ -108,6 +125,11 @@ const INITIAL_STATE: AssistantState = {
   error: null,
   retryText: null,
   uncertain: null,
+  conversations: [],
+  conversationsLoading: false,
+  conversationsError: null,
+  showHistory: false,
+  conversationDrafts: {},
 }
 
 const MAX_STARTING_POLLS = 10
@@ -128,6 +150,7 @@ export class LocalAssistantStore {
   private lifecycleEpoch = 0
   private conversationEpoch = 0
   private statusRequestSeq = 0
+  private conversationsRequestSeq = 0
   private statusTimer: unknown = null
   private startingPolls = 0
 
@@ -166,6 +189,11 @@ export class LocalAssistantStore {
       manualReconnect: () => this.manualReconnect(),
       fillRetryText: () => this.fillRetryText(),
       dismissError: () => this.dismissError(),
+      loadConversations: (includeArchived) => this.loadConversations(includeArchived),
+      selectConversation: (conversationId) => this.selectConversation(conversationId),
+      renameConversation: (conversationId, title) => this.renameConversation(conversationId, title),
+      archiveConversation: (conversationId, archived) => this.archiveConversation(conversationId, archived),
+      setShowHistory: (show) => this.setShowHistory(show),
     }
   }
 
@@ -177,6 +205,11 @@ export class LocalAssistantStore {
   }
 
   getState = (): AssistantState => this.state
+
+  /** The single same-origin client owned by this store; feature pages reuse it. */
+  getClient(): LocalWorkbenchClient {
+    return this.client
+  }
 
   private patch(patch: Partial<AssistantState>): void {
     this.state = { ...this.state, ...patch }
@@ -206,6 +239,8 @@ export class LocalAssistantStore {
       conversationPending: false,
       stopPending: false,
       statusLoading: false,
+      conversationsLoading: false,
+      showHistory: false,
       connection: { ...IDLE_CONNECTION },
     })
   }
@@ -318,6 +353,7 @@ export class LocalAssistantStore {
         await this.loadConversationInternal(currentConversationId, lifecycle)
       }
     }
+    void this.loadConversations()
   }
 
   private isSubscriptionHealthy(): boolean {
@@ -439,6 +475,15 @@ export class LocalAssistantStore {
       patch.error = null
     }
     this.patch(patch)
+    if (
+      frame.type === 'completed'
+      || frame.type === 'failed'
+      || frame.type === 'unknown'
+      || frame.type === 'stopped'
+    ) {
+      // 目录里的 activeRunId 也要在终态后重读，否则总控台会以为会话仍在回复而锁住“发给总管”。
+      void this.loadConversations()
+    }
     return 'ok'
   }
 
@@ -519,13 +564,17 @@ export class LocalAssistantStore {
     }
     if (typeof options?.draft === 'string' && options.draft !== '') {
       patch.draft = options.draft
+      patch.conversationDrafts = {
+        ...this.state.conversationDrafts,
+        [this.state.conversationId ?? 'new']: options.draft,
+      }
     }
     this.patch(patch)
   }
 
   closePanel(): void {
     if (!this.state.panelOpen) return
-    this.patch({ panelOpen: false })
+    this.patch({ panelOpen: false, showHistory: false })
   }
 
   openSettings(): void {
@@ -537,9 +586,172 @@ export class LocalAssistantStore {
     this.patch({ settingsOpen: false })
   }
 
+  private hasDirectoryClient(): boolean {
+    return typeof (this.client as unknown as { listConversations?: unknown }).listConversations === 'function'
+  }
+
+  setShowHistory(show: boolean): void {
+    if (this.state.showHistory === show) return
+    this.patch({ showHistory: show })
+  }
+
+  async loadConversations(includeArchived = true): Promise<void> {
+    if (!this.hasDirectoryClient()) return
+    const seq = ++this.conversationsRequestSeq
+    const lifecycle = this.lifecycleEpoch
+    this.patch({ conversationsLoading: true, conversationsError: null })
+    try {
+      const response: ConversationListResponse = await this.client.listConversations({ includeArchived })
+      if (!this.isLifecycle(lifecycle) || seq !== this.conversationsRequestSeq) return
+      this.patch({
+        conversations: response.items,
+        conversationsLoading: false,
+        conversationsError: null,
+      })
+    } catch (error) {
+      if (!this.isLifecycle(lifecycle) || seq !== this.conversationsRequestSeq) return
+      this.patch({ conversationsLoading: false, conversationsError: toFailure(error) })
+    }
+  }
+
+  async selectConversation(conversationId: string): Promise<void> {
+    if (!this.active || !this.hasDirectoryClient()) return
+    if (conversationId === this.state.conversationId) {
+      this.patch({ showHistory: false, conversationsError: null })
+      return
+    }
+    if (this.isBusy()) {
+      this.patch({
+        conversationsError: {
+          ...fallbackFailure('BUSY'),
+          message: '当前还有进行中的回复，请先等待完成或停止，再切换会话。',
+        },
+      })
+      return
+    }
+    const item = this.state.conversations.find((candidate) => candidate.conversationId === conversationId)
+    if (!item) return
+    if (item.archived) {
+      this.patch({
+        conversationsError: {
+          ...fallbackFailure('INVALID_INPUT'),
+          message: '归档会话需先取消归档才能切换。',
+        },
+      })
+      return
+    }
+    const lifecycle = this.lifecycleEpoch
+    const previousId = this.state.conversationId
+    try {
+      const result: ConversationMutationResponse = await this.client.selectConversation(conversationId, {
+        requestId: this.createId(),
+        expectedVersion: item.metadataVersion,
+      })
+      if (!this.isLifecycle(lifecycle)) return
+      const drafts = {
+        ...this.state.conversationDrafts,
+        [previousId ?? 'new']: this.state.draft,
+      }
+      this.switchToEmptyConversation(conversationId)
+      this.patch({
+        draft: drafts[conversationId] ?? '',
+        conversationDrafts: drafts,
+        conversations: this.state.conversations.map((candidate) =>
+          candidate.conversationId === conversationId ? result.item : candidate,
+        ),
+        conversationsError: null,
+        showHistory: false,
+        status: this.state.status
+          ? { ...this.state.status, currentConversationId: result.currentConversationId ?? conversationId }
+          : null,
+      })
+      await this.loadConversationInternal(conversationId, lifecycle)
+    } catch (error) {
+      if (!this.isLifecycle(lifecycle)) return
+      this.patch({ conversationsError: toFailure(error) })
+    }
+  }
+
+  async renameConversation(conversationId: string, title: string): Promise<void> {
+    if (!this.active || !this.hasDirectoryClient()) return
+    const item = this.state.conversations.find((candidate) => candidate.conversationId === conversationId)
+    if (!item) return
+    const lifecycle = this.lifecycleEpoch
+    try {
+      const result: ConversationMutationResponse = await this.client.renameConversation(conversationId, {
+        requestId: this.createId(),
+        expectedVersion: item.metadataVersion,
+        title,
+      })
+      if (!this.isLifecycle(lifecycle)) return
+      this.patch({
+        conversations: this.state.conversations.map((candidate) =>
+          candidate.conversationId === conversationId ? result.item : candidate,
+        ),
+        conversationsError: null,
+      })
+    } catch (error) {
+      if (!this.isLifecycle(lifecycle)) return
+      this.patch({ conversationsError: toFailure(error) })
+    }
+  }
+
+  async archiveConversation(conversationId: string, archived: boolean): Promise<void> {
+    if (!this.active || !this.hasDirectoryClient()) return
+    const item = this.state.conversations.find((candidate) => candidate.conversationId === conversationId)
+    if (!item) return
+    if (this.isBusy() && conversationId === this.state.conversationId) {
+      this.patch({
+        conversationsError: {
+          ...fallbackFailure('BUSY'),
+          message: '当前会话仍有进行中的回复，请先等待完成或停止。',
+        },
+      })
+      return
+    }
+    const lifecycle = this.lifecycleEpoch
+    try {
+      const result: ConversationMutationResponse = await this.client.archiveConversation(conversationId, {
+        requestId: this.createId(),
+        expectedVersion: item.metadataVersion,
+        archived,
+      })
+      if (!this.isLifecycle(lifecycle)) return
+      this.patch({
+        conversations: this.state.conversations.map((candidate) =>
+          candidate.conversationId === conversationId ? result.item : candidate,
+        ),
+        conversationsError: null,
+      })
+      if (conversationId === this.state.conversationId && result.currentConversationId === null) {
+        this.conversationEpoch += 1
+        this.subscriber.close()
+        this.patch({
+          conversationId: null,
+          projection: createProjection(null),
+          pending: null,
+          turnPending: false,
+          error: null,
+          uncertain: null,
+          retryText: null,
+          draft: '',
+          connection: { ...IDLE_CONNECTION },
+          status: this.state.status ? { ...this.state.status, currentConversationId: null } : null,
+        })
+      }
+    } catch (error) {
+      if (!this.isLifecycle(lifecycle)) return
+      this.patch({ conversationsError: toFailure(error) })
+    }
+  }
+
   setDraft(text: string): void {
     if (this.state.draft === text && this.state.inputError === null) return
-    this.patch({ draft: text, inputError: null })
+    this.patch({
+      draft: text,
+      inputError: null,
+      conversationDrafts: { ...this.state.conversationDrafts, [this.state.conversationId ?? 'new']: text },
+    })
   }
 
   fillRetryText(): void {
@@ -718,8 +930,15 @@ export class LocalAssistantStore {
           runId: receipt.runId,
         }
       }
-      if (this.state.draft === text) patch.draft = ''
+      if (this.state.draft === text) {
+        patch.draft = ''
+        const nextDrafts = { ...this.state.conversationDrafts }
+        delete nextDrafts[convId]
+        delete nextDrafts.new
+        patch.conversationDrafts = nextDrafts
+      }
       this.patch(patch)
+      void this.loadConversations()
     } catch (error) {
       if (!this.isLifecycle(lifecycle)) return
       this.patch({
@@ -883,6 +1102,7 @@ export class LocalAssistantStore {
           : null,
       })
       this.subscriber.subscribe(created.conversationId, 0)
+      void this.loadConversations()
     } catch (error) {
       if (!this.isLifecycle(lifecycle)) return
       this.patch({ conversationPending: false, error: toFailure(error) })

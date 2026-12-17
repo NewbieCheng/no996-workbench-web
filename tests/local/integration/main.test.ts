@@ -99,6 +99,61 @@ test('production composition: launch, bootstrap, real HTTP+WS state owner, clean
     { runId: runtime.lastRun().input.runId, role: 'assistant', text: '收到' },
   ])
 
+  const authHeaders = { authorization: `Bearer ${accessToken}` }
+  const overview = await fetch(`${base}/system/overview`, { headers: authHeaders })
+  assert.equal(overview.status, 200)
+  assert.equal((await overview.json() as { product: string }).product, '不加班 AI 工作台')
+  assert.equal((await fetch(`${base}/system/overview`)).status, 401)
+
+  const brainSave = await post(
+    '/brain/document/save',
+    { requestId: randomUUID(), title: '集成测试记忆', body: '只在隔离的临时数据目录里。', templateKey: 'blank' },
+    accessToken,
+  )
+  assert.equal(brainSave.status, 200)
+  const brainSnapshot = await post('/brain/snapshot', {}, accessToken)
+  assert.equal(brainSnapshot.status, 200)
+  const brainBody = await brainSnapshot.json() as { documents: Array<{ title: string }> }
+  assert.equal(brainBody.documents.length, 1)
+  assert.equal(brainBody.documents[0]!.title, '集成测试记忆')
+  const brainProposal = await post(
+    '/brain/proposal/create',
+    {
+      requestId: randomUUID(),
+      title: '来自对话候选',
+      body: '只作为候选，不自动改写正式记忆。',
+      templateKey: 'blank',
+      sourceKind: 'conversation',
+      sourceText: '只作为候选，不自动改写正式记忆。',
+      rationale: '集成测试手动选择。',
+    },
+    accessToken,
+  )
+  assert.equal(brainProposal.status, 200, await brainProposal.clone().text())
+  assert.equal((await brainProposal.json() as { proposal: { status: string } }).proposal.status, 'pending')
+
+  const panelSave = await post(
+    '/panels/save',
+    { requestId: randomUUID(), name: '集成测试面板' },
+    accessToken,
+  )
+  assert.equal(panelSave.status, 200)
+  const panelBody = await panelSave.json() as { name: string; revision: number }
+  assert.equal(panelBody.name, '集成测试面板')
+  assert.equal(panelBody.revision, 1)
+  const panelSnapshot = await post('/panels/snapshot', {}, accessToken)
+  assert.equal(panelSnapshot.status, 200)
+  assert.equal((await panelSnapshot.json() as { panels: unknown[] }).panels.length, 1)
+
+  const teamSnapshot = await post('/team/snapshot', { conversationId }, accessToken)
+  assert.equal(teamSnapshot.status, 200)
+  const teamBody = await teamSnapshot.json() as {
+    native: { observed: boolean }
+    capabilities: { sendToLead: boolean }
+  }
+  assert.equal(teamBody.native.observed, false)
+  assert.equal(teamBody.capabilities.sendToLead, true)
+
   abort.abort('test complete')
   const report = await mainPromise
   assert.equal(report.closed, true)

@@ -54,6 +54,7 @@ import {
   safeErrorName,
   safeRpcCode,
 } from './errors.ts'
+import { findTeamModePatch } from '../team/patch.ts'
 
 export interface RuntimeSdkModule {
   DeepSeekHarness: new (options: DeepSeekHarnessOptions) => DeepSeekHarness
@@ -110,6 +111,18 @@ export interface RuntimeOptions {
    * the read-only observer; the default locates `plugins/assistant-stream/`.
    */
   assistantStreamPatchPath?: string | null
+  /**
+   * Override the project-owned native Agent Teams Cordis patch. `null`
+   * disables it; the default locates `plugins/team-mode/`.
+   */
+  teamModePatchPath?: string | null
+  /**
+   * Read-only observer for raw SDK notifications of the active root session
+   * tree. Called after the sanitized diagnostic hook, isolated in try/catch;
+   * it receives the wire notification unchanged and must never mutate it or
+   * affect the run. Nothing is logged or persisted by the runtime adapter.
+   */
+  onNativeNotification?: (rootSessionId: string, notification: RuntimeNotification) => void
   initializeTimeoutMs?: number
   requestTimeoutMs?: number
   shutdownTimeoutMs?: number
@@ -187,6 +200,13 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
   const assistantStreamPatch = (() => {
     if (options.assistantStreamPatchPath === null) return undefined
     const candidate = options.assistantStreamPatchPath ?? findAssistantStreamPatch()
+    if (candidate === undefined) return undefined
+    const absolute = resolve(candidate)
+    return existsSync(absolute) ? absolute : undefined
+  })()
+  const teamModePatch = (() => {
+    if (options.teamModePatchPath === null) return undefined
+    const candidate = options.teamModePatchPath ?? findTeamModePatch()
     if (candidate === undefined) return undefined
     const absolute = resolve(candidate)
     return existsSync(absolute) ? absolute : undefined
@@ -592,7 +612,12 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
     if (options.shutdownTimeoutMs !== undefined) createdOptions.shutdownTimeoutMs = options.shutdownTimeoutMs
     if (options.disposeEofGraceMs !== undefined) createdOptions.disposeEofGraceMs = options.disposeEofGraceMs
     if (options.disposeGraceMs !== undefined) createdOptions.disposeGraceMs = options.disposeGraceMs
-    if (assistantStreamPatch !== undefined) createdOptions.patches = [assistantStreamPatch]
+    {
+      const patches: string[] = []
+      if (assistantStreamPatch !== undefined) patches.push(assistantStreamPatch)
+      if (teamModePatch !== undefined) patches.push(teamModePatch)
+      if (patches.length > 0) createdOptions.patches = patches
+    }
     harnessConfig = createdOptions
 
     const launched = await launchHarness()
@@ -895,11 +920,16 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
       const sessionRun = handle.run(parsed.text, {
         onNotification: (notification: HarnessNotification) => {
           if (record.done) return
-          const observation = observeNotification(
-            notification as unknown as RuntimeNotification,
-            record.nativeSessionId,
-          )
+          const nativeNotification = notification as unknown as RuntimeNotification
+          const observation = observeNotification(nativeNotification, record.nativeSessionId)
           emit({ type: 'notification', atMs: elapsed(), ...observation })
+          if (options.onNativeNotification !== undefined) {
+            try {
+              options.onNativeNotification(record.nativeSessionId, nativeNotification)
+            } catch {
+              // A read-only observer must never disturb the run or the stream.
+            }
+          }
         },
       })
       // Avoid an unhandled rejection if stop/close settles the race first.

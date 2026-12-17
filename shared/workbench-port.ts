@@ -8,6 +8,11 @@ import type {
   Status,
   TurnRequest,
 } from './workbench-contract.ts'
+import type {
+  ConversationListResponse,
+  ConversationMutationResponse,
+  ConversationTranscriptResponse,
+} from './conversation-contract.ts'
 
 export type Scope = { workspaceId: string; principalId: string }
 
@@ -23,6 +28,31 @@ export interface WorkbenchPort {
     afterSeq: number,
     emit: (value: EventFrame | ResyncFrame) => void,
   ): Promise<() => void>
+  /** Optional directory methods implemented by the production workbench. */
+  listConversations?(
+    scope: Scope,
+    input?: { includeArchived?: boolean },
+  ): Promise<ConversationListResponse>
+  selectConversation?(
+    scope: Scope,
+    conversationId: string,
+    body: { requestId: string; expectedVersion: number },
+  ): Promise<ConversationMutationResponse>
+  renameConversation?(
+    scope: Scope,
+    conversationId: string,
+    body: { requestId: string; expectedVersion: number; title: string },
+  ): Promise<ConversationMutationResponse>
+  archiveConversation?(
+    scope: Scope,
+    conversationId: string,
+    body: { requestId: string; expectedVersion: number; archived: boolean },
+  ): Promise<ConversationMutationResponse>
+  getNativeSession?(scope: Scope, conversationId: string): Promise<string | null>
+  getTranscript?(
+    scope: Scope,
+    body: { conversationId: string; runId: string; role: 'user' | 'assistant' },
+  ): Promise<ConversationTranscriptResponse>
   close(): Promise<void>
 }
 

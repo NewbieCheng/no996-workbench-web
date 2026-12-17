@@ -1,4 +1,4 @@
-import type { ZodType } from 'zod'
+import { z, type ZodType } from 'zod'
 import {
   BootstrapRequestSchema,
   BootstrapResponseSchema,
@@ -23,6 +23,21 @@ import {
 } from '../../../shared/workbench-contract.ts'
 import { LocalApiError, fallbackFailure, type LocalApiErrorOptions } from './errors.ts'
 import { readBootstrapFragment } from './fragment.ts'
+import {
+  ConversationArchiveRequestSchema,
+  ConversationListRequestSchema,
+  ConversationListResponseSchema,
+  ConversationMutationResponseSchema,
+  ConversationRenameRequestSchema,
+  ConversationSelectRequestSchema,
+  ConversationTranscriptRequestSchema,
+  ConversationTranscriptResponseSchema,
+  type ConversationListRequest,
+  type ConversationListResponse,
+  type ConversationMutationResponse,
+  type ConversationTranscriptRequest,
+  type ConversationTranscriptResponse,
+} from '../../../shared/conversation-contract.ts'
 
 export interface FetchLike {
   (input: string, init?: RequestInit): Promise<Response>
@@ -242,6 +257,110 @@ export class LocalWorkbenchClient {
     return this.request(StatusSchema, { method: 'GET', path: '/status', signal })
   }
 
+  /**
+   * Typed helper for authenticated same-origin domain routes (brain, panels,
+   * team, conversation metadata). Callers supply the strict response schema.
+   * It shares the single in-memory access token and never accepts a token or
+   * principal field from page code.
+   */
+  postDomain<S extends ZodType>(
+    path: string,
+    body: unknown,
+    schema: S,
+    signal?: AbortSignal,
+    timeoutMs?: number,
+  ): Promise<z.output<S>> {
+    if (!path.startsWith('/') || path.startsWith('//') || path.includes('?') || path.includes('#')) {
+      return Promise.reject(localInputFailure(null))
+    }
+    return this.request(schema, { method: 'POST', path, body, signal, timeoutMs })
+  }
+
+  getDomain<S extends ZodType>(
+    path: string,
+    schema: S,
+    signal?: AbortSignal,
+    timeoutMs?: number,
+  ): Promise<z.output<S>> {
+    if (!path.startsWith('/') || path.startsWith('//') || path.includes('?') || path.includes('#')) {
+      return Promise.reject(localInputFailure(null))
+    }
+    return this.request(schema, { method: 'GET', path, signal, timeoutMs })
+  }
+
+  listConversations(
+    input: ConversationListRequest = {},
+    signal?: AbortSignal,
+  ): Promise<ConversationListResponse> {
+    if (!ConversationListRequestSchema.safeParse(input).success) {
+      return Promise.reject(localInputFailure(null))
+    }
+    return this.postDomain('/conversation-list', input, ConversationListResponseSchema, signal)
+  }
+
+  selectConversation(
+    conversationId: string,
+    request: { requestId: string; expectedVersion: number },
+    signal?: AbortSignal,
+  ): Promise<ConversationMutationResponse> {
+    if (!ConversationSelectRequestSchema.safeParse(request).success) {
+      return Promise.reject(localInputFailure(null))
+    }
+    return this.postDomain(
+      `/conversations/${encodeURIComponent(conversationId)}/select`,
+      request,
+      ConversationMutationResponseSchema,
+      signal,
+    )
+  }
+
+  renameConversation(
+    conversationId: string,
+    request: { requestId: string; expectedVersion: number; title: string },
+    signal?: AbortSignal,
+  ): Promise<ConversationMutationResponse> {
+    if (!ConversationRenameRequestSchema.safeParse(request).success) {
+      return Promise.reject(localInputFailure(null))
+    }
+    return this.postDomain(
+      `/conversations/${encodeURIComponent(conversationId)}/rename`,
+      request,
+      ConversationMutationResponseSchema,
+      signal,
+    )
+  }
+
+  archiveConversation(
+    conversationId: string,
+    request: { requestId: string; expectedVersion: number; archived: boolean },
+    signal?: AbortSignal,
+  ): Promise<ConversationMutationResponse> {
+    if (!ConversationArchiveRequestSchema.safeParse(request).success) {
+      return Promise.reject(localInputFailure(null))
+    }
+    return this.postDomain(
+      `/conversations/${encodeURIComponent(conversationId)}/archive`,
+      request,
+      ConversationMutationResponseSchema,
+      signal,
+    )
+  }
+
+  readConversationTranscript(
+    request: ConversationTranscriptRequest,
+    signal?: AbortSignal,
+  ): Promise<ConversationTranscriptResponse> {
+    if (!ConversationTranscriptRequestSchema.safeParse(request).success) {
+      return Promise.reject(localInputFailure(null))
+    }
+    return this.postDomain(
+      '/conversation-transcript',
+      request,
+      ConversationTranscriptResponseSchema,
+      signal,
+    )
+  }
+
   createConversation(requestId: string, signal?: AbortSignal): Promise<CreateConversationResult> {
     const body = { requestId }
     if (!CreateConversationRequestSchema.safeParse(body).success) {
@@ -318,7 +437,7 @@ export class LocalWorkbenchClient {
     return new globalThis.WebSocket(url) as unknown as WebSocketLike
   }
 
-  private async request<T>(schema: ZodType<T>, options: RequestOptions): Promise<T> {
+  private async request<S extends ZodType>(schema: S, options: RequestOptions): Promise<z.output<S>> {
     const auth = options.auth !== false
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (options.body !== undefined) headers['Content-Type'] = 'application/json'
