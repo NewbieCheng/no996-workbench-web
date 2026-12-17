@@ -7,6 +7,7 @@ export type {
   RuntimeDiagnostic,
   RuntimeDiagnosticLifecycle,
   RuntimeDiagnosticNotification,
+  RuntimeDiagnosticStream,
   RuntimeOptions,
   RuntimeSdkModule,
 } from './harness.ts'
@@ -51,3 +52,24 @@ export { RuntimeError, classifyErrorMessage, classifyRunError, classifyStartErro
 export type { RunErrorClassification, RuntimeStage, StartClassification } from './errors.ts'
 export { RUNTIME_STREAM_MODE, extractTurnEndFailure, observeNotification } from './events.ts'
 export type { NotificationObservation, RuntimeNotification } from './events.ts'
+export {
+  ASSISTANT_STREAM_PATCH_RELATIVE,
+  ASSISTANT_STREAM_PROTOCOL_VERSION,
+  ASSISTANT_STREAM_TOKEN_ENV,
+  ASSISTANT_STREAM_URL_ENV,
+  createAssistantStreamBridge,
+  createAssistantStreamProjector,
+  findAssistantStreamPatch,
+  parseAssistantStreamEvent,
+  readHelloToken,
+  tokensMatch,
+} from './assistant-stream.ts'
+export type {
+  AssistantStreamBridge,
+  AssistantStreamBridgeCallbacks,
+  AssistantStreamEndOutcome,
+  AssistantStreamProjector,
+  AssistantStreamProjectorOptions,
+  AssistantStreamProtocolError,
+  AssistantStreamWireEvent,
+} from './assistant-stream.ts'

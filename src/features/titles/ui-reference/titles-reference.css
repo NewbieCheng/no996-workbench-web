@@ -1,0 +1,2251 @@
+/*
+ * 多平台标题（U8）· UI 预览样式。
+ * - 所有选择器都限定在 .tref-root 下，不覆盖全局 body、侧栏、AI 抽屉或其他页面；
+ * - 仅使用本仓主题令牌与 color-mix，深浅色自动跟随主题；
+ * - 包含容器/窄屏适配、键盘焦点与减少动效。
+ */
+
+.tref-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  color: var(--foreground);
+  container-type: inline-size;
+  --tref-success: color-mix(in srgb, var(--primary) 62%, var(--foreground));
+  --tref-warning: color-mix(in srgb, var(--destructive) 50%, var(--foreground));
+  --tref-danger: var(--destructive);
+  --tref-surface: color-mix(in srgb, var(--card) 92%, var(--background));
+  --tref-soft: color-mix(in srgb, var(--muted) 62%, var(--card));
+  --tref-shadow: 0 10px 28px -18px color-mix(in srgb, var(--foreground) 42%, transparent);
+}
+
+/* ------------------------------- 页头 ------------------------------- */
+
+.tref-root .tref-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  min-width: 0;
+}
+
+.tref-root .tref-header-main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.tref-root .tref-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tref-root .tref-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--foreground);
+}
+
+.tref-root .tref-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 11%, var(--card));
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tref-root .tref-badge--soft {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-badge--rec {
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+  background: color-mix(in srgb, var(--primary) 15%, var(--card));
+  color: var(--primary);
+}
+
+.tref-root .tref-badge--pareto {
+  border-color: color-mix(in srgb, var(--tref-success) 32%, var(--border));
+  background: color-mix(in srgb, var(--tref-success) 9%, var(--card));
+  color: var(--tref-success);
+}
+
+.tref-root .tref-badge--fail {
+  border-color: color-mix(in srgb, var(--tref-warning) 32%, var(--border));
+  background: color-mix(in srgb, var(--tref-warning) 9%, var(--card));
+  color: var(--tref-warning);
+}
+
+.tref-root .tref-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-flow {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-flow summary {
+  cursor: pointer;
+  color: var(--primary);
+}
+
+.tref-root .tref-flow summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.tref-root .tref-flow-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.tref-root .tref-flow-list li {
+  line-height: 1.6;
+}
+
+.tref-root .tref-flow-list strong {
+  color: var(--foreground);
+}
+
+.tref-root .tref-flow-role {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--muted);
+  font-size: 10px;
+}
+
+.tref-root .tref-flow-principle {
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+.tref-root .tref-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tref-root .tref-page-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--muted);
+}
+
+.tref-root .tref-page-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tref-root .tref-page-tab:hover {
+  color: var(--foreground);
+}
+
+.tref-root .tref-page-tab.is-active {
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.tref-root .tref-page-tab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.tref-root .tref-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tref-root .tref-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.tref-root .tref-btn:hover {
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
+  background: var(--muted);
+}
+
+.tref-root .tref-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.tref-root .tref-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tref-root .tref-btn--primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+
+.tref-root .tref-btn--primary:hover {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 86%, var(--foreground));
+}
+
+.tref-root .tref-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-btn--ghost:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.tref-root .tref-btn--generate {
+  min-height: 42px;
+  padding: 8px 22px;
+  border-radius: 12px;
+  font-size: 14px;
+  gap: 8px;
+}
+
+.tref-root .tref-spin {
+  animation: tref-spin 900ms linear infinite;
+}
+
+.tref-root .tref-chip {
+  padding: 4px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.tref-root .tref-chip:hover {
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
+  color: var(--foreground);
+}
+
+.tref-root .tref-chip.is-active {
+  border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.tref-root .tref-chip--clear {
+  color: var(--tref-warning);
+}
+
+.tref-root .tref-chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.tref-root .tref-layout-toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tref-root .tref-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+/* ------------------------------- 提示条 ------------------------------- */
+
+.tref-root .tref-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary) 8%, var(--card));
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 1.6;
+  animation: tref-fade 160ms ease-out;
+}
+
+.tref-root .tref-notice > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--primary);
+}
+
+.tref-root .tref-notice-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tref-root .tref-notice-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.tref-root .tref-notice-close:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.tref-root .tref-notice-close:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* ------------------------------- 表单卡片 ------------------------------- */
+
+.tref-root .tref-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--tref-surface);
+  min-width: 0;
+}
+
+.tref-root .tref-sentence-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  min-width: 0;
+}
+
+.tref-root .tref-sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 0;
+  margin: 0;
+  min-width: 0;
+  font-family: SimSun, 'Songti SC', 'Noto Serif SC', STSong, FangSong, serif;
+  font-size: clamp(19px, 2.1vw, 25px);
+  font-weight: 700;
+  line-height: 1.9;
+  color: var(--foreground);
+}
+
+.tref-root .tref-sentence > * {
+  margin-inline-end: 0.3em;
+}
+
+.tref-root .tref-sentence-word {
+  color: var(--foreground);
+  letter-spacing: -0.01em;
+}
+
+.tref-root .tref-select {
+  position: relative;
+  display: inline-flex;
+  vertical-align: baseline;
+  z-index: 5;
+}
+
+.tref-root .tref-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 10px;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: var(--primary);
+  font: inherit;
+  font-size: inherit;
+  font-weight: 800;
+  line-height: 1.5;
+  cursor: pointer;
+  user-select: none;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.tref-root .tref-select-trigger:hover {
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+
+.tref-root .tref-select-trigger:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.tref-root .tref-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 110px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--tref-shadow);
+  animation: tref-fade 140ms ease-out;
+}
+
+.tref-root .tref-dropdown-item {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tref-root .tref-dropdown-item:hover {
+  background: var(--muted);
+}
+
+.tref-root .tref-dropdown-item.is-active {
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.tref-root .tref-dropdown-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.tref-root .tref-inline-wrap {
+  position: relative;
+  display: inline-grid;
+  min-width: 4em;
+  max-width: 100%;
+  vertical-align: baseline;
+}
+
+.tref-root .tref-inline-ghost {
+  visibility: hidden;
+  grid-area: 1 / 1;
+  min-width: 2em;
+  max-width: 100%;
+  padding: 0 4px;
+  white-space: pre;
+  overflow: hidden;
+  font: inherit;
+  line-height: 1.9;
+}
+
+.tref-root .tref-inline-input {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 2em;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 2px solid color-mix(in srgb, var(--primary) 42%, var(--border));
+  border-radius: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  line-height: 1.9;
+  resize: none;
+  overflow: hidden;
+}
+
+.tref-root .tref-inline-input:hover {
+  border-bottom-color: var(--primary);
+}
+
+.tref-root .tref-inline-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-bottom-color: var(--primary);
+}
+
+.tref-root .tref-inline-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tref-root .tref-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.tref-root .tref-reset-btn:hover {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.tref-root .tref-reset-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* ------------------------------- 示例与语气 ------------------------------- */
+
+.tref-root .tref-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 8px;
+  min-width: 0;
+}
+
+.tref-root .tref-examples-label,
+.tref-root .tref-tone-label {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-example-chip {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.tref-root .tref-example-chip:hover {
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+
+.tref-root .tref-example-chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.tref-root .tref-meta-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--border);
+}
+
+.tref-root .tref-tone-range {
+  width: 148px;
+  max-width: 40vw;
+  height: 18px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tref-root .tref-tone-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--primary) 0,
+    var(--primary) var(--tref-tone-fill, 50%),
+    var(--muted) var(--tref-tone-fill, 50%),
+    var(--muted) 100%
+  );
+}
+
+.tref-root .tref-tone-range::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent);
+  appearance: none;
+}
+
+.tref-root .tref-tone-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.tref-root .tref-tone-range::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.tref-root .tref-tone-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.tref-root .tref-tone-range:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.tref-root .tref-tone-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tref-root .tref-form-error {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--destructive) 32%, var(--border));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--destructive) 7%, var(--card));
+  color: var(--tref-warning);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* ------------------------------- 创作素材 ------------------------------- */
+
+.tref-root .tref-materials {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.tref-root .tref-materials-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tref-root .tref-materials-toggle:hover {
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+
+.tref-root .tref-materials-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.tref-root .tref-chevron {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  transition: transform 150ms ease;
+}
+
+.tref-root .tref-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.tref-root .tref-materials-body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 2px 12px 12px;
+  animation: tref-fade 140ms ease-out;
+}
+
+.tref-root .tref-context {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 11px;
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+}
+
+.tref-root .tref-context-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  font-size: 12px;
+}
+
+.tref-root .tref-context-text {
+  margin: 0;
+  max-height: 118px;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--foreground);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tref-root .tref-context-text--muted {
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-context .tref-chip {
+  align-self: flex-start;
+}
+
+.tref-root .tref-sample-materials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tref-root .tref-material-chip {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tref-root .tref-material-chip small {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-material-chip:hover {
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
+}
+
+.tref-root .tref-material-chip.is-active {
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+  background: color-mix(in srgb, var(--primary) 9%, var(--card));
+}
+
+.tref-root .tref-material-chip.is-active small {
+  color: var(--primary);
+}
+
+.tref-root .tref-material-chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.tref-root .tref-textarea {
+  width: 100%;
+  min-height: 78px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.65;
+  resize: vertical;
+}
+
+.tref-root .tref-textarea::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.75;
+}
+
+.tref-root .tref-textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+  border-color: var(--primary);
+}
+
+.tref-root .tref-textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tref-root .tref-material-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ------------------------------- 提交区 ------------------------------- */
+
+.tref-root .tref-submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-top: 2px;
+}
+
+.tref-root .tref-submit-note {
+  flex: 1 1 300px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-submit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ------------------------------- 标题模板 ------------------------------- */
+
+.tref-root .tref-templates {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--tref-surface);
+  overflow: hidden;
+}
+
+.tref-root .tref-templates-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tref-root .tref-templates-head:hover {
+  background: color-mix(in srgb, var(--muted) 42%, transparent);
+}
+
+.tref-root .tref-templates-head:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.tref-root .tref-templates-head > svg:first-child {
+  color: var(--primary);
+}
+
+.tref-root .tref-templates-head > svg:last-child {
+  margin-left: auto;
+  color: var(--muted-foreground);
+  transition: transform 150ms ease;
+}
+
+.tref-root .tref-templates-head[aria-expanded="true"] > svg:last-child {
+  transform: rotate(180deg);
+}
+
+.tref-root .tref-templates-status {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-templates-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 16px 14px;
+  animation: tref-fade 140ms ease-out;
+}
+
+.tref-root .tref-template-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tref-root .tref-template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 238px), 1fr));
+  gap: 12px;
+}
+
+.tref-root .tref-template-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 15px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.tref-root .tref-template-card:hover {
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));
+}
+
+.tref-root .tref-template-card.is-active {
+  border-color: color-mix(in srgb, var(--primary) 65%, var(--border));
+  background: color-mix(in srgb, var(--primary) 9%, var(--card));
+}
+
+.tref-root .tref-template-card:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.tref-root .tref-template-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-template-card.is-active .tref-template-name {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.tref-root .tref-template-preview {
+  display: block;
+}
+
+/* ------------------------------- 执行中 / 失败 ------------------------------- */
+
+.tref-root .tref-run {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--primary) 4%, var(--card));
+}
+
+.tref-root .tref-run-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.tref-root .tref-run-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 3px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.tref-root .tref-run-title > svg {
+  color: var(--primary);
+}
+
+.tref-root .tref-run-chips {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-run-step {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tref-root .tref-progress-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.tref-root .tref-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  transition: width 240ms ease;
+}
+
+.tref-root .tref-stage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tref-root .tref-stage {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-stage.is-current {
+  background: color-mix(in srgb, var(--primary) 9%, var(--card));
+  color: var(--foreground);
+}
+
+.tref-root .tref-stage.is-done {
+  color: var(--foreground);
+}
+
+.tref-root .tref-stage-dot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.tref-root .tref-stage.is-done .tref-stage-dot {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.tref-root .tref-stage.is-current .tref-stage-dot {
+  border-color: var(--primary);
+  color: var(--primary);
+  animation: tref-pulse 1.2s ease-in-out infinite;
+}
+
+.tref-root .tref-stage-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.tref-root .tref-stage-name {
+  font-weight: 700;
+}
+
+.tref-root .tref-stage-role {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-stage-detail {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tref-root .tref-fail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--destructive) 36%, var(--border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--destructive) 6%, var(--card));
+}
+
+.tref-root .tref-fail-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tref-warning);
+}
+
+.tref-root .tref-fail-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.tref-root .tref-fail-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--foreground);
+}
+
+.tref-root .tref-fail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ------------------------------- 结果区 ------------------------------- */
+
+.tref-root .tref-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tref-root .tref-stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--tref-warning) 32%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tref-warning) 7%, var(--card));
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--foreground);
+}
+
+.tref-root .tref-stale > svg {
+  flex: none;
+  color: var(--tref-warning);
+}
+
+.tref-root .tref-stale > span {
+  flex: 1 1 260px;
+}
+
+.tref-root .tref-flags {
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--tref-warning) 32%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tref-warning) 6%, var(--card));
+  font-size: 12px;
+}
+
+.tref-root .tref-flags h3 {
+  margin: 0 0 5px;
+  font-size: 12px;
+  color: var(--tref-warning);
+}
+
+.tref-root .tref-flags ul {
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.65;
+}
+
+.tref-root .tref-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.tref-root .tref-result-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--muted);
+}
+
+.tref-root .tref-result-tab {
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tref-root .tref-result-tab:hover {
+  color: var(--foreground);
+}
+
+.tref-root .tref-result-tab.is-active {
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.tref-root .tref-result-tab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.tref-root .tref-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tref-root .tref-result-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tref-root .tref-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tref-root .tref-candidate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.tref-root .tref-candidate:hover {
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
+}
+
+.tref-root .tref-candidate.is-recommended {
+  border-color: color-mix(in srgb, var(--primary) 58%, var(--border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.tref-root .tref-candidate.is-selected {
+  background: color-mix(in srgb, var(--primary) 4%, var(--card));
+}
+
+.tref-root .tref-candidate-main {
+  display: flex;
+  flex: 1 1 320px;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+}
+
+.tref-root .tref-rank {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-top: 1px;
+  border-radius: 9px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tref-root .tref-rank.is-recommended {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.tref-root .tref-candidate-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tref-root .tref-candidate-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.tref-root .tref-candidate-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.tref-root .tref-candidate-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-candidate-metrics strong {
+  color: var(--foreground);
+}
+
+.tref-root .tref-candidate-metrics .is-over {
+  color: var(--tref-warning);
+  font-weight: 700;
+}
+
+.tref-root .tref-candidate-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  margin-left: auto;
+}
+
+.tref-root .tref-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1;
+}
+
+.tref-root .tref-score strong {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.tref-root .tref-score small {
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-candidate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.tref-root .tref-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.tref-root .tref-mini-btn:hover {
+  border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
+  color: var(--foreground);
+}
+
+.tref-root .tref-mini-btn[aria-pressed="true"],
+.tref-root .tref-mini-btn[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--primary) 44%, var(--border));
+  background: color-mix(in srgb, var(--primary) 9%, var(--card));
+  color: var(--primary);
+}
+
+.tref-root .tref-mini-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.tref-root .tref-rounds {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  animation: tref-fade 140ms ease-out;
+}
+
+.tref-root .tref-round {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--muted) 42%, transparent);
+}
+
+.tref-root .tref-round-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.tref-root .tref-round-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.tref-root .tref-round-name > svg {
+  color: var(--primary);
+}
+
+.tref-root .tref-round-metrics {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-round-title {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.tref-root .tref-round-issue {
+  margin: 4px 0 0;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--tref-warning);
+}
+
+.tref-root .tref-round-improve {
+  margin: 3px 0 0;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+/* ------------------------------- 图表 ------------------------------- */
+
+.tref-root .tref-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  min-width: 0;
+}
+
+.tref-root .tref-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tref-root .tref-chart-title {
+  margin: 0 0 3px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.tref-root .tref-icon-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.tref-root .tref-icon-btn:hover {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.tref-root .tref-icon-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.tref-root .tref-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.tref-root .tref-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 106px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+}
+
+.tref-root .tref-metric-label {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-metric-value {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.tref-root .tref-metric-hint {
+  font-size: 9px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tref-root .tref-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tref-root .tref-legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+
+.tref-root .tref-legend-dot.is-pareto {
+  background: var(--primary);
+}
+
+.tref-root .tref-legend-dot.is-selected {
+  border: 2px solid var(--ring);
+  background: transparent;
+}
+
+.tref-root .tref-chart-canvas {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--background);
+}
+
+.tref-root .tref-chart-canvas svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tref-root .tref-chart-better-zone {
+  fill: color-mix(in srgb, var(--primary) 9%, transparent);
+}
+
+.tref-root .tref-chart-zone-label {
+  fill: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tref-root .tref-chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.tref-root .tref-chart-tick {
+  fill: var(--muted-foreground);
+  font-size: 10px;
+}
+
+.tref-root .tref-chart-axis {
+  fill: var(--muted-foreground);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tref-root .tref-chart-trail {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+}
+
+.tref-root .tref-chart-trail.is-focus {
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-opacity: 0.85;
+}
+
+.tref-root .tref-chart-pareto {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tref-root .tref-chart-point {
+  cursor: pointer;
+  outline: none;
+}
+
+.tref-root .tref-chart-point:focus-visible .tref-chart-dot {
+  stroke: var(--ring);
+  stroke-width: 3;
+}
+
+.tref-root .tref-chart-dot {
+  fill: var(--muted-foreground);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+
+.tref-root .tref-chart-point.is-pareto .tref-chart-dot {
+  fill: var(--primary);
+}
+
+.tref-root .tref-chart-point.is-recommended .tref-chart-dot {
+  fill: var(--primary);
+}
+
+.tref-root .tref-chart-halo {
+  fill: none;
+  stroke: var(--ring);
+  stroke-width: 2;
+  stroke-opacity: 0.65;
+}
+
+.tref-root .tref-chart-point-label {
+  fill: var(--primary-foreground);
+  font-size: 9px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.tref-root .tref-chart-active {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--muted);
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-chart-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.tref-root .tref-chart-active-title {
+  flex: 1 1 180px;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.tref-root .tref-chart-active-score {
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.tref-root .tref-chart--large .tref-chart-canvas {
+  border-radius: 13px;
+}
+
+.tref-root .tref-chart--large .tref-chart-canvas svg {
+  max-height: 56vh;
+}
+
+/* ------------------------------- 初始引导 ------------------------------- */
+
+.tref-root .tref-lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 15px;
+  border: 1px dashed var(--border);
+  border-radius: 13px;
+  background: var(--tref-surface);
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-lead > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--primary);
+}
+
+.tref-root .tref-lead strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  color: var(--foreground);
+}
+
+.tref-root .tref-lead p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+/* ------------------------------- 历史 ------------------------------- */
+
+.tref-root .tref-history {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--tref-surface);
+}
+
+.tref-root .tref-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.tref-root .tref-history-title {
+  margin: 0 0 3px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.tref-root .tref-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tref-root .tref-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tref-root .tref-history-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 13px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+}
+
+.tref-root .tref-history-item-main {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tref-root .tref-history-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tref-root .tref-history-time {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-history-item-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.tref-root .tref-history-summary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.tref-root .tref-history-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tref-root .tref-history-list--list .tref-history-item {
+  border-radius: 8px;
+  padding: 8px 11px;
+}
+
+.tref-root .tref-history-list--list .tref-history-item-title {
+  font-size: 12px;
+}
+
+.tref-root .tref-history-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 30px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-history-empty > svg {
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-history-empty h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--foreground);
+}
+
+.tref-root .tref-history-empty p {
+  margin: 0;
+  max-width: 560px;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.tref-root .tref-history-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.tref-root .tref-footer {
+  margin: 2px 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+/* ------------------------------- 弹层 ------------------------------- */
+
+.tref-root .tref-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--foreground) 35%, transparent);
+  backdrop-filter: blur(2px);
+  animation: tref-fade 140ms ease-out;
+}
+
+.tref-root .tref-modal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(720px, 100%);
+  max-height: min(86vh, 800px);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--tref-shadow);
+}
+
+.tref-root .tref-modal-card--wide {
+  width: min(860px, 100%);
+}
+
+.tref-root .tref-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tref-root .tref-modal-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.tref-root .tref-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.tref-root .tref-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.tref-root .tref-pre {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tref-root .tref-canvas-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tref-root .tref-canvas-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.tref-root .tref-canvas-index {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 22px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--primary) 12%, var(--card));
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tref-root .tref-canvas-main {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.tref-root .tref-canvas-role {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+
+.tref-root .tref-canvas-principle {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+
+/* ------------------------------- 动效 ------------------------------- */
+
+@keyframes tref-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tref-fade {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tref-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 28%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+
+/* ------------------------------- 响应式 ------------------------------- */
+
+@container (max-width: 820px) {
+  .tref-root .tref-form {
+    padding: 16px;
+  }
+  .tref-root .tref-candidate-side {
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  .tref-root .tref-candidate-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 720px) {
+  .tref-root .tref-header {
+    align-items: stretch;
+  }
+  .tref-root .tref-toolbar {
+    justify-content: flex-start;
+  }
+  .tref-root .tref-title {
+    font-size: 21px;
+  }
+  .tref-root .tref-form {
+    padding: 14px;
+  }
+  .tref-root .tref-sentence {
+    font-size: 18px;
+    line-height: 1.8;
+  }
+  .tref-root .tref-tone-range {
+    width: 120px;
+  }
+  .tref-root .tref-meta-sep {
+    display: none;
+  }
+  .tref-root .tref-submit-actions {
+    width: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+  .tref-root .tref-template-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tref-root .tref-result-tabs {
+    width: 100%;
+  }
+  .tref-root .tref-result-tab {
+    flex: 1;
+  }
+  .tref-root .tref-candidate {
+    padding: 12px;
+  }
+  .tref-root .tref-modal {
+    padding: 10px;
+  }
+  .tref-root .tref-modal-card {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tref-root .tref-spin,
+  .tref-root .tref-notice,
+  .tref-root .tref-dropdown,
+  .tref-root .tref-materials-body,
+  .tref-root .tref-templates-body,
+  .tref-root .tref-rounds,
+  .tref-root .tref-modal,
+  .tref-root .tref-stage.is-current .tref-stage-dot {
+    animation: none;
+  }
+  .tref-root .tref-progress-fill,
+  .tref-root .tref-chevron,
+  .tref-root .tref-templates-head > svg:last-child {
+    transition: none;
+  }
+}

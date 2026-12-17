@@ -39,12 +39,34 @@ import './local-workbench.css'
 
 const TeamHome = lazy(() => import('@/features/home/TeamHome'))
 const TeamShortcuts = lazy(() => import('@/features/home/TeamShortcuts'))
+const ScriptLabReference = lazy(() => import('@/features/script-lab/ui-reference/ScriptLabReferencePage'))
 const referencePages = {
+  'persona': lazy(() => import('@/features/persona/ui-reference/PersonaReferencePage')),
   'product-hub': lazy(() => import('@/features/product-hub/ProductHubPage')),
   'product-images': lazy(() => import('@/features/product-images/ProductImagesPage')),
   'template-posters': lazy(() => import('@/features/template-posters/TemplatePostersPage')),
   'poster-remake': lazy(() => import('@/features/poster-remake/PosterRemakePage')),
   'detail-page': lazy(() => import('@/features/detail-page/DetailPage')),
+  'product-position': lazy(
+    () => import('@/features/product-position/ui-reference/ProductPositionReferencePage'),
+  ),
+  'titles': lazy(() => import('@/features/titles/ui-reference/TitlesReferencePage')),
+  'xiaohongshu': lazy(
+    () => import('@/features/xiaohongshu/ui-reference/XiaohongshuReferencePage'),
+  ),
+  'wechat-article': lazy(
+    () => import('@/features/wechat-article/ui-reference/WechatArticleReferencePage'),
+  ),
+  'moments': lazy(() => import('@/features/moments/ui-reference/MomentsReferencePage')),
+  'voice': lazy(() => import('@/features/voice/ui-reference/VoiceReferencePage')),
+  'digital-human': lazy(
+    () => import('@/features/digital-human/ui-reference/DigitalHumanReferencePage'),
+  ),
+  'extension': lazy(() => import('@/features/extension/ui-reference/ExtensionReferencePage')),
+  'account': lazy(() => import('@/features/account/ui-reference/AccountReferencePage')),
+  'membership': lazy(
+    () => import('@/features/membership/ui-reference/MembershipReferencePage'),
+  ),
 } as const
 
 /** 顶栏“本地工作台 · 演示”标识：提醒这里的团队/检查表数据只是界面演示。 */
@@ -130,6 +152,15 @@ function LocalTeamPage({ page }: { page: LocalTeamPage }) {
 
 /** 五页 UI 参考的本地路由容器：只读共享样例与页内预览，不接业务服务。 */
 function LocalReferencePageView({ page }: { page: LocalReferencePage }) {
+  if (page === 'video-script' || page === 'live-script') {
+    return (
+      <div className="lw-reference-page" data-lw-reference-page={page}>
+        <Suspense fallback={<LocalLoading />}>
+          <ScriptLabReference mode={page === 'video-script' ? 'video' : 'live'} />
+        </Suspense>
+      </div>
+    )
+  }
   const ReferencePage = referencePages[page]
   return (
     <div className="lw-reference-page" data-lw-reference-page={page}>

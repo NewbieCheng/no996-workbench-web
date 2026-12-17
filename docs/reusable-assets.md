@@ -1261,3 +1261,31 @@ npm run test:flows   # 122 项
 
 `AgentStepRunCard` 只消费 `AgentRunSnapshot`，复用 `AgentProgress` 与 `stageProgressPercent`；
 第 5 步内容规划已接入，后续 AI 单步直接复用，不要再写 spinner。
+
+## 12. 本地 UI 参考页（2026-12-17）
+
+以下组件是独立本地入口使用的**可操作 UI 参考**：共享虚构样例、只保留页内状态，不接旧 API、Agent、IndexedDB、认证或支付，不发起网络请求、上传、持久写入或真实文件导出。旧业务页面仍保留，不应把这些参考组件当成真实业务已完成接线。
+
+| 页面 | 本地参考实现 |
+| --- | --- |
+| 右侧 AI 对话 | `src/features/ai-assistant/` |
+| 共享样例与预览约定 | `src/local/ui-reference/` |
+| 人设与写作记忆 | `src/features/persona/ui-reference/` |
+| 产品中心 | `src/features/product-hub/` |
+| 产品细节图 | `src/features/product-images/` |
+| 模板海报 | `src/features/template-posters/` |
+| 海报复刻 | `src/features/poster-remake/` |
+| 电商详情页 | `src/features/detail-page/` |
+| 产品定位 | `src/features/product-position/ui-reference/` |
+| 多平台标题 | `src/features/titles/ui-reference/` |
+| 短视频与爆款复刻、直播脚本 | `src/features/script-lab/ui-reference/` |
+| 小红书 | `src/features/xiaohongshu/ui-reference/` |
+| 公众号 | `src/features/wechat-article/ui-reference/` |
+| 朋友圈 | `src/features/moments/ui-reference/` |
+| 配音工坊 | `src/features/voice/ui-reference/` |
+| 数字人 | `src/features/digital-human/ui-reference/` |
+| 采集与素材 | `src/features/extension/ui-reference/` |
+| 账号与资产 | `src/features/account/ui-reference/` |
+| 会员方案 | `src/features/membership/ui-reference/` |
+
+本地入口按原版分组渲染这些页签；IP 口播视频、视频工厂两个视频制作平台不进入本地 UI 参考。逐字流式转发器在 `plugins/assistant-stream/`，只读监听原生事件，不是第二套模型或业务页面。

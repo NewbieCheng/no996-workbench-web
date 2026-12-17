@@ -343,7 +343,7 @@ test('ui-reference pure modules stay free of React, old services, network and st
   }
 })
 
-test('local navigation lists the five reference pages in §2.4 order with icons and locale keys', () => {
+test('local navigation lists all original UI reference pages by group with locale keys', () => {
   const navigation = read('src/app/navigation.ts')
   const blockStart = navigation.indexOf('export const localReferenceNavigation')
   assert.ok(blockStart > 0)
@@ -353,11 +353,16 @@ test('local navigation lists the five reference pages in §2.4 order with icons 
   assert.deepEqual(ids, [...LOCAL_REFERENCE_PAGES])
   const paths = [...block.matchAll(/path:\s*'([^']+)'/g)].map((match) => match[1])
   assert.deepEqual(paths, LOCAL_REFERENCE_PAGES.map((page) => `/workbench/${page}`))
-  const iconOrder = [...block.matchAll(/icon:\s*(Package|Images|Palette|Sparkles|LayoutTemplate)/g)].map((match) => match[1])
-  assert.deepEqual(iconOrder, ['Package', 'Images', 'Palette', 'Sparkles', 'LayoutTemplate'])
-  assert.equal((block.match(/groupKey:\s*'navGroupContent'/g) ?? []).length, 5)
-  assert.equal((block.match(/labelKey:\s*'[^']+'/g) ?? []).length, 5)
-  assert.equal((block.match(/descriptionKey:\s*'[^']+'/g) ?? []).length, 5)
+  assert.equal(ids.length, 18)
+  assert.deepEqual(ids.slice(0, 6), ['persona', 'product-hub', 'product-images', 'template-posters', 'poster-remake', 'detail-page'])
+  assert.equal(ids.includes('ip-video'), false)
+  assert.equal(ids.includes('video-factory'), false)
+  assert.equal((block.match(/groupKey:\s*'navGroupContent'/g) ?? []).length, 13)
+  assert.equal((block.match(/groupKey:\s*'navGroupAv'/g) ?? []).length, 2)
+  assert.equal((block.match(/groupKey:\s*'navGroupDownload'/g) ?? []).length, 1)
+  assert.equal((block.match(/groupKey:\s*'navGroupAccount'/g) ?? []).length, 2)
+  assert.equal((block.match(/labelKey:\s*'[^']+'/g) ?? []).length, 18)
+  assert.equal((block.match(/descriptionKey:\s*'[^']+'/g) ?? []).length, 18)
   assert.ok(navigation.includes('export const showTeamPages = import.meta.env.DEV || import.meta.env.MODE === \'team-demo\''))
   assert.ok(navigation.includes('export const localWorkbenchNavigation = teamNavigation'))
 
@@ -410,12 +415,26 @@ test('local shell mounts the five reference routes and navigation slot without o
     assert.equal(importsOf(entry).some((specifier) => specifier.includes(bad)), false, bad)
   }
   for (const [page, path] of [
+    ['persona', '@/features/persona/ui-reference/PersonaReferencePage'],
     ['product-hub', '@/features/product-hub/ProductHubPage'],
     ['product-images', '@/features/product-images/ProductImagesPage'],
     ['template-posters', '@/features/template-posters/TemplatePostersPage'],
     ['poster-remake', '@/features/poster-remake/PosterRemakePage'],
     ['detail-page', '@/features/detail-page/DetailPage'],
+    ['product-position', '@/features/product-position/ui-reference/ProductPositionReferencePage'],
+    ['titles', '@/features/titles/ui-reference/TitlesReferencePage'],
+    ['xiaohongshu', '@/features/xiaohongshu/ui-reference/XiaohongshuReferencePage'],
+    ['wechat-article', '@/features/wechat-article/ui-reference/WechatArticleReferencePage'],
+    ['moments', '@/features/moments/ui-reference/MomentsReferencePage'],
+    ['voice', '@/features/voice/ui-reference/VoiceReferencePage'],
+    ['digital-human', '@/features/digital-human/ui-reference/DigitalHumanReferencePage'],
+    ['extension', '@/features/extension/ui-reference/ExtensionReferencePage'],
+    ['account', '@/features/account/ui-reference/AccountReferencePage'],
+    ['membership', '@/features/membership/ui-reference/MembershipReferencePage'],
   ]) {
-    assert.ok(entry.includes(`'${page}': lazy(() => import('${path}'))`), page)
+    assert.ok(entry.includes(`'${page}': lazy(`), page)
+    assert.ok(entry.includes(`import('${path}')`), path)
   }
+  assert.ok(entry.includes("import('@/features/script-lab/ui-reference/ScriptLabReferencePage')"))
+  assert.ok(entry.includes('<ScriptLabReference mode={page === \'video-script\' ? \'video\' : \'live\'} />'))
 })

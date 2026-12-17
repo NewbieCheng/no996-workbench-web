@@ -2,7 +2,9 @@
  * The only module that imports the native DSH SDK. Everything above the
  * RuntimePort talks to `DeepSeekHarness` through this adapter.
  */
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type {
   DeepSeekHarness,
   DeepSeekHarnessOptions,
@@ -27,6 +29,15 @@ import {
   resolveWorkbenchPaths,
 } from './config.ts'
 import { buildRuntimeEnv } from './environment.ts'
+import {
+  ASSISTANT_STREAM_TOKEN_ENV,
+  ASSISTANT_STREAM_URL_ENV,
+  createAssistantStreamBridge,
+  createAssistantStreamProjector,
+  findAssistantStreamPatch,
+  type AssistantStreamBridge,
+  type AssistantStreamProjector,
+} from './assistant-stream.ts'
 import {
   RUNTIME_STREAM_MODE,
   extractTurnEndFailure,
@@ -63,8 +74,17 @@ export interface RuntimeDiagnosticNotification extends NotificationObservation {
   atMs: number
 }
 
+export interface RuntimeDiagnosticStream {
+  type: 'stream'
+  event: 'authenticated' | 'disconnected' | 'degraded' | 'unavailable'
+  atMs: number
+}
+
 /** Deliberately contains no home paths, session ids, tokens, or message text. */
-export type RuntimeDiagnostic = RuntimeDiagnosticLifecycle | RuntimeDiagnosticNotification
+export type RuntimeDiagnostic =
+  | RuntimeDiagnosticLifecycle
+  | RuntimeDiagnosticNotification
+  | RuntimeDiagnosticStream
 
 export interface RuntimeOptions {
   /** Workbench data root. Defaults to the OS app-data workbench directory. */
@@ -85,6 +105,11 @@ export interface RuntimeOptions {
   now?: () => number
   /** Sanitized diagnostic sink; never receives raw provider errors or content. */
   onDiagnostic?: (entry: RuntimeDiagnostic) => void
+  /**
+   * Override the project-owned assistant-stream Cordis patch. `null` disables
+   * the read-only observer; the default locates `plugins/assistant-stream/`.
+   */
+  assistantStreamPatchPath?: string | null
   initializeTimeoutMs?: number
   requestTimeoutMs?: number
   shutdownTimeoutMs?: number
@@ -159,6 +184,13 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
   const now = options.now ?? Date.now
   const createdAt = now()
   const streamMode: StreamMode = RUNTIME_STREAM_MODE
+  const assistantStreamPatch = (() => {
+    if (options.assistantStreamPatchPath === null) return undefined
+    const candidate = options.assistantStreamPatchPath ?? findAssistantStreamPatch()
+    if (candidate === undefined) return undefined
+    const absolute = resolve(candidate)
+    return existsSync(absolute) ? absolute : undefined
+  })()
 
   const diagnostics: RuntimeDiagnostic[] = []
   const sessions = new Map<string, HarnessSession>()
@@ -187,6 +219,8 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
   let activeRun: ActiveRun | undefined
   let stoppingInstance = false
   let closing = false
+  let streamBridge: AssistantStreamBridge | undefined
+  let activeStreamProjector: AssistantStreamProjector | undefined
 
   interface HarnessLaunchResult {
     ok: boolean
@@ -223,6 +257,39 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
       if (rpcCode !== undefined) entry.rpcCode = rpcCode
     }
     emit(entry)
+  }
+
+  function emitStream(event: RuntimeDiagnosticStream['event']): void {
+    emit({ type: 'stream', event, atMs: elapsed() })
+  }
+
+  function streamLive(): boolean {
+    return harness !== undefined && streamBridge !== undefined && streamBridge.authenticated
+  }
+
+  function currentStatus(base: RuntimeStatus): RuntimeStatus {
+    if (base.state !== 'ready') return base
+    return { ...base, streamMode: streamLive() ? 'live' : 'final' }
+  }
+
+  async function closeStreamBridge(): Promise<void> {
+    const bridge = streamBridge
+    streamBridge = undefined
+    if (bridge === undefined) return
+    try {
+      await bridge.close()
+    } catch {
+      // A listener that cannot close must not block harness cleanup; status is final.
+    }
+  }
+
+  function handleStreamDisconnect(): void {
+    emitStream('disconnected')
+    try {
+      activeStreamProjector?.disconnect()
+    } catch {
+      // Never disturb the active run from a transport callback.
+    }
   }
 
   function reconnectFailure(): Failure {
@@ -276,10 +343,58 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
     if (closing || terminalStatus !== null) {
       return { ok: false, state: 'unavailable', error: closeFailure ?? reconnectFailure() }
     }
+    let runConfig: DeepSeekHarnessOptions = harnessConfig
+    let bridgeRef: AssistantStreamBridge | undefined
+    if (assistantStreamPatch !== undefined) {
+      try {
+        const candidate = await createAssistantStreamBridge({
+          onEvent: (event) => {
+            if (bridgeRef === undefined || streamBridge !== bridgeRef) return
+            try {
+              activeStreamProjector?.accept(event)
+            } catch {
+              // A projection bug must never disturb the SDK transport.
+            }
+          },
+          onAuthenticated: () => {
+            if (bridgeRef === undefined || streamBridge !== bridgeRef) return
+            emitStream('authenticated')
+          },
+          onDisconnect: () => {
+            if (bridgeRef === undefined || streamBridge !== bridgeRef) return
+            handleStreamDisconnect()
+          },
+          onProtocolError: (reason) => {
+            if (bridgeRef === undefined || streamBridge !== bridgeRef) return
+            if (reason === 'unauthorized' || reason === 'invalid_hello') emitStream('unavailable')
+          },
+        })
+        bridgeRef = candidate
+        streamBridge = candidate
+        runConfig = {
+          ...harnessConfig,
+          env: {
+            ...harnessConfig.env,
+            [ASSISTANT_STREAM_URL_ENV]: candidate.url,
+            [ASSISTANT_STREAM_TOKEN_ENV]: candidate.token,
+          },
+        }
+      } catch {
+        emitStream('unavailable')
+        runConfig = { ...harnessConfig }
+        if (runConfig.patches !== undefined) {
+          const remaining = runConfig.patches.filter((entry) => entry !== assistantStreamPatch)
+          if (remaining.length > 0) runConfig.patches = remaining
+          else delete runConfig.patches
+        }
+      }
+    }
+
     let created: DeepSeekHarness
     try {
-      created = new sdkModule.DeepSeekHarness(harnessConfig)
+      created = new sdkModule.DeepSeekHarness(runConfig)
     } catch (error) {
+      await closeStreamBridge()
       const failure = makeFailure('RUNTIME_FAILED', '无法创建本地 DSH 运行时。', 'review')
       emitLifecycle('start', 'failed', { code: failure.code, error })
       return { ok: false, state: 'unavailable', error: failure }
@@ -294,6 +409,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
       })
       await created.start()
       if (closing || terminalStatus !== null) {
+        await closeStreamBridge()
         // close() arrived while the handshake was in flight: reap before returning.
         try {
           await created.close()
@@ -317,6 +433,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
       let cleanupFailed =
         (typeof AggregateError !== 'undefined' && error instanceof AggregateError) ||
         safeErrorName(error) === 'AggregateError'
+      await closeStreamBridge()
       try {
         await created.close()
       } catch {
@@ -475,6 +592,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
     if (options.shutdownTimeoutMs !== undefined) createdOptions.shutdownTimeoutMs = options.shutdownTimeoutMs
     if (options.disposeEofGraceMs !== undefined) createdOptions.disposeEofGraceMs = options.disposeEofGraceMs
     if (options.disposeGraceMs !== undefined) createdOptions.disposeGraceMs = options.disposeGraceMs
+    if (assistantStreamPatch !== undefined) createdOptions.patches = [assistantStreamPatch]
     harnessConfig = createdOptions
 
     const launched = await launchHarness()
@@ -499,10 +617,10 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
   }
 
   function start(): Promise<RuntimeStatus> {
-    if (terminalStatus !== null) return Promise.resolve(terminalStatus)
-    if (closing) return Promise.resolve(closedStatus())
+    if (terminalStatus !== null) return Promise.resolve(currentStatus(terminalStatus))
+    if (closing) return Promise.resolve(currentStatus(closedStatus()))
     startTask ??= doStart()
-    return startTask
+    return startTask.then(currentStatus)
   }
 
   async function open(input: { nativeSessionId?: string }): Promise<{ nativeSessionId: string }> {
@@ -629,7 +747,6 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
     input: RuntimeRunInput,
     onText: (part: RuntimeDelta) => void,
   ): Promise<RuntimeEnd> {
-    void onText
     const current = await start()
     if (current.state !== 'ready') {
       const failure =
@@ -669,6 +786,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
     activeRun = record
 
     let end: RuntimeEnd = endUnknown()
+    let projectorForRun: AssistantStreamProjector | undefined
     try {
       const prepare = <T>(
         work: Promise<T>,
@@ -758,6 +876,22 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
       }
       record.dispatched = true
       emitLifecycle('run', 'started')
+      projectorForRun = createAssistantStreamProjector({
+        nativeSessionId: parsed.sessionId,
+        onDelta: (delta) => {
+          if (record.done || record.stopRequested) return
+          try {
+            onText(delta)
+          } catch {
+            // A display callback cannot break the active run.
+          }
+        },
+        onDegrade: () => {
+          emitStream('degraded')
+          void closeStreamBridge()
+        },
+      })
+      activeStreamProjector = projectorForRun
       const sessionRun = handle.run(parsed.text, {
         onNotification: (notification: HarnessNotification) => {
           if (record.done) return
@@ -822,6 +956,10 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
       }
     } finally {
       record.done = true
+      if (projectorForRun !== undefined) {
+        if (activeStreamProjector === projectorForRun) activeStreamProjector = undefined
+        projectorForRun.finish()
+      }
       if (activeRun === record) activeRun = undefined
       rememberSettled(record.runId, end.kind === 'ok' ? 'ok' : end.kind)
       record.markSettled()
@@ -852,6 +990,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
       stoppingInstance = true
       const current = harness
       if (current === undefined) {
+        await closeStreamBridge()
         rememberStopOutcome(runId, 'unknown')
         emitLifecycle('stop', 'unknown', { code: 'OUTCOME_UNKNOWN' })
         stoppingInstance = false
@@ -882,6 +1021,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
         emitLifecycle('stop', 'unknown', { code: 'OUTCOME_UNKNOWN', error })
         return 'unknown'
       } finally {
+        await closeStreamBridge()
         stoppingInstance = false
       }
     })()
@@ -933,6 +1073,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
           )
         }
       }
+      await closeStreamBridge()
       if (record !== undefined) await record.settled
       terminalStatus = {
         state: 'unavailable',

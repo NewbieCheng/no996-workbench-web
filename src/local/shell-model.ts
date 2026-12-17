@@ -11,11 +11,24 @@ export type LocalTeamPage = (typeof LOCAL_TEAM_PAGES)[number]
 
 /** 五页 UI 参考（U1–U5）的本地路由后缀，顺序与 §2.4 / 外部原页一致。 */
 export const LOCAL_REFERENCE_PAGES = [
+  'persona',
   'product-hub',
   'product-images',
   'template-posters',
   'poster-remake',
   'detail-page',
+  'product-position',
+  'titles',
+  'video-script',
+  'live-script',
+  'xiaohongshu',
+  'wechat-article',
+  'moments',
+  'voice',
+  'digital-human',
+  'extension',
+  'account',
+  'membership',
 ] as const
 export type LocalReferencePage = (typeof LOCAL_REFERENCE_PAGES)[number]
 

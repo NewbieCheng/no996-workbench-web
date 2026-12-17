@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { localReferenceNavigation, type LocalReferencePageId } from '@/app/navigation'
+import { localReferenceNavigation } from '@/app/navigation'
 import { demoImages, demoProduct, previewNotice, UI_REFERENCE_LABEL } from './index.ts'
 import './ui-reference.css'
 
@@ -10,7 +10,7 @@ import './ui-reference.css'
  * 这些占位组件不会进入任何业务页面目录。
  */
 
-type StubId = LocalReferencePageId
+type StubId = 'product-hub' | 'product-images' | 'template-posters' | 'poster-remake' | 'detail-page'
 
 const STUB_SAMPLES: Record<StubId, { imageId: string; lines: string[]; chips: string[] }> = {
   'product-hub': {
@@ -43,8 +43,8 @@ const STUB_SAMPLES: Record<StubId, { imageId: string; lines: string[]; chips: st
 export default function ReferencePageStub({ page }: { page: StubId }) {
   const { t } = useTranslation('workbench')
   const [notice, setNotice] = useState<string | null>(null)
-  const item = localReferenceNavigation.find((entry) => entry.id === page) ?? localReferenceNavigation[0]
-  const sample = STUB_SAMPLES[item.id]
+  const item = localReferenceNavigation.find((entry) => entry.id === page)!
+  const sample = STUB_SAMPLES[page]
   const image = demoImages[sample.imageId]
 
   return (

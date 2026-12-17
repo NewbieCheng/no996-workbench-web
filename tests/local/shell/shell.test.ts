@@ -41,13 +41,26 @@ test('local entry boot paths redirect to /workbench/control without old routes',
   }
 })
 
-test('local entry exposes the five reference pages as real routes (U0)', () => {
+test('local entry exposes the original UI reference pages, excluding video platforms', () => {
   assert.deepEqual([...LOCAL_REFERENCE_PAGES], [
+    'persona',
     'product-hub',
     'product-images',
     'template-posters',
     'poster-remake',
     'detail-page',
+    'product-position',
+    'titles',
+    'video-script',
+    'live-script',
+    'xiaohongshu',
+    'wechat-article',
+    'moments',
+    'voice',
+    'digital-human',
+    'extension',
+    'account',
+    'membership',
   ])
   for (const page of LOCAL_REFERENCE_PAGES) {
     assert.deepEqual(resolveLocalPath(localReferencePath(page)), { kind: 'page', page })
@@ -55,17 +68,13 @@ test('local entry exposes the five reference pages as real routes (U0)', () => {
   }
 })
 
-test('old login, account, membership and unmigrated business pages are not local routes', () => {
+test('old login, video platforms and unknown paths are not local routes', () => {
   for (const path of [
     '/login',
     '/workbench/login',
-    '/workbench/account',
-    '/workbench/membership',
     '/workbench/home',
-    '/workbench/persona',
-    '/workbench/product-position',
-    '/workbench/titles',
-    '/workbench/video-script',
+    '/workbench/ip-video',
+    '/workbench/video-factory',
     '/workbench/control/extra',
     '/workbench/../login',
   ]) {

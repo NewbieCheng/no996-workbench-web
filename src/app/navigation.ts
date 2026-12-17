@@ -119,11 +119,24 @@ export type LocalWorkbenchPageId = (typeof localWorkbenchNavigation)[number]['id
  * 因此作为“内容创作”分组的前五个入口出现。
  */
 export type LocalReferencePageId =
+  | 'persona'
   | 'product-hub'
   | 'product-images'
   | 'template-posters'
   | 'poster-remake'
   | 'detail-page'
+  | 'product-position'
+  | 'titles'
+  | 'video-script'
+  | 'live-script'
+  | 'xiaohongshu'
+  | 'wechat-article'
+  | 'moments'
+  | 'voice'
+  | 'digital-human'
+  | 'extension'
+  | 'account'
+  | 'membership'
 
 export type LocalReferenceNavItem = {
   id: LocalReferencePageId
@@ -132,11 +145,20 @@ export type LocalReferenceNavItem = {
   /** i18n key under `workbench` namespace */
   descriptionKey: string
   icon: LucideIcon
+  brandIcon?: string
   path: string
-  groupKey: 'navGroupContent'
+  groupKey: 'navGroupContent' | 'navGroupAv' | 'navGroupDownload' | 'navGroupAccount'
 }
 
 export const localReferenceNavigation: readonly LocalReferenceNavItem[] = [
+  {
+    id: 'persona',
+    labelKey: 'navPersona',
+    descriptionKey: 'navDescPersona',
+    icon: UserRound,
+    path: '/workbench/persona',
+    groupKey: 'navGroupContent',
+  },
   {
     id: 'product-hub',
     labelKey: 'navProductHub',
@@ -176,6 +198,105 @@ export const localReferenceNavigation: readonly LocalReferenceNavItem[] = [
     icon: LayoutTemplate,
     path: '/workbench/detail-page',
     groupKey: 'navGroupContent',
+  },
+  {
+    id: 'product-position',
+    labelKey: 'navProductPosition',
+    descriptionKey: 'navDescProductPosition',
+    icon: Target,
+    path: '/workbench/product-position',
+    groupKey: 'navGroupContent',
+  },
+  {
+    id: 'titles',
+    labelKey: 'navTitles',
+    descriptionKey: 'navDescTitles',
+    icon: BadgeHelp,
+    path: '/workbench/titles',
+    groupKey: 'navGroupContent',
+  },
+  {
+    id: 'video-script',
+    labelKey: 'navVideoScript',
+    descriptionKey: 'navDescVideoScript',
+    icon: Clapperboard,
+    path: '/workbench/video-script',
+    groupKey: 'navGroupContent',
+  },
+  {
+    id: 'live-script',
+    labelKey: 'navLiveScript',
+    descriptionKey: 'navDescLiveScript',
+    icon: Mic,
+    path: '/workbench/live-script',
+    groupKey: 'navGroupContent',
+  },
+  {
+    id: 'xiaohongshu',
+    labelKey: 'navXiaohongshu',
+    descriptionKey: 'navDescXiaohongshu',
+    icon: PenLine,
+    brandIcon: WORKBENCH_BRAND_XIAOHONGSHU,
+    path: '/workbench/xiaohongshu',
+    groupKey: 'navGroupContent',
+  },
+  {
+    id: 'wechat-article',
+    labelKey: 'navWechatArticle',
+    descriptionKey: 'navDescWechatArticle',
+    icon: PenLine,
+    brandIcon: WORKBENCH_BRAND_WECHAT,
+    path: '/workbench/wechat-article',
+    groupKey: 'navGroupContent',
+  },
+  {
+    id: 'moments',
+    labelKey: 'navMoments',
+    descriptionKey: 'navDescMoments',
+    icon: Images,
+    brandIcon: WORKBENCH_BRAND_WECHAT_MOMENTS,
+    path: '/workbench/moments',
+    groupKey: 'navGroupContent',
+  },
+  {
+    id: 'voice',
+    labelKey: 'navVoice',
+    descriptionKey: 'navDescVoice',
+    icon: AudioLines,
+    path: '/workbench/voice',
+    groupKey: 'navGroupAv',
+  },
+  {
+    id: 'digital-human',
+    labelKey: 'navDigitalHuman',
+    descriptionKey: 'navDescDigitalHuman',
+    icon: UserRound,
+    path: '/workbench/digital-human',
+    groupKey: 'navGroupAv',
+  },
+  {
+    id: 'extension',
+    labelKey: 'navExtension',
+    descriptionKey: 'navDescExtension',
+    icon: Puzzle,
+    path: '/workbench/extension',
+    groupKey: 'navGroupDownload',
+  },
+  {
+    id: 'account',
+    labelKey: 'navAccount',
+    descriptionKey: 'navDescAccount',
+    icon: WalletCards,
+    path: '/workbench/account',
+    groupKey: 'navGroupAccount',
+  },
+  {
+    id: 'membership',
+    labelKey: 'navMembership',
+    descriptionKey: 'navDescMembership',
+    icon: CreditCard,
+    path: '/workbench/membership',
+    groupKey: 'navGroupAccount',
   },
 ]
 

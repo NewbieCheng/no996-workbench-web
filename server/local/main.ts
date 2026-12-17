@@ -36,7 +36,14 @@ export async function runMain(options: MainOptions = {}) {
   const staticDir = resolve(options.staticDir ?? STATIC_DIR)
   const runtime = options.runtimeFactory
     ? options.runtimeFactory()
-    : createRuntime({ rootDir: dataRoot, workspaceDir, dshHome, env })
+    : createRuntime({
+        rootDir: dataRoot,
+        workspaceDir,
+        dshHome,
+        env,
+        // First launch of an isolated DSH Home may load plugins longer than the SDK's 10s default.
+        initializeTimeoutMs: 30_000,
+      })
   const workbench = createWorkbench({
     runtime,
     rootDir: dataRoot,
