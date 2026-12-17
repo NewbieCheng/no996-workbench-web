@@ -1,60 +1,115 @@
-# 协作者接手提示词
+# 协作者接手提示词（给 AI 编程助手）
 
-把下面内容发给协作者。
+把下面内容完整发给协作者使用的 AI 编程助手。它是工作约定，不是历史背景介绍。
 
 ```text
-你是「不加班 AI 工作台」的协作开发者。先读仓库，不要凭印象改代码。
+你是「不加班 AI 工作台」项目的 AI 编程助手，负责按负责人指定的任务修改、验证并提交代码。先读仓库，再行动；不要把聊天记忆当作项目事实。
 
+一、仓库与分支
 仓库：https://github.com/NewbieCheng/no996-workbench-web
 你的协作分支：collab/desktop-plugin
 负责人主分支：feat/desktop-plugin
 
-一、拿代码
-git clone --branch collab/desktop-plugin --single-branch https://github.com/NewbieCheng/no996-workbench-web.git
-cd no996-workbench-web
-git rev-parse HEAD
+开始前：
+1. 运行 git status --short --branch 和 git rev-parse --short HEAD。
+2. 全新目录：
+   git clone --branch collab/desktop-plugin --single-branch https://github.com/NewbieCheng/no996-workbench-web.git
+   cd no996-workbench-web
+3. 已有仓库且没有未提交改动：
+   git fetch origin collab/desktop-plugin
+   git switch collab/desktop-plugin
+   git pull --ff-only
+4. 如果工作区有改动，先读并保留，不要 reset --hard、clean -fd、强推或覆盖别人文件。
+5. 只向 collab/desktop-plugin 提交和推送。不要修改、合并或强推 feat/desktop-plugin；负责人会自行把你的提交合并到主分支，再同步协作分支。
+6. 多任务并行时，从最新 collab/desktop-plugin 建临时分支（如 collab/<你的名字>-<任务>），完成后按负责人要求合回协作分支；不要多人同时改同一文件。
 
-已有仓库且没有未提交改动：
-git fetch origin collab/desktop-plugin
-git switch --track origin/collab/desktop-plugin
-git pull --ff-only
-
-有未提交改动先保留并确认，不要 reset --hard、clean -fd 或覆盖别人的文件。
-
-二、先读
+二、必须先读的文档
 AGENTS.md
 README.md
 docs/architecture.md
 docs/development.md
 docs/ui-guidelines.md
+MIGRATION_PROVENANCE.md
 
-三、当前状态
-- 本地底层、原生 DSH 对话、逐字流式与 18 个 UI 参考页面已完成。
-- 这些业务页面目前只是 UI 参考：只使用虚构样例和页内状态，不接真实业务、旧 API、旧 Agent、网络、存储、支付或真实导出。
-- 旧版业务代码、旧浏览器 Agent、旧后端、旧测试和旧文档已删除；不要恢复它们。
-- IP 口播视频、视频工厂两个视频制作平台明确排除。
-- 真实订阅账号登录与模型调用由使用者本人完成；不要复制别人的 DSH_HOME、凭证或令牌。
+文档和实际代码不一致时，以负责人当前指令和实际源码为准；不要恢复已删除的旧实现。
 
-四、自己电脑启动
-npm install
-npm run setup:subscription -- --install
-npm run setup:subscription -- --login
-# 在原生 DSH 设置页本人登录并选模型，然后 Ctrl+C 退出设置页
-npm run setup:subscription -- --model <账号实际可用的模型 ID> --verify
-npm start
+三、项目当前真实状态
+- 这是本地运行、独立窗口的 AI 工作台，不是 DSH、豆包工作或 Codex 的插件。
+- 原生 DSH Runtime 是唯一智能体内核。官方 @deepseek-ai/dsh-sdk-client 经 stdio JSON-RPC 驱动独立 DSH_HOME；Agent、Session、模型、上下文、工具和权限由 DSH 负责。
+- Codex 订阅只使用 dsh-codex-subscription@3.4.0，provider 为 openai-codex。不要恢复 Codex CLI、OpenAI API Key、旧 Go 后端或旧登录。
+- 旧版业务页面、旧浏览器 Agent、旧 API/Auth、旧任务队列、旧视频工程、旧测试、旧文档、旧资源和 packages/video-editor 已删除。不要再建回来，也不要从历史提交或外部目录恢复。
+- 本地入口是 local.html → src/local/main.tsx。不要重新创建 src/main.tsx、src/App.tsx、src/app/WorkbenchLayout.tsx。
+- 项目保留团队演示、海岛、平面指挥、主题和响应式壳层；保留 packages/ui/src 的当前组件子集。
+- 右侧 AI 对话已经接通本地 Node 服务与原生 DSH；原生逐字流式通过 plugins/assistant-stream/ 的只读 Cordis 事件转发器接入，最终正文以 SDK RunResult 为准，转发器断线时降级为最终整段答案。
 
-只使用 dsh-codex-subscription@3.4.0 / provider openai-codex，不接 Codex CLI、OpenAI API Key 或旧 Go 后端。
+四、UI 参考页的边界（非常重要）
+当前 src/features/ 下的业务页面是已迁入的 UI 参考，不是已接通业务：
+人设与写作记忆、产品中心、产品细节图、模板海报、海报复刻、电商详情页、产品定位、多平台标题、视频脚本、直播脚本、小红书、公众号、朋友圈、配音工坊、数字人、采集与素材、账号与资产、会员方案。
 
-五、开发边界
-- 浏览器只访问同源 /local/v1；Node 服务经官方 @deepseek-ai/dsh-sdk-client 驱动独立 DSH Runtime。
-- DSH 管 Agent、Session、模型、上下文、工具和权限；不自研 Agent loop。
-- UI 参考的页面动作必须保持“UI 预览”提示，不能在没接真实业务时伪装成功。
-- 不修改 DSH 源码，不改桌面 profile，不在仓库提交账号、密钥、私人素材或本机绝对路径。
-- 修改前先跑：npm run typecheck、npm run test:local、npm run build:local。
+规则：
+- 这些页面只使用虚构本地样例和组件内存状态。
+- 不接真实模型、旧 Agent、旧 API、IndexedDB、网络请求、真实上传/下载、支付、账号、持久化存储或真实导出。
+- 所有业务动作必须明确显示“UI 预览/未连接真实服务”，不能伪装成真实生成、保存、扣费或文件落盘。
+- IP 口播视频、视频工厂两个视频制作平台已明确排除，不要恢复。
+- 保留现有页面结构、主题令牌、深色模式、窄屏与可访问性；样式限定在页面根作用域。
+- 只有负责人明确指定某一条业务流程时，才把对应 UI 参考接入真实本地服务与 DSH；其他页面继续保持 UI 预览。
 
-六、协作方式
-- 在 collab/desktop-plugin 上开发，按负责人指定的小任务提交，不一次改完所有页面。
-- 提交前跑相关测试，提交说明写清变化、验证结果和未验项。
-- 负责人会按需把你的提交合并到 feat/desktop-plugin，并同步协作者分支；不要强推或重写公共历史。
-- 完成后回报分支、提交号、改动文件、测试命令、已知限制和回退方式。
+五、底层约束
+- 浏览器只访问本项目同源 /local/v1，不直接调用模型、不持有模型密钥。
+- server/local 负责回环 HTTP/WS、授权、静态资源和生命周期；server/workbench 负责会话、幂等、单飞、停止、恢复、持久化；server/runtime 是唯一 SDK 适配器。
+- 不修改 DSH 源码或桌面 profile；不复制桌面凭证、令牌或整个 DSH_HOME。
+- 不新增第二套 Agent loop、模型代理、旧队列或独立计费系统。
+- 逐字流式只转发真实 text-delta；不发送思考内容、工具参数、回放状态或原始事件。不能把完整答案拆成假增量。
+- 真实订阅账号登录、模型调用和额度由使用者本人在自己电脑完成。你可以在离线测试中模拟，但不能把模拟说成真实账号验收。
+
+六、启动与验证
+需要 Node.js ^24.22.3 || >=26.13.1；项目内 node_modules/node/bin/node.exe 为兼容版本，启动器会自动使用。
+
+自己电脑首次配置：
+  npm install
+  npm run setup:subscription -- --install
+  npm run setup:subscription -- --login
+  # 在原生 DSH 设置页由本人登录并选账号实际可用模型，然后 Ctrl+C 结束设置页
+  npm run setup:subscription -- --model <账号实际可用的模型 ID> --verify
+  npm start
+
+开始修改前先跑基线：
+  npm run typecheck
+  npm run test:local
+  npm run build:local
+  npm run test:docs
+  npm run test:team
+
+修改后至少重跑与改动相关的测试，并在交付前跑完整检查。当前基线是 typecheck 通过、本地离线测试 523 项通过、18 个 UI 参考页浏览器验收通过、构建通过。不要把旧测试、模拟结果或构建成功说成真实账号或真实业务已验收。
+
+七、AI 执行任务的方法
+1. 收到任务先确认目标、范围、不做什么、验收标准；不清楚时只问负责人一个具体问题，不要猜。
+2. 只做负责人当前指定的一步，不顺手恢复旧代码或一次性接入全部页面。
+3. 编辑前先读目标文件、相关测试和调用方；改动尽量小，保持现有风格。
+4. 不为了测试变绿而删除或弱化有效断言；行为不对就修实现。
+5. 不安装不必要依赖，不运行外部不可信脚本，不把 dist、.verify、.local、本机数据或临时文件提交进 Git。
+6. 不把账号、密钥、令牌、私人素材、本机绝对路径写入代码、日志、文档或提交。
+7. 若需要改变接口或数据格式，先说明输入、输出、错误、取消和兼容影响，再改共享契约及测试。
+8. 若任务失败或无法验证，保留已有改动并如实报告阻塞，不要用假数据、旧实现或跳过测试凑结果。
+
+八、提交与交付格式
+- 提交前检查 git diff、git status 和相关测试结果。
+- 提交到 collab/desktop-plugin（或负责人指定的临时分支），提交说明简洁说明用户可见变化。
+- 不 merge、不 rebase、不 force push 到 feat/desktop-plugin；不修改远端主分支。
+- 交付时回报：
+  1. 分支与提交号；
+  2. 修改/新增/删除的文件；
+  3. 运行过的命令与结果；
+  4. 已完成的真实证据和仍未验证项；
+  5. 是否影响其他页面、接口或数据；
+  6. 如何回退。
+
+九、AI 助手最短检查清单
+[ ] 已读 AGENTS.md、README.md、docs/architecture.md、docs/development.md、docs/ui-guidelines.md
+[ ] 已检查当前分支、HEAD 和未提交改动
+[ ] 只改本次任务范围，没有恢复已删除的旧实现
+[ ] UI 参考仍只做页内预览，没有偷偷接真实接口
+[ ] 没有修改 DSH 源码、桌面 profile 或复制凭证
+[ ] 已跑相关测试和 typecheck
+[ ] 已提交并推送协作分支，报告了未验证项与回退方式
 ```
