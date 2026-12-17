@@ -1069,10 +1069,8 @@ export class LocalAssistantStore {
     if (!this.active || this.isBusy()) return
     if (this.state.conversationPending) return
     const previousId = this.state.conversationId
-    if (previousId === null) {
-      this.patch({ error: null, inputError: null })
-      return
-    }
+    // 归档当前会话后 conversationId 为 null（例如用户在“历史会话”里归档了当前会话），
+    // 此时仍应允许“新对话”创建一条新的业务会话；不能因为旧状态为空就静默不做事。
     const lifecycle = this.lifecycleEpoch
     const createRequestId = this.createId()
     this.patch({ conversationPending: true, error: null, inputError: null })
