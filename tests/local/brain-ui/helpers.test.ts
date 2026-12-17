@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   BrainDocumentSaveRequestSchema,
+  BrainContextPreviewResultSchema,
   BrainSearchRequestSchema,
   BrainTemplateSaveRequestSchema,
   type BrainDocument,
@@ -10,6 +11,8 @@ import {
 } from '../../../shared/brain-contract.ts'
 import {
   buildDocumentSaveRequest,
+  buildContextDraft,
+  BRAIN_CONTEXT_DRAFT_MAX_CHARS,
   buildProposalOverrides,
   buildSearchRequest,
   buildTemplateSaveRequest,
@@ -592,4 +595,69 @@ test('buildTemplateSaveRequest 过滤空白行、去空白并符合 strict schem
     { key: 'fact', label: '事实', kind: 'textarea', required: true },
   ])
   assert.equal(BrainTemplateSaveRequestSchema.safeParse(request).success, true)
+})
+
+/* ------------------------------ 场景预览带入草稿 ------------------------------ */
+
+const EMPTY_COUNTS = {
+  evaluated: 2,
+  included: 2,
+  excludedPrivate: 1,
+  excludedValidity: 0,
+  excludedArchived: 0,
+  excludedProject: 0,
+  excludedBinding: 0,
+  excludedPurpose: 0,
+}
+
+test('buildContextDraft 只组成用户可见草稿：带版本、依据、正文与未发送说明', () => {
+  const result = BrainContextPreviewResultSchema.parse({
+    selection: { projectId: null, personaId: null, productId: null, channel: 'moments', purpose: '写朋友圈' },
+    items: [
+      { document: makeDoc({ id: 'mem_a', title: '开头偏好', body: '先写具体场景，不用家人们开头。' }), reasons: ['作用域匹配', '渠道匹配'] },
+      { document: makeDoc({ id: 'mem_b', title: '价格口径', body: '价格以原文为准。', revision: 2 }), reasons: ['作用域匹配'] },
+    ],
+    missing: [],
+    counts: { ...EMPTY_COUNTS },
+  })
+  const { text, truncated } = buildContextDraft(result, [])
+  assert.equal(truncated, false)
+  assert.match(text, /本地记忆参考 · 由我手动带入，未发送/)
+  assert.match(text, /渠道=moments/)
+  assert.match(text, /用途=写朋友圈/)
+  assert.match(text, /《开头偏好》 v3/)
+  assert.match(text, /依据：作用域匹配；渠道匹配/)
+  assert.match(text, /先写具体场景，不用家人们开头。/)
+  assert.match(text, /《价格口径》 v2/)
+  assert.match(text, /以下是我的本次请求/)
+  assert.ok(text.length <= BRAIN_CONTEXT_DRAFT_MAX_CHARS + 200)
+})
+
+test('buildContextDraft 空结果明确不带入正文；超预算时截断并说明遗漏', () => {
+  const empty = BrainContextPreviewResultSchema.parse({
+    selection: { projectId: null, personaId: null, productId: null, channel: null, purpose: null },
+    items: [],
+    missing: ['未登记主体'],
+    counts: { ...EMPTY_COUNTS, included: 0 },
+  })
+  const emptyDraft = buildContextDraft(empty, [])
+  assert.equal(emptyDraft.truncated, false)
+  assert.match(emptyDraft.text, /没有可用记忆，本段不带入任何正文/)
+
+  const many = Array.from({ length: 12 }, (_, index) => ({
+    document: makeDoc({ id: `mem_${index}`, title: `记忆 ${index}`, body: '正文内容'.repeat(900) }),
+    reasons: ['作用域匹配'],
+  }))
+  const big = BrainContextPreviewResultSchema.parse({
+    selection: { projectId: null, personaId: null, productId: null, channel: null, purpose: null },
+    items: many,
+    missing: [],
+    counts: { ...EMPTY_COUNTS, evaluated: 12, included: 12 },
+  })
+  const limited = buildContextDraft(big, [])
+  assert.equal(limited.truncated, true)
+  assert.match(limited.text, /草稿已达长度上限/)
+  assert.match(limited.text, /另有 \d+ 条未带入|部分正文被截断/)
+  assert.ok(limited.text.length < BRAIN_CONTEXT_DRAFT_MAX_CHARS + 400)
+  assert.ok(limited.text.includes('以下是我的本次请求'))
 })

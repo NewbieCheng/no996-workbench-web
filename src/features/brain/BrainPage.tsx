@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { Button } from '@no996/ui/button'
+import { openAssistant } from '@/features/ai-assistant'
 import {
   BrainContextPreviewResultSchema,
   BrainDeleteConfirmResultSchema,
@@ -71,6 +72,7 @@ import {
   SCOPE_LABELS,
   TEMPLATE_FIELD_KIND_LABELS,
   buildDocumentSaveRequest,
+  buildContextDraft,
   buildProposalOverrides,
   buildSearchRequest,
   buildTemplateSaveRequest,
@@ -983,6 +985,22 @@ export default function BrainPage({ initialTab = 'memory', context = 'memory' }:
     }
   }
 
+  /** 把当前预览结果整理成右栏草稿；不发送、不调用模型、不改变库或授权。 */
+  const handoffPreviewToAssistant = () => {
+    if (preview.kind !== 'results') return
+    if (preview.result.items.length === 0) {
+      setNotice('当前预览没有可用记忆，未带入右栏；不会退回使用其他项目或未授权资料。')
+      return
+    }
+    const { text, truncated } = buildContextDraft(preview.result, entities)
+    openAssistant({ draft: text })
+    setNotice(
+      truncated
+        ? '已把可用记忆草稿带入右侧助手输入框（未发送）；草稿达到长度上限，部分正文已截断，请回记忆页核对完整内容后再手动补充请求并发送。'
+        : '已把可用记忆草稿带入右侧助手输入框（未发送）；请核对引用范围，在末尾补充本次请求后手动发送。',
+    )
+  }
+
   /* ------------------------------ 自定义模板 ------------------------------ */
 
   const updateTemplateRow = (index: number, patch: Partial<TemplateFieldDraft>) => {
@@ -1776,6 +1794,19 @@ export default function BrainPage({ initialTab = 'memory', context = 'memory' }:
               {preview.result.counts.excludedProject} · 绑定不符 {preview.result.counts.excludedBinding} ·
               用途不符 {preview.result.counts.excludedPurpose}。
             </p>
+            <div className="brain-actions">
+              <Button
+                type="button"
+                size="sm"
+                onClick={handoffPreviewToAssistant}
+                disabled={preview.result.items.length === 0}
+              >
+                带入右栏草稿（不发送）
+              </Button>
+              <span className="domain-muted domain-small">
+                只写入右侧助手输入框，仍需你核对后手动补充请求并发送；不会自动注入，也不会调用模型。
+              </span>
+            </div>
             {preview.result.items.length === 0 ? (
               <Alert tone="info">
                 当前选择下没有可用记忆；不会退回使用其他项目或未授权资料。
