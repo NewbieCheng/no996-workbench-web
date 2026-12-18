@@ -1,0 +1,209 @@
+/* 能力页顶部「能力员工」工作条：真实 MyBrain 资料 → 右侧助手草稿（不自动发送） */
+.cap-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--card, #fff);
+  color: var(--foreground, #111827);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.cap-bar__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.cap-bar__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.cap-bar__badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary, #2563eb) 12%, transparent);
+  color: var(--primary, #2563eb);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cap-bar__who strong {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.cap-bar__duty {
+  color: var(--muted-foreground, #6b7280);
+  font-size: 12px;
+}
+
+.cap-bar__links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.cap-bar__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary, #2563eb);
+  font-size: 12px;
+  text-decoration: none;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.cap-bar__link:hover {
+  text-decoration: underline;
+}
+
+.cap-bar__link--btn {
+  color: var(--muted-foreground, #6b7280);
+}
+
+.cap-bar__spin {
+  animation: cap-bar-spin 0.9s linear infinite;
+}
+
+@keyframes cap-bar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cap-bar__controls,
+.cap-bar__compose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.cap-bar__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+  font-size: 11px;
+  color: var(--muted-foreground, #6b7280);
+}
+
+.cap-bar__field--grow {
+  flex: 1 1 260px;
+}
+
+.cap-bar__field select,
+.cap-bar__field input {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 8px;
+  background: var(--background, #fff);
+  color: var(--foreground, #111827);
+  font-size: 12px;
+}
+
+.cap-bar__docs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cap-bar__docs-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted-foreground, #6b7280);
+  font-size: 11px;
+}
+
+.cap-bar__doc-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cap-bar__doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 999px;
+  cursor: pointer;
+  background: transparent;
+}
+
+.cap-bar__doc.is-checked {
+  border-color: color-mix(in srgb, var(--primary, #2563eb) 45%, var(--border, #e5e7eb));
+  background: color-mix(in srgb, var(--primary, #2563eb) 8%, transparent);
+}
+
+.cap-bar__doc input {
+  margin: 0;
+}
+
+.cap-bar__doc-title {
+  font-size: 12px;
+}
+
+.cap-bar__doc-meta {
+  color: var(--muted-foreground, #6b7280);
+  font-size: 11px;
+}
+
+.cap-bar__hint {
+  color: var(--muted-foreground, #6b7280);
+  font-size: 11.5px;
+}
+
+.cap-bar__submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--primary, #2563eb);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cap-bar__submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cap-bar__notice {
+  margin: 0;
+  color: var(--primary, #2563eb);
+  font-size: 12px;
+}
+
+.cap-bar__error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 12px;
+}

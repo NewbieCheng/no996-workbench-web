@@ -81,7 +81,7 @@ test('initial fixtures are fictional local records covering profile / select / q
 
   assert.ok(records[0]!.content.includes('方案 B'))
   assert.ok(records[0]!.content.includes('亲和型'))
-  assert.equal(records[0]!.summary, '只写社区小店，让街坊看完就愿意出门')
+  assert.equal(records[0]!.summary, '正在用 AI 做业务增长的操盘手，把做过的事讲明白')
   assert.ok(records[0]!.legacyContent?.includes('旧版人设档案'))
   assert.equal(records[0]!.writingMemory?.versions.length, 1)
   assert.equal(records[0]!.writingMemory?.rules.length, 2)
@@ -108,9 +108,9 @@ test('initial fixtures are fictional local records covering profile / select / q
     source: 'manual',
   })
   const fresh = persona.createInitialRecords()
-  assert.equal(fresh[0]!.formData.publicName, '林晚')
+  assert.equal(fresh[0]!.formData.publicName, '四海')
   assert.equal(fresh[0]!.writingMemory!.rules.length, 2)
-  assert.equal(fixtures.DEMO_QUESTIONNAIRE.publicName, '林晚')
+  assert.equal(fixtures.DEMO_QUESTIONNAIRE.publicName, '四海')
   assert.equal(fixtures.DEMO_WRITING_MEMORY_SEED.rules.length, 2)
 })
 
@@ -135,7 +135,7 @@ test('questionnaire normalization, progress, presets and simple/advanced validat
   assert.notEqual(clone, fixtures.DEMO_QUESTIONNAIRE)
   assert.notEqual(clone.accountGoals, fixtures.DEMO_QUESTIONNAIRE.accountGoals)
   clone.accountGoals.push('other')
-  assert.deepEqual(fixtures.DEMO_QUESTIONNAIRE.accountGoals, ['consult', 'influence'])
+  assert.deepEqual(fixtures.DEMO_QUESTIONNAIRE.accountGoals, ['influence', 'consult'])
 
   const legacy = persona.projectLegacyUserForm(clone)
   assert.deepEqual(Object.keys(legacy).sort(), [
@@ -167,8 +167,8 @@ test('questionnaire normalization, progress, presets and simple/advanced validat
     'additionalInfo',
   ])
   const advancedPreview = persona.questionnairePreviewFields(fixtures.DEMO_QUESTIONNAIRE, 'advanced')
-  assert.equal(advancedPreview.find((field) => field.id === 'publicName')?.value, '林晚')
-  assert.equal(advancedPreview.find((field) => field.id === 'keyword1')?.value, '懂行')
+  assert.equal(advancedPreview.find((field) => field.id === 'publicName')?.value, '四海')
+  assert.equal(advancedPreview.find((field) => field.id === 'keyword1')?.value, 'AI落地')
 
   assert.deepEqual(persona.validateSimpleStep(persona.EMPTY_QUESTIONNAIRE, 0), {
     industry: '请填写所在行业。',
@@ -249,10 +249,10 @@ test('account card and main profile markdown parse, compose and patch immutably'
   const parsed = persona.parseAccountCard(fixtures.DEMO_CANDIDATES_MARKDOWN)
   assert.ok(parsed)
   const leads = persona.POSITIONING_IDS.map((id) => persona.fieldValue(parsed.positioning[id], '一句话专业定位'))
-  assert.equal(new Set(leads).size, 3)
+  assert.equal(new Set(leads).size, 2)
   assert.ok(leads.every((lead) => lead.length > 8))
   assert.ok(persona.PACKAGING_IDS.every((id) => persona.fieldValue(parsed.packaging[id], '账号简介').length > 8))
-  assert.equal(persona.fieldValue(parsed.redlines, '风格红线'), '少用黑话和感叹号，不用夸张标题')
+  assert.equal(persona.fieldValue(parsed.redlines, '风格红线'), '不用“颠覆”“革命”“降维打击”“认知升级”等大词，不用“云股东”“公司自救”旧话术')
   assert.equal(persona.parseAccountCard(''), null)
   assert.equal(persona.parseAccountCard('只有一段文字'), null)
 
@@ -310,12 +310,12 @@ test('writing memory summarizes persona, previews candidates without changing st
   const record = persona.createInitialRecords()[0]!
   const source = demoSource(record)
   const base = persona.buildPersonaSummary(source)
-  assert.ok(base.summary.includes('林晚'))
-  assert.ok(base.summary.includes('品牌内容顾问'))
-  assert.ok(base.summary.includes('跟拍过 12 家社区小店'))
+  assert.ok(base.summary.includes('四海'))
+  assert.ok(base.summary.includes('AI 落地操盘手'))
+  assert.ok(base.summary.includes('九江双蒸 AI 落地项目'))
   assert.ok(base.alignedFields.length >= 8)
-  assert.equal(base.alignedFields.find((field) => field.field === 'publicName')?.value, '林晚')
-  assert.equal(base.alignedFields.find((field) => field.field === 'styleRedlines')?.value, '少用黑话和感叹号，不用夸张标题')
+  assert.equal(base.alignedFields.find((field) => field.field === 'publicName')?.value, '四海')
+  assert.equal(base.alignedFields.find((field) => field.field === 'styleRedlines')?.value, '不用“颠覆”“革命”“降维打击”“认知升级”等大词；不写成功学鸡血、官方通告腔、空泛口号或密集术语；不用“云股东”“公司自救”旧话术。')
   assert.deepEqual(base.todoItems, [])
 
   const emptyBase = persona.buildPersonaSummary({
@@ -359,17 +359,21 @@ test('writing memory summarizes persona, previews candidates without changing st
   assert.ok(extraction.originalSentences.some((sentence) => sentence.source === 'correction'))
   assert.equal(extraction.analysis.lines.length, 4)
   assert.ok(extraction.analysis.avoidItems.includes('不要用问句'))
-  assert.ok(extraction.unchanged.includes('少用感叹号，不靠情绪词撑语气'))
+  assert.deepEqual(extraction.unchanged, [])
   assert.ok(extraction.candidates.every((candidate) => candidate.id.startsWith('cand-test-')))
   assert.ok(extraction.candidates.every((candidate) => candidate.createdAt === '2026-12-17T10:00:00.000Z'))
 
   const emptyExtraction = persona.extractWritingMemory(source, '', '', memoryClock())
-  // 没有样文与明确纠正时，候选只来自问卷里的风格红线（2 条）。
-  assert.equal(emptyExtraction.candidates.length, 2)
+  // 没有样文与明确纠正时，候选只来自问卷里的风格红线（3 条）。
+  assert.equal(emptyExtraction.candidates.length, 3)
   assert.ok(emptyExtraction.candidates.every((candidate) => candidate.source === 'questionnaire'))
   assert.deepEqual(
     emptyExtraction.candidates.map((candidate) => candidate.text).sort(),
-    ['不用夸张标题', '少用黑话和感叹号'].sort(),
+    [
+      '不用“颠覆”“革命”“降维打击”“认知升级”等大词',
+      '不写成功学鸡血、官方通告腔、空泛口号或密集术语',
+      '不用“云股东”“公司自救”旧话术',
+    ].sort(),
   )
   assert.ok(emptyExtraction.todoItems.some((item) => item.includes('还没有作者样文')))
   assert.ok(emptyExtraction.todoItems.some((item) => item.includes('没有明确纠正')))
@@ -478,12 +482,12 @@ test('manual writing edits version the style; rollback restores a previous snaps
   const rollback = persona.rollbackWritingMemory(demoSource(manualRecord), fixtures.DEMO_WRITING_VERSION_ID, memoryClock())
   assert.ok(rollback)
   assert.equal(rollback.restoredLabel, '手动修改写作资料')
-  assert.equal(rollback.writingStyle, '早先的写法：多讲感受，少讲安排。')
+  assert.equal(rollback.writingStyle, '早先的写法：先铺背景，再给结论。')
   assert.deepEqual(rollback.writingMemory.rules, [])
   assert.equal(rollback.writingMemory.versions.length, manual.writingMemory.versions.length + 1)
   assert.equal(rollback.writingMemory.versions[0]!.label, '回退：手动修改写作资料')
   assert.equal(rollback.writingMemory.pendingCandidates.length, 0)
-  assert.equal(rollback.summary, '林晚，品牌内容顾问，面向社区小店店主。')
+  assert.equal(rollback.summary, '四海，AI 落地的创业者，真实、口语、短句。')
 
   assert.equal(persona.rollbackWritingMemory(source, 'missing-version', memoryClock()), null)
 
@@ -500,9 +504,9 @@ test('record helpers rename, set default, create, compose, edit modules and atta
   const records = persona.createInitialRecords()
   const main = records[0]!
 
-  assert.equal(persona.displayNameOf(main), '林晚 · 品牌内容顾问')
-  assert.equal(persona.displaySummaryOf(main), '只写社区小店，让街坊看完就愿意出门')
-  assert.equal(persona.displaySummaryOf(records[1]!), '内容编辑')
+  assert.equal(persona.displayNameOf(main), '四海 · AI落地创业者')
+  assert.equal(persona.displaySummaryOf(main), '正在用 AI 做业务增长的操盘手，把做过的事讲明白')
+  assert.equal(persona.displaySummaryOf(records[1]!), '公众号主理人')
   assert.equal(persona.displaySummaryOf(persona.createRecordFromForm(persona.EMPTY_QUESTIONNAIRE, 'simple', [])), '尚未添加简介')
   assert.equal(persona.positioningNameOf(main), '方案 B｜垂直细分型')
   assert.equal(persona.packagingNameOf(main), '亲和型')
@@ -514,9 +518,9 @@ test('record helpers rename, set default, create, compose, edit modules and atta
   assert.equal(persona.validateRecordName('   '), '请输入档案名称。')
   assert.equal(persona.validateRecordName('新名称'), null)
 
-  const renamed = persona.renameRecord(records, main.id, '  林晚的新档案  ')
-  assert.equal(renamed.find((record) => record.id === main.id)?.name, '林晚的新档案')
-  assert.equal(records[0]!.name, '林晚 · 品牌内容顾问')
+  const renamed = persona.renameRecord(records, main.id, '  四海的新档案  ')
+  assert.equal(renamed.find((record) => record.id === main.id)?.name, '四海的新档案')
+  assert.equal(records[0]!.name, '四海 · AI落地创业者')
   assert.equal(renamed.find((record) => record.id === records[1]!.id)?.name, records[1]!.name)
   assert.throws(() => persona.renameRecord(records, main.id, '   '), /请输入档案名称/)
 
@@ -557,13 +561,13 @@ test('record helpers rename, set default, create, compose, edit modules and atta
   const combo = persona.applyMainCombo(main, 'A', 'differentiated', { now: '2026-12-17T12:00:00.000Z' })
   assert.equal(combo.selectedPositioning, 'A')
   assert.equal(combo.selectedPackaging, 'differentiated')
-  assert.equal(combo.summary, '用 8 年品牌经验，陪小店把内容做成长期资产')
+  assert.equal(combo.summary, '用真实的项目实践，陪老板把 AI 落到业务增长里')
   assert.ok(combo.content.includes('方案 A：专业权威型'))
   assert.ok(combo.content.includes('四、账号包装建议｜差异化型'))
   assert.equal(combo.updatedAt, '2026-12-17T12:00:00.000Z')
   assert.equal(main.selectedPositioning, 'B')
   assert.equal(main.selectedPackaging, 'warm')
-  assert.equal(main.summary, '只写社区小店，让街坊看完就愿意出门')
+  assert.equal(main.summary, '正在用 AI 做业务增长的操盘手，把做过的事讲明白')
   assert.throws(
     () => persona.applyMainCombo({ ...main, candidatesMarkdown: '' }, 'A', 'warm'),
     /候选方案内容缺失/,
@@ -581,7 +585,7 @@ test('record helpers rename, set default, create, compose, edit modules and atta
   )
   const editedParsed = persona.parseMainProfile(editedModule.content)
   assert.equal(persona.fieldValue(editedParsed?.redlines, '人设红线'), '本地改写的人设红线')
-  assert.equal(persona.fieldValue(editedParsed?.positioning, '一句话专业定位'), '只写社区小店，让街坊看完就愿意出门')
+  assert.equal(persona.fieldValue(editedParsed?.positioning, '一句话专业定位'), '正在用 AI 做业务增长的操盘手，把做过的事讲明白')
   assert.equal(editedModule.updatedAt, '2026-12-17T12:30:00.000Z')
   assert.throws(
     () => persona.applyModuleEdit({ ...main, content: '不是结构化主档' }, 'advantages', []),
@@ -608,7 +612,7 @@ test('record helpers rename, set default, create, compose, edit modules and atta
 
 test('preview notices used by the page carry the shared UI preview contract', () => {
   assert.equal(ui.UI_REFERENCE_LABEL, 'UI 预览')
-  const notice = ui.createPreviewNotice('保存写作资料', { target: '林晚', effect: '仅更新本页内存。' })
+  const notice = ui.createPreviewNotice('保存写作资料', { target: '四海', effect: '仅更新本页内存。' })
   assert.ok(notice.text.includes('UI 预览'))
   assert.ok(notice.text.includes('未连接真实服务'))
   assert.ok(notice.text.includes('不会调用模型'))

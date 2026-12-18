@@ -1,0 +1,8 @@
+# Workbench-owned Cordis adapter for the locally logged-in Doubao CLI.
+# Applied via `DeepSeekHarness({ patches })`; the relative module name is
+# anchored beside this patch file by the official DSH loader.
+- insert:
+    - id: workbench-doubao-cli
+      name: ./index.js
+      config:
+        permissionMode: ask_always

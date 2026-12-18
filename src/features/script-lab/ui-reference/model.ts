@@ -554,7 +554,7 @@ function assignTimes(
 }
 
 function sampleProductName(config: ReferenceScriptConfig): string {
-  return config.product.trim() || '青柚气泡水（示例）'
+  return config.product.trim() || 'AI超级助理（示例）'
 }
 
 function sampleVideoVisual(name: string, index: number): string {
@@ -562,7 +562,7 @@ function sampleVideoVisual(name: string, index: number): string {
     return '近景：把人物放进真实使用场景，字幕只保留本段关键词。'
   }
   if (/卖点|证据|交付|演示|操作|步骤|产品|清单|拆解|依据/.test(name)) {
-    return '操作演示：按步骤展示真实使用过程，配料表与规格信息逐项入镜。'
+    return '操作演示：按步骤展示真实使用过程，交付内容与资料清单逐项入镜。'
   }
   if (/行动|入口|引导|收尾|号召|下一步/.test(name)) {
     return '中景：人物面对镜头自然收尾，字幕给出下一步可以做什么。'
@@ -581,27 +581,27 @@ function sampleVideoSpoken(
   const product = sampleProductName(config)
   if (/钩子|点名|症状|痛点|紧急|表象|过去的想法|常见做法|面临|工作现场|真实错误|情境|具体问题|主要顾虑|警告|反常识判断|抛出/.test(segment.name)) {
     if (index === 0) {
-      return `你有没有这样的时刻：想认真挑一件${product}，却被一堆说法绕晕了？今天用一分钟，把这件事说清楚。`
+      return `你有没有这样的时刻：想用${product}做内容，却被一堆说法绕晕了？今天用一分钟，把这件事说清楚。`
     }
-    return `很多人挑${product}时，最常卡在这里：不知道真正需要什么，只能看谁说得更热闹。`
+    return `很多人用${product}时，最常卡在这里：不知道资料怎么准备，只能看谁说得更热闹。`
   }
   if (/行动|入口|引导|收尾|号召|下一步|预告|结尾/.test(segment.name)) {
-    return `如果你也在挑${product}，可以先收藏这份思路，或者到产品资料页核对具体信息；适不适合，自己看完再决定。`
+    return `如果你也在用${product}，可以先收藏这份思路，或者到产品资料页核对具体信息；适不适合，自己看完再决定。`
   }
   if (/事件|经历|转折|选择|原则|故事|难点|处理|体会|案例/.test(segment.name)) {
     return `我是做产品内容的示例主理人。我们聊过身边不少朋友，发现大家要的其实很朴素：信息真实、边界说清、适合自己的场景。`
   }
   if (/依据|证据|交付|演示|操作|步骤|卖点|原理|机制|清单|方法|做法|教学|对比|差异|解决|展示|输入|材料|判断|原因|解释|论证|展开|说明/.test(segment.name)) {
     const lines = [
-      `说到依据，我们只看能被核对的东西：配料表、规格参数、适用条件和真实使用过程。没有依据的效果，不写。`,
+      `说到依据，我们只看能被核对的东西：交付内容、价格、适用条件和真实使用过程。没有依据的效果，不写。`,
       `再具体一点：把「${segment.name}」和你自己的场景对上号。适合别人的，不一定是适合你的。`,
       `这一段要讲清的是「${segment.name}」：先说事实，再说它能帮你解决什么，最后说清楚什么情况下不适合。`,
     ]
     return lines[index % lines.length]
   }
   const defaults = [
-    `先看真实的产品信息：配料表、规格和适用条件，能核对才算数。`,
-    `再看它和你的场景是否匹配：你需要的是清爽、方便，还是更实惠？`,
+    `先看真实的产品信息：交付内容、价格和适用条件，能核对才算数。`,
+    `再看它和你的场景是否匹配：你需要的是先出初稿、用自己的资料，还是本地部署？`,
     `最后看边界：它不承诺什么，什么情况下不适合。想清楚这三点，再做决定。`,
   ]
   return defaults[index % defaults.length]
@@ -747,7 +747,7 @@ export function buildSampleLiveResult(config: ReferenceScriptConfig): ReferenceS
     : [{ name: '开场暖场', purpose: liveSegmentPurpose('开场暖场'), share: 1 }]
   const times = assignTimes(safeResolved.map((item) => item.share), snapshot.durationSec)
   const segments: ReferenceScriptSegment[] = safeResolved.map((item, index) => {
-    const spoken = sampleLiveSpoken(snapshot.product.trim() || '青柚气泡水', item.name, index)
+    const spoken = sampleLiveSpoken(snapshot.product.trim() || 'AI超级助理', item.name, index)
     const nodeType = liveNodeTypeFor(item.name) ?? (index === 0 || index === safeResolved.length - 1 ? '互动' : null)
     const nodes: ReferenceScriptNode[] | undefined = nodeType
       ? [{ type: nodeType, action: liveActionFor(item.name, index) }]
@@ -814,7 +814,7 @@ export function createPresetSampleConfig(
     if (variant === 1) {
       return {
         ...base,
-        product: '青柚气泡水 · 家庭装（示例）',
+        product: 'AI超级助理 · 企业版（示例）',
         durationSec: 900,
         platform: '视频号',
         goal: '获客',
@@ -830,7 +830,7 @@ export function createPresetSampleConfig(
     }
     return {
       ...base,
-      product: '青柚气泡水 · 家庭装（示例）',
+      product: 'AI超级助理 · 企业版（示例）',
       durationSec: 1800,
       platform: '抖音',
       goal: '成交',
@@ -849,7 +849,7 @@ export function createPresetSampleConfig(
   if (variant === 1) {
     return {
       ...base,
-      product: '青柚气泡水',
+      product: 'AI超级助理',
       durationSec: 120,
       platform: '视频号',
       purpose: 'opinion',
@@ -865,7 +865,7 @@ export function createPresetSampleConfig(
   }
   return {
     ...base,
-    product: '青柚气泡水',
+    product: 'AI超级助理',
     durationSec: 60,
     platform: '抖音',
     purpose: 'conversion',
@@ -888,7 +888,7 @@ export function createInitialHistory(mode: ScriptReferenceMode): ScriptHistoryRe
       {
         id: 'history-video-1',
         mode: 'video',
-        title: '青柚气泡水 · 60 秒转化型脚本（示例）',
+        title: 'AI超级助理 · 60 秒转化型脚本（示例）',
         summary: '转化型 · 痛点解决型（PAS） · 抖音 · 60 秒',
         createdAtLabel: '示例记录 · 今天 14:20',
         config: first,
@@ -896,7 +896,7 @@ export function createInitialHistory(mode: ScriptReferenceMode): ScriptHistoryRe
       {
         id: 'history-video-2',
         mode: 'video',
-        title: '青柚气泡水 · 120 秒观点干货脚本（示例）',
+        title: 'AI超级助理 · 120 秒观点干货脚本（示例）',
         summary: '观点·干货型 · 步骤教学型 · 视频号 · 120 秒',
         createdAtLabel: '示例记录 · 今天 11:05',
         config: second,
@@ -909,7 +909,7 @@ export function createInitialHistory(mode: ScriptReferenceMode): ScriptHistoryRe
     {
       id: 'history-live-1',
       mode: 'live',
-      title: '青柚气泡水 · 30 分钟成交直播（示例）',
+      title: 'AI超级助理 · 30 分钟成交直播（示例）',
       summary: '成交 · 固定五章 · 抖音 · 30 分钟',
       createdAtLabel: '示例记录 · 今天 15:10',
       config: first,
@@ -917,7 +917,7 @@ export function createInitialHistory(mode: ScriptReferenceMode): ScriptHistoryRe
     {
       id: 'history-live-2',
       mode: 'live',
-      title: '青柚气泡水 · 15 分钟知识直播（示例）',
+      title: 'AI超级助理 · 15 分钟知识直播（示例）',
       summary: '获客 · 知识直播 · 视频号 · 15 分钟',
       createdAtLabel: '示例记录 · 今天 10:30',
       config: second,
@@ -994,16 +994,16 @@ export function quickStructureById(
 
 const QUICK_PURPOSE_IDEAS: Partial<Record<VideoPurposeId, string[]>> = {
   opinion: [
-    '用三步讲清怎么挑{product}：先看真实果汁和配料表，再看糖和能量，最后看适不适合自己。',
-    '很多人挑{product}只盯着“0 糖”，其实先看这三处更重要。',
+    '用三步讲清怎么开始用{product}：先写素材，再看资料，最后看适不适合自己。',
+    '很多人用{product}只盯着功能多不多，其实先看这三处更重要。',
   ],
   acquisition: [
-    '如果你也在挑{product}：这条视频先教你一个能马上用上的三步检查清单。',
-    '每天下午都想喝点清爽的，却不知道{product}这类饮料该怎么挑？今天讲清楚。',
+    '如果你也在用{product}：这条视频先教你一个能马上用上的三步检查清单。',
+    '每次写内容都要把业务重讲一遍，却不知道{product}这类工具该怎么用？今天讲清楚。',
   ],
   conversion: [
     '把{product}的真实交付内容和适合人群一次讲清楚，再告诉你怎么做下一步。',
-    '先别急着下单：用一分钟说清{product}适合谁、不适合谁。',
+    '先别急着做决定：用一分钟说清{product}适合谁、不适合谁。',
   ],
   persona: [
     '讲一件我做{product}内容时踩过的坑，以及后来改掉的一个做法。',
@@ -1026,8 +1026,8 @@ export function pickQuickIdea(input: {
       'pain-reversal': '很多人以为买{product}只要看包装，其实真正该先看的是这三处。',
       list: '用三句话讲清{product}的三个实在卖点，看完就能用。',
       opinion: '关于{product}，我有一个和常见说法不太一样的判断。',
-      story: '讲一个我挑{product}时踩过的坑，以及后来学到的办法。',
-      'avoid-pit': '挑{product}时最容易踩的三个坑，今天一次说清。',
+      story: '讲一个我用{product}时踩过的坑，以及后来学到的办法。',
+      'avoid-pit': '用{product}时最容易踩的三个坑，今天一次说清。',
     }
     const hint = frameworkHints[framework.id]
     if (hint) pool = [hint, ...QUICK_IDEA_TEMPLATES]
@@ -1166,8 +1166,8 @@ export function analyzeReplicaText(raw: string): ReplicaBreakdown | null {
 }
 
 const REPLICA_BODY_LINES = [
-  '第一，先把事实讲清楚：配料表、规格和适用条件，能核对的才写进正文。',
-  '第二，再看它和你的场景是否匹配：你需要的是清爽、方便，还是更实惠？',
+  '第一，先把事实讲清楚：交付内容、规格和适用条件，能核对的才写进正文。',
+  '第二，再看它和你的场景是否匹配：你需要的是先出初稿、用自己的资料，还是本地部署？',
   '第三，最后说清边界：它不承诺什么，什么情况下不适合，都要讲在前面。',
 ]
 
@@ -1208,26 +1208,26 @@ export function buildReplicaVariant(input: {
 
 const QUICK_PURPOSE_SCRIPTS: Record<VideoPurposeId, string[]> = {
   opinion: [
-    '很多人挑{product}时，先看的是包装；其实更该先看三件事。',
-    '第一，先看真实的产品信息：配料表、规格和适用条件，能核对才算数。',
-    '第二，再看它和你的场景是否匹配：你需要的是清爽、方便，还是更实惠？',
+    '很多人用{product}时，先看的是功能列表；其实更该先看三件事。',
+    '第一，先看真实的产品信息：交付内容、价格和适用条件，能核对才算数。',
+    '第二，再看它和你的场景是否匹配：你需要的是先出初稿、用自己的资料，还是本地部署？',
     '第三，最后看边界：它不承诺什么，什么情况下不适合。想清楚这三点，再做决定。',
   ],
   acquisition: [
-    '如果你也喜欢果味气泡饮，却总觉得挑不明白，这条视频给你一个三步检查清单。',
-    '第一步，看真实果汁和配料表，别只看包装正面写了什么。',
-    '第二步，看糖和能量，再对照自己的饮用场景，想清楚为什么要买它。',
+    '如果你也想用 AI 写内容，却总觉得写出来不像自己，这条视频给你一个三步清单。',
+    '第一步，看个人经历和业务资料有没有放进去，别只盯着工具本身。',
+    '第二步，看改稿原因有没有留下来，再对照自己的使用场景，想清楚为什么要用 AI。',
     '如果这份清单对你有用，可以先收藏；想进一步了解{product}，到产品资料页核对具体信息。',
   ],
   conversion: [
     '先说清楚：{product}到底适合谁，不适合谁。',
-    '它的实际情况是：真实青柚汁、0 蔗糖 0 脂肪、每罐约 18 kcal，规格信息都能在产品资料里核对。',
-    '如果你想要一款午后清爽、不甜腻的果味气泡饮，它值得放进备选；如果更在意浓厚口感，可以先试试别的。',
-    '想了解的话，到产品资料页看清配料表和规格，再按自己的口味决定。',
+    '它的实际情况是：本地部署，一台电脑一套，29,800 元/套；当前聚焦内容创作，规格信息都能在产品资料里核对。',
+    '如果你想要一个能先出像自己初稿的本地 AI 助理，它值得放进备选；如果更想要全自动批量生产，可以先试试别的。',
+    '想了解的话，到产品资料页看清交付内容和适用人群，再按自己的业务决定。',
   ],
   persona: [
-    '第一次给{product}写介绍时，我列了十几条卖点，结果同事看完只问了一句：所以它到底是什么味？',
-    '那天我把卖点删到只剩三条：真实青柚汁、0 蔗糖 0 脂肪、细密气泡，反而一眼就看懂了。',
+    '第一次给{product}写介绍时，我列了十几条卖点，结果客户看完只问了一句：所以它到底是干什么用的？',
+    '那天我把卖点删到只剩三条：本地部署、用自己的经历资料、按改稿持续更新要求，反而一眼就看懂了。',
     '后来我给自己定了一个规则：先问用户在意什么，再决定讲什么，不把我知道的全部堆上去。',
     '做内容这件事，有时候不是加法，而是先把最重要的一句话说清楚。',
   ],
@@ -1235,36 +1235,36 @@ const QUICK_PURPOSE_SCRIPTS: Record<VideoPurposeId, string[]> = {
 
 const QUICK_FRAMEWORK_SCRIPTS: Record<string, string[]> = {
   'pain-reversal': [
-    '很多人挑{product}只看“0 糖”两个字，但真正决定日常体验的，可能不是它。',
-    '先别急着被一个卖点带走：果味饮料好不好喝、适不适合你，要看果汁、气泡和配料表放在一起。',
-    '你可以按这三步看：真实果汁和配料表、糖和能量、它在你生活里的使用场景。',
-    '下次再挑{product}，把这三点过一遍，再决定要不要买。',
+    '很多人用{product}只看功能多不多，但真正决定日常体验的，可能不是它。',
+    '先别急着被一个卖点带走：AI 工具适不适合你，要看资料、场景和改稿机制放在一起。',
+    '你可以按这三步看：有没有自己的资料、能不能持续改稿、它在你业务里的使用场景。',
+    '下次再选{product}，把这三点过一遍，再决定要不要用。',
   ],
   list: [
-    '用三句话，讲清挑{product}时最值得看的三件事。',
-    '第一，看真实果汁和配料表：写的是什么、排在前面的又是什么。',
-    '第二，看糖和能量：每罐多少千卡，和你的饮用频率是否匹配。',
-    '第三，看气泡口感和使用场景：午后加冰、通勤随身，还是朋友聚会。',
+    '用三句话，讲清选{product}时最值得看的三件事。',
+    '第一，看资料有没有放进去：个人经历、产品资料、客户常见问题和过往作品。',
+    '第二，看改稿机制：改完的原因有没有留下来，和你的使用频率是否匹配。',
+    '第三，看部署方式和使用场景：本地部署，还是在线工具；先用在朋友圈、短视频，还是公众号。',
     '记住这三件事，想进一步了解就去看{product}的产品资料。',
   ],
   opinion: [
-    '关于{product}，我有一个和常见说法不太一样的判断：挑饮料，先别急着盯着“0 糖”。',
-    '为什么这么想？因为一个产品好不好，不只看一个数字，还要看真实果汁、气泡和整体配料。',
+    '关于{product}，我有一个和常见说法不太一样的判断：用 AI，先别急着挑工具。',
+    '为什么这么想？因为工具好不好用，不只看功能多不多，还要看资料、场景和改稿能不能留下。',
     '第一，单看一个卖点容易忽略场景；第二，不同人的口味和需求本来就不一样；第三，信息透明比口号更重要。',
     '所以我的建议是：把{product}的资料看全，再按自己的情况做决定。',
   ],
   story: [
-    '有一次朋友让我推荐一瓶日常能喝的果味气泡饮，我脱口而出一堆参数，他却越听越糊涂。',
-    '后来我换了个说法：你先想清楚是午后想喝点清爽的，还是运动后想补点味道？',
-    '再带他看真实果汁、糖和气泡，让他自己对比。那天他很快就选到了合适的。',
+    '有一次朋友让我推荐一个 AI 工具，我脱口而出一堆参数，他却越听越糊涂。',
+    '后来我换了个说法：你先想清楚是写朋友圈、短视频口播，还是公众号长文？',
+    '再带他看资料准备和改稿流程，让他自己对比。那天他很快就知道从哪开始了。',
     '这件事提醒我：推荐{product}，先帮对方问对问题，比背参数更有用。',
   ],
   'avoid-pit': [
-    '挑{product}的时候，这三个坑千万别踩。',
-    '第一个坑：只看包装正面的大字，不看配料表和真实果汁含量。',
-    '第二个坑：以为“0 糖”就等于可以一直喝，忽略了整体饮食和使用场景。',
-    '正确做法是：把配料表、糖和能量、适用场景放在一起看，再决定适不适合自己。',
-    '先把这份避坑清单收藏起来，下次挑{product}用得上。',
+    '用{product}的时候，这三个坑千万别踩。',
+    '第一个坑：只看功能宣传，不看资料放在哪、改稿能不能留下来。',
+    '第二个坑：以为买了工具就能自动写好，忽略了业务梳理和使用场景。',
+    '正确做法是：把资料、改稿机制、适用场景放在一起看，再决定适不适合自己。',
+    '先把这份避坑清单收藏起来，下次用{product}用得上。',
   ],
 }
 

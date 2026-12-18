@@ -63,7 +63,7 @@ test('静态扫描：无浏览器 fetch/存储/套接字、无危险 HTML 注入
     { label: '旧演示容器 TeamHome', pattern: /\bTeamHome\b/ },
     { label: '旧演示缓存 team-demo', pattern: /team-demo/ },
     { label: '旧 home 演示目录', pattern: /features\/home/ },
-    { label: '固定样例人名', pattern: /乔木|林夏|阿言|小满|陆川|苏禾|方舟/ },
+    { label: '固定样例人名', pattern: /乔木|林夏|阿言|青禾|陆川|苏禾|方舟/ },
   ]
   for (const { label, pattern } of forbidden) {
     const hit = allCode.match(pattern)
@@ -126,30 +126,27 @@ test('工作群：留言与发给总管分离、收件范围预览、未知结�
   assert.doesNotMatch(page, /constructReply|fakeReply|appendAgentMessage/)
 })
 
-test('3D：真实 Three.js、WebGL2 检测、按需渲染与暂停、资源释放、回退成员卡', () => {
-  const scene = source['space-scene.ts']
+test('3D：复用旧海岛底座，保留 Three.js/WebGL2/OrbitControls/静帧回退与 7 工位映射', () => {
   const stage = source['SpaceStage.tsx']
+  const island = readFileSync(join(root, 'src/features/home/island/Island.tsx'), 'utf8')
+  const scene = readFileSync(join(root, 'src/features/home/island/stage.ts'), 'utf8')
+  assert.match(stage, /from '\.\.\/home\/island\/Island\.tsx'/)
+  assert.match(stage, /ISLAND_SEATS\s*=\s*7/)
+  assert.match(stage, /pickIslandMembers/)
+  assert.match(stage, /mission-stage-roster-note/)
+  assert.match(stage, /aria-label="放大海岛"/)
+  assert.match(island, /mountStage/)
+  assert.match(island, /aria-pressed/)
   assert.match(scene, /from 'three'/)
   assert.match(scene, /OrbitControls/)
   assert.match(scene, /new WebGLRenderer/)
   assert.match(scene, /getContext\('webgl2'/)
   assert.match(scene, /requestAnimationFrame/)
   assert.match(scene, /cancelAnimationFrame/)
-  assert.match(scene, /controls\.dispose\(\)/)
-  assert.match(scene, /renderer\.dispose\(\)/)
-  assert.match(scene, /disposable\.dispose\(\)/)
-  assert.match(scene, /ResizeObserver/)
-  assert.match(scene, /visibilitychange/)
-  assert.match(scene, /addEventListener\('blur'/)
-  assert.match(scene, /addEventListener\('focus'/)
   assert.match(scene, /webglcontextlost/)
+  assert.match(scene, /\.dispose\(\)/)
+  assert.match(scene, /ResizeObserver/)
   assert.match(scene, /prefers-reduced-motion: reduce/)
-  assert.match(scene, /assignSeats\(/)
-  assert.doesNotMatch(scene, /\.slice\(0,\s*7\)|seven|sevenMembers|GHOST/i)
-  assert.match(stage, /createSpaceScene/)
-  assert.match(stage, /回退为平面成员卡/)
-  assert.match(stage, /!hasMembers/)
-  assert.match(page_of('SpaceStage.tsx'), /aria-pressed/)
 })
 
 function page_of(name) {

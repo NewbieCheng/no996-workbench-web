@@ -391,8 +391,8 @@ test('任务安排/联系成员草稿：只预填不发送，追加不覆盖已�
   assert.match(unowned, /待定（未指派）/)
   assert.match(unowned, /写入范围：未声明/)
 
-  const contact = memberContactDraft(member({ displayName: '小满', roleLabel: '视觉设计' }))
-  assert.ok(contact.includes('小满') && contact.includes('视觉设计') && contact.includes('未发送'))
+  const contact = memberContactDraft(member({ displayName: '青禾', roleLabel: '视觉设计' }))
+  assert.ok(contact.includes('青禾') && contact.includes('视觉设计') && contact.includes('未发送'))
 
   assert.equal(appendDraft('', '任务A'), '任务A')
   assert.equal(appendDraft('已有内容\n', '任务A'), '已有内容\n\n任务A')

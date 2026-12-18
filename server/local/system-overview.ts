@@ -131,6 +131,7 @@ export function readSystemOverview(input: {
   const teamPatch = resolve(PROJECT_ROOT, 'plugins', 'team-mode', 'cordis.patch.yml')
   const teamInstalled = versionOf('@deepseek-ai/dsh-agent-team') !== null && versionOf('@deepseek-ai/dsh-tool-agent-team') !== null
   const streamPatch = resolve(PROJECT_ROOT, 'plugins', 'assistant-stream', 'cordis.patch.yml')
+  const doubaoPatch = resolve(PROJECT_ROOT, 'plugins', 'doubao-cli', 'cordis.patch.yml')
   const plugins: SystemPlugin[] = [
     {
       id: 'brain-local',
@@ -180,6 +181,19 @@ export function readSystemOverview(input: {
       readOnly: true,
     },
     {
+      id: 'doubao-cli',
+      name: '豆包 CLI',
+      kind: 'subscription',
+      source: 'builtin',
+      version: '0.1.0',
+      installed: existsSync(doubaoPatch),
+      enabled: existsSync(doubaoPatch),
+      connected: null,
+      statusLabel: existsSync(doubaoPatch) ? 'Cordis Provider · 随 SDK 启动加载' : '未找到补丁',
+      detail: '将本机已登录的豆包 CLI 暴露为 DSH 的 doubao-cli 模型路由；登录凭据留在豆包 CLI 自己的账号态，工作台不读取也不复制。',
+      readOnly: true,
+    },
+    {
       id: 'assistant-stream',
       name: '助手逐字流',
       kind: 'stream',
@@ -194,7 +208,7 @@ export function readSystemOverview(input: {
     },
   ]
 
-  const seen = new Set(['codex-subscription'])
+  const seen = new Set(['codex-subscription', 'doubao-cli'])
   for (const card of [...discoverProfilePlugins(paths.dshHome, DSH_PROFILE), ...discoverProfilePlugins(paths.dshHome, LOGIN_PROFILE)]) {
     if (seen.has(card.id)) continue
     seen.add(card.id)
@@ -207,7 +221,7 @@ export function readSystemOverview(input: {
     sdkVersion: directSdkVersion,
     nodeVersion: process.versions.node,
     subscription: {
-      provider: PROVIDER_ID,
+      provider: subscription.ok ? subscription.config.provider : PROVIDER_ID,
       configuredModel: subscription.ok ? subscription.config.model : null,
       configState: subscription.ok ? 'ready' : subscription.reason === 'missing' ? 'missing' : 'invalid',
       webPlugin: { installed: web.installed, declared: web.declared, version: web.version },

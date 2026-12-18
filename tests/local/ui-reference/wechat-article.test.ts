@@ -83,7 +83,7 @@ function splitSelectorParts(selector: string): string[] {
 test('只读样例：产品记忆、人设、Skill、六套框架、三套主题与向导步骤', () => {
   assert.equal(WECHAT_DEMO_PRODUCTS.length, 2)
   assert.equal(WECHAT_DEFAULT_PRODUCT_ID, WECHAT_DEMO_PRODUCTS[0].id)
-  assert.equal(WECHAT_DEMO_PRODUCTS[0].name, '青柚气泡水')
+  assert.equal(WECHAT_DEMO_PRODUCTS[0].name, 'AI超级助理')
   assert.equal(WECHAT_DEMO_PRODUCTS[0].memoryReady, true)
   assert.equal(WECHAT_DEMO_PRODUCTS[1].memoryReady, false)
   assert.equal(wechatProductById('missing-product').id, WECHAT_DEFAULT_PRODUCT_ID)
@@ -140,9 +140,9 @@ test('公众号本地草稿与 Skill 示例：六套框架章节骨架、标题�
   assert.equal(local.generator, 'local-draft')
   assert.equal(local.frameworkName, '')
   assert.equal(local.createdAt, '2026-01-01T00:00:00.000Z')
-  assert.equal(local.title, '关于 青柚气泡水，想和你聊清楚这几件事')
-  assert.match(local.markdown, /^# 关于 青柚气泡水/)
-  assert.match(local.markdown, /^> 把午后三点的那口清爽/m)
+  assert.equal(local.title, '关于 AI超级助理，想和你聊清楚这几件事')
+  assert.match(local.markdown, /^# 关于 AI超级助理/)
+  assert.match(local.markdown, /^> 把本人经历和业务资料/m)
   assert.equal((local.markdown.match(/^## /gm) ?? []).length, 4)
   assert.equal((local.markdown.match(/^## /gm) ?? []).length, 4)
   assert.equal(local.markdown.includes('以上为本地示例成稿'), false)
@@ -157,7 +157,7 @@ test('公众号本地草稿与 Skill 示例：六套框架章节骨架、标题�
     const draft = buildWechatLocalDraft({ frameworkId: framework.id, topic: '' })
     assert.equal(draft.generator, 'local-draft')
     assert.equal(draft.frameworkName, framework.name)
-    assert.ok(draft.title.includes('青柚气泡水'))
+    assert.ok(draft.title.includes('AI超级助理'))
     const headings = [...draft.markdown.matchAll(/^## (.+)$/gm)].map((match) => match[1])
     assert.deepEqual(headings, [...framework.sections], `${framework.name} 的章节顺序应与框架一致`)
     const skill = buildWechatSkillDraft({ frameworkId: framework.id, topic: '本地标题测试' })
@@ -169,15 +169,15 @@ test('公众号本地草稿与 Skill 示例：六套框架章节骨架、标题�
   }
 
   // 主题标题清洗：像指令/带引号/过长的输入不作为标题
-  assert.equal(buildWechatLocalDraft({ topic: '写一条朋友圈文案' }).title.includes('青柚气泡水'), true)
-  assert.equal(buildWechatLocalDraft({ topic: '「标题」' }).title.includes('青柚气泡水'), true)
-  assert.equal(buildWechatLocalDraft({ topic: '这是一段特别特别特别特别特别特别长的输入内容不应该被拿来做标题呀' }).title.includes('青柚气泡水'), true)
+  assert.equal(buildWechatLocalDraft({ topic: '写一条朋友圈文案' }).title.includes('AI超级助理'), true)
+  assert.equal(buildWechatLocalDraft({ topic: '「标题」' }).title.includes('AI超级助理'), true)
+  assert.equal(buildWechatLocalDraft({ topic: '这是一段特别特别特别特别特别特别长的输入内容不应该被拿来做标题呀' }).title.includes('AI超级助理'), true)
   assert.equal(buildWechatLocalDraft({ topic: '把周会缩短一半的议程模板' }).title, '把周会缩短一半的议程模板')
   assert.equal(buildWechatLocalDraft({ topic: '第一行标题\n第二行正文' }).title, '第一行标题')
 
   // 缺资料产品仍生成示例草稿，不改写样例对象
   const missingProduct = buildWechatLocalDraft({ productId: 'wx-product-peach', frameworkId: 'opinion' })
-  assert.match(missingProduct.title, /青柚气泡水 · 蜜桃限定/)
+  assert.match(missingProduct.title, /AI超级助理 · 企业版/)
   assert.equal(missingProduct.generator, 'local-draft')
   missingProduct.markdown = '本地改写'
   assert.notEqual(buildWechatLocalDraft().markdown, '本地改写')

@@ -264,7 +264,7 @@ export function buildConfigSuggestion(field: ConfigAssistField, form: WeekConfig
   }
   return form.mode === 'theme'
     ? '完成 5 条不同切口的排期：场景激活、价值认知、证据验证、适配判断、真实日常各一条；不写夸大功效和未经确认的优惠。'
-    : '保持稳定更新节奏：2 条真实日常、1 条专业方法、1 条用户互动、1 条试饮记录；不堆卖点，不承诺效果。'
+    : '保持稳定更新节奏：2 条真实日常、1 条专业方法、1 条用户互动、1 条客户问答记录；不堆卖点，不承诺效果。'
 }
 
 export function buildDirectionSuggestion(mode: 'daily' | 'theme', current: string): string {
@@ -273,7 +273,7 @@ export function buildDirectionSuggestion(mode: 'daily' | 'theme', current: strin
 }
 
 export function buildRevisionSuggestion(): string {
-  return '把第 2 天换成真实工作日常，第 4 天换成一次具体的试饮记录；整体少一点营销词，每条只讲透一个判断。'
+  return '把第 2 天换成真实工作日常，第 4 天换成一次具体的客户问答记录；整体少一点营销词，每条只讲透一个判断。'
 }
 
 /* -------------------------------------------------------------------------- */
@@ -331,7 +331,7 @@ export function buildQuickDraft(quick: QuickState, personaId: string | null): Qu
   const base = quick.input.trim() || materialText || '今天想分享一个很小的生活片段。'
   const titles = category ? (QUICK_ANGLE_TITLES[category.id] ?? QUICK_ANGLE_TITLES.daily!) : ['自然记录版', '换个开头版', '轻一点收尾版']
   const productLine = product?.docReady
-    ? '最近常喝的青柚气泡水，真实青柚汁搭配细密气泡，0 蔗糖 0 脂肪，入口清爽、微苦回甘，午后加冰更舒服。'
+    ? '本地部署的 AI超级助理，把个人经历、产品资料和过往作品放进资料库，写朋友圈前先出一版像本人的初稿。'
     : ''
   const tail = persona
     ? `按自己的节奏来，清爽一点，也真诚一点。—— ${persona.name}`
@@ -342,7 +342,7 @@ export function buildQuickDraft(quick: QuickState, personaId: string | null): Qu
       id: 'quick-v1',
       angleTitle: titles[0] ?? '自然记录版',
       text: [base, productLine].filter(Boolean).join('\n\n'),
-      imageSuggestion: '开罐或桌面随手拍（示例图）',
+      imageSuggestion: '电脑屏幕或桌面随手拍（示例图）',
     },
     {
       id: 'quick-v2',
@@ -350,7 +350,7 @@ export function buildQuickDraft(quick: QuickState, personaId: string | null): Qu
       text: [
         `换个角度说：${base}`,
         productLine
-          ? '还是那罐青柚气泡水：甜度低一点，气泡细一点，午后想喝点有味道的时候更轻松。'
+          ? '还是那套 AI超级助理：资料放在本地，按改稿持续更新要求，越用越像本人。'
           : '把这件事放进今天的具体场景里，慢一点说清楚。',
       ].join('\n\n'),
       imageSuggestion: '产品与日常场景同框（示例图）',

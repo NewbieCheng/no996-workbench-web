@@ -310,7 +310,7 @@ export function PersonaFormPanel({
                     className="pr-input pr-sentence__input"
                     aria-label="所在行业"
                     value={questionnaire.industry}
-                    placeholder="所在行业，例如：本地生活内容服务"
+                    placeholder="所在行业，例如：企业 AI 落地与业务增长"
                     aria-invalid={Boolean(errors.industry)}
                     onChange={(event) => patch('industry', event.target.value)}
                   />
@@ -320,7 +320,7 @@ export function PersonaFormPanel({
                     className="pr-input pr-sentence__input"
                     aria-label="职业身份"
                     value={questionnaire.role}
-                    placeholder="职业身份，例如：品牌内容顾问"
+                    placeholder="职业身份，例如：AI 落地操盘手"
                     aria-invalid={Boolean(errors.role)}
                     onChange={(event) => patch('role', event.target.value)}
                   />
@@ -358,7 +358,7 @@ export function PersonaFormPanel({
                   required
                   multiline
                   rows={3}
-                  placeholder="例如：帮社区小店把真实手艺讲成街坊愿意出门的故事"
+                  placeholder="例如：用 AI 帮大健康企业做业务增长与提效"
                   presets={FIELD_PRESETS.primaryBusiness}
                   onPickPreset={(value) => pickPreset('primaryBusiness', value)}
                   {...fieldProps('primaryBusiness')}
@@ -368,7 +368,7 @@ export function PersonaFormPanel({
                   label="你最想服务的客户是谁？"
                   hint="描述客户的身份、阶段或所在地区。"
                   required
-                  placeholder="例如：有一门好手艺、线上内容零散的社区店主"
+                  placeholder="例如：大健康行业的创业者、品牌方老板、业务负责人"
                   presets={FIELD_PRESETS.targetClients}
                   onPickPreset={(value) => pickPreset('targetClients', value)}
                   {...fieldProps('targetClients')}
@@ -384,7 +384,7 @@ export function PersonaFormPanel({
                     label="客户现在遇到什么困扰？"
                     multiline
                     rows={3}
-                    placeholder="例如：拍了没人看，只会喊好吃，不知道镜头该对哪里"
+                    placeholder="例如：想用 AI 但不知道从哪个环节下手"
                     presets={FIELD_PRESETS.clientPainPoints}
                     onPickPreset={(value) => pickPreset('clientPainPoints', value)}
                     {...fieldProps('clientPainPoints')}
@@ -392,7 +392,7 @@ export function PersonaFormPanel({
                   <TextField
                     id="pr-desiredImage"
                     label="你希望建立怎样的形象？"
-                    placeholder="例如：亲切、懂行、不端着"
+                    placeholder="例如：真实、口语、有复盘感"
                     presets={FIELD_PRESETS.desiredImage}
                     onPickPreset={(value) => pickPreset('desiredImage', value)}
                     {...fieldProps('desiredImage')}
@@ -402,7 +402,7 @@ export function PersonaFormPanel({
                     label="还有什么想补充的？"
                     multiline
                     rows={2}
-                    placeholder="例如：可提供脱敏的探店脚本样例"
+                    placeholder="例如：客户案例对外匿名并脱敏"
                     {...fieldProps('additionalInfo')}
                   />
                   <div className="pr-attachment">
@@ -708,7 +708,7 @@ export function PersonaFormPanel({
                     className="pr-input pr-textarea"
                     rows={2}
                     aria-label="关键词说明"
-                    placeholder="例如：希望街坊觉得「这个人说的店，我想去试试」"
+                    placeholder="例如：希望别人想用 AI 提效、做增长时能想到四海"
                     value={questionnaire.keywordNotes}
                     onChange={(event) => patch('keywordNotes', event.target.value)}
                   />

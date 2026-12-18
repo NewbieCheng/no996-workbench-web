@@ -81,7 +81,7 @@ test('page whitelist helpers only pass registered, safe keys/values', () => {
   assert.equal(PAGE_REGISTRY.moments.inputFields.includes('persona'), true)
   assert.equal(pickWhitelistedPageInputs('moments', {
     persona: '阿言',
-    product: '青柚气泡水',
+    product: 'AI超级助理',
     unknownField: 'should be dropped',
     channelRules: '<script>alert(1)</script>',
   } as Record<string, string>).persona, '阿言')

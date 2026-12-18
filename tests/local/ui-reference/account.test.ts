@@ -248,17 +248,17 @@ test('U13 账号与资产样式全部限定在 .accref-root 下并复用本仓�
 })
 
 /* -------------------------------------------------------------------------- */
-/* 虚构样例、资产计算、用量与账本筛选                                            */
+/* 示例样例、资产计算、用量与账本筛选                                            */
 /* -------------------------------------------------------------------------- */
 
-test('U13 账号虚构样例：个人配置、四类资产、用量分项、6 条账本与 2 条服务说明', () => {
+test('U13 账号示例样例：个人配置、四类资产、用量分项、6 条账本与 2 条服务说明', () => {
   const profile = fixtures.DEMO_ACCOUNT_PROFILE
-  assert.ok(profile.displayName.includes('虚构'))
+  assert.ok(profile.displayName.includes('四海'))
   assert.ok(profile.email.endsWith('@demo.example'))
   assert.ok(profile.uidLabel.includes('示例'))
-  assert.ok(profile.tenantName.includes('虚构'))
+  assert.ok(profile.tenantName.includes('示例'))
   assert.ok(profile.planName.includes('示例'))
-  assert.ok(profile.workspaceName.includes('虚构'))
+  assert.ok(profile.workspaceName.includes('示例'))
   assert.equal(profile.spaceLabel, '个人空间')
 
   const balance = fixtures.DEMO_ACCOUNT_BALANCE
@@ -285,7 +285,7 @@ test('U13 账号虚构样例：个人配置、四类资产、用量分项、6 �
   assert.equal(fixtures.DEMO_SERVICE_NOTES[1]!.title, '声音克隆与数字人定制')
   assert.ok(fixtures.ACCOUNT_SAMPLE_NOTICE.includes('示例'))
   assert.ok(fixtures.ACCOUNT_SAMPLE_PERIOD_LABEL.includes('示例'))
-  assert.ok(fixtures.createInitialAccountProfile().displayName.includes('虚构'))
+  assert.ok(fixtures.createInitialAccountProfile().displayName.includes('四海'))
 })
 
 test('U13 账号样例构造器每次返回独立副本，不共享可变对象或数组', () => {
@@ -294,7 +294,7 @@ test('U13 账号样例构造器每次返回独立副本，不共享可变对象�
   assert.notEqual(firstProfile, secondProfile)
   assert.notEqual(firstProfile, fixtures.DEMO_ACCOUNT_PROFILE)
   firstProfile.displayName = '被本地修改'
-  assert.ok(fixtures.createInitialAccountProfile().displayName.includes('虚构'))
+  assert.ok(fixtures.createInitialAccountProfile().displayName.includes('四海'))
 
   const firstUsage = fixtures.createInitialUsageItems()
   assert.notEqual(firstUsage, fixtures.DEMO_USAGE_ITEMS)
@@ -398,22 +398,22 @@ test('U13 账号 reducer：筛选切换、刷新资产计数、未知动作与�
 /* SSR                                                                         */
 /* -------------------------------------------------------------------------- */
 
-test('U13 账号默认页：虚构个人配置、四项资产、用量进度、服务说明与账本记录均可渲染', async () => {
+test('U13 账号默认页：示例个人配置、四项资产、用量进度、服务说明与账本记录均可渲染', async () => {
   const html = await render()
   assert.ok(html.includes('data-testid="account-reference-page"'))
   assert.ok(html.includes('accref-root'))
   assert.ok(html.includes('账号与资产'))
   assert.ok(html.includes('UI 预览'))
-  assert.ok(html.includes('虚构个人配置'))
+  assert.ok(html.includes('示例个人配置'))
   assert.ok(html.includes('充值积分'))
   assert.ok(html.includes('刷新资产'))
   assert.ok(html.includes('当前登录账户'))
-  assert.ok(html.includes('林小满（虚构）'))
-  assert.ok(html.includes('lin.xiaoman@demo.example'))
+  assert.ok(html.includes('四海'))
+  assert.ok(html.includes('sihai@demo.example'))
   assert.ok(html.includes('#100086（示例）'))
   assert.ok(html.includes('个人空间'))
-  assert.ok(html.includes('小满内容工作室（虚构）'))
-  assert.ok(html.includes('默认工作区 · 虚构素材间'))
+  assert.ok(html.includes('今天不加班科技（示例）'))
+  assert.ok(html.includes('默认工作区 · 示例素材间'))
   assert.ok(html.includes('进阶版（示例）'))
   assert.ok(html.includes('2027-01-05 续费（示例）'))
   assert.ok(html.includes('内容主理人'))
@@ -522,7 +522,7 @@ test('U13 账号源码保留原版主要标签与分区，无未实现占位文�
     '充值积分',
     '刷新资产',
     '本期资产用量',
-    '虚构邮箱',
+    '示例邮箱',
   ]) {
     assert.ok(combined.includes(label), `源码应包含原版/预览标签：${label}`)
   }

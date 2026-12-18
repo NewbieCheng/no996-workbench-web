@@ -344,7 +344,7 @@ test('U1 示例认知与示例母文档只基于当前样例生成，并明确�
   assert.equal(missingCognition.confidence, 'low')
   assert.equal(missingCognition.targetAudience, '（待补充目标用户）')
   assert.equal(missingCognition.positioning, missingHub.tagline)
-  assert.ok(missingCognition.keywords.includes('青柚'))
+  assert.ok(missingCognition.keywords.includes('软件 / 工具'))
   assert.equal(missingCognition.summary, shared.missingMaterialsProduct.description)
 
   const customId = 'local-product-9'
@@ -358,7 +358,7 @@ test('U1 示例认知与示例母文档只基于当前样例生成，并明确�
     description: '面向午后与通勤场景的低糖青柠气泡茶。',
     targetUsers: '午后想喝点清爽的上班族\n关注低糖配方的学生',
     sellingPoints: '真实青柠汁\n0 蔗糖 0 脂肪',
-    scenarios: '午后加冰\n通勤随身',
+    scenarios: '内容创作\n通勤随身',
     tone: '清爽、松弛、真诚',
   }
   const cognition = hub.buildSampleCognition(custom)
@@ -370,7 +370,7 @@ test('U1 示例认知与示例母文档只基于当前样例生成，并明确�
   assert.deepEqual(cognition.keywords, [
     '青柠',
     '低糖气泡茶饮',
-    '午后加冰',
+    '内容创作',
     '通勤随身',
     '真实青柠汁',
     '0 蔗糖 0 脂肪',
@@ -468,7 +468,7 @@ test('U1 新建、切换、编辑字段、重命名与保存状态均可由纯�
   const edited = apply(selectedDemo, {
     type: 'update-product',
     patch: {
-      name: '青柚气泡水 · 改',
+      name: 'AI超级助理 · 改',
       category: '低糖气泡饮料',
       brand: '青柚',
       spec: '330ml × 6 罐',
@@ -476,7 +476,7 @@ test('U1 新建、切换、编辑字段、重命名与保存状态均可由纯�
       tagline: '一口青柚，午后轻盈',
       description: '修改后的简介。',
       targetUsers: '目标用户甲\n目标用户乙',
-      scenarios: '午后加冰\n通勤随身',
+      scenarios: '内容创作\n通勤随身',
       sellingPoints: '真实青柚汁\n0 蔗糖 0 脂肪',
       tone: '清爽、真诚',
       notes: '口述补充要点',
@@ -503,22 +503,22 @@ test('U1 新建、切换、编辑字段、重命名与保存状态均可由纯�
   // 重命名：空名称报错并保留编辑态；有效名称更新并提示预览。
   const renameStarted = apply(saved, { type: 'rename-start' })
   assert.equal(renameStarted.renaming, true)
-  assert.equal(renameStarted.renameDraft, '青柚气泡水 · 改')
+  assert.equal(renameStarted.renameDraft, 'AI超级助理 · 改')
   const renameChanged = apply(renameStarted, { type: 'rename-change', value: '   ' })
   const renameRejected = apply(renameChanged, { type: 'rename-save' })
   assert.equal(renameRejected.notice?.kind, 'error')
   assert.ok(renameRejected.notice?.text.includes('产品名称不能为空'))
   assert.equal(renameRejected.renaming, true)
-  assert.equal(hub.getSelectedRecord(renameRejected)!.product.name, '青柚气泡水 · 改')
+  assert.equal(hub.getSelectedRecord(renameRejected)!.product.name, 'AI超级助理 · 改')
   assert.equal(renameRejected.saveVersion, saved.saveVersion)
 
   const renamed = apply(
     renameRejected,
-    { type: 'rename-change', value: '  青柚气泡水 · 新名  ' },
+    { type: 'rename-change', value: '  AI超级助理 · 新名  ' },
     { type: 'rename-save' },
   )
   assert.equal(renamed.renaming, false)
-  assert.equal(hub.getSelectedRecord(renamed)!.product.name, '青柚气泡水 · 新名')
+  assert.equal(hub.getSelectedRecord(renamed)!.product.name, 'AI超级助理 · 新名')
   assert.equal(renamed.notice?.kind, 'preview')
   assert.equal(renamed.notice?.action, 'rename-product')
   assert.equal(renamed.saveState, 'saving')
@@ -531,7 +531,7 @@ test('U1 新建、切换、编辑字段、重命名与保存状态均可由纯�
   )
   assert.equal(cancelled.renaming, false)
   assert.equal(cancelled.renameDraft, '')
-  assert.equal(hub.getSelectedRecord(cancelled)!.product.name, '青柚气泡水 · 新名')
+  assert.equal(hub.getSelectedRecord(cancelled)!.product.name, 'AI超级助理 · 新名')
 })
 
 test('U1 删除确认只影响本地预览列表，删空后回到空态并可重新创建', () => {
@@ -552,7 +552,7 @@ test('U1 删除确认只影响本地预览列表，删空后回到空态并可�
   assert.equal(deletedDemo.deletingId, null)
   assert.equal(deletedDemo.tab, 'info')
   assert.equal(deletedDemo.notice?.action, 'delete-product')
-  assert.ok(deletedDemo.notice?.text.includes('切换到「青柚气泡水 · 蜜桃限定」'))
+  assert.ok(deletedDemo.notice?.text.includes('切换到「AI超级助理 · 待补资料版」'))
   assert.ok(deletedDemo.notice?.text.includes('不会删除任何真实产品档案'))
   assert.equal(hub.getSelectedRecord(deletedDemo)?.product.id, shared.MISSING_MATERIALS_PRODUCT_ID)
 
@@ -617,7 +617,7 @@ test('U1 资料添加面板支持示例文件与粘贴文本，并可移除与�
   const pasted = apply(
     pasteEmpty,
     { type: 'set-material-label', value: ' 补充口述资料 ' },
-    { type: 'set-material-text', value: '  午后加冰饮用，果香更清晰。  ' },
+    { type: 'set-material-text', value: '  内容创作饮用，果香更清晰。  ' },
     { type: 'add-pasted-material' },
   )
   const pastedMaterials = hub.getSelectedRecord(pasted)!.product.materials
@@ -626,7 +626,7 @@ test('U1 资料添加面板支持示例文件与粘贴文本，并可移除与�
     id: 'local-material-1',
     kind: 'text',
     label: '补充口述资料',
-    content: '午后加冰饮用，果香更清晰。',
+    content: '内容创作饮用，果香更清晰。',
     status: 'ready',
   })
   assert.equal(pasted.addPanelOpen, false)
@@ -712,7 +712,7 @@ test('U1 资料添加面板支持示例文件与粘贴文本，并可移除与�
     { type: 'add-sample-material', sampleId: 'sample-tasting' },
   )
   const tasting = hub.getSelectedRecord(addedTasting)!.product.materials.at(-1)!
-  assert.equal(tasting.label, '新品试饮反馈.txt')
+  assert.equal(tasting.label, '资料库说明（示例）.txt')
   assert.equal(tasting.kind, 'text')
   assert.equal(tasting.status, 'ready')
   assert.equal(addedTasting.notice?.action, 'upload-material')
@@ -883,7 +883,7 @@ test('U1 空产品可完整走到三份母文档生成、逐份确认与页签�
         description: '面向午后与通勤场景的低糖青柠气泡茶。',
         targetUsers: '午后想喝点清爽的上班族\n关注低糖配方的学生',
         sellingPoints: '真实青柠汁\n0 蔗糖 0 脂肪',
-        scenarios: '午后加冰\n通勤随身',
+        scenarios: '内容创作\n通勤随身',
         tone: '清爽、松弛、真诚',
         spec: '330ml',
         price: '示例价 6 元',
@@ -1171,8 +1171,8 @@ test('U1 SSR 初始样例完整呈现页头、产品列表、产品资料表单�
     'UI 预览',
     '新建产品',
     '产品档案（2）',
-    '青柚气泡水',
-    '青柚气泡水 · 蜜桃限定',
+    'AI超级助理',
+    'AI超级助理 · 待补资料版',
     '三卡已确认',
     '待补资料',
     '1 产品资料',
@@ -1195,17 +1195,17 @@ test('U1 SSR 初始样例完整呈现页头、产品列表、产品资料表单�
     '开始 AI 解析',
     '删除产品',
     '产品简报（示例）',
-    '规格与配料表（示例）',
+    '规格与费用说明（示例）',
     '常见问题（示例）',
     '已解析（示例）',
     '查看示例解析',
     '不生成真实文件',
   ])
-  assert.ok(html.includes('value="青柚气泡水"'))
-  assert.ok(html.includes('value="低糖气泡饮料"'))
-  assert.ok(html.includes('value="一口青柚，午后轻盈"'))
+  assert.ok(html.includes('value="AI超级助理"'))
+  assert.ok(html.includes('value="软件 / 工具"'))
+  assert.ok(html.includes('value="把本人与业务，装进自己的 AI 工作台"'))
   assert.ok(html.includes(shared.demoProduct.description.slice(0, 20)))
-  assert.ok(html.includes('午后想喝点清爽的年轻上班族'))
+  assert.ok(html.includes('企业老板'))
   assert.equal(html.includes('<input type="file"'), false)
   assert.equal(html.includes('data-notice-kind'), false)
   assert.equal(html.includes('data-save-state'), false)
@@ -1248,10 +1248,10 @@ test('U1 SSR 新建空产品、空名称错误提示、资料面板与删除确�
     '添加产品资料（示例）',
     '选择示例文件',
     '粘贴文本',
-    '新品试饮反馈.txt',
-    '配方与配料说明.md',
+    '资料库说明（示例）.txt',
+    '交付与费用说明.md',
     '第三方检测报告（示例）.pdf',
-    '罐身标签实拍（示例）.png',
+    '产品主图（示例）.png',
     '待解析占位（示例）',
     '添加示例',
     '不会打开文件选择器',
@@ -1351,7 +1351,7 @@ test('U1 SSR 解析处理中、基础认知展示 / 编辑态与缺资料空态�
     '取消',
   ])
   assert.ok(editingHtml.includes('ph-textarea'))
-  assert.ok(editingHtml.includes('青柚、低糖气泡饮料'))
+  assert.ok(editingHtml.includes('今天不加班、软件 / 工具'))
 
   const demoCognitionHtml = await render(
     apply(initial, { type: 'set-tab', tab: 'cognition' }),
@@ -1360,16 +1360,16 @@ test('U1 SSR 解析处理中、基础认知展示 / 编辑态与缺资料空态�
     '产品理解与结构化信息',
     '示例已确认',
     '示例置信度：',
-    '青柚气泡水是一款以真实青柚汁',
-    '低负担的午后清爽果味气泡饮',
+    'AI超级助理是一套本地部署的 AI 超级助理工作台',
+    '本地部署、越用越像本人的 AI 超级助理工作台（当前聚焦内容创作）',
     '编辑认知',
     '生成三份母文档',
     '重新解析',
-    '青柚',
-    '低糖',
-    '真实果汁',
-    '细密气泡',
-    '午后清爽',
+    'AI超级助理',
+    '本地部署',
+    '内容创作',
+    '个人IP',
+    '今天不加班',
   ])
   assert.equal(demoCognitionHtml.includes('确认认知'), false)
   assert.equal(demoCognitionHtml.includes('还没有基础认知'), false)
@@ -1395,12 +1395,12 @@ test('U1 SSR 三份母文档的子页签、正文、编辑、确认与历史区�
     '下载',
     '全部重新生成',
     '产品定义',
-    '原料与工艺',
-    '包装与规格',
+    '组成与交付',
+    '规格与费用',
     '使用场景',
-    '合规边界',
-    '真实青柚汁',
-    '不使用“消除疲劳”',
+    '适用范围与边界',
+    '29,800 元/套',
+    '不承诺用了 AI 就一定增长、降本、省人、成交',
   ])
   assert.equal(html.includes('确认入库'), false)
   assert.equal(html.includes('历史版本'), false)
@@ -1465,7 +1465,7 @@ test('U1 SSR 示例资料解析展开 / 待解析占位与第 2 个页签外状�
     'data-material-preview="material-spec"',
     '示例解析结果',
     '文档资料 · 仅示例文本',
-    '净含量 330ml',
+    '29,800 元/套；',
     '收起示例解析',
     'data-notice-kind="preview"',
     '已展示示例解析文本',
@@ -1478,7 +1478,7 @@ test('U1 SSR 示例资料解析展开 / 待解析占位与第 2 个页签外状�
   )
   const pendingHtml = await render(pending)
   assertIncludes(pendingHtml, [
-    '罐身标签实拍（示例）.png',
+    '产品主图（示例）.png',
     '待解析（示例）',
     '查看示例解析',
     '上传占位（示例）',
@@ -1503,12 +1503,12 @@ test('U1 SSR 示例资料解析展开 / 待解析占位与第 2 个页签外状�
   })
   const missingHtml = await render(selectedMissing)
   assertIncludes(missingHtml, [
-    '青柚气泡水 · 蜜桃限定',
+    'AI超级助理 · 待补资料版',
     '还没有上传资料',
     '待补资料',
     '产品档案（2）',
   ])
-  assert.ok(missingHtml.includes('value="青柚气泡水 · 蜜桃限定"'))
+  assert.ok(missingHtml.includes('value="AI超级助理 · 待补资料版"'))
 })
 
 test('U1 SSR 删除至空态展示创建入口；可编辑文本按纯文本转义，不执行 HTML', async () => {

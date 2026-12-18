@@ -19,14 +19,14 @@ export const EMPTY_PRODUCT_ID = 'empty-product'
 
 /** 产品细节图：与外部页面一致的八个拍摄角度。 */
 export const PHOTO_ANGLES: readonly ReferencePhotoAngleOption[] = [
-  { id: 'front', label: '正面', description: '白底正面主图，展示罐身与品牌名。' },
-  { id: 'angle-45', label: '45°', description: '轻微侧转，展示罐身层次与拉环。' },
-  { id: 'side', label: '侧面', description: '侧面轮廓，适合搭配参数或卖点排版。' },
-  { id: 'back', label: '背面', description: '背面配料与营养信息示例（虚构）。' },
-  { id: 'top', label: '俯视', description: '罐盖俯视，突出气泡与拉环细节。' },
-  { id: 'detail', label: '细节', description: '果肉、气泡与罐身局部特写。' },
-  { id: 'package', label: '包装', description: '六罐装外箱与随箱陈列示例。' },
-  { id: 'scene', label: '场景', description: '午后加冰、通勤随身、朋友聚会等场景图。' },
+  { id: 'front', label: '正面', description: '白底正面主图，展示产品名称与品牌。' },
+  { id: 'angle-45', label: '45°', description: '轻微侧转，展示工作台界面与层次。' },
+  { id: 'side', label: '侧面', description: '侧面展示，适合搭配参数或卖点排版。' },
+  { id: 'back', label: '背面', description: '背面信息区与规格说明示例。' },
+  { id: 'top', label: '俯视', description: '俯视展示，突出入口与细节。' },
+  { id: 'detail', label: '细节', description: '界面与资料库局部特写。' },
+  { id: 'package', label: '包装', description: '整体交付物陈列示例。' },
+  { id: 'scene', label: '场景', description: '朋友圈、短视频、公众号等内容创作场景图。' },
 ]
 
 export const IMAGE_OUTPUT_KINDS: readonly ReferenceOutputKindOption[] = [
@@ -43,7 +43,7 @@ export const PRODUCT_HUB_STEPS = [
 ] as const
 
 export const POSTER_KINDS: readonly ReferencePosterKindOption[] = [
-  { id: 'marketing-scene', label: '营销场景', description: '从午后、通勤、聚会等真实场景带入产品。' },
+  { id: 'marketing-scene', label: '营销场景', description: '从朋友圈、短视频、公众号等内容创作场景带入产品。' },
   { id: 'marketing-selling-point', label: '营销卖点', description: '用清晰卖点卡直给利益点与依据。' },
   { id: 'product-ingredient', label: '产品成分', description: '放大原料与工艺，让成分自己说话。' },
 ]
@@ -112,9 +112,9 @@ export const DETAIL_STEPS: readonly ReferenceDetailStepOption[] = [
 ]
 
 export const DETAIL_FRAMEWORKS: readonly ReferenceDetailFrameworkOption[] = [
-  { id: 'pain-point', label: '痛点直击', description: '先说出“想喝又怕负担”的冲突，再给出产品解法。' },
-  { id: 'scenario', label: '场景代入', description: '从午后加冰、通勤随身等具体时刻带入产品。' },
-  { id: 'ingredient-proof', label: '成分实证', description: '先摆配料与含量，再用真实口感收束。' },
+  { id: 'pain-point', label: '痛点直击', description: '先说出“每次都要重讲业务”的冲突，再给出产品解法。' },
+  { id: 'scenario', label: '场景代入', description: '从写朋友圈、写脚本等具体时刻带入产品。' },
+  { id: 'ingredient-proof', label: '成分实证', description: '先摆交付内容与费用，再用真实口径收束。' },
 ]
 
 export const DETAIL_THEMES: readonly ReferenceDetailTheme[] = [

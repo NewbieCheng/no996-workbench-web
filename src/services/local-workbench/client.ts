@@ -142,6 +142,8 @@ export class LocalWorkbenchClient {
   private readonly bootstrapTimeoutMs: number
   private accessToken: string | null = null
   private tokenExpiresAt: string | null = null
+  /** 首次打开或刷新后，允许先用同源 HttpOnly 会话 Cookie 访问；收到 401 后关闭。 */
+  private cookieFallbackAllowed = true
   private pendingBootstrap: Promise<void> | null = null
 
   constructor(options: LocalWorkbenchClientOptions = {}) {
@@ -246,6 +248,7 @@ export class LocalWorkbenchClient {
       })
       this.accessToken = response.accessToken
       this.tokenExpiresAt = response.expiresAt
+      this.cookieFallbackAllowed = false
       return response
     } catch (error) {
       this.clearToken()
@@ -442,10 +445,11 @@ export class LocalWorkbenchClient {
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (options.body !== undefined) headers['Content-Type'] = 'application/json'
     if (auth) {
-      if (!this.accessToken) {
+      if (this.accessToken) {
+        headers.Authorization = `Bearer ${this.accessToken}`
+      } else if (!this.cookieFallbackAllowed) {
         throw new LocalApiError(fallbackFailure('LOCAL_AUTH_REQUIRED'), { kind: 'local' })
       }
-      headers.Authorization = `Bearer ${this.accessToken}`
     }
 
     const controller = new AbortController()
@@ -511,7 +515,10 @@ export class LocalWorkbenchClient {
     }
 
     if (!response.ok) {
-      if (response.status === 401) this.clearToken()
+      if (response.status === 401 && auth) {
+        this.clearToken()
+        this.cookieFallbackAllowed = false
+      }
       const errorBody = ErrorBodySchema.safeParse(parsedJson)
       if (errorBody.success) {
         throw new LocalApiError(errorBody.data.error, { kind: 'http', status: response.status })

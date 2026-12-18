@@ -24,6 +24,7 @@ import {
   SDK_VERSION,
   findLocalNodeExecutable,
   isSupportedNode,
+  isSupportedProvider,
   isValidModelId,
   readInstalledPlugin,
   readLocalNodeVersion,
@@ -47,6 +48,7 @@ export const HELP = `用法: node scripts/setup-subscription.mjs [选项]
   --dsh-home <目录>   覆盖工作台专用 DSH_HOME（默认 <root>/dsh-home）
   --workspace <目录>  覆盖工作区目录（默认 <root>/workspace）
   --model <模型 ID>   写入工作台自己的公开模型配置（不保存任何凭证）
+  --provider <供应方> 指定模型路由：openai-codex（默认）或 doubao-cli（本机豆包 CLI）
   --install           明确授权向工作台专用 DSH_HOME 的 web 与 sdk profile 安装
                       ${PLUGIN_SPEC}（会联网；不触碰桌面 DSH）
   --login             明确授权在 ${PROVIDER_ID} 同 Home 下启动临时原生
@@ -68,6 +70,7 @@ export function parseSetupArgs(argv) {
     dshHome: undefined,
     workspaceDir: undefined,
     model: undefined,
+    provider: undefined,
     install: false,
     login: false,
     verify: false,
@@ -111,12 +114,23 @@ export function parseSetupArgs(argv) {
       const value = arg.slice('--model='.length)
       if (!value) throw new Error('--model 需要一个模型 ID')
       result.model = value
+    } else if (arg === '--provider') {
+      const value = argv[++index]
+      if (!value) throw new Error('--provider 需要一个供应方 ID')
+      result.provider = value
+    } else if (arg.startsWith('--provider=')) {
+      const value = arg.slice('--provider='.length)
+      if (!value) throw new Error('--provider 需要一个供应方 ID')
+      result.provider = value
     } else {
       throw new Error(`未知参数: ${arg}`)
     }
   }
   if (result.model !== undefined && !isValidModelId(result.model)) {
     throw new Error('模型 ID 格式无效（仅允许字母、数字与 . _ : / -，最长 200 字符）')
+  }
+  if (result.provider !== undefined && !isSupportedProvider(result.provider)) {
+    throw new Error('供应方 ID 无效（仅支持 openai-codex 或 doubao-cli）')
   }
   return result
 }
@@ -339,7 +353,7 @@ async function askForModel(io) {
   }
 }
 
-export async function runLogin(io, info, providedModel) {
+export async function runLogin(io, info, providedModel, providedProvider) {
   if (!info.node.supported) {
     io.stderr.write('目标 Node 不满足 DSH 要求，已停止打开登录设置页。\n')
     return 1
@@ -378,7 +392,7 @@ export async function runLogin(io, info, providedModel) {
     io.stderr.write('模型 ID 格式无效，未写入配置。\n')
     return 1
   }
-  writeSubscriptionConfig(info.paths.configPath, model)
+  writeSubscriptionConfig(info.paths.configPath, model, providedProvider ?? PROVIDER_ID)
   io.stdout.write(`已写入公开模型配置: ${info.paths.configPath}\n`)
   return 0
 }
@@ -390,6 +404,7 @@ export async function verifyHandshake(io, args = {}) {
     dshHome: args.dshHome,
     workspaceDir: args.workspaceDir,
     model: args.model,
+    provider: args.provider,
     env: io.env ?? process.env,
   })
   try {
@@ -448,11 +463,11 @@ export async function runSetup(argv = process.argv.slice(2), io = {}) {
   }
 
   if (args.login) {
-    const code = await runLogin(output, info, args.model)
+    const code = await runLogin(output, info, args.model, args.provider)
     if (code !== 0) return code
     info = inspect()
   } else if (args.model !== undefined) {
-    writeSubscriptionConfig(info.paths.configPath, args.model)
+    writeSubscriptionConfig(info.paths.configPath, args.model, args.provider ?? PROVIDER_ID)
     output.stdout.write(`已写入公开模型配置: ${info.paths.configPath}\n`)
     info = inspect()
   }

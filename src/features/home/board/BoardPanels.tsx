@@ -63,10 +63,10 @@ const EXPECTED: Partial<Record<Person, { file: FileKind; text: string }>> = {
 }
 
 const EXECUTION: Record<string, { task: string; icon: LucideIcon }> = {
-  writer: { task: '围绕三个饮用场景写朋友圈', icon: FileText },
-  designer: { task: '把青柚切片做成上新主视觉', icon: ImageIcon },
-  commerce: { task: '用三屏讲清口感、规格和场景', icon: Layers3 },
-  sales: { task: '回答顾客关于规格和喝法的问题', icon: MessagesSquare },
+  writer: { task: '围绕三个内容场景写朋友圈', icon: FileText },
+  designer: { task: '把本地部署和内容创作流程做成主视觉', icon: ImageIcon },
+  commerce: { task: '用三屏讲清交付内容、价格和场景', icon: Layers3 },
+  sales: { task: '回答顾客关于价格、交付和使用的问题', icon: MessagesSquare },
 }
 
 const RECEIPT_ICON: Partial<Record<FileKind, LucideIcon>> = {
@@ -100,7 +100,7 @@ function LeadBody({ onInspect }: { onInspect: () => void }) {
     <>
       <p className="tb-person__tagline">理解目标，安排团队分工</p>
       <div className="tb-person__job">
-        为青柚气泡水上新
+        为 AI超级助理 做内容创作
         <br />
         准备四份推广素材
       </div>
@@ -125,15 +125,15 @@ function ProductBody({
       <div className="tb-person__facts">
         <div className="tb-fact">
           <span>产品</span>
-          <p>330 mL 便携罐装</p>
+          <p>本地部署，一台电脑一套</p>
         </div>
         <div className="tb-fact">
           <span>场景</span>
-          <p>午后、通勤、朋友聚会</p>
+          <p>朋友圈、短视频、公众号</p>
         </div>
         <div className="tb-fact">
-          <span>口感</span>
-          <p>青柚清香、细密气泡</p>
+          <span>卖点</span>
+          <p>用自己的资料先出初稿</p>
         </div>
       </div>
       {available ? (

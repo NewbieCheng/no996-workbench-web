@@ -33,7 +33,11 @@ interface Bundle {
 }
 
 async function readyBundle(
-  options: { assistantStreamPatchPath?: string | null; teamModePatchPath?: string | null } = {},
+  options: {
+    assistantStreamPatchPath?: string | null
+    teamModePatchPath?: string | null
+    doubaoCliPatchPath?: string | null
+  } = {},
 ): Promise<Bundle> {
   const root = tempDir()
   writeSubscriptionConfig(join(root, 'subscription.json'), MODEL)
@@ -49,6 +53,9 @@ async function readyBundle(
       : {}),
     ...(options.teamModePatchPath !== undefined
       ? { teamModePatchPath: options.teamModePatchPath }
+      : {}),
+    ...(options.doubaoCliPatchPath !== undefined
+      ? { doubaoCliPatchPath: options.doubaoCliPatchPath }
       : {}),
   })
   assert.equal((await runtime.start()).state, 'ready')
@@ -69,9 +76,10 @@ test('runtime launches with the local patch and loopback credentials; live statu
     env: Record<string, string | undefined>
   }
   assert.ok(Array.isArray(options.patches))
-  assert.equal(options.patches!.length, 2)
+  assert.equal(options.patches!.length, 3)
   assert.match(options.patches![0]!, /plugins[\\/]assistant-stream[\\/]cordis\.patch\.yml$/)
   assert.match(options.patches![1]!, /plugins[\\/]team-mode[\\/]cordis\.patch\.yml$/)
+  assert.match(options.patches![2]!, /plugins[\\/]doubao-cli[\\/]cordis\.patch\.yml$/)
   const target = readStreamTarget(harness.options)
   assert.match(target.url, /^tcp:\/\/127\.0\.0\.1:\d+$/)
   assert.match(target.token, /^[0-9a-f]{64}$/)
@@ -99,7 +107,7 @@ test('runtime launches with the local patch and loopback credentials; live statu
 })
 
 test('disabling the stream patch keeps the adapter in final mode with no bridge env', async () => {
-  const bundle = await readyBundle({ assistantStreamPatchPath: null, teamModePatchPath: null })
+  const bundle = await readyBundle({ assistantStreamPatchPath: null, teamModePatchPath: null, doubaoCliPatchPath: null })
   const harness = bundle.fake.last()
   const options = harness.options as {
     patches?: string[]

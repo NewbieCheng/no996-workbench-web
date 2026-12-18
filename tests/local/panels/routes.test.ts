@@ -111,7 +111,7 @@ test('full panel flow over routes: proposal → save → work → handoff → re
       requestId: uuid(),
       workId,
       expectedRevision: 1,
-      inputs: { product: '青柚气泡水 330 mL', sellingPoints: '真果汁' },
+      inputs: { product: 'AI超级助理 330 mL', sellingPoints: '真果汁' },
     })
     assert.equal(workUpdate.status, 200)
     assert.equal(workUpdate.body.revision, 2)
@@ -132,7 +132,7 @@ test('full panel flow over routes: proposal → save → work → handoff → re
       workId,
       expectedRevision: 3,
       slot: 'copyDraft',
-      text: '稿一：青柚气泡水，真果汁',
+      text: '稿一：AI超级助理，真果汁',
       source: 'assistant',
     })
     assert.equal(receive.status, 200)
@@ -144,7 +144,7 @@ test('full panel flow over routes: proposal → save → work → handoff → re
       workId,
       expectedRevision: 4,
       slot: 'copyDraft',
-      text: '稿二：青柚气泡水，轻负担',
+      text: '稿二：AI超级助理，轻负担',
       source: 'assistant',
     })
     assert.equal(receive2.body.slotVersion, 2)

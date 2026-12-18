@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
+  DOUBAO_CLI_PROVIDER_ID,
   DSH_VERSION,
   PLUGIN_NAME,
   PROVIDER_ID,
@@ -146,6 +147,12 @@ test('public subscription config round-trips and rejects malformed content', () 
     ok: true,
     config: { provider: PROVIDER_ID, model: 'gpt-6.3-astra' },
   })
+  const doubaoWritten = writeSubscriptionConfig(configPath, 'seed-2-2-preview', DOUBAO_CLI_PROVIDER_ID)
+  assert.deepEqual(doubaoWritten, { provider: 'doubao-cli', model: 'seed-2-2-preview' })
+  assert.deepEqual(readSubscriptionConfig(configPath), {
+    ok: true,
+    config: { provider: DOUBAO_CLI_PROVIDER_ID, model: 'seed-2-2-preview' },
+  })
 
   writeFileSync(configPath, '{ not json', 'utf8')
   assert.deepEqual(readSubscriptionConfig(configPath), { ok: false, reason: 'invalid' })
@@ -158,6 +165,7 @@ test('public subscription config round-trips and rejects malformed content', () 
   assert.equal(isValidModelId(''), false)
   assert.equal(isValidModelId('x'.repeat(201)), false)
   assert.throws(() => writeSubscriptionConfig(configPath, 'bad model'))
+  assert.throws(() => writeSubscriptionConfig(configPath, 'seed-2-2-preview', 'unknown' as never))
 })
 
 test('installed plugin inspection is read-only and does not create profiles', () => {

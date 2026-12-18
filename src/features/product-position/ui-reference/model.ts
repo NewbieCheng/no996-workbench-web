@@ -2,7 +2,7 @@
  * U8 产品定位 · UI 参考模型（纯函数、仅当前页面内存）。
  *
  * 约定：
- * - 这里的「AI超级助理」「青柚气泡水」及报告正文全部是虚构示例，只用于界面预览；
+ * - 这里的「AI超级助理」及报告正文按项目产品档案整理，仅用于界面预览；
  * - 不读取旧产品定位服务、浏览器数据库、旧 Agent、真实附件或任何账号数据；
  * - 页面需要的编辑先复制进本模型的 state，所有 reducer 更新都返回新对象，不改共享样例；
  * - 生成 / 优化 / 报告 / 历史都只是确定性的示例状态，不调用模型、不写持久存储、不生成文件。
@@ -144,12 +144,12 @@ function createDemoProductRecord(): ProductRecord {
     id: DEMO_ID,
     name: demoProduct.name,
     type: demoProduct.category,
-    specs: [{ id: 'spec-demo-1', name: '330ml × 6 罐', price: '示例价 6 元 / 罐' }],
+    specs: [{ id: 'spec-demo-1', name: '一台电脑一套', price: '29,800 元 / 套' }],
     answers: {
       usage: demoProduct.description,
-      current: '同类低糖气泡饮或自制果茶；担心代糖口感、香精味和「低糖但不好喝」。',
+      current: '自己写、交给运营同事写，或用通用 AI 工具；担心每次重复介绍业务、初稿不像本人。',
       purchase: demoProduct.sellingPoints.join('；'),
-      delivery: `适用场景：${demoProduct.scenarios.join(' / ')}（虚构示例）。`,
+      delivery: `适用场景：${demoProduct.scenarios.join(' / ')}（示例）。`,
     },
     attachments: demoProduct.materials.map((material, index) => ({
       id: `att-demo-${index + 1}`,
@@ -168,7 +168,7 @@ function createMissingProductRecord(): ProductRecord {
     id: MISSING_ID,
     name: missingMaterialsProduct.name,
     type: missingMaterialsProduct.category,
-    specs: [{ id: 'spec-missing-1', name: '蜜桃限定 330ml', price: '示例价 7 元 / 罐' }],
+    specs: [{ id: 'spec-missing-1', name: '企业版（待补资料）', price: '价格待补充' }],
     answers: { ...EMPTY_ANSWERS },
     attachments: [],
     updatedLabel: '待补充资料（本地示例）',
@@ -592,7 +592,7 @@ function createAiReportView(): ProductReportView {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 示例报告：青柚气泡水（读取共享样例，虚构内容）                               */
+/* 示例报告：AI超级助理（读取共享样例与产品档案）                               */
 /* -------------------------------------------------------------------------- */
 
 function createDemoReportView(): ProductReportView {
@@ -603,8 +603,8 @@ function createDemoReportView(): ProductReportView {
     meta: [
       { label: '产品类别', value: demoProduct.category },
       { label: '当前阶段', value: '示例定位已整理' },
-      { label: '产品价格', value: '示例价 6 元 / 罐' },
-      { label: '交付形式', value: '330ml × 6 罐（示例）' },
+      { label: '产品价格', value: '29,800 元 / 套（示例）' },
+      { label: '交付形式', value: '一台电脑一套，可远程或上门部署' },
     ],
     chapters: [
       {
@@ -621,18 +621,18 @@ function createDemoReportView(): ProductReportView {
           block('demo-1-2', '核心客户价值', [
             group({
               paragraphs: [
-                '入口清爽、微苦回甘，不靠浓甜表达果味；对不想摄入太多糖、又想喝点有气泡感饮料的人是低负担的午后选择。',
+                '把本人经历和业务资料变成可长期调用的本地 AI 助理，当前聚焦内容创作：给素材和观点就能先出一版初稿，再由本人核对事实、修改措辞。',
               ],
             }),
           ]),
           block('demo-1-3', '可以优先服务哪些人', [], [
-            item('demo-person-1', '人群 1：午后想喝点清爽的年轻上班族', [
+            item('demo-person-1', '人群 1：需要持续输出内容的个人 IP 创作者', [
               group({
                 fields: fields(
-                  ['服务谁', '午后想喝点清爽、又不想太甜的上班族'],
-                  ['何时需要', '午餐后、下午工作前想喝一口有气泡的果味饮料时'],
-                  ['带来什么', '清爽解腻的果味气泡体验'],
-                  ['为何选择', '真实青柚汁与细密气泡，甜度低'],
+                  ['服务谁', '自己就是内容和业务出口的个人 IP 创作者'],
+                  ['何时需要', '每天要发朋友圈、拍短视频或写公众号时'],
+                  ['带来什么', '一份像本人语气、可直接修改的初稿'],
+                  ['为何选择', '本地部署，用自己的经历、产品和作品当底稿'],
                 ),
               }),
             ], '建议优先聚焦'),
@@ -644,24 +644,24 @@ function createDemoReportView(): ProductReportView {
         title: '客户与购买动机',
         blocks: [
           block('demo-2-1', '最值得服务的客户', [], [
-            item('demo-customer-1', '关注低糖配方的消费者', [
+            item('demo-customer-1', '自己就是内容出口的企业老板', [
               group({
                 fields: fields(
-                  ['关键特征', '喝果味饮料时先看配料表与糖含量'],
-                  ['当前处境', '市面不少气泡饮偏甜，或担心代糖口感'],
-                  ['购买条件', '想喝有真实果香、甜度低的饮品'],
+                  ['关键特征', '围绕本人和产品持续输出内容，对语气和口径要求高'],
+                  ['当前处境', '自己写费时间，交给同事或用通用 AI 工具又不像本人'],
+                  ['购买条件', '想让助理参考本人语气和产品信息先写初稿'],
                 ),
               }),
             ]),
           ]),
           block('demo-2-2', '当前不适合的客户', [
-            group({ bullets: ['偏爱高甜度饮料或对气泡口感敏感的人'] }),
+            group({ bullets: ['只想买来试试、没时间整理本人资料的用户；需要客户经营、销售跟进或经营分析的客户'] }),
           ]),
           block('demo-2-3', '客户在什么情况下会想买', [
-            group({ bullets: ['午后犯困想喝点清爽的', '通勤路上想随身带一罐的', '朋友聚会想带几罐的'] }),
+            group({ bullets: ['每天要发朋友圈却没时间写时', '要拍短视频、要写公众号需要初稿时', '改完稿想让它下次更像本人时'] }),
           ]),
           block('demo-2-4', '客户需求如何形成购买理由', [
-            group({ paragraphs: ['想喝果味饮料但不想太甜 → 需要低糖又有真实果香的选择。'] }),
+            group({ paragraphs: ['每次写内容都要把业务重讲一遍 → 需要一台本地部署、能用本人资料先出初稿的 AI 助理。'] }),
           ]),
         ],
       },
@@ -674,18 +674,18 @@ function createDemoReportView(): ProductReportView {
               group({
                 fields: fields(
                   ['优势表达', point],
-                  ['对应人群与场景', '午后想喝点清爽的上班族 / 通勤随身'],
+                  ['对应人群与场景', '企业老板 / 创业者 / 个人 IP 创作者 / 业务负责人'],
                 ),
               }),
             ]),
           )),
           block('demo-3-2', '用户说服逻辑链', [
             group({
-              bullets: ['想喝果味 → 又怕太甜 → 真实青柚汁 + 0 蔗糖 0 脂肪 → 低负担的清爽选择'],
+              bullets: ['每次都要重讲业务 → 资料放进本地资料库 → 助理参考本人语气出初稿 → 改稿持续更新要求 → 越用越像本人'],
             }),
           ]),
           block('demo-3-3', '有什么独特经验与方法', [
-            group({ paragraphs: [firstDoc?.summary ?? '示例资料：真实青柚汁搭配细密气泡。'] }),
+            group({ paragraphs: [firstDoc?.summary ?? '示例资料：本地部署的 AI 超级助理工作台。'] }),
           ]),
         ],
       },
@@ -694,17 +694,17 @@ function createDemoReportView(): ProductReportView {
         title: '信任素材',
         blocks: [
           block('demo-4-1', '可用的信任素材', [], [
-            item('demo-trust-1', '规格与配料表（示例）', [
+            item('demo-trust-1', '交付与费用说明（示例）', [
               group({
                 bullets: [
-                  '净含量 330ml；真实青柚汁添加，0 蔗糖 0 脂肪',
-                  '每罐约 18 kcal（来自虚构示例资料，仅用于界面预览）',
+                  '29,800 元/套，一台电脑一套；客户自行承担模型调用费',
+                  '交付：已部署的工作台、一套内容创作流程、一套持续训练和优化助理的方法（示例）',
                 ],
               }),
             ]),
           ]),
           block('demo-4-2', '需要谨慎使用的内容', [
-            group({ bullets: ['不使用「消除疲劳」等绝对化或夸大功效的表达'] }),
+            group({ bullets: ['不承诺用了 AI 就一定增长、降本、省人、成交；不把后续规划写成已交付'] }),
           ]),
         ],
       },
@@ -717,14 +717,14 @@ function createDemoReportView(): ProductReportView {
               group({ paragraphs: [demoProduct.tagline] }),
             ]),
             item('demo-core-2', '一句话客户价值', [
-              group({ paragraphs: ['午后加冰，一口青柚，轻盈不腻。'] }),
+              group({ paragraphs: ['本地部署、越用越像本人的 AI 超级助理工作台（当前聚焦内容创作）。'] }),
             ]),
-            item('demo-core-3', '核心卖点：真实青柚汁添加，果香自然', [
+            item('demo-core-3', '核心卖点：本地部署，用自己的资料喂出来', [
               group({
                 fields: fields(
-                  ['卖点表达', demoProduct.sellingPoints[0] ?? '真实青柚汁添加，果香自然'],
-                  ['客户利益', '果味自然，不靠浓甜和香精'],
-                  ['对应优势', '真实青柚汁 + 细密气泡'],
+                  ['卖点表达', demoProduct.sellingPoints[0] ?? '本地部署，一台电脑一套'],
+                  ['客户利益', '资料留在自己电脑上，写出来像本人'],
+                  ['对应优势', '本地部署 + 个人经历与业务资料当底稿'],
                 ),
               }),
             ]),
@@ -733,18 +733,18 @@ function createDemoReportView(): ProductReportView {
             item('demo-intro-1', '30 秒产品介绍', [
               group({
                 paragraphs: [
-                  '青柚气泡水是一款面向午后与通勤场景的低糖气泡饮料：真实青柚汁搭配细密气泡，入口清爽、微苦回甘。',
+                  'AI超级助理是一款本地部署的 AI 超级助理工作台：包含工作台工具、本地部署与训练指导，帮企业老板、创业者、个人 IP 创作者把本人经历和业务资料变成可长期调用的本地 AI 助理，当前聚焦内容创作。',
                 ],
               }),
             ]),
           ]),
           block('demo-5-3', '客户为什么值得买', [], [
-            item('demo-reason-1', '购买理由：想喝清爽果味又不想太甜', [
+            item('demo-reason-1', '购买理由：想写出像本人的内容，又不想每次重讲业务', [
               group({
-                paragraphs: ['真实青柚汁与细密气泡，0 蔗糖 0 脂肪。'],
+                paragraphs: ['用个人经历、产品资料、过往作品建本地资料库，按改稿持续更新写作要求。'],
                 fields: fields(
-                  ['对应人群与场景', '午后想喝点清爽的年轻上班族'],
-                  ['对应优势', '低糖配方与真实果香'],
+                  ['对应人群与场景', '企业老板 / 创业者 / 个人 IP 创作者 / 业务负责人'],
+                  ['对应优势', '本地部署与持续更新的写作要求'],
                 ),
               }),
             ]),
@@ -756,11 +756,11 @@ function createDemoReportView(): ProductReportView {
         title: '定位分析详情',
         blocks: [
           block('demo-6-1', '竞争比较', [
-            group({ bullets: ['高甜气泡饮：口感直接但甜度高', '自制果茶：可控制甜度但准备麻烦', '青柚气泡水：低糖、真实青柚汁、开罐即饮'] }),
+            group({ bullets: ['自己写：最像本人但费时间', '交给同事或通用 AI 工具：要反复交代业务，初稿不像本人', 'AI超级助理：本地部署，用自己的资料出初稿，按改稿持续更新要求'] }),
           ]),
-          block('demo-6-2', '其他方向', [group({ bullets: ['午后办公室场景的内容表达', '聚会分享装（仍以单罐价格示例展示）'] })]),
+          block('demo-6-2', '其他方向', [group({ bullets: ['朋友圈与短视频内容场景的延伸表达', '团队协作场景（后续规划示例）'] })]),
           block('demo-6-3', '薄弱环节', [group({ bullets: ['示例中未提供真实销售数据与用户反馈'] })]),
-          block('demo-6-4', '验证计划', [group({ bullets: ['用虚构的试饮反馈验证「甜度低」与「果香自然」是否被感知'] })]),
+          block('demo-6-4', '验证计划', [group({ bullets: ['用客户实际改稿反馈验证「初稿是否更像本人」与「改稿原因是否留下」'] })]),
         ],
       },
     ],

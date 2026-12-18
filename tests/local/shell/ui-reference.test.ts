@@ -21,7 +21,7 @@ function importsOf(source: string): string[] {
 
 test('shared product fixtures cover the demo, missing-material and empty states', () => {
   assert.equal(ui.demoProduct.id, 'demo-product')
-  assert.equal(ui.demoProduct.name, '青柚气泡水')
+  assert.equal(ui.demoProduct.name, 'AI超级助理')
   assert.equal(ui.demoProduct.status, 'ready')
   assert.ok(ui.demoProduct.description.length > 20)
   assert.ok(ui.demoProduct.targetUsers.length >= 2)
@@ -86,7 +86,7 @@ test('photo angles, output kinds and the three poster/detail systems use the agr
   assert.equal(ui.demoSceneImages.length, 3)
   assert.deepEqual(
     ui.demoSceneImages.map((item) => item.sceneLabel).sort(),
-    ['午后加冰', '朋友聚会', '通勤随身'].sort(),
+    ['内容创作', '团队协作', '移动办公'].sort(),
   )
   assert.equal(ui.demoOutputPreviews.length, 3)
   assert.deepEqual(
@@ -278,18 +278,18 @@ test('preview notices keep the UI preview wording in both locales and never clai
   assert.equal(ui.isPreviewAction('not-an-action'), false)
   assert.ok(ui.PREVIEW_ACTION_IDS.includes('generate-cognition'))
 
-  const zh = ui.previewNotice('generate-cognition', { target: '青柚气泡水', effect: '已切换到示例认知。' })
+  const zh = ui.previewNotice('generate-cognition', { target: 'AI超级助理', effect: '已切换到示例认知。' })
   assert.equal(zh.kind, 'preview')
   assert.equal(zh.locale, 'zh-CN')
   assert.equal(zh.label, 'UI 预览')
   assert.equal(zh.action, 'generate-cognition')
   assert.ok(zh.text.startsWith('UI 预览：「生成基础认知」'))
-  assert.ok(zh.text.includes('（青柚气泡水）'))
+  assert.ok(zh.text.includes('（AI超级助理）'))
   assert.ok(zh.text.includes('未连接真实服务'))
   assert.ok(zh.text.includes('已切换到示例认知。'))
   assert.ok(zh.text.includes('不会调用模型'))
   assert.ok(zh.text.includes('生成真实文件'))
-  assert.equal(ui.previewNoticeText('generate-cognition', { target: '青柚气泡水', effect: '已切换到示例认知。' }), zh.text)
+  assert.equal(ui.previewNoticeText('generate-cognition', { target: 'AI超级助理', effect: '已切换到示例认知。' }), zh.text)
 
   const en = ui.previewNotice('export-poster', { locale: 'en-US', target: 'Poster A' })
   assert.equal(en.label, 'UI preview')

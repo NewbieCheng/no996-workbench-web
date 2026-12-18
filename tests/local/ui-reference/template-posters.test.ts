@@ -217,15 +217,15 @@ test('草稿池：三类模板各有多个草稿（4 / 3 / 3），共享海报�
     assert.equal(draft!.callToAction, copy.callToAction)
     assert.equal(draft!.tone, copy.tone)
     assert.equal(draft!.productId, DEMO_PRODUCT_ID)
-    assert.equal(draft!.productName, '青柚气泡水')
-    assert.equal(draft!.signature, '青柚气泡水 · 青柚')
+    assert.equal(draft!.productName, 'AI超级助理')
+    assert.equal(draft!.signature, 'AI超级助理 · 今天不加班')
     assert.equal(draft!.imageId, DEFAULT_IMAGE_BY_KIND[draft!.kind])
   }
   assert.equal(draftsForKind(all, 'marketing-scene').find((item) => item.id === 'copy-reference')?.tone, '参考样本')
 
   for (const draft of all) {
     assert.equal(draft.productId, DEMO_PRODUCT_ID)
-    assert.equal(draft.productName, '青柚气泡水')
+    assert.equal(draft.productName, 'AI超级助理')
     assert.ok(draft.badge.trim().length > 0, `${draft.id} 应有角标`)
     assert.ok(draft.title.trim().length > 0, `${draft.id} 应有主标题`)
     assert.ok(draft.subtitle.trim().length > 0, `${draft.id} 应有副标题`)
@@ -258,7 +258,7 @@ test('草稿池：三类模板各有多个草稿（4 / 3 / 3），共享海报�
   const bubbles = all.find((item) => item.id === 'copy-selling-bubbles')!
   assert.equal(bubbles.title, demoSellingPoints[2]!.title)
   assert.ok(bubbles.footnote.includes(demoSellingPoints[2]!.evidence))
-  assert.ok(all.find((item) => item.id === 'copy-ingredient-bubbles')!.title.includes('细密气泡'))
+  assert.ok(all.find((item) => item.id === 'copy-ingredient-bubbles')!.title.includes('个人经历'))
 })
 
 test('缺资料产品与空产品未生成：草稿为空；空态选项可达、标签明确', () => {
@@ -279,8 +279,8 @@ test('缺资料产品与空产品未生成：草稿为空；空态选项可达�
     POSTER_PRODUCT_OPTIONS.map((item) => item.id),
     [DEMO_PRODUCT_ID, MISSING_MATERIALS_PRODUCT_ID, EMPTY_PRODUCT_ID],
   )
-  assert.equal(POSTER_PRODUCT_OPTIONS[0]!.label, '青柚气泡水（完整样例）')
-  assert.ok(POSTER_PRODUCT_OPTIONS[1]!.label.includes('蜜桃限定'))
+  assert.equal(POSTER_PRODUCT_OPTIONS[0]!.label, 'AI超级助理（完整样例）')
+  assert.ok(POSTER_PRODUCT_OPTIONS[1]!.label.includes('待补资料版'))
   assert.ok(POSTER_PRODUCT_OPTIONS[1]!.label.includes('缺资料示例'))
   assert.ok(POSTER_PRODUCT_OPTIONS[2]!.label.includes('空态预览'))
   assert.equal(POSTER_PRODUCT_OPTIONS[2]!.status, 'empty')
@@ -375,9 +375,9 @@ test('标题断行与字号：保留手动换行、超 10 字按标点优先断�
     '1:1': [70, 60, 50, 42],
   }
   for (const size of sizes) {
-    const short = posterTitleFontSize(size, '青柚气泡水')
-    const medium = posterTitleFontSize(size, '午后三点给自己一罐青柚气泡水呀')
-    const longer = posterTitleFontSize(size, '午后三点给自己一罐青柚气泡水把今天剩下的时间慢慢还给自己')
+    const short = posterTitleFontSize(size, 'AI超级助理')
+    const medium = posterTitleFontSize(size, '午后三点给自己一罐AI超级助理呀')
+    const longer = posterTitleFontSize(size, '午后三点给自己一罐AI超级助理把今天剩下的时间慢慢还给自己')
     const longest = posterTitleFontSize(size, LONG_COPY_SAMPLE.title)
     assert.deepEqual([short, medium, longer, longest], expected[size], `${size} 的标题字号分档`)
     assert.ok(short > medium && medium > longer && longer > longest, `${size} 字号应逐档变小`)
@@ -528,7 +528,7 @@ test('质检 fail：空主标题 / 空副标题 / 空卖点条触发必填失败
   assert.equal(bulletChecks.find((item) => item.id === 'fact')!.level, 'pass')
 
   const banned = cloneDraft(base)
-  banned.title = '最好的青柚气泡水'
+  banned.title = '最好的AI超级助理'
   const bannedChecks = runPosterChecks(banned, demoProduct)
   const compliance = bannedChecks.find((item) => item.id === 'compliance')!
   assert.equal(compliance.level, 'fail')
@@ -632,7 +632,7 @@ test('填入长文案示例：只改当前草稿，不产生 fail；标题字号
 /* ------------------------------------------------------------------ */
 
 test('草稿标签与作品标题：压成单行并按字符（不是 UTF-16 单元）截断', () => {
-  assert.equal(draftChipLabel(firstDraftOf('marketing-scene')), '午后三点， 给自己一罐青柚')
+  assert.equal(draftChipLabel(firstDraftOf('marketing-scene')), '每天写内容， 先让助理出初稿')
   const long = cloneDraft(firstDraftOf('marketing-scene'))
   long.title = '这是一个特别特别长的海报主标题用于检查截断行为'
   const label = draftChipLabel(long)
@@ -653,8 +653,8 @@ test('草稿标签与作品标题：压成单行并按字符（不是 UTF-16 单
 
 test('建议导出文件名只用于界面展示：清理换行与路径字符，空字段有兜底', () => {
   const base = firstDraftOf('marketing-scene')
-  assert.equal(suggestedExportFileName(base, 'png'), '青柚气泡水-午后加冰.png')
-  assert.equal(suggestedExportFileName(base, 'html'), '青柚气泡水-午后加冰.html')
+  assert.equal(suggestedExportFileName(base, 'png'), 'AI超级助理-内容创作.png')
+  assert.equal(suggestedExportFileName(base, 'html'), 'AI超级助理-内容创作.html')
   const tricky = cloneDraft(base)
   tricky.productName = '青柚/气泡水\n限定'
   tricky.badge = 'A\\B:C*D?E"F<G>H|I'
@@ -672,11 +672,11 @@ test('建议导出文件名只用于界面展示：清理换行与路径字符�
 test('作品快照与历史样张映射：保存用副本隔离编辑；三张预置样张均能映射回对应种类草稿', () => {
   const draft = firstDraftOf('marketing-scene')
   const work: PosterWork = { id: 'poster-work-1', draft: cloneDraft(draft), size: '3:4', theme: 'warm-brown' }
-  assert.equal(workTitle(work), '午后三点， 给自己一罐青柚')
+  assert.equal(workTitle(work), '每天写内容， 先让助理出初稿')
   // 编辑当前草稿不影响已保存快照
   draft.title = '保存后又被编辑'
   assert.equal(work.draft.title, posterCopyById['copy-scene']!.title)
-  assert.equal(workTitle(work), '午后三点， 给自己一罐青柚')
+  assert.equal(workTitle(work), '每天写内容， 先让助理出初稿')
   const emptyTitle = cloneDraft(work.draft)
   emptyTitle.title = '\n '
   emptyTitle.badge = '徽标兜底'
@@ -696,7 +696,7 @@ test('作品快照与历史样张映射：保存用副本隔离编辑；三张�
     const loaded: PosterDraft = { ...cloneDraft(base), imageId: sample.imageId || base.imageId }
     assert.equal(loaded.kind, sample.kind)
     assert.equal(loaded.imageId, sample.imageId)
-    assert.equal(loaded.productName, '青柚气泡水')
+    assert.equal(loaded.productName, 'AI超级助理')
     assert.equal(getDemoImage(loaded.imageId)!.id, sample.imageId)
     // 载入后尺寸与主题跟随样张元数据，且都来自共享目录
     assert.ok(POSTER_SIZES.some((item) => item.id === sample.size))

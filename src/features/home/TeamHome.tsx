@@ -437,7 +437,7 @@ export default function TeamHome({
               <p>本地演示不会执行实际指令。确认后按「{project}」样例演示以下分工：</p>
               <ol>
                 <li>乔木理解需求，林夏从产品母文档、用户洞察和消费场景中提炼卖点。</li>
-                <li>阿言、小满、陆川、苏禾分别负责内容创作、视觉设计、电商转化和私域销售。</li>
+                <li>阿言、青禾、陆川、苏禾分别负责内容创作、视觉设计、电商转化和私域销售。</li>
                 <li>方舟做内容合规审核，交给你修改、保存，再决定是否记入经验。</li>
               </ol>
               <div className="th-actions">
@@ -515,7 +515,7 @@ export default function TeamHome({
             <>
               <p>{project}</p>
               <strong>{sellingPoints}</strong>
-              <p>用午后加冰、通勤和朋友聚会展示不同场景，不写未经证实的功效。</p>
+              <p>用朋友圈、短视频口播和公众号展示不同内容场景，不写未经证实的效果承诺。</p>
               <Button onClick={() => openFile('copy')}>查看朋友圈稿件</Button>
             </>
           )}

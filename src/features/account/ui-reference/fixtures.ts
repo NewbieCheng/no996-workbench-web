@@ -7,26 +7,26 @@ import type {
 } from './types.ts'
 
 /**
- * U13 账号与资产 UI 参考 · 本地虚构样例。
- * 名称、邮箱、UID、余额、用量与流水均为虚构演示数据，不对应任何真实账号或账本。
+ * U13 账号与资产 UI 参考 · 本地示例样例。
+ * 名称、邮箱、UID、余额、用量与流水均为示例演示数据，不对应任何真实账号或账本。
  */
 
 export const UI_ACCOUNT_TITLE = '账号与资产'
 export const UI_ACCOUNT_DESCRIPTION =
-  '管理您的登录账号与可用积分资产。当前为本地虚构个人配置预览，不读取真实登录态、不请求账号接口。'
+  '管理您的登录账号与可用积分资产。当前为本地示例个人配置预览，不读取真实登录态、不请求账号接口。'
 export const ACCOUNT_SAMPLE_PERIOD_LABEL = '2026-12 账期（示例）'
 export const ACCOUNT_SAMPLE_NOTICE =
-  '所有积分划扣均受实时账本监控，操作透明可查。本页为虚构示例说明，不读取或写入任何真实账本。'
+  '所有积分划扣均受实时账本监控，操作透明可查。本页为示例示例说明，不读取或写入任何真实账本。'
 
 export const DEMO_ACCOUNT_PROFILE: AccountProfile = {
-  displayName: '林小满（虚构）',
-  avatarText: '满',
-  email: 'lin.xiaoman@demo.example',
+  displayName: '四海',
+  avatarText: '海',
+  email: 'sihai@demo.example',
   uidLabel: '#100086（示例）',
   spaceLabel: '个人空间',
-  tenantName: '小满内容工作室（虚构）',
+  tenantName: '今天不加班科技（示例）',
   roleLabel: '内容主理人',
-  workspaceName: '默认工作区 · 虚构素材间',
+  workspaceName: '默认工作区 · 示例素材间',
   planName: '进阶版（示例）',
   planRenewLabel: '2027-01-05 续费（示例）',
   joinedLabel: '2026-03-18 加入（示例）',
@@ -84,7 +84,7 @@ export const DEMO_LEDGER_ITEMS: readonly LedgerItem[] = [
   {
     id: 'ledger-002',
     title: 'AI 海报生成 · 4 张（示例）',
-    ownerLabel: '小满内容工作室（虚构）',
+    ownerLabel: '今天不加班科技（示例）',
     kind: 'debit',
     category: 'image',
     pointsDelta: -80,
@@ -94,7 +94,7 @@ export const DEMO_LEDGER_ITEMS: readonly LedgerItem[] = [
   {
     id: 'ledger-003',
     title: '配音工坊合成 · 3 条（示例）',
-    ownerLabel: '小满内容工作室（虚构）',
+    ownerLabel: '今天不加班科技（示例）',
     kind: 'debit',
     category: 'audio',
     pointsDelta: -36,
@@ -114,7 +114,7 @@ export const DEMO_LEDGER_ITEMS: readonly LedgerItem[] = [
   {
     id: 'ledger-005',
     title: '短视频脚本优化 · 12 次（示例）',
-    ownerLabel: '小满内容工作室（虚构）',
+    ownerLabel: '今天不加班科技（示例）',
     kind: 'debit',
     category: 'text',
     pointsDelta: -120,
@@ -124,7 +124,7 @@ export const DEMO_LEDGER_ITEMS: readonly LedgerItem[] = [
   {
     id: 'ledger-006',
     title: '数字人口播视频 · 1 条（示例）',
-    ownerLabel: '小满内容工作室（虚构）',
+    ownerLabel: '今天不加班科技（示例）',
     kind: 'debit',
     category: 'video',
     pointsDelta: -160,

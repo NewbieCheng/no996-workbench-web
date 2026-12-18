@@ -116,9 +116,9 @@ export const TTS_DEMO_TEXT =
 export const VOICE_PREVIEW_TEXT = '你好，这是当前音色的试听效果。'
 
 export const ADVANCED_DEMO_TEXT = [
-  '大家好，欢迎来到今天的新品分享。今天想用两分钟，介绍一款适合午后的清爽饮品。',
-  '它入口有淡淡的青柚香气，气泡细密，甜度克制，冰镇之后喝起来格外清爽。',
-  '如果你也想给忙碌的下午留一点轻松时刻，不妨把它加入你的下一份尝鲜清单。',
+  '大家好，欢迎来到今天的内容分享。今天想用两分钟，介绍一个用 AI 先出内容初稿的做法。',
+  '它把个人经历、产品资料和过往作品放进本地资料库，先写出一版初稿，再由本人核对事实、调整措辞。',
+  '如果你也想让 AI 先写出一版像自己的初稿，不妨从今天的一条朋友圈开始。',
 ].join('\n\n')
 
 export const TONE_PRESETS: VoiceTone[] = [
@@ -168,8 +168,8 @@ const INITIAL_HISTORY: ReadonlyArray<VoiceHistoryItem> = [
   {
     id: 'history-direct-1',
     kind: 'direct',
-    title: '午后场景口播 · 示例',
-    text: '午后三点，给自己一罐青柚气泡水，让今天剩下的时间慢一点。',
+    title: '内容创作口播 · 示例',
+    text: '写朋友圈之前，先把今天的素材交给 AI超级助理，让它先写一版像你的初稿。',
     voiceId: 'longanlingxin',
     voiceLabel: '龙安灵心（女声）',
     tone: '自然',
@@ -185,7 +185,7 @@ const INITIAL_HISTORY: ReadonlyArray<VoiceHistoryItem> = [
     id: 'history-advanced-1',
     kind: 'advanced',
     title: '新品发布 · 拆段示例',
-    text: '大家好，今天给大家带来一款清爽的青柚气泡水。\n\n入口有淡淡柚香，气泡细密，午后喝刚刚好。',
+    text: '大家好，今天聊聊怎么把日常素材交给 AI超级助理。\n\n它参考你的语气写出初稿，你再核对事实、改措辞。',
     voiceId: 'longanlufeng',
     voiceLabel: '龙安陆风（男声）',
     tone: '自然',

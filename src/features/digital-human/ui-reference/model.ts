@@ -157,8 +157,8 @@ export const DH_SOURCE_TEMPLATES: ReadonlyArray<DhSourceTemplate> = [
     height: 1920,
     palette: ['#dbeafe', '#60a5fa'],
     script: [
-      '嗨，大家好。今天给大家介绍一款清爽的青柚气泡水。',
-      '它入口有淡淡的柚香，气泡细密，午后喝一罐刚刚好。',
+      '嗨，大家好。今天聊聊怎么用 AI超级助理 先把朋友圈初稿写出来。',
+      '本地部署在你自己电脑上，个人经历、产品资料和过往作品都能放进去当参考资料。',
     ].join('\n\n'),
     suggestedVoiceId: 'longanlingxin',
   },
@@ -195,9 +195,9 @@ export const DH_SOURCE_TEMPLATES: ReadonlyArray<DhSourceTemplate> = [
 export const DH_IMPORT_SAMPLES: ReadonlyArray<DhRecordingSample> = [
   {
     id: 'recording-1',
-    title: '新品口播 · 午后场景',
+    title: '内容创作口播 · 场景示例',
     voiceLabel: '龙安灵心（女声）',
-    text: '午后三点，给自己留一点轻松时刻。',
+    text: '写朋友圈之前，先把今天的素材交给 AI超级助理，让它先写一版像你的初稿。',
     durationSeconds: 6.4,
     createdAt: '今天 10:24',
   },

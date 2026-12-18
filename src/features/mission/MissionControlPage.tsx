@@ -12,11 +12,13 @@ import {
   ArrowUpRight,
   Boxes,
   Clock,
+  ExternalLink,
   ListChecks,
   MessagesSquare,
   PanelRightOpen,
   RefreshCw,
   Send,
+  Sparkles,
   StickyNote,
   UserRound,
 } from 'lucide-react'
@@ -38,6 +40,13 @@ import type {
 } from '../../../shared/team-contract.ts'
 import type { AssistantState } from '../../services/local-workbench/store.ts'
 import { openAssistant, useLocalAssistant } from '../ai-assistant/LocalAssistantProvider.tsx'
+import {
+  CAPABILITY_EMPLOYEES,
+  CAPABILITY_GROUP_LABELS,
+  CAPABILITY_GROUP_ORDER,
+  capabilityDraft,
+  type CapabilityEmployee,
+} from './capability-roster.ts'
 import { SpaceStage } from './SpaceStage.tsx'
 import {
   MISSION_VIEWS,
@@ -85,6 +94,7 @@ import {
   type TeamAttempt,
 } from './mission-model.ts'
 import { useTeamSnapshot } from './useTeamSnapshot.ts'
+import { createMissionDemoSnapshot } from './mission-demo.ts'
 import './mission.css'
 
 export interface MissionControlPageProps {
@@ -1218,6 +1228,14 @@ function GroupView({
 /* 我的团队视图                                                              */
 /* ------------------------------------------------------------------------- */
 
+/** 不依赖 Router hook 的软导航：锚点本身可用，浏览器里改为 SPA 切换页面。 */
+function openCapabilityPage(event: { preventDefault: () => void }, path: string) {
+  if (typeof window === 'undefined' || typeof window.history?.pushState !== 'function') return
+  event.preventDefault()
+  window.history.pushState(null, '', path)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+}
+
 function TeamView({
   snapshot,
   members,
@@ -1226,6 +1244,7 @@ function TeamView({
   onSelectMember,
   onViewMember,
   onUseTemplate,
+  onUseCapability,
   onOpenAssistant,
 }: {
   snapshot: TeamSnapshot | null
@@ -1235,6 +1254,7 @@ function TeamView({
   onSelectMember: (memberRef: string) => void
   onViewMember: (memberRef: string) => void
   onUseTemplate: (template: RoleTemplate) => void
+  onUseCapability: (employee: CapabilityEmployee) => void
   onOpenAssistant: () => void
 }) {
   const activeTasks = useMemo(() => tasks.filter((task) => task.status !== 'deleted'), [tasks])
@@ -1321,6 +1341,68 @@ function TeamView({
         )}
       </section>
 
+      <section className="mission-team-section" aria-labelledby="mission-capability-roster-title">
+        <header className="mission-pane-head">
+          <h2 id="mission-capability-roster-title">我的员工与能力</h2>
+          <span className="mission-pane-meta">
+            本地能力入口 · {CAPABILITY_EMPLOYEES.length} 位 · 每位对应一个能力页
+          </span>
+        </header>
+        <p className="mission-section-note">
+          侧栏里的能力按“员工”排在这里：点「打开能力页」直接进入对应工作页，页顶能力条会带上你的真实项目资料再交给右侧助手；
+          点「带为群留言草稿」只把职责写进工作群输入（未发送、未创建成员）。
+        </p>
+        {CAPABILITY_GROUP_ORDER.map((groupKey) => {
+          const groupEmployees = CAPABILITY_EMPLOYEES.filter((employee) => employee.group === groupKey)
+          if (groupEmployees.length === 0) return null
+          return (
+            <div key={groupKey} className="mission-capability-group">
+              <h3 className="mission-capability-group__title">
+                {CAPABILITY_GROUP_LABELS[groupKey]} <span>{groupEmployees.length} 位</span>
+              </h3>
+              <ul className="mission-template-grid">
+                {groupEmployees.map((employee) => (
+                  <li key={employee.pageId}>
+                    <article className="mission-template-card mission-capability-card">
+                      <header className="mission-template-card__head">
+                        <h3>{employee.name}</h3>
+                        <Tag tone="muted">{CAPABILITY_GROUP_LABELS[employee.group]}</Tag>
+                      </header>
+                      <dl className="mission-kv">
+                        <dt>职责</dt>
+                        <dd>{employee.duty}</dd>
+                        <dt>需要输入</dt>
+                        <dd>{employee.inputs}</dd>
+                        <dt>交付</dt>
+                        <dd>{employee.outputs}</dd>
+                      </dl>
+                      <div className="mission-inspector__actions">
+                        <a
+                          className="mission-btn"
+                          href={employee.path}
+                          aria-label={`打开能力员工“${employee.name}”的能力页`}
+                          onClick={(event) => openCapabilityPage(event, employee.path)}
+                        >
+                          <ExternalLink size={14} aria-hidden="true" /> 打开能力页
+                        </a>
+                        <button
+                          type="button"
+                          className="mission-btn"
+                          aria-label={`将能力员工“${employee.name}”的职责带为群留言草稿`}
+                          onClick={() => onUseCapability(employee)}
+                        >
+                          <StickyNote size={14} aria-hidden="true" /> 带为群留言草稿
+                        </button>
+                      </div>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })}
+      </section>
+
       <section className="mission-team-section" aria-labelledby="mission-role-templates-title">
         <header className="mission-pane-head">
           <h2 id="mission-role-templates-title">岗位模板</h2>
@@ -1388,8 +1470,17 @@ export function MissionControlPage({ initialView = 'board', onOpenAssistant }: M
   const { state, actions, store } = useLocalAssistant()
   const client = store.getClient()
   const conversationId = state.conversationId
-  const { snapshot, loading, refreshing, error, stale, updatedAt, refresh } = useTeamSnapshot(client, conversationId)
+  const {
+    snapshot: observedSnapshot,
+    loading,
+    refreshing,
+    error,
+    stale,
+    updatedAt,
+    refresh,
+  } = useTeamSnapshot(client, conversationId)
   const [view, setView] = useState<MissionView>(initialView)
+  const [demoMode, setDemoMode] = useState(false)
   const [tab, setTab] = useState<MissionTab>('tasks')
   const [selection, setSelection] = useState<MissionSelection>(null)
   const [groupDrafts, setGroupDrafts] = useState<Record<string, string>>({})
@@ -1428,10 +1519,14 @@ export function MissionControlPage({ initialView = 'board', onOpenAssistant }: M
     [draftKey],
   )
 
+  const demoSnapshot = useMemo(() => (demoMode ? createMissionDemoSnapshot() : null), [demoMode])
+  const snapshot = demoSnapshot ?? observedSnapshot
   const members = snapshot?.members ?? []
   const tasks = snapshot?.tasks ?? []
   const counts = useMemo(() => countTeam(snapshot), [snapshot])
-  const badge = teamSourceBadge(snapshot, error)
+  const badge = demoMode
+    ? { tone: 'unobserved' as const, label: '演示数据' }
+    : teamSourceBadge(observedSnapshot, error)
   const busy = isAssistantBusy(state) || state.conversations.some((item) => item.activeRunId !== null)
   const switchLocked = busy || state.conversationPending
   const currentConversation = conversationId
@@ -1546,6 +1641,18 @@ export function MissionControlPage({ initialView = 'board', onOpenAssistant }: M
     [setGroupDraft],
   )
 
+  const handleUseCapability = useCallback(
+    (employee: CapabilityEmployee) => {
+      setGroupDraft((prev) => appendDraft(prev, capabilityDraft(employee)))
+      setNotice({
+        tone: 'info',
+        text: `已将能力员工“${employee.name}”的职责追加到群输入（未发送，未创建成员）。`,
+      })
+      setView('group')
+    },
+    [setGroupDraft],
+  )
+
   const handleWallClick = useCallback(
     (status: TeamTaskStatus) => {
       const first = firstTaskInStatus(tasks, status)
@@ -1561,7 +1668,9 @@ export function MissionControlPage({ initialView = 'board', onOpenAssistant }: M
   const sendText = groupDraft.trim()
   const textLength = [...sendText].length
   const tooLong = textLength > TEAM_MAX_MESSAGE_CODE_POINTS
-  const sendDisabledReason = sendBusy
+  const sendDisabledReason = demoMode
+    ? '演示模式不写入真实工作群。'
+    : sendBusy
     ? '正在发送，请稍候。'
     : !conversationId
       ? '请先选择主会话；当前没有可用的真实根会话。'
@@ -1578,7 +1687,9 @@ export function MissionControlPage({ initialView = 'board', onOpenAssistant }: M
               : tooLong
                 ? `内容超过 ${TEAM_MAX_MESSAGE_CODE_POINTS} 字上限。`
                 : null
-  const noteDisabledReason = noteBusy
+  const noteDisabledReason = demoMode
+    ? '演示模式不写入真实工作群。'
+    : noteBusy
     ? '正在保存，请稍候。'
     : sendText.length === 0
       ? '先写点内容再留言。'
@@ -1689,14 +1800,24 @@ export function MissionControlPage({ initialView = 'board', onOpenAssistant }: M
         : null
 
   const hasAlerts = Boolean(
-    error || snapshot?.failure || state.conversationsError || (state.boot === 'error' && state.bootError),
+    demoMode || error || snapshot?.failure || state.conversationsError || (state.boot === 'error' && state.bootError),
   )
+
+  function toggleDemoMode(): void {
+    const next = !demoMode
+    setDemoMode(next)
+    setSelection(null)
+    setNotice(null)
+    if (next && (view === 'group' || view === 'team')) setView('board')
+  }
 
   return (
     <section className={`mission-root mission-root--${view}`} aria-label={view === 'team' ? '我的团队' : '团队总控台'}>
       <header className="mission-top">
         <div className="mission-top__title">
-          <p className="mission-eyebrow">原生团队 · 本地观察</p>
+          <p className="mission-eyebrow">
+            {demoMode ? '原生团队 · 演示模式（只读演示数据，不写入真实团队）' : '原生团队 · 本地观察'}
+          </p>
           <h1>{view === 'team' ? '我的团队' : '总控台'}</h1>
         </div>
         <nav className="mission-views" role="tablist" aria-label="团队视图">
@@ -1715,27 +1836,50 @@ export function MissionControlPage({ initialView = 'board', onOpenAssistant }: M
           ))}
         </nav>
         <div className="mission-top__status">
+          <button
+            type="button"
+            className={`mission-btn ${demoMode ? 'mission-btn--primary' : 'mission-btn--ghost'}`}
+            aria-pressed={demoMode}
+            onClick={toggleDemoMode}
+            title={demoMode ? '退回到真实 DSH 团队快照' : '用本机 18 位能力员工展示平面指挥与 3D 空间（只读，不写入真实团队）'}
+          >
+            <Sparkles size={14} aria-hidden="true" /> {demoMode ? '退出演示' : '演示视图'}
+          </button>
           <span
             className={`mission-source mission-source--${badge.tone}`}
             role="status"
             aria-label={`快照来源：${badge.label}`}
-            title={snapshot?.failure ? `快照异常：${snapshot.failure}` : '快照来源'}
+            title={
+              demoMode
+                ? '演示数据：来自工作台 18 位能力员工，不连接真实团队'
+                : snapshot?.failure
+                  ? `快照异常：${snapshot.failure}`
+                  : '快照来源'
+            }
           >
             {badge.label}
           </span>
           <span
             className="mission-updated"
-            title={snapshot ? `服务端生成时间 ${formatDateTime(snapshot.generatedAt)}` : undefined}
+            title={
+              demoMode
+                ? '演示快照只用于展示，不写入真实团队、任务或工作群'
+                : snapshot
+                  ? `服务端生成时间 ${formatDateTime(snapshot.generatedAt)}`
+                  : undefined
+            }
           >
-            {stale ? '已过期 · ' : ''}
-            {updatedAt ? `更新于 ${formatClock(updatedAt)}` : '尚未更新'}
+            {demoMode
+              ? '只读演示 · 不写入真实数据'
+              : `${stale ? '已过期 · ' : ''}${updatedAt ? `更新于 ${formatClock(updatedAt)}` : '尚未更新'}`}
           </span>
           <button
             type="button"
             className="mission-btn mission-btn--ghost"
             onClick={handleRefresh}
             aria-label="刷新团队快照"
-            title="立即重新读取团队快照"
+            title={demoMode ? '演示模式不读取真实团队快照' : '立即重新读取团队快照'}
+            disabled={demoMode}
           >
             <RefreshCw size={14} aria-hidden="true" className={refreshing ? 'mission-spin' : undefined} /> 刷新
           </button>
@@ -1743,7 +1887,13 @@ export function MissionControlPage({ initialView = 'board', onOpenAssistant }: M
       </header>
 
       <div className="mission-toolbar">
-        <label className="mission-conversation">
+        {demoMode ? (
+          <span className="mission-current-tag" title="演示模式不绑定真实会话">
+            <Dot tone="idle" /> 演示模式：18 位能力员工 · 不读取真实会话
+          </span>
+        ) : (
+          <>
+            <label className="mission-conversation">
           <span className="mission-conversation__label">当前真实会话</span>
           <select
             className="mission-select"
@@ -1793,6 +1943,8 @@ export function MissionControlPage({ initialView = 'board', onOpenAssistant }: M
             {currentActive ? ' · 正在回复' : ''}
           </span>
         ) : null}
+          </>
+        )}
         <button type="button" className="mission-btn" onClick={() => openAssistantWith()}>
           <PanelRightOpen size={14} aria-hidden="true" /> 打开右侧助手
         </button>
@@ -1826,7 +1978,9 @@ export function MissionControlPage({ initialView = 'board', onOpenAssistant }: M
             {counts.deleted > 0 ? (
               <span className="mission-muted">已删除 {counts.deleted}（不计入）</span>
             ) : null}
-            {snapshot.native.observed ? null : (
+            {demoMode ? (
+              <span className="mission-muted">演示数据：18 位能力员工与演示任务，不写入真实团队。</span>
+            ) : snapshot.native.observed ? null : (
               <span className="mission-muted">尚未观察：以上仅按当前快照显示，不推断完整团队。</span>
             )}
           </>
@@ -1843,7 +1997,16 @@ export function MissionControlPage({ initialView = 'board', onOpenAssistant }: M
 
       {hasAlerts ? (
         <div className="mission-alerts">
-          {error ? (
+          {demoMode ? (
+            <div className="mission-alert mission-alert--warn" role="status">
+              <Sparkles size={14} aria-hidden="true" />
+              <span>
+                当前为演示数据：成员与任务来自本机 18 位能力员工和 AI 超级助理项目口径，只用于展示平面指挥与 3D
+                空间，不会写入真实团队、任务或工作群。
+              </span>
+            </div>
+          ) : null}
+          {!demoMode && error ? (
             <div className="mission-alert mission-alert--danger" role="alert">
               <AlertTriangle size={14} aria-hidden="true" />
               <span>
@@ -1889,6 +2052,7 @@ export function MissionControlPage({ initialView = 'board', onOpenAssistant }: M
               setView('board')
             }}
             onUseTemplate={handleUseTemplate}
+            onUseCapability={handleUseCapability}
             onOpenAssistant={() => openAssistantWith()}
           />
         ) : view === 'group' ? (
@@ -1906,7 +2070,7 @@ export function MissionControlPage({ initialView = 'board', onOpenAssistant }: M
             onSend={() => void handleSend()}
             onNote={() => void handleNote()}
           />
-        ) : !conversationId ? (
+        ) : !conversationId && !demoMode ? (
           <NoConversation onOpenAssistant={() => openAssistantWith()} />
         ) : view === 'space' ? (
           <div className="mission-space-layout">

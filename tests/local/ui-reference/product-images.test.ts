@@ -215,7 +215,7 @@ test('示例实拍选择器提供八种角度和额外场景，加入时去重�
       .filter((photo) => photo.angle === 'scene')
       .map((photo) => photo.sceneLabel)
       .sort(),
-    ['午后加冰', '朋友聚会', '通勤随身'].sort(),
+    ['内容创作', '团队协作', '移动办公'].sort(),
   )
   assert.equal(ui.demoProduct.imageIds.every((id) => library.some((photo) => photo.id === id)), true)
 
@@ -310,13 +310,13 @@ test('默认出图清单 4/2/3 生成 9 条可复现任务，并映射三类共�
     tasks.slice(0, 4).map((task) => task.title),
     ['白底主图 · 正面', '白底主图 · 45°', '白底主图 · 侧面', '白底主图 · 背面'],
   )
-  assert.equal(tasks[4]?.title, '场景图 · 午后加冰')
-  assert.equal(tasks[5]?.title, '场景图 · 通勤随身')
-  assert.equal(tasks[6]?.title, '卖点标注图 · 真实青柚汁添加，果香自然')
-  assert.ok(tasks[7]?.title.startsWith('卖点标注图 · 0 蔗糖 0 脂肪'))
-  assert.ok(tasks[8]?.title.startsWith('卖点标注图 · 细密气泡'))
+  assert.equal(tasks[4]?.title, '场景图 · 朋友圈')
+  assert.equal(tasks[5]?.title, '场景图 · 短视频')
+  assert.equal(tasks[6]?.title, '卖点标注图 · 本地部署，一台电脑一套')
+  assert.ok(tasks[7]?.title.startsWith('卖点标注图 · 用个人经历、产品资料、过往作'))
+  assert.ok(tasks[8]?.title.startsWith('卖点标注图 · 按改稿和反馈持续更新写作'))
   assert.equal(new Set(tasks.map((task) => task.id)).size, 9)
-  assert.ok(tasks.every((task) => task.productId === 'demo-product' && task.productName === '青柚气泡水'))
+  assert.ok(tasks.every((task) => task.productId === 'demo-product' && task.productName === 'AI超级助理'))
   assert.equal(Object.hasOwn(tasks[0]!, 'createdAt'), false)
 
   // 相同输入得到相同输出（任务 id 不含随机数 / 当前时间）。
@@ -368,20 +368,20 @@ test('默认出图清单 4/2/3 生成 9 条可复现任务，并映射三类共�
   assert.ok(white.prompt.includes('正面视角'))
   assert.ok(white.prompt.includes('参考图：正面（正面）'))
   assert.ok(white.prompt.includes('保真要求'))
-  assert.ok(white.prompt.includes('产品说明：青柚气泡水'))
+  assert.ok(white.prompt.includes('产品说明：本地部署的 AI 超级助理工作台'))
   assert.deepEqual(white.refPhotoIds, ['photo-front'])
   assert.deepEqual(tasks[1]?.refPhotoIds, ['photo-angle-45'])
 
   const scene = tasks[4]!
   assert.equal(scene.kind, 'scene')
-  assert.ok(scene.prompt.includes('使用场景：午后加冰'))
+  assert.ok(scene.prompt.includes('使用场景：朋友圈'))
   assert.ok(scene.prompt.includes('不放任何文字'))
   assert.ok(scene.prompt.includes('保真要求'))
   assert.deepEqual(scene.refPhotoIds, ['photo-front'])
 
   const selling = tasks[6]!
   assert.equal(selling.kind, 'selling-point-annotation')
-  assert.ok(selling.prompt.includes('卖点 1：真实青柚汁添加，果香自然'))
+  assert.ok(selling.prompt.includes('卖点 1：本地部署，一台电脑一套'))
   assert.ok(selling.prompt.includes('排版层'))
   assert.ok(selling.prompt.includes('保真要求'))
   assert.deepEqual(selling.refPhotoIds, ['photo-front'])
@@ -407,8 +407,8 @@ test('默认出图清单 4/2/3 生成 9 条可复现任务，并映射三类共�
   )
   assert.equal(files[0]?.fileName, '01-白底主图-正面.png')
   assert.equal(files[1]?.fileName, '02-白底主图-45°.png')
-  assert.equal(files[4]?.fileName, '05-场景图-午后加冰.png')
-  assert.equal(files[6]?.fileName, '07-卖点标注图-真实青柚汁添加，果香自然.png')
+  assert.equal(files[4]?.fileName, '05-场景图-朋友圈.png')
+  assert.equal(files[6]?.fileName, '07-卖点标注图-本地部署，一台电脑一套.png')
   assert.equal(new Set(files.map((file) => file.fileName)).size, 9)
   assert.ok(files.every((file) => file.fileName.endsWith('.png') && !/[\\/]/.test(file.fileName)))
   assert.deepEqual(
@@ -461,7 +461,7 @@ test('选全 / 取消部分会改变任务数；缺角度回退主图，缺资�
   assert.ok(sceneOnly.every((task) => task.kind === 'scene'))
   assert.deepEqual(
     sceneOnly.map((task) => task.title),
-    ['场景图 · 午后加冰', '场景图 · 通勤随身', '场景图 · 朋友聚会', '场景图 · 午后加冰'],
+    ['场景图 · 朋友圈', '场景图 · 短视频', '场景图 · 公众号 / 小红书', '场景图 · 朋友圈'],
   )
 
   // 缺少所需角度：白底主图回退到主参考图，并在提示词注明以参考图补全该角度。

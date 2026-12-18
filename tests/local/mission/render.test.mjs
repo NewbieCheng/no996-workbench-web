@@ -36,7 +36,7 @@ async function loadBundle() {
     jsx: 'automatic',
     write: false,
     outfile: 'mission-render-smoke.mjs',
-    loader: { '.css': 'empty' },
+    loader: { '.css': 'empty', '.webp': 'dataurl' },
     plugins: [aliasPlugin],
     external: [
       'react',

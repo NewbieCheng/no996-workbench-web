@@ -101,7 +101,7 @@ export function SystemConnections({
               <span className="domain-mono">{sub.configuredModel ?? '未选择'}</span>
             </div>
             <div className="domain-row">
-              <span>固定供应商</span>
+              <span>当前供应商</span>
               <span className="domain-mono">{sub.provider}</span>
             </div>
             <div className="domain-row">

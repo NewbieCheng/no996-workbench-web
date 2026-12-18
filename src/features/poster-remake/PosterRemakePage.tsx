@@ -446,7 +446,7 @@ function PointsField({ id, points, onChange }: PointsFieldProps) {
       className="pr-textarea"
       rows={4}
       value={text}
-      placeholder={'标题｜说明（每行一条，最多 5 条）\n例如：午后加冰｜果香更清爽'}
+      placeholder={'标题｜说明（每行一条，最多 5 条）\n例如：本地部署｜资料留在自己电脑上'}
       onChange={(event) => {
         const value = event.target.value
         setText(value)
@@ -1117,7 +1117,7 @@ export default function PosterRemakePage({ onNotice }: PosterRemakePageProps = {
             className="pr-input"
             maxLength={REMAKE_FIELD_LIMITS.callToAction}
             value={draft.callToAction}
-            placeholder="例如：把午后还给自己"
+            placeholder="例如：先从一条朋友圈开始"
             onChange={(event) => updateQuiet({ type: 'update-draft', patch: { callToAction: event.target.value } })}
           />
         </div>
@@ -1219,10 +1219,10 @@ export default function PosterRemakePage({ onNotice }: PosterRemakePageProps = {
           <div className="pr-card-title">换成我的文案</div>
           <div className="pr-empty-inline">
             <p>还没有选中产品，无法生成要替换的文案。</p>
-            <div className="pr-hint">这是无产品空态示例；顶部选择「青柚气泡水」即可继续，切换只影响本地预览。</div>
+            <div className="pr-hint">这是无产品空态示例；顶部选择「AI超级助理」即可继续，切换只影响本地预览。</div>
             <div className="pr-inline-actions">
               <Button type="button" onClick={() => dispatch({ type: 'select-product', productId: demoProductList[0]!.id })}>
-                使用示例产品：青柚气泡水
+                使用示例产品：AI超级助理
               </Button>
               <Button type="button" variant="outline" onClick={() => dispatch({ type: 'go-step', step: 'breakdown' })}>
                 查看拆解要点
@@ -1502,7 +1502,7 @@ export default function PosterRemakePage({ onNotice }: PosterRemakePageProps = {
               size="sm"
               onClick={() => dispatch({ type: 'select-product', productId: demoProductList[0]!.id })}
             >
-              使用示例产品：青柚气泡水
+              使用示例产品：AI超级助理
             </Button>
           </>
         ) : (

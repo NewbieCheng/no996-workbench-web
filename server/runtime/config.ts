@@ -9,6 +9,7 @@ import { dirname, join, posix, resolve, win32 } from 'node:path'
 
 export const WORKBENCH_APP_DIR = 'no996-workbench'
 export const PROVIDER_ID = 'openai-codex' as const
+export const DOUBAO_CLI_PROVIDER_ID = 'doubao-cli' as const
 export const DSH_PROFILE = 'sdk'
 export const LOGIN_PROFILE = 'web'
 export const PLUGIN_NAME = 'dsh-codex-subscription'
@@ -85,8 +86,14 @@ export function resolveWorkbenchPaths(input: WorkbenchPathInput = {}): Workbench
   }
 }
 
+export type SubscriptionProvider = typeof PROVIDER_ID | typeof DOUBAO_CLI_PROVIDER_ID
+
+export function isSupportedProvider(value: unknown): value is SubscriptionProvider {
+  return value === PROVIDER_ID || value === DOUBAO_CLI_PROVIDER_ID
+}
+
 export interface SubscriptionConfig {
-  provider: typeof PROVIDER_ID
+  provider: SubscriptionProvider
   model: string
 }
 
@@ -122,17 +129,23 @@ export function readSubscriptionConfig(configPath: string): SubscriptionConfigRe
     return { ok: false, reason: 'invalid' }
   }
   const record = parsed as Record<string, unknown>
-  if (record.provider !== undefined && record.provider !== PROVIDER_ID) {
+  const provider = record.provider === undefined ? PROVIDER_ID : record.provider
+  if (!isSupportedProvider(provider)) {
     return { ok: false, reason: 'unsupported_provider' }
   }
   if (!isValidModelId(record.model)) return { ok: false, reason: 'invalid_model' }
-  return { ok: true, config: { provider: PROVIDER_ID, model: record.model } }
+  return { ok: true, config: { provider, model: record.model } }
 }
 
 /** Atomically replace the public model selection; credentials stay in DSH's own store. */
-export function writeSubscriptionConfig(configPath: string, model: string): SubscriptionConfig {
+export function writeSubscriptionConfig(
+  configPath: string,
+  model: string,
+  provider: SubscriptionProvider = PROVIDER_ID,
+): SubscriptionConfig {
   if (!isValidModelId(model)) throw new Error('invalid model id')
-  const config: SubscriptionConfig = { provider: PROVIDER_ID, model }
+  if (!isSupportedProvider(provider)) throw new Error('invalid provider id')
+  const config: SubscriptionConfig = { provider, model }
   mkdirSync(dirname(configPath), { recursive: true })
   const tempPath = `${configPath}.${process.pid}.${Date.now()}.tmp`
   const body = `${JSON.stringify({ version: SUBSCRIPTION_CONFIG_VERSION, ...config }, null, 2)}\n`

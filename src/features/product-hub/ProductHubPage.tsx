@@ -317,7 +317,7 @@ export default function ProductHubPage({ onNotice, initialState }: ProductHubPag
                       <input
                         className="ph-input"
                         value={product.name}
-                        placeholder="例如：青柚气泡水"
+                        placeholder="例如：AI超级助理"
                         maxLength={80}
                         onChange={(event) => update({ name: event.target.value })}
                       />
@@ -328,7 +328,7 @@ export default function ProductHubPage({ onNotice, initialState }: ProductHubPag
                         className="ph-input"
                         list="ph-category-options"
                         value={product.category}
-                        placeholder="选择或填写，例如：低糖气泡饮料"
+                        placeholder="选择或填写，例如：软件 / 工具"
                         onChange={(event) => update({ category: event.target.value })}
                       />
                       <datalist id="ph-category-options">
@@ -342,7 +342,7 @@ export default function ProductHubPage({ onNotice, initialState }: ProductHubPag
                       <input
                         className="ph-input"
                         value={product.brand}
-                        placeholder="例如：青柚"
+                        placeholder="例如：今天不加班"
                         onChange={(event) => update({ brand: event.target.value })}
                       />
                     </label>
@@ -351,7 +351,7 @@ export default function ProductHubPage({ onNotice, initialState }: ProductHubPag
                       <input
                         className="ph-input"
                         value={product.spec}
-                        placeholder="例如：330ml × 6 罐"
+                        placeholder="例如：一台电脑一套"
                         onChange={(event) => update({ spec: event.target.value })}
                       />
                     </label>
@@ -369,7 +369,7 @@ export default function ProductHubPage({ onNotice, initialState }: ProductHubPag
                       <input
                         className="ph-input"
                         value={product.tagline}
-                        placeholder="例如：一口青柚，午后轻盈"
+                        placeholder="例如：把本人与业务，装进自己的 AI 工作台"
                         onChange={(event) => update({ tagline: event.target.value })}
                       />
                     </label>
@@ -389,7 +389,7 @@ export default function ProductHubPage({ onNotice, initialState }: ProductHubPag
                         className="ph-textarea"
                         rows={3}
                         value={product.targetUsers}
-                        placeholder="例如：午后想喝点清爽的年轻上班族"
+                        placeholder="例如：企业老板、创业者、个人 IP 创作者"
                         onChange={(event) => update({ targetUsers: event.target.value })}
                       />
                     </label>
@@ -399,7 +399,7 @@ export default function ProductHubPage({ onNotice, initialState }: ProductHubPag
                         className="ph-textarea"
                         rows={3}
                         value={product.sellingPoints}
-                        placeholder="例如：真实青柚汁添加，果香自然"
+                        placeholder="例如：本地部署，一台电脑一套"
                         onChange={(event) => update({ sellingPoints: event.target.value })}
                       />
                     </label>
@@ -409,7 +409,7 @@ export default function ProductHubPage({ onNotice, initialState }: ProductHubPag
                         className="ph-textarea"
                         rows={3}
                         value={product.scenarios}
-                        placeholder="例如：午后加冰"
+                        placeholder="例如：写朋友圈"
                         onChange={(event) => update({ scenarios: event.target.value })}
                       />
                     </label>

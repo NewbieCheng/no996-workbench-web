@@ -1132,7 +1132,7 @@ export function posterRemakeReducer(state: PosterRemakeState, action: PosterRema
   switch (action.type) {
     case 'reset-all': {
       const next = createInitialPosterRemakeState()
-      return withNotice(next, createPreviewNotice('重置示例', { effect: '已恢复到未选择参考海报的初始示例状态（产品默认青柚气泡水）。' }))
+      return withNotice(next, createPreviewNotice('重置示例', { effect: '已恢复到未选择参考海报的初始示例状态（产品默认 AI超级助理）。' }))
     }
 
     case 'select-product': {

@@ -97,7 +97,7 @@ export function ledgerEmptyCopy(filter: LedgerFilter): { title: string; body: st
   }
   return {
     title: '暂无新的账本扣减记录',
-    body: '使用各类 AI 创作工具后，变动记录将展示在此处；当前页面仅提供虚构示例流水。',
+    body: '使用各类 AI 创作工具后，变动记录将展示在此处；当前页面仅提供示例示例流水。',
   }
 }
 

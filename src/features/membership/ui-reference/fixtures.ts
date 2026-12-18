@@ -38,7 +38,7 @@ export const MEMBERSHIP_SAMPLE_CURRENT: {
   cycle: 'monthly',
   renewLabel: '2027-01-05 续费（示例）',
   sinceLabel: '2026-03-18 起（示例）',
-  accountLabel: '林小满（虚构）的个人空间',
+  accountLabel: '四海的个人空间',
   autoRenewLabel: '示例自动续费说明：真实会员的续费规则以实际服务为准，本页不启用自动扣费。',
 }
 

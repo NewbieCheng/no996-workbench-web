@@ -66,21 +66,21 @@ export interface WechatDemoProduct {
 export const WECHAT_DEMO_PRODUCTS: readonly WechatDemoProduct[] = [
   {
     id: 'wx-product-pomelo',
-    name: '青柚气泡水',
-    positioning: '把午后三点的那口清爽，装进随身的一罐气泡水。',
-    audience: '午后容易犯困的年轻上班族',
-    sellingPoints: ['真实青柚汁，不是香精味', '0 蔗糖 0 脂肪，轻负担', '细密气泡，开罐仍有清爽口感'],
-    pains: ['下午三点容易犯困，又不想一直靠咖啡硬撑', '想喝点有味道的，又担心糖分和负担'],
-    scenes: ['午后办公桌旁', '通勤包里常备一罐', '周末和朋友去野餐'],
-    facts: ['净含量 330mL，冷藏后口感更清爽', '真实青柚汁添加，不以香精替代果香', '不添加蔗糖，每罐 0 脂肪'],
+    name: 'AI超级助理',
+    positioning: '把本人经历和业务资料，变成一台越用越像自己的本地 AI 助理。',
+    audience: '企业老板、创业者、个人 IP 创作者和业务负责人',
+    sellingPoints: ['本地部署，一台电脑一套', '个人经历、产品资料、过往作品当底稿', '按改稿和反馈持续更新写作要求'],
+    pains: ['每次写内容都要把业务重讲一遍', '用过通用 AI 工具，但写出来不像自己'],
+    scenes: ['朋友圈', '短视频口播', '公众号 / 小红书'],
+    facts: ['价格 29,800 元/套，一台电脑一套，可远程或上门部署', '模型调用费由客户自行承担，上门交通住宿另计', '当前聚焦内容创作，客户经营、销售跟进、经营分析为后续规划'],
     memoryReady: true,
   },
   {
     id: 'wx-product-peach',
-    name: '青柚气泡水 · 蜜桃限定（缺资料示例）',
-    positioning: '蜜桃香与青柚气泡的限定组合。',
-    audience: '喜欢低糖果味气泡水的人',
-    sellingPoints: ['季节限定口味'],
+    name: 'AI超级助理 · 企业版（缺资料示例）',
+    positioning: '面向客户经营、销售跟进的后续规划。',
+    audience: '有客户经营、销售跟进需求的企业',
+    sellingPoints: ['后续规划示例'],
     pains: ['资料待补充'],
     scenes: ['周末小聚'],
     facts: ['产品资料尚待核对'],
@@ -154,7 +154,7 @@ export interface WechatMaterialItem {
 
 export const WECHAT_QUICK_SAMPLE_MATERIALS: readonly WechatMaterialItem[] = [
   { id: 'wx-mat-1', label: '客户访谈纪要.md', content: '受访者提到：每次开会都在重复讨论选题标准，缺一份大家都能看到的依据。' },
-  { id: 'wx-mat-2', label: '产品口径核对.txt', content: '真实青柚汁；0 蔗糖 0 脂肪；所有表述以包装和检测资料为准，不使用绝对化用语。' },
+  { id: 'wx-mat-2', label: '产品口径核对.txt', content: '本地部署，一台电脑一套，29,800 元/套；当前聚焦内容创作；所有表述以产品档案为准，不承诺增长、降本、省人、成交。' },
 ]
 
 /* ------------------------------------------------------------------ */
@@ -603,14 +603,14 @@ export interface WechatArtwork {
 }
 
 export const WECHAT_ARTWORKS: readonly WechatArtwork[] = [
-  { id: 'wx-art-desk', label: '午后办公桌', tone: 'coral', caption: '窗边桌面 · 午后光线' },
+  { id: 'wx-art-desk', label: '书桌一角', tone: 'coral', caption: '窗边书桌 · 自然光线' },
   { id: 'wx-art-notebook', label: '会议笔记', tone: 'cream', caption: '摊开的笔记 · 手写批注' },
   { id: 'wx-art-table', label: '选题看板', tone: 'sage', caption: '便签与看板 · 团队协作' },
-  { id: 'wx-art-drink', label: '开罐瞬间', tone: 'amber', caption: '气泡水罐 · 冷色水珠' },
-  { id: 'wx-art-window', label: '窗边留白', tone: 'sky', caption: '午后窗边 · 干净留白' },
+  { id: 'wx-art-drink', label: '电脑屏幕', tone: 'amber', caption: '工作台界面 · 屏幕特写' },
+  { id: 'wx-art-window', label: '窗边留白', tone: 'sky', caption: '窗边 · 干净留白' },
   { id: 'wx-art-team', label: '围桌讨论', tone: 'mint', caption: '三人小会 · 俯拍桌面' },
   { id: 'wx-art-evening', label: '傍晚收工', tone: 'rose', caption: '落日余温 · 合上电脑' },
-  { id: 'wx-art-plant', label: '窗边绿植', tone: 'sage', caption: '绿植与自然光 · 午后' },
+  { id: 'wx-art-plant', label: '窗边绿植', tone: 'sage', caption: '绿植与自然光' },
   { id: 'wx-art-ledger', label: '复盘记录', tone: 'cream', caption: '表格与批注 · 周五复盘' },
 ]
 

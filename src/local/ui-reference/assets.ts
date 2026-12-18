@@ -79,7 +79,7 @@ function svgTextLines(
 
 type CanView = 'front' | 'side' | 'back'
 
-/** 在局部坐标（约 200 × 380）里画一罐虚构“青柚气泡水”，供图片与海报复用。 */
+/** 在局部坐标（约 200 × 380）里画一件示例“AI超级助理”包装（沿用原有轮廓），供图片与海报复用。 */
 function canArt(options: {
   x: number
   y: number
@@ -113,9 +113,9 @@ function canArt(options: {
         : `<rect x="14" y="120" width="172" height="146" fill="${band}"/>
            <rect x="14" y="120" width="172" height="8" fill="${accent}" opacity=".9"/>
            <rect x="14" y="258" width="172" height="8" fill="${accent}" opacity=".9"/>
-           <text x="100" y="186" text-anchor="middle" font-family="${FONT}" font-size="42" font-weight="800" fill="${accent}">青柚</text>
-           <text x="100" y="218" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="600" fill="#ffffff">气泡水</text>
-           <text x="100" y="246" text-anchor="middle" font-family="${FONT}" font-size="11" fill="${accent}">真实青柚汁 · 330ml</text>
+           <text x="100" y="186" text-anchor="middle" font-family="${FONT}" font-size="42" font-weight="800" fill="${accent}">AI助理</text>
+           <text x="100" y="218" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="600" fill="#ffffff">超级助理</text>
+           <text x="100" y="246" text-anchor="middle" font-family="${FONT}" font-size="11" fill="${accent}">本地部署 · 一套</text>
            <circle cx="154" cy="146" r="8" fill="${accent}" opacity=".75"/>
            <circle cx="170" cy="166" r="4" fill="${accent}" opacity=".6"/>
            <circle cx="42" cy="232" r="5" fill="${accent}" opacity=".55"/>`
@@ -194,7 +194,7 @@ function photoSvg(variant: string): string {
          ${canArt({ x: 220, y: 156, scale: 1.42, view: 'side' })}`,
         '#edf1e4',
         '侧面',
-        '侧面 · 罐身轮廓示例',
+        '侧面 · 外观示例',
       )
     case 'back':
       return photoFrame(
@@ -202,7 +202,7 @@ function photoSvg(variant: string): string {
          ${canArt({ x: 220, y: 154, scale: 1.42, view: 'back' })}`,
         '#eef0e6',
         '背面',
-        '背面 · 配料示例（虚构）',
+        '背面 · 规格与费用示例',
       )
     case 'top':
       return photoFrame(
@@ -214,10 +214,10 @@ function photoSvg(variant: string): string {
          <ellipse cx="320" cy="386" rx="42" ry="30" fill="#f7f2e5" stroke="#55614f" stroke-width="3"/>
          <circle cx="320" cy="386" r="12" fill="#b9c1a4"/>
          ${bubbles(470, 270, 16, '#ffffff', 0.6)}${bubbles(170, 520, 12, '#ffffff', 0.55)}
-         <text x="320" y="640" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="700" fill="#46543f">青柚气泡水 · 330ml</text>`,
+         <text x="320" y="640" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="700" fill="#46543f">AI超级助理 · 本地部署</text>`,
         '#e8f0df',
         '俯视',
-        '俯视 · 罐盖与拉环示例',
+        '俯视 · 包装与细节示例',
       )
     case 'detail':
       return photoFrame(
@@ -228,10 +228,10 @@ function photoSvg(variant: string): string {
          ${citrusSlice(420, 430, 152)}
          <circle cx="250" cy="560" r="26" fill="#ffffff" opacity=".32"/>
          <circle cx="290" cy="600" r="14" fill="#ffffff" opacity=".4"/>
-         <text x="320" y="690" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="700" fill="#f7f4df">细密气泡 × 真实青柚果肉</text>`,
+         <text x="320" y="690" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="700" fill="#f7f4df">本地资料库 × 真实业务资料</text>`,
         '#2f6653',
         '细节',
-        '细节 · 气泡与青柚特写',
+        '细节 · 资料库与界面特写',
       )
     case 'package':
       return photoFrame(
@@ -239,13 +239,13 @@ function photoSvg(variant: string): string {
          <rect x="118" y="262" width="404" height="322" rx="28" fill="#e7d8b9" stroke="#7a6a50" stroke-width="4"/>
          <rect x="118" y="262" width="404" height="88" rx="28" fill="#3f7a4e"/>
          <rect x="118" y="322" width="404" height="28" fill="#3f7a4e"/>
-         <text x="320" y="318" text-anchor="middle" font-family="${FONT}" font-size="32" font-weight="800" fill="#f5f0d8">青柚气泡水</text>
-         <text x="320" y="376" text-anchor="middle" font-family="${FONT}" font-size="18" fill="#6f5f48">330ml × 6 罐 · 示例包装</text>
+         <text x="320" y="318" text-anchor="middle" font-family="${FONT}" font-size="32" font-weight="800" fill="#f5f0d8">AI超级助理</text>
+         <text x="320" y="376" text-anchor="middle" font-family="${FONT}" font-size="18" fill="#6f5f48">一套 · 本地部署工作台</text>
          ${canArt({ x: 164, y: 348, scale: 0.78 })}
          ${canArt({ x: 330, y: 348, scale: 0.78 })}`,
         '#f1e8d5',
         '包装',
-        '包装 · 六罐装陈列示例',
+        '包装 · 整套交付物陈列示例',
       )
     case 'scene-ice':
       return photoFrame(
@@ -260,8 +260,8 @@ function photoSvg(variant: string): string {
          ${citrusSlice(486, 628, 56)}
          ${bubbles(540, 360, 16, '#ffffff', 0.55)}`,
         '#dcebe1',
-        '场景 · 午后加冰',
-        '午后加冰 · 同系列场景示例',
+        '场景 · 内容创作',
+        '朋友圈内容创作 · 场景示例',
       )
     case 'scene-commute':
       return photoFrame(
@@ -274,10 +274,10 @@ function photoSvg(variant: string): string {
          <rect x="160" y="452" width="304" height="14" fill="#cdbfa1" opacity=".7"/>
          ${canArt({ x: 366, y: 244, scale: 0.82, rotate: 8 })}
          <rect x="150" y="404" width="132" height="132" rx="16" fill="none" stroke="#c7b690" stroke-width="4"/>
-         <text x="312" y="614" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="700" fill="#6e5d45">随身包里的一罐清爽</text>`,
+         <text x="312" y="614" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="700" fill="#6e5d45">打开电脑就能用</text>`,
         '#e4ece6',
-        '场景 · 通勤随身',
-        '通勤随身 · 同系列场景示例',
+        '场景 · 移动办公',
+        '移动办公 · 场景示例',
       )
     case 'scene-party':
       return photoFrame(
@@ -290,10 +290,10 @@ function photoSvg(variant: string): string {
          ${bubbles(170, 250, 14, '#ffffff', 0.7)}${bubbles(520, 120, 20, '#ffffff', 0.55)}
          <circle cx="500" cy="560" r="12" fill="#e9a45d" opacity=".6"/>
          <circle cx="160" cy="600" r="9" fill="#7fae6d" opacity=".6"/>
-         <text x="320" y="710" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="700" fill="#6e5138">朋友聚会 · 一起开罐</text>`,
+         <text x="320" y="710" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="700" fill="#6e5138">团队一起用 · 示例</text>`,
         '#f4ecdd',
-        '场景 · 朋友聚会',
-        '朋友聚会 · 同系列场景示例',
+        '场景 · 团队协作',
+        '团队协作 · 场景示例',
       )
     case 'output-white':
       return photoFrame(
@@ -328,9 +328,9 @@ function photoSvg(variant: string): string {
            <path d="M336 540 L420 558 L520 558"/>
          </g>
          ${[
-           { y: 232, text: '真实青柚汁' },
-           { y: 386, text: '细密气泡' },
-           { y: 540, text: '0 蔗糖 0 脂肪' },
+           { y: 232, text: '本地部署' },
+           { y: 386, text: '一台电脑一套' },
+           { y: 540, text: '按改稿更新要求' },
          ]
            .map(
              (item) =>
@@ -390,36 +390,36 @@ function photo(
 }
 
 export const demoSourcePhotos: readonly ReferencePhotoAsset[] = [
-  photo('photo-front', 'front', '正面', '青柚气泡水正面白底示例图', ['#edf1df', '#c3d2ab', '#3f7a4e'], { isMain: true }),
-  photo('photo-angle-45', 'angle-45', '45°', '青柚气泡水 45° 侧转示例图', ['#e4eedc', '#b7c9a5', '#3f7a4e']),
-  photo('photo-side', 'side', '侧面', '青柚气泡水侧面轮廓示例图', ['#edf1e4', '#c9d8b4', '#3f7a4e']),
-  photo('photo-back', 'back', '背面', '青柚气泡水背面配料表示例图', ['#eef0e6', '#c3d2ab', '#3f7a4e']),
-  photo('photo-top', 'top', '俯视', '青柚气泡水罐盖俯视示例图', ['#e8f0df', '#c7cdb4', '#3f7a4e']),
-  photo('photo-detail', 'detail', '细节', '青柚果肉与细密气泡特写示例图', ['#2f6653', '#d8e27e', '#f7f4df']),
-  photo('photo-package', 'package', '包装', '青柚气泡水六罐装外箱示例图', ['#f1e8d5', '#e7d8b9', '#3f7a4e']),
-  photo('scene-ice', 'scene', '场景', '午后加冰的青柚气泡水场景示例图', ['#dcebe1', '#d6b790', '#3f7a4e'], { sceneLabel: '午后加冰' }),
+  photo('photo-front', 'front', '正面', 'AI超级助理正面白底示例图', ['#edf1df', '#c3d2ab', '#3f7a4e'], { isMain: true }),
+  photo('photo-angle-45', 'angle-45', '45°', 'AI超级助理 45° 侧转示例图', ['#e4eedc', '#b7c9a5', '#3f7a4e']),
+  photo('photo-side', 'side', '侧面', 'AI超级助理侧面示例图', ['#edf1e4', '#c9d8b4', '#3f7a4e']),
+  photo('photo-back', 'back', '背面', 'AI超级助理背面规格示例图', ['#eef0e6', '#c3d2ab', '#3f7a4e']),
+  photo('photo-top', 'top', '俯视', 'AI超级助理包装俯视示例图', ['#e8f0df', '#c7cdb4', '#3f7a4e']),
+  photo('photo-detail', 'detail', '细节', '资料库与界面细节示例图', ['#2f6653', '#d8e27e', '#f7f4df']),
+  photo('photo-package', 'package', '包装', 'AI超级助理整套交付物示例图', ['#f1e8d5', '#e7d8b9', '#3f7a4e']),
+  photo('scene-ice', 'scene', '场景', '朋友圈内容创作的 AI超级助理场景示例图', ['#dcebe1', '#d6b790', '#3f7a4e'], { sceneLabel: '内容创作' }),
 ]
 
 const sceneIce = demoSourcePhotos.find((item) => item.id === 'scene-ice')!
 
 export const demoSceneImages: readonly ReferencePhotoAsset[] = [
   sceneIce,
-  photo('scene-commute', 'scene', '场景', '通勤随身包里的青柚气泡水场景示例图', ['#e4ece6', '#eadfc7', '#8d785c'], { sceneLabel: '通勤随身' }),
-  photo('scene-party', 'scene', '场景', '朋友聚会的青柚气泡水场景示例图', ['#f4ecdd', '#d7b48d', '#f4c9a4'], { sceneLabel: '朋友聚会' }),
+  photo('scene-commute', 'scene', '场景', '移动办公的 AI超级助理场景示例图', ['#e4ece6', '#eadfc7', '#8d785c'], { sceneLabel: '移动办公' }),
+  photo('scene-party', 'scene', '场景', '团队协作的 AI超级助理场景示例图', ['#f4ecdd', '#d7b48d', '#f4c9a4'], { sceneLabel: '团队协作' }),
 ]
 
 export const demoOutputPreviews: readonly ReferencePhotoAsset[] = [
-  photo('output-white', 'front', '白底主图', '青柚气泡水白底主图示例输出', ['#fafaf6', '#e8e6da', '#3f7a4e'], {
+  photo('output-white', 'front', '白底主图', 'AI超级助理白底主图示例输出', ['#fafaf6', '#e8e6da', '#3f7a4e'], {
     role: 'output',
     outputKind: 'white-background',
     isMain: true,
   }),
-  photo('output-scene', 'scene', '场景图', '青柚气泡水午后加冰场景图示例输出', ['#e2efe4', '#d6b790', '#3f7a4e'], {
+  photo('output-scene', 'scene', '场景图', 'AI超级助理内容创作场景图示例输出', ['#e2efe4', '#d6b790', '#3f7a4e'], {
     role: 'output',
     outputKind: 'scene',
-    sceneLabel: '午后加冰',
+    sceneLabel: '内容创作',
   }),
-  photo('output-annotation', 'detail', '卖点标注图', '青柚气泡水卖点标注图示例输出', ['#edf1e2', '#3f7a4e', '#f7f6e7'], {
+  photo('output-annotation', 'detail', '卖点标注图', 'AI超级助理卖点标注图示例输出', ['#edf1e2', '#3f7a4e', '#f7f6e7'], {
     role: 'output',
     outputKind: 'selling-point-annotation',
   }),
@@ -557,7 +557,7 @@ function detailPreviewSvg(theme: ReferenceDetailTheme): { src: string; width: nu
         <circle cx="${x + w - 138}" cy="${y + 190}" r="66" fill="${theme.accent}" opacity=".24"/>
         <rect x="${x + w - 180}" y="${y + 128}" width="84" height="170" rx="18" fill="#f8f1dd" stroke="#2f3b33" stroke-width="2"/>
         <rect x="${x + w - 180}" y="${y + 178}" width="84" height="70" fill="#3f7a4e"/>
-        <text x="${x + w - 138}" y="${y + 222}" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="800" fill="#e4f19a">青柚</text>
+        <text x="${x + w - 138}" y="${y + 222}" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="800" fill="#e4f19a">AI助理</text>
         <text x="${x + w - 138}" y="${y + 326}" text-anchor="middle" font-family="${FONT}" font-size="13" fill="${theme.muted}">示例图 · ${esc(screen.imageId)}</text>
         <text x="${x + 26}" y="${y + h - 24}" font-family="${FONT}" font-size="13" fill="${theme.muted}">分屏 ${i + 1} · ${esc(screen.layout)} · UI 预览</text>
       </g>`

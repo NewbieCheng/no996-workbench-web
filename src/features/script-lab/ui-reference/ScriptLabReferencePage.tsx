@@ -131,8 +131,8 @@ const QUICK_PRODUCTS: QuickProductOption[] = demoProductList.map((product) => ({
 const DEFAULT_QUICK_PRODUCT_ID = QUICK_PRODUCTS[0]?.id ?? ''
 
 const EXAMPLE_PRODUCTS: Record<ScriptReferenceMode, string[]> = {
-  video: ['青柚气泡水', '山茶护手霜', '便携投影仪'],
-  live: ['青柚气泡水 · 家庭装', '山茶护手霜礼盒', '云端颈椎靠枕'],
+  video: ['AI超级助理', '山茶护手霜', '便携投影仪'],
+  live: ['AI超级助理 · 企业版', '山茶护手霜礼盒', '云端颈椎靠枕'],
 }
 
 const STEP_META: Record<
@@ -1305,7 +1305,7 @@ function ScriptLabReferenceInner({ mode }: { mode: ScriptReferenceMode }) {
                   </div>
                   <dl className="slr-rail-facts">
                     <dt>产品</dt>
-                    <dd>{config.product.trim() || '青柚气泡水（示例）'}</dd>
+                    <dd>{config.product.trim() || 'AI超级助理（示例）'}</dd>
                     <dt>平台</dt>
                     <dd>{config.platform}</dd>
                     <dt>目标</dt>
@@ -1388,7 +1388,7 @@ function ScriptLabReferenceInner({ mode }: { mode: ScriptReferenceMode }) {
                           maxLength={60}
                           autoComplete="off"
                           aria-label={isVideo ? '要推的产品或主题' : '要卖的产品或主题'}
-                          placeholder="例如：青柚气泡水"
+                          placeholder="例如：AI超级助理"
                           onChange={(event) => {
                             patchConfig({ product: event.target.value })
                             setError('')
@@ -1729,7 +1729,7 @@ function ScriptLabReferenceInner({ mode }: { mode: ScriptReferenceMode }) {
                               className="slr-input"
                               value={config.intro}
                               maxLength={160}
-                              placeholder="例如：真实青柚汁搭配细密气泡，午后开一罐清爽不甜腻。"
+                              placeholder="例如：本地部署的 AI 工作台，把个人经历和业务资料变成自己的助理。"
                               onChange={(event) => patchConfig({ intro: event.target.value })}
                             />
                             {renderFieldPresets('intro')}
@@ -1745,7 +1745,7 @@ function ScriptLabReferenceInner({ mode }: { mode: ScriptReferenceMode }) {
                               className="slr-input"
                               value={config.audience}
                               maxLength={60}
-                              placeholder="例如：午后想喝点清爽的年轻上班族"
+                              placeholder="例如：需要持续输出内容的企业老板、创业者"
                               onChange={(event) => patchConfig({ audience: event.target.value })}
                             />
                             {renderFieldPresets('audience')}
@@ -1779,7 +1779,7 @@ function ScriptLabReferenceInner({ mode }: { mode: ScriptReferenceMode }) {
                               rows={3}
                               maxLength={300}
                               value={config.pain}
-                              placeholder="例如：想喝点有味儿的，又怕太甜、配料表太长"
+                              placeholder="例如：每次写内容都要把业务重讲一遍，又怕写出来不像自己"
                               onChange={(event) => patchConfig({ pain: event.target.value })}
                             />
                             {renderFieldPresets('pain')}
@@ -1961,7 +1961,7 @@ function ScriptLabReferenceInner({ mode }: { mode: ScriptReferenceMode }) {
                               rows={2}
                               maxLength={200}
                               value={formatWordList(config.mustWords)}
-                              placeholder="例如：真实青柚汁、细密气泡"
+                              placeholder="例如：本地部署、用自己的经历资料、按改稿持续更新要求"
                               onChange={(event) => patchConfig({ mustWords: parseWordList(event.target.value) })}
                             />
                           </label>

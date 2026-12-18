@@ -1,0 +1,13 @@
+{
+  "name": "no996-workbench-doubao-cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Workbench-owned Cordis adapter that exposes the locally logged-in Doubao CLI as a DSH LLM provider route.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  }
+}

@@ -25,7 +25,7 @@ export const SystemOverviewSchema = z
     nodeVersion: z.string(),
     subscription: z
       .object({
-        provider: z.literal('openai-codex'),
+        provider: z.enum(['openai-codex', 'doubao-cli']),
         configuredModel: z.string().nullable(),
         configState: z.enum(['ready', 'missing', 'invalid']),
         webPlugin: z.object({

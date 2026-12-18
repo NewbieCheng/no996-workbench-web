@@ -232,23 +232,23 @@ export interface SampleMaterialOption {
 export const SAMPLE_MATERIAL_OPTIONS: readonly SampleMaterialOption[] = [
   {
     id: 'sample-tasting',
-    fileName: '新品试饮反馈.txt',
+    fileName: '资料库说明（示例）.txt',
     kind: 'text',
     kindLabel: '文本',
     sizeLabel: '1.8 KB',
     status: 'ready',
     content:
-      '示例试饮反馈：午后加冰后柚香更清晰，气泡细密；甜度低，不齁。以上为虚构样例，不对应任何真实用户反馈。',
+      '示例资料：以个人经历、产品资料、客户常见问题和过往作品建立助理参考的资料库。以上为示例文本，不对应任何真实客户反馈。',
   },
   {
     id: 'sample-formula',
-    fileName: '配方与配料说明.md',
+    fileName: '交付与费用说明.md',
     kind: 'text',
     kindLabel: '文本',
     sizeLabel: '2.4 KB',
     status: 'ready',
     content:
-      '示例配料口径：水、青柚汁、赤藓糖醇、二氧化碳、柠檬酸；0 蔗糖、0 脂肪，每罐约 18 kcal。以上为虚构样例。',
+      '示例交付口径：已部署的工作台、一套内容创作流程、一套持续训练和优化助理的方法。以上为示例文本。',
   },
   {
     id: 'sample-report',
@@ -262,13 +262,13 @@ export const SAMPLE_MATERIAL_OPTIONS: readonly SampleMaterialOption[] = [
   },
   {
     id: 'sample-label',
-    fileName: '罐身标签实拍（示例）.png',
+    fileName: '产品主图（示例）.png',
     kind: 'image',
     kindLabel: '图片',
     sizeLabel: '720 KB',
     status: 'pending',
     content:
-      '示例图片说明：330ml 青柚气泡水罐身正视图，含产品名、净含量与示例卖点标签；未包含任何真实图片文件。',
+      '示例图片说明：AI超级助理 白底主视图，含产品名、价格与示例卖点标签；未包含任何真实图片文件。',
   },
 ]
 

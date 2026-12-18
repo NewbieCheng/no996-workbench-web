@@ -1,16 +1,16 @@
 // 演示场景与 UI 分开。这里的步骤只是可重播的样例，不是执行计划或调度器。
-export const project = '青柚气泡水上新'
+export const project = 'AI超级助理 · 内容创作'
 export const initialCopy = [
-  '一开罐，青柚的清香先到了。午后加几块冰，听气泡慢慢冒出来。',
-  '一口就能消除所有疲劳！今天的快乐，是一罐冰镇青柚气泡水。',
-  '下班路上带两罐青柚气泡水，和朋友去河边吹吹风。',
+  '每天写内容前，先把今天真实发生的一件事写下来，交给本地的 AI超级助理 出一版初稿。',
+  '每次写内容都要把业务重讲一遍！自从把资料放进自己电脑上，先出一版初稿，省下的时间用来想观点。',
+  '老板用 AI，第一步先梳理业务：用户从哪里来、如何转化、怎么经营。业务是核心，AI 是辅助工具。',
 ]
-export const posterTitle = '青柚入夏，气泡正好'
-export const sellingPoints = '青柚清香、细密气泡、330 mL 便携罐装'
+export const posterTitle = '把本人和业务，装进自己的 AI 工作台'
+export const sellingPoints = '本地部署、一台电脑一套、用自己的经历资料、按改稿持续更新要求'
 export const commerceDraft =
-  '详情页首屏：青柚入夏，气泡正好。第一屏展示青柚切面与细密气泡，第二屏用手持罐身展示 330 mL 规格，第三屏呈现午后加冰的饮用场景。'
+  '详情页首屏：把本人和业务，装进自己的 AI 工作台。第一屏展示本地部署和资料留在自己电脑上，第二屏展示个人经历、产品资料、客户常见问题和过往作品，第三屏呈现给素材、出初稿、改措辞的过程。'
 export const salesDraft =
-  '顾客：一罐有多大？适合什么时候喝？\n苏禾：一罐是 330 mL，午后加冰喝，青柚的清香和细密的气泡会更突出。想带去聚会，还是自己喝？'
+  '顾客：这个助理装在哪？适合什么人用？\n苏禾：本地部署，一台电脑一套，29,800 元/套，可远程或上门部署。当前聚焦内容创作，适合企业老板、创业者、个人 IP 创作者和业务负责人。模型调用费由客户自行承担。'
 
 export const members = [
   {
@@ -39,7 +39,7 @@ export const members = [
   },
   {
     id: 'designer',
-    name: '小满',
+    name: '青禾',
     role: '视觉设计',
     task: '产品高清图 · 营销海报 · 海报复刻',
     color: '#ae5788',
@@ -89,17 +89,17 @@ export const handoffs: Handoff[] = [
   {
     from: 'product',
     to: 'writer',
-    text: '卖点整理好了。请围绕午后、通勤、朋友聚会，各写一条朋友圈。',
+    text: '卖点整理好了。请围绕朋友圈、短视频口播、公众号，各写一条内容。',
     file: 'selling',
   },
   {
     from: 'product',
     to: 'designer',
-    text: '这份清单也给你一份，海报重点突出青柚和细密气泡。',
+    text: '这份清单也给你一份，海报重点突出本地部署和用本人资料出初稿。',
     file: 'selling',
   },
-  { from: 'product', to: 'commerce', text: '请把口感、规格和饮用场景拆成详情页的三屏。', file: 'selling' },
-  { from: 'product', to: 'sales', text: '请围绕规格和饮用场景写一组社群问答。', file: 'selling' },
+  { from: 'product', to: 'commerce', text: '请把本地部署、交付内容和内容创作流程拆成详情页的三屏。', file: 'selling' },
+  { from: 'product', to: 'sales', text: '请围绕价格、交付内容和适用人群写一组社群问答。', file: 'selling' },
   { from: 'writer', to: 'reviewer', text: '三条朋友圈文案已经写好，请帮我审核。', file: 'copy' },
   { from: 'designer', to: 'reviewer', text: '上新海报已完成，请核对主视觉和标题。', file: 'poster' },
   { from: 'commerce', to: 'reviewer', text: '详情页已拆成三屏，请核对产品规格与描述。', file: 'commerce' },
@@ -107,7 +107,7 @@ export const handoffs: Handoff[] = [
   {
     from: 'reviewer',
     to: 'writer',
-    text: '第二条「消除所有疲劳」缺乏依据，建议改成具体的口感描述。',
+    text: '第二条「每次写内容都要把业务重讲一遍」说法偏绝对，建议改成具体的个人体验。',
     file: 'review',
   },
 ]

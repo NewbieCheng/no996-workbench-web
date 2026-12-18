@@ -147,7 +147,7 @@ export function TeamChat({
       <div className="th-feed" ref={feed} role="log">
         <p>
           {target === 'group'
-            ? `青柚气泡水上新 · ${members.length} 人项目群`
+            ? `AI超级助理 · 内容创作 · ${members.length} 人项目群`
             : `${getMember(target).name} · 相关交接与定向留言`}
         </p>
         {handoffs.slice(0, step + 1).map(({ from, to, text, file }, i) => {

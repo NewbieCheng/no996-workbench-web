@@ -24,9 +24,11 @@ import {
   DSH_PROFILE,
   PROVIDER_ID,
   isSupportedNode,
+  isSupportedProvider,
   isValidModelId,
   readSubscriptionConfig,
   resolveWorkbenchPaths,
+  type SubscriptionProvider,
 } from './config.ts'
 import { buildRuntimeEnv } from './environment.ts'
 import {
@@ -55,6 +57,7 @@ import {
   safeRpcCode,
 } from './errors.ts'
 import { findTeamModePatch } from '../team/patch.ts'
+import { findDoubaoCliPatch } from './doubao-cli.ts'
 
 export interface RuntimeSdkModule {
   DeepSeekHarness: new (options: DeepSeekHarnessOptions) => DeepSeekHarness
@@ -98,6 +101,8 @@ export interface RuntimeOptions {
   configPath?: string
   /** Explicit model id from controlled startup config/tests; otherwise read the config file. */
   model?: string
+  /** Explicit provider route from controlled startup config/tests; otherwise read the config file. */
+  provider?: SubscriptionProvider
   /** Parent environment source. Never forwarded wholesale. */
   env?: NodeJS.ProcessEnv
   /** Test seam: replaces the dynamic import of the installed SDK. */
@@ -116,6 +121,11 @@ export interface RuntimeOptions {
    * disables it; the default locates `plugins/team-mode/`.
    */
   teamModePatchPath?: string | null
+  /**
+   * Override the project-owned Doubao CLI provider Cordis patch. `null`
+   * disables it; the default locates `plugins/doubao-cli/`.
+   */
+  doubaoCliPatchPath?: string | null
   /**
    * Read-only observer for raw SDK notifications of the active root session
    * tree. Called after the sanitized diagnostic hook, isolated in try/catch;
@@ -211,6 +221,13 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
     const absolute = resolve(candidate)
     return existsSync(absolute) ? absolute : undefined
   })()
+  const doubaoPatch = (() => {
+    if (options.doubaoCliPatchPath === null) return undefined
+    const candidate = options.doubaoCliPatchPath ?? findDoubaoCliPatch()
+    if (candidate === undefined) return undefined
+    const absolute = resolve(candidate)
+    return existsSync(absolute) ? absolute : undefined
+  })()
 
   const diagnostics: RuntimeDiagnostic[] = []
   const sessions = new Map<string, HarnessSession>()
@@ -220,10 +237,11 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
   const stopOutcomes = new Map<string, 'closed' | 'unknown'>()
   const stopTasks = new Map<string, Promise<'closed' | 'already-ended' | 'unknown'>>()
 
+  let activeProvider: SubscriptionProvider = options.provider ?? PROVIDER_ID
   let startTask: Promise<RuntimeStatus> | undefined
   let status: RuntimeStatus = {
     state: 'starting',
-    provider: PROVIDER_ID,
+    provider: activeProvider,
     model: null,
     streamMode,
     error: null,
@@ -319,7 +337,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
   function closedStatus(): RuntimeStatus {
     return {
       state: 'unavailable',
-      provider: PROVIDER_ID,
+      provider: activeProvider,
       model,
       streamMode,
       error: closeFailure ?? reconnectFailure(),
@@ -503,7 +521,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
     const failure = result.error ?? makeFailure('RUNTIME_FAILED', '运行时尚未就绪。', 'review')
     const failedStatus: RuntimeStatus = {
       state: result.state ?? 'unavailable',
-      provider: PROVIDER_ID,
+      provider: activeProvider,
       model,
       streamMode,
       error: failure,
@@ -520,7 +538,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
     if (!isSupportedNode(process.versions.node)) {
       status = {
         state: 'setup_required',
-        provider: PROVIDER_ID,
+        provider: activeProvider,
         model: null,
         streamMode,
         error: makeFailure(
@@ -538,7 +556,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
       if (!isValidModelId(options.model)) {
         status = {
           state: 'setup_required',
-          provider: PROVIDER_ID,
+          provider: activeProvider,
           model: null,
           streamMode,
           error: makeFailure('SETUP_REQUIRED', '模型配置无效，请重新运行订阅设置向导。', 'setup'),
@@ -547,12 +565,13 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
         return status
       }
       resolvedModel = options.model
+      activeProvider = options.provider ?? PROVIDER_ID
     } else {
       const read = readSubscriptionConfig(paths.configPath)
       if (!read.ok) {
         status = {
           state: 'setup_required',
-          provider: PROVIDER_ID,
+          provider: activeProvider,
           model: null,
           streamMode,
           error: configFailure(),
@@ -561,7 +580,9 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
         return status
       }
       resolvedModel = read.config.model
+      activeProvider = options.provider ?? read.config.provider
     }
+    if (!isSupportedProvider(activeProvider)) activeProvider = PROVIDER_ID
     model = resolvedModel
 
     try {
@@ -571,7 +592,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
     } catch {
       status = {
         state: 'unavailable',
-        provider: PROVIDER_ID,
+        provider: activeProvider,
         model,
         streamMode,
         error: makeFailure('STORAGE_UNAVAILABLE', '工作台数据目录不可用，请检查目录权限。', 'review'),
@@ -587,7 +608,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
     } catch (error) {
       status = {
         state: 'unavailable',
-        provider: PROVIDER_ID,
+        provider: activeProvider,
         model,
         streamMode,
         error: makeFailure('SETUP_REQUIRED', '本地 DSH SDK 不可用，请先在项目目录安装依赖。', 'setup'),
@@ -601,7 +622,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
       profile: DSH_PROFILE,
       dshHome: paths.dshHome,
       cwd: paths.workspaceDir,
-      provider: PROVIDER_ID,
+      provider: activeProvider,
       model: resolvedModel,
       env: buildRuntimeEnv(envSource, { dshHome: paths.dshHome }),
       approvalRequests: true,
@@ -616,6 +637,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
       const patches: string[] = []
       if (assistantStreamPatch !== undefined) patches.push(assistantStreamPatch)
       if (teamModePatch !== undefined) patches.push(teamModePatch)
+      if (doubaoPatch !== undefined) patches.push(doubaoPatch)
       if (patches.length > 0) createdOptions.patches = patches
     }
     harnessConfig = createdOptions
@@ -624,7 +646,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
     if (launched.ok) {
       status = {
         state: 'ready',
-        provider: PROVIDER_ID,
+        provider: activeProvider,
         model,
         streamMode,
         error: null,
@@ -633,7 +655,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
     }
     status = {
       state: launched.state ?? 'unavailable',
-      provider: PROVIDER_ID,
+      provider: activeProvider,
       model,
       streamMode,
       error: launched.error ?? makeFailure('RUNTIME_FAILED', '运行时尚未就绪。', 'review'),
@@ -1042,7 +1064,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
         )
         terminalStatus = {
           state: 'unavailable',
-          provider: PROVIDER_ID,
+          provider: activeProvider,
           model,
           streamMode,
           error: closeFailure,
@@ -1107,7 +1129,7 @@ export function createRuntime(options: RuntimeOptions = {}): RuntimePort {
       if (record !== undefined) await record.settled
       terminalStatus = {
         state: 'unavailable',
-        provider: PROVIDER_ID,
+        provider: activeProvider,
         model,
         streamMode,
         error: closeFailure ?? reconnectFailure(),

@@ -71,7 +71,7 @@ export function panelDraft(overrides: Record<string, unknown> = {}): Record<stri
     pageId: 'moments',
     sourceKind: 'blank',
     fields: [
-      { key: 'product', label: '产品', kind: 'text', required: true, placeholder: '例如：青柚气泡水 330 mL' },
+      { key: 'product', label: '产品', kind: 'text', required: true, placeholder: '例如：AI超级助理 330 mL' },
       { key: 'sellingPoints', label: '卖点', kind: 'textarea', required: false },
       { key: 'channel', label: '渠道', kind: 'select', required: false, options: ['朋友圈', '小红书'] },
     ],

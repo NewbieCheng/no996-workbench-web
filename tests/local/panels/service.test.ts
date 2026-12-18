@@ -349,7 +349,7 @@ test('works: each new work uses only this request inputs and pins its panel revi
     const w1 = await h.service.workCreate({
       requestId: uuid(),
       panelId: panel.id,
-      inputs: { product: '青柚气泡水 330 mL', sellingPoints: '真果汁', channel: '朋友圈' },
+      inputs: { product: 'AI超级助理 330 mL', sellingPoints: '真果汁', channel: '朋友圈' },
       projectId: 'project-1',
       personaId: 'persona-1',
       productId: 'product-1',
@@ -358,7 +358,7 @@ test('works: each new work uses only this request inputs and pins its panel revi
     assert.equal(w1.revision, 1)
     assert.equal(w1.panelRevision, 1)
     assert.equal(w1.status, 'ready')
-    assert.equal(w1.inputs.product, '青柚气泡水 330 mL')
+    assert.equal(w1.inputs.product, 'AI超级助理 330 mL')
     assert.equal(w1.projectId, 'project-1')
     assert.equal(w1.personaId, 'persona-1')
     assert.equal(w1.productId, 'product-1')
@@ -460,7 +460,7 @@ test('work update, handoff and receive: replace inputs, append outputs per slot,
       requestId: uuid(),
       workId: created.id,
       expectedRevision: 2,
-      inputs: { product: '青柚气泡水 330 mL', sellingPoints: '真果汁' },
+      inputs: { product: 'AI超级助理 330 mL', sellingPoints: '真果汁' },
     })
     assert.equal(ready.revision, 3)
     assert.equal(ready.status, 'ready')
@@ -530,7 +530,7 @@ test('work update, handoff and receive: replace inputs, append outputs per slot,
       workId: created.id,
       expectedRevision: 6,
       slot: 'copyDraft',
-      text: '稿一：青柚气泡水，真果汁好口感',
+      text: '稿一：AI超级助理，真果汁好口感',
       source: 'assistant',
     })
     assert.equal(r1.slotVersion, 1)
@@ -543,7 +543,7 @@ test('work update, handoff and receive: replace inputs, append outputs per slot,
       workId: created.id,
       expectedRevision: 6,
       slot: 'copyDraft',
-      text: '稿一：青柚气泡水，真果汁好口感',
+      text: '稿一：AI超级助理，真果汁好口感',
       source: 'assistant',
     })
     assert.deepEqual(r1Replay, r1)
@@ -563,13 +563,13 @@ test('work update, handoff and receive: replace inputs, append outputs per slot,
       workId: created.id,
       expectedRevision: 7,
       slot: 'copyDraft',
-      text: '稿二：青柚气泡水，轻负担',
+      text: '稿二：AI超级助理，轻负担',
       source: 'assistant',
     })
     assert.equal(r2.slotVersion, 2)
     assert.equal(r2.work.outputs.length, 2)
-    assert.equal(r2.work.outputs[0]!.text, '稿一：青柚气泡水，真果汁好口感')
-    assert.equal(r2.work.outputs[1]!.text, '稿二：青柚气泡水，轻负担')
+    assert.equal(r2.work.outputs[0]!.text, '稿一：AI超级助理，真果汁好口感')
+    assert.equal(r2.work.outputs[1]!.text, '稿二：AI超级助理，轻负担')
     assert.equal(r2.output.source, 'assistant')
 
     // Default source is the current principal; other slots keep independent versions.
@@ -606,7 +606,7 @@ test('work archive, list, get and latest-first activity (sanitized)', async () =
   try {
     const panel = await saveDraft(h)
     const other = await saveDraft(h, { name: '另一个面板' })
-    const w1 = await h.service.workCreate({ requestId: uuid(), panelId: panel.id, projectId: 'p1', inputs: { product: '青柚气泡水机密值' } })
+    const w1 = await h.service.workCreate({ requestId: uuid(), panelId: panel.id, projectId: 'p1', inputs: { product: 'AI超级助理机密值' } })
     const w2 = await h.service.workCreate({ requestId: uuid(), panelId: panel.id, projectId: 'p2' })
     const w3 = await h.service.workCreate({ requestId: uuid(), panelId: other.id })
     const handed = await h.service.workHandoff({ requestId: uuid(), workId: w1.id, expectedRevision: 1, text: '交接正文机密值', conversationId: 'conv-secret-xyz' })
@@ -652,7 +652,7 @@ test('work archive, list, get and latest-first activity (sanitized)', async () =
     assert.equal(activities[0]!.action, 'work.archive')
     assert.equal(activities[0]!.actor, 'local-user')
     const dumped = JSON.stringify(activities)
-    for (const secret of ['青柚气泡水机密值', '交接正文机密值', '交付正文机密值', 'conv-secret-xyz', 'p1', 'p2']) {
+    for (const secret of ['AI超级助理机密值', '交接正文机密值', '交付正文机密值', 'conv-secret-xyz', 'p1', 'p2']) {
       assert.equal(dumped.includes(secret), false, `activity must not include raw value ${secret}`)
     }
     assert.ok(dumped.includes('copyDraft'))

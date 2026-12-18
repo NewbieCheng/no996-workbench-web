@@ -75,10 +75,10 @@ function splitSelectorParts(selector: string): string[] {
 test('只读样例：产品、人设、Skill、框架、页数、模板与步骤齐全且为虚构本地数据', () => {
   assert.equal(XHS_DEMO_PRODUCTS.length, 2)
   assert.equal(XHS_DEFAULT_PRODUCT_ID, XHS_DEMO_PRODUCTS[0].id)
-  assert.equal(XHS_DEMO_PRODUCTS[0].name, '青柚气泡水')
+  assert.equal(XHS_DEMO_PRODUCTS[0].name, 'AI超级助理')
   assert.equal(XHS_DEMO_PRODUCTS[0].memoryReady, true)
   assert.equal(XHS_DEMO_PRODUCTS[1].memoryReady, false)
-  assert.equal(XHS_DEMO_PERSONA.name, '林小满')
+  assert.equal(XHS_DEMO_PERSONA.name, '四海')
   assert.equal(XHS_QUICK_SKILL.name, 'xhs-graphic-workflow')
   assert.match(XHS_QUICK_SKILL.tag, /快速模式/)
   assert.match(XHS_QUICK_SKILL.description, /没有输入时自动从记忆取题/)
@@ -90,7 +90,7 @@ test('只读样例：产品、人设、Skill、框架、页数、模板与步骤
   assert.equal(XHS_COVER_TEMPLATES.length, 4)
   assert.equal(xhsCoverTemplateById('missing-template').id, 'big-text-warning')
   assert.equal(XHS_BENCHMARKS.length, 3)
-  assert.equal(xhsBenchmarkById('xhs-benchmark-desk')?.title.includes('书桌'), true)
+  assert.equal(xhsBenchmarkById('xhs-benchmark-desk')?.title.includes('朋友圈'), true)
   assert.equal(xhsBenchmarkById('missing'), null)
   assert.deepEqual(
     XHS_WIZARD_STEPS.map((item) => item.label),
@@ -114,9 +114,9 @@ test('快捷图文示例：6/7/8 页结果含封面、逐页文案与画面提�
   assert.equal(base.pages.length, 6)
   assert.equal(base.pages[0].index, 1)
   assert.equal(base.pages[0].role, 'cover')
-  assert.equal(base.pages[0].badge, '午后灵感')
+  assert.equal(base.pages[0].badge, 'AI落地')
   assert.equal(base.frameworkName, '不指定')
-  assert.equal(base.title, '午后三点的清爽，不靠第二杯咖啡')
+  assert.equal(base.title, '每天写内容，先让助理出初稿')
   assert.ok(base.body.includes(base.pages.length.toString()))
   assert.equal(base.tags.length, 4)
 
@@ -144,13 +144,13 @@ test('快捷图文示例：6/7/8 页结果含封面、逐页文案与画面提�
   // 非法页数回落到 6 页；主题与结构写入示例
   const fallback = buildXhsQuickResult({ pageCount: 99 })
   assert.equal(fallback.pages.length, 6)
-  const custom = buildXhsQuickResult({ pageCount: 7, frameworkId: 'story', topic: '通勤包里的轻负担小物', productName: '青柚气泡水' })
+  const custom = buildXhsQuickResult({ pageCount: 7, frameworkId: 'story', topic: '通勤包里的轻负担小物', productName: 'AI超级助理' })
   assert.equal(custom.pages.length, 7)
   assert.equal(custom.frameworkName, '经验复盘型')
   assert.match(custom.title, /通勤包里的轻负担小物/)
   assert.equal(custom.pages[2].badge, '经验复盘型')
   assert.match(custom.pages[2].copy, /遇到的挑战/)
-  assert.match(custom.cover.sub, /青柚气泡水的轻量图文示例/)
+  assert.match(custom.cover.sub, /AI超级助理 的图文示例/)
 
   // 每次返回新对象，修改不污染后续结果
   const first = buildXhsQuickResult({ pageCount: 8 })
@@ -160,7 +160,7 @@ test('快捷图文示例：6/7/8 页结果含封面、逐页文案与画面提�
   const second = buildXhsQuickResult({ pageCount: 8 })
   assert.notEqual(second.pages[0].headline, '本地修改')
   assert.equal(second.tags.includes('#本地追加'), false)
-  assert.equal(second.cover.badge, '午后灵感')
+  assert.equal(second.cover.badge, 'AI落地')
   assert.equal(xhsQuickResultText({ ...base, cover: { ...base.cover } }).includes('<div'), false)
 })
 

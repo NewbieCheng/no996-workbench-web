@@ -320,7 +320,7 @@ test('U9 初始状态每次返回独立深拷贝：修改一份不影响另一�
   assert.notEqual(second.weeks['2026-12-14']!.contents[0]!.versions[0], '本地改写正文')
   assert.notEqual(second.quick.works[0]!.input, '本地改写作品')
   const fresh = createInitialMomentsState()
-  assert.equal(fresh.weeks['2026-12-14']!.items[0]!.topic, '周一开工：你今天的续命饮品是什么？')
+  assert.equal(fresh.weeks['2026-12-14']!.items[0]!.topic, '周一开工：这周最想搞定的一件事是什么？')
   assert.equal(fresh.quick.materials.length, 0)
   assert.equal(first.weeks['2026-12-14']!.items[0]!.topic, '本地改写的选题')
 })
@@ -401,8 +401,8 @@ test('U9 快捷创作校验：空输入、只有链接、切换产品/人设、�
   state = apply(state, { type: 'quick-add-material', materialId: 'note-store' })
   assert.equal(state.quick.materials.length, 1)
   assert.equal(state.quick.materials[0]!.kind, 'file')
-  assert.equal(state.quick.materials[0]!.label, '门店午后实拍观察.txt')
-  assert.match(state.quick.materials[0]!.content!, /靠窗的两桌客人/)
+  assert.equal(state.quick.materials[0]!.label, '客户沟通记录.txt')
+  assert.match(state.quick.materials[0]!.content!, /客户常问：AI 写出来会不会不像我/)
   state = apply(state, { type: 'quick-add-material', materialId: 'note-store' })
   assert.match(state.quick.error, /已经在本次素材里/)
   assert.equal(state.quick.materials.length, 1)
@@ -467,11 +467,11 @@ test('U9 快捷创作：灵感 → 生成中 → 三版示例结果 → 存为�
   const result = state.quick.result
   assert.ok(result)
   assert.equal(result!.generator, 'preview-sample')
-  assert.equal(result!.productName, '青柚气泡水')
+  assert.equal(result!.productName, 'AI超级助理')
   assert.equal(result!.productId, 'demo-product')
   assert.equal(result!.frameworkName, '按素材默认模板')
   assert.equal(result!.personaUsed, true)
-  assert.equal(result!.personaName, '青柚小老板（示例人设）')
+  assert.equal(result!.personaName, '四海（示例人设）')
   assert.equal(result!.materialCount, 1)
   assert.equal(result!.variants.length, 3)
   assert.equal(new Set(result!.variants.map((variant) => variant.angleTitle)).size, 3)
@@ -480,14 +480,14 @@ test('U9 快捷创作：灵感 → 生成中 → 三版示例结果 → 存为�
     assert.ok(variant.angleTitle.length > 2)
   }
   assert.ok(result!.variants[0]!.text.includes(QUICK_IDEAS[0]!))
-  assert.ok(result!.variants[0]!.text.includes('青柚气泡水'))
+  assert.ok(result!.variants[0]!.text.includes('AI超级助理'))
   assert.ok(result!.variants[1]!.text.startsWith('换个角度说：'))
   assert.ok(result!.variants[1]!.imageSuggestion?.includes('场景'))
   assert.ok(result!.contextText.includes('【创作场景】朋友圈 · 快捷创作'))
-  assert.ok(result!.contextText.includes('青柚小老板（示例人设）'))
-  assert.ok(result!.contextText.includes('青柚气泡水'))
+  assert.ok(result!.contextText.includes('四海（示例人设）'))
+  assert.ok(result!.contextText.includes('AI超级助理'))
   assert.equal(result!.contextText.includes('门店午后实拍观察'), false)
-  assert.ok(result!.contextText.includes('关于配料表的三句话.md'))
+  assert.ok(result!.contextText.includes('产品资料要点.md'))
   assert.equal(state.notice?.kind, 'preview')
   assert.match(state.notice!.text, /生成朋友圈文案/)
   assert.match(state.notice!.text, /未调用任何模型/)
@@ -520,13 +520,13 @@ test('U9 快捷创作：内容类型影响三版切口；缺母文档产品不�
   assert.deepEqual(state.quick.result!.variants.map((variant) => variant.angleTitle), ['场景代入版', '一个卖点版', '适合谁版'])
   assert.ok(state.quick.result!.contextText.includes('产品种草型'))
   assert.equal(state.quick.result!.variants[0]!.text.includes('赤藓糖醇'), false)
-  assert.ok(state.quick.result!.variants[0]!.text.includes('0 蔗糖 0 脂肪'))
+  assert.ok(state.quick.result!.variants[0]!.text.includes('本地部署的 AI超级助理'))
 
   // 切换到缺少母文档的产品：清除结果，不引用卖点
   state = apply(state, { type: 'quick-product', productId: 'missing-materials-product' })
   assert.equal(state.quick.result, null)
   state = apply(state, { type: 'quick-generate' }, { type: 'quick-generated' })
-  assert.equal(state.quick.result!.productName, '青柚气泡水 · 蜜桃限定')
+  assert.equal(state.quick.result!.productName, 'AI超级助理 · 待补资料版')
   assert.equal(state.quick.result!.variants[0]!.text, '今天聊聊低糖饮料怎么选')
   assert.ok(state.quick.result!.contextText.includes('尚未生成母文档'))
   assert.equal(state.quick.result!.variants.some((variant) => variant.text.includes('赤藓糖醇')), false)
@@ -548,7 +548,7 @@ test('U9 快捷创作：内容类型影响三版切口；缺母文档产品不�
   // 只有素材也能生成，素材文本作为开头
   state = apply(state, { type: 'quick-input', value: '' }, { type: 'quick-add-material', materialId: 'note-tasting' })
   state = apply(state, { type: 'quick-generate' }, { type: 'quick-generated' })
-  assert.ok(state.quick.result!.variants[0]!.text.startsWith('六位朋友盲测青柚与蜜桃两种口味'))
+  assert.ok(state.quick.result!.variants[0]!.text.startsWith('这周试了 3 条朋友圈'))
   assert.equal(state.quick.result!.materialCount, 1)
 })
 
@@ -677,11 +677,11 @@ test('U9 周配置：打开时回填当前周记录，步骤切换、步进校�
   assert.equal(state.view, 'config')
   assert.equal(state.config.step, 0)
   assert.equal(state.config.form.mode, 'daily')
-  assert.equal(state.config.form.productName, '青柚气泡水')
-  assert.equal(state.config.form.activityName, '午后轻盈计划（示例活动）')
+  assert.equal(state.config.form.productName, 'AI超级助理')
+  assert.equal(state.config.form.activityName, '内容创作启动周（示例活动）')
   assert.equal(state.config.form.perWeek, 7)
   assert.equal(state.config.form.splitByDay, false)
-  assert.match(state.config.form.businessPurpose, /让熟人先感受到青柚气泡水的真实午后场景/)
+  assert.match(state.config.form.businessPurpose, /让熟人先看到用 AI超级助理 做内容创作的真实过程/)
   assert.ok(state.config.form.coreTasks.length > 10)
 
   assert.deepEqual(validateConfigAll(state.config.form), [])
@@ -727,7 +727,7 @@ test('U9 周配置：错误提示、采用/关闭 AI 示例建议与填入示例
   state = apply(state, { type: 'config-fill-example' })
   assert.equal(state.config.step, 2)
   assert.equal(state.config.form.mode, 'theme')
-  assert.equal(state.config.form.businessPurpose.includes('午后'), true)
+  assert.equal(state.config.form.businessPurpose.includes('AI超级助理'), true)
   assert.equal(validateConfigAll(state.config.form).length, 0)
   assert.match(state.notice!.text, /填入示例配置/)
 
@@ -735,7 +735,7 @@ test('U9 周配置：错误提示、采用/关闭 AI 示例建议与填入示例
   assert.ok(state.config.assist)
   assert.equal(state.config.assist!.field, 'businessPurpose')
   const purposeSuggestion = state.config.assist!.suggestion
-  assert.ok(purposeSuggestion.includes('青柚气泡水'))
+  assert.ok(purposeSuggestion.includes('AI超级助理'))
   state = apply(state, { type: 'config-assist-apply' })
   assert.equal(state.config.form.businessPurpose, purposeSuggestion)
   assert.equal(state.config.assist, null)
@@ -778,7 +778,7 @@ test('U9 周配置提交 → 运行中 → 示例排期草稿；再次确认变�
   assert.equal(planWeek.week.scheduleVersion, undefined)
   assert.equal(planWeek.items.length, 5)
   assert.equal(planWeek.contents.length, 0)
-  assert.equal(planWeek.week.businessPurpose.includes('午后'), true)
+  assert.equal(planWeek.week.businessPurpose.includes('AI超级助理'), true)
   assert.ok(planWeek.items.some((item) => item.contentDirection === '场景 / 问题激活'))
   assert.ok(planWeek.items.some((item) => item.contentDirection === '产品 / 价值认知'))
   assert.equal(planWeek.items.every((item) => item.generationStatus === 'pending'), true)
@@ -875,7 +875,7 @@ test('U9 周排期：逐条编辑、方向示例建议、取消与保存、空�
   assert.equal(state.planEditing?.error, '选题不能为空。')
   assert.equal(
     getWeekView(state)!.items.find((item) => item.id === 'msi-1215-2')!.topic,
-    '午后三点，试过青柚搭配的三位上班族这样说',
+    '客户问：AI 写出来会不会不像我？',
   )
   state = apply(state, { type: 'plan-edit-cancel' })
   assert.equal(state.planEditing, null)
@@ -901,7 +901,7 @@ test('U9 周排期：修改意见示例、按意见重新生成、停止与失�
   state = apply(state, { type: 'plan-revision-assist-apply' })
   assert.equal(state.planRevision, state.planRevisionSuggestion ?? state.planRevision)
   assert.match(state.notice!.text, /采用示例修改意见/)
-  assert.ok(state.planRevision.includes('试饮记录'))
+  assert.ok(state.planRevision.includes('客户问答记录'))
   const revisionText = state.planRevision
 
   state = apply(state, { type: 'plan-revise' })
@@ -917,7 +917,7 @@ test('U9 周排期：修改意见示例、按意见重新生成、停止与失�
   assert.equal(revised.week.status, 'draft')
   assert.equal(revised.items.length, 5)
   assert.equal(revised.contents.length, 0)
-  assert.equal(revised.items[0]!.topic, '周一不急着立目标，先把桌面收出一块空白')
+  assert.equal(revised.items[0]!.topic, '周一不急着立目标，先把这周的素材收进一个资料夹')
   assert.equal(revised.items[4]!.topic, '把这一周的忙乱折好，放进周五的便签里')
   assert.match(state.notice!.text, /按意见重新生成排期/)
   assert.match(state.notice!.text, /预置示例/)
@@ -988,7 +988,7 @@ test('U9 今日素材：填写、填入示例、跳过确认弹层与生成今�
   assert.equal(state.view, 'material')
   assert.equal(state.activeDate, '2026-12-17')
   const item = itemsForDate(getWeekView(state), '2026-12-17')[0]!
-  assert.equal(item.topic, '收工前十分钟，把今天的琐事留在便签里。')
+  assert.equal(item.topic, '收工前十分钟，把今天的改稿原因记在便签里。')
 
   state = apply(state, { type: 'material-open-skip' })
   assert.equal(state.material.skipConfirmOpen, true)
@@ -1082,8 +1082,8 @@ test('U9 今日内容：空态、正文采用当前版本、人工编辑替换�
   assert.equal(clampVersionIndex(4), 2)
   assert.equal(clampVersionIndex(-1), 0)
   assert.equal(clampVersionIndex(Number.NaN), 0)
-  assert.equal(getVersionMeta(contents[0]!, 1)!.angleTitle, '午后场景版')
-  assert.equal(getVersionMeta(contents[0]!, 2)!.naturalBridge, '有人问口味差别时，再私聊发口味说明。')
+  assert.equal(getVersionMeta(contents[0]!, 1)!.angleTitle, '实操记录版')
+  assert.equal(getVersionMeta(contents[0]!, 2)!.naturalBridge, '有人问细节时，再私聊介绍交付方式。')
   assert.equal(resolveContentBody(contents[0]!), contents[0]!.versions[1])
   assert.equal(resolveContentBody(contents[1]!), contents[1]!.editedText)
   assert.ok(resolveContentBody(contents[1]!).startsWith('（手动编辑示例）'))
@@ -1225,8 +1225,8 @@ test('U9 导出弹层：日期校验、空范围、草稿占位、示例 Markdow
   assert.ok(preview.includes('> 2026-12-14 至 2026-12-20'))
   assert.ok(preview.includes('不会下载或写入磁盘'))
   assert.ok(preview.includes('## 2026-12-15'))
-  assert.ok(preview.includes('### 01 · 低糖气泡饮怎么挑？看这三个标签就够了'))
-  assert.ok(preview.includes('版本二 · 午后场景版'))
+  assert.ok(preview.includes('### 01 · AI 写出来不像我？先看资料准备了三件事'))
+  assert.ok(preview.includes('版本二 · 实操记录版'))
   assert.ok(preview.includes('（手动编辑示例）'))
   assert.ok(preview.includes('> 该条尚未生成文案（示例占位）。'))
   assert.match(state.notice!.text, /导出 Markdown/)
@@ -1244,7 +1244,7 @@ test('U9 导出弹层：日期校验、空范围、草稿占位、示例 Markdow
   const draftPreview = state.export.preview!
   assert.ok(draftPreview.includes('2026-12-22'))
   assert.ok(draftPreview.includes('该条尚未生成文案（示例占位）'))
-  assert.ok(draftPreview.includes('冬日办公桌上的一罐清爽'))
+  assert.ok(draftPreview.includes('年底了，先把明年的内容素材整理一遍'))
   state = apply(state, { type: 'preview-copy', label: '复制导出预览', target: '2026-12-21 至 2026-12-24' })
   assert.match(state.notice!.text, /未写入系统剪贴板/)
   state = apply(state, { type: 'close-export' })
@@ -1383,7 +1383,7 @@ test('U9 SSR 默认快捷创作：页头、人设/导出、预览状态条、输
     '朋友圈运营',
     'UI 预览',
     '产品记忆',
-    '青柚小老板（示例人设）',
+    '四海（示例人设）',
     '人设',
     '导出',
     '预览状态切换（示例）',
@@ -1409,8 +1409,8 @@ test('U9 SSR 默认快捷创作：页头、人设/导出、预览状态条、输
     '生成朋友圈文案',
     '高级设置（原朋友圈流程）',
     '最近的作品记录（示例）（2）',
-    '午后三点，办公室里最需要的一点清爽。',
-    '周末和朋友在家小聚，提前冰好了一排。',
+    '写朋友圈之前，先把今天的素材交给助理。',
+    '客户问：AI 写出来会不会不像我？',
     '不调用模型、不上传、不持久保存、不生成真实文件',
     '本页为朋友圈运营独立 UI 参考',
   ])
@@ -1442,7 +1442,7 @@ test('U9 SSR 快捷创作：生成中、三版示例结果、素材面板、语�
   )
   const html = await render(withResult)
   assertIncludes(html, [
-    '青柚气泡水 · 朋友圈文案 · 产品种草型',
+    'AI超级助理 · 朋友圈文案 · 产品种草型',
     '示例结果 · 由本地预置样例整理，未调用模型 · 发布前请核对事实',
     '存为示例作品',
     '版本 1 · 场景代入版',
@@ -1451,7 +1451,7 @@ test('U9 SSR 快捷创作：生成中、三版示例结果、素材面板、语�
     '已结合（示例）',
     '查看本次示例使用的创作资料',
     '【创作场景】朋友圈 · 快捷创作',
-    '关于配料表的三句话.md',
+    '产品资料要点.md',
     '配图建议：',
   ])
   assert.equal((html.match(/class="mr-variant"/g) ?? []).length, 3)
@@ -1462,9 +1462,9 @@ test('U9 SSR 快捷创作：生成中、三版示例结果、素材面板、语�
   assertIncludes(await render(uploadOpen), [
     '选择示例素材文本',
     '不会打开文件选择器或读取本机文件',
-    '门店午后实拍观察.txt',
-    '关于配料表的三句话.md',
-    '周末新品试饮记录.txt',
+    '客户沟通记录.txt',
+    '产品资料要点.md',
+    '内容创作复盘.txt',
     '加入素材',
   ])
   const voiceOpen = apply(createInitialMomentsState(), { type: 'quick-toggle-tool', tool: 'voice' })
@@ -1521,13 +1521,13 @@ test('U9 SSR 周总览：进度环、周切换、7 天轨道、当天排期、�
     '周二 12-15',
     '当天目标：围绕内容方向完成朋友圈发布，并保留可核对的真实素材。',
     '已出稿',
-    '低糖气泡饮怎么挑？看这三个标签就够了',
-    '午后三点，试过青柚搭配的三位上班族这样说',
+    'AI 写出来不像我？先看资料准备了三件事',
+    '客户问：AI 写出来会不会不像我？',
     '发布顺序 01',
     '发布顺序 02',
     '专业价值',
     '业务证明',
-    '建议优先捕捉：罐身配料表与营养成分表（示例图）。',
+    '建议优先捕捉：本地资料库界面局部（示例图）。',
     '查看今日内容',
     '重新规划本周',
     '查看周计划',
@@ -1556,7 +1556,7 @@ test('U9 SSR 周总览：进度环、周切换、7 天轨道、当天排期、�
   // 加载骨架
   const loadingHtml = await render(apply(createInitialMomentsState(), { type: 'demo-loading' }))
   assertIncludes(loadingHtml, ['aria-busy="true"', 'mr-skeleton', '正在加载本周排期示例…（不读取真实数据）', 'aria-label="正在加载本周排期（示例）"'])
-  assert.equal(loadingHtml.includes('低糖气泡饮怎么挑'), false)
+  assert.equal(loadingHtml.includes('AI 写出来不像我'), false)
 
   // 加载失败
   const loadErrorHtml = await render(apply(createInitialMomentsState(), { type: 'demo-load-error' }))
@@ -1581,8 +1581,8 @@ test('U9 SSR 周配置向导：三步、模式卡片、发布节奏、目标表�
     '日常经营周',
     '主推产品（可选）',
     '主推活动（可选）',
-    'value="青柚气泡水"',
-    'value="午后轻盈计划（示例活动）"',
+    'value="AI超级助理"',
+    'value="内容创作启动周（示例活动）"',
     '下一步',
     '填入示例配置',
     '返回总览',
@@ -1604,11 +1604,11 @@ test('U9 SSR 周配置向导：三步、模式卡片、发布节奏、目标表�
     'AI 润色（示例）',
     '预置示例：',
     '生成一周排期',
-    '把本周主题产品和真实午后场景绑在一起',
+    '把本周主题产品和真实场景绑在一起，降低硬广感。',
   ])
 
   const assist = await render(apply(base, { type: 'config-fill-example' }, { type: 'config-assist', field: 'businessPurpose' }))
-  assertIncludes(assist, ['示例建议（未调用模型）', '采用建议', '关闭', '青柚气泡水'])
+  assertIncludes(assist, ['示例建议（未调用模型）', '采用建议', '关闭', 'AI超级助理'])
 
   // 空目标提交后的错误提示与错误通知
   const invalid = apply(base, { type: 'config-step', step: 2 }, { type: 'config-patch', patch: { businessPurpose: '', coreTasks: '' } }, { type: 'config-submit' })
@@ -1634,17 +1634,17 @@ test('U9 SSR 周排期：摘要、日期轨道、当日排期、编辑表单、�
     '日常经营周',
     '已确认',
     '排期版本：2026-12-14@preview-confirmed',
-    '让熟人先感受到青柚气泡水的真实午后场景，再自然进入私聊询问。',
-    '产品：青柚气泡水',
-    '活动：午后轻盈计划（示例活动）',
+    '让熟人先看到用 AI超级助理 做内容创作的真实过程，再自然进入私聊询问。',
+    '产品：AI超级助理',
+    '活动：内容创作启动周（示例活动）',
     '每周 7 条',
     'AI 排期结果（示例）',
     '周二',
     '12-15',
     '编辑 01',
     '编辑 02',
-    '低糖气泡饮怎么挑？看这三个标签就够了',
-    '建议优先捕捉：罐身配料表与营养成分表（示例图）。',
+    'AI 写出来不像我？先看资料准备了三件事',
+    '建议优先捕捉：本地资料库界面局部（示例图）。',
     '生成今日文案',
     '不满意这份排期？直接说要怎么改',
     'AI 优化修改意见（示例）',
@@ -1665,7 +1665,7 @@ test('U9 SSR 周排期：摘要、日期轨道、当日排期、编辑表单、�
     '真人生活',
     '保存',
     '取消',
-    'value="低糖气泡饮怎么挑？看这三个标签就够了"',
+    'value="AI 写出来不像我？先看资料准备了三件事"',
   ])
   const assisted = await render(apply(editing, { type: 'plan-edit-assist' }))
   assertIncludes(assisted, ['示例建议（未调用模型）', '采用建议', '建议将内容方向调整为'])
@@ -1701,8 +1701,8 @@ test('U9 SSR 今日素材：排期条、补充素材输入、填入示例、跳�
     '未手动补充时，会沿用排期里的选题与自动建议（示例）。',
     '排期条目 01',
     '真人生活 · 发布顺序 01',
-    '收工前十分钟，把今天的琐事留在便签里。',
-    '建议优先捕捉：便签与桌面小物俯拍（示例图）。',
+    '收工前十分钟，把今天的改稿原因记在便签里。',
+    '建议优先捕捉：便签与键盘俯拍（示例图）。',
     '今日补充素材（可选）',
     '填入示例素材',
     '跳过素材直接生成',
@@ -1727,16 +1727,16 @@ test('U9 SSR 今日内容：内容卡、示例/手动编辑标记、当前版本
   assertIncludes(html, [
     'data-current-view="day-content"',
     '今日朋友圈内容',
-    '今日主题：低糖气泡饮怎么挑？看这三个标签就够了',
+    '今日主题：AI 写出来不像我？先看资料准备了三件事',
     '今日共 2 条',
     '周二',
     '12-15',
-    '01 · 低糖气泡饮怎么挑？看这三个标签就够了',
-    '02 · 午后三点，试过青柚搭配的三位上班族这样说',
-    '0 蔗糖 0 脂肪，午后解腻不齁。',
+    '01 · AI 写出来不像我？先看资料准备了三件事',
+    '02 · 客户问：AI 写出来会不会不像我？',
+    '很多老板问我：AI 写出来会不会不像我？',
     '（手动编辑示例）',
-    '当前采用：版本二 · 午后场景版',
-    '当前采用：版本一 · 真实反馈版 · 已手动编辑',
+    '当前采用：版本二 · 实操记录版',
+    '当前采用：版本一 · 问答整理版 · 已手动编辑',
     '已手动编辑',
     '查看详情',
     '复制',
@@ -1763,21 +1763,21 @@ test('U9 SSR 内容详情抽屉：版本标签、正文与提示、编辑态、�
     '内容详情（示例）',
     '周二 12-15 · 第 1 条',
     '选题',
-    '低糖气泡饮怎么挑？看这三个标签就够了',
+    'AI 写出来不像我？先看资料准备了三件事',
     '版本一',
     '版本二',
     '版本三',
-    '标签避坑版',
-    '午后场景版',
-    '轻科普版',
-    '版本二 · 午后场景版',
+    '资料准备版',
+    '实操记录版',
+    '观点拆解版',
+    '版本二 · 实操记录版',
     '当前采用',
     '示例',
-    '下午三点，电脑右下角的时间总是走得特别慢。',
+    '很多老板问我：AI 写出来会不会不像我？',
     '配图建议：',
     '自然承接：',
-    '办公桌靠窗自然光，罐身水珠与便签同框（示例图）',
-    '下一条动态接着发“开罐声音”，做成小连载。',
+    '电脑旁的便签与键盘，自然光（示例图）',
+    '下一条接着发“改稿前后对比”。',
     '复制正文',
     '编辑正文',
     '优化指令',
@@ -1790,10 +1790,10 @@ test('U9 SSR 内容详情抽屉：版本标签、正文与提示、编辑态、�
   const viewing = apply(base, { type: 'drawer-view-version', version: 0 })
   const viewHtml = await render(viewing)
   assertIncludes(viewHtml, [
-    '版本一 · 标签避坑版',
+    '版本一 · 资料准备版',
     '当前采用「版本二」',
     '采用版本一',
-    '挑低糖气泡饮，我一般先翻到罐身背面看三件事',
+    '想让 AI 写出来的内容像自己',
   ])
   assert.equal(viewHtml.includes('当前采用「版本二」，采用「版本一」后会替换今日卡片展示的正文（仅当前页面示例）。'), true)
 
@@ -1801,7 +1801,7 @@ test('U9 SSR 内容详情抽屉：版本标签、正文与提示、编辑态、�
   const editing = apply(base, { type: 'drawer-edit-start' })
   const editHtml = await render(editing)
   assertIncludes(editHtml, ['编辑正文（仅当前页面预览）', '保存编辑', '取消', 'mr-drawer__edit'])
-  assert.ok(editHtml.includes('下午三点，电脑右下角的时间总是走得特别慢。'))
+  assert.ok(editHtml.includes('很多老板问我：AI 写出来会不会不像我？'))
 
   // 重写进行中按钮禁用
   const rewriting = apply(base, { type: 'drawer-instruction-change', value: '更口语化' })
@@ -1894,7 +1894,7 @@ test('U9 SSR 导出弹层、月历弹层与提示条：仅预览不下载；月�
     '复制预览文本',
     '# 朋友圈运营导出预览（示例）',
     '&gt; 2026-12-14 至 2026-12-20',
-    '### 01 · 低糖气泡饮怎么挑？看这三个标签就够了',
+    '### 01 · AI 写出来不像我？先看资料准备了三件事',
     '（手动编辑示例）',
     '&gt; 该条尚未生成文案（示例占位）。',
   ])

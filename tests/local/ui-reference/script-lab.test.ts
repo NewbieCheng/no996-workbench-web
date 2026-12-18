@@ -23,7 +23,7 @@ function sum(values: readonly number[]): number {
 
 function videoReadyConfig(): ReferenceScriptConfig {
   let config = script.createDefaultConfig('video')
-  config = { ...config, product: '青柚气泡水' }
+  config = { ...config, product: 'AI超级助理' }
   config = script.selectPurpose(config, 'acquisition')
   config = script.selectStructurePreset(config, 'acq-audience-callout')
   return script.fillSampleDetails(config)
@@ -142,7 +142,7 @@ test('默认配置与可见选项：视频/直播时长、平台、四类目的�
 
 test('目的选择：同步目标并清空旧结构；结构化预设在视频与直播下解析一致', () => {
   let config = script.createDefaultConfig('video')
-  config = { ...config, product: '青柚气泡水' }
+  config = { ...config, product: 'AI超级助理' }
   config = script.selectPurpose(config, 'acquisition')
   assert.equal(config.goal, '获客')
   assert.equal(config.purpose, 'acquisition')
@@ -180,11 +180,11 @@ test('目的选择：同步目标并清空旧结构；结构化预设在视频�
   assert.equal(persona.structure.kind, 'auto')
   assert.deepEqual(script.resolveStructureSegments(persona), [])
   assert.ok(script.validateAdvancedRequest(persona).ok === false)
-  assert.ok(script.validateAdvancedRequest({ ...persona, product: '青柚气泡水' }).ok === false)
+  assert.ok(script.validateAdvancedRequest({ ...persona, product: 'AI超级助理' }).ok === false)
 
   // 16 套结构都能解析为合法分段。
   for (const purpose of script.SCRIPT_PURPOSES) {
-    let next = script.selectPurpose({ ...config, product: '青柚气泡水' }, purpose.id)
+    let next = script.selectPurpose({ ...config, product: 'AI超级助理' }, purpose.id)
     for (const structure of purpose.structures) {
       next = script.selectStructurePreset(next, structure.id)
       const resolved = script.resolveStructureSegments(next)
@@ -195,7 +195,7 @@ test('目的选择：同步目标并清空旧结构；结构化预设在视频�
 
   // 直播：产品名 + 目标即可提交；默认结构与预设、自定义都能解析。
   let live = script.createDefaultConfig('live')
-  live = { ...live, product: '青柚气泡水 · 家庭装' }
+  live = { ...live, product: 'AI超级助理 · 家庭装' }
   assert.equal(script.checkReadiness(live).length, 0)
   assert.deepEqual(script.validateAdvancedRequest(live), { ok: true })
   assert.equal(script.activeLivePresetId(live), 'live-five-chapter')
@@ -232,7 +232,7 @@ test('资料完整性检查：视频关键事实必填、直播只校验产品�
     step: 0,
   })
 
-  let config: ReferenceScriptConfig = { ...empty, product: '青柚气泡水' }
+  let config: ReferenceScriptConfig = { ...empty, product: 'AI超级助理' }
   assert.deepEqual(script.checkReadiness(config).map((issue) => issue.field), ['purpose', 'structure'])
   assert.equal(script.validateAdvancedRequest(config).step, 1)
   assert.match(script.validateAdvancedRequest(config).message ?? '', /还缺 2 项：创作目的、叙事结构/)
@@ -262,7 +262,7 @@ test('资料完整性检查：视频关键事实必填、直播只校验产品�
 
   // 每个目的补全后都能走到「示例结果」。
   for (const purpose of script.SCRIPT_PURPOSES) {
-    let next = script.selectPurpose({ ...empty, product: '青柚气泡水' }, purpose.id)
+    let next = script.selectPurpose({ ...empty, product: 'AI超级助理' }, purpose.id)
     next = script.selectStructurePreset(next, purpose.structures[0]!.id)
     next = script.fillSampleDetails(next)
     assert.deepEqual(script.validateAdvancedRequest(next), { ok: true }, purpose.label)
@@ -330,7 +330,7 @@ test('自定义结构：至少两段、去重、最多 7（视频）/10（直播
   assert.equal(script.normalizeCustomSegments(Array.from({ length: 12 }, (_, i) => `段${i}`), 'video')?.length, 7)
 
   let live = script.createDefaultConfig('live')
-  live = { ...live, product: '青柚气泡水 · 家庭装' }
+  live = { ...live, product: 'AI超级助理 · 家庭装' }
   const unchanged = script.commitCustomSegments(live, ['只一段'])
   assert.equal(unchanged, live, '少于两段时不修改原配置')
   live = script.commitCustomSegments(live, ['开场', '讲干货', '答疑', '收尾'])
@@ -395,7 +395,7 @@ test('视频示例结果：分镜、时间码、评审、指标与硬校验全�
   assert.deepEqual(result.hardCheck.hits, [])
   const expectedChars = result.segments.map((segment) => segment.spoken.replace(/\s/g, '').length).reduce((a, b) => a + b, 0)
   assert.equal(result.hardCheck.charCount, expectedChars)
-  assert.match(result.config.product, /青柚气泡水/)
+  assert.match(result.config.product, /AI超级助理/)
 
   // 结果里的配置是独立快照：改原配置不会反向改结果。
   const before = result.config.product
@@ -454,7 +454,7 @@ test('直播示例结果：固定五章/知识直播/自定义结构都有时间
   assert.equal(knowledge.segments.at(-1)!.endSec, 900)
 
   const custom = script.commitCustomSegments(
-    { ...script.createDefaultConfig('live'), product: '青柚气泡水 · 家庭装' },
+    { ...script.createDefaultConfig('live'), product: 'AI超级助理 · 家庭装' },
     ['开场', '讲干货', '答疑', '收尾'],
   )
   const customResult = script.buildSampleResult(custom)
@@ -482,7 +482,7 @@ test('历史示例：两条独立快照，打开前可验证，示例配置互�
   videoHistory[0]!.config.product = '本地改写'
   videoHistory[0]!.config.materials.delivery = '本地改写'
   const freshVideoHistory = script.createInitialHistory('video')
-  assert.equal(freshVideoHistory[0]!.config.product, '青柚气泡水')
+  assert.equal(freshVideoHistory[0]!.config.product, 'AI超级助理')
   assert.notEqual(freshVideoHistory[0]!.config.materials.delivery, '本地改写')
 
   const liveHistory = script.createInitialHistory('live')
@@ -637,8 +637,8 @@ test('爆款拆解：本地规则识别钩子、要点、技巧、可复用结�
 
   const breakdown = script.analyzeReplicaText(script.SAMPLE_REFERENCE_TEXT)
   assert.ok(breakdown)
-  assert.equal(breakdown.hook, '你有没有发现，同样一瓶气泡水，有人喝的是口感，有人喝的是负担？')
-  assert.equal(breakdown.charCount, 128)
+  assert.equal(breakdown.hook, '你有没有发现，同样一个 AI 工具，有人用它写出像自己的内容，有人用几次就放下了？')
+  assert.equal(breakdown.charCount, 142)
   assert.equal(breakdown.estimatedSeconds, Math.max(5, Math.round(breakdown.charCount / 4.5)))
   assert.equal(breakdown.segments[0]!.role, '开头钩子')
   assert.deepEqual(breakdown.segments.map((segment) => segment.role), [
@@ -657,49 +657,49 @@ test('爆款拆解：本地规则识别钩子、要点、技巧、可复用结�
   assert.ok(breakdown.repeatable.some((item) => item.includes('只复刻结构和节奏')))
   assert.equal(breakdown.slots.length, breakdown.segments.length)
   assert.ok(breakdown.slots.every((slot) => slot.role && slot.source && slot.fillWith))
-  assert.match(breakdown.breakdown, /全文约 128 字/)
+  assert.match(breakdown.breakdown, /全文约 142 字/)
   assert.ok(breakdown.breakdown.includes('开头钩子'))
   assert.match(breakdown.transfer, /不照抄原句/)
 
   const short = script.buildReplicaVariant({
     breakdown,
-    productName: '青柚气泡水',
+    productName: 'AI超级助理',
     idea: '',
     length: 'short',
   })
   const auto = script.buildReplicaVariant({
     breakdown,
-    productName: '青柚气泡水',
+    productName: 'AI超级助理',
     idea: '',
     length: 'auto',
   })
   const deep = script.buildReplicaVariant({
     breakdown,
-    productName: '青柚气泡水',
+    productName: 'AI超级助理',
     idea: '',
     length: 'deep',
   })
   assert.ok(short.length > 0)
   assert.ok(short.length <= auto.length && auto.length <= deep.length)
-  assert.ok(short.includes('青柚气泡水'))
-  assert.ok(deep.includes('青柚气泡水'))
+  assert.ok(short.includes('AI超级助理'))
+  assert.ok(deep.includes('AI超级助理'))
   assert.ok(short.split('\n\n').length <= deep.split('\n\n').length)
   assert.equal(short.includes('开头钩子'), false, '正文不应把段落标签写进去')
 
   const withIdea = script.buildReplicaVariant({
     breakdown,
-    productName: '青柚气泡水',
+    productName: 'AI超级助理',
     idea: '我自己的观点先放第一句。',
     length: 'short',
   })
   assert.ok(withIdea.startsWith('我自己的观点先放第一句。'))
-  assert.ok(withIdea.includes('青柚气泡水'))
+  assert.ok(withIdea.includes('AI超级助理'))
 })
 
 test('快捷草稿：创作目的/结构、内容框架、爆款复刻都产出两份或一份示例口播与资料摘要', () => {
   const purposeDraft = script.buildQuickDraft({
-    productName: '青柚气泡水',
-    productLabel: '青柚气泡水（本地示例）',
+    productName: 'AI超级助理',
+    productLabel: 'AI超级助理（本地示例）',
     input: '今天想讲讲怎么挑气泡水',
     purposeId: 'opinion',
     structureId: 'opinion-step-teaching',
@@ -710,27 +710,27 @@ test('快捷草稿：创作目的/结构、内容框架、爆款复刻都产出�
     materialCount: 2,
     materialLabels: ['示例素材 A', '示例素材 B'],
   })
-  assert.equal(purposeDraft.productName, '青柚气泡水')
+  assert.equal(purposeDraft.productName, 'AI超级助理')
   assert.equal(purposeDraft.input, '今天想讲讲怎么挑气泡水')
   assert.equal(purposeDraft.frameworkName, '观点干货型 · 步骤教学型')
   assert.equal(purposeDraft.variants.length, 2)
   assert.equal(purposeDraft.replica, false)
   assert.equal(purposeDraft.personaUsed, true)
   assert.equal(purposeDraft.materialCount, 2)
-  assert.ok(purposeDraft.variants.every((variant) => variant.includes('青柚气泡水')))
+  assert.ok(purposeDraft.variants.every((variant) => variant.includes('AI超级助理')))
   assert.ok(purposeDraft.variants.every((variant) => variant.includes('今天想讲讲怎么挑气泡水')))
   assert.notEqual(purposeDraft.variants[0], purposeDraft.variants[1])
   const context = purposeDraft.contextText
   assert.match(context, /【本次示例使用的创作资料】/)
-  assert.match(context, /产品：青柚气泡水（本地示例）/)
-  assert.match(context, /人设：青柚内容主理人（示例）/)
+  assert.match(context, /产品：AI超级助理（本地示例）/)
+  assert.match(context, /人设：四海（示例）/)
   assert.match(context, /示例素材 A/)
   assert.match(context, /创作目的：观点干货型/)
   assert.match(context, /叙事结构：步骤教学型/)
   assert.match(context, /不会发送给模型、服务或第三方/)
 
   const frameworkDraft = script.buildQuickDraft({
-    productName: '青柚气泡水',
+    productName: 'AI超级助理',
     input: '挑气泡水先看这三处',
     frameworkId: 'list',
     replicaOpen: false,
@@ -740,7 +740,7 @@ test('快捷草稿：创作目的/结构、内容框架、爆款复刻都产出�
   })
   assert.equal(frameworkDraft.frameworkName, '干货清单型')
   assert.equal(frameworkDraft.variants.length, 2)
-  assert.ok(frameworkDraft.variants.every((variant) => variant.includes('青柚气泡水')))
+  assert.ok(frameworkDraft.variants.every((variant) => variant.includes('AI超级助理')))
   assert.ok(frameworkDraft.variants[0]!.split('\n\n').length >= 4)
   assert.match(frameworkDraft.contextText, /人设：未注入人设/)
   assert.match(frameworkDraft.contextText, /内容框架：干货清单型/)
@@ -760,7 +760,7 @@ test('快捷草稿：创作目的/结构、内容框架、爆款复刻都产出�
   const breakdown = script.analyzeReplicaText(script.SAMPLE_REFERENCE_TEXT)
   assert.ok(breakdown)
   const replicaDraft = script.buildQuickDraft({
-    productName: '青柚气泡水',
+    productName: 'AI超级助理',
     input: '我自己的观点',
     purposeId: 'opinion',
     structureId: 'opinion-step-teaching',
@@ -774,7 +774,7 @@ test('快捷草稿：创作目的/结构、内容框架、爆款复刻都产出�
   assert.equal(replicaDraft.replica, true)
   assert.equal(replicaDraft.variants.length, 1)
   assert.ok(replicaDraft.variants[0]!.startsWith('我自己的观点'))
-  assert.ok(replicaDraft.variants[0]!.includes('青柚气泡水'))
+  assert.ok(replicaDraft.variants[0]!.includes('AI超级助理'))
   assert.match(replicaDraft.contextText, /爆款复刻：已开启（成稿篇幅：短稿）/)
   assert.equal(/Codex|豆包/.test(replicaDraft.variants.join('\n') + replicaDraft.contextText), false)
 
@@ -788,24 +788,24 @@ test('快捷草稿：创作目的/结构、内容框架、爆款复刻都产出�
 })
 
 test('快捷想法与框架文案：本地模板循环、带入产品和选择的框架', () => {
-  const generic0 = script.pickQuickIdea({ productName: '青柚气泡水', round: 0 })
-  const generic1 = script.pickQuickIdea({ productName: '青柚气泡水', round: 1 })
-  assert.ok(generic0.includes('青柚气泡水'))
-  assert.ok(generic1.includes('青柚气泡水'))
+  const generic0 = script.pickQuickIdea({ productName: 'AI超级助理', round: 0 })
+  const generic1 = script.pickQuickIdea({ productName: 'AI超级助理', round: 1 })
+  assert.ok(generic0.includes('AI超级助理'))
+  assert.ok(generic1.includes('AI超级助理'))
   assert.notEqual(generic0, generic1)
   assert.equal(script.pickQuickIdea({ round: 0 }).includes('你的产品'), true)
-  assert.equal(script.pickQuickIdea({ productName: '青柚气泡水', round: 0 }), script.pickQuickIdea({ productName: '青柚气泡水', round: 4 }))
+  assert.equal(script.pickQuickIdea({ productName: 'AI超级助理', round: 0 }), script.pickQuickIdea({ productName: 'AI超级助理', round: 4 }))
 
-  const opinion = script.pickQuickIdea({ productName: '青柚气泡水', purposeId: 'opinion', round: 0 })
-  assert.ok(opinion.includes('青柚气泡水'))
+  const opinion = script.pickQuickIdea({ productName: 'AI超级助理', purposeId: 'opinion', round: 0 })
+  assert.ok(opinion.includes('AI超级助理'))
   assert.notEqual(opinion, generic0)
   for (const purposeId of ['opinion', 'acquisition', 'conversion', 'persona'] as const) {
-    const idea = script.pickQuickIdea({ productName: '青柚气泡水', purposeId, round: 0 })
-    assert.ok(idea.includes('青柚气泡水'), purposeId)
+    const idea = script.pickQuickIdea({ productName: 'AI超级助理', purposeId, round: 0 })
+    assert.ok(idea.includes('AI超级助理'), purposeId)
   }
   for (const framework of script.QUICK_VIDEO_FRAMEWORKS) {
-    const idea = script.pickQuickIdea({ productName: '青柚气泡水', frameworkId: framework.id, round: 0 })
-    assert.ok(idea.includes('青柚气泡水'), framework.id)
+    const idea = script.pickQuickIdea({ productName: 'AI超级助理', frameworkId: framework.id, round: 0 })
+    assert.ok(idea.includes('AI超级助理'), framework.id)
     assert.ok(script.quickFrameworkStructureText(framework).includes('→'))
     assert.ok(script.quickFrameworkById(framework.id) === framework)
   }
@@ -942,7 +942,7 @@ test('源码边界：页面 / 数据 / 模型 / 样式无网络、存储、文�
     assert.ok(model.includes(text), `model.ts 缺少预期内容：${text}`)
   }
   assert.ok(data.includes('SAMPLE_REFERENCE_TEXT'))
-  assert.ok(data.includes('青柚气泡水'))
+  assert.ok(data.includes('AI超级助理'))
   assert.ok(data.includes('痛点反转型') && data.includes('避坑提醒型'))
   assert.ok(data.includes('福利说明') && data.includes('常见问题一'))
   assert.ok(page.includes('key={mode}'), '切换 mode 时应重置内部状态')

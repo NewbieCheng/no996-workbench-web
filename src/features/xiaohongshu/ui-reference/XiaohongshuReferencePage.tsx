@@ -969,7 +969,7 @@ function XhsWizardPanel({
                   className="xhs-ref-textarea"
                   rows={3}
                   maxLength={120}
-                  placeholder="例如：周末野餐怎么拍，才不像摆拍广告"
+                  placeholder="例如：AI 写出来不像我，先看资料准备了三件事"
                   value={topic}
                   onChange={(event) => setTopic(event.target.value)}
                 />

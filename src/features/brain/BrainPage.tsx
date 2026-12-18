@@ -1547,7 +1547,7 @@ export default function BrainPage({ initialTab = 'memory', context = 'memory' }:
                 value={entityNameInput}
                 onChange={(event) => setEntityNameInput(event.target.value)}
                 maxLength={80}
-                placeholder="如：林姐 / 青柚气泡水 / 朋友圈上新"
+                placeholder="如：四海 / AI超级助理 / 朋友圈上新"
                 aria-label="主体名称"
               />
             </Field>

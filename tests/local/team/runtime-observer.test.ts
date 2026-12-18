@@ -53,9 +53,10 @@ test('runtime appends the team-mode patch beside assistant-stream and forwards r
     const harness = fake.last()
     const options = harness.options as { patches?: string[]; env: Record<string, string | undefined> }
     assert.ok(Array.isArray(options.patches))
-    assert.equal(options.patches!.length, 2)
+    assert.equal(options.patches!.length, 3)
     assert.match(options.patches![0]!, /plugins[\\/]assistant-stream[\\/]cordis\.patch\.yml$/)
     assert.match(options.patches![1]!, /plugins[\\/]team-mode[\\/]cordis\.patch\.yml$/)
+    assert.match(options.patches![2]!, /plugins[\\/]doubao-cli[\\/]cordis\.patch\.yml$/)
     // The assistant-stream bridge wiring is unchanged.
     assert.match(options.env.WORKBENCH_ASSISTANT_STREAM_URL ?? '', /^tcp:\/\/127\.0\.0\.1:\d+$/)
     assert.match(options.env.WORKBENCH_ASSISTANT_STREAM_TOKEN ?? '', /^[0-9a-f]{64}$/)
@@ -148,8 +149,8 @@ test('observer exceptions are isolated from the run result, stream and diagnosti
   }
 })
 
-test('team and assistant-stream patches can each be disabled independently', async () => {
-  // Team patch disabled: only the assistant-stream patch remains.
+test('team, assistant-stream, and doubao-cli patches can each be disabled independently', async () => {
+  // Team patch disabled: assistant-stream and doubao-cli remain.
   const fakeA = createFakeSdk()
   const rootA = tempRoot()
   const runtimeA = createRuntime(patchOptions({
@@ -161,14 +162,15 @@ test('team and assistant-stream patches can each be disabled independently', asy
     assert.equal((await runtimeA.start()).state, 'ready')
     const patches = (fakeA.last().options as { patches?: string[] }).patches
     assert.ok(Array.isArray(patches))
-    assert.equal(patches!.length, 1)
+    assert.equal(patches!.length, 2)
     assert.match(patches![0]!, /plugins[\\/]assistant-stream[\\/]cordis\.patch\.yml$/)
+    assert.match(patches![1]!, /plugins[\\/]doubao-cli[\\/]cordis\.patch\.yml$/)
   } finally {
     await runtimeA.close()
     rmSync(rootA, { recursive: true, force: true })
   }
 
-  // Assistant-stream disabled: only the team-mode patch remains.
+  // Assistant-stream disabled: team-mode and doubao-cli remain.
   const fakeB = createFakeSdk()
   const rootB = tempRoot()
   const runtimeB = createRuntime(patchOptions({
@@ -182,8 +184,9 @@ test('team and assistant-stream patches can each be disabled independently', asy
     assert.equal((await runtimeB.start()).state, 'ready')
     const options = fakeB.last().options as { patches?: string[]; env: Record<string, string | undefined> }
     assert.ok(Array.isArray(options.patches))
-    assert.equal(options.patches!.length, 1)
+    assert.equal(options.patches!.length, 2)
     assert.match(options.patches![0]!, /plugins[\\/]team-mode[\\/]cordis\.patch\.yml$/)
+    assert.match(options.patches![1]!, /plugins[\\/]doubao-cli[\\/]cordis\.patch\.yml$/)
     assert.equal(options.env.WORKBENCH_ASSISTANT_STREAM_URL, undefined)
     assert.equal(options.env.WORKBENCH_ASSISTANT_STREAM_TOKEN, undefined)
   } finally {
@@ -199,6 +202,7 @@ test('team and assistant-stream patches can each be disabled independently', asy
     loadSdk: fakeSdkLoader(fakeC),
     assistantStreamPatchPath: null,
     teamModePatchPath: null,
+    doubaoCliPatchPath: null,
   }) as any)
   try {
     assert.equal((await runtimeC.start()).state, 'ready')

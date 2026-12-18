@@ -21,9 +21,15 @@ export function setApiHeaders(res: ServerResponse): void {
   res.setHeader('Content-Security-Policy', API_CSP)
 }
 
-export function sendJson(res: ServerResponse, status: number, payload: unknown): void {
+export function sendJson(
+  res: ServerResponse,
+  status: number,
+  payload: unknown,
+  extraHeaders?: Record<string, string>,
+): void {
   if (res.writableEnded) return
   setApiHeaders(res)
+  for (const [name, value] of Object.entries(extraHeaders ?? {})) res.setHeader(name, value)
   res.statusCode = status
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
   res.end(JSON.stringify(payload))

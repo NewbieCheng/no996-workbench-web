@@ -108,7 +108,7 @@ export default function WeekConfigView({ state, dispatch }: Props) {
                   <input
                     className="mr-input"
                     value={form.productName}
-                    placeholder="例如：青柚气泡水"
+                    placeholder="例如：AI超级助理"
                     onChange={(event) => patch({ productName: event.target.value })}
                   />
                 </label>
@@ -117,7 +117,7 @@ export default function WeekConfigView({ state, dispatch }: Props) {
                   <input
                     className="mr-input"
                     value={form.activityName}
-                    placeholder="例如：午后轻盈计划（示例）"
+                    placeholder="例如：内容创作启动周（示例）"
                     onChange={(event) => patch({ activityName: event.target.value })}
                   />
                 </label>

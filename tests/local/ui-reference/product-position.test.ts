@@ -185,11 +185,11 @@ test('U8 产品定位初始样例由虚构产品与共享样例组成，状态�
   first.reports['ai-report-v11']!.view.chapters[0]!.title = '被改写的章节'
   first.formErrors.name = '被改写的错误'
   assert.deepEqual(snapshotOfShared(), before)
-  assert.equal(shared.demoProduct.name, '青柚气泡水')
+  assert.equal(shared.demoProduct.name, 'AI超级助理')
   const fresh = model.createInitialProductPositionState()
   assert.equal(fresh.items[1]!.name, shared.demoProduct.name)
   assert.equal(fresh.items[1]!.answers.usage, shared.demoProduct.description)
-  assert.equal(fresh.items[1]!.specs[0]!.price, '示例价 6 元 / 罐')
+  assert.equal(fresh.items[1]!.specs[0]!.price, '29,800 元 / 套')
   assert.equal(fresh.reports['ai-report-v11']!.view.chapters[0]!.title, '产品与定位')
   assert.equal(fresh.history[model.AI_PRODUCT_ID]!.length, 3)
 
@@ -360,7 +360,7 @@ test('U8 生成前诊断会区分缺基本信息、缺产品内容，并可通�
   const initial = model.createInitialProductPositionState()
   const missing = apply(initial, { type: 'select-product', id: shared.MISSING_MATERIALS_PRODUCT_ID })
   assert.equal(missing.mode, 'input')
-  assert.ok(missing.notice?.text.includes('青柚气泡水 · 蜜桃限定'))
+  assert.ok(missing.notice?.text.includes('待补资料版'))
   const before = model.checkProductAdequacy(model.selectedProduct(missing)!)
   assert.equal(before.status, 'insufficient')
   assert.equal(before.code, 'missing-substance')
@@ -486,7 +486,7 @@ test('U8 生成流程展示阶段进度并产出示例报告，重新生成会�
   assert.ok(again.reports['local-report-1'])
   assert.equal(model.latestReportFor(completed, model.AI_PRODUCT_ID)?.versionLabel, '示例版本 v1.2')
 
-  // 青柚气泡水的示例报告从 v1.0 递增到 v1.1。
+  // AI超级助理的示例报告从 v1.0 递增到 v1.1。
   let demo = apply(model.createInitialProductPositionState(), { type: 'select-product', id: shared.DEMO_PRODUCT_ID })
   assert.equal(demo.mode, 'report')
   demo = apply(demo, { type: 'start-analyze' }, { type: 'complete-analysis' })
@@ -555,7 +555,7 @@ test('U8 产品切换、删除确认、新建与恢复只影响当前页面预�
   assert.equal(deleted.history[model.AI_PRODUCT_ID], undefined)
   assert.equal(Object.hasOwn(deleted.reports, 'ai-report-v11'), true)
   assert.equal(deleted.notice?.action, 'delete-product')
-  assert.ok(deleted.notice?.text.includes('已切换到「青柚气泡水」'))
+  assert.ok(deleted.notice?.text.includes('已切换到「AI超级助理」'))
   assert.ok(deleted.notice?.text.includes('不删除任何真实档案'))
   assert.equal(initial.items.length, 3)
 

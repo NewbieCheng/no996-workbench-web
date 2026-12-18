@@ -223,13 +223,13 @@ export const POSTER_IMAGE_LABELS: Record<string, string> = {
   'photo-front': '正面白底',
   'photo-angle-45': '45° 侧转',
   'photo-side': '侧面轮廓',
-  'photo-back': '背面配料',
-  'photo-top': '俯视罐盖',
-  'photo-detail': '青柚果肉特写',
-  'photo-package': '六罐装包装',
-  'scene-ice': '午后加冰场景',
-  'scene-commute': '通勤随身场景',
-  'scene-party': '朋友聚会场景',
+  'photo-back': '背面说明',
+  'photo-top': '俯视包装',
+  'photo-detail': '资料库细节特写',
+  'photo-package': '整套交付物',
+  'scene-ice': '内容创作场景',
+  'scene-commute': '移动办公场景',
+  'scene-party': '团队协作场景',
 }
 
 export function posterImageLabel(imageId: string): string {
@@ -298,7 +298,7 @@ const SHARED_COPY_IMAGE: Record<string, string> = {
   'copy-ingredient': 'photo-detail',
 }
 
-const INGREDIENT_SPEC_FOOTNOTE = '配料（示例）：水、青柚汁、赤藓糖醇、二氧化碳、柠檬酸；净含量 330ml'
+const INGREDIENT_SPEC_FOOTNOTE = '费用说明（示例）：29,800 元/套；一台电脑一套；客户自行承担模型调用费'
 
 function signatureOf(product: ReferenceProduct): string {
   const name = product.name.trim() || '未命名产品'
@@ -365,34 +365,34 @@ function buildDerivedDrafts(product: ReferenceProduct): PosterDraft[] {
     {
       id: 'copy-scene-commute',
       kind: 'marketing-scene',
-      badge: product.scenarios[1]?.trim() || '通勤随身',
-      title: commuteInsight?.title ?? '通勤包里的随手一罐',
-      subtitle: commuteInsight?.description ?? '330ml 轻便、易携带，适合放进通勤包侧袋。',
+      badge: product.scenarios[1]?.trim() || '短视频',
+      title: commuteInsight?.title ?? '写内容前，先把素材交给助理',
+      subtitle: commuteInsight?.description ?? '本地部署，一台电脑一套，资料留在自己电脑上。',
       bullets: [...sceneCopy.bullets],
       footnote: positioning,
-      callToAction: '通勤路上，也给自己一点果香',
+      callToAction: '先写一版像你的初稿',
       imageId: 'scene-commute',
       tone: sceneCopy.tone,
     },
     {
       id: 'copy-scene-party',
       kind: 'marketing-scene',
-      badge: '聚会时刻',
-      title: product.scenarios[2]?.trim() || '朋友聚会',
-      subtitle: '一起开罐，细密气泡配微苦柚香，解腻不齁。',
+      badge: '团队协作',
+      title: product.scenarios[2]?.trim() || '公众号 / 小红书',
+      subtitle: '把个人经历、产品资料和过往作品放进本地资料库。',
       bullets: [...sceneCopy.bullets],
       footnote: positioning,
-      callToAction: '一起开罐，清爽刚刚好',
+      callToAction: '从一次内容创作开始',
       imageId: 'scene-party',
       tone: sceneCopy.tone,
     },
     {
       id: 'copy-selling-juice',
       kind: 'marketing-selling-point',
-      badge: '真果汁添加',
-      title: realJuice?.title ?? '真实青柚汁添加',
-      subtitle: realJuice?.description ?? '青柚果香自然，微苦后回甘。',
-      bullets: ['0 蔗糖 0 脂肪', '每罐约 18 kcal', '微苦柚香，解腻不齁'],
+      badge: '本地部署',
+      title: realJuice?.title ?? '本地部署，一台电脑一套',
+      subtitle: realJuice?.description ?? '工作台部署在自己电脑上，资料留在本地。',
+      bullets: ['可远程或上门部署', '一台电脑一套', '当前聚焦内容创作'],
       footnote: `事实依据：${realJuice?.evidence ?? ''}`,
       callToAction: sellingCopy.callToAction,
       imageId: 'photo-angle-45',
@@ -401,10 +401,10 @@ function buildDerivedDrafts(product: ReferenceProduct): PosterDraft[] {
     {
       id: 'copy-selling-bubbles',
       kind: 'marketing-selling-point',
-      badge: '口感记忆点',
-      title: bubbles?.title ?? '细密气泡，解腻不齁',
-      subtitle: bubbles?.description ?? '气泡更细、更柔和，配合微苦柚香。',
-      bullets: ['真实青柚汁添加', '0 蔗糖 0 脂肪', '每罐约 18 kcal'],
+      badge: '持续更新',
+      title: bubbles?.title ?? '按改稿持续更新写作要求',
+      subtitle: bubbles?.description ?? '把改稿和原因整理成下一次写作的参考。',
+      bullets: ['个人经历与业务资料', '按改稿持续更新', '越用越像本人'],
       footnote: `事实依据：${bubbles?.evidence ?? ''}`,
       callToAction: sellingCopy.callToAction,
       imageId: 'photo-side',
@@ -413,10 +413,10 @@ function buildDerivedDrafts(product: ReferenceProduct): PosterDraft[] {
     {
       id: 'copy-ingredient-juice',
       kind: 'product-ingredient',
-      badge: '核心成分',
-      title: '真实青柚汁',
-      subtitle: realJuice?.description ?? '青柚果香自然，微苦后回甘。',
-      bullets: ['细密气泡工艺', '不添加人工色素（示例口径）', '330ml 清爽一罐'],
+      badge: '交付内容',
+      title: '一套内容创作流程',
+      subtitle: '交付后客户可独立操作的内容创作流程。',
+      bullets: ['已部署的工作台', '可独立操作的创作流程', '持续训练和优化助理的方法'],
       footnote: INGREDIENT_SPEC_FOOTNOTE,
       callToAction: ingredientCopy.callToAction,
       imageId: 'photo-angle-45',
@@ -425,10 +425,10 @@ function buildDerivedDrafts(product: ReferenceProduct): PosterDraft[] {
     {
       id: 'copy-ingredient-bubbles',
       kind: 'product-ingredient',
-      badge: '工艺细节',
-      title: '细密气泡工艺',
-      subtitle: '细密气泡带来更轻盈的口感，解腻不齁。',
-      bullets: ['真实青柚汁', '不添加人工色素（示例口径）', '0 蔗糖 0 脂肪'],
+      badge: '训练资料',
+      title: '个人经历与业务资料',
+      subtitle: '个人经历、产品资料、客户常见问题和过往作品。',
+      bullets: ['个人经历', '产品资料', '过往作品'],
       footnote: INGREDIENT_SPEC_FOOTNOTE,
       callToAction: ingredientCopy.callToAction,
       imageId: 'photo-package',
@@ -502,17 +502,17 @@ export function createInitialPosterEditorState(): PosterEditorState {
 
 export const LONG_COPY_SAMPLE = {
   title:
-    '午后三点，给自己一罐青柚气泡水，把今天剩下的时间慢慢还给自己，去阳台晒一会儿太阳，听一会儿喜欢的歌，让整个下午都轻盈起来',
+    '每天写朋友圈之前，先把今天的素材和观点交给本地部署的 AI超级助理，让它参考你的语气和产品信息，先写出一版像你的初稿',
   subtitle:
-    '真实青柚汁搭配细密气泡，入口清爽、微苦回甘；不靠浓甜和夸张功效，只想让忙碌的下午多一点轻松的果香。',
+    '把本人经历和业务资料，变成一台越用越像你的本地 AI 助理；你核对事实、修改措辞，再把改稿原因留作下一次的参考。',
   bulletsText: [
-    '午后加冰，果香更清爽｜也可以放进通勤包，随时给自己一点轻盈的果味，不必等到周末',
-    '330ml 随身一罐｜低糖配方，不靠浓甜也能有好口感，午后、通勤与朋友聚会都合适',
-    '0 蔗糖 0 脂肪｜每罐约 18 kcal，具体以实际产品标签与检测报告为准',
+    '本地部署，一台电脑一套｜资料留在自己的电脑上，可远程部署或上门部署',
+    '个人经历、产品资料、过往作品｜都能作为助理的参考资料，不用每次重复交代业务',
+    '按改稿持续更新要求｜把改稿和原因整理成下一次写作的参考，让助理越用越像本人',
   ].join('\n'),
   footnote:
-    '配料（示例）：水、青柚汁、赤藓糖醇、二氧化碳、柠檬酸；净含量 330ml；以上内容为虚构样例，仅用于版式预览。',
-  callToAction: '把午后还给自己，慢慢喝完这一罐青柚气泡水',
+    '费用说明（示例）：29,800 元/套，一台电脑一套；客户自行承担模型调用费；以上内容为示例，仅用于版式预览。',
+  callToAction: '先从一条朋友圈开始，试试 AI超级助理',
 } as const
 
 /** 把长文案示例填入当前草稿（返回新对象，不改入参）。 */

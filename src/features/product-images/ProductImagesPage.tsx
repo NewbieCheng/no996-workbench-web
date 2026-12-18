@@ -221,7 +221,7 @@ export default function ProductImagesPage({ onNotice }: ProductImagesPageProps =
     showNotice(
       previewNotice('select-product', {
         target: first?.name.trim() || '示例产品',
-        effect: '已恢复共享示例产品列表并切换到青柚气泡水。',
+        effect: '已恢复共享示例产品列表并切换到 AI超级助理。',
       }),
     )
   }

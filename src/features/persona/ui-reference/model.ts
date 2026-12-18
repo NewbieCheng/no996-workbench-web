@@ -1365,11 +1365,11 @@ export function createInitialRecords(): PersonaRecord[] {
     : DEMO_CANDIDATES_MARKDOWN
   const mainSummary = parsedCandidates
     ? fieldValue(parsedCandidates.positioning.B, '一句话专业定位')
-    : '只写社区小店，让街坊看完就愿意出门'
+    : '正在用 AI 做业务增长的操盘手，把做过的事讲明白'
 
   const main: PersonaRecord = {
     id: DEMO_PERSONA_ID,
-    name: '林晚 · 品牌内容顾问',
+    name: '四海 · AI落地创业者',
     mode: 'advanced',
     isActive: true,
     content: mainContent,
@@ -1388,7 +1388,7 @@ export function createInitialRecords(): PersonaRecord[] {
 
   const selecting: PersonaRecord = {
     id: DEMO_SELECT_PERSONA_ID,
-    name: '周末小店观察',
+    name: '增长头马 · 公众号人设',
     mode: 'simple',
     isActive: false,
     content: '',
@@ -1403,7 +1403,7 @@ export function createInitialRecords(): PersonaRecord[] {
 
   const draft: PersonaRecord = {
     id: DEMO_DRAFT_PERSONA_ID,
-    name: '阿澄的咖啡笔记',
+    name: '四海AI增长圈 · 草稿',
     mode: 'simple',
     isActive: false,
     content: '',

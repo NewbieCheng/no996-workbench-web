@@ -82,9 +82,9 @@ function ledgerCategoryIcon(category: LedgerCategory) {
 /**
  * U13 账号与资产 UI 参考（独立页面，默认导出，无必填 props）。
  *
- * 覆盖：虚构个人配置、空间与方案信息、总可用 / 临时 / 永久 / 专家积分、
+ * 覆盖：示例个人配置、空间与方案信息、总可用 / 临时 / 永久 / 专家积分、
  * 本期用量进度、增值服务与资产说明、近期账本记录及筛选 / 空态、
- * 充值入口与刷新资产的预览反馈。所有数据为局部只读虚构样例，不调用旧 Auth、API 或存储。
+ * 充值入口与刷新资产的预览反馈。所有数据为局部只读示例样例，不调用旧 Auth、API 或存储。
  */
 export default function AccountReferencePage({
   onNotice,
@@ -147,7 +147,7 @@ export default function AccountReferencePage({
           <div className="accref-title-row">
             <h1 className="accref-title">{UI_ACCOUNT_TITLE}</h1>
             <span className="accref-badge">{UI_REFERENCE_LABEL}</span>
-            <span className="accref-badge accref-badge--soft">虚构个人配置</span>
+            <span className="accref-badge accref-badge--soft">示例个人配置</span>
             {state.refreshCount > 0 ? (
               <span className="accref-badge accref-badge--soft" data-testid="account-refresh-count">
                 预览刷新 ×{state.refreshCount}
@@ -188,7 +188,7 @@ export default function AccountReferencePage({
           <div>
             <h2 className="accref-section-title">当前登录账户</h2>
             <p className="accref-section-desc">
-              虚构个人资料与空间配置 · 不读取真实登录状态，不展示任何真实账号凭据或密钥。
+              示例个人资料与空间配置 · 不读取真实登录状态，不展示任何真实账号凭据或密钥。
             </p>
           </div>
           <span className="accref-chip accref-chip--plan">
@@ -206,7 +206,7 @@ export default function AccountReferencePage({
               <span className="accref-chip">{profile.roleLabel}</span>
               <span className="accref-chip accref-chip--verified">示例已核验标记</span>
             </div>
-            <span className="accref-identity__mail">{profile.email}（虚构邮箱）</span>
+            <span className="accref-identity__mail">{profile.email}（示例邮箱）</span>
             <span className="accref-identity__joined">开通于 {profile.joinedLabel}</span>
           </div>
           <div className="accref-identity__space">
@@ -361,7 +361,7 @@ export default function AccountReferencePage({
             })}
           </ul>
           <p className="accref-footnote">
-            用量条仅展示虚构统计，按固定样例绘制，不根据真实调用实时变化。
+            用量条仅展示示例统计，按固定样例绘制，不根据真实调用实时变化。
           </p>
         </section>
 
@@ -401,7 +401,7 @@ export default function AccountReferencePage({
           <div>
             <h2 className="accref-section-title">近期账本记录</h2>
             <p className="accref-section-desc">
-              最新 6 条虚构积分流水；当前筛选「{LEDGER_FILTERS.find((item) => item.value === state.ledgerFilter)?.label ?? '全部记录'}」。
+              最新 6 条示例积分流水；当前筛选「{LEDGER_FILTERS.find((item) => item.value === state.ledgerFilter)?.label ?? '全部记录'}」。
             </p>
           </div>
           <div className="accref-ledger-head__right">
@@ -477,7 +477,7 @@ export default function AccountReferencePage({
         )}
 
         <p className="accref-footnote">
-          账本记录与筛选只作用于当前页面的虚构样例；“专家积分”筛选默认无流水，用于查看原版空态样式。所有划扣说明均不对应真实扣费。
+          账本记录与筛选只作用于当前页面的示例样例；“专家积分”筛选默认无流水，用于查看原版空态样式。所有划扣说明均不对应真实扣费。
         </p>
       </section>
 

@@ -349,19 +349,19 @@ test('U13 素材筛选、媒体口径与任务/日期分组保持确定性', () 
   assert.equal(model.defaultMediaTab(materials.find((item) => item.id === 'm-links-1')!), 'video')
   assert.equal(model.defaultMediaTab(materials.find((item) => item.id === 'm-coffee-1')!), 'image')
   assert.equal(model.defaultMediaTab({ ...materials[0]!, media: { images: [], videos: [], covers: [materials[0]!.media.covers[0]!] } }), 'cover')
-  assert.equal(model.getMaterialById(materials, 'm-coffee-3')?.author, '阿柚的厨房')
+  assert.equal(model.getMaterialById(materials, 'm-coffee-3')?.author, '增长头马')
   assert.equal(model.getMaterialById(materials, 'missing'), undefined)
 
   const xhs = model.filterMaterials(materials, 'xiaohongshu', '')
   assert.ok(xhs.length >= 4)
   assert.ok(xhs.every((material) => material.platformId === 'xiaohongshu'))
   assert.deepEqual(model.filterMaterials(materials, 'weixin', ''), [])
-  assert.equal(model.filterMaterials(materials, 'all', '气泡水').some((material) => material.id === 'm-links-1'), true)
-  assert.equal(model.filterMaterials(materials, 'all', '  通勤咖啡  ').length, 4)
+  assert.equal(model.filterMaterials(materials, 'all', 'AI超级助理').some((material) => material.id === 'm-links-1'), true)
+  assert.equal(model.filterMaterials(materials, 'all', '  AI落地  ').length, 7)
   assert.equal(model.filterMaterials(materials, 'all', '不存在的检索词').length, 0)
-  assert.equal(model.filterMaterials(materials, 'all', '阿柚的厨房').some((material) => material.id === 'm-coffee-3'), true)
-  assert.equal(model.filterMaterials(materials, 'douyin', '拉伸').length, 2)
-  assert.deepEqual(model.filterMaterials(materials, 'douyin', '肩颈').map((material) => material.id), ['m-stretch-1'])
+  assert.equal(model.filterMaterials(materials, 'all', '增长头马').some((material) => material.id === 'm-coffee-3'), true)
+  assert.equal(model.filterMaterials(materials, 'douyin', 'AI落地').length, 2)
+  assert.deepEqual(model.filterMaterials(materials, 'douyin', '推不动').map((material) => material.id), ['m-stretch-1'])
 
   // 过滤不修改原数组。
   const snapshot = JSON.stringify(materials)
@@ -369,7 +369,7 @@ test('U13 素材筛选、媒体口径与任务/日期分组保持确定性', () 
   assert.equal(JSON.stringify(materials), snapshot)
 
   const taskGroups = model.groupMaterialsByTask(materials)
-  assert.equal(taskGroups[0]!.captureKeyword, '通勤咖啡')
+  assert.equal(taskGroups[0]!.captureKeyword, 'AI落地')
   assert.equal(taskGroups[1]!.captureKeyword, undefined)
   assert.equal(taskGroups[2]!.items[0]!.platformId, 'douyin')
   assert.equal(model.groupHasMaterials(materials, 'batch-kw-stretch'), true)
@@ -469,13 +469,13 @@ test('U13 关键词采集校验：空关键词、未连接、待更新、未登�
   assert.ok(empty.error.includes('请输入要抓取的关键词'))
   assert.equal(model.canStartKeywordCapture(base), false)
 
-  const disconnected = model.executeKeywordCapture(apply(base, { type: 'set-keyword', keyword: '通勤咖啡' }, { type: 'set-connection', connection: 'disconnected' }))
+  const disconnected = model.executeKeywordCapture(apply(base, { type: 'set-keyword', keyword: 'AI落地' }, { type: 'set-connection', connection: 'disconnected' }))
   assert.equal(disconnected.ok, false)
   assert.ok(disconnected.error.includes('插件未连接'))
-  const outdated = model.executeKeywordCapture(apply(base, { type: 'set-keyword', keyword: '通勤咖啡' }, { type: 'set-connection', connection: 'outdated' }))
+  const outdated = model.executeKeywordCapture(apply(base, { type: 'set-keyword', keyword: 'AI落地' }, { type: 'set-connection', connection: 'outdated' }))
   assert.ok(outdated.error.includes('v3.7.6 过旧'))
 
-  const locked = model.executeKeywordCapture({ ...base, keyword: '通勤咖啡', capturePlatform: 'bilibili' })
+  const locked = model.executeKeywordCapture({ ...base, keyword: 'AI落地', capturePlatform: 'bilibili' })
   assert.equal(locked.ok, false)
   assert.ok(locked.error.includes('未登录'))
 
@@ -484,16 +484,16 @@ test('U13 关键词采集校验：空关键词、未连接、待更新、未登�
   assert.ok(noResult.error.includes('未找到'))
   assert.equal(noResult.materials.length, 0)
 
-  const ready = apply(base, { type: 'set-keyword', keyword: '通勤咖啡' })
+  const ready = apply(base, { type: 'set-keyword', keyword: 'AI落地' })
   assert.equal(model.canStartKeywordCapture(ready), true)
   const success = model.executeKeywordCapture(ready)
   assert.equal(success.ok, true)
   assert.equal(success.successCount, 5)
   assert.equal(success.materials.length, 5)
-  assert.equal(success.result?.title, '小红书: "通勤咖啡" (5)')
+  assert.equal(success.result?.title, '小红书: "AI落地" (5)')
   assert.equal(success.result?.count, 5)
   assert.equal(success.historyItem?.status, 'completed')
-  assert.equal(success.historyItem?.keyword, '通勤咖啡')
+  assert.equal(success.historyItem?.keyword, 'AI落地')
   assert.equal(success.nextBatchSeq, 2)
   assert.equal(success.clearUrlInput, false)
   assert.ok(success.materials.every((material) => material.batchId === 'batch-kw-demo-1' && material.platformId === 'xiaohongshu'))
@@ -504,7 +504,7 @@ test('U13 关键词采集校验：空关键词、未连接、待更新、未登�
   assert.equal(many.materials.length, 8)
   assert.equal(new Set(many.materials.map((material) => material.id)).size, 8)
   assert.ok(many.materials.some((material) => material.title.includes('示例副本 2')))
-  assert.equal(many.result?.title, '小红书: "通勤咖啡" (8)')
+  assert.equal(many.result?.title, '小红书: "AI落地" (8)')
 })
 
 test('U13 链接采集：示例编号解析、单条 / 批量、部分失败与全部失败', () => {
@@ -579,13 +579,13 @@ test('U13 reducer：连接/页签/平台切换、设置更新与采集结果追�
   state = apply(state, { type: 'toggle-settings' })
   assert.equal(state.settingsOpen, true)
 
-  const beforeCapture = apply(initial, { type: 'set-tab', tab: 'capture' }, { type: 'set-keyword', keyword: '通勤咖啡' })
+  const beforeCapture = apply(initial, { type: 'set-tab', tab: 'capture' }, { type: 'set-keyword', keyword: 'AI落地' })
   const afterKeyword = apply(beforeCapture, { type: 'run-keyword-capture' })
   assert.equal(afterKeyword.materials.length, 14)
   assert.equal(afterKeyword.lastBatchResult?.count, 5)
   assert.equal(afterKeyword.focusedBatchId, 'batch-kw-demo-1')
   assert.equal(afterKeyword.captureHistory.length, 6)
-  assert.equal(afterKeyword.captureHistory[0]!.title, '小红书: "通勤咖啡" (5)')
+  assert.equal(afterKeyword.captureHistory[0]!.title, '小红书: "AI落地" (5)')
   assert.equal(afterKeyword.error, '')
 
   const afterLinks = apply(
@@ -623,10 +623,10 @@ test('U13 reducer：素材库视图、筛选、折叠、勾选、批量删除、
   assert.equal(state.focusedBatchId, 'batch-kw-coffee')
   assert.equal(state.detailId, null)
 
-  state = apply(state, { type: 'set-material-view', view: 'date' }, { type: 'set-material-platform', platform: 'douyin' }, { type: 'set-material-search', search: '肩颈' })
+  state = apply(state, { type: 'set-material-view', view: 'date' }, { type: 'set-material-platform', platform: 'douyin' }, { type: 'set-material-search', search: '推不动' })
   assert.equal(state.materialView, 'date')
   assert.equal(state.materialPlatform, 'douyin')
-  assert.equal(state.materialSearch, '肩颈')
+  assert.equal(state.materialSearch, '推不动')
   assert.deepEqual(model.filterMaterials(state.materials, state.materialPlatform, state.materialSearch).map((material) => material.id), ['m-stretch-1'])
   state = apply(state, { type: 'clear-material-filters' })
   assert.equal(state.materialPlatform, 'all')
@@ -724,7 +724,7 @@ test('U13 采集默认页：已连接示例、账号登录态、CTA 与页脚 UI
   assert.ok(html.includes('知源扩展已正常运行（示例）'))
   assert.ok(html.includes('已成功连接插件 (v3.7.9) · 示例'))
   assert.ok(html.includes('平台账号登录态（示例）'))
-  assert.ok(html.includes('青柚研究所（虚构账号）'))
+  assert.ok(html.includes('四海--AI落地创业者（示例账号）'))
   assert.ok(html.includes('未登录（示例）'))
   assert.ok(html.includes('前往爆款采集'))
   assert.ok(html.includes('未连接真实插件'))
@@ -762,7 +762,7 @@ test('U13 采集安装状态：未连接教程、待更新提示、查看教程�
 })
 
 test('U13 采集关键词页：默认条件摘要、展开设置字段、平台动态字段与错误态', async () => {
-  const html = await render(initialWith({ type: 'set-tab', tab: 'capture' }, { type: 'set-keyword', keyword: '通勤咖啡' }))
+  const html = await render(initialWith({ type: 'set-tab', tab: 'capture' }, { type: 'set-keyword', keyword: 'AI落地' }))
   assert.ok(html.includes('data-testid="extension-capture-view"'))
   assert.ok(html.includes('采集条件'))
   assert.ok(html.includes('data-testid="capture-settings-summary"'))
@@ -776,7 +776,7 @@ test('U13 采集关键词页：默认条件摘要、展开设置字段、平台�
   assert.ok(html.includes('去登录'))
   assert.ok(html.includes('开始抓取'))
   assert.ok(html.includes('最近采集记录'))
-  assert.ok(html.includes('小红书: &quot;通勤咖啡&quot; (4)'))
+  assert.ok(html.includes('小红书: &quot;AI落地&quot; (4)'))
   assert.ok(html.includes('极小手作') === false)
   assert.ok(html.includes('极小众手作'))
   assert.ok(html.includes('未找到'))
@@ -834,7 +834,7 @@ test('U13 采集关键词页：默认条件摘要、展开设置字段、平台�
 
 test('U13 采集关键词结果与链接模式：结果卡片、历史新增、进度/输入控件与长文本安全转义', async () => {
   const succeeded = apply(
-    initialWith({ type: 'set-tab', tab: 'capture' }, { type: 'set-keyword', keyword: '通勤咖啡' }),
+    initialWith({ type: 'set-tab', tab: 'capture' }, { type: 'set-keyword', keyword: 'AI落地' }),
     { type: 'run-keyword-capture' },
   )
   const successHtml = await render(succeeded)
@@ -869,8 +869,8 @@ test('U13 采集素材库：按任务/日期/平铺、搜索空态、清空空�
   assert.ok(taskHtml.includes('从插件导入'))
   assert.ok(taskHtml.includes('data-testid="extension-capture-view"') === false)
   assert.ok(taskHtml.includes('data-testid="material-group-batch-kw-coffee"'))
-  assert.ok(taskHtml.includes('小红书: &quot;通勤咖啡&quot; (4)'))
-  assert.ok(taskHtml.includes('关键词: 通勤咖啡'))
+  assert.ok(taskHtml.includes('小红书: &quot;AI落地&quot; (4)'))
+  assert.ok(taskHtml.includes('关键词: AI落地'))
   assert.ok(taskHtml.includes('4 篇'))
   assert.ok(taskHtml.includes('全选本组'))
   assert.ok(taskHtml.includes('删除该任务'))
@@ -878,8 +878,8 @@ test('U13 采集素材库：按任务/日期/平铺、搜索空态、清空空�
   assert.ok(taskHtml.includes('按日期'))
   assert.ok(taskHtml.includes('平铺'))
   assert.ok(taskHtml.includes('共 9 条，当前筛选显示 9 条'))
-  assert.ok(taskHtml.includes('打开素材详情：早八通勤咖啡'))
-  assert.ok(taskHtml.includes('选择素材：办公室咖啡角改造'))
+  assert.ok(taskHtml.includes('打开素材详情：老板用 AI 写朋友圈｜3 步出第一版初稿'))
+  assert.ok(taskHtml.includes('选择素材：一人公司的工位改造，把资料都收进一个资料夹'))
 
   const dateHtml = await render(initialWith({ type: 'set-tab', tab: 'materials' }, { type: 'set-material-view', view: 'date' }))
   assert.ok(dateHtml.includes('2026-12-16'))
@@ -890,12 +890,12 @@ test('U13 采集素材库：按任务/日期/平铺、搜索空态、清空空�
 
   const flatHtml = await render(initialWith({ type: 'set-tab', tab: 'materials' }, { type: 'set-material-view', view: 'flat' }))
   assert.ok(flatHtml.includes('data-testid="material-group-batch-kw-coffee"') === false)
-  assert.ok(flatHtml.includes('打开素材详情：早八通勤咖啡'))
+  assert.ok(flatHtml.includes('打开素材详情：老板用 AI 写朋友圈｜3 步出第一版初稿'))
   assert.equal((flatHtml.match(/<li class="extref-item/g) ?? []).length, 9)
 
   const collapsedHtml = await render(initialWith({ type: 'set-tab', tab: 'materials' }, { type: 'toggle-group-collapsed', groupId: 'batch-kw-coffee' }))
   assert.ok(collapsedHtml.includes('aria-expanded="false"'))
-  assert.equal(collapsedHtml.includes('打开素材详情：早八通勤咖啡'), false)
+  assert.equal(collapsedHtml.includes('打开素材详情：老板用 AI 写朋友圈｜3 步出第一版初稿'), false)
   assert.ok(collapsedHtml.includes('data-testid="material-group-batch-links-drinks"'))
 
   const filteredEmpty = await render(initialWith({ type: 'set-tab', tab: 'materials' }, { type: 'set-material-search', search: '彻底不存在的词' }))
@@ -925,7 +925,7 @@ test('U13 采集素材库：按任务/日期/平铺、搜索空态、清空空�
   assert.ok(selected.includes('取消选择'))
 
   const focusedAfterCapture = apply(
-    initialWith({ type: 'set-tab', tab: 'capture' }, { type: 'set-keyword', keyword: '通勤咖啡' }),
+    initialWith({ type: 'set-tab', tab: 'capture' }, { type: 'set-keyword', keyword: 'AI落地' }),
     { type: 'run-keyword-capture' },
   )
   const focusedHtml = await render(apply(focusedAfterCapture, { type: 'focus-batch-materials', batchId: 'batch-kw-demo-1' }))
@@ -951,9 +951,9 @@ test('U13 采集素材详情：图片/视频/封面页签、附件、正文、�
   assert.ok(imageHtml.includes('赞 1286'))
   assert.ok(imageHtml.includes('评 64'))
   assert.ok(imageHtml.includes('藏 532'))
-  assert.ok(imageHtml.includes('早八通勤咖啡｜3 分钟出门的轻盈配方'))
-  assert.ok(imageHtml.includes('来自：小红书: &quot;通勤咖啡&quot; (4)'))
-  assert.ok(imageHtml.includes('#通勤'))
+  assert.ok(imageHtml.includes('老板用 AI 写朋友圈｜3 步出第一版初稿'))
+  assert.ok(imageHtml.includes('来自：小红书: &quot;AI落地&quot; (4)'))
+  assert.ok(imageHtml.includes('#AI落地'))
   assert.ok(imageHtml.includes('采集时间：2026-12-16 17:30'))
   assert.equal(imageHtml.includes('<a '), false)
   assert.equal(imageHtml.includes('data-testid="extension-material-library"'), false)

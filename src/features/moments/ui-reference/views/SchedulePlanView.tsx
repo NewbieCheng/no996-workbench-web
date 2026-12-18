@@ -339,7 +339,7 @@ export default function SchedulePlanView({ state, dispatch }: Props) {
             className="mr-textarea"
             rows={3}
             value={state.planRevision}
-            placeholder="例如：第 3 天想换成午后场景；整体少一点产品介绍。"
+            placeholder="例如：第 3 天想换成客户问答场景；整体少一点产品介绍。"
             onChange={(event) => dispatch({ type: 'plan-revision-change', value: event.target.value })}
           />
           <button

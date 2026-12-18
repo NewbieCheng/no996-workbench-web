@@ -690,12 +690,16 @@ export async function createLocalServer(options: LocalServerOptions): Promise<Lo
         const payload = parseOrThrow(
           BootstrapResponseSchema.safeParse({ accessToken: grant.accessToken, expiresAt: grant.expiresAt }),
         )
-        sendJson(res, 200, payload)
+        // 同源 HttpOnly 会话 Cookie：仅用于当前浏览器窗口刷新后恢复本地会话，
+        // 前端脚本不可读取；关闭浏览器或服务重启后自动失效。
+        sendJson(res, 200, payload, {
+          'Set-Cookie': `${sessionCookieName()}=${grant.accessToken}; Path=${API_PREFIX}; HttpOnly; SameSite=Strict`,
+        })
         return
       }
 
       // ---- every other API route requires a valid instance access token ----
-      const token = bearerToken(req.headers.authorization)
+      const token = bearerToken(req.headers.authorization) ?? sessionCookieToken(req.headers.cookie)
       if (token === null || !access.verifyAccessToken(token)) {
         throw new HttpRequestError(401, 'LOCAL_AUTH_REQUIRED', {
           message: '缺少有效的本地授权，请从本机启动入口重新进入',
@@ -832,6 +836,23 @@ export async function createLocalServer(options: LocalServerOptions): Promise<Lo
     if (typeof header !== 'string') return null
     const match = /^Bearer ([A-Za-z0-9._~+/=-]{16,500})$/i.exec(header.trim())
     return match?.[1] ?? null
+  }
+
+  function sessionCookieName(): string {
+    return `no996_local_session_${boundPort}`
+  }
+
+  function sessionCookieToken(header: string | string[] | undefined): string | null {
+    if (typeof header !== 'string') return null
+    const name = sessionCookieName()
+    for (const part of header.split(';')) {
+      const eq = part.indexOf('=')
+      if (eq < 0) continue
+      if (part.slice(0, eq).trim() !== name) continue
+      const value = part.slice(eq + 1).trim()
+      return /^[A-Za-z0-9._~+/=-]{16,500}$/.test(value) ? value : null
+    }
+    return null
   }
 
   const server = createServer((req, res) => {

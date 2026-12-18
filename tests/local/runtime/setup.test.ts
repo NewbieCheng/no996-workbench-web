@@ -49,6 +49,7 @@ test('setup arguments are explicit and reject unknown flags or invalid model ids
     dshHome: undefined,
     workspaceDir: undefined,
     model: undefined,
+    provider: undefined,
     install: false,
     login: false,
     verify: false,
@@ -61,6 +62,7 @@ test('setup arguments are explicit and reject unknown flags or invalid model ids
     'private-home',
     '--workspace=work-dir',
     '--model=gpt-6.3-astra',
+    '--provider=doubao-cli',
     '--install',
     '--login',
     '--verify',
@@ -78,6 +80,7 @@ test('setup arguments are explicit and reject unknown flags or invalid model ids
   assert.throws(() => parseSetupArgs(['--workspace']), /需要一个目录/)
   assert.throws(() => parseSetupArgs(['--model']), /需要一个模型 ID/)
   assert.throws(() => parseSetupArgs(['--model', 'bad model']), /模型 ID 格式无效/)
+  assert.throws(() => parseSetupArgs(['--provider', 'unknown']), /供应方 ID 无效/)
   assert.equal(parseSetupArgs(['--help']).help, true)
 })
 
@@ -174,6 +177,16 @@ test('--model writes only the public workbench config; --login without installed
   assert.equal(parsed.provider, 'openai-codex')
   assert.equal(parsed.model, 'gpt-6.3-astra')
   assert.equal(existsSync(join(root, 'profiles')), false)
+
+  const doubaoCause = await runSetup(
+    ['--root', root, '--model', 'seed-2-2-preview', '--provider', 'doubao-cli'],
+    captureIo().io,
+  )
+  assert.equal(doubaoCause, 0)
+  assert.deepEqual(readSubscriptionConfig(configPath), {
+    ok: true,
+    config: { provider: 'doubao-cli', model: 'seed-2-2-preview' },
+  })
 
   const loginCapture = captureIo()
   const loginCode = await runSetup(['--root', root, '--login'], loginCapture.io)

@@ -60,9 +60,9 @@ const statePath = (root: string) => join(root, 'MyBrain', '.brain', 'state.json'
 
 test('documents: create, projection, idempotency, optimistic conflict, archive, history and restore', async (t) => {
   const { root, svc } = await setup(t)
-  const project = await svc.entity({ action: 'create', type: 'project', name: '青柚气泡水上新' })
+  const project = await svc.entity({ action: 'create', type: 'project', name: 'AI超级助理上新' })
   const persona = await svc.entity({ action: 'create', type: 'persona', name: '林姐' })
-  const product = await svc.entity({ action: 'create', type: 'product', name: '青柚气泡水' })
+  const product = await svc.entity({ action: 'create', type: 'product', name: 'AI超级助理' })
   assert.match(project.entity.id, /^prj_/)
   assert.match(persona.entity.id, /^per_/)
   assert.match(product.entity.id, /^prd_/)
@@ -554,7 +554,7 @@ test('context preview isolation and search across current/history', async (t) =>
   const prjB = (await svc.entity({ action: 'create', type: 'project', name: '项目 B' })).entity.id
   const p1 = (await svc.entity({ action: 'create', type: 'persona', name: '林姐' })).entity.id
   const p2 = (await svc.entity({ action: 'create', type: 'persona', name: '阿青' })).entity.id
-  const prod1 = (await svc.entity({ action: 'create', type: 'product', name: '青柚气泡水' })).entity.id
+  const prod1 = (await svc.entity({ action: 'create', type: 'product', name: 'AI超级助理' })).entity.id
   const prod2 = (await svc.entity({ action: 'create', type: 'product', name: '茉莉茶' })).entity.id
 
   const save = async (input: Parameters<BrainService['saveDocument']>[0]) => (await svc.saveDocument(input)).document
@@ -591,7 +591,7 @@ test('context preview isolation and search across current/history', async (t) =>
   })
   const dProd1 = await save({
     title: '产品规格',
-    body: '青柚气泡水 330 mL',
+    body: 'AI超级助理 330 mL',
     type: 'product_fact',
     scope: 'workspace',
     bindings: { productId: prod1 },

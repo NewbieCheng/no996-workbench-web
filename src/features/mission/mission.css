@@ -1816,6 +1816,79 @@
   pointer-events: none;
 }
 
+.mission-stage--island {
+  background: var(--m-muted);
+}
+
+.mission-stage-empty--island {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  z-index: 3;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(480px, calc(100% - 28px));
+  padding: 10px 14px;
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius);
+  background: color-mix(in srgb, var(--m-card) 86%, transparent);
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+}
+
+.mission-stage-roster-note {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 4;
+  max-width: calc(100% - 116px);
+  margin: 0;
+  padding: 4px 9px;
+  border: 1px solid var(--m-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--m-card) 84%, transparent);
+  color: var(--m-muted-fg);
+  font-size: 10.5px;
+  line-height: 1.5;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}
+
+.mission-cameras {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--m-border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--m-card) 84%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.mission-cameras button {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--m-fg);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mission-cameras button:hover {
+  background: var(--m-hover);
+}
+
 .mission-stage-empty {
   display: flex;
   flex-direction: column;
@@ -2093,6 +2166,34 @@
 
 .mission-empty--team {
   min-height: 150px;
+}
+
+/* 我的员工与能力：按分组标题排 18 位能力员工 */
+.mission-capability-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.mission-capability-group__title {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--m-fg);
+}
+
+.mission-capability-group__title span {
+  color: var(--m-muted-fg);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.mission-capability-card a.mission-btn {
+  text-decoration: none;
 }
 
 /* ------------------------------------------------------------------ */

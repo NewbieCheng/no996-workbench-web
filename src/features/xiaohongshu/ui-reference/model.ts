@@ -61,20 +61,20 @@ export interface XhsDemoProduct {
 export const XHS_DEMO_PRODUCTS: readonly XhsDemoProduct[] = [
   {
     id: 'xhs-product-pomelo',
-    name: '青柚气泡水',
-    positioning: '把午后三点的那口清爽，装进随身的一罐气泡水。',
-    audience: '午后容易犯困的年轻上班族',
-    sellingPoints: ['真实青柚汁，不是香精味', '0 蔗糖 0 脂肪，轻负担', '细密气泡，开罐仍有清爽口感'],
-    scenes: ['午后办公桌', '通勤包随身', '朋友周末野餐'],
+    name: 'AI超级助理',
+    positioning: '把本人经历和业务资料，变成一台越用越像自己的本地 AI 助理。',
+    audience: '企业老板、创业者、个人 IP 创作者和业务负责人',
+    sellingPoints: ['本地部署，一台电脑一套', '个人经历、产品资料、过往作品当底稿', '按改稿和反馈持续更新写作要求'],
+    scenes: ['朋友圈', '短视频', '公众号 / 小红书'],
     memoryReady: true,
   },
   {
     id: 'xhs-product-peach',
-    name: '青柚气泡水 · 蜜桃限定（缺资料示例）',
-    positioning: '蜜桃香与青柚气泡的限定组合，资料尚待补充。',
-    audience: '喜欢低糖果味气泡水的人',
-    sellingPoints: ['季节限定口味'],
-    scenes: ['周末小聚'],
+    name: 'AI超级助理 · 企业版（缺资料示例）',
+    positioning: '面向客户经营、销售跟进的后续规划，资料尚待补充。',
+    audience: '有客户经营、销售跟进需求的企业',
+    sellingPoints: ['后续规划示例'],
+    scenes: ['客户经营'],
     memoryReady: false,
   },
 ]
@@ -82,9 +82,9 @@ export const XHS_DEMO_PRODUCTS: readonly XhsDemoProduct[] = [
 export const XHS_DEFAULT_PRODUCT_ID = XHS_DEMO_PRODUCTS[0].id
 export const XHS_DEMO_PERSONA = {
   id: 'xhs-persona-linxiaoman',
-  name: '林小满',
-  account: '小满的轻生活手记',
-  tone: '像朋友分享真实体验，具体、不夸张',
+  name: '四海',
+  account: '四海--AI落地创业者',
+  tone: '真实、口语、有实战和复盘感，专业但不端着',
 }
 export const XHS_QUICK_SKILL = {
   id: 'xhs-graphic-workflow',
@@ -98,10 +98,10 @@ export const XHS_QUICK_PLACEHOLDER =
 
 /** 没有输入时轮换取题（纯函数，不随时间变化）。 */
 export const XHS_QUICK_IDEAS: readonly string[] = [
-  '午后总犯困，除了咖啡还能怎么提神？',
-  '通勤包里常备的 3 样轻负担小物',
-  '周末野餐怎么拍，才不像摆拍广告',
-  '挑气泡水时，我会先看配料表哪一行',
+  '用 AI 做业务增长，第一步先梳理什么？',
+  '朋友圈初稿怎么写，才像自己？',
+  '把个人经历变成助理资料的 3 个步骤',
+  '老板自己不用 AI，团队为什么推不动？',
 ]
 
 export function pickXhsIdea(round: number): string {
@@ -116,8 +116,8 @@ export interface XhsMaterialItem {
 }
 
 export const XHS_QUICK_SAMPLE_MATERIALS: readonly XhsMaterialItem[] = [
-  { id: 'mat-xhs-1', label: '午后场景访谈便签.txt', content: '同事提到下午三点最容易犯困，希望有不靠咖啡的清爽选择。' },
-  { id: 'mat-xhs-2', label: '卖点核对清单.md', content: '真实青柚汁；0 蔗糖 0 脂肪；细密气泡。所有表述需与包装一致。' },
+  { id: 'mat-xhs-1', label: '客户常见问题便签.txt', content: '客户常问：AI 写出来会不会不像我？资料放在哪？我自己能用起来吗？' },
+  { id: 'mat-xhs-2', label: '卖点核对清单.md', content: '本地部署；一台电脑一套；当前聚焦内容创作。所有表述需与产品档案一致。' },
 ]
 
 /* ------------------------------------------------------------------ */
@@ -200,67 +200,67 @@ export interface XhsQuickResult {
 const XHS_QUICK_PAGE_TEMPLATES: readonly Omit<XhsQuickPage, 'index'>[] = [
   {
     role: 'cover',
-    badge: '午后灵感',
-    headline: '午后三点的清爽\n藏在开罐那一声里',
-    supporting: '青柚气泡水的 3 个轻负担喝法，写给容易犯困的上班族',
-    copy: '今天不聊大道理，只想认真记录一罐气泡水，怎么把普通下午变得清爽一点。',
-    visual: '午后办公桌靠窗位置，暖米色桌面，一罐青柚气泡水与翻开的书，自然侧光；画面留出标题空间，不出现可读文字。',
+    badge: 'AI落地',
+    headline: '每天写内容\n先让助理出初稿',
+    supporting: 'AI超级助理的 3 个写法，写给要持续输出内容的老板',
+    copy: '今天不聊概念，只讲一个具体做法：把今天的素材和观点交给本地部署的 AI超级助理，让它先写一版像你的初稿。',
+    visual: '书桌靠窗位置，暖米色桌面，一台笔记本电脑打开工作台界面与一本翻开的笔记本，自然侧光；画面留出标题空间，不出现可读文字。',
   },
   {
     role: 'scene',
     badge: '场景共鸣',
-    headline: '下午三点，困意总是准时到',
-    supporting: '会议、表格、待办排成一列，脑子却像关了静音',
-    copy: '这时候不一定要再来一杯咖啡。拉开拉环，细密气泡往上走，注意力也跟着回来一点。',
-    visual: '办公桌一角，电脑旁放着一罐气泡水，杯壁有水珠，午后阳光斜照，无文字。',
+    headline: '每次写内容，都要把业务重讲一遍',
+    supporting: '自己写、交给同事、用通用 AI 工具——每次都要重新交代业务',
+    copy: '不是你不想写，是每次都要从头讲一遍自己做什么、产品是什么、客户常问什么。',
+    visual: '办公桌一角，电脑旁放着便签与笔记本，午后阳光斜照，无文字。',
   },
   {
     role: 'steps',
-    badge: '3 个喝法',
-    headline: '一罐气泡水的 3 种轻负担喝法',
-    supporting: '直接冰饮 / 加青柠片 / 配无糖茶冻',
-    copy: '第一种最省事：冷藏后直接喝。第二种加两片青柠，香气更立体。第三种倒进装有无糖茶冻的杯子，口感像一道小甜点。',
-    visual: '三只透明玻璃杯并排，分别呈现纯饮、青柠片和茶冻气泡饮，浅色台面俯拍，无文字。',
+    badge: '3 个步骤',
+    headline: '把素材交给助理的 3 步',
+    supporting: '写清素材 / 选好资料 / 核对改稿',
+    copy: '第一步，把今天想说的话和素材写下来。第二步，选好这次要参考的产品资料。第三步，核对事实、改措辞，把改稿原因留下来。',
+    visual: '三张便利贴并排放在浅色桌面，分别代表写素材、选资料、改稿，无文字。',
   },
   {
     role: 'detail',
     badge: '细节拆解',
-    headline: '青柚味，不是香精的那种甜',
-    supporting: '看配料表，也看开罐后的第一口',
-    copy: '真实青柚汁带来一点微苦的果皮香，气泡细而密，入口先清爽再回甘。0 蔗糖 0 脂肪，下午喝也没有太重的负担。',
-    visual: '切开的青柚与气泡水罐特写，气泡在杯壁上升，清透冷色调，无文字。',
+    headline: '本地部署，资料留在自己电脑上',
+    supporting: '一台电脑一套，可远程或上门部署',
+    copy: 'AI超级助理装在你自己电脑上。个人经历、产品资料、客户常见问题和过往作品，都作为助理的参考资料。模型调用费由客户自行承担。',
+    visual: '笔记本电脑屏幕特写虚化，本地文件与资料夹图标色块化，清透冷色调，无文字。',
   },
   {
     role: 'compare',
     badge: '对比避坑',
-    headline: '气泡水怎么挑，先看这 3 点',
-    supporting: '配料表 / 气泡细腻度 / 甜味来源',
-    copy: '别只被包装上的大字吸引。先翻到背面看配料表，再留意气泡是粗大刺口还是细密绵长，最后确认甜味来自哪里。',
-    visual: '两罐饮料放置在木桌上，一罐翻到配料表朝向镜头但保持模糊不可读，用浅色标记牌与色块区分，无文字。',
+    headline: '写内容，三条路怎么选',
+    supporting: '自己写 / 通用 AI 工具 / 本地 AI 助理',
+    copy: '自己写最像本人，但费时间。通用 AI 工具写得顺，却要重复交代业务。AI超级助理用本人资料出初稿，按改稿持续更新要求。',
+    visual: '一张三列表格用色块区分，浅色桌面，保持模糊不可读，无文字。',
   },
   {
     role: 'checklist',
-    badge: '随身清单',
-    headline: '通勤包里，常备这一罐',
-    supporting: '早会前、午饭后、加班时的小提醒',
-    copy: '包里放一罐，办公室冰箱再存两罐。不是靠它解决所有疲惫，只是给忙乱的下午一个两分钟的停顿。',
-    visual: '打开的通勤帆布包俯拍，露出笔记本、耳机与一罐气泡水，柔和自然光，无文字。',
+    badge: '落地清单',
+    headline: '交付前，先准备这 4 样',
+    supporting: '使用电脑 / 模型接入条件 / 个人与业务资料 / 内容样稿',
+    copy: '建议准备：使用电脑、模型接入条件、个人与业务资料、可使用的内容样稿。以客户独立完成一次内容创作并更新要求作为验收演练。',
+    visual: '桌面上的电脑与资料清单，配一支笔，柔和自然光，无文字。',
   },
   {
     role: 'ending',
     badge: '轻行动',
-    headline: '今天下午，给自己开一罐',
-    supporting: '不必等到周末，才想起照顾自己的状态',
-    copy: '如果你也想换个不靠咖啡的下午，就从冰一罐青柚气泡水开始。喝之前记得先确认自己的口味和身体情况。',
-    visual: '一只手拉开易拉罐拉环的瞬间，气泡轻溢，背景虚化的窗边绿植，暖色自然光，无文字。',
+    headline: '先从一条朋友圈开始',
+    supporting: '不必一上来就做完整体系',
+    copy: '如果你也想用 AI 先写一版像自己的初稿，就从今天的一条朋友圈开始。给素材、出初稿、改措辞，再把改稿原因留下来。',
+    visual: '一只手在笔记本写下几行字的瞬间，背景虚化的窗边绿植，暖色自然光，无文字。',
   },
   {
     role: 'qa',
     badge: '加映',
     headline: '评论区常被问到的 2 个小问题',
-    supporting: '可以加热吗？开封后能放多久？',
-    copy: '气泡水不建议加热；开封后尽量一次喝完，未喝完请密封冷藏并尽快饮用。具体以包装说明为准。',
-    visual: '窗边桌面上的气泡水罐与冰格，一杯加冰气泡水，明亮简约静物摄影，无文字。',
+    supporting: '当前能做什么？价格含什么？',
+    copy: '当前聚焦内容创作，客户经营、销售跟进、经营分析属于后续规划。价格 29,800 元/套，一台电脑一套；模型调用费由客户自行承担，上门交通住宿另计。',
+    visual: '窗边桌面上的电脑与便签，明亮简约静物摄影，无文字。',
   },
 ]
 
@@ -271,13 +271,13 @@ export function buildXhsQuickResult(
   const pageCount = XHS_PAGE_COUNTS.includes(Number(options.pageCount)) ? Number(options.pageCount) : 6
   const framework = xhsFrameworkById(options.frameworkId)
   const topic = (options.topic ?? '').trim()
-  const productName = (options.productName ?? '').trim() || '青柚气泡水'
-  const defaultTitle = '午后三点的清爽，不靠第二杯咖啡'
+  const productName = (options.productName ?? '').trim() || 'AI超级助理'
+  const defaultTitle = '每天写内容，先让助理出初稿'
   const title = topic ? `${topic.slice(0, 26)}｜示例图文方案` : defaultTitle
   const cover = {
     badge: XHS_QUICK_PAGE_TEMPLATES[0].badge,
     main: topic ? `${topic.slice(0, 18)}\n写给想轻松一点的你` : XHS_QUICK_PAGE_TEMPLATES[0].headline,
-    sub: `${productName}的轻量图文示例，3:4 逐页文案共 ${pageCount} 页`,
+    sub: `${productName} 的图文示例，3:4 逐页文案共 ${pageCount} 页`,
   }
   const pages: XhsQuickPage[] = XHS_QUICK_PAGE_TEMPLATES.slice(0, pageCount).map((template, index) => {
     const item: XhsQuickPage = {
@@ -288,24 +288,24 @@ export function buildXhsQuickResult(
       supporting: index === 0 ? cover.sub : template.supporting,
       copy:
         framework && index === 2
-          ? `按「${framework.name}」组织：${framework.structure.join(' → ')}。落在这一页，就是先描述下午三点的真实处境，再给出可执行的轻量做法。`
+          ? `按「${framework.name}」组织：${framework.structure.join(' → ')}。落在这一页，就是先描述每次写内容都要重讲业务的处境，再给出可执行的轻量做法。`
           : template.copy,
       visual: template.visual,
     }
     return item
   })
   const body = [
-    '下午三点，是一天里最容易松劲的时候。',
+    '每天写内容，最费时间的不是写，是把业务重讲一遍。',
     '',
-    '与其硬撑，不如给状态一个小小的转折：开一罐青柚气泡水，听气泡往上走，再回到手头的事。',
+    '我现在的做法：先挑一件真实发生的事，一句话说清做了什么、遇到什么、怎么想的，再交给本地部署的 AI超级助理 先出一版初稿。',
     '',
-    `这次围绕「${topic || '午后状态'}」整理了 ${pages.length} 页图文，页面文案、画面提示词都在本地示例里，发布前请按真实体验核对。`,
+    `这次围绕「${topic || '内容创作'}」整理了 ${pages.length} 页图文，页面文案、画面提示词都在本地示例里，发布前请按真实体验核对。`,
   ].join('\n')
   return {
     title,
     cover,
     body,
-    tags: ['#青柚气泡水', '#午后灵感', '#轻负担日常', '#上班族生活'],
+    tags: ['#AI超级助理', '#AI落地', '#内容创作', '#今天不加班'],
     pages,
     frameworkName: framework?.name ?? '不指定',
     generator: 'xhs-graphic-workflow',
@@ -340,12 +340,12 @@ export interface XhsArtwork {
 }
 
 export const XHS_ARTWORKS: readonly XhsArtwork[] = [
-  { id: 'xhs-art-ice', label: '午后加冰', tone: 'coral', caption: '窗边桌面 · 午后加冰' },
-  { id: 'xhs-art-desk', label: '工位一隅', tone: 'sage', caption: '屏幕旁 · 两分钟停顿' },
-  { id: 'xhs-art-picnic', label: '周末野餐', tone: 'amber', caption: '草地野餐垫 · 周末' },
-  { id: 'xhs-art-can', label: '开罐瞬间', tone: 'rose', caption: '拉环特写 · 气泡轻溢' },
-  { id: 'xhs-art-bag', label: '通勤随身', tone: 'sky', caption: '帆布包 · 常备一罐' },
-  { id: 'xhs-art-mint', label: '清爽特写', tone: 'mint', caption: '青柚切片 · 冷色调' },
+  { id: 'xhs-art-ice', label: '内容创作', tone: 'coral', caption: '窗边书桌 · 内容创作' },
+  { id: 'xhs-art-desk', label: '工位一隅', tone: 'sage', caption: '电脑旁 · 两分钟停顿' },
+  { id: 'xhs-art-picnic', label: '周末复盘', tone: 'amber', caption: '书桌 · 周末复盘' },
+  { id: 'xhs-art-can', label: '本地部署', tone: 'rose', caption: '电脑屏幕 · 本地部署' },
+  { id: 'xhs-art-bag', label: '通勤路上', tone: 'sky', caption: '路上 · 手机看稿' },
+  { id: 'xhs-art-mint', label: '资料库', tone: 'mint', caption: '资料夹 · 分类归档' },
   { id: 'xhs-art-cream', label: '手记页面', tone: 'cream', caption: '米色手记 · 排版留白' },
   { id: 'xhs-art-rose', label: '傍晚余温', tone: 'rose', caption: '落日窗边 · 柔和暖光' },
   { id: 'xhs-art-night', label: '灯下时刻', tone: 'sky', caption: '桌面暖灯 · 傍晚手记' },
@@ -639,33 +639,33 @@ export interface XhsBenchmark {
 export const XHS_BENCHMARKS: readonly XhsBenchmark[] = [
   {
     id: 'xhs-benchmark-desk',
-    title: '出租屋书桌改造：百元以内把工位变清爽',
-    author: '小满的轻生活手记',
+    title: '我是怎么用 AI 写朋友圈的：从素材到初稿',
+    author: '四海--AI落地创业者',
     likes: '2.4w',
     collects: '1.1w',
-    tag: '爆款样本 · 生活',
+    tag: '爆款样本 · AI落地',
     tone: 'cream',
-    excerpt: '用布、收纳盒和一盏灯，把杂乱桌面改成愿意坐下来的角落。',
+    excerpt: '讲清遇到什么问题、做了什么、判断是什么，再把素材交给本地助理出初稿。',
   },
   {
     id: 'xhs-benchmark-commute',
-    title: '早八通勤包里，我只留这 5 样东西',
-    author: '阿梨的日常清单',
+    title: '老板用 AI 前，先想清楚这 3 件事',
+    author: '增长头马',
     likes: '1.8w',
     collects: '9,632',
     tag: '高收藏 · 清单',
     tone: 'sage',
-    excerpt: '逐件说明为什么留下、什么时候用得上，最后提醒按通勤方式取舍。',
+    excerpt: '先梳理用户从哪里来、如何转化、怎么经营，再判断 AI 用在哪。',
   },
   {
     id: 'xhs-benchmark-picnic',
-    title: '周末野餐清单：一罐气泡水的 3 种喝法',
-    author: '周末慢半拍',
+    title: '把个人经历变成助理资料的 3 个步骤',
+    author: '四海 AI 增长圈',
     likes: '1.2w',
     collects: '6,418',
-    tag: '高互动 · 场景',
+    tag: '高互动 · 实操',
     tone: 'amber',
-    excerpt: '把产品自然放进野餐准备过程，用具体动作代替形容词。',
+    excerpt: '个人经历、产品资料、客户常见问题和过往作品，都是本地资料库的原料。',
   },
 ]
 
@@ -830,7 +830,7 @@ export function buildXhsWizardOutline(
         supportingText: isCover ? '一篇写给普通人的图文清单' : '示例结构，发布前请替换为核实后的信息',
         badgeText: isCover ? template.tagLabel : `第 ${index} 页`,
         visualDescription: isCover
-          ? '窗边木桌、暖色自然光与一罐气泡水，留出标题空间，不出现可读文字。'
+          ? '窗边木桌、暖色自然光与一台打开的笔记本电脑，留出标题空间，不出现可读文字。'
           : section === null
             ? '简洁留白画面'
             : ['三张便利贴与一支笔的特写，浅色台面，无文字。', '同一张表的三行记录用色块区分，无文字。', '日历上一处被圈出的周五下午，无文字。'][section],
@@ -873,7 +873,7 @@ export function buildXhsWizardResult(options: {
     content,
     summary: outline.hook,
     images: xhsImageIds(4, 0),
-    tags: ['#内容运营', '#工作方法', '#图文示例'],
+    tags: ['#AI落地', '#内容创作', '#图文示例'],
     origin: options.origin ?? 'benchmark_clone',
     selectedBenchmarkTitle: options.benchmarkTitle,
     angleTitle: options.angleTitle,
@@ -900,55 +900,55 @@ export interface XhsHistoryItem {
 export const XHS_HISTORY_ITEMS: readonly XhsHistoryItem[] = [
   {
     id: 'xhs-history-desk',
-    title: '出租屋书桌改造：百元以内把工位变清爽',
-    summary: '爆款复刻 · 大字警示冲击版 · 4 张配图',
+    title: '我是怎么用 AI 写朋友圈的：从素材到初稿',
+    summary: '爆款复刻 · 实操分享 · 4 张配图',
     mode: 'image_text',
     content: [
-      '一张愿意坐下来的书桌，不一定需要换掉所有家具。',
+      '每次写朋友圈，最费时间的不是写，是把业务重讲一遍。',
       '',
-      '我先做的三件事：把桌面只留下今天要用的东西；用一块米色棉麻布遮住旧桌面的划痕；把台灯换成暖光。',
+      '我现在的做法：先写下今天真实发生的一件事，一句话说清做了什么、遇到什么、怎么想的；再选好这次要参考的产品资料，让 AI超级助理 先出一版初稿。',
       '',
-      '最后提醒：租房改造先确认是否可以恢复原状，别在不可拆的家具上使用强力胶。',
+      '初稿不会一次就对。核对事实、改措辞，再把改稿原因留下来，下一次它会更像你。',
     ].join('\n'),
     images: ['xhs-art-desk', 'xhs-art-cream', 'xhs-art-rose', 'xhs-art-ice'],
-    tags: ['#出租屋改造', '#书桌整理', '#低预算生活'],
+    tags: ['#AI落地', '#朋友圈文案', '#AI超级助理'],
     meta: '预置历史样张 · 图文',
     source: 'preset',
   },
   {
     id: 'xhs-history-commute',
-    title: '早八通勤包里，我只留这 5 样东西',
+    title: '老板用 AI 前，先想清楚这 3 件事',
     summary: '灵感创作 · 清单干货 · 长文章',
     mode: 'article',
     content: [
-      '一、为什么通勤包越轻，出门越从容',
-      '把随身物品按「每天一定用」「每周可能用」「紧急才用」分成三类，只把第一类留在包里。',
+      '一、用户从哪里来',
+      '先把获客的每个环节写清楚：用户在哪看到你、为什么留下、在哪一步离开。',
       '',
-      '二、真正值得留下的 5 样',
-      '耳机、折叠伞、一罐气泡水、小包装纸巾、备用充电线。每一样都有明确的使用时刻。',
+      '二、用户如何一步步转化',
+      '把从加微信到成交的关键动作排成一列，标出哪一步最费人、最容易丢。',
       '',
-      '三、给清单设一个复查日',
-      '每周日晚上花两分钟，把这一周没用过的物品拿出来，包里就不会重新变重。',
+      '三、公司内部如何经营管理',
+      '业务本身是核心，AI 是辅助工具。先梳理清楚业务，再从一个小场景切入；老板要先用起来。',
     ].join('\n'),
     images: ['xhs-art-bag', 'xhs-art-ice'],
-    tags: ['#通勤清单', '#轻装出门', '#生活整理'],
+    tags: ['#AI落地', '#业务增长', '#经营管理'],
     meta: '预置历史样张 · 长文',
     source: 'preset',
   },
   {
     id: 'xhs-history-picnic',
-    title: '周末野餐清单：一罐气泡水的 3 种喝法',
+    title: '把个人经历变成助理资料的 3 个步骤',
     summary: '快捷创作 · 问题痛点型 · 6 页图文',
     mode: 'image_text',
     content: [
-      '野餐带什么，最怕准备一堆最后又原样带回家。',
+      '资料散落在各处，助理写出来就不像你。',
       '',
-      '这次只带三样核心：一块野餐垫、一盒切好的水果、两罐冷藏过的青柚气泡水。',
+      '第一步，整理个人经历：做过什么、遇到过什么问题、怎么判断的。第二步，整理产品资料和客户常见问题。第三步，放几篇你自己的过往作品，让它知道你的语气。',
       '',
-      '三种喝法写在最后：纯饮、加青柠片、兑无糖茶冻。记得把冰袋和垃圾袋也放进包里。',
+      '资料越具体，初稿越像你。别忘了随时按改稿更新写作要求。',
     ].join('\n'),
     images: ['xhs-art-picnic', 'xhs-art-mint', 'xhs-art-can'],
-    tags: ['#周末野餐', '#气泡水喝法', '#轻量出行'],
+    tags: ['#个人IP', '#资料库', '#AI超级助理'],
     meta: '预置历史样张 · 图文',
     source: 'preset',
   },

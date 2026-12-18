@@ -7,7 +7,7 @@ export default function Poster() {
   return (
     <div className="wl-poster">
       <strong>{posterTitle.replace('，', '\n')}</strong>
-      <svg viewBox="0 0 320 282" aria-label="青柚切片与冰镇气泡水" role="img">
+      <svg viewBox="0 0 320 282" aria-label="本地部署的 AI 工作台" role="img">
         <defs>
           <linearGradient id={id}>
             <stop stopColor="#79b955" />
@@ -42,10 +42,10 @@ export default function Poster() {
           <path d="M117 233 Q160 245 203 233" stroke="#e4e9da" strokeWidth="5" fill="none" />
           <g fill="#12543a" textAnchor="middle" fontWeight="800">
             <text x="160" y="102" fontSize="34">
-              青柚
+              AI超级
             </text>
             <text x="160" y="123" fontSize="13" letterSpacing="3">
-              气泡水
+              助理
             </text>
           </g>
           <use href={'#' + id + 'fruit'} transform="translate(160 172) scale(.49)" />
@@ -63,7 +63,7 @@ export default function Poster() {
           />
         ))}
       </svg>
-      <span>青柚气泡水　330 mL</span>
+      <span>AI超级助理　本地部署</span>
     </div>
   )
 }

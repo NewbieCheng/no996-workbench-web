@@ -192,7 +192,7 @@ export default function CapturePanelView({
                 type="text"
                 className="extref-input extref-input--lg"
                 aria-label="采集关键词"
-                placeholder="输入要抓取的关键词，按回车或点击右侧开始（如：通勤咖啡 / 办公室拉伸 / 桌面整理）"
+                placeholder="输入要抓取的关键词，按回车或点击右侧开始（如：AI落地 / 内容创作 / 资料整理）"
                 value={state.keyword}
                 disabled={keywordBusy}
                 onChange={(event) => dispatch({ type: 'set-keyword', keyword: event.target.value })}

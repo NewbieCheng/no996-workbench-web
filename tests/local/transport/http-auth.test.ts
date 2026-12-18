@@ -137,6 +137,48 @@ test('bootstrap: one-time exchange, exact Origin/Host, no code echo, Bearer for 
   assert.equal(queryToken.status, 401)
 })
 
+test('bootstrap sets an HttpOnly same-origin session cookie so a page refresh keeps working', async (t) => {
+  const { server } = await setupServer(t)
+  const granted = await call(server.origin, {
+    method: 'POST',
+    path: '/local/v1/bootstrap',
+    origin: server.origin,
+    json: { code: server.bootstrapCode },
+  })
+  assert.equal(granted.status, 200)
+  const rawCookie = granted.headers['set-cookie']
+  const cookie = Array.isArray(rawCookie) ? rawCookie[0] : rawCookie
+  assert.ok(cookie, 'bootstrap should set a session cookie')
+  const pair = cookie.split(';')[0]!
+  assert.match(pair, /^no996_local_session_\d+=/)
+  assert.match(cookie, /HttpOnly/i)
+  assert.match(cookie, /SameSite=Strict/i)
+  assert.match(cookie, /Path=\/local\/v1/i)
+
+  // 页面刷新后没有内存 Bearer，仅靠同源会话 Cookie 也能读取状态。
+  const status = await call(server.origin, {
+    path: '/local/v1/status',
+    headers: { cookie: pair },
+  })
+  assert.equal(status.status, 200)
+  assert.equal((status.json as Status).state, 'ready')
+
+  // 伪造或错误 Cookie 仍被拒绝；跨源 POST 也不能借用该 Cookie。
+  const bogus = await call(server.origin, {
+    path: '/local/v1/status',
+    headers: { cookie: pair.replace(/=.+$/, `=${'z'.repeat(43)}`) },
+  })
+  assert.equal(bogus.status, 401)
+  const crossOrigin = await call(server.origin, {
+    method: 'POST',
+    path: '/local/v1/conversations',
+    origin: 'http://127.0.0.1:1',
+    headers: { cookie: pair },
+    json: { requestId: '00000000-0000-4000-8000-000000000001', title: 'x' },
+  })
+  assert.equal(crossOrigin.status, 403)
+})
+
 test('Host/Origin checks guard reads too; X-Forwarded-* and CORS are ignored', async (t) => {
   const { server } = await setupServer(t)
   const token = await bootstrapToken(server)

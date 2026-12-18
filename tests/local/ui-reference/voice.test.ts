@@ -138,10 +138,10 @@ test('初始状态确定且每次独立：默认音色 / 示例文稿 / 参数 /
   assert.equal(second.text, TTS_DEMO_TEXT)
   assert.equal(second.params.rate, 1)
   assert.equal(second.voices[0]!.label, INITIAL_CLONE_VOICES[0]!.label)
-  assert.equal(second.history[0]!.title, '午后场景口播 · 示例')
+  assert.equal(second.history[0]!.title, '内容创作口播 · 示例')
   assert.equal(createInitialVoiceState().text, TTS_DEMO_TEXT)
   assert.equal(createInitialVoices()[0]!.label, '我的主播音')
-  assert.equal(createInitialHistory()[0]!.title, '午后场景口播 · 示例')
+  assert.equal(createInitialHistory()[0]!.title, '内容创作口播 · 示例')
 })
 
 /* ------------------------------------------------------------------ */
