@@ -27,6 +27,7 @@
 - 不擅自恢复已删除的旧页面、旧运行时、旧文档或归档。
 - 不在仓库、日志、文档或提交中写入账号、密钥、令牌、私人素材或本机绝对路径。
 - 未经明确要求不 commit/push/发布；需要提交时只提交源码、测试与文档，不提交 `dist/`、`.verify/`、`.local` 或数据目录。
+- **分支边界（用户明确要求，避免推错）**：本项目的工作分支是 `feat/desktop-plugin`（插件开发分支）和 `collab/desktop-plugin`（协作分支）。用户明确要求推送时，只推送这两个分支并保持两者同步，例如 `git push origin feat/desktop-plugin collab/desktop-plugin`。**绝对不要把本项目推送到 `main`**：这里的 `main` 属于另一个项目/主分支，不是本插件工作分支；不要向 `main` push、force push、merge 或发起以 `main` 为目标的合并请求，除非用户再次单独、明确授权。不要使用 `--all`、`--mirror` 或未指定分支的默认全量推送；推送前用 `git branch -vv` 和 `git status` 核对分支与工作区。
 - 外部来源与许可登记见 [MIGRATION_PROVENANCE.md](./MIGRATION_PROVENANCE.md)。
 
 ## 当前保留文档
