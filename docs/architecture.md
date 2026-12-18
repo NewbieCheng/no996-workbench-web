@@ -25,10 +25,13 @@ server/runtime（唯一 SDK 适配器）
    ▼
 原生 DSH Runtime（独立 profile / DSH_HOME）
    ├─ Agent / Session / 模型 / 上下文 / 工具 / 权限
-   └─ dsh-codex-subscription@3.4.0 → openai-codex
+   ├─ dsh-opencode-go@0.7.4 → dsh-opencode-go（文本、识图、编排首选）
+   └─ dsh-codex-subscription@3.4.0 → openai-codex / codex_image_generate（图片）
 ```
 
 ## 分层
+
+上图的双插件已在工作台隔离 SDK 验证，非桌面代理。现有产品 Runtime 仍固定 `openai-codex`；A01–A04 继续接入供应商与模型对、能力目录、空闲切换和持久化，不能把 Go 模型 ID 写到 Codex 配置里。见[实测与边界](./provider-runbook.md)。
 
 | 层 | 职责 |
 |---|---|

@@ -1,11 +1,15 @@
 # 协作者接手提示词（给 AI 编程助手）
 
-三阶段开发只复制第一段和对应工单，**每人、每次转派都带上第一段**。后面的通用流程不随专项派发。
+**新用户和协作者注意：仓库不包含插件安装包、账号、登录态或额度。** 要使用完整 AI 功能，请在自己的工作台隔离环境中安装并启用 **OpenCode Go** 和 **Codex 订阅**，再由本人分别添加账号、登录授权。只运行 `npm install`、克隆仓库或登录桌面 DSH 都不能替代此步骤。未配置时可以继续离线开发，不代表真实 AI 可用。
+
+首次设置见[双插件安装与登录](./provider-runbook.md#新用户首次配置)。同一台机器、同一工作台数据根且授权仍有效时，直接复用，不重复安装或登录。不要把账号、密钥、Cookie 或配置目录发给协作者或 AI。
+
+三阶段开发复制以下提示词和对应工单，**每人、每次转派都带上这段**。后面的通用流程不随专项派发。
 
 ```text
 开发优先：只查必要衔接，不等逐阶段人验。三阶段做完由用户统一手测、反馈。
-先读 AGENTS.md 和 docs/development.md 台账。卡号【 】，前置接口【 】，可写范围【 】，下游【 】。
-只看改动与调用处；必要时一个极小样例。不跑全套、构建或 E2E；不安装、不用真实账号、不自行提交推送。
+先读 AGENTS.md、docs/development.md、docs/agent-delivery-ledger.md 和 docs/provider-runbook.md。按依赖领下一张未完成卡；明确卡号、前置接口、可写范围和下游。
+只看改动与调用处；必要时一个极小样例。不跑全套、构建或 E2E；不自行安装、提交推送。只有必要联调才用已授权的工作台 SDK，文本及识图优先 Flash 1214，图片走 Codex 工具；不要默认改用 GPT 文本或重复登录。
 只报：做了什么｜下一卡拿什么｜待测或阻塞。未测不算通过，也不阻塞独立工作。总装按已批范围继续派工。
 ```
 
@@ -29,7 +33,7 @@
    git switch collab/desktop-plugin
    git pull --ff-only
 4. 如果工作区有改动，先读并保留，不要 reset --hard、clean -fd、强推或覆盖别人文件。
-5. 只向 collab/desktop-plugin 提交和推送。不要修改、合并或强推 feat/desktop-plugin；负责人会自行把你的提交合并到主分支，再同步协作分支。
+5. 协作者在 collab/desktop-plugin 开发，不自行推送。负责人获明确授权后按 AGENTS.md 同步两个工作分支；有分叉先协调，禁止强推，不碰 main。
 6. 多任务并行时，从最新 collab/desktop-plugin 建临时分支（如 collab/<你的名字>-<任务>），完成后按负责人要求合回协作分支；不要多人同时改同一文件。
 
 二、必须先读的文档
@@ -46,6 +50,7 @@ MIGRATION_PROVENANCE.md
 - 这是本地运行、独立窗口的 AI 工作台，不是 DSH、豆包工作或 Codex 的插件。
 - 原生 DSH Runtime 是唯一智能体内核。官方 @deepseek-ai/dsh-sdk-client 经 stdio JSON-RPC 驱动独立 DSH_HOME；Agent、Session、模型、上下文、工具和权限由 DSH 负责。
 - Codex 订阅只使用 dsh-codex-subscription@3.4.0，provider 为 openai-codex。不要恢复 Codex CLI、OpenAI API Key、旧 Go 后端或旧登录。
+- 文本、识图与编排首选工作台私有 SDK 中已授权并启用的 OpenCode Go（provider `dsh-opencode-go`，模型 `deepseek-v4.1-flash`）；图片经 Codex 的原生 `codex_image_generate` 工具生成。应用层双供应商切换仍待开发，详见 docs/provider-runbook.md。
 - 旧版业务页面、旧浏览器 Agent、旧 API/Auth、旧任务队列、旧视频工程、旧测试、旧文档、旧资源和 packages/video-editor 已删除。不要再建回来，也不要从历史提交或外部目录恢复。
 - 本地入口是 local.html → src/local/main.tsx。不要重新创建 src/main.tsx、src/App.tsx、src/app/WorkbenchLayout.tsx。
 - 项目保留团队演示、海岛、平面指挥、主题和响应式壳层；保留 packages/ui/src 的当前组件子集。
@@ -74,12 +79,16 @@ MIGRATION_PROVENANCE.md
 六、启动与验证
 需要 Node.js ^24.22.3 || >=26.13.1；项目内 node_modules/node/bin/node.exe 为兼容版本，启动器会自动使用。
 
-自己电脑首次配置：
+自己电脑首次配置（先读 docs/provider-runbook.md「新用户首次配置」）：
   npm install
   npm run setup:subscription -- --install
+  # 上一条只安装 Codex。按手册另装 OpenCode Go，两个插件都需在工作台 web、sdk 中启用。
   npm run setup:subscription -- --login
-  # 在原生 DSH 设置页由本人登录并选账号实际可用模型，然后 Ctrl+C 结束设置页
-  npm run setup:subscription -- --model <账号实际可用的模型 ID> --verify
+  # 本人完成 Codex 登录和 OpenCode Go 添加账号，确认可用后停止设置服务。
+  ./node_modules/node/bin/node.exe scripts/sync-workbench-profiles.mjs --init-images
+  ./node_modules/node/bin/node.exe scripts/sync-workbench-profiles.mjs --init-images --apply
+  # 当前产品右栏仍只接受 Codex 模型，不能在这里填 Go 模型 ID。
+  npm run setup:subscription -- --model <本人可用的Codex模型ID> --verify
   npm start
 
 开始修改前先跑基线：
@@ -103,7 +112,7 @@ MIGRATION_PROVENANCE.md
 
 八、提交与交付格式
 - 提交前检查 git diff、git status 和相关测试结果。
-- 获得本次授权后才提交到 collab/desktop-plugin（或负责人指定的临时分支），提交说明简洁说明用户可见变化。一次文档同步不授权后续开发自动推送。
+- 获得本次授权后才提交；远端同步以 AGENTS.md 的双分支规则为准。一次文档同步不授权后续开发自动推送。
 - 不 merge、不 rebase、不 force push 到 feat/desktop-plugin；不修改远端主分支。
 - 交付时回报：
   1. 分支与提交号；
