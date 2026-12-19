@@ -20,10 +20,14 @@ import {
   createInitialState,
 } from './state.ts'
 import type { PersistedBrainState } from './state.ts'
+import { buildFtsQuery, memoryIndexStatus, readMemoryIndexRevision, rebuildMemoryIndex, searchMemoryIndex } from './search-index.ts'
+import type { MemoryIndexDocument } from './search-index.ts'
 
 export interface BrainServiceOptions {
   rootDir: string
   principalId: string
+  /** Optional disposable FTS cache path. When omitted, search stays linear-scan. */
+  searchIndexPath?: string
 }
 
 const PATCH_KEYS = [
@@ -335,20 +339,28 @@ function mergePatches(
   return { ...existing, ...incoming }
 }
 
-function engineStatus(): C.BrainEngineStatus {
+function engineStatus(searchIndexPath: string | null): C.BrainEngineStatus {
+  let indexState: 'not_built' | 'ready' | 'dirty' = 'not_built'
+  if (searchIndexPath !== null) {
+    try {
+      indexState = memoryIndexStatus(searchIndexPath)
+    } catch {
+      indexState = 'dirty'
+    }
+  }
   return {
     mode: 'local',
-    state: 'ready',
+    state: indexState === 'dirty' ? 'degraded' : 'ready',
     version: 'local-files-v1',
     pluginConnected: false,
     semanticSearch: false,
     autoCaptureActive: false,
     idleReviewActive: false,
     strategy: 'local-manual',
-    searchBackend: 'in-process-scan',
-    indexState: 'not_built',
+    searchBackend: searchIndexPath === null ? 'in-process-scan' : 'sqlite-fts5',
+    indexState,
     supportedModes: ['current', 'history'],
-    lastErrorCode: null,
+    lastErrorCode: indexState === 'dirty' ? 'SEARCH_INDEX_DIRTY' : null,
   }
 }
 
@@ -487,10 +499,14 @@ export class BrainLibrary {
   private state: PersistedBrainState | null = null
   private loaded = false
   private loading: Promise<void> | null = null
+  private readonly searchIndexPath: string | null
 
-  constructor(rootDir: string, principalId: string) {
+  constructor(rootDir: string, principalId: string, searchIndexPath?: string) {
     this.paths = brainPaths(rootDir)
     this.principalId = principalId
+    this.searchIndexPath = typeof searchIndexPath === 'string' && searchIndexPath.trim().length > 0
+      ? searchIndexPath
+      : null
   }
 
   private get s(): PersistedBrainState {
@@ -890,7 +906,7 @@ export class BrainLibrary {
       proposals: Object.values(state.proposals).sort(byUpdatedDesc),
       activities: [...state.activities].reverse().slice(0, 100),
       settings: state.settings,
-      engine: engineStatus(),
+      engine: engineStatus(this.searchIndexPath),
     }
   }
 
@@ -902,7 +918,7 @@ export class BrainLibrary {
     const proposals = Object.values(state.proposals)
     return {
       state: 'ready',
-      engine: engineStatus(),
+      engine: engineStatus(this.searchIndexPath),
       vaultId: state.vaultId,
       policyVersion: 1,
       contractVersion: C.BRAIN_CONTRACT_VERSION,
@@ -936,6 +952,46 @@ export class BrainLibrary {
     return { items, nextCursor: hasMore && last ? String(last.seq) : null }
   }
 
+  /**
+   * Narrow current documents to FTS candidates. The index is a disposable
+   * cache keyed by state.snapshotRevision: missing/corrupt/stale caches are
+   * rebuilt from memory, and any failure falls back to the full linear scan.
+   * Private docs are never handed to the index.
+   */
+  private currentSearchCandidates(state: PersistedBrainState, query: string): C.BrainDocument[] {
+    const docs = Object.values(state.documents)
+    const indexPath = this.searchIndexPath
+    if (indexPath === null || query.trim().length === 0 || buildFtsQuery(query).length === 0) return docs
+    const indexDocs: MemoryIndexDocument[] = docs
+      .filter((doc) => doc.privacy !== 'private')
+      .map((doc) => ({
+        id: doc.id,
+        revision: doc.revision,
+        title: doc.title,
+        body: doc.body,
+        tags: doc.tags,
+        privacy: doc.privacy,
+      }))
+    const revision = state.snapshotRevision
+    try {
+      if (readMemoryIndexRevision(indexPath) !== revision) {
+        rebuildMemoryIndex(indexPath, indexDocs, { snapshotRevision: revision, sourceRevision: revision })
+      }
+      let result = searchMemoryIndex(indexPath, query, 1_000_000)
+      if (!result.ok) {
+        // Corrupt or unreadable cache content discovered at query time: rebuild once.
+        rebuildMemoryIndex(indexPath, indexDocs, { snapshotRevision: revision, sourceRevision: revision })
+        result = searchMemoryIndex(indexPath, query, 1_000_000)
+      }
+      if (!result.ok) return docs
+      const hitIds = new Set(result.hits.map((hit) => hit.id))
+      return docs.filter((doc) => hitIds.has(doc.id))
+    } catch {
+      // Fall back to the authoritative in-memory scan; never reuse a stale index.
+      return docs
+    }
+  }
+
   async search(input: C.BrainSearchRequest): Promise<C.BrainSearchResult> {
     await this.ensureLoaded()
     const parsed = parseInput(C.BrainSearchRequestSchema, input)
@@ -950,7 +1006,7 @@ export class BrainLibrary {
 
     const candidates: C.BrainDocument[] = []
     if (mode === 'current') {
-      candidates.push(...Object.values(state.documents))
+      candidates.push(...this.currentSearchCandidates(state, parsed.query))
     } else {
       for (const versions of Object.values(state.revisions)) candidates.push(...versions)
     }
@@ -1950,14 +2006,17 @@ export function createBrainService(options: BrainServiceOptions): BrainService {
   if (!options || typeof options !== 'object') {
     throw new TypeError('createBrainService requires { rootDir, principalId }')
   }
-  const { rootDir, principalId } = options
+  const { rootDir, principalId, searchIndexPath } = options
   if (typeof rootDir !== 'string' || rootDir.trim().length === 0) {
     throw new TypeError('rootDir must be a non-empty string')
   }
   if (typeof principalId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$/.test(principalId)) {
     throw new TypeError('principalId must be a safe principal identifier injected by the server')
   }
-  const library = new BrainLibrary(rootDir, principalId)
+  if (searchIndexPath !== undefined && (typeof searchIndexPath !== 'string' || searchIndexPath.trim().length === 0)) {
+    throw new TypeError('searchIndexPath must be a non-empty string when provided')
+  }
+  const library = new BrainLibrary(rootDir, principalId, searchIndexPath)
   let tail: Promise<void> = Promise.resolve()
   const run = <T>(fn: () => Promise<T>): Promise<T> => {
     const next = tail.then(fn, fn)

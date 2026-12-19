@@ -1,6 +1,0 @@
-# Read-only assistant text-delta observer, loaded only for workbench-owned SDK
-# launches via `DeepSeekHarness({ patches: [...] })`. The relative module name is
-# anchored beside this patch file by the official DSH loader.
-- insert:
-    - id: workbench-assistant-stream
-      name: ./index.js

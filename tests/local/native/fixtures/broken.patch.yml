@@ -1,0 +1,2 @@
+# P1.1 测试用坏 overlay：顶层不是数组，官方 loader 必须在启动阶段报错退出。
+not-a-patch-list: true

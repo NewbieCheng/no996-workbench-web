@@ -1,18 +1,21 @@
 # 不加班 AI 工作台 · AI 开发约束
 
-开工先读 [README.md](./README.md)、[架构](./docs/architecture.md)、[开发计划](./docs/development.md) 和 [UI 规范](./docs/ui-guidelines.md)。接手看 [87 卡逐项台账](./docs/agent-delivery-ledger.md) 与 [已验证的 SDK 样例](./docs/provider-runbook.md)，不要求用户重复初始化。
+开工先读[总计划](docs/super-workbench-plan.md)、[架构](docs/architecture.md)、[原生复用决策](docs/decisions/web-ui-reuse.md)、[UI 规范](docs/ui-guidelines.md)和 [README](README.md)。项目只保留 V3.0 官方 DSH Web 原生链，旧版实现、旧入口、旧运行时、旧依赖与旧文档已全部删除。
 
-## 方向
+## V3.0 开发边界
 
-- 本项目是本地运行、独立窗口的 AI 工作台，不是 DSH/豆包/Codex 插件。
-- `@deepseek-ai/dsh-sdk-client` + 独立 `DSH_HOME` 是唯一执行通道；DSH 负责 Agent、Session、模型、上下文、工具与权限。
+- 唯一排期见[00 总纲 §5](docs/super-workbench-plan.md)。首屏无账号可达，不弹冗余欢迎与预览提示。独立分发，不借桌面安装。每次升级按 [06](docs/06-upgrades.md)、[07](docs/07-startup-distribution.md)、[08](docs/08-reuse-patches.md) 复验兼容、首启、补丁撤销与回退。
+
+- 新版是独立品牌工作台，基于官方 DSH Web Client 装配。优先公开扩展点，其次 Client/Host 插件；确有缺口时仅轻 Fork 固定版本 Web 外壳，记录补丁、依据和回退。
+- 每空间一个官方 Web Host，独占该空间的 AI 执行与可写 `DSH_HOME`。会话、流式消息、审批、模型、工具、团队、子任务和 Skill 复用官方能力。不经 SDK 中转，不建第二发送器；缺能力报专项决策，禁止自行换架构。
 - Codex 订阅只使用 `dsh-codex-subscription@3.4.0`（provider `openai-codex`），不恢复 Codex CLI、旧 API Key 设置或旧 Go 后端。
-- 工作台私有 `web` 负责原生设置，`sdk` 独立执行。双插件还包括 `dsh-opencode-go@0.7.4`。文本、识图、编排首选 `dsh-opencode-go` / `deepseek-v4.1-flash`（DeepSeek V4.1 Flash 1214）；不默认消耗 Codex 文本额度。只有当前能力确实不足时才说明原因并明确选择替代，不静默换模型。
-- 左侧产品图、海报、详情等图片任务统一经 SDK 调 Codex `codex_image_generate`；图片模型与文本模型独立。使用已配置的图片偏好，不用聊天文本代替图片；核对真实工具回执和附件。启动时复用工作台授权，不读取桌面密钥、Cookie、会话或启动桌面代理。
-- 浏览器只访问同源 `/local/v1`；Node.js + TypeScript 负责本地业务边界、生命周期与数据。
-- 不修改 DSH 源码，不复制桌面凭证，不把用户原有 profile 当工作区。
+- 另一供应商为 `dsh-opencode-go@0.7.4`。文本、识图、编排首选 `dsh-opencode-go` / `deepseek-v4.1-flash`（DeepSeek V4.1 Flash 1214）；不默认消耗 Codex 文本额度。只有当前能力确实不足时才说明原因并明确选择替代，不静默换模型。
+- 左侧产品图、海报、详情等图片任务通过当前空间官方 Host 调用 Codex `codex_image_generate`；图片模型与文本模型独立。使用已配置的图片偏好，不用聊天文本代替图片；核对真实工具回执和附件。启动时复用工作台授权，不读取桌面密钥、Cookie、会话或启动桌面代理。
+- **记忆与插件**：同一插件可供多个 HOME 使用；按工作区、会话和用途控制生效。本人明确共享的全局记忆可在授权范围内跨 HOME 复用。MyBrain 唯一正式写入，复用 No996 Memory Engine，不重复注入、不擅自扩大共享或改写事实。见 [记忆原生探针](docs/probes/memory-native.md) 与 [记忆插件 README](plugins/workbench-memory/README.md)。
+- 官方 Client 使用受信同源 `/api` 与 WebSocket，保留原生身份、来源和权限校验；`/local/v1` 用于自有业务与空间管理。浏览器不持有模型密钥、不直调模型。
+- 不改安装包、依赖产物或 DSH 核心；不复制桌面凭证、使用个人 profile 或共享可写数据根。真实服务、模型费用、迁移、切入口和退役须分别授权。
 
-## UI 参考规则
+## 离线预览规则（仅适用于未接线页面）
 
 - `src/features/` 下的页面目前是 **UI 参考**，使用虚构本地样例和页内状态。
 - 不接真实模型、旧 Agent、旧 API、IndexedDB 队列、真实上传/下载/支付/持久化。
@@ -22,11 +25,11 @@
 
 ## 开发规则
 
-- **三阶段专项：开发优先。每位项目成员和子 AI 都只查必要衔接，不等阶段人验；S1、S2、S3 做完后由用户统一手测、反馈。** 派工时把这句话一起转交，哪怕只发一张卡。
-- 先看改动处与下游调用；有疑点只选最小检查，不逐卡跑全仓类型检查、全量测试、构建或 E2E。只在模拟无法证明必要衔接时用工作台已授权环境最小实测，不批量消耗额度。总装只做一次[阶段衔接检查](./docs/brain-acceptance.md)。已实现未测就标待测，继续获批工作；接口断开、缺授权或有数据风险时仅暂停受影响项。
-- 非专项任务按原基线执行：`npm run typecheck`、`npm run test:local`、`npm run build:local`。
+- 派工注明阶段、授权和验收证据。静态研究、预览、隔离测试和真实接通分开记录。
+- 先查上下游，按工单做最小检查，未测写明。接口、授权或数据风险只暂停受影响项。
+- 旧版已按用户明确授权退役并删除，不再保留旧版回退、适配器或“兼容旧入口”。按 [05](docs/05-migration.md) 只保留新链与有效业务服务，不重新引入已删除的旧代码/旧文档/归档。
 - 只改当前任务范围；真实业务接线由负责人逐项指定，不能把全部 UI 参考一次性改成假成功。
-- 不擅自恢复已删除的旧页面、旧运行时、旧文档或归档。
+- 不恢复已删除的旧页面、旧运行时、旧 SDK 链、旧入口、旧文档或归档。
 - 不在仓库、日志、文档或提交中写入账号、密钥、令牌、私人素材或本机绝对路径。
 - 未经明确要求不 commit/push/发布；需要提交时只提交源码、测试与文档，不提交 `dist/`、`.verify/`、`.local` 或数据目录。
 - **分支边界（用户明确要求，避免推错）**：本项目的工作分支是 `feat/desktop-plugin`（插件开发分支）和 `collab/desktop-plugin`（协作分支）。用户明确要求推送时，只推送这两个分支并保持两者同步，例如 `git push origin feat/desktop-plugin collab/desktop-plugin`。**绝对不要把本项目推送到 `main`**：这里的 `main` 属于另一个项目/主分支，不是本插件工作分支；不要向 `main` push、force push、merge 或发起以 `main` 为目标的合并请求，除非用户再次单独、明确授权。不要使用 `--all`、`--mirror` 或未指定分支的默认全量推送；推送前用 `git branch -vv` 和 `git status` 核对分支与工作区。
@@ -36,7 +39,7 @@
 
 - [README.md](./README.md)
 - [架构](./docs/architecture.md)
-- [开发计划](./docs/development.md)
+- [总计划](docs/super-workbench-plan.md) · [官方复用决策](docs/decisions/web-ui-reuse.md) · [P5 清理记录](docs/05-migration.md)
 - [UI 规范](./docs/ui-guidelines.md)
 - [协作者接手提示词](./docs/collaborator-handoff-prompt.md)
 - [迁移来源与许可](./MIGRATION_PROVENANCE.md)

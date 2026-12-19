@@ -609,14 +609,14 @@ export const BrainEngineStatusSchema = z
     mode: z.literal('local'),
     state: z.enum(['ready', 'degraded']),
     version: z.string().min(1).max(60),
-    /** Mnemon / 自动学习能力未接入，此处如实报告。 */
+    /** 旧 MyBrain 库内字段；No996 Memory Engine 的实时状态与开关以 /memory/overview 为准。 */
     pluginConnected: z.literal(false),
     semanticSearch: z.literal(false),
     autoCaptureActive: z.literal(false),
     idleReviewActive: z.literal(false),
     strategy: z.literal('local-manual'),
-    searchBackend: z.literal('in-process-scan'),
-    indexState: z.literal('not_built'),
+    searchBackend: z.enum(['in-process-scan', 'sqlite-fts5']),
+    indexState: z.enum(['not_built', 'ready', 'dirty']),
     supportedModes: z.array(z.enum(BRAIN_SEARCH_MODES)),
     lastErrorCode: z.string().nullable(),
   })

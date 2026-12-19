@@ -1,0 +1,8 @@
+# P1.1 集成测试 overlay：用相对路径引用同目录的项目内插件。
+# loader 以 patch 文件所在目录为基准把 ./overlay-probe-plugin.mjs 转为 file URL。
+- insert:
+    - id: p1-native-overlay-probe
+      name: ./overlay-probe-plugin.mjs
+      config:
+        marker: p1-native-probe-ok
+        reportCwd: true

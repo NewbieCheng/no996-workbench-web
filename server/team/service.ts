@@ -4,6 +4,7 @@
  * routed through the workbench submit callback injected by the composition
  * root. The service never talks to the SDK directly.
  */
+import { randomUUID } from 'node:crypto'
 import { MAX_INPUT_CODE_POINTS, ReceiptSchema, UuidSchema } from '../../shared/workbench-contract.ts'
 import type { Receipt, TurnRequest } from '../../shared/workbench-contract.ts'
 import {
@@ -15,6 +16,11 @@ import {
   TeamMessagesResultSchema,
   TeamNoteRequestSchema,
   TeamNoteResultSchema,
+  TeamPlanConfirmRequestSchema,
+  TeamPlanCreateRequestSchema,
+  TeamPlanListRequestSchema,
+  TeamPlanListResponseSchema,
+  TeamPlanSchema,
   TeamSendRequestSchema,
   TeamSendResultSchema,
   TeamSnapshotRequestSchema,
@@ -26,12 +32,17 @@ import type {
   TeamMessagesResult,
   TeamNoteRequest,
   TeamNoteResult,
+  TeamPlan,
+  TeamPlanConfirmRequest,
+  TeamPlanCreateRequest,
+  TeamPlanListRequest,
+  TeamPlanListResponse,
   TeamRoom,
   TeamSendRequest,
   TeamSendResult,
   TeamSnapshot,
 } from '../../shared/team-contract.ts'
-import type { Scope } from '../../shared/workbench-port.ts'
+import type { Scope } from '../../shared/workbench-contract.ts'
 import { TeamObservationStore, projectObservation } from './observer.ts'
 import {
   messageRef as messageRefOf,
@@ -89,6 +100,9 @@ export interface TeamService {
   send(input: TeamSendRequest): Promise<TeamSendResult>
   note(input: TeamNoteRequest): Promise<TeamNoteResult>
   messages(input: TeamMessagesRequest): Promise<TeamMessagesResult>
+  listPlans(input?: TeamPlanListRequest): Promise<TeamPlanListResponse>
+  createPlan(input: TeamPlanCreateRequest): Promise<TeamPlan>
+  confirmPlan(input: TeamPlanConfirmRequest): Promise<TeamPlan>
   resolveRoomId(conversationId: string | null): string
   resolveConversationId(nativeSessionId: string): Promise<string | null>
 }
@@ -161,7 +175,7 @@ function withMessage(
       ? { id: roomId, title: TEAM_DEFAULT_ROOM_TITLE, createdAt, messages: [message] }
       : { ...existing, messages: [...existing.messages, message] }
   const rooms = existing === undefined ? [...state.rooms, room] : state.rooms.map((entry) => (entry.id === roomId ? room : entry))
-  return { version: TEAM_STATE_VERSION, rooms, requests: [...state.requests, request] }
+  return { version: TEAM_STATE_VERSION, rooms, requests: [...state.requests, request], plans: state.plans ?? [] }
 }
 
 /** Enforce storage bounds and drop idempotency records for evicted messages. */
@@ -180,10 +194,13 @@ function pruneState(state: PersistedTeamState, maxMessagesPerRoom: number, maxRe
   }
   const liveRoomIds = new Set(rooms.map((room) => room.id))
   let requests = state.requests.filter(
-    (request) => liveMessageRefs.has(request.messageRef) && liveRoomIds.has(request.roomId),
+    (request) =>
+      request.kind === 'plan_create' ||
+      request.kind === 'plan_confirm' ||
+      (liveMessageRefs.has(request.messageRef) && liveRoomIds.has(request.roomId)),
   )
   if (requests.length > maxRequests) requests = requests.slice(requests.length - maxRequests)
-  return { version: TEAM_STATE_VERSION, rooms, requests }
+  return { version: TEAM_STATE_VERSION, rooms, requests, plans: state.plans ?? [] }
 }
 
 export function createTeamService(options: TeamServiceOptions): TeamService {
@@ -224,7 +241,7 @@ export function createTeamService(options: TeamServiceOptions): TeamService {
   const observations = new TeamObservationStore(now)
   const writer = new TeamStateWriter(options.rootDir)
   const loaded: TeamStateLoad = options.stateLoad ?? loadTeamState(options.rootDir)
-  let state: PersistedTeamState = loaded.ok ? loaded.state : { version: TEAM_STATE_VERSION, rooms: [], requests: [] }
+  let state: PersistedTeamState = loaded.ok ? loaded.state : { version: TEAM_STATE_VERSION, rooms: [], requests: [], plans: [] }
   let storageBroken = !loaded.ok
   let storageFailure: string | null = loaded.ok ? null : loaded.failure
   let lastWriteFailure: string | null = null
@@ -533,12 +550,188 @@ export function createTeamService(options: TeamServiceOptions): TeamService {
     }
   }
 
+  function assertPlanDag(steps: readonly { stepKey: string; dependsOn: readonly string[] }[]): void {
+    const keys = new Set<string>()
+    for (const step of steps) {
+      if (keys.has(step.stepKey)) {
+        throw invalidInput(`方案步骤标识重复：${step.stepKey}`)
+      }
+      keys.add(step.stepKey)
+    }
+    const visiting = new Set<string>()
+    const visited = new Set<string>()
+    const byKey = new Map(steps.map((s) => [s.stepKey, s]))
+    const visit = (key: string): void => {
+      if (visited.has(key)) return
+      if (visiting.has(key)) {
+        throw invalidInput('方案步骤依赖存在环，不能保存或执行')
+      }
+      visiting.add(key)
+      const step = byKey.get(key)
+      if (step) {
+        for (const dep of step.dependsOn) {
+          if (!byKey.has(dep)) {
+            throw invalidInput(`方案步骤 ${key} 引用了不存在的前置步骤：${dep}`)
+          }
+          visit(dep)
+        }
+      }
+      visiting.delete(key)
+      visited.add(key)
+    }
+    for (const step of steps) visit(step.stepKey)
+  }
+
+  async function listPlans(input: TeamPlanListRequest = {}): Promise<TeamPlanListResponse> {
+    const parsed = TeamPlanListRequestSchema.safeParse(input)
+    if (!parsed.success) throw failureFromZod()
+    assertStorageReadable()
+    const convId = parsed.data.conversationId ?? null
+    const items = (state.plans ?? [])
+      .filter((plan) => !convId || plan.conversationId === convId)
+      .slice()
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    return TeamPlanListResponseSchema.parse({ items })
+  }
+
+  async function createPlan(input: TeamPlanCreateRequest): Promise<TeamPlan> {
+    const parsed = TeamPlanCreateRequestSchema.safeParse(input)
+    if (!parsed.success) throw failureFromZod()
+    assertStorageReadable()
+    const req = parsed.data
+    assertPlanDag(req.steps)
+    const fp = textHash(JSON.stringify({ conversationId: req.conversationId, title: req.title, cardKey: req.cardKey ?? null, steps: req.steps }))
+    const existingReq = state.requests.find((r) => r.requestId === req.requestId)
+    if (existingReq) {
+      if (existingReq.kind !== 'plan_create' || existingReq.textHash !== fp) {
+        throw teamError('REQUEST_CONFLICT', 'review', '同一请求标识不能用于不同的方案草案')
+      }
+      const existingPlan = state.plans.find((p) => p.id === existingReq.messageRef)
+      if (existingPlan) return existingPlan
+    }
+    const ts = new Date(now()).toISOString()
+    const plan = TeamPlanSchema.parse({
+      id: `pln_${randomUUID().replaceAll('-', '').slice(0, 16)}`,
+      conversationId: req.conversationId,
+      title: req.title,
+      ...(req.cardKey ? { cardKey: req.cardKey } : {}),
+      steps: req.steps.map((s) => ({
+        stepKey: s.stepKey,
+        title: s.title,
+        roleKey: s.roleKey,
+        dependsOn: s.dependsOn,
+        ...(s.deliverableSlot ? { deliverableSlot: s.deliverableSlot } : {}),
+        status: 'draft' as const,
+      })),
+      status: 'draft',
+      revision: 1,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+    const nextState: PersistedTeamState = {
+      ...state,
+      plans: [...(state.plans ?? []).slice(-499), plan],
+      requests: [
+        ...state.requests.slice(-(maxRequests - 1)),
+        {
+          kind: 'plan_create',
+          requestId: req.requestId,
+          roomId: roomIdForConversation(req.conversationId),
+          conversationId: req.conversationId,
+          textHash: fp,
+          messageRef: plan.id,
+          createdAt: now(),
+        },
+      ],
+    }
+    state = nextState
+    await writer.save(nextState)
+    return plan
+  }
+
+  async function confirmPlan(input: TeamPlanConfirmRequest): Promise<TeamPlan> {
+    const parsed = TeamPlanConfirmRequestSchema.safeParse(input)
+    if (!parsed.success) throw failureFromZod()
+    assertStorageReadable()
+    const req = parsed.data
+    const fp = textHash(JSON.stringify({ planId: req.planId, expectedRevision: req.expectedRevision, confirmed: true }))
+    const existingReq = state.requests.find((r) => r.requestId === req.requestId)
+    if (existingReq) {
+      if (existingReq.kind !== 'plan_confirm' || existingReq.textHash !== fp) {
+        throw teamError('REQUEST_CONFLICT', 'review', '同一请求标识不能用于不同的方案确认')
+      }
+      const existingPlan = state.plans.find((p) => p.id === existingReq.messageRef)
+      if (existingPlan) return existingPlan
+    }
+    const index = state.plans.findIndex((p) => p.id === req.planId)
+    if (index === -1) {
+      throw teamError('NOT_FOUND', 'none', '未找到要确认的执行方案')
+    }
+    const current = state.plans[index]!
+    if (current.revision !== req.expectedRevision) {
+      throw teamError('REQUEST_CONFLICT', 'review', '执行方案已被更新，请刷新后再确认')
+    }
+    if (current.status !== 'draft') {
+      throw teamError('REQUEST_CONFLICT', 'review', '该执行方案已确认或已结束，不能重复派发')
+    }
+    if (!submitTurn) {
+      throw teamError('STORAGE_UNAVAILABLE', 'review', '当前未连接可执行的主会话通道，方案保留为草案')
+    }
+    const stepSummary = current.steps
+      .map((s, idx) => `${idx + 1}. [${s.roleKey}] ${s.title}${s.dependsOn.length ? `（依赖：${s.dependsOn.join(',')}）` : ''}`)
+      .join('\n')
+    const dispatchText = [
+      `【已确认团队方案 · ${current.title}】`,
+      stepSummary,
+      '请按以上已确认步骤与分工边界开始执行，并汇总可核验交付；未授权的发布或付费操作一律先停下询问。',
+    ].join('\n')
+    const receipt = await submitTurn(
+      { workspaceId, principalId: options.principalId },
+      current.conversationId,
+      { requestId: req.requestId, text: dispatchText },
+    )
+    const ts = new Date(now()).toISOString()
+    const updated = TeamPlanSchema.parse({
+      ...current,
+      status: 'dispatched',
+      revision: current.revision + 1,
+      dispatchReceipt: receipt,
+      steps: current.steps.map((s) => ({ ...s, status: 'dispatched' as const })),
+      updatedAt: ts,
+    })
+    const nextPlans = state.plans.slice()
+    nextPlans[index] = updated
+    const nextState: PersistedTeamState = {
+      ...state,
+      plans: nextPlans,
+      requests: [
+        ...state.requests.slice(-(maxRequests - 1)),
+        {
+          kind: 'plan_confirm',
+          requestId: req.requestId,
+          roomId: roomIdForConversation(current.conversationId),
+          conversationId: current.conversationId,
+          textHash: fp,
+          messageRef: updated.id,
+          receipt,
+          createdAt: now(),
+        },
+      ],
+    }
+    state = nextState
+    await writer.save(nextState)
+    return updated
+  }
+
   return {
     observeNativeNotification,
     snapshot,
     send,
     note,
     messages,
+    listPlans,
+    createPlan,
+    confirmPlan,
     resolveRoomId,
     resolveConversationId,
   }
@@ -552,7 +745,8 @@ export interface TeamRouteContext {
   method: string
   path: string
   body: unknown
-  service: Pick<TeamService, 'snapshot' | 'send' | 'note' | 'messages'>
+  service: Pick<TeamService, 'snapshot' | 'send' | 'note' | 'messages'> &
+    Partial<Pick<TeamService, 'listPlans' | 'createPlan' | 'confirmPlan'>>
 }
 
 export interface TeamRouteOutcome {
@@ -598,6 +792,24 @@ export async function handleTeamRoute(context: TeamRouteContext): Promise<TeamRo
         const parsed = TeamMessagesRequestSchema.safeParse(body)
         if (!parsed.success) throw failureFromZod()
         return { status: 200, body: await service.messages(parsed.data) }
+      }
+      case TEAM_ROUTES.planList: {
+        if (!service.listPlans) return routeError(503, teamFailureOf('STORAGE_UNAVAILABLE', 'none'))
+        const parsed = TeamPlanListRequestSchema.safeParse(body ?? {})
+        if (!parsed.success) throw failureFromZod()
+        return { status: 200, body: await service.listPlans(parsed.data) }
+      }
+      case TEAM_ROUTES.planCreate: {
+        if (!service.createPlan) return routeError(503, teamFailureOf('STORAGE_UNAVAILABLE', 'none'))
+        const parsed = TeamPlanCreateRequestSchema.safeParse(body)
+        if (!parsed.success) throw failureFromZod()
+        return { status: 200, body: await service.createPlan(parsed.data) }
+      }
+      case TEAM_ROUTES.planConfirm: {
+        if (!service.confirmPlan) return routeError(503, teamFailureOf('STORAGE_UNAVAILABLE', 'none'))
+        const parsed = TeamPlanConfirmRequestSchema.safeParse(body)
+        if (!parsed.success) throw failureFromZod()
+        return { status: 200, body: await service.confirmPlan(parsed.data) }
       }
       default:
         return routeError(404, teamFailureOf('NOT_FOUND', 'none'))

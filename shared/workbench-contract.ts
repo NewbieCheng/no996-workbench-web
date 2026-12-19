@@ -3,6 +3,9 @@ import { z } from 'zod'
 export const MAX_INPUT_CODE_POINTS = 12_000
 export const MAX_REQUEST_BYTES = 64 * 1024
 
+/** Local principal/workspace scope used by team, panel and deliverable services. */
+export type Scope = { workspaceId: string; principalId: string }
+
 export const SERVICE_STATES = ['starting', 'ready', 'setup_required', 'unavailable'] as const
 export type ServiceState = (typeof SERVICE_STATES)[number]
 

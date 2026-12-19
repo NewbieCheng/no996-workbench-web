@@ -1,0 +1,11 @@
+# No996 Workbench Business — official DSH Web bundle layer.
+# Relative module paths are anchored beside this patch file, so the same layer
+# works when installed as a bundle or applied as a --patch overlay.
+#
+# The Host half connects to the current space's existing team/panels/
+# deliverables domain stores only when the space launcher injects the explicit
+# dedicated root via NO996_WORKBENCH_DATA_ROOT (or row config `dataRoot`).
+# It never falls back to a real user data directory or scans the desktop.
+- insert:
+    - id: workbench-business
+      name: ./index.js

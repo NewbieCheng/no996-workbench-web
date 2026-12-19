@@ -20,24 +20,12 @@ export type SystemPlugin = z.infer<typeof SystemPluginSchema>
 export const SystemOverviewSchema = z
   .object({
     product: z.literal('不加班 AI 工作台'),
-    architecture: z.literal('local-workbench'),
-    sdkVersion: z.string().nullable(),
+    architecture: z.literal('official-dsh-web'),
+    dshVersion: z.string().nullable(),
     nodeVersion: z.string(),
     subscription: z
       .object({
-        provider: z.literal('openai-codex'),
-        configuredModel: z.string().nullable(),
-        configState: z.enum(['ready', 'missing', 'invalid']),
-        webPlugin: z.object({
-          installed: z.boolean(),
-          declared: z.boolean(),
-          version: z.string().nullable(),
-        }),
-        sdkPlugin: z.object({
-          installed: z.boolean(),
-          declared: z.boolean(),
-          version: z.string().nullable(),
-        }),
+        source: z.literal('official-settings'),
         note: z.string().max(300),
       })
       .strict(),

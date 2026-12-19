@@ -1,0 +1,12 @@
+# No996 Workbench Memory — official DSH Web bundle layer.
+# Relative module paths are anchored beside this patch file, so the same layer
+# works when installed as a bundle or applied as a --patch overlay (Host half;
+# the Client bundle is served only when the package is installed as a bundle).
+#
+# The Host half only connects to the existing MyBrain / No996 Memory Engine
+# when the current space data root is explicitly injected via
+# WORKBENCH_MEMORY_DATA_ROOT (preferred) / WORKBENCH_DATA_ROOT or
+# row config `dataRoot`. It never guesses a user HOME data directory.
+- insert:
+    - id: workbench-memory
+      name: ./lib/host.js

@@ -10,7 +10,6 @@ export type {
   TeamService,
   TeamServiceOptions,
 } from './service.ts'
-export { findTeamModePatch, TEAM_MODE_PATCH_RELATIVE } from './patch.ts'
 export {
   MAX_ACTIVITIES,
   MAX_LAST_SUMMARY_CODE_POINTS,

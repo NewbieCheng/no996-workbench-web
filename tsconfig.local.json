@@ -5,16 +5,14 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "rootDir": ".",
-    "outDir": "dist/local-server",
     "types": ["node"],
     "strict": true,
     "skipLibCheck": true,
     "verbatimModuleSyntax": true,
-    "rewriteRelativeImportExtensions": true,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
     "resolveJsonModule": true,
-    "sourceMap": true
+    "noEmit": true
   },
   "include": ["shared/**/*.ts", "server/**/*.ts"]
 }

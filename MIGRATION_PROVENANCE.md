@@ -1,12 +1,13 @@
 # 迁移来源与许可
 
-更新：2026-12-17
+更新：2026-12-19（V3.0 旧版彻底退役后）
 
-- **原生 DSH 与订阅插件**：通过 npm 使用 `@deepseek-ai/dsh-sdk-client@0.3.0-rc.3` 和 `dsh-codex-subscription@3.4.0`（来源 [WSL043/dsh-codex-subscription](https://github.com/WSL043/dsh-codex-subscription)）；未修改其源码，不打包账号或凭证。
-- **团队首页/海岛演示**：`src/features/home/island/` 改编自 [huxint/dsh-team](https://github.com/huxint/dsh-team)，MIT，保留原许可与演示说明。相关本地图片与字体保留各自许可。
-- **UI 参考页面**：依据项目负责人提供的协作副本和分页面 UI 补丁改写为本地 React/CSS 参考页；仅取界面与交互，不迁入旧 Codex/豆包后台、旧登录、真实账号/支付、个人素材或业务存储。页面使用虚构样例与自制本地 SVG。
-- **公共组件**：`packages/ui/src/` 是保留下来的本仓 UI 组件子集；随项目依赖独立安装。
-- **YAML 解析**：`yaml@2.9.1`（ISC，npm 直接依赖）；仅用于把 `MyBrain/memory/*.md` 的 frontmatter 与 `MyBrain` 元数据按标准 YAML 解析/输出，未修改或打包其源码。浏览器端不加载该库。
-- **字体与品牌**：`src/fonts/alibaba-puhuiti.css` 使用 `@pinhai/ali-fonts`；`public/brand/` 与 `public/licenses/` 保留当前界面使用的品牌和许可素材。
+- **官方 DSH Web 底座**：通过 npm 锁定依赖 `@deepseek-ai/dsh@0.3.0-rc.4`、`@deepseek-ai/dsh-web-app@0.3.0-rc.4`、`@deepseek-ai/dsh-web-frontend@0.3.0-rc.4`。工作台独立启动官方 Web Host，不修改或打包其源码，不携带账号、密钥或 Cookie。
+- **供应商/订阅插件**：工作台按项目约束只使用官方运行时中的 `dsh-codex-subscription@3.4.0`（provider `openai-codex`，来源 [WSL043/dsh-codex-subscription](https://github.com/WSL043/dsh-codex-subscription)）与 `dsh-opencode-go@0.7.4`（provider `dsh-opencode-go`，文本/识图/编排首选 `deepseek-v4.1-flash`）。它们由用户在官方模型设置中配置，不属于本仓库内置代码；不重分发账号、凭据或 OAuth 令牌。
+- **43 视图预览源码**：`src/features/super-workbench/` 与 `src/features/super-workbench-pages/` 依据项目负责人提供的协作副本和分页面 UI 补丁整理为本地 React/CSS 参考页；只取界面与交互，使用虚构样例与页内状态。未迁入旧后台、旧登录、真实账号/支付、个人素材或旧业务存储。`plugins/workbench-views` 仅打包这些现有源码并做官方主题/样式作用域适配。
+- **品牌与素材**：`public/brand/logo-symbol-color.svg` 是预览构建时读取并由 views 插件内联的项目品牌素材；`plugins/workbench-brand` 内联自有品牌图形与令牌。其余旧版 `public/desktop/`、字体、许可素材与设计档案已随旧版删除。
+- **No996 Memory Engine / MyBrain**：`server/brain/` 与 `server/memory-engine/` 为本项目业务代码，由 `plugins/workbench-memory` 复用并打包进 Host 插件；算法来源说明保留在 `server/memory-engine/index.ts`（Markdown 协议参考，未内置旧 Mnemon 上游副本）。不包含旧 Mnemon 插件、归档或第三方快照。
+- **业务领域**：`server/team/`、`server/panels/`、`server/deliverables/`、`server/business/` 与 `shared/` 合同为本项目业务实现，由 `plugins/workbench-business` 复用；旧执行链及相关依赖已删除。
+- **开源依赖**：直接运行/构建依赖见 `package.json` 与 `package-lock.json`（React 18、lucide-react、react-router-dom、zod、esbuild、postcss、TypeScript、playwright-core、项目锁定 Node 等）。未修改第三方源码；各依赖保留其原始许可。
 
-除上述来源外，不再保留旧 Web 业务、旧后端、旧视频工程或历史归档。若后续再引入外部素材，需先补齐来源、署名和许可依据。
+除上述内容外，不保留旧 Web 业务、旧 SDK 执行链、旧运行时插件、旧视频工程、旧文档或历史归档。后续若引入外部素材或代码，须先补齐来源、署名与许可依据。

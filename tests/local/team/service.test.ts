@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Receipt, TurnRequest } from '../../../shared/workbench-contract.ts'
+import type { Receipt, Scope, TurnRequest } from '../../../shared/workbench-contract.ts'
 import {
   TeamMessagesResultSchema,
   TeamNoteResultSchema,
@@ -12,7 +12,6 @@ import {
 } from '../../../shared/team-contract.ts'
 import { createTeamService, handleTeamRoute } from '../../../server/team/index.ts'
 import type { TeamService } from '../../../server/team/index.ts'
-import type { Scope } from '../../../shared/workbench-port.ts'
 import { minutes, tempRoot } from './helpers.ts'
 
 const CONV = '11111111-1111-4111-8111-111111111111'

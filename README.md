@@ -1,81 +1,127 @@
-# 不加班 AI 工作台
+# 不加班 AI 工作台 V3.0
 
-本地运行、独立窗口的 AI 工作台。**原生 DSH Runtime 是唯一智能体内核**；本仓库是独立应用，不是 DSH 桌面插件。
+基于官方 **DeepSeek Harness Web 0.3.0-rc.4** 原生底座装配的独立品牌工作台。每个空间独占一个官方 DSH Web Host，会话、模型、工具、流式消息、审批、Agent Teams 和插件管理均由官方提供；本项目只通过公开槽位、主题令牌和 Host 插件叠加自有能力。
 
-## 当前状态
-
-**接手入口（2026-12-18）**：[87 卡及 23 页台账](./docs/agent-delivery-ledger.md) · [双插件初始化及成功样例](./docs/provider-runbook.md)。本机独立 SDK 已实测 Flash 文本、识图和调用 Codex 生图；这是环境证据，不是业务页面已接通。下面的单 Codex 启动方式属于现有应用入口，不能用于验证双供应商。已初始化机器不要重复安装或登录。
-
-**三阶段专项，所有开发者和 AI：开发优先，只做必要的阶段衔接检查，不等逐阶段人验。** 三阶段完成后由用户统一手测和反馈。下方启动及命令是参考，不是每张工单要跑的步骤。
-
-**三阶段主线已落盘，状态为“已开发·待统测”，还没有经过真实账号/模型的人测。** 总进度、逐项交付范围、验证证据和未接项以[三阶段总规划与进度板](./docs/development.md)与[三阶段实现与待测清单](./docs/implementation-status.md)为准。规划分册：① [记忆、模板](./docs/01-memory-templates-and-plugins.md)与[右侧助手、插件](./docs/01b-assistant-and-connections.md) → ② [平面、工作群、3D 团队](./docs/02-agent-mission-control.md) → ③ [全页接入与个人协作面板](./docs/03-workbench-panels.md)。**“已开发”不等于 87 张定义卡全部通过，未接与部分接入项已单列。**
-
-- 统一启动、本地 Node/TypeScript 服务、官方 SDK 接入、独立 `DSH_HOME`、会话/恢复/停止、右侧 AI 对话和原生逐字流式通道已实现。
-- 原版 UI 已迁入为可操作的 **UI 参考**：人设与写作记忆、产品中心、产品细节图、模板海报、海报复刻、电商详情页、产品定位、多平台标题、视频脚本、直播脚本、小红书、公众号、朋友圈、配音工坊、数字人、采集与素材、账号与资产、会员方案。
-- UI 参考只使用本地虚构样例和页内状态，**不接真实业务、旧 API、旧 Agent、网络、持久化、支付或真实导出**。
-- **已替换为真实本机数据的入口**：总控台/我的团队（原生 Agent Teams 观察投影、工作群留言与发给总管）、我的记忆（MyBrain 本地库、提案审核、版本/恢复/两步删除、主体/模板、场景预览及可逐条勾选的“带入右栏草稿（不发送）”）、知识库与我的项目（复用记忆中枢的上下文过滤）、我的面板（三栏面板库/设计器/使用收稿/历史），以及侧栏“我的面板”。右栏“记住”支持先划选消息中的一段预填正文，也可在保存前删减/校对。业务页左下的“本页面板”是通用桥接，能把输入整理成右栏草稿并收稿到输出槽；我的面板输出版本与桥接输出历史都能把面板输出“存为记忆候选”交“我的记忆 → 待确认”审核；**不会自动改原页控件，回填为人工复制粘贴**。
-- **尚未实现或仅部分接入**：模型自动记忆召回/注入、Mnemon 自动学习/空闲复盘、应用内订阅安装与登录、模型切换、真实 23 页逐动作适配与控件级回填、D 组媒体生成、E 组真实账号/会员服务、原生 Teams 在真实模型下的多成员群聊实跑。详见[实现与待测清单](./docs/implementation-status.md)；需要你本人操作、拍板或提供外部条件的步骤见[用户下一步操作清单](./docs/next-steps-user-checklist.md)。
-- IP 口播视频、视频工厂两个视频制作平台已排除。
-- 真实订阅账号登录与模型调用由使用者本人在自己的电脑完成；仓库不保存账号、令牌或模型密钥。
+**当前只保留 V3.0 新版本。旧版自研 SDK 执行链、旧入口、旧客户端、旧运行时插件和旧文档已全部删除，不再提供旧版回退。**
 
 ## 启动
 
-**首次使用完整 AI 功能：每位用户都要在自己的工作台安装并启用 Codex 订阅和 OpenCode Go，分别用自己的账号登录授权。** GitHub 仓库不含插件包、登录态或额度，桌面 DSH 的登录不会自动继承。请按[新用户首次配置](./docs/provider-runbook.md#新用户首次配置)操作。下列命令仅用于现有 Codex 右栏，不能代替双插件初始化。
-
-需要 Node.js `^24.22.3 || >=26.13.1`。项目内已带兼容的 `node@24.22.3`，启动器会自动使用。
+要求：Node 24.22.3（`npm install` 会安装项目内锁定 Node），或满足 `engines.node` 的更新版本。
 
 ```text
 npm install
-npm run setup:subscription -- --install
-npm run setup:subscription -- --login
-# 在原生 DSH 设置页由本人登录 Codex 订阅并选择可用模型，然后 Ctrl+C 结束设置页
-npm run setup:subscription -- --model <账号实际可用的模型 ID> --verify
 npm start
 ```
 
-`npm start` 自动选择回环端口并打开独立应用窗口。`npm run dev:local` 使用 Vite 热更新；`npm run build:local` 只构建本地产物。只使用 `dsh-codex-subscription@3.4.0` 作为 Codex 订阅来源，不依赖 Codex CLI 或 OpenAI API Key。
-
-## 命令
-
-| 命令 | 作用 |
-|---|---|
-| `npm start` | 构建并启动本地工作台 |
-| `npm run dev` / `npm run dev:local` | Vite 热更新 + 本地 Node 服务 |
-| `npm run build` / `npm run build:local` | 构建前端与本地服务 |
-| `npm run typecheck` | TypeScript 检查 |
-| `npm run test:local` | 本地离线全量测试 |
-| `npm run test:team` | 团队演示 UI 测试 |
-| `npm run test:docs` | 导航与页面骨架检查 |
-
-## 代码结构
+- 默认入口：`http://127.0.0.1:40986/`，首次打开自动进入默认空间的「平面指挥」。
+- 默认数据根：Windows `%LOCALAPPDATA%\No996Workbench`；其他平台 `~/.no996-workbench`。
+- `npm start` 会先构建自有插件，再启动控制面与空间官方 Host。`npm run workbench:start` 是同义命令。
+- 停止：终端按 `Ctrl+C`，只回收本应用拥有的官方 Host 进程。
 
 ```text
-local.html / src/local/       本地工作台入口、壳层与路由
-src/app/                     工作台展示骨架、主题、导航
-src/features/ai-assistant/   真实 AI 对话抽屉
-src/features/brain/           我的记忆/知识库/我的项目共用的真实记忆中枢
-src/features/mission/         总控台、平面指挥、3D 空间、工作群、我的团队
-src/features/panels/          我的面板工作台、23 页通用桥接、共享领域组件
-src/features/system/          插件与订阅只读连接状态
-src/features/*/               其余业务页仍为 UI 参考（含 ui-reference 子目录）
-src/services/local-workbench/ 浏览器同源 API 客户端
-server/local/                 HTTP/WS、授权、启动生命周期、系统总览、总装
-server/brain/                 本地 MyBrain 记忆库、提案、上下文预览、删除记录
-server/panels/                面板模板/工作/输出槽的持久化服务
-server/team/                  原生团队通知观察投影、房间消息与发给总管
-server/runtime/               DSH SDK 唯一适配器与流式投影
-server/workbench/             会话、幂等、停止、恢复、持久化
-shared/                       前后端共享契约
-plugins/assistant-stream/     只读 Cordis 逐字流式转发器
-plugins/team-mode/            agent-team 最大任务数与根启用配置补丁
-tests/local/                  本地测试与浏览器验收脚本
+# 不自动开浏览器；一次性受控入口写入 <数据根>/open-url.txt（不打印凭据）
+npm start -- --no-open --home <专用数据根> --port 0
+
+# 升级/排障对照：只跑官方 Web + L0 首启配置，不加载自有插件
+npm start -- --baseline --no-open --home <专用数据根>
+
+# 停用指定自有插件（可重复）
+npm start -- --disable-plugin no996-workbench-brand --no-open
+
+npm run build          # 只构建四个自有插件
+npm run typecheck      # 服务端/共享合同 + views 插件客户端类型检查
+npm run test:local     # 新版本离线单元/集成测试（不调用模型）
 ```
 
-## 约束
+`--port` 仅监听 `127.0.0.1`；显式端口被占用时明确失败，不静默换端口。`--port 0` 仅供自动测试由系统分配端口。
 
-- 浏览器只访问同源 `/local/v1`，不直接调用模型或持有模型密钥。
-- DSH 负责 Agent、Session、模型、上下文、工具和权限；不修改 DSH 源码，不复制桌面账号。
-- UI 参考在真实业务接线前不得伪装成真实生成、保存、上传、支付或导出。
-- 旧版业务页面、旧浏览器 Agent、旧后端适配和旧文档已清理，不再恢复。
+## 架构
 
-更多约束见 [AGENTS.md](./AGENTS.md)，架构见 [架构](./docs/architecture.md)，协作方式见 [协作者接手提示词](./docs/collaborator-handoff-prompt.md)。
+```text
+浏览器唯一入口 http://127.0.0.1:40986/
+  └─ server/control         最小控制面：一次性 bootstrap + Bearer、空间/窗口/epoch、受控整页跳转
+       │                    不代理 /api、WebSocket、模型或聊天；仅管理空间与窗口绑定
+       ▼
+每个空间一个官方 DSH Web Host（server/workbench-app → server/native）
+  • 独占 DSH_HOME / workspace / workbench / 回环端口 / 进程 / 官方登录 Cookie
+  • 官方原生：会话、流式消息、停止、工具、权限审批、模型与账号设置、插件管理、Agent Teams
+  • L0 配置：config/workbench-web.patch.yml（仅两个官方首启字段，详见 docs/08）
+  • 四个自有插件（官方 --patch 注入，L4 官方外壳补丁为 0）：
+      @no996/workbench-brand     品牌/圆角主题令牌、平面指挥首屏、设置分节、输入区回首页
+      @no996/workbench-views     43 个既有业务视图（离线 UI 预览）经官方客户端主面板挂载
+      no996-workbench-memory     /api/workbench-memory/* → 当前空间 MyBrain / No996 Memory Engine
+      no996-workbench-business   /local/v1/{team,panels,deliverables,capabilities,system} → 业务服务
+```
+
+- **多空间**：默认全部使用 `127.0.0.1` + 独立端口 authority（官方认证原生支持每 authority 独立 Cookie）；每个空间独立 `DSH_HOME`、工作区、业务与记忆数据根。A→B→A 复用同一空间的官方 Host 实例与登录，不串记忆、面板或交付物。
+- **唯一执行链**：只走当前空间官方 Web Host；不再有 SDK 中转、第二发送器、独立聊天页或旧 `/local/v1` 执行服务。
+- **记忆**：`plugins/workbench-memory` 直接复用现有 MyBrain 正式库与 No996 Memory Engine，按空间隔离，单一写入。当前面板可真实新建/搜索/编辑/改作用域/提案审核/查看 traces；官方对话每轮自动召回/上下文注入尚未接入。
+- **业务**：`plugins/workbench-business` 复用现有 `server/team`、`server/panels`、`server/deliverables` 领域服务与存储契约。依赖旧执行器的团队发送/计划确认明确返回 503；原生团队观察由官方 Host 负责。
+- **43 视图**：42 个业务预览 + 1 个开发索引，源码位于 `src/features/super-workbench` 与 `src/features/super-workbench-pages`，构建期限域 CSS 并由 views 插件打包。仍为离线 UI 预览，不声称已接通真实业务动作。
+
+## 目录
+
+| 路径 | 职责 |
+|---|---|
+| `scripts/start-workbench.mjs` | 唯一启动入口：构建插件、控制面、空间 Host、清理 |
+| `scripts/build-workbench.mjs` | 构建四个插件产物 |
+| `scripts/test-local.mjs` | 新版本离线测试入口 |
+| `server/native/` | 官方 DSH Web Host 启动、认证 URL 捕获、脱敏、锁、进程回收 |
+| `server/spaces/`、`server/control/` | 空间生命周期/租约/锁、最小本地控制面与窗口绑定 |
+| `server/workbench-app/` | 装配控制面、SpaceManager、官方 Host 与自有插件 overlay |
+| `server/brain/`、`server/memory-engine/` | 记忆业务服务（被 memory 插件复用） |
+| `server/team/`、`server/panels/`、`server/deliverables/`、`server/business/` | 业务 domain、路由适配与只读概览（被 business 插件复用） |
+| `plugins/workbench-{brand,views,memory,business}/` | 四个官方插件包与各自 README/构建脚本/产物 |
+| `src/features/super-workbench*/` | 43 视图复用的 UI 源码 |
+| `config/workbench-web.patch.yml` | L0 首启覆盖（2 个官方字段） |
+| `shared/` | 业务/空间数据合同（zod schema 与公开类型） |
+| `tests/local/` | 新版本单元、官方 Host 集成、浏览器 E2E 与插件静态测试 |
+| `docs/` | V3.0 计划、架构、空间/迁移/升级/分发/补丁与探针文档 |
+
+## 验证
+
+```text
+npm run typecheck
+npm run test:local
+node tests/local/workbench-app/e2e-spaces.mjs
+node tests/local/workbench-memory-native/official-host.integration.mjs
+node tests/local/workbench-memory-native/browser-e2e.mjs
+```
+
+- 离线测试覆盖：官方原生 Host 单测/集成、首启 L0、控制面与空间、品牌插件、views 43 视图静态边界、记忆 Host/浏览器、业务 domain/路由/鉴权、适配器与 memory-engine。
+- 真实浏览器 E2E（Chrome headless）：控制面自动进入品牌平面指挥无弹窗；A 记忆面板真实写入；新建空间 B 并切换；B 记忆空库且不出现 A 标题；切回 A 原 Host/记录仍在；两个 `dsh-auth-*` Cookie 共存；关闭后两 Host 回收。
+- 所有自动测试只使用系统临时目录与临时 `DSH_HOME`，不读写真实用户数据、不调用真实模型/付费服务。
+
+## 当前边界（未完成项，不是旧版回退）
+
+- P6 独立分发未开始：当前是源码工作区运行，未提供不含 Node 的安装包、未做签名/自动更新/干净机器安装验证。
+- 真实模型流式、停止、工具调用、权限审批、额度消费与真实 Agent Teams 运行未在本轮实测。
+- 多窗口并发、迟到事件/失败回切/崩溃恢复以假 Host 单测为主；真实活跃任务/待审批计数尚未接入控制面探针（默认 0）。
+- 官方对话每轮记忆自动召回/注入、输入区记忆开关/依据未接；记忆不跨空间共享。
+- 43 视图除记忆面板外仍是离线预览，未逐页接真实业务动作；团队发送/计划确认诚实 503，原生团队观察未接。
+- 仅验证 Chrome + DSH 0.3.0-rc.4 + Node 24.22.3；未验证跨 DSH 版本、其他浏览器全矩阵和 1240px 以下窄屏。
+
+## 文档
+
+- [总计划与台账](docs/super-workbench-plan.md)
+- [架构](docs/architecture.md)
+- [多空间](docs/04-spaces.md)
+- [P5 迁移、删除与清理记录](docs/05-migration.md)
+- [升级与回退](docs/06-upgrades.md)
+- [启动与分发](docs/07-startup-distribution.md)
+- [复用与补丁登记](docs/08-reuse-patches.md)
+- [UI 规范](docs/ui-guidelines.md)
+- [协作交接](docs/collaborator-handoff-prompt.md)
+- [官方复用决策](docs/decisions/web-ui-reuse.md)
+- [记忆原生探针](docs/probes/memory-native.md)
+- [迁移来源与许可](MIGRATION_PROVENANCE.md)
+
+## 数据与安全
+
+- 真实用户数据根不会被启动器猜测为官方桌面 `~/.dsh`；只使用显式 `--home` 或产品自有数据根。
+- 官方登录 URL token 仅在内存传给发起窗口，日志脱敏，不写入源码/文档；`--no-open` 的一次性 `open-url.txt` 位于数据根内，权限 0600。
+- 记忆备份（先停止工作台）：`npm run memory:backup -- --create --to <备份目录> [--root <数据根>/spaces/<空间>/workbench]`。
+
+## 许可
+
+依赖、品牌素材与复用源码的来源见 [MIGRATION_PROVENANCE.md](MIGRATION_PROVENANCE.md)。官方 DSH 及订阅/供应商插件由各自发布者提供，本仓库只声明直接依赖，不重分发账号或凭据。

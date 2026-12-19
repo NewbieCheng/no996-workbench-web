@@ -17,6 +17,9 @@ export const TEAM_ROUTES = {
   send: `${TEAM_API_PREFIX}/send`,
   note: `${TEAM_API_PREFIX}/note`,
   messages: `${TEAM_API_PREFIX}/messages`,
+  planList: `${TEAM_API_PREFIX}/plan/list`,
+  planCreate: `${TEAM_API_PREFIX}/plan/create`,
+  planConfirm: `${TEAM_API_PREFIX}/plan/confirm`,
 } as const
 
 export const TEAM_DEFAULT_ROOM_ID = 'local'
@@ -399,3 +402,79 @@ export const TeamMessagesResultSchema = z
     messages: z.array(TeamMessageSchema).max(TEAM_MAX_MESSAGES_LIMIT),
   })
   .strict()
+
+export const TeamPlanStepSchema = z
+  .object({
+    stepKey: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/),
+    title: z.string().trim().min(1).max(80),
+    roleKey: z.string().trim().min(1).max(40),
+    dependsOn: z.array(z.string().trim().min(1).max(40)).max(12),
+    deliverableSlot: z.string().trim().min(1).max(60).optional(),
+    status: z.enum(['draft', 'dispatched', 'completed', 'failed']),
+  })
+  .strict()
+export type TeamPlanStep = z.infer<typeof TeamPlanStepSchema>
+
+export const TeamPlanSchema = z
+  .object({
+    id: z.string().regex(/^pln_[A-Za-z0-9_-]{8,64}$/),
+    conversationId: UuidSchema,
+    title: z.string().trim().min(1).max(120),
+    cardKey: z.string().trim().min(1).max(80).optional(),
+    steps: z.array(TeamPlanStepSchema).min(1).max(16),
+    status: z.enum(['draft', 'dispatched', 'completed', 'cancelled']),
+    revision: z.number().int().nonnegative(),
+    dispatchReceipt: ReceiptSchema.optional(),
+    createdAt: z.string().datetime(),
+    updatedAt: z.string().datetime(),
+  })
+  .strict()
+export type TeamPlan = z.infer<typeof TeamPlanSchema>
+
+export const TeamPlanListRequestSchema = z
+  .object({
+    conversationId: UuidSchema.nullable().optional(),
+  })
+  .strict()
+export type TeamPlanListRequest = z.infer<typeof TeamPlanListRequestSchema>
+
+export const TeamPlanListResponseSchema = z
+  .object({
+    items: z.array(TeamPlanSchema),
+  })
+  .strict()
+export type TeamPlanListResponse = z.infer<typeof TeamPlanListResponseSchema>
+
+export const TeamPlanCreateRequestSchema = z
+  .object({
+    requestId: UuidSchema,
+    conversationId: UuidSchema,
+    title: z.string().trim().min(1).max(120),
+    cardKey: z.string().trim().min(1).max(80).optional(),
+    steps: z
+      .array(
+        z
+          .object({
+            stepKey: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/),
+            title: z.string().trim().min(1).max(80),
+            roleKey: z.string().trim().min(1).max(40),
+            dependsOn: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
+            deliverableSlot: z.string().trim().min(1).max(60).optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(16),
+  })
+  .strict()
+export type TeamPlanCreateRequest = z.infer<typeof TeamPlanCreateRequestSchema>
+
+export const TeamPlanConfirmRequestSchema = z
+  .object({
+    requestId: UuidSchema,
+    planId: z.string().regex(/^pln_[A-Za-z0-9_-]{8,64}$/),
+    expectedRevision: z.number().int().nonnegative(),
+    confirmed: z.literal(true),
+  })
+  .strict()
+export type TeamPlanConfirmRequest = z.infer<typeof TeamPlanConfirmRequestSchema>

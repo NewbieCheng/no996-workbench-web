@@ -1,83 +1,57 @@
-# 架构
+# V3.0｜产品架构与数据归属
 
-更新：2026-12-18
+## 唯一执行链（P1.1–P5 已完成，2026-12-19）
+
+旧版自研 SDK 执行链、旧入口、旧运行时插件与旧文档已全部删除，仓库只保留以下新链。L4 官方外壳补丁为 0，未修改官方源码、`node_modules` 或桌面 DSH。
 
 ```text
-npm start
-   │
-   ▼
-独立工作台（local.html → src/local）
-   │ HTTP / WebSocket，仅同源 /local/v1
-   ▼
-server/local（回环监听、一次性授权、静态页、生命周期）
-   │
-   ├─ server/local/domain-routes（同源 /local/v1 领域分发与结构化错误）
-   │    ├─ server/brain     MyBrain 记忆库 / 提案 / 上下文预览 / 删除墓碑
-   │    ├─ server/panels    面板模板 / 本次工作 / 输出槽版本 / 历史
-   │    └─ server/team      原生团队只读观察投影 / 房间消息 / 发给总管
-   │
-   ▼
-server/workbench（会话绑定、单飞、幂等、停止、快照/恢复）
-   │ RuntimePort
-   ▼
-server/runtime（唯一 SDK 适配器）
-   │ stdio JSON-RPC
-   ▼
-原生 DSH Runtime（独立 profile / DSH_HOME）
-   ├─ Agent / Session / 模型 / 上下文 / 工具 / 权限
-   ├─ dsh-opencode-go@0.7.4 → dsh-opencode-go（文本、识图、编排首选）
-   └─ dsh-codex-subscription@3.4.0 → openai-codex / codex_image_generate（图片）
+浏览器唯一入口 http://127.0.0.1:40986/（--port 可配）
+  └─ server/control 最小控制面：一次性 bootstrap + Bearer、空间/窗口/epoch、整页跳转
+       │ 不代理 /api、WebSocket、模型、聊天；只把窗口受控送到目标空间
+       ▼
+每个空间一个官方 DSH Web Host（server/workbench-app/adapter.ts → server/native/）
+  • 独占 DSH_HOME / workspace / workbench / 进程 / 回环端口；0.3.0-rc.4
+  • 官方原生：/api、WebSocket、会话、流式消息、停止、工具、审批、模型设置、插件管理、Agent Teams
+  • L0 配置：config/workbench-web.patch.yml（关闭预览欢迎与强制模型引导）
+  • 四个自有插件（官方 --patch 绝对入口注入）：
+      workbench-brand    品牌主题、平面指挥首屏、设置分节
+      workbench-views    43 个既有视图（离线 UI 预览）经官方客户端主面板挂载
+      workbench-memory   /api/workbench-memory/* → 现有 MyBrain / No996 Memory Engine（单写）
+      workbench-business /local/v1/{team,panels,deliverables,capabilities,system} → 现有业务服务
 ```
 
-## 分层
+## 关键设计
 
-上图的双插件已在工作台隔离 SDK 验证，非桌面代理。现有产品 Runtime 仍固定 `openai-codex`；A01–A04 继续接入供应商与模型对、能力目录、空闲切换和持久化，不能把 Go 模型 ID 写到 Codex 配置里。见[实测与边界](./provider-runbook.md)。
+- **认证分离**：启动器从官方 CLI 输出捕获带 token 登录 URL，只保留在内存；控制面激活响应把 URL 交给发起窗口，由官方 Host 自己签发按 authority 命名的 HttpOnly Cookie。控制面自己的 Bearer/sessionStorage 仅保护空间管理，与官方登录态完全独立。
+- **地址分配**：官方 token auth 原生支持同 hostname 不同 port authority（独立 Cookie、origin、localStorage），因此默认统一 `127.0.0.1` + 独立端口；`per-space-ip` 仅保留显式实验模式。真实 Chrome 从控制面跨站导航到独立 IP 的 403 问题已由该设计规避；实测两个 authority 的两个 `dsh-auth-*` Cookie 共存。
+- **空间数据布局**：`<dataRoot>/spaces/<id>/{dsh-home,workspace,workbench,state}`。`workbench/` 是业务与记忆根（`MyBrain/`、`workbench/memory-engine`、`workbench/{panels,deliverables,team}`），不跨空间写；`WORKBENCH_MEMORY_DATA_ROOT` 与 `NO996_WORKBENCH_DATA_ROOT` 均显式注入当前空间 `workbench/`。
+- **官方插件**：通过 `--patch` 将自有插件绝对入口注入各空间官方 Host，不写用户 profile/官方安装目录；停用仅用 `--disable-plugin` 或 `--baseline`。
+- **旧版退役**：旧 `server/local`、`server/runtime`、`server/workbench`、旧运行时插件、旧前端、旧依赖、旧测试/文档已删除，详见 [05-migration.md](05-migration.md)。保留的业务服务仅因新插件复用：`server/brain`、`server/memory-engine`、`server/team`、`server/panels`、`server/deliverables`、`server/business`。
 
-| 层 | 职责 |
+## 模块职责
+
+| 模块 | 职责 |
 |---|---|
-| `src/local` + `src/app` | 本地入口、壳层、主题、导航、真实页与 UI 参考的路由边界 |
-| `src/features/ai-assistant` | 真实右栏对话：历史会话覆盖层、停止/重连、手动“记住/存为面板” |
-| `src/features/brain` | 我的记忆/知识库/我的项目共用真实记忆中枢（提案、版本、主体、模板、场景预览、插件只读状态） |
-| `src/features/mission` | 总控台四入口：平面指挥、3D 空间（Three.js 动态工位 + WebGL 回退）、工作群、我的团队 |
-| `src/features/panels` | 我的面板三栏工作台；`page-bridge` 为 23 业务页通用桥接 |
-| `src/features/domain`、`src/features/system` | 共享领域 UI 基元、真实插件/订阅只读连接卡 |
-| `src/features/*` | 其余业务页仍为 UI 参考；可挂通用“本页面板”，不代表原有页内动作变为真实 |
-| `src/services/local-workbench` | 浏览器同源 HTTP/WS 客户端、快照与事件归并 |
-| `server/local` | 回环 HTTP/WS、访问控制、静态资源、启动器、系统只读总览、领域路由分发与总装 |
-| `server/brain` | 本地 MyBrain 单写持久化、严格合同、版本/哈希 CAS、幂等、提案审核、搜索/预览、两步删除与墓碑、投影 Markdown；损坏 fail-closed |
-| `server/panels` | 面板模板/工作/输出的单写持久化、23 页注册表与本地规则草案、revision 冲突、输出槽版本、requestId 幂等 |
-| `server/team` | 仅内存观察桶（根树白名单）、本地短引用 hash、房间/任务/活动投影与消息持久化；发送只经注入的会话 `submitTurn` |
-| `server/workbench` | 业务会话、请求幂等、并发、停止、恢复、持久化 |
-| `server/runtime` | 唯一调用 `@deepseek-ai/dsh-sdk-client` 的适配层 |
-| `plugins/assistant-stream` | 只读监听 `agent/assistant-stream`，仅转发真实 `text-delta` |
-| `plugins/team-mode` | `dsh-base` 之上的 `agent-team` 覆盖补丁（`maxTasks`/根启用）；不复制或修改 DSH 源码 |
-| `shared` | 前后端共享数据契约与端口类型（含 brain/panel/team/conversation/system 严格 schema） |
+| `scripts/start-workbench.mjs` | 唯一入口：构建插件、启动服务、打开/写一次性入口、信号清理 |
+| `scripts/build-workbench.mjs` | 依次构建 brand/views/memory/business 四插件产物 |
+| `server/native/` | 官方 DSH Web Host 子进程启动、登录 URL 捕获/脱敏、HOME 锁、健康与进程树回收 |
+| `server/spaces/` | 空间注册表、独占目录、锁、租约、挂载/启停、活跃探针、失败恢复、authority 分配 |
+| `server/control/` | 最小控制面：空间管理、窗口 epoch/绑定、一次性 bootstrap、静态控制页、受控跳转；无代理/无 WS |
+| `server/workbench-app/` | 装配默认空间、SpaceManager、控制面与官方 Host launcher；生成绝对路径插件 overlay；注入数据根环境 |
+| `server/brain/` | MyBrain 唯一正式写入、严格 schema、版本/哈希 CAS、幂等、提案审核、搜索/历史/墓碑 |
+| `server/memory-engine/` | 作用域绑定、召回 trace、规则捕获仅生成提案、设置与降级状态；不建第二库 |
+| `server/team/`、`server/panels/`、`server/deliverables/` | 既有真实业务 domain、存储与路由，被 business 插件复用 |
+| `server/business/` | 新业务路由分发（仅 system/capabilities/panels/team/deliverables）、能力目录、只读官方架构概览 |
+| `plugins/workbench-brand/` | L1/L2/L3 品牌原生插件（公开槽位 + 主题令牌 + 设置分节） |
+| `plugins/workbench-views/` | L2/L3 官方客户端静态 bundle：43 视图离线预览、作用域 CSS、保活 portal |
+| `plugins/workbench-memory/` | L2/L3 Host 路由与 Client 记忆面板；真实读写当前空间 MyBrain/引擎 |
+| `plugins/workbench-business/` | L2/L3 Host 业务路由；官方 owner 认证；未接旧执行器的发送/确认诚实 503 |
+| `src/features/super-workbench*/` | 被 views 插件打包的 UI 预览源码（42 业务页 + 索引） |
+| `shared/` | 业务/空间 Zod 合同与类型（brain/memory-engine/panel/team/deliverable/capability/system/workbench/space） |
 
-## 同源 API 扩展（S1–S3）
+## 边界与未接
 
-- `GET /local/v1/system/overview`：真实读取工作台私有 profile、订阅、插件和补丁安装状态；只读，不提供自动登录/安装。
-- `POST /local/v1/conversation-list|conversation-transcript|conversations/:id/select|rename|archive`：会话目录与已提交记录；选择/重命名/归档均带期望版本并做 CAS，旧快照/恢复/单飞协议不变。
-- `/local/v1/brain/*`：16 条严格路由（状态、快照、保存、归档、恢复、历史、删除预览/确认、提案创建/审核、主体、模板保存、搜索、场景预览、设置、活动）。
-- `/local/v1/panels/*`：15 条 POST，覆盖快照、提案草案、保存/固定/归档/复制/删除、本次工作创建/更新/交接/归档/读取/列表/收稿、活动；写操作带 `requestId`，更新带 `expectedRevision`。
-- `/local/v1/team/*`：`snapshot|send|note|messages`；snapshot/activity 用 hash 短引用，`send` 注入 `submitTurn` 后才落消息，未注入返回 503。
-- 所有领域路由共用现有访问校验与 64K 体限，错误统一为 `{error:{code,message,action}}`；浏览器只通过 `LocalWorkbenchClient.postDomain/getDomain` 访问。
-
-## 数据位置（工作台数据根内）
-
-| 数据 | 位置 | 说明 |
-|---|---|---|
-| 会话、幂等、历史 | 现有 `workbench/` 状态 | S1 起补充标题/时间/归档字段，旧状态兼容 |
-| 记忆库 | `MyBrain/.brain/state.json`、`MyBrain/.brain/tombstones/`、`MyBrain/memory/*.md` | 状态是唯一真相；Markdown 为头版本投影；墓碑阻止删除记录复活；不整目录删除 `.brain` |
-| 面板 | `workbench/panels/state.json` | 模板修订、本次工作固定模板版本、输出槽版本；单写原子发布 |
-| 团队 | `workbench/team/state.json` | 房间消息/幂等回执；真实成员/任务桶只在内存，重启需由原生会话重新观察 |
-| DSH 配置/凭证 | 独立 profile / 私有 `DSH_HOME` | 工作台不复制桌面凭证，不写用户原有 profile |
-
-## 边界
-
-- DSH 是唯一执行内核；Node 服务不实现第二套 Agent loop 或工具调度。
-- 浏览器不持有模型密钥；凭证留在 DSH 私有 Home 的凭证域。
-- 运行数据在工作台专属数据根（`dsh-home/`、`workspace/`、`workbench/`）；不使用源码目录或桌面配置。
-- 逐字流式只转发 `text-delta`；思考、工具参数、回放与原始事件不发送到浏览器。最终提交以 SDK `RunResult` 为准，转发器断线时降级为整段最终答案。
-- UI 参考页面只消费虚构样例与页内状态，不代表真实业务已接通。
-- 原生团队观察只读：`runtime.harness` 只转发通知，投影由工作台自己做，原始 session ref 不出服务端；浏览器拿不到原生 ID、工具参数或推理正文。
-- 记忆自动召回注入、Mnemon 自动学习、模型工具直接写面板/团队、原页控件级自动回填仍是明确缺口；通用桥接只提供右栏草稿与人工复制回填，不冒充模型自动执行。详见[实现与待测清单](./implementation-status.md)。
+- 浏览器不持有模型密钥；官方凭证留在空间私有 `DSH_HOME`。真实模型、工具、审批、Agent Teams 执行由当前空间官方 Host 负责。
+- `/local/v1` 只承载自有业务与空间控制面，不代理官方 `/api` 或模型聊天；官方使用受信同源 `/api` 与 WebSocket。
+- 未接：官方运行时活跃任务/待审批计数尚未接入控制面探针（默认 0）；官方对话每轮记忆自动召回/上下文注入、输入区记忆依据未接；旧执行链相关的团队发送/计划确认返回 503，原生团队观察未接；43 视图逐页真实业务动作未接，仍为离线预览。
+- P6 独立分发、真实模型/账号验证、跨版本升级兼容未完成，详见 [README](../README.md) 与 [总计划](super-workbench-plan.md) §8。

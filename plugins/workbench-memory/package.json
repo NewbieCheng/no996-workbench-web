@@ -1,0 +1,47 @@
+{
+  "name": "no996-workbench-memory",
+  "version": "0.1.0",
+  "private": true,
+  "description": "不加班 AI 工作台 · 我的记忆：官方 DSH Web Host + Client 插件，直连现有 MyBrain 唯一正式库与 No996 Memory Engine。",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./lib/host.js",
+  "exports": {
+    ".": "./lib/host.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/host.js",
+    "lib/client.js",
+    "src",
+    "scripts/build.mjs",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-rc.4 <0.4.0-0"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ],
+      "external": []
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:host": "node scripts/build.mjs --host-only",
+    "build:client": "node scripts/build.mjs --client-only"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

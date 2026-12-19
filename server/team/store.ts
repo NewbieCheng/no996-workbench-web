@@ -15,9 +15,10 @@ import {
 } from '../../shared/workbench-contract.ts'
 import {
   TEAM_MAX_MESSAGE_CODE_POINTS,
+  TeamPlanSchema,
   RoomIdSchema,
 } from '../../shared/team-contract.ts'
-import type { TeamMessage } from '../../shared/team-contract.ts'
+import type { TeamMessage, TeamPlan } from '../../shared/team-contract.ts'
 
 export const TEAM_STATE_VERSION = 1
 export const TEAM_MAX_ROOMS = 1000
@@ -54,7 +55,7 @@ const StoredRoomSchema = z
 
 const StoredRequestSchema = z
   .object({
-    kind: z.enum(['send', 'note']),
+    kind: z.enum(['send', 'note', 'plan_create', 'plan_confirm']),
     requestId: UuidSchema,
     roomId: RoomIdSchema,
     conversationId: UuidSchema.nullable(),
@@ -70,12 +71,14 @@ export const PersistedTeamStateSchema = z
     version: z.literal(TEAM_STATE_VERSION),
     rooms: z.array(StoredRoomSchema).max(TEAM_MAX_ROOMS),
     requests: z.array(StoredRequestSchema).max(TEAM_MAX_REQUESTS),
+    plans: z.array(TeamPlanSchema).max(500).default([]),
   })
   .strict()
 
 export type StoredRoom = z.infer<typeof StoredRoomSchema>
 export type StoredRequest = z.infer<typeof StoredRequestSchema>
 export type PersistedTeamState = z.infer<typeof PersistedTeamStateSchema>
+export type StoredPlan = TeamPlan
 
 export interface TeamStatePaths {
   teamDir: string
@@ -88,7 +91,7 @@ export function teamStatePaths(rootDir: string): TeamStatePaths {
 }
 
 export function emptyTeamState(): PersistedTeamState {
-  return { version: TEAM_STATE_VERSION, rooms: [], requests: [] }
+  return { version: TEAM_STATE_VERSION, rooms: [], requests: [], plans: [] }
 }
 
 export type TeamStateLoad =
