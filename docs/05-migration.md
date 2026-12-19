@@ -34,7 +34,7 @@
 - **被 business 插件引用的共享数据合同**：`shared/{brain,capability,deliverable,memory-engine,panel,system,team,workbench}-contract.ts` 与 `space-contract.ts`。
 - **被 views 插件实际打包的预览资源**：`src/features/super-workbench/**`（7 文件）、`src/features/super-workbench-pages/**`（65 文件）、`plugins/workbench-views/src/client/**`、`public/brand/logo-symbol-color.svg`。
 - **新版本测试**：`tests/local/{native,control,spaces,workbench-app,workbench-brand,workbench-views,workbench-memory-native,workbench-business}` 以及 `brain`、`memory-engine`、`team`、`panels`、`deliverables` 有效业务回归测试。
-- **当前文档**：`README.md`、`AGENTS.md`、`MIGRATION_PROVENANCE.md`、`docs/{super-workbench-plan,architecture,ui-guidelines,collaborator-handoff-prompt,04-spaces,05-migration,06-upgrades,07-startup-distribution,08-reuse-patches}.md`、`docs/decisions/web-ui-reuse.md`、`docs/probes/memory-native.md`。
+- **保留文档**：当前清单见 [README 文档索引](../README.md#文档)，协作交接要求见[总纲 §7](super-workbench-plan.md#7-交接)。
 
 ## 4. 替代验证与验证证据
 

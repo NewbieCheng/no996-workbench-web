@@ -79,18 +79,3 @@
   outline: 2px solid var(--dsw-alias-brand-primary, #ff6400);
   outline-offset: 2px;
 }
-
-.no996-views-nav-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--dsw-alias-bg-mask-2, rgba(0, 0, 0, .06));
-  color: var(--dsw-alias-label-secondary, #63666e);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
-}

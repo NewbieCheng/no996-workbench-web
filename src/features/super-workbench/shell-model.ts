@@ -12,13 +12,9 @@ export const SWB_SECONDARY_STEP = 12
 /** 一级导航显示名；首页模块的二级栏标题仍使用 model 中的「总控台」。 */
 export const SUPER_RAIL_LABELS: Readonly<Record<SuperNavGroupId, string>> = {
   home: '首页',
-  chat: '对话',
   agents: '智能体',
   tools: '工具',
   projects: '项目',
-  memory: '记忆',
-  knowledge: '知识库',
-  settings: '设置',
 }
 
 export function clampSecondaryWidth(width: number): number {

@@ -207,7 +207,8 @@ test('official DSH Web Host: installed plugin uses real routes, persists across 
   assert.equal(meta.json.configured, true)
   assert.ok(samePath(meta.json.dataRoot, dataRoot), 'meta reports the injected temp root')
   assert.equal(meta.json.rootSource, 'env:WORKBENCH_MEMORY_DATA_ROOT')
-  assert.equal(meta.json.nativeTurnInjection, false)
+  // M2: the official Host registers native turn hooks (claimed → assemble → session events).
+  assert.equal(meta.json.nativeTurnInjection, true)
   assert.equal(meta.json.crossHomeSharing, false)
   assert.equal(meta.json.principalId, 'local-owner')
 

@@ -156,9 +156,10 @@ try {
 
   // The plugin must NOT hijack the first screen / auto-select its panel.
   assert.equal(await page.locator('[data-workbench-memory-panel]').count(), 0, 'memory panel is not auto-selected')
-  const entry = page.getByRole('button', { name: '我的记忆', exact: true }).first()
+  // Unified product name is 「记忆」 (no longer 「我的记忆」).
+  const entry = page.getByRole('button', { name: '记忆', exact: true }).first()
   await entry.waitFor({ timeout: 20_000 })
-  assert.equal(await page.getByRole('button', { name: '我的记忆', exact: true }).count(), 1, 'single sidebar entry')
+  assert.equal(await page.getByRole('button', { name: '记忆', exact: true }).count(), 1, 'single sidebar entry')
   await entry.click()
   await page.locator('[data-workbench-memory-panel]').waitFor({ timeout: 20_000 })
   await page.waitForTimeout(1200)
@@ -170,8 +171,9 @@ try {
   assert.ok(text0.includes('MyBrain 正式库'), 'panel shows MyBrain status')
   assert.ok(text0.includes('No996 Memory Engine'), 'panel shows Memory Engine status')
   assert.ok(text0.includes(seedDoc.title), 'panel lists seed memory')
-  assert.ok(text0.includes('官方对话的每轮自动召回 / 上下文注入尚未接入本插件'), 'honest not-connected notice')
-  assert.ok(text0.includes('召回执行器未挂载'), 'honest offline heartbeat')
+  assert.ok(text0.includes('原生每轮自动记忆'), 'M2 native auto-recall section is visible')
+  assert.ok(text0.includes('原生每轮注入 · 在线'), 'native automation status replaces legacy heartbeat wording')
+  assert.equal(text0.includes('自动召回未接入'), false, 'stale not-connected notice is removed')
   await page.screenshot({ path: join(evidenceDir, '01-memories.png') })
   check('real-status-and-list')
 

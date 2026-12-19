@@ -1,0 +1,518 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import {
+  DEFAULT_PLUGIN_ADD_TIMEOUT_MS,
+  OFFICIAL_WEB_PROFILE,
+  WORKBENCH_BUNDLE_PLUGIN_IDS,
+  ensureManagedBundles,
+  inspectProfileBundle,
+  resetProfileHomeLocksForTests,
+  runOfficialPluginAdd,
+  sanitizeProcessOutput,
+  writeProfileBundleSelection,
+} from '../../../server/workbench-app/bundle-registration.ts'
+import type {
+  BundleRegistrationOutcome,
+  ManagedBundleEntry,
+  ManagedBundleEvent,
+  OfficialPluginAddRunner,
+} from '../../../server/workbench-app/bundle-registration.ts'
+
+const MEMORY_ID = 'no996-workbench-memory'
+const KNOWLEDGE_ID = 'no996-workbench-knowledge'
+
+async function createFixturePlugin(root: string, packageName: string): Promise<string> {
+  const dir = join(root, 'plugins', packageName)
+  await mkdir(join(dir, 'lib'), { recursive: true })
+  await writeFile(join(dir, 'package.json'), JSON.stringify({
+    name: packageName,
+    version: '0.1.0',
+    private: true,
+    type: 'module',
+    main: './lib/host.js',
+    exports: {
+      '.': './lib/host.js',
+      './client': './lib/client.js',
+      './cordis.patch.yml': './cordis.patch.yml',
+      './package.json': './package.json',
+    },
+    dsh: { manifestVersion: 1, bundle: { patch: './cordis.patch.yml' } },
+  }, null, 2))
+  await writeFile(join(dir, 'lib', 'host.js'), 'export function apply() {}\n')
+  await writeFile(join(dir, 'lib', 'client.js'), 'export function apply() {}\n')
+  await writeFile(join(dir, 'cordis.patch.yml'), `- insert:\n    - id: ${packageName}\n      name: ./lib/host.js\n`)
+  return dir
+}
+
+function profileDirOf(dshHome: string): string {
+  return join(dshHome, 'profiles', OFFICIAL_WEB_PROFILE)
+}
+
+function readProfilePackage(dshHome: string): Record<string, unknown> | null {
+  const path = join(profileDirOf(dshHome), 'package.json')
+  if (!existsSync(path)) return null
+  return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>
+}
+
+function readBundles(dshHome: string): string[] {
+  const manifest = readProfilePackage(dshHome) as { dsh?: { profile?: { bundles?: string[] } } } | null
+  return manifest?.dsh?.profile?.bundles ?? []
+}
+
+function readDependencies(dshHome: string): Record<string, string> {
+  const manifest = readProfilePackage(dshHome) as { dependencies?: Record<string, string> } | null
+  return manifest?.dependencies ?? {}
+}
+
+/** 用临时目录 + junction 模拟官方 `dsh plugin --profile web add` 的落盘结果（仅登记单测用）。 */
+function installBundlesLikeCli(dshHome: string, pluginDirs: readonly string[]): void {
+  const profileDir = profileDirOf(dshHome)
+  mkdirSync(profileDir, { recursive: true })
+  const manifestPath = join(profileDir, 'package.json')
+  const manifest = existsSync(manifestPath)
+    ? JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+        name?: string
+        private?: boolean
+        dependencies?: Record<string, string>
+        dsh?: { profile?: { bundles?: string[] } }
+      }
+    : {
+        name: 'dsh-profile-web',
+        private: true,
+        dependencies: {},
+        dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] } },
+      }
+  manifest.dependencies ??= {}
+  manifest.dsh ??= {}
+  manifest.dsh.profile ??= {}
+  const bundles = manifest.dsh.profile.bundles ??= ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
+  for (const dir of pluginDirs) {
+    const absolute = resolve(dir)
+    const pkg = JSON.parse(readFileSync(join(absolute, 'package.json'), 'utf8')) as { name: string }
+    manifest.dependencies[pkg.name] = `link:${absolute}`
+    if (!bundles.includes(pkg.name)) bundles.push(pkg.name)
+    const linkPath = join(profileDir, 'node_modules', ...pkg.name.split('/'))
+    mkdirSync(dirname(linkPath), { recursive: true })
+    rmSync(linkPath, { recursive: true, force: true })
+    symlinkSync(absolute, linkPath, process.platform === 'win32' ? 'junction' : 'dir')
+  }
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
+}
+
+function createStubCli(options: { fail?: boolean; delayMs?: number; output?: string } = {}) {
+  const calls: string[][] = []
+  const runAdd: OfficialPluginAddRunner = async ({ dshHome, pluginDirs }) => {
+    calls.push([...pluginDirs])
+    if (options.delayMs !== undefined) await new Promise((resolveDelay) => setTimeout(resolveDelay, options.delayMs))
+    if (options.fail === true) {
+      return { ok: false, exitCode: 1, timedOut: false, output: options.output ?? 'simulated failure' }
+    }
+    installBundlesLikeCli(dshHome, pluginDirs)
+    return { ok: true, exitCode: 0, timedOut: false, output: 'registered' }
+  }
+  return { calls, runAdd }
+}
+
+async function withTempRoot(prefix: string, task: (root: string) => Promise<void>): Promise<void> {
+  const root = await mkdtemp(join(tmpdir(), prefix))
+  try {
+    await task(root)
+  } finally {
+    resetProfileHomeLocksForTests()
+    await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  }
+}
+
+function outcomeMap(outcomes: readonly BundleRegistrationOutcome[]): Map<string, BundleRegistrationOutcome> {
+  return new Map(outcomes.map((outcome) => [outcome.id, outcome]))
+}
+
+test('default managed bundle ids cover memory and knowledge only', () => {
+  assert.deepEqual([...WORKBENCH_BUNDLE_PLUGIN_IDS], [MEMORY_ID, KNOWLEDGE_ID])
+  assert.equal(DEFAULT_PLUGIN_ADD_TIMEOUT_MS, 120_000)
+})
+
+test('real official CLI registers both fixture bundles into an isolated space profile once', async () => {
+  await withTempRoot('no996-bundle-real-', async (root) => {
+    const memoryDir = await createFixturePlugin(root, MEMORY_ID)
+    const knowledgeDir = await createFixturePlugin(root, KNOWLEDGE_ID)
+    const dshHome = join(root, 'space-home')
+    const entries: ManagedBundleEntry[] = [
+      { id: MEMORY_ID, packageName: MEMORY_ID, pluginDir: memoryDir },
+      { id: KNOWLEDGE_ID, packageName: KNOWLEDGE_ID, pluginDir: knowledgeDir },
+    ]
+    const calls: { dirs: string[]; timeoutMs: number; dshHome: string }[] = []
+    const runner: OfficialPluginAddRunner = async (input) => {
+      calls.push({ dirs: [...input.pluginDirs], timeoutMs: input.timeoutMs, dshHome: input.dshHome })
+      return runOfficialPluginAdd(input)
+    }
+    const events: ManagedBundleEvent[] = []
+    const first = await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries,
+      disabledIds: [],
+      disableAll: false,
+      timeoutMs: 120_000,
+      runAdd: runner,
+      onEvent: (event) => events.push(event),
+    })
+
+    assert.equal(calls.length, 1)
+    assert.deepEqual([...calls[0].dirs].sort(), [memoryDir, knowledgeDir].sort())
+    assert.equal(calls[0].timeoutMs, 120_000)
+    assert.equal(calls[0].dshHome, resolve(dshHome))
+    assert.deepEqual(first.map((outcome) => [outcome.id, outcome.action, outcome.installed, outcome.enabled, outcome.overlayFallback]), [
+      [MEMORY_ID, 'added', true, true, false],
+      [KNOWLEDGE_ID, 'added', true, true, false],
+    ])
+    assert.deepEqual(events.map((event) => [event.type, event.id]).sort(), [
+      ['bundle-registered', KNOWLEDGE_ID],
+      ['bundle-registered', MEMORY_ID],
+    ])
+
+    // 官方「已安装」依据：profile package.json 的 dependencies + dsh.profile.bundles + 可解析 node_modules 链接。
+    const dependencies = readDependencies(dshHome)
+    // 官方 CLI 在 Windows 上也把 link: 路径写成正斜杠，按实际格式归一化比较。
+    const memoryLink = resolve(memoryDir).replace(/\\/g, '/')
+    const knowledgeLink = resolve(knowledgeDir).replace(/\\/g, '/')
+    assert.equal(dependencies[MEMORY_ID], `link:${memoryLink}`)
+    assert.equal(dependencies[KNOWLEDGE_ID], `link:${knowledgeLink}`)
+    const bundles = readBundles(dshHome)
+    assert.ok(bundles.includes('@deepseek-ai/dsh-base'))
+    assert.ok(bundles.includes('@deepseek-ai/dsh-web-app'))
+    assert.ok(bundles.includes(MEMORY_ID))
+    assert.ok(bundles.includes(KNOWLEDGE_ID))
+    const profileDir = profileDirOf(dshHome)
+    assert.equal(await realpath(join(profileDir, 'node_modules', MEMORY_ID)), await realpath(memoryDir))
+    assert.equal(await realpath(join(profileDir, 'node_modules', KNOWLEDGE_ID)), await realpath(knowledgeDir))
+    const memoryState = inspectProfileBundle(profileDir, entries[0])
+    assert.equal(memoryState.installed, true)
+    assert.equal(memoryState.enabled, true)
+    assert.equal(memoryState.linkValid, true)
+
+    // 幂等：已登记且链接健康时不重复调用官方 CLI，也不改写选择状态。
+    const second = await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries,
+      disabledIds: [],
+      disableAll: false,
+      runAdd: runner,
+    })
+    assert.equal(calls.length, 1)
+    assert.deepEqual(second.map((outcome) => [outcome.id, outcome.action, outcome.installed, outcome.enabled]), [
+      [MEMORY_ID, 'none', true, true],
+      [KNOWLEDGE_ID, 'none', true, true],
+    ])
+
+    // 链接失效时官方 CLI 重新 add 可修复（真实 pnpm 落盘，不依赖 stub）。
+    await rm(join(profileDir, 'node_modules', KNOWLEDGE_ID), { recursive: true, force: true })
+    const repaired = await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries,
+      disabledIds: [],
+      disableAll: false,
+      runAdd: runner,
+    })
+    assert.equal(calls.length, 2)
+    assert.deepEqual(calls[1].dirs, [knowledgeDir])
+    const repairedMap = outcomeMap(repaired)
+    assert.equal(repairedMap.get(KNOWLEDGE_ID)?.action, 'repaired')
+    assert.equal(repairedMap.get(KNOWLEDGE_ID)?.installed, true)
+    assert.equal(repairedMap.get(KNOWLEDGE_ID)?.enabled, true)
+    assert.equal(repairedMap.get(MEMORY_ID)?.action, 'none')
+    assert.equal(await realpath(join(profileDir, 'node_modules', KNOWLEDGE_ID)), await realpath(knowledgeDir))
+  })
+})
+
+test('official CLI runner ignores inherited DSH_HOME and writes only the explicit space home', async () => {
+  await withTempRoot('no996-bundle-env-', async (root) => {
+    const pluginDir = await createFixturePlugin(root, KNOWLEDGE_ID)
+    const targetHome = join(root, 'target-home')
+    const sentinelHome = join(root, 'sentinel-home')
+    const previous = process.env.DSH_HOME
+    process.env.DSH_HOME = sentinelHome
+    try {
+      const result = await runOfficialPluginAdd({
+        repoRoot: process.cwd(),
+        dshHome: targetHome,
+        pluginDirs: [pluginDir],
+        timeoutMs: 120_000,
+      })
+      assert.equal(result.ok, true, result.output)
+      assert.equal(result.exitCode, 0)
+      assert.equal(existsSync(join(targetHome, 'profiles', 'web', 'package.json')), true)
+      assert.equal(existsSync(join(sentinelHome, 'profiles')), false)
+    } finally {
+      if (previous === undefined) delete process.env.DSH_HOME
+      else process.env.DSH_HOME = previous
+    }
+  })
+})
+
+test('disabled option still installs the bundle but leaves it out of dsh.profile.bundles', async () => {
+  await withTempRoot('no996-bundle-disabled-', async (root) => {
+    const memoryDir = await createFixturePlugin(root, MEMORY_ID)
+    const knowledgeDir = await createFixturePlugin(root, KNOWLEDGE_ID)
+    const dshHome = join(root, 'space-home')
+    const cli = createStubCli()
+    const events: ManagedBundleEvent[] = []
+    const outcomes = await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries: [
+        { id: MEMORY_ID, packageName: MEMORY_ID, pluginDir: memoryDir },
+        { id: KNOWLEDGE_ID, packageName: KNOWLEDGE_ID, pluginDir: knowledgeDir },
+      ],
+      disabledIds: [KNOWLEDGE_ID],
+      disableAll: false,
+      runAdd: cli.runAdd,
+      onEvent: (event) => events.push(event),
+    })
+    assert.equal(cli.calls.length, 1)
+    const map = outcomeMap(outcomes)
+    assert.deepEqual(map.get(KNOWLEDGE_ID), {
+      id: KNOWLEDGE_ID,
+      packageName: KNOWLEDGE_ID,
+      action: 'added',
+      installed: true,
+      enabled: false,
+      overlayFallback: false,
+      reason: 'disabled-by-option',
+    })
+    assert.deepEqual(map.get(MEMORY_ID), {
+      id: MEMORY_ID,
+      packageName: MEMORY_ID,
+      action: 'added',
+      installed: true,
+      enabled: true,
+      overlayFallback: false,
+    })
+    const bundles = readBundles(dshHome)
+    assert.equal(bundles.includes(KNOWLEDGE_ID), false)
+    assert.equal(bundles.includes(MEMORY_ID), true)
+    const dependencies = readDependencies(dshHome)
+    assert.equal(dependencies[KNOWLEDGE_ID], `link:${resolve(knowledgeDir)}`)
+    assert.equal(existsSync(join(profileDirOf(dshHome), 'node_modules', KNOWLEDGE_ID, 'package.json')), true)
+    assert.ok(events.some((event) => event.type === 'bundle-disabled' && event.id === KNOWLEDGE_ID && event.detail === 'disabled-by-option'))
+    assert.ok(events.some((event) => event.type === 'bundle-registered' && event.id === KNOWLEDGE_ID && event.detail === 'added:disabled'))
+  })
+})
+
+test('user-disabled bundle stays disabled across restarts and disabledIds only deselects without deleting data', async () => {
+  await withTempRoot('no996-bundle-persist-', async (root) => {
+    const memoryDir = await createFixturePlugin(root, MEMORY_ID)
+    const knowledgeDir = await createFixturePlugin(root, KNOWLEDGE_ID)
+    const dshHome = join(root, 'space-home')
+    const entries: ManagedBundleEntry[] = [
+      { id: MEMORY_ID, packageName: MEMORY_ID, pluginDir: memoryDir },
+      { id: KNOWLEDGE_ID, packageName: KNOWLEDGE_ID, pluginDir: knowledgeDir },
+    ]
+    const cli = createStubCli()
+    await ensureManagedBundles({ repoRoot: process.cwd(), dshHome, entries, disabledIds: [], disableAll: false, runAdd: cli.runAdd })
+    assert.equal(cli.calls.length, 1)
+    // 模拟用户在官方「插件 → 已安装」停用知识库：官方只移出 dsh.profile.bundles。
+    assert.equal(writeProfileBundleSelection(profileDirOf(dshHome), KNOWLEDGE_ID, false), true)
+    assert.equal(writeProfileBundleSelection(profileDirOf(dshHome), KNOWLEDGE_ID, false), false)
+    const dataFile = join(dshHome, 'space-data-sentinel.txt')
+    writeFileSync(dataFile, 'keep me', 'utf8')
+
+    const restarted = await ensureManagedBundles({ repoRoot: process.cwd(), dshHome, entries, disabledIds: [], disableAll: false, runAdd: cli.runAdd })
+    assert.equal(cli.calls.length, 1)
+    const restartedMap = outcomeMap(restarted)
+    assert.equal(restartedMap.get(KNOWLEDGE_ID)?.enabled, false)
+    assert.equal(restartedMap.get(KNOWLEDGE_ID)?.installed, true)
+    assert.equal(restartedMap.get(MEMORY_ID)?.enabled, true)
+
+    const events: ManagedBundleEvent[] = []
+    const disabledMemory = await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries,
+      disabledIds: [MEMORY_ID],
+      disableAll: false,
+      runAdd: cli.runAdd,
+      onEvent: (event) => events.push(event),
+    })
+    assert.equal(cli.calls.length, 1)
+    const disabledMap = outcomeMap(disabledMemory)
+    assert.equal(disabledMap.get(MEMORY_ID)?.enabled, false)
+    assert.equal(disabledMap.get(MEMORY_ID)?.installed, true)
+    assert.equal(disabledMap.get(MEMORY_ID)?.action, 'none')
+    assert.equal(disabledMap.get(MEMORY_ID)?.reason, 'disabled-by-option')
+    assert.deepEqual(events.map((event) => event.type), ['bundle-disabled'])
+    assert.deepEqual(readBundles(dshHome), ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+    assert.deepEqual(Object.keys(readDependencies(dshHome)).sort(), [KNOWLEDGE_ID, MEMORY_ID].sort())
+    assert.equal(readFileSync(dataFile, 'utf8'), 'keep me')
+
+    // 去掉 disabledPlugins 后也不自动重新启用已停用的包（尊重官方 UI 的持久选择）。
+    const plain = await ensureManagedBundles({ repoRoot: process.cwd(), dshHome, entries, disabledIds: [], disableAll: false, runAdd: cli.runAdd })
+    assert.equal(cli.calls.length, 1)
+    assert.deepEqual(plain.map((outcome) => [outcome.id, outcome.installed, outcome.enabled]), [
+      [MEMORY_ID, true, false],
+      [KNOWLEDGE_ID, true, false],
+    ])
+  })
+})
+
+test('CLI failure never fakes registration: enabled entries fall back to overlay, disabled entries stay off', async () => {
+  await withTempRoot('no996-bundle-fail-', async (root) => {
+    const memoryDir = await createFixturePlugin(root, MEMORY_ID)
+    const knowledgeDir = await createFixturePlugin(root, KNOWLEDGE_ID)
+    const dshHome = join(root, 'space-home')
+    const secretOutput = `\u001b[31mEACCES\u001b[0m cannot link ${dshHome}\\profiles\\web (${process.cwd()})`
+    const cli = createStubCli({ fail: true, output: secretOutput })
+    const events: ManagedBundleEvent[] = []
+    const outcomes = await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries: [
+        { id: MEMORY_ID, packageName: MEMORY_ID, pluginDir: memoryDir },
+        { id: KNOWLEDGE_ID, packageName: KNOWLEDGE_ID, pluginDir: knowledgeDir },
+      ],
+      disabledIds: [MEMORY_ID],
+      disableAll: false,
+      runAdd: cli.runAdd,
+      onEvent: (event) => events.push(event),
+    })
+    assert.equal(cli.calls.length, 1)
+    assert.equal(cli.calls[0].length, 2)
+    const map = outcomeMap(outcomes)
+    assert.deepEqual(map.get(MEMORY_ID), {
+      id: MEMORY_ID,
+      packageName: MEMORY_ID,
+      action: 'failed',
+      installed: false,
+      enabled: false,
+      overlayFallback: false,
+      reason: events[0]?.detail ?? '',
+    })
+    assert.deepEqual(map.get(KNOWLEDGE_ID), {
+      id: KNOWLEDGE_ID,
+      packageName: KNOWLEDGE_ID,
+      action: 'failed',
+      installed: false,
+      enabled: false,
+      overlayFallback: true,
+      reason: events[0]?.detail ?? '',
+    })
+    // 没有伪造 profile 或依赖；事件中的绝对路径均已脱敏为占位符。
+    assert.equal(existsSync(join(dshHome, 'profiles')), false)
+    const failed = events.filter((event) => event.type === 'bundle-failed')
+    assert.equal(failed.length, 1)
+    assert.ok(failed[0].detail?.includes('<DSH_HOME>'))
+    assert.ok(failed[0].detail?.includes('<REPO_ROOT>'))
+    assert.equal(failed[0].detail?.includes(dshHome), false)
+    assert.equal(failed[0].detail?.includes(process.cwd()), false)
+    assert.equal(sanitizeProcessOutput('\u001b[32m ok \r\n\t yes\u001b[0m'), 'ok yes')
+  })
+})
+
+test('disableAll never registers fresh bundles and deselects existing ones while keeping dependencies', async () => {
+  await withTempRoot('no996-bundle-baseline-', async (root) => {
+    const memoryDir = await createFixturePlugin(root, MEMORY_ID)
+    const knowledgeDir = await createFixturePlugin(root, KNOWLEDGE_ID)
+    const entries: ManagedBundleEntry[] = [
+      { id: MEMORY_ID, packageName: MEMORY_ID, pluginDir: memoryDir },
+      { id: KNOWLEDGE_ID, packageName: KNOWLEDGE_ID, pluginDir: knowledgeDir },
+    ]
+    const freshHome = join(root, 'fresh-home')
+    const freshCli = createStubCli()
+    const fresh = await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome: freshHome,
+      entries,
+      disabledIds: [],
+      disableAll: true,
+      runAdd: freshCli.runAdd,
+    })
+    assert.equal(freshCli.calls.length, 0)
+    assert.equal(existsSync(join(freshHome, 'profiles')), false)
+    assert.deepEqual(fresh.map((outcome) => [outcome.id, outcome.action, outcome.installed, outcome.enabled, outcome.overlayFallback, outcome.reason]), [
+      [MEMORY_ID, 'none', false, false, false, 'baseline'],
+      [KNOWLEDGE_ID, 'none', false, false, false, 'baseline'],
+    ])
+
+    const reusedHome = join(root, 'reused-home')
+    const cli = createStubCli()
+    await ensureManagedBundles({ repoRoot: process.cwd(), dshHome: reusedHome, entries, disabledIds: [], disableAll: false, runAdd: cli.runAdd })
+    assert.equal(cli.calls.length, 1)
+    const events: ManagedBundleEvent[] = []
+    const baseline = await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome: reusedHome,
+      entries,
+      disabledIds: [],
+      disableAll: true,
+      runAdd: cli.runAdd,
+      onEvent: (event) => events.push(event),
+    })
+    assert.equal(cli.calls.length, 1)
+    assert.deepEqual(baseline.map((outcome) => [outcome.id, outcome.action, outcome.installed, outcome.enabled, outcome.overlayFallback, outcome.reason]), [
+      [MEMORY_ID, 'none', true, false, false, 'baseline'],
+      [KNOWLEDGE_ID, 'none', true, false, false, 'baseline'],
+    ])
+    assert.deepEqual(readBundles(reusedHome), ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+    assert.deepEqual(Object.keys(readDependencies(reusedHome)).sort(), [KNOWLEDGE_ID, MEMORY_ID].sort())
+    assert.equal(existsSync(join(profileDirOf(reusedHome), 'node_modules', MEMORY_ID, 'package.json')), true)
+    assert.deepEqual(events.map((event) => [event.type, event.id, event.detail]).sort(), [
+      ['bundle-disabled', KNOWLEDGE_ID, 'baseline'],
+      ['bundle-disabled', MEMORY_ID, 'baseline'],
+    ])
+  })
+})
+
+test('broken node_modules link triggers official re-add only for that plugin and is repaired', async () => {
+  await withTempRoot('no996-bundle-repair-', async (root) => {
+    const memoryDir = await createFixturePlugin(root, MEMORY_ID)
+    const knowledgeDir = await createFixturePlugin(root, KNOWLEDGE_ID)
+    const dshHome = join(root, 'space-home')
+    const entries: ManagedBundleEntry[] = [
+      { id: MEMORY_ID, packageName: MEMORY_ID, pluginDir: memoryDir },
+      { id: KNOWLEDGE_ID, packageName: KNOWLEDGE_ID, pluginDir: knowledgeDir },
+    ]
+    const cli = createStubCli()
+    await ensureManagedBundles({ repoRoot: process.cwd(), dshHome, entries, disabledIds: [], disableAll: false, runAdd: cli.runAdd })
+    assert.equal(cli.calls.length, 1)
+    const knowledgeLink = join(profileDirOf(dshHome), 'node_modules', KNOWLEDGE_ID)
+    rmSync(knowledgeLink, { recursive: true, force: true })
+    assert.equal(inspectProfileBundle(profileDirOf(dshHome), entries[1]).linkValid, false)
+
+    const repaired = await ensureManagedBundles({ repoRoot: process.cwd(), dshHome, entries, disabledIds: [], disableAll: false, runAdd: cli.runAdd })
+    assert.equal(cli.calls.length, 2)
+    assert.deepEqual(cli.calls[1], [knowledgeDir])
+    const map = outcomeMap(repaired)
+    assert.equal(map.get(KNOWLEDGE_ID)?.action, 'repaired')
+    assert.equal(map.get(KNOWLEDGE_ID)?.installed, true)
+    assert.equal(map.get(KNOWLEDGE_ID)?.enabled, true)
+    assert.equal(map.get(MEMORY_ID)?.action, 'none')
+    assert.equal(inspectProfileBundle(profileDirOf(dshHome), entries[1]).linkValid, true)
+  })
+})
+
+test('concurrent registration for the same DSH_HOME serializes and invokes the official CLI once', async () => {
+  await withTempRoot('no996-bundle-concurrent-', async (root) => {
+    const memoryDir = await createFixturePlugin(root, MEMORY_ID)
+    const knowledgeDir = await createFixturePlugin(root, KNOWLEDGE_ID)
+    const dshHome = join(root, 'space-home')
+    const entries: ManagedBundleEntry[] = [
+      { id: MEMORY_ID, packageName: MEMORY_ID, pluginDir: memoryDir },
+      { id: KNOWLEDGE_ID, packageName: KNOWLEDGE_ID, pluginDir: knowledgeDir },
+    ]
+    const cli = createStubCli({ delayMs: 40 })
+    const [first, second] = await Promise.all([
+      ensureManagedBundles({ repoRoot: process.cwd(), dshHome, entries, disabledIds: [], disableAll: false, runAdd: cli.runAdd }),
+      ensureManagedBundles({ repoRoot: process.cwd(), dshHome, entries, disabledIds: [], disableAll: false, runAdd: cli.runAdd }),
+    ])
+    assert.equal(cli.calls.length, 1)
+    assert.deepEqual(first.map((outcome) => outcome.action), ['added', 'added'])
+    assert.deepEqual(second.map((outcome) => outcome.action), ['none', 'none'])
+    assert.deepEqual(second.map((outcome) => outcome.enabled), [true, true])
+  })
+})

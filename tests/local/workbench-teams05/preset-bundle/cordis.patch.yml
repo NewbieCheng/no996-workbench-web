@@ -1,0 +1,61 @@
+# Phase 3 step 05 isolated fixture (synthetic role presets; never install into
+# a real profile). Each row is an ordinary official @deepseek-ai/dsh-agent-preset
+# declaration; the registry lists and reads them read-only over RPC after the
+# bundle is installed into a temporary web profile and the Host restarts.
+- insert:
+    - id: preset-team05-writer
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: team05-writer
+        name: 'Team05 合成 · 文档起草岗'
+        description: 'Phase 3 step 05 隔离夹具：只读演示岗位预设声明与子代理按预设挂载。'
+        order: 91
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: 'TEAM05_ROLE_PERSONA_WRITER_V1: 你是隔离实验的合成起草成员；不调用真实模型，不访问个人资料。'
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
+    - id: preset-team05-reviewer
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: team05-reviewer
+        name: 'Team05 合成 · 复核岗'
+        description: 'Phase 3 step 05 隔离夹具：独立复核岗位预设声明。'
+        order: 92
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: 'TEAM05_ROLE_PERSONA_REVIEWER_V1: 你是隔离实验的合成复核成员；只核对合成证据。'
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
+    - id: preset-team05-lead
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: team05-lead
+        name: 'Team05 合成 · 总指挥岗'
+        description: 'Phase 3 step 05 隔离夹具：父预设显式开放子代理岗位预设选择（allowedAgentPresets）。'
+        order: 93
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: 'TEAM05_ROLE_PERSONA_LEAD_V1: 你是隔离实验的合成总指挥；仅通过官方工具派发合成岗位。'
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
+          - id: tool-subagent
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: spawn
+              toolName: subagent
+              allowedAgentPresets:
+                - team05-writer
+                - team05-reviewer

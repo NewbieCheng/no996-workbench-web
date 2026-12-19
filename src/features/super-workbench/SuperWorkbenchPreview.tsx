@@ -17,10 +17,10 @@ import {
 } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
-  AudioLines, BookOpen, Bot, Brain, ChevronDown, ChevronRight, Clapperboard, ClipboardCheck, CloudOff,
+  AudioLines, Bot, ChevronDown, Clapperboard, ClipboardCheck, CloudOff,
   FolderKanban, House, Images, Info, LayoutGrid, ListChecks, Maximize2, MessageCircle, MessagesSquare,
-  Minimize2, Moon, Network, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Puzzle, Send, Settings,
-  ShieldAlert, ShieldCheck, Sparkles, Sun, Target, Users, Volume2, X, type LucideIcon,
+  Minimize2, Moon, Network, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Puzzle, Send,
+  ShieldAlert, Sparkles, Sun, Target, Users, Volume2, X, type LucideIcon,
 } from 'lucide-react'
 import { useTheme } from '../../../plugins/workbench-views/src/client/theme-shim.ts'
 import {
@@ -44,21 +44,17 @@ import {
 import './super-workbench.css'
 
 const groupIcons: Record<SuperNavGroupId, LucideIcon> = {
-  home: House, chat: MessageCircle, agents: Bot, tools: LayoutGrid,
-  projects: FolderKanban, memory: Brain, knowledge: BookOpen, settings: Settings,
+  home: House, agents: Bot, tools: LayoutGrid, projects: FolderKanban,
 }
 
 const pageIcons: Record<SuperPageId, LucideIcon> = {
-  index: LayoutGrid, control: Network, space: Sparkles, group: MessagesSquare, team: Users,
+  control: Network, space: Sparkles, group: MessagesSquare, team: Users,
   roles: ClipboardCheck, architecture: Network, projects: FolderKanban, tasks: ListChecks,
-  review: ClipboardCheck, chat: MessageCircle, memory: Brain, scope: Target, proposals: ListChecks,
-  graph: Brain, knowledge: BookOpen, corpus: BookOpen, styles: PenLine, manuals: BookOpen,
-  shelf: BookOpen, persona: Bot, archive: Users, 'product-hub': LayoutGrid, position: Target,
+  review: ClipboardCheck, persona: Bot, archive: Users, 'product-hub': LayoutGrid, position: Target,
   titles: PenLine, 'video-script': Clapperboard, 'live-script': Clapperboard, xiaohongshu: PenLine,
   'wechat-article': PenLine, panels: LayoutGrid, 'product-images': Images, posters: Images,
   'poster-remake': Images, 'detail-page': Clapperboard, moments: MessageCircle, voice: Volume2,
-  'digital-human': AudioLines, extension: Puzzle, settings: Settings, models: Bot,
-  permissions: ShieldCheck, plugins: Puzzle, automations: ListChecks,
+  'digital-human': AudioLines, extension: Puzzle,
 }
 
 function groupOf(id: SuperNavGroupId) {
@@ -66,7 +62,7 @@ function groupOf(id: SuperNavGroupId) {
 }
 
 class ViewErrorBoundary extends Component<
-  { label: string; children: ReactNode; onIndex: () => void },
+  { label: string; children: ReactNode },
   { failed: boolean }
 > {
   state = { failed: false }
@@ -90,9 +86,6 @@ class ViewErrorBoundary extends Component<
         <div className="swb-empty">
           <b>页面视图运行失败</b>
           <p>没有发起真实任务或写入；请页面负责人在自己的预览中排查该组件。</p>
-          <button type="button" className="swb-button swb-button-primary" onClick={this.props.onIndex}>
-            <LayoutGrid size={17} /> 查看页面去向
-          </button>
         </div>
       </div>
     )
@@ -108,7 +101,6 @@ export default function SuperWorkbenchPreview() {
   const page = getSuperPage(pageId)
 
   const registry = useMemo(() => collectSuperPageRegistrations(SUPER_PAGE_MODULES), [])
-  const registeredCount = registry.byPageId.size
 
   const [sectionId, setSectionId] = useState<SuperNavGroupId>(page.group)
   const [menuOpen, setMenuOpen] = useState(() => defaultSecondaryOpen(page.group))
@@ -123,7 +115,6 @@ export default function SuperWorkbenchPreview() {
   const [simulateStartFailure, setSimulateStartFailure] = useState(false)
   const [spaceFormError, setSpaceFormError] = useState<string | null>(null)
   const [assistantOpen, setAssistantOpen] = useState(false)
-  const [assistantExpanded, setAssistantExpanded] = useState(false)
   const [workspaceRef, setWorkspaceRef] = useState<WorkspaceRef>(SUPER_PREVIEW_FIXTURE.workspaces[0]!.ref)
   const [drafts, setDrafts] = useState<Record<SpaceId, string>>({})
   const [notice, setNotice] = useState('当前为离线布局预览：仅界面示例，不连接执行服务、不创建会话。')
@@ -226,7 +217,6 @@ export default function SuperWorkbenchPreview() {
   const openPage = useCallback((id: SuperPageId) => {
     const next = getSuperPage(id)
     setSectionId(next.group)
-    setAssistantExpanded(false)
     setSpacesOpen(false)
     navigate({ pathname: SUPER_PREVIEW_CLASSIC_PATH, search: superPreviewSearch(id) }, { replace: true })
   }, [navigate])
@@ -234,7 +224,6 @@ export default function SuperWorkbenchPreview() {
   function resetViewSession() {
     setVisitedPages([pageId])
     scrollMemory.current.clear()
-    setAssistantExpanded(false)
   }
 
   function chooseSpace(id: SpaceId) {
@@ -376,10 +365,7 @@ export default function SuperWorkbenchPreview() {
   const openAssistant = useCallback(() => setAssistantOpen(true), [])
   const closeAssistant = useCallback(() => {
     setAssistantOpen(false)
-    setAssistantExpanded(false)
   }, [])
-  const expandAssistant = useCallback(() => setAssistantExpanded(true), [])
-  const restoreAssistant = useCallback(() => setAssistantExpanded(false), [])
 
   function pickGroup(groupId: SuperNavGroupId) {
     const pages = superPagesForGroup(groupId)
@@ -438,12 +424,9 @@ export default function SuperWorkbenchPreview() {
 
   const assistantControls = useMemo(() => ({
     open: assistantOpen,
-    expanded: assistantExpanded,
     openPanel: openAssistant,
     closePanel: closeAssistant,
-    expand: expandAssistant,
-    restore: restoreAssistant,
-  }), [assistantOpen, assistantExpanded, openAssistant, closeAssistant, expandAssistant, restoreAssistant])
+  }), [assistantOpen, openAssistant, closeAssistant])
 
   const sharedPageProps = {
     scope: {
@@ -464,68 +447,6 @@ export default function SuperWorkbenchPreview() {
     preview: true as const,
   }
 
-  function renderIndex() {
-    return (
-      <div className="swb-index" data-swb-view-count={SUPER_PAGES.length}>
-        <div className="swb-section-heading">
-          <div>
-            <span className="swb-eyebrow">开发索引 · 仅预览可见</span>
-            <p>
-              共 {SUPER_PAGES.length} 个视图：{registeredCount > 0 ? `${registeredCount} 个已挂载页面组件（仍为离线预览）` : '尚无页面组件接入'}，
-              其余 {SUPER_PAGES.length - registeredCount} 个保持占位。占位只验证外壳与导航，不代表业务已完成。
-            </p>
-          </div>
-        </div>
-        {registry.issues.length > 0 && (
-          <div className="swb-registry-issues" role="status">
-            <b>页面注册告警（{registry.issues.length}）</b>
-            <ul>{registry.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>
-          </div>
-        )}
-        {SUPER_NAV_GROUPS.map((group) => {
-          const items = SUPER_PAGES.filter((item) => item.group === group.id)
-          if (items.length === 0) return null
-          return (
-            <section className="swb-index-group" key={group.id} aria-label={`${group.label}视图`}>
-              <h3>{group.label}<small>{group.description} · {items.length}</small></h3>
-              <div className="swb-index-grid">
-                {items.map((item) => {
-                  const Icon = pageIcons[item.id]
-                  const content = resolveSuperPageContent(item, registry)
-                  const status = item.id === 'index'
-                    ? '开发索引'
-                    : content.kind === 'registered'
-                      ? '已挂载 · 离线预览'
-                      : content.kind === 'missing-capabilities'
-                        ? `缺少能力：${content.missing.join('、')}`
-                        : '占位 · 待迁入'
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="swb-page-tile"
-                      data-page-id={item.id}
-                      data-super-page-status={content.kind}
-                      aria-current={item.id === pageId ? 'page' : undefined}
-                      onClick={() => openPage(item.id)}
-                    >
-                      <span className="swb-tile-icon"><Icon size={20} strokeWidth={1.7} /></span>
-                      <span className="swb-tile-copy">
-                        <b>{item.label}</b>
-                        <small>{item.description}</small>
-                        <em className={`swb-tile-status swb-tile-${content.kind}`}>{status}</em>
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
-          )
-        })}
-      </div>
-    )
-  }
-
   function renderPlaceholder(target: SuperPageDefinition) {
     const Icon = pageIcons[target.id]
     return (
@@ -538,16 +459,12 @@ export default function SuperWorkbenchPreview() {
           <b>{target.label} · 内容待接入</b>
           <p>{target.previewNotice}</p>
           <p className="swb-empty-note">当前仅验证外壳与导航；页面 owner 可在自己的 register.tsx 中接入组件，接入前一直保留此占位。</p>
-          <button type="button" className="swb-button swb-button-primary" onClick={() => openPage('index')}>
-            <LayoutGrid size={17} /> 查看页面去向
-          </button>
         </div>
       </div>
     )
   }
 
   function renderPane(id: SuperPageId) {
-    if (id === 'index') return renderIndex()
     const target = getSuperPage(id)
     const content = resolveSuperPageContent(target, registry)
     if (content.kind === 'placeholder') return renderPlaceholder(target)
@@ -561,9 +478,6 @@ export default function SuperWorkbenchPreview() {
           <div className="swb-empty">
             <b>缺少能力：{content.missing.join('、')}</b>
             <p>{target.previewNotice}</p>
-            <button type="button" className="swb-button swb-button-primary" onClick={() => openPage('index')}>
-              <LayoutGrid size={17} /> 查看页面去向
-            </button>
           </div>
         </div>
       )
@@ -576,7 +490,7 @@ export default function SuperWorkbenchPreview() {
       missingCapabilities: [],
     }
     return (
-      <ViewErrorBoundary label={target.label} onIndex={() => openPage('index')}>
+      <ViewErrorBoundary label={target.label}>
         <Suspense fallback={<div className="swb-view-loading" role="status">正在载入「{target.label}」视图…</div>}>
           <Component {...props} />
         </Suspense>
@@ -600,24 +514,14 @@ export default function SuperWorkbenchPreview() {
   function renderAssistant() {
     return (
       <aside
-        className={`swb-assistant ${assistantExpanded ? 'swb-assistant-expanded' : ''}`}
+        className="swb-assistant"
         aria-label="AI 对话侧栏"
-        data-swb-assistant-state={assistantExpanded ? 'expanded' : 'open'}
+        data-swb-assistant-state="open"
       >
         <div className="swb-assistant-inner">
           <div className="swb-assistant-heading">
             <div><span className="swb-eyebrow">全局助手 · 离线草稿</span><b>AI 对话</b></div>
             <div className="swb-assistant-controls">
-              <button
-                type="button"
-                className="swb-icon-button"
-                onClick={() => setAssistantExpanded((value) => !value)}
-                aria-label={assistantExpanded ? '还原助手宽度' : '放大助手'}
-                aria-pressed={assistantExpanded}
-                title={assistantExpanded ? '还原到右侧栏' : '放大助手面板'}
-              >
-                {assistantExpanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
-              </button>
               <button type="button" className="swb-icon-button" onClick={closeAssistant} aria-label="关闭助手" title="关闭助手">
                 <X size={17} />
               </button>
@@ -648,7 +552,7 @@ export default function SuperWorkbenchPreview() {
               onChange={(event) => setDraft(event.target.value)}
               aria-label="助手草稿"
               placeholder="交给总指挥，或 @ 指定岗位…（草稿不会发送）"
-              rows={assistantExpanded ? 4 : 2}
+              rows={2}
             />
             <div className="swb-compose-foot">
               <button
@@ -683,7 +587,6 @@ export default function SuperWorkbenchPreview() {
         menuOpen && !focused ? 'swb-menu-open' : 'swb-menu-closed',
         focused ? 'swb-focused' : '',
         resizing ? 'swb-resizing' : '',
-        assistantExpanded ? 'swb-assistant-is-expanded' : '',
       ].filter(Boolean).join(' ')}
       data-super-workbench-preview
       data-swb-glow={glow ? 'on' : 'off'}
@@ -701,10 +604,6 @@ export default function SuperWorkbenchPreview() {
           <b>不加班超级工作台</b>
         </Link>
         <span className="swb-badge">布局预览</span>
-        <button type="button" className="swb-index-button" onClick={() => openPage('index')} aria-label="全部页面" title="全部页面（开发索引）">
-          <LayoutGrid size={17} /><span className="swb-chip-text">全部页面</span>
-          <span className="swb-count-badge" aria-hidden="true">{SUPER_PAGES.length}</span>
-        </button>
         <div className="swb-space-switcher" ref={spaceMenuRef}>
           <button
             ref={spaceButtonRef}
@@ -863,11 +762,7 @@ export default function SuperWorkbenchPreview() {
                   key={group.id}
                   type="button"
                   onClick={() => pickGroup(group.id)}
-                  className={[
-                    selected ? 'swb-selected' : '',
-                    group.id === 'settings' ? 'swb-rail-settings' : '',
-                    superPagesForGroup(group.id).length === 0 ? 'swb-rail-empty' : '',
-                  ].filter(Boolean).join(' ')}
+                  className={selected ? 'swb-selected' : ''}
                   aria-current={selected ? 'page' : undefined}
                   title={group.description}
                 >
@@ -892,7 +787,7 @@ export default function SuperWorkbenchPreview() {
                 </button>
               </div>
 
-              {(sectionGroup.id === 'chat' || sectionGroup.id === 'projects') && renderWorkspacePicker()}
+              {sectionGroup.id === 'projects' && renderWorkspacePicker()}
 
               {sectionPages.length > 0 && (
                 <div className="swb-menu-list">
@@ -911,27 +806,6 @@ export default function SuperWorkbenchPreview() {
                       </button>
                     )
                   })}
-                </div>
-              )}
-
-              {sectionPages.length === 0 && (
-                <div className="swb-group-empty">
-                  <p>这个分组当前没有独立视图。可以打开全部页面查看 43 个视图去向。</p>
-                  <button type="button" className="swb-menu-item" onClick={() => openPage('index')}>
-                    <LayoutGrid size={17} strokeWidth={1.7} /><span>全部页面</span><ChevronRight size={14} className="swb-item-arrow" />
-                  </button>
-                </div>
-              )}
-
-              {sectionGroup.id === 'chat' && (
-                <div className="swb-session-preview">
-                  <small className="swb-menu-label">会话列表</small>
-                  <div className="swb-session-empty"><MessagesSquare size={16} /><span>当前工作区还没有历史会话</span></div>
-                  <p className="swb-menu-note">
-                    {activeSpace.state === 'ready'
-                      ? '首次使用可以从空会话起草；示例消息不会写入真实历史。'
-                      : '空间尚未启动（示例），只能查看本地草稿，不能开启会话。'}
-                  </p>
                 </div>
               )}
 
@@ -985,11 +859,11 @@ export default function SuperWorkbenchPreview() {
             </button>
           )}
 
-          <main className={`swb-main ${assistantExpanded ? 'swb-main-covered' : ''}`} aria-hidden={assistantExpanded || undefined}>
+          <main className="swb-main">
             <div className="swb-main-heading">
               <div className="swb-heading-copy">
                 <span className="swb-eyebrow">
-                  {page.group === 'home' ? '总控台' : groupOf(page.group).label} · {page.id === 'index' ? '开发索引' : '离线预览'}
+                  {page.group === 'home' ? '总控台' : groupOf(page.group).label} · 离线预览
                 </span>
                 <h1>{page.label}</h1>
               </div>

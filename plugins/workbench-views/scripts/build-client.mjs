@@ -1,7 +1,8 @@
 /**
  * Build lib/client.js for @no996/workbench-views.
  *
- * - esbuild bundles the existing TSX/CSS sources (43 views + shell) into the
+ * - esbuild bundles the retained TSX/CSS sources (27 business preview assets
+ *   from ui02/ui05/ui06 + the development preview shell) into the
  *   official `window.__ModuleLoader__.load({ id, factory })` CJS wrapper.
  * - react / react-dom / react/jsx-runtime stay external and resolve through the
  *   host's shared module table (React 19 runtime).
@@ -28,11 +29,8 @@ const pkg = JSON.parse(readFileSync(resolve(pluginRoot, 'package.json'), 'utf8')
 const CSS_SOURCES = [
   'src/features/super-workbench/super-workbench.css',
   'src/features/super-workbench-pages/ui02/ui02.css',
-  'src/features/super-workbench-pages/ui03/ui03.css',
-  'src/features/super-workbench-pages/ui04/ui04.css',
   'src/features/super-workbench-pages/ui05/ui05.css',
   'src/features/super-workbench-pages/ui06/ui06.css',
-  'src/features/super-workbench-pages/ui07/ui07.css',
 ]
 
 const DARK_PREFIX = ':is(html.dark, body[data-ds-dark-theme]) [data-no996-views]'

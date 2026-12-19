@@ -1,22 +1,24 @@
 /**
  * No996 Workbench Memory — official DSH Web Client half.
  *
- * Adds ONLY two additive seats:
- *   - `sidebar.panellist` entry "我的记忆"
+ * Adds ONLY additive seats:
+ *   - `sidebar.panellist` entry "记忆"
  *   - `main` keyed panel with the SAME key (`no996.workbench-memory`)
+ *   - `conversation.session.panel.section` summary `no996.memory.summary`
+ *   - `conversation.input.right` compact per-session toggle `no996.memory.toggle`
  *
  * Every row shown here comes from the current Host's authenticated
  * `/api/workbench-memory/*` routes, which in turn call the existing
- * `server/brain` and `server/memory-engine` services against the injected
+ * `server/brain` and `server/memory-engine` services against the configured
  * space data root. No sample data, no iframe, no external shell, no second
  * memory store, and no automatic panel selection.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import css from './panel.css'
 
 export const name = 'no996-workbench-memory-client'
-export const inject = ['slots']
+export const inject = ['slots', 'layout']
 
 const PANEL_KEY = 'no996.workbench-memory'
 const API_PREFIX = '/api/workbench-memory'
@@ -105,15 +107,299 @@ const PROPOSAL_STATUS_LABEL: Record<string, string> = { pending: '待确认', ac
 const OUTCOME_LABEL: Record<string, string> = { provided: '已提供', empty: '无匹配', disabled: '已关闭', degraded: '降级' }
 const OUTCOME_TONE: Record<string, Tone> = { provided: 'ok', empty: 'neutral', disabled: 'muted', degraded: 'warn' }
 const ENGINE_STATE_LABEL: Record<string, string> = { ready: '就绪', degraded: '降级' }
+/* M2 native auto-memory labels. Stage names keep retrieved / assembled / carried strictly apart. */
+const AUTO_STATUS_LABEL: Record<string, string> = {
+  claimed: '已认领',
+  assembled: '已组装',
+  carried: '已实际携带',
+  completed: '已完成',
+  aborted: '已中止',
+  failed: '失败',
+  skipped: '已跳过',
+  degraded: '降级',
+}
+const AUTO_STATUS_TONE: Record<string, Tone> = {
+  claimed: 'neutral',
+  assembled: 'accent',
+  carried: 'ok',
+  completed: 'ok',
+  aborted: 'warn',
+  failed: 'danger',
+  skipped: 'muted',
+  degraded: 'warn',
+}
+const AUTO_OUTCOME_LABEL: Record<string, string> = {
+  assembled: '已组装',
+  empty: '无命中',
+  disabled: '已关闭',
+  paused: '已暂停',
+  skipped: '已跳过',
+  degraded: '降级',
+}
+const AUTO_OUTCOME_TONE: Record<string, Tone> = {
+  assembled: 'accent',
+  empty: 'neutral',
+  disabled: 'muted',
+  paused: 'warn',
+  skipped: 'muted',
+  degraded: 'danger',
+}
+const AUTO_STAGE_LABEL: Record<string, string> = { retrieved: '检索命中', assembled: '已组装', carried: '已实际携带' }
+const AUTO_STAGE_TONE: Record<string, Tone> = { retrieved: 'neutral', assembled: 'accent', carried: 'ok' }
+const AUTO_KIND_LABEL: Record<string, string> = { memory: '记忆', knowledge: '知识库', note: '短摘记' }
+const AUTO_AGGREGATE_LABEL: Record<string, string> = {
+  not_requested: '未请求归集',
+  not_available: '不可归集',
+  aggregated: '已归集到知识库收集箱',
+  duplicate: '已归集（幂等去重）',
+  failed: '归集失败',
+  skipped: '已跳过归集',
+}
+const AUTO_AGGREGATE_TONE: Record<string, Tone> = {
+  not_requested: 'muted',
+  not_available: 'warn',
+  aggregated: 'ok',
+  duplicate: 'ok',
+  failed: 'danger',
+  skipped: 'muted',
+}
+const AUTO_NOTE_STATE_LABEL: Record<string, string> = {
+  active: '生效中',
+  stale: '来源失效（陈旧）',
+  needsReview: '待复核',
+  expired: '已过期',
+}
+const AUTO_NOTE_STATE_TONE: Record<string, Tone> = { active: 'ok', stale: 'warn', needsReview: 'warn', expired: 'muted' }
+const AUTO_REASON_LABEL: Record<string, string> = {
+  paused: '已暂停（本次不用）',
+  not_admitted: '本轮未纳入自动记忆（子代理/回放/未认领）',
+  terminal: '本轮已结束，未生成成功摘记',
+  runtime_context_required: '缺少原生运行上下文',
+  marker_missing: '未在实际请求中观察到本轮标记',
+  no_items: '没有可携带的条目',
+  degraded: '引擎降级，本轮跳过',
+  unknown_turn: '未找到本轮记录',
+  session_mismatch: '会话不匹配',
+  auto_aggregate_off: '全局归集开关关闭（默认关闭）',
+  session_not_enabled: '本会话未开启归集',
+  no_short_note: '本轮没有短摘记',
+  no_knowledge_provider: '知识库不可用',
+  duplicate: '已存在（幂等去重）',
+  provider_error: '知识库归集错误',
+  offer_failed: '知识库拒收归集',
+  not_requested: '未请求',
+  completed: '正常完成',
+  aborted: '已中止',
+  failed: '失败',
+  skipped: '已跳过',
+}
 const ROOT_SOURCE_LABEL: Record<string, string> = {
   config: 'Host 配置注入 · config.dataRoot',
   'env:WORKBENCH_MEMORY_DATA_ROOT': '环境变量 · WORKBENCH_MEMORY_DATA_ROOT',
   'env:WORKBENCH_DATA_ROOT': '环境变量 · WORKBENCH_DATA_ROOT',
+  settings: '插件设置 · 已持久化到 Host 设置文件',
 }
 const ROOT_ERROR_MESSAGE: Record<string, string> = {
-  DATA_ROOT_UNCONFIGURED: '当前 Host 尚未注入记忆数据根。',
-  DATA_ROOT_NOT_ABSOLUTE: '注入的数据根不是绝对路径，已拒绝访问。',
-  DATA_ROOT_UNSAFE: '注入的数据根指向用户主目录或 DSH_HOME，已拒绝访问。',
+  DATA_ROOT_UNCONFIGURED: '当前 Host 尚未配置记忆数据根。',
+  DATA_ROOT_NOT_ABSOLUTE: '数据根必须是绝对路径（例如 D:\\workbench-data），已拒绝访问。',
+  DATA_ROOT_UNSAFE: '数据根不能是磁盘根、用户主目录或 DSH_HOME 本身，已拒绝访问。',
+  DATA_ROOT_INSIDE_MYBRAIN: '数据根不能位于 MyBrain 投影目录内，已拒绝访问。',
+  DATA_ROOT_INSIDE_ENGINE: '数据根不能位于 workbench/memory-engine 内，已拒绝访问。',
+  DATA_ROOT_INSIDE_KNOWLEDGE: '数据根不能位于知识库根（超级AI助理 / .no996 状态）内，已拒绝访问。',
+  SETTINGS_DIR_NOT_ABSOLUTE: '插件设置目录必须是绝对路径。',
+  SETTINGS_DIR_UNSAFE: '插件设置目录不能是磁盘根。',
+  SETTINGS_READ_FAILED: '读取插件设置文件失败，请在 Host 侧检查权限。',
+  SETTINGS_INVALID: '插件设置文件内容不合法，可通过下方重新填写数据根修复。',
+  SERVICE_INIT_FAILED: '记忆服务初始化失败，请检查数据根与文件权限。',
+}
+
+/* --------------------------- main-panel intents -------------------------- */
+
+type MemoryIntent =
+  | { kind: 'provenance'; conversationId?: string | null; traceId?: string | null; turnKey?: string | null }
+  | { kind: 'pending' }
+  | { kind: 'setup' }
+
+let pendingIntent: MemoryIntent | null = null
+const intentListeners = new Set<(intent: MemoryIntent) => void>()
+
+function publishIntent(intent: MemoryIntent): void {
+  pendingIntent = intent
+  for (const listener of [...intentListeners]) {
+    try {
+      listener(intent)
+    } catch {
+      // A stale listener must never break the session panel action.
+    }
+  }
+}
+
+function takePendingIntent(): MemoryIntent | null {
+  const intent = pendingIntent
+  pendingIntent = null
+  return intent
+}
+
+/* Lightweight in-module signal so the composer toggle and the session
+ * summary reflect a pause/aggregate write immediately; the Host remains the
+ * single source of truth and both still re-read /auto/overview periodically. */
+type AutoSignal = { sessionId?: string | null; paused?: boolean; aggregateEnabled?: boolean }
+const autoSignalListeners = new Set<(signal: AutoSignal) => void>()
+
+function publishAutoSignal(signal: AutoSignal): void {
+  for (const listener of [...autoSignalListeners]) {
+    try {
+      listener(signal)
+    } catch {
+      // A stale listener must never break the toggle action.
+    }
+  }
+}
+
+function subscribeAutoSignal(listener: (signal: AutoSignal) => void): () => void {
+  autoSignalListeners.add(listener)
+  return () => {
+    autoSignalListeners.delete(listener)
+  }
+}
+
+async function fetchAutoOverview(sessionId?: string | null): Promise<any> {
+  const query = sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : ''
+  return api(`/auto/overview${query}`)
+}
+
+function autoReasonLabel(code?: string | null): string {
+  if (!code) return '—'
+  return AUTO_REASON_LABEL[code] ?? code
+}
+
+function AutoReasonCode({ code }: { code?: string | null }) {
+  if (!code) return null
+  const known = Object.prototype.hasOwnProperty.call(AUTO_REASON_LABEL, code)
+  return (
+    <>
+      {known ? AUTO_REASON_LABEL[code] : code}
+      {known ? <code className="nwm-auto-code"> {code}</code> : null}
+    </>
+  )
+}
+
+function autoTurnTimestamp(turn: any): string {
+  return String(turn?.claimedAt ?? turn?.createdAt ?? '')
+}
+
+function latestAutoTurn(turns: any): any | null {
+  const list = Array.isArray(turns) ? turns.filter((turn) => turn && typeof turn === 'object') : []
+  if (list.length === 0) return null
+  return [...list].sort((a, b) => autoTurnTimestamp(b).localeCompare(autoTurnTimestamp(a)))[0]
+}
+
+/**
+ * Real per-stage counts for one native turn. `retrieved` counts unique
+ * candidates that reached retrieval; `assembled` is assembled OR carried;
+ * `carried` only items the engine observed inside the real request; and
+ * `referenced` only explicit answer citations. Never promotes assembled→carried.
+ */
+function autoStageCounts(turn: any): { retrieved: number; assembled: number; carried: number; referenced: number } {
+  const items: any[] = Array.isArray(turn?.items) ? turn.items.filter((item: any) => item && typeof item === 'object') : []
+  let retrieved = items.length
+  if (Array.isArray(turn?.retrieved)) {
+    const keys = new Set<string>()
+    for (const item of [...turn.retrieved, ...items]) {
+      if (!item || typeof item !== 'object') continue
+      keys.add(`${item.kind ?? ''}:${item.sourceKey ?? item.rel ?? item.id ?? ''}`)
+    }
+    retrieved = Math.max(items.length, keys.size)
+  }
+  const assembled = items.filter((item) => item.stage === 'assembled' || item.stage === 'carried').length
+  const carried = items.filter((item) => item.stage === 'carried').length
+  const referencedArray = Array.isArray(turn?.referenced) ? turn.referenced.length : 0
+  const referencedFlags = items.filter((item) => item.referenced === true).length
+  return { retrieved, assembled, carried, referenced: Math.max(referencedArray, referencedFlags) }
+}
+
+function receiptAttachments(receipt: any): any[] {
+  return Array.isArray(receipt?.attachments) ? receipt.attachments.filter((item: any) => item && typeof item === 'object') : []
+}
+
+/** A "delivered" receipt without a real attachment reference is never a delivery. */
+function receiptEffectiveStatus(receipt: any): 'delivered' | 'failed' {
+  if (receipt?.status === 'delivered' && receiptAttachments(receipt).length > 0) return 'delivered'
+  return 'failed'
+}
+
+function receiptFailureText(receipt: any): string | null {
+  if (receipt?.failureReason) return String(receipt.failureReason)
+  if (receipt?.status === 'delivered' && receiptAttachments(receipt).length === 0) {
+    return '成功回执缺少真实附件引用，不算交付'
+  }
+  if (receipt?.status === 'failed') return '工具未返回可交付结果（未提供失败原因）'
+  return null
+}
+
+/** Knowledge sources needing review: prefer Host-provided records, also surface flagged knowledge items. */
+function collectReviewSources(overview: any): any[] {
+  const found: any[] = []
+  const seen = new Set<string>()
+  const add = (source: any, fallbackState?: string) => {
+    if (!source || typeof source !== 'object') return
+    const key = `${source.id ?? ''}:${source.rel ?? ''}:${source.sourceKey ?? ''}`
+    if (seen.has(key)) return
+    seen.add(key)
+    found.push({
+      sourceKey: source.sourceKey ?? null,
+      id: source.id ?? null,
+      rel: source.rel ?? source.sourceKey ?? null,
+      title: source.title || source.rel || source.id || '未命名知识源',
+      state: typeof source.state === 'string' ? source.state : fallbackState,
+      stale: source.stale === true,
+      needsReview: source.needsReview === true,
+      reason: source.reason ?? null,
+    })
+  }
+  const sourceRecords: any[] = Array.isArray(overview?.sources)
+    ? overview.sources
+    : overview?.sources && typeof overview.sources === 'object'
+      ? Object.values(overview.sources)
+      : []
+  if (sourceRecords.length > 0) {
+    for (const source of sourceRecords) {
+      if (!source || typeof source !== 'object') continue
+      const state = typeof source.state === 'string' ? source.state : ''
+      const flagged =
+        source.needsReview === true ||
+        source.stale === true ||
+        source.available === false ||
+        ['stale', 'missing', 'unavailable', 'needsReview', 'invalid'].includes(state)
+      if (flagged) add(source)
+    }
+  }
+  const turns: any[] = Array.isArray(overview?.turns) ? overview.turns : []
+  for (const turn of turns) {
+    for (const list of [turn?.items, turn?.retrieved]) {
+      if (!Array.isArray(list)) continue
+      for (const item of list) {
+        if (!item || item.kind !== 'knowledge') continue
+        if (item.stale !== true && item.needsReview !== true) continue
+        add(item, item.stale === true ? 'stale' : 'needsReview')
+      }
+    }
+  }
+  return found
+}
+
+function reviewSourceBadge(source: any): string {
+  if (source.state === 'missing') return '来源缺失'
+  if (source.state === 'unavailable') return '来源不可用'
+  if (source.state === 'stale' || source.stale === true) return '来源已失效'
+  if (source.state === 'needsReview' || source.needsReview === true) return '待复核'
+  return '待复核'
+}
+
+function isBindableSessionId(value: unknown): value is string {
+  // Mirrors the backend MEMORY_CONVERSATION_ID contract: official session-* IDs
+  // and UUIDs are both bindable; leading char alphanumeric, then . _ : - allowed.
+  return typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value)
 }
 
 function formatTime(iso?: string | null): string {
@@ -125,6 +411,19 @@ function formatTime(iso?: string | null): string {
 
 function formatChars(count: number, total: number): string {
   return `${count} / ${total} 字符`
+}
+
+function describeScope(scope: any): string {
+  return (
+    [
+      scope?.personaId ? `persona=${scope.personaId}` : null,
+      scope?.productId ? `product=${scope.productId}` : null,
+      scope?.channel ? `channel=${scope.channel}` : null,
+      scope?.projectId ? `project=${scope.projectId}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ') || '通用（未绑定任何范围）'
+  )
 }
 
 function truncate(text: string, max: number): string {
@@ -190,6 +489,140 @@ function EmptyBlock({ title, hint, action }: { title: string; hint?: string; act
   )
 }
 
+/* ------------------------- native auto memory views ---------------------- */
+
+function AutoStageChain({ turn }: { turn: any }) {
+  const counts = autoStageCounts(turn)
+  const steps: Array<{ key: 'retrieved' | 'assembled' | 'carried' | 'referenced'; label: string }> = [
+    { key: 'retrieved', label: '检索命中' },
+    { key: 'assembled', label: '已组装' },
+    { key: 'carried', label: '已实际携带' },
+    { key: 'referenced', label: '回答引用' },
+  ]
+  return (
+    <div
+      className="nwm-auto-chain"
+      data-nwm-auto-chain=""
+      role="group"
+      aria-label={`本轮阶段证据：检索命中 ${counts.retrieved}，已组装 ${counts.assembled}，已实际携带 ${counts.carried}，回答引用 ${counts.referenced}`}
+    >
+      {steps.map((step, index) => (
+        <Fragment key={step.key}>
+          {index > 0 ? (
+            <span className="nwm-auto-chain__arrow" aria-hidden="true">
+              →
+            </span>
+          ) : null}
+          <span className={`nwm-auto-chain__step nwm-auto-chain__step--${step.key}`} data-nwm-stage={step.key}>
+            {step.label} <b data-nwm-count={step.key}>{counts[step.key]}</b>
+          </span>
+        </Fragment>
+      ))}
+    </div>
+  )
+}
+
+function AutoTurnItems({ turn, emptyHint }: { turn: any; emptyHint: string }) {
+  const items: any[] = Array.isArray(turn?.items) ? turn.items.filter((item: any) => item && typeof item === 'object') : []
+  if (items.length === 0) return <p className="nwm-auto-empty-line">{emptyHint}</p>
+  return (
+    <ul className="nwm-auto-items" data-nwm-auto-items="">
+      {items.map((item: any, index: number) => {
+        const chars = Number.isFinite(Number(item.chars)) ? Number(item.chars) : 0
+        return (
+          <li
+            key={`${item.kind ?? 'item'}:${item.id ?? index}:${index}`}
+            className="nwm-auto-item"
+            data-nwm-auto-item={item.kind ?? 'unknown'}
+            data-nwm-item-id={item.id ?? ''}
+            data-nwm-item-stage={item.stage ?? ''}
+          >
+            <div className="nwm-auto-item__head">
+              <Badge tone={AUTO_STAGE_TONE[item.stage] ?? 'neutral'}>
+                <span data-nwm-item-stage-label="">{AUTO_STAGE_LABEL[item.stage] ?? item.stage ?? '—'}</span>
+              </Badge>
+              <span className="nwm-auto-item__title">{item.title || item.id || '未命名条目'}</span>
+            </div>
+            <div className="nwm-auto-item__meta">
+              <span>{AUTO_KIND_LABEL[item.kind] ?? item.kind ?? '条目'}</span>
+              <span data-nwm-item-chars={chars}>{chars} 字符</span>
+              {item.stale === true ? <Badge tone="warn">来源已失效</Badge> : null}
+              {item.needsReview === true ? <Badge tone="warn">待复核</Badge> : null}
+              {item.referenced === true ? <Badge tone="ok">回答已引用</Badge> : null}
+            </div>
+            {item.rel ? <code className="nwm-auto-item__id">{item.rel}</code> : null}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function AutoOutcomeNote({ turn }: { turn: any }) {
+  const outcome = turn?.recallOutcome
+  if (outcome === 'paused') {
+    return (
+      <div className="nwm-auto-reason nwm-auto-reason--warn" data-nwm-reason="outcome" data-nwm-outcome-reason="paused">
+        本轮已暂停（本次不用）：未召回、未生成摘记、未归集。
+      </div>
+    )
+  }
+  if (outcome === 'skipped') {
+    return (
+      <div className="nwm-auto-reason nwm-auto-reason--muted" data-nwm-reason="outcome" data-nwm-outcome-reason="skipped">
+        本轮已跳过自动记忆：未纳入子代理/回放/未认领等不适用轮次。
+      </div>
+    )
+  }
+  if (outcome === 'disabled') {
+    return (
+      <div className="nwm-auto-reason nwm-auto-reason--muted" data-nwm-reason="outcome" data-nwm-outcome-reason="disabled">
+        本轮自动召回已关闭（长期设置 autoRecall=false）。
+      </div>
+    )
+  }
+  if (outcome === 'degraded') {
+    return (
+      <div className="nwm-auto-reason nwm-auto-reason--danger" role="status" data-nwm-reason="outcome" data-nwm-outcome-reason="degraded">
+        本轮自动记忆降级：未阻断正常对话，本轮没有携带记忆；请查看结束原因或稍后重试下一轮。
+      </div>
+    )
+  }
+  if (outcome === 'empty') {
+    return (
+      <div className="nwm-auto-reason nwm-auto-reason--muted" data-nwm-reason="outcome" data-nwm-outcome-reason="empty">
+        本轮检索无命中，未组装也未携带任何条目。
+      </div>
+    )
+  }
+  return null
+}
+
+function AutoAggregateLine({ aggregate, compact = true }: { aggregate: any; compact?: boolean }) {
+  if (!aggregate || typeof aggregate !== 'object') {
+    return <span className="nwm-auto-muted">尚无归集记录</span>
+  }
+  const state = String(aggregate.state ?? 'not_requested')
+  return (
+    <span className="nwm-auto-aggregate">
+      <Badge tone={AUTO_AGGREGATE_TONE[state] ?? 'neutral'}>
+        <span data-nwm-aggregate-state={state}>{AUTO_AGGREGATE_LABEL[state] ?? state}</span>
+      </Badge>
+      {aggregate.reason ? (
+        <span className="nwm-auto-muted" data-nwm-aggregate-reason={aggregate.reason}>
+          {' '}
+          原因：<AutoReasonCode code={aggregate.reason} />
+        </span>
+      ) : null}
+      {!compact && aggregate.rel ? (
+        <code className="nwm-auto-item__id" data-nwm-aggregate-rel={aggregate.rel}>
+          {aggregate.rel}
+        </code>
+      ) : null}
+    </span>
+  )
+}
+
 interface EditorState {
   mode: 'create' | 'edit'
   id?: string
@@ -206,6 +639,148 @@ interface EditorState {
 }
 
 type Tab = 'memories' | 'proposals' | 'traces'
+
+interface AutoSettingsForm {
+  autoRecall: boolean
+  shortNotes: boolean
+  autoAggregate: boolean
+  retentionDays: string
+}
+
+function autoFormFromSettings(settings: any, fallback?: AutoSettingsForm | null): AutoSettingsForm {
+  const base: AutoSettingsForm = fallback ?? { autoRecall: true, shortNotes: true, autoAggregate: false, retentionDays: '7' }
+  if (!settings || typeof settings !== 'object') return { ...base }
+  const days = Number(settings.retentionDays)
+  return {
+    autoRecall: typeof settings.autoRecall === 'boolean' ? settings.autoRecall : base.autoRecall,
+    shortNotes: typeof settings.shortNotes === 'boolean' ? settings.shortNotes : base.shortNotes,
+    autoAggregate: typeof settings.autoAggregate === 'boolean' ? settings.autoAggregate : base.autoAggregate,
+    retentionDays: Number.isInteger(days) && days >= 1 && days <= 365 ? String(days) : base.retentionDays,
+  }
+}
+
+function SetupView({
+  meta,
+  busy = false,
+  locked = false,
+  error = null,
+  onSave,
+  onCancel,
+}: {
+  meta: any | null
+  busy?: boolean
+  locked?: boolean
+  error?: string | null
+  onSave?: (dataRoot: string) => void
+  onCancel?: () => void
+}) {
+  const [value, setValue] = useState<string>(typeof meta?.dataRoot === 'string' ? meta.dataRoot : '')
+  const storeUnavailable = meta?.settingsStoreAvailable === false || Boolean(meta?.settingsStoreError)
+  const rootErrorCode = typeof meta?.rootError === 'string' ? meta.rootError : null
+  const disabled = busy || storeUnavailable || locked
+
+  return (
+    <section className="nwm-setup" data-nwm-setup="" data-nwm-root-locked={locked ? '' : undefined}>
+      <div className="nwm-setup__head">
+        <div>
+          <p className="nwm-eyebrow">数据根设置</p>
+          <h2>{locked ? '记忆数据根由 Host 锁定' : meta?.configured ? '更改记忆数据根' : '连接记忆数据根'}</h2>
+        </div>
+        {onCancel ? (
+          <button type="button" className="nwm-btn nwm-btn--ghost" onClick={onCancel} disabled={busy}>
+            取消
+          </button>
+        ) : null}
+      </div>
+
+      {locked ? (
+        <>
+          <p className="nwm-setup__text">
+            当前数据根由 Host 配置行或环境变量指定，插件面板只读展示来源与原因，不能在这里修改；请调整启动参数或环境变量后重启当前空间 Host。
+          </p>
+          <dl className="nwm-kv nwm-kv--compact">
+            <div>
+              <dt>来源</dt>
+              <dd>{ROOT_SOURCE_LABEL[meta?.rootSource] ?? meta?.rootSource ?? '—'}</dd>
+            </div>
+            <div>
+              <dt>状态</dt>
+              <dd>{meta?.configured ? '已连接（只读展示）' : '未连接'}</dd>
+            </div>
+            {rootErrorCode && rootErrorCode !== 'DATA_ROOT_UNCONFIGURED' ? (
+              <div className="nwm-kv__wide">
+                <dt>原因</dt>
+                <dd>
+                  {ROOT_ERROR_MESSAGE[rootErrorCode] ?? rootErrorCode}（<code>{rootErrorCode}</code>）
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </>
+      ) : (
+        <>
+          <p className="nwm-setup__text">
+            填写当前空间的记忆数据根绝对路径。保存后由 Host 校验并持久化到插件设置文件（<code>no996-workbench-memory.json</code>），随后重建 MyBrain 与
+            No996 Memory Engine 连接；不会复制或删除已有数据。
+          </p>
+          {storeUnavailable ? (
+            <div className="nwm-notice nwm-notice--error" role="alert" data-nwm-store-unavailable="">
+              Host 未提供设置存储目录：需要显式 <code>DSH_HOME</code>（写入其下 <code>plugin-data/</code>）或 <code>NO996_MEMORY_SETTINGS_DIR</code>。
+              当前无法从界面持久化数据根，请由启动器注入环境变量或配置 Host 配置行。
+            </div>
+          ) : null}
+          {rootErrorCode && rootErrorCode !== 'DATA_ROOT_UNCONFIGURED' ? (
+            <div className="nwm-notice nwm-notice--error" role="alert" data-nwm-root-error={rootErrorCode}>
+              当前数据根不可用：{ROOT_ERROR_MESSAGE[rootErrorCode] ?? '校验未通过。'}（<code>{rootErrorCode}</code>）
+            </div>
+          ) : null}
+          <form
+            className="nwm-form nwm-setup__form"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (disabled) return
+              const next = value.trim()
+              if (!next) return
+              onSave?.(next)
+            }}
+          >
+            <label className="nwm-field nwm-field--wide">
+              <span>数据根绝对路径 *</span>
+              <input
+                data-nwm-field="data-root"
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                placeholder="例如 D:\workbench\space-data"
+                spellCheck={false}
+                autoComplete="off"
+                disabled={disabled}
+              />
+            </label>
+            <div className="nwm-form__actions">
+              <span className="nwm-muted">
+                校验通过后写入 Host 设置并立即重新连接；相对路径、磁盘根、HOME / DSH_HOME、MyBrain、workbench/memory-engine 与知识库目录会被拒绝。
+              </span>
+              <button
+                type="submit"
+                className="nwm-btn nwm-btn--primary"
+                data-nwm-action="save-config"
+                disabled={disabled || value.trim().length === 0}
+              >
+                {busy ? '保存并连接中…' : '保存并连接'}
+              </button>
+            </div>
+          </form>
+        </>
+      )}
+
+      {error ? (
+        <div className="nwm-notice nwm-notice--error" role="alert" data-nwm-config-error="">
+          {error}
+        </div>
+      ) : null}
+    </section>
+  )
+}
 
 function MemoryPanel() {
   const [meta, setMeta] = useState<any | null>(null)
@@ -249,6 +824,24 @@ function MemoryPanel() {
   const [bindingError, setBindingError] = useState<string | null>(null)
   const [bindingLoading, setBindingLoading] = useState(false)
 
+  const [configBusy, setConfigBusy] = useState(false)
+  const [configError, setConfigError] = useState<string | null>(null)
+  const [showSetup, setShowSetup] = useState(false)
+  const [intentTraceId, setIntentTraceId] = useState<string | null>(null)
+  const [intentTurnKey, setIntentTurnKey] = useState<string | null>(null)
+  const [intentTick, setIntentTick] = useState(0)
+  const [autoOverview, setAutoOverview] = useState<any | null>(null)
+  const [autoLoading, setAutoLoading] = useState(false)
+  const [autoError, setAutoError] = useState<string | null>(null)
+  const [autoForm, setAutoForm] = useState<AutoSettingsForm | null>(null)
+  const [autoSaveBusy, setAutoSaveBusy] = useState(false)
+  const [autoSaveError, setAutoSaveError] = useState<string | null>(null)
+  const [autoNotice, setAutoNotice] = useState<string | null>(null)
+
+  const panelRef = useRef<HTMLDivElement>(null)
+  const dataGenRef = useRef(0)
+  const autoReqRef = useRef(0)
+  const autoFormDirtyRef = useRef(false)
   const aliveRef = useRef(true)
   useEffect(() => {
     aliveRef.current = true
@@ -257,7 +850,8 @@ function MemoryPanel() {
     }
   }, [])
 
-  const refreshData = useCallback(async (silent = false) => {
+  const refreshData = useCallback(async (silent = false, generation?: number) => {
+    const gen = generation ?? dataGenRef.current
     if (silent) setRefreshing(true)
     try {
       const [status, engineOverview, snap] = await Promise.all([
@@ -265,7 +859,7 @@ function MemoryPanel() {
         api('/engine/overview'),
         api('/brain/snapshot', { method: 'POST', body: {} }),
       ])
-      if (!aliveRef.current) return
+      if (!aliveRef.current || gen !== dataGenRef.current) return
       setBrainStatus(status)
       setOverview(engineOverview)
       setSnapshot(snap)
@@ -276,39 +870,140 @@ function MemoryPanel() {
         return snap?.documents?.[0]?.id ?? null
       })
     } catch (error) {
-      if (!aliveRef.current) return
+      if (!aliveRef.current || gen !== dataGenRef.current) return
       setLoadError(describeError(error))
     } finally {
-      if (aliveRef.current && silent) setRefreshing(false)
+      if (aliveRef.current && gen === dataGenRef.current && silent) setRefreshing(false)
     }
   }, [])
 
   const boot = useCallback(async () => {
+    const gen = ++dataGenRef.current
     setLoading(true)
     setMetaError(null)
     setLoadError(null)
     try {
       const info = await api('/meta')
-      if (!aliveRef.current) return
+      if (!aliveRef.current || gen !== dataGenRef.current) return
       setMeta(info)
       if (!info.configured) {
         setBrainStatus(null)
         setOverview(null)
         setSnapshot(null)
+        setTraceData(null)
+        setAutoOverview(null)
+        setAutoError(null)
+        setAutoForm(null)
+        autoFormDirtyRef.current = false
         return
       }
-      await refreshData(false)
+      await refreshData(false, gen)
     } catch (error) {
-      if (!aliveRef.current) return
+      if (!aliveRef.current || gen !== dataGenRef.current) return
       setMetaError(describeError(error))
     } finally {
-      if (aliveRef.current) setLoading(false)
+      if (aliveRef.current && gen === dataGenRef.current) setLoading(false)
     }
   }, [refreshData])
 
   useEffect(() => {
     void boot()
   }, [boot])
+
+  const submitConfig = useCallback(
+    async (rawRoot: string) => {
+      setConfigError(null)
+      if (!rawRoot) {
+        setConfigError('请填写数据根绝对路径。')
+        return
+      }
+      setConfigBusy(true)
+      try {
+        // Host validates, persists and rebinds; no local optimistic "connected" state.
+        await api('/config', { method: 'POST', body: { dataRoot: rawRoot } })
+        if (!aliveRef.current) return
+        dataGenRef.current += 1
+        setConfigError(null)
+        setShowSetup(false)
+        setSelectedId(null)
+        setHistory(null)
+        setHistoryError(null)
+        setSearchResult(null)
+        setSearchError(null)
+        setTraceData(null)
+        setAutoOverview(null)
+        setAutoError(null)
+        setAutoForm(null)
+        autoFormDirtyRef.current = false
+        setAutoSaveError(null)
+        setAutoNotice(null)
+        setBindingResult(null)
+        setBindingError(null)
+        setNotice('数据根已保存，正在重新读取 MyBrain 与 Memory Engine 状态…')
+        await boot()
+      } catch (error) {
+        if (aliveRef.current) setConfigError(describeError(error))
+      } finally {
+        if (aliveRef.current) setConfigBusy(false)
+      }
+    },
+    [boot],
+  )
+
+  // Module-level intents from the session-panel summary select the matching
+  // main-panel area; when the panel mounts later it consumes the pending one.
+  useEffect(() => {
+    const applyIntent = (intent: MemoryIntent) => {
+      takePendingIntent()
+      if (intent.kind === 'pending') {
+        setTab('proposals')
+        setNotice(null)
+        setIntentTick((value) => value + 1)
+      } else if (intent.kind === 'provenance') {
+        setTab('traces')
+        setNotice(null)
+        setIntentTraceId(intent.traceId ?? null)
+        setIntentTurnKey(intent.turnKey ?? null)
+        setIntentTick((value) => value + 1)
+      } else if (intent.kind === 'setup') {
+        setConfigError(null)
+        setShowSetup(true)
+      }
+    }
+    intentListeners.add(applyIntent)
+    const first = takePendingIntent()
+    if (first) applyIntent(first)
+    return () => {
+      intentListeners.delete(applyIntent)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (intentTick === 0 || !meta?.configured) return
+    void refreshData(true)
+  }, [intentTick, meta?.configured, refreshData])
+
+  useEffect(() => {
+    if (tab !== 'traces' || (!intentTraceId && !intentTurnKey)) return
+    const timer = setTimeout(() => {
+      const root = panelRef.current
+      if (!root) return
+      const nodes = root.querySelectorAll('[data-auto-turn-key], [data-trace-id]')
+      for (const node of Array.from(nodes)) {
+        const matchTurn = intentTurnKey !== null && node.getAttribute('data-auto-turn-key') === intentTurnKey
+        const matchTrace = intentTraceId !== null && node.getAttribute('data-trace-id') === intentTraceId
+        if (matchTurn || matchTrace) {
+          try {
+            node.scrollIntoView({ block: 'nearest' })
+          } catch {
+            // Scrolling is best-effort; the highlighted row stays visible in the list.
+          }
+          break
+        }
+      }
+    }, 60)
+    return () => clearTimeout(timer)
+  }, [tab, intentTraceId, intentTurnKey, traceData, autoOverview])
 
   /* ------------------------------- search ------------------------------- */
 
@@ -322,6 +1017,7 @@ function MemoryPanel() {
       return
     }
     let cancelled = false
+    const gen = dataGenRef.current
     setSearching(true)
     setSearchError(null)
     const timer = setTimeout(async () => {
@@ -332,14 +1028,14 @@ function MemoryPanel() {
           method: 'POST',
           body: { query: q, mode: 'current', limit: 50, filters },
         })
-        if (!cancelled) setSearchResult(result)
+        if (!cancelled && aliveRef.current && gen === dataGenRef.current) setSearchResult(result)
       } catch (error) {
-        if (!cancelled) {
+        if (!cancelled && aliveRef.current && gen === dataGenRef.current) {
           setSearchResult(null)
           setSearchError(describeError(error))
         }
       } finally {
-        if (!cancelled) setSearching(false)
+        if (!cancelled && aliveRef.current && gen === dataGenRef.current) setSearching(false)
       }
     }, 260)
     return () => {
@@ -559,30 +1255,124 @@ function MemoryPanel() {
   )
 
   const loadTraces = useCallback(async () => {
+    const gen = dataGenRef.current
     setTraceLoading(true)
     setTraceError(null)
     try {
       const result = await api('/engine/traces', { method: 'POST', body: { limit: 30 } })
-      if (!aliveRef.current) return
+      if (!aliveRef.current || gen !== dataGenRef.current) return
       setTraceData({ traces: Array.isArray(result?.traces) ? result.traces : [], total: Number(result?.total ?? 0) })
     } catch (error) {
-      if (aliveRef.current) {
+      if (aliveRef.current && gen === dataGenRef.current) {
         setTraceError(describeError(error))
         setTraceData(null)
       }
     } finally {
-      if (aliveRef.current) setTraceLoading(false)
+      if (aliveRef.current && gen === dataGenRef.current) setTraceLoading(false)
     }
   }, [])
 
   useEffect(() => {
     if (tab === 'traces' && meta?.configured) void loadTraces()
-  }, [tab, meta?.configured, loadTraces])
+  }, [tab, meta?.configured, loadTraces, intentTick])
+
+  const loadAutoOverview = useCallback(async (initial = false) => {
+    const req = ++autoReqRef.current
+    if (initial) setAutoLoading(true)
+    try {
+      // Main panel has no session binding: no sessionId asks the Host for the
+      // global recent native turns / notes / receipts view.
+      const result = await fetchAutoOverview()
+      if (!aliveRef.current || req !== autoReqRef.current) return
+      setAutoOverview(result ?? null)
+      setAutoError(null)
+      if (result && typeof result === 'object' && !autoFormDirtyRef.current) {
+        setAutoForm((current) => autoFormFromSettings(result.settings, current))
+      }
+    } catch (error) {
+      if (aliveRef.current && req === autoReqRef.current) setAutoError(describeError(error))
+    } finally {
+      if (aliveRef.current && req === autoReqRef.current) setAutoLoading(false)
+    }
+  }, [])
+
+  // Native auto-memory status + evidence for the main panel: 2s while visible,
+  // 10s (every fifth tick) while hidden; fully cleared on unmount. Polled on
+  // every tab so the engine status card never relies on the legacy heartbeat.
+  useEffect(() => {
+    if (!meta?.configured) return
+    autoFormDirtyRef.current = false
+    let ticks = 0
+    let inFlight = false
+    const run = async () => {
+      if (inFlight) return
+      inFlight = true
+      try {
+        await loadAutoOverview(false)
+      } finally {
+        inFlight = false
+      }
+    }
+    void loadAutoOverview(true)
+    const timer = setInterval(() => {
+      ticks += 1
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden' && ticks % 5 !== 0) return
+      void run()
+    }, 2_000)
+    const onVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        ticks = 0
+        void run()
+      }
+    }
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      clearInterval(timer)
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility)
+      autoReqRef.current += 1
+    }
+  }, [tab, meta?.configured, loadAutoOverview])
+
+  const saveAutoSettings = useCallback(async () => {
+    if (!autoForm || autoSaveBusy) return
+    const days = Number(autoForm.retentionDays)
+    if (!Number.isInteger(days) || days < 1 || days > 365) {
+      setAutoSaveError('保留天数必须是 1–365 的整数。')
+      return
+    }
+    setAutoSaveBusy(true)
+    setAutoSaveError(null)
+    setAutoNotice(null)
+    try {
+      const body: Record<string, unknown> = {
+        autoRecall: autoForm.autoRecall,
+        shortNotes: autoForm.shortNotes,
+        autoAggregate: autoForm.autoAggregate,
+        retentionDays: days,
+      }
+      const revision = autoOverview?.settings?.revision
+      if (typeof revision === 'number') body.expectedRevision = revision
+      const result = await api('/auto/settings', { method: 'POST', body })
+      if (!aliveRef.current) return
+      const saved = result?.settings
+      if (saved) {
+        setAutoOverview((prev) => (prev ? { ...prev, settings: saved } : prev))
+        autoFormDirtyRef.current = false
+        setAutoForm((current) => autoFormFromSettings(saved, current))
+      }
+      setAutoNotice('自动记忆设置已保存。')
+      await loadAutoOverview(false)
+    } catch (error) {
+      if (aliveRef.current) setAutoSaveError(describeError(error))
+    } finally {
+      if (aliveRef.current) setAutoSaveBusy(false)
+    }
+  }, [autoForm, autoSaveBusy, autoOverview?.settings?.revision, loadAutoOverview])
 
   const lookupBinding = useCallback(async () => {
     const conversationId = bindingConvId.trim()
     if (!conversationId) {
-      setBindingError('请输入会话 ID（UUID）。')
+      setBindingError('请输入会话 ID。')
       setBindingResult(null)
       return
     }
@@ -606,15 +1396,43 @@ function MemoryPanel() {
     }
     setNotice(null)
     await refreshData(true)
-    if (tab === 'traces') await loadTraces()
-  }, [meta?.configured, boot, refreshData, tab, loadTraces])
+    if (tab === 'traces') await Promise.all([loadTraces(), loadAutoOverview(true)])
+  }, [meta?.configured, boot, refreshData, tab, loadTraces, loadAutoOverview])
 
   /* -------------------------------- render ------------------------------- */
 
   const configured = Boolean(meta?.configured)
+  const autoSettings = autoOverview?.settings
+  const autoTurns: any[] = Array.isArray(autoOverview?.turns)
+    ? [...autoOverview.turns].filter((turn: any) => turn && typeof turn === 'object').sort((a: any, b: any) => autoTurnTimestamp(b).localeCompare(autoTurnTimestamp(a)))
+    : []
+  const autoPaused = autoOverview?.paused === true
+  const autoNativeOnline = autoOverview ? autoOverview.native === true && autoOverview.nativeTurnInjection === true : false
+  const autoKnowledgeAvailable = autoOverview?.knowledgeAvailable === true
+  const autoStatus = autoOverview?.status ?? null
+  const autoEngineState = autoStatus?.state ?? overview?.status?.state
+  const autoEngineVersion = autoStatus?.version ?? overview?.status?.version ?? '0.1.0'
+  const autoEngineError = autoOverview?.lastErrorCode ?? autoStatus?.lastErrorCode ?? overview?.status?.lastErrorCode ?? null
+  const autoSettingsRev = autoSettings?.revision ?? overview?.settings?.revision
+  const autoRecallOn = autoOverview?.settings ? autoSettings?.autoRecall !== false : Boolean(overview?.settings?.autoRecall)
+  const autoRecallBudget = autoOverview?.settings ? autoSettings?.contextBudget : overview?.settings?.contextBudget
+  const autoRecallItems = autoOverview?.settings ? autoSettings?.maxRecallItems : overview?.settings?.maxRecallItems
+  const settingsForm: AutoSettingsForm = autoForm ?? autoFormFromSettings(autoSettings)
+  const editAutoForm = (patch: Partial<AutoSettingsForm>) => {
+    autoFormDirtyRef.current = true
+    setAutoSaveError(null)
+    setAutoNotice(null)
+    setAutoForm((current) => ({ ...(current ?? autoFormFromSettings(autoSettings)), ...patch }))
+  }
 
   return (
-    <div className="nwm-root" data-workbench-memory-panel="">
+    <div
+      ref={panelRef}
+      className="nwm-root"
+      data-workbench-memory-panel=""
+      data-nwm-root-source={meta?.rootSource ?? undefined}
+      data-nwm-root-locked={meta?.rootLocked === true ? '' : undefined}
+    >
       <div className="nwm-frame">
         <header className="nwm-hero">
           <div className="nwm-hero__title">
@@ -622,7 +1440,7 @@ function MemoryPanel() {
               <MemoryGlyph size={22} />
             </span>
             <div>
-              <h1>我的记忆</h1>
+              <h1>记忆</h1>
               <p>MyBrain 唯一正式库 · No996 Memory Engine · 当前空间实时数据</p>
             </div>
           </div>
@@ -657,16 +1475,11 @@ function MemoryPanel() {
             </button>
           </div>
         ) : !configured ? (
-          <div className="nwm-blocker" role="status" data-nwm-unconfigured="">
-            <p className="nwm-blocker__title">记忆未连接 · 数据根未注入</p>
-            <p className="nwm-blocker__text">
-              {ROOT_ERROR_MESSAGE[meta?.rootError] ?? '当前 Host 尚未提供可用的空间数据根。'}
-            </p>
-            <p className="nwm-blocker__hint">
-              请由启动器为官方 Host 进程注入 <code>WORKBENCH_MEMORY_DATA_ROOT</code>（或{' '}
-              <code>WORKBENCH_DATA_ROOT</code>），或在 Host 配置行设置 <code>dataRoot</code>。 本插件不会回退读取任何用户主目录或其他 HOME 的记忆库。
-            </p>
-          </div>
+          meta?.rootLocked === true ? (
+            <SetupView meta={meta} locked />
+          ) : (
+            <SetupView meta={meta} busy={configBusy} error={configError} onSave={(value) => void submitConfig(value)} />
+          )
         ) : loadError && !snapshot ? (
           <div className="nwm-blocker" role="alert">
             <p className="nwm-blocker__title">读取正式记忆库失败</p>
@@ -677,12 +1490,33 @@ function MemoryPanel() {
           </div>
         ) : (
           <>
+            {showSetup && meta?.rootLocked === false ? (
+              <SetupView
+                meta={meta}
+                busy={configBusy}
+                error={configError}
+                onSave={(value) => void submitConfig(value)}
+                onCancel={() => {
+                  setShowSetup(false)
+                  setConfigError(null)
+                }}
+              />
+            ) : null}
+
             {/* ---------------------------- status strip --------------------------- */}
             <section className="nwm-status" aria-label="当前数据根与引擎状态">
-              <div className="nwm-status__card nwm-status__card--root">
+              <div
+                className="nwm-status__card nwm-status__card--root"
+                data-nwm-root-source={meta?.rootSource ?? undefined}
+                data-nwm-root-locked={meta?.rootLocked === true ? '' : undefined}
+              >
                 <div className="nwm-status__head">
                   <span className="nwm-status__label">当前数据根</span>
-                  <Badge tone="ok">已连接</Badge>
+                  {meta?.rootLocked === true ? (
+                    <Badge tone="muted">只读 · Host 配置锁定</Badge>
+                  ) : (
+                    <Badge tone="ok">已连接</Badge>
+                  )}
                 </div>
                 <code className="nwm-path" title={meta?.dataRoot ?? ''}>
                   {meta?.dataRoot}
@@ -691,6 +1525,29 @@ function MemoryPanel() {
                   {ROOT_SOURCE_LABEL[meta?.rootSource] ?? meta?.rootSource ?? '—'} · 正式库身份{' '}
                   <code>{meta?.principalId}</code>
                 </p>
+                {meta?.rootLocked === true ? (
+                  <p className="nwm-status__meta" data-nwm-root-locked-note="">
+                    数据根由 Host 配置行或环境变量指定，面板只读展示来源，不能在界面中修改。
+                  </p>
+                ) : meta?.rootLocked === false ? (
+                  <div className="nwm-status__actions">
+                    <button
+                      type="button"
+                      className="nwm-btn nwm-btn--ghost nwm-btn--sm"
+                      data-nwm-action="edit-config"
+                      onClick={() => {
+                        setConfigError(null)
+                        setShowSetup((value) => !value)
+                      }}
+                      disabled={configBusy || meta?.settingsEditable === false}
+                    >
+                      {showSetup ? '收起数据根设置' : '修改数据根…'}
+                    </button>
+                    {meta?.settingsEditable === false ? (
+                      <span className="nwm-muted">设置存储不可用（需显式 DSH_HOME 或 NO996_MEMORY_SETTINGS_DIR）</span>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
 
               <div className="nwm-status__card">
@@ -724,26 +1581,36 @@ function MemoryPanel() {
               <div className="nwm-status__card">
                 <div className="nwm-status__head">
                   <span className="nwm-status__label">No996 Memory Engine</span>
-                  <Badge tone={overview?.status?.state === 'ready' ? 'ok' : 'warn'}>
-                    {ENGINE_STATE_LABEL[overview?.status?.state] ?? overview?.status?.state ?? '—'}
+                  <Badge tone={autoEngineState === 'ready' ? 'ok' : autoEngineState ? 'warn' : 'muted'}>
+                    {ENGINE_STATE_LABEL[autoEngineState] ?? autoEngineState ?? '读取中'}
                   </Badge>
                 </div>
                 <div className="nwm-pills">
-                  <Badge tone={overview?.status?.pluginConnected ? 'ok' : 'muted'}>
-                    {overview?.status?.pluginConnected ? '召回执行器在线' : '召回执行器未挂载'}
+                  <Badge tone={autoOverview ? (autoNativeOnline ? 'ok' : 'warn') : 'muted'}>
+                    <span data-nwm-panel-native-status={autoOverview ? (autoNativeOnline ? 'online' : 'offline') : 'unknown'}>
+                      {autoOverview
+                        ? autoNativeOnline
+                          ? '原生每轮注入 · 在线'
+                          : '原生每轮注入 · 未生效'
+                        : '原生自动记忆 · 读取中'}
+                    </span>
                   </Badge>
-                  <Badge tone={overview?.status?.recallActive ? 'ok' : 'muted'}>
-                    {overview?.status?.recallActive ? '本轮召回已生效' : '本轮召回未生效'}
+                  <Badge tone={autoOverview ? (autoRecallOn ? 'ok' : 'muted') : 'muted'}>
+                    {autoOverview
+                      ? autoRecallOn
+                        ? '自动召回 · 已开启'
+                        : '自动召回 · 长期关闭'
+                      : '自动召回 · 等待状态'}
                   </Badge>
                 </div>
                 <p className="nwm-status__meta">
-                  v{overview?.status?.version ?? '0.1.0'} · 设置 rev {overview?.settings?.revision ?? '—'} · 自动召回{' '}
-                  {overview?.settings?.autoRecall ? '开' : '关'} · 预算 {overview?.settings?.contextBudget ?? '—'} 字符 /{' '}
-                  {overview?.settings?.maxRecallItems ?? '—'} 条
-                  {overview?.status?.lastErrorCode ? (
+                  原生自动记忆 v{autoEngineVersion} · 设置 rev {autoSettingsRev ?? '—'} · 自动召回 {autoRecallOn ? '开' : '关'} ·
+                  短规则摘记 {autoOverview?.settings ? (autoSettings?.shortNotes === false ? '关' : '开') : '—'} · 预算{' '}
+                  {autoRecallBudget ?? '—'} 字符 / {autoRecallItems ?? '—'} 条
+                  {autoEngineError ? (
                     <>
                       {' '}
-                      · <code>{overview.status.lastErrorCode}</code>
+                      · <code>{autoEngineError}</code>
                     </>
                   ) : null}
                 </p>
@@ -753,7 +1620,7 @@ function MemoryPanel() {
             <div className="nwm-honest" role="note">
               <strong>如实说明</strong>
               <span>
-                官方对话的每轮自动召回 / 上下文注入尚未接入本插件；本面板真实直连 MyBrain 与引擎状态，可读可写正式库并查看历史召回记录，但“本轮召回已生效”只反映既有 SDK 适配器心跳，不代表官方对话已使用记忆。跨 HOME 全局共享未启用，本插件不读取其他 HOME 的 MyBrain。
+                官方对话的原生每轮自动记忆已由本插件接入：本面板真实直连 MyBrain、No996 Memory Engine 与原生自动记忆状态，可读可写正式库；右栏的“本轮原生自动记忆”分别展示检索命中、已组装、已实际携带与回答引用，不把组装当成实际携带。规则短摘记仅私有短期保存、不写正式库；归集到知识库默认关闭且仍需按会话开启，只进 03 收集箱待确认。跨 HOME 全局共享未启用，本插件不读取其他 HOME 的 MyBrain。
               </span>
             </div>
 
@@ -1356,12 +2223,277 @@ function MemoryPanel() {
 
             {tab === 'traces' ? (
               <div className="nwm-traces">
+                <section className="nwm-panel nwm-auto-panel" data-workbench-memory-auto="">
+                  <div className="nwm-panel__head">
+                    <div>
+                      <h2>本轮原生自动记忆</h2>
+                      <p>
+                        来自当前空间的原生自动记忆状态（最近最多 10 轮）。阶段分别计数：检索命中 → 已组装 → 已实际携带 → 回答引用；只有引擎在实际请求中观察到本轮标记才升为“已实际携带”，组装不等于模型已收到。
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="nwm-btn nwm-btn--ghost"
+                      data-nwm-action="refresh-auto"
+                      onClick={() => void loadAutoOverview(true)}
+                      disabled={autoLoading}
+                    >
+                      <RefreshGlyph /> {autoLoading ? '读取中…' : '刷新自动记忆'}
+                    </button>
+                  </div>
+                  {autoOverview ? (
+                    <div className="nwm-auto-policy" data-nwm-auto-policy="">
+                      <div className="nwm-auto-policy__badges">
+                        <Badge tone={autoNativeOnline ? 'ok' : 'warn'}>
+                          <span data-nwm-native-status="">{autoNativeOnline ? '原生每轮注入 · 在线' : '原生每轮注入 · 未生效'}</span>
+                        </Badge>
+                        <Badge tone={autoPaused ? 'warn' : 'ok'}>
+                          <span data-nwm-paused-state="">{autoPaused ? '当前暂停（本次不用）' : '原生链路运行中'}</span>
+                        </Badge>
+                        <Badge tone={autoSettings?.autoRecall === false ? 'muted' : 'ok'}>
+                          自动召回设置：{autoSettings?.autoRecall === false ? '关闭' : '开启'}
+                        </Badge>
+                        <Badge tone={autoSettings?.shortNotes === false ? 'muted' : 'ok'}>
+                          短规则摘记：{autoSettings?.shortNotes === false ? '关闭' : '开启'}
+                        </Badge>
+                        <Badge tone={autoSettings?.autoAggregate === true ? 'accent' : 'muted'}>
+                          全局允许归集：{autoSettings?.autoAggregate === true ? '开启' : '关闭（默认）'}
+                        </Badge>
+                        <Badge tone={autoKnowledgeAvailable ? 'ok' : 'muted'}>
+                          知识库：{autoKnowledgeAvailable ? '可用' : '不可用'}
+                        </Badge>
+                      </div>
+                      <p className="nwm-auto-muted">
+                        短摘记默认保留 {autoSettings?.retentionDays ?? '—'} 天 · 预算 {autoSettings?.contextBudget ?? '—'} 字符 / 最多{' '}
+                        {autoSettings?.maxRecallItems ?? '—'} 条 · 设置 rev {autoSettings?.revision ?? '—'}
+                        {autoOverview.lastErrorCode ? (
+                          <>
+                            {' '}
+                            · <code>{autoOverview.lastErrorCode}</code>
+                          </>
+                        ) : null}
+                      </p>
+                    </div>
+                  ) : null}
+                  {autoError ? (
+                    <div className="nwm-notice nwm-notice--error" role="alert" data-nwm-auto-error="">
+                      <span>
+                        读取原生自动记忆失败：{autoError}
+                        {autoOverview ? '（下方为上次成功读取的数据）' : ''}
+                      </span>
+                      <button type="button" className="nwm-link" onClick={() => void loadAutoOverview(true)}>
+                        重试
+                      </button>
+                    </div>
+                  ) : null}
+                  {autoLoading && !autoOverview ? (
+                    <p className="nwm-muted" role="status" data-nwm-auto-loading="">
+                      正在读取原生自动记忆…
+                    </p>
+                  ) : null}
+                  {!autoError && autoOverview && autoTurns.length === 0 ? (
+                    <div data-nwm-auto-empty="">
+                      <EmptyBlock
+                        title="还没有原生自动记忆轮次"
+                        hint="在官方对话发送一条消息后，这里会显示该轮的真实自动记忆状态与阶段证据；若一直为空，请检查原生链路状态与自动召回设置。"
+                      />
+                    </div>
+                  ) : null}
+                  {autoTurns.length > 0 ? (
+                    <>
+                      <p className="nwm-muted nwm-trace-total">最近 {autoTurns.length} 轮（最新在前）</p>
+                      <ul className="nwm-auto-turn-list" data-nwm-auto-turns="">
+                        {autoTurns.map((turn: any, index: number) => {
+                          const target = intentTurnKey !== null && intentTurnKey === turn.turnKey
+                          return (
+                            <li
+                              key={turn.turnKey ?? index}
+                              className={`nwm-auto-turn ${target ? 'is-intent-target' : ''}`}
+                              data-auto-turn-key={turn.turnKey ?? ''}
+                              data-nwm-auto-status={turn.status ?? ''}
+                              data-nwm-auto-outcome={turn.recallOutcome ?? ''}
+                              data-intent-target={target ? '' : undefined}
+                            >
+                              <div className="nwm-auto-turn__head">
+                                <div className="nwm-detail__badges">
+                                  <Badge tone={AUTO_STATUS_TONE[turn.status] ?? 'neutral'}>
+                                    <span data-nwm-turn-status="">{AUTO_STATUS_LABEL[turn.status] ?? turn.status ?? '—'}</span>
+                                  </Badge>
+                                  {turn.recallOutcome ? (
+                                    <Badge tone={AUTO_OUTCOME_TONE[turn.recallOutcome] ?? 'neutral'}>
+                                      <span data-nwm-turn-outcome="">召回 {AUTO_OUTCOME_LABEL[turn.recallOutcome] ?? turn.recallOutcome}</span>
+                                    </Badge>
+                                  ) : (
+                                    <Badge tone="muted">尚无召回结果</Badge>
+                                  )}
+                                  <Badge tone="muted">{formatTime(autoTurnTimestamp(turn))}</Badge>
+                                  {turn.paused === true ? <Badge tone="warn">本次暂停</Badge> : null}
+                                  {turn.isSubagent === true ? <Badge tone="muted">子代理</Badge> : null}
+                                  {turn.isReplay === true ? <Badge tone="muted">回放</Badge> : null}
+                                  {turn.admitted === false && turn.paused !== true ? <Badge tone="muted">未纳入</Badge> : null}
+                                </div>
+                                <div className="nwm-auto-turn__ids">
+                                  <span>轮次 {turn.turn ?? '—'}</span>
+                                  <code>{turn.turnKey ?? '—'}</code>
+                                </div>
+                              </div>
+                              <AutoStageChain turn={turn} />
+                              <AutoOutcomeNote turn={turn} />
+                              <dl className="nwm-kv nwm-kv--compact nwm-auto-turn__facts">
+                                <div>
+                                  <dt>认领时间</dt>
+                                  <dd>{formatTime(turn.claimedAt ?? turn.createdAt)}</dd>
+                                </div>
+                                <div>
+                                  <dt>已组装时间</dt>
+                                  <dd>{formatTime(turn.assembledAt)}</dd>
+                                </div>
+                                <div>
+                                  <dt>实际携带证据</dt>
+                                  <dd>{formatTime(turn.carriedAt)}</dd>
+                                </div>
+                                {turn.completedReason ? (
+                                  <div className="nwm-kv__wide">
+                                    <dt>结束原因</dt>
+                                    <dd data-nwm-reason="completed">
+                                      <AutoReasonCode code={turn.completedReason} />
+                                    </dd>
+                                  </div>
+                                ) : null}
+                                {turn.noteId ? (
+                                  <div>
+                                    <dt>短摘记</dt>
+                                    <dd>
+                                      <code>{turn.noteId}</code>
+                                    </dd>
+                                  </div>
+                                ) : null}
+                              </dl>
+                              <AutoTurnItems turn={turn} emptyHint="本轮没有条目进入检索/组装/携带阶段。" />
+                              <div className="nwm-auto-turn__aggregate" data-nwm-turn-aggregate="">
+                                <span className="nwm-auto-turn__aggregate-label">归集状态</span>
+                                <AutoAggregateLine aggregate={turn.aggregate} compact={false} />
+                              </div>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </>
+                  ) : null}
+                </section>
+
+                <section className="nwm-panel" data-workbench-memory-auto-settings="">
+                  <div className="nwm-panel__head">
+                    <div>
+                      <h2>自动记忆设置</h2>
+                      <p>
+                        保存后写入当前空间引擎状态并立即刷新；更改只影响后续轮次，已发送请求不能追溯撤销。自动召回与短规则摘记默认开启，允许归集默认关闭且仍需按会话开启。
+                      </p>
+                    </div>
+                  </div>
+                  {autoError && !autoForm ? (
+                    <div className="nwm-notice nwm-notice--error" role="alert" data-nwm-auto-settings-unavailable="">
+                      自动记忆设置读取失败：{autoError}。恢复连接后才能修改。
+                    </div>
+                  ) : null}
+                  <div className="nwm-auto-form">
+                    <label className="nwm-auto-check">
+                      <input
+                        type="checkbox"
+                        data-nwm-auto-setting="autoRecall"
+                        checked={settingsForm.autoRecall}
+                        onChange={(event) => editAutoForm({ autoRecall: event.target.checked })}
+                        disabled={!autoForm || autoSaveBusy}
+                        aria-label="自动召回"
+                      />
+                      <span>
+                        <b>自动召回</b>
+                        <small>原生每轮在授权、会话绑定、时效与预算内检索并装配记忆上下文；关闭后不召回。</small>
+                      </span>
+                    </label>
+                    <label className="nwm-auto-check">
+                      <input
+                        type="checkbox"
+                        data-nwm-auto-setting="shortNotes"
+                        checked={settingsForm.shortNotes}
+                        onChange={(event) => editAutoForm({ shortNotes: event.target.checked })}
+                        disabled={!autoForm || autoSaveBusy}
+                        aria-label="短规则摘记"
+                      />
+                      <span>
+                        <b>短规则摘记</b>
+                        <small>仅成功完成的用户轮异步记录目标、结果、未完成项与来源；私有短期保存、可过期，不进入 MyBrain 正式库。</small>
+                      </span>
+                    </label>
+                    <label className="nwm-auto-check">
+                      <input
+                        type="checkbox"
+                        data-nwm-auto-setting="autoAggregate"
+                        checked={settingsForm.autoAggregate}
+                        onChange={(event) => editAutoForm({ autoAggregate: event.target.checked })}
+                        disabled={!autoForm || autoSaveBusy}
+                        aria-label="允许归集到知识库"
+                      />
+                      <span>
+                        <b>允许归集到知识库（默认关闭）</b>
+                        <small>即使在此允许，仍需在会话右栏为本会话单独开启；只在 03 收集箱新增待确认引用，不写正式资料、不自动确认、不复制全聊。</small>
+                      </span>
+                    </label>
+                    <label className="nwm-auto-field">
+                      <span>
+                        <b>短摘记保留天数</b>
+                        <small>1–365 天；到期后自动过期，不再作为可用摘记携带。</small>
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={365}
+                        step={1}
+                        inputMode="numeric"
+                        data-nwm-auto-setting="retentionDays"
+                        value={settingsForm.retentionDays}
+                        onChange={(event) => editAutoForm({ retentionDays: event.target.value })}
+                        disabled={!autoForm || autoSaveBusy}
+                        aria-label="短摘记保留天数"
+                      />
+                    </label>
+                  </div>
+                  <div className="nwm-auto-form__actions">
+                    <button
+                      type="button"
+                      className="nwm-btn nwm-btn--primary"
+                      data-nwm-action="save-auto-settings"
+                      onClick={() => void saveAutoSettings()}
+                      disabled={!autoForm || autoSaveBusy}
+                    >
+                      {autoSaveBusy ? '保存中…' : '保存自动记忆设置'}
+                    </button>
+                    <span className="nwm-muted">
+                      {!autoForm
+                        ? autoError
+                          ? '设置尚未读取，暂不能保存。'
+                          : '正在读取自动记忆设置…'
+                        : '允许归集默认关闭；会话级开关在右栏「归集到知识库（本会话）」。'}
+                    </span>
+                  </div>
+                  {autoSaveError ? (
+                    <div className="nwm-notice nwm-notice--error" role="alert" data-nwm-auto-settings-error="">
+                      保存自动记忆设置失败：{autoSaveError}
+                    </div>
+                  ) : null}
+                  {autoNotice ? (
+                    <div className="nwm-notice" role="status" data-nwm-auto-settings-notice="">
+                      {autoNotice}
+                    </div>
+                  ) : null}
+                </section>
+
                 <section className="nwm-panel">
                   <div className="nwm-panel__head">
                     <div>
                       <h2>召回 traces · 只读审计</h2>
                       <p>
-                        来自 No996 Memory Engine 持久化的历史召回记录；只有真正拼入运行输入的记忆才记为“已提供”，预览不算提供。
+                        旧引擎历史召回记录只读保留，作为历史审计；它不等同于上方原生自动记忆的本轮真实阶段证据。只有真正拼入运行输入的记忆才记为“已提供”，预览不算提供。
                       </p>
                     </div>
                     <button type="button" className="nwm-btn nwm-btn--ghost" onClick={() => void loadTraces()} disabled={traceLoading}>
@@ -1376,7 +2508,7 @@ function MemoryPanel() {
                   {traceData && traceData.traces.length === 0 ? (
                     <EmptyBlock
                       title="还没有召回记录"
-                      hint="引擎只有在既有工作台运行时执行过 prepareTurn 才会写入 trace；当前官方 Host 未接入每轮注入，因此这里为空是如实状态。"
+                      hint="该只读列表来自旧引擎历史审计记录，为空是正常状态；官方对话的本轮真实证据请看上方「本轮原生自动记忆」。"
                     />
                   ) : null}
                   {traceData && traceData.traces.length > 0 ? (
@@ -1386,7 +2518,12 @@ function MemoryPanel() {
                       </p>
                       <ul className="nwm-trace-list">
                         {traceData.traces.map((trace: any) => (
-                          <li key={trace.traceId} className="nwm-trace">
+                          <li
+                            key={trace.traceId}
+                            className={`nwm-trace ${intentTraceId === trace.traceId ? 'is-intent-target' : ''}`}
+                            data-trace-id={trace.traceId}
+                            data-intent-target={intentTraceId === trace.traceId ? '' : undefined}
+                          >
                             <div className="nwm-trace__head">
                               <div className="nwm-detail__badges">
                                 <Badge tone={OUTCOME_TONE[trace.outcome] ?? 'neutral'}>{OUTCOME_LABEL[trace.outcome] ?? trace.outcome}</Badge>
@@ -1478,7 +2615,7 @@ function MemoryPanel() {
                       data-nwm-field="binding-conversation"
                       value={bindingConvId}
                       onChange={(event) => setBindingConvId(event.target.value)}
-                      placeholder="输入会话 ID（UUID），或点击上方 trace 中的会话"
+                      placeholder="输入会话 ID，或点击上方 trace 中的会话"
                       aria-label="会话 ID"
                       spellCheck={false}
                     />
@@ -1535,6 +2672,1090 @@ function MemoryPanel() {
   )
 }
 
+/* -------------------- conversation session panel summary ------------------ */
+
+function MemorySummary({
+  sessionId,
+  presentation,
+  dismissOverlay,
+  layout,
+}: {
+  sessionId?: string
+  presentation?: 'docked' | 'overlay'
+  dismissOverlay?: () => void
+  layout?: any
+}) {
+  const [meta, setMeta] = useState<any | null>(null)
+  const [phase, setPhase] = useState<'loading' | 'unconfigured' | 'error' | 'ready'>('loading')
+  const [error, setError] = useState<string | null>(null)
+  const [auto, setAuto] = useState<any | null>(null)
+  const [autoError, setAutoError] = useState<string | null>(null)
+  const [pauseBusy, setPauseBusy] = useState(false)
+  const [pauseError, setPauseError] = useState<string | null>(null)
+  const [aggregateBusy, setAggregateBusy] = useState(false)
+  const [aggregateError, setAggregateError] = useState<string | null>(null)
+  const [restoreBusy, setRestoreBusy] = useState<string | null>(null)
+  const [restoreError, setRestoreError] = useState<string | null>(null)
+  const [binding, setBinding] = useState<any | null>(null)
+  const [bindingUnavailable, setBindingUnavailable] = useState(false)
+  const [bindingError, setBindingError] = useState<string | null>(null)
+  const [traces, setTraces] = useState<any[]>([])
+  const [traceTotal, setTraceTotal] = useState(0)
+  const [traceError, setTraceError] = useState<string | null>(null)
+  const [pendingCount, setPendingCount] = useState<number | null>(null)
+  const [snapshotError, setSnapshotError] = useState<string | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
+
+  const autoReqRef = useRef(0)
+  const secondaryReqRef = useRef(0)
+  const aliveRef = useRef(true)
+  const hasSession = typeof sessionId === 'string' && sessionId.length > 0
+
+  /* ---- native auto overview: real per-turn evidence, Host is the truth ---- */
+  const loadAuto = useCallback(async () => {
+    const req = ++autoReqRef.current
+    try {
+      const info = await api('/meta')
+      if (!aliveRef.current || req !== autoReqRef.current) return
+      setMeta(info)
+      setError(null)
+      if (!info.configured) {
+        setAuto(null)
+        setAutoError(null)
+        setPhase('unconfigured')
+        return
+      }
+      if (!sessionId) {
+        setAuto(null)
+        setAutoError('缺少当前会话 ID，无法读取本会话自动记忆。')
+        setPhase('ready')
+        return
+      }
+      try {
+        const overview = await fetchAutoOverview(sessionId)
+        if (!aliveRef.current || req !== autoReqRef.current) return
+        setAuto(overview ?? null)
+        setAutoError(null)
+        setPhase(overview?.configured === false ? 'unconfigured' : 'ready')
+      } catch (err) {
+        if (!aliveRef.current || req !== autoReqRef.current) return
+        setAutoError(describeError(err))
+        setPhase('ready')
+      }
+    } catch (err) {
+      if (!aliveRef.current || req !== autoReqRef.current) return
+      setError(describeError(err))
+      setPhase('error')
+    }
+  }, [sessionId])
+
+  /* ---- older read-only evidence: pending proposals, binding, legacy traces ---- */
+  const loadSecondary = useCallback(async () => {
+    const req = ++secondaryReqRef.current
+    const current = () => aliveRef.current && req === secondaryReqRef.current
+    const bindable = isBindableSessionId(sessionId)
+    if (!aliveRef.current) return
+    setBindingUnavailable(!bindable)
+    const tasks: Promise<void>[] = []
+
+    tasks.push(
+      api('/brain/snapshot', { method: 'POST', body: {} })
+        .then((snap) => {
+          if (!current()) return
+          const proposals = Array.isArray(snap?.proposals) ? snap.proposals : []
+          setPendingCount(proposals.filter((proposal: any) => proposal.status === 'pending').length)
+          setSnapshotError(null)
+        })
+        .catch((err) => {
+          if (!current()) return
+          setPendingCount(null)
+          setSnapshotError(describeError(err))
+        }),
+    )
+
+    if (bindable) {
+      tasks.push(
+        api('/engine/binding/get', { method: 'POST', body: { conversationId: sessionId } })
+          .then((result) => {
+            if (!current()) return
+            setBinding(result?.binding ?? null)
+            setBindingError(null)
+          })
+          .catch((err) => {
+            if (!current()) return
+            setBinding(null)
+            setBindingError(describeError(err))
+          }),
+      )
+      tasks.push(
+        api('/engine/traces', { method: 'POST', body: { conversationId: sessionId, limit: 5 } })
+          .then((result) => {
+            if (!current()) return
+            setTraces(Array.isArray(result?.traces) ? result.traces : [])
+            setTraceTotal(Number(result?.total ?? 0))
+            setTraceError(null)
+          })
+          .catch((err) => {
+            if (!current()) return
+            setTraces([])
+            setTraceTotal(0)
+            setTraceError(describeError(err))
+          }),
+      )
+    } else {
+      setBinding(null)
+      setBindingError(null)
+      setTraces([])
+      setTraceTotal(0)
+      setTraceError(null)
+    }
+    await Promise.all(tasks)
+  }, [sessionId])
+
+  useEffect(() => {
+    aliveRef.current = true
+    setMeta(null)
+    setPhase('loading')
+    setError(null)
+    setAuto(null)
+    setAutoError(null)
+    setPauseBusy(false)
+    setPauseError(null)
+    setAggregateBusy(false)
+    setAggregateError(null)
+    setRestoreBusy(null)
+    setRestoreError(null)
+    setBinding(null)
+    setBindingUnavailable(false)
+    setBindingError(null)
+    setTraces([])
+    setTraceTotal(0)
+    setTraceError(null)
+    setPendingCount(null)
+    setSnapshotError(null)
+    setRefreshing(false)
+
+    let ticks = 0
+    let autoInFlight = false
+    const runAuto = async () => {
+      if (autoInFlight) return
+      autoInFlight = true
+      try {
+        await loadAuto()
+      } finally {
+        autoInFlight = false
+      }
+    }
+    void runAuto()
+    void loadSecondary()
+
+    // 2s while visible; every fifth tick (10s) while hidden. All owned timers
+    // and listeners are cleared on unmount or session switch.
+    const autoTimer = setInterval(() => {
+      ticks += 1
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden' && ticks % 5 !== 0) return
+      void runAuto()
+    }, 2_000)
+    const slowTimer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      void loadSecondary()
+    }, 15_000)
+    const onVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        ticks = 0
+        void runAuto()
+        void loadSecondary()
+      }
+    }
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility)
+    const offSignal = subscribeAutoSignal((signal) => {
+      if (!aliveRef.current || signal.sessionId !== sessionId) return
+      if (typeof signal.paused === 'boolean') {
+        setAuto((prev) => (prev ? { ...prev, paused: signal.paused } : prev))
+      }
+      if (typeof signal.aggregateEnabled === 'boolean') {
+        setAuto((prev) => (prev ? { ...prev, aggregateEnabled: signal.aggregateEnabled } : prev))
+      }
+    })
+    return () => {
+      aliveRef.current = false
+      autoReqRef.current += 1
+      secondaryReqRef.current += 1
+      clearInterval(autoTimer)
+      clearInterval(slowTimer)
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility)
+      offSignal()
+    }
+  }, [sessionId, loadAuto, loadSecondary])
+
+  const manualRefresh = useCallback(async () => {
+    if (refreshing) return
+    setRefreshing(true)
+    try {
+      await Promise.all([loadAuto(), loadSecondary()])
+    } finally {
+      if (aliveRef.current) setRefreshing(false)
+    }
+  }, [refreshing, loadAuto, loadSecondary])
+
+  const togglePause = useCallback(async () => {
+    if (!auto || pauseBusy || !sessionId) return
+    const nextPaused = !(auto.paused === true)
+    setPauseBusy(true)
+    setPauseError(null)
+    try {
+      const result = await api('/auto/pause', { method: 'POST', body: { sessionId, paused: nextPaused } })
+      if (!aliveRef.current) return
+      const serverPaused = typeof result?.paused === 'boolean' ? result.paused : nextPaused
+      setAuto((prev) => (prev ? { ...prev, paused: serverPaused } : prev))
+      publishAutoSignal({ sessionId, paused: serverPaused })
+      // Re-read Host truth (also drops any older in-flight overview reply).
+      void loadAuto()
+    } catch (err) {
+      if (aliveRef.current) setPauseError(describeError(err))
+    } finally {
+      if (aliveRef.current) setPauseBusy(false)
+    }
+  }, [auto, pauseBusy, sessionId, loadAuto])
+
+  const toggleAggregate = useCallback(
+    async (enabled: boolean) => {
+      if (!auto || aggregateBusy || !sessionId) return
+      const previous = auto.aggregateEnabled === true
+      setAggregateBusy(true)
+      setAggregateError(null)
+      // Optimistic checkbox feedback so the native input flips immediately;
+      // the Host response is still authoritative and failures revert below.
+      setAuto((prev) => (prev ? { ...prev, aggregateEnabled: enabled } : prev))
+      publishAutoSignal({ sessionId, aggregateEnabled: enabled })
+      // Drop any older in-flight overview reply that still carries the old switch value.
+      autoReqRef.current += 1
+      try {
+        const result = await api('/auto/aggregate', { method: 'POST', body: { sessionId, enabled } })
+        if (!aliveRef.current) return
+        const serverEnabled = typeof result?.enabled === 'boolean' ? result.enabled : enabled
+        setAuto((prev) => (prev ? { ...prev, aggregateEnabled: serverEnabled } : prev))
+        publishAutoSignal({ sessionId, aggregateEnabled: serverEnabled })
+        void loadAuto()
+      } catch (err) {
+        if (aliveRef.current) {
+          setAuto((prev) => (prev ? { ...prev, aggregateEnabled: previous } : prev))
+          publishAutoSignal({ sessionId, aggregateEnabled: previous })
+          setAggregateError(describeError(err))
+        }
+      } finally {
+        if (aliveRef.current) setAggregateBusy(false)
+      }
+    },
+    [auto, aggregateBusy, sessionId, loadAuto],
+  )
+
+  const restoreSource = useCallback(
+    async (source: any, busyKey: string) => {
+      if (restoreBusy !== null) return
+      const ref = String(source?.sourceKey ?? source?.id ?? source?.rel ?? '').trim()
+      if (!ref) {
+        setRestoreError('重新确认失败：该知识源缺少可用的来源引用。')
+        return
+      }
+      setRestoreBusy(busyKey)
+      setRestoreError(null)
+      try {
+        // Host re-validates the real source; only an explicit restore re-admits it
+        // to future recalls (409 keeps the pause when still unavailable).
+        const result = await api('/auto/restore', { method: 'POST', body: { ref } })
+        if (!aliveRef.current) return
+        if (result && result.restored === false) {
+          setRestoreError(`重新确认「${source.title || source.rel || source.id || ref}」失败：来源仍不可用或版本尚未确认。`)
+        } else {
+          setRestoreError(null)
+        }
+        await loadAuto()
+      } catch (err) {
+        if (aliveRef.current) {
+          setRestoreError(`重新确认「${source.title || source.rel || source.id || ref}」失败：${describeError(err)}`)
+        }
+      } finally {
+        if (aliveRef.current) setRestoreBusy(null)
+      }
+    },
+    [restoreBusy, loadAuto],
+  )
+
+  const openMain = useCallback(
+    (intent: MemoryIntent) => {
+      // Publish first so a freshly mounted main panel can consume it; a
+      // retained main panel receives it through the listener.
+      publishIntent(intent)
+      let selected = false
+      try {
+        if (layout && typeof layout.selectPanel === 'function') {
+          layout.selectPanel(PANEL_KEY)
+          selected = true
+        }
+      } catch {
+        selected = false
+      }
+      if (selected) {
+        try {
+          dismissOverlay?.()
+        } catch {
+          // Closing the overlay is best-effort; selection already happened.
+        }
+      }
+    },
+    [layout, dismissOverlay],
+  )
+
+  const presentationName = presentation ?? 'docked'
+  const paused = auto?.paused === true
+  const autoRecallOff = auto?.settings?.autoRecall === false
+  const aggregateEnabled = auto?.aggregateEnabled === true
+  const nativeOnline = auto ? auto.native === true && auto.nativeTurnInjection === true : false
+  const latestTurn = latestAutoTurn(auto?.turns)
+  const notes: any[] = Array.isArray(auto?.notes)
+    ? [...auto.notes].filter((note: any) => note && typeof note === 'object').sort((a: any, b: any) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
+    : []
+  const receipts: any[] = Array.isArray(auto?.receipts)
+    ? [...auto.receipts]
+        .filter((receipt: any) => receipt && typeof receipt === 'object')
+        .sort((a: any, b: any) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
+    : []
+  const reviewSources = collectReviewSources(auto)
+  const latestTrace = traces.length > 0 ? traces[0] : null
+  const latestItems: any[] = latestTrace && Array.isArray(latestTrace.items) ? latestTrace.items : []
+
+  return (
+    <div
+      className={`nwm-side nwm-side--${presentationName}`}
+      data-workbench-memory-summary=""
+      data-nwm-side="root"
+      data-nwm-side-state={phase}
+      data-nwm-side-presentation={presentationName}
+    >
+      {phase === 'loading' ? (
+        <div className="nwm-side__loading" role="status">
+          <span className="nwm-spinner nwm-spinner--sm" aria-hidden="true" /> 正在读取会话记忆状态…
+        </div>
+      ) : null}
+
+      {phase === 'error' ? (
+        <div className="nwm-side__error" role="alert" data-nwm-side-error="">
+          <p>无法读取记忆状态：{error}</p>
+          <button
+            type="button"
+            className="nwm-btn nwm-btn--ghost nwm-btn--sm"
+            data-nwm-side-action="refresh"
+            onClick={() => {
+              setError(null)
+              setPhase('loading')
+              void manualRefresh()
+            }}
+          >
+            重试
+          </button>
+        </div>
+      ) : null}
+
+      {phase === 'unconfigured' ? (
+        <div className="nwm-side__empty" data-nwm-side="unconfigured">
+          <p className="nwm-side__empty-title">记忆未连接</p>
+          <p className="nwm-side__muted">{ROOT_ERROR_MESSAGE[meta?.rootError] ?? '当前 Host 尚未配置数据根。'}</p>
+          {meta?.rootLocked === true ? (
+            <p className="nwm-side__muted">
+              数据根由 Host 配置锁定（{ROOT_SOURCE_LABEL[meta?.rootSource] ?? meta?.rootSource ?? '—'}），请在 Host 侧修正后重启。
+            </p>
+          ) : (
+            <button
+              type="button"
+              className="nwm-btn nwm-btn--primary nwm-btn--sm"
+              data-nwm-side-action="setup"
+              onClick={() => openMain({ kind: 'setup' })}
+            >
+              去设置数据根
+            </button>
+          )}
+        </div>
+      ) : null}
+
+      {phase === 'ready' ? (
+        <>
+          <div
+            className="nwm-side__chain-status"
+            data-nwm-side="native-chain"
+            data-nwm-native={auto ? (nativeOnline ? 'online' : 'offline') : 'unknown'}
+            data-nwm-paused={paused ? 'true' : 'false'}
+          >
+            <div className="nwm-side__badges">
+              <Badge tone={!auto ? 'warn' : nativeOnline ? 'ok' : 'warn'}>
+                <span data-nwm-native-status="">
+                  {!auto ? '原生自动记忆 · 状态未知' : nativeOnline ? '原生每轮注入 · 在线' : '原生每轮注入 · 未生效'}
+                </span>
+              </Badge>
+              <Badge tone={paused ? 'warn' : 'ok'}>
+                <span data-nwm-paused-state="">{paused ? '已暂停（本次不用）' : '自动记忆 · 开启'}</span>
+              </Badge>
+              <Badge tone={autoRecallOff ? 'muted' : 'ok'}>自动召回 {autoRecallOff ? '关闭' : '开启'}</Badge>
+              <Badge tone={auto?.knowledgeAvailable ? 'ok' : 'muted'}>知识库 {auto?.knowledgeAvailable ? '可用' : '不可用'}</Badge>
+            </div>
+            {auto && autoRecallOff && !paused ? (
+              <div className="nwm-side__warn" data-nwm-side="auto-disabled">
+                自动召回长期设置为关闭：下一轮不会召回；可在「记忆 → 召回记录 → 自动记忆设置」开启。
+              </div>
+            ) : null}
+            {autoError ? (
+              <div className="nwm-side__error" role="alert" data-nwm-side-error="auto" data-nwm-side="auto-error">
+                <p>
+                  读取原生自动记忆失败：{autoError}
+                  {auto ? '（下方为上次成功读取的数据）' : ''}
+                </p>
+                <button
+                  type="button"
+                  className="nwm-btn nwm-btn--ghost nwm-btn--sm"
+                  data-nwm-side-action="refresh-auto"
+                  onClick={() => void loadAuto()}
+                >
+                  重试
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          <div
+            className="nwm-side__block"
+            data-nwm-side="auto-turn"
+            data-nwm-turn-key={latestTurn?.turnKey ?? undefined}
+            data-nwm-auto-status={latestTurn?.status ?? undefined}
+            data-nwm-auto-outcome={latestTurn?.recallOutcome ?? undefined}
+          >
+            <div className="nwm-side__label">当前会话最新一轮 · 原生自动记忆证据</div>
+            {!auto ? (
+              <p className="nwm-side__muted">
+                {autoError ? '原生自动记忆暂不可读，见上方错误与重试。' : '正在等待原生自动记忆状态…'}
+              </p>
+            ) : !latestTurn ? (
+              <p className="nwm-side__muted" data-nwm-side="auto-turn-empty">
+                该会话还没有原生自动记忆轮次；发送一条消息后会在此显示真实阶段证据。
+              </p>
+            ) : (
+              <>
+                <div className="nwm-side__badges">
+                  <Badge tone={AUTO_STATUS_TONE[latestTurn.status] ?? 'neutral'}>
+                    <span data-nwm-turn-status="">{AUTO_STATUS_LABEL[latestTurn.status] ?? latestTurn.status ?? '—'}</span>
+                  </Badge>
+                  {latestTurn.recallOutcome ? (
+                    <Badge tone={AUTO_OUTCOME_TONE[latestTurn.recallOutcome] ?? 'neutral'}>
+                      <span data-nwm-turn-outcome="">召回 {AUTO_OUTCOME_LABEL[latestTurn.recallOutcome] ?? latestTurn.recallOutcome}</span>
+                    </Badge>
+                  ) : null}
+                  <span className="nwm-side__muted" data-nwm-turn-time="">
+                    {formatTime(autoTurnTimestamp(latestTurn))}
+                  </span>
+                </div>
+                <AutoStageChain turn={latestTurn} />
+                <AutoOutcomeNote turn={latestTurn} />
+                {latestTurn.completedReason ? (
+                  <div className="nwm-side__reason" data-nwm-reason="completed">
+                    结束原因：<AutoReasonCode code={latestTurn.completedReason} />
+                  </div>
+                ) : null}
+                {latestTurn.paused === true && latestTurn.recallOutcome !== 'paused' ? (
+                  <div className="nwm-auto-reason nwm-auto-reason--warn">本轮因“本次不用”而暂停，未召回、未记短摘记、未归集。</div>
+                ) : null}
+                <AutoTurnItems turn={latestTurn} emptyHint="本轮没有条目进入检索/组装/携带阶段。" />
+                <div className="nwm-side__footnote">
+                  阶段按真实记录分别计数：已组装不等于实际携带，回答引用只计显式引用。
+                  {latestTurn.turn ? ` 轮次 ${latestTurn.turn}。` : ''}
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="nwm-side__block" data-nwm-side="pause">
+            <div className="nwm-side__label">本次暂停</div>
+            <div className="nwm-side__pause">
+              <button
+                type="button"
+                className={`nwm-btn nwm-btn--sm ${paused ? 'nwm-btn--primary' : 'nwm-btn--ghost'}`}
+                data-nwm-side-action="pause"
+                aria-pressed={paused}
+                aria-label={paused ? '记忆已暂停（本次不用），点击恢复本轮自动记忆' : '暂停本次自动记忆（本轮与下一轮）'}
+                disabled={!auto || pauseBusy || !sessionId}
+                onClick={() => void togglePause()}
+              >
+                {pauseBusy ? '提交中…' : paused ? '恢复本轮记忆' : '暂停本次'}
+              </button>
+              {paused ? (
+                <div className="nwm-side__warn" data-nwm-side="paused" role="status">
+                  已暂停（本次不用）：本轮/下一轮不召回、不记短摘记、不归集；整轮结束后自动恢复开启，不删除历史。
+                </div>
+              ) : (
+                <span className="nwm-side__footnote">
+                  暂停本轮及下一轮：不召回、不记短摘记、不归集；整轮结束后自动恢复开启，长期设置不变。
+                </span>
+              )}
+            </div>
+            {pauseError ? (
+              <div className="nwm-side__error" role="alert" data-nwm-side-error="pause">
+                <p>暂停开关保存失败：{pauseError}</p>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="nwm-side__block" data-nwm-side="notes">
+            <div className="nwm-side__label">规则短摘记 · 共 {notes.length} 条</div>
+            {notes.length === 0 ? (
+              <p className="nwm-side__muted">
+                暂无规则短摘记。仅成功完成的用户轮会异步生成目标/结果/未完成项；私有短期、可过期，不写正式记忆库。
+              </p>
+            ) : (
+              <ul className="nwm-side__items">
+                {notes.slice(0, 5).map((note: any, index: number) => {
+                  const state = typeof note.state === 'string' ? note.state : 'active'
+                  return (
+                    <li
+                      key={note.id ?? index}
+                      data-nwm-note-id={note.id ?? ''}
+                      data-nwm-note-state={state}
+                      data-nwm-note-needs-review={note.needsReview === true ? '' : undefined}
+                    >
+                      <div className="nwm-side__badges">
+                        <Badge tone={AUTO_NOTE_STATE_TONE[state] ?? 'warn'}>{AUTO_NOTE_STATE_LABEL[state] ?? state}</Badge>
+                        {note.needsReview === true && state !== 'needsReview' ? <Badge tone="warn">需人工复核</Badge> : null}
+                        <span className="nwm-side__muted">
+                          {formatTime(note.createdAt)} · 有效至 {formatTime(note.expiresAt)}
+                        </span>
+                      </div>
+                      <div className="nwm-auto-note__row">
+                        <span className="nwm-auto-note__key">目标</span>
+                        <span data-nwm-note-goal="">{note.goal || '—'}</span>
+                      </div>
+                      <div className="nwm-auto-note__row">
+                        <span className="nwm-auto-note__key">结果</span>
+                        <span data-nwm-note-result="">{note.result || '—'}</span>
+                      </div>
+                      <div className="nwm-auto-note__row">
+                        <span className="nwm-auto-note__key">未完成</span>
+                        <span data-nwm-note-unfinished="">
+                          {Array.isArray(note.unfinished) && note.unfinished.length > 0 ? note.unfinished.join('；') : '无'}
+                        </span>
+                      </div>
+                      {Array.isArray(note.sources) && note.sources.length > 0 ? (
+                        <div className="nwm-side__footnote">
+                          来源：
+                          {note.sources
+                            .map((source: any) => source?.title || source?.rel || source?.id)
+                            .filter(Boolean)
+                            .slice(0, 4)
+                            .join('、')}
+                          {note.sources.length > 4 ? ` 等 ${note.sources.length} 项` : ''}
+                        </div>
+                      ) : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            {notes.length > 5 ? <p className="nwm-side__footnote">仅显示最近 5 条，共 {notes.length} 条。</p> : null}
+          </div>
+
+          <div className="nwm-side__block" data-nwm-side="receipts">
+            <div className="nwm-side__label">绘图工具回执 · 共 {receipts.length} 条</div>
+            {receipts.length === 0 ? (
+              <p className="nwm-side__muted">
+                暂无绘图回执。仅以成功工具回执且带有真实附件引用记为已交付；失败原因可见，缺附件不算成功。
+              </p>
+            ) : (
+              <ul className="nwm-side__items">
+                {receipts.slice(0, 5).map((receipt: any, index: number) => {
+                  const effective = receiptEffectiveStatus(receipt)
+                  const attachments = receiptAttachments(receipt)
+                  const failure = receiptFailureText(receipt)
+                  const names = attachments
+                    .map((attachment: any) => attachment?.name || attachment?.ref)
+                    .filter(Boolean)
+                    .slice(0, 3)
+                    .map((name: any) => truncate(String(name), 60))
+                    .join('、')
+                  return (
+                    <li
+                      key={receipt.id ?? index}
+                      data-nwm-receipt-id={receipt.id ?? ''}
+                      data-nwm-receipt-status={effective}
+                      data-nwm-receipt-raw-status={receipt.status ?? ''}
+                      data-nwm-receipt-tool={receipt.toolName ?? ''}
+                    >
+                      <div className="nwm-side__badges">
+                        <Badge tone={effective === 'delivered' ? 'ok' : 'danger'}>
+                          <span data-nwm-receipt-label="">{effective === 'delivered' ? '已交付' : '失败'}</span>
+                        </Badge>
+                        <span className="nwm-auto-item__title">{receipt.toolName || 'codex_image_generate'}</span>
+                        <span className="nwm-side__muted">{formatTime(receipt.createdAt)}</span>
+                      </div>
+                      {effective === 'delivered' ? (
+                        <div className="nwm-side__footnote" data-nwm-receipt-attachments={attachments.length}>
+                          真实附件 {attachments.length} 个{names ? `：${names}` : ''}
+                        </div>
+                      ) : (
+                        <div className="nwm-side__reason" data-nwm-receipt-failure="">
+                          {failure ?? '未交付'}
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            {receipts.length > 5 ? <p className="nwm-side__footnote">仅显示最近 5 条，共 {receipts.length} 条。</p> : null}
+          </div>
+
+          <div className="nwm-side__block" data-nwm-side="aggregate">
+            <div className="nwm-side__label">知识库归集</div>
+            <div className="nwm-side__row">
+              <span>本会话归集</span>
+              <span data-nwm-aggregate-enabled={aggregateEnabled ? 'true' : 'false'}>
+                {aggregateEnabled ? '已开启' : '未开启（默认关闭）'}
+              </span>
+            </div>
+            <div className="nwm-side__row">
+              <span>最新一轮聚合</span>
+              <span>
+                <AutoAggregateLine aggregate={latestTurn?.aggregate} compact={false} />
+              </span>
+            </div>
+            {auto?.settings?.autoAggregate === false ? (
+              <p className="nwm-side__footnote">
+                全局“允许归集”默认关闭；即使本会话开启，也需在「记忆 → 召回记录 → 自动记忆设置」中允许才会写入知识库 03 收集箱待确认引用。
+              </p>
+            ) : null}
+            {aggregateEnabled && auto?.knowledgeAvailable !== true ? (
+              <div className="nwm-side__warn">
+                知识库当前不可用：本轮会记为不可归集或跳过，不偷偷补传或写入正式资料。
+              </div>
+            ) : null}
+            <label className="nwm-side__switch">
+              <input
+                type="checkbox"
+                role="switch"
+                data-nwm-side-control="aggregate"
+                checked={aggregateEnabled}
+                disabled={!auto || aggregateBusy || !sessionId}
+                onChange={(event) => void toggleAggregate(event.target.checked)}
+                aria-label="归集到知识库（仅本会话）"
+              />
+              <span>{aggregateBusy ? '保存中…' : '归集到知识库（本会话）'}</span>
+            </label>
+            {aggregateError ? (
+              <div className="nwm-side__error" role="alert" data-nwm-side-error="aggregate">
+                <p>保存归集开关失败：{aggregateError}</p>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="nwm-side__block" data-nwm-side="sources-review">
+            <div className="nwm-side__label">知识源待复核 · {reviewSources.length} 条</div>
+            {reviewSources.length === 0 ? (
+              <p className="nwm-side__muted">暂无待复核、已失效或不可用的知识源。</p>
+            ) : (
+              <ul className="nwm-side__items">
+                {reviewSources.slice(0, 5).map((source: any, index: number) => {
+                  const busyKey = `${source.sourceKey ?? ''}|${source.id ?? ''}|${source.rel ?? ''}|${index}`
+                  const restoreRef = String(source.sourceKey ?? source.id ?? source.rel ?? '').trim()
+                  const busy = restoreBusy === busyKey
+                  return (
+                    <li
+                      key={`${source.id ?? source.rel ?? index}:${index}`}
+                      data-nwm-review-source={source.id ?? source.rel ?? ''}
+                      data-nwm-review-state={source.state ?? ''}
+                    >
+                      <div className="nwm-side__badges">
+                        <Badge tone="warn">{reviewSourceBadge(source)}</Badge>
+                        <span className="nwm-auto-item__title">{source.title || source.rel || source.id}</span>
+                      </div>
+                      {source.reason ? (
+                        <span className="nwm-side__reason">
+                          原因：<AutoReasonCode code={source.reason} />
+                        </span>
+                      ) : null}
+                      {source.rel ? <span className="nwm-side__footnote">{source.rel}</span> : null}
+                      <div className="nwm-side__restore-row">
+                        <button
+                          type="button"
+                          className="nwm-btn nwm-btn--ghost nwm-btn--sm"
+                          data-nwm-action="restore-source"
+                          data-nwm-restore-ref={restoreRef || undefined}
+                          data-nwm-restore-busy={busy ? '' : undefined}
+                          aria-label={`重新确认知识源 ${source.title || source.rel || source.id || restoreRef}`}
+                          title="重新向知识库核验该来源当前版本；仍不可用或版本未确认时保持暂停召回"
+                          disabled={restoreBusy !== null || !restoreRef}
+                          onClick={() => void restoreSource(source, busyKey)}
+                        >
+                          {busy ? '重新确认中…' : '重新确认'}
+                        </button>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            {reviewSources.length > 5 ? (
+              <p className="nwm-side__footnote">仅显示前 5 条，共 {reviewSources.length} 条。</p>
+            ) : null}
+            {restoreError ? (
+              <div className="nwm-side__error" role="alert" data-nwm-side-error="restore" data-nwm-restore-error="">
+                <p>{restoreError}</p>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="nwm-side__block" data-nwm-side="scope">
+            <div className="nwm-side__label">当前会话记忆作用域</div>
+            {bindingError ? (
+              <div className="nwm-side__muted" role="alert" data-nwm-side-error="binding">
+                读取会话绑定失败：{bindingError}
+              </div>
+            ) : null}
+            {!bindingUnavailable && !bindingError ? (
+              binding ? (
+                <>
+                  <div className="nwm-side__row">
+                    <span>范围</span>
+                    <span data-nwm-binding-scope="" data-nwm-binding-rev={binding.revision}>
+                      {describeScope(binding.scope)}
+                    </span>
+                  </div>
+                  <div className="nwm-side__footnote">
+                    绑定 rev {binding.revision} · 更新 {formatTime(binding.updatedAt)} · 只读
+                  </div>
+                </>
+              ) : (
+                <div className="nwm-side__muted">尚无绑定记录（通用范围）</div>
+              )
+            ) : null}
+            {bindingUnavailable ? (
+              <div className="nwm-side__warn" data-nwm-side="unbindable">
+                当前会话 ID 格式不受支持，无法绑定会话记忆作用域（不可绑定）。
+              </div>
+            ) : null}
+          </div>
+
+          <div className="nwm-side__block" data-nwm-side="pending">
+            <div className="nwm-side__label">待审提案</div>
+            {snapshotError ? (
+              <div className="nwm-side__muted" role="alert" data-nwm-side-error="pending">
+                读取待审提案失败：{snapshotError}
+              </div>
+            ) : null}
+            {pendingCount !== null ? (
+              <div className="nwm-side__row">
+                <span>待确认</span>
+                <span>
+                  <b data-nwm-pending-count="">{pendingCount}</b> 条
+                </span>
+              </div>
+            ) : null}
+          </div>
+
+          <details className="nwm-side__legacy" data-nwm-side="legacy-trace">
+            <summary>历史召回审计（只读旧记录）</summary>
+            <div className="nwm-side__legacy-body" data-nwm-side="trace">
+              <div className="nwm-side__label">最近一次历史召回记录</div>
+              {traceError ? (
+                <div className="nwm-side__muted" role="alert" data-nwm-side-error="trace">
+                  读取历史召回记录失败：{traceError}
+                </div>
+              ) : null}
+              {bindingUnavailable ? (
+                <p className="nwm-side__muted">会话 ID 格式不受支持，未查询该会话的旧引擎历史召回记录。</p>
+              ) : null}
+              {!bindingUnavailable && !traceError ? (
+                latestTrace ? (
+                  <>
+                    <div className="nwm-side__badges">
+                      <Badge tone={OUTCOME_TONE[latestTrace.outcome] ?? 'neutral'}>
+                        {OUTCOME_LABEL[latestTrace.outcome] ?? latestTrace.outcome}
+                      </Badge>
+                      <span className="nwm-side__muted" data-nwm-trace-time="">
+                        {formatTime(latestTrace.createdAt)}
+                      </span>
+                    </div>
+                    <div className="nwm-side__stats" data-nwm-trace-id={latestTrace.traceId}>
+                      <span>
+                        历史记录提供 <b data-nwm-provided-count="">{latestItems.length}</b> 条
+                      </span>
+                      <span>共 {traceTotal} 条历史记录</span>
+                    </div>
+                    {latestItems.length > 0 ? (
+                      <ul className="nwm-side__items">
+                        {latestItems.map((item: any) => (
+                          <li key={`${item.id}@${item.revision}`}>
+                            <span className="nwm-side__item-title">
+                              {item.title} <span className="nwm-side__muted">V{item.revision}</span>
+                            </span>
+                            {Array.isArray(item.reasons) && item.reasons.length > 0 ? (
+                              <span className="nwm-side__reason">依据：{item.reasons.join('；')}</span>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="nwm-side__muted">该历史记录没有提供的条目。</p>
+                    )}
+                    <p className="nwm-side__footnote">
+                      来自旧引擎历史审计记录，仅作历史参考；当前轮次真实证据以本栏上方「原生自动记忆」为准。
+                    </p>
+                  </>
+                ) : (
+                  <p className="nwm-side__muted" data-nwm-side="trace-empty">
+                    暂无该会话的旧引擎历史召回记录。
+                  </p>
+                )
+              ) : null}
+            </div>
+          </details>
+
+          <div className="nwm-side__actions">
+            <button
+              type="button"
+              className="nwm-btn nwm-btn--primary nwm-btn--sm"
+              data-nwm-side-action="provenance"
+              onClick={() =>
+                openMain({
+                  kind: 'provenance',
+                  conversationId: sessionId ?? null,
+                  traceId: latestTrace?.traceId ?? null,
+                  turnKey: latestTurn?.turnKey ?? null,
+                })
+              }
+            >
+              查看依据
+            </button>
+            <button
+              type="button"
+              className="nwm-btn nwm-btn--ghost nwm-btn--sm"
+              data-nwm-side-action="pending"
+              onClick={() => openMain({ kind: 'pending' })}
+            >
+              待审{pendingCount !== null ? ` ${pendingCount}` : ''}
+            </button>
+            <button
+              type="button"
+              className="nwm-btn nwm-btn--ghost nwm-btn--sm"
+              data-nwm-side-action="refresh"
+              onClick={() => void manualRefresh()}
+              disabled={refreshing}
+            >
+              {refreshing ? '刷新中…' : '刷新'}
+            </button>
+          </div>
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+/* ------------------ composer input row: session memory toggle ------------- */
+
+function MemoryInputToggle({ sessionId }: { sessionId?: string }) {
+  const [meta, setMeta] = useState<any | null>(null)
+  const [overview, setOverview] = useState<any | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const aliveRef = useRef(true)
+  const reqRef = useRef(0)
+  const sessionKey = typeof sessionId === 'string' ? sessionId : ''
+
+  useEffect(() => {
+    aliveRef.current = true
+    setMeta(null)
+    setOverview(null)
+    setLoadError(null)
+    setActionError(null)
+    setBusy(false)
+    if (!sessionKey) {
+      return () => {
+        aliveRef.current = false
+        reqRef.current += 1
+      }
+    }
+    let ticks = 0
+    let inFlight = false
+    const refresh = async () => {
+      const req = ++reqRef.current
+      try {
+        const info = await api('/meta')
+        if (!aliveRef.current || req !== reqRef.current) return
+        setMeta(info)
+        if (!info.configured) {
+          setOverview(null)
+          setLoadError(null)
+          return
+        }
+        const auto = await fetchAutoOverview(sessionKey)
+        if (!aliveRef.current || req !== reqRef.current) return
+        setOverview(auto ?? null)
+        setLoadError(null)
+      } catch (err) {
+        if (aliveRef.current && req === reqRef.current) setLoadError(describeError(err))
+      }
+    }
+    const run = async () => {
+      if (inFlight) return
+      inFlight = true
+      try {
+        await refresh()
+      } finally {
+        inFlight = false
+      }
+    }
+    void run()
+    // Keep the composer control in sync with the session summary and the
+    // engine (which auto-restores after a turn completes): 2s visible / 10s hidden.
+    const timer = setInterval(() => {
+      ticks += 1
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden' && ticks % 5 !== 0) return
+      void run()
+    }, 2_000)
+    const onVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        ticks = 0
+        void run()
+      }
+    }
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility)
+    const offSignal = subscribeAutoSignal((signal) => {
+      if (!aliveRef.current || signal.sessionId !== sessionKey) return
+      if (typeof signal.paused === 'boolean') {
+        setOverview((prev) => (prev ? { ...prev, paused: signal.paused } : prev))
+      }
+    })
+    return () => {
+      aliveRef.current = false
+      reqRef.current += 1
+      clearInterval(timer)
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility)
+      offSignal()
+    }
+  }, [sessionKey])
+
+  const toggle = useCallback(async () => {
+    if (!overview || busy || !sessionKey) return
+    const nextPaused = !(overview.paused === true)
+    setBusy(true)
+    setActionError(null)
+    try {
+      const result = await api('/auto/pause', { method: 'POST', body: { sessionId: sessionKey, paused: nextPaused } })
+      if (!aliveRef.current) return
+      const serverPaused = typeof result?.paused === 'boolean' ? result.paused : nextPaused
+      setOverview((prev) => (prev ? { ...prev, paused: serverPaused } : prev))
+      publishAutoSignal({ sessionId: sessionKey, paused: serverPaused })
+      // Drop any older in-flight polling reply, then re-read Host truth.
+      const req = ++reqRef.current
+      fetchAutoOverview(sessionKey)
+        .then((fresh) => {
+          if (!aliveRef.current || req !== reqRef.current) return
+          if (fresh) setOverview(fresh)
+        })
+        .catch(() => {})
+    } catch (err) {
+      if (aliveRef.current) setActionError(describeError(err))
+    } finally {
+      if (aliveRef.current) setBusy(false)
+    }
+  }, [overview, busy, sessionKey])
+
+  if (!sessionKey) return null
+
+  const configured = meta?.configured === true
+  const knownUnconfigured = meta !== null && configured === false
+  const paused = overview?.paused === true
+  const autoRecallOff = overview?.settings?.autoRecall === false
+  const titleUnconfigured = '记忆尚未连接数据根：请先在「记忆」面板完成连接后再使用自动记忆开关。'
+
+  if (knownUnconfigured) {
+    return (
+      <button
+        type="button"
+        className="nwm-input__toggle is-disabled"
+        data-workbench-memory-toggle=""
+        data-nwm-action="toggle-pause"
+        data-nwm-auto-state="unconfigured"
+        disabled
+        aria-pressed={false}
+        aria-label="记忆未连接：请先在记忆面板配置数据根"
+        title={titleUnconfigured}
+      >
+        记忆：未连接
+      </button>
+    )
+  }
+
+  if (loadError && !overview) {
+    return (
+      <button
+        type="button"
+        className="nwm-input__toggle is-error"
+        data-workbench-memory-toggle=""
+        data-nwm-action="toggle-pause"
+        data-nwm-auto-state="error"
+        data-nwm-toggle-error={loadError}
+        disabled
+        aria-pressed={false}
+        aria-label={`记忆状态读取失败：${loadError}`}
+        title={`记忆状态读取失败：${loadError}`}
+      >
+        记忆：状态未知
+      </button>
+    )
+  }
+
+  if (!overview || !configured) return null
+
+  const state = paused ? 'paused' : autoRecallOff ? 'disabled' : 'enabled'
+  const label = paused ? '记忆：已暂停' : autoRecallOff ? '记忆：已关闭' : '记忆：开启'
+  const title = paused
+    ? '本次不用已生效：本轮/下一轮不召回、不记短摘记、不归集；整轮结束后自动恢复开启，不删除历史。点击恢复本轮。'
+    : autoRecallOff
+      ? '自动召回长期设置为关闭（可在「记忆 → 召回记录 → 自动记忆设置」开启）。'
+      : '本轮自动记忆已开启。点击暂停本次/下一轮：不召回、不记短摘记、不归集；整轮结束后自动恢复开启。'
+  const ariaLabel = paused
+    ? '记忆：已暂停（本次不用），点击恢复本轮自动记忆'
+    : autoRecallOff
+      ? '记忆：自动召回长期关闭'
+      : '记忆：开启，点击暂停本次与下一轮自动记忆'
+
+  return (
+    <span className="nwm-input" data-nwm-auto-state={state}>
+      <button
+        type="button"
+        className={`nwm-input__toggle ${paused ? 'is-paused' : ''} ${autoRecallOff ? 'is-off' : ''}`}
+        data-workbench-memory-toggle=""
+        data-nwm-action="toggle-pause"
+        data-nwm-auto-state={state}
+        aria-pressed={paused}
+        aria-label={ariaLabel}
+        title={actionError ? `${title}（上次切换失败：${actionError}）` : title}
+        disabled={busy || autoRecallOff}
+        onClick={() => void toggle()}
+      >
+        <span className="nwm-input__dot" aria-hidden="true" />
+        <span className="nwm-input__label">{label}</span>
+        {busy ? (
+          <span className="nwm-input__pending" role="status">
+            提交中
+          </span>
+        ) : null}
+      </button>
+      {actionError ? (
+        <span className="nwm-input__error" role="alert" title={actionError}>
+          失败
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
 /* ------------------------------ slot exports ----------------------------- */
 
 export function apply(ctx: any) {
@@ -1565,11 +3786,44 @@ export function apply(ctx: any) {
             name: 'sidebar.panellist',
             id: PANEL_KEY,
             order: 40,
-            label: () => '我的记忆',
+            label: () => '记忆',
           },
           MemoryGlyph,
         ),
       ),
     'workbench-memory: sidebar entry',
+  )
+  const Summary = (props: { sessionId?: string; presentation?: 'docked' | 'overlay'; dismissOverlay?: () => void }) => (
+    <MemorySummary {...props} layout={ctx.layout} />
+  )
+  ctx.effect(
+    () =>
+      ctx.slots.inject('conversation.session.panel.section', () =>
+        ctx.slots.register(
+          {
+            name: 'conversation.session.panel.section',
+            id: 'no996.memory.summary',
+            order: 50,
+            label: () => '记忆',
+          },
+          Summary,
+        ),
+      ),
+    'workbench-memory: conversation session summary',
+  )
+  const InputToggle = (props: { sessionId?: string }) => <MemoryInputToggle {...props} />
+  ctx.effect(
+    () =>
+      ctx.slots.inject('conversation.input.right', () =>
+        ctx.slots.register(
+          {
+            name: 'conversation.input.right',
+            id: 'no996.memory.toggle',
+            order: 80,
+          },
+          InputToggle,
+        ),
+      ),
+    'workbench-memory: composer memory toggle',
   )
 }

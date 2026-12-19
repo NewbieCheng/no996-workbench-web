@@ -11,7 +11,13 @@ export const MEMORY_MAX_RECALL_ITEMS = 8
 export const MEMORY_MAX_TRACES = 120
 export const MEMORY_REQUEST_ID = z.string().uuid()
 export const MemorySafeKey = z.string().trim().min(1).max(80).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/)
-export const MEMORY_CONVERSATION_ID = z.string().uuid()
+/** Official DSH session ids use `session-<uuid>`; legacy workbench tests use bare UUIDs. */
+export const MEMORY_CONVERSATION_ID = z
+  .string()
+  .trim()
+  .min(1)
+  .max(128)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/)
 
 export const MemoryScopeSchema = z
   .object({

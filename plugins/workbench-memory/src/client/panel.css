@@ -1,4 +1,4 @@
-/* No996 Workbench Memory — 我的记忆. All selectors are scoped under .nwm-root. */
+/* No996 Workbench Memory — 记忆. Selectors are scoped under .nwm-root, .nwm-setup (inside root) or .nwm-side. */
 
 .nwm-root {
   --nwm-bg: var(--dsw-alias-bg-base, #f6f7f9);
@@ -1392,5 +1392,943 @@
 
   .nwm-hero h1 {
     font-size: 18px;
+  }
+}
+
+/* ------------------------- setup view (data root) ---------------------- */
+
+.nwm-status__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.nwm-root .nwm-btn--sm {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  border-radius: 8px;
+}
+
+.nwm-setup {
+  background: var(--nwm-surface);
+  border: 1px solid var(--nwm-border);
+  border-radius: var(--nwm-radius);
+  box-shadow: var(--nwm-shadow);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nwm-setup__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.nwm-setup__head h2 {
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.nwm-setup__text {
+  margin: 0;
+  color: var(--nwm-fg-2);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.nwm-setup__form {
+  gap: 12px;
+}
+
+.nwm-setup .nwm-form__actions {
+  align-items: flex-start;
+}
+
+.nwm-setup code,
+.nwm-blocker code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.nwm-trace.is-intent-target {
+  border-color: color-mix(in srgb, var(--nwm-accent) 65%, var(--nwm-border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nwm-accent) 24%, transparent);
+}
+
+/* ---------------- conversation.session.panel.section summary ------------ */
+
+.nwm-side {
+  --nwm-bg: var(--dsw-alias-bg-base, #f6f7f9);
+  --nwm-surface: var(--dsw-alias-bg-layer-1, #ffffff);
+  --nwm-surface-2: var(--dsw-alias-bg-layer-2, #f1f3f6);
+  --nwm-surface-3: var(--dsw-alias-bg-layer-3, #e9edf2);
+  --nwm-fg: var(--dsw-alias-label-primary, #1f2329);
+  --nwm-fg-2: var(--dsw-alias-label-secondary, #5c6470);
+  --nwm-muted: var(--dsw-alias-label-tertiary, #8a919c);
+  --nwm-border: var(--dsw-alias-border-l2, rgba(15, 23, 42, 0.1));
+  --nwm-border-strong: var(--dsw-alias-border-l3, rgba(15, 23, 42, 0.16));
+  --nwm-accent: var(--dsw-alias-brand-primary, #3b6cf6);
+  --nwm-accent-soft: color-mix(in srgb, var(--nwm-accent) 11%, transparent);
+  --nwm-ok: var(--dsw-alias-state-success-primary, #188a5a);
+  --nwm-ok-soft: color-mix(in srgb, var(--nwm-ok) 12%, transparent);
+  --nwm-warn: var(--dsw-alias-state-warn-label, #a76a00);
+  --nwm-warn-soft: color-mix(in srgb, var(--nwm-warn) 14%, transparent);
+  --nwm-danger: var(--dsw-alias-state-error-primary, #c93b3b);
+  --nwm-danger-soft: color-mix(in srgb, var(--nwm-danger) 12%, transparent);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: 2px 2px 4px;
+  color: var(--nwm-fg);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.nwm-side *,
+.nwm-side *::before,
+.nwm-side *::after {
+  box-sizing: border-box;
+}
+
+.nwm-side :where(button) {
+  font: inherit;
+  color: inherit;
+}
+
+.nwm-side .nwm-btn--primary {
+  background: var(--nwm-accent);
+  border-color: var(--nwm-accent);
+  color: #fff;
+}
+
+.nwm-side .nwm-btn--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--nwm-accent) 88%, #000);
+  border-color: color-mix(in srgb, var(--nwm-accent) 88%, #000);
+}
+
+.nwm-side .nwm-btn--ghost {
+  background: transparent;
+}
+
+.nwm-side .nwm-btn--sm {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  border-radius: 8px;
+}
+
+.nwm-side__honest {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: var(--nwm-warn-soft);
+  border: 1px solid color-mix(in srgb, var(--nwm-warn) 22%, transparent);
+  color: color-mix(in srgb, var(--nwm-fg) 78%, var(--nwm-warn));
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.nwm-side__honest strong {
+  color: var(--nwm-warn);
+  font-weight: 650;
+}
+
+.nwm-side__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--nwm-warn);
+}
+
+.nwm-side__loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 4px;
+  color: var(--nwm-fg-2);
+  font-size: 12px;
+}
+
+.nwm-side__error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--nwm-danger-soft);
+  border: 1px solid color-mix(in srgb, var(--nwm-danger) 24%, transparent);
+  color: var(--nwm-danger);
+  font-size: 12px;
+}
+
+.nwm-side__error p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.nwm-side__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--nwm-surface-2);
+  border: 1px dashed var(--nwm-border-strong);
+  min-width: 0;
+}
+
+.nwm-side__empty-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.nwm-side__block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--nwm-surface-2) 72%, transparent);
+  border: 1px solid var(--nwm-border);
+  min-width: 0;
+}
+
+.nwm-side__label {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--nwm-fg-2);
+}
+
+.nwm-side__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.nwm-side__row > span:first-child {
+  flex: none;
+  color: var(--nwm-muted);
+}
+
+.nwm-side__row > span:last-child {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.nwm-side__muted {
+  margin: 0;
+  color: var(--nwm-muted);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.nwm-side__footnote {
+  margin: 0;
+  color: var(--nwm-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.nwm-side__badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nwm-side__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  color: var(--nwm-fg-2);
+  font-size: 12px;
+}
+
+.nwm-side__stats b {
+  color: var(--nwm-fg);
+  font-weight: 650;
+}
+
+.nwm-side__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nwm-side__items li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--nwm-surface);
+  border: 1px solid var(--nwm-border);
+  min-width: 0;
+}
+
+.nwm-side__item-title {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.nwm-side__reason {
+  color: var(--nwm-fg-2);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.nwm-side__warn {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--nwm-warn-soft);
+  border: 1px solid color-mix(in srgb, var(--nwm-warn) 24%, transparent);
+  color: var(--nwm-warn);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.nwm-side__pause {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.nwm-side__pause .nwm-side__footnote {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.nwm-side__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.nwm-side--overlay {
+  gap: 8px;
+}
+
+.nwm-side :where(button):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--nwm-accent) 70%, transparent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 640px) {
+  .nwm-side__actions {
+    width: 100%;
+  }
+
+  .nwm-setup {
+    padding: 14px 13px;
+  }
+}
+
+/* ================= M2 native auto memory: composer toggle ================= */
+/* Scoped to its own .nwm-input root because the composer sits outside
+ * .nwm-root / .nwm-side. Semantic tokens only; compact so the native input
+ * tool row can shrink or wrap without horizontal overflow. */
+
+.nwm-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+  font-family: inherit;
+}
+
+.nwm-input__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 116px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(15, 23, 42, 0.12));
+  background: var(--dsw-alias-bg-layer-2, transparent);
+  color: var(--dsw-alias-label-secondary, #5c6470);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.nwm-input__toggle:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(15, 23, 42, 0.06));
+  color: var(--dsw-alias-label-primary, #1f2329);
+}
+
+.nwm-input__toggle:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary, #3b6cf6));
+  outline-offset: 1px;
+}
+
+.nwm-input__toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.64;
+}
+
+.nwm-input__toggle.is-paused {
+  color: var(--dsw-alias-state-warn-label, #a76a00);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-label, #a76a00) 32%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-label, #a76a00) 10%, transparent);
+}
+
+.nwm-input__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-success-primary, #188a5a);
+}
+
+.nwm-input__toggle.is-paused .nwm-input__dot {
+  background: var(--dsw-alias-state-warn-label, #a76a00);
+}
+
+.nwm-input__toggle.is-off .nwm-input__dot {
+  background: var(--dsw-alias-label-tertiary, #8a919c);
+}
+
+.nwm-input__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nwm-input__pending {
+  flex: none;
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.nwm-input__error {
+  flex: none;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--dsw-alias-state-error-primary, #c93b3b);
+}
+
+@media (max-width: 420px) {
+  .nwm-input__toggle {
+    max-width: 98px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .nwm-input__dot {
+    display: none;
+  }
+}
+
+/* ================= M2 native auto memory: shared evidence ================= */
+
+.nwm-auto-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  color: var(--nwm-fg-2);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.nwm-auto-chain__step {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--nwm-border);
+  background: var(--nwm-surface);
+  white-space: nowrap;
+}
+
+.nwm-auto-chain__step b {
+  color: var(--nwm-fg);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.nwm-auto-chain__step--assembled {
+  background: var(--nwm-accent-soft);
+  border-color: color-mix(in srgb, var(--nwm-accent) 24%, transparent);
+}
+
+.nwm-auto-chain__step--carried {
+  background: var(--nwm-ok-soft);
+  border-color: color-mix(in srgb, var(--nwm-ok) 26%, transparent);
+}
+
+.nwm-auto-chain__step--referenced {
+  background: var(--nwm-ok-soft);
+  border-color: color-mix(in srgb, var(--nwm-ok) 26%, transparent);
+}
+
+.nwm-auto-chain__arrow {
+  color: var(--nwm-muted);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.nwm-auto-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.nwm-auto-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--nwm-surface);
+  border: 1px solid var(--nwm-border);
+  min-width: 0;
+}
+
+.nwm-auto-item__head {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+}
+
+.nwm-auto-item__title {
+  min-width: 0;
+  color: var(--nwm-fg);
+  font-size: 12px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.nwm-auto-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+  color: var(--nwm-fg-2);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.nwm-root .nwm-auto-code,
+.nwm-side .nwm-auto-code,
+.nwm-root .nwm-auto-item__id,
+.nwm-side .nwm-auto-item__id {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nwm-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  white-space: normal;
+}
+
+.nwm-auto-muted {
+  margin: 0;
+  color: var(--nwm-muted);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.nwm-auto-empty-line {
+  margin: 0;
+  color: var(--nwm-muted);
+  font-size: 11.5px;
+}
+
+.nwm-auto-reason {
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--nwm-border);
+  background: var(--nwm-surface);
+  color: var(--nwm-fg-2);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.nwm-auto-reason--warn {
+  background: var(--nwm-warn-soft);
+  border-color: color-mix(in srgb, var(--nwm-warn) 24%, transparent);
+  color: var(--nwm-warn);
+}
+
+.nwm-auto-reason--danger {
+  background: var(--nwm-danger-soft);
+  border-color: color-mix(in srgb, var(--nwm-danger) 24%, transparent);
+  color: var(--nwm-danger);
+}
+
+.nwm-auto-reason--muted {
+  color: var(--nwm-muted);
+}
+
+.nwm-auto-aggregate {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* ================= M2 native auto memory: main panel traces =============== */
+
+.nwm-root .nwm-auto-panel,
+.nwm-root .nwm-panel[data-workbench-memory-auto-settings] {
+  gap: 10px;
+}
+
+.nwm-auto-policy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--nwm-surface-2);
+  border: 1px solid var(--nwm-border);
+  min-width: 0;
+}
+
+.nwm-auto-policy__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nwm-auto-turn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nwm-auto-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--nwm-surface-2);
+  border: 1px solid var(--nwm-border);
+  min-width: 0;
+}
+
+.nwm-auto-turn.is-intent-target {
+  border-color: color-mix(in srgb, var(--nwm-accent) 65%, var(--nwm-border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nwm-accent) 24%, transparent);
+}
+
+.nwm-auto-turn__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.nwm-auto-turn__ids {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--nwm-muted);
+  font-size: 11px;
+}
+
+.nwm-root .nwm-auto-turn__ids code {
+  max-width: 100%;
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  white-space: normal;
+}
+
+.nwm-auto-turn__facts {
+  background: var(--nwm-surface);
+}
+
+.nwm-auto-turn__aggregate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.nwm-auto-turn__aggregate-label {
+  color: var(--nwm-muted);
+  font-size: 11px;
+}
+
+.nwm-auto-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nwm-auto-check,
+.nwm-auto-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--nwm-surface-2);
+  border: 1px solid var(--nwm-border);
+  min-width: 0;
+}
+
+.nwm-root .nwm-auto-check input[type='checkbox'] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 2px 0 0;
+  accent-color: var(--nwm-accent);
+  cursor: pointer;
+}
+
+.nwm-auto-check > span,
+.nwm-auto-field > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.nwm-auto-check b,
+.nwm-auto-field b {
+  color: var(--nwm-fg);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.nwm-auto-check small,
+.nwm-auto-field small {
+  color: var(--nwm-fg-2);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.nwm-root .nwm-auto-check input[type='checkbox']:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.nwm-auto-field {
+  align-items: center;
+}
+
+.nwm-root .nwm-auto-field input[type='number'] {
+  flex: none;
+  box-sizing: border-box;
+  width: 96px;
+  height: 32px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--nwm-border-strong);
+  background: var(--nwm-surface);
+  color: var(--nwm-fg);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.nwm-root .nwm-auto-field input[type='number']:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.nwm-auto-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+
+/* ================= M2 native auto memory: session summary ================= */
+
+.nwm-side__chain-status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 9px;
+  border-radius: 12px;
+  background: var(--nwm-surface);
+  border: 1px solid var(--nwm-border);
+  min-width: 0;
+}
+
+.nwm-side__chain-status .nwm-side__error {
+  padding: 6px 8px;
+  font-size: 11.5px;
+}
+
+.nwm-side__pause .nwm-side__warn {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.nwm-auto-note__row {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.nwm-auto-note__key {
+  flex: none;
+  min-width: 2.8em;
+  color: var(--nwm-muted);
+}
+
+.nwm-auto-note__row > span:last-child {
+  min-width: 0;
+  color: var(--nwm-fg);
+  overflow-wrap: anywhere;
+}
+
+.nwm-side__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 24px;
+  align-self: flex-start;
+  color: var(--nwm-fg);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.nwm-side .nwm-side__switch input[type='checkbox'] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--nwm-accent);
+  cursor: pointer;
+}
+
+.nwm-side .nwm-side__switch input[type='checkbox']:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--nwm-accent) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.nwm-side .nwm-side__switch input[type='checkbox']:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.nwm-side__legacy {
+  min-width: 0;
+  padding: 6px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--nwm-border);
+  background: var(--nwm-surface-2);
+}
+
+.nwm-side__legacy > summary {
+  cursor: pointer;
+  user-select: none;
+  list-style-position: inside;
+  color: var(--nwm-fg-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.nwm-side__legacy > summary:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--nwm-accent) 70%, transparent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.nwm-side__legacy-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding-top: 6px;
+}
+
+.nwm-side__restore-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .nwm-auto-field {
+    flex-wrap: wrap;
+  }
+
+  .nwm-root .nwm-auto-turn__facts.nwm-kv--compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

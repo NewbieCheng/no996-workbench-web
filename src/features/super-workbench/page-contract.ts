@@ -40,11 +40,8 @@ export interface SuperPageAppearance {
 
 export interface SuperAssistantControls {
   readonly open: boolean
-  readonly expanded: boolean
   openPanel(): void
   closePanel(): void
-  expand(): void
-  restore(): void
 }
 
 /** 外壳注入给每个已注册页面组件的唯一 props。页面组件不得自行创建根、会话或全局监听。 */
@@ -101,8 +98,8 @@ function entriesOf(value: SuperPageRegistrationModule): SuperPageRegistrationLis
 }
 
 /**
- * 汇总所有 owner 的注册模块。未知页面、重复注册、以及试图占用外壳自带的 index
- * 都记为 issue 并忽略，不让单个 owner 破坏整个壳。
+ * 汇总所有 owner 的注册模块。未知页面与重复注册都记为 issue 并忽略，
+ * 不让单个 owner 破坏整个壳。
  */
 export function collectSuperPageRegistrations(modules: Record<string, unknown>): SuperPageRegistry {
   const known = new Set<string>(SUPER_PAGES.map((page) => page.id))
@@ -121,10 +118,6 @@ export function collectSuperPageRegistrations(modules: Record<string, unknown>):
     for (const entry of entries) {
       if (!entry || typeof entry !== 'object' || typeof entry.pageId !== 'string') {
         issues.push(`${source}: 页面注册缺少 pageId`)
-        continue
-      }
-      if (entry.pageId === 'index') {
-        issues.push(`${source}: index 由外壳自带，页面 owner 不能注册`)
         continue
       }
       if (!known.has(entry.pageId)) {
@@ -172,7 +165,6 @@ export function resolveSuperPageContent(
   registry: SuperPageRegistry,
   granted: readonly SuperCapability[] = SUP_PREVIEW_CAPABILITIES,
 ): SuperPageContent {
-  if (page.id === 'index') return { kind: 'placeholder' }
   const registration = registry.byPageId.get(page.id) ?? null
   if (!registration) return { kind: 'placeholder' }
   const missing = findMissingCapabilities(page, registration, granted)

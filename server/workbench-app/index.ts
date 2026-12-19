@@ -4,7 +4,7 @@
  * 一个用户入口（控制面 127.0.0.1:<port>）→ 每个空间一个官方 DSH Web Host：
  * - 官方 Host 独占该空间 AI 执行、会话、流式消息、工具、审批、模型、原生设置与插件管理；
  * - 控制面只负责空间生命周期、窗口绑定与受控跳转，不代理官方 /api 或 WebSocket；
- * - 自有插件（品牌 / 43 视图 / 记忆 / 业务）由适配器作为绝对入口 overlay 装配到每个空间 Host。
+ * - 自有插件（品牌 / 记忆 / 知识库 / 业务）由适配器装配到每个空间 Host；开发预览资产包不再默认装载。
  */
 import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -16,7 +16,7 @@ import { createOfficialRuntimeFactory, resolveDefaultDataRoot } from './adapter.
 import type { OfficialRuntimeFactoryResult, WorkbenchPluginSpec } from './adapter.ts'
 
 export interface WorkbenchServiceEvent {
-  readonly type: 'space-created' | 'plugin-skipped' | 'error'
+  readonly type: 'space-created' | 'plugin-skipped' | 'bundle-registered' | 'bundle-disabled' | 'bundle-failed' | 'error'
   readonly detail?: string
 }
 
@@ -71,7 +71,8 @@ export async function startWorkbenchService(options: StartWorkbenchOptions): Pro
     envForSpace: options.envForSpace,
     onEvent: (event) => {
       if (event.type === 'plugin-skipped') options.onEvent?.({ type: 'plugin-skipped', detail: event.detail })
-      else if (event.type === 'host-error') options.onEvent?.({ type: 'error', detail: event.detail })
+      else if (event.type === 'host-error' || event.type === 'bundle-failed') options.onEvent?.({ type: 'error', detail: event.detail })
+      else if (event.type === 'bundle-registered' || event.type === 'bundle-disabled') options.onEvent?.({ type: event.type, detail: event.detail })
     },
   })
   // 保守默认：控制面持有 active/retained 窗口租约，实例不会被闲置回收；显式停止/解除挂载由活动探针保护。

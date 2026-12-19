@@ -26,7 +26,7 @@ const HELP = `不加班 AI 工作台 V3.0
   --port <n>               唯一用户入口端口（默认 ${DEFAULT_PORT}，仅监听 127.0.0.1；显式指定被占用时报错）
   --no-open                不自动打开浏览器；一次性入口写入 <数据根>/open-url.txt（凭据不写日志）
   --no-build               跳过自有插件构建（使用已有 lib 产物）
-  --disable-plugin <id>    停用指定自有插件（可重复；id 如 no996-workbench-brand / views / memory / business）
+  --disable-plugin <id>    停用指定自有插件（可重复；id 如 no996-workbench-brand / memory / knowledge / business）
   --baseline               不加载任何自有插件（仅官方 Web + L0 配置，用于升级/回退对照）
   --no-auto-enter          打开控制面空间选择页，不自动进入默认空间
   -h, --help               显示本帮助
@@ -104,7 +104,7 @@ try {
 }
 
 if (!options.noBuild) {
-  console.log('[workbench] 构建自有插件（品牌 / 43 视图 / 记忆 / 业务）...')
+  console.log('[workbench] 构建自有插件（品牌 / 记忆 / 知识库 / 业务；开发预览包 workbench-views 默认不构建）...')
   const built = spawnSync(localNodePath(repoRoot), [join(repoRoot, 'scripts', 'build-workbench.mjs')], {
     cwd: repoRoot, stdio: 'inherit', env: process.env,
   })

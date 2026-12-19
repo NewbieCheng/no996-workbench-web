@@ -10,17 +10,33 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { ControlEntryGrant, SpaceInstance, SpaceRuntimeFactory, SpaceStartRequest } from '../../shared/space-contract.ts'
 import { startOfficialHost } from '../native/index.ts'
+import {
+  ensureManagedBundles,
+  WORKBENCH_BUNDLE_PLUGIN_IDS,
+} from './bundle-registration.ts'
+import type {
+  BundleRegistrationOutcome,
+  ManagedBundleEntry,
+  OfficialPluginAddRunner,
+} from './bundle-registration.ts'
 
 export interface WorkbenchPluginSpec {
   readonly id: string
   readonly dir: string
 }
 
-/** 正式版默认装载的自有插件；目录必须存在并已构建（Host 入口 src/index.js，Client 入口 lib/client.js）。 */
+/**
+ * 正式版默认装载的自有插件；目录必须存在并已构建（Host 入口 main，Client 入口 lib/client.js）。
+ * 记忆 / 知识库以官方 profile bundle 登记到每个空间（不再写 runtime overlay）；
+ * 品牌 / 业务仍由 runtime overlay 注入。
+ *
+ * 开发预览包 @no996/workbench-views（27 个离线预览资产）不在生产默认列表中：
+ * 仅当调用方显式传入 pluginSpecs 进行开发验收时才装载，默认菜单不暴露预览入口。
+ */
 export const DEFAULT_WORKBENCH_PLUGINS: readonly WorkbenchPluginSpec[] = [
   { id: 'no996-workbench-brand', dir: 'plugins/workbench-brand' },
-  { id: 'no996-workbench-views', dir: 'plugins/workbench-views' },
   { id: 'no996-workbench-memory', dir: 'plugins/workbench-memory' },
+  { id: 'no996-workbench-knowledge', dir: 'plugins/workbench-knowledge' },
   { id: 'no996-workbench-business', dir: 'plugins/workbench-business' },
 ]
 
@@ -32,6 +48,14 @@ export interface OfficialRuntimeFactoryOptions {
   readonly disabledPlugins?: readonly string[]
   /** 完全关闭自有插件覆盖层（只跑官方原版，用于 P1.5 基线对照）。 */
   readonly disableAllPlugins?: boolean
+  /** 需以官方 profile bundle 登记（可在官方「插件 → 已安装」管理）的插件 id；默认记忆与知识库。 */
+  readonly bundlePluginIds?: readonly string[]
+  /** 官方 `dsh plugin --profile web add` 超时预算（毫秒）。 */
+  readonly bundleRegistrationTimeoutMs?: number
+  /** 可注入的官方 CLI 执行器（隔离测试用）；默认启动项目内官方 DSH CLI。 */
+  readonly runPluginAdd?: OfficialPluginAddRunner
+  /** 可注入的官方 Host 启动器（隔离单测用）；默认 server/native 的 startOfficialHost。 */
+  readonly startHost?: typeof startOfficialHost
   readonly extraPatches?: readonly string[]
   /** 每个空间额外注入的环境变量；只允许普通配置值，不能含密钥（由启动器保证）。 */
   readonly envForSpace?: (request: SpaceStartRequest) => Readonly<Record<string, string | undefined>>
@@ -39,7 +63,15 @@ export interface OfficialRuntimeFactoryOptions {
 }
 
 export interface RuntimeAdapterEvent {
-  readonly type: 'plugin-overlay' | 'plugin-skipped' | 'host-started' | 'host-stopping' | 'host-error'
+  readonly type:
+    | 'plugin-overlay'
+    | 'plugin-skipped'
+    | 'bundle-registered'
+    | 'bundle-disabled'
+    | 'bundle-failed'
+    | 'host-started'
+    | 'host-stopping'
+    | 'host-error'
   readonly spaceId: string
   readonly detail?: string
 }
@@ -120,36 +152,127 @@ export function renderPluginOverlay(rows: readonly ResolvedPluginRow[]): string 
 
 export interface OfficialRuntimeFactoryResult {
   readonly runtimeFactory: SpaceRuntimeFactory
-  /** 最近一次已加载/跳过的自有插件，供启动摘要与验收（不含凭据）。 */
-  readonly pluginSummary: { rows: readonly ResolvedPluginRow[]; skipped: readonly { id: string; reason: string }[] }
+  /** 最近一次已加载/跳过的自有插件，以及走官方 profile bundle 登记的受管插件 id（不含凭据）。 */
+  readonly pluginSummary: {
+    rows: readonly ResolvedPluginRow[]
+    skipped: readonly { id: string; reason: string }[]
+    managedBundles: readonly string[]
+  }
 }
 
 export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOptions): OfficialRuntimeFactoryResult {
   const repoRoot = resolve(options.repoRoot)
   const basePatches = (options.basePatches ?? [resolve(repoRoot, 'config', 'workbench-web.patch.yml')]).map((item) => resolve(repoRoot, item))
   const specs = options.pluginSpecs ?? DEFAULT_WORKBENCH_PLUGINS
-  const discovered = options.disableAllPlugins === true
+  const disabledIds = options.disabledPlugins ?? []
+  const disabledSet = new Set(disabledIds)
+  const disableAll = options.disableAllPlugins === true
+  const managedIds = new Set(options.bundlePluginIds ?? WORKBENCH_BUNDLE_PLUGIN_IDS)
+
+  // 启动摘要/兼容视图：保持既有 discoverPluginRows 语义（disabled 记为 skipped）。
+  const discovered = disableAll
     ? { rows: [], skipped: specs.map((spec) => ({ id: spec.id, reason: 'all-disabled' })) }
-    : discoverPluginRows(repoRoot, specs, options.disabledPlugins ?? [])
+    : discoverPluginRows(repoRoot, specs, disabledIds)
+
+  // 运行期视图：受管 bundle 即使被 disabledPlugins 命中也要先登记（安装但不启用），不在此过滤。
+  const resolvedAll = discoverPluginRows(repoRoot, specs, [])
+  const runtimeSkipped = disableAll
+    ? specs.map((spec) => ({ id: spec.id, reason: 'all-disabled' }))
+    : [
+        ...resolvedAll.skipped,
+        ...resolvedAll.rows
+          .filter((row) => disabledSet.has(row.id) && !(managedIds.has(row.id) && row.packageName !== null))
+          .map((row) => ({ id: row.id, reason: 'disabled' })),
+      ]
+  const runtimeRows = disableAll
+    ? []
+    : resolvedAll.rows.filter((row) => !disabledSet.has(row.id) || (managedIds.has(row.id) && row.packageName !== null))
+
+  // 受管 bundle 候选：已构建完成的记忆 / 知识库（基线模式也用于取消既有登记的选择）。
+  const bundleCandidates: ManagedBundleEntry[] = []
+  for (const row of resolvedAll.rows) {
+    if (managedIds.has(row.id) && row.packageName !== null) {
+      bundleCandidates.push({ id: row.id, packageName: row.packageName, pluginDir: row.dir })
+    }
+  }
 
   const runtimeFactory: SpaceRuntimeFactory = {
     async start(request: SpaceStartRequest): Promise<SpaceInstance> {
       const startedAt = new Date().toISOString()
-      for (const skipped of discovered.skipped) {
+      for (const skipped of runtimeSkipped) {
         options.onEvent?.({ type: 'plugin-skipped', spaceId: request.spaceId, detail: `${skipped.id}:${skipped.reason}` })
       }
+      if (request.signal.aborted) throw new Error('PNP_NATIVE_START_ABORTED')
+
+      // 在启动官方 Host 之前，把受管 bundle 登记/停用到当前空间独占的 DSH_HOME。
+      let outcomes: BundleRegistrationOutcome[] = []
+      if (bundleCandidates.length > 0) {
+        try {
+          outcomes = await ensureManagedBundles({
+            repoRoot,
+            dshHome: request.dshHome,
+            entries: bundleCandidates,
+            disabledIds,
+            disableAll,
+            timeoutMs: options.bundleRegistrationTimeoutMs,
+            runAdd: options.runPluginAdd,
+            onEvent: (event) => {
+              const suffix = event.detail === undefined ? '' : `:${event.detail}`
+              if (event.type === 'bundle-registered') {
+                options.onEvent?.({ type: 'bundle-registered', spaceId: request.spaceId, detail: `${event.id}:${event.packageName}${suffix}` })
+              } else if (event.type === 'bundle-disabled') {
+                options.onEvent?.({ type: 'bundle-disabled', spaceId: request.spaceId, detail: `${event.id}:${event.packageName}${suffix}` })
+              } else {
+                options.onEvent?.({ type: 'bundle-failed', spaceId: request.spaceId, detail: `${event.id}:${event.packageName}${suffix}`.slice(0, 640) })
+              }
+            },
+          })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          options.onEvent?.({ type: 'bundle-failed', spaceId: request.spaceId, detail: `bundle-registration-exception: ${message}`.slice(0, 320) })
+          outcomes = bundleCandidates.map((entry) => ({
+            id: entry.id,
+            packageName: entry.packageName,
+            action: 'failed' as const,
+            installed: false,
+            enabled: false,
+            overlayFallback: !disableAll && !disabledSet.has(entry.id),
+            reason: 'registration-exception',
+          }))
+        }
+      }
+      if (request.signal.aborted) throw new Error('PNP_NATIVE_START_ABORTED')
+
+      const outcomeById = new Map(outcomes.map((outcome) => [outcome.id, outcome]))
+      for (const outcome of outcomes) {
+        if (outcome.action === 'failed' && !outcome.overlayFallback) {
+          options.onEvent?.({ type: 'plugin-skipped', spaceId: request.spaceId, detail: `${outcome.id}:bundle-registration-failed` })
+        }
+      }
+      // 已以官方 bundle 登记（含停用保留安装）的受管插件不写入 runtime overlay，避免重复加载；
+      // 仅登记失败且未禁用的受管插件回退到 overlay（不伪造官方已安装列表）。
+      const overlayRows = disableAll
+        ? []
+        : runtimeRows.filter((row) => {
+            const managedCandidate = managedIds.has(row.id) && row.packageName !== null
+            if (!managedCandidate) return true
+            const outcome = outcomeById.get(row.id)
+            if (outcome === undefined) return !disabledSet.has(row.id)
+            return outcome.overlayFallback
+          })
+
       const patches: string[] = []
       for (const patch of basePatches) {
         if (!existsSync(patch)) throw new Error(`PNP_NATIVE_BASE_PATCH_MISSING: ${patch}`)
         patches.push(patch)
       }
-      if (discovered.rows.length > 0) {
+      if (overlayRows.length > 0) {
         const runtimeDir = join(request.workbench, '.runtime')
         mkdirSync(runtimeDir, { recursive: true })
         const overlayPath = join(runtimeDir, 'plugins.patch.yml')
-        writeFileSync(overlayPath, renderPluginOverlay(discovered.rows), { encoding: 'utf8', mode: 0o600 })
+        writeFileSync(overlayPath, renderPluginOverlay(overlayRows), { encoding: 'utf8', mode: 0o600 })
         patches.push(overlayPath)
-        for (const row of discovered.rows) {
+        for (const row of overlayRows) {
           options.onEvent?.({ type: 'plugin-overlay', spaceId: request.spaceId, detail: row.id })
         }
       }
@@ -160,7 +283,7 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
       }
 
       const extraEnv = options.envForSpace?.(request) ?? {}
-      const host = await startOfficialHost({
+      const host = await (options.startHost ?? startOfficialHost)({
         repoRoot,
         dshHome: request.dshHome,
         workspaceDir: request.workspace,
@@ -215,7 +338,10 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
       }
     },
   }
-  return { runtimeFactory, pluginSummary: discovered }
+  return {
+    runtimeFactory,
+    pluginSummary: { rows: discovered.rows, skipped: discovered.skipped, managedBundles: [...managedIds] },
+  }
 }
 
 /** 默认产品数据根：显式环境变量优先；Windows 默认 LOCALAPPDATA\No996Workbench。 */

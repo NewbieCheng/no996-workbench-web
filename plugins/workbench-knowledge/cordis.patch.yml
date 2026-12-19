@@ -1,0 +1,7 @@
+# No996 Workbench Knowledge — official DSH Web bundle layer.
+# Relative module paths are anchored beside this patch file, so the same layer
+# works when installed as a bundle or applied as a --patch overlay (Host half;
+# the Client bundle is served only when the package is installed as a bundle).
+- insert:
+    - id: workbench-knowledge
+      name: ./lib/host.js

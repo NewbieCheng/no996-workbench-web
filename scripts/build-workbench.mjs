@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 /**
- * 构建官方 DSH Web 的自有插件（品牌、43 视图、记忆、业务 Host）。
+ * 构建官方 DSH Web 的自有插件（品牌、记忆、知识库、业务 Host 等）。
  * 只运行项目自己 plugins/workbench-* 的构建脚本；不联网、不修改 node_modules 产物。
+ *
+ * plugins/workbench-views 是开发预览包（27 个离线预览资产），不在生产默认
+ * 插件列表中：默认构建跳过它，需要时显式运行
+ * `node scripts/build-workbench.mjs workbench-views`（或在插件目录内 npm run build）。
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
@@ -21,7 +25,14 @@ const dirs = existsSync(pluginsRoot)
     .sort()
   : []
 
-if (dirs.length === 0) {
+const PREVIEW_ONLY_PLUGINS = new Set(['workbench-views'])
+const buildDirs = dirs.filter((name) => !PREVIEW_ONLY_PLUGINS.has(name) || only.includes(name))
+
+if (buildDirs.length === 0) {
+  if (only.length === 0) {
+    console.error('未发现可构建的 plugins/workbench-* 生产插件目录。')
+    process.exit(1)
+  }
   console.error(only.length > 0 ? `未找到指定插件：${only.join(', ')}` : '未发现 plugins/workbench-* 插件目录。')
   process.exit(1)
 }
@@ -29,6 +40,10 @@ if (dirs.length === 0) {
 const node = localNodePath(repoRoot)
 let failed = 0
 for (const name of dirs) {
+  if (!buildDirs.includes(name)) {
+    console.log(`[workbench:build] ${name}: 开发预览包，不参与生产默认构建；需要时显式指定 ${name}`)
+    continue
+  }
   const dir = join(pluginsRoot, name)
   const manifestPath = join(dir, 'package.json')
   if (!existsSync(manifestPath)) continue

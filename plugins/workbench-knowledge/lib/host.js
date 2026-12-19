@@ -1,0 +1,2843 @@
+// plugins/workbench-knowledge/src/host.js
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, unlinkSync, watch, writeFileSync } from "node:fs";
+import { lstat, mkdir, readFile, readdir, realpath, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, extname, isAbsolute, join, parse as parsePath, relative, resolve, sep } from "node:path";
+var name = "no996-workbench-knowledge";
+var inject = ["webServer", "connection"];
+var PLUGIN_ID = "no996-workbench-knowledge";
+var PLUGIN_VERSION = "0.2.0";
+var API_PREFIX = "/api/workbench-knowledge";
+var DATA_ROOT_ENV = "WORKBENCH_KNOWLEDGE_DATA_ROOT";
+var WORKBENCH_DATA_ENV = "NO996_WORKBENCH_DATA_ROOT";
+var FALLBACK_WORKBENCH_DATA_ENV = "WORKBENCH_DATA_ROOT";
+var SETTINGS_DIR_ENV = "NO996_KNOWLEDGE_SETTINGS_DIR";
+var LIBRARY_DIRNAME = "\u8D85\u7EA7AI\u52A9\u7406";
+var META_DIR = ".no996";
+var SKILLS_DIR = "08-AI\u5DE5\u5177\u4E0E\u5DE5\u4F5C\u6D41/01-Skills\u6280\u80FD\u5E93";
+var ARCHIVE_DIR = "10-\u5386\u53F2\u5F52\u6863";
+var LOCK_FILE = "host.lock";
+var STATE_FILE = "knowledge-state.json";
+var MAX_CHANGES = 200;
+var MAX_DRAFTS = 10;
+var BRIDGE_SERVICE = "no996KnowledgeV1";
+var BRIDGE_CONTRACT_VERSION = 1;
+var KNOWLEDGE_BRIDGE_SERVICE = BRIDGE_SERVICE;
+var KNOWLEDGE_BRIDGE_VERSION = BRIDGE_CONTRACT_VERSION;
+var KNOWLEDGE_DOC_ID_PREFIX = "kb:";
+var KNOWLEDGE_INBOX_PREFIX = "03-\u6536\u96C6\u7BB1/";
+var KNOWLEDGE_COLLECTION_DIR = "03-\u6536\u96C6\u7BB1/03-\u804A\u5929\u8BB0\u5F55";
+var KNOWLEDGE_COLLECTION_DEDUPE_PREFIX = "memory:";
+var BRIDGE_DEFAULT_LIMIT = 5;
+var BRIDGE_MAX_LIMIT = 50;
+var BRIDGE_MAX_QUERY_CHARS = 200;
+var BRIDGE_MAX_TURN_KEY = 200;
+var BRIDGE_MAX_SESSION_ID = 200;
+var BRIDGE_MAX_COLLECTION_TITLE = 60;
+var BRIDGE_MAX_COLLECTION_CONTENT = 4e3;
+var BRIDGE_MAX_COLLECTION_SOURCES = 20;
+var BRIDGE_MAX_EXCERPT_CHARS = 240;
+var BRIDGE_MAX_HASH_BYTES = 8 * 1024 * 1024;
+var BRIDGE_MAX_CANDIDATES = 200;
+var MAX_BODY_BYTES = 2 * 1024 * 1024;
+var MAX_TEXT_BYTES = 1024 * 1024;
+var MAX_WAIT_MS = 25e3;
+var DEFAULT_POLL_MS = 2500;
+var DEBOUNCE_MS = 120;
+var TEXT_EXT = /* @__PURE__ */ new Set([".md", ".markdown", ".txt", ".json", ".jsonl", ".yaml", ".yml", ".csv"]);
+var EDITABLE_EXT = /* @__PURE__ */ new Set([".md", ".markdown", ".txt", ".json", ".jsonl", ".yaml", ".yml", ".csv"]);
+var SKIP_DIRS = /* @__PURE__ */ new Set([META_DIR, ".git", "node_modules"]);
+var SKIP_DIRS_LOWER = new Set([...SKIP_DIRS].map((entry) => entry.toLowerCase()));
+var RESERVED_OBJECT_KEYS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
+var TOP_DIRS = [
+  { name: "00-\u603B\u63A7\u53F0", desc: "\u6211\u8981\u53BB\u54EA\u91CC\uFF1F\u76EE\u6807\u3001\u8D1F\u8D23\u4EBA\u3001\u4E0B\u4E00\u6B65\u3001\u6700\u65B0\u4EA4\u4ED8\u5165\u53E3", children: ["01-\u6218\u7565\u4E0E\u65B9\u5411", "02-\u5E74\u5EA6\u76EE\u6807", "03-\u5B63\u5EA6\u4E0E\u6708\u5EA6\u8BA1\u5212", "04-\u4EFB\u52A1\u4E0E\u5F85\u529E", "05-\u9879\u76EE\u7BA1\u7406", "06-\u91CD\u8981\u51B3\u7B56", "07-\u7ECF\u8425\u6570\u636E", "08-\u7CFB\u7EDF\u7BA1\u7406\u89C4\u5219"] },
+  { name: "01-\u5173\u4E8E\u6211", desc: "\u6211\u662F\u8C01\uFF1F\u957F\u671F\u4E8B\u5B9E\u3001\u539F\u5219\u3001\u5199\u4F5C\u4E0E\u534F\u4F5C\u504F\u597D", children: ["01-\u4E2A\u4EBA\u6863\u6848", "02-\u4EBA\u751F\u7ECF\u5386", "03-\u804C\u4E1A\u4E0E\u9879\u76EE\u7ECF\u5386", "04-\u4EF7\u503C\u89C2\u4E0E\u539F\u5219", "05-\u601D\u7EF4\u4E0E\u5224\u65AD\u65B9\u5F0F", "06-\u80FD\u529B\u4E0E\u8D44\u6E90", "07-\u8868\u8FBE\u4E0E\u5199\u4F5C\u98CE\u683C", "08-\u5DE5\u4F5C\u4E60\u60EF\u4E0E\u504F\u597D", "09-\u4EBA\u8109\u4E0E\u793E\u4F1A\u5173\u7CFB"] },
+  { name: "02-\u7528\u6237\u4E0E\u5BA2\u6237", desc: "\u6211\u4E3A\u8C01\u670D\u52A1\uFF1F\u5BA2\u6237\u6863\u6848\u3001\u9700\u6C42\u3001\u627F\u8BFA\u4E0E\u53CD\u9988", children: ["01-\u7528\u6237\u753B\u50CF", "02-\u7528\u6237\u9700\u6C42\u4E0E\u75DB\u70B9", "03-\u7528\u6237\u539F\u8BDD\u4E0E\u53CD\u9988", "04-\u7528\u6237\u884C\u4E3A\u4E0E\u6570\u636E", "05-\u5BA2\u6237\u6863\u6848", "06-\u5BA2\u6237\u6C9F\u901A\u8BB0\u5F55", "07-\u6210\u4EA4\u4E0E\u6D41\u5931\u5206\u6790", "08-\u7528\u6237\u6D1E\u5BDF"] },
+  { name: "03-\u6536\u96C6\u7BB1", desc: "\u6700\u8FD1\u6536\u5230\u4E86\u4EC0\u4E48\uFF1F\u5F85\u6574\u7406\u3001\u6765\u6E90\u672A\u660E\u7684\u8D44\u6599", children: ["01-\u968F\u624B\u8BB0\u5F55", "02-\u5F55\u97F3\u4E0E\u8F6C\u5199", "03-\u804A\u5929\u8BB0\u5F55", "04-\u6587\u7AE0\u4E0E\u94FE\u63A5", "05-\u56FE\u7247\u4E0E\u622A\u56FE", "06-\u6587\u4EF6\u4E0E\u8D44\u6599", "07-\u5F85\u786E\u8BA4\u4E0E\u5F85\u5206\u7C7B"] },
+  { name: "04-\u4E1A\u52A1\u9879\u76EE", desc: "\u6B63\u5728\u63A8\u8FDB\u4EC0\u4E48\uFF1F\u6267\u884C\u3001\u4F1A\u8BAE\u3001\u4EA4\u4ED8\u4E0E\u590D\u76D8", children: ["01-\u54C1\u724C\u4E0E\u5E02\u573A", "02-\u7528\u6237\u8FD0\u8425", "03-\u4EA7\u54C1\u4E0E\u670D\u52A1", "04-\u5BA2\u6237\u4EA4\u4ED8", "05-\u9500\u552E\u4E0E\u6E20\u9053", "06-\u6280\u672F\u4E0E\u7814\u53D1", "07-\u5546\u52A1\u5408\u4F5C", "08-\u516C\u53F8\u7ECF\u8425\u4E0E\u7BA1\u7406", "09-\u65B0\u4E1A\u52A1\u63A2\u7D22"] },
+  { name: "05-\u5B66\u4E60\u4E0E\u60C5\u62A5", desc: "\u5916\u90E8\u6709\u54EA\u4E9B\u503C\u5F97\u5173\u6CE8\u7684\u4FE1\u606F\uFF0C\u4FDD\u7559\u539F\u6587\u51FA\u5904", children: ["01-\u4E13\u4E1A\u793E\u7FA4\u4E0E\u534F\u4F1A", "02-\u4ED8\u8D39\u8BFE\u7A0B", "03-\u4E66\u7C4D\u4E0E\u9605\u8BFB", "04-\u884C\u4E1A\u7814\u7A76", "05-\u5546\u4E1A\u60C5\u62A5", "06-\u5BF9\u6807\u7814\u7A76", "07-AI\u524D\u6CBF\u52A8\u6001", "08-\u4F18\u79C0\u5546\u4E1A\u6848\u4F8B", "09-\u5916\u90E8\u4E13\u5BB6\u4E0E\u89C2\u70B9"] },
+  { name: "06-\u77E5\u8BC6\u4E0E\u65B9\u6CD5\u8BBA", desc: "\u5DF2\u7ECF\u638C\u63E1\u4E86\u4EC0\u4E48\uFF1F\u65B9\u6CD5\u3001\u9002\u7528\u6761\u4EF6\u4E0E\u9A8C\u8BC1\u7ED3\u679C", children: ["01-\u5546\u4E1A\u8BA4\u77E5\u4E0E\u6218\u7565", "02-AI\u5E94\u7528\u4E0E\u843D\u5730", "03-\u54C1\u724C\u4E0E\u5B9A\u4F4D", "04-\u5185\u5BB9\u521B\u4F5C", "05-\u6D41\u91CF\u4E0E\u83B7\u5BA2", "06-\u7528\u6237\u8FD0\u8425", "07-\u9500\u552E\u4E0E\u6210\u4EA4", "08-\u4EA7\u54C1\u4E0E\u670D\u52A1\u8BBE\u8BA1", "09-\u54A8\u8BE2\u4E0E\u4EA4\u4ED8", "10-\u8FD0\u8425\u4E0E\u4EA4\u4ED8\u8D28\u91CF", "11-\u7EC4\u7EC7\u4E0E\u7BA1\u7406", "12-\u601D\u7EF4\u6A21\u578B\u4E0E\u51B3\u7B56"] },
+  { name: "07-\u5185\u5BB9\u8D44\u4EA7", desc: "\u53EF\u590D\u7528\u7684\u5185\u5BB9\u3001\u6545\u4E8B\u3001\u6848\u4F8B\u4E0E\u89C6\u89C9\u7D20\u6750", children: ["01-\u6545\u4E8B\u5E93", "02-\u89C2\u70B9\u4E0E\u8BA4\u77E5\u5E93", "03-\u6848\u4F8B\u5E93", "04-\u91D1\u53E5\u4E0E\u8868\u8FBE\u5E93", "05-\u9009\u9898\u5E93", "06-\u6807\u9898\u4E0E\u5F00\u5934\u5E93", "07-\u7206\u6B3E\u7D20\u6750\u5E93", "08-\u56FE\u6587\u5185\u5BB9\u5E93", "09-\u89C6\u9891\u5185\u5BB9\u5E93", "10-\u76F4\u64AD\u4E0E\u6F14\u8BB2\u5E93", "11-\u56FE\u7247\u4E0E\u89C6\u89C9\u8D44\u4EA7", "12-\u5DF2\u53D1\u5E03\u5185\u5BB9\u7D22\u5F15"] },
+  { name: "08-AI\u5DE5\u5177\u4E0E\u5DE5\u4F5C\u6D41", desc: "\u5DF2\u9A8C\u8BC1\u7684\u5DE5\u5177\u3001\u6A21\u677F\u3001\u6280\u80FD\u3001\u63D0\u793A\u8BCD\u4E0E\u5DE5\u4F5C\u6D41", children: ["01-Skills\u6280\u80FD\u5E93", "02-\u63D0\u793A\u8BCD\u5E93", "03-AI\u667A\u80FD\u4F53", "04-\u81EA\u52A8\u5316\u5DE5\u4F5C\u6D41", "05-MCP\u4E0E\u6570\u636E\u8FDE\u63A5", "06-\u672C\u5730\u5E94\u7528\u4E0E\u5DE5\u5177", "07-\u6807\u51C6\u6A21\u677F\u5E93", "08-\u5DE5\u5177\u4F7F\u7528\u6559\u7A0B", "09-\u7CFB\u7EDF\u914D\u7F6E", "10-\u6D4B\u8BD5\u4E0E\u8FED\u4EE3"] },
+  { name: "09-\u590D\u76D8\u4E0E\u6210\u957F", desc: "\u6BCF\u65E5\u8BB0\u5F55\u3001\u590D\u76D8\u3001\u53CD\u9988\u4E0E\u8BA4\u77E5\u53D8\u5316", children: ["01-\u6BCF\u65E5\u8BB0\u5F55", "02-\u6BCF\u5468\u590D\u76D8", "03-\u6708\u5EA6\u590D\u76D8", "04-\u5B63\u5EA6\u590D\u76D8", "05-\u5E74\u5EA6\u590D\u76D8", "06-\u9879\u76EE\u590D\u76D8\u6C47\u603B", "07-\u91CD\u8981\u4E8B\u4EF6\u53CD\u601D", "08-\u8BA4\u77E5\u53D8\u5316", "09-\u7075\u611F\u4E0E\u65B0\u673A\u4F1A", "10-AI\u534F\u4F5C\u4E0E\u6539\u8FDB"] },
+  { name: "10-\u5386\u53F2\u5F52\u6863", desc: "\u8FC7\u53BB\u53D1\u751F\u8FC7\u4EC0\u4E48\uFF1F\u5DF2\u7ED3\u675F\u3001\u6682\u505C\u6216\u66FF\u4EE3\u7684\u8D44\u6599", children: ["01-\u5DF2\u7ED3\u675F\u9879\u76EE", "02-\u6682\u505C\u9879\u76EE", "03-\u5386\u53F2\u4E1A\u52A1\u8D44\u6599", "04-\u65E7\u7248\u672C\u6587\u6863", "05-\u505C\u7528\u5DE5\u5177\u4E0E\u5DE5\u4F5C\u6D41", "06-\u5386\u53F2\u7CFB\u7EDF\u914D\u7F6E", "07-\u5386\u53F2\u5907\u4EFD"] }
+];
+var PROJECT_SUBDIRS = ["00-\u9879\u76EE\u8BF4\u660E", "01-\u76EE\u6807\u4E0E\u8BA1\u5212", "02-\u9879\u76EE\u8D44\u6599", "03-\u6267\u884C\u4E0E\u8FDB\u5EA6", "04-\u4F1A\u8BAE\u4E0E\u51B3\u7B56", "05-\u6210\u679C\u4E0E\u4EA4\u4ED8", "06-\u6570\u636E\u4E0E\u53CD\u9988", "07-\u9879\u76EE\u590D\u76D8"];
+var PROJECT_INDEX_REL = "00-\u603B\u63A7\u53F0/05-\u9879\u76EE\u7BA1\u7406/\u9879\u76EE\u7D22\u5F15.md";
+var GUIDE_REL = "00-\u603B\u63A7\u53F0/08-\u7CFB\u7EDF\u7BA1\u7406\u89C4\u5219/\u76EE\u5F55\u89C4\u5219.md";
+var GUIDE_DIR_REL = "00-\u603B\u63A7\u53F0/08-\u7CFB\u7EDF\u7BA1\u7406\u89C4\u5219";
+function sha256(input) {
+  return createHash("sha256").update(input).digest("hex");
+}
+function samePath(a, b) {
+  const left = resolve(a);
+  const right = resolve(b);
+  return process.platform === "win32" ? left.toLowerCase() === right.toLowerCase() : left === right;
+}
+function isWithin(root, candidate) {
+  const rel = relative(resolve(root), resolve(candidate));
+  return rel === "" || !rel.startsWith("..") && !isAbsolute(rel);
+}
+function envValue(env, key) {
+  const value = env?.[key];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+function settingsDir(env = process.env) {
+  const explicit = envValue(env, SETTINGS_DIR_ENV);
+  if (explicit && isAbsolute(explicit)) return resolve(explicit);
+  const dshHome = envValue(env, "DSH_HOME");
+  if (dshHome && isAbsolute(dshHome)) return join(resolve(dshHome), "plugin-data");
+  return join(homedir(), ".no996-workbench", "plugin-data");
+}
+function pathSegments(value) {
+  return String(value ?? "").split(/[\\/]+/).filter(Boolean);
+}
+function memorySegmentConflict(value) {
+  const lower = pathSegments(value).map((part) => part.toLowerCase());
+  if (lower.includes(META_DIR)) return true;
+  if (lower.includes("mybrain")) return true;
+  for (let i = 0; i < lower.length - 1; i += 1) {
+    if (lower[i] === "workbench" && lower[i + 1] === "memory-engine") return true;
+  }
+  return false;
+}
+function containsMemoryStore(root) {
+  try {
+    if (existsSync(join(root, "MyBrain"))) return true;
+    if (existsSync(join(root, "workbench", "memory-engine"))) return true;
+    if (existsSync(join(root, "memory-engine"))) return true;
+  } catch {
+  }
+  return false;
+}
+function validateRoot(raw, env = process.env) {
+  if (typeof raw !== "string" || raw.trim().length === 0) return { ok: false, code: "DATA_ROOT_REQUIRED" };
+  if (raw.includes("\0")) return { ok: false, code: "DATA_ROOT_UNSAFE" };
+  const value = raw.trim().replace(/^"(.*)"$/, "$1").trim();
+  if (!value) return { ok: false, code: "DATA_ROOT_REQUIRED" };
+  if (!isAbsolute(value)) return { ok: false, code: "DATA_ROOT_NOT_ABSOLUTE" };
+  let root;
+  try {
+    root = resolve(value);
+  } catch {
+    return { ok: false, code: "DATA_ROOT_NOT_ABSOLUTE" };
+  }
+  if (parsePath(root).root === root) return { ok: false, code: "DATA_ROOT_UNSAFE" };
+  const forbidden = [];
+  try {
+    forbidden.push(homedir());
+  } catch {
+  }
+  const dshHome = envValue(env, "DSH_HOME");
+  if (dshHome && isAbsolute(dshHome)) forbidden.push(resolve(dshHome));
+  for (const entry of forbidden) {
+    if (samePath(root, entry)) return { ok: false, code: "DATA_ROOT_UNSAFE" };
+  }
+  if (memorySegmentConflict(root)) return { ok: false, code: "DATA_ROOT_CONFLICT_MEMORY" };
+  let real = null;
+  try {
+    if (existsSync(root)) real = realpathSync(root);
+  } catch {
+    real = null;
+  }
+  if (real) {
+    if (parsePath(real).root === real) return { ok: false, code: "DATA_ROOT_UNSAFE" };
+    for (const entry of forbidden) {
+      if (samePath(real, entry)) return { ok: false, code: "DATA_ROOT_UNSAFE" };
+    }
+    if (memorySegmentConflict(real)) return { ok: false, code: "DATA_ROOT_CONFLICT_MEMORY" };
+    if (containsMemoryStore(real)) return { ok: false, code: "DATA_ROOT_CONFLICT_MEMORY" };
+  } else {
+    try {
+      let ancestor = dirname(root);
+      while (ancestor && !existsSync(ancestor)) {
+        const parent = dirname(ancestor);
+        if (parent === ancestor) break;
+        ancestor = parent;
+      }
+      if (ancestor && existsSync(ancestor)) {
+        const realAncestor = realpathSync(ancestor);
+        const tail = relative(ancestor, root);
+        const realCandidate = tail ? join(realAncestor, tail) : realAncestor;
+        if (parsePath(realCandidate).root === realCandidate) return { ok: false, code: "DATA_ROOT_UNSAFE" };
+        for (const entry of forbidden) {
+          if (samePath(realCandidate, entry)) return { ok: false, code: "DATA_ROOT_UNSAFE" };
+        }
+        if (memorySegmentConflict(realCandidate)) return { ok: false, code: "DATA_ROOT_CONFLICT_MEMORY" };
+      }
+    } catch {
+    }
+  }
+  if (containsMemoryStore(root)) return { ok: false, code: "DATA_ROOT_CONFLICT_MEMORY" };
+  return { ok: true, root };
+}
+function resolveConfiguredRoot(config = {}, env = process.env, settings = {}) {
+  const direct = typeof config?.dataRoot === "string" && config.dataRoot.trim() ? config.dataRoot.trim() : null;
+  if (direct) return { ...validateRoot(direct, env), source: "config" };
+  const explicit = envValue(env, DATA_ROOT_ENV);
+  if (explicit) return { ...validateRoot(explicit, env), source: `env:${DATA_ROOT_ENV}` };
+  const persisted = typeof settings?.dataRoot === "string" && settings.dataRoot.trim() ? settings.dataRoot.trim() : null;
+  if (persisted) return { ...validateRoot(persisted, env), source: "settings" };
+  const workbench = envValue(env, WORKBENCH_DATA_ENV) || envValue(env, FALLBACK_WORKBENCH_DATA_ENV);
+  if (workbench && isAbsolute(workbench)) {
+    const proposed = join(resolve(workbench), LIBRARY_DIRNAME);
+    return { ...validateRoot(proposed, env), source: "workbench" };
+  }
+  return { ok: false, code: "DATA_ROOT_UNCONFIGURED", root: null, source: null };
+}
+function parseFrontmatter(text) {
+  const src = String(text ?? "").replace(/^\uFEFF/, "");
+  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(src);
+  if (!match) return { data: {}, body: src, hasFrontmatter: false };
+  const data = {};
+  const lines = match[1].split(/\r?\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const m = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(lines[i]);
+    if (!m) continue;
+    let value = m[2].trim();
+    if (/^[|>][+-]?$/.test(value)) {
+      const block = [];
+      let j = i + 1;
+      while (j < lines.length && (/^\s+/.test(lines[j]) || lines[j].trim() === "")) {
+        block.push(lines[j].replace(/^\s+/, ""));
+        j += 1;
+      }
+      i = j - 1;
+      value = block.join(" ").trim();
+    } else if (value.startsWith('"') && value.endsWith('"') || value.startsWith("'") && value.endsWith("'")) {
+      value = value.slice(1, -1);
+    }
+    data[m[1]] = value;
+  }
+  return { data, body: src.slice(match[0].length), hasFrontmatter: true };
+}
+function safeRel(input) {
+  if (typeof input !== "string" || !input.trim()) return null;
+  const raw = input.trim().replace(/\\/g, "/");
+  if (raw.includes("\0") || /[\x00-\x1f\x7f]/.test(raw)) return null;
+  if (raw.startsWith("/") || /^[A-Za-z]:/.test(raw)) return null;
+  if (/[<>:"|?*]/.test(raw)) return null;
+  const parts = raw.split("/").filter((p) => p !== "" && p !== ".");
+  if (parts.length === 0) return null;
+  for (const part of parts) {
+    if (part === "..") return null;
+    if (part.endsWith(".") || part.endsWith(" ")) return null;
+    const lower = part.toLowerCase();
+    const stripped = lower.replace(/[. ]+$/g, "");
+    if (SKIP_DIRS_LOWER.has(lower) || SKIP_DIRS_LOWER.has(stripped)) return null;
+  }
+  return parts.join("/");
+}
+function safeName(input) {
+  if (typeof input !== "string") return null;
+  const value = input.trim();
+  if (!value || value.length > 120) return null;
+  if (/[<>:"/\\|?*\x00-\x1f\x7f]/.test(value)) return null;
+  if (value === "." || value === ".." || value.endsWith(".") || value.endsWith(" ")) return null;
+  const base = value.split(".")[0].trim().toLowerCase();
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(base)) return null;
+  return value;
+}
+function normalizeSubdirRequests(subdirs) {
+  if (subdirs === void 0 || subdirs === null) return [];
+  if (!Array.isArray(subdirs)) throw new KnowledgeError(400, "INVALID_SUBDIRS", "subdirs \u5FC5\u987B\u662F\u5B57\u7B26\u4E32\u6570\u7EC4");
+  const out = [];
+  for (const item of subdirs) {
+    if (typeof item !== "string") throw new KnowledgeError(400, "INVALID_SUBDIRS", "subdirs \u542B\u6709\u65E0\u6548\u9879");
+    const raw = item.trim().replace(/\\/g, "/");
+    if (!raw || raw.includes("\0") || raw.startsWith("/") || /^[A-Za-z]:/.test(raw)) {
+      throw new KnowledgeError(400, "INVALID_SUBDIRS", "subdirs \u542B\u6709\u975E\u6CD5\u8DEF\u5F84");
+    }
+    const segs = raw.split("/").filter((part) => part !== "" && part !== ".");
+    if (segs.length === 0 || segs.some((part) => part === "..")) throw new KnowledgeError(400, "INVALID_SUBDIRS", "subdirs \u542B\u6709\u975E\u6CD5\u8DEF\u5F84");
+    if (segs.length === 1) {
+      if (!TOP_DIRS.some((dir) => dir.name === segs[0])) throw new KnowledgeError(400, "INVALID_SUBDIRS", "subdirs \u542B\u6709\u672A\u5B9A\u4E49\u7684\u9876\u7EA7\u76EE\u5F55");
+      out.push(segs[0]);
+    } else if (segs.length === 2) {
+      const top = TOP_DIRS.find((dir) => dir.name === segs[0]);
+      if (!top || !top.children.includes(segs[1])) throw new KnowledgeError(400, "INVALID_SUBDIRS", "subdirs \u53EA\u80FD\u5F15\u7528\u6A21\u677F\u5185\u7684\u4E8C\u7EA7\u76EE\u5F55");
+      out.push(`${segs[0]}/${segs[1]}`);
+    } else {
+      throw new KnowledgeError(400, "INVALID_SUBDIRS", "subdirs \u53EA\u80FD\u5F15\u7528\u6A21\u677F\u5185\u7684\u76EE\u5F55");
+    }
+  }
+  return [...new Set(out)];
+}
+function nowIso() {
+  return (/* @__PURE__ */ new Date()).toISOString();
+}
+function pathExt(rel) {
+  return extname(rel).toLowerCase();
+}
+function isTextPath(rel) {
+  return TEXT_EXT.has(pathExt(rel));
+}
+function isEditablePath(rel) {
+  return EDITABLE_EXT.has(pathExt(rel));
+}
+function own(object, key) {
+  return Boolean(object) && Object.prototype.hasOwnProperty.call(object, key);
+}
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+function oneLine(value, max = 500) {
+  return String(value ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, max);
+}
+function normalizeField(value) {
+  const text = String(value ?? "").replace(/\r\n?/g, "\n").trim();
+  return text === "\u5F85\u8865\u5145" ? "" : text;
+}
+function sectionValue(body, title) {
+  const lines = String(body ?? "").split(/\r?\n/);
+  const pattern = new RegExp(`^##\\s*${title}\\s*$`);
+  let start = -1;
+  for (let i = 0; i < lines.length; i += 1) {
+    if (pattern.test(lines[i])) {
+      start = i + 1;
+      break;
+    }
+  }
+  if (start < 0) return "";
+  const out = [];
+  for (let i = start; i < lines.length; i += 1) {
+    if (/^#{1,6}\s/.test(lines[i])) break;
+    out.push(lines[i]);
+  }
+  return normalizeField(out.join("\n"));
+}
+function encodeLinkPath(rel) {
+  return String(rel ?? "").split("/").map((segment) => segment.replace(/[ %#?[\]()<>]/g, (ch) => encodeURIComponent(ch))).join("/");
+}
+function escapeTableCell(value) {
+  return String(value ?? "").replace(/\r?\n/g, " ").replace(/\\/g, "\\\\").replace(/\|/g, "\\|").trim();
+}
+function sendJson(response, status, body) {
+  if (response.writableEnded || response.destroyed) return;
+  response.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
+  });
+  response.end(JSON.stringify(body));
+}
+function sendError(response, status, code, message, action = "none") {
+  sendJson(response, status, { error: { code, message, action } });
+}
+function readBody(request) {
+  return new Promise((resolveBody, rejectBody) => {
+    const chunks = [];
+    let size = 0;
+    let settled = false;
+    request.on("data", (chunk) => {
+      if (settled) return;
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        settled = true;
+        rejectBody(Object.assign(new Error("request body too large"), { code: "BODY_TOO_LARGE" }));
+        try {
+          request.resume();
+        } catch {
+        }
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on("end", () => {
+      if (settled) return;
+      settled = true;
+      resolveBody(Buffer.concat(chunks));
+    });
+    request.on("error", (error) => {
+      if (settled) return;
+      settled = true;
+      rejectBody(Object.assign(new Error("request body unreadable"), { code: "BODY_READ_ERROR", cause: error }));
+    });
+  });
+}
+async function atomicWrite(path, content) {
+  await mkdir(dirname(path), { recursive: true });
+  const tmp = `${path}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
+  await writeFile(tmp, content, "utf8");
+  try {
+    await rename(tmp, path);
+  } catch (error) {
+    await unlink(tmp).catch(() => {
+    });
+    throw error;
+  }
+}
+var ROOT_MESSAGES = {
+  DATA_ROOT_REQUIRED: "\u8BF7\u586B\u5199\u77E5\u8BC6\u5E93\u76EE\u5F55",
+  DATA_ROOT_NOT_ABSOLUTE: "\u77E5\u8BC6\u5E93\u76EE\u5F55\u5FC5\u987B\u662F\u7EDD\u5BF9\u8DEF\u5F84",
+  DATA_ROOT_UNSAFE: "\u77E5\u8BC6\u5E93\u76EE\u5F55\u4E0D\u80FD\u662F\u7CFB\u7EDF\u76D8\u6839\u3001\u7528\u6237\u4E3B\u76EE\u5F55\u6216 Host \u6570\u636E\u76EE\u5F55",
+  DATA_ROOT_CONFLICT_MEMORY: "\u77E5\u8BC6\u5E93\u76EE\u5F55\u4E0D\u80FD\u4E0E MyBrain \u6216\u8BB0\u5FC6\u5F15\u64CE\u76EE\u5F55\u91CD\u53E0",
+  DATA_ROOT_UNCONFIGURED: "\u5C1A\u672A\u914D\u7F6E\u77E5\u8BC6\u5E93\u76EE\u5F55",
+  SETTINGS_WRITE_FAILED: "\u65E0\u6CD5\u4FDD\u5B58\u77E5\u8BC6\u5E93\u8BBE\u7F6E"
+};
+function rootMessage(code) {
+  return ROOT_MESSAGES[code] ?? "\u77E5\u8BC6\u5E93\u76EE\u5F55\u4E0D\u53EF\u7528";
+}
+function readLockFile(file) {
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    return isPlainObject(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+function isProcessAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  if (pid === process.pid) return true;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    if (error?.code === "EPERM") return true;
+    return false;
+  }
+}
+var KnowledgeError = class extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+};
+function emptyState() {
+  return {
+    version: 1,
+    libraryId: null,
+    createdAt: null,
+    initialized: false,
+    revision: 0,
+    docs: {},
+    skills: {},
+    projects: {},
+    deliveries: {},
+    offers: {},
+    changes: [],
+    sessionBindings: {}
+  };
+}
+var KnowledgeLibrary = class {
+  constructor(root, env = process.env, options = {}) {
+    this.root = resolve(root);
+    this.env = env;
+    this.options = options;
+    this.stateDir = join(this.root, META_DIR);
+    this.stateFile = join(this.stateDir, STATE_FILE);
+    this.lockFile = join(this.stateDir, LOCK_FILE);
+    this.instanceId = typeof options.instanceId === "string" && options.instanceId ? options.instanceId : randomUUID();
+    this.state = emptyState();
+    this.loaded = false;
+    this.loadPromise = null;
+    this.queue = Promise.resolve();
+    this.watchHandle = null;
+    this.pollTimer = null;
+    this.debounceTimer = null;
+    this.watching = false;
+    this.disposed = false;
+    this.lastScanAt = null;
+    this.lastScanError = null;
+    this.lastReason = null;
+    this.watcherMode = "off";
+    this.missingRoot = !existsSync(this.root);
+    this.readOnly = false;
+    this.lockConflict = null;
+    this.lockHeld = false;
+    this.waiters = /* @__PURE__ */ new Set();
+    this.onDocsChanged = typeof options.onDocsChanged === "function" ? options.onDocsChanged : null;
+  }
+  async load() {
+    if (this.loaded) return;
+    if (this.loadPromise) return this.loadPromise;
+    this.loadPromise = this._load().finally(() => {
+      this.loadPromise = null;
+    });
+    return this.loadPromise;
+  }
+  async _load() {
+    this.missingRoot = !existsSync(this.root);
+    if (!this.missingRoot) {
+      try {
+        const parsed = JSON.parse(await readFile(this.stateFile, "utf8"));
+        if (parsed && parsed.version === 1) {
+          const base = emptyState();
+          this.state = { ...base, ...parsed };
+          for (const key of ["docs", "skills", "projects", "deliveries", "offers", "sessionBindings"]) {
+            if (!isPlainObject(this.state[key])) this.state[key] = {};
+          }
+          if (!Array.isArray(this.state.changes)) this.state.changes = [];
+          this.state.revision = Number.isInteger(this.state.revision) && this.state.revision >= 0 ? this.state.revision : 0;
+        }
+      } catch {
+      }
+    }
+    if (!this.state.libraryId) {
+      this.state.libraryId = `kb_${sha256(resolve(this.root)).slice(0, 16)}`;
+      this.state.createdAt = nowIso();
+    }
+    if (!this.missingRoot && !this.disposed) {
+      const rootStat = await stat(this.root).catch(() => null);
+      if (rootStat && rootStat.isDirectory()) {
+        if (!this.state.initialized) this.state.initialized = await this._detectInitializedFs();
+        if (this.state.initialized && !this.disposed) this.tryAcquireLock();
+      }
+    }
+    this.loaded = true;
+  }
+  async persist() {
+    if (!this.state.initialized || this.disposed) return false;
+    if (this.readOnly || !this.lockHeld) return false;
+    if (!existsSync(this.root)) return false;
+    try {
+      await mkdir(this.stateDir, { recursive: true });
+      const copy = { ...this.state, changes: (Array.isArray(this.state.changes) ? this.state.changes : []).slice(-MAX_CHANGES) };
+      await atomicWrite(this.stateFile, `${JSON.stringify(copy, null, 2)}
+`);
+      return true;
+    } catch {
+      this.lastScanError = "STATE_WRITE_FAILED";
+      return false;
+    }
+  }
+  serialize(work) {
+    const run = this.queue.then(work, work);
+    this.queue = run.then(() => void 0, () => void 0);
+    return run;
+  }
+  /* ------------------------------- locking ------------------------------- */
+  markLockConflict(existing, reason = "LOCK_CONFLICT") {
+    this.lockHeld = false;
+    this.readOnly = true;
+    this.lockConflict = existing ? {
+      pid: Number.isInteger(existing.pid) ? existing.pid : null,
+      instanceId: typeof existing.instanceId === "string" ? existing.instanceId : null,
+      at: existing.at || existing.acquiredAt || null
+    } : { pid: null, instanceId: null, at: null, reason };
+  }
+  tryAcquireLock() {
+    if (this.lockHeld) return true;
+    if (this.disposed) return false;
+    if (!existsSync(this.root)) return false;
+    try {
+      mkdirSync(this.stateDir, { recursive: true });
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const at = nowIso();
+        const payload = JSON.stringify({ pid: process.pid, instanceId: this.instanceId, at, acquiredAt: at });
+        try {
+          writeFileSync(this.lockFile, payload, { encoding: "utf8", flag: "wx" });
+          this.lockHeld = true;
+          this.readOnly = false;
+          this.lockConflict = null;
+          return true;
+        } catch (error) {
+          if (error?.code !== "EEXIST") {
+            this.markLockConflict(null, "LOCK_IO_ERROR");
+            return false;
+          }
+          const existing = readLockFile(this.lockFile);
+          if (existing && existing.instanceId === this.instanceId && isProcessAlive(existing.pid)) {
+            this.lockHeld = true;
+            this.readOnly = false;
+            this.lockConflict = null;
+            return true;
+          }
+          if (!existing || !isProcessAlive(existing.pid)) {
+            try {
+              unlinkSync(this.lockFile);
+            } catch {
+            }
+            continue;
+          }
+          this.markLockConflict(existing);
+          return false;
+        }
+      }
+      this.markLockConflict(null, "LOCK_BUSY");
+      return false;
+    } catch {
+      this.markLockConflict(null, "LOCK_IO_ERROR");
+      return false;
+    }
+  }
+  releaseLockSync() {
+    if (!this.lockHeld) return;
+    try {
+      const current = readLockFile(this.lockFile);
+      if (current && current.instanceId === this.instanceId) unlinkSync(this.lockFile);
+    } catch {
+    }
+    this.lockHeld = false;
+  }
+  async assertWritable() {
+    if (this.disposed) throw new KnowledgeError(503, "LIBRARY_DISPOSED", "\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u5DF2\u505C\u7528");
+    if (!existsSync(this.root)) {
+      this.missingRoot = true;
+      throw new KnowledgeError(409, "ROOT_MISSING", "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55\u5F53\u524D\u4E0D\u53EF\u7528");
+    }
+    if (!this.lockHeld) this.tryAcquireLock();
+    if (!this.lockHeld || this.readOnly) {
+      throw new KnowledgeError(423, "LIBRARY_LOCKED", "\u77E5\u8BC6\u5E93\u6B63\u88AB\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u5199\u5165\uFF0C\u5F53\u524D\u5B9E\u4F8B\u4E3A\u53EA\u8BFB\uFF1B\u8BF7\u5173\u95ED\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u540E\u91CD\u8BD5");
+    }
+  }
+  /* ------------------------------- paths --------------------------------- */
+  async _detectInitializedFs() {
+    if (!existsSync(this.root)) return false;
+    for (const dir of TOP_DIRS) {
+      try {
+        const s = await stat(join(this.root, dir.name));
+        if (s.isDirectory()) return true;
+      } catch {
+      }
+    }
+    return false;
+  }
+  async detectInitialized() {
+    await this.load();
+    return this._detectInitializedFs();
+  }
+  async resolveSafe(rel) {
+    const clean = safeRel(rel);
+    if (!clean) throw new KnowledgeError(400, "INVALID_PATH", "\u65E0\u6548\u7684\u8D44\u6E90\u8DEF\u5F84");
+    const target = resolve(this.root, clean);
+    if (!isWithin(this.root, target)) throw new KnowledgeError(400, "INVALID_PATH", "\u8D44\u6E90\u8DEF\u5F84\u8D85\u51FA\u77E5\u8BC6\u5E93\u6839");
+    try {
+      const realRoot = await realpath(this.root);
+      let existing = target;
+      while (!existsSync(existing)) {
+        const parent = dirname(existing);
+        if (parent === existing) break;
+        existing = parent;
+      }
+      if (existsSync(existing)) {
+        const realExisting = await realpath(existing);
+        if (!isWithin(realRoot, realExisting)) throw new KnowledgeError(403, "PATH_ESCAPE", "\u8D44\u6E90\u8DEF\u5F84\u6307\u5411\u77E5\u8BC6\u5E93\u4E4B\u5916");
+      }
+    } catch (error) {
+      if (error instanceof KnowledgeError) throw error;
+    }
+    return { rel: clean, abs: target };
+  }
+  /* ------------------------------- scanning ------------------------------ */
+  async scanFile(abs) {
+    const s = await stat(abs);
+    if (!s.isFile()) return null;
+    return { size: s.size, mtimeMs: Math.round(s.mtimeMs) };
+  }
+  async walk(absDir, relDir, out) {
+    let entries;
+    try {
+      entries = await readdir(absDir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
+    for (const entry of entries) {
+      const lowerName = entry.name.toLowerCase();
+      if (SKIP_DIRS_LOWER.has(lowerName) || entry.name.endsWith(".tmp")) continue;
+      const abs = join(absDir, entry.name);
+      const rel = relDir ? `${relDir}/${entry.name}` : entry.name;
+      if (entry.isSymbolicLink()) continue;
+      let info = null;
+      try {
+        info = await lstat(abs);
+      } catch {
+        continue;
+      }
+      if (info.isSymbolicLink()) continue;
+      if (info.isDirectory()) {
+        if (!isWithin(this.root, abs)) continue;
+        out.dirs.push(rel);
+        await this.walk(abs, rel, out);
+      } else if (info.isFile()) {
+        out.files.push({ rel, abs });
+      }
+    }
+  }
+  async hashFile(abs) {
+    try {
+      const s = await stat(abs);
+      if (s.size > 8 * 1024 * 1024) return `size:${s.size}:${Math.round(s.mtimeMs)}`;
+      return sha256(await readFile(abs));
+    } catch {
+      return null;
+    }
+  }
+  async reconcile(reason = "scan") {
+    return this.serialize(() => this._reconcile(reason));
+  }
+  async _reconcile(reason = "scan") {
+    if (this.disposed) return;
+    if (!existsSync(this.root)) {
+      this.missingRoot = true;
+      this.lastScanAt = nowIso();
+      this.stopFsWatch();
+      this.lastReason = reason;
+      return;
+    }
+    const rootStat = await stat(this.root).catch(() => null);
+    if (!rootStat || !rootStat.isDirectory()) {
+      this.missingRoot = true;
+      this.lastScanAt = nowIso();
+      this.stopFsWatch();
+      this.lastReason = reason;
+      return;
+    }
+    this.missingRoot = false;
+    if (!this.state.initialized) {
+      if (await this._detectInitializedFs()) this.state.initialized = true;
+      else {
+        this.lastScanAt = nowIso();
+        this.lastScanError = null;
+        this.lastReason = reason;
+        this.ensureFsWatch();
+        return;
+      }
+    }
+    if (!this.lockHeld && !this.disposed) this.tryAcquireLock();
+    const collected = { dirs: [], files: [] };
+    await this.walk(this.root, "", collected);
+    const nextDocs = {};
+    const prevDocs = isPlainObject(this.state.docs) ? this.state.docs : {};
+    const changes = [];
+    const at = nowIso();
+    for (const file of collected.files) {
+      const rel = file.rel;
+      let s;
+      try {
+        s = await this.scanFile(file.abs);
+      } catch {
+        continue;
+      }
+      if (!s) continue;
+      const prev = prevDocs[rel];
+      let hash = prev && prev.size === s.size && prev.mtimeMs === s.mtimeMs ? prev.hash : null;
+      if (!hash) hash = await this.hashFile(file.abs);
+      if (!hash) continue;
+      if (prev && prev.hash === hash) {
+        nextDocs[rel] = { ...prev, size: s.size, mtimeMs: s.mtimeMs };
+        continue;
+      }
+      nextDocs[rel] = { hash, size: s.size, mtimeMs: s.mtimeMs, kind: isTextPath(rel) ? "document" : "file", updatedAt: at };
+      changes.push({ type: prev ? "updated" : "added", rel, at });
+    }
+    for (const rel of Object.keys(prevDocs)) {
+      if (!nextDocs[rel]) changes.push({ type: "removed", rel, at });
+    }
+    this.state.docs = nextDocs;
+    await this.scanSkills(collected.files, nextDocs, changes, at);
+    if (changes.length > 0) {
+      const nextRevision = (this.state.revision || 0) + 1;
+      const stamped = changes.map((c) => ({ revision: nextRevision, type: c.type, rel: c.rel, at: c.at || at }));
+      this.state.revision = nextRevision;
+      const previousChanges = Array.isArray(this.state.changes) ? this.state.changes : [];
+      this.state.changes = [...previousChanges, ...stamped].slice(-MAX_CHANGES);
+      this.state.lastChangeAt = at;
+      this.lastScanAt = at;
+      this.lastScanError = null;
+      await this.persist();
+      this.notifyWaiters();
+      this.emitDocsChanged({ revision: this.state.revision, changes: stamped, reason, at });
+    } else {
+      this.lastScanAt = at;
+      this.lastScanError = null;
+    }
+    this.lastReason = reason;
+    this.ensureFsWatch();
+  }
+  emitDocsChanged(event) {
+    if (this.disposed || typeof this.onDocsChanged !== "function") return;
+    try {
+      this.onDocsChanged(event);
+    } catch {
+    }
+  }
+  async scanSkills(files, nextDocs, changes, at) {
+    const skillMap = {};
+    const skillsState = isPlainObject(this.state.skills) ? this.state.skills : {};
+    const prefix = `${SKILLS_DIR}/`;
+    const byDir = /* @__PURE__ */ new Map();
+    for (const file of files) {
+      if (!file.rel.startsWith(prefix)) continue;
+      const rest = file.rel.slice(prefix.length);
+      const parts = rest.split("/");
+      if (parts.length < 2) continue;
+      const skillDir = parts[0];
+      if (!byDir.has(skillDir)) byDir.set(skillDir, []);
+      byDir.get(skillDir).push(file);
+    }
+    for (const [skillName, rawFiles] of byDir) {
+      const relDir = `${SKILLS_DIR}/${skillName}`;
+      const skillFiles = rawFiles.slice().sort((a, b) => a.rel.localeCompare(b.rel));
+      const main = skillFiles.find((f) => f.rel === `${relDir}/SKILL.md`);
+      if (!main) continue;
+      const fileList = skillFiles.map((f) => f.rel.slice(relDir.length + 1));
+      const manifest = skillFiles.map((f) => `${f.rel.slice(relDir.length + 1)}:${nextDocs[f.rel]?.hash || ""}`).sort().join("\n");
+      const packageHash = sha256(manifest);
+      const prev = own(skillsState, relDir) ? skillsState[relDir] : null;
+      const source = { kind: "local", rel: relDir };
+      const hostEffective = { status: "unknown", version: null };
+      if (prev && prev.valid && prev.hash === packageHash) {
+        skillMap[relDir] = { ...prev, files: fileList, lastSeenAt: at, source, hostEffective };
+        continue;
+      }
+      if (prev && !prev.valid && prev.currentHash === packageHash) {
+        skillMap[relDir] = { ...prev, files: fileList, lastSeenAt: at, source, hostEffective };
+        continue;
+      }
+      let parsed = { data: {}, body: "", hasFrontmatter: false };
+      let readError = null;
+      try {
+        parsed = parseFrontmatter(await readFile(main.abs, "utf8"));
+      } catch {
+        readError = "SKILL.md \u65E0\u6CD5\u8BFB\u53D6";
+      }
+      const skillNm = typeof parsed.data.name === "string" ? parsed.data.name.trim() : "";
+      const description = typeof parsed.data.description === "string" ? parsed.data.description.trim() : "";
+      const version = typeof parsed.data.version === "string" && parsed.data.version.trim() ? parsed.data.version.trim() : null;
+      const valid = Boolean(parsed.hasFrontmatter && skillNm && description);
+      if (!valid) {
+        const error = readError || (!parsed.hasFrontmatter ? "SKILL.md \u7F3A\u5C11\u6709\u6548\u7684 frontmatter\uFF08\u9700\u5305\u542B name \u4E0E description\uFF09" : "SKILL.md \u7684 frontmatter \u7F3A\u5C11 name \u6216 description");
+        let record;
+        if (prev && (prev.valid || (prev.revision || 0) > 0 || prev.status === "invalid")) {
+          const base = prev.valid ? prev : prev;
+          record = {
+            ...base,
+            rel: relDir,
+            name: base.name || skillNm || skillName,
+            description: base.description || description || "",
+            version: base.version ?? version ?? null,
+            revision: base.revision || 0,
+            hash: base.hash ?? (prev.valid ? prev.hash : null),
+            valid: false,
+            status: "invalid",
+            error,
+            currentHash: packageHash,
+            files: fileList,
+            updatedAt: base.updatedAt ?? null,
+            detectedAt: prev.status === "invalid" ? prev.detectedAt || at : at,
+            lastSeenAt: at,
+            source,
+            hostEffective
+          };
+        } else {
+          record = {
+            rel: relDir,
+            name: skillNm || skillName,
+            description: description || "",
+            version,
+            revision: 0,
+            hash: packageHash,
+            currentHash: packageHash,
+            valid: false,
+            status: "invalid",
+            error,
+            files: fileList,
+            updatedAt: null,
+            detectedAt: at,
+            lastSeenAt: at,
+            source,
+            hostEffective
+          };
+        }
+        skillMap[relDir] = record;
+        const prevSig = prev ? `${prev.status}:${prev.currentHash || prev.hash || ""}:${prev.error || ""}` : "none";
+        const nextSig = `invalid:${packageHash}:${error}`;
+        if (prevSig !== nextSig) changes.push({ type: "skill-updated", rel: relDir, at });
+        continue;
+      }
+      const priorRevision = prev ? Number.isInteger(prev.revision) ? prev.revision : 0 : 0;
+      const nextRevision = priorRevision + 1;
+      skillMap[relDir] = {
+        rel: relDir,
+        name: skillNm,
+        description,
+        version,
+        revision: nextRevision,
+        hash: packageHash,
+        currentHash: packageHash,
+        valid: true,
+        status: "valid",
+        error: null,
+        files: fileList,
+        updatedAt: at,
+        detectedAt: null,
+        lastSeenAt: at,
+        source,
+        hostEffective
+      };
+      changes.push({ type: "skill-updated", rel: relDir, at });
+    }
+    for (const rel of Object.keys(skillsState)) {
+      if (!own(skillMap, rel)) changes.push({ type: "skill-removed", rel, at });
+    }
+    this.state.skills = skillMap;
+  }
+  /* ------------------------------ bootstrap ------------------------------ */
+  async initLibrary({ includeTemplates = false, subdirs = void 0, fullSubdirs = false } = {}) {
+    const extra = normalizeSubdirRequests(subdirs);
+    const includeAll = includeTemplates === true || fullSubdirs === true;
+    return this.serialize(async () => {
+      await this.load();
+      if (this.disposed) throw new KnowledgeError(503, "LIBRARY_DISPOSED", "\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u5DF2\u505C\u7528");
+      if (existsSync(this.root)) {
+        const st = await stat(this.root).catch(() => null);
+        if (!st || !st.isDirectory()) throw new KnowledgeError(409, "BOOTSTRAP_CONFLICT", "\u77E5\u8BC6\u5E93\u6839\u8DEF\u5F84\u5DF2\u5B58\u5728\u4F46\u4E0D\u662F\u76EE\u5F55");
+      } else {
+        try {
+          await mkdir(this.root, { recursive: true });
+        } catch {
+          throw new KnowledgeError(403, "ACCESS_DENIED", "\u65E0\u6CD5\u521B\u5EFA\u77E5\u8BC6\u5E93\u76EE\u5F55");
+        }
+        this.missingRoot = false;
+      }
+      if (!this.tryAcquireLock()) {
+        throw new KnowledgeError(423, "LIBRARY_LOCKED", "\u77E5\u8BC6\u5E93\u6B63\u88AB\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u5199\u5165\uFF0C\u5F53\u524D\u5B9E\u4F8B\u4E3A\u53EA\u8BFB\uFF1B\u8BF7\u5173\u95ED\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u540E\u91CD\u8BD5");
+      }
+      this.missingRoot = false;
+      const created = [];
+      const existing = [];
+      const conflicts = [];
+      const topStatus = /* @__PURE__ */ new Map();
+      const ensureDir = async (rel) => {
+        const abs = join(this.root, rel);
+        let info = null;
+        try {
+          info = await lstat(abs);
+        } catch (error) {
+          if (error?.code !== "ENOENT") {
+            if (!conflicts.includes(rel)) conflicts.push(rel);
+            return false;
+          }
+        }
+        if (info) {
+          if (info.isSymbolicLink() || !info.isDirectory()) {
+            if (!conflicts.includes(rel)) conflicts.push(rel);
+            return false;
+          }
+          if (!existing.includes(rel)) existing.push(rel);
+          return true;
+        }
+        try {
+          await mkdir(abs);
+          if (!created.includes(rel)) created.push(rel);
+          return true;
+        } catch (error) {
+          if (error?.code === "EEXIST") {
+            const again = await lstat(abs).catch(() => null);
+            if (again && again.isDirectory() && !again.isSymbolicLink()) {
+              if (!existing.includes(rel)) existing.push(rel);
+              return true;
+            }
+          }
+          if (!conflicts.includes(rel)) conflicts.push(rel);
+          return false;
+        }
+      };
+      for (const dir of TOP_DIRS) {
+        const ok = await ensureDir(dir.name);
+        topStatus.set(dir.name, ok);
+      }
+      const ensureChild = async (rel) => {
+        const topName = rel.split("/")[0];
+        if (topStatus.get(topName) === false) {
+          if (!conflicts.includes(rel)) conflicts.push(rel);
+          return false;
+        }
+        return ensureDir(rel);
+      };
+      if (topStatus.get("00-\u603B\u63A7\u53F0") !== false) await ensureChild("00-\u603B\u63A7\u53F0/05-\u9879\u76EE\u7BA1\u7406");
+      const selectedChildren = /* @__PURE__ */ new Set();
+      if (includeAll) {
+        for (const dir of TOP_DIRS) {
+          for (const child of dir.children) selectedChildren.add(`${dir.name}/${child}`);
+        }
+      }
+      for (const entry of extra) {
+        if (entry.includes("/")) selectedChildren.add(entry);
+      }
+      for (const dir of TOP_DIRS) {
+        for (const child of dir.children) {
+          const rel = `${dir.name}/${child}`;
+          if (selectedChildren.has(rel)) await ensureChild(rel);
+        }
+      }
+      if (topStatus.get("00-\u603B\u63A7\u53F0") !== false) {
+        const guideDirOk = await ensureChild(GUIDE_DIR_REL);
+        if (guideDirOk) {
+          const guideAbs = join(this.root, GUIDE_REL);
+          let ginfo = null;
+          try {
+            ginfo = await lstat(guideAbs);
+          } catch {
+          }
+          if (ginfo) {
+            if (ginfo.isSymbolicLink() || !ginfo.isFile()) {
+              if (!conflicts.includes(GUIDE_REL)) conflicts.push(GUIDE_REL);
+            } else if (!existing.includes(GUIDE_REL)) {
+              existing.push(GUIDE_REL);
+            }
+          } else {
+            const lines = ["# \u77E5\u8BC6\u5E93\u76EE\u5F55\u89C4\u5219", "", "\u672C\u5E93\u9075\u5FAA\u300A\u8D85\u7EA7AI\u52A9\u7406 \xB7 \u77E5\u8BC6\u5E93\u76EE\u5F55\u6846\u67B6\u4E0E\u4F7F\u7528\u6307\u5357\u300B\u901A\u7528\u7248 V1.0\uFF1A\u4E00\u4EFD\u539F\u4EF6\u53EA\u7EF4\u62A4\u4E00\u4E2A\u6B63\u5F0F\u4F4D\u7F6E\uFF0C\u5176\u4ED6\u4F4D\u7F6E\u7528\u94FE\u63A5\u5F15\u7528\u3002", "", "| \u76EE\u5F55 | \u7528\u9014 |", "|---|---|", ...TOP_DIRS.map((d) => `| ${d.name} | ${d.desc} |`), ""];
+            try {
+              await writeFile(guideAbs, lines.join("\n"), { encoding: "utf8", flag: "wx" });
+              created.push(GUIDE_REL);
+            } catch (error) {
+              if (error?.code === "EEXIST") existing.push(GUIDE_REL);
+              else throw error;
+            }
+          }
+        }
+      }
+      if (!this.state.initialized) this.state.createdAt = this.state.createdAt || nowIso();
+      this.state.initialized = true;
+      const persisted = await this.persist();
+      if (!persisted) throw new KnowledgeError(500, "STATE_WRITE_FAILED", "\u65E0\u6CD5\u5199\u5165\u77E5\u8BC6\u5E93\u5143\u6570\u636E");
+      return { initialized: true, created, existing, conflicts };
+    });
+  }
+  /* -------------------------------- tree --------------------------------- */
+  async tree() {
+    await this.load();
+    if (!existsSync(this.root)) return { children: [], initialized: !!this.state.initialized };
+    const root = { name: "\u8D85\u7EA7AI\u52A9\u7406", rel: "", type: "dir", children: [] };
+    await this.buildTree(this.root, "", root, 0);
+    return { children: root.children, initialized: !!this.state.initialized };
+  }
+  async buildTree(absDir, relDir, node, depth) {
+    if (depth > 12) return;
+    let entries;
+    try {
+      entries = await readdir(absDir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    entries.sort((a, b) => {
+      if (a.isDirectory() !== b.isDirectory()) return a.isDirectory() ? -1 : 1;
+      return a.name.localeCompare(b.name, "zh-CN");
+    });
+    for (const entry of entries) {
+      const lowerName = entry.name.toLowerCase();
+      if (SKIP_DIRS_LOWER.has(lowerName) || entry.name.endsWith(".tmp")) continue;
+      const childAbs = join(absDir, entry.name);
+      const childRel = relDir ? `${relDir}/${entry.name}` : entry.name;
+      if (entry.isSymbolicLink()) continue;
+      let info = null;
+      try {
+        info = await lstat(childAbs);
+      } catch {
+        continue;
+      }
+      if (info.isSymbolicLink()) continue;
+      if (info.isDirectory()) {
+        const child = { name: entry.name, rel: childRel, type: "dir", children: [] };
+        await this.buildTree(childAbs, childRel, child, depth + 1);
+        node.children.push(child);
+      } else if (info.isFile()) {
+        const doc = this.state.docs?.[childRel];
+        node.children.push({
+          name: entry.name,
+          rel: childRel,
+          type: "file",
+          kind: isTextPath(childRel) ? "document" : "file",
+          editable: isEditablePath(childRel),
+          size: doc?.size ?? info.size ?? null,
+          updatedAt: doc?.updatedAt ?? null,
+          skill: childRel.endsWith("/SKILL.md") && childRel.startsWith(`${SKILLS_DIR}/`) ? childRel.slice(SKILLS_DIR.length + 1).split("/")[0] : null
+        });
+      }
+    }
+  }
+  /* ------------------------------ documents ------------------------------ */
+  async readDocument(rel) {
+    await this.load();
+    const target = await this.resolveSafe(rel);
+    if (!existsSync(target.abs)) throw new KnowledgeError(404, "DOCUMENT_NOT_FOUND", "\u6587\u6863\u4E0D\u5B58\u5728");
+    const s = await stat(target.abs);
+    if (!s.isFile()) throw new KnowledgeError(400, "NOT_A_FILE", "\u76EE\u6807\u4E0D\u662F\u6587\u4EF6");
+    if (!isTextPath(target.rel)) {
+      return { rel: target.rel, binary: true, editable: false, size: s.size, mtimeMs: s.mtimeMs };
+    }
+    if (s.size > MAX_TEXT_BYTES) {
+      return { rel: target.rel, binary: false, editable: false, tooLarge: true, size: s.size, content: "", hash: `size:${s.size}:${Math.round(s.mtimeMs)}`, mtimeMs: s.mtimeMs };
+    }
+    const buf = await readFile(target.abs);
+    const content = buf.toString("utf8");
+    return { rel: target.rel, content, editable: isEditablePath(target.rel), hash: sha256(buf), size: s.size, mtimeMs: s.mtimeMs, revision: this.state.revision, kind: "document" };
+  }
+  async saveDocument(rel, content, expectedHash) {
+    if (typeof content !== "string") throw new KnowledgeError(400, "INVALID_INPUT", "content \u5FC5\u987B\u662F\u6587\u672C");
+    if (Buffer.byteLength(content, "utf8") > MAX_TEXT_BYTES) throw new KnowledgeError(413, "DOCUMENT_TOO_LARGE", "\u6587\u6863\u8D85\u8FC7 1 MiB \u4E0A\u9650");
+    if (expectedHash !== void 0 && expectedHash !== null && typeof expectedHash !== "string") throw new KnowledgeError(400, "INVALID_INPUT", "expectedHash \u5FC5\u987B\u662F\u5B57\u7B26\u4E32");
+    return this.serialize(async () => {
+      await this.load();
+      await this.assertWritable();
+      const target = await this.resolveSafe(rel);
+      if (!isEditablePath(target.rel)) throw new KnowledgeError(400, "NOT_EDITABLE", "\u4EC5\u652F\u6301\u7F16\u8F91 Markdown\u3001\u6587\u672C\u4E0E\u914D\u7F6E\u7C7B\u6587\u6863");
+      const exists = existsSync(target.abs);
+      if (exists) {
+        const s2 = await stat(target.abs);
+        if (!s2.isFile()) throw new KnowledgeError(409, "NOT_A_FILE", "\u76EE\u6807\u4E0D\u662F\u6587\u4EF6");
+        const current = sha256(await readFile(target.abs));
+        if (!expectedHash || current !== expectedHash) throw new KnowledgeError(409, "HASH_CONFLICT", "\u6587\u4EF6\u5DF2\u88AB\u5916\u90E8\u4FEE\u6539\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u540E\u518D\u4FDD\u5B58");
+      } else if (expectedHash && expectedHash !== "NEW") {
+        throw new KnowledgeError(409, "DOCUMENT_MISSING", "\u6587\u6863\u5DF2\u4E0D\u5B58\u5728\uFF0C\u65E0\u6CD5\u6309\u65E7\u7248\u672C\u4FDD\u5B58");
+      }
+      await mkdir(dirname(target.abs), { recursive: true });
+      if (!exists) {
+        try {
+          await writeFile(target.abs, content, { encoding: "utf8", flag: "wx" });
+        } catch (error) {
+          if (error?.code === "EEXIST") throw new KnowledgeError(409, "ALREADY_EXISTS", "\u540C\u540D\u6587\u6863\u5DF2\u5B58\u5728");
+          throw error;
+        }
+      } else {
+        await atomicWrite(target.abs, content);
+      }
+      await this._reconcile("save");
+      const s = await stat(target.abs);
+      const raw = await readFile(target.abs);
+      return { rel: target.rel, hash: sha256(raw), revision: this.state.revision, size: s.size, mtimeMs: s.mtimeMs };
+    });
+  }
+  async createDocument(input = {}) {
+    const { dir, name: fileName, content } = input ?? {};
+    const cleanDir = dir ? safeRel(dir) : "";
+    if (dir && !cleanDir) throw new KnowledgeError(400, "INVALID_PATH", "\u65E0\u6548\u76EE\u5F55");
+    let clean = safeName(fileName);
+    if (!clean) throw new KnowledgeError(400, "INVALID_NAME", "\u6587\u4EF6\u540D\u65E0\u6548");
+    if (!pathExt(clean)) clean += ".md";
+    if (!isEditablePath(clean)) throw new KnowledgeError(400, "NOT_EDITABLE", "\u4EC5\u652F\u6301\u521B\u5EFA\u6587\u672C\u7C7B\u6587\u6863");
+    if (typeof content === "string" && Buffer.byteLength(content, "utf8") > MAX_TEXT_BYTES) throw new KnowledgeError(413, "DOCUMENT_TOO_LARGE", "\u6587\u6863\u8FC7\u5927");
+    if (content !== void 0 && content !== null && typeof content !== "string") throw new KnowledgeError(400, "INVALID_INPUT", "content \u5FC5\u987B\u662F\u6587\u672C");
+    const rel = cleanDir ? `${cleanDir}/${clean}` : clean;
+    return this.serialize(async () => {
+      await this.load();
+      await this.assertWritable();
+      const target = await this.resolveSafe(rel);
+      if (existsSync(target.abs)) throw new KnowledgeError(409, "ALREADY_EXISTS", "\u540C\u540D\u6587\u6863\u5DF2\u5B58\u5728");
+      await mkdir(dirname(target.abs), { recursive: true });
+      const body = typeof content === "string" ? content : `# ${clean.replace(/\.[^.]+$/, "")}
+
+`;
+      try {
+        await writeFile(target.abs, body, { encoding: "utf8", flag: "wx" });
+      } catch (error) {
+        if (error?.code === "EEXIST") throw new KnowledgeError(409, "ALREADY_EXISTS", "\u540C\u540D\u6587\u6863\u5DF2\u5B58\u5728");
+        throw error;
+      }
+      await this._reconcile("create");
+      const s = await stat(target.abs);
+      return { rel: target.rel, hash: sha256(await readFile(target.abs)), revision: this.state.revision, size: s.size, mtimeMs: s.mtimeMs };
+    });
+  }
+  async moveDocument(input = {}) {
+    const { rel, toDir, newName } = input ?? {};
+    return this.serialize(async () => {
+      await this.load();
+      await this.assertWritable();
+      const source = await this.resolveSafe(rel);
+      let sourceInfo = null;
+      try {
+        sourceInfo = await stat(source.abs);
+      } catch {
+        sourceInfo = null;
+      }
+      if (!sourceInfo) throw new KnowledgeError(404, "DOCUMENT_NOT_FOUND", "\u6587\u6863\u4E0D\u5B58\u5728");
+      if (!sourceInfo.isFile()) throw new KnowledgeError(400, "NOT_A_FILE", "\u76EE\u6807\u4E0D\u662F\u6587\u4EF6");
+      const defaultDirRaw = dirname(source.rel);
+      const defaultDir = defaultDirRaw === "." ? "" : defaultDirRaw.replace(/\\/g, "/");
+      const dirInput = toDir === void 0 || toDir === null ? defaultDir : toDir;
+      let cleanDir;
+      if (dirInput === "") cleanDir = "";
+      else {
+        cleanDir = safeRel(dirInput);
+        if (!cleanDir) throw new KnowledgeError(400, "INVALID_PATH", "\u65E0\u6548\u76EE\u6807\u76EE\u5F55");
+      }
+      let finalName;
+      if (newName === void 0 || newName === null || newName === "") finalName = source.rel.split("/").pop();
+      else finalName = safeName(newName);
+      if (!finalName) throw new KnowledgeError(400, "INVALID_NAME", "\u540D\u79F0\u65E0\u6548");
+      const destRel = cleanDir ? `${cleanDir}/${finalName}` : finalName;
+      const dest = await this.resolveSafe(destRel);
+      if (existsSync(dest.abs)) throw new KnowledgeError(409, "ALREADY_EXISTS", "\u76EE\u6807\u4F4D\u7F6E\u5DF2\u6709\u540C\u540D\u6587\u4EF6");
+      await mkdir(dirname(dest.abs), { recursive: true });
+      await rename(source.abs, dest.abs);
+      await this._reconcile("move");
+      return { rel: dest.rel, previousRel: source.rel, revision: this.state.revision };
+    });
+  }
+  async deleteDocument(input = {}) {
+    const { rel } = input ?? {};
+    return this.serialize(async () => {
+      await this.load();
+      await this.assertWritable();
+      const source = await this.resolveSafe(rel);
+      let info = null;
+      try {
+        info = await stat(source.abs);
+      } catch {
+        info = null;
+      }
+      if (!info) throw new KnowledgeError(404, "DOCUMENT_NOT_FOUND", "\u6587\u6863\u4E0D\u5B58\u5728");
+      if (!info.isFile()) throw new KnowledgeError(400, "NOT_A_FILE", "\u76EE\u6807\u4E0D\u662F\u6587\u4EF6");
+      const stamp = `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+      const trash = join(this.root, META_DIR, "trash", stamp, source.rel);
+      await mkdir(dirname(trash), { recursive: true });
+      await rename(source.abs, trash);
+      await this._reconcile("delete");
+      return { rel: source.rel, trashed: true, revision: this.state.revision };
+    });
+  }
+  /* ------------------------------- projects ------------------------------ */
+  async createProject(input = {}) {
+    const { name: projectName, category, goal, owner, next, description } = input ?? {};
+    const clean = safeName(projectName);
+    if (!clean) throw new KnowledgeError(400, "INVALID_NAME", "\u9879\u76EE\u540D\u79F0\u65E0\u6548");
+    let cleanCategory = category !== void 0 && category !== null && String(category).trim() ? safeName(String(category)) : "\u672A\u5206\u7C7B";
+    if (!cleanCategory) throw new KnowledgeError(400, "INVALID_NAME", "\u5206\u7C7B\u540D\u79F0\u65E0\u6548");
+    const goalText = normalizeField(goal);
+    const nextText = normalizeField(next);
+    const ownerText = oneLine(owner);
+    const descText = normalizeField(description);
+    return this.serialize(async () => {
+      await this.load();
+      await this.assertWritable();
+      if (!this.state.initialized) throw new KnowledgeError(409, "NOT_INITIALIZED", "\u8BF7\u5148\u521D\u59CB\u5316\u77E5\u8BC6\u5E93");
+      const relDir = `04-\u4E1A\u52A1\u9879\u76EE/${cleanCategory}/${clean}`;
+      const absDir = join(this.root, relDir);
+      if (existsSync(absDir)) throw new KnowledgeError(409, "PROJECT_EXISTS", "\u540C\u540D\u9879\u76EE\u76EE\u5F55\u5DF2\u5B58\u5728");
+      const projectId = `prj_${sha256(`${resolve(this.root)}:${relDir}`).slice(0, 12)}`;
+      if (own(this.state.projects, projectId) && existsSync(join(this.root, this.state.projects[projectId].rel))) {
+        throw new KnowledgeError(409, "PROJECT_EXISTS", "\u540C\u540D\u9879\u76EE\u5DF2\u767B\u8BB0");
+      }
+      for (const sub of PROJECT_SUBDIRS) await mkdir(join(absDir, sub), { recursive: true });
+      const now = nowIso();
+      const readme = [
+        "---",
+        `project_id: ${projectId}`,
+        `title: ${oneLine(clean)}`,
+        `category: ${oneLine(cleanCategory)}`,
+        `owner: ${ownerText}`,
+        "status: ongoing",
+        `updated_at: ${now.slice(0, 10)}`,
+        "---",
+        "",
+        `# ${oneLine(clean)}`,
+        "",
+        `## \u76EE\u6807
+
+${goalText}`,
+        "",
+        `## \u8D1F\u8D23\u4EBA
+
+${ownerText}`,
+        "",
+        `## \u4E0B\u4E00\u6B65
+
+${nextText}`,
+        "",
+        `## \u8BF4\u660E
+
+${descText}`,
+        "",
+        "## \u76EE\u5F55\n",
+        ...PROJECT_SUBDIRS.map((s) => `- ${s}`),
+        ""
+      ].join("\n");
+      await writeFile(join(absDir, "00-\u9879\u76EE\u8BF4\u660E", "README.md"), readme, { encoding: "utf8", flag: "wx" });
+      this.state.projects[projectId] = { id: projectId, name: clean, category: cleanCategory, rel: relDir, owner: ownerText, createdAt: now };
+      await this.persist();
+      await this.writeProjectIndex();
+      await this._reconcile("project-create");
+      return { project: await this.getProject(projectId), revision: this.state.revision };
+    });
+  }
+  deliveryView(project) {
+    const delivery = this.state.deliveries?.[project.id];
+    if (!delivery?.rel) return null;
+    const rel = delivery.rel;
+    const name2 = rel.split("/").pop();
+    const exists = existsSync(join(this.root, rel));
+    if (!exists) return { rel, name: name2, setAt: delivery.setAt ?? null, exists: false, updatedAt: null, hash: null, size: null };
+    const doc = this.state.docs?.[rel];
+    let updatedAt = doc?.updatedAt ?? null;
+    let size = doc?.size ?? null;
+    if (!doc) {
+      try {
+        const info = statSync(join(this.root, rel));
+        if (info) {
+          updatedAt = new Date(info.mtimeMs).toISOString();
+          size = info.size;
+        }
+      } catch {
+      }
+    }
+    return { rel, name: name2, setAt: delivery.setAt ?? null, exists: true, updatedAt, hash: doc?.hash ?? null, size };
+  }
+  draftCandidates(project, delivery) {
+    const prefix = `${project.rel}/`;
+    const docs = isPlainObject(this.state.docs) ? this.state.docs : {};
+    const deliveryRel = delivery && delivery.exists ? delivery.rel : null;
+    const deliveryDoc = deliveryRel ? docs[deliveryRel] : null;
+    const deliveryMtime = deliveryDoc ? Number(deliveryDoc.mtimeMs) : null;
+    const list = [];
+    for (const [rel, doc] of Object.entries(docs)) {
+      if (!rel.startsWith(prefix)) continue;
+      if (rel === deliveryRel) continue;
+      if (rel === `${project.rel}/00-\u9879\u76EE\u8BF4\u660E/README.md`) continue;
+      if (deliveryDoc && deliveryMtime !== null && !(Number(doc.mtimeMs) > deliveryMtime)) continue;
+      list.push({ rel, name: rel.split("/").pop(), updatedAt: doc.updatedAt ?? null, hash: doc.hash ?? null, size: doc.size ?? null, mtimeMs: doc.mtimeMs ?? null });
+    }
+    list.sort((a, b) => (Number(b.mtimeMs) || 0) - (Number(a.mtimeMs) || 0) || a.rel.localeCompare(b.rel, "zh-CN"));
+    return list.slice(0, MAX_DRAFTS);
+  }
+  async describeProject(project) {
+    let goal = "";
+    let next = "";
+    let owner = normalizeField(project.owner);
+    try {
+      const fm = parseFrontmatter(await readFile(join(this.root, project.rel, "00-\u9879\u76EE\u8BF4\u660E", "README.md"), "utf8"));
+      if (fm.data.owner !== void 0) owner = normalizeField(fm.data.owner);
+      goal = sectionValue(fm.body, "\u76EE\u6807");
+      next = sectionValue(fm.body, "\u4E0B\u4E00\u6B65");
+    } catch {
+    }
+    const delivery = this.deliveryView(project);
+    const drafts = this.draftCandidates(project, delivery);
+    return { ...project, owner, goal, next, delivery, drafts };
+  }
+  publicProject(project) {
+    const delivery = this.deliveryView(project);
+    return { ...project, delivery, drafts: this.draftCandidates(project, delivery) };
+  }
+  async listProjects() {
+    await this.load();
+    const result = [];
+    for (const p of Object.values(this.state.projects || {})) {
+      if (!p || typeof p.rel !== "string" || !existsSync(join(this.root, p.rel))) continue;
+      result.push(await this.describeProject(p));
+    }
+    return result;
+  }
+  async getProject(projectId) {
+    if (typeof projectId !== "string" || !projectId) return null;
+    const projects = await this.listProjects();
+    return projects.find((p) => p.id === projectId) || null;
+  }
+  async setDelivery(input = {}) {
+    const { projectId, rel } = input ?? {};
+    return this.serialize(async () => {
+      await this.load();
+      await this.assertWritable();
+      const project = typeof projectId === "string" && own(this.state.projects, projectId) ? this.state.projects[projectId] : null;
+      if (!project || !existsSync(join(this.root, project.rel))) throw new KnowledgeError(404, "PROJECT_NOT_FOUND", "\u9879\u76EE\u4E0D\u5B58\u5728");
+      const target = await this.resolveSafe(rel);
+      let info = null;
+      try {
+        info = await stat(target.abs);
+      } catch {
+        info = null;
+      }
+      if (!info) throw new KnowledgeError(404, "DOCUMENT_NOT_FOUND", "\u4EA4\u4ED8\u6587\u4EF6\u4E0D\u5B58\u5728");
+      if (!info.isFile()) throw new KnowledgeError(400, "NOT_A_FILE", "\u4EA4\u4ED8\u76EE\u6807\u5FC5\u987B\u662F\u6587\u4EF6");
+      if (!target.rel.startsWith(`${project.rel}/`) || !isWithin(join(this.root, project.rel), target.abs)) {
+        throw new KnowledgeError(400, "OUTSIDE_PROJECT", "\u4EA4\u4ED8\u6587\u4EF6\u5FC5\u987B\u4F4D\u4E8E\u8BE5\u9879\u76EE\u76EE\u5F55\u5185");
+      }
+      try {
+        const realProject = await realpath(join(this.root, project.rel));
+        const realTarget = await realpath(target.abs);
+        if (!isWithin(realProject, realTarget)) throw new KnowledgeError(400, "OUTSIDE_PROJECT", "\u4EA4\u4ED8\u6587\u4EF6\u5FC5\u987B\u4F4D\u4E8E\u8BE5\u9879\u76EE\u76EE\u5F55\u5185");
+      } catch (error) {
+        if (error instanceof KnowledgeError) throw error;
+      }
+      const before = this.state.revision;
+      this.state.deliveries[projectId] = { rel: target.rel, setAt: nowIso() };
+      await this.writeProjectIndex();
+      await this._reconcile("delivery-set");
+      if (this.state.revision === before) {
+        this.bumpRevision();
+        await this.persist();
+        this.notifyWaiters();
+      }
+      return { project: await this.getProject(projectId), revision: this.state.revision };
+    });
+  }
+  bumpRevision(at = nowIso()) {
+    this.state.revision = (this.state.revision || 0) + 1;
+    this.state.lastChangeAt = at;
+  }
+  async writeProjectIndex() {
+    const projects = await this.listProjects();
+    const lines = ["# \u9879\u76EE\u7D22\u5F15", "", "> \u7531\u77E5\u8BC6\u5E93\u63D2\u4EF6\u6839\u636E\u300C\u8BBE\u4E3A\u6700\u65B0\u4EA4\u4ED8\u300D\u7EF4\u62A4\uFF1B\u53EF\u76F4\u63A5\u67E5\u770B\uFF0C\u4E0D\u9700\u8981\u624B\u6539\u6B64\u8868\u3002", "", "| \u9879\u76EE | \u5206\u7C7B | \u8D1F\u8D23\u4EBA | \u4E0B\u4E00\u6B65 | \u6700\u65B0\u4EA4\u4ED8 |", "|---|---|---|---|---|"];
+    for (const p of projects) {
+      const delivery = p.delivery && p.delivery.exists ? `[${escapeTableCell(p.delivery.name)}](../../${encodeLinkPath(p.delivery.rel)})` : "\u672A\u6307\u5B9A";
+      const row = `| [${escapeTableCell(p.name)}](../../${encodeLinkPath(p.rel)}/00-\u9879\u76EE\u8BF4\u660E/README.md) | ${escapeTableCell(p.category)} | ${escapeTableCell(p.owner || "\u5F85\u8865\u5145")} | ${escapeTableCell(p.next || "\u5F85\u8865\u5145")} | ${delivery} |`;
+      lines.push(row);
+    }
+    lines.push("");
+    const target = join(this.root, PROJECT_INDEX_REL.replace(/\//g, sep));
+    await mkdir(dirname(target), { recursive: true });
+    await atomicWrite(target, lines.join("\n"));
+  }
+  /* -------------------------------- search ------------------------------- */
+  async search(input = {}) {
+    const { query, limit = 30, includeArchive = false } = input ?? {};
+    await this.load();
+    const q = String(query ?? "").trim().toLowerCase();
+    if (!q) return [];
+    const results = [];
+    for (const [rel, doc] of Object.entries(this.state.docs || {})) {
+      if (doc.kind !== "document") continue;
+      if (!includeArchive && rel.startsWith(`${ARCHIVE_DIR}/`)) continue;
+      let text;
+      try {
+        text = await readFile(join(this.root, rel), "utf8");
+      } catch {
+        continue;
+      }
+      const title = rel.split("/").pop().replace(/\.[^.]+$/, "");
+      const nameHit = title.toLowerCase().includes(q) || rel.toLowerCase().includes(q);
+      const index = text.toLowerCase().indexOf(q);
+      if (!nameHit && index < 0) continue;
+      const contentSnippet = index >= 0 ? text.slice(Math.max(0, index - 50), index + 110).replace(/\s+/g, " ").trim() : text.slice(0, 120).replace(/\s+/g, " ").trim();
+      const excerpt = index >= 0 ? contentSnippet : `${rel} \xB7 ${contentSnippet}`.trim();
+      results.push({
+        rel,
+        title,
+        excerpt,
+        matchedIn: index >= 0 ? "content" : "name",
+        updatedAt: doc.updatedAt || this.lastScanAt || nowIso(),
+        score: (nameHit ? 10 : 0) + (index >= 0 ? 1 : 0)
+      });
+      if (results.length >= 200) break;
+    }
+    results.sort((a, b) => b.score - a.score || a.rel.localeCompare(b.rel));
+    const numericLimit = Number(limit);
+    const take = Math.min(Math.max(Number.isFinite(numericLimit) ? Math.floor(numericLimit) : 30, 1), 100);
+    return results.slice(0, take);
+  }
+  /* --------------------------------- inbox ------------------------------- */
+  async offerInbox(input = {}) {
+    const { dedupeKey, title, content, source } = input ?? {};
+    return this.serialize(async () => {
+      await this.load();
+      await this.assertWritable();
+      if (!this.state.initialized) throw new KnowledgeError(409, "NOT_INITIALIZED", "\u77E5\u8BC6\u5E93\u5C1A\u672A\u521D\u59CB\u5316");
+      if (typeof dedupeKey !== "string" && typeof dedupeKey !== "number") throw new KnowledgeError(400, "DEDUPE_KEY_REQUIRED", "\u7F3A\u5C11\u53BB\u91CD\u952E");
+      const key = String(dedupeKey).trim().slice(0, 200);
+      if (!key) throw new KnowledgeError(400, "DEDUPE_KEY_REQUIRED", "\u7F3A\u5C11\u53BB\u91CD\u952E");
+      if (RESERVED_OBJECT_KEYS.has(key)) throw new KnowledgeError(400, "INVALID_DEDUPE_KEY", "\u53BB\u91CD\u952E\u65E0\u6548");
+      if (own(this.state.offers, key) && this.state.offers[key] && this.state.offers[key].rel) {
+        return { duplicate: true, rel: this.state.offers[key].rel, at: this.state.offers[key].at, revision: this.state.revision };
+      }
+      const stamp = nowIso().replace(/[:.]/g, "-");
+      const rawTitle = oneLine(title || "\u4F1A\u8BDD\u6458\u5F55", 80).replace(/[\\/:*?"<>|]/g, " ").trim();
+      const cleanTitle = safeName(rawTitle.slice(0, 60)) || "\u4F1A\u8BDD\u6458\u5F55";
+      let rel = `03-\u6536\u96C6\u7BB1/03-\u804A\u5929\u8BB0\u5F55/${stamp}-${cleanTitle}.md`;
+      if (!rel.startsWith("03-\u6536\u96C6\u7BB1/")) throw new KnowledgeError(400, "INVALID_PATH", "\u6536\u4EF6\u76EE\u5F55\u65E0\u6548");
+      const sourceLine = oneLine(JSON.stringify(source ?? {}), 2e3);
+      const body = typeof content === "string" ? content : content === void 0 || content === null ? "\uFF08\u672A\u9644\u6B63\u6587\uFF0C\u4EC5\u767B\u8BB0\u6765\u6E90\uFF09" : String(content);
+      const lines = ["---", `title: ${cleanTitle}`, `captured_at: ${nowIso()}`, `source: ${sourceLine}`, "status: pending", "---", "", `# ${cleanTitle}`, "", body, ""];
+      const abs = resolve(this.root, rel);
+      await mkdir(dirname(abs), { recursive: true });
+      try {
+        await writeFile(abs, lines.join("\n"), { encoding: "utf8", flag: "wx" });
+      } catch (error) {
+        if (error?.code === "EEXIST") {
+          rel = `03-\u6536\u96C6\u7BB1/03-\u804A\u5929\u8BB0\u5F55/${stamp}-${cleanTitle}-${sha256(key).slice(0, 6)}.md`;
+          await writeFile(resolve(this.root, rel), lines.join("\n"), { encoding: "utf8", flag: "wx" });
+        } else throw error;
+      }
+      this.state.offers[key] = { rel, at: nowIso() };
+      await this._reconcile("inbox");
+      return { duplicate: false, rel, revision: this.state.revision };
+    });
+  }
+  /* ---------------------- M2 authorized collection ---------------------- */
+  /**
+   * Write one pending chat excerpt into `03-收集箱/03-聊天记录/`.
+   * The caller (bridge) has already validated and normalized the input; this
+   * method owns serialization, lock checks, idempotent dedupe through
+   * `state.offers`, no-overwrite writes, persistence and index refresh.
+   */
+  async offerCollectionPending(input = {}) {
+    const { dedupeKey, turnKey, sessionId, title, content, sources, reason, at } = input ?? {};
+    return this.serialize(async () => {
+      await this.load();
+      if (this.disposed) throw new KnowledgeError(503, "LIBRARY_DISPOSED", "\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u5DF2\u505C\u7528");
+      if (!existsSync(this.root)) {
+        this.missingRoot = true;
+        throw new KnowledgeError(409, "ROOT_MISSING", "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55\u5F53\u524D\u4E0D\u53EF\u7528");
+      }
+      this.missingRoot = false;
+      if (!this.state.initialized) throw new KnowledgeError(409, "NOT_INITIALIZED", "\u77E5\u8BC6\u5E93\u5C1A\u672A\u521D\u59CB\u5316");
+      if (!this.lockHeld) this.tryAcquireLock();
+      if (!this.lockHeld || this.readOnly) {
+        throw new KnowledgeError(423, "LIBRARY_LOCKED", "\u77E5\u8BC6\u5E93\u6B63\u88AB\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u5199\u5165\uFF0C\u5F53\u524D\u5B9E\u4F8B\u4E3A\u53EA\u8BFB");
+      }
+      if (!isPlainObject(this.state.offers)) this.state.offers = {};
+      if (own(this.state.offers, dedupeKey) && isPlainObject(this.state.offers[dedupeKey]) && typeof this.state.offers[dedupeKey].rel === "string") {
+        const existing = this.state.offers[dedupeKey];
+        return {
+          duplicate: true,
+          rel: existing.rel,
+          at: existing.at ?? null,
+          revision: this.state.revision || 0,
+          status: "pending"
+        };
+      }
+      const cleanTitle = safeName(String(title ?? "").slice(0, BRIDGE_MAX_COLLECTION_TITLE)) || "\u4F1A\u8BDD\u6458\u8BB0";
+      const capturedAt = typeof at === "string" && at ? at : nowIso();
+      const stamp = capturedAt.replace(/[:.]/g, "-");
+      const keyHash = sha256(String(dedupeKey));
+      const sourceList = Array.isArray(sources) ? sources : [];
+      const lines = [
+        "---",
+        `title: ${cleanTitle}`,
+        "status: pending",
+        `captured_at: ${capturedAt}`,
+        "source: memory-collection",
+        `turn_key: ${JSON.stringify(String(turnKey))}`,
+        `session_id: ${JSON.stringify(String(sessionId))}`,
+        ...reason ? [`reason: ${JSON.stringify(String(reason))}`] : [],
+        `sources: ${JSON.stringify(sourceList)}`,
+        "---",
+        "",
+        `# ${cleanTitle}`,
+        "",
+        "> \u5F85\u786E\u8BA4\u7684\u4F1A\u8BDD\u6458\u8BB0\uFF1A\u786E\u8BA4\u524D\u4E0D\u4F5C\u4E3A\u6B63\u5F0F\u77E5\u8BC6\u63D0\u4F9B\u3002",
+        "",
+        String(content ?? ""),
+        ""
+      ];
+      const body = lines.join("\n");
+      let rel = `${KNOWLEDGE_COLLECTION_DIR}/${stamp}-${cleanTitle}.md`;
+      let written = false;
+      let lastError = null;
+      for (let attempt = 0; attempt < 5 && !written; attempt += 1) {
+        if (attempt === 1) rel = `${KNOWLEDGE_COLLECTION_DIR}/${stamp}-${cleanTitle}-${keyHash.slice(0, 6)}.md`;
+        else if (attempt > 1) rel = `${KNOWLEDGE_COLLECTION_DIR}/${stamp}-${cleanTitle}-${keyHash.slice(0, 6)}-${attempt}.md`;
+        const abs = resolve(this.root, rel);
+        if (!isWithin(this.root, abs) || !rel.startsWith(KNOWLEDGE_INBOX_PREFIX)) {
+          throw new KnowledgeError(400, "INVALID_PATH", "\u6536\u4EF6\u76EE\u5F55\u65E0\u6548");
+        }
+        await mkdir(dirname(abs), { recursive: true });
+        try {
+          await writeFile(abs, body, { encoding: "utf8", flag: "wx" });
+          written = true;
+        } catch (error) {
+          lastError = error;
+          if (error?.code !== "EEXIST") break;
+        }
+      }
+      if (!written) {
+        if (lastError?.code === "EEXIST") throw new KnowledgeError(409, "OFFER_COLLISION", "\u5F52\u96C6\u6587\u4EF6\u5DF2\u5B58\u5728\uFF0C\u672A\u8986\u76D6\u5DF2\u6709\u6587\u4EF6");
+        throw new KnowledgeError(500, "OFFER_FAILED", "\u5F52\u96C6\u5199\u5165\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+      }
+      this.state.offers[dedupeKey] = {
+        rel,
+        at: capturedAt,
+        status: "pending",
+        title: cleanTitle,
+        sessionId: String(sessionId),
+        turnKey: String(turnKey),
+        sources: sourceList,
+        ...reason ? { reason: String(reason) } : {}
+      };
+      await this.persist();
+      await this._reconcile("inbox-offer");
+      return { duplicate: false, rel, at: capturedAt, revision: this.state.revision, status: "pending" };
+    });
+  }
+  /* -------------------------------- skills ------------------------------- */
+  async skills() {
+    await this.load();
+    return Object.values(this.state.skills || {}).map((record) => ({
+      rel: record.rel,
+      name: record.name,
+      description: record.description,
+      version: record.version ?? null,
+      revision: Number.isInteger(record.revision) ? record.revision : 0,
+      hash: record.hash ?? null,
+      valid: record.valid !== false,
+      status: record.status || (record.valid === false ? "invalid" : "valid"),
+      error: record.error ?? null,
+      files: Array.isArray(record.files) ? [...record.files] : [],
+      updatedAt: record.updatedAt ?? null,
+      detectedAt: record.detectedAt ?? null,
+      source: { kind: "local", rel: record.rel },
+      hostEffective: { status: "unknown", version: null }
+    })).sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
+  }
+  /* ---------------------------- session binding -------------------------- */
+  normalizeSessionId(raw) {
+    if (typeof raw !== "string") throw new KnowledgeError(400, "INVALID_SESSION_ID", "sessionId \u65E0\u6548");
+    const id = raw.trim();
+    if (!id || id.length > 128 || /[\x00-\x1f\x7f]/.test(id) || RESERVED_OBJECT_KEYS.has(id)) {
+      throw new KnowledgeError(400, "INVALID_SESSION_ID", "sessionId \u5FC5\u987B\u4E3A\u975E\u7A7A\u4E14\u4E0D\u8D85\u8FC7 128 \u4E2A\u5B57\u7B26");
+    }
+    return id;
+  }
+  async getBinding(rawSessionId) {
+    const sessionId = this.normalizeSessionId(rawSessionId);
+    await this.load();
+    const stored = own(this.state.sessionBindings, sessionId) ? this.state.sessionBindings[sessionId] : null;
+    const binding = stored ? {
+      sessionId,
+      projectId: stored.projectId ?? null,
+      pinned: Array.isArray(stored.pinned) ? [...stored.pinned] : [],
+      updatedAt: stored.updatedAt ?? null
+    } : { sessionId, projectId: null, pinned: [], updatedAt: null };
+    const project = binding.projectId ? await this.getProject(binding.projectId) : null;
+    return { binding: { ...binding, pinned: [...binding.pinned] }, project: project || null, revision: this.state.revision };
+  }
+  async setBinding(input = {}) {
+    const sessionId = this.normalizeSessionId(input?.sessionId);
+    return this.serialize(async () => {
+      await this.load();
+      await this.assertWritable();
+      if (!this.state.initialized) throw new KnowledgeError(409, "NOT_INITIALIZED", "\u77E5\u8BC6\u5E93\u5C1A\u672A\u521D\u59CB\u5316");
+      if (input.expectedRevision !== void 0 && input.expectedRevision !== null) {
+        if (!Number.isInteger(input.expectedRevision) || input.expectedRevision < 0) {
+          throw new KnowledgeError(400, "INVALID_REVISION", "expectedRevision \u5FC5\u987B\u662F\u975E\u8D1F\u6574\u6570");
+        }
+        if (input.expectedRevision !== this.state.revision) {
+          throw new KnowledgeError(409, "REVISION_CONFLICT", "\u77E5\u8BC6\u5E93\u4FEE\u8BA2\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5");
+        }
+      }
+      const existing = own(this.state.sessionBindings, sessionId) ? this.state.sessionBindings[sessionId] : null;
+      let nextProjectId = existing?.projectId ?? null;
+      if (own(input, "projectId") && input.projectId !== void 0) {
+        if (input.projectId === null) nextProjectId = null;
+        else if (typeof input.projectId !== "string" || !input.projectId.trim()) {
+          throw new KnowledgeError(400, "INVALID_PROJECT", "projectId \u65E0\u6548");
+        } else {
+          const pid = input.projectId.trim();
+          const project2 = own(this.state.projects, pid) ? this.state.projects[pid] : null;
+          if (!project2 || !existsSync(join(this.root, project2.rel))) throw new KnowledgeError(404, "PROJECT_NOT_FOUND", "\u9879\u76EE\u4E0D\u5B58\u5728");
+          nextProjectId = pid;
+        }
+      }
+      let nextPinned = existing && Array.isArray(existing.pinned) ? [...existing.pinned] : [];
+      if (own(input, "pinned") && input.pinned !== void 0) {
+        if (!Array.isArray(input.pinned)) throw new KnowledgeError(400, "INVALID_PINNED", "pinned \u5FC5\u987B\u662F\u5B57\u7B26\u4E32\u6570\u7EC4");
+        const out = [];
+        const seen = /* @__PURE__ */ new Set();
+        for (const item of input.pinned) {
+          if (typeof item !== "string") throw new KnowledgeError(400, "INVALID_PINNED", "pinned \u542B\u6709\u65E0\u6548\u8DEF\u5F84");
+          let resolved;
+          try {
+            resolved = await this.resolveSafe(item);
+          } catch {
+            throw new KnowledgeError(400, "INVALID_PINNED", "pinned \u542B\u6709\u65E0\u6548\u6216\u8D8A\u754C\u7684\u8D44\u6E90\u8DEF\u5F84");
+          }
+          let st = null;
+          try {
+            st = await stat(resolved.abs);
+          } catch {
+            st = null;
+          }
+          if (!st || !st.isFile()) throw new KnowledgeError(400, "INVALID_PINNED", "pinned \u53EA\u80FD\u5305\u542B\u5E93\u5185\u5B58\u5728\u7684\u6587\u4EF6");
+          if (!seen.has(resolved.rel)) {
+            seen.add(resolved.rel);
+            out.push(resolved.rel);
+          }
+        }
+        nextPinned = out;
+      }
+      const at = nowIso();
+      const binding = { sessionId, projectId: nextProjectId, pinned: [...nextPinned], updatedAt: at };
+      this.state.sessionBindings[sessionId] = binding;
+      this.bumpRevision(at);
+      await this.persist();
+      this.notifyWaiters();
+      const project = nextProjectId ? await this.getProject(nextProjectId) : null;
+      return { binding: { ...binding, pinned: [...binding.pinned] }, project: project || null, revision: this.state.revision };
+    });
+  }
+  /* --------------------------------- meta -------------------------------- */
+  meta() {
+    return {
+      plugin: { id: PLUGIN_ID, version: PLUGIN_VERSION, name: PLUGIN_ID },
+      configured: true,
+      root: this.root,
+      initialized: !!this.state.initialized,
+      libraryId: this.state.libraryId,
+      revision: this.state.revision,
+      docsCount: Object.keys(this.state.docs || {}).length,
+      skillsCount: Object.keys(this.state.skills || {}).length,
+      projectsCount: Object.keys(this.state.projects || {}).length,
+      lastScanAt: this.lastScanAt,
+      lastScanError: this.lastScanError || null,
+      lastChangeAt: this.state.lastChangeAt || null,
+      watcher: this.watcherMode,
+      missingRoot: !!this.missingRoot,
+      readOnly: !!this.readOnly,
+      lockConflict: this.lockConflict || null,
+      template: TOP_DIRS,
+      projectSubdirs: PROJECT_SUBDIRS
+    };
+  }
+  /* -------------------------- changes & long-poll ------------------------ */
+  changesSnapshot(since, { all = false } = {}) {
+    const revision = this.state.revision || 0;
+    const list = Array.isArray(this.state.changes) ? this.state.changes : [];
+    const normalize = (c) => ({ revision: c.revision, type: c.type, rel: c.rel, at: c.at });
+    let reset = false;
+    let changes = [];
+    if (all) {
+      changes = list.map(normalize);
+    } else if (typeof since !== "number" || !Number.isFinite(since) || since < 0 || since > revision) {
+      reset = true;
+    } else {
+      const earliest = list.length > 0 ? Math.min(...list.map((c) => Number(c.revision) || 0)) : null;
+      if (earliest !== null && since < earliest && revision > since) reset = true;
+      if (!reset) changes = list.filter((c) => Number(c.revision) > since).map(normalize);
+    }
+    return {
+      revision,
+      libraryId: this.state.libraryId || null,
+      reset,
+      changes,
+      lastScanAt: this.lastScanAt || null,
+      initialized: !!this.state.initialized,
+      missingRoot: !!this.missingRoot,
+      watcher: this.watcherMode || "off",
+      lastChangeAt: this.state.lastChangeAt || null
+    };
+  }
+  waitForRevisionChange(since, waitMs, registerCancel) {
+    return new Promise((resolveWait) => {
+      if (this.disposed) {
+        resolveWait({ disposed: true });
+        return;
+      }
+      if (this.state.revision !== since) {
+        resolveWait({ changed: true });
+        return;
+      }
+      let settled = false;
+      let timer = null;
+      let offCancel = null;
+      const waiter = {
+        since,
+        finish: (result) => {
+          if (settled) return;
+          settled = true;
+          if (timer) clearTimeout(timer);
+          this.waiters.delete(waiter);
+          try {
+            if (typeof offCancel === "function") offCancel();
+          } catch {
+          }
+          resolveWait(result);
+        }
+      };
+      this.waiters.add(waiter);
+      timer = setTimeout(() => waiter.finish({ timedOut: true }), Math.max(1, waitMs));
+      timer.unref?.();
+      if (typeof registerCancel === "function") {
+        offCancel = registerCancel(() => waiter.finish({ cancelled: true }));
+      }
+      if (this.state.revision !== since) waiter.finish({ changed: true });
+    });
+  }
+  notifyWaiters() {
+    for (const waiter of [...this.waiters]) {
+      if (this.state.revision !== waiter.since) waiter.finish({ changed: true });
+    }
+  }
+  /* ------------------------------- watcher ------------------------------- */
+  startWatching() {
+    if (this.disposed) return;
+    this.watching = true;
+    const configured = Number(this.env?.NO996_KNOWLEDGE_POLL_MS);
+    const pollMs = Number.isFinite(configured) && configured > 0 ? Math.max(20, Math.floor(configured)) : DEFAULT_POLL_MS;
+    if (!this.pollTimer) {
+      this.pollTimer = setInterval(() => {
+        void this.reconcile("poll").catch(() => {
+        });
+      }, pollMs);
+      this.pollTimer.unref?.();
+    }
+    this.ensureFsWatch();
+    if (!this.watchHandle) this.watcherMode = "poll";
+  }
+  ensureFsWatch() {
+    if (this.disposed) return;
+    if (!this.watching) return;
+    if (this.watchHandle) return;
+    if (!this.state.initialized || this.missingRoot || !existsSync(this.root)) {
+      this.watcherMode = "poll";
+      return;
+    }
+    try {
+      const handle = watch(this.root, { recursive: true, persistent: false }, (_event, filename) => {
+        if (filename) {
+          const parts = String(filename).split(/[\\/]/);
+          if (parts.some((p) => SKIP_DIRS_LOWER.has(p.toLowerCase()) || p.toLowerCase().endsWith(".tmp"))) return;
+        }
+        this.scheduleReconcile("watch");
+      });
+      handle.on("error", () => {
+        if (this.watchHandle === handle) {
+          this.watchHandle = null;
+          try {
+            handle.close();
+          } catch {
+          }
+        }
+        if (this.watching && !this.disposed) this.watcherMode = "poll";
+      });
+      handle.on("close", () => {
+        if (this.watchHandle === handle) this.watchHandle = null;
+        if (this.watching && !this.disposed && this.watcherMode === "fs.watch") this.watcherMode = "poll";
+      });
+      this.watchHandle = handle;
+      this.watcherMode = "fs.watch";
+    } catch {
+      this.watchHandle = null;
+      this.watcherMode = "poll";
+    }
+  }
+  stopFsWatch() {
+    if (this.watchHandle) {
+      const handle = this.watchHandle;
+      this.watchHandle = null;
+      try {
+        handle.close();
+      } catch {
+      }
+    }
+    if (this.watcherMode === "fs.watch") this.watcherMode = this.watching && !this.disposed ? "poll" : "off";
+  }
+  scheduleReconcile(reason) {
+    if (this.disposed) return;
+    if (this.debounceTimer) clearTimeout(this.debounceTimer);
+    this.debounceTimer = setTimeout(() => {
+      this.debounceTimer = null;
+      void this.reconcile(reason).catch(() => {
+      });
+    }, DEBOUNCE_MS);
+    this.debounceTimer.unref?.();
+  }
+  stopWatching() {
+    this.watching = false;
+    if (this.watchHandle) {
+      const handle = this.watchHandle;
+      this.watchHandle = null;
+      try {
+        handle.close();
+      } catch {
+      }
+    }
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.pollTimer = null;
+    if (this.debounceTimer) clearTimeout(this.debounceTimer);
+    this.debounceTimer = null;
+    this.watcherMode = "off";
+  }
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.stopWatching();
+    this.releaseLockSync();
+    for (const waiter of [...this.waiters]) waiter.finish({ disposed: true });
+    this.waiters.clear();
+  }
+};
+var Library = KnowledgeLibrary;
+var BRIDGE_REASON_MESSAGES = {
+  DATA_ROOT_UNCONFIGURED: "\u77E5\u8BC6\u5E93\u5C1A\u672A\u914D\u7F6E\u6570\u636E\u76EE\u5F55",
+  DATA_ROOT_REQUIRED: "\u77E5\u8BC6\u5E93\u76EE\u5F55\u672A\u914D\u7F6E",
+  DATA_ROOT_NOT_ABSOLUTE: "\u77E5\u8BC6\u5E93\u76EE\u5F55\u5FC5\u987B\u662F\u7EDD\u5BF9\u8DEF\u5F84",
+  DATA_ROOT_UNSAFE: "\u77E5\u8BC6\u5E93\u76EE\u5F55\u4E0D\u53EF\u7528",
+  DATA_ROOT_CONFLICT_MEMORY: "\u77E5\u8BC6\u5E93\u76EE\u5F55\u4E0E\u8BB0\u5FC6\u5B58\u50A8\u51B2\u7A81",
+  ROOT_MISSING: "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55\u5F53\u524D\u4E0D\u53EF\u7528",
+  NOT_INITIALIZED: "\u77E5\u8BC6\u5E93\u5C1A\u672A\u521D\u59CB\u5316",
+  LIBRARY_LOCKED: "\u77E5\u8BC6\u5E93\u6B63\u88AB\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u5199\u5165\uFF0C\u5F53\u524D\u5B9E\u4F8B\u4E3A\u53EA\u8BFB",
+  LIBRARY_DISPOSED: "\u77E5\u8BC6\u5E93\u670D\u52A1\u5DF2\u505C\u7528",
+  LIBRARY_UNAVAILABLE: "\u77E5\u8BC6\u5E93\u5F53\u524D\u4E0D\u53EF\u7528",
+  LOAD_FAILED: "\u77E5\u8BC6\u5E93\u52A0\u8F7D\u5931\u8D25",
+  OFFER_FAILED: "\u5F52\u96C6\u5199\u5165\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5"
+};
+function bridgeReasonMessage(code) {
+  return BRIDGE_REASON_MESSAGES[code] || "\u77E5\u8BC6\u5E93\u5F53\u524D\u4E0D\u53EF\u7528";
+}
+function bridgeReasonStatus(code) {
+  if (code === "LIBRARY_LOCKED") return 423;
+  if (code === "ROOT_MISSING" || code === "NOT_INITIALIZED") return 409;
+  return 503;
+}
+function bridgeOfferRejected(code, message, status) {
+  const error = { code: String(code || "OFFER_FAILED"), message: String(message || bridgeReasonMessage("OFFER_FAILED")) };
+  if (Number.isInteger(status)) error.status = status;
+  return { ok: false, duplicate: false, status: "rejected", error };
+}
+function bridgeTitleFromRel(rel) {
+  const name2 = String(rel ?? "").split("/").pop() || String(rel ?? "");
+  return name2.replace(/\.[^.]+$/, "") || name2;
+}
+function isArchivedRel(rel) {
+  return rel === ARCHIVE_DIR || String(rel).startsWith(`${ARCHIVE_DIR}/`);
+}
+function isInboxRel(rel) {
+  return rel === "03-\u6536\u96C6\u7BB1" || String(rel).startsWith(KNOWLEDGE_INBOX_PREFIX);
+}
+function relMatchesPrefix(rel, prefix) {
+  return rel === prefix || rel.startsWith(`${prefix}/`);
+}
+function extractBridgeRef(refOrRel) {
+  let raw = refOrRel;
+  let expectedLibraryId = null;
+  if (isPlainObject(raw)) {
+    if (typeof raw.libraryId === "string" && raw.libraryId) expectedLibraryId = raw.libraryId;
+    if (typeof raw.rel === "string" && raw.rel.trim()) raw = raw.rel;
+    else if (typeof raw.id === "string" && raw.id.trim()) raw = raw.id;
+    else if (typeof raw.ref === "string" && raw.ref.trim()) raw = raw.ref;
+    else return { ok: false, reason: "INVALID_REF" };
+  }
+  if (typeof raw !== "string") return { ok: false, reason: "INVALID_REF" };
+  let value = raw.trim();
+  if (!value) return { ok: false, reason: "INVALID_REF" };
+  if (value.toLowerCase().startsWith(KNOWLEDGE_DOC_ID_PREFIX)) value = value.slice(KNOWLEDGE_DOC_ID_PREFIX.length);
+  if (!value) return { ok: false, reason: "INVALID_REF" };
+  return { ok: true, raw: value, expectedLibraryId };
+}
+function parseBridgeScope(raw) {
+  const out = { prefixes: [], projectIds: [], includeInbox: false, filtered: false, invalid: false };
+  if (raw === void 0 || raw === null || raw === "") return out;
+  const addPrefix = (value) => {
+    if (typeof value !== "string") {
+      out.invalid = true;
+      return;
+    }
+    const trimmed = value.trim();
+    if (!trimmed) {
+      out.invalid = true;
+      return;
+    }
+    const clean = safeRel(trimmed);
+    if (!clean) {
+      out.invalid = true;
+      return;
+    }
+    if (isInboxRel(clean)) out.includeInbox = true;
+    if (!isArchivedRel(clean)) out.prefixes.push(clean);
+  };
+  if (typeof raw === "string") {
+    out.filtered = true;
+    addPrefix(raw);
+    out.prefixes = [...new Set(out.prefixes)];
+    return out;
+  }
+  if (Array.isArray(raw)) {
+    out.filtered = true;
+    for (const entry of raw) addPrefix(entry);
+    out.prefixes = [...new Set(out.prefixes)];
+    return out;
+  }
+  if (!isPlainObject(raw)) {
+    out.invalid = true;
+    return out;
+  }
+  if (own(raw, "includeInbox") && raw.includeInbox !== void 0) {
+    if (raw.includeInbox === true) out.includeInbox = true;
+    else if (raw.includeInbox !== false) out.invalid = true;
+  }
+  for (const key of ["relPrefix", "prefix", "relPrefixes", "prefixes"]) {
+    if (!own(raw, key) || raw[key] === void 0 || raw[key] === null) continue;
+    out.filtered = true;
+    const value = raw[key];
+    if (Array.isArray(value)) {
+      for (const entry of value) addPrefix(entry);
+    } else {
+      addPrefix(value);
+    }
+  }
+  const addProject = (value) => {
+    if (typeof value !== "string" || !value.trim()) {
+      out.invalid = true;
+      return;
+    }
+    out.projectIds.push(value.trim());
+  };
+  for (const key of ["projectId", "projectIds"]) {
+    if (!own(raw, key) || raw[key] === void 0 || raw[key] === null) continue;
+    out.filtered = true;
+    if (key === "projectIds") {
+      if (!Array.isArray(raw[key])) out.invalid = true;
+      else for (const entry of raw[key]) addProject(entry);
+    } else {
+      addProject(raw[key]);
+    }
+  }
+  out.prefixes = [...new Set(out.prefixes)];
+  out.projectIds = [...new Set(out.projectIds)];
+  return out;
+}
+function validateBridgeCollectionInput(input) {
+  const fail = (code, message) => ({ ok: false, code, message });
+  if (!isPlainObject(input)) return fail("INVALID_INPUT", "\u5F52\u96C6\u53C2\u6570\u5FC5\u987B\u662F\u5BF9\u8C61");
+  if (typeof input.turnKey !== "string") return fail("INVALID_TURN_KEY", "turnKey \u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+  const turnKey = input.turnKey.trim();
+  if (!turnKey || turnKey.length > BRIDGE_MAX_TURN_KEY || /[\u0000-\u001f\u007f]/.test(turnKey)) {
+    return fail("INVALID_TURN_KEY", "turnKey \u5FC5\u987B\u975E\u7A7A\u4E14\u4E0D\u8D85\u8FC7 200 \u4E2A\u5B57\u7B26");
+  }
+  if (typeof input.sessionId !== "string") return fail("INVALID_SESSION_ID", "sessionId \u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+  const sessionId = input.sessionId.trim();
+  if (!sessionId || sessionId.length > BRIDGE_MAX_SESSION_ID || /[\u0000-\u001f\u007f]/.test(sessionId)) {
+    return fail("INVALID_SESSION_ID", "sessionId \u5FC5\u987B\u975E\u7A7A\u4E14\u4E0D\u8D85\u8FC7 200 \u4E2A\u5B57\u7B26");
+  }
+  let title = "\u4F1A\u8BDD\u6458\u8BB0";
+  if (input.title !== void 0 && input.title !== null) {
+    if (typeof input.title !== "string") return fail("INVALID_TITLE", "title \u5FC5\u987B\u662F\u5B57\u7B26\u4E32");
+    if (input.title.length > 400) return fail("INVALID_TITLE", "title \u8FC7\u957F");
+    const cleaned = oneLine(input.title, 160).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").replace(/^[.\s]+/, "").trim();
+    if (cleaned) {
+      const candidate = safeName(cleaned.slice(0, BRIDGE_MAX_COLLECTION_TITLE));
+      if (candidate) title = candidate;
+    }
+  }
+  if (typeof input.content !== "string") return fail("INVALID_CONTENT", "content \u5FC5\u987B\u662F\u5F15\u64CE\u751F\u6210\u7684\u77ED\u6458\u8BB0\u6587\u672C");
+  const content = input.content.replace(/\r\n?/g, "\n").trim();
+  if (!content) return fail("INVALID_CONTENT", "content \u4E0D\u80FD\u4E3A\u7A7A");
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(content)) return fail("INVALID_CONTENT", "content \u542B\u6709\u65E0\u6548\u63A7\u5236\u5B57\u7B26");
+  if (Array.from(content).length > BRIDGE_MAX_COLLECTION_CONTENT) {
+    return fail("CONTENT_TOO_LONG", "content \u4EC5\u63A5\u53D7\u4E0D\u8D85\u8FC7 4000 \u5B57\u7684\u5F15\u64CE\u6458\u8BB0");
+  }
+  if (!Array.isArray(input.sources)) return fail("INVALID_SOURCES", "sources \u5FC5\u987B\u662F\u6570\u7EC4");
+  if (input.sources.length > BRIDGE_MAX_COLLECTION_SOURCES) return fail("TOO_MANY_SOURCES", "sources \u6700\u591A 20 \u9879");
+  const sources = [];
+  for (const source of input.sources) {
+    if (!isPlainObject(source)) return fail("INVALID_SOURCES", "sources \u542B\u6709\u65E0\u6548\u9879");
+    const out = {};
+    let hasRef = false;
+    if (source.id !== void 0 && source.id !== null) {
+      if (typeof source.id !== "string") return fail("INVALID_SOURCES", "sources.id \u5FC5\u987B\u662F\u5B57\u7B26\u4E32");
+      const id = source.id.trim();
+      if (!id || id.length > 200 || /[\u0000-\u001f\u007f]/.test(id)) return fail("INVALID_SOURCES", "sources.id \u65E0\u6548");
+      out.id = id;
+      hasRef = true;
+    }
+    if (source.rel !== void 0 && source.rel !== null) {
+      if (typeof source.rel !== "string") return fail("INVALID_SOURCES", "sources.rel \u5FC5\u987B\u662F\u5B57\u7B26\u4E32");
+      const rel = safeRel(source.rel);
+      if (!rel || isArchivedRel(rel)) return fail("INVALID_SOURCES", "sources.rel \u65E0\u6548");
+      out.rel = rel;
+      hasRef = true;
+    }
+    if (!hasRef) return fail("INVALID_SOURCES", "sources \u6BCF\u9879\u81F3\u5C11\u9700\u8981 id \u6216 rel");
+    if (source.hash !== void 0 && source.hash !== null) {
+      if (typeof source.hash !== "string" || !/^[A-Za-z0-9:_-]{1,128}$/.test(source.hash)) {
+        return fail("INVALID_SOURCES", "sources.hash \u65E0\u6548");
+      }
+      out.hash = source.hash;
+    }
+    if (source.title !== void 0 && source.title !== null) {
+      if (typeof source.title !== "string") return fail("INVALID_SOURCES", "sources.title \u5FC5\u987B\u662F\u5B57\u7B26\u4E32");
+      out.title = oneLine(source.title, 200);
+    }
+    sources.push(out);
+  }
+  let reason = null;
+  if (input.reason !== void 0 && input.reason !== null) {
+    if (typeof input.reason !== "string") return fail("INVALID_REASON", "reason \u5FC5\u987B\u662F\u5B57\u7B26\u4E32");
+    if (input.reason.length > 400) return fail("INVALID_REASON", "reason \u8FC7\u957F");
+    reason = oneLine(input.reason, 200).trim() || null;
+  }
+  return { ok: true, value: { turnKey, sessionId, title, content, sources, reason } };
+}
+function createKnowledgeBridge(getLibrary, options = {}) {
+  const readLibrary = typeof getLibrary === "function" ? getLibrary : () => getLibrary;
+  const opts = isPlainObject(options) ? options : {};
+  const isServiceDisposed = typeof opts.isDisposed === "function" ? opts.isDisposed : () => false;
+  const rootReason = typeof opts.rootReason === "function" ? opts.rootReason : () => "DATA_ROOT_UNCONFIGURED";
+  const listeners = /* @__PURE__ */ new Set();
+  async function loadState() {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (isServiceDisposed()) return { lib: null, reason: "LIBRARY_DISPOSED" };
+      const lib = readLibrary();
+      if (!lib) {
+        const reason = rootReason();
+        return { lib: null, reason: typeof reason === "string" && reason ? reason : "DATA_ROOT_UNCONFIGURED" };
+      }
+      if (lib.disposed) return { lib: null, reason: "LIBRARY_DISPOSED" };
+      if (!lib.loaded) {
+        try {
+          await lib.load();
+        } catch {
+        }
+        continue;
+      }
+      if (lib.disposed || readLibrary() !== lib) continue;
+      if (lib.missingRoot || !existsSync(lib.root)) return { lib: null, reason: "ROOT_MISSING" };
+      if (!lib.state || !lib.state.initialized) return { lib: null, reason: "NOT_INITIALIZED" };
+      if (lib.readOnly || !lib.lockHeld) return { lib: null, reason: "LIBRARY_LOCKED" };
+      return { lib, reason: null };
+    }
+    return { lib: null, reason: "LIBRARY_UNAVAILABLE" };
+  }
+  async function searchAuthorized(query, searchOptions = {}) {
+    try {
+      const state = await loadState();
+      if (!state.lib) return { available: false, items: [], libraryId: null, reason: state.reason };
+      const lib = state.lib;
+      const libraryId = lib.state.libraryId || null;
+      const revision = Number.isInteger(lib.state.revision) ? lib.state.revision : 0;
+      const empty = (extra = {}) => ({ available: true, items: [], libraryId, revision, ...extra });
+      const optionsInput = isPlainObject(searchOptions) ? searchOptions : {};
+      let limit = Number(optionsInput.limit);
+      limit = Number.isFinite(limit) ? Math.min(Math.max(Math.floor(limit), 1), BRIDGE_MAX_LIMIT) : BRIDGE_DEFAULT_LIMIT;
+      if (typeof query !== "string") return empty();
+      const q = query.trim().toLowerCase().slice(0, BRIDGE_MAX_QUERY_CHARS);
+      if (!q) return empty();
+      const scope = parseBridgeScope(optionsInput.scope);
+      if (scope.invalid) return empty({ reason: "INVALID_SCOPE" });
+      const allowedPrefixes = [...scope.prefixes];
+      const projects = isPlainObject(lib.state.projects) ? lib.state.projects : {};
+      for (const projectId of scope.projectIds) {
+        if (!own(projects, projectId)) continue;
+        const project = projects[projectId];
+        if (!isPlainObject(project) || typeof project.rel !== "string") continue;
+        const cleanRel = safeRel(project.rel);
+        if (!cleanRel || isArchivedRel(cleanRel)) continue;
+        if (isInboxRel(cleanRel)) scope.includeInbox = true;
+        if (!allowedPrefixes.includes(cleanRel)) allowedPrefixes.push(cleanRel);
+      }
+      if (scope.filtered && allowedPrefixes.length === 0) return empty();
+      const docs = isPlainObject(lib.state.docs) ? lib.state.docs : {};
+      const candidates = [];
+      for (const [rel, doc] of Object.entries(docs)) {
+        if (!doc || doc.kind !== "document") continue;
+        if (typeof rel !== "string" || !safeRel(rel)) continue;
+        if (isArchivedRel(rel)) continue;
+        if (!scope.includeInbox && isInboxRel(rel)) continue;
+        if (allowedPrefixes.length > 0 && !allowedPrefixes.some((prefix) => relMatchesPrefix(rel, prefix))) continue;
+        if (Number(doc.size) > MAX_TEXT_BYTES) continue;
+        let bytes;
+        try {
+          const safe = await lib.resolveSafe(rel);
+          const info = await lstat(safe.abs);
+          if (info.isSymbolicLink() || !info.isFile() || info.size > MAX_TEXT_BYTES) continue;
+          bytes = await readFile(safe.abs);
+        } catch {
+          continue;
+        }
+        if (!bytes || bytes.length > MAX_TEXT_BYTES) continue;
+        const text = bytes.toString("utf8");
+        const title = bridgeTitleFromRel(rel);
+        const nameHit = title.toLowerCase().includes(q) || rel.toLowerCase().includes(q);
+        const index = text.toLowerCase().indexOf(q);
+        if (!nameHit && index < 0) continue;
+        const contentSnippet = index >= 0 ? text.slice(Math.max(0, index - 50), index + 120).replace(/\s+/g, " ").trim() : text.slice(0, 120).replace(/\s+/g, " ").trim();
+        const excerpt = (index >= 0 ? contentSnippet : `${rel} \xB7 ${contentSnippet}`).trim().slice(0, BRIDGE_MAX_EXCERPT_CHARS);
+        candidates.push({
+          score: (nameHit ? 10 : 0) + (index >= 0 ? 1 : 0),
+          item: { id: `${KNOWLEDGE_DOC_ID_PREFIX}${rel}`, rel, title, excerpt, hash: sha256(bytes), revision }
+        });
+        if (candidates.length >= BRIDGE_MAX_CANDIDATES) break;
+      }
+      candidates.sort((a, b) => b.score - a.score || a.item.rel.localeCompare(b.item.rel));
+      return { available: true, items: candidates.slice(0, limit).map((entry) => entry.item), libraryId, revision };
+    } catch {
+      return { available: false, items: [], libraryId: null, reason: "SEARCH_FAILED" };
+    }
+  }
+  async function resolveAuthorized(refOrRel) {
+    try {
+      const state = await loadState();
+      if (!state.lib) return { available: false, reason: state.reason };
+      const lib = state.lib;
+      const extracted = extractBridgeRef(refOrRel);
+      if (!extracted.ok) return { available: false, reason: extracted.reason };
+      const libraryId = lib.state.libraryId || null;
+      if (extracted.expectedLibraryId && extracted.expectedLibraryId !== libraryId) {
+        return { available: false, reason: "LIBRARY_CHANGED" };
+      }
+      const clean = safeRel(extracted.raw);
+      if (!clean) return { available: false, reason: "INVALID_PATH" };
+      if (isArchivedRel(clean)) return { available: false, reason: "ARCHIVED" };
+      const docs = isPlainObject(lib.state.docs) ? lib.state.docs : {};
+      const doc = own(docs, clean) ? docs[clean] : null;
+      if (!doc) return { available: false, reason: "NOT_INDEXED" };
+      if (doc.kind !== "document") return { available: false, reason: "NOT_DOCUMENT" };
+      let safe;
+      try {
+        safe = await lib.resolveSafe(clean);
+      } catch (error) {
+        return { available: false, reason: error instanceof KnowledgeError ? error.code : "INVALID_PATH" };
+      }
+      let info;
+      try {
+        info = await lstat(safe.abs);
+      } catch (error) {
+        return { available: false, reason: error?.code === "ENOENT" || error?.code === "ENOTDIR" ? "NOT_FOUND" : "UNREADABLE" };
+      }
+      if (info.isSymbolicLink()) return { available: false, reason: "PATH_ESCAPE" };
+      if (!info.isFile()) return { available: false, reason: "NOT_FOUND" };
+      if (info.size > BRIDGE_MAX_HASH_BYTES) return { available: false, reason: "FILE_TOO_LARGE" };
+      let bytes;
+      try {
+        bytes = await readFile(safe.abs);
+      } catch (error) {
+        return { available: false, reason: error?.code === "ENOENT" ? "NOT_FOUND" : "UNREADABLE" };
+      }
+      if (bytes.length > BRIDGE_MAX_HASH_BYTES) return { available: false, reason: "FILE_TOO_LARGE" };
+      return {
+        available: true,
+        id: `${KNOWLEDGE_DOC_ID_PREFIX}${clean}`,
+        rel: clean,
+        title: bridgeTitleFromRel(clean),
+        hash: sha256(bytes),
+        revision: Number.isInteger(lib.state.revision) ? lib.state.revision : 0,
+        libraryId
+      };
+    } catch {
+      return { available: false, reason: "RESOLVE_FAILED" };
+    }
+  }
+  async function offerCollection(input) {
+    try {
+      const validation = validateBridgeCollectionInput(input);
+      if (!validation.ok) return bridgeOfferRejected(validation.code, validation.message, 400);
+      const state = await loadState();
+      if (!state.lib) {
+        const code = state.reason || "LIBRARY_UNAVAILABLE";
+        return bridgeOfferRejected(code, bridgeReasonMessage(code), bridgeReasonStatus(code));
+      }
+      const value = validation.value;
+      try {
+        const result = await state.lib.offerCollectionPending({
+          dedupeKey: `${KNOWLEDGE_COLLECTION_DEDUPE_PREFIX}${value.turnKey}`,
+          turnKey: value.turnKey,
+          sessionId: value.sessionId,
+          title: value.title,
+          content: value.content,
+          sources: value.sources,
+          reason: value.reason
+        });
+        return {
+          ok: true,
+          duplicate: result.duplicate === true,
+          rel: result.rel,
+          revision: result.revision,
+          status: "pending",
+          libraryId: state.lib.state.libraryId || null
+        };
+      } catch (error) {
+        if (error instanceof KnowledgeError) return bridgeOfferRejected(error.code, error.message, error.status);
+        return bridgeOfferRejected("OFFER_FAILED", bridgeReasonMessage("OFFER_FAILED"), 500);
+      }
+    } catch {
+      return bridgeOfferRejected("OFFER_FAILED", bridgeReasonMessage("OFFER_FAILED"), 500);
+    }
+  }
+  function onChange(listener) {
+    if (typeof listener !== "function") return () => {
+    };
+    if (isServiceDisposed()) return () => {
+    };
+    listeners.add(listener);
+    let active = true;
+    return () => {
+      if (!active) return;
+      active = false;
+      listeners.delete(listener);
+    };
+  }
+  function emit(event) {
+    for (const listener of [...listeners]) {
+      try {
+        const result = listener(event);
+        if (result && typeof result.catch === "function") result.catch(() => {
+        });
+      } catch {
+      }
+    }
+  }
+  function emitFromLibrary(lib, event) {
+    if (isServiceDisposed()) return;
+    if (readLibrary() !== lib) return;
+    const changes = Array.isArray(event?.changes) ? event.changes.map((entry) => ({ revision: entry.revision, type: entry.type, rel: entry.rel, at: entry.at })) : [];
+    emit({
+      type: "docs-changed",
+      libraryId: lib.state?.libraryId || null,
+      revision: Number.isInteger(lib.state?.revision) ? lib.state.revision : 0,
+      at: typeof event?.at === "string" && event.at ? event.at : nowIso(),
+      reason: typeof event?.reason === "string" ? event.reason : "scan",
+      changes
+    });
+  }
+  function notifyControllerEvent(event) {
+    emit({
+      type: event?.type === "library-disposed" ? "library-disposed" : "library-rebound",
+      libraryId: event?.libraryId ?? null,
+      revision: Number.isInteger(event?.revision) ? event.revision : 0,
+      at: typeof event?.at === "string" && event.at ? event.at : nowIso(),
+      reason: typeof event?.reason === "string" ? event.reason : void 0
+    });
+  }
+  function clearListeners() {
+    listeners.clear();
+  }
+  async function getSessionBinding(sessionId) {
+    try {
+      if (typeof sessionId !== "string" || !sessionId.trim()) return { projectId: null, pinned: [] };
+      const state = await loadState();
+      if (!state.lib) return { projectId: null, pinned: [] };
+      const result = await state.lib.getBinding(sessionId.trim());
+      return {
+        projectId: result?.binding?.projectId ?? null,
+        pinned: Array.isArray(result?.binding?.pinned) ? [...result.binding.pinned] : []
+      };
+    } catch {
+      return { projectId: null, pinned: [] };
+    }
+  }
+  const service = {
+    version: BRIDGE_CONTRACT_VERSION,
+    searchAuthorized,
+    resolveAuthorized,
+    offerCollection,
+    onChange,
+    search: searchAuthorized,
+    resolve: resolveAuthorized,
+    getSessionBinding
+  };
+  Object.defineProperties(service, {
+    _emitFromLibrary: { value: emitFromLibrary, enumerable: false },
+    _notifyControllerEvent: { value: notifyControllerEvent, enumerable: false },
+    _clearListeners: { value: clearListeners, enumerable: false },
+    _listenerCount: { get: () => listeners.size, enumerable: false }
+  });
+  return service;
+}
+async function readSettings(file) {
+  try {
+    const parsed = JSON.parse(await readFile(file, "utf8"));
+    return isPlainObject(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+function createKnowledgeController({ config = {}, env = process.env, admit, settingsFile: explicitSettingsFile = null, watchEnabled = true }) {
+  const settingsFile = explicitSettingsFile || join(settingsDir(env), "no996-workbench-knowledge.json");
+  let library = null;
+  let activeRoot = null;
+  let activeSource = null;
+  let activeError = null;
+  let bindingToken = 0;
+  let disposed = false;
+  const bridge = createKnowledgeBridge(() => library, {
+    isDisposed: () => disposed,
+    rootReason: () => activeError || "DATA_ROOT_UNCONFIGURED"
+  });
+  function rootLocked() {
+    return Boolean(typeof config?.dataRoot === "string" && config.dataRoot.trim() || envValue(env, DATA_ROOT_ENV));
+  }
+  async function rebind() {
+    const my = ++bindingToken;
+    let persisted = {};
+    if (!rootLocked()) {
+      persisted = await readSettings(settingsFile);
+      if (my !== bindingToken) return;
+    }
+    const resolution = resolveConfiguredRoot(config, env, persisted);
+    if (my !== bindingToken) return;
+    const previous = library;
+    library = null;
+    try {
+      previous?.dispose();
+    } catch {
+    }
+    activeRoot = resolution.root || null;
+    activeSource = resolution.source || null;
+    activeError = resolution.ok ? null : resolution.code;
+    if (disposed) return;
+    if (!resolution.ok) {
+      bridge._notifyControllerEvent({ type: "library-rebound", libraryId: null, revision: 0, reason: activeError, at: nowIso() });
+      return;
+    }
+    const lib = new KnowledgeLibrary(resolution.root, env, {
+      onDocsChanged: (event) => bridge._emitFromLibrary(lib, event)
+    });
+    library = lib;
+    await lib.load();
+    if (my !== bindingToken || disposed) {
+      try {
+        lib.dispose();
+      } catch {
+      }
+      if (library === lib) library = null;
+      return;
+    }
+    if (lib.state.initialized) {
+      await lib.reconcile("startup").catch(() => {
+      });
+      if (my !== bindingToken || disposed) return;
+    }
+    if (watchEnabled) lib.startWatching();
+    activeError = null;
+    bridge._notifyControllerEvent({
+      type: "library-rebound",
+      libraryId: lib.state.libraryId || null,
+      revision: Number.isInteger(lib.state.revision) ? lib.state.revision : 0,
+      reason: "bound",
+      at: nowIso()
+    });
+  }
+  function publicMeta() {
+    const settingsEditable = !rootLocked();
+    const base = {
+      plugin: { id: PLUGIN_ID, version: PLUGIN_VERSION, name: PLUGIN_ID },
+      configured: false,
+      root: null,
+      rootSource: activeSource || null,
+      rootError: activeError || "DATA_ROOT_UNCONFIGURED",
+      settingsEditable,
+      initialized: false,
+      libraryId: null,
+      revision: 0,
+      docsCount: 0,
+      skillsCount: 0,
+      projectsCount: 0,
+      lastScanAt: null,
+      lastScanError: null,
+      lastChangeAt: null,
+      watcher: "off",
+      missingRoot: false,
+      readOnly: false,
+      lockConflict: null,
+      template: TOP_DIRS,
+      projectSubdirs: PROJECT_SUBDIRS
+    };
+    if (!activeRoot) return base;
+    if (!library) return { ...base, root: activeRoot };
+    return { ...library.meta(), rootSource: activeSource, rootError: null, settingsEditable };
+  }
+  function unconfiguredChanges(since, all) {
+    const reset = all ? false : typeof since !== "number" || !Number.isFinite(since) || since < 0 || since > 0;
+    return { revision: 0, libraryId: null, reset, changes: [], lastScanAt: null, initialized: false, missingRoot: false, watcher: "off", lastChangeAt: null };
+  }
+  async function handler(request, response, peer) {
+    try {
+      let admission;
+      if (peer) admission = { peer };
+      else {
+        try {
+          admission = await admit(request);
+        } catch {
+          admission = { rejection: 401 };
+        }
+      }
+      if (!admission || "rejection" in admission) {
+        const status = typeof admission?.rejection === "number" ? admission.rejection : 401;
+        sendError(response, status, status === 401 ? "UNAUTHENTICATED" : "FORBIDDEN", "\u672A\u6388\u6743\u7684\u8BF7\u6C42");
+        return;
+      }
+      const admitted = admission.peer;
+      if (!admitted || admitted.principal?.kind !== "owner" || admitted.signal?.aborted) {
+        sendError(response, 403, "FORBIDDEN", "\u4EC5\u5DF2\u8BA4\u8BC1\u7684 owner \u53EF\u4EE5\u8BBF\u95EE\u77E5\u8BC6\u5E93");
+        return;
+      }
+      const url = new URL(request.url ?? "/", "http://dsh.invalid");
+      const pathname = url.pathname;
+      let sub = pathname.startsWith(`${API_PREFIX}/`) ? pathname.slice(API_PREFIX.length + 1) : pathname === API_PREFIX ? "" : null;
+      if (sub === null) {
+        sendError(response, 404, "NOT_FOUND", "\u63A5\u53E3\u4E0D\u5B58\u5728");
+        return;
+      }
+      const method = String(request.method ?? "GET").toUpperCase();
+      let body = {};
+      if (method !== "GET" && method !== "HEAD") {
+        let raw;
+        try {
+          raw = await readBody(request);
+        } catch (error) {
+          if (error?.code === "BODY_TOO_LARGE") {
+            sendError(response, 413, "BODY_TOO_LARGE", "\u8BF7\u6C42\u4F53\u8D85\u8FC7\u4E0A\u9650");
+            return;
+          }
+          sendError(response, 400, "INVALID_INPUT", "\u65E0\u6CD5\u8BFB\u53D6\u8BF7\u6C42\u4F53");
+          return;
+        }
+        if (raw.length > 0) {
+          try {
+            const parsed = JSON.parse(raw.toString("utf8"));
+            if (!isPlainObject(parsed)) throw new Error("not object");
+            body = parsed;
+          } catch {
+            sendError(response, 400, "INVALID_INPUT", "\u8BF7\u6C42\u4F53\u5FC5\u987B\u662F\u5408\u6CD5 JSON \u5BF9\u8C61");
+            return;
+          }
+        }
+      }
+      if (sub === "" || sub === "/") sub = "meta";
+      if (sub === "meta" && method === "GET") {
+        sendJson(response, 200, publicMeta());
+        return;
+      }
+      if (sub === "config" && method === "POST") {
+        if (rootLocked()) {
+          sendError(response, 403, "ROOT_LOCKED", "\u5F53\u524D Host \u7684\u6570\u636E\u6839\u7531\u542F\u52A8\u914D\u7F6E\u56FA\u5B9A\uFF0C\u4E0D\u80FD\u5728\u9762\u677F\u4E2D\u66F4\u6539");
+          return;
+        }
+        const validation = validateRoot(body.dataRoot, env);
+        if (!validation.ok) {
+          sendError(response, 400, validation.code, rootMessage(validation.code));
+          return;
+        }
+        try {
+          await mkdir(settingsDir(env), { recursive: true });
+          await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: validation.root }, null, 2)}
+`);
+        } catch {
+          sendError(response, 500, "SETTINGS_WRITE_FAILED", rootMessage("SETTINGS_WRITE_FAILED"));
+          return;
+        }
+        await rebind();
+        sendJson(response, 200, publicMeta());
+        return;
+      }
+      if (sub === "bootstrap/preview" && method === "POST") {
+        let candidate;
+        if (body.dataRoot !== void 0 && body.dataRoot !== null && body.dataRoot !== "") {
+          candidate = validateRoot(body.dataRoot, env);
+        } else if (activeRoot) {
+          candidate = validateRoot(activeRoot, env);
+        } else {
+          candidate = { ok: false, code: activeError || "DATA_ROOT_UNCONFIGURED" };
+        }
+        if (!candidate.ok) {
+          sendError(response, 400, candidate.code || "DATA_ROOT_UNCONFIGURED", rootMessage(candidate.code));
+          return;
+        }
+        const root = candidate.root;
+        let rootExists = false;
+        let rootIsDir = false;
+        let rootConflict = false;
+        try {
+          const st = await stat(root);
+          rootExists = true;
+          if (st.isDirectory()) rootIsDir = true;
+          else rootConflict = true;
+        } catch {
+        }
+        const dirs = [];
+        for (const dir of TOP_DIRS) {
+          let status = "missing";
+          if (rootExists) {
+            if (!rootIsDir) status = "conflict";
+            else {
+              try {
+                const st = await lstat(join(root, dir.name));
+                if (st.isSymbolicLink() || !st.isDirectory()) status = "conflict";
+                else status = "existing";
+              } catch {
+                status = "missing";
+              }
+            }
+          }
+          dirs.push({ name: dir.name, desc: dir.desc, status, children: [...dir.children] });
+        }
+        sendJson(response, 200, { root, rootExists, rootIsDir, rootConflict, dirs, template: TOP_DIRS });
+        return;
+      }
+      if (sub === "bootstrap/confirm" && method === "POST") {
+        normalizeSubdirRequests(body.subdirs);
+        const locked = rootLocked();
+        if (body.dataRoot !== void 0 && body.dataRoot !== null && body.dataRoot !== "") {
+          const validation = validateRoot(body.dataRoot, env);
+          if (!validation.ok) {
+            sendError(response, 400, validation.code, rootMessage(validation.code));
+            return;
+          }
+          if (locked) {
+            if (!activeRoot || !samePath(validation.root, activeRoot)) {
+              sendError(response, 403, "ROOT_LOCKED", "\u5F53\u524D Host \u7684\u6570\u636E\u6839\u7531\u542F\u52A8\u914D\u7F6E\u56FA\u5B9A\uFF0C\u4E0D\u80FD\u66F4\u6539");
+              return;
+            }
+          } else if (!activeRoot || !samePath(validation.root, activeRoot)) {
+            try {
+              await mkdir(settingsDir(env), { recursive: true });
+              await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: validation.root }, null, 2)}
+`);
+            } catch {
+              sendError(response, 500, "SETTINGS_WRITE_FAILED", rootMessage("SETTINGS_WRITE_FAILED"));
+              return;
+            }
+            await rebind();
+          }
+        }
+        if (!library) {
+          sendError(response, 503, activeError || "DATA_ROOT_UNCONFIGURED", rootMessage(activeError || "DATA_ROOT_UNCONFIGURED"));
+          return;
+        }
+        const includeTemplates = body.includeTemplates === true || body.fullSubdirs === true;
+        const result = await library.initLibrary({ includeTemplates, fullSubdirs: body.fullSubdirs === true, subdirs: body.subdirs });
+        await library.reconcile("bootstrap");
+        if (watchEnabled) library.startWatching();
+        sendJson(response, 200, { ...result, ...publicMeta(), revision: library.state.revision });
+        return;
+      }
+      if (sub === "changes" && method === "GET") {
+        const rawSince = url.searchParams.get("since");
+        const since = rawSince === null || rawSince === "" ? 0 : Number(rawSince);
+        const rawWait = Number(url.searchParams.get("wait") || 0);
+        const wait = Number.isFinite(rawWait) ? Math.min(Math.max(Math.floor(rawWait), 0), MAX_WAIT_MS) : 0;
+        const all = url.searchParams.get("all") === "1" || url.searchParams.get("history") === "1";
+        if (!library) {
+          sendJson(response, 200, unconfiguredChanges(since, all));
+          return;
+        }
+        let snapshot = library.changesSnapshot(since, { all });
+        if (!all && wait > 0 && snapshot.revision === since && !snapshot.reset) {
+          const controller = new AbortController();
+          const onClose = () => {
+            if (!response.writableEnded) controller.abort();
+          };
+          response.on("close", onClose);
+          request.on("aborted", onClose);
+          await library.waitForRevisionChange(since, wait, (cb) => {
+            if (controller.signal.aborted) {
+              cb();
+              return () => {
+              };
+            }
+            controller.signal.addEventListener("abort", cb, { once: true });
+            return () => controller.signal.removeEventListener("abort", cb);
+          });
+          response.removeListener("close", onClose);
+          request.removeListener("aborted", onClose);
+          if (controller.signal.aborted || response.destroyed) return;
+          snapshot = library.changesSnapshot(since, { all });
+        }
+        sendJson(response, 200, snapshot);
+        return;
+      }
+      const activeLibrary = library;
+      if (!activeLibrary) {
+        sendError(response, 503, activeError || "DATA_ROOT_UNCONFIGURED", rootMessage(activeError || "DATA_ROOT_UNCONFIGURED"));
+        return;
+      }
+      switch (`${method} ${sub}`) {
+        case "GET tree":
+          sendJson(response, 200, await activeLibrary.tree());
+          return;
+        case "GET skills":
+          sendJson(response, 200, { skills: await activeLibrary.skills(), revision: activeLibrary.state.revision, lastScanAt: activeLibrary.lastScanAt });
+          return;
+        case "GET projects":
+          sendJson(response, 200, { projects: await activeLibrary.listProjects(), revision: activeLibrary.state.revision });
+          return;
+        case "POST document/read":
+          sendJson(response, 200, await activeLibrary.readDocument(body.rel));
+          return;
+        case "POST document/save":
+          sendJson(response, 200, await activeLibrary.saveDocument(body.rel, body.content, body.expectedHash));
+          return;
+        case "POST document/create":
+          sendJson(response, 200, await activeLibrary.createDocument(body));
+          return;
+        case "POST document/move":
+          sendJson(response, 200, await activeLibrary.moveDocument(body));
+          return;
+        case "POST document/delete": {
+          if (body.confirm !== true) {
+            sendError(response, 400, "CONFIRM_REQUIRED", "\u5220\u9664\u9700\u8981\u660E\u786E\u786E\u8BA4");
+            return;
+          }
+          sendJson(response, 200, await activeLibrary.deleteDocument(body));
+          return;
+        }
+        case "POST search":
+          sendJson(response, 200, { results: await activeLibrary.search(body) });
+          return;
+        case "POST project/create":
+          sendJson(response, 200, await activeLibrary.createProject(body));
+          return;
+        case "POST delivery/set":
+          sendJson(response, 200, await activeLibrary.setDelivery(body));
+          return;
+        case "POST sync":
+          await activeLibrary.reconcile("manual");
+          sendJson(response, 200, { revision: activeLibrary.state.revision, lastScanAt: activeLibrary.lastScanAt });
+          return;
+        case "POST inbox/offer":
+          sendJson(response, 200, await activeLibrary.offerInbox(body));
+          return;
+        case "POST session/binding/get":
+          sendJson(response, 200, await activeLibrary.getBinding(body.sessionId));
+          return;
+        case "POST session/binding/set":
+          sendJson(response, 200, await activeLibrary.setBinding(body));
+          return;
+        default:
+          sendError(response, 404, "NOT_FOUND", "\u63A5\u53E3\u4E0D\u5B58\u5728\u6216\u65B9\u6CD5\u4E0D\u53D7\u652F\u6301");
+          return;
+      }
+    } catch (error) {
+      if (response.writableEnded || response.destroyed) return;
+      if (!response.headersSent) {
+        if (error instanceof KnowledgeError) sendError(response, error.status, error.code, error.message);
+        else if (error?.code === "ENOENT") sendError(response, 404, "NOT_FOUND", "\u76EE\u6807\u4E0D\u5B58\u5728");
+        else if (error?.code === "EACCES" || error?.code === "EPERM") sendError(response, 403, "ACCESS_DENIED", "\u6CA1\u6709\u8BBF\u95EE\u8BE5\u8DEF\u5F84\u7684\u6743\u9650");
+        else if (error?.code === "ENOTDIR" || error?.code === "EISDIR") sendError(response, 400, "INVALID_PATH", "\u8D44\u6E90\u8DEF\u5F84\u65E0\u6548");
+        else if (error?.code === "EEXIST") sendError(response, 409, "ALREADY_EXISTS", "\u76EE\u6807\u5DF2\u5B58\u5728");
+        else sendError(response, 500, "INTERNAL_ERROR", "\u77E5\u8BC6\u5E93\u5904\u7406\u8BF7\u6C42\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+      } else {
+        try {
+          response.end();
+        } catch {
+        }
+      }
+    }
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    bindingToken += 1;
+    const previous = library;
+    library = null;
+    const previousLibraryId = previous?.state?.libraryId ?? null;
+    const previousRevision = Number.isInteger(previous?.state?.revision) ? previous.state.revision : 0;
+    try {
+      previous?.dispose();
+    } catch {
+    }
+    bridge._notifyControllerEvent({
+      type: "library-disposed",
+      libraryId: previousLibraryId,
+      revision: previousRevision,
+      reason: "disposed",
+      at: nowIso()
+    });
+    bridge._clearListeners();
+  }
+  return {
+    handler,
+    rebind,
+    publicMeta,
+    dispose,
+    get library() {
+      return library;
+    },
+    get service() {
+      return bridge;
+    },
+    get bridge() {
+      return bridge;
+    },
+    get settingsFile() {
+      return settingsFile;
+    }
+  };
+}
+function createKnowledgeServer(options = {}) {
+  const ownerPeer = { principal: { kind: "owner" }, signal: new AbortController().signal };
+  const config = options.config ?? (options.dataRoot ? { dataRoot: options.dataRoot } : {});
+  const env = options.env ?? process.env;
+  const admit = typeof options.admission === "function" ? options.admission : () => ({ peer: ownerPeer });
+  const controller = createKnowledgeController({ config, env, admit, settingsFile: options.settingsFile ?? null, watchEnabled: options.watch !== false });
+  const ready = controller.rebind();
+  return {
+    handler: controller.handler,
+    get library() {
+      return controller.library;
+    },
+    get service() {
+      return controller.bridge;
+    },
+    get bridge() {
+      return controller.bridge;
+    },
+    get meta() {
+      return controller.publicMeta();
+    },
+    rebind: controller.rebind,
+    ready,
+    close: () => controller.dispose(),
+    dispose: () => controller.dispose()
+  };
+}
+function apply(ctx, config = {}) {
+  const controller = createKnowledgeController({
+    config,
+    env: process.env,
+    admit: (request) => ctx.connection.admit(request)
+  });
+  if (typeof ctx.provide === "function") {
+    ctx.provide(BRIDGE_SERVICE, controller.bridge);
+  }
+  ctx.effect(
+    () => ctx.webServer.register({
+      kind: "prefix",
+      path: API_PREFIX,
+      auth: "required",
+      handler: controller.handler
+    }),
+    "workbench-knowledge: authenticated API routes"
+  );
+  ctx.effect(() => () => {
+    try {
+      controller.dispose();
+    } catch {
+    }
+  }, "workbench-knowledge: release lock, watchers and waiters");
+  void controller.rebind();
+  return controller;
+}
+export {
+  API_PREFIX,
+  ARCHIVE_DIR,
+  BRIDGE_CONTRACT_VERSION,
+  BRIDGE_DEFAULT_LIMIT,
+  BRIDGE_MAX_COLLECTION_CONTENT,
+  BRIDGE_MAX_COLLECTION_SOURCES,
+  BRIDGE_MAX_COLLECTION_TITLE,
+  BRIDGE_MAX_LIMIT,
+  BRIDGE_MAX_QUERY_CHARS,
+  BRIDGE_MAX_SESSION_ID,
+  BRIDGE_MAX_TURN_KEY,
+  BRIDGE_SERVICE,
+  DATA_ROOT_ENV,
+  FALLBACK_WORKBENCH_DATA_ENV,
+  KNOWLEDGE_BRIDGE_SERVICE,
+  KNOWLEDGE_BRIDGE_VERSION,
+  KNOWLEDGE_COLLECTION_DEDUPE_PREFIX,
+  KNOWLEDGE_COLLECTION_DIR,
+  KNOWLEDGE_DOC_ID_PREFIX,
+  KNOWLEDGE_INBOX_PREFIX,
+  KnowledgeLibrary,
+  LIBRARY_DIRNAME,
+  LOCK_FILE,
+  Library,
+  MAX_CHANGES,
+  MAX_DRAFTS,
+  META_DIR,
+  PLUGIN_ID,
+  PLUGIN_VERSION,
+  PROJECT_SUBDIRS,
+  SETTINGS_DIR_ENV,
+  SKILLS_DIR,
+  STATE_FILE,
+  TOP_DIRS,
+  WORKBENCH_DATA_ENV,
+  apply,
+  createKnowledgeBridge,
+  createKnowledgeServer,
+  inject,
+  isWithin,
+  name,
+  parseFrontmatter,
+  resolveConfiguredRoot,
+  safeName,
+  safeRel,
+  settingsDir,
+  validateRoot
+};

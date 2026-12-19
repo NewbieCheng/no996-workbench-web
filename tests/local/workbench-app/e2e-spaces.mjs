@@ -42,15 +42,15 @@ try {
     title: document.title, text: document.body.innerText.slice(0, 3000),
     dialogs: document.querySelectorAll('[role="dialog"], dialog, [aria-modal="true"]').length,
     hasBrandMark: !!document.querySelector('[data-no996-mark], .no996-brand-mark, svg[class*="no996"]'),
-    hasMemoryEntry: /\u6211\u7684\u8bb0\u5fc6/.test(document.body.innerText),
-    hasViewsEntry: /\u5168\u90e8\u89c6\u56fe/.test(document.body.innerText),
+    hasMemoryEntry: /\u8bb0\u5fc6/.test(document.body.innerText),
+    hasPreviewEntry: /(\u5168\u90e8\u89c6\u56fe|\u5de5\u4f5c\u53f0\u89c6\u56fe)/.test(document.body.innerText),
   }))
   await page.screenshot({ path: resolve(outDir, '01-space-a-landing.png') })
   check('A landing title is brand', landing.title === '不加班 AI 工作台')
   check('A landing has no blocking dialog', landing.dialogs === 0, `dialogs=${landing.dialogs}`)
   check('A landing is plane command', landing.text.includes('平面指挥') && landing.text.includes('把今天的工作'))
   check('A sidebar memory entry present', landing.hasMemoryEntry)
-  check('A sidebar views entry present', landing.hasViewsEntry)
+  check('A preview views entry is not in production sidebar', landing.hasPreviewEntry === false)
   const businessA = await page.evaluate(async () => {
     const overview = await fetch('/local/v1/system/overview')
     const catalog = await fetch('/local/v1/capabilities/catalog')
@@ -62,7 +62,7 @@ try {
   log('LANDING_A', { originA, landingMs, title: landing.title, dialogs: landing.dialogs })
 
   // 2) 在 A 的记忆插件写入一条真实测试记忆
-  await page.getByText('我的记忆', { exact: true }).last().click()
+  await page.getByText('记忆', { exact: true }).last().click()
   await page.waitForSelector('button:has-text("新建记忆")', { timeout: 15000 })
   await page.waitForTimeout(1200)
   await page.getByRole('button', { name: /新建记忆/ }).first().click()
@@ -105,7 +105,7 @@ try {
   check('B landing has no A memory title', !landingB.text.includes('空间A私有测试记忆'))
 
   // 4) 在 B 打开记忆插件：必须空库且不含 A 标题
-  await page.getByText('我的记忆', { exact: true }).last().click()
+  await page.getByText('记忆', { exact: true }).last().click()
   await page.waitForSelector('button:has-text("新建记忆")', { timeout: 15000 })
   await page.waitForTimeout(1500)
   const memB = await page.evaluate(async () => {
@@ -134,7 +134,7 @@ try {
   log('BACK_TO_A', { origin: backA.origin, title: backA.title, bodyStart: backA.text.slice(0, 120) })
   check('A→B→A returns to original A Host origin', backA.origin === originA)
   // A 记忆仍可读（重新进入记忆面板）
-  await page.getByText('我的记忆', { exact: true }).last().click()
+  await page.getByText('记忆', { exact: true }).last().click()
   await page.waitForSelector('button:has-text("新建记忆")', { timeout: 15000 })
   await page.waitForTimeout(1500)
   const memA2 = await page.evaluate(async () => {

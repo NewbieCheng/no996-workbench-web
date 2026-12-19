@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Knowledge base",
+    "description": "Manage a local Markdown knowledge library from a native DSH panel and session sidebar: the 11-directory framework, projects, confirmed deliveries, search and editing, automatic refresh on external file changes, and local Skill package recognition. No cloud calls and no script execution."
+  }
+}

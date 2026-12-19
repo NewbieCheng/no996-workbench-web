@@ -13,10 +13,10 @@
   • 独占 DSH_HOME / workspace / workbench / 进程 / 回环端口；0.3.0-rc.4
   • 官方原生：/api、WebSocket、会话、流式消息、停止、工具、审批、模型设置、插件管理、Agent Teams
   • L0 配置：config/workbench-web.patch.yml（关闭预览欢迎与强制模型引导）
-  • 四个自有插件（官方 --patch 绝对入口注入）：
+  • 四个默认自有插件（品牌、业务走 overlay；记忆、知识库按空间登记为官方 profile bundle，不重复加载；views 仅保留为显式开发验收资产，不在生产默认列表）：
       workbench-brand    品牌主题、平面指挥首屏、设置分节
-      workbench-views    43 个既有视图（离线 UI 预览）经官方客户端主面板挂载
       workbench-memory   /api/workbench-memory/* → 现有 MyBrain / No996 Memory Engine（单写）
+      workbench-knowledge /api/workbench-knowledge/* → 本地知识库、项目绑定与变更监听
       workbench-business /local/v1/{team,panels,deliverables,capabilities,system} → 现有业务服务
 ```
 
@@ -33,7 +33,7 @@
 | 模块 | 职责 |
 |---|---|
 | `scripts/start-workbench.mjs` | 唯一入口：构建插件、启动服务、打开/写一次性入口、信号清理 |
-| `scripts/build-workbench.mjs` | 依次构建 brand/views/memory/business 四插件产物 |
+| `scripts/build-workbench.mjs` | 依次构建默认生产插件产物（brand/memory/knowledge/business）；views 需显式参数才构建 |
 | `server/native/` | 官方 DSH Web Host 子进程启动、登录 URL 捕获/脱敏、HOME 锁、健康与进程树回收 |
 | `server/spaces/` | 空间注册表、独占目录、锁、租约、挂载/启停、活跃探针、失败恢复、authority 分配 |
 | `server/control/` | 最小控制面：空间管理、窗口 epoch/绑定、一次性 bootstrap、静态控制页、受控跳转；无代理/无 WS |
@@ -43,15 +43,16 @@
 | `server/team/`、`server/panels/`、`server/deliverables/` | 既有真实业务 domain、存储与路由，被 business 插件复用 |
 | `server/business/` | 新业务路由分发（仅 system/capabilities/panels/team/deliverables）、能力目录、只读官方架构概览 |
 | `plugins/workbench-brand/` | L1/L2/L3 品牌原生插件（公开槽位 + 主题令牌 + 设置分节） |
-| `plugins/workbench-views/` | L2/L3 官方客户端静态 bundle：43 视图离线预览、作用域 CSS、保活 portal |
+| `plugins/workbench-views/` | 仅开发验收显式装载的 L2/L3 静态 bundle：27 个业务预览资产、作用域 CSS；不在生产默认列表 |
 | `plugins/workbench-memory/` | L2/L3 Host 路由与 Client 记忆面板；真实读写当前空间 MyBrain/引擎 |
+| `plugins/workbench-knowledge/` | 独立 Host 与 Client 插件；知识库主面板、会话右栏、本地更新与 Skill 识别 |
 | `plugins/workbench-business/` | L2/L3 Host 业务路由；官方 owner 认证；未接旧执行器的发送/确认诚实 503 |
-| `src/features/super-workbench*/` | 被 views 插件打包的 UI 预览源码（42 业务页 + 索引） |
+| `src/features/super-workbench*/` | 保留给后续移植的 27 个业务预览资产 UI 源码（ui02/ui05/ui06 各 9） |
 | `shared/` | 业务/空间 Zod 合同与类型（brain/memory-engine/panel/team/deliverable/capability/system/workbench/space） |
 
 ## 边界与未接
 
 - 浏览器不持有模型密钥；官方凭证留在空间私有 `DSH_HOME`。真实模型、工具、审批、Agent Teams 执行由当前空间官方 Host 负责。
 - `/local/v1` 只承载自有业务与空间控制面，不代理官方 `/api` 或模型聊天；官方使用受信同源 `/api` 与 WebSocket。
-- 未接：官方运行时活跃任务/待审批计数尚未接入控制面探针（默认 0）；官方对话每轮记忆自动召回/上下文注入、输入区记忆依据未接；旧执行链相关的团队发送/计划确认返回 503，原生团队观察未接；43 视图逐页真实业务动作未接，仍为离线预览。
+- 未接：官方运行时活跃任务/待审批计数尚未接入控制面探针（默认 0）；旧执行链相关的团队发送/计划确认返回 503，原生 Agent Teams 的三视图接线属于后续第 06/09 步；27 个业务预览资产逐页真实业务动作未接，仍为离线预览且默认不装载。
 - P6 独立分发、真实模型/账号验证、跨版本升级兼容未完成，详见 [README](../README.md) 与 [总计划](super-workbench-plan.md) §8。

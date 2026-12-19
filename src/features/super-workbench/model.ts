@@ -11,13 +11,9 @@ export const SUPER_PREVIEW_CLASSIC_PATH = '/workbench/control'
 
 export type SuperNavGroupId =
   | 'home'
-  | 'chat'
   | 'agents'
   | 'tools'
   | 'projects'
-  | 'memory'
-  | 'knowledge'
-  | 'settings'
 
 export interface SuperNavGroupDefinition {
   id: SuperNavGroupId
@@ -27,13 +23,9 @@ export interface SuperNavGroupDefinition {
 
 export const SUPER_NAV_GROUPS: readonly SuperNavGroupDefinition[] = [
   { id: 'home', label: '总控台', description: '指挥、任务与复核' },
-  { id: 'chat', label: '对话', description: '工作区与会话' },
   { id: 'agents', label: '智能体', description: '岗位与团队协作' },
   { id: 'tools', label: '工具', description: '内容、电商与音视频' },
   { id: 'projects', label: '项目', description: '任务、交付与审核' },
-  { id: 'memory', label: '记忆', description: '规则、范围与来源' },
-  { id: 'knowledge', label: '知识库', description: '资料、风格与手册' },
-  { id: 'settings', label: '设置', description: '模型、权限与插件' },
 ] as const
 
 export type SuperCapability =
@@ -46,7 +38,6 @@ export type SuperCapability =
   | 'sdk.submit'
 
 export type SuperPageId =
-  | 'index'
   | 'control'
   | 'space'
   | 'group'
@@ -56,16 +47,6 @@ export type SuperPageId =
   | 'projects'
   | 'tasks'
   | 'review'
-  | 'chat'
-  | 'memory'
-  | 'scope'
-  | 'proposals'
-  | 'graph'
-  | 'knowledge'
-  | 'corpus'
-  | 'styles'
-  | 'manuals'
-  | 'shelf'
   | 'persona'
   | 'archive'
   | 'product-hub'
@@ -84,11 +65,6 @@ export type SuperPageId =
   | 'voice'
   | 'digital-human'
   | 'extension'
-  | 'settings'
-  | 'models'
-  | 'permissions'
-  | 'plugins'
-  | 'automations'
 
 export interface SuperPageDefinition {
   id: SuperPageId
@@ -104,7 +80,6 @@ export interface SuperPageDefinition {
 type PageInput = [id: SuperPageId, group: SuperNavGroupId, label: string, description: string]
 
 const definitions: readonly PageInput[] = [
-  ['index', 'home', '全部页面', '43 个视图去向与迁移状态；仅预览索引可见。'],
   ['control', 'home', '平面指挥', '组织协作、任务分配、复核和退回。'],
   ['space', 'home', '3D 空间', '按工作空间查看场景与岗位占位。'],
   ['group', 'agents', '团队沟通', '项目群聊、岗位交接、附件与人工复核。'],
@@ -114,16 +89,6 @@ const definitions: readonly PageInput[] = [
   ['projects', 'projects', '我的项目', '项目关联工作区、任务、交付与参考资料。'],
   ['tasks', 'projects', '我的任务', '当前空间的任务列表与阶段摘要。'],
   ['review', 'home', '待我审核', '业务成果复核，区别于原生工具授权审批。'],
-  ['chat', 'chat', '新对话', '空会话可以先起草，再显式发送。'],
-  ['memory', 'memory', '我的记忆', '查看已确认规则、来源与作用范围。'],
-  ['scope', 'memory', '作用范围', '全局入口不等于全部资料自动注入。'],
-  ['proposals', 'memory', '待确认提案', '自动捕获的候选内容，确认前不改正式规则。'],
-  ['graph', 'memory', '神经记忆图谱', '关联记忆节点与项目、人设和规则来源。'],
-  ['knowledge', 'knowledge', '全部文档', '统一管理产品资料、风格范例与项目手册。'],
-  ['corpus', 'knowledge', '产品与规则', '工作区正式典藏：产品资料与品牌规范。'],
-  ['styles', 'knowledge', '人设与写作风格', '账号人设、表达偏好与代表样例。'],
-  ['manuals', 'knowledge', '项目资料与手册', '指定项目相关的简报、方案与操作清单。'],
-  ['shelf', 'knowledge', '3D 书架', '按用途分层浏览参考资料。'],
   ['persona', 'tools', '人设账号卡', '填写创作者定位、表达风格与边界。'],
   ['archive', 'tools', '人设档案', '查看和编辑一份人设的完整内容。'],
   ['product-hub', 'tools', '产品中心', '维护产品基础信息、卖点和母文档。'],
@@ -142,33 +107,25 @@ const definitions: readonly PageInput[] = [
   ['voice', 'tools', '配音工坊', '稿纸编辑、音色选择与参数试听。'],
   ['digital-human', 'tools', '数字人', '组织口播形象、声音与分段画面。'],
   ['extension', 'tools', '采集与素材', '查看采集插件状态、权限与安装说明。'],
-  ['settings', 'settings', '偏好设置', '外观、导航宽度和通用偏好。'],
-  ['models', 'settings', '模型与服务', '分别查看文本、图片和音频服务配置。'],
-  ['permissions', 'settings', '权限审批', '工具执行权限与询问规则。'],
-  ['plugins', 'settings', '插件管理', '来源、兼容性、权限和启停状态。'],
-  ['automations', 'settings', '自动化任务', '计划触发规则与示例运行记录。'],
 ] as const
 
 function define(input: PageInput): SuperPageDefinition {
   const [id, group, label, description] = input
-  const readOnlyPreview = id === 'index'
   return {
     id,
     group,
     label,
     description,
     migrated: false,
-    requiredCapabilities: readOnlyPreview
-      ? ['page.read', 'reference.preview']
-      : ['page.read', 'reference.preview', 'draft.local'],
+    requiredCapabilities: ['page.read', 'reference.preview', 'draft.local'],
     previewNotice: '布局已接入，业务组件尚未迁移；此处不提交任务或调用模型。',
   }
 }
 
 export const SUPER_PAGES: readonly SuperPageDefinition[] = definitions.map(define)
 
-if (SUPER_PAGES.length !== 43 || new Set(SUPER_PAGES.map((page) => page.id)).size !== 43) {
-  throw new Error('超级工作台页面注册必须包含 43 个唯一视图')
+if (SUPER_PAGES.length !== 27 || new Set(SUPER_PAGES.map((page) => page.id)).size !== 27) {
+  throw new Error('超级工作台预览资产必须包含 27 个唯一视图')
 }
 
 export function getSuperPage(id: SuperPageId): SuperPageDefinition {
@@ -178,7 +135,7 @@ export function getSuperPage(id: SuperPageId): SuperPageDefinition {
 }
 
 export function superPagesForGroup(group: SuperNavGroupId): readonly SuperPageDefinition[] {
-  return SUPER_PAGES.filter((page) => page.group === group && page.id !== 'index')
+  return SUPER_PAGES.filter((page) => page.group === group)
 }
 
 export function parseSuperPreviewSearch(search: string): SuperPageId | null {

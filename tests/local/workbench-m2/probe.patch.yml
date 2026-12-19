@@ -1,0 +1,7 @@
+# M2 QA probe overlay (offline test double, never install into a real profile).
+# Loader resolves ./probe-plugin.mjs relative to this patch file.
+- insert:
+    - id: no996-m2-qa-probe
+      name: ./probe-plugin.mjs
+      config:
+        marker: m2-qa-probe

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Official DSH Web static client plugin that mounts the No996 workbench preview: 42 business preview views plus the development index (43 in total) inside the native sidebar/main-panel shell.",
+  "description": "Development-only offline UI preview package for the No996 workbench: 27 retained business preview assets (ui02/ui05/ui06, nine each) mounted through the official DSH Web client slots. Not part of the production default plugin list; load explicitly through pluginSpecs for development/acceptance checks.",
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js",

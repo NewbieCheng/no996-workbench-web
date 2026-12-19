@@ -160,8 +160,8 @@ test('concurrent acquire single-flights startup, reference counts leases and rec
       await leaseB.release()
       await leaseB.release()
       await until(() => counts.closes === 1)
-      // 等异步注册表写完后检查最终状态与锁已释放。
-      await new Promise((done) => setTimeout(done, 35))
+      // 等异步注册表写完后再检查最终状态与锁已释放；并行测试负载下不能用固定 35ms 赌调度。
+      await until(async () => value(await manager.get('space-one')).state === 'stopped')
       assert.equal(value(await manager.get('space-one')).state, 'stopped')
       assert.equal(existsSync(join(spacePathsFor(root, 'space-one').spaceDir, '.runtime.lock')), false)
 

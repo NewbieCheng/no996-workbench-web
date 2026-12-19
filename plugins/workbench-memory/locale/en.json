@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Memory",
+    "description": "Manage memory for the No996 Memory Engine from a native DSH panel and session sidebar: search, edit, version history, proposal review, and recall evidence. Reuses the single MyBrain library; per-turn automatic recall and context injection are not enabled."
+  }
+}

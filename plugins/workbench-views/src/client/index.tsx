@@ -1,16 +1,20 @@
 /**
  * Browser half of @no996/workbench-views.
  *
+ * Development-preview-only package: it is no longer part of the production
+ * default plugin list and is loaded only when explicitly passed through
+ * `pluginSpecs` for development/acceptance checks.
+ *
  * Contributions (all additive, every registration owned by ctx.effect):
  * - `main` keyed panel `no996.workbench.views` — a full-size anchor that
  *   reserves the official main column for the workbench.
- * - `sidebar.panellist` with the same id — the native navigation entry.
- * - `sidebar.panellist.trailing` — the 43-view count badge.
+ * - `sidebar.panellist` with the same id — the explicit dev-preview entry
+ *   labelled 「预览资产（27）」.
  * - `conversation.input.right` — an optional compact button that opens the
  *   panel on explicit click (never auto-selects it).
  *
- * The existing `SuperWorkbenchPreview` shell and all 42 registered business
- * views are bundled as-is. Because the official keyed `main` slot unmounts an
+ * The existing `SuperWorkbenchPreview` shell and the 27 retained business
+ * preview assets (ui02/ui05/ui06, nine each) are bundled as-is. Because the official keyed `main` slot unmounts an
  * entry when the user switches to the native conversation, the shell is kept
  * mounted by a `shell.overlay` keeper and portalled into our own fixed host
  * positioned over the `main` anchor. Switching back therefore preserves the
@@ -166,26 +170,18 @@ function WorkbenchNavIcon({ size }: { readonly size?: number }): ReactNode {
   return <LayoutGrid size={size ?? 18} strokeWidth={1.7} aria-hidden="true" />
 }
 
-function WorkbenchNavCount(): ReactNode {
-  return (
-    <span className="no996-views-nav-count" data-no996-views-nav-count="" aria-hidden="true">
-      {VIEW_COUNT}
-    </span>
-  )
-}
-
 function OpenWorkbenchButton({ onClick }: { readonly onClick: () => void }): ReactNode {
   return (
     <button
       type="button"
       className="no996-views-open-button"
       data-no996-views-open=""
-      title={`打开不加班 · 全部视图（${VIEW_COUNT} 个离线 UI 预览视图）`}
-      aria-label={`打开工作台视图（${VIEW_COUNT} 个离线 UI 预览）`}
+      title={`打开不加班 · 预览资产（${VIEW_COUNT} 个离线 UI 预览）`}
+      aria-label={`打开工作台离线预览资产（${VIEW_COUNT} 个）`}
       onClick={onClick}
     >
       <LayoutGrid size={15} strokeWidth={1.7} aria-hidden="true" />
-      <span>工作台视图</span>
+      <span>预览资产</span>
     </button>
   )
 }
@@ -237,23 +233,17 @@ export function apply(ctx: any): void {
 
   // 6. Sidebar entry.
   ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register(
-    { name: 'sidebar.panellist', id: PANEL_ID, order: 45, label: () => '不加班 · 全部视图' },
+    { name: 'sidebar.panellist', id: PANEL_ID, order: 45, label: () => `不加班 · 预览资产（${VIEW_COUNT}）` },
     WorkbenchNavIcon,
   )), 'no996-views: sidebar entry')
 
-  // 7. Sidebar trailing count (43 views).
-  ctx.effect(() => ctx.slots.inject('sidebar.panellist.trailing', () => ctx.slots.register(
-    { name: 'sidebar.panellist.trailing', id: PANEL_ID },
-    WorkbenchNavCount,
-  )), 'no996-views: sidebar count')
-
-  // 8. Optional composer entry: explicit click only, never auto-selects.
+  // 7. Optional composer entry: explicit click only, never auto-selects.
   ctx.effect(() => ctx.slots.inject('conversation.input.right', () => ctx.slots.register(
-    { name: 'conversation.input.right', id: INPUT_ENTRY_ID, order: 860, label: () => '打开工作台视图' },
+    { name: 'conversation.input.right', id: INPUT_ENTRY_ID, order: 860, label: () => '打开工作台预览资产' },
     () => <OpenWorkbenchButton onClick={() => { ctx.layout.selectPanel(PANEL_ID) }} />,
   )), 'no996-views: composer button')
 
-  // 9. Keep-alive keeper in the frame-wide overlay layer.
+  // 8. Keep-alive keeper in the frame-wide overlay layer.
   ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register(
     { name: 'shell.overlay', id: 'no996.workbench.views.keeper', order: 10 },
     WorkbenchKeeper,
