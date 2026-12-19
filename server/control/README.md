@@ -65,6 +65,7 @@
 
 1. 控制面启动时（或 `issueBootstrapUrl()`）生成一次性 bootstrap code（CSPRNG，32 字节 base64url；TTL 默认 120s），只出现在受控入口 URL 的 fragment：`http://127.0.0.1:<port>/#bootstrap=<code>`；`auto=1` 时再加 `&auto=1`。
 2. 静态页读取并立即 `history.replaceState` 清除 fragment，同源 `POST /local/v1/control/session {code}` 换 Bearer access token（默认 8h，仅内存）。code 一次性且先消费再判过期；重放/过期/错误 → `401 CONTROL_UNAUTHORIZED`。换票不设置任何 Cookie。
+   若直接打开控制页（无 fragment/sessionStorage），同源 `POST /local/v1/control/reenter {}` 在控制面回环范围内重新签发一个短时 Bearer 会话并优先进入 `space-main`；供任意本机浏览器/内嵌面板直连。该端点仍受精确 Host/Origin、非安全请求 Origin、Sec-Fetch-Site 与 JSON 校验约束，不返回 Cookie，也不改变一次性 code 的消费语义。
 3. 除换票外所有 `/local/v1/*`（含 `health`）要求 `Authorization: Bearer <accessToken>`；令牌以 SHA-256 摘要存入内存 Map，`revokeAll()`/服务关闭即全部失效。
 4. 每个请求校验精确 `Host: 127.0.0.1:<绑定端口>`（DNS rebinding 防护）。API 请求若带 `Origin` 必须精确等于控制面 origin；**非 GET/HEAD（POST）必须带精确同源 Origin**；`Sec-Fetch-Site` 若存在必须为 `same-origin`；带 `Upgrade` 一律 `426`。静态页允许无 Origin 的顶层导航（以便从官方 Host 手动返回），若带 Origin 也须同源。
 5. 不返回任何 `Access-Control-Allow-*` 头；`OPTIONS` 不提供 CORS 预检（带 Bearer 时 `405`）。静态响应带 `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; …; frame-ancestors 'none'`、`Referrer-Policy: no-referrer`、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Cache-Control: no-store`。API 响应同样 `no-store` + 严格 CSP。

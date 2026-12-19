@@ -543,3 +543,57 @@ test('server close revokes auth, releases plane leases so the host idles out, an
     await h.close()
   }
 })
+
+test('loopback reenter issues a fresh control session only for same-origin JSON POST', async () => {
+  const h = await makeHarness()
+  try {
+    // 无 Origin（跨站 fetch/直接进程请求）不能取得新会话。
+    const noOrigin = await rawRequest(h.server.origin, {
+      method: 'POST',
+      path: '/local/v1/control/reenter',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    })
+    assert.equal(noOrigin.status, 403)
+    // 错误 Origin 拒绝。
+    const badOrigin = await rawRequest(h.server.origin, {
+      method: 'POST',
+      path: '/local/v1/control/reenter',
+      headers: { 'content-type': 'application/json', origin: 'http://evil.example' },
+      body: '{}',
+    })
+    assert.equal(badOrigin.status, 403)
+    // GET 不接受。
+    const wrongMethod = await rawRequest(h.server.origin, {
+      method: 'GET',
+      path: '/local/v1/control/reenter',
+      headers: { origin: h.server.origin },
+    })
+    assert.equal(wrongMethod.status, 405)
+    // 同源 POST 拿到新 token，可访问受保护 API；不设置控制面 Cookie，也不泄露 bootstrap。
+    const reentered = await rawRequest(h.server.origin, {
+      method: 'POST',
+      path: '/local/v1/control/reenter',
+      headers: { 'content-type': 'application/json', origin: h.server.origin },
+      body: '{}',
+    })
+    assert.equal(reentered.status, 200)
+    assert.equal(reentered.headers['set-cookie'], undefined)
+    assert.equal(reentered.body.includes('bootstrap'), false)
+    const payload = JSON.parse(reentered.body) as { ok: boolean; value: { accessToken: string; expiresAt: string } }
+    assert.equal(payload.ok, true)
+    assert.ok(payload.value.accessToken.length >= 16)
+    assert.ok(Date.parse(payload.value.expiresAt) > Date.now())
+    const health = await fetch(`${h.server.origin}/local/v1/health`, {
+      headers: { Authorization: `Bearer ${payload.value.accessToken}` },
+    })
+    assert.equal(health.status, 200)
+    // 原 bootstrap 一次性语义未改变：原 token 仍有效，重入不会撤销其它会话。
+    const oldSession = await fetch(`${h.server.origin}/local/v1/health`, {
+      headers: { Authorization: `Bearer ${h.token}` },
+    })
+    assert.equal(oldSession.status, 200)
+  } finally {
+    await h.close()
+  }
+})

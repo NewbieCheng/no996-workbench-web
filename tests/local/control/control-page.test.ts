@@ -238,7 +238,7 @@ test('auto=1 first-run link exchanges the fragment code and navigates straight t
   }
 })
 
-test('ordinary open shows the selection page without navigating; same-tab refresh restores via sessionStorage; empty session needs launcher', async () => {
+test('ordinary open shows the selection page without navigating; same-tab refresh restores via sessionStorage; a new tab re-enters loopback and opens the first mounted space', async () => {
   const h = await makeHarness()
   try {
     await api(h, 'POST', '/local/v1/spaces', { id: 'space-one', label: '一号空间' })
@@ -267,12 +267,27 @@ test('ordinary open shows the selection page without navigating; same-tab refres
     const windowsBefore = (await api(h, 'GET', '/local/v1/spaces')).value.spaces[0].windows.length
     assert.equal(windowsBefore, 0, 'no activation happened on ordinary open')
 
-    // 新标签页（无 sessionStorage、无 bootstrap）：要求从本机启动器重新进入，不显示管理界面。
+    // 新标签页/内嵌浏览器（无 sessionStorage、无 bootstrap）：同源回环重入并直达首个已挂载空间，
+    // 不再要求用户寻找一次性启动链接。
     const anonymous = runPage(h.server, { hash: '' })
-    await until(() => anonymous.elements.get('auth-error')!.hidden === false)
-    assert.equal(anonymous.elements.get('workspace-ui')!.hidden, true)
-    assert.equal(anonymous.navigatedTo, null)
-    assert.match(anonymous.elements.get('auth-error-text')!.textContent, /启动链接|启动器/)
+    await until(() => anonymous.navigatedTo !== null)
+    assert.equal(anonymous.elements.get('auth-error')!.hidden, true)
+    const target = new URL(anonymous.navigatedTo!)
+    assert.notEqual(target.port, String(h.server.port))
+    assert.ok(anonymous.store.get('no996.control.session.v1'))
+  } finally {
+    await h.close()
+  }
+})
+
+test('bare control page without mounted spaces re-enters and shows the empty selection page', async () => {
+  const h = await makeHarness()
+  try {
+    const env = runPage(h.server, { hash: '' })
+    await until(() => env.elements.get('workspace-ui')!.hidden === false && env.elements.get('empty')!.hidden === false)
+    assert.equal(env.navigatedTo, null)
+    assert.equal(env.elements.get('auth-error')!.hidden, true)
+    assert.match(env.elements.get('notice')!.textContent, /还没有已挂载的空间/)
   } finally {
     await h.close()
   }

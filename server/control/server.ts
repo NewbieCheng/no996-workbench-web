@@ -312,6 +312,27 @@ export async function createControlServer(options: ControlServerOptions): Promis
       return
     }
 
+    // 本机回环便捷重入：控制面只监听 127.0.0.1，且非安全方法已经通过精确 Host/Origin
+    // 与 Sec-Fetch-Site 同源校验。直接在任意本机浏览器/内嵌面板打开控制页时，可重新
+    // 取得控制面会话并进入已挂载空间，不再依赖容易丢失的一次性入口链接。
+    if (pathname === '/local/v1/control/reenter') {
+      if (method !== 'POST') {
+        sendError(res, method, 405, 'CONTROL_METHOD_NOT_ALLOWED', '只支持 POST。')
+        return
+      }
+      const read = await readJson(req, true)
+      if (!read.ok) return sendReadFailure(res, method, read)
+      const issued = auth.issueBootstrapCode()
+      const grant = auth.exchangeBootstrapCode(issued.code)
+      if (grant === null) {
+        sendError(res, method, 500, 'CONTROL_INTERNAL', '无法重新建立本地入口会话。')
+        return
+      }
+      const value: ControlSessionValue = grant
+      sendJson(res, method, 200, { ok: true, value })
+      return
+    }
+
     const token = bearerToken(req.headers.authorization)
     if (!auth.verifyAccessToken(token)) {
       sendError(res, method, 401, 'CONTROL_UNAUTHORIZED', '本地入口授权无效或已过期。')

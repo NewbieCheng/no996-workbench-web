@@ -5,6 +5,8 @@
  * 立即 history.replaceState 清除 → 同源 POST /local/v1/control/session 换 Bearer →
  * sessionStorage（仅控制面 origin、每标签页、关闭即清）保存 token 与 windowId →
  * 用户选择空间后整页跳转到官方 Host 自己的带认证入口 URL（不 iframe、不代理）。
+ * 直接打开控制页（无 fragment / sessionStorage）时，经同源回环 POST
+ * /local/v1/control/reenter 重新取得会话并优先进入 space-main，供任意本机浏览器/面板直达。
  *
  * `auto=1` 仅来自 launcher 的本次启动链接：换票后优先进入 id=space-main，否则第一个
  * mounted 空间；失败则停在安全选择页。普通打开/刷新控制页不自动跳转。
@@ -40,9 +42,9 @@ export const CONTROL_PAGE_HTML = `<!doctype html>
     <section id="loading" class="panel loading" aria-live="polite">正在读取本地空间…</section>
 
     <section id="auth-error" class="panel auth-error" hidden>
-      <h2>需要从本机启动器重新进入</h2>
-      <p id="auth-error-text">入口授权只随本机启动链接提供，且仅可使用一次。</p>
-      <p class="hint">本页不保存长期凭据。请回到不加班 AI 工作台，重新打开空间入口。</p>
+  <h2>本地入口暂不可用</h2>
+  <p id="auth-error-text">请确认不加班 AI 工作台正在运行，然后刷新本页。</p>
+  <p class="hint">本页不保存长期凭据；控制服务只在 127.0.0.1 回环地址响应本机请求。</p>
     </section>
 
     <div id="workspace-ui" hidden>
@@ -323,6 +325,14 @@ const APP_JS_LINES: string[] = [
   "    token = result.payload.value.accessToken",
   "    tokenExpiresAt = Date.parse(result.payload.value.expiresAt)",
   "  }",
+  "  async function localReenter() {",
+  "    var result = await api('/local/v1/control/reenter', { method: 'POST', body: {} })",
+  "    if (result.status !== 200 || !result.payload || result.payload.ok !== true) {",
+  "      throw new Error('无法自动恢复本地入口授权，请确认不加班 AI 工作台仍在运行，然后刷新本页。')",
+  "    }",
+  "    token = result.payload.value.accessToken",
+  "    tokenExpiresAt = Date.parse(result.payload.value.expiresAt)",
+  "  }",
   "",
   "  async function ensureWindow() {",
   "    var stored = readSession()",
@@ -568,10 +578,16 @@ const APP_JS_LINES: string[] = [
   "      if (code) {",
   "        token = null",
   "        tokenExpiresAt = 0",
-  "        await exchange(code)",
+  "        try {",
+  "          await exchange(code)",
+  "        } catch (exchangeErr) {",
+  "          if (!exchangeErr || exchangeErr.code !== 'CONTROL_UNAUTHORIZED') throw exchangeErr",
+  "          await localReenter()",
+  "          autoMode = true",
+  "        }",
   "      } else if (!token) {",
-  "        showAuthError('入口授权只随本机启动链接提供，且仅可使用一次。')",
-  "        return",
+  "        await localReenter()",
+  "        autoMode = true",
   "      }",
   "      await ensureWindow()",
   "      spaces = await loadSpaces()",
@@ -583,7 +599,7 @@ const APP_JS_LINES: string[] = [
   "      if (autoMode) await autoEnter()",
   "    } catch (err) {",
   "      if (err && err.code === 'CONTROL_UNAUTHORIZED') { showAuthError(err.message); return }",
-  "      if (!token) { showAuthError('入口授权无效或已过期，请从本机启动器重新打开入口。'); return }",
+  "      if (!token) { showAuthError('无法进入本地工作台，请确认不加班 AI 工作台仍在运行，然后刷新本页。'); return }",
   "      show('loading', false)",
   "      show('auth-error', false)",
   "      show('workspace-ui', true)",

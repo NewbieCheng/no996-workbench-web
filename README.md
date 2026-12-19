@@ -13,7 +13,7 @@ npm install
 npm start
 ```
 
-- 默认入口：`http://127.0.0.1:40986/`，首次打开自动进入默认空间的「平面指挥」。
+- 默认入口：`http://127.0.0.1:40986/`。首次打开或在新浏览器/内嵌面板直接打开该控制页，会经同源回环重入自动进入默认空间的「平面指挥」；`open-url.txt` 的一次性入口仍保留给自动化和显式启动链接。
 - 默认数据根：Windows `%LOCALAPPDATA%\No996Workbench`；其他平台 `~/.no996-workbench`。
 - `npm start` 会先构建自有插件，再启动控制面与空间官方 Host。`npm run workbench:start` 是同义命令。
 - 停止：终端按 `Ctrl+C`，只回收本应用拥有的官方 Host 进程。
