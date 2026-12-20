@@ -166,10 +166,14 @@ try {
   const toggle = page.locator('[data-workbench-memory-toggle]').first()
   await toggle.waitFor({ state: 'visible', timeout: 40_000 })
   checks.equal('input-area memory toggle registered exactly once', await page.locator('[data-workbench-memory-toggle]').count(), 1)
-  checks.equal('input toggle initial text 记忆：开启', (await textOf(toggle)).includes('记忆：开启'), true)
   checks.equal('input toggle initial data-nwm-auto-state enabled', await attr(toggle, 'data-nwm-auto-state'), 'enabled')
   checks.equal('input toggle initial aria-pressed false', await attr(toggle, 'aria-pressed'), 'false')
-  log(`input toggle initial: ${await textOf(toggle)} | label=${await attr(toggle, 'aria-label')}`)
+  checks.equal('input toggle initial connection connected', await attr(toggle, 'data-nwm-connection'), 'connected')
+  checks.equal('input toggle is icon-only (no visible state text)', (await textOf(toggle)).trim(), '')
+  checks.equal('input toggle renders brain svg', await toggle.locator('svg[data-nwm-brain]').count(), 1)
+  checks.check('input toggle tooltip announces connected', /记忆已连接/.test(await attr(toggle, 'title') || '') && /记忆已连接/.test(await attr(toggle, 'aria-label') || ''), `title=${await attr(toggle, 'title')} aria=${await attr(toggle, 'aria-label')}`)
+  const enabledColor = await toggle.evaluate((el) => getComputedStyle(el).color)
+  log(`input toggle initial: svg | color=${enabledColor} | label=${await attr(toggle, 'aria-label')}`)
 
   // ---- 2. Pick the offline fake model from the native model menu -----------
   const modelButton = page.getByRole('button', { name: /请选择模型|M2 Probe Deterministic/ }).first()
@@ -293,7 +297,10 @@ try {
   checks.check('after right-rail pause: pause button label 恢复本轮记忆', (await textOf(pauseButton)).includes('恢复本轮记忆'), await textOf(pauseButton))
   checks.equal('after right-rail pause: input toggle aria-pressed true', await attr(toggle, 'aria-pressed'), 'true')
   checks.equal('after right-rail pause: input toggle data-nwm-auto-state paused', await attr(toggle, 'data-nwm-auto-state'), 'paused')
-  checks.check('after right-rail pause: input toggle text 记忆：已暂停', (await textOf(toggle)).includes('记忆：已暂停'), await textOf(toggle))
+  checks.check('after right-rail pause: input toggle tooltip says paused + connected', /记忆已连接/.test(await attr(toggle, 'title') || '') && /已暂停/.test(await attr(toggle, 'title') || ''), await attr(toggle, 'title'))
+  checks.check('after right-rail pause: input toggle still icon-only', (await textOf(toggle)).trim() === '', await textOf(toggle))
+  const pausedColor = await toggle.evaluate((el) => getComputedStyle(el).color)
+  checks.check('after right-rail pause: brain color changes for paused state', pausedColor !== enabledColor, `${enabledColor} -> ${pausedColor}`)
   const pausedNote = summary.locator('[data-nwm-side="paused"]').first()
   checks.check('after right-rail pause: paused note visible in summary', (await pausedNote.count()) === 1 && (await textOf(pausedNote)).includes('已暂停'), await textOf(pausedNote))
   const ovPaused = (await ctxHost.memory(`/auto/overview?sessionId=${encodeURIComponent(sessionId)}`)).json
@@ -302,7 +309,7 @@ try {
   // Polling stability: both controls must stay paused across at least one 2s poll cycle.
   await sleep(2600)
   checks.equal('pause persisted after 2.6s: input toggle aria-pressed true', await attr(toggle, 'aria-pressed'), 'true')
-  checks.check('pause persisted after 2.6s: input toggle text still 记忆：已暂停', (await textOf(toggle)).includes('记忆：已暂停'), await textOf(toggle))
+  checks.check('pause persisted after 2.6s: input toggle tooltip still paused', /已暂停/.test(await attr(toggle, 'title') || ''), await attr(toggle, 'title'))
   checks.equal('pause persisted after 2.6s: pause button aria-pressed true', await attr(pauseButton, 'aria-pressed'), 'true')
   const ovPaused2 = (await ctxHost.memory(`/auto/overview?sessionId=${encodeURIComponent(sessionId)}`)).json
   checks.equal('pause persisted after 2.6s: Host overview paused true', ovPaused2?.paused, true)
@@ -324,7 +331,8 @@ try {
   await sleep(500)
   checks.equal('after input resume: input toggle aria-pressed false', await attr(toggle, 'aria-pressed'), 'false')
   checks.equal('after input resume: input toggle data-nwm-auto-state enabled', await attr(toggle, 'data-nwm-auto-state'), 'enabled')
-  checks.check('after input resume: input toggle text 记忆：开启', (await textOf(toggle)).includes('记忆：开启'), await textOf(toggle))
+  checks.check('after input resume: input toggle tooltip says connected + enabled', /记忆已连接/.test(await attr(toggle, 'title') || '') && /本轮自动记忆开启/.test(await attr(toggle, 'title') || ''), await attr(toggle, 'title'))
+  checks.equal('after input resume: brain color restored to connected', await toggle.evaluate((el) => getComputedStyle(el).color), enabledColor)
   checks.equal('after input resume: pause button aria-pressed false', await attr(pauseButton, 'aria-pressed'), 'false')
   checks.check('after input resume: pause button label 暂停本次', (await textOf(pauseButton)).includes('暂停本次'), await textOf(pauseButton))
   checks.equal('after input resume: paused note removed', await summary.locator('[data-nwm-side="paused"]').count(), 0)

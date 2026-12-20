@@ -57,7 +57,7 @@ import {
   SearchField,
   Segmented,
   Select,
-  SHARED_CSS,
+  acquireSharedStyle,
   SkeletonRows,
   TextArea,
 } from '../../../../shared/workbench-ui/client/ui'
@@ -3844,11 +3844,12 @@ function ReaderTabTitle(props: any) {
 export function apply(ctx: any) {
   ctx.effect(() => {
     if (typeof document === 'undefined') return () => {}
+    const releaseShared = acquireSharedStyle()
     const style = document.createElement('style')
     style.setAttribute('data-plugin', 'no996-workbench-knowledge')
-    style.textContent = SHARED_CSS + '\n' + css
+    style.textContent = css
     document.head.appendChild(style)
-    return () => { style.remove() }
+    return () => { style.remove(); releaseShared() }
   }, 'workbench-knowledge: scoped styles')
 
   const openReaderInSidebar = async (rel: string): Promise<void> => {

@@ -44,7 +44,7 @@ import {
   SideSheet,
   SkeletonRows,
   TextArea,
-  SHARED_CSS,
+  acquireSharedStyle,
 } from '../../../../shared/workbench-ui/client/ui'
 import {
   createApiClient,
@@ -439,6 +439,32 @@ function MemoryGlyph({ size = 18 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <rect x="4" y="3" width="16" height="18" rx="3.5" />
       <path d="M8.5 8h7M8.5 12h7M8.5 16h4.5" />
+    </svg>
+  )
+}
+
+function MemoryBrainGlyph({ size = 16 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      data-nwm-brain=""
+    >
+      <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" />
+      <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" />
+      <path d="M12 5v13" />
+      <path d="M6 13a2.5 2.5 0 0 1 2.5-2.5" />
+      <path d="M15.5 10.5A2.5 2.5 0 0 1 18 13" />
+      <path d="M9 17a2 2 0 0 0 3-1.5" />
+      <path d="M15 17a2 2 0 0 1-3-1.5" />
     </svg>
   )
 }
@@ -2944,7 +2970,7 @@ function MemoryPanel() {
                 triggerData={{ 'data-nwm-field': 'category' }}
                 options={(templates.length > 0 ? templates : [{ key: 'blank', name: '空白' }]).map((tpl: any) => ({
                   value: tpl.key,
-                  label: `${tpl.name}（${tpl.key}）`,
+                  label: tpl.name,
                 }))}
               />
             ) : (
@@ -2975,9 +3001,9 @@ function MemoryPanel() {
                 ariaLabel="作用域"
                 triggerData={{ 'data-nwm-field': 'scope' }}
                 options={[
-                  { value: 'personal', label: '个人（personal）' },
-                  { value: 'workspace', label: '工作区（workspace）' },
-                  { value: 'project', label: '项目（project）' },
+                  { value: 'personal', label: '个人' },
+                  { value: 'workspace', label: '工作区' },
+                  { value: 'project', label: '项目' },
                 ]}
               />
               <Select
@@ -2988,9 +3014,9 @@ function MemoryPanel() {
                 ariaLabel="隐私级别"
                 triggerData={{ 'data-nwm-field': 'privacy' }}
                 options={[
-                  { value: 'private', label: '私密（private，不参与召回）' },
-                  { value: 'internal', label: '工作台内部（internal）' },
-                  { value: 'public', label: '可引用外发（public）' },
+                  { value: 'private', label: '私密（不参与召回）' },
+                  { value: 'internal', label: '工作台内部' },
+                  { value: 'public', label: '可引用外发' },
                 ]}
               />
             </div>
@@ -4025,83 +4051,85 @@ function MemoryInputToggle({ sessionId }: { sessionId?: string }) {
   const knownUnconfigured = meta !== null && configured === false
   const paused = overview?.paused === true
   const autoRecallOff = overview?.settings?.autoRecall === false
-  const titleUnconfigured = '记忆尚未连接数据根：请先在「记忆」面板完成连接后再使用自动记忆开关。'
+  const titleUnconfigured = '记忆未连接：请先在「记忆」面板配置数据根后再使用自动记忆开关。'
 
   if (knownUnconfigured) {
     return (
-      <Pressable
-        className="nwm-input__toggle is-disabled wb-ui"
-        data-workbench-memory-toggle=""
-        data-nwm-action="toggle-pause"
-        data-nwm-auto-state="unconfigured"
-        disabled
-        aria-pressed={false}
-        aria-label="记忆未连接：请先在记忆面板配置数据根"
-        title={titleUnconfigured}
-      >
-        记忆：未连接
-      </Pressable>
+      <span className="nwm-input wb-ui" title={titleUnconfigured}>
+        <Pressable
+          className="nwm-input__toggle is-disabled is-unconfigured wb-ui"
+          data-workbench-memory-toggle=""
+          data-nwm-action="toggle-pause"
+          data-nwm-auto-state="unconfigured"
+          data-nwm-connection="disconnected"
+          disabled
+          aria-pressed={false}
+          aria-label={titleUnconfigured}
+          title={titleUnconfigured}
+        >
+          <MemoryBrainGlyph />
+        </Pressable>
+      </span>
     )
   }
 
   if (loadError && !overview) {
+    const unknownTitle = loadError ? `记忆未连接 · 状态未知：${loadError}` : '记忆未连接 · 状态未知'
     return (
-      <Pressable
-        className="nwm-input__toggle is-error wb-ui"
-        data-workbench-memory-toggle=""
-        data-nwm-action="toggle-pause"
-        data-nwm-auto-state="error"
-        data-nwm-toggle-error={loadError}
-        disabled
-        aria-pressed={false}
-        aria-label={`记忆状态读取失败：${loadError}`}
-        title={`记忆状态读取失败：${loadError}`}
-      >
-        记忆：状态未知
-      </Pressable>
+      <span className="nwm-input wb-ui" title={unknownTitle}>
+        <Pressable
+          className="nwm-input__toggle is-disabled is-error wb-ui"
+          data-workbench-memory-toggle=""
+          data-nwm-action="toggle-pause"
+          data-nwm-auto-state="error"
+          data-nwm-connection="disconnected"
+          data-nwm-toggle-error={loadError}
+          disabled
+          aria-pressed={false}
+          aria-label={unknownTitle}
+          title={unknownTitle}
+        >
+          <MemoryBrainGlyph />
+        </Pressable>
+      </span>
     )
   }
 
   if (!overview || !configured) return null
 
   const state = paused ? 'paused' : autoRecallOff ? 'disabled' : 'enabled'
-  const label = paused ? '记忆：已暂停' : autoRecallOff ? '记忆：已关闭' : '记忆：开启'
-  const title = paused
-    ? '本次不用已生效：本轮/下一轮不召回、不记短摘记、不归集；整轮结束后自动恢复开启，不删除历史。点击恢复本轮。'
+  const tooltip = paused
+    ? '记忆已连接 · 本轮已暂停（本次不用），整轮结束后自动恢复。点击恢复本轮自动记忆。'
     : autoRecallOff
-      ? '自动召回长期设置为关闭（可在「记忆 → 召回记录 → 自动记忆设置」开启）。'
-      : '本轮自动记忆已开启。点击暂停本次/下一轮：不召回、不记短摘记、不归集；整轮结束后自动恢复开启。'
+      ? '记忆已连接 · 自动召回长期关闭（可在「记忆 → 召回记录 → 自动记忆设置」开启）。'
+      : '记忆已连接 · 本轮自动记忆开启。点击暂停本次与下一轮：不召回、不记短摘记、不归集。'
   const ariaLabel = paused
-    ? '记忆：已暂停（本次不用），点击恢复本轮自动记忆'
+    ? '记忆已连接：本轮已暂停，点击恢复本轮自动记忆'
     : autoRecallOff
-      ? '记忆：自动召回长期关闭'
-      : '记忆：开启，点击暂停本次与下一轮自动记忆'
+      ? '记忆已连接：自动召回长期关闭'
+      : '记忆已连接：本轮自动记忆开启，点击暂停本次与下一轮自动记忆'
+  const finalTitle = actionError ? `${tooltip}（上次切换失败：${actionError}）` : tooltip
 
   return (
-    <span className="nwm-input wb-ui" data-nwm-auto-state={state}>
+    <span className="nwm-input wb-ui" title={finalTitle}>
       <Pressable
-        className={`nwm-input__toggle ${paused ? 'is-paused' : ''} ${autoRecallOff ? 'is-off' : ''}`}
+        className={`nwm-input__toggle ${paused ? 'is-paused' : ''} ${autoRecallOff ? 'is-off' : ''} ${busy ? 'is-busy' : ''}`.replace(/\s+/g, ' ').trim()}
         data-workbench-memory-toggle=""
         data-nwm-action="toggle-pause"
         data-nwm-auto-state={state}
+        data-nwm-connection="connected"
         aria-pressed={paused}
         aria-label={ariaLabel}
-        title={actionError ? `${title}（上次切换失败：${actionError}）` : title}
+        aria-busy={busy || undefined}
+        title={finalTitle}
         disabled={busy || autoRecallOff}
         onClick={() => void toggle()}
       >
-        <span className="nwm-input__dot" aria-hidden="true" />
-        <span className="nwm-input__label">{label}</span>
-        {busy ? (
-          <span className="nwm-input__pending" role="status">
-            提交中
-          </span>
-        ) : null}
+        <MemoryBrainGlyph />
+        {busy ? <span className="nwm-sr" role="status">正在切换自动记忆</span> : null}
       </Pressable>
       {actionError ? (
-        <span className="nwm-input__error" role="alert" title={actionError}>
-          失败
-        </span>
+        <span className="nwm-sr" role="alert">自动记忆切换失败：{actionError}</span>
       ) : null}
     </span>
   )
@@ -4113,12 +4141,14 @@ export function apply(ctx: any) {
   // Style lives exactly as long as the plugin entry; nothing leaks after unload.
   ctx.effect(() => {
     if (typeof document === 'undefined') return () => {}
+    const releaseShared = acquireSharedStyle()
     const style = document.createElement('style')
     style.setAttribute('data-plugin', 'no996-workbench-memory')
-    style.textContent = `${SHARED_CSS}\n${css}`
+    style.textContent = css
     document.head.appendChild(style)
     return () => {
       style.remove()
+      releaseShared()
     }
   }, 'workbench-memory: scoped styles')
 

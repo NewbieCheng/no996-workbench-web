@@ -1750,7 +1750,31 @@ button.wb-stat:hover {
 
 // shared/workbench-ui/client/ui.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
-var SHARED_CSS = tokens_default;
+function acquireSharedStyle() {
+  if (typeof document === "undefined") return () => {
+  };
+  const selector = "style[data-workbench-ui-shared]";
+  let style = document.querySelector(selector);
+  if (!style) {
+    style = document.createElement("style");
+    style.setAttribute("data-workbench-ui-shared", "");
+    style.setAttribute("data-plugin", "shared-workbench-ui");
+    style.textContent = tokens_default;
+    document.head.appendChild(style);
+  }
+  const refs = Number(style.getAttribute("data-refs") ?? "0") + 1;
+  style.setAttribute("data-refs", String(refs));
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const current = document.querySelector(selector);
+    if (!current) return;
+    const next = Math.max(0, Number(current.getAttribute("data-refs") ?? "1") - 1);
+    if (next <= 0) current.remove();
+    else current.setAttribute("data-refs", String(next));
+  };
+}
 function PageShell({
   fill = false,
   className = "",
@@ -6821,12 +6845,14 @@ function apply(ctx) {
   ctx.effect(() => {
     if (typeof document === "undefined") return () => {
     };
+    const releaseShared = acquireSharedStyle();
     const style = document.createElement("style");
     style.setAttribute("data-plugin", "no996-workbench-knowledge");
-    style.textContent = SHARED_CSS + "\n" + styles_default;
+    style.textContent = styles_default;
     document.head.appendChild(style);
     return () => {
       style.remove();
+      releaseShared();
     };
   }, "workbench-knowledge: scoped styles");
   const openReaderInSidebar = async (rel) => {

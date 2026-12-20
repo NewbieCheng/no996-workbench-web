@@ -67,11 +67,11 @@ test('built lib/client.js: official ModuleLoader wrapper with M2 input toggle + 
     assert.ok(decoded.includes(marker), `built client carries ${marker}`)
   }
   for (const copy of [
-    '记忆：开启',
-    '记忆：已暂停',
-    '记忆：已关闭',
-    '记忆：未连接',
-    '记忆：状态未知',
+    '记忆已连接 · 本轮自动记忆开启',
+    '记忆已连接 · 本轮已暂停',
+    '记忆已连接 · 自动召回长期关闭',
+    '记忆未连接：请先在「记忆」面板配置数据根',
+    '记忆未连接 · 状态未知',
     '已暂停（本次不用）',
     '暂停本次',
     '恢复本轮记忆',
@@ -99,8 +99,10 @@ test('source: composer toggle is registered inside conversation.input.right via 
   assert.ok(clientSrc.includes('aria-pressed={paused}'), 'toggle exposes aria-pressed from paused state')
   assert.ok(clientSrc.includes("api('/auto/pause', { method: 'POST', body: { sessionId: sessionKey, paused: nextPaused } })"), 'toggle writes through official /auto/pause route')
   assert.ok(clientSrc.includes("publishAutoSignal({ sessionId: sessionKey, paused: serverPaused })"), 'toggle publishes shared auto signal')
-  assert.equal(count(clientSrc, /const label = paused \? '记忆：已暂停' : autoRecallOff \? '记忆：已关闭' : '记忆：开启'/g), 1, 'state labels 开启/已暂停/已关闭')
-  assert.ok(clientSrc.includes('记忆：未连接'), 'unconfigured label present')
+  assert.ok(clientSrc.includes('function MemoryBrainGlyph') && clientSrc.includes('<MemoryBrainGlyph />'), 'composer toggle renders an inline brain SVG')
+  assert.ok(clientSrc.includes('data-nwm-connection') && clientSrc.includes('记忆已连接') && clientSrc.includes('记忆未连接'), 'composer toggle exposes connection state and tooltip copy')
+  assert.ok(clientSrc.includes('记忆未连接：请先在「记忆」面板配置数据根'), 'unconfigured tooltip present')
+  assert.equal(clientSrc.includes('记忆：开启'), false, 'composer toggle no longer renders visible state text')
 
   // The right rail summary stays additive in the native session panel section.
   assert.equal(count(clientSrc, /name:\s*'conversation\.session\.panel\.section'/g), 1)

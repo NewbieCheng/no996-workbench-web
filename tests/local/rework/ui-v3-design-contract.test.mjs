@@ -83,6 +83,15 @@ test('shared layer: PageShell/PageHeader/PageBody + custom Select exist and use 
   assert.ok(sharedCss.includes('--dsw-alias-brand-primary'), 'shared tokens follow DSH semantic brand tokens')
 })
 
+test('shared stylesheet is acquired once instead of re-injected by every plugin', () => {
+  assert.ok(sharedUi.includes('export function acquireSharedStyle'), 'shared layer exports acquireSharedStyle')
+  assert.ok(sharedUi.includes('data-workbench-ui-shared') && sharedUi.includes('data-refs'), 'shared stylesheet is reference-counted in the DOM')
+  for (const [name, source] of [['memory', memIndex], ['knowledge', kbIndex]]) {
+    assert.ok(source.includes('acquireSharedStyle'), `${name} acquires the shared stylesheet`)
+    assert.equal(source.includes('SHARED_CSS'), false, `${name} must not re-inject its own copy of SHARED_CSS (would override the other plugin's CSS)`)
+  }
+})
+
 test('pages use shared PageShell/PageHeader and no old header/footer markup', () => {
   for (const [name, source] of Object.entries(pageSources)) {
     assert.ok(source.includes('shared/workbench-ui/client/ui'), `${name} imports the shared UI layer`)

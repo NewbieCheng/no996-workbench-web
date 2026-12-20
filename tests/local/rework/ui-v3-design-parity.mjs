@@ -140,6 +140,15 @@ try {
   const page = await context.newPage()
   page.on('pageerror', (error) => pageErrors.push(String(error).slice(0, 300)))
   page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 300)) })
+  const failedResponses = []
+  page.on('response', (response) => {
+    if (response.status() >= 400) {
+      const url = response.url()
+      let pathname = url
+      try { pathname = new URL(url).pathname } catch { /* keep raw */ }
+      failedResponses.push(`${response.status()} ${response.request().method()} ${pathname}`)
+    }
+  })
   page.on('dialog', (dialog) => { void dialog.accept().catch(() => {}) })
 
   await page.goto(host.loginUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 })
@@ -238,6 +247,14 @@ try {
   await page.locator('[data-workbench-memory-panel] [data-nwm-tab="memories"]').click()
   await page.locator('[data-workbench-memory-panel] .nwm-row').first().waitFor({ timeout: 15_000 })
   await page.waitForTimeout(600)
+  const rowMetrics = await page.evaluate(() => {
+    const row = document.querySelector('[data-workbench-memory-panel] .nwm-row')
+    if (!row) return null
+    const cs = getComputedStyle(row)
+    return { paddingTop: parseFloat(cs.paddingTop), paddingBottom: parseFloat(cs.paddingBottom), paddingLeft: parseFloat(cs.paddingLeft), gap: parseFloat(cs.gap), height: row.getBoundingClientRect().height }
+  })
+  assert.ok(rowMetrics && rowMetrics.paddingTop >= 14 && rowMetrics.paddingBottom >= 14, `memory row padding survives both plugins' shared CSS (got ${JSON.stringify(rowMetrics)})`)
+  assert.ok(rowMetrics.paddingLeft >= 16 && rowMetrics.gap >= 6, `memory row spacing survives both plugins' shared CSS (got ${JSON.stringify(rowMetrics)})`)
   await page.screenshot({ path: join(evidenceDir, '02-memory-entries.png') })
   const trigger = page.locator('[data-workbench-memory-panel] [data-nwm-field="category"]').first()
   await trigger.waitFor({ timeout: 10_000 })
@@ -402,7 +419,15 @@ try {
   checks.push('dark-theme-follows-host')
 
   assert.deepEqual(pageErrors, [], `page errors: ${redact(pageErrors.join(' | '))}`)
-  assert.deepEqual(consoleErrors, [], `console errors: ${redact(consoleErrors.join(' | '))}`)
+  // Optional brand/sidebar install pulls the side panels' read-only business
+  // summaries (/local/v1/*); the isolated host has no business service, so
+  // only that documented 503 is tolerated in UI_V3_BRAND mode.
+  const unexpectedFailures = failedResponses.filter((item) => !(withBrand && item.startsWith('503 ') && item.includes('/local/v1/')))
+  assert.deepEqual(unexpectedFailures, [], `unexpected HTTP failures: ${redact(unexpectedFailures.join(' | '))}`)
+  const remainingConsoleErrors = withBrand && unexpectedFailures.length === 0 && failedResponses.some((item) => item.startsWith('503 ') && item.includes('/local/v1/'))
+    ? consoleErrors.filter((text) => !text.includes('503 (Service Unavailable)'))
+    : consoleErrors
+  assert.deepEqual(remainingConsoleErrors, [], `console errors: ${redact(remainingConsoleErrors.join(' | '))}`)
   checks.push('no-page-or-console-errors')
 
   console.log('UI_V3_PARITY_E2E_OK', JSON.stringify({
