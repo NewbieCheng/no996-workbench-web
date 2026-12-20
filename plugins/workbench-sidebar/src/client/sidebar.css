@@ -1096,6 +1096,39 @@ div:has(> [data-rightbar-col]) > [data-side="sidebar"][data-dragging]::after {
   position: relative;
 }
 
+.no996-l4-topbar__splitGroup {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9px;
+}
+
+.no996-l4-topbar__splitMain {
+  border-top-right-radius: 3px;
+  border-bottom-right-radius: 3px;
+}
+
+.no996-l4-topbar__splitCaret {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px 9px 9px 3px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.no996-l4-topbar__splitCaret:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
 .no996-l4-topbar__menu {
   position: absolute;
   top: 32px;

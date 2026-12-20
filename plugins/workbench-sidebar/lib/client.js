@@ -1129,6 +1129,39 @@ div:has(> [data-rightbar-col]) > [data-side="sidebar"][data-dragging]::after {
   position: relative;
 }
 
+.no996-l4-topbar__splitGroup {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9px;
+}
+
+.no996-l4-topbar__splitMain {
+  border-top-right-radius: 3px;
+  border-bottom-right-radius: 3px;
+}
+
+.no996-l4-topbar__splitCaret {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px 9px 9px 3px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.no996-l4-topbar__splitCaret:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
 .no996-l4-topbar__menu {
   position: absolute;
   top: 32px;
@@ -2566,6 +2599,8 @@ function SidebarRoot({
   selectPanel,
   setThemePreference,
   openSplitChat,
+  toggleSplitChat,
+  createAndOpenSplitChat,
   usePanels,
   usePanelInfo,
   useColorScheme,
@@ -3186,21 +3221,34 @@ function SidebarRoot({
               ] }) : null
             ] }) }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-topbar__right", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { ref: splitMenuRef, className: "no996-l4-topbar__settingsWrap", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u5206\u5C4F / \u60AC\u6D6E\u5BF9\u8BDD", side: "bottom", align: "end", portal: true, disabled: splitMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { ref: splitMenuRef, className: "no996-l4-topbar__splitGroup", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u5C55\u5F00 / \u6536\u8D77\u53F3\u4FA7\u5206\u5C4F\u5BF9\u8BDD", side: "bottom", align: "end", portal: true, disabled: splitMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
                   "button",
                   {
                     type: "button",
-                    className: "no996-l4-topbar__iconBtn",
-                    "aria-label": "\u5206\u5C4F\u6216\u60AC\u6D6E\u5BF9\u8BDD",
-                    "aria-haspopup": "menu",
-                    "aria-expanded": splitMenuOpen,
-                    onClick: () => setSplitMenuOpen((v) => !v),
+                    className: "no996-l4-topbar__iconBtn no996-l4-topbar__splitMain",
+                    "aria-label": "\u5C55\u5F00\u6216\u6536\u8D77\u53F3\u4FA7\u5206\u5C4F\u5BF9\u8BDD",
+                    onClick: () => toggleSplitChat ? toggleSplitChat() : openSplitChat?.("sidebar"),
                     children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PanelRight, { size: 15, strokeWidth: 1.75, "aria-hidden": "true" })
                   }
                 ) }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "no996-l4-topbar__splitCaret",
+                    "aria-label": "\u66F4\u591A\u5206\u5C4F\u9009\u9879",
+                    "aria-haspopup": "menu",
+                    "aria-expanded": splitMenuOpen,
+                    onClick: () => setSplitMenuOpen((v) => !v),
+                    children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ChevronDown, { size: 12, strokeWidth: 2, "aria-hidden": "true" })
+                  }
+                ),
                 splitMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-topbar__menu", role: "menu", "aria-label": "\u5BF9\u8BDD\u663E\u793A\u65B9\u5F0F", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-topbar__menuLabel", children: "AI \u5206\u5C4F\u5BF9\u8BDD" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-topbar__menuLabel", children: [
+                    "AI \u5206\u5C4F\u5BF9\u8BDD",
+                    activePanelId ? ` \xB7 ${panels.find((p) => p.id === activePanelId)?.label ?? "\u5F53\u524D\u9875"}` : ""
+                  ] }),
                   /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
                     "button",
                     {
@@ -3225,6 +3273,20 @@ function SidebarRoot({
                         openSplitChat?.("float");
                       },
                       children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u72EC\u7ACB\u60AC\u6D6E\u7A97" })
+                    }
+                  ),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-topbar__menuSep", role: "separator" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                    "button",
+                    {
+                      type: "button",
+                      role: "menuitem",
+                      className: "no996-l4-topbar__menuItem",
+                      onClick: () => {
+                        setSplitMenuOpen(false);
+                        void createAndOpenSplitChat?.();
+                      },
+                      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u65B0\u5EFA\u5E76\u5206\u5C4F" })
                     }
                   )
                 ] }) : null
@@ -3394,20 +3456,90 @@ function apply(ctx) {
   const sectionHookContext = {
     useSectionScroller: () => noopScroller
   };
-  const openSplitChat = (destination) => {
+  const resolveBestSplitSessionId = () => {
+    const activePanelId = ctx.layout.panelInfo?.getSnapshot?.()?.activePanelId ?? null;
     const sessions = ctx.get?.("sessions");
     const byId = sessions?.list?.getSnapshot?.()?.byId ?? {};
     const entries = Object.values(byId);
-    const main = entries.find((e) => typeof e?.id === "string" && e.id.length > 0 && (e.retainedBy?.mainView ?? 0) > 0) ?? entries.find((e) => typeof e?.id === "string" && e.id.length > 0);
+    const exists = (id) => typeof id === "string" && id.length > 0 && id in byId ? id : void 0;
+    if (typeof activePanelId === "string" && activePanelId.length > 0) {
+      try {
+        const direct = exists(localStorage.getItem(`no996:studio:session:${activePanelId}`));
+        if (direct) return direct;
+        for (let i = 0; i < localStorage.length; i += 1) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith("no996:studio:session:") && key.endsWith(`:${activePanelId}`)) {
+            const found = exists(localStorage.getItem(key));
+            if (found) return found;
+          }
+        }
+      } catch {
+      }
+    }
+    const main = entries.find((e) => typeof e?.id === "string" && e.id.length > 0 && (e.retainedBy?.mainView ?? 0) > 0);
+    if (main?.id) return main.id;
+    try {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith("no996:team:root:")) {
+          const found = exists(localStorage.getItem(key));
+          if (found) return found;
+        }
+      }
+    } catch {
+    }
+    return entries.find((e) => typeof e?.id === "string" && e.id.length > 0)?.id;
+  };
+  const openSplitChat = (destination) => {
     const sr = ctx.get?.("sidebarRight");
-    if (main?.id && typeof sr?.openResource === "function") {
-      sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(main.id)}`, {
+    const sessionId = resolveBestSplitSessionId();
+    if (sessionId && typeof sr?.openResource === "function") {
+      sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(sessionId)}`, {
         kind: "subagentchat",
         destination
       });
       return;
     }
-    ctx.layout.selectPanel(null);
+    try {
+      if (sr && typeof sr.isExpanded === "function" && !sr.isExpanded()) {
+        sr.toggleExpanded?.();
+      }
+    } catch {
+    }
+  };
+  const toggleSplitChat = () => {
+    const sr = ctx.get?.("sidebarRight");
+    try {
+      if (sr && typeof sr.isExpanded === "function" && sr.isExpanded()) {
+        sr.toggleExpanded?.();
+        return;
+      }
+    } catch {
+    }
+    openSplitChat("sidebar");
+  };
+  const createAndOpenSplitChat = async () => {
+    const sr = ctx.get?.("sidebarRight");
+    try {
+      const rpcId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `rpc-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const res = await fetch("/api/session/create", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { accept: "application/json", "content-type": "application/json" },
+        body: JSON.stringify({ type: "client-request", rpcId, method: "session/create", payload: { args: { request: {} } } })
+      });
+      const body = await res.json().catch(() => null);
+      const sessionId = body?.result?.ok === true ? body?.result?.value?.sessionId : void 0;
+      if (typeof sessionId === "string" && sessionId.length > 0 && typeof sr?.openResource === "function") {
+        sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(sessionId)}`, {
+          kind: "subagentchat",
+          destination: "sidebar"
+        });
+        return;
+      }
+    } catch {
+    }
+    openSplitChat("sidebar");
   };
   const injectProps = () => ({
     startSession: (workspaceId) => ctx.get("uiWorkspace")?.startSession?.(workspaceId),
@@ -3415,6 +3547,8 @@ function apply(ctx) {
     selectPanel: (id) => ctx.layout.selectPanel(id),
     setThemePreference: (mode) => ctx.theme.setTheme(mode),
     openSplitChat,
+    toggleSplitChat,
+    createAndOpenSplitChat,
     sectionHookContext,
     hooks: {
       panels,

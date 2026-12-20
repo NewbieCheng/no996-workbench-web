@@ -155,19 +155,23 @@ try {
   await page.getByRole('button', { name: '记忆', exact: true }).first().click()
   await page.locator('[data-workbench-memory-panel]').waitFor({ timeout: 15_000 })
   const memPanel = page.locator('[data-workbench-memory-panel]')
+  // Unconfigured landing: a quiet overview with one setup action opens the data-root form.
+  const memSetupAction = page.locator('[data-nwm-action="setup-root"]')
+  await memSetupAction.waitFor({ timeout: 10_000 })
+  await memSetupAction.click()
   await page.locator('[data-nwm-field="data-root"]').waitFor({ timeout: 10_000 })
   await page.locator('[data-nwm-field="data-root"]').fill(spaceData)
   await page.locator('[data-nwm-action="save-config"]').click()
   await page.waitForFunction(() => document.querySelector('[data-workbench-memory-panel]')?.getAttribute('data-nwm-root-source') === 'settings', null, { timeout: 15_000 })
   await page.waitForTimeout(800)
   const memTitle = '双装测试记忆：朋友圈开头讲具体场景'
-  await page.getByRole('button', { name: '新建记忆', exact: true }).click()
+  await page.locator('[data-nwm-action="new-memory"]').click()
   await page.locator('[data-nwm-field="title"]').waitFor({ timeout: 5000 })
   await page.locator('[data-nwm-field="title"]').fill(memTitle)
   await page.locator('[data-nwm-field="body"]').fill('朋友圈开头直接写当天发生的具体场景，不用“家人们”开头。')
   await page.locator('[data-nwm-field="scope"]').selectOption('workspace')
   await page.locator('[data-nwm-action="save-document"]').click()
-  await page.waitForFunction(() => (document.querySelector('.nwm-notice')?.textContent ?? '').includes('已新建记忆'), null, { timeout: 15_000 })
+  await page.waitForFunction(() => (document.querySelector('[data-workbench-memory-panel]')?.textContent ?? '').includes('已新建记忆'), null, { timeout: 15_000 })
   await page.waitForTimeout(800)
   const memStatePath = join(spaceData, 'MyBrain', '.brain', 'state.json')
   const memState = JSON.parse(await readFile(memStatePath, 'utf8'))
@@ -189,6 +193,9 @@ try {
   // ---- 3. Knowledge UI: setup via native panel -> confirm 11 dirs ----
   await page.getByRole('button', { name: '知识库', exact: true }).first().click()
   await page.locator('[data-workbench-knowledge-panel]').waitFor({ timeout: 15_000 })
+  const kbSetupGuide = page.locator('[data-nkb-action="setup-root"]')
+  await kbSetupGuide.waitFor({ timeout: 10_000 })
+  await kbSetupGuide.click()
   await page.locator('[data-nkb-root-input]').fill(knowledgeRoot)
   await page.locator('[data-nkb-preview-btn]').click()
   await page.locator('[data-nkb-preview]').waitFor({ timeout: 10_000 })
@@ -219,7 +226,8 @@ try {
   await mkdir(skillDir, { recursive: true })
   await writeFile(join(skillDir, 'SKILL.md'), '---\nname: 会议纪要教练\ndescription: 把会议记录整理成决策、待办与负责人\nversion: 1.0.0\n---\n\n# 会议纪要教练\n\n只整理纪要，不执行任何脚本。\n')
   await api('workbench-knowledge', '/sync', {})
-  await kbPanel.locator(`[data-nkb-project-card="${projectId}"]`).waitFor({ timeout: 10_000 })
+  await kbPanel.locator('[data-nkb-tab="projects"]').click()
+  await kbPanel.locator(`[data-nkb-project-id="${projectId}"]`).waitFor({ timeout: 10_000 })
   await page.screenshot({ path: join(evidenceDir, '03-knowledge-configured-dual.png') })
   checks.push('knowledge-ui-setup-project-delivery-binding-skill')
 
@@ -375,6 +383,8 @@ try {
 } catch (error) {
   failed = true
   console.error('FIRST_PHASE_DUAL_BROWSER_E2E_FAILED', redact(error?.stack ?? error))
+  console.error('FIRST_PHASE_DUAL_PAGE_ERRORS', redact(pageErrors.join(' | ')))
+  console.error('FIRST_PHASE_DUAL_CONSOLE_ERRORS', redact(consoleErrors.join(' | ')))
   try {
     const pages = browser?.contexts()?.flatMap((ctx) => ctx.pages()) ?? []
     if (pages[0]) await pages[0].screenshot({ path: join(evidenceDir, 'failure.png') })

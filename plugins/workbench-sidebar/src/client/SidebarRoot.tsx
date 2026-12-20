@@ -72,6 +72,8 @@ export interface SidebarRootProps {
   selectPanel?: (id: string | null) => void
   setThemePreference?: (mode: 'light' | 'dark') => void
   openSplitChat?: (destination: 'sidebar' | 'float') => void
+  toggleSplitChat?: () => void
+  createAndOpenSplitChat?: () => void | Promise<void>
   usePanels: <T>(selector: (panels: readonly SidebarPanelEntry[]) => T) => T
   usePanelInfo: <T>(selector: (info: { activePanelId: string | null }) => T) => T
   useColorScheme?: <T>(selector: (scheme: 'light' | 'dark') => T) => T
@@ -131,6 +133,8 @@ export function SidebarRoot({
   selectPanel,
   setThemePreference,
   openSplitChat,
+  toggleSplitChat,
+  createAndOpenSplitChat,
   usePanels,
   usePanelInfo,
   useColorScheme,
@@ -796,22 +800,32 @@ export function SidebarRoot({
                 </div>
               </div>
               <div className="no996-l4-topbar__right">
-                <div ref={splitMenuRef} className="no996-l4-topbar__settingsWrap">
-                  <Tooltip label="分屏 / 悬浮对话" side="bottom" align="end" portal disabled={splitMenuOpen}>
+                <div ref={splitMenuRef} className="no996-l4-topbar__splitGroup">
+                  <Tooltip label="展开 / 收起右侧分屏对话" side="bottom" align="end" portal disabled={splitMenuOpen}>
                     <button
                       type="button"
-                      className="no996-l4-topbar__iconBtn"
-                      aria-label="分屏或悬浮对话"
-                      aria-haspopup="menu"
-                      aria-expanded={splitMenuOpen}
-                      onClick={() => setSplitMenuOpen((v) => !v)}
+                      className="no996-l4-topbar__iconBtn no996-l4-topbar__splitMain"
+                      aria-label="展开或收起右侧分屏对话"
+                      onClick={() => (toggleSplitChat ? toggleSplitChat() : openSplitChat?.('sidebar'))}
                     >
                       <PanelRight size={15} strokeWidth={1.75} aria-hidden="true" />
                     </button>
                   </Tooltip>
+                  <button
+                    type="button"
+                    className="no996-l4-topbar__splitCaret"
+                    aria-label="更多分屏选项"
+                    aria-haspopup="menu"
+                    aria-expanded={splitMenuOpen}
+                    onClick={() => setSplitMenuOpen((v) => !v)}
+                  >
+                    <ChevronDown size={12} strokeWidth={2} aria-hidden="true" />
+                  </button>
                   {splitMenuOpen ? (
                     <div className="no996-l4-topbar__menu" role="menu" aria-label="对话显示方式">
-                      <div className="no996-l4-topbar__menuLabel">AI 分屏对话</div>
+                      <div className="no996-l4-topbar__menuLabel">
+                        AI 分屏对话{activePanelId ? ` · ${panels.find((p) => p.id === activePanelId)?.label ?? '当前页'}` : ''}
+                      </div>
                       <button
                         type="button"
                         role="menuitem"
@@ -827,6 +841,15 @@ export function SidebarRoot({
                         onClick={() => { setSplitMenuOpen(false); openSplitChat?.('float') }}
                       >
                         <span>独立悬浮窗</span>
+                      </button>
+                      <div className="no996-l4-topbar__menuSep" role="separator" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="no996-l4-topbar__menuItem"
+                        onClick={() => { setSplitMenuOpen(false); void createAndOpenSplitChat?.() }}
+                      >
+                        <span>新建并分屏</span>
                       </button>
                     </div>
                   ) : null}

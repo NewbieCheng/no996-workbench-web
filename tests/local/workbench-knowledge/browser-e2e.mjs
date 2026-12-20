@@ -92,6 +92,10 @@ try {
   await entry.waitFor({ timeout: 20_000 })
   assert.equal(await page.getByRole('button', { name: '知识库', exact: true }).count(), 1, 'exactly one sidebar entry 知识库')
   await entry.click()
+  // New onboarding landing: one quiet guide, the setup form opens from its primary action.
+  const setupGuideAction = page.locator('[data-nkb-action="setup-root"]')
+  await setupGuideAction.waitFor({ timeout: 20_000 })
+  await setupGuideAction.click()
   await page.locator('[data-nkb-root-input]').waitFor({ timeout: 20_000 })
   await page.waitForTimeout(500)
   checks.push('sidebar-entry-no-auto-select-knowledge-only')
@@ -163,6 +167,9 @@ try {
   await page.locator('[data-nkb-new-doc-name]').fill('方案-v1')
   await page.locator('[data-nkb-new-doc-create]').click()
   await page.locator(`[data-nkb-editor="${v1Rel}"][data-nkb-editor-mode="editable"]`).waitFor({ timeout: 15_000 })
+  // The document opens as a rendered Markdown reader; editing is an explicit action.
+  await page.locator('[data-nkb-edit-toggle="edit"]').click()
+  await page.locator('[data-nkb-textarea]').waitFor({ timeout: 5000 })
   await page.waitForTimeout(400)
   const initialContent = '# 交付方案 V1\n已确认的正式交付版本。\n'
   await page.locator('[data-nkb-textarea]').fill(initialContent)
@@ -193,6 +200,8 @@ try {
   await page.screenshot({ path: join(evidenceDir, '05-home-dashboard-delivery.png') })
   await deliveryButton.click()
   await page.locator(`[data-nkb-editor="${v1Rel}"][data-nkb-editor-mode="editable"]`).waitFor({ timeout: 10_000 })
+  await page.waitForFunction((expected) => (document.querySelector('[data-nkb-editor] [data-nkb-reader]')?.textContent ?? '').includes(expected), '已确认的正式交付版本', { timeout: 8000 })
+  await page.locator('[data-nkb-edit-toggle="edit"]').click()
   await page.waitForFunction((expected) => (document.querySelector('[data-nkb-textarea]')?.value ?? '').includes(expected), '已确认的正式交付版本', { timeout: 8000 })
   await page.locator('[data-nkb-tab="home"]').click()
   await page.waitForTimeout(400)

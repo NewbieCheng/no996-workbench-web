@@ -114,21 +114,100 @@ export function apply(ctx: any): void {
     useSectionScroller: () => noopScroller,
   }
 
-  const openSplitChat = (destination: 'sidebar' | 'float'): void => {
+  const resolveBestSplitSessionId = (): string | undefined => {
+    const activePanelId = ctx.layout.panelInfo?.getSnapshot?.()?.activePanelId ?? null
     const sessions = ctx.get?.('sessions')
     const byId = sessions?.list?.getSnapshot?.()?.byId ?? {}
     const entries = Object.values(byId) as Array<{ id?: string; retainedBy?: Record<string, number> }>
+    const exists = (id: string | null | undefined): string | undefined =>
+      typeof id === 'string' && id.length > 0 && id in byId ? id : undefined
+
+    // 1. Studio page-bound session (synced by workbench-brand execution bridge)
+    if (typeof activePanelId === 'string' && activePanelId.length > 0) {
+      try {
+        const direct = exists(localStorage.getItem(`no996:studio:session:${activePanelId}`))
+        if (direct) return direct
+        for (let i = 0; i < localStorage.length; i += 1) {
+          const key = localStorage.key(i)
+          if (key && key.startsWith('no996:studio:session:') && key.endsWith(`:${activePanelId}`)) {
+            const found = exists(localStorage.getItem(key))
+            if (found) return found
+          }
+        }
+      } catch { /* ignore storage errors */ }
+    }
+
+    // 2. Currently retained main conversation
     const main = entries.find((e) => typeof e?.id === 'string' && e.id.length > 0 && (e.retainedBy?.mainView ?? 0) > 0)
-      ?? entries.find((e) => typeof e?.id === 'string' && e.id.length > 0)
+    if (main?.id) return main.id
+
+    // 3. Pinned Stage3 team root session
+    try {
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i)
+        if (key && key.startsWith('no996:team:root:')) {
+          const found = exists(localStorage.getItem(key))
+          if (found) return found
+        }
+      }
+    } catch { /* ignore storage errors */ }
+
+    // 4. Any available session
+    return entries.find((e) => typeof e?.id === 'string' && e.id.length > 0)?.id
+  }
+
+  const openSplitChat = (destination: 'sidebar' | 'float'): void => {
     const sr = ctx.get?.('sidebarRight')
-    if (main?.id && typeof sr?.openResource === 'function') {
-      sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(main.id)}`, {
+    const sessionId = resolveBestSplitSessionId()
+    if (sessionId && typeof sr?.openResource === 'function') {
+      sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(sessionId)}`, {
         kind: 'subagentchat',
         destination,
       })
       return
     }
-    ctx.layout.selectPanel(null)
+    // Never kick the user off the current page when no session exists yet.
+    try {
+      if (sr && typeof sr.isExpanded === 'function' && !sr.isExpanded()) {
+        sr.toggleExpanded?.()
+      }
+    } catch { /* ignore */ }
+  }
+
+  const toggleSplitChat = (): void => {
+    const sr = ctx.get?.('sidebarRight')
+    try {
+      if (sr && typeof sr.isExpanded === 'function' && sr.isExpanded()) {
+        sr.toggleExpanded?.()
+        return
+      }
+    } catch { /* ignore */ }
+    openSplitChat('sidebar')
+  }
+
+  const createAndOpenSplitChat = async (): Promise<void> => {
+    const sr = ctx.get?.('sidebarRight')
+    try {
+      const rpcId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `rpc-${Date.now()}-${Math.random().toString(16).slice(2)}`
+      const res = await fetch('/api/session/create', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { accept: 'application/json', 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'client-request', rpcId, method: 'session/create', payload: { args: { request: {} } } }),
+      })
+      const body = await res.json().catch(() => null)
+      const sessionId = body?.result?.ok === true ? body?.result?.value?.sessionId : undefined
+      if (typeof sessionId === 'string' && sessionId.length > 0 && typeof sr?.openResource === 'function') {
+        sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(sessionId)}`, {
+          kind: 'subagentchat',
+          destination: 'sidebar',
+        })
+        return
+      }
+    } catch { /* fallback below */ }
+    openSplitChat('sidebar')
   }
 
   const injectProps = () => ({
@@ -137,6 +216,8 @@ export function apply(ctx: any): void {
     selectPanel: (id: string | null) => ctx.layout.selectPanel(id),
     setThemePreference: (mode: 'light' | 'dark') => ctx.theme.setTheme(mode),
     openSplitChat,
+    toggleSplitChat,
+    createAndOpenSplitChat,
     sectionHookContext,
     hooks: {
       panels,

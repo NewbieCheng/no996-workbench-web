@@ -5,8 +5,10 @@
  * asks to continue in the native conversation. No model request is issued here
  * and no chat/input UI is recreated.
  */
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { StudioHost, type StudioActions, type StudioHandoff, type StudioPageId } from './studios/index.ts'
+import { createStudioExecutionBridge } from './studios/studio-execution-bridge.ts'
+import { StudioRunStatusBar } from './studios/StudioRunStatusBar.tsx'
 import type { NativeChatDockHandle } from './chat/index.ts'
 import { teamRootKey } from './stage3/api.ts'
 
@@ -70,6 +72,16 @@ export function StudioPanel({
     },
   }), [openWorkbench, openStudio, openConversation, chatDock, writeDraft, spaceId])
 
+  const effectivePageId: StudioPageId = pageId ?? 'titles'
+  const bridge = useMemo(
+    () => createStudioExecutionBridge({ pageId: effectivePageId, spaceId: spaceId ?? null, chatDock: chatDock ?? null }),
+    [effectivePageId, spaceId, chatDock],
+  )
+
+  useEffect(() => {
+    void bridge.refreshAvailability()
+  }, [bridge])
+
   const context = useMemo(() => ({
     spaceId: spaceId ?? undefined,
     projectId: null,
@@ -77,10 +89,12 @@ export function StudioPanel({
     products: [],
     personas: [],
     materials: [],
-  }), [spaceId])
+    execution: bridge.adapter,
+  }), [spaceId, bridge])
 
   return (
     <div className="no996-studio-host" data-no996-studio-host="" data-studio-current-page={pageId ?? 'directory'}>
+      {pageId ? <StudioRunStatusBar bridge={bridge} /> : null}
       <StudioHost pageId={pageId} context={context} actions={actions} />
     </div>
   )

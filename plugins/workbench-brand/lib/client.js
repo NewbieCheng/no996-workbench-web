@@ -285,14 +285,28 @@ var stage3_default = `/* Stage 3 immersive command surface: base shell, floating
   inset: 0;
 }
 
-/* Upper-left architecture selector floats above the work surface. */
+/* Upper-left architecture selector + view switcher pill row floating above the work surface. */
+.no996-s3__topBar,
 .no996-s3__topLeft {
   position: absolute;
   top: 12px;
   left: 14px;
+  right: 14px;
   z-index: 40;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
   pointer-events: none;
-  max-width: calc(100% - 210px);
+}
+
+.no996-s3__topBar > * {
+  pointer-events: auto;
+}
+
+.no996-s3__hudBar--top {
+  height: 38px;
+  box-sizing: border-box;
 }
 
 .no996-s3__archWrap {
@@ -353,18 +367,31 @@ var stage3_default = `/* Stage 3 immersive command surface: base shell, floating
   position: absolute;
   top: 46px;
   left: 0;
-  width: min(380px, calc(100vw - 32px));
+  width: min(304px, calc(100vw - 32px));
   max-height: min(560px, calc(100vh - 130px));
   overflow: auto;
-  background: var(--s3-surface);
-  border: 1px solid var(--s3-border);
+  background: var(--dsw-alias-bg-overlay, var(--s3-surface));
+  border: 1px solid var(--dsw-alias-border-l1, var(--s3-border));
   border-radius: 16px;
-  box-shadow: 0 24px 60px -26px color-mix(in srgb, #2a1c12 55%, transparent);
-  padding: 12px;
+  box-shadow: 0 14px 36px rgba(9, 9, 11, 0.14), 0 2px 6px rgba(9, 9, 11, 0.05);
+  padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  color: var(--s3-ink);
+  gap: 4px;
+  color: var(--dsw-alias-label-primary, var(--s3-ink));
+  transform-origin: top left;
+  animation: no996ArchPopoverIn 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes no996ArchPopoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .no996-s3__archPopHead {
@@ -372,23 +399,150 @@ var stage3_default = `/* Stage 3 immersive command surface: base shell, floating
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  padding: 1px 2px;
+  padding: 6px 8px 3px;
 }
 
 .no996-s3__archPopHead strong {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-secondary, var(--s3-ink-2));
 }
 
 .no996-s3__archPopHead span {
   font-size: 10.5px;
-  color: var(--s3-ink-3);
+  color: var(--dsw-alias-label-tertiary, var(--s3-ink-3));
 }
 
 .no996-s3__archList {
   display: flex;
   flex-direction: column;
+  gap: 2px;
+}
+
+.no996-s3__archItem {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.no996-s3__archItem:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.04));
+}
+
+.no996-s3__archItem.is-selected {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.05));
+}
+
+.no996-s3__archItemIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 9px;
+  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.05));
+  color: var(--dsw-alias-label-secondary, var(--s3-ink-2));
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.no996-s3__archItem.is-selected .no996-s3__archItemIcon {
+  background: var(--dsw-alias-interactive-bg-active, rgba(255, 106, 0, 0.14));
+  color: var(--dsw-alias-brand-primary, #ff6a00);
+}
+
+.no996-s3__archItemBody {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.no996-s3__archItemTitle {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
+  min-width: 0;
+}
+
+.no996-s3__archItemTitle strong {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--dsw-alias-label-primary, var(--s3-ink));
+}
+
+.no996-s3__archItemCount {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-tertiary, var(--s3-ink-3));
+}
+
+.no996-s3__archDefaultBadge {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 14%, transparent);
+  color: var(--dsw-alias-brand-primary, #ff6a00);
+}
+
+.no996-s3__archItemDesc {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--dsw-alias-label-secondary, var(--s3-ink-2));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.no996-s3__archItemCheck {
+  flex: 0 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dsw-alias-label-primary, var(--s3-ink));
+}
+
+.no996-s3__archSep {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--dsw-alias-border-l1, var(--s3-border));
+}
+
+.no996-s3__archSetDefault {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 4px 8px;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--dsw-alias-brand-primary, #ff6a00);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.no996-s3__archSetDefault:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.04));
+}
+
+.no996-s3__archSetDefault:disabled {
+  color: var(--dsw-alias-label-tertiary, var(--s3-ink-3));
+  cursor: default;
 }
 
 .no996-s3__archCard {
@@ -587,6 +741,11 @@ var stage3_default = `/* Stage 3 immersive command surface: base shell, floating
 .no996-s3__hudMenu.is-left {
   right: auto;
   left: 0;
+}
+
+.no996-s3__hudMenu.is-down {
+  bottom: auto;
+  top: calc(100% + 8px);
 }
 
 .no996-s3__hudMenuItem {
@@ -5048,8 +5207,22 @@ var __iconData8 = {
 __iconData8.node;
 var ChevronRight = createLucideIcon(__iconData8);
 
-// node_modules/lucide-react/dist/esm/icons/circle-check.mjs
+// node_modules/lucide-react/dist/esm/icons/circle-alert.mjs
 var __iconData9 = {
+  name: "circle-alert",
+  size: 24,
+  node: [
+    ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+    ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
+    ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
+  ],
+  aliases: ["alert-circle"]
+};
+__iconData9.node;
+var CircleAlert = createLucideIcon(__iconData9);
+
+// node_modules/lucide-react/dist/esm/icons/circle-check.mjs
+var __iconData10 = {
   name: "circle-check",
   size: 24,
   node: [
@@ -5058,11 +5231,11 @@ var __iconData9 = {
   ],
   aliases: ["check-circle-2"]
 };
-__iconData9.node;
-var CircleCheck = createLucideIcon(__iconData9);
+__iconData10.node;
+var CircleCheck = createLucideIcon(__iconData10);
 
 // node_modules/lucide-react/dist/esm/icons/copy.mjs
-var __iconData10 = {
+var __iconData11 = {
   name: "copy",
   size: 24,
   node: [
@@ -5070,11 +5243,11 @@ var __iconData10 = {
     ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
   ]
 };
-__iconData10.node;
-var Copy = createLucideIcon(__iconData10);
+__iconData11.node;
+var Copy = createLucideIcon(__iconData11);
 
 // node_modules/lucide-react/dist/esm/icons/ellipsis.mjs
-var __iconData11 = {
+var __iconData12 = {
   name: "ellipsis",
   size: 24,
   node: [
@@ -5084,11 +5257,11 @@ var __iconData11 = {
   ],
   aliases: ["more-horizontal"]
 };
-__iconData11.node;
-var Ellipsis = createLucideIcon(__iconData11);
+__iconData12.node;
+var Ellipsis = createLucideIcon(__iconData12);
 
 // node_modules/lucide-react/dist/esm/icons/file-text.mjs
-var __iconData12 = {
+var __iconData13 = {
   name: "file-text",
   size: 24,
   node: [
@@ -5105,11 +5278,11 @@ var __iconData12 = {
     ["path", { d: "M16 17H8", key: "z1uh3a" }]
   ]
 };
-__iconData12.node;
-var FileText = createLucideIcon(__iconData12);
+__iconData13.node;
+var FileText = createLucideIcon(__iconData13);
 
 // node_modules/lucide-react/dist/esm/icons/image.mjs
-var __iconData13 = {
+var __iconData14 = {
   name: "image",
   size: 24,
   node: [
@@ -5118,11 +5291,53 @@ var __iconData13 = {
     ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
   ]
 };
-__iconData13.node;
-var Image = createLucideIcon(__iconData13);
+__iconData14.node;
+var Image = createLucideIcon(__iconData14);
+
+// node_modules/lucide-react/dist/esm/icons/layers.mjs
+var __iconData15 = {
+  name: "layers",
+  size: 24,
+  node: [
+    [
+      "path",
+      {
+        d: "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+        key: "zw3jo"
+      }
+    ],
+    [
+      "path",
+      {
+        d: "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+        key: "1wduqc"
+      }
+    ],
+    [
+      "path",
+      {
+        d: "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17",
+        key: "kqbvx6"
+      }
+    ]
+  ],
+  aliases: ["layers-3"]
+};
+__iconData15.node;
+var Layers = createLucideIcon(__iconData15);
+
+// node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
+var __iconData16 = {
+  name: "loader-circle",
+  size: 24,
+  node: [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]],
+  aliases: ["loader-2"]
+};
+__iconData16.node;
+var LoaderCircle = createLucideIcon(__iconData16);
 
 // node_modules/lucide-react/dist/esm/icons/maximize-2.mjs
-var __iconData14 = {
+var __iconData17 = {
   name: "maximize-2",
   size: 24,
   node: [
@@ -5132,11 +5347,11 @@ var __iconData14 = {
     ["path", { d: "M9 21H3v-6", key: "wtvkvv" }]
   ]
 };
-__iconData14.node;
-var Maximize2 = createLucideIcon(__iconData14);
+__iconData17.node;
+var Maximize2 = createLucideIcon(__iconData17);
 
 // node_modules/lucide-react/dist/esm/icons/messages-square.mjs
-var __iconData15 = {
+var __iconData18 = {
   name: "messages-square",
   size: 24,
   node: [
@@ -5156,11 +5371,11 @@ var __iconData15 = {
     ]
   ]
 };
-__iconData15.node;
-var MessagesSquare = createLucideIcon(__iconData15);
+__iconData18.node;
+var MessagesSquare = createLucideIcon(__iconData18);
 
 // node_modules/lucide-react/dist/esm/icons/network.mjs
-var __iconData16 = {
+var __iconData19 = {
   name: "network",
   size: 24,
   node: [
@@ -5171,11 +5386,24 @@ var __iconData16 = {
     ["path", { d: "M12 12V8", key: "2874zd" }]
   ]
 };
-__iconData16.node;
-var Network = createLucideIcon(__iconData16);
+__iconData19.node;
+var Network = createLucideIcon(__iconData19);
+
+// node_modules/lucide-react/dist/esm/icons/panel-right-open.mjs
+var __iconData20 = {
+  name: "panel-right-open",
+  size: 24,
+  node: [
+    ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+    ["path", { d: "M15 3v18", key: "14nvp0" }],
+    ["path", { d: "m10 15-3-3 3-3", key: "1pgupc" }]
+  ]
+};
+__iconData20.node;
+var PanelRightOpen = createLucideIcon(__iconData20);
 
 // node_modules/lucide-react/dist/esm/icons/paperclip.mjs
-var __iconData17 = {
+var __iconData21 = {
   name: "paperclip",
   size: 24,
   node: [
@@ -5188,11 +5416,11 @@ var __iconData17 = {
     ]
   ]
 };
-__iconData17.node;
-var Paperclip = createLucideIcon(__iconData17);
+__iconData21.node;
+var Paperclip = createLucideIcon(__iconData21);
 
 // node_modules/lucide-react/dist/esm/icons/pencil.mjs
-var __iconData18 = {
+var __iconData22 = {
   name: "pencil",
   size: 24,
   node: [
@@ -5206,11 +5434,11 @@ var __iconData18 = {
     ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
   ]
 };
-__iconData18.node;
-var Pencil = createLucideIcon(__iconData18);
+__iconData22.node;
+var Pencil = createLucideIcon(__iconData22);
 
 // node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData19 = {
+var __iconData23 = {
   name: "plus",
   size: 24,
   node: [
@@ -5218,11 +5446,11 @@ var __iconData19 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData19.node;
-var Plus = createLucideIcon(__iconData19);
+__iconData23.node;
+var Plus = createLucideIcon(__iconData23);
 
 // node_modules/lucide-react/dist/esm/icons/rotate-ccw.mjs
-var __iconData20 = {
+var __iconData24 = {
   name: "rotate-ccw",
   size: 24,
   node: [
@@ -5230,11 +5458,29 @@ var __iconData20 = {
     ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
   ]
 };
-__iconData20.node;
-var RotateCcw = createLucideIcon(__iconData20);
+__iconData24.node;
+var RotateCcw = createLucideIcon(__iconData24);
+
+// node_modules/lucide-react/dist/esm/icons/shield-check.mjs
+var __iconData25 = {
+  name: "shield-check",
+  size: 24,
+  node: [
+    [
+      "path",
+      {
+        d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+        key: "oel41y"
+      }
+    ],
+    ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
+  ]
+};
+__iconData25.node;
+var ShieldCheck = createLucideIcon(__iconData25);
 
 // node_modules/lucide-react/dist/esm/icons/sparkles.mjs
-var __iconData21 = {
+var __iconData26 = {
   name: "sparkles",
   size: 24,
   node: [
@@ -5251,11 +5497,11 @@ var __iconData21 = {
   ],
   aliases: ["stars"]
 };
-__iconData21.node;
-var Sparkles = createLucideIcon(__iconData21);
+__iconData26.node;
+var Sparkles = createLucideIcon(__iconData26);
 
 // node_modules/lucide-react/dist/esm/icons/trash.mjs
-var __iconData22 = {
+var __iconData27 = {
   name: "trash",
   size: 24,
   node: [
@@ -5267,11 +5513,11 @@ var __iconData22 = {
   ],
   aliases: ["trash-2"]
 };
-__iconData22.node;
-var Trash = createLucideIcon(__iconData22);
+__iconData27.node;
+var Trash = createLucideIcon(__iconData27);
 
 // node_modules/lucide-react/dist/esm/icons/trending-up.mjs
-var __iconData23 = {
+var __iconData28 = {
   name: "trending-up",
   size: 24,
   node: [
@@ -5279,11 +5525,11 @@ var __iconData23 = {
     ["path", { d: "m22 7-8.5 8.5-5-5L2 17", key: "1t1m79" }]
   ]
 };
-__iconData23.node;
-var TrendingUp = createLucideIcon(__iconData23);
+__iconData28.node;
+var TrendingUp = createLucideIcon(__iconData28);
 
 // node_modules/lucide-react/dist/esm/icons/users.mjs
-var __iconData24 = {
+var __iconData29 = {
   name: "users",
   size: 24,
   node: [
@@ -5293,11 +5539,11 @@ var __iconData24 = {
     ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
   ]
 };
-__iconData24.node;
-var Users = createLucideIcon(__iconData24);
+__iconData29.node;
+var Users = createLucideIcon(__iconData29);
 
 // node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData25 = {
+var __iconData30 = {
   name: "x",
   size: 24,
   node: [
@@ -5305,8 +5551,25 @@ var __iconData25 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData25.node;
-var X = createLucideIcon(__iconData25);
+__iconData30.node;
+var X = createLucideIcon(__iconData30);
+
+// node_modules/lucide-react/dist/esm/icons/zap.mjs
+var __iconData31 = {
+  name: "zap",
+  size: 24,
+  node: [
+    [
+      "path",
+      {
+        d: "M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z",
+        key: "1v7up4"
+      }
+    ]
+  ]
+};
+__iconData31.node;
+var Zap = createLucideIcon(__iconData31);
 
 // plugins/workbench-brand/src/client/stage3/island/seating.ts
 var ISLAND_SEATS = [
@@ -11914,7 +12177,7 @@ var Euler = class _Euler {
   }
 };
 Euler.DEFAULT_ORDER = "XYZ";
-var Layers = class {
+var Layers2 = class {
   /**
    * Constructs a new layers instance, with membership
    * initially set to layer `0`.
@@ -12099,7 +12362,7 @@ var Object3D = class _Object3D extends EventDispatcher {
     this.matrixAutoUpdate = _Object3D.DEFAULT_MATRIX_AUTO_UPDATE;
     this.matrixWorldAutoUpdate = _Object3D.DEFAULT_MATRIX_WORLD_AUTO_UPDATE;
     this.matrixWorldNeedsUpdate = false;
-    this.layers = new Layers();
+    this.layers = new Layers2();
     this.visible = true;
     this.castShadow = false;
     this.receiveShadow = false;
@@ -26437,7 +26700,7 @@ function isPackedRGFormat(format) {
   return format === RGFormat || format === RG11_EAC_Format || format === RED_GREEN_RGTC2_Format;
 }
 function WebGLPrograms(renderer, environments, extensions, capabilities, bindingStates, clipping) {
-  const _programLayers = new Layers();
+  const _programLayers = new Layers2();
   const _customShaders = new WebGLShaderCache();
   const _activeChannels = /* @__PURE__ */ new Set();
   const programs = [];
@@ -38821,6 +39084,11 @@ var modes = [
   ["island", "3D \u7A7A\u95F4", Boxes],
   ["team", "\u6211\u7684\u56E2\u961F", Users]
 ];
+var ARCH_ICONS = {
+  quick: Zap,
+  parallel: Layers,
+  delivery: ShieldCheck
+};
 var describe = (e) => e instanceof TypeError && /fetch|network/i.test(e.message) ? "\u5DE5\u4F5C\u53F0\u8FDE\u63A5\u4E2D\u65AD\uFF0C\u8BF7\u5728\u6062\u590D\u540E\u6838\u5BF9\u4EFB\u52A1\u3002" : e instanceof Error ? e.message : String(e);
 function readPlan(key) {
   try {
@@ -39289,88 +39557,184 @@ function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, o
       "aria-label": "\u4E0D\u52A0\u73ED \xB7 \u603B\u63A7\u53F0",
       children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__surface", children: [
         /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("h1", { className: "no996-s3-srOnly", children: "\u603B\u63A7\u53F0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "no996-s3__topLeft", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__archWrap", ref: panelRef, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-            "button",
-            {
-              className: "no996-s3__archTrigger",
-              ref: panelTrigger,
-              "aria-haspopup": "dialog",
-              "aria-expanded": panel,
-              "data-stage3-team-state": state,
-              onClick: () => setPanel(!panel),
-              children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "no996-s3__archTriggerText", children: [
-                fresh ? "\u65B0\u4E00\u8F6E \xB7 " : "",
-                TEAM_ARCHITECTURES[plan].name,
-                " \u25BE"
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__topBar", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__archWrap", ref: panelRef, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+              "button",
+              {
+                className: "no996-s3__archTrigger",
+                ref: panelTrigger,
+                "aria-haspopup": "dialog",
+                "aria-expanded": panel,
+                "data-stage3-team-state": state,
+                onClick: () => setPanel(!panel),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "no996-s3__archTriggerText", children: [
+                    fresh ? "\u65B0\u4E00\u8F6E \xB7 " : "",
+                    TEAM_ARCHITECTURES[plan].name
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ChevronDown, { size: 14, strokeWidth: 2, className: "no996-s3__archTriggerChevron", "aria-hidden": "true" })
+                ]
+              }
+            ),
+            panel && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__archPop", role: "dialog", "aria-label": "\u5DE5\u4F5C\u7FA4\u8BBE\u7F6E", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__archPopHead", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("strong", { children: occupied ? "\u4E3A\u65B0\u4E00\u8F6E\u9009\u62E9\u67B6\u6784" : "\u56E2\u961F\u67B6\u6784" }),
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u5207\u6362\u4E0D\u4E2D\u65AD\u4EFB\u52A1" })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "no996-s3__archList", children: Object.keys(TEAM_ARCHITECTURES).map((id) => {
+                const item = TEAM_ARCHITECTURES[id];
+                const ArchIcon = ARCH_ICONS[id];
+                const selectedArch = plan === id;
+                return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+                  "button",
+                  {
+                    type: "button",
+                    className: `no996-s3__archItem${selectedArch ? " is-selected" : ""}`,
+                    "aria-pressed": selectedArch,
+                    "data-team-plan": id,
+                    disabled: starting,
+                    onClick: () => choosePlan(id),
+                    children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "no996-s3__archItemIcon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ArchIcon, { size: 15, strokeWidth: 1.9 }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "no996-s3__archItemBody", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "no996-s3__archItemTitle", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("strong", { children: item.name }),
+                          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "no996-s3__archItemCount", children: [
+                            item.steps.length + 1,
+                            " \u89D2\u8272"
+                          ] }),
+                          defaultPlan === id && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "no996-s3__archDefaultBadge", children: "\u9ED8\u8BA4" })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "no996-s3__archItemDesc", children: item.description })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "no996-s3__archItemCheck", "aria-hidden": "true", children: selectedArch ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Check, { size: 15, strokeWidth: 2.2 }) : null })
+                    ]
+                  },
+                  id
+                );
+              }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "no996-s3__archSep", role: "separator" }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "no996-s3__archSetDefault", disabled: plan === defaultPlan, onClick: () => {
+                try {
+                  localStorage.setItem(`${pin}:default`, plan);
+                  setDefaultPlan(plan);
+                } catch {
+                  setNotice("\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u4FDD\u5B58\u504F\u597D\u3002");
+                }
+              }, children: plan === defaultPlan ? "\u5F53\u524D\u5DF2\u662F\u9ED8\u8BA4\u67B6\u6784" : `\u8BBE\u300C${TEAM_ARCHITECTURES[plan].name}\u300D\u4E3A\u9ED8\u8BA4` }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "no996-s3__sessionPick", children: [
+                "\u4E3B\u4F1A\u8BDD",
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("select", { className: "no996-s3__select", "data-stage3-session-select": "", value: root2, disabled: starting, onChange: (e) => {
+                  const id = e.currentTarget.value;
+                  try {
+                    remember(id);
+                    setPlan(readPlan(`${pin}:plan:${id}`) ?? defaultPlan);
+                  } catch (e2) {
+                    setNotice(describe(e2));
+                  }
+                }, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: "", children: "\u65B0\u5DE5\u4F5C\u7FA4\uFF08\u4E0D\u5220\u9664\u539F\u4F1A\u8BDD\uFF09" }),
+                  root2 && !roots.some((s) => s.id === root2) && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: root2, children: "\u5F53\u524D\u5DE5\u4F5C\u7FA4" }),
+                  roots.map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: s.id, children: s.displayTitle || s.title || `\u4F1A\u8BDD ${i + 1}` }, s.id))
+                ] })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__archFoot", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "no996-s3__btn", onClick: openPlugins, children: "\u7BA1\u7406\u63D2\u4EF6" }),
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "no996-s3__btn", disabled: !root2 || loading, onClick: () => void refresh(), children: "\u5237\u65B0\u56E2\u961F" })
               ] })
-            }
-          ),
-          panel && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__archPop", role: "dialog", "aria-label": "\u5DE5\u4F5C\u7FA4\u8BBE\u7F6E", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__archPopHead", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("strong", { children: occupied ? "\u4E3A\u65B0\u4E00\u8F6E\u9009\u62E9\u67B6\u6784" : "\u56E2\u961F\u67B6\u6784" }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: "\u5207\u6362\u4E0D\u4F1A\u4E2D\u65AD\u6B63\u5728\u6267\u884C\u7684\u4EFB\u52A1" })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "no996-s3__archList", children: Object.keys(TEAM_ARCHITECTURES).map((id) => {
-              const item = TEAM_ARCHITECTURES[id];
-              return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+            ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__hudBar no996-s3__hudBar--top", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("nav", { className: "no996-s3__views", role: "tablist", "aria-label": "\u5DE5\u4F5C\u53F0\u89C6\u56FE", children: modes.map(([id, label, Icon3], index) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+              "button",
+              {
+                role: "tab",
+                id: `no996-s3-tab-${id}`,
+                "aria-controls": "no996-s3-stage",
+                "data-stage3-mode-tab": id,
+                className: `no996-s3__mode${id === mode ? " is-active" : ""}`,
+                "aria-selected": id === mode,
+                tabIndex: id === mode ? 0 : -1,
+                onClick: () => {
+                  setMode(id);
+                  setDetail(false);
+                },
+                onKeyDown: (e) => {
+                  const offset = ["ArrowRight", "ArrowDown"].includes(e.key) ? 1 : ["ArrowLeft", "ArrowUp"].includes(e.key) ? -1 : 0;
+                  if (!offset && e.key !== "Home" && e.key !== "End") return;
+                  e.preventDefault();
+                  const next = modes[e.key === "Home" ? 0 : e.key === "End" ? modes.length - 1 : (index + offset + modes.length) % modes.length][0];
+                  setMode(next);
+                  setDetail(false);
+                  document.getElementById(`no996-s3-tab-${next}`)?.focus();
+                },
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Icon3, { size: 14 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: label })
+                ]
+              },
+              id
+            )) }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "no996-s3__hudSep", "aria-hidden": "true" }),
+            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__moreWrap", ref: moreRef, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
                 "button",
                 {
                   type: "button",
-                  className: `no996-s3__archCard${plan === id ? " is-selected" : ""}`,
-                  "aria-pressed": plan === id,
-                  "data-team-plan": id,
-                  disabled: starting,
-                  onClick: () => choosePlan(id),
-                  children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "no996-s3__archTop", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("strong", { children: [
-                        item.name,
-                        " \xB7 ",
-                        item.steps.length + 1,
-                        " \u4E2A\u89D2\u8272"
-                      ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "no996-s3__archState", children: [
-                        defaultPlan === id ? "\u9ED8\u8BA4 " : "",
-                        plan === id ? "\u2713" : ""
-                      ] })
-                    ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "no996-s3__archDesc", children: item.description })
-                  ]
-                },
-                id
-              );
-            }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "no996-s3__link", disabled: plan === defaultPlan, onClick: () => {
-              try {
-                localStorage.setItem(`${pin}:default`, plan);
-                setDefaultPlan(plan);
-              } catch {
-                setNotice("\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u4FDD\u5B58\u504F\u597D\u3002");
-              }
-            }, children: plan === defaultPlan ? "\u5DF2\u8BBE\u4E3A\u9ED8\u8BA4\u67B6\u6784" : `\u8BBE\u300C${TEAM_ARCHITECTURES[plan].name}\u300D\u4E3A\u9ED8\u8BA4` }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("label", { className: "no996-s3__sessionPick", children: [
-              "\u4E3B\u4F1A\u8BDD",
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("select", { className: "no996-s3__select", "data-stage3-session-select": "", value: root2, disabled: starting, onChange: (e) => {
-                const id = e.currentTarget.value;
-                try {
-                  remember(id);
-                  setPlan(readPlan(`${pin}:plan:${id}`) ?? defaultPlan);
-                } catch (e2) {
-                  setNotice(describe(e2));
+                  className: "no996-s3__moreBtn",
+                  "aria-label": "\u66F4\u591A\u64CD\u4F5C",
+                  "aria-haspopup": "menu",
+                  "aria-expanded": moreOpen,
+                  onClick: () => setMoreOpen((v) => !v),
+                  children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Ellipsis, { size: 16 })
                 }
-              }, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: "", children: "\u65B0\u5DE5\u4F5C\u7FA4\uFF08\u4E0D\u5220\u9664\u539F\u4F1A\u8BDD\uFF09" }),
-                root2 && !roots.some((s) => s.id === root2) && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: root2, children: "\u5F53\u524D\u5DE5\u4F5C\u7FA4" }),
-                roots.map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: s.id, children: s.displayTitle || s.title || `\u4F1A\u8BDD ${i + 1}` }, s.id))
+              ),
+              moreOpen && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__hudMenu is-down", role: "menu", "aria-label": "\u672C\u9875\u64CD\u4F5C", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    role: "menuitem",
+                    className: "no996-s3__hudMenuItem",
+                    onClick: () => {
+                      setMoreOpen(false);
+                      setPanel(true);
+                    },
+                    children: "\u5207\u6362\u4E3B\u4F1A\u8BDD"
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    role: "menuitem",
+                    className: "no996-s3__hudMenuItem",
+                    disabled: !root2 || loading,
+                    onClick: () => {
+                      setMoreOpen(false);
+                      void refresh();
+                    },
+                    children: "\u5237\u65B0\u56E2\u961F\u4EFB\u52A1"
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    role: "menuitem",
+                    className: "no996-s3__hudMenuItem",
+                    onClick: () => {
+                      setMoreOpen(false);
+                      openPlugins();
+                    },
+                    children: "\u7BA1\u7406\u63D2\u4EF6"
+                  }
+                )
               ] })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__archFoot", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "no996-s3__btn", onClick: openPlugins, children: "\u7BA1\u7406\u63D2\u4EF6" }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "no996-s3__btn", disabled: !root2 || loading, onClick: () => void refresh(), children: "\u5237\u65B0\u56E2\u961F" })
             ] })
           ] })
-        ] }) }),
+        ] }),
         /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__main", children: [
           /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: `no996-s3__stage no996-s3__stage--${mode}`, "data-stage3-mode": mode, id: "no996-s3-stage", role: "tabpanel", "aria-labelledby": `no996-s3-tab-${mode}`, children: [
             !root2 && mode === "group" ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__welcome", children: [
@@ -39464,358 +39828,267 @@ function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, o
             projection.agentPreset === TEAM_LEAD_PRESET ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "no996-s3__link", onClick: () => void start(), children: "\u5F00\u542F\u56E2\u961F" }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "no996-s3__link", onClick: openMain, children: "\u524D\u5F80\u539F\u4F1A\u8BDD\u8BBE\u7F6E" })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("footer", { className: "no996-s3__hud", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__hudBar", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("nav", { className: "no996-s3__views", role: "tablist", "aria-label": "\u5DE5\u4F5C\u53F0\u89C6\u56FE", children: modes.map(([id, label, Icon3], index) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
-              "button",
-              {
-                role: "tab",
-                id: `no996-s3-tab-${id}`,
-                "aria-controls": "no996-s3-stage",
-                "data-stage3-mode-tab": id,
-                className: `no996-s3__mode${id === mode ? " is-active" : ""}`,
-                "aria-selected": id === mode,
-                tabIndex: id === mode ? 0 : -1,
-                onClick: () => {
-                  setMode(id);
-                  setDetail(false);
-                },
-                onKeyDown: (e) => {
-                  const offset = ["ArrowRight", "ArrowDown"].includes(e.key) ? 1 : ["ArrowLeft", "ArrowUp"].includes(e.key) ? -1 : 0;
-                  if (!offset && e.key !== "Home" && e.key !== "End") return;
-                  e.preventDefault();
-                  const next = modes[e.key === "Home" ? 0 : e.key === "End" ? modes.length - 1 : (index + offset + modes.length) % modes.length][0];
-                  setMode(next);
-                  setDetail(false);
-                  document.getElementById(`no996-s3-tab-${next}`)?.focus();
-                },
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Icon3, { size: 14 }),
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { children: label })
-                ]
-              },
-              id
-            )) }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "no996-s3__hudSep", "aria-hidden": "true" }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__moreWrap", ref: moreRef, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("footer", { className: "no996-s3__hud", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+          "form",
+          {
+            className: `no996-s3__composer${composerExpanded ? " is-expanded" : ""}${dragOver ? " is-dragover" : ""}`,
+            onSubmit: (e) => {
+              e.preventDefault();
+              submitPrompt();
+            },
+            onDragOver: (e) => {
+              e.preventDefault();
+              if (!dragOver) setDragOver(true);
+            },
+            onDragLeave: () => setDragOver(false),
+            onDrop: (e) => {
+              e.preventDefault();
+              setDragOver(false);
+              if (e.dataTransfer.files?.length) addFiles(e.dataTransfer.files);
+            },
+            children: [
               /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-                "button",
+                "input",
                 {
-                  type: "button",
-                  className: "no996-s3__moreBtn",
-                  "aria-label": "\u66F4\u591A\u64CD\u4F5C",
-                  "aria-haspopup": "menu",
-                  "aria-expanded": moreOpen,
-                  onClick: () => setMoreOpen((v) => !v),
-                  children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Ellipsis, { size: 16 })
+                  ref: fileInputRef,
+                  type: "file",
+                  multiple: true,
+                  hidden: true,
+                  onChange: (e) => {
+                    if (e.currentTarget.files) addFiles(e.currentTarget.files);
+                    e.currentTarget.value = "";
+                  }
                 }
               ),
-              moreOpen && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__hudMenu", role: "menu", "aria-label": "\u672C\u9875\u64CD\u4F5C", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-                  "button",
-                  {
-                    type: "button",
-                    role: "menuitem",
-                    className: "no996-s3__hudMenuItem",
-                    onClick: () => {
-                      setMoreOpen(false);
-                      setPanel(true);
-                    },
-                    children: "\u5207\u6362\u4E3B\u4F1A\u8BDD"
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                "input",
+                {
+                  ref: imageInputRef,
+                  type: "file",
+                  accept: "image/*",
+                  multiple: true,
+                  hidden: true,
+                  onChange: (e) => {
+                    if (e.currentTarget.files) addFiles(e.currentTarget.files);
+                    e.currentTarget.value = "";
                   }
-                ),
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-                  "button",
-                  {
-                    type: "button",
-                    role: "menuitem",
-                    className: "no996-s3__hudMenuItem",
-                    disabled: !root2 || loading,
-                    onClick: () => {
-                      setMoreOpen(false);
-                      void refresh();
-                    },
-                    children: "\u5237\u65B0\u56E2\u961F\u4EFB\u52A1"
-                  }
-                ),
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-                  "button",
-                  {
-                    type: "button",
-                    role: "menuitem",
-                    className: "no996-s3__hudMenuItem",
-                    onClick: () => {
-                      setMoreOpen(false);
-                      openPlugins();
-                    },
-                    children: "\u7BA1\u7406\u63D2\u4EF6"
-                  }
-                )
-              ] })
-            ] })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
-            "form",
-            {
-              className: `no996-s3__composer${composerExpanded ? " is-expanded" : ""}${dragOver ? " is-dragover" : ""}`,
-              onSubmit: (e) => {
-                e.preventDefault();
-                submitPrompt();
-              },
-              onDragOver: (e) => {
-                e.preventDefault();
-                if (!dragOver) setDragOver(true);
-              },
-              onDragLeave: () => setDragOver(false),
-              onDrop: (e) => {
-                e.preventDefault();
-                setDragOver(false);
-                if (e.dataTransfer.files?.length) addFiles(e.dataTransfer.files);
-              },
-              children: [
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-                  "input",
-                  {
-                    ref: fileInputRef,
-                    type: "file",
-                    multiple: true,
-                    hidden: true,
-                    onChange: (e) => {
-                      if (e.currentTarget.files) addFiles(e.currentTarget.files);
-                      e.currentTarget.value = "";
+                }
+              ),
+              attachments.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "no996-s3__composerAttachments", "aria-label": "\u5DF2\u9009\u9644\u4EF6", children: attachments.map(
+                (item) => item.isImage && item.previewUrl ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__attachImg", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("img", { src: item.previewUrl, alt: item.name }),
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "no996-s3__attachRemove", "aria-label": `\u79FB\u9664 ${item.name}`, onClick: () => removeAttachment(item.id), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(X, { size: 11 }) })
+                ] }, item.id) : /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__attachFile", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(FileText, { size: 15 }),
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "no996-s3__attachMeta", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "no996-s3__attachName", children: item.name }),
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "no996-s3__attachSize", children: formatBytes(item.size) })
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "no996-s3__attachRemove", "aria-label": `\u79FB\u9664 ${item.name}`, onClick: () => removeAttachment(item.id), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(X, { size: 12 }) })
+                ] }, item.id)
+              ) }) : null,
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__composerRow", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__composerPlusWrap", ref: modeMenuRef, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                    "button",
+                    {
+                      type: "button",
+                      className: "no996-s3__composerPlus",
+                      "aria-label": "\u6DFB\u52A0\u6216\u6253\u5F00\u65B9\u5F0F",
+                      "aria-haspopup": "menu",
+                      "aria-expanded": modeMenuOpen,
+                      onClick: () => setModeMenuOpen((v) => !v),
+                      children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Plus, { size: 16, strokeWidth: 1.9 })
                     }
-                  }
-                ),
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-                  "input",
-                  {
-                    ref: imageInputRef,
-                    type: "file",
-                    accept: "image/*",
-                    multiple: true,
-                    hidden: true,
-                    onChange: (e) => {
-                      if (e.currentTarget.files) addFiles(e.currentTarget.files);
-                      e.currentTarget.value = "";
-                    }
-                  }
-                ),
-                attachments.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "no996-s3__composerAttachments", "aria-label": "\u5DF2\u9009\u9644\u4EF6", children: attachments.map(
-                  (item) => item.isImage && item.previewUrl ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__attachImg", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("img", { src: item.previewUrl, alt: item.name }),
-                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "no996-s3__attachRemove", "aria-label": `\u79FB\u9664 ${item.name}`, onClick: () => removeAttachment(item.id), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(X, { size: 11 }) })
-                  ] }, item.id) : /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__attachFile", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(FileText, { size: 15 }),
-                    /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "no996-s3__attachMeta", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "no996-s3__attachName", children: item.name }),
-                      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "no996-s3__attachSize", children: formatBytes(item.size) })
-                    ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", className: "no996-s3__attachRemove", "aria-label": `\u79FB\u9664 ${item.name}`, onClick: () => removeAttachment(item.id), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(X, { size: 12 }) })
-                  ] }, item.id)
-                ) }) : null,
-                /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__composerRow", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__composerPlusWrap", ref: modeMenuRef, children: [
+                  ),
+                  modeMenuOpen && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__hudMenu is-left", role: "menu", "aria-label": "\u6DFB\u52A0\u4E0E\u6253\u5F00\u65B9\u5F0F", children: [
+                    members.filter((m) => m.mode === "continuable").map((m) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+                      "button",
+                      {
+                        type: "button",
+                        role: "menuitem",
+                        disabled: starting,
+                        className: "no996-s3__hudMenuItem",
+                        onClick: () => {
+                          setTargetId(m.id);
+                          setFresh(false);
+                          setModeMenuOpen(false);
+                          promptRef.current?.focus();
+                        },
+                        children: [
+                          "\u7EED\u804A \xB7 ",
+                          m.label || m.name || m.id
+                        ]
+                      },
+                      m.id
+                    )),
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+                      "button",
+                      {
+                        type: "button",
+                        role: "menuitem",
+                        className: "no996-s3__hudMenuItem",
+                        onClick: () => {
+                          setModeMenuOpen(false);
+                          imageInputRef.current?.click();
+                        },
+                        children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Image, { size: 14, style: { marginRight: 7 } }),
+                          "\u6DFB\u52A0\u56FE\u7247"
+                        ]
+                      }
+                    ),
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+                      "button",
+                      {
+                        type: "button",
+                        role: "menuitem",
+                        className: "no996-s3__hudMenuItem",
+                        onClick: () => {
+                          setModeMenuOpen(false);
+                          fileInputRef.current?.click();
+                        },
+                        children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Paperclip, { size: 14, style: { marginRight: 7 } }),
+                          "\u6DFB\u52A0\u6587\u4EF6"
+                        ]
+                      }
+                    ),
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "no996-s3__hudMenuSep", role: "separator" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+                      "button",
+                      {
+                        type: "button",
+                        role: "menuitemradio",
+                        "aria-checked": openStyle === "float",
+                        className: `no996-s3__hudMenuItem${openStyle === "float" ? " is-active" : ""}`,
+                        onClick: () => {
+                          setOpenStyle("float");
+                          setModeMenuOpen(false);
+                          promptRef.current?.focus();
+                        },
+                        children: [
+                          "\u60AC\u6D6E\u7A97\u6253\u5F00",
+                          openStyle === "float" ? " \u2713" : ""
+                        ]
+                      }
+                    ),
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+                      "button",
+                      {
+                        type: "button",
+                        role: "menuitemradio",
+                        "aria-checked": openStyle === "dock",
+                        className: `no996-s3__hudMenuItem${openStyle === "dock" ? " is-active" : ""}`,
+                        onClick: () => {
+                          setOpenStyle("dock");
+                          setModeMenuOpen(false);
+                          promptRef.current?.focus();
+                        },
+                        children: [
+                          "\u53F3\u4FA7\u680F\u6253\u5F00",
+                          openStyle === "dock" ? " \u2713" : ""
+                        ]
+                      }
+                    ),
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "no996-s3__hudMenuSep", role: "separator" }),
                     /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
                       "button",
                       {
                         type: "button",
-                        className: "no996-s3__composerPlus",
-                        "aria-label": "\u6DFB\u52A0\u6216\u6253\u5F00\u65B9\u5F0F",
-                        "aria-haspopup": "menu",
-                        "aria-expanded": modeMenuOpen,
-                        onClick: () => setModeMenuOpen((v) => !v),
-                        children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Plus, { size: 16, strokeWidth: 1.9 })
-                      }
-                    ),
-                    modeMenuOpen && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "no996-s3__hudMenu is-left", role: "menu", "aria-label": "\u6DFB\u52A0\u4E0E\u6253\u5F00\u65B9\u5F0F", children: [
-                      members.filter((m) => m.mode === "continuable").map((m) => /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
-                        "button",
-                        {
-                          type: "button",
-                          role: "menuitem",
-                          disabled: starting,
-                          className: "no996-s3__hudMenuItem",
-                          onClick: () => {
-                            setTargetId(m.id);
-                            setFresh(false);
-                            setModeMenuOpen(false);
-                            promptRef.current?.focus();
-                          },
-                          children: [
-                            "\u7EED\u804A \xB7 ",
-                            m.label || m.name || m.id
-                          ]
+                        role: "menuitem",
+                        className: "no996-s3__hudMenuItem",
+                        onClick: () => {
+                          setModeMenuOpen(false);
+                          openMain();
                         },
-                        m.id
-                      )),
-                      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
-                        "button",
-                        {
-                          type: "button",
-                          role: "menuitem",
-                          className: "no996-s3__hudMenuItem",
-                          onClick: () => {
-                            setModeMenuOpen(false);
-                            imageInputRef.current?.click();
-                          },
-                          children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Image, { size: 14, style: { marginRight: 7 } }),
-                            "\u6DFB\u52A0\u56FE\u7247"
-                          ]
-                        }
-                      ),
-                      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
-                        "button",
-                        {
-                          type: "button",
-                          role: "menuitem",
-                          className: "no996-s3__hudMenuItem",
-                          onClick: () => {
-                            setModeMenuOpen(false);
-                            fileInputRef.current?.click();
-                          },
-                          children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Paperclip, { size: 14, style: { marginRight: 7 } }),
-                            "\u6DFB\u52A0\u6587\u4EF6"
-                          ]
-                        }
-                      ),
-                      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "no996-s3__hudMenuSep", role: "separator" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
-                        "button",
-                        {
-                          type: "button",
-                          role: "menuitemradio",
-                          "aria-checked": openStyle === "float",
-                          className: `no996-s3__hudMenuItem${openStyle === "float" ? " is-active" : ""}`,
-                          onClick: () => {
-                            setOpenStyle("float");
-                            setModeMenuOpen(false);
-                            promptRef.current?.focus();
-                          },
-                          children: [
-                            "\u60AC\u6D6E\u7A97\u6253\u5F00",
-                            openStyle === "float" ? " \u2713" : ""
-                          ]
-                        }
-                      ),
-                      /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
-                        "button",
-                        {
-                          type: "button",
-                          role: "menuitemradio",
-                          "aria-checked": openStyle === "dock",
-                          className: `no996-s3__hudMenuItem${openStyle === "dock" ? " is-active" : ""}`,
-                          onClick: () => {
-                            setOpenStyle("dock");
-                            setModeMenuOpen(false);
-                            promptRef.current?.focus();
-                          },
-                          children: [
-                            "\u53F3\u4FA7\u680F\u6253\u5F00",
-                            openStyle === "dock" ? " \u2713" : ""
-                          ]
-                        }
-                      ),
-                      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "no996-s3__hudMenuSep", role: "separator" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-                        "button",
-                        {
-                          type: "button",
-                          role: "menuitem",
-                          className: "no996-s3__hudMenuItem",
-                          onClick: () => {
-                            setModeMenuOpen(false);
-                            openMain();
-                          },
-                          children: "\u8FDB\u5165\u5B8C\u6574\u5BF9\u8BDD"
-                        }
-                      )
-                    ] })
+                        children: "\u8FDB\u5165\u5B8C\u6574\u5BF9\u8BDD"
+                      }
+                    )
+                  ] })
+                ] }),
+                !targetId && plan === "quick" && (!occupied || fresh) && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+                  "select",
+                  {
+                    className: "no996-s3__quickKind",
+                    "aria-label": "\u5FEB\u901F\u521B\u4F5C\u80FD\u529B",
+                    disabled: starting,
+                    value: quickKind,
+                    onChange: (e) => setQuickKind(e.target.value === "image" ? "image" : "text"),
+                    children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: "text", children: "\u6587\u672C" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: "image", children: "\u56FE\u7247" })
+                    ]
+                  }
+                ),
+                occupied && !targetId && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", disabled: starting, className: "no996-s3__link", onClick: () => {
+                  if (fresh) {
+                    setFresh(false);
+                    setPlan(readPlan(`${pin}:plan:${root2}`) ?? defaultPlan);
+                  } else choosePlan(plan);
+                }, children: fresh ? "\u53D6\u6D88\u65B0\u4E00\u8F6E" : "\u65B0\u4E00\u8F6E" }),
+                targetId ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "no996-s3__composerChip", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
+                    "@",
+                    targetLabel
                   ] }),
-                  !targetId && plan === "quick" && (!occupied || fresh) && /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
-                    "select",
-                    {
-                      className: "no996-s3__quickKind",
-                      "aria-label": "\u5FEB\u901F\u521B\u4F5C\u80FD\u529B",
-                      disabled: starting,
-                      value: quickKind,
-                      onChange: (e) => setQuickKind(e.target.value === "image" ? "image" : "text"),
-                      children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: "text", children: "\u6587\u672C" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: "image", children: "\u56FE\u7247" })
-                      ]
-                    }
-                  ),
-                  occupied && !targetId && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", disabled: starting, className: "no996-s3__link", onClick: () => {
-                    if (fresh) {
-                      setFresh(false);
-                      setPlan(readPlan(`${pin}:plan:${root2}`) ?? defaultPlan);
-                    } else choosePlan(plan);
-                  }, children: fresh ? "\u53D6\u6D88\u65B0\u4E00\u8F6E" : "\u65B0\u4E00\u8F6E" }),
-                  targetId ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "no996-s3__composerChip", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { children: [
-                      "@",
-                      targetLabel
-                    ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", "aria-label": "\u5207\u56DE\u56E2\u961F", onClick: () => setTargetId(""), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(X, { size: 11 }) })
-                  ] }) : null,
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-                    "textarea",
-                    {
-                      ref: promptRef,
-                      rows: 1,
-                      className: "no996-s3__composerInput",
-                      value: promptText,
-                      readOnly: starting,
-                      placeholder: starting ? "\u6B63\u5728\u51C6\u5907\u56E2\u961F\u2026" : targetId ? `\u7EE7\u7EED\u4E0E${targetLabel}\u534F\u4F5C\u2026` : occupied && !fresh ? "\u70B9 + \u7EED\u804A\u6210\u5458\uFF0C\u6216\u5F00\u59CB\u65B0\u4E00\u8F6E\u2026" : `\u8F93\u5165\u4EFB\u52A1\uFF0C\u56DE\u8F66\u6309\u300C${TEAM_ARCHITECTURES[plan].name}\u300D\u6267\u884C\u2026`,
-                      "aria-label": "\u5DE5\u4F5C\u6307\u4EE4",
-                      onChange: (e) => setPromptText(e.currentTarget.value),
-                      onPaste: (e) => {
-                        const items = Array.from(e.clipboardData?.files ?? []);
-                        if (items.length > 0) addFiles(items);
-                      },
-                      onKeyDown: (e) => {
-                        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                          e.preventDefault();
-                          submitPrompt();
-                        }
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { type: "button", "aria-label": "\u5207\u56DE\u56E2\u961F", onClick: () => setTargetId(""), children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(X, { size: 11 }) })
+                ] }) : null,
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                  "textarea",
+                  {
+                    ref: promptRef,
+                    rows: 1,
+                    className: "no996-s3__composerInput",
+                    value: promptText,
+                    readOnly: starting,
+                    placeholder: starting ? "\u6B63\u5728\u51C6\u5907\u56E2\u961F\u2026" : targetId ? `\u7EE7\u7EED\u4E0E${targetLabel}\u534F\u4F5C\u2026` : occupied && !fresh ? "\u70B9 + \u7EED\u804A\u6210\u5458\uFF0C\u6216\u5F00\u59CB\u65B0\u4E00\u8F6E\u2026" : `\u8F93\u5165\u4EFB\u52A1\uFF0C\u56DE\u8F66\u6309\u300C${TEAM_ARCHITECTURES[plan].name}\u300D\u6267\u884C\u2026`,
+                    "aria-label": "\u5DE5\u4F5C\u6307\u4EE4",
+                    onChange: (e) => setPromptText(e.currentTarget.value),
+                    onPaste: (e) => {
+                      const items = Array.from(e.clipboardData?.files ?? []);
+                      if (items.length > 0) addFiles(items);
+                    },
+                    onKeyDown: (e) => {
+                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        submitPrompt();
                       }
                     }
-                  ),
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-                    "select",
-                    {
-                      className: `no996-s3__modelPick${!hasModel && modelsLoaded ? " is-empty" : ""}`,
-                      "aria-label": "\u9009\u62E9\u6A21\u578B",
-                      value: hasModel ? selectedModelKey : "",
-                      onChange: (e) => {
-                        const next = e.currentTarget.value;
-                        setSelectedModelKey(next);
-                        try {
-                          if (next) localStorage.setItem("no996.stage3.model.v1", next);
-                        } catch {
-                        }
-                      },
-                      children: availableModels.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: "", children: modelsLoaded ? "\u6682\u65E0\u53EF\u7528\u6A21\u578B" : "\u52A0\u8F7D\u6A21\u578B\u2026" }) : availableModels.map((m) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: m.key, children: m.name }, m.key))
-                    }
-                  ),
-                  /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
-                    "button",
-                    {
-                      type: "submit",
-                      className: "no996-s3__composerSend",
-                      "aria-label": !hasModel && modelsLoaded ? "\u8BF7\u5148\u9009\u62E9\u6A21\u578B" : attachments.length || !promptText.trim() ? "\u6253\u5F00\u5BF9\u8BDD" : targetId ? "\u53D1\u9001\u7ED9\u6210\u5458" : occupied && !fresh ? "\u9009\u62E9\u65B0\u4E00\u8F6E\u67B6\u6784" : "\u5E94\u7528\u5E76\u6267\u884C",
-                      disabled: starting || modelsLoaded && !hasModel,
-                      "data-stage3-action": "open-conversation",
-                      children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ArrowUp, { size: 16, strokeWidth: 2.2 })
-                    }
-                  )
-                ] })
-              ]
-            }
-          )
-        ] })
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                  "select",
+                  {
+                    className: `no996-s3__modelPick${!hasModel && modelsLoaded ? " is-empty" : ""}`,
+                    "aria-label": "\u9009\u62E9\u6A21\u578B",
+                    value: hasModel ? selectedModelKey : "",
+                    onChange: (e) => {
+                      const next = e.currentTarget.value;
+                      setSelectedModelKey(next);
+                      try {
+                        if (next) localStorage.setItem("no996.stage3.model.v1", next);
+                      } catch {
+                      }
+                    },
+                    children: availableModels.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: "", children: modelsLoaded ? "\u6682\u65E0\u53EF\u7528\u6A21\u578B" : "\u52A0\u8F7D\u6A21\u578B\u2026" }) : availableModels.map((m) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("option", { value: m.key, children: m.name }, m.key))
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+                  "button",
+                  {
+                    type: "submit",
+                    className: "no996-s3__composerSend",
+                    "aria-label": !hasModel && modelsLoaded ? "\u8BF7\u5148\u9009\u62E9\u6A21\u578B" : attachments.length || !promptText.trim() ? "\u6253\u5F00\u5BF9\u8BDD" : targetId ? "\u53D1\u9001\u7ED9\u6210\u5458" : occupied && !fresh ? "\u9009\u62E9\u65B0\u4E00\u8F6E\u67B6\u6784" : "\u5E94\u7528\u5E76\u6267\u884C",
+                    disabled: starting || modelsLoaded && !hasModel,
+                    "data-stage3-action": "open-conversation",
+                    children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(ArrowUp, { size: 16, strokeWidth: 2.2 })
+                  }
+                )
+              ] })
+            ]
+          }
+        ) })
       ] })
     }
   );
@@ -40694,7 +40967,7 @@ async function copyTextToClipboard(text3, deps) {
 var import_react21 = require("react");
 
 // plugins/workbench-brand/src/client/studios/studios.css
-var studios_default = '/* \u521B\u4F5C\u5DE5\u5177\u9875\u9762\u6A21\u5757\uFF1A\u6240\u6709\u9009\u62E9\u5668\u9650\u5B9A\u5728 .no996-studio \u6839\u4E0B\uFF0C\u7531 StudioFrame/Host \u6309\u9700\u6CE8\u5165\u4E0E\u5378\u8F7D\u3002 */\n\n.no996-studio-host {\n  box-sizing: border-box;\n  flex: 1 1 auto;\n  min-width: 0;\n  min-height: 0;\n  width: 100%;\n  height: 100%;\n  overflow-y: auto;\n  overflow-x: hidden;\n  background: var(--dsw-alias-bg-base);\n}\n\n.no996-studio {\n  --st-card: var(--dsw-alias-bg-layer-1, #fffdfb);\n  --st-card-soft: var(--dsw-alias-bg-layer-2, #f7f3ef);\n  --st-input: var(--dsw-alias-bg-layer-1, #fffefd);\n  --st-border: var(--dsw-alias-border-l1, #e6ddd5);\n  --st-border-strong: color-mix(in srgb, var(--st-border) 62%, var(--dsw-alias-label-primary, #241f1b) 38%);\n  --st-text: var(--dsw-alias-label-primary, #241f1b);\n  --st-muted: var(--dsw-alias-label-secondary, #615a53);\n  --st-faint: var(--dsw-alias-label-tertiary, #847b72);\n  --st-accent: var(--dsw-alias-brand-primary, #c44812);\n  --st-accent-hover: var(--dsw-alias-button-primary-hover, #a63a0d);\n  --st-accent-ink: #fff;\n  --st-accent-soft: color-mix(in srgb, var(--st-accent) 10%, transparent);\n  --st-ok-bg: #edf7f0;\n  --st-ok-border: #b9dfc5;\n  --st-ok-text: #1b6542;\n  --st-warn-bg: #fff5e6;\n  --st-warn-border: #f0d29b;\n  --st-warn-text: #7a4a00;\n  --st-danger-bg: #fff1ef;\n  --st-danger-border: #f1c0b6;\n  --st-danger-text: #9c2f1c;\n  --st-focus: var(--dsw-alias-brand-primary, #c44812);\n  width: 100%;\n  max-width: 1180px;\n  margin: 0 auto;\n  padding: 20px 22px 28px;\n  box-sizing: border-box;\n  color: var(--st-text);\n  font-size: 13.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n  text-align: left;\n}\n\n.no996-studio *,\n.no996-studio *::before,\n.no996-studio *::after {\n  box-sizing: border-box;\n}\n\n.no996-studio button {\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n}\n\n.no996-studio button:disabled {\n  cursor: not-allowed;\n  opacity: .55;\n}\n\n.no996-studio button:focus-visible,\n.no996-studio [tabindex]:focus-visible {\n  outline: none;\n  box-shadow: 0 0 0 1.5px var(--dsw-alias-border-l2, rgba(9, 9, 11, 0.2));\n}\n\n.no996-studio input:focus,\n.no996-studio input:focus-visible,\n.no996-studio textarea:focus,\n.no996-studio textarea:focus-visible,\n.no996-studio select:focus,\n.no996-studio select:focus-visible {\n  outline: none;\n  box-shadow: none;\n  border-color: var(--st-border-strong);\n}\n\n/* ---------- Header ---------- */\n.no996-studio__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px 18px;\n  flex-wrap: wrap;\n  margin-bottom: 14px;\n}\n\n.no996-studio__headMain {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  min-width: 0;\n  flex: 1 1 280px;\n}\n\n.no996-studio__icon {\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 42px;\n  height: 42px;\n  border-radius: 13px;\n  border: 1px solid var(--st-border);\n  background: linear-gradient(145deg, var(--st-accent-soft), transparent 75%), var(--st-card);\n  color: var(--st-accent);\n}\n\n.no996-studio__glyph {\n  display: block;\n}\n\n.no996-studio__eyebrow {\n  display: block;\n  margin-bottom: 2px;\n  font-size: 11px;\n  font-weight: 700;\n  letter-spacing: .05em;\n  color: var(--st-accent);\n}\n\n.no996-studio__title {\n  margin: 0 0 4px;\n  font-size: clamp(20px, 2.1vw, 25px);\n  line-height: 1.2;\n  letter-spacing: -.015em;\n  color: var(--st-text);\n}\n\n.no996-studio__sub {\n  margin: 0;\n  max-width: 760px;\n  font-size: 12.5px;\n  line-height: 1.6;\n  color: var(--st-muted);\n}\n\n.no996-studio__headSide {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: none;\n}\n\n.no996-studio__project {\n  display: inline-flex;\n  align-items: center;\n  max-width: 240px;\n  padding: 4px 9px;\n  border-radius: 999px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 11.5px;\n  line-height: 1.45;\n}\n\n.no996-studio__back {\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-card);\n  color: var(--st-text);\n  padding: 5px 11px;\n  font-size: 12px;\n  font-weight: 600;\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\n.no996-studio__back:hover {\n  border-color: var(--st-accent);\n}\n\n/* ---------- Connection banner ---------- */\n.no996-studio__conn {\n  display: flex;\n  align-items: flex-start;\n  gap: 9px;\n  padding: 9px 12px;\n  margin-bottom: 14px;\n  border-radius: 11px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  font-size: 12px;\n}\n\n.no996-studio__conn.is-connected {\n  border-color: var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n}\n\n.no996-studio__conn.is-disconnected {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__connDot {\n  flex: none;\n  width: 8px;\n  height: 8px;\n  margin-top: 6px;\n  border-radius: 50%;\n  background: currentColor;\n}\n\n.no996-studio__connText {\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n}\n\n.no996-studio__connTitle {\n  font-size: 12.5px;\n  font-weight: 700;\n}\n\n.no996-studio__connDetail {\n  font-size: 11.5px;\n  line-height: 1.55;\n  opacity: .92;\n}\n\n/* ---------- Layout + cards ---------- */\n.no996-studio__layout {\n  display: grid;\n  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);\n  gap: 16px;\n  align-items: start;\n}\n\n.no996-studio__card {\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 15px;\n  background: var(--st-card);\n  padding: 15px 15px 16px;\n  box-shadow: 0 5px 18px rgba(58, 38, 20, .04);\n}\n\n.no996-studio__cardHead {\n  margin-bottom: 11px;\n}\n\n.no996-studio__cardHead h2 {\n  margin: 0 0 3px;\n  font-size: 15px;\n  line-height: 1.3;\n  color: var(--st-text);\n}\n\n.no996-studio__cardHead p {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n/* ---------- Form ---------- */\n.no996-studio__form {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.no996-studio__field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.no996-studio__labelRow {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__label {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  font-weight: 700;\n  color: var(--st-text);\n}\n\n.no996-studio__req {\n  display: inline-flex;\n  align-items: center;\n  padding: 0 5px;\n  border-radius: 5px;\n  background: var(--st-accent-soft);\n  color: var(--st-accent);\n  font-size: 10px;\n  font-weight: 700;\n  line-height: 1.6;\n}\n\n.no996-studio__optional {\n  font-size: 10.5px;\n  font-weight: 500;\n  color: var(--st-faint);\n}\n\n.no996-studio__input,\n.no996-studio__textarea,\n.no996-studio__select {\n  width: 100%;\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-input);\n  color: var(--st-text);\n  padding: 8px 10px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 1.5;\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\n.no996-studio__textarea {\n  resize: vertical;\n  min-height: 68px;\n}\n\n.no996-studio__input::placeholder,\n.no996-studio__textarea::placeholder {\n  color: var(--st-faint);\n  opacity: .9;\n}\n\n.no996-studio__input:hover,\n.no996-studio__textarea:hover,\n.no996-studio__select:hover {\n  border-color: var(--st-border-strong);\n}\n\n.no996-studio__input[aria-invalid="true"],\n.no996-studio__textarea[aria-invalid="true"],\n.no996-studio__select[aria-invalid="true"] {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n}\n\n.no996-studio__hint {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n.no996-studio__fieldError {\n  margin: 0;\n  font-size: 11.5px;\n  font-weight: 600;\n  line-height: 1.5;\n  color: var(--st-danger-text);\n}\n\n.no996-studio__refChip {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n  padding: 5px 8px;\n  border-radius: 8px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  font-size: 11.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__chipBtn {\n  flex: none;\n  border: 1px solid var(--st-border);\n  border-radius: 7px;\n  background: var(--st-card);\n  padding: 2px 7px;\n  font-size: 11px;\n  color: var(--st-text);\n  transition: border-color .15s ease;\n}\n\n.no996-studio__chipBtn:hover {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__refSelect {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.no996-studio__secondary {\n  border-top: 1px dashed var(--st-border);\n  padding-top: 9px;\n  margin-top: 1px;\n}\n\n.no996-studio__disclosure {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-card-soft);\n  padding: 7px 10px;\n  font-size: 12px;\n  font-weight: 650;\n  text-align: left;\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\n.no996-studio__disclosure:hover {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__disclosureText {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.no996-studio__disclosureText small {\n  font-size: 10.5px;\n  font-weight: 500;\n  color: var(--st-faint);\n}\n\n.no996-studio__chev {\n  flex: none;\n  display: inline-grid;\n  place-items: center;\n  width: 16px;\n  height: 16px;\n  border-radius: 5px;\n  background: var(--st-card);\n  border: 1px solid var(--st-border);\n  font-size: 12px;\n  line-height: 1;\n  color: var(--st-muted);\n}\n\n.no996-studio__params {\n  display: flex;\n  flex-direction: column;\n  gap: 9px;\n  padding-top: 9px;\n}\n\n.no996-studio__params[hidden] {\n  display: none;\n}\n\n.no996-studio__paramGrid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n  gap: 9px;\n}\n\n.no996-studio__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  margin-top: 3px;\n}\n\n.no996-studio__btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  min-height: 36px;\n  padding: 7px 14px;\n  border-radius: 10px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card);\n  color: var(--st-text);\n  font-size: 12.5px;\n  font-weight: 650;\n  line-height: 1.3;\n  transition: border-color .15s ease, background-color .15s ease, color .15s ease;\n}\n\n.no996-studio__btn:hover:not(:disabled) {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__btn--primary {\n  border-color: var(--st-accent);\n  background: var(--st-accent);\n  color: var(--st-accent-ink);\n}\n\n.no996-studio__btn--primary:hover:not(:disabled) {\n  border-color: var(--st-accent-hover);\n  background: var(--st-accent-hover);\n}\n\n.no996-studio__btn--ghost {\n  background: transparent;\n}\n\n.no996-studio__btn--danger {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__btn--small {\n  min-height: 28px;\n  padding: 4px 9px;\n  font-size: 11.5px;\n  border-radius: 8px;\n}\n\n.no996-studio__spinner {\n  display: inline-block;\n  width: 12px;\n  height: 12px;\n  border-radius: 50%;\n  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);\n  border-top-color: currentColor;\n  animation: no996-studio-spin .8s linear infinite;\n}\n\n@keyframes no996-studio-spin {\n  to { transform: rotate(360deg); }\n}\n\n.no996-studio__alert {\n  margin: 2px 0 0;\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n  font-size: 11.5px;\n  font-weight: 600;\n  line-height: 1.55;\n}\n\n.no996-studio__statusLine {\n  min-height: 0;\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n.no996-studio__statusLine.is-done {\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n  font-weight: 600;\n}\n\n.no996-studio__statusLine.is-error {\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n  font-weight: 600;\n}\n\n.no996-studio__actionHint {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n/* ---------- Workspace ---------- */\n.no996-studio__workspace {\n  display: flex;\n  flex-direction: column;\n  gap: 11px;\n}\n\n.no996-studio__workspaceHead {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__chips {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__chip {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 7px;\n  border-radius: 6px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 10.5px;\n  line-height: 1.55;\n  white-space: nowrap;\n}\n\n.no996-studio__chip--warn {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__state {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 8px 11px;\n  border-radius: 10px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.no996-studio__state .no996-studio__spinner {\n  flex: none;\n  margin-top: 3px;\n}\n\n.no996-studio__state.is-disconnected {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__state.is-submitting {\n  border-color: color-mix(in srgb, var(--st-accent) 40%, var(--st-border));\n  background: var(--st-accent-soft);\n  color: var(--st-text);\n}\n\n.no996-studio__state.is-completed {\n  border-color: var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n}\n\n.no996-studio__state.is-failed,\n.no996-studio__state.is-timeout,\n.no996-studio__state.is-unavailable {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__state.is-accepted,\n.no996-studio__state.is-processing {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__notice {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 10px;\n  flex-wrap: wrap;\n  margin: 0;\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-text);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.no996-studio__noticeBtn {\n  flex: none;\n  border: 0;\n  background: transparent;\n  padding: 0 2px;\n  color: var(--st-accent);\n  font-size: 11px;\n  font-weight: 650;\n  text-decoration: underline;\n}\n\n.no996-studio__empty {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  padding: 16px 14px;\n  border-radius: 11px;\n  border: 1px dashed var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 12px;\n  line-height: 1.6;\n}\n\n.no996-studio__empty strong {\n  color: var(--st-text);\n  font-size: 12.5px;\n}\n\n.no996-studio__empty p {\n  margin: 0;\n}\n\n.no996-studio__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 9px;\n}\n\n.no996-studio__item {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  min-width: 0;\n  padding: 9px 10px 10px;\n  border-radius: 11px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n}\n\n.no996-studio__itemHead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__itemTitle {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  min-width: 0;\n  font-size: 11.5px;\n  font-weight: 700;\n  color: var(--st-text);\n}\n\n.no996-studio__origin {\n  display: inline-flex;\n  align-items: center;\n  padding: 0 5px;\n  border-radius: 5px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card);\n  color: var(--st-muted);\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.6;\n}\n\n.no996-studio__origin.is-execution {\n  border-color: color-mix(in srgb, var(--st-accent) 35%, var(--st-border));\n  color: var(--st-accent);\n}\n\n.no996-studio__itemActions {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__linkBtn {\n  border: 1px solid var(--st-border);\n  border-radius: 7px;\n  background: var(--st-card);\n  color: var(--st-text);\n  padding: 3px 8px;\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1.5;\n  transition: border-color .15s ease, background-color .15s ease, color .15s ease;\n}\n\n.no996-studio__linkBtn:hover:not(:disabled) {\n  border-color: var(--st-accent);\n  color: var(--st-accent);\n}\n\n.no996-studio__linkBtn--danger:hover:not(:disabled) {\n  border-color: var(--st-danger-border);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__itemText {\n  width: 100%;\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-input);\n  color: var(--st-text);\n  padding: 7px 9px;\n  font: inherit;\n  font-size: 12.5px;\n  line-height: 1.6;\n  resize: vertical;\n}\n\n.no996-studio__rewriteStrip {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.5;\n  color: var(--st-muted);\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__rewrite {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 10px 11px;\n  border-radius: 11px;\n  border: 1px solid color-mix(in srgb, var(--st-accent) 38%, var(--st-border));\n  background: var(--st-accent-soft);\n}\n\n.no996-studio__rewrite.is-error {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__rewriteHead {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__rewriteHead strong {\n  font-size: 12px;\n}\n\n.no996-studio__rewriteHead span {\n  font-size: 10.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__rewrite p {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.6;\n}\n\n.no996-studio__compare {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n  gap: 8px;\n}\n\n.no996-studio__compareCol {\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-card);\n  padding: 7px 9px;\n}\n\n.no996-studio__compareCol > span {\n  display: block;\n  margin-bottom: 3px;\n  font-size: 10px;\n  font-weight: 700;\n  letter-spacing: .04em;\n  color: var(--st-faint);\n}\n\n.no996-studio__compareText {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.no996-studio__rewriteActions {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__add {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  padding-top: 10px;\n  border-top: 1px dashed var(--st-border);\n}\n\n.no996-studio__addRow {\n  display: flex;\n  align-items: flex-end;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__addRow .no996-studio__field {\n  flex: 1 1 200px;\n}\n\n.no996-studio__addRow .no996-studio__btn {\n  flex: none;\n}\n\n.no996-studio__versions {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding-top: 10px;\n  border-top: 1px dashed var(--st-border);\n}\n\n.no996-studio__versionsHead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 7px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__versionsHeadText {\n  display: flex;\n  align-items: baseline;\n  gap: 6px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.no996-studio__versionsHeadText strong {\n  font-size: 12px;\n}\n\n.no996-studio__versionsHeadText span {\n  font-size: 10.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__versionList {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.no996-studio__version {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 7px 9px;\n  border-radius: 9px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n}\n\n.no996-studio__versionRow {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__versionMeta {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 0;\n}\n\n.no996-studio__versionMeta strong {\n  font-size: 12px;\n}\n\n.no996-studio__versionMeta span {\n  font-size: 10.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__versionActions {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__confirm {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px 9px;\n  border-radius: 9px;\n  border: 1px solid var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__confirm p {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  font-weight: 600;\n}\n\n.no996-studio__confirmActions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__copyFeedback {\n  margin: 0;\n  padding: 6px 9px;\n  border-radius: 8px;\n  border: 1px solid var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.no996-studio__copyFeedback.is-error {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n/* ---------- Placeholder ---------- */\n.no996-studio__placeholder {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 22px 20px;\n  border-radius: 15px;\n  border: 1px dashed var(--st-border);\n  background: var(--st-card);\n}\n\n.no996-studio__placeholderBadge {\n  display: inline-flex;\n  align-items: center;\n  padding: 3px 8px;\n  border-radius: 7px;\n  border: 1px solid var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n  font-size: 11px;\n  font-weight: 700;\n}\n\n.no996-studio__placeholder h2 {\n  margin: 0;\n  font-size: 17px;\n  line-height: 1.35;\n}\n\n.no996-studio__placeholder p {\n  margin: 0;\n  max-width: 680px;\n  font-size: 12.5px;\n  line-height: 1.65;\n  color: var(--st-muted);\n}\n\n/* ---------- Directory + missing ---------- */\n.no996-studio__directory {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n\n.no996-studio__group {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n}\n\n.no996-studio__groupTitle {\n  margin: 0;\n  font-size: 12px;\n  font-weight: 700;\n  letter-spacing: .03em;\n  color: var(--st-muted);\n}\n\n.no996-studio__pageList {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));\n  gap: 8px;\n}\n\n.no996-studio__pageEntry {\n  display: flex;\n  align-items: flex-start;\n  gap: 9px;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 12px;\n  background: var(--st-card);\n  padding: 9px 10px;\n  text-align: left;\n  color: var(--st-text);\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\nbutton.no996-studio__pageEntry:hover {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__pageEntryIcon {\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 30px;\n  height: 30px;\n  border-radius: 9px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-accent);\n}\n\n.no996-studio__pageEntryText {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n\n.no996-studio__pageEntryTitle {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  font-size: 12.5px;\n  font-weight: 700;\n}\n\n.no996-studio__pageEntrySummary {\n  font-size: 11px;\n  line-height: 1.5;\n  color: var(--st-muted);\n}\n\n.no996-studio__entryBadge {\n  flex: none;\n  align-self: flex-start;\n  display: inline-flex;\n  align-items: center;\n  padding: 1px 6px;\n  border-radius: 6px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 10px;\n  font-weight: 650;\n  line-height: 1.6;\n}\n\n.no996-studio__entryBadge.is-ready {\n  border-color: var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n}\n\n.no996-studio__entryBadge.is-planned {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__directoryFoot {\n  margin: 2px 0 0;\n  padding: 8px 11px;\n  border-radius: 10px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 11.5px;\n  line-height: 1.6;\n}\n\n.no996-studio__missing {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 18px;\n  border-radius: 14px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card);\n}\n\n.no996-studio__missing p {\n  margin: 0;\n  font-size: 12.5px;\n  color: var(--st-muted);\n}\n\n/* ---------- Screen-reader only ---------- */\n.no996-studio__srOnly {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n/* ---------- Dark theme explicit fallbacks ---------- */\nbody[data-ds-dark-theme] .no996-studio {\n  --st-card: #23262a;\n  --st-card-soft: #2b2f34;\n  --st-input: #1c1f23;\n  --st-border: #3d4248;\n  --st-text: #f0ede9;\n  --st-muted: #b9b2aa;\n  --st-faint: #948d85;\n  --st-accent: var(--dsw-alias-brand-primary, #ff8a4c);\n  --st-accent-hover: var(--dsw-alias-button-primary-hover, #ffa66e);\n  --st-accent-ink: #23140c;\n  --st-ok-bg: #173a2a;\n  --st-ok-border: #2c6047;\n  --st-ok-text: #b4efd0;\n  --st-warn-bg: #3b3120;\n  --st-warn-border: #67512a;\n  --st-warn-text: #f0d49a;\n  --st-danger-bg: #45211b;\n  --st-danger-border: #70372c;\n  --st-danger-text: #ffc2b5;\n  --st-focus: var(--dsw-alias-brand-primary, #ff8a4c);\n}\n\nbody[data-ds-dark-theme] .no996-studio__card,\nbody[data-ds-dark-theme] .no996-studio__placeholder,\nbody[data-ds-dark-theme] .no996-studio__missing,\nbody[data-ds-dark-theme] .no996-studio__pageEntry {\n  box-shadow: none;\n}\n\n/* ---------- Responsive ---------- */\n@media (max-width: 860px) {\n  .no996-studio {\n    padding: 16px 13px 22px;\n  }\n  .no996-studio__layout {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__compare {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__pageList {\n    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));\n  }\n}\n\n@media (max-width: 560px) {\n  .no996-studio {\n    padding: 12px 10px 18px;\n    font-size: 13px;\n  }\n  .no996-studio__title {\n    font-size: 19px;\n  }\n  .no996-studio__headSide {\n    width: 100%;\n    justify-content: space-between;\n  }\n  .no996-studio__project {\n    max-width: 100%;\n  }\n  .no996-studio__paramGrid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__actions {\n    align-items: stretch;\n    flex-direction: column;\n  }\n  .no996-studio__actions .no996-studio__btn {\n    width: 100%;\n  }\n  .no996-studio__addRow {\n    align-items: stretch;\n    flex-direction: column;\n  }\n  .no996-studio__addRow .no996-studio__btn {\n    width: 100%;\n  }\n  .no996-studio__pageList {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__itemActions {\n    width: 100%;\n  }\n  .no996-studio__chip {\n    white-space: normal;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-studio *,\n  .no996-studio *::before,\n  .no996-studio *::after {\n    transition-duration: .01ms !important;\n    animation-duration: .01ms !important;\n    animation-iteration-count: 1 !important;\n    scroll-behavior: auto !important;\n  }\n  .no996-studio__spinner {\n    animation: none;\n  }\n}\n';
+var studios_default = '/* \u521B\u4F5C\u5DE5\u5177\u9875\u9762\u6A21\u5757\uFF1A\u6240\u6709\u9009\u62E9\u5668\u9650\u5B9A\u5728 .no996-studio \u6839\u4E0B\uFF0C\u7531 StudioFrame/Host \u6309\u9700\u6CE8\u5165\u4E0E\u5378\u8F7D\u3002 */\n\n.no996-studio-host {\n  box-sizing: border-box;\n  flex: 1 1 auto;\n  min-width: 0;\n  min-height: 0;\n  width: 100%;\n  height: 100%;\n  overflow-y: auto;\n  overflow-x: hidden;\n  background: var(--dsw-alias-bg-base);\n}\n\n.no996-studio {\n  --st-card: var(--dsw-alias-bg-layer-1, #fffdfb);\n  --st-card-soft: var(--dsw-alias-bg-layer-2, #f7f3ef);\n  --st-input: var(--dsw-alias-bg-layer-1, #fffefd);\n  --st-border: var(--dsw-alias-border-l1, #e6ddd5);\n  --st-border-strong: color-mix(in srgb, var(--st-border) 62%, var(--dsw-alias-label-primary, #241f1b) 38%);\n  --st-text: var(--dsw-alias-label-primary, #241f1b);\n  --st-muted: var(--dsw-alias-label-secondary, #615a53);\n  --st-faint: var(--dsw-alias-label-tertiary, #847b72);\n  --st-accent: var(--dsw-alias-brand-primary, #c44812);\n  --st-accent-hover: var(--dsw-alias-button-primary-hover, #a63a0d);\n  --st-accent-ink: #fff;\n  --st-accent-soft: color-mix(in srgb, var(--st-accent) 10%, transparent);\n  --st-ok-bg: #edf7f0;\n  --st-ok-border: #b9dfc5;\n  --st-ok-text: #1b6542;\n  --st-warn-bg: #fff5e6;\n  --st-warn-border: #f0d29b;\n  --st-warn-text: #7a4a00;\n  --st-danger-bg: #fff1ef;\n  --st-danger-border: #f1c0b6;\n  --st-danger-text: #9c2f1c;\n  --st-focus: var(--dsw-alias-brand-primary, #c44812);\n  width: 100%;\n  max-width: 1180px;\n  margin: 0 auto;\n  padding: 20px 22px 28px;\n  box-sizing: border-box;\n  color: var(--st-text);\n  font-size: 13.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n  text-align: left;\n}\n\n.no996-studio *,\n.no996-studio *::before,\n.no996-studio *::after {\n  box-sizing: border-box;\n}\n\n.no996-studio button {\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n}\n\n.no996-studio button:disabled {\n  cursor: not-allowed;\n  opacity: .55;\n}\n\n.no996-studio button:focus-visible,\n.no996-studio [tabindex]:focus-visible {\n  outline: none;\n  box-shadow: 0 0 0 1.5px var(--dsw-alias-border-l2, rgba(9, 9, 11, 0.2));\n}\n\n.no996-studio input:focus,\n.no996-studio input:focus-visible,\n.no996-studio textarea:focus,\n.no996-studio textarea:focus-visible,\n.no996-studio select:focus,\n.no996-studio select:focus-visible {\n  outline: none;\n  box-shadow: none;\n  border-color: var(--st-border-strong);\n}\n\n/* ---------- Header ---------- */\n.no996-studio__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px 18px;\n  flex-wrap: wrap;\n  margin-bottom: 14px;\n}\n\n.no996-studio__headMain {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  min-width: 0;\n  flex: 1 1 280px;\n}\n\n.no996-studio__icon {\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 42px;\n  height: 42px;\n  border-radius: 13px;\n  border: 1px solid var(--st-border);\n  background: linear-gradient(145deg, var(--st-accent-soft), transparent 75%), var(--st-card);\n  color: var(--st-accent);\n}\n\n.no996-studio__glyph {\n  display: block;\n}\n\n.no996-studio__eyebrow {\n  display: block;\n  margin-bottom: 2px;\n  font-size: 11px;\n  font-weight: 700;\n  letter-spacing: .05em;\n  color: var(--st-accent);\n}\n\n.no996-studio__title {\n  margin: 0 0 4px;\n  font-size: clamp(20px, 2.1vw, 25px);\n  line-height: 1.2;\n  letter-spacing: -.015em;\n  color: var(--st-text);\n}\n\n.no996-studio__sub {\n  margin: 0;\n  max-width: 760px;\n  font-size: 12.5px;\n  line-height: 1.6;\n  color: var(--st-muted);\n}\n\n.no996-studio__headSide {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: none;\n}\n\n.no996-studio__project {\n  display: inline-flex;\n  align-items: center;\n  max-width: 240px;\n  padding: 4px 9px;\n  border-radius: 999px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 11.5px;\n  line-height: 1.45;\n}\n\n.no996-studio__back {\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-card);\n  color: var(--st-text);\n  padding: 5px 11px;\n  font-size: 12px;\n  font-weight: 600;\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\n.no996-studio__back:hover {\n  border-color: var(--st-accent);\n}\n\n/* ---------- Connection banner ---------- */\n.no996-studio__conn {\n  display: flex;\n  align-items: flex-start;\n  gap: 9px;\n  padding: 9px 12px;\n  margin-bottom: 14px;\n  border-radius: 11px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  font-size: 12px;\n}\n\n.no996-studio__conn.is-connected {\n  border-color: var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n}\n\n.no996-studio__conn.is-disconnected {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__connDot {\n  flex: none;\n  width: 8px;\n  height: 8px;\n  margin-top: 6px;\n  border-radius: 50%;\n  background: currentColor;\n}\n\n.no996-studio__connText {\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n}\n\n.no996-studio__connTitle {\n  font-size: 12.5px;\n  font-weight: 700;\n}\n\n.no996-studio__connDetail {\n  font-size: 11.5px;\n  line-height: 1.55;\n  opacity: .92;\n}\n\n/* ---------- Layout + cards ---------- */\n.no996-studio__layout {\n  display: grid;\n  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);\n  gap: 16px;\n  align-items: start;\n}\n\n.no996-studio__card {\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 15px;\n  background: var(--st-card);\n  padding: 15px 15px 16px;\n  box-shadow: 0 5px 18px rgba(58, 38, 20, .04);\n}\n\n.no996-studio__cardHead {\n  margin-bottom: 11px;\n}\n\n.no996-studio__cardHead h2 {\n  margin: 0 0 3px;\n  font-size: 15px;\n  line-height: 1.3;\n  color: var(--st-text);\n}\n\n.no996-studio__cardHead p {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n/* ---------- Form ---------- */\n.no996-studio__form {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.no996-studio__field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.no996-studio__labelRow {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__label {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  font-weight: 700;\n  color: var(--st-text);\n}\n\n.no996-studio__req {\n  display: inline-flex;\n  align-items: center;\n  padding: 0 5px;\n  border-radius: 5px;\n  background: var(--st-accent-soft);\n  color: var(--st-accent);\n  font-size: 10px;\n  font-weight: 700;\n  line-height: 1.6;\n}\n\n.no996-studio__optional {\n  font-size: 10.5px;\n  font-weight: 500;\n  color: var(--st-faint);\n}\n\n.no996-studio__input,\n.no996-studio__textarea,\n.no996-studio__select {\n  width: 100%;\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-input);\n  color: var(--st-text);\n  padding: 8px 10px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 1.5;\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\n.no996-studio__textarea {\n  resize: vertical;\n  min-height: 68px;\n}\n\n.no996-studio__input::placeholder,\n.no996-studio__textarea::placeholder {\n  color: var(--st-faint);\n  opacity: .9;\n}\n\n.no996-studio__input:hover,\n.no996-studio__textarea:hover,\n.no996-studio__select:hover {\n  border-color: var(--st-border-strong);\n}\n\n.no996-studio__input[aria-invalid="true"],\n.no996-studio__textarea[aria-invalid="true"],\n.no996-studio__select[aria-invalid="true"] {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n}\n\n.no996-studio__hint {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n.no996-studio__fieldError {\n  margin: 0;\n  font-size: 11.5px;\n  font-weight: 600;\n  line-height: 1.5;\n  color: var(--st-danger-text);\n}\n\n.no996-studio__refChip {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n  padding: 5px 8px;\n  border-radius: 8px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  font-size: 11.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__chipBtn {\n  flex: none;\n  border: 1px solid var(--st-border);\n  border-radius: 7px;\n  background: var(--st-card);\n  padding: 2px 7px;\n  font-size: 11px;\n  color: var(--st-text);\n  transition: border-color .15s ease;\n}\n\n.no996-studio__chipBtn:hover {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__refSelect {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.no996-studio__secondary {\n  border-top: 1px dashed var(--st-border);\n  padding-top: 9px;\n  margin-top: 1px;\n}\n\n.no996-studio__disclosure {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-card-soft);\n  padding: 7px 10px;\n  font-size: 12px;\n  font-weight: 650;\n  text-align: left;\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\n.no996-studio__disclosure:hover {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__disclosureText {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.no996-studio__disclosureText small {\n  font-size: 10.5px;\n  font-weight: 500;\n  color: var(--st-faint);\n}\n\n.no996-studio__chev {\n  flex: none;\n  display: inline-grid;\n  place-items: center;\n  width: 16px;\n  height: 16px;\n  border-radius: 5px;\n  background: var(--st-card);\n  border: 1px solid var(--st-border);\n  font-size: 12px;\n  line-height: 1;\n  color: var(--st-muted);\n}\n\n.no996-studio__params {\n  display: flex;\n  flex-direction: column;\n  gap: 9px;\n  padding-top: 9px;\n}\n\n.no996-studio__params[hidden] {\n  display: none;\n}\n\n.no996-studio__paramGrid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n  gap: 9px;\n}\n\n.no996-studio__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  margin-top: 3px;\n}\n\n.no996-studio__btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  min-height: 36px;\n  padding: 7px 14px;\n  border-radius: 10px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card);\n  color: var(--st-text);\n  font-size: 12.5px;\n  font-weight: 650;\n  line-height: 1.3;\n  transition: border-color .15s ease, background-color .15s ease, color .15s ease;\n}\n\n.no996-studio__btn:hover:not(:disabled) {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__btn--primary {\n  border-color: var(--st-accent);\n  background: var(--st-accent);\n  color: var(--st-accent-ink);\n}\n\n.no996-studio__btn--primary:hover:not(:disabled) {\n  border-color: var(--st-accent-hover);\n  background: var(--st-accent-hover);\n}\n\n.no996-studio__btn--ghost {\n  background: transparent;\n}\n\n.no996-studio__btn--danger {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__btn--small {\n  min-height: 28px;\n  padding: 4px 9px;\n  font-size: 11.5px;\n  border-radius: 8px;\n}\n\n.no996-studio__spinner {\n  display: inline-block;\n  width: 12px;\n  height: 12px;\n  border-radius: 50%;\n  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);\n  border-top-color: currentColor;\n  animation: no996-studio-spin .8s linear infinite;\n}\n\n@keyframes no996-studio-spin {\n  to { transform: rotate(360deg); }\n}\n\n.no996-studio__alert {\n  margin: 2px 0 0;\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n  font-size: 11.5px;\n  font-weight: 600;\n  line-height: 1.55;\n}\n\n.no996-studio__statusLine {\n  min-height: 0;\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n.no996-studio__statusLine.is-done {\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n  font-weight: 600;\n}\n\n.no996-studio__statusLine.is-error {\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n  font-weight: 600;\n}\n\n.no996-studio__actionHint {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n/* ---------- Workspace ---------- */\n.no996-studio__workspace {\n  display: flex;\n  flex-direction: column;\n  gap: 11px;\n}\n\n.no996-studio__workspaceHead {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__chips {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__chip {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 7px;\n  border-radius: 6px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 10.5px;\n  line-height: 1.55;\n  white-space: nowrap;\n}\n\n.no996-studio__chip--warn {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__state {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 8px 11px;\n  border-radius: 10px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.no996-studio__state .no996-studio__spinner {\n  flex: none;\n  margin-top: 3px;\n}\n\n.no996-studio__state.is-disconnected {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__state.is-submitting {\n  border-color: color-mix(in srgb, var(--st-accent) 40%, var(--st-border));\n  background: var(--st-accent-soft);\n  color: var(--st-text);\n}\n\n.no996-studio__state.is-completed {\n  border-color: var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n}\n\n.no996-studio__state.is-failed,\n.no996-studio__state.is-timeout,\n.no996-studio__state.is-unavailable {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__state.is-accepted,\n.no996-studio__state.is-processing {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__notice {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 10px;\n  flex-wrap: wrap;\n  margin: 0;\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-text);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.no996-studio__noticeBtn {\n  flex: none;\n  border: 0;\n  background: transparent;\n  padding: 0 2px;\n  color: var(--st-accent);\n  font-size: 11px;\n  font-weight: 650;\n  text-decoration: underline;\n}\n\n.no996-studio__empty {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  padding: 16px 14px;\n  border-radius: 11px;\n  border: 1px dashed var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 12px;\n  line-height: 1.6;\n}\n\n.no996-studio__empty strong {\n  color: var(--st-text);\n  font-size: 12.5px;\n}\n\n.no996-studio__empty p {\n  margin: 0;\n}\n\n.no996-studio__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 9px;\n}\n\n.no996-studio__item {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  min-width: 0;\n  padding: 9px 10px 10px;\n  border-radius: 11px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n}\n\n.no996-studio__itemHead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__itemTitle {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  min-width: 0;\n  font-size: 11.5px;\n  font-weight: 700;\n  color: var(--st-text);\n}\n\n.no996-studio__origin {\n  display: inline-flex;\n  align-items: center;\n  padding: 0 5px;\n  border-radius: 5px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card);\n  color: var(--st-muted);\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.6;\n}\n\n.no996-studio__origin.is-execution {\n  border-color: color-mix(in srgb, var(--st-accent) 35%, var(--st-border));\n  color: var(--st-accent);\n}\n\n.no996-studio__itemActions {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__linkBtn {\n  border: 1px solid var(--st-border);\n  border-radius: 7px;\n  background: var(--st-card);\n  color: var(--st-text);\n  padding: 3px 8px;\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1.5;\n  transition: border-color .15s ease, background-color .15s ease, color .15s ease;\n}\n\n.no996-studio__linkBtn:hover:not(:disabled) {\n  border-color: var(--st-accent);\n  color: var(--st-accent);\n}\n\n.no996-studio__linkBtn--danger:hover:not(:disabled) {\n  border-color: var(--st-danger-border);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__itemText {\n  width: 100%;\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-input);\n  color: var(--st-text);\n  padding: 7px 9px;\n  font: inherit;\n  font-size: 12.5px;\n  line-height: 1.6;\n  resize: vertical;\n}\n\n.no996-studio__rewriteStrip {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.5;\n  color: var(--st-muted);\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__rewrite {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 10px 11px;\n  border-radius: 11px;\n  border: 1px solid color-mix(in srgb, var(--st-accent) 38%, var(--st-border));\n  background: var(--st-accent-soft);\n}\n\n.no996-studio__rewrite.is-error {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__rewriteHead {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__rewriteHead strong {\n  font-size: 12px;\n}\n\n.no996-studio__rewriteHead span {\n  font-size: 10.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__rewrite p {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.6;\n}\n\n.no996-studio__compare {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n  gap: 8px;\n}\n\n.no996-studio__compareCol {\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-card);\n  padding: 7px 9px;\n}\n\n.no996-studio__compareCol > span {\n  display: block;\n  margin-bottom: 3px;\n  font-size: 10px;\n  font-weight: 700;\n  letter-spacing: .04em;\n  color: var(--st-faint);\n}\n\n.no996-studio__compareText {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.no996-studio__rewriteActions {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__add {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  padding-top: 10px;\n  border-top: 1px dashed var(--st-border);\n}\n\n.no996-studio__addRow {\n  display: flex;\n  align-items: flex-end;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__addRow .no996-studio__field {\n  flex: 1 1 200px;\n}\n\n.no996-studio__addRow .no996-studio__btn {\n  flex: none;\n}\n\n.no996-studio__versions {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding-top: 10px;\n  border-top: 1px dashed var(--st-border);\n}\n\n.no996-studio__versionsHead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 7px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__versionsHeadText {\n  display: flex;\n  align-items: baseline;\n  gap: 6px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.no996-studio__versionsHeadText strong {\n  font-size: 12px;\n}\n\n.no996-studio__versionsHeadText span {\n  font-size: 10.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__versionList {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.no996-studio__version {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 7px 9px;\n  border-radius: 9px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n}\n\n.no996-studio__versionRow {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__versionMeta {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 0;\n}\n\n.no996-studio__versionMeta strong {\n  font-size: 12px;\n}\n\n.no996-studio__versionMeta span {\n  font-size: 10.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__versionActions {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__confirm {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px 9px;\n  border-radius: 9px;\n  border: 1px solid var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__confirm p {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  font-weight: 600;\n}\n\n.no996-studio__confirmActions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__copyFeedback {\n  margin: 0;\n  padding: 6px 9px;\n  border-radius: 8px;\n  border: 1px solid var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.no996-studio__copyFeedback.is-error {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n/* ---------- Placeholder ---------- */\n.no996-studio__placeholder {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 22px 20px;\n  border-radius: 15px;\n  border: 1px dashed var(--st-border);\n  background: var(--st-card);\n}\n\n.no996-studio__placeholderBadge {\n  display: inline-flex;\n  align-items: center;\n  padding: 3px 8px;\n  border-radius: 7px;\n  border: 1px solid var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n  font-size: 11px;\n  font-weight: 700;\n}\n\n.no996-studio__placeholder h2 {\n  margin: 0;\n  font-size: 17px;\n  line-height: 1.35;\n}\n\n.no996-studio__placeholder p {\n  margin: 0;\n  max-width: 680px;\n  font-size: 12.5px;\n  line-height: 1.65;\n  color: var(--st-muted);\n}\n\n/* ---------- Directory + missing ---------- */\n.no996-studio__directory {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n\n.no996-studio__group {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n}\n\n.no996-studio__groupTitle {\n  margin: 0;\n  font-size: 12px;\n  font-weight: 700;\n  letter-spacing: .03em;\n  color: var(--st-muted);\n}\n\n.no996-studio__pageList {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));\n  gap: 8px;\n}\n\n.no996-studio__pageEntry {\n  display: flex;\n  align-items: flex-start;\n  gap: 9px;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 12px;\n  background: var(--st-card);\n  padding: 9px 10px;\n  text-align: left;\n  color: var(--st-text);\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\nbutton.no996-studio__pageEntry:hover {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__pageEntryIcon {\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 30px;\n  height: 30px;\n  border-radius: 9px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-accent);\n}\n\n.no996-studio__pageEntryText {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n\n.no996-studio__pageEntryTitle {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  font-size: 12.5px;\n  font-weight: 700;\n}\n\n.no996-studio__pageEntrySummary {\n  font-size: 11px;\n  line-height: 1.5;\n  color: var(--st-muted);\n}\n\n.no996-studio__entryBadge {\n  flex: none;\n  align-self: flex-start;\n  display: inline-flex;\n  align-items: center;\n  padding: 1px 6px;\n  border-radius: 6px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 10px;\n  font-weight: 650;\n  line-height: 1.6;\n}\n\n.no996-studio__entryBadge.is-ready {\n  border-color: var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n}\n\n.no996-studio__entryBadge.is-planned {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__directoryFoot {\n  margin: 2px 0 0;\n  padding: 8px 11px;\n  border-radius: 10px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 11.5px;\n  line-height: 1.6;\n}\n\n.no996-studio__missing {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 18px;\n  border-radius: 14px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card);\n}\n\n.no996-studio__missing p {\n  margin: 0;\n  font-size: 12.5px;\n  color: var(--st-muted);\n}\n\n/* ---------- Screen-reader only ---------- */\n.no996-studio__srOnly {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n/* ---------- Dark theme explicit fallbacks ---------- */\nbody[data-ds-dark-theme] .no996-studio {\n  --st-card: #23262a;\n  --st-card-soft: #2b2f34;\n  --st-input: #1c1f23;\n  --st-border: #3d4248;\n  --st-text: #f0ede9;\n  --st-muted: #b9b2aa;\n  --st-faint: #948d85;\n  --st-accent: var(--dsw-alias-brand-primary, #ff8a4c);\n  --st-accent-hover: var(--dsw-alias-button-primary-hover, #ffa66e);\n  --st-accent-ink: #23140c;\n  --st-ok-bg: #173a2a;\n  --st-ok-border: #2c6047;\n  --st-ok-text: #b4efd0;\n  --st-warn-bg: #3b3120;\n  --st-warn-border: #67512a;\n  --st-warn-text: #f0d49a;\n  --st-danger-bg: #45211b;\n  --st-danger-border: #70372c;\n  --st-danger-text: #ffc2b5;\n  --st-focus: var(--dsw-alias-brand-primary, #ff8a4c);\n}\n\nbody[data-ds-dark-theme] .no996-studio__card,\nbody[data-ds-dark-theme] .no996-studio__placeholder,\nbody[data-ds-dark-theme] .no996-studio__missing,\nbody[data-ds-dark-theme] .no996-studio__pageEntry {\n  box-shadow: none;\n}\n\n/* ---------- Responsive ---------- */\n@media (max-width: 860px) {\n  .no996-studio {\n    padding: 16px 13px 22px;\n  }\n  .no996-studio__layout {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__compare {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__pageList {\n    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));\n  }\n}\n\n@media (max-width: 560px) {\n  .no996-studio {\n    padding: 12px 10px 18px;\n    font-size: 13px;\n  }\n  .no996-studio__title {\n    font-size: 19px;\n  }\n  .no996-studio__headSide {\n    width: 100%;\n    justify-content: space-between;\n  }\n  .no996-studio__project {\n    max-width: 100%;\n  }\n  .no996-studio__paramGrid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__actions {\n    align-items: stretch;\n    flex-direction: column;\n  }\n  .no996-studio__actions .no996-studio__btn {\n    width: 100%;\n  }\n  .no996-studio__addRow {\n    align-items: stretch;\n    flex-direction: column;\n  }\n  .no996-studio__addRow .no996-studio__btn {\n    width: 100%;\n  }\n  .no996-studio__pageList {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__itemActions {\n    width: 100%;\n  }\n  .no996-studio__chip {\n    white-space: normal;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-studio *,\n  .no996-studio *::before,\n  .no996-studio *::after {\n    transition-duration: .01ms !important;\n    animation-duration: .01ms !important;\n    animation-iteration-count: 1 !important;\n    scroll-behavior: auto !important;\n  }\n  .no996-studio__spinner {\n    animation: none;\n  }\n}\n\n/* Unified live execution status bar across all 17 studio pages */\n.no996-runBar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  margin: 10px 16px 0;\n  padding: 9px 12px;\n  border-radius: 12px;\n  border: 1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.08));\n  background: var(--dsw-alias-bg-overlay, #ffffff);\n  color: var(--dsw-alias-label-primary, #111827);\n  font-size: 12.5px;\n  box-shadow: 0 4px 16px -6px rgba(9, 9, 11, 0.1);\n}\n\n.no996-runBar.is-running {\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 35%, var(--dsw-alias-border-l1, transparent));\n  background: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 6%, var(--dsw-alias-bg-overlay, #ffffff));\n}\n\n.no996-runBar.is-completed {\n  border-color: color-mix(in srgb, #16a34a 32%, var(--dsw-alias-border-l1, transparent));\n  background: color-mix(in srgb, #16a34a 6%, var(--dsw-alias-bg-overlay, #ffffff));\n}\n\n.no996-runBar.is-failed {\n  border-color: color-mix(in srgb, #dc2626 32%, var(--dsw-alias-border-l1, transparent));\n  background: color-mix(in srgb, #dc2626 6%, var(--dsw-alias-bg-overlay, #ffffff));\n}\n\n.no996-runBar__main {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n\n.no996-runBar__icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: 0 0 auto;\n  color: var(--dsw-alias-brand-primary, #ff6a00);\n}\n\n.no996-runBar.is-completed .no996-runBar__icon { color: #16a34a; }\n.no996-runBar.is-failed .no996-runBar__icon { color: #dc2626; }\n\n@keyframes no996RunSpin {\n  to { transform: rotate(360deg); }\n}\n\n.no996-runBar__spin {\n  animation: no996RunSpin 0.9s linear infinite;\n}\n\n.no996-runBar__text {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-weight: 500;\n}\n\n.no996-runBar__meta {\n  flex: 0 0 auto;\n  font-variant-numeric: tabular-nums;\n  font-size: 11.5px;\n  color: var(--dsw-alias-label-secondary, #6b7280);\n}\n\n.no996-runBar__actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: 0 0 auto;\n}\n\n.no996-runBar__btn {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 26px;\n  padding: 0 9px;\n  border-radius: 8px;\n  border: 1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.1));\n  background: var(--dsw-alias-bg-base, #fbfbfc);\n  color: var(--dsw-alias-label-primary, #111827);\n  font-size: 11.5px;\n  font-weight: 500;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.no996-runBar__btn:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.05));\n}\n\n.no996-runBar__cancel {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  border: 0;\n  border-radius: 7px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, #6b7280);\n  cursor: pointer;\n}\n\n.no996-runBar__cancel:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.06));\n  color: var(--dsw-alias-label-primary, #111827);\n}\n';
 
 // plugins/workbench-brand/src/client/studios/useStudioStyle.ts
 var STUDIOS_CSS = studios_default;
@@ -65971,8 +66244,537 @@ function StudioHost({ pageId, context, actions, injectStyle = true }) {
 }
 
 // plugins/workbench-brand/src/client/studio-main.tsx
+var import_react49 = require("react");
+
+// plugins/workbench-brand/src/client/studios/studio-recipes.ts
+var STUDIO_RECIPES = {
+  persona: {
+    pageId: "persona",
+    label: "\u4EBA\u8BBE\u8D26\u53F7\u5361",
+    presetId: TEAM_TEXT_PRESET,
+    presetLabel: "\u6587\u672C\u521B\u4F5C",
+    estimatedRange: "\u7EA6 10\u201325 \u79D2",
+    outputHint: "\u8BF7\u8F93\u51FA\u6E05\u6670\u7684\u8D26\u53F7\u5B9A\u4F4D\u3001\u76EE\u6807\u4EBA\u7FA4\u3001\u8BED\u8A00\u98CE\u683C\u4E0E\u8868\u8FBE\u8FB9\u754C\uFF0C\u6BCF\u6761\u5355\u72EC\u6210\u884C\u3002"
+  },
+  "product-hub": {
+    pageId: "product-hub",
+    label: "\u4EA7\u54C1\u4E2D\u5FC3",
+    presetId: TEAM_TEXT_PRESET,
+    presetLabel: "\u6587\u672C\u521B\u4F5C",
+    estimatedRange: "\u7EA6 10\u201325 \u79D2",
+    outputHint: "\u8BF7\u63D0\u70BC\u6838\u5FC3\u5356\u70B9\u5E76\u533A\u5206\u300C\u5DF2\u6838\u5B9E\u4E8B\u5B9E\u300D\u4E0E\u300C\u5EFA\u8BAE\u8868\u8FBE\u300D\uFF0C\u6BCF\u6761\u5355\u72EC\u6210\u884C\u3002"
+  },
+  position: {
+    pageId: "position",
+    label: "\u4EA7\u54C1\u5B9A\u4F4D",
+    presetId: TEAM_TEXT_PRESET,
+    presetLabel: "\u6587\u672C\u521B\u4F5C",
+    estimatedRange: "\u7EA6 12\u201330 \u79D2",
+    outputHint: "\u8BF7\u6309\u6838\u5FC3\u4EBA\u7FA4\u3001\u9AD8\u9891\u573A\u666F\u3001\u75DB\u70B9\u4E0E\u5DEE\u5F02\u5316\u5356\u70B9\u7ED3\u6784\u5316\u8F93\u51FA\u3002"
+  },
+  "product-images": {
+    pageId: "product-images",
+    label: "\u4EA7\u54C1\u7EC6\u8282\u56FE",
+    presetId: TEAM_IMAGE_PRESET,
+    presetLabel: "\u56FE\u7247\u751F\u6210",
+    estimatedRange: "\u7EA6 25\u201360 \u79D2",
+    outputHint: "\u8BF7\u8C03\u7528\u5F53\u524D Host \u5DF2\u6388\u6743\u7684 codex_image_generate \u751F\u6210\u56FE\u7247\u5E76\u8FD4\u56DE\u771F\u5B9E\u9644\u4EF6\u4E0E\u6784\u56FE\u8BF4\u660E\uFF1B\u82E5\u65E0\u5DE5\u5177\u8BF7\u5982\u5B9E\u8BF4\u660E\u5F85\u914D\u56FE\u3002"
+  },
+  posters: {
+    pageId: "posters",
+    label: "\u6A21\u677F\u6D77\u62A5",
+    presetId: TEAM_IMAGE_PRESET,
+    presetLabel: "\u56FE\u7247\u751F\u6210",
+    estimatedRange: "\u7EA6 25\u201360 \u79D2",
+    outputHint: "\u8BF7\u8C03\u7528 codex_image_generate \u5236\u4F5C\u6D77\u62A5\u5E76\u8FD4\u56DE\u771F\u5B9E\u56FE\u7247\u9644\u4EF6\u4E0E\u6807\u9898\u6587\u6848\u5EFA\u8BAE\uFF1B\u82E5\u65E0\u5DE5\u5177\u8BF7\u5982\u5B9E\u8BF4\u660E\u3002"
+  },
+  "poster-remake": {
+    pageId: "poster-remake",
+    label: "\u6D77\u62A5\u590D\u523B",
+    presetId: TEAM_IMAGE_PRESET,
+    presetLabel: "\u56FE\u7247\u751F\u6210",
+    estimatedRange: "\u7EA6 25\u201360 \u79D2",
+    outputHint: "\u4EC5\u5728\u7528\u6237\u63D0\u4F9B\u4E86\u6709\u6743\u4F7F\u7528\u7684\u53C2\u8003\u56FE\u65F6\u8C03\u7528 codex_image_generate \u590D\u523B\u6784\u56FE\uFF1B\u7F3A\u5C11\u53C2\u8003\u56FE\u65F6\u8BF7\u76F4\u63A5\u63D0\u793A\u8865\u5145\u3002"
+  },
+  "detail-page": {
+    pageId: "detail-page",
+    label: "\u7535\u5546\u8BE6\u60C5\u9875",
+    presetId: TEAM_IMAGE_PRESET,
+    presetLabel: "\u56FE\u7247\u751F\u6210",
+    estimatedRange: "\u7EA6 25\u201360 \u79D2",
+    outputHint: "\u8BF7\u6309\u5206\u5C4F\u7ED3\u6784\u4EA7\u51FA\u6BCF\u5C4F\u4E3B\u6807\u9898\u3001\u526F\u6807\u9898\u4E0E\u753B\u9762\u8981\u6C42\uFF1B\u9700\u8981\u51FA\u56FE\u65F6\u8C03\u7528 codex_image_generate \u5E76\u9644\u771F\u5B9E\u56DE\u6267\u3002"
+  },
+  titles: {
+    pageId: "titles",
+    label: "\u7206\u6B3E\u6807\u9898",
+    presetId: TEAM_TEXT_PRESET,
+    presetLabel: "\u6587\u672C\u521B\u4F5C",
+    estimatedRange: "\u7EA6 8\u201320 \u79D2",
+    outputHint: "\u8BF7\u76F4\u63A5\u7ED9\u51FA 6\u201310 \u6761\u4E0D\u540C\u5207\u5165\u89D2\u5EA6\u7684\u6807\u9898\uFF0C\u6BCF\u884C\u4E00\u6761\uFF0C\u7528\u300C1. \u300D\u300C2. \u300D\u7F16\u53F7\uFF0C\u4E0D\u8981\u989D\u5916\u5BD2\u6684\u3002"
+  },
+  "video-script": {
+    pageId: "video-script",
+    label: "\u89C6\u9891\u811A\u672C",
+    presetId: TEAM_TEXT_PRESET,
+    presetLabel: "\u6587\u672C\u521B\u4F5C",
+    estimatedRange: "\u7EA6 12\u201330 \u79D2",
+    outputHint: "\u8BF7\u6309\u5206\u955C\u8F93\u51FA\u6587\u5B57\u811A\u672C\uFF08\u6BCF\u6BB5\u542B\u753B\u9762\u5EFA\u8BAE\u4E0E\u53E3\u64AD\u6587\u6848\uFF09\uFF0C\u4E0D\u8981\u751F\u6210\u97F3\u9891\u6216\u89C6\u9891\u6587\u4EF6\u3002"
+  },
+  "live-script": {
+    pageId: "live-script",
+    label: "\u76F4\u64AD\u811A\u672C",
+    presetId: TEAM_TEXT_PRESET,
+    presetLabel: "\u6587\u672C\u521B\u4F5C",
+    estimatedRange: "\u7EA6 12\u201330 \u79D2",
+    outputHint: "\u8BF7\u6309\u5F00\u573A\u7559\u4EBA\u3001\u75DB\u70B9\u6F14\u793A\u3001\u6210\u4EA4\u4FC3\u5355\u3001\u4E92\u52A8\u7B54\u7591\u5206\u73AF\u8282\u8F93\u51FA\u53E3\u64AD\u8BDD\u672F\u3002"
+  },
+  xiaohongshu: {
+    pageId: "xiaohongshu",
+    label: "\u5C0F\u7EA2\u4E66\u5DE5\u574A",
+    presetId: TEAM_TEXT_PRESET,
+    presetLabel: "\u6587\u672C\u521B\u4F5C",
+    estimatedRange: "\u7EA6 12\u201330 \u79D2",
+    outputHint: "\u8BF7\u8F93\u51FA\u5438\u5F15\u70B9\u51FB\u7684\u6807\u9898\u3001\u5206\u6BB5\u6B63\u6587\u3001\u6807\u7B7E\u5EFA\u8BAE\u53CA\u5C01\u9762\u914D\u56FE\u601D\u8DEF\u3002"
+  },
+  "wechat-article": {
+    pageId: "wechat-article",
+    label: "\u516C\u4F17\u53F7\u5DE5\u574A",
+    presetId: TEAM_TEXT_PRESET,
+    presetLabel: "\u6587\u672C\u521B\u4F5C",
+    estimatedRange: "\u7EA6 15\u201335 \u79D2",
+    outputHint: "\u8BF7\u8F93\u51FA\u6587\u7AE0\u6807\u9898\u3001\u6458\u8981\u3001\u5C0F\u6807\u9898\u7ED3\u6784\u4E0E\u5B8C\u6574\u5206\u6BB5\u6B63\u6587\u3002"
+  },
+  moments: {
+    pageId: "moments",
+    label: "\u670B\u53CB\u5708\u8FD0\u8425",
+    presetId: TEAM_TEXT_PRESET,
+    presetLabel: "\u6587\u672C\u521B\u4F5C",
+    estimatedRange: "\u7EA6 8\u201320 \u79D2",
+    outputHint: "\u8BF7\u8F93\u51FA 3\u20135 \u6761\u53EF\u76F4\u63A5\u53D1\u9001\u7684\u670B\u53CB\u5708\u77ED\u6587\u6848\uFF0C\u6BCF\u6761\u7528\u7A7A\u884C\u9694\u5F00\uFF0C\u7B80\u6D01\u81EA\u7136\u3002"
+  },
+  copy: {
+    pageId: "copy",
+    label: "\u901A\u7528\u6587\u6848",
+    presetId: TEAM_TEXT_PRESET,
+    presetLabel: "\u6587\u672C\u521B\u4F5C",
+    estimatedRange: "\u7EA6 10\u201325 \u79D2",
+    outputHint: "\u8BF7\u6309\u9700\u6C42\u76F4\u63A5\u8F93\u51FA\u53EF\u7F16\u8F91\u6587\u6848\uFF0C\u533A\u5206\u5DF2\u786E\u8BA4\u4E8B\u5B9E\u4E0E\u5EFA\u8BAE\u8868\u8FBE\u3002"
+  },
+  voice: {
+    pageId: "voice",
+    label: "\u8BED\u97F3\u5DE5\u574A",
+    presetId: TEAM_TEXT_PRESET,
+    presetLabel: "\u6587\u672C\u521B\u4F5C",
+    estimatedRange: "\u7EA6 8\u201320 \u79D2",
+    outputHint: "\u5F53\u524D\u4EC5\u4EA7\u51FA\u53EF\u6717\u8BFB\u7684\u53E3\u64AD\u6587\u7A3F\u4E0E\u505C\u987F\u8282\u594F\u5EFA\u8BAE\uFF0C\u4E0D\u4F2A\u9020\u97F3\u9891\u6210\u54C1\u3002"
+  },
+  "digital-human": {
+    pageId: "digital-human",
+    label: "\u6570\u5B57\u4EBA\u5DE5\u574A",
+    presetId: TEAM_TEXT_PRESET,
+    presetLabel: "\u6587\u672C\u521B\u4F5C",
+    estimatedRange: "\u7EA6 10\u201325 \u79D2",
+    outputHint: "\u5F53\u524D\u4EC5\u4EA7\u51FA\u6570\u5B57\u4EBA\u53E3\u64AD\u7A3F\u4E0E\u753B\u9762\u8BF4\u660E\uFF0C\u4E0D\u4F2A\u9020\u89C6\u9891\u6210\u54C1\u3002"
+  },
+  extension: {
+    pageId: "extension",
+    label: "\u7D20\u6750\u62D3\u5C55",
+    presetId: TEAM_TEXT_PRESET,
+    presetLabel: "\u6587\u672C\u521B\u4F5C",
+    estimatedRange: "\u7EA6 10\u201325 \u79D2",
+    outputHint: "\u8BF7\u6574\u7406\u53EF\u590D\u7528\u7684\u7D20\u6750\u4E3B\u9898\u3001\u5173\u952E\u8BCD\u6807\u7B7E\u4E0E\u5EF6\u5C55\u89D2\u5EA6\u3002"
+  }
+};
+function getStudioRecipe(pageId) {
+  return STUDIO_RECIPES[pageId] ?? STUDIO_RECIPES.copy;
+}
+function buildStudioPrompt(input) {
+  const recipe = getStudioRecipe(input.pageId);
+  const lines = [
+    `\u3010\u9875\u9762\u4EFB\u52A1\u3011${recipe.label}\uFF08\u9884\u8BBE\uFF1A${recipe.presetLabel}\uFF09`,
+    `\u3010\u64CD\u4F5C\u6A21\u5F0F\u3011${input.mode === "rewrite" ? "\u5C40\u90E8\u91CD\u5199" : "\u751F\u6210\u5185\u5BB9"}`
+  ];
+  if (input.topic?.trim()) lines.push(`\u3010\u4E3B\u9898/\u80CC\u666F\u3011${input.topic.trim()}`);
+  if (input.productText?.trim()) lines.push(`\u3010\u4EA7\u54C1\u4FE1\u606F\u3011${input.productText.trim()}`);
+  if (input.personaText?.trim()) lines.push(`\u3010\u4EBA\u8BBE/\u53E3\u543B\u3011${input.personaText.trim()}`);
+  if (input.goal?.trim()) lines.push(`\u3010\u76EE\u6807\u3011${input.goal.trim()}`);
+  if (input.platform?.trim()) lines.push(`\u3010\u5E73\u53F0\u3011${input.platform.trim()}`);
+  if (input.params && Object.keys(input.params).length > 0) {
+    const pairs = Object.entries(input.params).filter(([, value]) => typeof value === "string" && value.trim().length > 0).map(([key, value]) => `- ${key}: ${value.trim()}`);
+    if (pairs.length > 0) {
+      lines.push("\u3010\u9875\u9762\u53C2\u6570\u3011");
+      lines.push(...pairs);
+    }
+  }
+  if (input.targetItem?.text?.trim()) {
+    lines.push(`\u3010\u5F85\u91CD\u5199\u6761\u76EE\u3011${input.targetItem.text.trim()}`);
+  }
+  lines.push(`\u3010\u8F93\u51FA\u8981\u6C42\u3011${recipe.outputHint}`);
+  return lines.join("\n");
+}
+function extractTextFromHistoryRecords(records) {
+  const assistantTexts = [];
+  for (const record of records) {
+    if (!record || typeof record !== "object") continue;
+    const rec = record;
+    const event = rec.event && typeof rec.event === "object" ? rec.event : rec;
+    const role = event.role ?? (event.message && typeof event.message === "object" ? event.message.role : void 0);
+    if (role && role !== "assistant") continue;
+    const content = event.content ?? (event.message && typeof event.message === "object" ? event.message.content : void 0);
+    if (typeof content === "string" && content.trim()) {
+      assistantTexts.push(content.trim());
+      continue;
+    }
+    if (Array.isArray(content)) {
+      const parts = [];
+      for (const part of content) {
+        if (typeof part === "string" && part.trim()) parts.push(part.trim());
+        else if (part && typeof part === "object") {
+          const p = part;
+          if (p.type === "text" && typeof p.text === "string" && p.text.trim()) parts.push(p.text.trim());
+        }
+      }
+      if (parts.length > 0) assistantTexts.push(parts.join("\n"));
+    }
+  }
+  return assistantTexts[assistantTexts.length - 1] ?? assistantTexts.join("\n\n");
+}
+function parseStudioItems(pageId, text3) {
+  const cleaned = text3.trim();
+  if (!cleaned) return [];
+  if (pageId === "titles") {
+    const rows = cleaned.split(/\r?\n+/).map((line) => line.replace(/^\s*(?:\d+[.)、]|[-•*])\s*/, "").trim()).filter((line) => line.length >= 2);
+    return rows.map((line, idx) => ({ id: `title-${Date.now()}-${idx}`, text: line }));
+  }
+  if (pageId === "moments") {
+    const blocks = cleaned.split(/\r?\n\s*\r?\n+/).map((b) => b.trim()).filter((b) => b.length >= 2);
+    return (blocks.length > 0 ? blocks : [cleaned]).map((b, idx) => ({ id: `moment-${Date.now()}-${idx}`, text: b }));
+  }
+  return cleaned.split(/\r?\n\s*\r?\n+/).map((b) => b.trim()).filter((b) => b.length > 0).map((b, idx) => ({ id: `block-${Date.now()}-${idx}`, text: b }));
+}
+
+// plugins/workbench-brand/src/client/studios/studio-execution-bridge.ts
+var SESSION_KEY_PREFIX = "no996:studio:session:";
+var DEFAULT_WAIT_MS = 6e4;
+function storageKey(spaceId, pageId) {
+  return `${SESSION_KEY_PREFIX}${spaceId || "host"}:${pageId}`;
+}
+function readBoundSessionId(spaceId, pageId) {
+  try {
+    return localStorage.getItem(storageKey(spaceId, pageId)) || null;
+  } catch {
+    return null;
+  }
+}
+function writeBoundSessionId(spaceId, pageId, sessionId) {
+  try {
+    const key = storageKey(spaceId, pageId);
+    if (sessionId) localStorage.setItem(key, sessionId);
+    else localStorage.removeItem(key);
+    const shortKey = `${SESSION_KEY_PREFIX}${pageId}`;
+    if (sessionId) localStorage.setItem(shortKey, sessionId);
+    else localStorage.removeItem(shortKey);
+  } catch {
+  }
+}
+function newRequestId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return `no996-studio-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+function createStudioExecutionBridge(options) {
+  const { pageId, spaceId, chatDock } = options;
+  const recipe = getStudioRecipe(pageId);
+  const listeners = /* @__PURE__ */ new Set();
+  let modelAvailable = null;
+  let activeAbort = null;
+  let snapshot = {
+    pageId,
+    phase: "idle",
+    label: recipe.label,
+    presetLabel: recipe.presetLabel,
+    estimatedRange: recipe.estimatedRange,
+    startedAt: null,
+    finishedAt: null,
+    sessionId: readBoundSessionId(spaceId, pageId),
+    message: ""
+  };
+  const emit = (patch) => {
+    snapshot = { ...snapshot, ...patch };
+    for (const listener of listeners) {
+      try {
+        listener();
+      } catch {
+      }
+    }
+  };
+  const refreshAvailability = async () => {
+    try {
+      const overview = await getProviderOverview();
+      const hasAny = providerStatuses(overview).some((s) => s.models.length > 0);
+      modelAvailable = hasAny;
+      return hasAny;
+    } catch {
+      modelAvailable = false;
+      return false;
+    }
+  };
+  const ensureSession = async (signal) => {
+    const existing = readBoundSessionId(spaceId, pageId);
+    if (existing) {
+      try {
+        await nativeRpc("session/state", { request: { sessionId: existing } }, signal);
+        return existing;
+      } catch {
+      }
+    }
+    const created = await nativeRpc(
+      "session/create",
+      { request: { agentPreset: recipe.presetId } },
+      signal
+    );
+    if (!created?.sessionId) {
+      throw new Error("\u672A\u80FD\u521B\u5EFA\u9875\u9762\u4E13\u5C5E\u5B98\u65B9\u4F1A\u8BDD\uFF0C\u8BF7\u786E\u8BA4\u9884\u8BBE\u63D2\u4EF6\u5DF2\u542F\u7528\u3002");
+    }
+    writeBoundSessionId(spaceId, pageId, created.sessionId);
+    emit({ sessionId: created.sessionId });
+    return created.sessionId;
+  };
+  const adapter = {
+    status: () => {
+      if (modelAvailable === false) {
+        return {
+          state: "unconfigured",
+          reason: "\u5F53\u524D\u7A7A\u95F4\u5C1A\u672A\u914D\u7F6E\u53EF\u7528\u6A21\u578B\uFF0C\u8BF7\u5148\u524D\u5F80\u300C\u8BBE\u7F6E \u2192 \u6A21\u578B\u63A5\u5165\u300D\u914D\u7F6E\u540E\u518D\u8BD5\u3002"
+        };
+      }
+      return { state: "ready" };
+    },
+    submit: async (input, externalSignal) => {
+      const controller = new AbortController();
+      activeAbort = controller;
+      const onExternalAbort = () => controller.abort();
+      externalSignal?.addEventListener("abort", onExternalAbort, { once: true });
+      const startedAt = Date.now();
+      emit({
+        phase: "running",
+        startedAt,
+        finishedAt: null,
+        message: `\u6B63\u5728\u6309\u300C${recipe.presetLabel}\u300D\u9884\u8BBE\u6267\u884C${recipe.label}\u2026`
+      });
+      try {
+        const ready = await refreshAvailability();
+        if (!ready) {
+          emit({
+            phase: "failed",
+            finishedAt: Date.now(),
+            message: "\u5F53\u524D\u7A7A\u95F4\u5C1A\u672A\u914D\u7F6E\u53EF\u7528\u6A21\u578B\uFF0C\u65E0\u6CD5\u63D0\u4EA4\u3002\u8BF7\u524D\u5F80\u300C\u8BBE\u7F6E \u2192 \u6A21\u578B\u63A5\u5165\u300D\u3002"
+          });
+          return {
+            status: "failed",
+            error: "\u5F53\u524D\u7A7A\u95F4\u5C1A\u672A\u914D\u7F6E\u53EF\u7528\u6A21\u578B\uFF0C\u8BF7\u524D\u5F80\u300C\u8BBE\u7F6E \u2192 \u6A21\u578B\u63A5\u5165\u300D\u3002"
+          };
+        }
+        const sessionId = await ensureSession(controller.signal);
+        const stateBefore = await nativeRpc(
+          "session/state",
+          { request: { sessionId } },
+          controller.signal
+        );
+        const afterSeq = typeof stateBefore?.cursor === "number" ? stateBefore.cursor : void 0;
+        if (chatDock?.getSnapshot().mode !== "closed") {
+          chatDock?.open({ presentation: "dock", target: sessionId });
+        }
+        const promptText = buildStudioPrompt(input);
+        const requestId = newRequestId();
+        await nativeRpc(
+          "session/prompt",
+          {
+            request: {
+              requestId,
+              sessionId,
+              mode: "queue",
+              content: [{ type: "text", text: promptText }]
+            }
+          },
+          controller.signal
+        );
+        const waited = await nativeRpc(
+          "session/wait",
+          {
+            request: {
+              sessionId,
+              timeoutMs: DEFAULT_WAIT_MS,
+              maxMessages: 20,
+              ...afterSeq !== void 0 ? { afterSeq } : {}
+            }
+          },
+          controller.signal
+        );
+        if (waited?.reason === "timeout") {
+          emit({
+            phase: "running",
+            message: "\u4EFB\u52A1\u4ECD\u5728\u53F3\u4FA7\u4F1A\u8BDD\u6267\u884C\u4E2D\uFF0C\u53EF\u70B9\u51FB\u300C\u5C55\u5F00\u6267\u884C\u8FC7\u7A0B\u300D\u5B9E\u65F6\u67E5\u770B\u3002"
+          });
+          return {
+            status: "processing",
+            receiptId: requestId,
+            message: "\u4EFB\u52A1\u4ECD\u5728\u53F3\u4FA7\u5B98\u65B9\u4F1A\u8BDD\u6267\u884C\u4E2D\uFF0C\u53EF\u5C55\u5F00\u53F3\u4FA7\u680F\u67E5\u770B\u8FDB\u5EA6\u3002"
+          };
+        }
+        const records = Array.isArray(waited?.output?.records) ? waited.output.records : [];
+        const text3 = extractTextFromHistoryRecords(records);
+        if (!text3) {
+          emit({
+            phase: "completed",
+            finishedAt: Date.now(),
+            message: "\u4F1A\u8BDD\u5DF2\u7ED3\u675F\uFF0C\u672A\u68C0\u6D4B\u5230\u53EF\u76F4\u63A5\u56DE\u5199\u7684\u6587\u672C\u7ED3\u679C\uFF1B\u8BF7\u5728\u53F3\u4FA7\u5C55\u5F00\u67E5\u770B\u8BE6\u60C5\u3002"
+          });
+          return {
+            status: "processing",
+            receiptId: requestId,
+            message: "\u4F1A\u8BDD\u5DF2\u7ED3\u675F\uFF0C\u8BF7\u5728\u53F3\u4FA7\u5C55\u5F00\u67E5\u770B\u5B8C\u6574\u56DE\u6267\u4E0E\u9644\u4EF6\u3002"
+          };
+        }
+        const items = parseStudioItems(pageId, text3);
+        emit({
+          phase: "completed",
+          finishedAt: Date.now(),
+          message: `\u5DF2\u5B8C\u6210\uFF08${Math.max(1, Math.round((Date.now() - startedAt) / 1e3))} \u79D2\uFF09\uFF0C\u7ED3\u679C\u5DF2\u56DE\u5199\u3002`
+        });
+        return {
+          status: "completed",
+          receiptId: requestId,
+          text: text3,
+          items
+        };
+      } catch (error2) {
+        if (controller.signal.aborted) {
+          if (snapshot.sessionId) {
+            nativeRpc("session/cancel", { request: { sessionId: snapshot.sessionId } }).catch(() => {
+            });
+          }
+          emit({
+            phase: "cancelled",
+            finishedAt: Date.now(),
+            message: "\u5DF2\u53D6\u6D88\u672C\u6B21\u6267\u884C\uFF0C\u8349\u7A3F\u5DF2\u4FDD\u7559\u3002"
+          });
+          return { status: "failed", error: "\u5DF2\u53D6\u6D88\u672C\u6B21\u6267\u884C\u3002" };
+        }
+        const message = error2 instanceof Error ? error2.message : String(error2);
+        emit({
+          phase: "failed",
+          finishedAt: Date.now(),
+          message: `\u6267\u884C\u5931\u8D25\uFF1A${message}`
+        });
+        return { status: "failed", error: message };
+      } finally {
+        externalSignal?.removeEventListener("abort", onExternalAbort);
+        if (activeAbort === controller) activeAbort = null;
+      }
+    }
+  };
+  return {
+    adapter,
+    getSnapshot: () => snapshot,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    openProcess: (presentation = "dock") => {
+      const target2 = snapshot.sessionId ?? readBoundSessionId(spaceId, pageId) ?? void 0;
+      if (chatDock) {
+        chatDock.open({ presentation, ...target2 ? { target: target2 } : {} });
+      }
+    },
+    cancelActive: () => {
+      activeAbort?.abort();
+    },
+    resetSession: () => {
+      writeBoundSessionId(spaceId, pageId, null);
+      emit({ sessionId: null, phase: "idle", startedAt: null, finishedAt: null, message: "" });
+    },
+    refreshAvailability
+  };
+}
+
+// plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx
 var import_react48 = require("react");
 var import_jsx_runtime50 = require("react/jsx-runtime");
+function formatElapsed(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1e3));
+  const min = Math.floor(totalSec / 60);
+  const sec = totalSec % 60;
+  return `${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+}
+function StudioRunStatusBar({ bridge }) {
+  const [snap, setSnap] = (0, import_react48.useState)(() => bridge.getSnapshot());
+  const [now, setNow] = (0, import_react48.useState)(() => Date.now());
+  (0, import_react48.useEffect)(() => {
+    setSnap(bridge.getSnapshot());
+    return bridge.subscribe(() => setSnap(bridge.getSnapshot()));
+  }, [bridge]);
+  (0, import_react48.useEffect)(() => {
+    if (snap.phase !== "running") return void 0;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(timer);
+  }, [snap.phase, snap.startedAt]);
+  if (snap.phase === "idle") return null;
+  const elapsedMs = snap.startedAt ? (snap.phase === "running" ? now : snap.finishedAt ?? now) - snap.startedAt : 0;
+  return /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)(
+    "div",
+    {
+      className: `no996-runBar is-${snap.phase}`,
+      "data-no996-run-bar": "",
+      "data-run-phase": snap.phase,
+      role: snap.phase === "failed" ? "alert" : "status",
+      "aria-live": "polite",
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("div", { className: "no996-runBar__main", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("span", { className: "no996-runBar__icon", "aria-hidden": "true", children: [
+            snap.phase === "running" ? /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(LoaderCircle, { size: 14, className: "no996-runBar__spin" }) : null,
+            snap.phase === "completed" ? /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(CircleCheck, { size: 14 }) : null,
+            snap.phase === "failed" || snap.phase === "cancelled" ? /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(CircleAlert, { size: 14 }) : null
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("span", { className: "no996-runBar__text", children: snap.message || `\u6B63\u5728\u6309\u300C${snap.presetLabel}\u300D\u6267\u884C\u2026` }),
+          snap.startedAt ? /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("span", { className: "no996-runBar__meta", children: [
+            formatElapsed(elapsedMs),
+            snap.phase === "running" ? ` \xB7 \u53C2\u8003 ${snap.estimatedRange}` : ""
+          ] }) : null
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)("div", { className: "no996-runBar__actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime50.jsxs)(
+            "button",
+            {
+              type: "button",
+              className: "no996-runBar__btn",
+              onClick: () => bridge.openProcess("dock"),
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(PanelRightOpen, { size: 13, "aria-hidden": "true" }),
+                /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("span", { children: snap.phase === "running" ? "\u5C55\u5F00\u6267\u884C\u8FC7\u7A0B" : "\u67E5\u770B\u53F3\u4FA7\u8FC7\u7A0B" })
+              ]
+            }
+          ),
+          snap.phase === "running" ? /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(
+            "button",
+            {
+              type: "button",
+              className: "no996-runBar__cancel",
+              "aria-label": "\u53D6\u6D88\u6267\u884C",
+              onClick: () => bridge.cancelActive(),
+              children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(X, { size: 13, "aria-hidden": "true" })
+            }
+          ) : null
+        ] })
+      ]
+    }
+  );
+}
+
+// plugins/workbench-brand/src/client/studio-main.tsx
+var import_jsx_runtime51 = require("react/jsx-runtime");
 async function copyHandoffText(text3) {
   if (!text3) return false;
   try {
@@ -65993,7 +66795,7 @@ function StudioPanel({
   spaceId,
   writeDraft
 }) {
-  const actions = (0, import_react48.useMemo)(() => ({
+  const actions = (0, import_react49.useMemo)(() => ({
     onBack: openWorkbench,
     onSelectPage: (next) => openStudio(next),
     notify: () => {
@@ -66024,19 +66826,31 @@ function StudioPanel({
       openConversation();
     }
   }), [openWorkbench, openStudio, openConversation, chatDock, writeDraft, spaceId]);
-  const context = (0, import_react48.useMemo)(() => ({
+  const effectivePageId = pageId ?? "titles";
+  const bridge = (0, import_react49.useMemo)(
+    () => createStudioExecutionBridge({ pageId: effectivePageId, spaceId: spaceId ?? null, chatDock: chatDock ?? null }),
+    [effectivePageId, spaceId, chatDock]
+  );
+  (0, import_react49.useEffect)(() => {
+    void bridge.refreshAvailability();
+  }, [bridge]);
+  const context = (0, import_react49.useMemo)(() => ({
     spaceId: spaceId ?? void 0,
     projectId: null,
     projectName: null,
     products: [],
     personas: [],
-    materials: []
-  }), [spaceId]);
-  return /* @__PURE__ */ (0, import_jsx_runtime50.jsx)("div", { className: "no996-studio-host", "data-no996-studio-host": "", "data-studio-current-page": pageId ?? "directory", children: /* @__PURE__ */ (0, import_jsx_runtime50.jsx)(StudioHost, { pageId, context, actions }) });
+    materials: [],
+    execution: bridge.adapter
+  }), [spaceId, bridge]);
+  return /* @__PURE__ */ (0, import_jsx_runtime51.jsxs)("div", { className: "no996-studio-host", "data-no996-studio-host": "", "data-studio-current-page": pageId ?? "directory", children: [
+    pageId ? /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(StudioRunStatusBar, { bridge }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(StudioHost, { pageId, context, actions })
+  ] });
 }
 
 // plugins/workbench-brand/src/client/index.tsx
-var import_jsx_runtime51 = require("react/jsx-runtime");
+var import_jsx_runtime52 = require("react/jsx-runtime");
 var name = "no996-workbench-brand-client";
 var inject = ["slots", "theme", "layout", "sessions", "uiWorkspace"];
 var PLUGINS_PANEL_ID = "plugins";
@@ -66049,7 +66863,7 @@ var NAV_ICON_COMPONENTS = {
 };
 function StudioNavIcon({ pageId, size = 18 }) {
   const page = findStudioPage(pageId);
-  return /* @__PURE__ */ (0, import_jsx_runtime51.jsx)("span", { className: "no996-studio-nav-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(StudioIcon, { name: page?.icon ?? "titles", size }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime52.jsx)("span", { className: "no996-studio-nav-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(StudioIcon, { name: page?.icon ?? "titles", size }) });
 }
 function landOnWorkbench(ctx) {
   let stopped = false;
@@ -66236,7 +67050,7 @@ ${nav_default}`;
         const entry = navEntryById(id, nav.catalog);
         if (!entry) return;
         const platformIcon = platformIconForPanelId(entry.id, 18);
-        const icon = platformIcon ? (props) => platformIconForPanelId(entry.id, props.size ?? 18) : entry.studioPageId ? (props) => /* @__PURE__ */ (0, import_jsx_runtime51.jsx)(StudioNavIcon, { pageId: entry.studioPageId, size: props.size ?? 18 }) : NAV_ICON_COMPONENTS[entry.icon];
+        const icon = platformIcon ? (props) => platformIconForPanelId(entry.id, props.size ?? 18) : entry.studioPageId ? (props) => /* @__PURE__ */ (0, import_jsx_runtime52.jsx)(StudioNavIcon, { pageId: entry.studioPageId, size: props.size ?? 18 }) : NAV_ICON_COMPONENTS[entry.icon];
         const dispose = ctx.slots.register({
           name: "sidebar.panellist",
           id: entry.id,
@@ -66381,23 +67195,29 @@ lucide-react/dist/esm/icons/check.mjs:
 lucide-react/dist/esm/icons/chevron-down.mjs:
 lucide-react/dist/esm/icons/chevron-left.mjs:
 lucide-react/dist/esm/icons/chevron-right.mjs:
+lucide-react/dist/esm/icons/circle-alert.mjs:
 lucide-react/dist/esm/icons/circle-check.mjs:
 lucide-react/dist/esm/icons/copy.mjs:
 lucide-react/dist/esm/icons/ellipsis.mjs:
 lucide-react/dist/esm/icons/file-text.mjs:
 lucide-react/dist/esm/icons/image.mjs:
+lucide-react/dist/esm/icons/layers.mjs:
+lucide-react/dist/esm/icons/loader-circle.mjs:
 lucide-react/dist/esm/icons/maximize-2.mjs:
 lucide-react/dist/esm/icons/messages-square.mjs:
 lucide-react/dist/esm/icons/network.mjs:
+lucide-react/dist/esm/icons/panel-right-open.mjs:
 lucide-react/dist/esm/icons/paperclip.mjs:
 lucide-react/dist/esm/icons/pencil.mjs:
 lucide-react/dist/esm/icons/plus.mjs:
 lucide-react/dist/esm/icons/rotate-ccw.mjs:
+lucide-react/dist/esm/icons/shield-check.mjs:
 lucide-react/dist/esm/icons/sparkles.mjs:
 lucide-react/dist/esm/icons/trash.mjs:
 lucide-react/dist/esm/icons/trending-up.mjs:
 lucide-react/dist/esm/icons/users.mjs:
 lucide-react/dist/esm/icons/x.mjs:
+lucide-react/dist/esm/icons/zap.mjs:
 lucide-react/dist/esm/lucide-react.mjs:
   (**
    * @license lucide-react v1.52.0 - ISC

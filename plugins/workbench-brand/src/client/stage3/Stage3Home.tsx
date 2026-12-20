@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, Boxes, FileText, Image as ImageIcon, MessagesSquare, MoreHorizontal, Network, Paperclip, Plus, Users, X } from 'lucide-react'
+import { ArrowUp, Boxes, Check, ChevronDown, FileText, Image as ImageIcon, Layers, MessagesSquare, MoreHorizontal, Network, Paperclip, Plus, ShieldCheck, Users, X, Zap } from 'lucide-react'
 import type { NativeChatDockHandle } from '../chat/controller.ts'
 import { getTeamProjection, readRootSessions, startTeamRoot, teamRootKey, type NativeMember, type SessionSummaryLite } from './api.ts'
 import { buildNativeTeam, previewTeam } from './nativeTeam.ts'
@@ -21,6 +21,12 @@ const modes = [
 ] as const
 export type Stage3Mode = typeof modes[number][0]
 export type NativeChatDockLike = Pick<NativeChatDockHandle, 'open' | 'close' | 'getSnapshot'>
+const ARCH_ICONS = {
+  quick: Zap,
+  parallel: Layers,
+  delivery: ShieldCheck,
+} as const
+
 export interface Stage3HomeProps {
   openConversation: () => void
   openPlugins: () => void
@@ -422,28 +428,41 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     data-stage3-bound-session={root} data-stage3-view={mode} aria-label="不加班 · 总控台">
     <div className="no996-s3__surface">
       <h1 className="no996-s3-srOnly">总控台</h1>
-      <div className="no996-s3__topLeft">
+      <div className="no996-s3__topBar">
         <div className="no996-s3__archWrap" ref={panelRef}>
           <button className="no996-s3__archTrigger" ref={panelTrigger} aria-haspopup="dialog" aria-expanded={panel}
             data-stage3-team-state={state} onClick={() => setPanel(!panel)}>
-            <span className="no996-s3__archTriggerText">{fresh ? '新一轮 · ' : ''}{TEAM_ARCHITECTURES[plan].name} ▾</span>
+            <span className="no996-s3__archTriggerText">{fresh ? '新一轮 · ' : ''}{TEAM_ARCHITECTURES[plan].name}</span>
+            <ChevronDown size={14} strokeWidth={2} className="no996-s3__archTriggerChevron" aria-hidden="true" />
           </button>
           {panel && <div className="no996-s3__archPop" role="dialog" aria-label="工作群设置">
-            <div className="no996-s3__archPopHead"><strong>{occupied ? '为新一轮选择架构' : '团队架构'}</strong><span>切换不会中断正在执行的任务</span></div>
+            <div className="no996-s3__archPopHead"><strong>{occupied ? '为新一轮选择架构' : '团队架构'}</strong><span>切换不中断任务</span></div>
             <div className="no996-s3__archList">
               {(Object.keys(TEAM_ARCHITECTURES) as TeamArchitecture[]).map(id => {
                 const item = TEAM_ARCHITECTURES[id]
-                return <button key={id} type="button" className={`no996-s3__archCard${plan === id ? ' is-selected' : ''}`}
-                  aria-pressed={plan === id} data-team-plan={id} disabled={starting} onClick={() => choosePlan(id)}>
-                  <span className="no996-s3__archTop"><strong>{item.name} · {item.steps.length + 1} 个角色</strong>
-                    <span className="no996-s3__archState">{defaultPlan === id ? '默认 ' : ''}{plan === id ? '✓' : ''}</span></span>
-                  <span className="no996-s3__archDesc">{item.description}</span>
+                const ArchIcon = ARCH_ICONS[id]
+                const selectedArch = plan === id
+                return <button key={id} type="button" className={`no996-s3__archItem${selectedArch ? ' is-selected' : ''}`}
+                  aria-pressed={selectedArch} data-team-plan={id} disabled={starting} onClick={() => choosePlan(id)}>
+                  <span className="no996-s3__archItemIcon" aria-hidden="true"><ArchIcon size={15} strokeWidth={1.9} /></span>
+                  <span className="no996-s3__archItemBody">
+                    <span className="no996-s3__archItemTitle">
+                      <strong>{item.name}</strong>
+                      <span className="no996-s3__archItemCount">{item.steps.length + 1} 角色</span>
+                      {defaultPlan === id && <span className="no996-s3__archDefaultBadge">默认</span>}
+                    </span>
+                    <span className="no996-s3__archItemDesc">{item.description}</span>
+                  </span>
+                  <span className="no996-s3__archItemCheck" aria-hidden="true">
+                    {selectedArch ? <Check size={15} strokeWidth={2.2} /> : null}
+                  </span>
                 </button>
               })}
             </div>
-            <button className="no996-s3__link" disabled={plan === defaultPlan} onClick={() => {
+            <div className="no996-s3__archSep" role="separator" />
+            <button className="no996-s3__archSetDefault" disabled={plan === defaultPlan} onClick={() => {
               try { localStorage.setItem(`${pin}:default`, plan); setDefaultPlan(plan) } catch { setNotice('浏览器未允许保存偏好。') }
-            }}>{plan === defaultPlan ? '已设为默认架构' : `设「${TEAM_ARCHITECTURES[plan].name}」为默认`}</button>
+            }}>{plan === defaultPlan ? '当前已是默认架构' : `设「${TEAM_ARCHITECTURES[plan].name}」为默认`}</button>
             <label className="no996-s3__sessionPick">主会话
               <select className="no996-s3__select" data-stage3-session-select="" value={root} disabled={starting} onChange={e => {
                 const id = e.currentTarget.value
@@ -459,6 +478,35 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
               <button className="no996-s3__btn" disabled={!root || loading} onClick={() => void refresh()}>刷新团队</button>
             </div>
           </div>}
+        </div>
+        <div className="no996-s3__hudBar no996-s3__hudBar--top">
+          <nav className="no996-s3__views" role="tablist" aria-label="工作台视图">
+            {modes.map(([id, label, Icon], index) => <button key={id} role="tab" id={`no996-s3-tab-${id}`} aria-controls="no996-s3-stage"
+              data-stage3-mode-tab={id} className={`no996-s3__mode${id === mode ? ' is-active' : ''}`} aria-selected={id === mode} tabIndex={id === mode ? 0 : -1}
+              onClick={() => { setMode(id); setDetail(false) }}
+              onKeyDown={e => {
+                const offset = ['ArrowRight','ArrowDown'].includes(e.key) ? 1 : ['ArrowLeft','ArrowUp'].includes(e.key) ? -1 : 0
+                if (!offset && e.key !== 'Home' && e.key !== 'End') return
+                e.preventDefault()
+                const next = modes[e.key === 'Home' ? 0 : e.key === 'End' ? modes.length - 1 : (index + offset + modes.length) % modes.length][0]
+                setMode(next); setDetail(false); document.getElementById(`no996-s3-tab-${next}`)?.focus()
+              }}><Icon size={14} /><span>{label}</span></button>)}
+          </nav>
+          <span className="no996-s3__hudSep" aria-hidden="true" />
+          <div className="no996-s3__moreWrap" ref={moreRef}>
+            <button type="button" className="no996-s3__moreBtn" aria-label="更多操作" aria-haspopup="menu" aria-expanded={moreOpen}
+              onClick={() => setMoreOpen(v => !v)}>
+              <MoreHorizontal size={16} />
+            </button>
+            {moreOpen && <div className="no996-s3__hudMenu is-down" role="menu" aria-label="本页操作">
+              <button type="button" role="menuitem" className="no996-s3__hudMenuItem"
+                onClick={() => { setMoreOpen(false); setPanel(true) }}>切换主会话</button>
+              <button type="button" role="menuitem" className="no996-s3__hudMenuItem" disabled={!root || loading}
+                onClick={() => { setMoreOpen(false); void refresh() }}>刷新团队任务</button>
+              <button type="button" role="menuitem" className="no996-s3__hudMenuItem"
+                onClick={() => { setMoreOpen(false); openPlugins() }}>管理插件</button>
+            </div>}
+          </div>
         </div>
       </div>
       <div className="no996-s3__main">
@@ -496,36 +544,6 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
             : <button className="no996-s3__link" onClick={openMain}>前往原会话设置</button>}</div>}
       </div>
       <footer className="no996-s3__hud">
-        <div className="no996-s3__hudBar">
-          <nav className="no996-s3__views" role="tablist" aria-label="工作台视图">
-            {modes.map(([id, label, Icon], index) => <button key={id} role="tab" id={`no996-s3-tab-${id}`} aria-controls="no996-s3-stage"
-              data-stage3-mode-tab={id} className={`no996-s3__mode${id === mode ? ' is-active' : ''}`} aria-selected={id === mode} tabIndex={id === mode ? 0 : -1}
-              onClick={() => { setMode(id); setDetail(false) }}
-              onKeyDown={e => {
-                const offset = ['ArrowRight','ArrowDown'].includes(e.key) ? 1 : ['ArrowLeft','ArrowUp'].includes(e.key) ? -1 : 0
-                if (!offset && e.key !== 'Home' && e.key !== 'End') return
-                e.preventDefault()
-                const next = modes[e.key === 'Home' ? 0 : e.key === 'End' ? modes.length - 1 : (index + offset + modes.length) % modes.length][0]
-                setMode(next); setDetail(false); document.getElementById(`no996-s3-tab-${next}`)?.focus()
-              }}><Icon size={14} /><span>{label}</span></button>)}
-          </nav>
-          <span className="no996-s3__hudSep" aria-hidden="true" />
-          <div className="no996-s3__moreWrap" ref={moreRef}>
-            <button type="button" className="no996-s3__moreBtn" aria-label="更多操作" aria-haspopup="menu" aria-expanded={moreOpen}
-              onClick={() => setMoreOpen(v => !v)}>
-              <MoreHorizontal size={16} />
-            </button>
-            {moreOpen && <div className="no996-s3__hudMenu" role="menu" aria-label="本页操作">
-              <button type="button" role="menuitem" className="no996-s3__hudMenuItem"
-                onClick={() => { setMoreOpen(false); setPanel(true) }}>切换主会话</button>
-              <button type="button" role="menuitem" className="no996-s3__hudMenuItem" disabled={!root || loading}
-                onClick={() => { setMoreOpen(false); void refresh() }}>刷新团队任务</button>
-              <button type="button" role="menuitem" className="no996-s3__hudMenuItem"
-                onClick={() => { setMoreOpen(false); openPlugins() }}>管理插件</button>
-            </div>}
-          </div>
-        </div>
-
         <form
           className={`no996-s3__composer${composerExpanded ? ' is-expanded' : ''}${dragOver ? ' is-dragover' : ''}`}
           onSubmit={e => { e.preventDefault(); submitPrompt() }}
