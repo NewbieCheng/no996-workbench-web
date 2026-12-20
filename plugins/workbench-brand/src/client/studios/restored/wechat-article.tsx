@@ -28,6 +28,7 @@ import {
   notify,
   useRestoredStyle,
 } from './shared/restored.tsx'
+import { StudioHistoryView, StudioViewSwitch, useStudioHistory, type StudioViewMode } from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
 import wechatCss from './wechat-article.css'
 
@@ -520,6 +521,8 @@ export function RestoredWechatStudio(props: StudioPageProps) {
       <p className="no996-preview-empty">正文会显示在这里。当前为本地草稿预览，不会调用模型生成内容。</p>
     )
 
+  const [pageView, setPageView] = useState<StudioViewMode>('work')
+  const history = useStudioHistory<typeof state>(context?.spaceId, 'wechat-article')
   return (
     <RestoredRoot pageId="wechat-article" className="no996-restored--wechat">
       <RestoredHeader
@@ -593,6 +596,7 @@ export function RestoredWechatStudio(props: StudioPageProps) {
         }
         actions={
           <div className="no996-restored__headActions">
+            <StudioViewSwitch view={pageView} onChange={setPageView} historyCount={history.entries.length} ariaLabel="公众号工坊视图" />
             {state.workMode !== 'wizard' && prepCollapsed ? (
               <RestoredTopbarButton className="ssc-btn ssc-btn--secondary ssc-btn--compact" onClick={() => setPrepCollapsed(false)}>
                 <Glyph name="sparkles" size={12} />
@@ -608,6 +612,24 @@ export function RestoredWechatStudio(props: StudioPageProps) {
       />
 
       <RestoredBody defaultWidth={1120} minWidth={720}>
+        {pageView === 'history' ? (
+          <StudioHistoryView
+            pageLabel="公众号工坊"
+            entries={history.entries}
+            onSaveCurrent={() => {
+              history.save(state.title || state.topic || '公众号文章草稿', { ...state }, state.content || undefined)
+              notify(actions, '已保存到本空间历史', 'success')
+            }}
+            onRestore={(entry) => {
+              update(entry.data)
+              setPageView('work')
+              notify(actions, `已恢复「${entry.title}」`, 'success')
+            }}
+            onDelete={history.remove}
+            onClear={history.clear}
+          />
+        ) : (
+        <>
       {state.workMode === 'wizard' ? (
         <div className="no996-benchmark" data-studio-benchmark="">
           <div className="no996-benchmark__head">
@@ -1461,6 +1483,8 @@ export function RestoredWechatStudio(props: StudioPageProps) {
       )}
 
         <p className="no996-restored__footnote">{RESTORED_SHARED_NOTE}</p>
+        </>
+        )}
       </RestoredBody>
     </RestoredRoot>
   )

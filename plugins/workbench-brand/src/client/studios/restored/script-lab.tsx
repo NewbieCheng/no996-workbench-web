@@ -2377,6 +2377,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [breakdownOpen, setBreakdownOpen] = useState(false)
   const [sending, setSending] = useState(false)
+  const [showResult, setShowResult] = useState(() => (initialSegments?.length ?? 0) > 0)
   const [prompterOpen, setPrompterOpen] = useState(false)
   const { notice, announce } = useScriptNotice(actions)
   const canHandoff = typeof actions?.bringToConversation === 'function'
@@ -2395,6 +2396,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
   }
 
   function addSegment() {
+    setShowResult(true)
     setSegments((prev) => [
       ...prev,
       {
@@ -2426,6 +2428,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
     setPrompterOpen(false)
     setPersonaOn(false)
     setView('work')
+    setShowResult(false)
     setSending(false)
     announce('已重置为空白本地草稿。', 'info')
   }
@@ -2442,6 +2445,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
       return
     }
     setSending(true)
+    setShowResult(true)
     try {
       const ok = await handoffDraft(actions, {
         pageId: 'video-script',
@@ -2538,6 +2542,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
               onReset={resetAll}
             />
 
+            {(segments.length > 0 || showResult) ? (
             <section className="slr-result" aria-label="视频脚本结果区">
               <header className="slr-resultHead">
                 <div className="slr-resultHead__info">
@@ -2598,6 +2603,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
 
               <ProcessPanel mode="video" />
             </section>
+            ) : null}
           </div>
         )}
 
@@ -2636,6 +2642,7 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [breakdownOpen, setBreakdownOpen] = useState(false)
   const [sending, setSending] = useState(false)
+  const [showResult, setShowResult] = useState(() => (initialSegments?.length ?? 0) > 0)
   const [prompterOpen, setPrompterOpen] = useState(false)
   const { notice, announce } = useScriptNotice(actions)
   const canHandoff = typeof actions?.bringToConversation === 'function'
@@ -2654,6 +2661,7 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
   }
 
   function addSegment() {
+    setShowResult(true)
     setSegments((prev) => [
       ...prev,
       {
@@ -2698,6 +2706,7 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
     setPrompterOpen(false)
     setPersonaOn(false)
     setView('work')
+    setShowResult(false)
     setSending(false)
     announce('已重置为空白本地草稿。', 'info')
   }
@@ -2714,6 +2723,7 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
       return
     }
     setSending(true)
+    setShowResult(true)
     try {
       const ok = await handoffDraft(actions, {
         pageId: 'live-script',
@@ -2815,6 +2825,7 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
                 onRemoveProduct={removeProduct}
               />
 
+              {(segments.length > 0 || showResult) ? (
               <section className="slr-result" aria-label="直播脚本结果区">
                 <header className="slr-resultHead">
                   <div className="slr-resultHead__info">
@@ -2879,6 +2890,7 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
 
                 <ProcessPanel mode="live" />
               </section>
+              ) : null}
             </div>
           )}
 

@@ -12,6 +12,7 @@
  *   created session — or displays the real error with Retry if creation fails.
  */
 import chatDockCss from './chat-dock.css'
+import { TEAM_LEAD_PRESET } from '../../../../../shared/team-presets.ts'
 import type { ChatDockPendingState } from './contract.ts'
 import { ChatConversationHost } from './ConversationHost.tsx'
 import { NativeChatDockController, type NativeChatDockHandle, type NativeChatOpenOptions } from './controller.ts'
@@ -77,7 +78,7 @@ async function createOfficialSession(): Promise<{ sessionId?: string; error?: st
         type: 'client-request',
         rpcId,
         method: 'session/create',
-        payload: { args: { request: {} } },
+        payload: { args: { request: { agentPreset: TEAM_LEAD_PRESET } } },
       }),
     })
     const body = await res.json().catch(() => null)
@@ -89,7 +90,24 @@ async function createOfficialSession(): Promise<{ sessionId?: string; error?: st
       return { error: typeof msg === 'string' && msg.trim() ? msg.trim() : '官方会话服务拒绝了创建请求' }
     }
     const sessionId = body?.result?.value?.sessionId
-    if (typeof sessionId === 'string' && sessionId.length > 0) return { sessionId }
+    if (typeof sessionId === 'string' && sessionId.length > 0) {
+      // Force-enable native Team Mode on every newly created session (best effort).
+      const enableRpcId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `rpc-${Date.now()}-${Math.random().toString(16).slice(2)}`
+      fetch('/api/agentTeams/setEnabled', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { accept: 'application/json', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          type: 'client-request',
+          rpcId: enableRpcId,
+          method: 'agentTeams/setEnabled',
+          payload: { args: { agentId: sessionId, enabled: true } },
+        }),
+      }).catch(() => {})
+      return { sessionId }
+    }
     return { error: '官方会话服务未返回有效的 sessionId' }
   } catch (error) {
     return { error: error instanceof Error ? error.message : '网络异常，未能创建会话' }

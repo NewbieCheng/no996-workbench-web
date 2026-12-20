@@ -19,7 +19,7 @@ var __copyProps = (to, from, except, desc) => {
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// plugins/workbench-memory/src/client/index.tsx
+// src/client/index.tsx
 var index_exports = {};
 __export(index_exports, {
   apply: () => apply,
@@ -30,15 +30,15 @@ module.exports = __toCommonJS(index_exports);
 var import_react2 = require("react");
 var import_dsh_client_ui_primitives3 = require("@deepseek-ai/dsh-client-ui-primitives");
 
-// plugins/workbench-memory/src/client/panel.css
-var panel_default = "/* No996 Workbench Memory \u2014 \u8BB0\u5FC6 UI v3.\n * Scoped to the memory surfaces (.nwm-root, .nwm-side, .nwm-input, each with\n * .wb-ui). Colors, radii, type scale and control sizes come from the shared\n * --wb-* tokens; no raw color literals and no global element/root overrides. */\n\n/* ------------------------------- page shell ------------------------------ */\n\n.nwm-root {\n  height: 100%;\n  min-height: 0;\n  min-width: 0;\n  background: var(--wb-bg);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: var(--wb-line);\n}\n\n.nwm-shell {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  height: 100%;\n  overflow: hidden;\n}\n\n.nwm-body {\n  min-width: 0;\n}\n\n.nwm-root :where(code) {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11.5px;\n}\n\n.nwm-muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-eyebrow {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-weight: 500;\n  letter-spacing: 0.02em;\n}\n\n.nwm-mono {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-badge--muted {\n  color: var(--wb-muted);\n}\n\n.nwm-section {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n  padding: 18px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-section-head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-section-head > div:first-child {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nwm-section-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nwm-section-head p {\n  margin: 0;\n  max-width: 84ch;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-section-head__actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.nwm-subsection {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.nwm-subsection__head h3 {\n  margin: 0 0 2px;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-subsection__head p {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n/* --------------------------------- overview ------------------------------ */\n\n.nwm-overview {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.nwm-overview > .wb-empty {\n  padding: 22px 4px;\n  align-items: flex-start;\n  text-align: left;\n}\n\n.nwm-ov-rows {\n  margin-top: 16px;\n}\n\n/* --------------------------------- loading ------------------------------- */\n\n.nwm-loading {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.nwm-skeleton-stats {\n  display: flex;\n  align-items: stretch;\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-stat {\n  flex: 1 1 0;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 18px 24px;\n  border-left: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-stat:first-child {\n  border-left: 0;\n  padding-left: 2px;\n}\n\n.nwm-skeleton-rows {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nwm-skeleton-row {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  padding: 14px 6px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-row__lines {\n  flex: 1 1 auto;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-loading__text {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-loading--entries {\n  flex: 1 1 auto;\n  min-height: 0;\n  gap: 12px;\n}\n\n.nwm-skeleton-toolbar {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-skeleton-workspace {\n  flex: 1 1 auto;\n  min-height: 0;\n  display: grid;\n  grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-list {\n  display: flex;\n  flex-direction: column;\n  border-right: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-skeleton-list .nwm-skeleton-row {\n  align-items: flex-start;\n}\n\n.nwm-skeleton-detail {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  padding: 18px 2px 20px 24px;\n  min-width: 0;\n}\n\n.nwm-skeleton-detail__meta {\n  display: flex;\n  gap: 6px;\n}\n\n/* ------------------------------- state views ----------------------------- */\n\n.nwm-state {\n  flex: 1 1 auto;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 280px;\n  padding: 24px 12px 48px;\n}\n\n.nwm-guide .wb-empty {\n  max-width: 46ch;\n}\n\n/* --------------------------------- updates ------------------------------- */\n\n.nwm-updates {\n  display: flex;\n  flex-direction: column;\n  gap: 18px;\n  min-width: 0;\n}\n\n.nwm-update-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-update-row {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2px;\n  width: 100%;\n  padding: 10px 6px;\n  border-bottom: 1px solid var(--wb-border);\n  color: var(--wb-fg);\n  transition: background 0.14s ease;\n}\n\n.nwm-update-row:hover {\n  background: var(--wb-hover);\n}\n\n.nwm-update-row__title {\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-update-row__meta {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-update-item {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  padding: 10px 4px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-update-item:last-child {\n  border-bottom: 0;\n}\n\n.nwm-update-item__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-update-item__kind {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.nwm-update-item__time {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-update-item__summary {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n/* -------------------------------- memories ------------------------------- */\n\n.nwm-memories {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  gap: 10px;\n  min-width: 0;\n  min-height: 0;\n}\n\n.nwm-toolbar {\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n\n.nwm-search {\n  flex: 1 1 240px;\n  max-width: 560px;\n  min-width: 200px;\n}\n\n.nwm-search-spinner {\n  flex: none;\n  color: var(--wb-muted);\n}\n\n.nwm-filters {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-scope-help {\n  align-self: center;\n}\n\n.nwm-reset {\n  padding: 0 4px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-chip-clear {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  margin-left: 3px;\n  padding: 0;\n  border: 0;\n  border-radius: 50%;\n  background: transparent;\n  color: inherit;\n  cursor: pointer;\n  opacity: 0.7;\n}\n\n.nwm-chip-clear:hover {\n  background: var(--wb-hover);\n  opacity: 1;\n}\n\n.nwm-list__head {\n  flex: none;\n  padding: 0 2px;\n}\n\n.nwm-list-mode {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.nwm-filter-chip {\n  display: inline-flex;\n  align-items: center;\n}\n\n.nwm-workspace {\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  display: grid;\n  grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-workspace--detail-only {\n  grid-template-columns: minmax(0, 1fr);\n}\n\n.nwm-workspace--empty {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  border-top: 0;\n  padding: 20px 0;\n}\n\n.nwm-workspace--narrow {\n  grid-template-columns: minmax(0, 1fr);\n}\n\n.nwm-empty-stage {\n  width: 100%;\n  max-width: 460px;\n}\n\n.nwm-list {\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  border-right: 1px solid var(--wb-border);\n}\n\n.nwm-workspace--narrow .nwm-list,\n.nwm-workspace--detail-only .nwm-list {\n  border-right: 0;\n}\n\n.nwm-list__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-row {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  width: 100%;\n  padding: 18px 18px 17px 20px;\n  border-bottom: 1px solid var(--wb-border);\n  color: var(--wb-fg);\n  transition: background 0.14s ease;\n}\n\n.nwm-row:hover {\n  background: var(--wb-hover);\n}\n\n.nwm-row.is-active {\n  background: var(--wb-active);\n  box-shadow: inset 3px 0 0 var(--wb-accent);\n}\n\n.nwm-row__top {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n.nwm-row__title {\n  min-width: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nwm-row__rev {\n  flex: none;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-row__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n}\n\n.nwm-row__snippet {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-row__foot {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 10px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-row__match {\n  color: var(--wb-fg-2);\n  overflow-wrap: anywhere;\n}\n\n.nwm-detail {\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  padding: 14px 4px 28px 26px;\n}\n\n.nwm-detail__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 16px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-detail__title {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-detail__title h2 {\n  margin: 2px 0 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-xl);\n  font-weight: 600;\n  line-height: 1.3;\n  overflow-wrap: anywhere;\n}\n\n.nwm-detail__back {\n  margin: 0 0 0 -6px;\n}\n\n.nwm-detail__actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.nwm-detail__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-detail > .nwm-detail__badges {\n  margin-top: 10px;\n}\n\n.nwm-kv {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 0 24px;\n  margin: 14px 0 0;\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-kv--compact {\n  margin-top: 0;\n  border-top: 0;\n  border-bottom: 0;\n}\n\n.nwm-kv > div {\n  display: grid;\n  grid-template-columns: 96px minmax(0, 1fr);\n  align-items: baseline;\n  gap: 10px;\n  min-width: 0;\n  padding: 10px 0;\n  border-bottom: 1px solid var(--wb-border);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-kv > div:last-child,\n.nwm-kv--compact > div {\n  border-bottom: 0;\n}\n\n.nwm-kv--compact > div {\n  padding: 5px 0;\n}\n\n.nwm-kv__wide {\n  grid-column: 1 / -1;\n}\n\n.nwm-kv dt {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  font-weight: 500;\n}\n\n.nwm-kv dd {\n  margin: 0;\n  min-width: 0;\n  color: var(--wb-fg);\n  overflow-wrap: anywhere;\n}\n\n.nwm-kv dd code {\n  color: var(--wb-fg-2);\n}\n\n.nwm-tags {\n  display: inline-flex;\n  flex-wrap: wrap;\n  gap: 5px;\n}\n\n.nwm-tag {\n  display: inline-flex;\n  align-items: center;\n  padding: 1px 7px;\n  border-radius: var(--wb-radius-sm);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: 12px;\n  line-height: 1.7;\n}\n\n.nwm-body,\n.nwm-sources {\n  margin-top: 18px;\n  min-width: 0;\n}\n\n.nwm-body h3,\n.nwm-sources h3,\n.nwm-history h3 {\n  margin: 0 0 8px;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-body pre {\n  margin: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: 1.7;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-body .wb-empty__hint,\n.nwm-sources p {\n  margin: 0;\n}\n\n.nwm-sources {\n  padding-top: 14px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-sources ul {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.nwm-sources li {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-sources .nwm-status__meta {\n  margin-top: 8px;\n}\n\n.nwm-history {\n  margin-top: 16px;\n  padding-top: 14px;\n  border-top: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-history__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin-bottom: 6px;\n}\n\n.nwm-history__head h3 {\n  margin: 0;\n}\n\n.nwm-history ol {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-history li {\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-history li:last-child {\n  border-bottom: 0;\n}\n\n.nwm-history summary {\n  display: flex;\n  align-items: baseline;\n  flex-wrap: wrap;\n  gap: 6px 10px;\n  padding: 9px 2px;\n  cursor: pointer;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-history__rev {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-history__title {\n  color: var(--wb-fg);\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}\n\n.nwm-history__note {\n  color: var(--wb-fg-2);\n  overflow-wrap: anywhere;\n}\n\n.nwm-history__body {\n  margin: 0 0 10px;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------- proposals ------------------------------- */\n\n.nwm-proposals,\n.nwm-traces,\n.nwm-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.nwm-proposals > .nwm-section:first-child,\n.nwm-traces > .nwm-section:first-child {\n  border-top: 0;\n  padding-top: 2px;\n}\n\n.nwm-proposal-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-proposal {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  padding: 16px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-proposal:first-child {\n  border-top: 0;\n  padding-top: 2px;\n}\n\n.nwm-proposal__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 14px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-proposal__head h3 {\n  margin: 2px 0 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nwm-proposal__meta {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 14px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.55;\n}\n\n.nwm-proposal__rationale {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-quote {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  margin: 0;\n  padding: 8px 12px;\n  border-left: 2px solid var(--wb-accent);\n  border-radius: 0 8px 8px 0;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  overflow-wrap: anywhere;\n}\n\n.nwm-quote span {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-diff {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.nwm-diff__row {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.nwm-diff__field {\n  color: var(--wb-fg-2);\n  font-size: 12px;\n  font-weight: 600;\n}\n\n.nwm-diff__cols {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-diff__cols > div {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n\n.nwm-diff__label {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-diff pre {\n  margin: 0;\n  padding: 8px 10px;\n  border-radius: 8px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-diff__before {\n  border-left: 2px solid color-mix(in srgb, var(--wb-danger) 45%, transparent);\n}\n\n.nwm-diff__after {\n  border-left: 2px solid color-mix(in srgb, var(--wb-ok) 45%, transparent);\n}\n\n.nwm-proposal__body {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nwm-proposal__body pre {\n  margin: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: 1.65;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-proposal__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-reviewed {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-reviewed li {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  padding: 9px 0;\n  border-bottom: 1px solid var(--wb-border);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-reviewed li:last-child {\n  border-bottom: 0;\n}\n\n.nwm-reviewed__title {\n  color: var(--wb-fg);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n/* --------------------------------- traces -------------------------------- */\n\n.nwm-trace-total {\n  margin: 0;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-trace-list,\n.nwm-auto-turn-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-trace,\n.nwm-auto-turn {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 14px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-trace.is-intent-target,\n.nwm-auto-turn.is-intent-target {\n  padding-left: 12px;\n  border-radius: 8px;\n  background: var(--wb-active);\n  box-shadow: inset 3px 0 0 var(--wb-accent);\n}\n\n.nwm-trace__head,\n.nwm-auto-turn__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-trace__id {\n  color: var(--wb-muted);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  word-break: break-all;\n}\n\n.nwm-auto-turn__ids {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-turn__facts {\n  margin: 0;\n  padding: 6px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n}\n\n.nwm-auto-turn__aggregate {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-turn__aggregate-label {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-trace-items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n}\n\n.nwm-trace-items li {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  font-size: var(--wb-fs-sm);\n  min-width: 0;\n}\n\n.nwm-trace-reasons {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-trace-empty {\n  margin: 0;\n}\n\n.nwm-binding-form {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-binding-input {\n  flex: 1 1 260px;\n  max-width: 520px;\n}\n\n/* --------------------------- native auto evidence ------------------------ */\n\n.nwm-auto-policy {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n}\n\n.nwm-auto-policy__badges {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.nwm-auto-chain {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-chain__step {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 8px;\n  border-radius: var(--wb-radius-sm);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  line-height: 1.6;\n  white-space: nowrap;\n}\n\n.nwm-auto-chain__step b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-auto-chain__step--assembled {\n  color: var(--wb-fg);\n}\n\n.nwm-auto-chain__step--carried,\n.nwm-auto-chain__step--referenced {\n  background: var(--wb-ok-soft);\n  color: var(--wb-ok);\n}\n\n.nwm-auto-chain__step--carried b,\n.nwm-auto-chain__step--referenced b {\n  color: var(--wb-ok);\n}\n\n.nwm-auto-chain__arrow {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.nwm-auto-item {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n  padding: 7px 0 7px 10px;\n  border-left: 2px solid var(--wb-border);\n}\n\n.nwm-auto-item__head {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.nwm-auto-item__title {\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-item__meta {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-code,\n.nwm-auto-item__id {\n  color: var(--wb-muted);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.nwm-auto-empty-line {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-reason {\n  padding: 7px 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-auto-reason--warn {\n  border-color: color-mix(in srgb, var(--wb-warn) 28%, transparent);\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n}\n\n.nwm-auto-reason--danger {\n  border-color: color-mix(in srgb, var(--wb-danger) 28%, transparent);\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n}\n\n.nwm-auto-reason--muted {\n  color: var(--wb-muted);\n}\n\n.nwm-auto-aggregate {\n  display: inline-flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: 11.5px;\n}\n\n.nwm-auto-form {\n  display: flex;\n  flex-direction: column;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-auto-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  min-width: 0;\n  padding: 14px 2px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-auto-row__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n\n.nwm-auto-row__copy b {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-auto-row__copy small {\n  color: var(--wb-muted);\n  font-size: 12px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-days {\n  flex: none;\n  width: 96px;\n}\n\n.nwm-auto-form__actions {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  padding-top: 12px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-form__actions > .nwm-muted {\n  flex: 1 1 240px;\n  font-size: 12px;\n}\n\n/* -------------------------------- settings ------------------------------- */\n\n.nwm-status {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-status__card {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 16px 20px;\n  border-left: 1px solid var(--wb-border);\n  background: var(--wb-surface);\n}\n\n.nwm-status__card:first-child {\n  border-left: 0;\n  padding-left: 16px;\n}\n\n.nwm-status__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-status__label {\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.nwm-path {\n  display: block;\n  padding: 8px 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-bg);\n  color: var(--wb-fg);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-status__meta {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 12px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-status__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-stats {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 14px;\n  color: var(--wb-fg-2);\n  font-size: 12.5px;\n}\n\n.nwm-stats b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-pills {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n}\n\n.nwm-title-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n/* ------------------------------- setup form ------------------------------ */\n\n.nwm-setup {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n  max-width: 720px;\n  padding: 18px 0 8px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-setup__text {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n}\n\n.nwm-setup__form {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  max-width: 720px;\n  min-width: 0;\n}\n\n.nwm-setup__hint {\n  margin: 0;\n  font-size: 12px;\n}\n\n.nwm-form__actions {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-sheet-form {\n  min-width: 0;\n}\n\n.nwm-form-note {\n  margin: 0;\n  font-size: 12px;\n}\n\n/* --------------------- conversation session panel summary ---------------- */\n\n.nwm-side {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: var(--wb-line);\n}\n\n.nwm-side__loading {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 12px 2px;\n  color: var(--wb-muted);\n  font-size: 12px;\n}\n\n.nwm-side__empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  padding: 4px 0 10px;\n  min-width: 0;\n}\n\n.nwm-side__empty-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-side__muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__chain-status {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding: 0 0 10px;\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-side__block {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 10px 0;\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-side__label {\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n  font-weight: 600;\n  letter-spacing: 0.01em;\n}\n\n.nwm-side__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n}\n\n.nwm-side__warn {\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--wb-warn) 28%, transparent);\n  border-radius: 8px;\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__error {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--wb-danger) 28%, transparent);\n  border-radius: 8px;\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__error p {\n  flex: 1 1 160px;\n  margin: 0;\n}\n\n.nwm-side__row {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.nwm-side__row > span:first-child {\n  flex: none;\n  color: var(--wb-muted);\n}\n\n.nwm-side__row > span:last-child {\n  min-width: 0;\n  text-align: right;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__footnote {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__stats {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 12px;\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n}\n\n.nwm-side__stats b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-side__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.nwm-side__items li {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n  padding: 7px 9px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface);\n}\n\n.nwm-side__item-title {\n  font-size: 12px;\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__reason {\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__pause {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-side__actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  padding-top: 10px;\n}\n\n.nwm-side__switch {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 24px;\n  align-self: flex-start;\n  color: var(--wb-fg);\n  font-size: 12px;\n}\n\n.nwm-side__legacy {\n  min-width: 0;\n  padding: 8px 0;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-side__legacy > summary {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  font-weight: 500;\n  cursor: pointer;\n  user-select: none;\n}\n\n.nwm-side__legacy-body {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding-top: 6px;\n  min-width: 0;\n}\n\n.nwm-side__restore-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-auto-note__row {\n  display: flex;\n  gap: 6px;\n  min-width: 0;\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.nwm-auto-note__key {\n  flex: none;\n  min-width: 2.8em;\n  color: var(--wb-muted);\n}\n\n.nwm-auto-note__row > span:last-child {\n  min-width: 0;\n  color: var(--wb-fg);\n  overflow-wrap: anywhere;\n}\n\n/* -------------------- composer input row: session toggle ----------------- */\n\n.nwm-input {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 100%;\n  vertical-align: middle;\n  font-family: inherit;\n}\n\n.nwm-input__toggle {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  box-sizing: border-box;\n  flex: none;\n  width: 30px;\n  height: 30px;\n  padding: 0;\n  border: 0;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--wb-ok);\n  cursor: pointer;\n  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;\n}\n\n.nwm-input__toggle:hover:not(:disabled) {\n  background: var(--wb-hover);\n}\n\n.nwm-input__toggle:disabled {\n  cursor: default;\n  opacity: 0.9;\n}\n\n.nwm-input__toggle.is-paused {\n  color: var(--wb-warn);\n}\n\n.nwm-input__toggle.is-error {\n  color: var(--wb-danger);\n}\n\n.nwm-input__toggle.is-unconfigured {\n  color: var(--wb-danger);\n}\n\n.nwm-input__toggle.is-off {\n  color: var(--wb-muted);\n}\n\n.nwm-input__toggle.is-busy {\n  opacity: 0.6;\n}\n\n.nwm-input__toggle > svg {\n  display: block;\n  flex: none;\n}\n\n.nwm-sr {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n/* ------------------------------- responsive ------------------------------ */\n\n@media (max-width: 1120px) {\n  .nwm-status {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n\n  .nwm-status__card--root {\n    grid-column: 1 / -1;\n    border-left: 0;\n  }\n}\n\n@media (max-width: 960px) {\n  .nwm-workspace {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-list {\n    border-right: 0;\n  }\n\n  .nwm-detail {\n    padding: 10px 2px 24px;\n  }\n\n  .nwm-skeleton-workspace {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-skeleton-list {\n    border-right: 0;\n    border-bottom: 1px solid var(--wb-border);\n  }\n\n  .nwm-skeleton-detail {\n    padding: 14px 2px 20px;\n  }\n}\n\n@media (max-width: 700px) {\n  .nwm-status {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-status__card {\n    border-left: 0;\n    padding: 12px 14px;\n  }\n\n  .nwm-status__card + .nwm-status__card {\n    border-top: 1px solid var(--wb-border);\n  }\n\n  .nwm-kv {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-diff__cols {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-auto-row {\n    flex-wrap: wrap;\n    align-items: flex-start;\n  }\n\n  .nwm-skeleton-stats {\n    flex-direction: column;\n  }\n\n  .nwm-skeleton-stat {\n    border-left: 0;\n    padding: 12px 2px;\n  }\n\n  .nwm-skeleton-stat + .nwm-skeleton-stat {\n    border-top: 1px solid var(--wb-border);\n  }\n\n  .nwm-detail__head {\n    padding-bottom: 2px;\n  }\n\n  .nwm-section-head {\n    gap: 8px;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .nwm-row,\n  .nwm-update-row,\n  .nwm-input__toggle {\n    transition: none;\n  }\n}\n";
+// src/client/panel.css
+var panel_default = "/* No996 Workbench Memory \u2014 \u8BB0\u5FC6 UI v3.\n * Scoped to the memory surfaces (.nwm-root, .nwm-side, .nwm-input, each with\n * .wb-ui). Colors, radii, type scale and control sizes come from the shared\n * --wb-* tokens; no raw color literals and no global element/root overrides. */\n\n/* ------------------------------- page shell ------------------------------ */\n\n.nwm-root {\n  height: 100%;\n  min-height: 0;\n  min-width: 0;\n  background: var(--wb-bg);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: var(--wb-line);\n}\n\n.nwm-shell {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  height: 100%;\n  overflow: hidden;\n}\n\n.nwm-body {\n  min-width: 0;\n}\n\n.nwm-root :where(code) {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11.5px;\n}\n\n.nwm-muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-eyebrow {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-weight: 500;\n  letter-spacing: 0.02em;\n}\n\n.nwm-mono {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-badge--muted {\n  color: var(--wb-muted);\n}\n\n.nwm-section {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n  padding: 18px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-section-head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-section-head > div:first-child {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nwm-section-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nwm-section-head p {\n  margin: 0;\n  max-width: 84ch;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-section-head__actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.nwm-subsection {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.nwm-subsection__head h3 {\n  margin: 0 0 2px;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-subsection__head p {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n/* --------------------------------- overview ------------------------------ */\n\n.nwm-overview {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.nwm-overview > .wb-empty {\n  padding: 22px 4px;\n  align-items: flex-start;\n  text-align: left;\n}\n\n.nwm-ov-rows {\n  margin-top: 16px;\n}\n\n/* --------------------------------- loading ------------------------------- */\n\n.nwm-loading {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.nwm-skeleton-stats {\n  display: flex;\n  align-items: stretch;\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-stat {\n  flex: 1 1 0;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 18px 24px;\n  border-left: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-stat:first-child {\n  border-left: 0;\n  padding-left: 2px;\n}\n\n.nwm-skeleton-rows {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nwm-skeleton-row {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  padding: 14px 6px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-row__lines {\n  flex: 1 1 auto;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-loading__text {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-loading--entries {\n  flex: 1 1 auto;\n  min-height: 0;\n  gap: 12px;\n}\n\n.nwm-skeleton-toolbar {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-skeleton-workspace {\n  flex: 1 1 auto;\n  min-height: 0;\n  display: grid;\n  grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-list {\n  display: flex;\n  flex-direction: column;\n  border-right: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-skeleton-list .nwm-skeleton-row {\n  align-items: flex-start;\n}\n\n.nwm-skeleton-detail {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  padding: 18px 2px 20px 24px;\n  min-width: 0;\n}\n\n.nwm-skeleton-detail__meta {\n  display: flex;\n  gap: 6px;\n}\n\n/* ------------------------------- state views ----------------------------- */\n\n.nwm-state {\n  flex: 1 1 auto;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 280px;\n  padding: 24px 12px 48px;\n}\n\n.nwm-guide .wb-empty {\n  max-width: 46ch;\n}\n\n/* --------------------------------- updates ------------------------------- */\n\n.nwm-updates {\n  display: flex;\n  flex-direction: column;\n  gap: 18px;\n  min-width: 0;\n}\n\n.nwm-update-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-update-row {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2px;\n  width: 100%;\n  padding: 10px 6px;\n  border-bottom: 1px solid var(--wb-border);\n  color: var(--wb-fg);\n  transition: background 0.14s ease;\n}\n\n.nwm-update-row:hover {\n  background: var(--wb-hover);\n}\n\n.nwm-update-row__title {\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-update-row__meta {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-update-item {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  padding: 10px 4px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-update-item:last-child {\n  border-bottom: 0;\n}\n\n.nwm-update-item__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-update-item__kind {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.nwm-update-item__time {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-update-item__summary {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n/* -------------------------------- memories ------------------------------- */\n\n.nwm-memories {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  gap: 10px;\n  min-width: 0;\n  min-height: 0;\n}\n\n.nwm-toolbar {\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n\n.nwm-search {\n  flex: 1 1 240px;\n  max-width: 560px;\n  min-width: 200px;\n}\n\n.nwm-search-spinner {\n  flex: none;\n  color: var(--wb-muted);\n}\n\n.nwm-filters {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-scope-help {\n  align-self: center;\n}\n\n.nwm-reset {\n  padding: 0 4px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-chip-clear {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  margin-left: 3px;\n  padding: 0;\n  border: 0;\n  border-radius: 50%;\n  background: transparent;\n  color: inherit;\n  cursor: pointer;\n  opacity: 0.7;\n}\n\n.nwm-chip-clear:hover {\n  background: var(--wb-hover);\n  opacity: 1;\n}\n\n.nwm-list__head {\n  flex: none;\n  padding: 0 2px;\n}\n\n.nwm-list-mode {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.nwm-filter-chip {\n  display: inline-flex;\n  align-items: center;\n}\n\n.nwm-workspace {\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  display: grid;\n  grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-workspace--detail-only {\n  grid-template-columns: minmax(0, 1fr);\n}\n\n.nwm-workspace--empty {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  border-top: 0;\n  padding: 20px 0;\n}\n\n.nwm-workspace--narrow {\n  grid-template-columns: minmax(0, 1fr);\n}\n\n.nwm-empty-stage {\n  width: 100%;\n  max-width: 460px;\n}\n\n.nwm-list {\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  border-right: 1px solid var(--wb-border);\n}\n\n.nwm-workspace--narrow .nwm-list,\n.nwm-workspace--detail-only .nwm-list {\n  border-right: 0;\n}\n\n.nwm-list__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-row {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  width: 100%;\n  padding: 18px 18px 17px 20px;\n  border-bottom: 1px solid var(--wb-border);\n  color: var(--wb-fg);\n  transition: background 0.14s ease;\n}\n\n.nwm-row:hover {\n  background: var(--wb-hover);\n}\n\n.nwm-row.is-active {\n  background: var(--wb-active);\n  box-shadow: inset 3px 0 0 var(--wb-accent);\n}\n\n.nwm-row__top {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n.nwm-row__title {\n  min-width: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nwm-row__rev {\n  flex: none;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-row__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n}\n\n.nwm-row__snippet {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-row__foot {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 10px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-row__match {\n  color: var(--wb-fg-2);\n  overflow-wrap: anywhere;\n}\n\n.nwm-detail {\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  padding: 14px 4px 28px 26px;\n}\n\n.nwm-detail__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 16px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-detail__title {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-detail__title h2 {\n  margin: 2px 0 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-xl);\n  font-weight: 600;\n  line-height: 1.3;\n  overflow-wrap: anywhere;\n}\n\n.nwm-detail__back {\n  margin: 0 0 0 -6px;\n}\n\n.nwm-detail__actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.nwm-detail__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-detail > .nwm-detail__badges {\n  margin-top: 10px;\n}\n\n.nwm-kv {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 0 24px;\n  margin: 14px 0 0;\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-kv--compact {\n  margin-top: 0;\n  border-top: 0;\n  border-bottom: 0;\n}\n\n.nwm-kv > div {\n  display: grid;\n  grid-template-columns: 96px minmax(0, 1fr);\n  align-items: baseline;\n  gap: 10px;\n  min-width: 0;\n  padding: 10px 0;\n  border-bottom: 1px solid var(--wb-border);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-kv > div:last-child,\n.nwm-kv--compact > div {\n  border-bottom: 0;\n}\n\n.nwm-kv--compact > div {\n  padding: 5px 0;\n}\n\n.nwm-kv__wide {\n  grid-column: 1 / -1;\n}\n\n.nwm-kv dt {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  font-weight: 500;\n}\n\n.nwm-kv dd {\n  margin: 0;\n  min-width: 0;\n  color: var(--wb-fg);\n  overflow-wrap: anywhere;\n}\n\n.nwm-kv dd code {\n  color: var(--wb-fg-2);\n}\n\n.nwm-tags {\n  display: inline-flex;\n  flex-wrap: wrap;\n  gap: 5px;\n}\n\n.nwm-tag {\n  display: inline-flex;\n  align-items: center;\n  padding: 1px 7px;\n  border-radius: var(--wb-radius-sm);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: 12px;\n  line-height: 1.7;\n}\n\n.nwm-body,\n.nwm-sources {\n  margin-top: 18px;\n  min-width: 0;\n}\n\n.nwm-body h3,\n.nwm-sources h3,\n.nwm-history h3 {\n  margin: 0 0 8px;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-body pre {\n  margin: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: 1.7;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-body .wb-empty__hint,\n.nwm-sources p {\n  margin: 0;\n}\n\n.nwm-sources {\n  padding-top: 14px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-sources ul {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.nwm-sources li {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-sources .nwm-status__meta {\n  margin-top: 8px;\n}\n\n.nwm-history {\n  margin-top: 16px;\n  padding-top: 14px;\n  border-top: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-history__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin-bottom: 6px;\n}\n\n.nwm-history__head h3 {\n  margin: 0;\n}\n\n.nwm-history ol {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-history li {\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-history li:last-child {\n  border-bottom: 0;\n}\n\n.nwm-history summary {\n  display: flex;\n  align-items: baseline;\n  flex-wrap: wrap;\n  gap: 6px 10px;\n  padding: 9px 2px;\n  cursor: pointer;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-history__rev {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-history__title {\n  color: var(--wb-fg);\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}\n\n.nwm-history__note {\n  color: var(--wb-fg-2);\n  overflow-wrap: anywhere;\n}\n\n.nwm-history__body {\n  margin: 0 0 10px;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------- proposals ------------------------------- */\n\n.nwm-proposals,\n.nwm-traces,\n.nwm-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.nwm-proposals > .nwm-section:first-child,\n.nwm-traces > .nwm-section:first-child {\n  border-top: 0;\n  padding-top: 2px;\n}\n\n.nwm-proposal-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-proposal {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  padding: 16px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-proposal:first-child {\n  border-top: 0;\n  padding-top: 2px;\n}\n\n.nwm-proposal__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 14px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-proposal__head h3 {\n  margin: 2px 0 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nwm-proposal__meta {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 14px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.55;\n}\n\n.nwm-proposal__rationale {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-quote {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  margin: 0;\n  padding: 8px 12px;\n  border-left: 2px solid var(--wb-accent);\n  border-radius: 0 8px 8px 0;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  overflow-wrap: anywhere;\n}\n\n.nwm-quote span {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-diff {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.nwm-diff__row {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.nwm-diff__field {\n  color: var(--wb-fg-2);\n  font-size: 12px;\n  font-weight: 600;\n}\n\n.nwm-diff__cols {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-diff__cols > div {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n\n.nwm-diff__label {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-diff pre {\n  margin: 0;\n  padding: 8px 10px;\n  border-radius: 8px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-diff__before {\n  border-left: 2px solid color-mix(in srgb, var(--wb-danger) 45%, transparent);\n}\n\n.nwm-diff__after {\n  border-left: 2px solid color-mix(in srgb, var(--wb-ok) 45%, transparent);\n}\n\n.nwm-proposal__body {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nwm-proposal__body pre {\n  margin: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: 1.65;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-proposal__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-reviewed {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-reviewed li {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  padding: 9px 0;\n  border-bottom: 1px solid var(--wb-border);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-reviewed li:last-child {\n  border-bottom: 0;\n}\n\n.nwm-reviewed__title {\n  color: var(--wb-fg);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n/* --------------------------------- traces -------------------------------- */\n\n.nwm-trace-total {\n  margin: 0;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-trace-list,\n.nwm-auto-turn-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-trace,\n.nwm-auto-turn {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 14px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-trace.is-intent-target,\n.nwm-auto-turn.is-intent-target {\n  padding-left: 12px;\n  border-radius: 8px;\n  background: var(--wb-active);\n  box-shadow: inset 3px 0 0 var(--wb-accent);\n}\n\n.nwm-trace__head,\n.nwm-auto-turn__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-trace__id {\n  color: var(--wb-muted);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  word-break: break-all;\n}\n\n.nwm-auto-turn__ids {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-turn__facts {\n  margin: 0;\n  padding: 6px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n}\n\n.nwm-auto-turn__aggregate {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-turn__aggregate-label {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-trace-items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n}\n\n.nwm-trace-items li {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  font-size: var(--wb-fs-sm);\n  min-width: 0;\n}\n\n.nwm-trace-reasons {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-trace-empty {\n  margin: 0;\n}\n\n.nwm-binding-form {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-binding-input {\n  flex: 1 1 260px;\n  max-width: 520px;\n}\n\n/* --------------------------- native auto evidence ------------------------ */\n\n.nwm-auto-policy {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n}\n\n.nwm-auto-policy__badges {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.nwm-auto-chain {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-chain__step {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 8px;\n  border-radius: var(--wb-radius-sm);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  line-height: 1.6;\n  white-space: nowrap;\n}\n\n.nwm-auto-chain__step b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-auto-chain__step--assembled {\n  color: var(--wb-fg);\n}\n\n.nwm-auto-chain__step--carried,\n.nwm-auto-chain__step--referenced {\n  background: var(--wb-ok-soft);\n  color: var(--wb-ok);\n}\n\n.nwm-auto-chain__step--carried b,\n.nwm-auto-chain__step--referenced b {\n  color: var(--wb-ok);\n}\n\n.nwm-auto-chain__arrow {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.nwm-auto-item {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n  padding: 7px 0 7px 10px;\n  border-left: 2px solid var(--wb-border);\n}\n\n.nwm-auto-item__head {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.nwm-auto-item__title {\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-item__meta {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-code,\n.nwm-auto-item__id {\n  color: var(--wb-muted);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.nwm-auto-empty-line {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-reason {\n  padding: 7px 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-auto-reason--warn {\n  border-color: color-mix(in srgb, var(--wb-warn) 28%, transparent);\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n}\n\n.nwm-auto-reason--danger {\n  border-color: color-mix(in srgb, var(--wb-danger) 28%, transparent);\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n}\n\n.nwm-auto-reason--muted {\n  color: var(--wb-muted);\n}\n\n.nwm-auto-aggregate {\n  display: inline-flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: 11.5px;\n}\n\n.nwm-auto-form {\n  display: flex;\n  flex-direction: column;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-auto-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  min-width: 0;\n  padding: 14px 2px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-auto-row__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n\n.nwm-auto-row__copy b {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-auto-row__copy small {\n  color: var(--wb-muted);\n  font-size: 12px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-days {\n  flex: none;\n  width: 96px;\n}\n\n.nwm-auto-form__actions {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  padding-top: 12px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-form__actions > .nwm-muted {\n  flex: 1 1 240px;\n  font-size: 12px;\n}\n\n/* -------------------------------- settings ------------------------------- */\n\n.nwm-status {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-status__card {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 16px 20px;\n  border-left: 1px solid var(--wb-border);\n  background: var(--wb-surface);\n}\n\n.nwm-status__card:first-child {\n  border-left: 0;\n  padding-left: 16px;\n}\n\n.nwm-status__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-status__label {\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.nwm-path {\n  display: block;\n  padding: 8px 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-bg);\n  color: var(--wb-fg);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-status__meta {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 12px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-status__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-stats {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 14px;\n  color: var(--wb-fg-2);\n  font-size: 12.5px;\n}\n\n.nwm-stats b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-pills {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n}\n\n.nwm-title-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n/* ------------------------------- setup form ------------------------------ */\n\n.nwm-setup {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n  max-width: 720px;\n  padding: 18px 0 8px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-setup__text {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n}\n\n.nwm-setup__form {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  max-width: 720px;\n  min-width: 0;\n}\n\n.nwm-setup__hint {\n  margin: 0;\n  font-size: 12px;\n}\n\n.nwm-form__actions {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-sheet-form {\n  min-width: 0;\n}\n\n.nwm-form-note {\n  margin: 0;\n  font-size: 12px;\n}\n\n/* --------------------- conversation session panel summary ---------------- */\n\n.nwm-side {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: var(--wb-line);\n}\n\n/* Native session-panel activity rows own the outer look; the plugin only\n   styles the expanded drawer and its compact native action button. */\n.nwm-act-actions {\n  display: inline-flex;\n  align-items: center;\n  min-width: 0;\n}\n\n.nwm-act-goto {\n  display: grid;\n  place-items: center;\n  flex: none;\n  width: 16px;\n  height: 20px;\n  color: var(--dsw-alias-label-tertiary, var(--wb-muted));\n  pointer-events: none;\n}\n\n.nwm-act-icon-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border: 0;\n  border-radius: var(--dsw-radius-xs, 4px);\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary, var(--wb-muted));\n  cursor: pointer;\n}\n\n@media (hover: hover) {\n  .nwm-act-icon-btn:hover:not(:disabled) {\n    color: var(--dsw-alias-label-primary, var(--wb-fg));\n  }\n}\n\n.nwm-act-icon-btn:focus-visible {\n  outline: 2px solid var(--dsw-alias-state-business-primary, var(--wb-accent));\n  outline-offset: -2px;\n}\n\n.nwm-act-icon-btn:disabled {\n  opacity: 0.45;\n  cursor: default;\n}\n\n.nwm-side.nwm-act-detail {\n  gap: 6px;\n  min-width: 0;\n  padding: 4px 6px 8px 30px;\n  color: var(--dsw-alias-label-secondary, var(--wb-fg-2));\n  font-size: 12px;\n  line-height: 18px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-act-detail .nwm-side__items li {\n  padding: 4px 0;\n  border: 0;\n  border-top: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1, var(--wb-border)) 70%, transparent);\n  border-radius: 0;\n  background: transparent;\n}\n\n.nwm-act-detail .nwm-side__items li:first-child {\n  border-top: 0;\n  padding-top: 0;\n}\n\n.nwm-act-detail .nwm-side__items li:last-child {\n  padding-bottom: 0;\n}\n\n.nwm-act-detail .nwm-side__actions {\n  padding-top: 4px;\n}\n\n.nwm-side__loading {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 12px 2px;\n  color: var(--wb-muted);\n  font-size: 12px;\n}\n\n.nwm-side__empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  padding: 4px 0 10px;\n  min-width: 0;\n}\n\n.nwm-side__empty-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-side__muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__chain-status {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding: 0 0 10px;\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-side__block {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 10px 0;\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-side__label {\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n  font-weight: 600;\n  letter-spacing: 0.01em;\n}\n\n.nwm-side__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n}\n\n.nwm-side__warn {\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--wb-warn) 28%, transparent);\n  border-radius: 8px;\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__error {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--wb-danger) 28%, transparent);\n  border-radius: 8px;\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__error p {\n  flex: 1 1 160px;\n  margin: 0;\n}\n\n.nwm-side__row {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.nwm-side__row > span:first-child {\n  flex: none;\n  color: var(--wb-muted);\n}\n\n.nwm-side__row > span:last-child {\n  min-width: 0;\n  text-align: right;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__footnote {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__stats {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 12px;\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n}\n\n.nwm-side__stats b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-side__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.nwm-side__items li {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n  padding: 4px 0;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n}\n\n.nwm-side__item-title {\n  font-size: 12px;\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__reason {\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__pause {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-side__actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  padding-top: 10px;\n}\n\n.nwm-side__switch {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 24px;\n  align-self: flex-start;\n  color: var(--wb-fg);\n  font-size: 12px;\n}\n\n.nwm-side__legacy {\n  min-width: 0;\n  padding: 8px 0;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-side__legacy > summary {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  font-weight: 500;\n  cursor: pointer;\n  user-select: none;\n}\n\n.nwm-side__legacy-body {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding-top: 6px;\n  min-width: 0;\n}\n\n.nwm-side__restore-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-auto-note__row {\n  display: flex;\n  gap: 6px;\n  min-width: 0;\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.nwm-auto-note__key {\n  flex: none;\n  min-width: 2.8em;\n  color: var(--wb-muted);\n}\n\n.nwm-auto-note__row > span:last-child {\n  min-width: 0;\n  color: var(--wb-fg);\n  overflow-wrap: anywhere;\n}\n\n/* -------------------- composer input row: session toggle ----------------- */\n\n.nwm-input {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 100%;\n  vertical-align: middle;\n  font-family: inherit;\n}\n\n.nwm-input__toggle {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  box-sizing: border-box;\n  flex: none;\n  width: 30px;\n  height: 30px;\n  padding: 0;\n  border: 0;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--wb-ok);\n  cursor: pointer;\n  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;\n}\n\n.nwm-input__toggle:hover:not(:disabled) {\n  background: var(--wb-hover);\n}\n\n.nwm-input__toggle:disabled {\n  cursor: default;\n  opacity: 0.9;\n  /* Let the native Tooltip anchor (the wrapper span) receive hover events even\n     while the button itself is disabled. */\n  pointer-events: none;\n}\n\n.nwm-input__toggle.is-paused {\n  color: var(--wb-warn);\n}\n\n.nwm-input__toggle.is-error {\n  color: var(--wb-danger);\n}\n\n.nwm-input__toggle.is-unconfigured {\n  color: var(--wb-danger);\n}\n\n.nwm-input__toggle.is-off {\n  color: var(--wb-muted);\n}\n\n.nwm-input__toggle.is-busy {\n  opacity: 0.6;\n}\n\n.nwm-input__toggle > svg {\n  display: block;\n  flex: none;\n}\n\n.nwm-sr {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n/* ------------------------------- responsive ------------------------------ */\n\n@media (max-width: 1120px) {\n  .nwm-status {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n\n  .nwm-status__card--root {\n    grid-column: 1 / -1;\n    border-left: 0;\n  }\n}\n\n@media (max-width: 960px) {\n  .nwm-workspace {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-list {\n    border-right: 0;\n  }\n\n  .nwm-detail {\n    padding: 10px 2px 24px;\n  }\n\n  .nwm-skeleton-workspace {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-skeleton-list {\n    border-right: 0;\n    border-bottom: 1px solid var(--wb-border);\n  }\n\n  .nwm-skeleton-detail {\n    padding: 14px 2px 20px;\n  }\n}\n\n@media (max-width: 700px) {\n  .nwm-status {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-status__card {\n    border-left: 0;\n    padding: 12px 14px;\n  }\n\n  .nwm-status__card + .nwm-status__card {\n    border-top: 1px solid var(--wb-border);\n  }\n\n  .nwm-kv {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-diff__cols {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-auto-row {\n    flex-wrap: wrap;\n    align-items: flex-start;\n  }\n\n  .nwm-skeleton-stats {\n    flex-direction: column;\n  }\n\n  .nwm-skeleton-stat {\n    border-left: 0;\n    padding: 12px 2px;\n  }\n\n  .nwm-skeleton-stat + .nwm-skeleton-stat {\n    border-top: 1px solid var(--wb-border);\n  }\n\n  .nwm-detail__head {\n    padding-bottom: 2px;\n  }\n\n  .nwm-section-head {\n    gap: 8px;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .nwm-row,\n  .nwm-update-row,\n  .nwm-input__toggle {\n    transition: none;\n  }\n}\n";
 
-// shared/workbench-ui/client/ui.tsx
+// ../../shared/workbench-ui/client/ui.tsx
 var import_react = require("react");
 var import_react_dom = require("react-dom");
 var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
 
-// shared/workbench-ui/client/tokens.css
+// ../../shared/workbench-ui/client/tokens.css
 var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 / \u77E5\u8BC6\u5E93 plugin-owned surfaces.
  * Semantic tokens follow the host theme and the \u4ECA\u5929\u4E0D\u52A0\u73ED brand override
  * (--dsw-alias-*). Never target :root, body or host-owned selectors.
@@ -1751,7 +1751,7 @@ button.wb-stat:hover {
 }
 `;
 
-// shared/workbench-ui/client/ui.tsx
+// ../../shared/workbench-ui/client/ui.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
 function acquireSharedStyle() {
   if (typeof document === "undefined") return () => {
@@ -2425,7 +2425,7 @@ function InfoHelp({
   );
 }
 
-// shared/workbench-ui/client/api.ts
+// ../../shared/workbench-ui/client/api.ts
 var ApiError = class extends Error {
   status;
   code;
@@ -2562,10 +2562,10 @@ function describeWorkbenchError(error, fallback = "\u64CD\u4F5C\u672A\u5B8C\u621
   return fallback;
 }
 
-// plugins/workbench-memory/src/client/overview.tsx
+// src/client/overview.tsx
 var import_dsh_client_ui_primitives2 = require("@deepseek-ai/dsh-client-ui-primitives");
 
-// plugins/workbench-memory/src/client/overview-model.ts
+// src/client/overview-model.ts
 var MEMORY_CATEGORIES = [
   {
     key: "profile",
@@ -2742,7 +2742,7 @@ function buildMemoryOverview(snapshot) {
   };
 }
 
-// plugins/workbench-memory/src/client/overview.tsx
+// src/client/overview.tsx
 var import_jsx_runtime2 = require("react/jsx-runtime");
 var MEMORY_TABS = [
   { key: "overview", label: "\u6982\u89C8", data: { "data-nwm-tab": "overview" } },
@@ -3011,7 +3011,7 @@ function MemoryUpdatesView({
   ] });
 }
 
-// plugins/workbench-memory/src/client/index.tsx
+// src/client/index.tsx
 var import_jsx_runtime3 = require("react/jsx-runtime");
 var name = "no996-workbench-memory-client";
 var inject = ["slots", "layout"];
@@ -5344,7 +5344,7 @@ function MemoryPanel() {
                             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-status__label", children: "\u5F53\u524D\u6570\u636E\u6839" }),
                             meta?.rootLocked === true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: "\u53EA\u8BFB \xB7 Host \u914D\u7F6E\u9501\u5B9A" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "ok", children: "\u5DF2\u8FDE\u63A5" })
                           ] }),
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { className: "nwm-path", title: meta?.dataRoot ?? "", children: meta?.dataRoot }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { className: "nwm-path", children: meta?.dataRoot }),
                           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-status__meta", children: [
                             ROOT_SOURCE_LABEL[meta?.rootSource] ?? meta?.rootSource ?? "\u2014",
                             " \xB7 \u6B63\u5F0F\u5E93\u8EAB\u4EFD",
@@ -5600,758 +5600,1143 @@ function MemoryPanel() {
     }
   );
 }
-function MemorySummary({
-  sessionId,
-  presentation,
-  dismissOverlay,
-  layout
-}) {
-  const [meta, setMeta] = (0, import_react2.useState)(null);
-  const [phase, setPhase] = (0, import_react2.useState)("loading");
-  const [error, setError] = (0, import_react2.useState)(null);
-  const [auto, setAuto] = (0, import_react2.useState)(null);
-  const [autoError, setAutoError] = (0, import_react2.useState)(null);
-  const [pauseBusy, setPauseBusy] = (0, import_react2.useState)(false);
-  const [pauseError, setPauseError] = (0, import_react2.useState)(null);
-  const [aggregateBusy, setAggregateBusy] = (0, import_react2.useState)(false);
-  const [aggregateError, setAggregateError] = (0, import_react2.useState)(null);
-  const [restoreBusy, setRestoreBusy] = (0, import_react2.useState)(null);
-  const [restoreError, setRestoreError] = (0, import_react2.useState)(null);
-  const [binding, setBinding] = (0, import_react2.useState)(null);
-  const [bindingUnavailable, setBindingUnavailable] = (0, import_react2.useState)(false);
-  const [bindingError, setBindingError] = (0, import_react2.useState)(null);
-  const [traces, setTraces] = (0, import_react2.useState)([]);
-  const [traceTotal, setTraceTotal] = (0, import_react2.useState)(0);
-  const [traceError, setTraceError] = (0, import_react2.useState)(null);
-  const [pendingCount, setPendingCount] = (0, import_react2.useState)(null);
-  const [snapshotError, setSnapshotError] = (0, import_react2.useState)(null);
-  const [refreshing, setRefreshing] = (0, import_react2.useState)(false);
-  const autoReqRef = (0, import_react2.useRef)(0);
-  const secondaryReqRef = (0, import_react2.useRef)(0);
-  const aliveRef = (0, import_react2.useRef)(true);
-  const hasSession = typeof sessionId === "string" && sessionId.length > 0;
-  const loadAuto = (0, import_react2.useCallback)(async () => {
-    const req = ++autoReqRef.current;
+var LOADING_MEMORY_SESSION_STATE = {
+  meta: null,
+  phase: "loading",
+  error: null,
+  auto: null,
+  autoError: null,
+  binding: null,
+  bindingUnavailable: false,
+  bindingError: null,
+  traces: [],
+  traceTotal: 0,
+  traceError: null,
+  pendingCount: null,
+  snapshotError: null,
+  pauseBusy: false,
+  pauseError: null,
+  aggregateBusy: false,
+  aggregateError: null,
+  restoreBusy: null,
+  restoreError: null
+};
+var memorySessionEntries = /* @__PURE__ */ new Map();
+function updateMemorySessionEntry(entry, patch) {
+  if (!entry.alive) return;
+  entry.state = { ...entry.state, ...patch };
+  for (const listener of [...entry.listeners]) {
     try {
-      const info = await api("/meta");
-      if (!aliveRef.current || req !== autoReqRef.current) return;
-      setMeta(info);
-      setError(null);
-      if (!info.configured) {
-        setAuto(null);
-        setAutoError(null);
-        setPhase("unconfigured");
-        return;
-      }
-      if (!sessionId) {
-        setAuto(null);
-        setAutoError("\u7F3A\u5C11\u5F53\u524D\u4F1A\u8BDD ID\uFF0C\u65E0\u6CD5\u8BFB\u53D6\u672C\u4F1A\u8BDD\u81EA\u52A8\u8BB0\u5FC6\u3002");
-        setPhase("ready");
-        return;
-      }
-      try {
-        const overview = await fetchAutoOverview(sessionId);
-        if (!aliveRef.current || req !== autoReqRef.current) return;
-        setAuto(overview ?? null);
-        setAutoError(null);
-        setPhase(overview?.configured === false ? "unconfigured" : "ready");
-      } catch (err) {
-        if (!aliveRef.current || req !== autoReqRef.current) return;
-        setAutoError(describeError(err));
-        setPhase("ready");
-      }
-    } catch (err) {
-      if (!aliveRef.current || req !== autoReqRef.current) return;
-      setError(describeError(err));
-      setPhase("error");
+      listener();
+    } catch {
     }
-  }, [sessionId]);
-  const loadSecondary = (0, import_react2.useCallback)(async () => {
-    const req = ++secondaryReqRef.current;
-    const current = () => aliveRef.current && req === secondaryReqRef.current;
-    const bindable = isBindableSessionId(sessionId);
-    if (!aliveRef.current) return;
-    setBindingUnavailable(!bindable);
-    const tasks = [];
+  }
+}
+function createMemorySessionEntry(sessionId) {
+  return {
+    sessionId,
+    state: LOADING_MEMORY_SESSION_STATE,
+    listeners: /* @__PURE__ */ new Set(),
+    refs: 0,
+    autoReq: 0,
+    secondaryReq: 0,
+    autoInFlight: false,
+    secondaryInFlight: false,
+    ticks: 0,
+    alive: false,
+    timer: null,
+    offSignal: null
+  };
+}
+async function loadMemorySessionAuto(entry) {
+  if (!entry.alive) return;
+  const req = ++entry.autoReq;
+  const current = () => entry.alive && req === entry.autoReq;
+  try {
+    const info = await api("/meta");
+    if (!current()) return;
+    if (!info?.configured) {
+      updateMemorySessionEntry(entry, { meta: info ?? null, error: null, auto: null, autoError: null, phase: "unconfigured" });
+      return;
+    }
+    if (!entry.sessionId) {
+      updateMemorySessionEntry(entry, { meta: info, error: null, auto: null, autoError: "\u7F3A\u5C11\u5F53\u524D\u4F1A\u8BDD ID\uFF0C\u65E0\u6CD5\u8BFB\u53D6\u672C\u4F1A\u8BDD\u81EA\u52A8\u8BB0\u5FC6\u3002", phase: "ready" });
+      return;
+    }
+    try {
+      const overview = await fetchAutoOverview(entry.sessionId);
+      if (!current()) return;
+      updateMemorySessionEntry(entry, {
+        meta: info,
+        error: null,
+        auto: overview ?? null,
+        autoError: null,
+        phase: overview?.configured === false ? "unconfigured" : "ready"
+      });
+    } catch (err) {
+      if (!current()) return;
+      updateMemorySessionEntry(entry, { meta: info, error: null, autoError: describeError(err), phase: "ready" });
+    }
+  } catch (err) {
+    if (!current()) return;
+    updateMemorySessionEntry(entry, { error: describeError(err), phase: "error" });
+  }
+}
+async function loadMemorySessionSecondary(entry) {
+  if (!entry.alive) return;
+  const req = ++entry.secondaryReq;
+  const current = () => entry.alive && req === entry.secondaryReq;
+  const bindable = isBindableSessionId(entry.sessionId);
+  const patch = { bindingUnavailable: !bindable };
+  if (!bindable) {
+    patch.binding = null;
+    patch.bindingError = null;
+    patch.traces = [];
+    patch.traceTotal = 0;
+    patch.traceError = null;
+  }
+  updateMemorySessionEntry(entry, patch);
+  const tasks = [];
+  tasks.push(
+    api("/brain/snapshot", { method: "POST", body: {} }).then((snap) => {
+      if (!current()) return;
+      const proposals = Array.isArray(snap?.proposals) ? snap.proposals : [];
+      updateMemorySessionEntry(entry, {
+        pendingCount: proposals.filter((proposal) => proposal.status === "pending").length,
+        snapshotError: null
+      });
+    }).catch((err) => {
+      if (!current()) return;
+      updateMemorySessionEntry(entry, { pendingCount: null, snapshotError: describeError(err) });
+    })
+  );
+  if (bindable) {
     tasks.push(
-      api("/brain/snapshot", { method: "POST", body: {} }).then((snap) => {
+      api("/engine/binding/get", { method: "POST", body: { conversationId: entry.sessionId } }).then((result) => {
         if (!current()) return;
-        const proposals = Array.isArray(snap?.proposals) ? snap.proposals : [];
-        setPendingCount(proposals.filter((proposal) => proposal.status === "pending").length);
-        setSnapshotError(null);
+        updateMemorySessionEntry(entry, { binding: result?.binding ?? null, bindingError: null });
       }).catch((err) => {
         if (!current()) return;
-        setPendingCount(null);
-        setSnapshotError(describeError(err));
+        updateMemorySessionEntry(entry, { binding: null, bindingError: describeError(err) });
       })
     );
-    if (bindable) {
-      tasks.push(
-        api("/engine/binding/get", { method: "POST", body: { conversationId: sessionId } }).then((result) => {
-          if (!current()) return;
-          setBinding(result?.binding ?? null);
-          setBindingError(null);
-        }).catch((err) => {
-          if (!current()) return;
-          setBinding(null);
-          setBindingError(describeError(err));
-        })
-      );
-      tasks.push(
-        api("/engine/traces", { method: "POST", body: { conversationId: sessionId, limit: 5 } }).then((result) => {
-          if (!current()) return;
-          setTraces(Array.isArray(result?.traces) ? result.traces : []);
-          setTraceTotal(Number(result?.total ?? 0));
-          setTraceError(null);
-        }).catch((err) => {
-          if (!current()) return;
-          setTraces([]);
-          setTraceTotal(0);
-          setTraceError(describeError(err));
-        })
-      );
-    } else {
-      setBinding(null);
-      setBindingError(null);
-      setTraces([]);
-      setTraceTotal(0);
-      setTraceError(null);
+    tasks.push(
+      api("/engine/traces", { method: "POST", body: { conversationId: entry.sessionId, limit: 5 } }).then((result) => {
+        if (!current()) return;
+        updateMemorySessionEntry(entry, {
+          traces: Array.isArray(result?.traces) ? result.traces : [],
+          traceTotal: Number(result?.total ?? 0),
+          traceError: null
+        });
+      }).catch((err) => {
+        if (!current()) return;
+        updateMemorySessionEntry(entry, { traces: [], traceTotal: 0, traceError: describeError(err) });
+      })
+    );
+  }
+  await Promise.all(tasks);
+}
+function runMemorySessionAuto(entry) {
+  if (!entry.alive || entry.autoInFlight) return;
+  entry.autoInFlight = true;
+  void loadMemorySessionAuto(entry).finally(() => {
+    entry.autoInFlight = false;
+  });
+}
+function runMemorySessionSecondary(entry) {
+  if (!entry.alive || entry.secondaryInFlight) return;
+  entry.secondaryInFlight = true;
+  void loadMemorySessionSecondary(entry).finally(() => {
+    entry.secondaryInFlight = false;
+  });
+}
+function startMemorySessionEntry(entry) {
+  entry.alive = true;
+  entry.ticks = 0;
+  entry.offSignal = subscribeAutoSignal((signal) => {
+    if (!entry.alive || signal.sessionId !== entry.sessionId) return;
+    const auto = entry.state.auto;
+    if (!auto) return;
+    if (typeof signal.paused === "boolean" && typeof signal.aggregateEnabled === "boolean") {
+      updateMemorySessionEntry(entry, { auto: { ...auto, paused: signal.paused, aggregateEnabled: signal.aggregateEnabled } });
+    } else if (typeof signal.paused === "boolean") {
+      updateMemorySessionEntry(entry, { auto: { ...auto, paused: signal.paused } });
+    } else if (typeof signal.aggregateEnabled === "boolean") {
+      updateMemorySessionEntry(entry, { auto: { ...auto, aggregateEnabled: signal.aggregateEnabled } });
     }
-    await Promise.all(tasks);
-  }, [sessionId]);
-  (0, import_react2.useEffect)(() => {
-    aliveRef.current = true;
-    setMeta(null);
-    setPhase("loading");
-    setError(null);
-    setAuto(null);
-    setAutoError(null);
-    setPauseBusy(false);
-    setPauseError(null);
-    setAggregateBusy(false);
-    setAggregateError(null);
-    setRestoreBusy(null);
-    setRestoreError(null);
-    setBinding(null);
-    setBindingUnavailable(false);
-    setBindingError(null);
-    setTraces([]);
-    setTraceTotal(0);
-    setTraceError(null);
-    setPendingCount(null);
-    setSnapshotError(null);
-    setRefreshing(false);
-    let ticks = 0;
-    let autoInFlight = false;
-    const runAuto = async () => {
-      if (autoInFlight) return;
-      autoInFlight = true;
-      try {
-        await loadAuto();
-      } finally {
-        autoInFlight = false;
-      }
-    };
-    void runAuto();
-    void loadSecondary();
-    const autoTimer = setInterval(() => {
-      ticks += 1;
-      if (typeof document !== "undefined" && document.visibilityState === "hidden" && ticks % 5 !== 0) return;
-      void runAuto();
-    }, 2e3);
-    const slowTimer = setInterval(() => {
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      void loadSecondary();
-    }, 15e3);
-    const onVisibility = () => {
-      if (typeof document !== "undefined" && document.visibilityState === "visible") {
-        ticks = 0;
-        void runAuto();
-        void loadSecondary();
-      }
-    };
-    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibility);
-    const offSignal = subscribeAutoSignal((signal) => {
-      if (!aliveRef.current || signal.sessionId !== sessionId) return;
-      if (typeof signal.paused === "boolean") {
-        setAuto((prev) => prev ? { ...prev, paused: signal.paused } : prev);
-      }
-      if (typeof signal.aggregateEnabled === "boolean") {
-        setAuto((prev) => prev ? { ...prev, aggregateEnabled: signal.aggregateEnabled } : prev);
-      }
+  });
+  runMemorySessionAuto(entry);
+  runMemorySessionSecondary(entry);
+  entry.timer = setInterval(() => {
+    if (!entry.alive) return;
+    entry.ticks += 1;
+    const hidden = typeof document !== "undefined" && document.visibilityState === "hidden";
+    if (hidden && entry.ticks % 5 !== 0) return;
+    runMemorySessionAuto(entry);
+    if (!hidden && entry.ticks % 8 === 0) runMemorySessionSecondary(entry);
+  }, 2e3);
+}
+function stopMemorySessionEntry(entry) {
+  entry.alive = false;
+  entry.autoReq += 1;
+  entry.secondaryReq += 1;
+  if (entry.timer !== null) {
+    clearInterval(entry.timer);
+    entry.timer = null;
+  }
+  entry.offSignal?.();
+  entry.offSignal = null;
+  entry.listeners.clear();
+}
+function disposeMemorySessionEntries() {
+  for (const entry of memorySessionEntries.values()) stopMemorySessionEntry(entry);
+  memorySessionEntries.clear();
+}
+function subscribeMemorySession(sessionId, listener) {
+  if (!sessionId) return () => {
+  };
+  let entry = memorySessionEntries.get(sessionId);
+  if (!entry) {
+    entry = createMemorySessionEntry(sessionId);
+    memorySessionEntries.set(sessionId, entry);
+  }
+  entry.refs += 1;
+  entry.listeners.add(listener);
+  if (!entry.alive) startMemorySessionEntry(entry);
+  let disposed = false;
+  return () => {
+    if (disposed) return;
+    disposed = true;
+    const current = memorySessionEntries.get(sessionId);
+    if (!current) return;
+    current.listeners.delete(listener);
+    current.refs = Math.max(0, current.refs - 1);
+    if (current.refs <= 0) {
+      stopMemorySessionEntry(current);
+      memorySessionEntries.delete(sessionId);
+    }
+  };
+}
+function getMemorySessionState(sessionId) {
+  if (!sessionId) return LOADING_MEMORY_SESSION_STATE;
+  return memorySessionEntries.get(sessionId)?.state ?? LOADING_MEMORY_SESSION_STATE;
+}
+function useMemorySessionState(sessionId) {
+  const key = typeof sessionId === "string" ? sessionId : "";
+  const subscribe = (0, import_react2.useCallback)((listener) => key ? subscribeMemorySession(key, listener) : () => {
+  }, [key]);
+  const getSnapshot = (0, import_react2.useCallback)(() => key ? getMemorySessionState(key) : LOADING_MEMORY_SESSION_STATE, [key]);
+  return (0, import_react2.useSyncExternalStore)(subscribe, getSnapshot, getSnapshot);
+}
+async function pauseMemorySession(sessionId) {
+  const key = typeof sessionId === "string" ? sessionId : "";
+  const entry = key ? memorySessionEntries.get(key) : void 0;
+  if (!entry || entry.state.pauseBusy || !entry.state.auto) return;
+  const nextPaused = !(entry.state.auto.paused === true);
+  updateMemorySessionEntry(entry, { pauseBusy: true, pauseError: null });
+  try {
+    const result = await api("/auto/pause", { method: "POST", body: { sessionId: key, paused: nextPaused } });
+    if (!entry.alive) return;
+    const serverPaused = typeof result?.paused === "boolean" ? result.paused : nextPaused;
+    const auto = entry.state.auto;
+    updateMemorySessionEntry(entry, { auto: auto ? { ...auto, paused: serverPaused } : auto });
+    publishAutoSignal({ sessionId: key, paused: serverPaused });
+    void loadMemorySessionAuto(entry);
+  } catch (err) {
+    if (entry.alive) updateMemorySessionEntry(entry, { pauseError: describeError(err) });
+  } finally {
+    if (entry.alive) updateMemorySessionEntry(entry, { pauseBusy: false });
+  }
+}
+async function setMemorySessionAggregate(sessionId, enabled) {
+  const key = typeof sessionId === "string" ? sessionId : "";
+  const entry = key ? memorySessionEntries.get(key) : void 0;
+  if (!entry || entry.state.aggregateBusy || !entry.state.auto) return;
+  const previous = entry.state.auto.aggregateEnabled === true;
+  updateMemorySessionEntry(entry, {
+    aggregateBusy: true,
+    aggregateError: null,
+    auto: { ...entry.state.auto, aggregateEnabled: enabled }
+  });
+  publishAutoSignal({ sessionId: key, aggregateEnabled: enabled });
+  try {
+    const result = await api("/auto/aggregate", { method: "POST", body: { sessionId: key, enabled } });
+    if (!entry.alive) return;
+    const serverEnabled = typeof result?.enabled === "boolean" ? result.enabled : enabled;
+    const auto = entry.state.auto;
+    updateMemorySessionEntry(entry, { auto: auto ? { ...auto, aggregateEnabled: serverEnabled } : auto });
+    publishAutoSignal({ sessionId: key, aggregateEnabled: serverEnabled });
+    void loadMemorySessionAuto(entry);
+  } catch (err) {
+    if (!entry.alive) return;
+    const auto = entry.state.auto;
+    updateMemorySessionEntry(entry, {
+      auto: auto ? { ...auto, aggregateEnabled: previous } : auto,
+      aggregateError: describeError(err)
     });
-    return () => {
-      aliveRef.current = false;
-      autoReqRef.current += 1;
-      secondaryReqRef.current += 1;
-      clearInterval(autoTimer);
-      clearInterval(slowTimer);
-      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
-      offSignal();
+    publishAutoSignal({ sessionId: key, aggregateEnabled: previous });
+  } finally {
+    if (entry.alive) updateMemorySessionEntry(entry, { aggregateBusy: false });
+  }
+}
+async function restoreMemorySessionSource(sessionId, source, busyKey) {
+  const key = typeof sessionId === "string" ? sessionId : "";
+  const entry = key ? memorySessionEntries.get(key) : void 0;
+  if (!entry || entry.state.restoreBusy !== null) return;
+  const ref = String(source?.sourceKey ?? source?.id ?? source?.rel ?? "").trim();
+  if (!ref) {
+    updateMemorySessionEntry(entry, { restoreError: "\u91CD\u65B0\u786E\u8BA4\u5931\u8D25\uFF1A\u8BE5\u77E5\u8BC6\u6E90\u7F3A\u5C11\u53EF\u7528\u7684\u6765\u6E90\u5F15\u7528\u3002" });
+    return;
+  }
+  updateMemorySessionEntry(entry, { restoreBusy: busyKey, restoreError: null });
+  try {
+    const result = await api("/auto/restore", { method: "POST", body: { ref } });
+    if (!entry.alive) return;
+    const title = source.title || source.rel || source.id || ref;
+    if (result && result.restored === false) {
+      updateMemorySessionEntry(entry, { restoreError: `\u91CD\u65B0\u786E\u8BA4\u300C${title}\u300D\u5931\u8D25\uFF1A\u6765\u6E90\u4ECD\u4E0D\u53EF\u7528\u6216\u7248\u672C\u5C1A\u672A\u786E\u8BA4\u3002` });
+    } else {
+      updateMemorySessionEntry(entry, { restoreError: null });
+    }
+    void loadMemorySessionAuto(entry);
+  } catch (err) {
+    if (entry.alive) {
+      const title = source.title || source.rel || source.id || ref;
+      updateMemorySessionEntry(entry, { restoreError: `\u91CD\u65B0\u786E\u8BA4\u300C${title}\u300D\u5931\u8D25\uFF1A${describeError(err)}` });
+    }
+  } finally {
+    if (entry.alive) updateMemorySessionEntry(entry, { restoreBusy: null });
+  }
+}
+function refreshMemorySession(sessionId) {
+  const key = typeof sessionId === "string" ? sessionId : "";
+  const entry = key ? memorySessionEntries.get(key) : void 0;
+  if (!entry) return;
+  void loadMemorySessionAuto(entry);
+  void loadMemorySessionSecondary(entry);
+}
+function parseTimestampMs(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value !== "string" || value.trim() === "") return void 0;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : void 0;
+}
+function stageShortLabel(stage) {
+  if (stage === "carried") return "\u5DF2\u643A\u5E26";
+  if (stage === "assembled") return "\u5DF2\u7EC4\u88C5";
+  if (stage === "retrieved") return "\u5DF2\u68C0\u7D22";
+  return AUTO_STAGE_LABEL[String(stage)] ?? "\u2014";
+}
+function turnStatusLabel(turn) {
+  if (turn?.paused === true || turn?.recallOutcome === "paused") return "\u5DF2\u6682\u505C";
+  if (turn?.status === "skipped" && turn?.recallOutcome === "skipped") return "\u5DF2\u8DF3\u8FC7";
+  if (turn?.status === "degraded" || turn?.recallOutcome === "degraded") return "\u964D\u7EA7";
+  return AUTO_STATUS_LABEL[turn?.status] ?? turn?.status ?? "\u81EA\u52A8\u8BB0\u5FC6";
+}
+function turnActivityStatus(turn) {
+  if (turn?.paused === true || turn?.recallOutcome === "paused") return "canceled";
+  if (turn?.recallOutcome === "degraded" || turn?.status === "degraded") return "attention";
+  switch (turn?.status) {
+    case "completed":
+      return "done";
+    case "failed":
+      return "failed";
+    case "aborted":
+      return "canceled";
+    case "skipped":
+      return "inactive";
+    case "claimed":
+    case "assembled":
+    case "carried":
+      return "running";
+    default:
+      return turn?.recallOutcome === "empty" || turn?.recallOutcome === "disabled" || turn?.recallOutcome === "skipped" ? "inactive" : "done";
+  }
+}
+function sortedAutoTurns(auto) {
+  const list = Array.isArray(auto?.turns) ? auto.turns.filter((turn) => turn && typeof turn === "object") : [];
+  return [...list].sort((a, b) => autoTurnTimestamp(b).localeCompare(autoTurnTimestamp(a)));
+}
+function sortedAutoNotes(auto) {
+  return Array.isArray(auto?.notes) ? [...auto.notes].filter((note) => note && typeof note === "object").sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))) : [];
+}
+function sortedAutoReceipts(auto) {
+  return Array.isArray(auto?.receipts) ? [...auto.receipts].filter((receipt) => receipt && typeof receipt === "object").sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))) : [];
+}
+function latestTurnItems(auto) {
+  const latest = latestAutoTurn(auto?.turns);
+  return latest && Array.isArray(latest.items) ? latest.items.filter((item) => item && typeof item === "object") : [];
+}
+function memoryAutoItem(state) {
+  const auto = state.auto;
+  const autoError = state.autoError;
+  if (state.phase === "loading") {
+    return {
+      id: "auto",
+      status: "waiting",
+      text: "\u6B63\u5728\u8BFB\u53D6\u4F1A\u8BDD\u8BB0\u5FC6\u2026",
+      time: null,
+      details: { title: "\u81EA\u52A8\u8BB0\u5FC6", statusText: "\u8BFB\u53D6\u4E2D", description: ["\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u4F1A\u8BDD\u7684\u8BB0\u5FC6\u72B6\u6001\u2026"] }
     };
-  }, [sessionId, loadAuto, loadSecondary]);
-  const manualRefresh = (0, import_react2.useCallback)(async () => {
-    if (refreshing) return;
-    setRefreshing(true);
-    try {
-      await Promise.all([loadAuto(), loadSecondary()]);
-    } finally {
-      if (aliveRef.current) setRefreshing(false);
+  }
+  if (state.phase === "error") {
+    return {
+      id: "auto",
+      status: "failed",
+      text: "\u8BB0\u5FC6\u72B6\u6001\u8BFB\u53D6\u5931\u8D25",
+      time: null,
+      action: { kind: "expand" },
+      details: {
+        title: "\u81EA\u52A8\u8BB0\u5FC6",
+        statusText: "\u8BFB\u53D6\u5931\u8D25",
+        description: [state.error ? `\u9519\u8BEF\uFF1A${state.error}` : "\u65E0\u6CD5\u8BFB\u53D6\u5F53\u524D\u4F1A\u8BDD\u7684\u8BB0\u5FC6\u72B6\u6001\u3002"]
+      }
+    };
+  }
+  if (state.phase === "unconfigured") {
+    const detail = ROOT_ERROR_MESSAGE[state.meta?.rootError] ?? "\u5F53\u524D Host \u5C1A\u672A\u914D\u7F6E\u8BB0\u5FC6\u6570\u636E\u6839\u3002";
+    const description2 = [detail];
+    if (state.meta?.rootLocked === true) {
+      description2.push(`\u6570\u636E\u6839\u7531 Host \u914D\u7F6E\u9501\u5B9A\uFF08${ROOT_SOURCE_LABEL[state.meta?.rootSource] ?? state.meta?.rootSource ?? "\u2014"}\uFF09\uFF0C\u8BF7\u5728 Host \u4FA7\u4FEE\u6B63\u540E\u91CD\u542F\u3002`);
+    } else {
+      description2.push("\u70B9\u51FB\u6253\u5F00\u8BB0\u5FC6\u9762\u677F \xB7 \u8BBE\u7F6E\u6570\u636E\u6839");
     }
-  }, [refreshing, loadAuto, loadSecondary]);
-  const togglePause = (0, import_react2.useCallback)(async () => {
-    if (!auto || pauseBusy || !sessionId) return;
-    const nextPaused = !(auto.paused === true);
-    setPauseBusy(true);
-    setPauseError(null);
-    try {
-      const result = await api("/auto/pause", { method: "POST", body: { sessionId, paused: nextPaused } });
-      if (!aliveRef.current) return;
-      const serverPaused = typeof result?.paused === "boolean" ? result.paused : nextPaused;
-      setAuto((prev) => prev ? { ...prev, paused: serverPaused } : prev);
-      publishAutoSignal({ sessionId, paused: serverPaused });
-      void loadAuto();
-    } catch (err) {
-      if (aliveRef.current) setPauseError(describeError(err));
-    } finally {
-      if (aliveRef.current) setPauseBusy(false);
-    }
-  }, [auto, pauseBusy, sessionId, loadAuto]);
-  const toggleAggregate = (0, import_react2.useCallback)(
-    async (enabled) => {
-      if (!auto || aggregateBusy || !sessionId) return;
-      const previous = auto.aggregateEnabled === true;
-      setAggregateBusy(true);
-      setAggregateError(null);
-      setAuto((prev) => prev ? { ...prev, aggregateEnabled: enabled } : prev);
-      publishAutoSignal({ sessionId, aggregateEnabled: enabled });
-      autoReqRef.current += 1;
-      try {
-        const result = await api("/auto/aggregate", { method: "POST", body: { sessionId, enabled } });
-        if (!aliveRef.current) return;
-        const serverEnabled = typeof result?.enabled === "boolean" ? result.enabled : enabled;
-        setAuto((prev) => prev ? { ...prev, aggregateEnabled: serverEnabled } : prev);
-        publishAutoSignal({ sessionId, aggregateEnabled: serverEnabled });
-        void loadAuto();
-      } catch (err) {
-        if (aliveRef.current) {
-          setAuto((prev) => prev ? { ...prev, aggregateEnabled: previous } : prev);
-          publishAutoSignal({ sessionId, aggregateEnabled: previous });
-          setAggregateError(describeError(err));
-        }
-      } finally {
-        if (aliveRef.current) setAggregateBusy(false);
-      }
-    },
-    [auto, aggregateBusy, sessionId, loadAuto]
-  );
-  const restoreSource = (0, import_react2.useCallback)(
-    async (source, busyKey) => {
-      if (restoreBusy !== null) return;
-      const ref = String(source?.sourceKey ?? source?.id ?? source?.rel ?? "").trim();
-      if (!ref) {
-        setRestoreError("\u91CD\u65B0\u786E\u8BA4\u5931\u8D25\uFF1A\u8BE5\u77E5\u8BC6\u6E90\u7F3A\u5C11\u53EF\u7528\u7684\u6765\u6E90\u5F15\u7528\u3002");
-        return;
-      }
-      setRestoreBusy(busyKey);
-      setRestoreError(null);
-      try {
-        const result = await api("/auto/restore", { method: "POST", body: { ref } });
-        if (!aliveRef.current) return;
-        if (result && result.restored === false) {
-          setRestoreError(`\u91CD\u65B0\u786E\u8BA4\u300C${source.title || source.rel || source.id || ref}\u300D\u5931\u8D25\uFF1A\u6765\u6E90\u4ECD\u4E0D\u53EF\u7528\u6216\u7248\u672C\u5C1A\u672A\u786E\u8BA4\u3002`);
-        } else {
-          setRestoreError(null);
-        }
-        await loadAuto();
-      } catch (err) {
-        if (aliveRef.current) {
-          setRestoreError(`\u91CD\u65B0\u786E\u8BA4\u300C${source.title || source.rel || source.id || ref}\u300D\u5931\u8D25\uFF1A${describeError(err)}`);
-        }
-      } finally {
-        if (aliveRef.current) setRestoreBusy(null);
-      }
-    },
-    [restoreBusy, loadAuto]
-  );
-  const openMain = (0, import_react2.useCallback)(
-    (intent) => {
-      publishIntent(intent);
-      let selected = false;
-      try {
-        if (layout && typeof layout.selectPanel === "function") {
-          layout.selectPanel(PANEL_KEY);
-          selected = true;
-        }
-      } catch {
-        selected = false;
-      }
-      if (selected) {
-        try {
-          dismissOverlay?.();
-        } catch {
-        }
-      }
-    },
-    [layout, dismissOverlay]
-  );
-  const presentationName = presentation ?? "docked";
+    return {
+      id: "auto",
+      status: "inactive",
+      text: "\u8BB0\u5FC6\u672A\u8FDE\u63A5",
+      time: null,
+      action: { kind: "goto", onClick: () => {
+      } },
+      details: { title: "\u8BB0\u5FC6\u672A\u8FDE\u63A5", statusText: "\u672A\u8FDE\u63A5", description: description2 }
+    };
+  }
   const paused = auto?.paused === true;
   const autoRecallOff = auto?.settings?.autoRecall === false;
-  const aggregateEnabled = auto?.aggregateEnabled === true;
   const nativeOnline = auto ? auto.native === true && auto.nativeTurnInjection === true : false;
-  const latestTurn = latestAutoTurn(auto?.turns);
-  const notes = Array.isArray(auto?.notes) ? [...auto.notes].filter((note) => note && typeof note === "object").sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))) : [];
-  const receipts = Array.isArray(auto?.receipts) ? [...auto.receipts].filter((receipt) => receipt && typeof receipt === "object").sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))) : [];
+  let status = "done";
+  let time = "\u5DF2\u5F00\u542F";
+  let statusText = "\u5DF2\u8FDE\u63A5 \xB7 \u539F\u751F\u6BCF\u8F6E\u6CE8\u5165\u5728\u7EBF";
+  if (!auto) {
+    status = autoError ? "failed" : "inactive";
+    time = autoError ? "\u72B6\u6001\u672A\u77E5" : null;
+    statusText = autoError ? "\u8FDE\u63A5\u72B6\u6001\u672A\u77E5" : "\u7B49\u5F85\u8BFB\u53D6";
+  } else if (paused) {
+    status = "canceled";
+    time = "\u5DF2\u6682\u505C";
+    statusText = "\u5DF2\u8FDE\u63A5 \xB7 \u5DF2\u6682\u505C\uFF08\u672C\u6B21\u4E0D\u7528\uFF09";
+  } else if (autoRecallOff) {
+    status = "inactive";
+    time = "\u5DF2\u5173\u95ED";
+    statusText = "\u5DF2\u8FDE\u63A5 \xB7 \u81EA\u52A8\u53EC\u56DE\u957F\u671F\u5173\u95ED";
+  } else if (!nativeOnline) {
+    status = "attention";
+    time = "\u672A\u751F\u6548";
+    statusText = "\u5DF2\u8FDE\u63A5 \xB7 \u539F\u751F\u6BCF\u8F6E\u6CE8\u5165\u672A\u751F\u6548";
+  }
+  const description = [
+    !auto ? `\u539F\u751F\u6BCF\u8F6E\u6CE8\u5165\uFF1A${autoError ? "\u72B6\u6001\u672A\u77E5" : "\u8BFB\u53D6\u4E2D"}` : `\u539F\u751F\u6BCF\u8F6E\u6CE8\u5165\uFF1A${nativeOnline ? "\u5728\u7EBF" : "\u672A\u751F\u6548"}`,
+    `\u81EA\u52A8\u53EC\u56DE\uFF1A${autoRecallOff ? "\u5173\u95ED" : "\u5F00\u542F"}${paused ? "\uFF08\u672C\u6B21\u5DF2\u6682\u505C\uFF09" : ""}`,
+    `\u77E5\u8BC6\u5E93\uFF1A${auto?.knowledgeAvailable ? "\u53EF\u7528" : "\u4E0D\u53EF\u7528"}`
+  ];
+  if (autoError) description.push(`\u8BFB\u53D6\u63D0\u793A\uFF1A${autoError}`);
+  if (auto && autoRecallOff && !paused) {
+    description.push("\u81EA\u52A8\u53EC\u56DE\u957F\u671F\u5173\u95ED\uFF1B\u53EF\u5728\u300C\u8BB0\u5FC6 \u2192 \u53EC\u56DE\u8BB0\u5F55 \u2192 \u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u300D\u5F00\u542F\u3002");
+  }
+  return {
+    id: "auto",
+    status,
+    text: "\u81EA\u52A8\u8BB0\u5FC6",
+    time,
+    action: { kind: "expand" },
+    details: { title: "\u81EA\u52A8\u8BB0\u5FC6", statusText, description }
+  };
+}
+function buildMemoryActivityItems(state, openMain) {
+  if (state.phase === "loading" || state.phase === "error") return [memoryAutoItem(state)];
+  if (state.phase === "unconfigured") {
+    const item = memoryAutoItem(state);
+    return [
+      {
+        ...item,
+        action: state.meta?.rootLocked === true ? void 0 : { kind: "goto", onClick: () => openMain({ kind: "setup" }) }
+      }
+    ];
+  }
+  const items = [memoryAutoItem(state)];
+  const auto = state.auto;
+  if (auto) {
+    const aggregateEnabled = auto.aggregateEnabled === true;
+    const latestTurn = latestAutoTurn(auto.turns);
+    const aggregateDescription = [`\u672C\u4F1A\u8BDD\u5F52\u96C6\uFF1A${aggregateEnabled ? "\u5DF2\u5F00\u542F" : "\u672A\u5F00\u542F\uFF08\u9ED8\u8BA4\u5173\u95ED\uFF09"}`];
+    if (auto.settings?.autoAggregate === false) aggregateDescription.push("\u5168\u5C40\u201C\u5141\u8BB8\u5F52\u96C6\u201D\u9ED8\u8BA4\u5173\u95ED\uFF1B\u9700\u5728\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u4E2D\u5141\u8BB8\u540E\u624D\u4F1A\u5199\u5165\u77E5\u8BC6\u5E93\u6536\u96C6\u7BB1\u3002");
+    if (aggregateEnabled && auto.knowledgeAvailable !== true) aggregateDescription.push("\u77E5\u8BC6\u5E93\u5F53\u524D\u4E0D\u53EF\u7528\uFF1A\u672C\u8F6E\u4F1A\u8BB0\u4E3A\u4E0D\u53EF\u5F52\u96C6\u6216\u8DF3\u8FC7\uFF0C\u4E0D\u5077\u5077\u8865\u4F20\u6216\u5199\u5165\u6B63\u5F0F\u8D44\u6599\u3002");
+    if (latestTurn) aggregateDescription.push(`\u6700\u65B0\u4E00\u8F6E\uFF1A${AUTO_AGGREGATE_LABEL[latestTurn.aggregate?.state] ?? latestTurn.aggregate?.state ?? "\u2014"}`);
+    items.push({
+      id: "aggregate",
+      status: aggregateEnabled ? "done" : "inactive",
+      text: "\u77E5\u8BC6\u5E93\u5F52\u96C6",
+      time: aggregateEnabled ? "\u5DF2\u5F00\u542F" : "\u672A\u5F00\u542F",
+      action: { kind: "expand" },
+      details: {
+        title: "\u77E5\u8BC6\u5E93\u5F52\u96C6",
+        statusText: aggregateEnabled ? "\u672C\u4F1A\u8BDD\u5DF2\u5F00\u542F" : "\u672C\u4F1A\u8BDD\u672A\u5F00\u542F\uFF08\u9ED8\u8BA4\u5173\u95ED\uFF09",
+        description: aggregateDescription
+      }
+    });
+  }
+  if (!state.bindingUnavailable) {
+    let scopeStatus = "inactive";
+    let scopeTime = "\u901A\u7528";
+    let scopeStatusText = "\u672A\u7ED1\u5B9A\uFF08\u901A\u7528\u8303\u56F4\uFF09";
+    if (state.bindingError) {
+      scopeStatus = "failed";
+      scopeTime = "\u8BFB\u53D6\u5931\u8D25";
+      scopeStatusText = "\u4F1A\u8BDD\u8BB0\u5FC6\u4F5C\u7528\u57DF\u8BFB\u53D6\u5931\u8D25";
+    } else if (state.binding) {
+      scopeStatus = "done";
+      scopeTime = "\u5DF2\u7ED1\u5B9A";
+      scopeStatusText = "\u5DF2\u7ED1\u5B9A\u4F1A\u8BDD\u8BB0\u5FC6\u4F5C\u7528\u57DF";
+    }
+    const scopeDescription = state.bindingError ? [`\u8BFB\u53D6\u5931\u8D25\uFF1A${state.bindingError}`] : state.binding ? [describeScope(state.binding.scope), `\u7ED1\u5B9A rev ${state.binding.revision} \xB7 \u66F4\u65B0 ${formatTime(state.binding.updatedAt)} \xB7 \u53EA\u8BFB`] : ["\u5C1A\u65E0\u7ED1\u5B9A\u8BB0\u5F55\uFF08\u901A\u7528\u8303\u56F4\uFF09"];
+    items.push({
+      id: "scope",
+      status: scopeStatus,
+      text: "\u4F1A\u8BDD\u8BB0\u5FC6\u4F5C\u7528\u57DF",
+      time: scopeTime,
+      action: { kind: "expand" },
+      details: { title: "\u4F1A\u8BDD\u8BB0\u5FC6\u4F5C\u7528\u57DF", statusText: scopeStatusText, description: scopeDescription }
+    });
+  } else {
+    items.push({
+      id: "scope",
+      status: "attention",
+      text: "\u4F1A\u8BDD\u8BB0\u5FC6\u4F5C\u7528\u57DF",
+      time: "\u4E0D\u53EF\u7ED1\u5B9A",
+      action: { kind: "expand" },
+      details: {
+        title: "\u4F1A\u8BDD\u8BB0\u5FC6\u4F5C\u7528\u57DF",
+        statusText: "\u5F53\u524D\u4F1A\u8BDD\u4E0D\u53EF\u7ED1\u5B9A",
+        description: ["\u5F53\u524D\u4F1A\u8BDD ID \u683C\u5F0F\u4E0D\u53D7\u652F\u6301\uFF0C\u65E0\u6CD5\u7ED1\u5B9A\u4F1A\u8BDD\u8BB0\u5FC6\u4F5C\u7528\u57DF\u3002"]
+      }
+    });
+  }
+  if (state.pendingCount !== null || state.snapshotError) {
+    const count = state.pendingCount;
+    items.push({
+      id: "pending",
+      status: state.snapshotError ? "failed" : (count ?? 0) > 0 ? "attention" : "done",
+      text: "\u5F85\u5BA1\u63D0\u6848",
+      time: state.snapshotError ? "\u8BFB\u53D6\u5931\u8D25" : `${count ?? 0} \u6761`,
+      action: state.snapshotError ? { kind: "expand" } : { kind: "goto", onClick: () => openMain({ kind: "pending" }) },
+      details: {
+        title: "\u5F85\u5BA1\u63D0\u6848",
+        statusText: state.snapshotError ? "\u8BFB\u53D6\u5931\u8D25" : (count ?? 0) > 0 ? `${count} \u6761\u5F85\u786E\u8BA4` : "\u6682\u65E0\u5F85\u5BA1\u63D0\u6848",
+        description: state.snapshotError ? [`\u8BFB\u53D6\u5931\u8D25\uFF1A${state.snapshotError}`] : (count ?? 0) > 0 ? [`${count} \u6761\u63D0\u6848\u7B49\u5F85\u786E\u8BA4`, "\u70B9\u51FB\u6253\u5F00\u8BB0\u5FC6\u9762\u677F \xB7 \u5F85\u786E\u8BA4"] : ["\u70B9\u51FB\u6253\u5F00\u8BB0\u5FC6\u9762\u677F \xB7 \u5F85\u786E\u8BA4"]
+      }
+    });
+  }
+  const notes = sortedAutoNotes(auto);
+  if (notes.length > 0) {
+    const needsReview = notes.some((note) => note.needsReview === true || note.state === "needsReview" || note.state === "stale");
+    items.push({
+      id: "notes",
+      status: needsReview ? "attention" : "done",
+      text: "\u89C4\u5219\u77ED\u6458\u8BB0",
+      time: `${notes.length} \u6761`,
+      action: { kind: "expand" },
+      details: {
+        title: "\u89C4\u5219\u77ED\u6458\u8BB0",
+        statusText: needsReview ? "\u542B\u5F85\u590D\u6838\u6216\u6765\u6E90\u5931\u6548\u6761\u76EE" : "\u6700\u8FD1\u77ED\u6458\u8BB0",
+        description: ["\u4EC5\u6210\u529F\u5B8C\u6210\u7684\u7528\u6237\u8F6E\u4F1A\u5F02\u6B65\u751F\u6210\u76EE\u6807/\u7ED3\u679C/\u672A\u5B8C\u6210\u9879\uFF1B\u79C1\u6709\u77ED\u671F\u3001\u53EF\u8FC7\u671F\uFF0C\u4E0D\u5199\u6B63\u5F0F\u8BB0\u5FC6\u5E93\u3002"]
+      }
+    });
+  }
+  const receipts = sortedAutoReceipts(auto);
+  if (receipts.length > 0) {
+    const failed = receipts.some((receipt) => receiptEffectiveStatus(receipt) === "failed");
+    items.push({
+      id: "receipts",
+      status: failed ? "attention" : "done",
+      text: "\u7ED8\u56FE\u56DE\u6267",
+      time: `${receipts.length} \u6761`,
+      action: { kind: "expand" },
+      details: {
+        title: "\u7ED8\u56FE\u56DE\u6267",
+        statusText: failed ? "\u542B\u672A\u4EA4\u4ED8\u56DE\u6267" : "\u6700\u8FD1\u7ED8\u56FE\u56DE\u6267",
+        description: ["\u4EC5\u6210\u529F\u5DE5\u5177\u56DE\u6267\u4E14\u5E26\u6709\u771F\u5B9E\u9644\u4EF6\u5F15\u7528\u8BB0\u4E3A\u5DF2\u4EA4\u4ED8\uFF1B\u7F3A\u9644\u4EF6\u4E0D\u7B97\u6210\u529F\u3002"]
+      }
+    });
+  }
   const reviewSources = collectReviewSources(auto);
-  const latestTrace = traces.length > 0 ? traces[0] : null;
-  const latestItems = latestTrace && Array.isArray(latestTrace.items) ? latestTrace.items : [];
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-    "div",
+  if (reviewSources.length > 0) {
+    items.push({
+      id: "sources",
+      status: "attention",
+      text: "\u77E5\u8BC6\u6E90\u5F85\u590D\u6838",
+      time: `${reviewSources.length} \u6761`,
+      action: { kind: "expand" },
+      details: {
+        title: "\u77E5\u8BC6\u6E90\u5F85\u590D\u6838",
+        statusText: `${reviewSources.length} \u6761\u5F85\u590D\u6838\u6216\u4E0D\u53EF\u7528`,
+        description: ["\u6765\u6E90\u5931\u6548\u4E0D\u4F1A\u81EA\u52A8\u6062\u590D\uFF1B\u9700\u663E\u5F0F\u300C\u91CD\u65B0\u786E\u8BA4\u300D\u5E76\u7ECF Host \u5B9E\u65F6\u6838\u9A8C\u3002"]
+      }
+    });
+  }
+  if (state.traceError || state.traces.length > 0 || state.traceTotal > 0) {
+    items.push({
+      id: "legacy",
+      status: state.traceError ? "failed" : "done",
+      text: "\u5386\u53F2\u53EC\u56DE\u8BB0\u5F55",
+      time: state.traceError ? "\u8BFB\u53D6\u5931\u8D25" : `${state.traceTotal} \u6761`,
+      action: { kind: "expand" },
+      details: {
+        title: "\u5386\u53F2\u53EC\u56DE\u8BB0\u5F55",
+        statusText: state.traceError ? "\u8BFB\u53D6\u5931\u8D25" : "\u53EA\u8BFB\u5386\u53F2\u5BA1\u8BA1",
+        description: state.traceError ? [`\u8BFB\u53D6\u5931\u8D25\uFF1A${state.traceError}`] : ["\u6765\u81EA\u65E7\u5F15\u64CE\u5386\u53F2\u5BA1\u8BA1\u8BB0\u5F55\uFF0C\u4EC5\u4F5C\u5386\u53F2\u53C2\u8003\uFF1B\u5F53\u524D\u8F6E\u6B21\u771F\u5B9E\u8BC1\u636E\u4EE5\u300C\u8FD0\u884C\u300D\u4E3A\u51C6\u3002"]
+      }
+    });
+  }
+  return items;
+}
+function buildRecallActivityItems(state) {
+  const latest = latestAutoTurn(state.auto?.turns);
+  const items = latestTurnItems(state.auto);
+  if (!latest || items.length === 0) return [];
+  const turnMs = parseTimestampMs(autoTurnTimestamp(latest));
+  void turnMs;
+  return items.map((item, index) => {
+    const stage = item.stage;
+    const stale = item.stale === true || item.needsReview === true;
+    const status = stale ? "attention" : stage === "carried" ? "done" : stage === "assembled" ? "waiting" : "inactive";
+    const kindLabel = AUTO_KIND_LABEL[item.kind] ?? "\u6761\u76EE";
+    const chars = Number.isFinite(Number(item.chars)) ? Number(item.chars) : 0;
+    const stageFull = AUTO_STAGE_LABEL[stage] ?? stage ?? "\u5DF2\u68C0\u7D22";
+    const statusText = [stageFull, item.referenced === true ? "\u56DE\u7B54\u5DF2\u5F15\u7528" : null, item.stale === true ? "\u6765\u6E90\u5DF2\u5931\u6548" : null, item.needsReview === true ? "\u5F85\u590D\u6838" : null].filter(Boolean).join(" \xB7 ");
+    const description = [`${kindLabel} \xB7 ${chars} \u5B57\u7B26`];
+    if (item.rel) description.push(item.rel);
+    else if (item.id) description.push(item.id);
+    if (item.reason) description.push(`\u539F\u56E0\uFF1A${AUTO_REASON_LABEL[item.reason] ?? item.reason}`);
+    if (latest.recallOutcome) description.push(`\u672C\u8F6E\u53EC\u56DE\uFF1A${AUTO_OUTCOME_LABEL[latest.recallOutcome] ?? latest.recallOutcome}`);
+    const title = item.title || item.rel || item.id || "\u672A\u547D\u540D\u6761\u76EE";
+    return {
+      id: `recall-${index}`,
+      status,
+      text: title,
+      time: stageShortLabel(stage),
+      action: { kind: "expand" },
+      details: { title, statusText, description }
+    };
+  });
+}
+function buildRunActivityItems(state) {
+  const turns = sortedAutoTurns(state.auto);
+  return turns.map((turn, index) => {
+    const counts = autoStageCounts(turn);
+    const status = turnActivityStatus(turn);
+    const statusLabel = turnStatusLabel(turn);
+    const turnNo = typeof turn.turn === "number" || typeof turn.turn === "string" && turn.turn !== "" ? turn.turn : null;
+    const text = turnNo !== null ? `\u7B2C ${turnNo} \u8F6E \xB7 ${statusLabel}` : `\u81EA\u52A8\u8BB0\u5FC6 \xB7 ${statusLabel}`;
+    const stamp = autoTurnTimestamp(turn);
+    const ms = parseTimestampMs(stamp);
+    const time = ms ?? (stamp ? formatTime(stamp) : null);
+    const outcome = turn.recallOutcome;
+    const description = [
+      `\u68C0\u7D22\u547D\u4E2D ${counts.retrieved} \xB7 \u5DF2\u7EC4\u88C5 ${counts.assembled} \xB7 \u5DF2\u5B9E\u9645\u643A\u5E26 ${counts.carried} \xB7 \u56DE\u7B54\u5F15\u7528 ${counts.referenced}`
+    ];
+    if (outcome) description.push(`\u53EC\u56DE\u7ED3\u679C\uFF1A${AUTO_OUTCOME_LABEL[outcome] ?? outcome}`);
+    if (turn.completedReason) description.push(`\u7ED3\u675F\u539F\u56E0\uFF1A${AUTO_REASON_LABEL[turn.completedReason] ?? turn.completedReason}`);
+    if (turn.aggregate?.state) description.push(`\u77E5\u8BC6\u5E93\u5F52\u96C6\uFF1A${AUTO_AGGREGATE_LABEL[turn.aggregate.state] ?? turn.aggregate.state}`);
+    const title = turnNo !== null ? `\u7B2C ${turnNo} \u8F6E \xB7 \u539F\u751F\u81EA\u52A8\u8BB0\u5FC6` : "\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6";
+    return {
+      id: String(turn.turnKey || `run-${index}`),
+      status,
+      text,
+      time,
+      action: { kind: "expand" },
+      details: { title, statusText: statusLabel, description }
+    };
+  });
+}
+function memoryActivityObservable(activityId, sessionId, openMain) {
+  let cachedState = null;
+  let cached = [];
+  const compute = () => {
+    const state = getMemorySessionState(sessionId);
+    if (state !== cachedState) {
+      cachedState = state;
+      if (activityId === "no996.memory.summary") cached = buildMemoryActivityItems(state, openMain);
+      else if (activityId === "memory-recall") cached = buildRecallActivityItems(state);
+      else cached = buildRunActivityItems(state);
+    }
+    return cached;
+  };
+  return {
+    getSnapshot: compute,
+    subscribe(listener) {
+      return subscribeMemorySession(sessionId, () => {
+        compute();
+        listener();
+      });
+    }
+  };
+}
+function MemoryAutoActions({ sessionId, itemId }) {
+  const state = useMemorySessionState(sessionId);
+  if (itemId === "pending") {
+    if (state.phase === "ready" && !state.snapshotError && state.pendingCount !== null) {
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-act-goto", "data-activity-action": "goto", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconRightUpOutlineRegular, { size: 14 }) });
+    }
+    return null;
+  }
+  if (itemId !== "auto") return null;
+  const auto = state.auto;
+  const paused = auto?.paused === true;
+  const canToggle = state.phase === "ready" && !!auto;
+  const busy = state.pauseBusy;
+  const label = paused ? "\u6062\u590D\u672C\u8F6E" : "\u6682\u505C\u672C\u6B21";
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-act-actions", "data-workbench-memory-summary": "", "data-nwm-side-state": state.phase, "data-nwm-paused": paused ? "true" : "false", children: canToggle ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-side": "pause", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Tooltip, { label, side: "top", delayMs: 300, portal: true, maxWidth: 180, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+    Pressable,
     {
-      className: `nwm-side nwm-side--${presentationName} wb-ui`,
-      "data-workbench-memory-summary": "",
-      "data-nwm-side": "root",
-      "data-nwm-side-state": phase,
-      "data-nwm-side-presentation": presentationName,
-      children: [
-        phase === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__loading", role: "status", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-spinner", "aria-hidden": "true" }),
-          " \u6B63\u5728\u8BFB\u53D6\u4F1A\u8BDD\u8BB0\u5FC6\u72B6\u6001\u2026"
-        ] }) : null,
-        phase === "error" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__error", role: "alert", "data-nwm-side-error": "", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
-            "\u65E0\u6CD5\u8BFB\u53D6\u8BB0\u5FC6\u72B6\u6001\uFF1A",
-            error
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-            Button,
-            {
-              variant: "outline",
-              size: "sm",
-              "data-nwm-side-action": "refresh",
-              onClick: () => {
-                setError(null);
-                setPhase("loading");
-                void manualRefresh();
-              },
-              children: "\u91CD\u8BD5"
-            }
-          )
-        ] }) : null,
-        phase === "unconfigured" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__empty", "data-nwm-side": "unconfigured", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__empty-title", children: "\u8BB0\u5FC6\u672A\u8FDE\u63A5" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", children: ROOT_ERROR_MESSAGE[meta?.rootError] ?? "\u5F53\u524D Host \u5C1A\u672A\u914D\u7F6E\u6570\u636E\u6839\u3002" }),
-          meta?.rootLocked === true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-side__muted", children: [
-            "\u6570\u636E\u6839\u7531 Host \u914D\u7F6E\u9501\u5B9A\uFF08",
-            ROOT_SOURCE_LABEL[meta?.rootSource] ?? meta?.rootSource ?? "\u2014",
-            "\uFF09\uFF0C\u8BF7\u5728 Host \u4FA7\u4FEE\u6B63\u540E\u91CD\u542F\u3002"
-          ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-            Button,
-            {
-              variant: "primary",
-              size: "sm",
-              "data-nwm-side-action": "setup",
-              onClick: () => openMain({ kind: "setup" }),
-              children: "\u53BB\u8BBE\u7F6E\u6570\u636E\u6839"
-            }
-          )
-        ] }) : null,
-        phase === "ready" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-            "div",
-            {
-              className: "nwm-side__chain-status",
-              "data-nwm-side": "native-chain",
-              "data-nwm-native": auto ? nativeOnline ? "online" : "offline" : "unknown",
-              "data-nwm-paused": paused ? "true" : "false",
-              children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__badges", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: !auto ? "warn" : nativeOnline ? "ok" : "warn", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-native-status": "", children: !auto ? "\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6 \xB7 \u72B6\u6001\u672A\u77E5" : nativeOnline ? "\u539F\u751F\u6BCF\u8F6E\u6CE8\u5165 \xB7 \u5728\u7EBF" : "\u539F\u751F\u6BCF\u8F6E\u6CE8\u5165 \xB7 \u672A\u751F\u6548" }) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: paused ? "warn" : "ok", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-paused-state": "", children: paused ? "\u5DF2\u6682\u505C\uFF08\u672C\u6B21\u4E0D\u7528\uFF09" : "\u81EA\u52A8\u8BB0\u5FC6 \xB7 \u5F00\u542F" }) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: autoRecallOff ? "muted" : "ok", children: [
-                    "\u81EA\u52A8\u53EC\u56DE ",
-                    autoRecallOff ? "\u5173\u95ED" : "\u5F00\u542F"
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: auto?.knowledgeAvailable ? "ok" : "muted", children: [
-                    "\u77E5\u8BC6\u5E93 ",
-                    auto?.knowledgeAvailable ? "\u53EF\u7528" : "\u4E0D\u53EF\u7528"
-                  ] })
-                ] }),
-                auto && autoRecallOff && !paused ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__warn", "data-nwm-side": "auto-disabled", children: "\u81EA\u52A8\u53EC\u56DE\u957F\u671F\u8BBE\u7F6E\u4E3A\u5173\u95ED\uFF1A\u4E0B\u4E00\u8F6E\u4E0D\u4F1A\u53EC\u56DE\uFF1B\u53EF\u5728\u300C\u8BB0\u5FC6 \u2192 \u53EC\u56DE\u8BB0\u5F55 \u2192 \u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u300D\u5F00\u542F\u3002" }) : null,
-                autoError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__error", role: "alert", "data-nwm-side-error": "auto", "data-nwm-side": "auto-error", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
-                    "\u8BFB\u53D6\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u5931\u8D25\uFF1A",
-                    autoError,
-                    auto ? "\uFF08\u4E0B\u65B9\u4E3A\u4E0A\u6B21\u6210\u529F\u8BFB\u53D6\u7684\u6570\u636E\uFF09" : ""
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                    Button,
-                    {
-                      variant: "outline",
-                      size: "sm",
-                      "data-nwm-side-action": "refresh-auto",
-                      onClick: () => void loadAuto(),
-                      children: "\u91CD\u8BD5"
-                    }
-                  )
-                ] }) : null
-              ]
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-            "div",
-            {
-              className: "nwm-side__block",
-              "data-nwm-side": "auto-turn",
-              "data-nwm-turn-key": latestTurn?.turnKey ?? void 0,
-              "data-nwm-auto-status": latestTurn?.status ?? void 0,
-              "data-nwm-auto-outcome": latestTurn?.recallOutcome ?? void 0,
-              children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__label", children: "\u5F53\u524D\u4F1A\u8BDD\u6700\u65B0\u4E00\u8F6E \xB7 \u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u8BC1\u636E" }),
-                !auto ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", children: autoError ? "\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u6682\u4E0D\u53EF\u8BFB\uFF0C\u89C1\u4E0A\u65B9\u9519\u8BEF\u4E0E\u91CD\u8BD5\u3002" : "\u6B63\u5728\u7B49\u5F85\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u72B6\u6001\u2026" }) : !latestTurn ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", "data-nwm-side": "auto-turn-empty", children: "\u8BE5\u4F1A\u8BDD\u8FD8\u6CA1\u6709\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u8F6E\u6B21\uFF1B\u53D1\u9001\u4E00\u6761\u6D88\u606F\u540E\u4F1A\u5728\u6B64\u663E\u793A\u771F\u5B9E\u9636\u6BB5\u8BC1\u636E\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__badges", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: AUTO_STATUS_TONE[latestTurn.status] ?? "neutral", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-turn-status": "", children: AUTO_STATUS_LABEL[latestTurn.status] ?? latestTurn.status ?? "\u2014" }) }),
-                    latestTurn.recallOutcome ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: AUTO_OUTCOME_TONE[latestTurn.recallOutcome] ?? "neutral", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { "data-nwm-turn-outcome": "", children: [
-                      "\u53EC\u56DE ",
-                      AUTO_OUTCOME_LABEL[latestTurn.recallOutcome] ?? latestTurn.recallOutcome
-                    ] }) }) : null,
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-side__muted", "data-nwm-turn-time": "", children: formatTime(autoTurnTimestamp(latestTurn)) })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoStageChain, { turn: latestTurn }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoOutcomeNote, { turn: latestTurn }),
-                  latestTurn.completedReason ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__reason", "data-nwm-reason": "completed", children: [
-                    "\u7ED3\u675F\u539F\u56E0\uFF1A",
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoReasonCode, { code: latestTurn.completedReason })
-                  ] }) : null,
-                  latestTurn.paused === true && latestTurn.recallOutcome !== "paused" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-auto-reason nwm-auto-reason--warn", children: "\u672C\u8F6E\u56E0\u201C\u672C\u6B21\u4E0D\u7528\u201D\u800C\u6682\u505C\uFF0C\u672A\u53EC\u56DE\u3001\u672A\u8BB0\u77ED\u6458\u8BB0\u3001\u672A\u5F52\u96C6\u3002" }) : null,
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoTurnItems, { turn: latestTurn, emptyHint: "\u672C\u8F6E\u6CA1\u6709\u6761\u76EE\u8FDB\u5165\u68C0\u7D22/\u7EC4\u88C5/\u643A\u5E26\u9636\u6BB5\u3002" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__footnote", children: [
-                    "\u9636\u6BB5\u6309\u771F\u5B9E\u8BB0\u5F55\u5206\u522B\u8BA1\u6570\uFF1A\u5DF2\u7EC4\u88C5\u4E0D\u7B49\u4E8E\u5B9E\u9645\u643A\u5E26\uFF0C\u56DE\u7B54\u5F15\u7528\u53EA\u8BA1\u663E\u5F0F\u5F15\u7528\u3002",
-                    latestTurn.turn ? ` \u8F6E\u6B21 ${latestTurn.turn}\u3002` : ""
-                  ] })
-                ] })
-              ]
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__block", "data-nwm-side": "pause", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__label", children: "\u672C\u6B21\u6682\u505C" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__pause", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                Button,
-                {
-                  variant: paused ? "primary" : "outline",
-                  size: "sm",
-                  "data-nwm-side-action": "pause",
-                  "aria-pressed": paused,
-                  "aria-label": paused ? "\u8BB0\u5FC6\u5DF2\u6682\u505C\uFF08\u672C\u6B21\u4E0D\u7528\uFF09\uFF0C\u70B9\u51FB\u6062\u590D\u672C\u8F6E\u81EA\u52A8\u8BB0\u5FC6" : "\u6682\u505C\u672C\u6B21\u81EA\u52A8\u8BB0\u5FC6\uFF08\u672C\u8F6E\u4E0E\u4E0B\u4E00\u8F6E\uFF09",
-                  disabled: !auto || pauseBusy || !sessionId,
-                  onClick: () => void togglePause(),
-                  children: pauseBusy ? "\u63D0\u4EA4\u4E2D\u2026" : paused ? "\u6062\u590D\u672C\u8F6E\u8BB0\u5FC6" : "\u6682\u505C\u672C\u6B21"
-                }
-              ),
-              paused ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__warn", "data-nwm-side": "paused", role: "status", children: "\u5DF2\u6682\u505C\uFF08\u672C\u6B21\u4E0D\u7528\uFF09\uFF1A\u672C\u8F6E/\u4E0B\u4E00\u8F6E\u4E0D\u53EC\u56DE\u3001\u4E0D\u8BB0\u77ED\u6458\u8BB0\u3001\u4E0D\u5F52\u96C6\uFF1B\u6574\u8F6E\u7ED3\u675F\u540E\u81EA\u52A8\u6062\u590D\u5F00\u542F\uFF0C\u4E0D\u5220\u9664\u5386\u53F2\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-side__footnote", children: "\u6682\u505C\u672C\u8F6E\u53CA\u4E0B\u4E00\u8F6E\uFF1A\u4E0D\u53EC\u56DE\u3001\u4E0D\u8BB0\u77ED\u6458\u8BB0\u3001\u4E0D\u5F52\u96C6\uFF1B\u6574\u8F6E\u7ED3\u675F\u540E\u81EA\u52A8\u6062\u590D\u5F00\u542F\uFF0C\u957F\u671F\u8BBE\u7F6E\u4E0D\u53D8\u3002" })
-            ] }),
-            pauseError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__error", role: "alert", "data-nwm-side-error": "pause", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
-              "\u6682\u505C\u5F00\u5173\u4FDD\u5B58\u5931\u8D25\uFF1A",
-              pauseError
-            ] }) }) : null
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__block", "data-nwm-side": "notes", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__label", children: [
-              "\u89C4\u5219\u77ED\u6458\u8BB0 \xB7 \u5171 ",
-              notes.length,
-              " \u6761"
-            ] }),
-            notes.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", children: "\u6682\u65E0\u89C4\u5219\u77ED\u6458\u8BB0\u3002\u4EC5\u6210\u529F\u5B8C\u6210\u7684\u7528\u6237\u8F6E\u4F1A\u5F02\u6B65\u751F\u6210\u76EE\u6807/\u7ED3\u679C/\u672A\u5B8C\u6210\u9879\uFF1B\u79C1\u6709\u77ED\u671F\u3001\u53EF\u8FC7\u671F\uFF0C\u4E0D\u5199\u6B63\u5F0F\u8BB0\u5FC6\u5E93\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-side__items", children: notes.slice(0, 5).map((note, index) => {
-              const state = typeof note.state === "string" ? note.state : "active";
-              return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-                "li",
-                {
-                  "data-nwm-note-id": note.id ?? "",
-                  "data-nwm-note-state": state,
-                  "data-nwm-note-needs-review": note.needsReview === true ? "" : void 0,
-                  children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__badges", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: AUTO_NOTE_STATE_TONE[state] ?? "warn", children: AUTO_NOTE_STATE_LABEL[state] ?? state }),
-                      note.needsReview === true && state !== "needsReview" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: "\u9700\u4EBA\u5DE5\u590D\u6838" }) : null,
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-side__muted", children: [
-                        formatTime(note.createdAt),
-                        " \xB7 \u6709\u6548\u81F3 ",
-                        formatTime(note.expiresAt)
-                      ] })
-                    ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-note__row", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-auto-note__key", children: "\u76EE\u6807" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-note-goal": "", children: note.goal || "\u2014" })
-                    ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-note__row", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-auto-note__key", children: "\u7ED3\u679C" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-note-result": "", children: note.result || "\u2014" })
-                    ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-note__row", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-auto-note__key", children: "\u672A\u5B8C\u6210" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-note-unfinished": "", children: Array.isArray(note.unfinished) && note.unfinished.length > 0 ? note.unfinished.join("\uFF1B") : "\u65E0" })
-                    ] }),
-                    Array.isArray(note.sources) && note.sources.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__footnote", children: [
-                      "\u6765\u6E90\uFF1A",
-                      note.sources.map((source) => source?.title || source?.rel || source?.id).filter(Boolean).slice(0, 4).join("\u3001"),
-                      note.sources.length > 4 ? ` \u7B49 ${note.sources.length} \u9879` : ""
-                    ] }) : null
-                  ]
-                },
-                note.id ?? index
-              );
-            }) }),
-            notes.length > 5 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-side__footnote", children: [
-              "\u4EC5\u663E\u793A\u6700\u8FD1 5 \u6761\uFF0C\u5171 ",
-              notes.length,
-              " \u6761\u3002"
-            ] }) : null
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__block", "data-nwm-side": "receipts", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__label", children: [
-              "\u7ED8\u56FE\u5DE5\u5177\u56DE\u6267 \xB7 \u5171 ",
-              receipts.length,
-              " \u6761"
-            ] }),
-            receipts.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", children: "\u6682\u65E0\u7ED8\u56FE\u56DE\u6267\u3002\u4EC5\u4EE5\u6210\u529F\u5DE5\u5177\u56DE\u6267\u4E14\u5E26\u6709\u771F\u5B9E\u9644\u4EF6\u5F15\u7528\u8BB0\u4E3A\u5DF2\u4EA4\u4ED8\uFF1B\u5931\u8D25\u539F\u56E0\u53EF\u89C1\uFF0C\u7F3A\u9644\u4EF6\u4E0D\u7B97\u6210\u529F\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-side__items", children: receipts.slice(0, 5).map((receipt, index) => {
-              const effective = receiptEffectiveStatus(receipt);
-              const attachments = receiptAttachments(receipt);
-              const failure = receiptFailureText(receipt);
-              const names = attachments.map((attachment) => attachment?.name || attachment?.ref).filter(Boolean).slice(0, 3).map((name2) => truncate(String(name2), 60)).join("\u3001");
-              return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-                "li",
-                {
-                  "data-nwm-receipt-id": receipt.id ?? "",
-                  "data-nwm-receipt-status": effective,
-                  "data-nwm-receipt-raw-status": receipt.status ?? "",
-                  "data-nwm-receipt-tool": receipt.toolName ?? "",
-                  children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__badges", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: effective === "delivered" ? "ok" : "danger", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-receipt-label": "", children: effective === "delivered" ? "\u5DF2\u4EA4\u4ED8" : "\u5931\u8D25" }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-auto-item__title", children: receipt.toolName || "codex_image_generate" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-side__muted", children: formatTime(receipt.createdAt) })
-                    ] }),
-                    effective === "delivered" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__footnote", "data-nwm-receipt-attachments": attachments.length, children: [
-                      "\u771F\u5B9E\u9644\u4EF6 ",
-                      attachments.length,
-                      " \u4E2A",
-                      names ? `\uFF1A${names}` : ""
-                    ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__reason", "data-nwm-receipt-failure": "", children: failure ?? "\u672A\u4EA4\u4ED8" })
-                  ]
-                },
-                receipt.id ?? index
-              );
-            }) }),
-            receipts.length > 5 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-side__footnote", children: [
-              "\u4EC5\u663E\u793A\u6700\u8FD1 5 \u6761\uFF0C\u5171 ",
-              receipts.length,
-              " \u6761\u3002"
-            ] }) : null
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__block", "data-nwm-side": "aggregate", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__label", children: "\u77E5\u8BC6\u5E93\u5F52\u96C6" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u672C\u4F1A\u8BDD\u5F52\u96C6" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-aggregate-enabled": aggregateEnabled ? "true" : "false", children: aggregateEnabled ? "\u5DF2\u5F00\u542F" : "\u672A\u5F00\u542F\uFF08\u9ED8\u8BA4\u5173\u95ED\uFF09" })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6700\u65B0\u4E00\u8F6E\u805A\u5408" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoAggregateLine, { aggregate: latestTurn?.aggregate, compact: false }) })
-            ] }),
-            auto?.settings?.autoAggregate === false ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__footnote", children: "\u5168\u5C40\u201C\u5141\u8BB8\u5F52\u96C6\u201D\u9ED8\u8BA4\u5173\u95ED\uFF1B\u5373\u4F7F\u672C\u4F1A\u8BDD\u5F00\u542F\uFF0C\u4E5F\u9700\u5728\u300C\u8BB0\u5FC6 \u2192 \u53EC\u56DE\u8BB0\u5F55 \u2192 \u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u300D\u4E2D\u5141\u8BB8\u624D\u4F1A\u5199\u5165\u77E5\u8BC6\u5E93 03 \u6536\u96C6\u7BB1\u5F85\u786E\u8BA4\u5F15\u7528\u3002" }) : null,
-            aggregateEnabled && auto?.knowledgeAvailable !== true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__warn", children: "\u77E5\u8BC6\u5E93\u5F53\u524D\u4E0D\u53EF\u7528\uFF1A\u672C\u8F6E\u4F1A\u8BB0\u4E3A\u4E0D\u53EF\u5F52\u96C6\u6216\u8DF3\u8FC7\uFF0C\u4E0D\u5077\u5077\u8865\u4F20\u6216\u5199\u5165\u6B63\u5F0F\u8D44\u6599\u3002" }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__switch", "data-nwm-side-control": "aggregate", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                import_dsh_client_ui_primitives3.Switch,
-                {
-                  checked: aggregateEnabled,
-                  onChange: (next) => void toggleAggregate(next),
-                  label: "\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93\uFF08\u4EC5\u672C\u4F1A\u8BDD\uFF09",
-                  disabled: !auto || aggregateBusy || !sessionId
-                }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: aggregateBusy ? "\u4FDD\u5B58\u4E2D\u2026" : "\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93\uFF08\u672C\u4F1A\u8BDD\uFF09" })
-            ] }),
-            aggregateError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__error", role: "alert", "data-nwm-side-error": "aggregate", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
-              "\u4FDD\u5B58\u5F52\u96C6\u5F00\u5173\u5931\u8D25\uFF1A",
-              aggregateError
-            ] }) }) : null
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__block", "data-nwm-side": "sources-review", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__label", children: [
-              "\u77E5\u8BC6\u6E90\u5F85\u590D\u6838 \xB7 ",
-              reviewSources.length,
-              " \u6761"
-            ] }),
-            reviewSources.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", children: "\u6682\u65E0\u5F85\u590D\u6838\u3001\u5DF2\u5931\u6548\u6216\u4E0D\u53EF\u7528\u7684\u77E5\u8BC6\u6E90\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-side__items", children: reviewSources.slice(0, 5).map((source, index) => {
-              const busyKey = `${source.sourceKey ?? ""}|${source.id ?? ""}|${source.rel ?? ""}|${index}`;
-              const restoreRef = String(source.sourceKey ?? source.id ?? source.rel ?? "").trim();
-              const busy = restoreBusy === busyKey;
-              return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-                "li",
-                {
-                  "data-nwm-review-source": source.id ?? source.rel ?? "",
-                  "data-nwm-review-state": source.state ?? "",
-                  children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__badges", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: reviewSourceBadge(source) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-auto-item__title", children: source.title || source.rel || source.id })
-                    ] }),
-                    source.reason ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-side__reason", children: [
-                      "\u539F\u56E0\uFF1A",
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoReasonCode, { code: source.reason })
-                    ] }) : null,
-                    source.rel ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-side__footnote", children: source.rel }) : null,
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__restore-row", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      Button,
-                      {
-                        variant: "outline",
-                        size: "sm",
-                        "data-nwm-action": "restore-source",
-                        "data-nwm-restore-ref": restoreRef || void 0,
-                        "data-nwm-restore-busy": busy ? "" : void 0,
-                        "aria-label": `\u91CD\u65B0\u786E\u8BA4\u77E5\u8BC6\u6E90 ${source.title || source.rel || source.id || restoreRef}`,
-                        title: "\u91CD\u65B0\u5411\u77E5\u8BC6\u5E93\u6838\u9A8C\u8BE5\u6765\u6E90\u5F53\u524D\u7248\u672C\uFF1B\u4ECD\u4E0D\u53EF\u7528\u6216\u7248\u672C\u672A\u786E\u8BA4\u65F6\u4FDD\u6301\u6682\u505C\u53EC\u56DE",
-                        disabled: restoreBusy !== null || !restoreRef,
-                        onClick: () => void restoreSource(source, busyKey),
-                        children: busy ? "\u91CD\u65B0\u786E\u8BA4\u4E2D\u2026" : "\u91CD\u65B0\u786E\u8BA4"
-                      }
-                    ) })
-                  ]
-                },
-                `${source.id ?? source.rel ?? index}:${index}`
-              );
-            }) }),
-            reviewSources.length > 5 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-side__footnote", children: [
-              "\u4EC5\u663E\u793A\u524D 5 \u6761\uFF0C\u5171 ",
-              reviewSources.length,
-              " \u6761\u3002"
-            ] }) : null,
-            restoreError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__error", role: "alert", "data-nwm-side-error": "restore", "data-nwm-restore-error": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: restoreError }) }) : null
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__block", "data-nwm-side": "scope", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__label", children: "\u5F53\u524D\u4F1A\u8BDD\u8BB0\u5FC6\u4F5C\u7528\u57DF" }),
-            bindingError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__muted", role: "alert", "data-nwm-side-error": "binding", children: [
-              "\u8BFB\u53D6\u4F1A\u8BDD\u7ED1\u5B9A\u5931\u8D25\uFF1A",
-              bindingError
-            ] }) : null,
-            !bindingUnavailable && !bindingError ? binding ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u8303\u56F4" }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-binding-scope": "", "data-nwm-binding-rev": binding.revision, children: describeScope(binding.scope) })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__footnote", children: [
-                "\u7ED1\u5B9A rev ",
-                binding.revision,
-                " \xB7 \u66F4\u65B0 ",
-                formatTime(binding.updatedAt),
-                " \xB7 \u53EA\u8BFB"
+      className: "nwm-act-icon-btn",
+      "data-nwm-side-action": "pause",
+      "aria-pressed": paused,
+      "aria-label": paused ? "\u8BB0\u5FC6\u5DF2\u6682\u505C\uFF08\u672C\u6B21\u4E0D\u7528\uFF09\uFF0C\u70B9\u51FB\u6062\u590D\u672C\u8F6E\u81EA\u52A8\u8BB0\u5FC6" : "\u6682\u505C\u672C\u6B21\u81EA\u52A8\u8BB0\u5FC6\uFF08\u672C\u8F6E\u4E0E\u4E0B\u4E00\u8F6E\uFF09",
+      disabled: busy,
+      onClick: () => void pauseMemorySession(sessionId),
+      children: paused ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlayOutlineRegular, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPauseOutlineRegular, { size: 14 })
+    }
+  ) }) }) : null });
+}
+function AutoMemoryDetail({ sessionId }) {
+  const state = useMemorySessionState(sessionId);
+  if (state.phase === "error") {
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side nwm-act-detail wb-ui", "data-nwm-side": "auto-error", role: "alert", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__error", "data-nwm-side-error": "", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+        "\u65E0\u6CD5\u8BFB\u53D6\u8BB0\u5FC6\u72B6\u6001\uFF1A",
+        state.error
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", "data-nwm-side-action": "refresh", onClick: () => refreshMemorySession(sessionId), children: "\u91CD\u8BD5" })
+    ] }) });
+  }
+  if (!state.auto) {
+    const error = state.autoError;
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side nwm-act-detail wb-ui", "data-nwm-side": "auto-error", role: error ? "alert" : "status", children: error ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__error", "data-nwm-side-error": "auto", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+        "\u8BFB\u53D6\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u5931\u8D25\uFF1A",
+        error
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", "data-nwm-side-action": "refresh-auto", onClick: () => refreshMemorySession(sessionId), children: "\u91CD\u8BD5" })
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", children: "\u6B63\u5728\u7B49\u5F85\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u72B6\u6001\u2026" }) });
+  }
+  const auto = state.auto;
+  const paused = auto.paused === true;
+  const autoRecallOff = auto.settings?.autoRecall === false;
+  const nativeOnline = auto.native === true && auto.nativeTurnInjection === true;
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side nwm-act-detail wb-ui", "data-nwm-side": "native-chain", "data-nwm-native": nativeOnline ? "online" : "offline", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__badges", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: nativeOnline ? "ok" : "warn", children: [
+        "\u539F\u751F\u6BCF\u8F6E\u6CE8\u5165 \xB7 ",
+        nativeOnline ? "\u5728\u7EBF" : "\u672A\u751F\u6548"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: autoRecallOff ? "muted" : "ok", children: [
+        "\u81EA\u52A8\u53EC\u56DE \xB7 ",
+        autoRecallOff ? "\u5173\u95ED" : "\u5F00\u542F"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: auto.knowledgeAvailable === true ? "ok" : "warn", children: [
+        "\u77E5\u8BC6\u5E93 \xB7 ",
+        auto.knowledgeAvailable === true ? "\u53EF\u7528" : "\u4E0D\u53EF\u7528"
+      ] }),
+      paused ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: "\u672C\u6B21\u5DF2\u6682\u505C" }) : null
+    ] }),
+    state.autoError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__error", "data-nwm-side-error": "auto", role: "alert", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+        "\u8BFB\u53D6\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u5931\u8D25\uFF1A",
+        state.autoError,
+        "\uFF08\u5F53\u524D\u663E\u793A\u4E0A\u6B21\u6210\u529F\u8BFB\u53D6\u7684\u6570\u636E\uFF09"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", "data-nwm-side-action": "refresh-auto", onClick: () => refreshMemorySession(sessionId), children: "\u91CD\u8BD5" })
+    ] }) : null,
+    state.pauseError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__error", role: "alert", "data-nwm-side-error": "pause", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+      "\u6682\u505C\u5F00\u5173\u4FDD\u5B58\u5931\u8D25\uFF1A",
+      state.pauseError
+    ] }) }) : null,
+    paused ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__warn", "data-nwm-side": "paused", role: "status", children: "\u5DF2\u6682\u505C\uFF08\u672C\u6B21\u4E0D\u7528\uFF09\uFF1A\u672C\u8F6E/\u4E0B\u4E00\u8F6E\u4E0D\u53EC\u56DE\u3001\u4E0D\u8BB0\u77ED\u6458\u8BB0\u3001\u4E0D\u5F52\u96C6\uFF1B\u6574\u8F6E\u7ED3\u675F\u540E\u81EA\u52A8\u6062\u590D\u5F00\u542F\uFF0C\u4E0D\u5220\u9664\u5386\u53F2\u3002" }) : null,
+    !paused ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__footnote", children: "\u6682\u505C\u672C\u8F6E\u53CA\u4E0B\u4E00\u8F6E\uFF1A\u4E0D\u53EC\u56DE\u3001\u4E0D\u8BB0\u77ED\u6458\u8BB0\u3001\u4E0D\u5F52\u96C6\uFF1B\u6574\u8F6E\u7ED3\u675F\u540E\u81EA\u52A8\u6062\u590D\u5F00\u542F\uFF0C\u957F\u671F\u8BBE\u7F6E\u4E0D\u53D8\u3002" }) : null
+  ] });
+}
+function NotesDetail({ sessionId }) {
+  const state = useMemorySessionState(sessionId);
+  const notes = sortedAutoNotes(state.auto);
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side nwm-act-detail wb-ui", "data-nwm-side": "notes", children: [
+    notes.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", children: "\u6682\u65E0\u89C4\u5219\u77ED\u6458\u8BB0\u3002\u4EC5\u6210\u529F\u5B8C\u6210\u7684\u7528\u6237\u8F6E\u4F1A\u5F02\u6B65\u751F\u6210\u76EE\u6807/\u7ED3\u679C/\u672A\u5B8C\u6210\u9879\uFF1B\u79C1\u6709\u77ED\u671F\u3001\u53EF\u8FC7\u671F\uFF0C\u4E0D\u5199\u6B63\u5F0F\u8BB0\u5FC6\u5E93\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-side__items", children: notes.slice(0, 5).map((note, index) => {
+      const noteState = typeof note.state === "string" ? note.state : "active";
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        "li",
+        {
+          "data-nwm-note-id": note.id ?? "",
+          "data-nwm-note-state": noteState,
+          "data-nwm-note-needs-review": note.needsReview === true ? "" : void 0,
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__badges", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: AUTO_NOTE_STATE_TONE[noteState] ?? "warn", children: AUTO_NOTE_STATE_LABEL[noteState] ?? noteState }),
+              note.needsReview === true && noteState !== "needsReview" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: "\u9700\u4EBA\u5DE5\u590D\u6838" }) : null,
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-side__muted", children: [
+                formatTime(note.createdAt),
+                " \xB7 \u6709\u6548\u81F3 ",
+                formatTime(note.expiresAt)
               ] })
-            ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__muted", children: "\u5C1A\u65E0\u7ED1\u5B9A\u8BB0\u5F55\uFF08\u901A\u7528\u8303\u56F4\uFF09" }) : null,
-            bindingUnavailable ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__warn", "data-nwm-side": "unbindable", children: "\u5F53\u524D\u4F1A\u8BDD ID \u683C\u5F0F\u4E0D\u53D7\u652F\u6301\uFF0C\u65E0\u6CD5\u7ED1\u5B9A\u4F1A\u8BDD\u8BB0\u5FC6\u4F5C\u7528\u57DF\uFF08\u4E0D\u53EF\u7ED1\u5B9A\uFF09\u3002" }) : null
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__block", "data-nwm-side": "pending", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__label", children: "\u5F85\u5BA1\u63D0\u6848" }),
-            snapshotError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__muted", role: "alert", "data-nwm-side-error": "pending", children: [
-              "\u8BFB\u53D6\u5F85\u5BA1\u63D0\u6848\u5931\u8D25\uFF1A",
-              snapshotError
-            ] }) : null,
-            pendingCount !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u5F85\u786E\u8BA4" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { "data-nwm-pending-count": "", children: pendingCount }),
-                " \u6761"
-              ] })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-note__row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-auto-note__key", children: "\u76EE\u6807" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-note-goal": "", children: note.goal || "\u2014" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-note__row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-auto-note__key", children: "\u7ED3\u679C" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-note-result": "", children: note.result || "\u2014" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-note__row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-auto-note__key", children: "\u672A\u5B8C\u6210" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-note-unfinished": "", children: Array.isArray(note.unfinished) && note.unfinished.length > 0 ? note.unfinished.join("\uFF1B") : "\u65E0" })
+            ] }),
+            Array.isArray(note.sources) && note.sources.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__footnote", children: [
+              "\u6765\u6E90\uFF1A",
+              note.sources.map((source) => source?.title || source?.rel || source?.id).filter(Boolean).slice(0, 4).join("\u3001"),
+              note.sources.length > 4 ? ` \u7B49 ${note.sources.length} \u9879` : ""
             ] }) : null
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { className: "nwm-side__legacy", "data-nwm-side": "legacy-trace", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { children: "\u5386\u53F2\u53EC\u56DE\u5BA1\u8BA1\uFF08\u53EA\u8BFB\u65E7\u8BB0\u5F55\uFF09" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__legacy-body", "data-nwm-side": "trace", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__label", children: "\u6700\u8FD1\u4E00\u6B21\u5386\u53F2\u53EC\u56DE\u8BB0\u5F55" }),
-              traceError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__muted", role: "alert", "data-nwm-side-error": "trace", children: [
-                "\u8BFB\u53D6\u5386\u53F2\u53EC\u56DE\u8BB0\u5F55\u5931\u8D25\uFF1A",
-                traceError
-              ] }) : null,
-              bindingUnavailable ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", children: "\u4F1A\u8BDD ID \u683C\u5F0F\u4E0D\u53D7\u652F\u6301\uFF0C\u672A\u67E5\u8BE2\u8BE5\u4F1A\u8BDD\u7684\u65E7\u5F15\u64CE\u5386\u53F2\u53EC\u56DE\u8BB0\u5F55\u3002" }) : null,
-              !bindingUnavailable && !traceError ? latestTrace ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__badges", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: OUTCOME_TONE[latestTrace.outcome] ?? "neutral", children: OUTCOME_LABEL[latestTrace.outcome] ?? latestTrace.outcome }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-side__muted", "data-nwm-trace-time": "", children: formatTime(latestTrace.createdAt) })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__stats", "data-nwm-trace-id": latestTrace.traceId, children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                    "\u5386\u53F2\u8BB0\u5F55\u63D0\u4F9B ",
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { "data-nwm-provided-count": "", children: latestItems.length }),
-                    " \u6761"
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                    "\u5171 ",
-                    traceTotal,
-                    " \u6761\u5386\u53F2\u8BB0\u5F55"
-                  ] })
-                ] }),
-                latestItems.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-side__items", children: latestItems.map((item) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-side__item-title", children: [
-                    item.title,
-                    " ",
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-side__muted", children: [
-                      "V",
-                      item.revision
-                    ] })
-                  ] }),
-                  Array.isArray(item.reasons) && item.reasons.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-side__reason", children: [
-                    "\u4F9D\u636E\uFF1A",
-                    item.reasons.join("\uFF1B")
-                  ] }) : null
-                ] }, `${item.id}@${item.revision}`)) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", children: "\u8BE5\u5386\u53F2\u8BB0\u5F55\u6CA1\u6709\u63D0\u4F9B\u7684\u6761\u76EE\u3002" }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__footnote", children: "\u6765\u81EA\u65E7\u5F15\u64CE\u5386\u53F2\u5BA1\u8BA1\u8BB0\u5F55\uFF0C\u4EC5\u4F5C\u5386\u53F2\u53C2\u8003\uFF1B\u5F53\u524D\u8F6E\u6B21\u771F\u5B9E\u8BC1\u636E\u4EE5\u672C\u680F\u4E0A\u65B9\u300C\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u300D\u4E3A\u51C6\u3002" })
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", "data-nwm-side": "trace-empty", children: "\u6682\u65E0\u8BE5\u4F1A\u8BDD\u7684\u65E7\u5F15\u64CE\u5386\u53F2\u53EC\u56DE\u8BB0\u5F55\u3002" }) : null
-            ] })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__actions", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-              Button,
-              {
-                variant: "primary",
-                size: "sm",
-                "data-nwm-side-action": "provenance",
-                onClick: () => openMain({
-                  kind: "provenance",
-                  conversationId: sessionId ?? null,
-                  traceId: latestTrace?.traceId ?? null,
-                  turnKey: latestTurn?.turnKey ?? null
-                }),
-                children: "\u67E5\u770B\u4F9D\u636E"
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+          ]
+        },
+        note.id ?? index
+      );
+    }) }),
+    notes.length > 5 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-side__footnote", children: [
+      "\u4EC5\u663E\u793A\u6700\u8FD1 5 \u6761\uFF0C\u5171 ",
+      notes.length,
+      " \u6761\u3002"
+    ] }) : null
+  ] });
+}
+function ReceiptsDetail({ sessionId }) {
+  const state = useMemorySessionState(sessionId);
+  const receipts = sortedAutoReceipts(state.auto);
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side nwm-act-detail wb-ui", "data-nwm-side": "receipts", children: [
+    receipts.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", children: "\u6682\u65E0\u7ED8\u56FE\u56DE\u6267\u3002\u4EC5\u4EE5\u6210\u529F\u5DE5\u5177\u56DE\u6267\u4E14\u5E26\u6709\u771F\u5B9E\u9644\u4EF6\u5F15\u7528\u8BB0\u4E3A\u5DF2\u4EA4\u4ED8\uFF1B\u5931\u8D25\u539F\u56E0\u53EF\u89C1\uFF0C\u7F3A\u9644\u4EF6\u4E0D\u7B97\u6210\u529F\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-side__items", children: receipts.slice(0, 5).map((receipt, index) => {
+      const effective = receiptEffectiveStatus(receipt);
+      const attachments = receiptAttachments(receipt);
+      const failure = receiptFailureText(receipt);
+      const names = attachments.map((attachment) => attachment?.name || attachment?.ref).filter(Boolean).slice(0, 3).map((name2) => truncate(String(name2), 60)).join("\u3001");
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        "li",
+        {
+          "data-nwm-receipt-id": receipt.id ?? "",
+          "data-nwm-receipt-status": effective,
+          "data-nwm-receipt-raw-status": receipt.status ?? "",
+          "data-nwm-receipt-tool": receipt.toolName ?? "",
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__badges", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: effective === "delivered" ? "ok" : "danger", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-receipt-label": "", children: effective === "delivered" ? "\u5DF2\u4EA4\u4ED8" : "\u5931\u8D25" }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-auto-item__title", children: receipt.toolName || "codex_image_generate" }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-side__muted", children: formatTime(receipt.createdAt) })
+            ] }),
+            effective === "delivered" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__footnote", "data-nwm-receipt-attachments": attachments.length, children: [
+              "\u771F\u5B9E\u9644\u4EF6 ",
+              attachments.length,
+              " \u4E2A",
+              names ? `\uFF1A${names}` : ""
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__reason", "data-nwm-receipt-failure": "", children: failure ?? "\u672A\u4EA4\u4ED8" })
+          ]
+        },
+        receipt.id ?? index
+      );
+    }) }),
+    receipts.length > 5 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-side__footnote", children: [
+      "\u4EC5\u663E\u793A\u6700\u8FD1 5 \u6761\uFF0C\u5171 ",
+      receipts.length,
+      " \u6761\u3002"
+    ] }) : null
+  ] });
+}
+function AggregateDetail({ sessionId }) {
+  const state = useMemorySessionState(sessionId);
+  const auto = state.auto;
+  const aggregateEnabled = auto?.aggregateEnabled === true;
+  const latestTurn = latestAutoTurn(auto?.turns);
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side nwm-act-detail wb-ui", "data-nwm-side": "aggregate", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u672C\u4F1A\u8BDD\u5F52\u96C6" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-aggregate-enabled": aggregateEnabled ? "true" : "false", children: aggregateEnabled ? "\u5DF2\u5F00\u542F" : "\u672A\u5F00\u542F\uFF08\u9ED8\u8BA4\u5173\u95ED\uFF09" })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6700\u65B0\u4E00\u8F6E\u805A\u5408" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoAggregateLine, { aggregate: latestTurn?.aggregate, compact: false }) })
+    ] }),
+    auto?.settings?.autoAggregate === false ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__footnote", children: "\u5168\u5C40\u201C\u5141\u8BB8\u5F52\u96C6\u201D\u9ED8\u8BA4\u5173\u95ED\uFF1B\u5373\u4F7F\u672C\u4F1A\u8BDD\u5F00\u542F\uFF0C\u4E5F\u9700\u5728\u300C\u8BB0\u5FC6 \u2192 \u53EC\u56DE\u8BB0\u5F55 \u2192 \u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u300D\u4E2D\u5141\u8BB8\u624D\u4F1A\u5199\u5165\u77E5\u8BC6\u5E93 03 \u6536\u96C6\u7BB1\u5F85\u786E\u8BA4\u5F15\u7528\u3002" }) : null,
+    aggregateEnabled && auto?.knowledgeAvailable !== true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__warn", children: "\u77E5\u8BC6\u5E93\u5F53\u524D\u4E0D\u53EF\u7528\uFF1A\u672C\u8F6E\u4F1A\u8BB0\u4E3A\u4E0D\u53EF\u5F52\u96C6\u6216\u8DF3\u8FC7\uFF0C\u4E0D\u5077\u5077\u8865\u4F20\u6216\u5199\u5165\u6B63\u5F0F\u8D44\u6599\u3002" }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__switch", "data-nwm-side-control": "aggregate", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        import_dsh_client_ui_primitives3.Switch,
+        {
+          checked: aggregateEnabled,
+          onChange: (next) => void setMemorySessionAggregate(sessionId, next),
+          label: "\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93\uFF08\u4EC5\u672C\u4F1A\u8BDD\uFF09",
+          disabled: !auto || state.aggregateBusy || !sessionId
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: state.aggregateBusy ? "\u4FDD\u5B58\u4E2D\u2026" : "\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93\uFF08\u672C\u4F1A\u8BDD\uFF09" })
+    ] }),
+    state.aggregateError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__error", role: "alert", "data-nwm-side-error": "aggregate", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+      "\u4FDD\u5B58\u5F52\u96C6\u5F00\u5173\u5931\u8D25\uFF1A",
+      state.aggregateError
+    ] }) }) : null
+  ] });
+}
+function SourcesDetail({ sessionId }) {
+  const state = useMemorySessionState(sessionId);
+  const reviewSources = collectReviewSources(state.auto);
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side nwm-act-detail wb-ui", "data-nwm-side": "sources-review", children: [
+    reviewSources.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", children: "\u6682\u65E0\u5F85\u590D\u6838\u3001\u5DF2\u5931\u6548\u6216\u4E0D\u53EF\u7528\u7684\u77E5\u8BC6\u6E90\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-side__items", children: reviewSources.slice(0, 5).map((source, index) => {
+      const busyKey = `${source.sourceKey ?? ""}|${source.id ?? ""}|${source.rel ?? ""}|${index}`;
+      const restoreRef = String(source.sourceKey ?? source.id ?? source.rel ?? "").trim();
+      const busy = state.restoreBusy === busyKey;
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        "li",
+        {
+          "data-nwm-review-source": source.id ?? source.rel ?? "",
+          "data-nwm-review-state": source.state ?? "",
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__badges", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: reviewSourceBadge(source) }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-auto-item__title", children: source.title || source.rel || source.id })
+            ] }),
+            source.reason ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-side__reason", children: [
+              "\u539F\u56E0\uFF1A",
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoReasonCode, { code: source.reason })
+            ] }) : null,
+            source.rel ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-side__footnote", children: source.rel }) : null,
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__restore-row", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
               Button,
               {
                 variant: "outline",
                 size: "sm",
-                "data-nwm-side-action": "pending",
-                onClick: () => openMain({ kind: "pending" }),
-                children: [
-                  "\u5F85\u5BA1",
-                  pendingCount !== null ? ` ${pendingCount}` : ""
-                ]
+                "data-nwm-action": "restore-source",
+                "data-nwm-restore-ref": restoreRef || void 0,
+                "data-nwm-restore-busy": busy ? "" : void 0,
+                "aria-label": `\u91CD\u65B0\u786E\u8BA4\u77E5\u8BC6\u6E90 ${source.title || source.rel || source.id || restoreRef}`,
+                disabled: state.restoreBusy !== null || !restoreRef,
+                onClick: () => void restoreMemorySessionSource(sessionId, source, busyKey),
+                children: busy ? "\u91CD\u65B0\u786E\u8BA4\u4E2D\u2026" : "\u91CD\u65B0\u786E\u8BA4"
               }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-              Button,
-              {
-                variant: "ghost",
-                size: "sm",
-                "data-nwm-side-action": "refresh",
-                onClick: () => void manualRefresh(),
-                disabled: refreshing,
-                children: refreshing ? "\u5237\u65B0\u4E2D\u2026" : "\u5237\u65B0"
-              }
-            )
+            ) })
+          ]
+        },
+        `${source.id ?? source.rel ?? index}:${index}`
+      );
+    }) }),
+    reviewSources.length > 5 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-side__footnote", children: [
+      "\u4EC5\u663E\u793A\u524D 5 \u6761\uFF0C\u5171 ",
+      reviewSources.length,
+      " \u6761\u3002"
+    ] }) : null,
+    state.restoreError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__error", role: "alert", "data-nwm-side-error": "restore", "data-nwm-restore-error": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: state.restoreError }) }) : null
+  ] });
+}
+function ScopeDetail({ sessionId }) {
+  const state = useMemorySessionState(sessionId);
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side nwm-act-detail wb-ui", "data-nwm-side": "scope", children: [
+    state.bindingError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__muted", role: "alert", "data-nwm-side-error": "binding", children: [
+      "\u8BFB\u53D6\u4F1A\u8BDD\u7ED1\u5B9A\u5931\u8D25\uFF1A",
+      state.bindingError
+    ] }) : null,
+    !state.bindingUnavailable && !state.bindingError ? state.binding ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u8303\u56F4" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-binding-scope": "", "data-nwm-binding-rev": state.binding.revision, children: describeScope(state.binding.scope) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__footnote", children: [
+        "\u7ED1\u5B9A rev ",
+        state.binding.revision,
+        " \xB7 \u66F4\u65B0 ",
+        formatTime(state.binding.updatedAt),
+        " \xB7 \u53EA\u8BFB"
+      ] })
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__muted", children: "\u5C1A\u65E0\u7ED1\u5B9A\u8BB0\u5F55\uFF08\u901A\u7528\u8303\u56F4\uFF09" }) : null,
+    state.bindingUnavailable ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__warn", "data-nwm-side": "unbindable", children: "\u5F53\u524D\u4F1A\u8BDD ID \u683C\u5F0F\u4E0D\u53D7\u652F\u6301\uFF0C\u65E0\u6CD5\u7ED1\u5B9A\u4F1A\u8BDD\u8BB0\u5FC6\u4F5C\u7528\u57DF\uFF08\u4E0D\u53EF\u7ED1\u5B9A\uFF09\u3002" }) : null
+  ] });
+}
+function LegacyDetail({ sessionId }) {
+  const state = useMemorySessionState(sessionId);
+  const latestTrace = state.traces.length > 0 ? state.traces[0] : null;
+  const latestItems = latestTrace && Array.isArray(latestTrace.items) ? latestTrace.items : [];
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side nwm-act-detail wb-ui", "data-nwm-side": "legacy-trace", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__legacy-body", "data-nwm-side": "trace", children: [
+    state.traceError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__muted", role: "alert", "data-nwm-side-error": "trace", children: [
+      "\u8BFB\u53D6\u5386\u53F2\u53EC\u56DE\u8BB0\u5F55\u5931\u8D25\uFF1A",
+      state.traceError
+    ] }) : null,
+    state.bindingUnavailable ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", children: "\u4F1A\u8BDD ID \u683C\u5F0F\u4E0D\u53D7\u652F\u6301\uFF0C\u672A\u67E5\u8BE2\u8BE5\u4F1A\u8BDD\u7684\u65E7\u5F15\u64CE\u5386\u53F2\u53EC\u56DE\u8BB0\u5F55\u3002" }) : null,
+    !state.bindingUnavailable && !state.traceError ? latestTrace ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__badges", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: OUTCOME_TONE[latestTrace.outcome] ?? "neutral", children: OUTCOME_LABEL[latestTrace.outcome] ?? latestTrace.outcome }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-side__muted", "data-nwm-trace-time": "", children: formatTime(latestTrace.createdAt) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__stats", "data-nwm-trace-id": latestTrace.traceId, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+          "\u5386\u53F2\u8BB0\u5F55\u63D0\u4F9B ",
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { "data-nwm-provided-count": "", children: latestItems.length }),
+          " \u6761"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+          "\u5171 ",
+          state.traceTotal,
+          " \u6761\u5386\u53F2\u8BB0\u5F55"
+        ] })
+      ] }),
+      latestItems.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-side__items", children: latestItems.map((item) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-side__item-title", children: [
+          item.title,
+          " ",
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-side__muted", children: [
+            "V",
+            item.revision
           ] })
+        ] }),
+        Array.isArray(item.reasons) && item.reasons.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-side__reason", children: [
+          "\u4F9D\u636E\uFF1A",
+          item.reasons.join("\uFF1B")
         ] }) : null
+      ] }, `${item.id}@${item.revision}`)) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", children: "\u8BE5\u5386\u53F2\u8BB0\u5F55\u6CA1\u6709\u63D0\u4F9B\u7684\u6761\u76EE\u3002" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__footnote", children: "\u6765\u81EA\u65E7\u5F15\u64CE\u5386\u53F2\u5BA1\u8BA1\u8BB0\u5F55\uFF0C\u4EC5\u4F5C\u5386\u53F2\u53C2\u8003\uFF1B\u5F53\u524D\u8F6E\u6B21\u771F\u5B9E\u8BC1\u636E\u4EE5\u300C\u8FD0\u884C\u300D\u4E3A\u51C6\u3002" })
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__muted", "data-nwm-side": "trace-empty", children: "\u6682\u65E0\u8BE5\u4F1A\u8BDD\u7684\u65E7\u5F15\u64CE\u5386\u53F2\u53EC\u56DE\u8BB0\u5F55\u3002" }) : null
+  ] }) });
+}
+function MemoryActivityContent({ sessionId, itemId, openMain }) {
+  if (itemId === "auto") return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoMemoryDetail, { sessionId });
+  if (itemId === "aggregate") return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AggregateDetail, { sessionId });
+  if (itemId === "scope") return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ScopeDetail, { sessionId });
+  if (itemId === "notes") return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(NotesDetail, { sessionId });
+  if (itemId === "receipts") return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ReceiptsDetail, { sessionId });
+  if (itemId === "sources") return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SourcesDetail, { sessionId });
+  if (itemId === "legacy") return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(LegacyDetail, { sessionId });
+  if (itemId === "pending") {
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side nwm-act-detail wb-ui", "data-nwm-side": "pending", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PendingDetail, { sessionId, openMain }) });
+  }
+  return null;
+}
+function PendingDetail({ sessionId, openMain }) {
+  const state = useMemorySessionState(sessionId);
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+    state.snapshotError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__muted", role: "alert", "data-nwm-side-error": "pending", children: [
+      "\u8BFB\u53D6\u5F85\u5BA1\u63D0\u6848\u5931\u8D25\uFF1A",
+      state.snapshotError
+    ] }) : null,
+    state.pendingCount !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u5F85\u786E\u8BA4" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { "data-nwm-pending-count": "", children: state.pendingCount }),
+        " \u6761"
+      ] })
+    ] }) : null,
+    openMain ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__actions", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", "data-nwm-side-action": "pending", onClick: () => openMain({ kind: "pending" }), children: "\u6253\u5F00\u5F85\u5BA1\u63D0\u6848" }) }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-side__footnote", children: [
+      "\u5F53\u524D\u4F1A\u8BDD ID\uFF1A",
+      sessionId || "\u2014"
+    ] })
+  ] });
+}
+function RecallActivityContent({ sessionId, itemId }) {
+  const state = useMemorySessionState(sessionId);
+  const latest = latestAutoTurn(state.auto?.turns);
+  const items = latestTurnItems(state.auto);
+  const index = itemId && itemId.startsWith("recall-") ? Number(itemId.slice("recall-".length)) : -1;
+  const item = index >= 0 ? items[index] : void 0;
+  if (!latest || !item) return null;
+  const kindLabel = AUTO_KIND_LABEL[item.kind] ?? "\u6761\u76EE";
+  const chars = Number.isFinite(Number(item.chars)) ? Number(item.chars) : 0;
+  const stageFull = AUTO_STAGE_LABEL[item.stage] ?? item.stage ?? "\u5DF2\u68C0\u7D22";
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side nwm-act-detail wb-ui", "data-nwm-side": "recall-item", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6807\u9898" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: item.title || item.rel || item.id || "\u672A\u547D\u540D\u6761\u76EE" })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u7C7B\u578B" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: kindLabel })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u9636\u6BB5" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+        stageFull,
+        item.referenced === true ? " \xB7 \u56DE\u7B54\u5DF2\u5F15\u7528" : "",
+        item.stale === true ? " \xB7 \u6765\u6E90\u5DF2\u5931\u6548" : "",
+        item.needsReview === true ? " \xB7 \u5F85\u590D\u6838" : ""
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u5927\u5C0F" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+        chars,
+        " \u5B57\u7B26"
+      ] })
+    ] }),
+    item.rel || item.id ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6765\u6E90" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { className: "nwm-auto-code", children: item.rel || item.id }) })
+    ] }) : null,
+    item.reason ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u539F\u56E0" }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoReasonCode, { code: item.reason }) })
+    ] }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__footnote", children: latest.turn ? `\u6765\u81EA\u7B2C ${latest.turn} \u8F6E\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6 \xB7 ${formatTime(autoTurnTimestamp(latest))}` : `\u6765\u81EA\u6700\u65B0\u4E00\u8F6E\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6 \xB7 ${formatTime(autoTurnTimestamp(latest))}` })
+  ] });
+}
+function RunActivityContent({ sessionId, itemId, openMain }) {
+  const state = useMemorySessionState(sessionId);
+  const turns = sortedAutoTurns(state.auto);
+  const turn = turns.find((candidate, index) => String(candidate.turnKey || `run-${index}`) === itemId);
+  if (!turn) return null;
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+    "div",
+    {
+      className: "nwm-side nwm-act-detail wb-ui",
+      "data-nwm-side": "auto-turn",
+      "data-nwm-turn-key": turn.turnKey ?? void 0,
+      "data-nwm-auto-status": turn.status ?? void 0,
+      "data-nwm-auto-outcome": turn.recallOutcome ?? void 0,
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__badges", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: AUTO_STATUS_TONE[turn.status] ?? "neutral", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-turn-status": "", children: AUTO_STATUS_LABEL[turn.status] ?? turn.status ?? "\u2014" }) }),
+          turn.recallOutcome ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: AUTO_OUTCOME_TONE[turn.recallOutcome] ?? "neutral", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { "data-nwm-turn-outcome": "", children: [
+            "\u53EC\u56DE ",
+            AUTO_OUTCOME_LABEL[turn.recallOutcome] ?? turn.recallOutcome
+          ] }) }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-side__muted", "data-nwm-turn-time": "", children: formatTime(autoTurnTimestamp(turn)) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoStageChain, { turn }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoOutcomeNote, { turn }),
+        turn.completedReason ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__reason", "data-nwm-reason": "completed", children: [
+          "\u7ED3\u675F\u539F\u56E0\uFF1A",
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoReasonCode, { code: turn.completedReason })
+        ] }) : null,
+        turn.paused === true && turn.recallOutcome !== "paused" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-auto-reason nwm-auto-reason--warn", children: "\u672C\u8F6E\u56E0\u201C\u672C\u6B21\u4E0D\u7528\u201D\u800C\u6682\u505C\uFF0C\u672A\u53EC\u56DE\u3001\u672A\u8BB0\u77ED\u6458\u8BB0\u3001\u672A\u5F52\u96C6\u3002" }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoTurnItems, { turn, emptyHint: "\u672C\u8F6E\u6CA1\u6709\u6761\u76EE\u8FDB\u5165\u68C0\u7D22/\u7EC4\u88C5/\u643A\u5E26\u9636\u6BB5\u3002" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__footnote", children: [
+          "\u9636\u6BB5\u6309\u771F\u5B9E\u8BB0\u5F55\u5206\u522B\u8BA1\u6570\uFF1A\u5DF2\u7EC4\u88C5\u4E0D\u7B49\u4E8E\u5B9E\u9645\u643A\u5E26\uFF0C\u56DE\u7B54\u5F15\u7528\u53EA\u8BA1\u663E\u5F0F\u5F15\u7528\u3002",
+          turn.turn ? ` \u8F6E\u6B21 ${turn.turn}\u3002` : ""
+        ] }),
+        openMain ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__actions", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          Button,
+          {
+            variant: "outline",
+            size: "sm",
+            "data-nwm-side-action": "provenance",
+            onClick: () => openMain({
+              kind: "provenance",
+              conversationId: sessionId ?? null,
+              traceId: turn.traceId ?? null,
+              turnKey: turn.turnKey ?? null
+            }),
+            children: "\u67E5\u770B\u4F9D\u636E"
+          }
+        ) }) : null
       ]
     }
   );
@@ -6465,7 +6850,8 @@ function MemoryInputToggle({ sessionId }) {
   const autoRecallOff = overview?.settings?.autoRecall === false;
   const titleUnconfigured = "\u8BB0\u5FC6\u672A\u8FDE\u63A5\uFF1A\u8BF7\u5148\u5728\u300C\u8BB0\u5FC6\u300D\u9762\u677F\u914D\u7F6E\u6570\u636E\u6839\u540E\u518D\u4F7F\u7528\u81EA\u52A8\u8BB0\u5FC6\u5F00\u5173\u3002";
   if (knownUnconfigured) {
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-input wb-ui", title: titleUnconfigured, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+    const tooltipLabel2 = "\u8BB0\u5FC6\u672A\u8FDE\u63A5\uFF0C\u8BF7\u5148\u914D\u7F6E\u6570\u636E\u6839";
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Tooltip, { label: tooltipLabel2, side: "top", delayMs: 250, portal: true, maxWidth: 240, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-input wb-ui", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
       Pressable,
       {
         className: "nwm-input__toggle is-disabled is-unconfigured wb-ui",
@@ -6476,14 +6862,13 @@ function MemoryInputToggle({ sessionId }) {
         disabled: true,
         "aria-pressed": false,
         "aria-label": titleUnconfigured,
-        title: titleUnconfigured,
         children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MemoryBrainGlyph, {})
       }
-    ) });
+    ) }) });
   }
   if (loadError && !overview) {
     const unknownTitle = loadError ? `\u8BB0\u5FC6\u672A\u8FDE\u63A5 \xB7 \u72B6\u6001\u672A\u77E5\uFF1A${loadError}` : "\u8BB0\u5FC6\u672A\u8FDE\u63A5 \xB7 \u72B6\u6001\u672A\u77E5";
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-input wb-ui", title: unknownTitle, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Tooltip, { label: "\u8BB0\u5FC6\u672A\u8FDE\u63A5 \xB7 \u72B6\u6001\u672A\u77E5", side: "top", delayMs: 250, portal: true, maxWidth: 240, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-input wb-ui", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
       Pressable,
       {
         className: "nwm-input__toggle is-disabled is-error wb-ui",
@@ -6495,17 +6880,15 @@ function MemoryInputToggle({ sessionId }) {
         disabled: true,
         "aria-pressed": false,
         "aria-label": unknownTitle,
-        title: unknownTitle,
         children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MemoryBrainGlyph, {})
       }
-    ) });
+    ) }) });
   }
   if (!overview || !configured) return null;
   const state = paused ? "paused" : autoRecallOff ? "disabled" : "enabled";
-  const tooltip = paused ? "\u8BB0\u5FC6\u5DF2\u8FDE\u63A5 \xB7 \u672C\u8F6E\u5DF2\u6682\u505C\uFF08\u672C\u6B21\u4E0D\u7528\uFF09\uFF0C\u6574\u8F6E\u7ED3\u675F\u540E\u81EA\u52A8\u6062\u590D\u3002\u70B9\u51FB\u6062\u590D\u672C\u8F6E\u81EA\u52A8\u8BB0\u5FC6\u3002" : autoRecallOff ? "\u8BB0\u5FC6\u5DF2\u8FDE\u63A5 \xB7 \u81EA\u52A8\u53EC\u56DE\u957F\u671F\u5173\u95ED\uFF08\u53EF\u5728\u300C\u8BB0\u5FC6 \u2192 \u53EC\u56DE\u8BB0\u5F55 \u2192 \u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u300D\u5F00\u542F\uFF09\u3002" : "\u8BB0\u5FC6\u5DF2\u8FDE\u63A5 \xB7 \u672C\u8F6E\u81EA\u52A8\u8BB0\u5FC6\u5F00\u542F\u3002\u70B9\u51FB\u6682\u505C\u672C\u6B21\u4E0E\u4E0B\u4E00\u8F6E\uFF1A\u4E0D\u53EC\u56DE\u3001\u4E0D\u8BB0\u77ED\u6458\u8BB0\u3001\u4E0D\u5F52\u96C6\u3002";
-  const ariaLabel = paused ? "\u8BB0\u5FC6\u5DF2\u8FDE\u63A5\uFF1A\u672C\u8F6E\u5DF2\u6682\u505C\uFF0C\u70B9\u51FB\u6062\u590D\u672C\u8F6E\u81EA\u52A8\u8BB0\u5FC6" : autoRecallOff ? "\u8BB0\u5FC6\u5DF2\u8FDE\u63A5\uFF1A\u81EA\u52A8\u53EC\u56DE\u957F\u671F\u5173\u95ED" : "\u8BB0\u5FC6\u5DF2\u8FDE\u63A5\uFF1A\u672C\u8F6E\u81EA\u52A8\u8BB0\u5FC6\u5F00\u542F\uFF0C\u70B9\u51FB\u6682\u505C\u672C\u6B21\u4E0E\u4E0B\u4E00\u8F6E\u81EA\u52A8\u8BB0\u5FC6";
-  const finalTitle = actionError ? `${tooltip}\uFF08\u4E0A\u6B21\u5207\u6362\u5931\u8D25\uFF1A${actionError}\uFF09` : tooltip;
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-input wb-ui", title: finalTitle, children: [
+  const tooltipLabel = paused ? "\u8BB0\u5FC6\u5DF2\u6682\u505C \xB7 \u70B9\u51FB\u6062\u590D" : autoRecallOff ? "\u8BB0\u5FC6\u5DF2\u5F00\u542F \xB7 \u81EA\u52A8\u53EC\u56DE\u5173\u95ED" : actionError ? "\u8BB0\u5FC6\u5DF2\u5F00\u542F \xB7 \u4E0A\u6B21\u5207\u6362\u5931\u8D25" : "\u8BB0\u5FC6\u5DF2\u5F00\u542F \xB7 \u70B9\u51FB\u6682\u505C";
+  const ariaLabel = paused ? "\u8BB0\u5FC6\u5DF2\u6682\u505C\uFF0C\u70B9\u51FB\u6062\u590D\u672C\u8F6E\u81EA\u52A8\u8BB0\u5FC6" : autoRecallOff ? "\u8BB0\u5FC6\u5DF2\u5F00\u542F\uFF1A\u81EA\u52A8\u53EC\u56DE\u957F\u671F\u5173\u95ED" : actionError ? `\u8BB0\u5FC6\u5DF2\u5F00\u542F\uFF1A\u70B9\u51FB\u6682\u505C\u672C\u6B21\u4E0E\u4E0B\u4E00\u8F6E\u81EA\u52A8\u8BB0\u5FC6\uFF08\u4E0A\u6B21\u5207\u6362\u5931\u8D25\uFF1A${actionError}\uFF09` : "\u8BB0\u5FC6\u5DF2\u5F00\u542F\uFF0C\u70B9\u51FB\u6682\u505C\u672C\u6B21\u4E0E\u4E0B\u4E00\u8F6E\u81EA\u52A8\u8BB0\u5FC6";
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Tooltip, { label: tooltipLabel, side: "top", delayMs: 250, portal: true, maxWidth: 240, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-input wb-ui", children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
       Pressable,
       {
@@ -6517,7 +6900,6 @@ function MemoryInputToggle({ sessionId }) {
         "aria-pressed": paused,
         "aria-label": ariaLabel,
         "aria-busy": busy || void 0,
-        title: finalTitle,
         disabled: busy || autoRecallOff,
         onClick: () => void toggle(),
         children: [
@@ -6530,7 +6912,7 @@ function MemoryInputToggle({ sessionId }) {
       "\u81EA\u52A8\u8BB0\u5FC6\u5207\u6362\u5931\u8D25\uFF1A",
       actionError
     ] }) : null
-  ] });
+  ] }) });
 }
 function apply(ctx) {
   ctx.effect(() => {
@@ -6568,22 +6950,66 @@ function apply(ctx) {
     ),
     "workbench-memory: sidebar entry"
   );
-  const Summary = (props) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MemorySummary, { ...props, layout: ctx.layout });
+  ctx.effect(() => () => disposeMemorySessionEntries(), "workbench-memory: session store");
+  const openMain = (intent) => {
+    publishIntent(intent);
+    try {
+      if (ctx.layout && typeof ctx.layout.selectPanel === "function") ctx.layout.selectPanel(PANEL_KEY);
+    } catch {
+    }
+  };
+  const memoryActivities = [
+    { id: "no996.memory.summary", order: 140, title: "\u8BB0\u5FC6" },
+    { id: "memory-recall", order: 150, title: "\u53EC\u56DE" },
+    { id: "memory-run", order: 160, title: "\u8FD0\u884C" }
+  ];
+  ctx.inject(["sessionPanelActivities"], (scope) => {
+    for (const activity of memoryActivities) {
+      scope.effect(
+        () => scope.sessionPanelActivities.register({
+          id: activity.id,
+          order: activity.order,
+          title: () => activity.title,
+          showOnIsland: false,
+          observe: (sessionId) => memoryActivityObservable(activity.id, sessionId, openMain)
+        }),
+        `workbench-memory: ${activity.id} activity`
+      );
+    }
+  });
   ctx.effect(
     () => ctx.slots.inject(
-      "conversation.session.panel.section",
+      "conversation.session.panel.activity.item.actions",
       () => ctx.slots.register(
         {
-          name: "conversation.session.panel.section",
-          id: "no996.memory.summary",
-          order: 50,
-          label: () => "\u8BB0\u5FC6"
+          name: "conversation.session.panel.activity.item.actions",
+          key: "no996.memory.summary"
         },
-        Summary
+        MemoryAutoActions
       )
     ),
-    "workbench-memory: conversation session summary"
+    "workbench-memory: memory activity actions"
   );
+  for (const entry of [
+    { key: "no996.memory.summary", component: MemoryActivityContent, inject: () => ({ openMain }) },
+    { key: "memory-recall", component: RecallActivityContent, inject: () => ({}) },
+    { key: "memory-run", component: RunActivityContent, inject: () => ({ openMain }) }
+  ]) {
+    ctx.effect(
+      () => ctx.slots.inject(
+        "conversation.session.panel.activity.item.content",
+        () => ctx.slots.register(
+          {
+            name: "conversation.session.panel.activity.item.content",
+            key: entry.key,
+            inject: entry.inject
+          },
+          entry.component
+        )
+      ),
+      `workbench-memory: ${entry.key} content`
+    );
+  }
   const InputToggle = (props) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MemoryInputToggle, { ...props });
   ctx.effect(
     () => ctx.slots.inject(

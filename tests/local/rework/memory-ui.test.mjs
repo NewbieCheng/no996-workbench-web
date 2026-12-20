@@ -241,7 +241,9 @@ test('UI v3 source: shared shell/components, no native form controls or raw colo
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'), 'reduced motion handled')
   assert.equal(/(^|\n)\s*body\s*\{/.test(css), false, 'CSS stays scoped')
   assert.ok(indexSrc.includes('function MemoryBrainGlyph') && indexSrc.includes('data-nwm-brain'), 'composer memory status uses an inline brain SVG')
-  assert.ok(indexSrc.includes('记忆已连接 · 本轮自动记忆开启') && indexSrc.includes('记忆未连接 · 状态未知'), 'composer brain tooltip states whether memory is connected')
+  assert.ok(indexSrc.includes('记忆已开启 · 点击暂停') && indexSrc.includes('记忆未连接 · 状态未知'), 'composer brain tooltip states whether memory is connected with concise copy')
+  assert.ok(indexSrc.includes('<Tooltip label={tooltipLabel} side="top" delayMs={250} portal maxWidth={240}>') && indexSrc.includes('label="记忆未连接 · 状态未知"'), 'composer tooltip uses the native DSH Tooltip primitive')
+  assert.equal(indexSrc.includes("title={tooltip}") || indexSrc.includes('title={finalTitle}') || indexSrc.includes('title={unknownTitle}'), false, 'composer avoids native browser title tooltips')
   assert.equal(indexSrc.includes('记忆：状态未知'), false, 'composer no longer renders the abrupt 记忆：状态未知 text')
   assert.ok(css.includes('.nwm-input__toggle') && css.includes('color: var(--wb-ok)') && css.includes('.nwm-input__toggle.is-error') && css.includes('var(--wb-danger)'), 'brain color maps connected=green and disconnected=red')
 

@@ -25,6 +25,7 @@ import { Columns2, Compass, LayoutGrid, Maximize2, MessageSquare, PanelRightClos
 import { FLOAT_MIN_SIZE, resizedRect } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ChatDockOverlayProps } from './contract.ts'
+import { getStage3Team, subscribeStage3Team } from '../stage3/teamBridge.ts'
 import {
   chatPanelGeometry, chatTargetKey, decideChatEscape,
   type ChatDockTarget,
@@ -83,14 +84,54 @@ function readSavedFloatRect(): SavedFloatRect | null {
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<SavedFloatRect>
     if (
-      typeof parsed.x === 'number' && typeof parsed.y === 'number'
-      && typeof parsed.width === 'number' && typeof parsed.height === 'number'
+      typeof parsed.x === 'number' && Number.isFinite(parsed.x)
+      && typeof parsed.y === 'number' && Number.isFinite(parsed.y)
+      && typeof parsed.width === 'number' && Number.isFinite(parsed.width)
+      && typeof parsed.height === 'number' && Number.isFinite(parsed.height)
       && parsed.width >= FLOAT_COMFORT_MIN.width && parsed.height >= FLOAT_COMFORT_MIN.height
     ) {
       return { x: parsed.x, y: parsed.y, width: parsed.width, height: parsed.height }
     }
+    localStorage.removeItem(FLOAT_RECT_STORAGE_KEY)
   } catch { /* ignore storage errors */ }
   return null
+}
+
+function computeResizedEdgeRect(
+  origin: SavedFloatRect,
+  edge: FloatResizeEdge,
+  dx: number,
+  dy: number,
+  vw: number,
+  vh: number,
+): SavedFloatRect {
+  let { x, y, width, height } = origin
+  const minW = FLOAT_COMFORT_MIN.width
+  const minH = FLOAT_COMFORT_MIN.height
+
+  if (edge.includes('e')) {
+    width = resizedRect(origin, dx, 0, FLOAT_COMFORT_MIN).width
+  }
+  if (edge.includes('s')) {
+    height = resizedRect(origin, 0, dy, FLOAT_COMFORT_MIN).height
+  }
+  if (edge.includes('w')) {
+    const nextW = Math.max(minW, origin.width - dx)
+    x = origin.x + (origin.width - nextW)
+    width = nextW
+  }
+  if (edge.includes('n')) {
+    const nextH = Math.max(minH, origin.height - dy)
+    y = origin.y + (origin.height - nextH)
+    height = nextH
+  }
+
+  // Clamp cleanly to viewport bounds below the 38px global topbar.
+  x = Math.max(8, Math.min(x, Math.max(8, vw - minW - 8)))
+  y = Math.max(42, Math.min(y, Math.max(42, vh - minH - 8)))
+  width = Math.max(minW, Math.min(width, vw - x - 8))
+  height = Math.max(minH, Math.min(height, vh - y - 8))
+  return { x, y, width, height }
 }
 
 function saveFloatRect(rect: SavedFloatRect): void {
@@ -115,6 +156,7 @@ export function ChatDockOverlay({
     getPending ?? (() => IDLE_PENDING),
     getPending ?? (() => IDLE_PENDING),
   )
+  const team = useSyncExternalStore(subscribeStage3Team, getStage3Team, getStage3Team)
   const panelRef = useRef<HTMLElement | null>(null)
   const openerRef = useRef<HTMLElement | null>(null)
   const lastFocusedInsideRef = useRef<HTMLElement | null>(null)
@@ -427,20 +469,14 @@ export function ChatDockOverlay({
             onPointerMove={(event) => {
               const start = floatResizeRef.current
               if (!start || start.pointerId !== event.pointerId) return
-              const next = resizedRect(
+              const clamped = computeResizedEdgeRect(
                 start.origin,
                 start.edge,
                 event.clientX - start.startX,
                 event.clientY - start.startY,
-                { width: window.innerWidth, height: window.innerHeight },
-                FLOAT_COMFORT_MIN,
+                window.innerWidth,
+                window.innerHeight,
               )
-              const clamped: SavedFloatRect = {
-                x: Math.max(8, next.x),
-                y: Math.max(42, next.y),
-                width: Math.max(FLOAT_COMFORT_MIN.width, Math.min(next.width, window.innerWidth - 16)),
-                height: Math.max(FLOAT_COMFORT_MIN.height, Math.min(next.height, window.innerHeight - 50)),
-              }
               setSavedFloat(clamped)
               saveFloatRect(clamped)
             }}
@@ -489,7 +525,21 @@ export function ChatDockOverlay({
             }}
           />
         ) : null}
-        <header className="no996-chat-chrome" data-no996-chat-chrome="">
+        <header
+          className="no996-chat-chrome"
+          data-no996-chat-chrome=""
+          style={presentation === 'float' && !state.narrow ? { cursor: dragging ? 'grabbing' : 'grab' } : undefined}
+          onPointerDown={(event) => {
+            if (presentation !== 'float' || state.narrow || event.button !== 0) return
+            const target = event.target as HTMLElement | null
+            if (target?.closest('button, a, input, select, textarea, [data-no996-chat-drag]')) return
+            onDragPointerDown(event as unknown as ReactPointerEvent<HTMLDivElement>)
+          }}
+          onPointerMove={(event) => onDragPointerMove(event as unknown as ReactPointerEvent<HTMLDivElement>)}
+          onPointerUp={(event) => endDrag(event as unknown as ReactPointerEvent<HTMLDivElement>)}
+          onPointerCancel={(event) => endDrag(event as unknown as ReactPointerEvent<HTMLDivElement>)}
+          onLostPointerCapture={(event) => endDrag(event as unknown as ReactPointerEvent<HTMLDivElement>)}
+        >
           <div className="no996-chat-tablist" role="tablist" aria-label="右侧面板页签">
             {presentation === 'float' && !state.narrow ? (
               <div
@@ -577,6 +627,28 @@ export function ChatDockOverlay({
             </button>
           </div>
         </header>
+        {activeTab === 'chat' && team.items.length > 0 ? (
+          <div className="no996-chat-agents" role="group" aria-label="切换协作智能体">
+            {team.items.map((item) => {
+              const currentTargetId = state.target?.kind === 'subagent'
+                ? state.target.childSessionId
+                : state.target?.sessionId
+              const isActive = currentTargetId === item.agentId
+              return (
+                <button
+                  key={item.agentId}
+                  type="button"
+                  className={`no996-chat-agentChip${isActive ? ' is-active' : ''}`}
+                  aria-pressed={isActive}
+                  onClick={() => controller.open({ target: item.sessionTarget, label: item.label })}
+                >
+                  {item.running ? <span className="no996-chat-agentDot" aria-hidden="true" /> : null}
+                  <span>{item.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
         {retainError !== null ? (
           <div className="no996-chat-error" role="alert" data-no996-chat-error="">
             <span className="no996-chat-error__text">会话暂时无法打开：{retainError}</span>

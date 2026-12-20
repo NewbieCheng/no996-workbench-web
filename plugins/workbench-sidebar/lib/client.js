@@ -19,7 +19,7 @@ var __copyProps = (to, from, except, desc) => {
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// plugins/workbench-sidebar/src/client/index.tsx
+// src/client/index.tsx
 var index_exports = {};
 __export(index_exports, {
   apply: () => apply,
@@ -30,7 +30,7 @@ module.exports = __toCommonJS(index_exports);
 var import_dsh_client_store = require("@deepseek-ai/dsh-client-store");
 var import_dsh_client_ui_slots = require("@deepseek-ai/dsh-client-ui-slots");
 
-// plugins/workbench-sidebar/src/client/sidebar.css
+// src/client/sidebar.css
 var sidebar_default = `/* L4 Fork Sidebar \u2014 No996 Design Kit (Light & Dark Liquid Glass).
  * Native React layout, drag-and-drop card indicators, 64px collapsed rail,
  * always-visible \`+\` button on native workspace rows, zero right-edge seam. */
@@ -1589,18 +1589,18 @@ body[data-ds-dark-theme] .no996-l4-topbar__popover {
 }
 `;
 
-// plugins/workbench-sidebar/src/client/SidebarRoot.tsx
+// src/client/SidebarRoot.tsx
 var import_react_dom = require("react-dom");
 var import_react4 = require("react");
 var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
 
-// node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+// ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
 var import_react3 = require("react");
 
-// node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
+// ../../node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.mjs
 var toKebabCase = (string) => string?.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
-// node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
+// ../../node_modules/lucide-react/dist/esm/shared/src/utils/toLucideIconData.mjs
 function toLucideIconData(iconName, iconNode, aliases = []) {
   if (iconNode == null) {
     throw new Error("[lucide]: iconNode is required when icon name is used");
@@ -1613,7 +1613,7 @@ function toLucideIconData(iconName, iconNode, aliases = []) {
   };
 }
 
-// node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
+// ../../node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.mjs
 var toCamelCase = (string) => {
   let out = "";
   let upperNext = false;
@@ -1632,21 +1632,21 @@ var toCamelCase = (string) => {
   return out;
 };
 
-// node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
+// ../../node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.mjs
 var toPascalCase = (string) => {
   const camelCase = toCamelCase(string);
   return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
 };
 
-// node_modules/lucide-react/dist/esm/Icon.mjs
+// ../../node_modules/lucide-react/dist/esm/Icon.mjs
 var import_react2 = require("react");
 
-// node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
+// ../../node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.mjs
 var mergeClasses = (...classes) => classes.filter((className, index, array) => {
   return Boolean(className) && className.trim() !== "" && array.indexOf(className) === index;
 }).join(" ").trim();
 
-// node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
+// ../../node_modules/lucide-react/dist/esm/shared/src/build/defaultAttributes.mjs
 var defaultAttributes = {
   xmlns: "http://www.w3.org/2000/svg",
   width: 24,
@@ -1659,7 +1659,7 @@ var defaultAttributes = {
   "stroke-linejoin": "round"
 };
 
-// node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
+// ../../node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconNode.mjs
 function isDefined(value) {
   return value !== null && value !== void 0;
 }
@@ -1712,7 +1712,7 @@ function buildLucideIconNode(icon, params = {}) {
   ];
 }
 
-// node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
+// ../../node_modules/lucide-react/dist/esm/shared/src/build/buildLucideIconForReact.mjs
 function buildLucideIconForReact(icon, params = {}) {
   return buildLucideIconNode(icon, {
     ...params,
@@ -1727,7 +1727,7 @@ function buildLucideIconForReact(icon, params = {}) {
   });
 }
 
-// node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
+// ../../node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.mjs
 var hasA11yProp = (props) => {
   for (const prop in props) {
     if (prop.startsWith("aria-") || prop === "role" || prop === "title") {
@@ -1737,12 +1737,12 @@ var hasA11yProp = (props) => {
   return false;
 };
 
-// node_modules/lucide-react/dist/esm/context.mjs
+// ../../node_modules/lucide-react/dist/esm/context.mjs
 var import_react = require("react");
 var LucideContext = (0, import_react.createContext)({});
 var useLucideContext = () => (0, import_react.useContext)(LucideContext);
 
-// node_modules/lucide-react/dist/esm/Icon.mjs
+// ../../node_modules/lucide-react/dist/esm/Icon.mjs
 var Icon = (0, import_react2.forwardRef)(
   ({
     color,
@@ -1796,7 +1796,7 @@ var Icon = (0, import_react2.forwardRef)(
   }
 );
 
-// node_modules/lucide-react/dist/esm/createLucideIcon.mjs
+// ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
 function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
   const iconData = typeof iconDataOrName === "string" ? toLucideIconData(iconDataOrName, iconNode, aliases) : iconDataOrName;
   const Component = (0, import_react3.forwardRef)(
@@ -1813,7 +1813,7 @@ function createLucideIcon(iconDataOrName, iconNode = [], aliases = []) {
   return Component;
 }
 
-// node_modules/lucide-react/dist/esm/icons/audio-lines.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/audio-lines.mjs
 var __iconData = {
   name: "audio-lines",
   size: 24,
@@ -1829,7 +1829,7 @@ var __iconData = {
 __iconData.node;
 var AudioLines = createLucideIcon(__iconData);
 
-// node_modules/lucide-react/dist/esm/icons/bell.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/bell.mjs
 var __iconData2 = {
   name: "bell",
   size: 24,
@@ -1847,7 +1847,7 @@ var __iconData2 = {
 __iconData2.node;
 var Bell = createLucideIcon(__iconData2);
 
-// node_modules/lucide-react/dist/esm/icons/blocks.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/blocks.mjs
 var __iconData3 = {
   name: "blocks",
   size: 24,
@@ -1865,7 +1865,7 @@ var __iconData3 = {
 __iconData3.node;
 var Blocks = createLucideIcon(__iconData3);
 
-// node_modules/lucide-react/dist/esm/icons/brain.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/brain.mjs
 var __iconData4 = {
   name: "brain",
   size: 24,
@@ -1883,7 +1883,7 @@ var __iconData4 = {
 __iconData4.node;
 var Brain = createLucideIcon(__iconData4);
 
-// node_modules/lucide-react/dist/esm/icons/check.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/check.mjs
 var __iconData5 = {
   name: "check",
   size: 24,
@@ -1892,7 +1892,7 @@ var __iconData5 = {
 __iconData5.node;
 var Check = createLucideIcon(__iconData5);
 
-// node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/chevron-down.mjs
 var __iconData6 = {
   name: "chevron-down",
   size: 24,
@@ -1901,7 +1901,7 @@ var __iconData6 = {
 __iconData6.node;
 var ChevronDown = createLucideIcon(__iconData6);
 
-// node_modules/lucide-react/dist/esm/icons/clapperboard.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/clapperboard.mjs
 var __iconData7 = {
   name: "clapperboard",
   size: 24,
@@ -1921,7 +1921,7 @@ var __iconData7 = {
 __iconData7.node;
 var Clapperboard = createLucideIcon(__iconData7);
 
-// node_modules/lucide-react/dist/esm/icons/clock.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/clock.mjs
 var __iconData8 = {
   name: "clock",
   size: 24,
@@ -1933,7 +1933,7 @@ var __iconData8 = {
 __iconData8.node;
 var Clock = createLucideIcon(__iconData8);
 
-// node_modules/lucide-react/dist/esm/icons/copy.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/copy.mjs
 var __iconData9 = {
   name: "copy",
   size: 24,
@@ -1945,7 +1945,7 @@ var __iconData9 = {
 __iconData9.node;
 var Copy = createLucideIcon(__iconData9);
 
-// node_modules/lucide-react/dist/esm/icons/download.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/download.mjs
 var __iconData10 = {
   name: "download",
   size: 24,
@@ -1958,7 +1958,7 @@ var __iconData10 = {
 __iconData10.node;
 var Download = createLucideIcon(__iconData10);
 
-// node_modules/lucide-react/dist/esm/icons/folder-kanban.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/folder-kanban.mjs
 var __iconData11 = {
   name: "folder-kanban",
   size: 24,
@@ -1978,7 +1978,7 @@ var __iconData11 = {
 __iconData11.node;
 var FolderKanban = createLucideIcon(__iconData11);
 
-// node_modules/lucide-react/dist/esm/icons/image.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/image.mjs
 var __iconData12 = {
   name: "image",
   size: 24,
@@ -1991,7 +1991,7 @@ var __iconData12 = {
 __iconData12.node;
 var Image = createLucideIcon(__iconData12);
 
-// node_modules/lucide-react/dist/esm/icons/layout-grid.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/layout-grid.mjs
 var __iconData13 = {
   name: "layout-grid",
   size: 24,
@@ -2005,7 +2005,7 @@ var __iconData13 = {
 __iconData13.node;
 var LayoutGrid = createLucideIcon(__iconData13);
 
-// node_modules/lucide-react/dist/esm/icons/layout-template.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/layout-template.mjs
 var __iconData14 = {
   name: "layout-template",
   size: 24,
@@ -2018,7 +2018,7 @@ var __iconData14 = {
 __iconData14.node;
 var LayoutTemplate = createLucideIcon(__iconData14);
 
-// node_modules/lucide-react/dist/esm/icons/library.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/library.mjs
 var __iconData15 = {
   name: "library",
   size: 24,
@@ -2032,7 +2032,7 @@ var __iconData15 = {
 __iconData15.node;
 var Library = createLucideIcon(__iconData15);
 
-// node_modules/lucide-react/dist/esm/icons/message-square.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/message-square.mjs
 var __iconData16 = {
   name: "message-square",
   size: 24,
@@ -2049,7 +2049,7 @@ var __iconData16 = {
 __iconData16.node;
 var MessageSquare = createLucideIcon(__iconData16);
 
-// node_modules/lucide-react/dist/esm/icons/mic.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/mic.mjs
 var __iconData17 = {
   name: "mic",
   size: 24,
@@ -2062,7 +2062,7 @@ var __iconData17 = {
 __iconData17.node;
 var Mic = createLucideIcon(__iconData17);
 
-// node_modules/lucide-react/dist/esm/icons/package.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/package.mjs
 var __iconData18 = {
   name: "package",
   size: 24,
@@ -2082,7 +2082,7 @@ var __iconData18 = {
 __iconData18.node;
 var Package = createLucideIcon(__iconData18);
 
-// node_modules/lucide-react/dist/esm/icons/panel-right.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/panel-right.mjs
 var __iconData19 = {
   name: "panel-right",
   size: 24,
@@ -2094,7 +2094,7 @@ var __iconData19 = {
 __iconData19.node;
 var PanelRight = createLucideIcon(__iconData19);
 
-// node_modules/lucide-react/dist/esm/icons/panels-top-left.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/panels-top-left.mjs
 var __iconData20 = {
   name: "panels-top-left",
   size: 24,
@@ -2108,7 +2108,7 @@ var __iconData20 = {
 __iconData20.node;
 var PanelsTopLeft = createLucideIcon(__iconData20);
 
-// node_modules/lucide-react/dist/esm/icons/pen-line.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/pen-line.mjs
 var __iconData21 = {
   name: "pen-line",
   size: 24,
@@ -2127,7 +2127,7 @@ var __iconData21 = {
 __iconData21.node;
 var PenLine = createLucideIcon(__iconData21);
 
-// node_modules/lucide-react/dist/esm/icons/puzzle.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/puzzle.mjs
 var __iconData22 = {
   name: "puzzle",
   size: 24,
@@ -2144,7 +2144,7 @@ var __iconData22 = {
 __iconData22.node;
 var Puzzle = createLucideIcon(__iconData22);
 
-// node_modules/lucide-react/dist/esm/icons/rotate-ccw.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/rotate-ccw.mjs
 var __iconData23 = {
   name: "rotate-ccw",
   size: 24,
@@ -2156,7 +2156,7 @@ var __iconData23 = {
 __iconData23.node;
 var RotateCcw = createLucideIcon(__iconData23);
 
-// node_modules/lucide-react/dist/esm/icons/search.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/search.mjs
 var __iconData24 = {
   name: "search",
   size: 24,
@@ -2168,7 +2168,7 @@ var __iconData24 = {
 __iconData24.node;
 var Search = createLucideIcon(__iconData24);
 
-// node_modules/lucide-react/dist/esm/icons/settings.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/settings.mjs
 var __iconData25 = {
   name: "settings",
   size: 24,
@@ -2186,7 +2186,7 @@ var __iconData25 = {
 __iconData25.node;
 var Settings = createLucideIcon(__iconData25);
 
-// node_modules/lucide-react/dist/esm/icons/shopping-bag.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/shopping-bag.mjs
 var __iconData26 = {
   name: "shopping-bag",
   size: 24,
@@ -2205,7 +2205,7 @@ var __iconData26 = {
 __iconData26.node;
 var ShoppingBag = createLucideIcon(__iconData26);
 
-// node_modules/lucide-react/dist/esm/icons/square-user-round.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/square-user-round.mjs
 var __iconData27 = {
   name: "square-user-round",
   size: 24,
@@ -2219,7 +2219,7 @@ var __iconData27 = {
 __iconData27.node;
 var SquareUserRound = createLucideIcon(__iconData27);
 
-// node_modules/lucide-react/dist/esm/icons/target.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/target.mjs
 var __iconData28 = {
   name: "target",
   size: 24,
@@ -2232,7 +2232,7 @@ var __iconData28 = {
 __iconData28.node;
 var Target = createLucideIcon(__iconData28);
 
-// node_modules/lucide-react/dist/esm/icons/type.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/type.mjs
 var __iconData29 = {
   name: "type",
   size: 24,
@@ -2245,7 +2245,7 @@ var __iconData29 = {
 __iconData29.node;
 var Type = createLucideIcon(__iconData29);
 
-// node_modules/lucide-react/dist/esm/icons/user-round.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/user-round.mjs
 var __iconData30 = {
   name: "user-round",
   size: 24,
@@ -2258,7 +2258,7 @@ var __iconData30 = {
 __iconData30.node;
 var UserRound = createLucideIcon(__iconData30);
 
-// node_modules/lucide-react/dist/esm/icons/users.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/users.mjs
 var __iconData31 = {
   name: "users",
   size: 24,
@@ -2272,7 +2272,7 @@ var __iconData31 = {
 __iconData31.node;
 var Users = createLucideIcon(__iconData31);
 
-// node_modules/lucide-react/dist/esm/icons/video.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/video.mjs
 var __iconData32 = {
   name: "video",
   size: 24,
@@ -2290,7 +2290,7 @@ var __iconData32 = {
 __iconData32.node;
 var Video = createLucideIcon(__iconData32);
 
-// node_modules/lucide-react/dist/esm/icons/x.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/x.mjs
 var __iconData33 = {
   name: "x",
   size: 24,
@@ -2302,7 +2302,7 @@ var __iconData33 = {
 __iconData33.node;
 var X = createLucideIcon(__iconData33);
 
-// plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx
+// ../workbench-brand/src/client/design-kit/PlatformIcons.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
 function XiaohongshuIcon({ size = 16 }) {
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", { width: size, height: size, viewBox: "0 0 1024 1024", "aria-hidden": "true", focusable: "false", children: [
@@ -2326,7 +2326,7 @@ function WechatMomentsIcon({ size = 16 }) {
   ] });
 }
 
-// plugins/workbench-sidebar/src/client/icons.tsx
+// src/client/icons.tsx
 var import_jsx_runtime2 = require("react/jsx-runtime");
 var PANEL_ICON_BY_LABEL = /* @__PURE__ */ new Map([
   ["\u603B\u63A7\u53F0", LayoutGrid],
@@ -2366,7 +2366,7 @@ function UnifiedGroupIcon({ id, size = 16 }) {
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Puzzle, { size, strokeWidth: 1.75, "aria-hidden": "true" });
 }
 
-// plugins/workbench-sidebar/src/client/model.ts
+// src/client/model.ts
 var SIDEBAR_LAYOUT_VERSION = 1;
 var SIDEBAR_LAYOUT_STORAGE_KEY = "no996.l4.sidebar.layout.v1";
 var SIDEBAR_BUCKETS = [
@@ -2547,7 +2547,7 @@ function writeSidebarLayout(state) {
   }
 }
 
-// plugins/workbench-sidebar/src/client/SidebarRoot.tsx
+// src/client/SidebarRoot.tsx
 var import_jsx_runtime3 = require("react/jsx-runtime");
 var TAB_STORAGE_KEY = "no996.l4.sidebar.tab.v1";
 function readActiveTab() {
@@ -3375,7 +3375,7 @@ function SidebarRoot({
   );
 }
 
-// plugins/workbench-sidebar/src/client/index.tsx
+// src/client/index.tsx
 var import_jsx_runtime4 = require("react/jsx-runtime");
 var name = "no996-workbench-sidebar-client";
 var inject = ["slots", "layout", "uiWorkspace", "locale", "shortcuts", "theme"];
@@ -3549,11 +3549,29 @@ function apply(ctx) {
         method: "POST",
         credentials: "same-origin",
         headers: { accept: "application/json", "content-type": "application/json" },
-        body: JSON.stringify({ type: "client-request", rpcId, method: "session/create", payload: { args: { request: {} } } })
+        body: JSON.stringify({
+          type: "client-request",
+          rpcId,
+          method: "session/create",
+          payload: { args: { request: { agentPreset: "no996-team-lead" } } }
+        })
       });
       const body = await res.json().catch(() => null);
       const sessionId = body?.result?.ok === true ? body?.result?.value?.sessionId : void 0;
       if (typeof sessionId === "string" && sessionId.length > 0 && typeof sr?.openResource === "function" && sr.mounted?.getSnapshot?.() !== void 0) {
+        const enableRpcId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `rpc-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        fetch("/api/agentTeams/setEnabled", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { accept: "application/json", "content-type": "application/json" },
+          body: JSON.stringify({
+            type: "client-request",
+            rpcId: enableRpcId,
+            method: "agentTeams/setEnabled",
+            payload: { args: { agentId: sessionId, enabled: true } }
+          })
+        }).catch(() => {
+        });
         sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(sessionId)}`, {
           kind: "subagentchat",
           destination: "sidebar"

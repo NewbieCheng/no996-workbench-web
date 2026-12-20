@@ -28,6 +28,7 @@ import {
   notify,
   useRestoredStyle,
 } from './shared/restored.tsx'
+import { StudioHistoryView, StudioViewSwitch, useStudioHistory, type StudioViewMode } from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
 import xhsCss from './xiaohongshu.css'
 
@@ -496,6 +497,8 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
             : '当前宿主未提供「带到 AI 对话」入口，主操作显示为待接入 AI 对话。'
 
   const primaryLabel = handoffState === 'sending' ? '正在交给宿主…' : canHandoff ? '带到 AI 对话' : '待接入 AI 对话'
+  const [pageView, setPageView] = useState<StudioViewMode>('work')
+  const history = useStudioHistory<typeof state>(context?.spaceId, 'xiaohongshu')
 
   return (
     <RestoredRoot pageId="xiaohongshu" className="no996-restored--xhs">
@@ -570,6 +573,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
         }
         actions={
           <div className="no996-restored__headActions">
+            <StudioViewSwitch view={pageView} onChange={setPageView} historyCount={history.entries.length} ariaLabel="小红书工坊视图" />
             {state.workMode !== 'wizard' && prepCollapsed ? (
               <RestoredTopbarButton className="ssc-btn ssc-btn--secondary ssc-btn--compact" onClick={() => setPrepCollapsed(false)}>
                 <Glyph name="sparkles" size={12} />
@@ -585,6 +589,24 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
       />
 
       <RestoredBody defaultWidth={1120} minWidth={720}>
+        {pageView === 'history' ? (
+          <StudioHistoryView
+            pageLabel="小红书工坊"
+            entries={history.entries}
+            onSaveCurrent={() => {
+              history.save(state.title || state.topic || '小红书笔记草稿', { ...state }, state.content || undefined)
+              notify(actions, '已保存到本空间历史', 'success')
+            }}
+            onRestore={(entry) => {
+              update(entry.data)
+              setPageView('work')
+              notify(actions, `已恢复「${entry.title}」`, 'success')
+            }}
+            onDelete={history.remove}
+            onClear={history.clear}
+          />
+        ) : (
+        <>
       {state.workMode === 'wizard' ? (
         <div className="no996-benchmark" data-studio-benchmark="">
           <div className="no996-benchmark__head">
@@ -1376,6 +1398,8 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
       )}
 
         <p className="no996-restored__footnote">{RESTORED_SHARED_NOTE}</p>
+        </>
+        )}
       </RestoredBody>
     </RestoredRoot>
   )

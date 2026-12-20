@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
+import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import { BrandSymbol } from './shell/brand-logo.tsx'
 import type { NavController } from './sidebar/nav-controller.ts'
 import { BRAND_TITLE } from './tokens'
 import { Stage3Home, type Stage3HomeProps } from './stage3/Stage3Home.tsx'
+import type { Stage3RunState } from './stage3/Stage3ComposerHost.tsx'
 
 /** Keep the product title while this panel is mounted; restore on unmount. */
 function useBrandTitle(): void {
@@ -57,6 +59,14 @@ export function ComposerBrandButton({ openWorkbench }: { openWorkbench: () => vo
 export interface WorkbenchHomeProps extends Stage3HomeProps {
   /** Optional shell controller used to expose the stable space id to the home/3D layers. */
   nav?: NavController
+  /** Official framework-wired Session provider supplied by the slot runtime. */
+  SessionProvider?: ComponentType<{ readonly session?: SessionReference; readonly children?: ReactNode }>
+  /** Official framework slot renderer for the child `no996.stage3.composer` slot. */
+  renderSlot?: (key: 'no996.stage3.composer', owner: {
+    readonly showTranscript?: boolean
+    readonly onPromptSubmitted?: (sessionId: string) => void
+    readonly onRunStateChange?: (state: Stage3RunState) => void
+  }) => ReactNode
 }
 
 /** All four views follow the actual panel width and reset only on a space change. */

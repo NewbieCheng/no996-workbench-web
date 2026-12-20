@@ -15,6 +15,7 @@ export interface Stage3IslandProps {
   selectedRoleId?: string
   isPreview: boolean
   onSelectRole: (roleId: string) => void
+  onActivateRole?: (roleId: string) => void
   onOpenMember: (memberId: string) => void
   /** Observed owner handoff (member ids) to forward to the first-version island. */
   transfer?: Stage3Transfer
@@ -112,6 +113,7 @@ export function Stage3Island({
   selectedRoleId,
   isPreview,
   onSelectRole,
+  onActivateRole,
   onOpenMember,
   transfer,
   onTransfer,
@@ -218,11 +220,18 @@ export function Stage3Island({
     return visibility.seats.find((seat) => seat.roleId === selectedRoleId)?.memberId
   }, [visibility.seats, selectedRoleId])
 
+  const lastClickRef = useRef<{ roleId: string; at: number } | null>(null)
   const onIslandSelect = (memberId: string) => {
     const seat = visibility.seats.find((item) => item.memberId === memberId)
     if (!seat) return
     if (roleById.has(seat.roleId)) {
+      const now = Date.now()
+      const prev = lastClickRef.current
+      lastClickRef.current = { roleId: seat.roleId, at: now }
       onSelectRole(seat.roleId)
+      if (prev && prev.roleId === seat.roleId && now - prev.at <= 360) {
+        onActivateRole?.(seat.roleId)
+      }
       return
     }
     onOpenMember(memberId)
@@ -293,6 +302,7 @@ export function Stage3Island({
                 data-work-count={seat.taskIds.length}
                 aria-pressed={selected}
                 onClick={() => onSelectRole(seat.roleId)}
+                onDoubleClick={() => onActivateRole?.(seat.roleId)}
               >
                 <span>{seat.roleName}</span>
                 <small>

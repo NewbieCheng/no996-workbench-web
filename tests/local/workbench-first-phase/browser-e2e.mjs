@@ -257,13 +257,28 @@ try {
   await kbSummary.waitFor({ timeout: 10_000 })
   await page.waitForFunction(() => document.querySelector('[data-workbench-memory-summary]')?.getAttribute('data-nwm-side-state') === 'ready', null, { timeout: 10_000 })
   await page.waitForFunction(() => document.querySelector('[data-nkb-sidebar-summary]')?.getAttribute('data-nkb-side-state') === 'bound', null, { timeout: 10000 })
-  const memSummaryText = await memSummary.innerText()
-  for (const expected of ['原生每轮注入', '当前会话最新一轮', '当前会话记忆作用域', '通用（未绑定任何范围）', '待审提案', '暂停本次']) {
-    assert.ok(memSummaryText.includes(expected), `memory right rail shows ${expected}: ${memSummaryText.replace(/\s+/g, ' ').slice(0, 240)}`)
+  const memSection = page.locator('[data-session-panel-section="no996.memory.summary"]').first()
+  await memSection.waitFor({ timeout: 10_000 })
+  const autoRow = memSection.locator('[data-activity-item="auto"]').first()
+  if ((await autoRow.getAttribute('data-expanded')) !== 'true') {
+    await autoRow.locator('button').first().click()
+    await sleep(300)
   }
-  assert.equal(await memSummary.locator('[data-nwm-pending-count]').innerText(), '1', 'pending proposal count is the real pending count')
+  const memSummaryText = await memSection.innerText()
+  for (const expected of ['自动记忆', '原生每轮注入', '会话记忆作用域', '待审提案']) {
+    assert.ok(memSummaryText.includes(expected), `memory right rail shows ${expected}: ${memSummaryText.replace(/\s+/g, ' ').slice(0, 320)}`)
+  }
+  const pendingRow = memSection.locator('[data-activity-item="pending"]').first()
+  await pendingRow.waitFor({ timeout: 10_000 })
+  await page.waitForFunction(
+    () => document.querySelector('[data-session-panel-section="no996.memory.summary"] [data-activity-item="pending"]')?.textContent?.includes('1 条'),
+    null,
+    { timeout: 10_000 },
+  )
+  assert.ok((await pendingRow.innerText()).includes('1 条'), 'pending proposal count is the real pending count')
   await page.waitForFunction(() => document.querySelector('[data-nwm-side-action="pause"]')?.disabled === false, null, { timeout: 10_000 })
   assert.equal(await memSummary.locator('[data-nwm-side-action="pause"]').isDisabled(), false, '暂停本次 is wired to the native turn service')
+  assert.ok(/暂停本次/.test((await memSummary.locator('[data-nwm-side-action="pause"]').getAttribute('aria-label')) || ''), 'pause control announces 暂停本次')
   const kbSummaryText = await kbSummary.innerText()
   assert.equal(await kbSummary.getAttribute('data-nkb-side-session'), SESSION_ID, 'knowledge summary receives the real sessionId')
   // The summary polls the Host independently and may already be ahead of the revision seen on the
@@ -292,7 +307,7 @@ try {
   await page.waitForTimeout(500)
   assert.ok((await kbSummary.innerText()).includes(newNext), 'right-rail next step reflects the external edit')
   assert.ok((await kbSummary.innerText()).includes(deliverableRel.split('/').pop()), 'formal delivery unchanged by the external README edit')
-  assert.ok((await memSummary.innerText()).includes('原生每轮注入'), 'memory right rail stays rendered with native status after knowledge refresh')
+  assert.ok((await memSection.innerText()).includes('原生每轮注入'), 'memory right rail stays rendered with native status after knowledge refresh')
   await page.screenshot({ path: join(evidenceDir, '05-right-rail-after-external-edit.png') })
   checks.push(`right-rail-auto-refresh-${measurements.rightRailExternalRefreshMs}ms`)
 

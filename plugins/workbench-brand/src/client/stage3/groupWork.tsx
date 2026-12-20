@@ -1,5 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { CheckSquare, Maximize2, MessageSquare, PanelRight, Search, Users } from 'lucide-react'
+import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { ChatDockPresentation } from '../chat/state.ts'
 import type { NativeMember, NativeTask, Stage3Role, Stage3Template } from './api.ts'
+import type { Stage3RunState } from './Stage3ComposerHost.tsx'
+import { focusOfficialComposer } from './agentRouting.ts'
 
 interface TeamViewProps {
   template: Stage3Template | null
@@ -20,8 +25,24 @@ interface TeamViewProps {
 
 export interface GroupWorkProps extends TeamViewProps {
   templates?: Stage3Template[]
+  architectureName?: string
   selectedRole: Stage3Role | null
   selectedMember?: NativeMember
+  runningSessionIds?: readonly string[]
+  activeGroupRoleId?: string
+  onSelectGroupRole?: (roleId: string) => void
+  onMentionRole?: (roleId: string) => void
+  onOpenAgentChat?: (roleId: string, presentation?: ChatDockPresentation) => void
+  chatDockOpen?: boolean
+  onCloseChatDock?: () => void
+  retainedSession?: SessionReference | null
+  SessionProvider?: ComponentType<{ readonly session?: SessionReference; readonly children?: ReactNode }>
+  renderSlot?: (key: 'no996.stage3.composer', owner: {
+    readonly showTranscript?: boolean
+    readonly onPromptSubmitted?: (sessionId: string) => void
+    readonly onRunStateChange?: (state: Stage3RunState) => void
+  }) => ReactNode
+  onRunStateChange?: (state: Stage3RunState) => void
 }
 
 export interface TeamWorkProps extends TeamViewProps {
@@ -102,56 +123,232 @@ function TaskList({ view, tasks }: { view: TeamViewProps; tasks: NativeTask[] })
   )
 }
 
-/** The shared board never copies messages, attachments or approval state. */
+/**
+ * WeChat-Desktop-inspired Work Group view that embeds the REAL official DSH
+ * conversation (`conversation.content`, `showTranscript: true`) instead of
+ * reinventing a chat stream or composer.
+ */
 export function GroupWork(view: GroupWorkProps) {
-  const { roles, selectedRole, selectedMember, tasks, boundMembers = {} } = view
-  const [filterRoot, setFilterRoot] = useState('')
-  const filtered = !!selectedMember && !!filterRoot && filterRoot === view.boundSessionId
+  const {
+    roles,
+    tasks,
+    boundMembers = {},
+    boundSessionId,
+    architectureName = '协作团队',
+    runningSessionIds = [],
+    activeGroupRoleId = '',
+    onSelectGroupRole,
+    onMentionRole,
+    onOpenAgentChat,
+    chatDockOpen = false,
+    onCloseChatDock,
+    retainedSession,
+    SessionProvider,
+    renderSlot,
+    onRunStateChange,
+  } = view
+
+  const [query, setQuery] = useState('')
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const chatRef = useRef<HTMLDivElement>(null)
+
+  const filteredRoles = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return roles
+    return roles.filter(r =>
+      r.name.toLowerCase().includes(q)
+      || r.duty.toLowerCase().includes(q)
+      || (boundMembers[r.id] && memberLabel(boundMembers[r.id]!).toLowerCase().includes(q)),
+    )
+  }, [roles, boundMembers, query])
+
+  const activeRole = activeGroupRoleId ? roles.find(r => r.id === activeGroupRoleId) ?? null : null
+  const activeMember = activeRole ? boundMembers[activeRole.id] : undefined
+  const activeContinuable = Boolean(activeRole && !activeRole.lead && activeMember?.mode === 'continuable')
+  const isGroupRunning = runningSessionIds.includes(boundSessionId)
+  const inProgressCount = tasks.filter(t => t.status === 'in_progress').length
+
+  const headerTitle = activeContinuable && activeRole
+    ? `${activeRole.name} · 专属会话`
+    : `${architectureName}工作群 (${roles.length || 1})`
+
+  const headerSubtitle = activeContinuable && activeRole
+    ? activeRole.duty
+    : activeRole && !activeRole.lead
+      ? `当前聚焦：@${activeRole.name} · 在下方 @ 可直接向该成员派单`
+      : inProgressCount > 0
+        ? `${inProgressCount} 项任务进行中 · 共 ${tasks.length} 项共享任务`
+        : tasks.length > 0
+          ? `共 ${tasks.length} 项共享任务 · 支持 @成员 定向协作`
+          : '输入需求由团队主管调度，或点击下方 @ 快捷指定成员'
+
   return (
-    <section className="no996-s3-groupView" data-stage3-group="" aria-label="工作群">
-      {!roles.length ? <EmptyTeam view={view} /> : (
-        <div className="no996-s3-group">
-          <div className="no996-s3-group__members" role="group" aria-label="当前团队成员">
-            <div className="no996-s3-group__membersHead"><strong>成员 · {roles.length}</strong></div>
-            {roles.map(role => {
-              const member = boundMembers[role.id]
-              const selected = role.id === selectedRole?.id
-              return (
-                <button key={role.id} type="button" className={`no996-s3-memberChip${selected ? ' is-selected' : ''}`}
-                  data-stage3-group-member={role.id} aria-pressed={selected}
-                  onClick={event => view.onSelectRole(role.id, event.currentTarget)}>
-                  <span className="no996-s3-node__avatar" aria-hidden="true">{role.name.slice(0, 1)}</span>
-                  <span className="no996-s3-memberChip__name">{role.name}</span>
-                  <small className="no996-s3-memberChip__state">{member && memberLabel(member)} · {ownedBy(tasks, member).length} 项任务</small>
-                </button>
-              )
-            })}
-          </div>
-          <div className="no996-s3-group__feed">
-            {selectedRole && <div className="no996-s3-group__bar">
-              <div className="no996-s3-group__recipient">
-                <span className="no996-s3-recipient" data-stage3-recipient={selectedRole.id}>{selectedRole.name}</span>
-                <span className="no996-s3-group__sub">{selectedRole.duty}</span>
-              </div>
-              <div className="no996-s3-group__actions"><MemberActions view={view} role={selectedRole} /></div>
-            </div>}
-            <div className="no996-s3-group__tabs" role="group" aria-label="任务范围">
-              <button type="button" aria-pressed={!filtered} className={`no996-s3-group__tab${!filtered ? ' is-active' : ''}`}
-                onClick={() => setFilterRoot('')}>全部任务</button>
-              <button type="button" aria-pressed={filtered} disabled={!selectedMember} className={`no996-s3-group__tab${filtered ? ' is-active' : ''}`}
-                onClick={() => setFilterRoot(view.boundSessionId)}>当前成员</button>
-              <span className="no996-s3-group__tabSpacer" />
-              <button type="button" className="no996-s3__link" data-stage3-group-review=""
-                onClick={() => selectedMember?.mode === 'continuable' ? view.onOpenMember(selectedMember.id) : view.onOpenConversation}>
-                {selectedMember?.mode === 'continuable' ? '查看成员成果' : '查看主对话'}</button>
-            </div>
-            <div className="no996-s3-group__activity" data-stage3-group-activity="" role="region" aria-label="共享任务">
-              {view.projectionError && <button type="button" className="no996-s3__link" onClick={view.onRefreshProjection}>重试读取</button>}
-              <TaskList view={view} tasks={filtered ? ownedBy(tasks, selectedMember) : tasks} />
-            </div>
-          </div>
+    <section className="no996-s3-wx" data-stage3-group="" aria-label="工作群">
+      <aside className="no996-s3-wx__aside" aria-label="群聊与成员列表">
+        <div className="no996-s3-wx__search">
+          <Search size={14} strokeWidth={1.8} className="no996-s3-wx__searchIcon" aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+            placeholder="搜索成员或群聊…"
+            aria-label="搜索成员或群聊"
+          />
         </div>
-      )}
+
+        <div className="no996-s3-wx__list" role="list">
+          <button
+            type="button"
+            role="listitem"
+            className={`no996-s3-wx__row${!activeContinuable && !activeGroupRoleId ? ' is-active' : ''}`}
+            onClick={() => onSelectGroupRole?.('')}
+          >
+            <span className="no996-s3-wx__avatar is-group" aria-hidden="true">
+              <Users size={16} strokeWidth={1.9} />
+              {isGroupRunning ? <span className="no996-s3-wx__dot" /> : null}
+            </span>
+            <span className="no996-s3-wx__rowBody">
+              <span className="no996-s3-wx__rowTop">
+                <strong>全员工作群</strong>
+                <span className="no996-s3-wx__badge is-group">{roles.length || 1} 人</span>
+              </span>
+              <span className="no996-s3-wx__rowDesc">
+                {isGroupRunning ? '主管协作处理中…' : `${architectureName} · ${tasks.length} 项任务`}
+              </span>
+            </span>
+          </button>
+
+          <div className="no996-s3-wx__sectionLabel">团队成员 · {filteredRoles.length}</div>
+
+          {filteredRoles.map((role) => {
+            const member = boundMembers[role.id]
+            const isContinuable = !role.lead && member?.mode === 'continuable'
+            const isRunning = Boolean(member ? runningSessionIds.includes(member.id) : (role.lead && isGroupRunning))
+            const taskCount = ownedBy(tasks, member).length
+            const selected = activeGroupRoleId === role.id
+            return (
+              <button
+                key={role.id}
+                type="button"
+                role="listitem"
+                data-stage3-group-member={role.id}
+                className={`no996-s3-wx__row${selected ? ' is-active' : ''}`}
+                onClick={() => {
+                  view.onSelectRole(role.id)
+                  onSelectGroupRole?.(role.id)
+                }}
+                onDoubleClick={() => {
+                  view.onSelectRole(role.id)
+                  onSelectGroupRole?.(role.id)
+                  requestAnimationFrame(() => focusOfficialComposer(chatRef.current))
+                }}
+              >
+                <span className={`no996-s3-wx__avatar${role.lead ? ' is-lead' : ''}`} aria-hidden="true">
+                  {role.name.slice(0, 1)}
+                  {isRunning ? <span className="no996-s3-wx__dot" /> : null}
+                </span>
+                <span className="no996-s3-wx__rowBody">
+                  <span className="no996-s3-wx__rowTop">
+                    <strong>{role.name}</strong>
+                    <span className={`no996-s3-wx__badge${isContinuable ? ' is-direct' : ''}`}>
+                      {role.lead ? '主管' : isContinuable ? '可直聊' : '主控调度'}
+                    </span>
+                  </span>
+                  <span className="no996-s3-wx__rowDesc">
+                    {isRunning ? '正在执行…' : taskCount > 0 ? `${taskCount} 项任务 · ${role.duty}` : role.duty}
+                  </span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </aside>
+
+      <div className="no996-s3-wx__main">
+        <header className="no996-s3-wx__head">
+          <div className="no996-s3-wx__headInfo">
+            <strong>{headerTitle}</strong>
+            <span>{headerSubtitle}</span>
+          </div>
+          <div className="no996-s3-wx__headActions">
+            <button
+              type="button"
+              className={`no996-s3-wx__toolBtn${drawerOpen ? ' is-active' : ''}`}
+              aria-expanded={drawerOpen}
+              onClick={() => setDrawerOpen((v) => !v)}
+              title="展开或收起共享任务看板"
+            >
+              <CheckSquare size={14} strokeWidth={1.85} aria-hidden="true" />
+              <span>任务看板 ({tasks.length})</span>
+            </button>
+            <button
+              type="button"
+              className="no996-s3-wx__toolBtn"
+              onClick={() => onOpenAgentChat ? onOpenAgentChat(activeRole?.id ?? roles[0]?.id ?? 'lead', 'dock') : view.onOpenConversation()}
+              title="在右侧协作面板打开"
+            >
+              <PanelRight size={14} strokeWidth={1.85} aria-hidden="true" />
+              <span>侧栏</span>
+            </button>
+            <button
+              type="button"
+              className="no996-s3-wx__toolBtn"
+              onClick={() => onOpenAgentChat ? onOpenAgentChat(activeRole?.id ?? roles[0]?.id ?? 'lead', 'float') : view.onOpenConversation()}
+              title="在悬浮对话窗中打开"
+            >
+              <Maximize2 size={13} strokeWidth={1.85} aria-hidden="true" />
+              <span>浮窗</span>
+            </button>
+          </div>
+        </header>
+
+        <div className="no996-s3-wx__body">
+          <div className="no996-s3-wx__chat" ref={chatRef} data-stage3-group-activity="">
+            {chatDockOpen ? (
+              <div className="no996-s3-wx__elsewhere">
+                <MessageSquare size={28} strokeWidth={1.5} aria-hidden="true" />
+                <strong>当前会话已在右侧分屏 / 悬浮窗中打开</strong>
+                <p>为保持同一会话只有一个输入框，此处已自动暂停内嵌。</p>
+                {onCloseChatDock ? (
+                  <button type="button" className="no996-s3__btn no996-s3__btn--primary no996-s3__btn--small" onClick={onCloseChatDock}>
+                    切回工作群
+                  </button>
+                ) : null}
+              </div>
+            ) : retainedSession && SessionProvider && renderSlot ? (
+              <SessionProvider session={retainedSession}>
+                {renderSlot('no996.stage3.composer', {
+                  showTranscript: true,
+                  onRunStateChange,
+                })}
+              </SessionProvider>
+            ) : (
+              <div className="no996-s3-wx__elsewhere">
+                <MessageSquare size={28} strokeWidth={1.5} aria-hidden="true" />
+                <strong>正在连接工作群会话…</strong>
+                <p>连接完成后将直接呈现官方 DSH 群聊消息流与原生输入框。</p>
+                <button type="button" className="no996-s3__btn no996-s3__btn--small" onClick={view.onOpenConversation}>
+                  打开主对话
+                </button>
+              </div>
+            )}
+          </div>
+
+          {drawerOpen ? (
+            <aside className="no996-s3-wx__drawer" aria-label="共享任务看板">
+              <div className="no996-s3-wx__drawerHead">
+                <strong>共享任务 · {tasks.length}</strong>
+                <button type="button" className="no996-s3__link" disabled={view.projectionLoading} onClick={view.onRefreshProjection}>
+                  {view.projectionLoading ? '刷新中…' : '刷新'}
+                </button>
+              </div>
+              <div className="no996-s3-wx__drawerBody">
+                <TaskList view={view} tasks={activeContinuable ? ownedBy(tasks, activeMember) : tasks} />
+              </div>
+            </aside>
+          ) : null}
+        </div>
+      </div>
     </section>
   )
 }

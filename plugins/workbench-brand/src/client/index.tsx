@@ -47,6 +47,7 @@ import { NavEditorOverlay, SidebarSettingsSection } from './sidebar/NavEditor.ts
 import { BRAND_TITLE, PANEL_ID, THEME_SOURCE, TOKEN_OVERRIDES } from './tokens'
 import { BrandName, ComposerBrandButton, HeroBrandMark, WorkbenchHome } from './views.tsx'
 import { ChaseHeroFrame } from './ChaseHeroFrame.tsx'
+import { Stage3ComposerHost } from './stage3/Stage3ComposerHost.tsx'
 import { registerNativeChat, type NativeChatDockHandle } from './chat/index.ts'
 import { STUDIO_PAGES, StudioIcon, findStudioPage, type StudioPageId } from './studios/index.ts'
 import { platformIconForPanelId } from './design-kit/index.ts'
@@ -359,11 +360,23 @@ export function apply(ctx: any): void {
     const dispose = ctx.slots.register({
       name: 'main',
       key: PANEL_ID,
+      children: {
+        'no996.stage3.composer': {
+          kind: 'single',
+          scope: 'session',
+          inject: {
+            openWorkspace: (workspaceId: string) => uiWorkspace?.openWorkspace?.(workspaceId),
+          },
+        },
+      },
       inject: () => ({ openConversation, openPlugins, sessions, uiWorkspace, nav, chatDock, sessionStatus: readService('uiSession.sessionStatus') }),
     }, WorkbenchHome)
+    const disposeComposer = ctx.slots.inject('no996.stage3.composer', () =>
+      ctx.slots.register({ name: 'no996.stage3.composer' }, Stage3ComposerHost))
     const stopLanding = landOnWorkbench(ctx)
     return () => {
       stopLanding()
+      disposeComposer?.()
       dispose()
     }
   }), 'no996-workbench-brand: main workbench panel')

@@ -33,6 +33,10 @@ npm start
 | [记忆](plugins/workbench-memory/README.md) · [知识库](plugins/workbench-knowledge/README.md) | MyBrain、自动召回、本地资料检索与授权归集 |
 | [预览包](plugins/workbench-views/README.md) | 仅开发时显式加载 [离线参考页](src/features/)，不在以上六个默认插件中 |
 
+## 提交前
+
+用 `git status --short` 核对改动。保留锁文件、全部自有插件（含预览包）及已跟踪的构建产物。依赖缓存、核验截图、部署配置、数据和交付包留在本机，见[忽略规则](.gitignore)。自定义 `--home` 和备份目录请放在仓库外，勿分享一次性入口。
+
 ## 按需查阅
 
 [界面修改](docs/ui-guidelines.md) · [空间隔离](docs/04-spaces.md) · [升级与分发](docs/06-upgrades.md) · [补丁与撤销](docs/08-reuse-patches.md) · [本地验证用例](tests/local/)

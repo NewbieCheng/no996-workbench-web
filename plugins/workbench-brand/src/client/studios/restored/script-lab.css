@@ -41,8 +41,53 @@ html.dark .no996-restored.slr-root--video {
   --slr-red: #ff5c72;
 }
 
-/* Live mode is intentionally fixed dark regardless of the global theme. */
-.no996-restored.slr-root--live,
+/* Live mode follows Light (mint-emerald) and Dark (navy broadcast desk) themes. */
+.no996-restored.slr-root--live {
+  color-scheme: light;
+  --background: #f5fbf9;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0d9488;
+  --primary-foreground: #ffffff;
+  --secondary: rgba(13, 148, 136, 0.08);
+  --secondary-foreground: #0f172a;
+  --muted: rgba(15, 23, 42, 0.04);
+  --muted-foreground: #64748b;
+  --accent: rgba(13, 148, 136, 0.12);
+  --accent-foreground: #0f766e;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: rgba(15, 23, 42, 0.09);
+  --input: rgba(15, 23, 42, 0.14);
+  --ring: rgba(13, 148, 136, 0.45);
+  --radius: 10px;
+  --slr-acc: #0d9488;
+  --slr-acc2: #10b981;
+  --slr-onacc: #ffffff;
+  --slr-glow: rgba(13, 148, 136, 0.14);
+  --slr-surface: #ffffff;
+  --slr-panel: #e8f6f1;
+  --slr-line: rgba(15, 23, 42, 0.09);
+  --slr-ink: #0f172a;
+  --slr-mute: #64748b;
+  --slr-hov: rgba(13, 148, 136, 0.06);
+  --slr-box-radius: 16px;
+  --slr-btn-radius: 10px;
+  --slr-red: #dc2626;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  color: var(--foreground);
+  background:
+    radial-gradient(960px 440px at 8% 0%, rgba(16, 185, 129, 0.10), transparent 70%),
+    linear-gradient(180deg, #f3faf7 0%, #f8fbfa 100%);
+  border-radius: 0;
+}
+
 body[data-ds-dark-theme] .no996-restored.slr-root--live,
 html.dark .no996-restored.slr-root--live {
   color-scheme: dark;
@@ -79,16 +124,10 @@ html.dark .no996-restored.slr-root--live {
   --slr-box-radius: 10px;
   --slr-btn-radius: 8px;
   --slr-red: #ff5c72;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  min-height: 100%;
-  color: var(--foreground);
   background:
     radial-gradient(1100px 520px at 88% -10%, rgba(110, 92, 240, 0.16), transparent 68%),
     radial-gradient(900px 420px at 6% 0%, rgba(45, 212, 191, 0.13), transparent 70%),
     linear-gradient(180deg, #0a1226 0%, #080e1d 58%, #070b17 100%);
-  border-radius: 0;
 }
 
 .no996-restored .slr-page {

@@ -8,6 +8,8 @@
  */
 import type { Stage3Role, Stage3Template } from './api.ts'
 
+export const TASK_BOARD_NODE_ID = '__task_board__'
+
 export type BoardOrientation = 'horizontal' | 'vertical'
 export type BoardPoint = { x: number; y: number }
 export type BoardRect = BoardPoint & { w: number; h: number }
@@ -349,17 +351,24 @@ function buildEdges(
 }
 
 /**
- * Build the complete board layout.
- * World width/height stay stable under node moves (nodes are clamped inside
- * the padded world), so dragging never triggers a disorienting refit.
+ * Build the complete hub-and-spoke board layout matching DSH Agent Teams:
+ *   Tier 0: Lead (`团队主管`)
+ *   Tier 1: Shared Task Board hub (`__task_board__`)
+ *   Tier 2: Members fanning out below with zero-crossing orthogonal bus connectors
  */
 export function buildBoardLayout(template: Stage3Template | null, options: BoardLayoutOptions = {}): BoardLayout {
   const roles = template?.roles ?? []
   const widthHint = typeof options.width === 'number' && options.width > 0 ? options.width : 1200
   const derived = metricsForWidth(widthHint)
-  const orientation = options.orientation ?? derived.orientation
-  const metrics: BoardMetrics = { ...derived.metrics, ...(options.metrics ?? {}) }
-  if (orientation === 'horizontal') metrics.wrap = 1
+  const orientation: BoardOrientation = 'vertical'
+  const metrics: BoardMetrics = {
+    nodeW: derived.metrics.nodeW,
+    nodeH: derived.metrics.nodeH,
+    colGap: widthHint >= 940 ? 28 : 22,
+    rowGap: widthHint >= 940 ? 48 : 40,
+    wrap: widthHint >= 940 ? Math.max(4, roles.length) : widthHint >= 560 ? 3 : 2,
+    ...(options.metrics ?? {}),
+  }
   const moves = options.moves ?? {}
   const lead = roles.find((role) => role.lead) ?? roles[0] ?? null
   const leadId = lead?.id ?? ''
@@ -378,86 +387,141 @@ export function buildBoardLayout(template: Stage3Template | null, options: Board
     }
   }
 
-  const edgesRaw = roleEdges(template, roles)
-  const columnMap = assignColumns(roles, edgesRaw)
-  const columns = orderColumns(roles, edgesRaw, columnMap)
+  const members = roles.filter((role) => role.id !== leadId)
   const nodeW = metrics.nodeW
   const nodeH = metrics.nodeH
+  const hubW = Math.max(nodeW + 56, 268)
+  const hubH = 74
   const { colGap, rowGap } = metrics
+  const margin = 28
+  const padding: BoardPadding = { top: margin, right: margin, bottom: margin, left: margin }
 
-  // Determine lane reserves before final node placement.
-  const backwardReturn = edgesRaw.filter((edge) => edge.kind === 'return').length
-  const backwardOther = edgesRaw.filter((edge) => {
-    if (edge.kind === 'return') return false
-    const fromCol = columnMap.get(edge.from) ?? 0
-    const toCol = columnMap.get(edge.to) ?? 0
-    return toCol <= fromCol
-  }).length
-
-  const margin = orientation === 'horizontal' ? 28 : 22
-  let padding: BoardPadding
-  if (orientation === 'horizontal') {
-    const topReserve = backwardOther > 0 ? 12 + backwardOther * 16 : 0
-    const bottomReserve = backwardReturn > 0 ? 12 + backwardReturn * 16 : 0
-    padding = { top: 24 + topReserve, right: 28, bottom: 24 + bottomReserve, left: 28 }
-  } else {
-    const rightReserve = backwardOther + backwardReturn > 0 ? 12 + (backwardOther + backwardReturn) * 16 : 0
-    padding = { top: margin, right: margin + rightReserve, bottom: margin, left: margin }
+  const perRow = members.length > 0 ? Math.min(members.length, Math.max(1, Math.floor(metrics.wrap))) : 0
+  const memberRows: Stage3Role[][] = []
+  for (let i = 0; i < members.length; i += Math.max(1, perRow)) {
+    memberRows.push(members.slice(i, i + Math.max(1, perRow)))
   }
 
-  let width = 0
-  let height = 0
+  const maxRowCount = Math.max(1, ...memberRows.map((row) => row.length))
+  const membersBandW = members.length > 0 ? maxRowCount * nodeW + (maxRowCount - 1) * colGap : nodeW
+  const innerW = Math.max(nodeW, hubW, membersBandW)
+  const width = padding.left + innerW + padding.right
+
+  const memberBandH = memberRows.length > 0
+    ? memberRows.length * nodeH + (memberRows.length - 1) * Math.max(24, Math.round(rowGap * 0.6))
+    : 0
+  const totalInnerH = nodeH + rowGap + hubH + (memberRows.length > 0 ? rowGap + memberBandH : 0)
+  const height = padding.top + totalInnerH + padding.bottom
+
   const nodes: Record<string, BoardRect> = {}
   const order: string[] = []
+  const columns: string[][] = [[leadId], [TASK_BOARD_NODE_ID]]
 
-  if (orientation === 'horizontal') {
-    const maxRows = Math.max(1, ...columns.map((column) => column.length))
-    const maxColHeight = maxRows * nodeH + (maxRows - 1) * rowGap
-    const colCount = columns.length
-    width = padding.left + colCount * nodeW + Math.max(0, colCount - 1) * colGap + padding.right
-    height = padding.top + maxColHeight + padding.bottom
-    columns.forEach((column, colIndex) => {
-      const x = padding.left + colIndex * (nodeW + colGap)
-      const columnHeight = column.length * nodeH + Math.max(0, column.length - 1) * rowGap
-      const yStart = padding.top + (maxColHeight - columnHeight) / 2
-      column.forEach((roleId, rowIndex) => {
-        const base: BasePosition = { x, y: yStart + rowIndex * (nodeH + rowGap) }
-        const move = moves[roleId]
-        const movedX = clamp(base.x + (move?.dx ?? 0), padding.left, width - padding.right - nodeW)
-        const movedY = clamp(base.y + (move?.dy ?? 0), padding.top, height - padding.bottom - nodeH)
-        nodes[roleId] = { x: movedX, y: movedY, w: nodeW, h: nodeH }
-        order.push(roleId)
-      })
-    })
-  } else {
-    const wrap = Math.max(1, Math.floor(metrics.wrap))
-    const rows: string[][] = []
-    for (const column of columns) {
-      for (let start = 0; start < column.length; start += wrap) {
-        rows.push(column.slice(start, start + wrap))
+  // Tier 0: Lead centered at top
+  const leadMove = moves[leadId]
+  nodes[leadId] = {
+    x: clamp(padding.left + (innerW - nodeW) / 2 + (leadMove?.dx ?? 0), padding.left, width - padding.right - nodeW),
+    y: clamp(padding.top + (leadMove?.dy ?? 0), padding.top, height - padding.bottom - nodeH),
+    w: nodeW,
+    h: nodeH,
+  }
+  order.push(leadId)
+
+  // Tier 1: Shared Task Board hub centered below Lead
+  const hubBaseY = padding.top + nodeH + rowGap
+  const hubMove = moves[TASK_BOARD_NODE_ID]
+  nodes[TASK_BOARD_NODE_ID] = {
+    x: clamp(padding.left + (innerW - hubW) / 2 + (hubMove?.dx ?? 0), padding.left, width - padding.right - hubW),
+    y: clamp(hubBaseY + (hubMove?.dy ?? 0), padding.top, height - padding.bottom - hubH),
+    w: hubW,
+    h: hubH,
+  }
+  order.push(TASK_BOARD_NODE_ID)
+
+  // Tier 2: Non-lead members fanned out in centered horizontal row(s)
+  const memberStartY = hubBaseY + hubH + rowGap
+  const subRowGap = Math.max(24, Math.round(rowGap * 0.6))
+  memberRows.forEach((row, rowIndex) => {
+    const rowIds = row.map((role) => role.id)
+    columns.push(rowIds)
+    const rowW = row.length * nodeW + (row.length - 1) * colGap
+    const xStart = padding.left + (innerW - rowW) / 2
+    const y = memberStartY + rowIndex * (nodeH + subRowGap)
+    row.forEach((role, colIndex) => {
+      const move = moves[role.id]
+      nodes[role.id] = {
+        x: clamp(xStart + colIndex * (nodeW + colGap) + (move?.dx ?? 0), padding.left, width - padding.right - nodeW),
+        y: clamp(y + (move?.dy ?? 0), padding.top, height - padding.bottom - nodeH),
+        w: nodeW,
+        h: nodeH,
       }
+      order.push(role.id)
+    })
+  })
+
+  // Zero-crossing orthogonal bus connectors
+  const edges: BoardEdge[] = []
+  const leadRect = nodes[leadId]!
+  const hubRect = nodes[TASK_BOARD_NODE_ID]!
+  const trunkFrom = { x: leadRect.x + leadRect.w / 2, y: leadRect.y + leadRect.h }
+  const trunkTo = { x: hubRect.x + hubRect.w / 2, y: hubRect.y }
+  edges.push({
+    key: `deliver:${leadId}->${TASK_BOARD_NODE_ID}`,
+    from: leadId,
+    to: TASK_BOARD_NODE_ID,
+    kind: 'deliver',
+    label: '',
+    path: Math.abs(trunkFrom.x - trunkTo.x) < 1
+      ? `M${trunkFrom.x} ${trunkFrom.y}L${trunkTo.x} ${trunkTo.y}`
+      : `M${trunkFrom.x} ${trunkFrom.y}C${trunkFrom.x} ${(trunkFrom.y + trunkTo.y) / 2} ${trunkTo.x} ${(trunkFrom.y + trunkTo.y) / 2} ${trunkTo.x} ${trunkTo.y}`,
+    fromPoint: trunkFrom,
+    toPoint: trunkTo,
+    route: 'forward',
+    lane: 0,
+    span: Math.hypot(trunkTo.x - trunkFrom.x, trunkTo.y - trunkFrom.y),
+  })
+
+  const busOrigin = { x: hubRect.x + hubRect.w / 2, y: hubRect.y + hubRect.h }
+  const firstRowTop = memberStartY
+  const busY = busOrigin.y + Math.max(16, (firstRowTop - busOrigin.y) / 2)
+
+  for (const role of members) {
+    const rect = nodes[role.id]
+    if (!rect) continue
+    const target = { x: rect.x + rect.w / 2, y: rect.y }
+    const dx = target.x - busOrigin.x
+    const r = Math.min(12, Math.abs(dx) / 2, Math.max(4, Math.abs(busY - busOrigin.y) / 2))
+    let path: string
+    if (Math.abs(dx) < 2) {
+      path = `M${busOrigin.x} ${busOrigin.y}L${target.x} ${target.y}`
+    } else {
+      const dir = dx > 0 ? 1 : -1
+      const yMid = target.y < busY ? (busOrigin.y + target.y) / 2 : busY
+      path = [
+        `M${busOrigin.x} ${busOrigin.y}`,
+        `L${busOrigin.x} ${yMid - r}`,
+        `Q${busOrigin.x} ${yMid} ${busOrigin.x + dir * r} ${yMid}`,
+        `L${target.x - dir * r} ${yMid}`,
+        `Q${target.x} ${yMid} ${target.x} ${yMid + r}`,
+        `L${target.x} ${target.y}`,
+      ].join(' ')
     }
-    const maxPerRow = Math.max(1, ...rows.map((row) => row.length))
-    const maxRowWidth = maxPerRow * nodeW + (maxPerRow - 1) * colGap
-    width = padding.left + maxRowWidth + padding.right
-    height = padding.top + rows.length * nodeH + Math.max(0, rows.length - 1) * rowGap + padding.bottom
-    rows.forEach((row, rowIndex) => {
-      const rowWidth = row.length * nodeW + Math.max(0, row.length - 1) * colGap
-      const xStart = padding.left + (maxRowWidth - rowWidth) / 2
-      const y = padding.top + rowIndex * (nodeH + rowGap)
-      row.forEach((roleId, colIndex) => {
-        const base: BasePosition = { x: xStart + colIndex * (nodeW + colGap), y }
-        const move = moves[roleId]
-        const movedX = clamp(base.x + (move?.dx ?? 0), padding.left, width - padding.right - nodeW)
-        const movedY = clamp(base.y + (move?.dy ?? 0), padding.top, height - padding.bottom - nodeH)
-        nodes[roleId] = { x: movedX, y: movedY, w: nodeW, h: nodeH }
-        order.push(roleId)
-      })
+    const kind: BoardEdgeKind = role.reviewer ? 'review' : 'deliver'
+    edges.push({
+      key: `${kind}:${TASK_BOARD_NODE_ID}->${role.id}`,
+      from: TASK_BOARD_NODE_ID,
+      to: role.id,
+      kind,
+      label: '',
+      path,
+      fromPoint: busOrigin,
+      toPoint: target,
+      route: 'forward',
+      lane: 0,
+      span: Math.hypot(dx, target.y - busOrigin.y),
     })
   }
 
-  void leadId
-  const edges = buildEdges(edgesRaw, nodes, columnMap, orientation, padding, width, height)
   return { orientation, width, height, nodes, order, columns, edges, padding, metrics }
 }
 

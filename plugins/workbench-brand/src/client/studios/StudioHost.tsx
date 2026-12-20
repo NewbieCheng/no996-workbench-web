@@ -28,6 +28,14 @@ import { RestoredWechatStudio } from './restored/wechat-article.tsx'
 import { RestoredVoiceStudio } from './restored/voice.tsx'
 import { RestoredDigitalHumanStudio } from './restored/digital-human.tsx'
 import { RestoredExtensionStudio } from './restored/extension.tsx'
+import {
+  RestoredDetailPageStudio,
+  RestoredPosterRemakeStudio,
+  RestoredPostersStudio,
+  RestoredProductImagesStudio,
+} from './restored/visual-studios.tsx'
+import { RestoredProductHubStudio } from './restored/product-hub.tsx'
+import { RestoredCopyStudio } from './restored/copy-studio.tsx'
 import { StudioIcon } from './icons.tsx'
 import { useStudioStyle } from './useStudioStyle.ts'
 import type { StudioActions, StudioHostProps, StudioPageProps } from './types.ts'
@@ -203,22 +211,22 @@ export function StudioHost({ pageId, context, actions, injectStyle = true }: Stu
     return <RestoredPersonaStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'product-hub') {
-    return <ProductHubStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredProductHubStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'position') {
     return <RestoredPositionStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'product-images') {
-    return <ProductImagesStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredProductImagesStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'posters') {
-    return <PostersStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredPostersStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'poster-remake') {
-    return <PosterRemakeStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredPosterRemakeStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'detail-page') {
-    return <DetailPageStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredDetailPageStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'video-script') {
     return <RestoredVideoScriptStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
@@ -233,7 +241,7 @@ export function StudioHost({ pageId, context, actions, injectStyle = true }: Stu
     return <RestoredWechatStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'copy') {
-    return <CopyStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredCopyStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   return <StudioPlaceholder page={page} actions={actions} injectStyle={injectStyle} />
 }

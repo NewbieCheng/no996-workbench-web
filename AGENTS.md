@@ -23,3 +23,27 @@
 - 不读取桌面凭据或个人 profile，不记录密钥、账号、私人素材或本机绝对路径。未经要求不提交、推送或发布。
 - 只用 `feat/desktop-plugin` 和 `collab/desktop-plugin`。明确要求推送时先核对 `git branch -vv`、`git status`，显式同步这两个分支；禁止默认推送、`--all`、`--mirror`。未经另行明确授权，不向 `main` 推送、强推、合并或提合并请求。
 - 推送须包含全部自有插件（含 views）及对应已跟踪构建产物，勿漏独立插件。不提交 `dist/`、`.verify/`、`.local`、数据目录或独立交付包，发布附件另批。
+
+## 本地开发模型共享配置（不入库）
+
+启动器（`server/workbench-app/adapter.ts` → `dev-models-seed.ts`）每次启动空间时自动读取仓库根下已 gitignore 的 `.local/dev-models.json`：密钥幂等写入 `<DSH_HOME>/.env`（优先级低于官方设置页写入的 `.credentials.yaml`），非密钥模型定义生成 `<runtimeDir>/dev-models.patch.yml` 覆盖 `llm-pi-ai`。严禁提交真实 Key，配置模板如下：
+
+```json
+{
+  "providers": {
+    "opencode-go": {
+      "apiKeyEnv": "OPENCODE_GO_API_KEY",
+      "apiKey": "<YOUR_API_KEY>",
+      "models": [
+        {
+          "id": "subq-savant-1.4-free",
+          "name": "SubQ Savant 1.4 Free",
+          "contextWindow": 1048576,
+          "maxTokens": 65536,
+          "input": ["text", "image"]
+        }
+      ]
+    }
+  }
+}
+```

@@ -1,52 +1,56 @@
-# Logs
-logs
+# 依赖、索引和临时构建；自有插件的 lib/、入口和映射文件随源码保留。
+node_modules/
+.pnpm-store/
+.codegraph/
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# 本机验证、日志和测试报告
+.verify/
+coverage/
+playwright-report/
+test-results/
+logs/
 *.log
-npm-debug.log*
-yarn-debug.log*
+*-debug.log*
 yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-deploy/artifact.tar.gz
-deploy/artifact.sha256
+# 配置、凭据与工作台数据。自定义 --home 请放在仓库外。
+.local/
 *.local
+.env
+.env.*
+!.env.example
+!.env.sample
+open-url.txt
+/.no996-workbench/
+/.no996-workbench-data/
+/No996Workbench/
+/.dsh/
+/data/
+/spaces/
+/backups/
 
-# 部署说明含服务器地址、SSH 与目录布局，只保留在本机，不入库。
+# 本机部署、历史归档与独立交付包
 /DEPLOYMENT.md
-# 部署主机与本机发布清单，只保留在本机。
 /deploy/local.config.json
 /deploy/latest-release.json
+/deploy/artifact.tar.gz
+/deploy/artifact.sha256
+/docs/archive/
+/*.zip
+/*.tar.gz
+*.tgz
 
-# 本机核验产物（截图、检查日志、一次性驱动脚本）。
-# 早期已跟踪的 .verify/shots 等文件保留在库里；新产物不再入库。
-.verify/*.txt
-.verify/digital-human-*.cjs
-.verify/digital-human-*.tsx
-.verify/digital-human-*.html
-.verify/ip-video-*.txt
-# 整目录的核验批次（截图、构建快照、一次性检查脚本）同样不入库。
-.verify/*/
-
-# Editor directories and files
+# 编辑器与系统文件
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
-
-
-# 本机 codegraph 索引缓存
-.codegraph/
-
-# 归档备份只留本机，不随源码分支推送到远端。
-# 包括历史前端快照、第三方来源压缩包、原始交付压缩包与 Word 文档。
-/docs/archive/legacy-web/artifacts/
-/docs/archive/v0.3/source-references/
-/docs/archive/v0.3/deliverables/

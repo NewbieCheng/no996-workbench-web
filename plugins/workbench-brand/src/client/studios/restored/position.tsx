@@ -33,6 +33,7 @@ import {
   notify,
   useRestoredStyle,
 } from './shared/restored.tsx'
+import { StudioHistoryView, StudioViewSwitch, useStudioHistory, type StudioViewMode } from './shared/history.tsx'
 
 const POSITION_PAGE_CSS = `${restoredCss}\n${positionCss}`
 
@@ -1376,6 +1377,8 @@ export function RestoredPositionStudio(props: StudioPageProps) {
       </RestoredTopbarButton>
     ) : null
 
+  const [pageView, setPageView] = useState<StudioViewMode>('work')
+  const history = useStudioHistory<typeof drafts>(context?.spaceId, 'position')
   return (
     <RestoredRoot pageId="position" className="position-restored" labelledBy={`${uid}-title`}>
       <RestoredHeader
@@ -1478,6 +1481,7 @@ export function RestoredPositionStudio(props: StudioPageProps) {
         }
         actions={
           <>
+            <StudioViewSwitch view={pageView} onChange={setPageView} historyCount={history.entries.length} ariaLabel="产品定位历史视图" />
             {drafts.length > 0 ? (
               <ProductSwitcher
                 drafts={drafts}
@@ -1501,6 +1505,24 @@ export function RestoredPositionStudio(props: StudioPageProps) {
       />
 
       <RestoredBody defaultWidth={1120} minWidth={720}>
+        {pageView === 'history' ? (
+          <StudioHistoryView
+            pageLabel="产品定位"
+            entries={history.entries}
+            onSaveCurrent={() => {
+              history.save(active?.name || '产品定位草稿', drafts.map((d) => ({ ...d })), `${drafts.length} 份产品草稿`)
+              notify(actions, '已保存到本空间历史', 'success')
+            }}
+            onRestore={(entry) => {
+              setDrafts(entry.data)
+              setPageView('work')
+              notify(actions, `已恢复「${entry.title}」`, 'success')
+            }}
+            onDelete={history.remove}
+            onClear={history.clear}
+          />
+        ) : (
+        <>
       {alert ? (
         <div className="pp-alert" role="alert">
           <IconAlert size={15} />
@@ -1595,6 +1617,8 @@ export function RestoredPositionStudio(props: StudioPageProps) {
           未连接任何后端、模型、本机数据库或网络。
         </p>
       </footer>
+        </>
+        )}
       </RestoredBody>
     </RestoredRoot>
   )

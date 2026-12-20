@@ -12,6 +12,7 @@ import {
 } from 'react'
 import type { NativeMember, NativeTask, Stage3Role, Stage3Template } from './api.ts'
 import {
+  TASK_BOARD_NODE_ID,
   buildBoardLayout,
   centeredView,
   clampBoardScale,
@@ -43,6 +44,8 @@ export interface BoardCanvasProps {
   loading?: boolean
   useReducedMotion?: boolean
   onSelectRole: (roleId: string, trigger?: HTMLElement | null) => void
+  onActivateRole?: (roleId: string) => void
+  onOpenTaskBoard?: () => void
   onOpenMember: (memberId: string) => void
   onOpenConversation: () => void
   onOpenTeam: (roleId: string) => void
@@ -213,6 +216,8 @@ export function BoardCanvas({
   loading = false,
   useReducedMotion = false,
   onSelectRole,
+  onActivateRole,
+  onOpenTaskBoard,
   onOpenMember,
   onOpenConversation,
   onOpenTeam,
@@ -487,6 +492,41 @@ export function BoardCanvas({
         }}
       >
         <EdgeLayer edges={layout.edges} width={layout.width} height={layout.height} />
+        {layout.nodes[TASK_BOARD_NODE_ID] ? (() => {
+          const hub = layout.nodes[TASK_BOARD_NODE_ID]!
+          const inProg = tasks.filter(t => t.status === 'in_progress').length
+          const doneCount = tasks.filter(t => t.status === 'completed').length
+          return (
+            <div
+              key={TASK_BOARD_NODE_ID}
+              className="no996-s3-plane__slot no996-s3-plane__hubSlot"
+              style={{ left: hub.x, top: hub.y, width: hub.w, height: hub.h }}
+              data-stage3-task-board=""
+            >
+              <button
+                type="button"
+                className="no996-s3-hub"
+                onClick={() => onOpenTaskBoard?.()}
+                title="点击查看共享任务板 / 工作群"
+              >
+                <span className="no996-s3-hub__icon" aria-hidden="true">
+                  <Svg size={16}>
+                    <rect x="4" y="4" width="16" height="16" rx="3" />
+                    <path d="M8 9h8M8 13h5M8 17h3" />
+                  </Svg>
+                </span>
+                <span className="no996-s3-hub__body">
+                  <strong>共享任务板</strong>
+                  <small>
+                    {tasks.length > 0
+                      ? `进行中 ${inProg} · 已完成 ${doneCount} · 共 ${tasks.length} 项`
+                      : '主会话派单 · 成员认领 · 汇总交付'}
+                  </small>
+                </span>
+              </button>
+            </div>
+          )
+        })() : null}
         {roles.map((role) => {
           const rect = layout.nodes[role.id]
           if (!rect) return null
@@ -510,7 +550,7 @@ export function BoardCanvas({
             >
               <div
                 className={`no996-s3-node${selected ? ' is-selected' : ''}${member ? ' has-member' : ''}`}
-                title={`${role.name} · ${member ? `已绑定成员 ${member.label || member.name || ''}` : '尚未绑定成员'}`}
+                title={`${role.name} · ${member ? `已绑定成员 ${member.label || member.name || ''} · ` : ''}双击直接对话`}
               >
                 {working && (
                   <svg className="no996-s3-node__flow" aria-hidden="true" focusable="false">
@@ -521,8 +561,12 @@ export function BoardCanvas({
                   type="button"
                   className="no996-s3-node__main"
                   onClick={(event) => onSelectRole(role.id, event.currentTarget)}
+                  onDoubleClick={(event) => {
+                    event.stopPropagation()
+                    onActivateRole?.(role.id)
+                  }}
                   aria-pressed={selected}
-                  aria-label={`选择岗位 ${role.name}${member ? `，已绑定成员 ${member.label || member.name || ''}` : '，尚未绑定成员'}`}
+                  aria-label={`选择岗位 ${role.name}${member ? `，已绑定成员 ${member.label || member.name || ''}` : '，尚未绑定成员'}，双击直接对话`}
                   data-stage3-node-select={role.id}
                 >
                   <span className="no996-s3-node__icon" aria-hidden="true"><NodeIcon role={role} /></span>

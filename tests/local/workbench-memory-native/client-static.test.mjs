@@ -38,6 +38,7 @@ test('manifest: official bundle + client entry for no996-workbench-memory', () =
   assert.equal(pkg.dsh?.manifestVersion, 1)
   assert.equal(pkg.dsh?.client?.platform, 'web')
   assert.ok(pkg.dsh?.client?.inject?.includes('@deepseek-ai/dsh-client-ui-conversation'))
+  assert.ok(pkg.dsh?.client?.inject?.includes('@deepseek-ai/dsh-client-ui-session-panel'), 'session panel activity service injected')
   assert.ok(pkg.files.includes('lib/host.js') && pkg.files.includes('lib/client.js'))
 })
 
@@ -50,18 +51,22 @@ test('built lib/client.js: ModuleLoader wrapper, unified 记忆 naming, native s
   assert.equal(clientText.includes('我的记忆'), false, 'built client must not contain the legacy name 我的记忆')
   assert.equal(clientSrc.includes('我的记忆'), false, 'client source must not contain the legacy name 我的记忆')
   assert.ok(clientText.includes('记忆'), 'unified name 记忆 present')
-  assert.match(clientText, /label:\s*\(\)\s*=>\s*"记忆"/, 'sidebar/summary labels are literally 记忆')
-  assert.equal(countMatches(clientText, /label:\s*\(\)\s*=>\s*"记忆"/g), 2, 'sidebar entry + session section labels are both 记忆')
+  assert.match(clientText, /label:\s*\(\)\s*=>\s*"记忆"/, 'sidebar label is literally 记忆')
+  assert.equal(countMatches(clientText, /label:\s*\(\)\s*=>\s*"记忆"/g), 1, 'sidebar entry label is 记忆')
+  assert.ok(clientText.includes('title: "记忆"') && clientText.includes('title: "召回"') && clientText.includes('title: "运行"'), 'native activity titles are 记忆 / 召回 / 运行')
 
   // Registrations used by the official slots.
   assert.ok(client.includes('sidebar.panellist'), 'sidebar.panellist registered')
-  assert.ok(client.includes('conversation.session.panel.section'), 'native Session panel section registered')
+  assert.ok(client.includes('sessionPanelActivities'), 'native sessionPanelActivities service used')
+  assert.ok(client.includes('conversation.session.panel.activity.item.content'), 'native activity content slot registered')
+  assert.ok(client.includes('conversation.session.panel.activity.item.actions'), 'native activity actions slot registered')
   assert.ok(countMatches(client, /id:\s*["']no996\.memory\.summary["']/g) >= 1, 'summary section id no996.memory.summary')
   // The bundle keeps the panel key in a constant (PANEL_KEY = "no996.workbench-memory") referenced by main key + sidebar id.
   assert.ok(clientText.includes('no996.workbench-memory'), 'panel key no996.workbench-memory present')
   assert.match(clientText, /name:\s*"main",\s*key:\s*(?:"no996\.workbench-memory"|PANEL_KEY)/, 'main panel keyed by no996.workbench-memory')
   assert.match(clientText, /name:\s*"sidebar\.panellist",\s*id:\s*(?:"no996\.workbench-memory"|PANEL_KEY)[\s\S]{0,120}?order:\s*40/, 'sidebar entry keeps id + order 40')
-  assert.match(clientText, /name:\s*"conversation\.session\.panel\.section",\s*id:\s*"no996\.memory\.summary"[\s\S]{0,120}?order:\s*50/, 'summary keeps order 50')
+  assert.ok(clientText.includes('no996.memory.summary') && clientText.includes('memory-recall') && clientText.includes('memory-run'), 'three native session activities registered')
+  assert.ok(clientText.includes('showOnIsland: false'), 'session panel activities stay out of the session island')
   assert.match(clientText, /var PANEL_KEY = "no996\.workbench-memory";/, 'PANEL_KEY constant defined')
 
   // M2 composer entry: additive session-scoped toggle only, never replaces native regions.
@@ -137,10 +142,20 @@ test('built lib/host.js: carries the config route and root lock codes', () => {
   assert.equal(hostText.includes('我的记忆'), false, 'host never emits legacy name')
 })
 
-test('source: client registers exactly one main panel, one sidebar entry, one session-panel section and one composer toggle via ctx.effect', () => {
+test('source: client registers one main panel, one sidebar entry, native session activities and one composer toggle via ctx.effect', () => {
   assert.equal(countMatches(clientSrc, /slots\.register\(\s*\{\s*name:\s*'main'/g), 1, 'one main registration')
   assert.equal(countMatches(clientSrc, /name:\s*'sidebar\.panellist'/g), 1, 'one sidebar registration')
-  assert.equal(countMatches(clientSrc, /name:\s*'conversation\.session\.panel\.section'/g), 1, 'one session panel section registration')
+  assert.equal(countMatches(clientSrc, /name:\s*'conversation\.session\.panel\.section'/g), 0, 'old custom session panel section removed')
+  assert.equal(countMatches(clientSrc, /name:\s*'conversation\.session\.panel\.activity\.item\.content'/g), 1, 'activity content slot injected once')
+  assert.equal(countMatches(clientSrc, /name:\s*'conversation\.session\.panel\.activity\.item\.actions'/g), 1, 'activity actions slot injected once')
+  assert.ok(clientSrc.includes("ctx.inject(['sessionPanelActivities']"), 'native sessionPanelActivities service injected')
+  for (const activity of [
+    "{ id: 'no996.memory.summary', order: 140, title: '记忆' }",
+    "{ id: 'memory-recall', order: 150, title: '召回' }",
+    "{ id: 'memory-run', order: 160, title: '运行' }",
+  ]) {
+    assert.ok(clientSrc.includes(activity), `activity registration present: ${activity}`)
+  }
   assert.equal(countMatches(clientSrc, /name:\s*'conversation\.input\.right'/g), 1, 'one composer toggle registration')
   assert.ok(clientSrc.includes("id: 'no996.memory.toggle'"), 'composer toggle id')
   assert.match(clientSrc, /id:\s*'no996\.memory\.toggle',\s*order:\s*80/, 'composer toggle order 80')
@@ -154,7 +169,7 @@ test('source: client registers exactly one main panel, one sidebar entry, one se
   assert.ok(clientSrc.includes('style.remove()'))
   // Auto polling/listeners are visibility-aware and cleaned up on unmount.
   assert.ok(clientSrc.includes("document.visibilityState === 'hidden'") && clientSrc.includes("ticks % 5 !== 0"), 'hidden polling downshift')
-  assert.ok(clientSrc.includes('clearInterval(autoTimer)') && clientSrc.includes('clearInterval(slowTimer)') && clientSrc.includes('clearInterval(timer)'), 'summary/toggle timers cleared')
-  assert.ok(clientSrc.includes("removeEventListener('visibilitychange'"), 'visibility listener removed')
+  assert.ok(clientSrc.includes('clearInterval(entry.timer)') && clientSrc.includes('clearInterval(timer)'), 'store/toggle timers cleared')
+  assert.ok(clientSrc.includes('disposeMemorySessionEntries'), 'shared session store disposed on unload')
   assert.ok(clientSrc.includes('offSignal()'), 'module-level signal subscription disposed')
 })

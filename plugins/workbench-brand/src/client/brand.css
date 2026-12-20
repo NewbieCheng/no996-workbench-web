@@ -270,6 +270,16 @@ canvas[data-home-whale] {
   box-shadow: none;
 }
 
+/* Official DSH settings <select> controls draw their own SVG chevron via background-image;
+   hide Chromium's native/base-select arrow so two dropdown arrows never appear together. */
+select[class*="selectInput"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+}
+select[class*="selectInput"]::picker-icon {
+  display: none !important;
+}
+
 /* Unified Kit button surface polish for existing plugin-owned buttons so all
    panels and studios match the No996 Design Kit Light/Dark pill aesthetic. */
 :where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button:not(.no996-kit-btn):not(.no996-ls__row):not(.no996-ls__groupHead):not(.no996-ls__brand):not(.no996-ls__toggle) {

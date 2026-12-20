@@ -70,6 +70,23 @@ async function textOf(locator) {
   }
 }
 
+async function hoverTooltip(page, locator) {
+  await page.mouse.move(4, 4)
+  await sleep(80)
+  try {
+    await locator.hover({ timeout: 5000 })
+  } catch (err) {
+    const dialogs = await page.locator('[role="dialog"]:visible').allInnerTexts().catch(() => [])
+    throw new Error(`hover blocked by dialog=${JSON.stringify(dialogs)}: ${String(err?.message ?? err).slice(0, 300)}`)
+  }
+  const tip = page.locator('[role="tooltip"]:visible').last()
+  await tip.waitFor({ state: 'visible', timeout: 4000 })
+  const text = (await tip.innerText()).replace(/\s+/g, ' ').trim()
+  await page.mouse.move(4, 4)
+  await sleep(200)
+  return text
+}
+
 const dirs = await createRunRoot('browser-e2e')
 const checks = new Checks('browser-e2e', dirs.outputDir)
 let ctxHost = null
@@ -171,7 +188,10 @@ try {
   checks.equal('input toggle initial connection connected', await attr(toggle, 'data-nwm-connection'), 'connected')
   checks.equal('input toggle is icon-only (no visible state text)', (await textOf(toggle)).trim(), '')
   checks.equal('input toggle renders brain svg', await toggle.locator('svg[data-nwm-brain]').count(), 1)
-  checks.check('input toggle tooltip announces connected', /记忆已连接/.test(await attr(toggle, 'title') || '') && /记忆已连接/.test(await attr(toggle, 'aria-label') || ''), `title=${await attr(toggle, 'title')} aria=${await attr(toggle, 'aria-label')}`)
+  checks.equal('input toggle has no native browser title tooltip', await attr(toggle, 'title'), null)
+  const enabledTooltip = await hoverTooltip(page, toggle)
+  checks.check('input toggle uses the native DSH tooltip with concise enabled copy', enabledTooltip === '记忆已开启 · 点击暂停', `tooltip=${enabledTooltip}`)
+  checks.check('input toggle aria-label still announces connected state', /记忆已开启/.test(await attr(toggle, 'aria-label') || ''), await attr(toggle, 'aria-label'))
   const enabledColor = await toggle.evaluate((el) => getComputedStyle(el).color)
   log(`input toggle initial: svg | color=${enabledColor} | label=${await attr(toggle, 'aria-label')}`)
 
@@ -249,7 +269,26 @@ try {
   checks.equal('right rail memory summary state ready', await attr(summary, 'data-nwm-side-state'), 'ready')
   const summaryText = await textOf(summary)
   log(`right rail summary text: ${summaryText.slice(0, 900)}`)
-  const autoTurn = summary.locator('[data-nwm-side="auto-turn"]').first()
+  const memorySection = page.locator('[data-session-panel-section="no996.memory.summary"]').first()
+  checks.check('right rail renders native memory activity section', (await memorySection.count()) === 1)
+  checks.check('right rail memory activity uses native compact rows', (await memorySection.locator('[data-activity-item]').count()) >= 3, await textOf(memorySection))
+  checks.check('right rail memory section names auto memory + scope + pending', /自动记忆/.test(await textOf(memorySection)) && /会话记忆作用域/.test(await textOf(memorySection)) && /待审提案/.test(await textOf(memorySection)), await textOf(memorySection))
+  const recallSection = page.locator('[data-session-panel-section="memory-recall"]').first()
+  checks.check('right rail renders native recall activity section', (await recallSection.count()) === 1)
+  checks.check('right rail recall section lists carried items', (await recallSection.locator('[data-activity-item]').count()) >= 2, await textOf(recallSection))
+  const recallRow = recallSection.locator('[data-activity-item]').first()
+  await recallRow.locator('button').first().click()
+  const recallDetail = recallSection.locator('[data-nwm-side="recall-item"]').first()
+  await recallDetail.waitFor({ state: 'visible', timeout: 5000 })
+  checks.check('right rail recall row expands to native drawer details', /阶段/.test(await textOf(recallDetail)) && /已实际携带|已组装|已检索/.test(await textOf(recallDetail)), await textOf(recallDetail))
+  const runSection = page.locator('[data-session-panel-section="memory-run"]').first()
+  checks.check('right rail renders native run activity section', (await runSection.count()) === 1)
+  const runRow = runSection.locator('[data-activity-item]').first()
+  await runRow.locator('button').first().click()
+  const autoTurn = runSection.locator('[data-nwm-side="auto-turn"]').first()
+  await autoTurn.waitFor({ state: 'visible', timeout: 5000 })
+  await autoTurn.scrollIntoViewIfNeeded()
+  await screenshot('02a-run-turn-expanded.png')
   checks.check('right rail shows real latest native turn', (await autoTurn.count()) >= 1)
   if (await autoTurn.count()) {
     checks.equal('right rail auto-turn turn-key matches Host turn', await attr(autoTurn, 'data-nwm-turn-key'), turnKey)
@@ -278,7 +317,8 @@ try {
   checks.check('right rail pause button exists', (await pauseButton.count()) === 1)
   checks.equal('right rail pause button initially enabled', await pauseButton.isEnabled(), true)
   checks.equal('right rail pause button initial aria-pressed false', await attr(pauseButton, 'aria-pressed'), 'false')
-  checks.check('right rail pause button initial label 暂停本次', (await textOf(pauseButton)).includes('暂停本次'), await textOf(pauseButton))
+  checks.check('right rail pause button initial aria-label 暂停本次', /暂停本次/.test(await attr(pauseButton, 'aria-label') || ''), await attr(pauseButton, 'aria-label'))
+  checks.equal('right rail pause button uses native DSH icon tooltip', await hoverTooltip(page, pauseButton), '暂停本次')
   await screenshot('02-right-rail-real-evidence.png')
 
   // ---- 5. Pause from right rail -> shared state syncs input toggle ----------
@@ -294,14 +334,22 @@ try {
   )
   await sleep(500)
   checks.equal('after right-rail pause: pause button aria-pressed true', await attr(pauseButton, 'aria-pressed'), 'true')
-  checks.check('after right-rail pause: pause button label 恢复本轮记忆', (await textOf(pauseButton)).includes('恢复本轮记忆'), await textOf(pauseButton))
+  checks.check('after right-rail pause: pause button aria-label 恢复本轮', /恢复本轮/.test(await attr(pauseButton, 'aria-label') || ''), await attr(pauseButton, 'aria-label'))
+  checks.equal('after right-rail pause: pause button native tooltip switches to 恢复本轮', await hoverTooltip(page, pauseButton), '恢复本轮')
   checks.equal('after right-rail pause: input toggle aria-pressed true', await attr(toggle, 'aria-pressed'), 'true')
   checks.equal('after right-rail pause: input toggle data-nwm-auto-state paused', await attr(toggle, 'data-nwm-auto-state'), 'paused')
-  checks.check('after right-rail pause: input toggle tooltip says paused + connected', /记忆已连接/.test(await attr(toggle, 'title') || '') && /已暂停/.test(await attr(toggle, 'title') || ''), await attr(toggle, 'title'))
+  const pausedTooltip = await hoverTooltip(page, toggle)
+  checks.check('after right-rail pause: input toggle native tooltip says paused', pausedTooltip === '记忆已暂停 · 点击恢复', `tooltip=${pausedTooltip}`)
   checks.check('after right-rail pause: input toggle still icon-only', (await textOf(toggle)).trim() === '', await textOf(toggle))
   const pausedColor = await toggle.evaluate((el) => getComputedStyle(el).color)
   checks.check('after right-rail pause: brain color changes for paused state', pausedColor !== enabledColor, `${enabledColor} -> ${pausedColor}`)
-  const pausedNote = summary.locator('[data-nwm-side="paused"]').first()
+  checks.equal('after right-rail pause: summary exposes paused marker', await attr(summary, 'data-nwm-paused'), 'true')
+  const autoRow = memorySection.locator('[data-activity-item="auto"]').first()
+  if ((await attr(autoRow, 'data-expanded')) !== 'true') {
+    await autoRow.locator('button').first().click()
+    await sleep(250)
+  }
+  const pausedNote = autoRow.locator('[data-nwm-side="paused"]').first()
   checks.check('after right-rail pause: paused note visible in summary', (await pausedNote.count()) === 1 && (await textOf(pausedNote)).includes('已暂停'), await textOf(pausedNote))
   const ovPaused = (await ctxHost.memory(`/auto/overview?sessionId=${encodeURIComponent(sessionId)}`)).json
   checks.equal('after right-rail pause: Host overview paused true', ovPaused?.paused, true)
@@ -309,7 +357,8 @@ try {
   // Polling stability: both controls must stay paused across at least one 2s poll cycle.
   await sleep(2600)
   checks.equal('pause persisted after 2.6s: input toggle aria-pressed true', await attr(toggle, 'aria-pressed'), 'true')
-  checks.check('pause persisted after 2.6s: input toggle tooltip still paused', /已暂停/.test(await attr(toggle, 'title') || ''), await attr(toggle, 'title'))
+  const pausedTooltipLater = await hoverTooltip(page, toggle)
+  checks.check('pause persisted after 2.6s: input toggle native tooltip still paused', pausedTooltipLater === '记忆已暂停 · 点击恢复', `tooltip=${pausedTooltipLater}`)
   checks.equal('pause persisted after 2.6s: pause button aria-pressed true', await attr(pauseButton, 'aria-pressed'), 'true')
   const ovPaused2 = (await ctxHost.memory(`/auto/overview?sessionId=${encodeURIComponent(sessionId)}`)).json
   checks.equal('pause persisted after 2.6s: Host overview paused true', ovPaused2?.paused, true)
@@ -331,11 +380,13 @@ try {
   await sleep(500)
   checks.equal('after input resume: input toggle aria-pressed false', await attr(toggle, 'aria-pressed'), 'false')
   checks.equal('after input resume: input toggle data-nwm-auto-state enabled', await attr(toggle, 'data-nwm-auto-state'), 'enabled')
-  checks.check('after input resume: input toggle tooltip says connected + enabled', /记忆已连接/.test(await attr(toggle, 'title') || '') && /本轮自动记忆开启/.test(await attr(toggle, 'title') || ''), await attr(toggle, 'title'))
+  const resumedTooltip = await hoverTooltip(page, toggle)
+  checks.check('after input resume: input toggle native tooltip says enabled again', resumedTooltip === '记忆已开启 · 点击暂停', `tooltip=${resumedTooltip}`)
   checks.equal('after input resume: brain color restored to connected', await toggle.evaluate((el) => getComputedStyle(el).color), enabledColor)
   checks.equal('after input resume: pause button aria-pressed false', await attr(pauseButton, 'aria-pressed'), 'false')
-  checks.check('after input resume: pause button label 暂停本次', (await textOf(pauseButton)).includes('暂停本次'), await textOf(pauseButton))
-  checks.equal('after input resume: paused note removed', await summary.locator('[data-nwm-side="paused"]').count(), 0)
+  checks.check('after input resume: pause button aria-label 暂停本次', /暂停本次/.test(await attr(pauseButton, 'aria-label') || ''), await attr(pauseButton, 'aria-label'))
+  checks.equal('after input resume: summary paused marker cleared', await attr(summary, 'data-nwm-paused'), 'false')
+  checks.equal('after input resume: paused note removed', await autoRow.locator('[data-nwm-side="paused"]').count(), 0)
   const ovResumed = (await ctxHost.memory(`/auto/overview?sessionId=${encodeURIComponent(sessionId)}`)).json
   checks.equal('after input resume: Host overview paused false', ovResumed?.paused, false)
   const stateResumed = await readAutoState(dirs)

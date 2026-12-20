@@ -11,6 +11,7 @@ import { join, resolve } from 'node:path'
 import { normalizeDisabledPlugins } from '../../shared/space-contract.ts'
 import type { ControlEntryGrant, SpaceInstance, SpaceRuntimeFactory, SpaceStartRequest } from '../../shared/space-contract.ts'
 import { startOfficialHost } from '../native/index.ts'
+import { seedLocalDevModels } from './dev-models-seed.ts'
 import {
   ensureManagedBundles,
   WORKBENCH_BUNDLE_PLUGIN_IDS,
@@ -341,9 +342,9 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
         if (!existsSync(patch)) throw new Error(`PNP_NATIVE_BASE_PATCH_MISSING: ${patch}`)
         if (!managedPatches.has(realpathSync(patch))) patches.push(patch)
       }
+      const runtimeDir = join(request.workbench, '.runtime', request.spaceId.replace(/[^A-Za-z0-9._-]/g, '_'))
       if (overlayRows.length > 0) {
         // 每空间独立 workbench，再按空间 id 分子目录，避免不同空间并发启动互相覆盖/读到对方 overlay。
-        const runtimeDir = join(request.workbench, '.runtime', request.spaceId.replace(/[^A-Za-z0-9._-]/g, '_'))
         mkdirSync(runtimeDir, { recursive: true })
         const overlayPath = join(runtimeDir, 'plugins.patch.yml')
         writeFileSync(overlayPath, renderPluginOverlay(overlayRows), { encoding: 'utf8', mode: 0o600 })
@@ -351,6 +352,10 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
         for (const row of overlayRows) {
           options.onEvent?.({ type: 'plugin-overlay', spaceId: request.spaceId, detail: row.id })
         }
+      }
+      const devModelsPatch = seedLocalDevModels(repoRoot, request.dshHome, runtimeDir)
+      if (devModelsPatch) {
+        patches.push(devModelsPatch)
       }
       for (const extra of options.extraPatches ?? []) {
         const resolved = resolve(repoRoot, extra)

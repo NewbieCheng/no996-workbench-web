@@ -794,15 +794,24 @@ html.dark .no996-restored {
   color: var(--primary);
 }
 
-/* Topbar compact variant */
+/* Topbar compact variant: never truncate short labels like 创作 ⌄ to 创.. ⌄ */
 .no996-restored .no996-restored-select--topbar {
+  flex: none;
   max-width: 100%;
 }
 
 .no996-restored .no996-restored-select--topbar .no996-restored-select__trigger {
   height: 32px;
   padding: 0 9px 0 11px;
-  max-width: 220px;
+  min-width: max-content;
+  max-width: 240px;
+  white-space: nowrap;
+}
+
+.no996-restored .no996-restored-select--topbar .no996-restored-select__value {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
 }
 
 .no996-restored .no996-restored-select--inline {

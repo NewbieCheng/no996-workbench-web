@@ -39,6 +39,7 @@ test('manifest: official web bundle with client entry and shared-module external
   assert.equal(pkg.dsh?.client?.platform, 'web')
   assert.ok(pkg.dsh?.client?.inject?.includes('@deepseek-ai/dsh-client-ui-conversation'))
   assert.ok(pkg.dsh?.client?.inject?.includes('@deepseek-ai/dsh-client-ui-layout'))
+  assert.ok(pkg.dsh?.client?.inject?.includes('@deepseek-ai/dsh-client-ui-session-panel'), 'session panel activity service injected')
   assert.ok(pkg.files.includes('lib/client.js') && pkg.files.includes('lib/host.js'))
 })
 
@@ -56,7 +57,9 @@ test('built lib/client.js: official ModuleLoader wrapper with M2 input toggle + 
     'data-nwm-auto-state',
     'data-nwm-side-action',
     'restore-source',
-    'conversation.session.panel.section',
+    'conversation.session.panel.activity.item.content',
+    'conversation.session.panel.activity.item.actions',
+    'sessionPanelActivities',
     'no996.memory.summary',
     'data-workbench-memory-summary',
     'data-workbench-memory-panel',
@@ -67,15 +70,18 @@ test('built lib/client.js: official ModuleLoader wrapper with M2 input toggle + 
     assert.ok(decoded.includes(marker), `built client carries ${marker}`)
   }
   for (const copy of [
-    '记忆已连接 · 本轮自动记忆开启',
-    '记忆已连接 · 本轮已暂停',
-    '记忆已连接 · 自动召回长期关闭',
-    '记忆未连接：请先在「记忆」面板配置数据根',
+    '记忆已开启 · 点击暂停',
+    '记忆已暂停 · 点击恢复',
+    '记忆已开启 · 自动召回关闭',
+    '记忆未连接，请先配置数据根',
     '记忆未连接 · 状态未知',
     '已暂停（本次不用）',
     '暂停本次',
-    '恢复本轮记忆',
+    '恢复本轮',
     '原生每轮注入',
+    '召回结果',
+    '规则短摘记',
+    '知识源待复核',
     '自动记忆设置已保存。',
     '召回 traces · 只读审计',
   ]) {
@@ -100,13 +106,28 @@ test('source: composer toggle is registered inside conversation.input.right via 
   assert.ok(clientSrc.includes("api('/auto/pause', { method: 'POST', body: { sessionId: sessionKey, paused: nextPaused } })"), 'toggle writes through official /auto/pause route')
   assert.ok(clientSrc.includes("publishAutoSignal({ sessionId: sessionKey, paused: serverPaused })"), 'toggle publishes shared auto signal')
   assert.ok(clientSrc.includes('function MemoryBrainGlyph') && clientSrc.includes('<MemoryBrainGlyph />'), 'composer toggle renders an inline brain SVG')
-  assert.ok(clientSrc.includes('data-nwm-connection') && clientSrc.includes('记忆已连接') && clientSrc.includes('记忆未连接'), 'composer toggle exposes connection state and tooltip copy')
-  assert.ok(clientSrc.includes('记忆未连接：请先在「记忆」面板配置数据根'), 'unconfigured tooltip present')
+  assert.ok(clientSrc.includes('data-nwm-connection') && clientSrc.includes('记忆已开启') && clientSrc.includes('记忆未连接'), 'composer toggle exposes connection state and concise tooltip copy')
+  assert.ok(clientSrc.includes('IconPauseOutlineRegular') && clientSrc.includes('IconPlayOutlineRegular') && clientSrc.includes('Tooltip,'), 'composer imports the native DSH Tooltip + icon primitives')
+  assert.ok(clientSrc.includes('<Tooltip label={tooltipLabel} side="top" delayMs={250} portal maxWidth={240}>'), 'composer tooltip uses native DSH Tooltip')
+  assert.ok(clientSrc.includes('记忆未连接，请先配置数据根'), 'unconfigured tooltip present')
+  assert.ok(clientSrc.includes('记忆未开启 ·') === false && clientSrc.includes('记忆已连接 · 本轮') === false, 'long legacy tooltip copy removed')
   assert.equal(clientSrc.includes('记忆：开启'), false, 'composer toggle no longer renders visible state text')
 
-  // The right rail summary stays additive in the native session panel section.
-  assert.equal(count(clientSrc, /name:\s*'conversation\.session\.panel\.section'/g), 1)
-  assert.match(clientSrc, /name:\s*'conversation\.session\.panel\.section',\s*id:\s*'no996\.memory\.summary',\s*order:\s*50,\s*label:\s*\(\)\s*=>\s*'记忆'/)
+  // The right rail uses native session-panel activities (记忆 / 召回 / 运行)
+  // instead of a custom section, with the expanded drawer rendered via the
+  // official activity content slot.
+  assert.equal(count(clientSrc, /name:\s*'conversation\.session\.panel\.section'/g), 0, 'old custom summary section removed')
+  assert.equal(count(clientSrc, /name:\s*'conversation\.session\.panel\.activity\.item\.content'/g), 1, 'native activity content slot registration')
+  assert.equal(count(clientSrc, /name:\s*'conversation\.session\.panel\.activity\.item\.actions'/g), 1, 'native activity actions slot registration')
+  assert.ok(clientSrc.includes("ctx.inject(['sessionPanelActivities']"), 'native sessionPanelActivities service injected')
+  for (const activity of [
+    "{ id: 'no996.memory.summary', order: 140, title: '记忆' }",
+    "{ id: 'memory-recall', order: 150, title: '召回' }",
+    "{ id: 'memory-run', order: 160, title: '运行' }",
+  ]) {
+    assert.ok(clientSrc.includes(activity), `native activity registered: ${activity}`)
+  }
+  assert.ok(clientSrc.includes("observe: (sessionId: string) => memoryActivityObservable(activity.id, sessionId, openMain)"), 'activity observer wired to shared session store')
   // Main panel + single sidebar entry keep the shared key.
   assert.equal(count(clientSrc, /name:\s*'sidebar\.panellist'/g), 1)
   assert.equal(count(clientSrc, /name:\s*'main'/g), 1)

@@ -213,11 +213,30 @@ export function apply(ctx: any): void {
         method: 'POST',
         credentials: 'same-origin',
         headers: { accept: 'application/json', 'content-type': 'application/json' },
-        body: JSON.stringify({ type: 'client-request', rpcId, method: 'session/create', payload: { args: { request: {} } } }),
+        body: JSON.stringify({
+          type: 'client-request',
+          rpcId,
+          method: 'session/create',
+          payload: { args: { request: { agentPreset: 'no996-team-lead' } } },
+        }),
       })
       const body = await res.json().catch(() => null)
       const sessionId = body?.result?.ok === true ? body?.result?.value?.sessionId : undefined
       if (typeof sessionId === 'string' && sessionId.length > 0 && typeof sr?.openResource === 'function' && sr.mounted?.getSnapshot?.() !== undefined) {
+        const enableRpcId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `rpc-${Date.now()}-${Math.random().toString(16).slice(2)}`
+        fetch('/api/agentTeams/setEnabled', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { accept: 'application/json', 'content-type': 'application/json' },
+          body: JSON.stringify({
+            type: 'client-request',
+            rpcId: enableRpcId,
+            method: 'agentTeams/setEnabled',
+            payload: { args: { agentId: sessionId, enabled: true } },
+          }),
+        }).catch(() => {})
         sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(sessionId)}`, {
           kind: 'subagentchat',
           destination: 'sidebar',

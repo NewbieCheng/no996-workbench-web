@@ -32,6 +32,7 @@ import {
   notify,
   useRestoredStyle,
 } from './shared/restored.tsx'
+import { StudioHistoryView, StudioViewSwitch, useStudioHistory, type StudioViewMode } from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
 import extensionCss from './extension.css'
 
@@ -783,6 +784,8 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
     { id: 'materials', label: '素材库', badge: String(entries.length) },
   ]
 
+  const [pageView, setPageView] = useState<StudioViewMode>('work')
+  const history = useStudioHistory<{ readonly query: string; readonly captureMode: CaptureMode; readonly tab: ExtensionTab }>(context?.spaceId, 'extension')
   return (
     <RestoredRoot
       pageId="extension"
@@ -833,6 +836,7 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
         }
         actions={
           <>
+            <StudioViewSwitch view={pageView} onChange={setPageView} historyCount={history.entries.length} ariaLabel="采集与素材历史视图" />
             <RestoredTopbarStatus className="rext-chip">
               <Glyph name="folder" size={12} /> {projectLabel}
             </RestoredTopbarStatus>
@@ -876,6 +880,26 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
       />
 
       <RestoredBody defaultWidth={1120} minWidth={720}>
+        {pageView === 'history' ? (
+          <StudioHistoryView
+            pageLabel="采集与素材"
+            entries={history.entries}
+            onSaveCurrent={() => {
+              history.save(materialQuery || '采集与素材快照', { query: materialQuery, captureMode, tab }, `${tab} · ${captureMode}`)
+              notify(actions, '已保存到本空间历史', 'success')
+            }}
+            onRestore={(entry) => {
+              setMaterialQuery(entry.data.query)
+              setCaptureMode(entry.data.captureMode)
+              setTab(entry.data.tab)
+              setPageView('work')
+              notify(actions, `已恢复「${entry.title}」`, 'success')
+            }}
+            onDelete={history.remove}
+            onClear={history.clear}
+          />
+        ) : (
+        <>
       <div className="rext-shell" onKeyDown={handleShellKeyDown}>
 
         {/* ================= Tab 1: 安装与状态 ================= */}
@@ -1892,6 +1916,8 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
           </div>
         ) : null}
       </div>
+        </>
+        )}
       </RestoredBody>
     </RestoredRoot>
   )
