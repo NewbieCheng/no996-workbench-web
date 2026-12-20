@@ -29,7 +29,7 @@ export interface BusinessPageDetail extends BusinessPageContext {
 export const PAGE_TABS: Readonly<Record<string, string>> = Object.freeze({
   'product-hub': '产品中心',
   'product-images': '产品细节图',
-  'template-posters': '模板海报',
+  posters: '模板海报',
   'poster-remake': '海报复刻',
   'detail-page': '电商详情页',
   'product-position': '产品定位',
@@ -59,7 +59,8 @@ export function roleCategory(role: Stage3Role): RoleCategory {
   const name = roleNameText(role)
   if (/视频|分镜|短视频/.test(name)) return 'video'
   if (/详情|编排|组版/.test(name)) return 'writing'
-  if (/摄影|海报|主视觉|设计|视觉|画面/.test(name)) return 'visual'
+  if (/摄影|海报|主视觉|设计|视觉|画面|图片生成/.test(name)) return 'visual'
+  if (/文本创作/.test(name)) return 'writing'
   if (/文案|标题|编辑|主编|选题|公众号|朋友圈|社媒|稿件|内容主管|内容/.test(name)) return 'writing'
   if (/产品|策划|研究|策略|洞察|渠道|投放|数据|反馈|运营|分析/.test(name)) return 'plan'
   const text = roleText(role)
@@ -100,8 +101,8 @@ export function relatedPagesForRole(role: Stage3Role): RolePageEntry[] {
   } else if (category === 'visual') {
     if (/摄影|细节图|配图|图片/.test(name)) pushPages(pages, ['product-images'], seen)
     if (/复刻|参考图/.test(name)) pushPages(pages, ['poster-remake'], seen)
-    if (/海报|主视觉|设计|视觉/.test(name)) pushPages(pages, ['template-posters'], seen)
-    pushPages(pages, ['product-images', 'template-posters'], seen)
+    if (/海报|主视觉|设计|视觉/.test(name)) pushPages(pages, ['posters'], seen)
+    pushPages(pages, ['product-images', 'posters'], seen)
   } else if (category === 'writing') {
     if (/朋友圈/.test(name)) pushPages(pages, ['moments'], seen)
     if (/公众号/.test(name)) pushPages(pages, ['wechat-article'], seen)

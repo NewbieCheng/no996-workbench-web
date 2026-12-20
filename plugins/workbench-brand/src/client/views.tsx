@@ -59,10 +59,10 @@ export interface WorkbenchHomeProps extends Stage3HomeProps {
   nav?: NavController
 }
 
-/** The stage-3 workbench homepage: five organization templates, three shared views and real Agent Teams projections. */
+/** All four views follow the actual panel width and reset only on a space change. */
 export function WorkbenchHome({ nav, ...props }: WorkbenchHomeProps) {
   useBrandTitle()
-  const [spaceId, setSpaceId] = useState<string | null>(props.spaceId ?? null)
+  const [spaceId, setSpaceId] = useState<string | null>(() => nav?.getSnapshot().spaceId ?? props.spaceId ?? null)
   useEffect(() => {
     if (!nav) {
       setSpaceId(props.spaceId ?? null)
@@ -72,5 +72,9 @@ export function WorkbenchHome({ nav, ...props }: WorkbenchHomeProps) {
     sync()
     return nav.subscribe(sync)
   }, [nav, props.spaceId])
-  return <Stage3Home {...props} spaceId={spaceId} />
+  return (
+    <div style={{ container: 'no996-stage / inline-size', height: '100%', minWidth: 0, width: '100%' }}>
+      <Stage3Home key={spaceId ?? ''} {...props} spaceId={spaceId} />
+    </div>
+  )
 }

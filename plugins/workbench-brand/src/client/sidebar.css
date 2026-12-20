@@ -137,10 +137,13 @@
   background: var(--dsw-alias-button-primary-hover, #a63a0d);
   border-color: var(--dsw-alias-button-primary-hover, #a63a0d);
 }
-.no996-side-page button:focus-visible,
+.no996-side-page button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--dsw-alias-border-l2, rgba(9, 9, 11, 0.2));
+}
 .no996-side-page select:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary, #c44812);
-  outline-offset: 2px;
+  outline: none !important;
+  box-shadow: none;
 }
 .no996-side-statusLine {
   margin: 0;

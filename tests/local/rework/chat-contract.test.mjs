@@ -85,15 +85,12 @@ test('container sources never copy chat internals, move native DOM, or open anot
   ]) {
     if (forbidden === 'appendChild') {
       const offenders = tsSources.filter(([, source]) => source.includes(forbidden))
-      assert.deepEqual(offenders.map(([name]) => name), ['register.ts'],
-        'only registerNativeChat appends its own <style> node')
+      assert.deepEqual(offenders, [], 'native sidebar owns the DOM and styles')
     } else {
       assert.equal(joined.includes(forbidden), false, `chat container must not contain ${forbidden}`)
     }
   }
-  assert.equal(/\bappendChild\s*\(/.test(sourceOf('register.ts')), true)
-  assert.equal(sourceOf('register.ts').includes('style.setAttribute(\'data-no996-chat-dock\', \'\')'), true)
-  assert.equal(sourceOf('register.ts').includes('style.remove()'), true)
+  assert.equal(/\bappendChild\s*\(/.test(sourceOf('register.ts')), false)
   for (const name of CHAT_SOURCE_FILES.filter((file) => file !== 'NativeChatDock.tsx')) {
     assert.equal(sourceOf(name).includes('data-conversation-content'), false,
       `${name} must not target the official Conversation DOM except the documented Escape guard`)
@@ -185,23 +182,10 @@ test('conversation host uses the documented official embedded Factory contract',
 
   const register = sourceOf('register.ts')
   for (const needle of [
-    "ctx.slots.inject('shell.overlay'",
-    "name: 'shell.overlay'",
-    "id: 'no996.chat-dock'",
-    "'no996.chat.host': {",
-    "kind: 'single'",
-    "scope: 'session'",
-    'inject: hostInjected',
-    'openWorkspace:',
-    'SessionProvider',
-    "ctx.slots.inject('no996.chat.host'",
-    'ctx.slots.register',
-    'ctx.sessions.retain',
-    'ctx.sessions.list',
-    'ctx.layout.panelInfo',
-    'ctx.layout.selectPanel',
+    'dsh-resource://subagentchat/session/',
+    'sr.openResource',
+    "kind: 'subagentchat'",
     'ctx.uiWorkspace.openSession',
-    "data-no996-chat-dock",
   ]) {
     assert.ok(register.includes(needle), `registerNativeChat missing ${needle}`)
   }
@@ -244,12 +228,12 @@ test('bundled client imports only React and contains the official Factory call s
   assert.deepEqual([...new Set(imports)].sort(), ['react', 'react-dom', 'react/jsx-runtime'])
   assert.equal(/import\s*\(\s*["']/.test(esmBundle.code), false)
   assert.ok(esmBundle.code.includes('conversation.content'))
-  assert.ok(esmBundle.code.includes('.no996-chat-panel'))
+  assert.ok(esmBundle.code.includes('dsh-resource://subagentchat/session/'))
   assert.ok(esmBundle.code.includes('no996.chat.host'))
   assert.equal(esmBundle.code.includes('WebSocket'), false)
 })
 
-test('registerNativeChat wires public slots/services, injects owned CSS, and cleans up', async () => {
+test('native sidebar receives precise root and child addresses, with official fallback and cleanup', async () => {
   const priorWindow = globalThis.window
   const priorDocument = globalThis.document
   const styleEvents = []
@@ -351,33 +335,13 @@ test('registerNativeChat wires public slots/services, injects owned CSS, and cle
     assert.equal(typeof handle.subscribe, 'function')
     assert.equal(typeof handle.dispose, 'function')
 
-    // Owned style inserted once with the CSS text; layout subscription attached.
-    assert.equal(styleEvents.filter((event) => event === 'append').length, 1)
-    assert.equal(fakeStyle.attrs['data-no996-chat-dock'], '')
-    assert.ok(fakeStyle.textContent.includes('.no996-chat-panel'))
-    assert.equal(layoutSubscribes, 1)
-
-    // Overlay + owned session-scoped child slot registrations.
-    const overlay = registrations.find((item) => item.kind === 'register' && item.options.name === 'shell.overlay')
-    const host = registrations.find((item) => item.kind === 'register' && item.options.name === 'no996.chat.host')
-    assert.ok(overlay, 'overlay registered into shell.overlay')
-    assert.equal(overlay.options.id, 'no996.chat-dock')
-    assert.deepEqual(Object.keys(overlay.options.children), ['no996.chat.host'])
-    const child = overlay.options.children['no996.chat.host']
-    assert.equal(child.kind, 'single')
-    assert.equal(child.scope, 'session')
-    assert.equal(typeof child.inject.openWorkspace, 'function')
-    await child.inject.openWorkspace('w-1', () => {})
-    assert.equal(navigationCalls.openWorkspace.length, 1)
-    assert.equal(navigationCalls.openWorkspace[0].workspaceId, 'w-1')
-    assert.equal(typeof navigationCalls.openWorkspace[0].adopt, 'function')
-    assert.equal(overlay.options.inject().controller, handle, 'overlay receives the returned controller')
-    assert.ok(host, 'session host registered for no996.chat.host')
-
-    // Initial viewport comes from window; target comes from retainedBy.mainView.
-    assert.equal(handle.getSnapshot().viewport.width, 1280)
-    assert.equal(handle.getSnapshot().viewport.height, 800)
+    assert.deepEqual(styleEvents, [])
+    assert.deepEqual(registrations, [])
+    assert.equal(layoutSubscribes, 0)
+    const resources = []
+    ctx.sidebarRight = { openResource: (...args) => resources.push(args), isExpanded: () => true }
     handle.open({ presentation: 'dock' })
+    assert.deepEqual(resources[0], ['dsh-resource://subagentchat/session/s-main', {kind:'subagentchat',destination:'sidebar'}])
     assert.equal(handle.getSnapshot().mode, 'dock')
     assert.deepEqual(handle.getSnapshot().target, { kind: 'session', sessionId: 's-main' })
     assert.equal(retainCalls.length, 0, 'registering/open only lets the overlay retain when rendered')
@@ -386,19 +350,23 @@ test('registerNativeChat wires public slots/services, injects owned CSS, and cle
     handle.restoreMain()
     const restored = navigationCalls.openSession.at(-1)
     assert.equal(restored, 's-main')
-    assert.equal(handle.getSnapshot().mode, 'closed')
-    assert.equal(handle.getSnapshot().target, undefined)
-
-    // No mainView session -> official main's new-conversation entry (panel null).
+    const target = { parentSessionId: 'root', childSessionId: 'child', mode: 'continuable' }
+    handle.open({ target, presentation: 'float' })
+    assert.deepEqual(resources[1], ['dsh-resource://subagentchat/session/child?parent=root&mode=continuable', {kind:'subagentchat',destination:'float'}])
+    delete ctx.sidebarRight
+    handle.open({target})
+    assert.deepEqual(navigationCalls.openSession.at(-1), target)
+    ctx.sessions.list.getSnapshot = () => ({byId:{recent:{id:'recent'}}})
+    handle.open()
+    assert.deepEqual(navigationCalls.selectPanel, [], 'no implicit navigation when there is no current main session')
+    assert.equal(handle.getSnapshot().target, undefined, 'do not reuse a stale member for the next draft')
     // Tear down all plugin effects.
     for (const effect of effects.slice().reverse()) {
       if (typeof effect.cleanup === 'function') effect.cleanup()
     }
-    assert.equal(styleEvents.at(-1), 'remove')
-    assert.equal(layoutUnsubscribes, 1)
-    assert.ok(registrations.some((item) => item.kind === 'register-dispose' && item.name === 'shell.overlay'))
-    assert.ok(registrations.some((item) => item.kind === 'register-dispose' && item.name === 'no996.chat.host'))
-    handle.open({ presentation: 'float' })
+    assert.equal(layoutUnsubscribes, 0)
+    handle.open({ target: 'after-dispose', presentation: 'float' })
+    assert.deepEqual(navigationCalls.openSession, ['s-main', target])
     assert.equal(handle.getSnapshot().mode, 'closed', 'disposed handle rejects later mutations')
   } finally {
     if (priorWindow === undefined) delete globalThis.window

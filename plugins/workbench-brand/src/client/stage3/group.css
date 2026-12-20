@@ -3,7 +3,7 @@
 .no996-s3__stage--group,
 .no996-s3__stage--team {
   overflow: auto;
-  padding: 14px 16px 96px;
+  padding: 64px 16px 140px;
   scrollbar-gutter: stable;
 }
 
@@ -599,7 +599,7 @@
   line-height: 1.55;
 }
 
-@media (max-width: 860px) {
+@container no996-stage (max-width: 860px) {
   .no996-s3-group {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -620,11 +620,11 @@
   }
   .no996-s3__stage--group,
   .no996-s3__stage--team {
-    padding: 10px 10px 104px;
+    padding: 60px 10px 132px;
   }
 }
 
-@media (max-width: 560px) {
+@container no996-stage (max-width: 560px) {
   .no996-s3-group__feed {
     padding: 11px;
   }

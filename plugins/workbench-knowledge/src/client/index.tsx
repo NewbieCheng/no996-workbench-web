@@ -12,7 +12,46 @@
  * `sessionId` handed in by the Session panel runtime.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import {
+  Button,
+  IconCheckOutlineRegular,
+  IconChevronDownOutlineRegular,
+  IconChevronLeftOutlineRegular,
+  IconChevronRightOutlineRegular,
+  IconClockOutlineRegular,
+  IconCompareSplitOutlineRegular,
+  IconCopyOutlineRegular,
+  IconEditOutlineRegular,
+  IconEllipsisOutlineRegular,
+  IconEyeOutlineRegular,
+  IconFolderCloseRegular,
+  IconFolderOpenRegular,
+  IconLayersOutlineRegular,
+  IconPlusOutlineRegular,
+  IconRefreshOutlineRegular,
+  IconSearchOutlineRegular,
+  IconSkillOutlineRegular,
+  MarkdownDelegateProvider,
+  MarkdownText,
+  Tooltip,
+  fileSizeText,
+  writeClipboard,
+} from '@deepseek-ai/dsh-client-ui-primitives'
+import {
+  Banner,
+  Chip,
+  EmptyState,
+  SHARED_CSS,
+  SkeletonRows,
+} from '../../../../shared/workbench-ui/client/ui'
+import {
+  ApiError,
+  createApiClient,
+  describeWorkbenchError,
+  errorCodeOf,
+  isAbortError,
+  isApiError,
+} from '../../../../shared/workbench-ui/client/api'
 import css from './styles.css'
 import {
   KnowledgeErrorView,
@@ -42,96 +81,15 @@ const LONG_POLL_TIMEOUT_MS = 28000
 
 /* ------------------------------- transport ------------------------------- */
 
-class ApiError extends Error {
-  status: number
-  code: string | null
-  action: string | null
-  constructor(message: string, status: number, code?: string | null, action?: string | null) {
-    super(message)
-    this.name = 'ApiError'
-    this.status = status
-    this.code = code ?? null
-    this.action = action ?? null
-  }
-}
-
-type ApiOptions = { method?: string; body?: unknown; signal?: AbortSignal; timeoutMs?: number }
-
-async function api<T = any>(path: string, options?: ApiOptions): Promise<T> {
-  const hasBody = options?.body !== undefined
-  const controller = new AbortController()
-  let timedOut = false
-  let timer: ReturnType<typeof setTimeout> | null = null
-  const onAbort = () => { try { controller.abort() } catch { /* ignore */ } }
-  if (options?.signal) {
-    if (options.signal.aborted) onAbort()
-    else options.signal.addEventListener('abort', onAbort, { once: true })
-  }
-  if (options?.timeoutMs && options.timeoutMs > 0) {
-    timer = setTimeout(() => {
-      timedOut = true
-      try { controller.abort() } catch { /* ignore */ }
-    }, options.timeoutMs)
-  }
-  try {
-    let response: Response
-    try {
-      response = await fetch(`${API_PREFIX}${path}`, {
-        method: options?.method ?? (hasBody ? 'POST' : 'GET'),
-        credentials: 'same-origin',
-        headers: hasBody ? { 'content-type': 'application/json' } : undefined,
-        body: hasBody ? JSON.stringify(options?.body) : undefined,
-        signal: controller.signal,
-      })
-    } catch {
-      if (options?.signal?.aborted) throw new ApiError('请求已取消。', 0, 'ABORTED')
-      if (timedOut) throw new ApiError('请求超时，请稍后重试。', 0, 'TIMEOUT')
-      throw new ApiError('无法连接到知识库服务，请确认当前 DSH Host 仍在运行。', 0, 'NETWORK_ERROR')
-    }
-    let text = ''
-    try {
-      text = await response.text()
-    } catch {
-      if (options?.signal?.aborted) throw new ApiError('请求已取消。', 0, 'ABORTED')
-      if (timedOut) throw new ApiError('请求超时，请稍后重试。', 0, 'TIMEOUT')
-      throw new ApiError('读取知识库响应失败，请稍后重试。', 0, 'NETWORK_ERROR')
-    }
-    let payload: any = null
-    if (text) {
-      try { payload = JSON.parse(text) } catch { payload = null }
-    }
-    if (!response.ok) {
-      const error = payload && typeof payload === 'object' ? payload.error : null
-      const fallback = response.status === 401 ? '未授权或登录已失效，请重新连接。'
-        : response.status === 403 ? '当前身份无权访问该知识库路径。'
-          : response.status === 404 ? '知识库接口未挂载（404）。'
-            : response.status === 423 ? '知识库正被另一个实例写入，当前为只读模式。'
-              : `请求失败（HTTP ${response.status}）`
-      throw new ApiError(error?.message || fallback, response.status, error?.code, error?.action)
-    }
-    return payload as T
-  } finally {
-    if (timer) clearTimeout(timer)
-    if (options?.signal) options.signal.removeEventListener('abort', onAbort)
-  }
-}
-
-function describeError(error: unknown): string {
-  if (error instanceof ApiError) return error.code && !error.message.includes(error.code) ? `${error.message}（${error.code}）` : error.message
-  if (error instanceof Error) return error.message
-  return '未知错误'
-}
-
-function errorCode(error: unknown): string | null {
-  return error instanceof ApiError ? error.code : null
-}
+const api = createApiClient(API_PREFIX, {
+  networkMessage: '无法连接到知识库服务，请确认当前 DSH Host 仍在运行。',
+  readFailedMessage: '读取知识库响应失败，请稍后重试。',
+  forbiddenMessage: '当前身份无权访问该知识库路径。',
+  notFoundMessage: '知识库接口未挂载（404）。',
+})
 
 function errorStatus(error: unknown): number {
-  return error instanceof ApiError ? error.status : 0
-}
-
-function isAbortError(error: unknown): boolean {
-  return error instanceof ApiError && error.code === 'ABORTED'
+  return isApiError(error) ? error.status : 0
 }
 
 function explainRootError(code?: string | null): string | null {
@@ -240,6 +198,269 @@ function compareChanges(a: any, b: any): number {
   return String(a?.rel ?? '').localeCompare(String(b?.rel ?? ''))
 }
 
+/* --------------------------- markdown reading ---------------------------- */
+
+const MARKDOWN_LABELS = {
+  code: { copyLabel: '复制', copiedLabel: '已复制' },
+  footnotes: '脚注',
+}
+
+const LIGHTBOX_LABELS = {
+  dialog: '图片预览',
+  close: '关闭',
+  open: '查看大图',
+  loading: '正在载入图片…',
+  failed: '图片载入失败',
+}
+
+const NOOP_FILE_DRAG: any = {
+  prepare: async () => ({ start: () => false, release: () => {} }),
+  reportFailure: () => {},
+}
+
+const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif|ico)$/i
+const DOC_EXT_RE = /\.(md|markdown|txt)$/i
+
+function safeDecodeURI(value: string): string {
+  try { return decodeURIComponent(value) } catch { return value }
+}
+
+/**
+ * Resolve a relative Markdown destination against the current document's
+ * directory. Anything outside the library root (../ escape, absolute paths,
+ * URLs with a protocol, drive letters) resolves to null and stays inert.
+ */
+function normalizeDocRelative(fromRel: string, rawDestination: string): string | null {
+  if (typeof rawDestination !== 'string') return null
+  let value = rawDestination.trim()
+  if (!value) return null
+  const hashIndex = value.indexOf('#')
+  if (hashIndex >= 0) value = value.slice(0, hashIndex)
+  const queryIndex = value.indexOf('?')
+  if (queryIndex >= 0) value = value.slice(0, queryIndex)
+  if (!value) return null
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value)) return null
+  if (/^[\\/]/.test(value)) return null
+  value = safeDecodeURI(value).replace(/\\/g, '/')
+  if (!value || /^[\\/]/.test(value) || /^[a-zA-Z]:\//.test(value)) return null
+  const baseDir = fromRel.includes('/') ? fromRel.slice(0, fromRel.lastIndexOf('/')) : ''
+  const parts = baseDir ? baseDir.split('/').filter(Boolean) : []
+  for (const segment of value.split('/')) {
+    if (!segment || segment === '.') continue
+    if (segment === '..') {
+      if (parts.length === 0) return null
+      parts.pop()
+      continue
+    }
+    parts.push(segment)
+  }
+  if (parts.length === 0) return null
+  return parts.join('/')
+}
+
+function libraryRawUrl(rel: string): string {
+  if (typeof window === 'undefined' || !window.location) return ''
+  return new URL('/api/workbench-knowledge/raw?rel=' + encodeURIComponent(rel), window.location.origin).href
+}
+
+function resolveLocalImageUrl(fromRel: string, destination: string): string | undefined {
+  const rel = normalizeDocRelative(fromRel, destination)
+  if (!rel || !IMAGE_EXT_RE.test(rel)) return undefined
+  const url = libraryRawUrl(rel)
+  return url || undefined
+}
+
+function resolveLocalDocumentRel(fromRel: string, destination: string): string | null {
+  if (typeof destination !== 'string' || destination.trim().startsWith('#')) return null
+  const rel = normalizeDocRelative(fromRel, destination)
+  if (!rel || !DOC_EXT_RE.test(rel)) return null
+  return rel
+}
+
+function resolveMentionRel(fromRel: string, token: string, knownFiles?: ReadonlySet<string> | null): string | null {
+  if (typeof token !== 'string') return null
+  const trimmed = token.trim()
+  if (!trimmed || /\s/.test(trimmed) || !DOC_EXT_RE.test(trimmed)) return null
+  const rel = normalizeDocRelative(fromRel, trimmed)
+  if (!rel) return null
+  if (knownFiles && !knownFiles.has(rel)) return null
+  return rel
+}
+
+function isoFromMtime(value: unknown): string | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null
+  try { return new Date(value).toISOString() } catch { return null }
+}
+
+function MarkdownReader({ rel, content, knownFiles, onOpenFile, emptyHint, className = '' }: {
+  rel: string
+  content: string
+  knownFiles?: ReadonlySet<string> | null
+  onOpenFile: (rel: string) => void
+  emptyHint?: string
+  className?: string
+}) {
+  const openFile = useCallback((path: string) => {
+    const target = resolveLocalDocumentRel(rel, path)
+    if (target) onOpenFile(target)
+  }, [rel, onOpenFile])
+  const openExternalLink = useCallback((href: string) => {
+    if (typeof window === 'undefined') return
+    try { window.open(href, '_blank', 'noopener,noreferrer') } catch { /* ignore */ }
+  }, [])
+  const pathImages = useMemo(() => ({
+    resolve: (value: string) => resolveLocalImageUrl(rel, value),
+  }), [rel])
+  const fileImages = useMemo(() => ({
+    fileDrag: NOOP_FILE_DRAG,
+    resolve: (path: string) => resolveLocalImageUrl(rel, path),
+    labels: LIGHTBOX_LABELS,
+  }), [rel])
+  const fileMentions = useMemo(() => ({
+    resolve: (value: string) => {
+      const target = resolveMentionRel(rel, value, knownFiles)
+      if (!target) return undefined
+      return { open: () => onOpenFile(target), label: value, title: target }
+    },
+  }), [rel, knownFiles, onOpenFile])
+
+  if (!content.trim()) {
+    return (
+      <div className={`nkb-reader ${className}`.trim()} data-nkb-reader={rel}>
+        <EmptyState compact title="空白文档" hint={emptyHint ?? '该文档暂无内容。'} />
+      </div>
+    )
+  }
+  return (
+    <div className={`nkb-reader ${className}`.trim()} data-nkb-reader={rel}>
+      <div className="nkb-reader__body">
+        <MarkdownDelegateProvider openFile={openFile} fileImages={fileImages as any} openExternalLink={openExternalLink}>
+          <MarkdownText
+            text={content}
+            labels={MARKDOWN_LABELS}
+            pathImages={pathImages}
+            fileMentions={fileMentions}
+            omitHtml={false}
+            variant="body"
+          />
+        </MarkdownDelegateProvider>
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------ right sidebar reader split --------------------- */
+
+const READER_TAB_ID = 'no996.workbench-knowledge/reader'
+const READER_KIND = 'no996-knowledge-reader'
+const READER_CONTENT_KEY = 'knowledge-reader'
+const NO_SESSION_SPLIT_MESSAGE = '请先新建或选择一个会话，再使用分屏阅读'
+
+const sidebarRuntime: {
+  service: any | null
+  pending: Set<() => void>
+  listeners: Set<() => void>
+} = { service: null, pending: new Set(), listeners: new Set() }
+
+function setSidebarService(service: any | null): void {
+  sidebarRuntime.service = service
+  for (const listener of [...sidebarRuntime.listeners]) {
+    try { listener() } catch { /* ignore */ }
+  }
+}
+
+let pendingSplitFeedback: { message: string; at: number } | null = null
+
+function takePendingSplitFeedback(): string | null {
+  if (!pendingSplitFeedback) return null
+  const { message, at } = pendingSplitFeedback
+  pendingSplitFeedback = null
+  return Date.now() - at <= 5000 ? message : null
+}
+
+/** Wait for the on-screen conversation session the right sidebar follows, bounded to ~1.5s. */
+function waitForSidebarSession(service: any): Promise<boolean> {
+  return new Promise((resolve) => {
+    let done = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let unsubscribe: (() => void) | null = null
+    const current = () => {
+      try { return Boolean(service?.mounted?.getSnapshot?.()) } catch { return false }
+    }
+    const finish = (ok: boolean) => {
+      if (done) return
+      done = true
+      if (timer) clearTimeout(timer)
+      sidebarRuntime.pending.delete(cancel)
+      try { unsubscribe?.() } catch { /* ignore */ }
+      resolve(ok)
+    }
+    const cancel = () => finish(false)
+    sidebarRuntime.pending.add(cancel)
+    if (current()) { finish(true); return }
+    try {
+      const mounted = service?.mounted
+      if (mounted && typeof mounted.subscribe === 'function') {
+        unsubscribe = mounted.subscribe(() => { if (current()) finish(true) })
+      }
+    } catch { /* the timeout below reports the missing session */ }
+    if (current()) { finish(true); return }
+    timer = setTimeout(() => finish(current()), 1500)
+  })
+}
+
+function waitSidebarFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    let done = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let raf = 0
+    const finish = () => {
+      if (done) return
+      done = true
+      if (timer) clearTimeout(timer)
+      if (raf && typeof cancelAnimationFrame === 'function') {
+        try { cancelAnimationFrame(raf) } catch { /* ignore */ }
+      }
+      sidebarRuntime.pending.delete(cancel)
+      resolve()
+    }
+    const cancel = () => finish()
+    sidebarRuntime.pending.add(cancel)
+    if (typeof requestAnimationFrame === 'function') {
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        timer = setTimeout(finish, 0)
+      })
+    } else {
+      timer = setTimeout(finish, 0)
+    }
+  })
+}
+
+function waitSidebarDelay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    let done = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const finish = () => {
+      if (done) return
+      done = true
+      if (timer) clearTimeout(timer)
+      sidebarRuntime.pending.delete(cancel)
+      resolve()
+    }
+    const cancel = () => finish()
+    sidebarRuntime.pending.add(cancel)
+    timer = setTimeout(finish, ms)
+  })
+}
+
+function friendlySplitOpenError(error: unknown): string {
+  if (error instanceof ApiError) return describeWorkbenchError(error, '无法在右侧栏打开阅读标签，请稍后重试。')
+  const message = error instanceof Error ? error.message : ''
+  if (message && /[\u4e00-\u9fff]/.test(message)) return message
+  return '无法在右侧栏打开阅读标签，请稍后重试。'
+}
+
 /* --------------------------- module-level intent ------------------------- */
 
 type Tab = 'home' | 'library' | 'projects' | 'skills' | 'recent'
@@ -302,47 +523,6 @@ function KnowledgeGlyph({ size = 18 }: IconProps) {
     </svg>
   )
 }
-function HomeGlyph({ size = 15 }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3.5 10.5 12 3.5l8.5 7" /><path d="M5.5 9.5V20h13V9.5" /><path d="M10 20v-5.5h4V20" />
-    </svg>
-  )
-}
-function FolderGlyph({ size = 15, open = false }: IconProps & { open?: boolean }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={open ? 'M3.5 7V5.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h7A1.5 1.5 0 0 1 19.5 8v1' : 'M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8a1.5 1.5 0 0 1 1.5 1.5V18a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6.5Z'} />
-      {open ? <path d="M3.5 9h17L18.5 19.5H5L3.5 9Z" /> : null}
-    </svg>
-  )
-}
-function FileGlyph({ size = 14 }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 3.5h8l4.5 4.5v12.5H6V3.5Z" /><path d="M14 3.5V8h4.5" />
-    </svg>
-  )
-}
-function PlusGlyph({ size = 15 }: IconProps) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-}
-function RefreshGlyph({ size = 14 }: IconProps) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.2L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.3 4.2L20 15.5M20 20v-4.5h-4.5" /></svg>
-}
-function SearchGlyph({ size = 15 }: IconProps) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>
-}
-function CheckGlyph({ size = 14 }: IconProps) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5L19.5 7" /></svg>
-}
-function SkillGlyph({ size = 15 }: IconProps) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 2.5 5 13h6l-1 8.5L18 11h-6l1-8.5Z" /></svg>
-}
-function BackGlyph({ size = 14 }: IconProps) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5.5 8 12l7 6.5" /></svg>
-}
-
 /* --------------------------------- types --------------------------------- */
 
 type TreeNode = {
@@ -352,7 +532,8 @@ type TreeNode = {
 
 type EditorState = {
   rel: string; content: string; saved: string; hash: string; editable: boolean; dirty: boolean;
-  loading: boolean; binary: boolean; tooLarge: boolean; conflict: boolean
+  loading: boolean; binary: boolean; tooLarge: boolean; conflict: boolean;
+  size?: number | null; updatedAt?: string | null
 }
 
 /* ------------------------------- setup view ------------------------------ */
@@ -407,7 +588,7 @@ function SetupView({ meta, mode = 'setup', onDone, onCancel }: {
     } catch (e) {
       if (!aliveRef.current || seq !== seqRef.current) return
       if (isAbortError(e)) return
-      setError(describeError(e))
+      setError(describeWorkbenchError(e))
     } finally {
       if (aliveRef.current && seq === seqRef.current) setBusy(null)
     }
@@ -455,7 +636,7 @@ function SetupView({ meta, mode = 'setup', onDone, onCancel }: {
     } catch (e) {
       if (!aliveRef.current || seq !== seqRef.current) return
       if (isAbortError(e)) return
-      setError(describeError(e))
+      setError(describeWorkbenchError(e))
     } finally {
       if (aliveRef.current) setBusy(null)
     }
@@ -477,60 +658,72 @@ function SetupView({ meta, mode = 'setup', onDone, onCancel }: {
 
   return (
     <div className="nkb-setup" data-nkb-setup={mode} data-nkb-setup-mode={mode}>
-      <section className="nkb-panel">
-        <div className="nkb-panel__head">
-          <h2>{mode === 'reconfigure' ? '重新配置知识库位置' : meta?.configured ? '初始化知识库' : '设置知识库位置'}</h2>
+      <section className="nkb-setup__panel">
+        <div className="nkb-setup__head">
+          <div className="nkb-setup__headcopy">
+            <h2 className="nkb-setup__title">{mode === 'reconfigure' ? '重新配置知识库位置' : meta?.configured ? '初始化知识库' : '选择知识库位置'}</h2>
+            <p className="nkb-setup__lead">
+              知识库是保存在你电脑上的 Markdown 文件夹，遵循 11 大目录框架。请选择一个可写的绝对目录；插件不会扫描其他目录，也不会覆盖已有内容。确认前会先只读检查目录，只有确认后才会写入缺失目录。
+            </p>
+          </div>
           {onCancel ? (
-            <button type="button" className="nkb-btn nkb-btn--sm" onClick={onCancel} disabled={busy !== null} data-nkb-setup-cancel>取消</button>
+            <Button variant="ghost" size="sm" onClick={onCancel} disabled={busy !== null} data-nkb-setup-cancel>取消</Button>
           ) : null}
         </div>
-        <p className="nkb-muted nkb-small" style={{ marginTop: 0 }}>
-          知识库是保存在你电脑上的 Markdown 文件夹，遵循 11 大目录框架。请选择一个可写的绝对目录；插件不会扫描其他目录，也不会覆盖已有内容。确认前会先只读检查目录，只有确认后才会写入缺失目录。
-        </p>
-        {rootErrorText ? <div className="nkb-msg nkb-msg--warn" role="alert" data-nkb-root-error>{rootErrorText}</div> : null}
+        {rootErrorText ? <Banner tone="warn" role="alert" data-nkb-root-error>{rootErrorText}</Banner> : null}
         <div className="nkb-setup__form">
           <input
-            className="nkb-input"
+            className="nkb-input nkb-setup__input"
             value={rootInput}
             onChange={(e) => { setRootInput(e.target.value); invalidatePreview() }}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (busy === null) void runPreview() } }}
             placeholder="例如 D:/我的知识库/超级AI助理"
             aria-label="知识库目录路径"
-            data-nkb-root-input
+            data-nkb-root-input=""
             autoComplete="off"
             spellCheck={false}
             disabled={rootLocked || busy !== null}
           />
-          <button type="button" className="nkb-btn" onClick={() => void runPreview()} disabled={busy !== null || !(rootInput.trim() || meta?.root)} data-nkb-preview-btn aria-label="检查知识库目录">
-            {busy === 'preview' ? <span className="nkb-spinner" aria-hidden="true" /> : <FolderGlyph />} 检查目录
-          </button>
+          <Button
+            variant="outline"
+            onClick={() => void runPreview()}
+            disabled={busy !== null || !(rootInput.trim() || meta?.root)}
+            data-nkb-preview-btn=""
+            aria-label="检查知识库目录"
+            icon={<IconFolderOpenRegular size={15} />}
+          >
+            {busy === 'preview' ? '检查中…' : '检查目录'}
+          </Button>
         </div>
         {rootLocked ? (
-          <p className="nkb-muted nkb-small" style={{ marginBottom: 0 }}>当前目录由工作台或环境变量指定：<span className="nkb-mono">{meta.root}</span>，不能在面板中修改；仍可只读检查当前目录。</p>
+          <p className="nkb-setup__hint">当前目录由工作台或环境变量指定：<span className="nkb-mono">{meta.root}</span>，不能在面板中修改；仍可只读检查当前目录。</p>
         ) : null}
-        {error ? <div className="nkb-msg nkb-msg--error" role="alert" data-nkb-setup-error style={{ marginTop: 10 }}>{error}</div> : null}
-        {saved ? <div className="nkb-msg nkb-msg--ok" role="status" style={{ marginTop: 10 }}>{saved}</div> : null}
+        {error ? <Banner tone="error" role="alert" data-nkb-setup-error>{error}</Banner> : null}
+        {saved ? <Banner tone="ok" role="status">{saved}</Banner> : null}
         {preview ? (
-          <div className="nkb-preview" data-nkb-preview style={{ marginTop: 12 }}>
-            <p className="nkb-small" data-nkb-preview-summary style={{ marginTop: 0 }}>
+          <div className="nkb-preview" data-nkb-preview="">
+            <p className="nkb-preview__summary" data-nkb-preview-summary="">
               <span className="nkb-mono">{preview.root}</span>{' '}
               {preview.rootExists ? '已存在，将只补充缺少的目录并保留已有文件。' : '尚不存在，确认后创建。'}
             </p>
             {preview.rootExists && preview.rootIsDir === false ? (
-              <div className="nkb-msg nkb-msg--error" role="alert">该路径已存在同名文件而不是目录，无法作为知识库根。</div>
+              <Banner tone="error" role="alert">该路径已存在同名文件而不是目录，无法作为知识库根。</Banner>
             ) : null}
-            <div className="nkb-row nkb-preview__summary" style={{ marginTop: 8 }}>
-              <span className="nkb-status" data-nkb-count-missing>将创建 {counts.missing}</span>
-              <span className="nkb-status nkb-status--ok" data-nkb-count-existing>已存在 · 保留 {counts.existing}</span>
-              <span className={`nkb-status ${counts.conflict > 0 ? 'nkb-status--danger' : ''}`} data-nkb-count-conflict>冲突 {counts.conflict}</span>
+            <div className="nkb-preview__counts">
+              <span className="wb-chip" data-nkb-count-missing="">将创建 {counts.missing}</span>
+              <span className="wb-chip wb-chip--ok" data-nkb-count-existing="">已存在 · 保留 {counts.existing}</span>
+              <span className={`wb-chip ${counts.conflict > 0 ? 'wb-chip--danger' : ''}`} data-nkb-count-conflict="">冲突 {counts.conflict}</span>
             </div>
-            <div className="nkb-dir-list" style={{ marginTop: 10 }} role="list" aria-label="将检查的 11 个一级目录">
+            <div className="nkb-dir-list" role="list" aria-label="将检查的 11 个一级目录">
               {dirs.map((d: any) => {
                 const status = d?.status === 'existing' || d?.status === 'conflict' ? d.status : 'missing'
                 return (
                   <div key={d.name} role="listitem" className={`nkb-dir ${status === 'conflict' ? 'nkb-dir--conflict' : ''}`} data-nkb-dir={d.name} data-dir-status={status}>
-                    <div><div className="nkb-dir__name">{d.name}</div><div className="nkb-dir__desc">{d.desc}</div></div>
-                    <span className={`nkb-status ${status === 'conflict' ? 'nkb-status--danger' : status === 'existing' ? 'nkb-status--ok' : ''}`}>
+                    <div className="nkb-dir__copy">
+                      <div className="nkb-dir__name">{d.name}</div>
+                      <div className="nkb-dir__desc">{d.desc}</div>
+                    </div>
+                    <span className={`wb-chip ${status === 'conflict' ? 'wb-chip--danger' : status === 'existing' ? 'wb-chip--ok' : ''}`}>
                       {status === 'conflict' ? '同名文件冲突' : status === 'existing' ? '已存在 · 保留' : '将创建'}
                     </span>
                   </div>
@@ -538,24 +731,30 @@ function SetupView({ meta, mode = 'setup', onDone, onCancel }: {
               })}
             </div>
             {counts.conflict > 0 ? (
-              <div className="nkb-msg nkb-msg--warn" role="note" data-nkb-conflict-note style={{ marginTop: 8 }}>
+              <Banner tone="warn" role="note" data-nkb-conflict-note="">
                 有 {counts.conflict} 个路径被同名文件占用：确认后会跳过这些路径，绝不覆盖或删除已有文件；如需自动创建，请先手动移走同名文件。
-              </div>
+              </Banner>
             ) : null}
-            <label className="nkb-row nkb-small nkb-check" style={{ marginTop: 10 }}>
-              <input type="checkbox" checked={includeTemplates} onChange={(e) => setIncludeTemplates(e.target.checked)} data-nkb-include-templates disabled={busy !== null} />
-              同时创建指南中的二级目录模板（可选，默认跳过）
+            <label className="nkb-check">
+              <input type="checkbox" checked={includeTemplates} onChange={(e) => setIncludeTemplates(e.target.checked)} data-nkb-include-templates="" disabled={busy !== null} />
+              <span>同时创建指南中的二级目录模板（可选，默认跳过）</span>
             </label>
             {includeTemplates ? (
-              <p className="nkb-muted nkb-small" data-nkb-template-hint style={{ marginTop: 4 }}>
+              <p className="nkb-preview__hint" data-nkb-template-hint="">
                 {templateCount > 0 ? `将额外补充 ${templateCount} 个二级目录，同样只创建缺失目录，不改动已有文件。` : '将为各一级目录补充指南中的二级目录（只创建缺失目录）。'}
               </p>
             ) : null}
-            <div className="nkb-row" style={{ marginTop: 12 }}>
-              <button type="button" className="nkb-btn nkb-btn--primary" onClick={() => void confirm()} disabled={busy !== null} data-nkb-confirm-btn>
-                {busy === 'confirm' ? <span className="nkb-spinner" aria-hidden="true" /> : <CheckGlyph />} {busy === 'confirm' ? '处理中…' : mode === 'reconfigure' ? (preview.rootExists ? '切换到此目录' : '切换并进入初始化') : preview.rootExists ? '确认并连接此目录' : '确认并初始化知识库'}
-              </button>
-              <span className="nkb-muted nkb-small">只创建缺失目录，不改写任何已有文件。</span>
+            <div className="nkb-setup__confirm">
+              <Button
+                variant="primary"
+                onClick={() => void confirm()}
+                disabled={busy !== null}
+                data-nkb-confirm-btn=""
+                icon={busy === 'confirm' ? undefined : <IconCheckOutlineRegular size={15} />}
+              >
+                {busy === 'confirm' ? '处理中…' : mode === 'reconfigure' ? (preview.rootExists ? '切换到此目录' : '切换并进入初始化') : preview.rootExists ? '确认并连接此目录' : '确认并初始化知识库'}
+              </Button>
+              <span className="nkb-setup__hint">只创建缺失目录，不改写任何已有文件。</span>
             </div>
           </div>
         ) : null}
@@ -579,7 +778,8 @@ function TreeBranch({ node, depth, currentRel, onOpenFile }: { node: TreeNode; d
         title={node.rel}
         data-nkb-tree-file={node.rel}
       >
-        {node.kind === 'document' ? '· ' : '◦ '}{node.name}
+        <span className="nkb-tree__filemark" aria-hidden="true" />
+        <span className="nkb-tree__filelabel">{node.name}</span>
       </button>
     )
   }
@@ -594,8 +794,12 @@ function TreeBranch({ node, depth, currentRel, onOpenFile }: { node: TreeNode; d
         title={node.rel || node.name}
         data-nkb-tree-dir={node.rel || node.name}
       >
-        <span aria-hidden="true" style={{ width: 10, display: 'inline-block', flex: 'none' }}>{open ? '▾' : '▸'}</span>
-        <FolderGlyph open={open} />
+        <span className="nkb-tree__chevron" aria-hidden="true">
+          {open ? <IconChevronDownOutlineRegular size={13} /> : <IconChevronRightOutlineRegular size={13} />}
+        </span>
+        <span className="nkb-tree__folder" aria-hidden="true">
+          {open ? <IconFolderOpenRegular size={15} /> : <IconFolderCloseRegular size={15} />}
+        </span>
         <span className="nkb-tree__name">{node.name}</span>
         <span className="nkb-tree__count">{files || ''}</span>
       </button>
@@ -619,6 +823,9 @@ type EditorPaneProps = {
   notice: string | null
   projectOf: any | null
   allDirs: any[]
+  knownFiles?: ReadonlySet<string> | null
+  openInSidebar?: (rel: string) => Promise<void>
+  onOpenFile: (rel: string) => void
   onChange: (value: string) => void
   onSave: () => void
   onReload: () => void
@@ -629,22 +836,38 @@ type EditorPaneProps = {
   onBack: () => void
 }
 
-function EditorPane({ editor, saving, busy, readOnly, saveError, notice, projectOf, allDirs, onChange, onSave, onReload, onDiscard, onDelete, onMove, onSetDelivery, onBack }: EditorPaneProps) {
+function EditorPane({ editor, saving, busy, readOnly, saveError, notice, projectOf, allDirs, knownFiles, openInSidebar, onOpenFile, onChange, onSave, onReload, onDiscard, onDelete, onMove, onSetDelivery, onBack }: EditorPaneProps) {
+  const [editorView, setEditorView] = useState<'read' | 'edit'>('read')
   const [moveOpen, setMoveOpen] = useState(false)
   const [moveDir, setMoveDir] = useState('')
   const [moveName, setMoveName] = useState('')
   const [moving, setMoving] = useState(false)
+  const [splitError, setSplitError] = useState<string | null>(null)
+  const [splitBusy, setSplitBusy] = useState(false)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
+    setEditorView('read')
     setMoveOpen(false)
     setMoving(false)
+    setSplitError(null)
+    setSplitBusy(false)
+    setCopyState('idle')
+    if (copyTimerRef.current) { clearTimeout(copyTimerRef.current); copyTimerRef.current = null }
   }, [editor?.rel])
+
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+  }, [])
 
   if (!editor) {
     return (
-      <div className="nkb-empty" data-nkb-editor-empty>
-        <p className="nkb-empty__title">选择左侧文档开始阅读或编辑</p>
-        <span>也可以直接在本地用任意编辑器修改文件，这里会自动更新。</span>
+      <div className="nkb-editor-empty" data-nkb-editor-empty="">
+        <EmptyState
+          title="选择左侧文档开始阅读或编辑"
+          hint="也可以直接在本地用任意编辑器修改文件，这里会自动更新。"
+        />
       </div>
     )
   }
@@ -656,6 +879,16 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
           : readOnly ? 'locked'
             : 'editable'
   const canMove = mode === 'editable' && !editor.dirty
+  const effectiveView: 'read' | 'edit' = mode === 'editable' && editorView === 'edit' ? 'edit' : 'read'
+  const updatedAt = editor.updatedAt ?? null
+  const sizeText = typeof editor.size === 'number' && Number.isFinite(editor.size) ? fileSizeText(editor.size) : null
+  const relParts = editor.rel.split('/')
+  const copyLabel = copyState === 'copied' ? '已复制' : copyState === 'failed' ? '复制失败' : '复制路径'
+
+  const closeMenu = (event: any) => {
+    const details = event?.currentTarget?.closest?.('details')
+    if (details) details.open = false
+  }
   const openMove = () => {
     setMoveDir(originalDir)
     setMoveName(editor.rel.split('/').pop() || '')
@@ -672,71 +905,230 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
       setMoving(false)
     }
   }
+  const copyPath = async () => {
+    let ok = false
+    try { ok = await writeClipboard(editor.rel) } catch { ok = false }
+    setCopyState(ok ? 'copied' : 'failed')
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    copyTimerRef.current = setTimeout(() => {
+      copyTimerRef.current = null
+      setCopyState('idle')
+    }, 1800)
+  }
+  const handleSplit = async () => {
+    if (!openInSidebar || splitBusy) return
+    setSplitError(null)
+    setSplitBusy(true)
+    try {
+      await openInSidebar(editor.rel)
+    } catch (e) {
+      const message = e instanceof Error && e.message ? e.message : '无法在右侧栏打开阅读标签，请稍后重试。'
+      setSplitError(message)
+    } finally {
+      setSplitBusy(false)
+    }
+  }
 
   return (
-    <div className="nkb-editor" data-nkb-editor={editor.rel} data-nkb-editor-mode={mode}>
+    <div className="nkb-editor" data-nkb-editor={editor.rel} data-nkb-editor-mode={mode} data-nkb-editor-view={effectiveView}>
       <div className="nkb-editor__head">
         <div className="nkb-editor__title">
-          <button type="button" className="nkb-btn nkb-btn--sm nkb-back" onClick={onBack} aria-label="返回资料列表" data-nkb-back><BackGlyph /> 返回列表</button>
-          <div style={{ minWidth: 0 }}>
-            <div className="nkb-editor__path" data-nkb-editor-path>{editor.rel}</div>
-            <div className="nkb-row nkb-small nkb-muted" style={{ marginTop: 3 }}>
+          <Button
+            className="nkb-editor__back"
+            variant="ghost"
+            size="sm"
+            icon={<IconChevronLeftOutlineRegular size={15} />}
+            onClick={onBack}
+            aria-label="返回资料列表"
+            data-nkb-back=""
+          >
+            返回列表
+          </Button>
+          <div className="nkb-editor__heading">
+            <nav className="nkb-crumb" data-nkb-editor-path="" aria-label="文档路径" title={editor.rel}>
+              {relParts.map((part, index) => (
+                <span key={`${part}-${index}`} className="nkb-crumb__part">
+                  {index > 0 ? <span className="nkb-crumb__sep" aria-hidden="true">/</span> : null}
+                  <span className={index === relParts.length - 1 ? 'nkb-crumb__leaf' : 'nkb-crumb__dir'}>{part}</span>
+                </span>
+              ))}
+            </nav>
+            <div className="nkb-editor__meta">
               {editor.loading ? <span className="nkb-status">载入中…</span>
-                : editor.dirty ? <span className="nkb-status nkb-status--warn" data-nkb-dirty>有未保存更改</span>
-                  : <span className="nkb-status nkb-status--ok" data-nkb-saved><CheckGlyph size={12} /> 已保存</span>}
-              {projectOf ? <span>属于项目：{projectOf.name}</span> : null}
-              <span>修改后自动刷新目录与索引</span>
+                : editor.dirty ? <span className="nkb-status nkb-status--warn" data-nkb-dirty="">有未保存更改</span>
+                  : <span className="nkb-status nkb-status--ok" data-nkb-saved="">已保存</span>}
+              {updatedAt ? (
+                <span className="nkb-editor__metaitem">
+                  <IconClockOutlineRegular size={12} /> {formatTime(updatedAt)}
+                </span>
+              ) : null}
+              {sizeText ? <span className="nkb-editor__metaitem">{sizeText}</span> : null}
+              {projectOf ? <span className="nkb-editor__metaitem">属于项目：{projectOf.name}</span> : null}
             </div>
           </div>
         </div>
-        <div className="nkb-row nkb-editor__actions">
+        <div className="nkb-editor__actions">
           {projectOf && onSetDelivery ? (
-            <button type="button" className="nkb-btn nkb-btn--sm" onClick={onSetDelivery} disabled={busy || readOnly || editor.loading || editor.dirty} title={editor.dirty ? '请先保存草稿' : '设为该项目的最新交付'} data-nkb-set-delivery>设为最新交付</button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onSetDelivery}
+              disabled={busy || readOnly || editor.loading || editor.dirty}
+              title={editor.dirty ? '请先保存草稿' : '设为该项目的最新交付'}
+              data-nkb-set-delivery=""
+            >
+              设为最新交付
+            </Button>
           ) : null}
-          <button type="button" className="nkb-btn nkb-btn--sm" onClick={openMove} disabled={!canMove || busy || moving} title={editor.dirty ? '请先保存或放弃草稿' : undefined} data-nkb-open-move aria-expanded={moveOpen}>移动</button>
-          <button type="button" className="nkb-btn nkb-btn--sm nkb-btn--danger" onClick={onDelete} disabled={!editor.editable || busy || editor.loading || readOnly} data-nkb-delete aria-label={`删除 ${editor.rel}`}>删除</button>
+          {mode === 'editable' ? (
+            effectiveView === 'edit' ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<IconEyeOutlineRegular size={15} />}
+                onClick={() => setEditorView('read')}
+                data-nkb-edit-toggle="read"
+              >
+                阅读
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<IconEditOutlineRegular size={15} />}
+                onClick={() => setEditorView('edit')}
+                data-nkb-edit-toggle="edit"
+              >
+                编辑
+              </Button>
+            )
+          ) : null}
+          <Tooltip label={copyLabel} side="bottom">
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<IconCopyOutlineRegular size={15} />}
+              onClick={() => void copyPath()}
+              aria-label="复制文档路径"
+              data-nkb-copy-path=""
+              data-copy-state={copyState}
+            />
+          </Tooltip>
+          {openInSidebar ? (
+            <Tooltip label="在对话右侧分屏阅读" side="bottom">
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<IconCompareSplitOutlineRegular size={15} />}
+                onClick={() => void handleSplit()}
+                disabled={splitBusy || editor.loading}
+                aria-label="在对话右侧分屏阅读"
+                data-nkb-split=""
+              />
+            </Tooltip>
+          ) : null}
+          <details className="nkb-menu" data-nkb-more-menu="">
+            <summary aria-label="更多操作" title="更多">
+              <IconEllipsisOutlineRegular size={16} />
+            </summary>
+            <div className="nkb-menu__panel" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                className="nkb-menu__item"
+                onClick={(e) => { closeMenu(e); openMove() }}
+                disabled={!canMove || busy || moving}
+                title={editor.dirty ? '请先保存或放弃草稿' : undefined}
+                data-nkb-open-move=""
+                aria-expanded={moveOpen}
+              >
+                移动…
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="nkb-menu__item nkb-menu__item--danger"
+                onClick={(e) => { closeMenu(e); onDelete() }}
+                disabled={!editor.editable || busy || editor.loading || readOnly}
+                data-nkb-delete=""
+                aria-label={`删除 ${editor.rel}`}
+              >
+                删除…
+              </button>
+            </div>
+          </details>
         </div>
       </div>
-      {notice ? <div className="nkb-msg nkb-msg--ok" role="status" data-nkb-editor-notice>{notice}</div> : null}
-      {saveError ? <div className="nkb-msg nkb-msg--error" role="alert" data-nkb-save-error>{saveError}</div> : null}
+      {splitError ? (
+        <Banner
+          tone="error"
+          role="alert"
+          data-nkb-split-error=""
+          action={<Button variant="ghost" size="sm" onClick={() => setSplitError(null)} data-nkb-dismiss-split-error="">关闭</Button>}
+        >
+          {splitError}
+        </Banner>
+      ) : null}
+      {notice ? <Banner tone="ok" role="status" data-nkb-editor-notice="">{notice}</Banner> : null}
+      {saveError ? <Banner tone="error" role="alert" data-nkb-save-error="">{saveError}</Banner> : null}
       {editor.conflict ? (
-        <div className="nkb-msg nkb-msg--warn" role="alert" data-nkb-conflict>
+        <Banner
+          tone="warn"
+          role="alert"
+          data-nkb-conflict=""
+          action={<Button variant="outline" size="sm" onClick={onReload} data-nkb-reload-disk="">重新载入磁盘版本（放弃草稿）</Button>}
+        >
           <strong>保存冲突（409）：</strong>文件已被外部修改，你的草稿仍保留在这里，未覆盖磁盘版本。
-          <button type="button" className="nkb-btn nkb-btn--sm" style={{ marginLeft: 8 }} onClick={onReload} data-nkb-reload-disk>重新载入磁盘版本（放弃草稿）</button>
-        </div>
+        </Banner>
       ) : null}
       {moveOpen ? (
-        <form className="nkb-move" onSubmit={(e) => void submitMove(e)} data-nkb-move-form>
-          <div className="nkb-row">
-            <label className="nkb-small nkb-row">目标目录
-              <select className="nkb-input" value={moveDir} onChange={(e) => setMoveDir(e.target.value)} aria-label="移动目标目录" data-nkb-move-dir style={{ flex: 1, minWidth: 160 }}>
+        <form className="nkb-move" onSubmit={(e) => void submitMove(e)} data-nkb-move-form="">
+          <div className="nkb-move__row">
+            <label className="nkb-move__label">
+              <span>目标目录</span>
+              <select className="nkb-input nkb-select" value={moveDir} onChange={(e) => setMoveDir(e.target.value)} aria-label="移动目标目录" data-nkb-move-dir="">
                 <option value="">知识库根目录</option>
                 {allDirs.map((d: any) => <option key={d.rel} value={d.rel}>{d.rel}</option>)}
                 {moveDir && !allDirs.some((d: any) => d.rel === moveDir) ? <option value={moveDir}>{moveDir}</option> : null}
               </select>
             </label>
-            <input className="nkb-input" value={moveName} onChange={(e) => setMoveName(e.target.value)} aria-label="移动后的文件名" data-nkb-move-name style={{ minWidth: 140 }} />
-            <button type="submit" className="nkb-btn nkb-btn--sm nkb-btn--primary" disabled={moving || busy || !moveDir} data-nkb-move-confirm>{moving ? '移动中…' : '确认移动'}</button>
-            <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => setMoveOpen(false)} disabled={moving}>取消</button>
+            <label className="nkb-move__label">
+              <span>文件名</span>
+              <input className="nkb-input" value={moveName} onChange={(e) => setMoveName(e.target.value)} aria-label="移动后的文件名" data-nkb-move-name="" />
+            </label>
+            <Button type="submit" variant="primary" size="sm" disabled={moving || busy || !moveDir} data-nkb-move-confirm="">{moving ? '移动中…' : '确认移动'}</Button>
+            <Button variant="ghost" size="sm" onClick={() => setMoveOpen(false)} disabled={moving}>取消</Button>
           </div>
-          <p className="nkb-muted nkb-small" style={{ margin: '6px 0 0' }}>移动前会再次确认；文档 ID 与引用保持不变。</p>
+          <p className="nkb-move__hint">移动前会再次确认；文档 ID 与引用保持不变。</p>
         </form>
       ) : null}
       {mode === 'loading' ? (
-        <div className="nkb-empty"><span className="nkb-spinner" aria-hidden="true" /> 正在载入…</div>
+        <div className="nkb-editor__loading" role="status" aria-live="polite">
+          <SkeletonRows rows={6} label="正在载入文档…" />
+        </div>
       ) : mode === 'binary' ? (
-        <div className="nkb-empty" data-nkb-editor-notice-binary><p className="nkb-empty__title">二进制或非文本文件</p><span>已在知识库中登记，当前只读展示；请用本地应用打开原文件。</span></div>
+        <div data-nkb-editor-notice-binary="">
+          <EmptyState compact title="二进制或非文本文件" hint="已在知识库中登记，当前只读展示；请用本地应用打开原文件。" />
+        </div>
       ) : mode === 'too-large' ? (
-        <div className="nkb-empty" data-nkb-editor-notice-too-large><p className="nkb-empty__title">文档超过 1 MiB</p><span>为避免卡顿暂不在面板内展示，可直接用本地编辑器打开。</span></div>
-      ) : mode === 'unsupported' ? (
+        <div data-nkb-editor-notice-too-large="">
+          <EmptyState compact title="文档超过 1 MiB" hint="为避免卡顿暂不在面板内展示，可直接用本地编辑器打开。" />
+        </div>
+      ) : effectiveView === 'read' ? (
         <>
-          <textarea className="nkb-textarea nkb-editor__textarea" readOnly value={editor.content} aria-label="文档内容（只读）" data-nkb-textarea />
-          <div className="nkb-msg" data-nkb-editor-notice-unsupported>此类型仅支持只读预览，不能在面板内编辑。</div>
-        </>
-      ) : mode === 'locked' ? (
-        <>
-          <textarea className="nkb-textarea nkb-editor__textarea" readOnly value={editor.content} aria-label="文档内容（只读）" data-nkb-textarea />
-          <div className="nkb-msg nkb-msg--warn" data-nkb-editor-notice-locked>当前知识库为只读模式（另一个实例正在写入此目录），可以查看但不能保存修改。</div>
+          <MarkdownReader
+            rel={editor.rel}
+            content={editor.content}
+            knownFiles={knownFiles}
+            onOpenFile={onOpenFile}
+            emptyHint="点击「编辑」开始写入内容。"
+          />
+          {mode === 'unsupported' ? (
+            <Banner tone="info" role="status" data-nkb-editor-notice-unsupported="">此类型仅支持只读预览，不能在面板内编辑。</Banner>
+          ) : null}
+          {mode === 'locked' ? (
+            <Banner tone="warn" role="status" data-nkb-editor-notice-locked="">当前知识库为只读模式（另一个实例正在写入此目录），可以查看但不能保存修改。</Banner>
+          ) : null}
         </>
       ) : (
         <>
@@ -744,17 +1136,23 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
             className="nkb-textarea nkb-editor__textarea"
             value={editor.content}
             onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S')) {
+                e.preventDefault()
+                if (!saving && !busy && editor.dirty) onSave()
+              }
+            }}
             aria-label="文档内容"
-            data-nkb-textarea
+            data-nkb-textarea=""
             spellCheck={false}
           />
-          <div className="nkb-row nkb-row--between">
-            <span className="nkb-muted nkb-small">支持 Markdown / YAML Frontmatter；保存前会校验文件哈希，外部修改会产生 409 冲突而不会覆盖。</span>
-            <div className="nkb-row">
-              <button type="button" className="nkb-btn nkb-btn--sm" onClick={onDiscard} disabled={saving || busy || !editor.dirty} data-nkb-discard>放弃更改</button>
-              <button type="button" className="nkb-btn nkb-btn--primary nkb-btn--sm" onClick={onSave} disabled={saving || busy || !editor.dirty} data-nkb-save>
-                {saving ? <span className="nkb-spinner" aria-hidden="true" /> : null} {saving ? '保存中…' : '保存文档'}
-              </button>
+          <div className="nkb-editor__foot">
+            <span className="nkb-editor__hint">支持 Markdown / YAML Frontmatter；保存前会校验文件哈希，外部修改会产生 409 冲突而不会覆盖。Ctrl/⌘+S 保存。</span>
+            <div className="nkb-editor__footactions">
+              <Button variant="ghost" size="sm" onClick={onDiscard} disabled={saving || busy || !editor.dirty} data-nkb-discard="">放弃更改</Button>
+              <Button variant="primary" size="sm" onClick={onSave} disabled={saving || busy || !editor.dirty} data-nkb-save="">
+                {saving ? '保存中…' : '保存文档'}
+              </Button>
             </div>
           </div>
         </>
@@ -765,7 +1163,7 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
 
 /* ------------------------------- main panel ------------------------------ */
 
-function KnowledgePanel({ layout }: { layout?: any }) {
+function KnowledgePanel({ layout, openInSidebar }: { layout?: any; openInSidebar?: (rel: string) => Promise<void> }) {
   const [meta, setMeta] = useState<any | null>(null)
   const [tree, setTree] = useState<TreeNode[]>([])
   const [projects, setProjects] = useState<any[]>([])
@@ -802,6 +1200,8 @@ function KnowledgePanel({ layout }: { layout?: any }) {
   const [mobileDetail, setMobileDetail] = useState(false)
   const [focusProjectId, setFocusProjectId] = useState<string | null>(null)
   const [intentTick, setIntentTick] = useState(0)
+  const [splitNotice, setSplitNotice] = useState<string | null>(() => takePendingSplitFeedback())
+  const [splitAvailable, setSplitAvailable] = useState(() => Boolean(sidebarRuntime.service))
 
   const metaRef = useRef<any | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -846,6 +1246,13 @@ function KnowledgePanel({ layout }: { layout?: any }) {
       for (const ctrl of opControllersRef.current) { try { ctrl.abort() } catch { /* ignore */ } }
       opControllersRef.current.clear()
     }
+  }, [])
+
+  useEffect(() => {
+    const sync = () => setSplitAvailable(Boolean(sidebarRuntime.service))
+    sync()
+    sidebarRuntime.listeners.add(sync)
+    return () => { sidebarRuntime.listeners.delete(sync) }
   }, [])
 
   useEffect(() => {
@@ -978,6 +1385,8 @@ function KnowledgePanel({ layout }: { layout?: any }) {
         hash: doc.hash ?? '',
         editable: Boolean(doc.editable) && !binary && !tooLarge,
         dirty: false, loading: false, binary, tooLarge, conflict: false,
+        size: typeof doc.size === 'number' ? doc.size : null,
+        updatedAt: isoFromMtime(doc.mtimeMs),
       })
     } catch (e) {
       if (!aliveRef.current || gen !== genRef.current || seq !== editorSyncSeqRef.current) return
@@ -1006,7 +1415,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
     } catch (e) {
       if (!aliveRef.current || gen !== genRef.current) return
       if (isAbortError(e)) return
-      const msg = describeError(e)
+      const msg = describeWorkbenchError(e)
       setSyncError(msg)
       if (metaRef.current === null) { setLoadError(msg); setLoading(false) }
       else setLoadError(msg)
@@ -1128,7 +1537,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
         applyMeta(m)
       } catch (e) {
         if (!aliveRef.current || cancelled) return
-        setLoadError(describeError(e))
+        setLoadError(describeWorkbenchError(e))
         setLoading(false)
       }
     })()
@@ -1196,7 +1605,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
       } catch (e) {
         if (cancelled || !aliveRef.current) return
         if (!isAbortError(e)) {
-          const msg = describeError(e)
+          const msg = describeWorkbenchError(e)
           setSyncError(msg)
           setLoadError(msg)
         }
@@ -1251,7 +1660,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
     setNotice(null)
     setSaveError(null)
     setEditorNotice(null)
-    setEditor({ rel, content: '', saved: '', hash: '', editable: false, dirty: false, loading: true, binary: false, tooLarge: false, conflict: false })
+    setEditor({ rel, content: '', saved: '', hash: '', editable: false, dirty: false, loading: true, binary: false, tooLarge: false, conflict: false, size: null, updatedAt: null })
     try {
       const doc = await api('/document/read', { method: 'POST', body: { rel } })
       if (!aliveRef.current || gen !== genRef.current || seq !== openDocSeqRef.current) return
@@ -1264,12 +1673,14 @@ function KnowledgePanel({ layout }: { layout?: any }) {
         hash: doc.hash ?? '',
         editable: Boolean(doc.editable) && !binary && !tooLarge,
         dirty: false, loading: false, binary, tooLarge, conflict: false,
+        size: typeof doc.size === 'number' ? doc.size : null,
+        updatedAt: isoFromMtime(doc.mtimeMs),
       })
     } catch (e) {
       if (!aliveRef.current || gen !== genRef.current || seq !== openDocSeqRef.current) return
       if (isAbortError(e)) return
       setEditor(null)
-      setError(describeError(e))
+      setError(describeWorkbenchError(e))
     }
   }, [])
 
@@ -1292,24 +1703,26 @@ function KnowledgePanel({ layout }: { layout?: any }) {
         hash: doc.hash ?? '',
         editable: Boolean(doc.editable) && !binary && !tooLarge,
         dirty: false, loading: false, binary, tooLarge, conflict: false,
+        size: typeof doc.size === 'number' ? doc.size : null,
+        updatedAt: isoFromMtime(doc.mtimeMs),
       })
       setEditorNotice('已重新载入磁盘版本。')
     } catch (e) {
       if (!aliveRef.current || gen !== genRef.current || seq !== openDocSeqRef.current) return
       if (isAbortError(e)) return
-      if (errorStatus(e) === 404 || errorCode(e) === 'DOCUMENT_NOT_FOUND') {
+      if (errorStatus(e) === 404 || errorCodeOf(e) === 'DOCUMENT_NOT_FOUND') {
         setEditor(null)
         setError('文档已不存在（可能已被移动或删除）。')
       } else {
-        setError(describeError(e))
+        setError(describeWorkbenchError(e))
       }
     }
   }, [])
 
   const handleOpFailure = useCallback((e: unknown) => {
     if (isAbortError(e)) return
-    setError(describeError(e))
-    if (errorStatus(e) === 423 || errorCode(e) === 'LIBRARY_LOCKED') void reloadAll('lock')
+    setError(describeWorkbenchError(e))
+    if (errorStatus(e) === 423 || errorCodeOf(e) === 'LIBRARY_LOCKED') void reloadAll('lock')
   }, [reloadAll])
 
   const saveDoc = useCallback(async () => {
@@ -1330,7 +1743,15 @@ function KnowledgePanel({ layout }: { layout?: any }) {
       const now = editorRef.current
       if (!now || now.rel !== cur.rel) return
       const stillSame = now.content === cur.content
-      setEditor({ ...now, saved: cur.content, hash: res?.hash ?? now.hash, dirty: !stillSame, conflict: false })
+      setEditor({
+        ...now,
+        saved: cur.content,
+        hash: res?.hash ?? now.hash,
+        dirty: !stillSame,
+        conflict: false,
+        size: typeof res?.size === 'number' ? res.size : now.size,
+        updatedAt: isoFromMtime(res?.mtimeMs) ?? now.updatedAt,
+      })
       setEditorNotice('已保存。目录、搜索、总控台与会话右栏将自动更新。')
       setNotice('已保存。目录、搜索与总控台已自动更新。')
       // The Host has already incremented revision synchronously; reload immediately
@@ -1343,7 +1764,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
     } catch (e) {
       if (!aliveRef.current || gen !== genRef.current) return
       if (isAbortError(e)) return
-      const code = errorCode(e)
+      const code = errorCodeOf(e)
       const status = errorStatus(e)
       if (status === 409 || code === 'HASH_CONFLICT' || code === 'DOCUMENT_MISSING' || code === 'CONFLICT') {
         const now = editorRef.current
@@ -1354,7 +1775,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
           setSaveError('保存冲突（409）：文件已被外部修改，你的草稿仍保留在这里，未覆盖磁盘版本。请重新载入磁盘版本后手动合并。')
         }
       } else {
-        setSaveError(describeError(e))
+        setSaveError(describeWorkbenchError(e))
         if (status === 423 || code === 'LIBRARY_LOCKED') void reloadAll('lock')
       }
     } finally {
@@ -1513,10 +1934,10 @@ function KnowledgePanel({ layout }: { layout?: any }) {
       setNotice(`已重新检查知识库${typeof rev === 'number' ? `（当前修订 r${rev}）` : ''}。`)
     } catch (e) {
       if (aliveRef.current && gen === genRef.current) {
-        const msg = describeError(e)
+        const msg = describeWorkbenchError(e)
         setError(msg)
         setSyncError(msg)
-        if (errorStatus(e) === 423 || errorCode(e) === 'LIBRARY_LOCKED') void reloadAll('lock')
+        if (errorStatus(e) === 423 || errorCodeOf(e) === 'LIBRARY_LOCKED') void reloadAll('lock')
       }
     } finally {
       if (aliveRef.current) setBusy(false)
@@ -1614,6 +2035,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
 
   const allFiles = useMemo(() => walkFiles(tree), [tree])
   const allDirs = useMemo(() => walkDirs(tree), [tree])
+  const allFileRels = useMemo(() => new Set(allFiles.map((f: any) => String(f.rel))), [allFiles])
   const homeDoc = useMemo(() => allFiles.find((f) => f.rel === '00-总控台/README.md') ?? allFiles.find((f) => f.rel.startsWith('00-总控台/') && f.kind === 'document') ?? null, [allFiles])
   const projectOf = editor ? projects.find((p: any) => editor.rel.startsWith(`${p.rel}/`)) ?? null : null
   const offline = Boolean(meta && meta.configured && meta.initialized && meta.missingRoot)
@@ -1641,12 +2063,12 @@ function KnowledgePanel({ layout }: { layout?: any }) {
           : 'ready'
 
   const tabKeys: Tab[] = ['home', 'library', 'projects', 'skills', 'recent']
-  const tabDefs: Array<{ id: Tab; label: string; icon: ReactNode }> = [
-    { id: 'home', label: '总控台', icon: <HomeGlyph /> },
-    { id: 'library', label: '资料库', icon: <FolderGlyph /> },
-    { id: 'projects', label: '项目', icon: <FileGlyph /> },
-    { id: 'skills', label: '技能库', icon: <SkillGlyph /> },
-    { id: 'recent', label: '最近更新', icon: <RefreshGlyph /> },
+  const tabDefs: Array<{ id: Tab; label: string }> = [
+    { id: 'home', label: '总控台' },
+    { id: 'library', label: '资料库' },
+    { id: 'projects', label: '项目' },
+    { id: 'skills', label: '技能库' },
+    { id: 'recent', label: '最近更新' },
   ]
 
   const onTabKeyDown = (event: any, current: Tab) => {
@@ -1850,101 +2272,153 @@ function KnowledgePanel({ layout }: { layout?: any }) {
     onKeyDown: handleRootKeyDown,
   }
 
+  const watcherLabel = meta?.missingRoot ? '根目录离线'
+    : meta?.watcher === 'fs.watch' ? '自动同步 · 文件监听'
+      : meta?.watcher === 'poll' ? '自动同步 · 轮询'
+        : '自动同步已停止'
+  const watcherTone = meta?.missingRoot ? 'nkb-status--warn'
+    : meta?.watcher && meta.watcher !== 'off' ? 'nkb-status--ok' : 'nkb-status--warn'
+  const showTabs = panelState === 'ready' && !showSetup
+
+  const header = (
+    <header className="nkb-header">
+      <div className="nkb-header__row">
+        <div className="nkb-header__left">
+          {panelState === 'ready' && view === 'secondary' ? (
+            <Tooltip label="返回知识库概览" side="bottom">
+              <button
+                type="button"
+                className="wb-icon-btn nkb-header__back"
+                onClick={() => backToOverview()}
+                data-nkb-back-overview=""
+                aria-label="返回知识库概览"
+              >
+                <IconChevronLeftOutlineRegular size={17} />
+              </button>
+            </Tooltip>
+          ) : null}
+          <h1 className="nkb-header__title">知识库</h1>
+          {showTabs ? (
+            <div className="nkb-header__tabs" role="tablist" aria-label="知识库导航">
+              {tabDefs.map((t) => (
+                <button
+                  key={t.id}
+                  id={`nkb-tab-${t.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === 'secondary' && tab === t.id}
+                  aria-controls={`nkb-panel-${t.id}`}
+                  tabIndex={view === 'secondary' && tab === t.id ? 0 : -1}
+                  className={`wb-tab ${view === 'secondary' && tab === t.id ? 'is-active' : ''}`}
+                  data-nkb-tab={t.id}
+                  onClick={() => {
+                    if (switchTab(t.id)) {
+                      setShowSetup(false)
+                      setReconfiguring(false)
+                      setView('secondary')
+                    }
+                  }}
+                  onKeyDown={(e) => onTabKeyDown(e, t.id)}
+                >{t.label}</button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <div className="nkb-header__actions">
+          {panelState === 'ready' ? (
+            <>
+              <span className={`nkb-status ${watcherTone}`} data-nkb-watcher={meta.watcher || 'off'}>{watcherLabel}</span>
+              {readOnly ? <Chip tone="warn">只读模式</Chip> : null}
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<IconRefreshOutlineRegular size={15} />}
+                onClick={() => void syncNow()}
+                disabled={busy}
+                aria-label="立即同步知识库"
+                data-nkb-sync=""
+              >{busy ? '同步中…' : '立即同步'}</Button>
+              {reconfigureAllowed ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    if (editorRef.current?.dirty && typeof window !== 'undefined' && !window.confirm('当前文档有未保存更改，重新配置知识库位置将离开当前文档。继续吗？')) return
+                    setReconfiguring(true); setNotice(null); setError(null)
+                  }}
+                  data-nkb-reconfigure=""
+                >重新配置位置</Button>
+              ) : (
+                <Button variant="ghost" size="sm" disabled title="当前库根由工作台启动参数或环境变量锁定，不能在面板内修改" data-nkb-reconfigure-locked="">位置已锁定</Button>
+              )}
+            </>
+          ) : null}
+        </div>
+      </div>
+    </header>
+  )
+
+  const banners = (
+    <div className="nkb-banners">
+      {loadError ? (
+        <Banner
+          tone="error"
+          role="alert"
+          data-nkb-banner="load-error"
+          action={<Button variant="ghost" size="sm" onClick={() => void reloadAll('retry')} data-nkb-retry="">重试</Button>}
+        >{loadError}</Banner>
+      ) : null}
+      {offline ? (
+        <Banner tone="warn" role="status" data-nkb-banner="offline">
+          知识库根目录暂时离线（{meta.root}）。本地视图保留、不会删除任何资料；恢复后会自动补齐索引。
+        </Banner>
+      ) : null}
+      {readOnly ? (
+        <Banner tone="warn" role="status" data-nkb-banner="readonly">
+          只读模式：另一个知识库实例正在写入此目录{meta?.lockConflict?.pid ? `（PID ${meta.lockConflict.pid}）` : ''}，保存 / 新建 / 移动 / 删除 / 项目创建 / 交付设置 / 会话绑定修改已停用。
+        </Banner>
+      ) : null}
+      {scanError ? (
+        <Banner tone="warn" role="status" data-nkb-banner="scan-error">自动扫描失败：{scanError}。可到「最近更新」查看并重试。</Banner>
+      ) : null}
+      {error ? (
+        <Banner
+          tone="error"
+          role="alert"
+          data-nkb-banner="error"
+          action={<Button variant="ghost" size="sm" onClick={() => setError(null)} aria-label="关闭错误提示" data-nkb-dismiss-error="">关闭</Button>}
+        >{error}</Banner>
+      ) : null}
+      {notice ? <Banner tone="ok" role="status" aria-live="polite" data-nkb-banner="notice">{notice}</Banner> : null}
+      {splitNotice ? (
+        <Banner
+          tone="warn"
+          role="status"
+          data-nkb-banner="split"
+          action={<Button variant="ghost" size="sm" onClick={() => setSplitNotice(null)} data-nkb-dismiss-split="">关闭</Button>}
+        >{splitNotice}</Banner>
+      ) : null}
+    </div>
+  )
+
+  const shellClass = 'nkb-root wb-ui'
+
   if (panelState === 'loading') {
     return (
-      <div ref={rootRef} className="nkb-root" {...rootAttrs}>
+      <div ref={rootRef} className={shellClass} {...rootAttrs}>
         <div className="nkb-frame nkb-frame--overview">
+          {header}
           <KnowledgeLoadingView />
         </div>
       </div>
     )
   }
 
-  const hero = (
-    <header className="nkb-hero">
-      <div className="nkb-hero__title">
-        <button
-          type="button"
-          className="nkb-btn nkb-btn--sm nkb-hero__back"
-          onClick={() => backToOverview()}
-          data-nkb-back-overview=""
-          aria-label="返回知识库概览"
-        >
-          <BackGlyph /> 返回概览
-        </button>
-        <span className="nkb-hero__mark" aria-hidden="true"><KnowledgeGlyph size={22} /></span>
-        <div>
-          <h1>知识库</h1>
-          <p>本地 Markdown 知识资产 · 11 大目录 · 自动更新目录、索引与总控台</p>
-        </div>
-      </div>
-      <div className="nkb-hero__actions">
-        {panelState === 'ready' ? (
-          <>
-            <span
-              className={`nkb-status ${meta.missingRoot ? 'nkb-status--warn' : meta.watcher && meta.watcher !== 'off' ? 'nkb-status--ok' : 'nkb-status--warn'}`}
-              data-nkb-watcher={meta.watcher || 'off'}
-            >
-              {meta.missingRoot ? '根目录离线' : meta.watcher === 'fs.watch' ? '自动同步 · 文件监听' : meta.watcher === 'poll' ? '自动同步 · 轮询' : '自动同步已停止'}
-            </span>
-            {readOnly ? <span className="nkb-status nkb-status--warn" data-nkb-readonly-badge>只读模式</span> : null}
-            <button type="button" className="nkb-btn" onClick={() => void syncNow()} disabled={busy} aria-label="立即同步知识库" data-nkb-sync>
-              <RefreshGlyph /> {busy ? '同步中…' : '立即同步'}
-            </button>
-            {reconfigureAllowed ? (
-              <button
-                type="button"
-                className="nkb-btn"
-                onClick={() => {
-                  if (editorRef.current?.dirty && typeof window !== 'undefined' && !window.confirm('当前文档有未保存更改，重新配置知识库位置将离开当前文档。继续吗？')) return
-                  setReconfiguring(true); setNotice(null); setError(null)
-                }}
-                data-nkb-reconfigure
-              >重新配置位置</button>
-            ) : (
-              <button type="button" className="nkb-btn" disabled title="当前库根由工作台启动参数或环境变量锁定，不能在面板内修改" data-nkb-reconfigure-locked>位置已锁定</button>
-            )}
-          </>
-        ) : null}
-      </div>
-    </header>
-  )
-
-  const banners = (
-    <>
-      {loadError ? (
-        <div className="nkb-msg nkb-msg--error" role="alert" data-nkb-banner="load-error">
-          {loadError}
-          <button type="button" className="nkb-btn nkb-btn--sm" style={{ marginLeft: 8 }} onClick={() => void reloadAll('retry')} data-nkb-retry>重试</button>
-        </div>
-      ) : null}
-      {offline ? (
-        <div className="nkb-msg nkb-msg--warn" role="status" data-nkb-banner="offline">
-          知识库根目录暂时离线（{meta.root}）。本地视图保留、不会删除任何资料；恢复后会自动补齐索引。
-        </div>
-      ) : null}
-      {readOnly ? (
-        <div className="nkb-msg nkb-msg--warn" role="status" data-nkb-banner="readonly">
-          只读模式：另一个知识库实例正在写入此目录{meta?.lockConflict?.pid ? `（PID ${meta.lockConflict.pid}）` : ''}，保存 / 新建 / 移动 / 删除 / 项目创建 / 交付设置 / 会话绑定修改已停用。
-        </div>
-      ) : null}
-      {scanError ? (
-        <div className="nkb-msg nkb-msg--warn" role="status" data-nkb-banner="scan-error">自动扫描失败：{scanError}。可到「最近更新」查看并重试。</div>
-      ) : null}
-      {error ? (
-        <div className="nkb-msg nkb-msg--error" role="alert" data-nkb-banner="error">
-          {error}
-          <button type="button" className="nkb-btn nkb-btn--sm" style={{ marginLeft: 8 }} onClick={() => setError(null)} aria-label="关闭错误提示" data-nkb-dismiss-error>关闭</button>
-        </div>
-      ) : null}
-      {notice ? <div className="nkb-msg nkb-msg--ok" role="status" aria-live="polite" data-nkb-banner="notice">{notice}</div> : null}
-    </>
-  )
-
   if (panelState === 'error') {
     return (
-      <div ref={rootRef} className="nkb-root" {...rootAttrs}>
+      <div ref={rootRef} className={shellClass} {...rootAttrs}>
         <div className="nkb-frame nkb-frame--overview">
+          {header}
           <KnowledgeErrorView
             message={loadError || '知识库服务暂时不可用。'}
             onRetry={() => void reloadAll('retry')}
@@ -1956,8 +2430,9 @@ function KnowledgePanel({ layout }: { layout?: any }) {
 
   if (panelState === 'unconfigured' || panelState === 'uninitialized') {
     return (
-      <div ref={rootRef} className="nkb-root" {...rootAttrs}>
-        <div className="nkb-frame nkb-frame--overview">
+      <div ref={rootRef} className={shellClass} {...rootAttrs}>
+        <div className="nkb-frame nkb-frame--overview nkb-frame--guide">
+          {header}
           {showSetup ? (
             <>
               <KnowledgeSubHeader
@@ -1972,7 +2447,15 @@ function KnowledgePanel({ layout }: { layout?: any }) {
           ) : (
             <>
               {banners}
-              <KnowledgeUnconfiguredView mode={panelState} onSetup={() => setShowSetup(true)} />
+              <KnowledgeUnconfiguredView
+                mode={panelState}
+                root={typeof meta?.root === 'string' ? meta.root : ''}
+                rootLocked={Boolean(meta?.configured && (meta?.settingsEditable === false || meta?.rootSource === 'config' || String(meta?.rootSource || '').startsWith('env')))}
+                dirNames={Array.isArray(meta?.template) && meta.template.length > 0 ? meta.template.map((d: any) => String(d?.name ?? '')).filter(Boolean) : undefined}
+                onInit={() => { setError(null); setShowSetup(true) }}
+                onConnect={() => { setError(null); setShowSetup(true) }}
+                onChangeRoot={() => { setError(null); setShowSetup(true) }}
+              />
             </>
           )}
         </div>
@@ -1984,7 +2467,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
 
   const renderHome = () => (
     <>
-      <div className="nkb-grid nkb-grid--stats">
+      <div className="nkb-stat-row">
         <div className="nkb-stat"><div className="nkb-stat__label">资料文件</div><div className="nkb-stat__value" data-nkb-stat="docs">{overviewModel.docsCount ?? '—'}</div></div>
         <div className="nkb-stat"><div className="nkb-stat__label">业务项目</div><div className="nkb-stat__value" data-nkb-stat="projects">{overviewModel.projectsCount ?? '—'}</div></div>
         <div className="nkb-stat"><div className="nkb-stat__label">本地 Skill</div><div className="nkb-stat__value" data-nkb-stat="skills">{overviewModel.skillsCount ?? '—'}</div></div>
@@ -1992,37 +2475,42 @@ function KnowledgePanel({ layout }: { layout?: any }) {
       </div>
 
       {emptyLibrary ? (
-        <div className="nkb-empty" data-nkb-home-empty>
-          <p className="nkb-empty__title">知识库为空</p>
-          <span>目录已就绪，但还没有任何资料。可以新建第一份文档，或到本地把 Markdown 放进对应板块。</span>
-          <div className="nkb-row" style={{ justifyContent: 'center', marginTop: 10 }}>
-            <button type="button" className="nkb-btn nkb-btn--sm nkb-btn--primary" onClick={() => { setTab('library'); setMobileDetail(false); setShowNewDoc(true) }} disabled={readOnly} data-nkb-empty-new-doc><PlusGlyph /> 新建第一份文档</button>
-            <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => { setTab('projects'); setMobileDetail(false) }} data-nkb-empty-new-project>创建第一个项目</button>
-          </div>
+        <div data-nkb-home-empty="">
+          <EmptyState
+            title="知识库为空"
+            hint="目录已就绪，但还没有任何资料。可以新建第一份文档，或到本地把 Markdown 放进对应板块。"
+            action={
+              <div className="nkb-row">
+                <Button variant="primary" size="sm" icon={<IconPlusOutlineRegular size={15} />} onClick={() => { setTab('library'); setMobileDetail(false); setShowNewDoc(true) }} disabled={readOnly} data-nkb-empty-new-doc="">新建第一份文档</Button>
+                <Button variant="outline" size="sm" onClick={() => { setTab('projects'); setMobileDetail(false) }} data-nkb-empty-new-project="">创建第一个项目</Button>
+              </div>
+            }
+          />
         </div>
       ) : null}
 
       <section className="nkb-panel">
         <div className="nkb-panel__head">
           <h2>总控台</h2>
-          <span className="nkb-status nkb-status--ok"><CheckGlyph size={12} /> 数据来自本地索引</span>
+          <span className="nkb-status nkb-status--ok">数据来自本地索引</span>
         </div>
         {homeDoc ? (
           <div className="nkb-card">
             <div className="nkb-card__title">{homeDoc.rel}</div>
             <div className="nkb-row">
-              <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => void openDoc(homeDoc.rel)} data-nkb-open-home-doc>打开总控台说明</button>
+              <Button variant="outline" size="sm" onClick={() => void openDoc(homeDoc.rel)} data-nkb-open-home-doc="">打开总控台说明</Button>
             </div>
           </div>
         ) : (
           <div className="nkb-card">
             <div className="nkb-card__title">还没有总控台说明</div>
             <div className="nkb-row">
-              <button
-                type="button"
-                className="nkb-btn nkb-btn--sm nkb-btn--primary"
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<IconPlusOutlineRegular size={15} />}
                 disabled={readOnly || busy}
-                data-nkb-create-home
+                data-nkb-create-home=""
                 onClick={async () => {
                   if (readOnly) return
                   setError(null)
@@ -2033,31 +2521,31 @@ function KnowledgePanel({ layout }: { layout?: any }) {
                     if (res?.rel) await openDoc(res.rel)
                   } catch (e) { handleOpFailure(e) }
                 }}
-              ><PlusGlyph /> 创建总控台说明</button>
+              >创建总控台说明</Button>
             </div>
           </div>
         )}
-        <p className="nkb-muted nkb-small" style={{ marginTop: 10 }}>
+        <p className="nkb-panel__note">
           最近同步：{formatTime(meta.lastScanAt)} · {meta.lastChangeAt ? `最近变更 ${formatTime(meta.lastChangeAt)}` : '暂无外部变更'} · 本地自动刷新（长轮询 + 2.5 秒兜底）
         </p>
       </section>
 
-      <section className="nkb-panel" data-nkb-home-projects>
+      <section className="nkb-panel" data-nkb-home-projects="">
         <div className="nkb-panel__head">
           <h2>项目目标与最新交付</h2>
-          <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => switchTab('projects')} data-nkb-go-projects>管理项目</button>
+          <Button variant="ghost" size="sm" onClick={() => switchTab('projects')} data-nkb-go-projects="">管理项目</Button>
         </div>
         {projects.length === 0 ? (
-          <div className="nkb-empty">还没有项目。到「项目」里用模板创建第一个项目，会自动生成 8 个标准子目录。</div>
+          <EmptyState compact title="还没有项目" hint="到「项目」里用模板创建第一个项目，会自动生成 8 个标准子目录。" />
         ) : (
           <div className="nkb-grid nkb-grid--two">
             {projects.map((p: any) => {
               const drafts: any[] = Array.isArray(p.drafts) ? p.drafts : []
               return (
                 <article key={p.id} className="nkb-card nkb-project-card" data-nkb-project-card={p.id}>
-                  <div className="nkb-row nkb-row--between">
+                  <div className="nkb-card__head">
                     <span className="nkb-card__title">{p.name}</span>
-                    {p.category ? <span className="nkb-status">{p.category}</span> : null}
+                    {p.category ? <Chip>{p.category}</Chip> : null}
                   </div>
                   <dl className="nkb-fields">
                     <div className="nkb-field" data-nkb-field="goal"><dt>目标</dt><dd>{p.goal || '待补充'}</dd></div>
@@ -2065,17 +2553,18 @@ function KnowledgePanel({ layout }: { layout?: any }) {
                     <div className="nkb-field" data-nkb-field="next"><dt>下一步</dt><dd>{p.next || '待补充'}</dd></div>
                     <div className="nkb-field" data-nkb-field="delivery"><dt>最新交付</dt><dd>
                       {p.delivery && p.delivery.exists ? (
-                        <button
-                          type="button"
-                          className="nkb-btn nkb-btn--sm nkb-btn--primary"
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          icon={<IconLayersOutlineRegular size={14} />}
                           onClick={() => void openDoc(p.delivery.rel)}
                           data-nkb-open-delivery={p.delivery.rel}
                           aria-label={`打开 ${p.name} 的最新交付 ${p.delivery.name || p.delivery.rel}`}
-                        ><FileGlyph /> {p.delivery.name || p.delivery.rel.split('/').pop()}</button>
+                        >{p.delivery.name || p.delivery.rel.split('/').pop()}</Button>
                       ) : p.delivery ? (
-                        <span className="nkb-status nkb-status--warn" data-nkb-delivery-missing>原交付文件已不存在</span>
+                        <span className="nkb-status nkb-status--warn" data-nkb-delivery-missing="">原交付文件已不存在</span>
                       ) : (
-                        <span className="nkb-muted" data-nkb-delivery-none>尚未指定</span>
+                        <span className="nkb-delivery-none" data-nkb-delivery-none="">尚未指定</span>
                       )}
                     </dd></div>
                   </dl>
@@ -2084,7 +2573,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
                       <div className="nkb-drafts__title">有新文件 {drafts.length} 个（仅提示，不替换正式交付）</div>
                       <div className="nkb-row">
                         {drafts.slice(0, 10).map((d: any) => (
-                          <button key={d.rel} type="button" className="nkb-btn nkb-btn--sm nkb-btn--ghost" onClick={() => void openDoc(d.rel)} data-nkb-draft={d.rel} title={d.rel}>
+                          <button key={d.rel} type="button" className="wb-link nkb-draft-link" onClick={() => void openDoc(d.rel)} data-nkb-draft={d.rel} title={d.rel}>
                             {d.name || String(d.rel).split('/').pop()}
                           </button>
                         ))}
@@ -2092,7 +2581,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
                     </div>
                   ) : null}
                   <div className="nkb-row">
-                    <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => void openDoc(`${p.rel}/00-项目说明/README.md`)} data-nkb-open-project-doc={p.id}>打开项目说明</button>
+                    <Button variant="ghost" size="sm" onClick={() => void openDoc(`${p.rel}/00-项目说明/README.md`)} data-nkb-open-project-doc={p.id}>打开项目说明</Button>
                   </div>
                 </article>
               )
@@ -2105,14 +2594,14 @@ function KnowledgePanel({ layout }: { layout?: any }) {
         <div className="nkb-panel__head">
           <h2>11 大知识板块</h2>
           {!readOnly ? (
-            <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => void expandSubdirs()} disabled={expanding || busy} data-nkb-expand-templates>{expanding ? '补充中…' : '补充二级目录模板'}</button>
+            <Button variant="ghost" size="sm" onClick={() => void expandSubdirs()} disabled={expanding || busy} data-nkb-expand-templates="">{expanding ? '补充中…' : '补充二级目录模板'}</Button>
           ) : null}
         </div>
-        <div className="nkb-grid nkb-grid--two">
+        <div className="nkb-board-grid">
           {(meta.template ?? []).map((d: any) => (
-            <button key={d.name} type="button" className="nkb-card nkb-card--action" onClick={() => { setNewDocDir(d.name); setTab('library'); setMobileDetail(false); setShowNewDoc(true) }} data-nkb-board={d.name}>
-              <span className="nkb-card__title">{d.name}</span>
-              <span className="nkb-muted nkb-small">{d.desc}</span>
+            <button key={d.name} type="button" className="nkb-board" onClick={() => { setNewDocDir(d.name); setTab('library'); setMobileDetail(false); setShowNewDoc(true) }} data-nkb-board={d.name}>
+              <span className="nkb-board__name">{d.name}</span>
+              <span className="nkb-board__desc">{d.desc}</span>
             </button>
           ))}
         </div>
@@ -2123,34 +2612,44 @@ function KnowledgePanel({ layout }: { layout?: any }) {
   const renderLibrary = () => (
     <>
       <div className="nkb-panel nkb-search-panel">
-        <div className="nkb-search">
-          <SearchGlyph />
-          <input
-            className="nkb-input"
-            value={query}
-            placeholder="搜索文档标题或正文（默认排除 10-历史归档）…"
-            aria-label="搜索知识库"
-            data-nkb-search-input
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void runSearch() } }}
-          />
-          <button type="button" className="nkb-btn nkb-btn--primary" onClick={() => void runSearch()} disabled={searching || !query.trim()} data-nkb-search-btn>{searching ? '搜索中…' : '搜索'}</button>
-          <label className="nkb-check nkb-small">
+        <div className="nkb-toolbar-row">
+          <label className="wb-search">
+            <IconSearchOutlineRegular size={15} />
+            <input
+              value={query}
+              placeholder="搜索文档标题或正文（默认排除 10-历史归档）…"
+              aria-label="搜索知识库"
+              data-nkb-search-input=""
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void runSearch() } }}
+            />
+          </label>
+          <Button variant="outline" onClick={() => void runSearch()} disabled={searching || !query.trim()} data-nkb-search-btn="">{searching ? '搜索中…' : '搜索'}</Button>
+          <label className="nkb-check">
             <input
               type="checkbox"
               checked={includeArchive}
-              data-nkb-search-include-archive
+              data-nkb-search-include-archive=""
               onChange={(e) => {
                 const next = e.target.checked
                 setIncludeArchive(next)
                 if (queryRef.current.trim() && results !== null) void runSearch(next)
               }}
-            /> 包含历史归档
+            />
+            <span>包含历史归档</span>
           </label>
-          {results !== null ? <button type="button" className="nkb-btn" onClick={() => clearLibrarySearch()} data-nkb-search-clear>清除</button> : null}
-          <button type="button" className="nkb-btn" onClick={() => setShowNewDoc((v) => !v)} disabled={readOnly} data-nkb-toggle-new-doc aria-expanded={showNewDoc}><PlusGlyph /> 新建文档</button>
+          {results !== null ? <Button variant="ghost" size="sm" onClick={() => clearLibrarySearch()} data-nkb-search-clear="">清除</Button> : null}
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<IconPlusOutlineRegular size={15} />}
+            onClick={() => setShowNewDoc((v) => !v)}
+            disabled={readOnly}
+            data-nkb-toggle-new-doc=""
+            aria-expanded={showNewDoc}
+          >新建文档</Button>
         </div>
-        {includeArchive ? <p className="nkb-muted nkb-small nkb-search__hint" data-nkb-archive-hint>已显式包含「10-历史归档」；日常检索默认不命中归档资料。</p> : null}
+        {includeArchive ? <p className="nkb-search__hint" data-nkb-archive-hint="">已显式包含「10-历史归档」；日常检索默认不命中归档资料。</p> : null}
       </div>
       {categoryFilter !== 'all' ? (
         <div className="nkb-category-bar" data-nkb-category-bar={categoryFilter} role="status">
@@ -2158,38 +2657,39 @@ function KnowledgePanel({ layout }: { layout?: any }) {
             正在查看「{knowledgeCategoryLabel(categoryFilter)}」：按知识库一级目录归类
             <span className="nkb-category-bar__hint">，未匹配此分类的资料保留在全部资料</span>
           </span>
-          <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => setCategoryFilter('all')} data-nkb-clear-category>
+          <Button variant="ghost" size="sm" onClick={() => setCategoryFilter('all')} data-nkb-clear-category="">
             查看全部资料
-          </button>
+          </Button>
         </div>
       ) : null}
       {showNewDoc && !readOnly ? (
-        <div className="nkb-panel" data-nkb-new-doc>
-          <div className="nkb-row">
-            <label className="nkb-small nkb-row">位置
-              <select className="nkb-input" value={newDocDir} onChange={(e) => setNewDocDir(e.target.value)} aria-label="新文档位置" data-nkb-new-doc-dir>
+        <div className="nkb-panel nkb-new-doc" data-nkb-new-doc="">
+          <div className="nkb-new-doc__row">
+            <label className="nkb-label">位置
+              <select className="nkb-input nkb-select" value={newDocDir} onChange={(e) => setNewDocDir(e.target.value)} aria-label="新文档位置" data-nkb-new-doc-dir="">
                 <option value="">知识库根目录</option>
                 {allDirs.map((d: any) => <option key={d.rel} value={d.rel}>{d.rel}</option>)}
                 {newDocDir && !allDirs.some((d: any) => d.rel === newDocDir) ? <option value={newDocDir}>{newDocDir}</option> : null}
               </select>
             </label>
-            <input
-              className="nkb-input"
-              value={newDocName}
-              placeholder="文件名，例如 部署决策.md"
-              aria-label="新文档文件名"
-              data-nkb-new-doc-name
-              onChange={(e) => setNewDocName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void createDoc() } }}
-              style={{ flex: 1, minWidth: 180 }}
-            />
-            <button type="button" className="nkb-btn nkb-btn--primary" onClick={() => void createDoc()} disabled={busy || !newDocName.trim()} data-nkb-new-doc-create><PlusGlyph /> 创建并打开</button>
-            <button type="button" className="nkb-btn" onClick={() => setShowNewDoc(false)}>取消</button>
+            <label className="nkb-label nkb-new-doc__name">文件名
+              <input
+                className="nkb-input"
+                value={newDocName}
+                placeholder="文件名，例如 部署决策.md"
+                aria-label="新文档文件名"
+                data-nkb-new-doc-name=""
+                onChange={(e) => setNewDocName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void createDoc() } }}
+              />
+            </label>
+            <Button variant="primary" onClick={() => void createDoc()} disabled={busy || !newDocName.trim()} data-nkb-new-doc-create="" icon={<IconPlusOutlineRegular size={15} />}>创建并打开</Button>
+            <Button variant="ghost" onClick={() => setShowNewDoc(false)}>取消</Button>
           </div>
         </div>
       ) : null}
       {results !== null ? (
-        <div className="nkb-panel" data-nkb-search-results>
+        <div className="nkb-panel" data-nkb-search-results="">
           <div className="nkb-panel__head">
             <h2>
               搜索结果 · {(visibleResults ?? results).length}
@@ -2199,22 +2699,22 @@ function KnowledgePanel({ layout }: { layout?: any }) {
           </div>
           {(visibleResults ?? results).length === 0 ? (
             categoryFilter !== 'all' && results.length > 0 ? (
-              <div className="nkb-empty" data-nkb-category-search-empty="">
-                「{knowledgeCategoryLabel(categoryFilter)}」分类内没有匹配的文档，其他分类有 {results.length} 条结果。
-                <div className="nkb-row" style={{ justifyContent: 'center', marginTop: 8 }}>
-                  <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => setCategoryFilter('all')} data-nkb-search-all-categories>
-                    在全部资料中查看
-                  </button>
-                </div>
+              <div data-nkb-category-search-empty="">
+                <EmptyState
+                  compact
+                  title={`「${knowledgeCategoryLabel(categoryFilter)}」分类内没有匹配的文档`}
+                  hint={`其他分类有 ${results.length} 条结果。`}
+                  action={<Button variant="outline" size="sm" onClick={() => setCategoryFilter('all')} data-nkb-search-all-categories="">在全部资料中查看</Button>}
+                />
               </div>
             ) : (
-              <div className="nkb-empty">没有匹配的文档。</div>
+              <EmptyState compact title="没有匹配的文档" hint="换个关键词，或调整「包含历史归档」后再试。" />
             )
           ) : (
-            <div className="nkb-dir-list">
+            <div className="nkb-results">
               {(visibleResults ?? results).map((r: any) => (
                 <button key={r.rel} type="button" className="nkb-result" onClick={() => void openDoc(r.rel)} data-nkb-search-result={r.rel}>
-                  <span className="nkb-card__title">{r.title} <span className="nkb-muted nkb-small">· {r.rel}</span></span>
+                  <span className="nkb-result__title">{r.title} <span className="nkb-result__rel">{r.rel}</span></span>
                   <span className="nkb-result__excerpt">{r.excerpt}</span>
                 </button>
               ))}
@@ -2223,25 +2723,24 @@ function KnowledgePanel({ layout }: { layout?: any }) {
         </div>
       ) : null}
       <div className={`nkb-layout ${mobileDetail ? 'nkb-layout--detail' : ''}`} data-nkb-view={mobileDetail ? 'detail' : 'list'}>
-        <aside className="nkb-tree" aria-label="知识库目录" data-nkb-tree>
+        <aside className="nkb-tree" aria-label="知识库目录" data-nkb-tree="">
           {filteredTree.length === 0 ? (
             tree.length === 0 ? (
-              <div className="nkb-empty">知识库为空，可新建文档或到本地放入文件。</div>
+              <EmptyState compact title="知识库为空" hint="可新建文档或到本地放入文件。" />
             ) : (
-              <div className="nkb-empty" data-nkb-category-empty="">
-                「{knowledgeCategoryLabel(categoryFilter)}」分类下暂无资料。
-                <div className="nkb-row" style={{ justifyContent: 'center', marginTop: 8 }}>
-                  <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => setCategoryFilter('all')} data-nkb-clear-category-empty>
-                    查看全部资料
-                  </button>
-                </div>
+              <div data-nkb-category-empty="">
+                <EmptyState
+                  compact
+                  title={`「${knowledgeCategoryLabel(categoryFilter)}」分类下暂无资料`}
+                  action={<Button variant="outline" size="sm" onClick={() => setCategoryFilter('all')} data-nkb-clear-category-empty="">查看全部资料</Button>}
+                />
               </div>
             )
           ) : (
             filteredTree.map((node) => <TreeBranch key={node.rel || node.name} node={node} depth={0} currentRel={editor?.rel ?? null} onOpenFile={(rel) => void openDoc(rel)} />)
           )}
         </aside>
-        <div className="nkb-layout__detail" data-nkb-detail>
+        <div className="nkb-layout__detail" data-nkb-detail="">
           <EditorPane
             editor={editor}
             saving={saving}
@@ -2251,6 +2750,9 @@ function KnowledgePanel({ layout }: { layout?: any }) {
             notice={editorNotice}
             projectOf={projectOf}
             allDirs={allDirs}
+            knownFiles={allFileRels}
+            openInSidebar={splitAvailable ? openInSidebar : undefined}
+            onOpenFile={(rel) => { void openDoc(rel) }}
             onChange={(value) => setEditor((cur) => cur ? { ...cur, content: value, dirty: value !== cur.saved } : cur)}
             onSave={() => void saveDoc()}
             onReload={() => void reloadDoc()}
@@ -2271,109 +2773,119 @@ function KnowledgePanel({ layout }: { layout?: any }) {
   )
 
   const renderProjects = () => (
-    <>
-      <div className="nkb-layout nkb-layout--projects">
-        <section className="nkb-panel">
-          <div className="nkb-panel__head"><h2>新建项目</h2></div>
-          <div className="nkb-grid" style={{ gap: 8 }}>
-            <input className="nkb-input" placeholder="项目名称（必填）" aria-label="项目名称" data-nkb-project-name value={newProject.name} onChange={(e) => setNewProject({ ...newProject, name: e.target.value })} disabled={readOnly} />
-            <input className="nkb-input" placeholder="业务分类，例如 06-技术与研发（可空）" aria-label="业务分类" data-nkb-project-category value={newProject.category} onChange={(e) => setNewProject({ ...newProject, category: e.target.value })} disabled={readOnly} />
-            <input className="nkb-input" placeholder="负责人（可空）" aria-label="负责人" data-nkb-project-owner value={newProject.owner} onChange={(e) => setNewProject({ ...newProject, owner: e.target.value })} disabled={readOnly} />
-            <input className="nkb-input" placeholder="目标（可空）" aria-label="项目目标" data-nkb-project-goal value={newProject.goal} onChange={(e) => setNewProject({ ...newProject, goal: e.target.value })} disabled={readOnly} />
-            <input className="nkb-input" placeholder="下一步（可空）" aria-label="下一步" data-nkb-project-next value={newProject.next} onChange={(e) => setNewProject({ ...newProject, next: e.target.value })} disabled={readOnly} />
-            <button type="button" className="nkb-btn nkb-btn--primary" disabled={busy || readOnly || !newProject.name.trim()} onClick={() => void createProject()} data-nkb-project-create><PlusGlyph /> 创建项目（8 个子目录）</button>
-            <p className="nkb-muted nkb-small" style={{ margin: 0 }}>
-              项目会创建在 04-业务项目 下，同步生成 8 个标准子目录，并在 00-总控台/05-项目管理/项目索引.md 登记。
-            </p>
-            <details className="nkb-details">
-              <summary className="nkb-small nkb-muted">查看 8 个项目子目录</summary>
-              <ul className="nkb-plain-list nkb-small">
-                {(meta.projectSubdirs ?? []).map((name: string) => <li key={name}>{name}</li>)}
-              </ul>
-            </details>
-          </div>
-        </section>
-        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }} data-nkb-projects>
-          {projects.length === 0 ? <div className="nkb-empty" data-nkb-projects-empty><p className="nkb-empty__title">还没有业务项目</p><span>从左侧用模板创建第一个项目。</span></div> : projects.map((p: any) => {
-            const projectDocs = allFiles.filter((f) => f.rel.startsWith(`${p.rel}/`) && f.kind === 'document')
-            const picked = deliveryPick[p.id] ?? ''
-            const drafts: any[] = Array.isArray(p.drafts) ? p.drafts : []
-            const isTarget = focusProjectId === p.id
-            return (
-              <section
-                key={p.id}
-                className={`nkb-panel ${isTarget ? 'nkb-panel--target' : ''}`}
-                data-nkb-project-id={p.id}
-                data-nkb-target={isTarget ? 'true' : undefined}
-                tabIndex={-1}
-              >
-                <div className="nkb-panel__head">
-                  <div><h2>{p.name}</h2><div className="nkb-row nkb-small nkb-muted">{p.category ? `${p.category} · ` : ''}{p.rel}</div></div>
-                  <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => void openDoc(`${p.rel}/00-项目说明/README.md`)} data-nkb-edit-project-doc={p.id}>编辑项目说明</button>
-                </div>
-                <dl className="nkb-fields">
-                  <div className="nkb-field" data-nkb-field="goal"><dt>目标</dt><dd>{p.goal || '待补充'}</dd></div>
-                  <div className="nkb-field" data-nkb-field="owner"><dt>负责人</dt><dd>{p.owner || '待补充'}</dd></div>
-                  <div className="nkb-field" data-nkb-field="next"><dt>下一步</dt><dd>{p.next || '待补充'}</dd></div>
-                </dl>
-                <div className="nkb-card" style={{ marginTop: 8 }}>
-                  <div className="nkb-row">
-                    <span className="nkb-small nkb-muted">最新交付</span>
-                    {p.delivery && p.delivery.exists ? (
-                      <button type="button" className="nkb-btn nkb-btn--sm nkb-btn--primary" onClick={() => void openDoc(p.delivery.rel)} data-nkb-project-delivery={p.id} data-nkb-open-delivery={p.delivery.rel}>
-                        <FileGlyph /> {p.delivery.name || p.delivery.rel.split('/').pop()}
-                      </button>
-                    ) : p.delivery ? <span className="nkb-status nkb-status--warn" data-nkb-delivery-missing>原交付文件已不存在</span> : <span className="nkb-status nkb-status--warn" data-nkb-delivery-none>未指定</span>}
-                  </div>
-                  <div className="nkb-row">
-                    <select
-                      className="nkb-input"
-                      value={picked}
-                      onChange={(e) => setDeliveryPick({ ...deliveryPick, [p.id]: e.target.value })}
-                      aria-label={`为 ${p.name} 选择交付文件`}
-                      data-nkb-delivery-select={p.id}
-                      disabled={readOnly || projectDocs.length === 0}
-                      style={{ flex: 1, minWidth: 180 }}
-                    >
-                      <option value="">{projectDocs.length === 0 ? '项目内暂无可选文档' : '选择项目内文件…'}</option>
-                      {projectDocs.map((d: any) => <option key={d.rel} value={d.rel}>{d.rel.slice(p.rel.length + 1)}</option>)}
-                    </select>
-                    <button type="button" className="nkb-btn nkb-btn--sm" disabled={busy || readOnly || !picked} onClick={() => void setDelivery(p.id, picked)} data-nkb-set-delivery={p.id}>设为最新交付</button>
-                  </div>
-                  {drafts.length > 0 ? (
-                    <div className="nkb-drafts" data-nkb-drafts={p.id} role="note">
-                      <div className="nkb-drafts__title">新文件 {drafts.length} 个（仅提示，不自动替换最新交付）</div>
-                      <div className="nkb-row">
-                        {drafts.slice(0, 10).map((d: any) => (
-                          <button key={d.rel} type="button" className="nkb-btn nkb-btn--sm nkb-btn--ghost" onClick={() => void openDoc(d.rel)} data-nkb-draft={d.rel} title={d.rel}>
-                            {d.name || String(d.rel).split('/').pop()} · {formatTime(d.updatedAt)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              </section>
-            )
-          })}
+    <div className="nkb-layout nkb-layout--projects">
+      <section className="nkb-panel nkb-project-form">
+        <div className="nkb-panel__head"><h2>新建项目</h2></div>
+        <div className="nkb-form-stack">
+          <input className="nkb-input" placeholder="项目名称（必填）" aria-label="项目名称" data-nkb-project-name="" value={newProject.name} onChange={(e) => setNewProject({ ...newProject, name: e.target.value })} disabled={readOnly} />
+          <input className="nkb-input" placeholder="业务分类，例如 06-技术与研发（可空）" aria-label="业务分类" data-nkb-project-category="" value={newProject.category} onChange={(e) => setNewProject({ ...newProject, category: e.target.value })} disabled={readOnly} />
+          <input className="nkb-input" placeholder="负责人（可空）" aria-label="负责人" data-nkb-project-owner="" value={newProject.owner} onChange={(e) => setNewProject({ ...newProject, owner: e.target.value })} disabled={readOnly} />
+          <input className="nkb-input" placeholder="目标（可空）" aria-label="项目目标" data-nkb-project-goal="" value={newProject.goal} onChange={(e) => setNewProject({ ...newProject, goal: e.target.value })} disabled={readOnly} />
+          <input className="nkb-input" placeholder="下一步（可空）" aria-label="下一步" data-nkb-project-next="" value={newProject.next} onChange={(e) => setNewProject({ ...newProject, next: e.target.value })} disabled={readOnly} />
+          <Button variant="primary" disabled={busy || readOnly || !newProject.name.trim()} onClick={() => void createProject()} data-nkb-project-create="" icon={<IconPlusOutlineRegular size={15} />}>创建项目（8 个子目录）</Button>
+          <p className="nkb-panel__note">项目会创建在 04-业务项目 下，同步生成 8 个标准子目录，并在 00-总控台/05-项目管理/项目索引.md 登记。</p>
+          <details className="nkb-details">
+            <summary>查看 8 个项目子目录</summary>
+            <ul className="nkb-plain-list">
+              {(meta.projectSubdirs ?? []).map((name: string) => <li key={name}>{name}</li>)}
+            </ul>
+          </details>
         </div>
+      </section>
+      <div className="nkb-projects" data-nkb-projects="">
+        {projects.length === 0 ? (
+          <div data-nkb-projects-empty="">
+            <EmptyState title="还没有业务项目" hint="从左侧用模板创建第一个项目。" />
+          </div>
+        ) : projects.map((p: any) => {
+          const projectDocs = allFiles.filter((f) => f.rel.startsWith(`${p.rel}/`) && f.kind === 'document')
+          const picked = deliveryPick[p.id] ?? ''
+          const drafts: any[] = Array.isArray(p.drafts) ? p.drafts : []
+          const isTarget = focusProjectId === p.id
+          return (
+            <section
+              key={p.id}
+              className={`nkb-panel nkb-project ${isTarget ? 'nkb-panel--target' : ''}`}
+              data-nkb-project-id={p.id}
+              data-nkb-target={isTarget ? 'true' : undefined}
+              tabIndex={-1}
+            >
+              <div className="nkb-panel__head">
+                <div className="nkb-project__heading">
+                  <h2>{p.name}</h2>
+                  <div className="nkb-project__meta">{p.category ? `${p.category} · ` : ''}{p.rel}</div>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => void openDoc(`${p.rel}/00-项目说明/README.md`)} data-nkb-edit-project-doc={p.id}>编辑项目说明</Button>
+              </div>
+              <dl className="nkb-fields">
+                <div className="nkb-field" data-nkb-field="goal"><dt>目标</dt><dd>{p.goal || '待补充'}</dd></div>
+                <div className="nkb-field" data-nkb-field="owner"><dt>负责人</dt><dd>{p.owner || '待补充'}</dd></div>
+                <div className="nkb-field" data-nkb-field="next"><dt>下一步</dt><dd>{p.next || '待补充'}</dd></div>
+              </dl>
+              <div className="nkb-card nkb-project__delivery">
+                <div className="nkb-delivery-row">
+                  <span className="nkb-field-label">最新交付</span>
+                  {p.delivery && p.delivery.exists ? (
+                    <Button variant="outline" size="sm" icon={<IconLayersOutlineRegular size={14} />} onClick={() => void openDoc(p.delivery.rel)} data-nkb-project-delivery={p.id} data-nkb-open-delivery={p.delivery.rel}>
+                      {p.delivery.name || p.delivery.rel.split('/').pop()}
+                    </Button>
+                  ) : p.delivery ? (
+                    <span className="nkb-status nkb-status--warn" data-nkb-delivery-missing="">原交付文件已不存在</span>
+                  ) : (
+                    <span className="nkb-status nkb-status--warn" data-nkb-delivery-none="">未指定</span>
+                  )}
+                </div>
+                <div className="nkb-delivery-row">
+                  <select
+                    className="nkb-input nkb-select nkb-delivery-select"
+                    value={picked}
+                    onChange={(e) => setDeliveryPick({ ...deliveryPick, [p.id]: e.target.value })}
+                    aria-label={`为 ${p.name} 选择交付文件`}
+                    data-nkb-delivery-select={p.id}
+                    disabled={readOnly || projectDocs.length === 0}
+                  >
+                    <option value="">{projectDocs.length === 0 ? '项目内暂无可选文档' : '选择项目内文件…'}</option>
+                    {projectDocs.map((d: any) => <option key={d.rel} value={d.rel}>{d.rel.slice(p.rel.length + 1)}</option>)}
+                  </select>
+                  <Button variant="outline" size="sm" disabled={busy || readOnly || !picked} onClick={() => void setDelivery(p.id, picked)} data-nkb-set-delivery={p.id}>设为最新交付</Button>
+                </div>
+                {drafts.length > 0 ? (
+                  <div className="nkb-drafts" data-nkb-drafts={p.id} role="note">
+                    <div className="nkb-drafts__title">新文件 {drafts.length} 个（仅提示，不自动替换最新交付）</div>
+                    <div className="nkb-row">
+                      {drafts.slice(0, 10).map((d: any) => (
+                        <button key={d.rel} type="button" className="wb-link nkb-draft-link" onClick={() => void openDoc(d.rel)} data-nkb-draft={d.rel} title={d.rel}>
+                          {d.name || String(d.rel).split('/').pop()} · {formatTime(d.updatedAt)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </section>
+          )
+        })}
       </div>
-    </>
+    </div>
   )
 
   const renderSkills = () => (
     <>
-      <div className="nkb-msg nkb-info" data-nkb-skills-notice>
-        <strong>本地 Skill 资产库</strong> · 放在 <span className="nkb-mono">{'08-AI工具与工作流/01-Skills技能库/<技能名>/SKILL.md'}</span> 的技能目录会被自动识别与版本追踪。
-        这里只做收录、版本识别与变更记录，<strong>绝不执行脚本、不联网、不安装、不启用、不注入指令</strong>；宿主生效版本未知。
+      <div data-nkb-skills-notice="">
+        <Banner tone="info">
+          <strong>本地 Skill 资产库</strong> · 放在 <span className="nkb-mono">{'08-AI工具与工作流/01-Skills技能库/<技能名>/SKILL.md'}</span> 的技能目录会被自动识别与版本追踪。
+          这里只做收录、版本识别与变更记录，<strong>绝不执行脚本、不联网、不安装、不启用、不注入指令</strong>；宿主生效版本未知。
+        </Banner>
       </div>
       {skills.length === 0 ? (
-        <div className="nkb-empty" data-nkb-skills-empty>
-          <p className="nkb-empty__title">还没有收录 Skill</p>
-          <span>在本地进入 08-AI工具与工作流/01-Skills技能库/，新建一个技能目录并放入带 name、description 的 SKILL.md，或直接复制技能文件夹到这里；插件会自动识别整包内容与修订。</span>
+        <div data-nkb-skills-empty="">
+          <EmptyState
+            title="还没有收录 Skill"
+            hint="在本地进入 08-AI工具与工作流/01-Skills技能库/，新建一个技能目录并放入带 name、description 的 SKILL.md，或直接复制技能文件夹到这里；插件会自动识别整包内容与修订。"
+          />
         </div>
       ) : (
-        <div className="nkb-grid nkb-grid--two" data-nkb-skills>
+        <div className="nkb-grid nkb-grid--two" data-nkb-skills="">
           {skills.map((s: any, index: number) => {
             const valid = s.valid !== false && s.status !== 'invalid'
             const hash = s.hash || s.packageHash || ''
@@ -2386,27 +2898,32 @@ function KnowledgePanel({ layout }: { layout?: any }) {
             return (
               <section key={s.rel || s.name || index} className="nkb-panel nkb-skill" data-nkb-skill={s.rel || s.name} data-skill-status={valid ? 'valid' : 'invalid'} data-skill-valid={valid ? 'true' : 'false'}>
                 <div className="nkb-panel__head">
-                  <div className="nkb-row"><SkillGlyph /><h2>{s.name || s.rel}</h2></div>
-                  <span className={`nkb-status ${valid ? 'nkb-status--ok' : 'nkb-status--danger'}`}>{valid ? '有效' : '错误'}</span>
+                  <div className="nkb-skill__name">
+                    <IconSkillOutlineRegular size={16} />
+                    <h2>{s.name || s.rel}</h2>
+                  </div>
+                  <Chip tone={valid ? 'ok' : 'danger'}>{valid ? '有效' : '错误'}</Chip>
                 </div>
-                <p className="nkb-small nkb-skill__desc">{s.description || '（缺少 description）'}</p>
+                <p className="nkb-skill__desc">{s.description || '（缺少 description）'}</p>
                 {!valid || s.error ? (
-                  <div className="nkb-msg nkb-msg--error" role="alert" data-skill-error>
-                    {s.error || 'SKILL.md 格式无效'}
-                    {s.updatedAt ? <span className="nkb-muted"> · 保留上次有效记录（{formatTime(s.updatedAt)}）</span> : null}
+                  <div data-skill-error="">
+                    <Banner tone="error" role="alert">
+                      {s.error || 'SKILL.md 格式无效'}
+                      {s.updatedAt ? <span className="nkb-muted"> · 保留上次有效记录（{formatTime(s.updatedAt)}）</span> : null}
+                    </Banner>
                   </div>
                 ) : null}
                 <dl className="nkb-fields">
-                  <div className="nkb-field"><dt>来源</dt><dd data-skill-source>{sourceText}</dd></div>
-                  <div className="nkb-field"><dt>声明版本</dt><dd data-skill-version>{s.version || `本地修订 r${s.revision ?? 0}`}</dd></div>
-                  <div className="nkb-field"><dt>本地修订</dt><dd data-skill-revision>r{s.revision ?? 0}</dd></div>
+                  <div className="nkb-field"><dt>来源</dt><dd data-skill-source="">{sourceText}</dd></div>
+                  <div className="nkb-field"><dt>声明版本</dt><dd data-skill-version="">{s.version || `本地修订 r${s.revision ?? 0}`}</dd></div>
+                  <div className="nkb-field"><dt>本地修订</dt><dd data-skill-revision="">r{s.revision ?? 0}</dd></div>
                   <div className="nkb-field"><dt>整包 Hash</dt><dd className="nkb-mono" title={hash} data-skill-hash={hash}>{hash ? shortHash(hash) : '—'}</dd></div>
                   <div className="nkb-field"><dt>最近变更</dt><dd>{formatTime(s.updatedAt || s.detectedAt)}</dd></div>
                   <div className="nkb-field"><dt>包内文件</dt><dd>{files.length > 0 ? `${files.length} 个：${files.join('、')}` : '—'}</dd></div>
-                  <div className="nkb-field"><dt>DSH 生效版本</dt><dd data-skill-host-effective>{!s.hostEffective || s.hostEffective.status === 'unknown' ? '未知（插件不安装、不启用）' : `${s.hostEffective.status}${s.hostEffective.version ? ` · ${s.hostEffective.version}` : ''}`}</dd></div>
+                  <div className="nkb-field"><dt>DSH 生效版本</dt><dd data-skill-host-effective="">{!s.hostEffective || s.hostEffective.status === 'unknown' ? '未知（插件不安装、不启用）' : `${s.hostEffective.status}${s.hostEffective.version ? ` · ${s.hostEffective.version}` : ''}`}</dd></div>
                 </dl>
-                <div className="nkb-row" style={{ marginTop: 8 }}>
-                  <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => void openDoc(`${s.rel}/SKILL.md`)} data-nkb-open-skill={s.rel}>查看 SKILL.md</button>
+                <div className="nkb-row">
+                  <Button variant="ghost" size="sm" onClick={() => void openDoc(`${s.rel}/SKILL.md`)} data-nkb-open-skill={s.rel}>查看 SKILL.md</Button>
                 </div>
               </section>
             )
@@ -2427,33 +2944,37 @@ function KnowledgePanel({ layout }: { layout?: any }) {
     const lastSuccess = meta.lastScanAt || lastRefreshOkAt
     return (
       <>
-        <div className="nkb-panel" data-nkb-recent>
+        <div className="nkb-panel" data-nkb-recent="">
           <div className="nkb-panel__head">
-            <div>
+            <div className="nkb-recent__heading">
               <h2>最近更新 · 来自本地自动索引</h2>
-              <p className="nkb-muted nkb-small" style={{ margin: '3px 0 0' }}>
+              <p className="nkb-panel__note">
                 概览中的「近 {overviewModel.recent.windowDays} 天更新」按当前保留的变更记录时间范围统计；下方列出当前保留的变更记录。
               </p>
             </div>
-            <div className="nkb-row">
-              <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => void syncNow()} disabled={busy} data-nkb-check-now aria-label="立即检查知识库更新">
-                <RefreshGlyph /> {busy ? '检查中…' : failedReason ? '重试检查' : '立即检查更新'}
-              </button>
-            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<IconRefreshOutlineRegular size={15} />}
+              onClick={() => void syncNow()}
+              disabled={busy}
+              data-nkb-check-now=""
+              aria-label="立即检查知识库更新"
+            >{busy ? '检查中…' : failedReason ? '重试检查' : '立即检查更新'}</Button>
           </div>
-          <div className="nkb-sync-grid" data-nkb-sync-status>
-            <div className="nkb-sync-item"><span className="nkb-muted">上次成功时间</span><div data-nkb-last-scan>{lastSuccess ? formatFullTime(lastSuccess) : '尚无成功记录'}</div></div>
-            <div className="nkb-sync-item"><span className="nkb-muted">最近变更</span><div>{meta.lastChangeAt ? formatFullTime(meta.lastChangeAt) : '暂无'}</div></div>
-            <div className="nkb-sync-item"><span className="nkb-muted">自动更新</span><div>{meta.missingRoot ? '根目录离线（保留本地视图）' : meta.watcher === 'fs.watch' ? '文件监听中' : meta.watcher === 'poll' ? '低频轮询中' : '已停止'}</div></div>
-            <div className="nkb-sync-item"><span className="nkb-muted">待确认</span><div data-nkb-pending>{pendingDrafts.length + invalidSkills.length > 0 ? `新文件候选 ${pendingDrafts.length} 项 · 无效技能 ${invalidSkills.length} 项` : '无'}</div></div>
+          <div className="nkb-sync-grid" data-nkb-sync-status="">
+            <div className="nkb-sync-item"><span className="nkb-sync-label">上次成功时间</span><div data-nkb-last-scan="">{lastSuccess ? formatFullTime(lastSuccess) : '尚无成功记录'}</div></div>
+            <div className="nkb-sync-item"><span className="nkb-sync-label">最近变更</span><div>{meta.lastChangeAt ? formatFullTime(meta.lastChangeAt) : '暂无'}</div></div>
+            <div className="nkb-sync-item"><span className="nkb-sync-label">自动更新</span><div>{meta.missingRoot ? '根目录离线（保留本地视图）' : meta.watcher === 'fs.watch' ? '文件监听中' : meta.watcher === 'poll' ? '低频轮询中' : '已停止'}</div></div>
+            <div className="nkb-sync-item"><span className="nkb-sync-label">待确认</span><div data-nkb-pending="">{pendingDrafts.length + invalidSkills.length > 0 ? `新文件候选 ${pendingDrafts.length} 项 · 无效技能 ${invalidSkills.length} 项` : '无'}</div></div>
           </div>
-          {failedReason ? <div className="nkb-msg nkb-msg--error" role="alert" data-nkb-sync-error style={{ marginTop: 10 }}><strong>失败原因：</strong>{failedReason}</div> : null}
+          {failedReason ? <Banner tone="error" role="alert" data-nkb-sync-error=""><strong>失败原因：</strong>{failedReason}</Banner> : null}
           {pendingDrafts.length > 0 ? (
-            <div className="nkb-drafts" data-nkb-pending-drafts style={{ marginTop: 10 }}>
+            <div className="nkb-drafts" data-nkb-pending-drafts="">
               <div className="nkb-drafts__title">待确认的新文件（仅提示，不顶替正式交付）</div>
               <div className="nkb-row">
                 {pendingDrafts.map((d: any) => (
-                  <button key={`${d.projectId}:${d.rel}`} type="button" className="nkb-btn nkb-btn--sm nkb-btn--ghost" onClick={() => void openDoc(d.rel)} data-nkb-draft={d.rel} title={d.rel}>
+                  <button key={`${d.projectId}:${d.rel}`} type="button" className="wb-link nkb-draft-link" onClick={() => void openDoc(d.rel)} data-nkb-draft={d.rel} title={d.rel}>
                     {d.projectName} · {d.name || String(d.rel).split('/').pop()} · {formatTime(d.updatedAt)}
                   </button>
                 ))}
@@ -2461,18 +2982,28 @@ function KnowledgePanel({ layout }: { layout?: any }) {
             </div>
           ) : null}
           {invalidSkills.length > 0 ? (
-            <div className="nkb-msg nkb-msg--warn" style={{ marginTop: 10 }} data-nkb-invalid-skills>
+            <Banner
+              tone="warn"
+              role="status"
+              data-nkb-invalid-skills=""
+              action={<Button variant="ghost" size="sm" onClick={() => switchTab('skills')} data-nkb-goto-skills="">查看技能库</Button>}
+            >
               待修复的技能说明：{invalidSkills.map((s: any) => s.name).join('、')}
-              <button type="button" className="nkb-btn nkb-btn--sm nkb-btn--ghost" style={{ marginLeft: 8 }} onClick={() => switchTab('skills')}>查看技能库</button>
-            </div>
+            </Banner>
           ) : null}
         </div>
         <div className="nkb-panel">
           <div className="nkb-panel__head"><h2>变更记录（{changeLog.length}）</h2></div>
           {changeLog.length === 0 ? (
-            <div className="nkb-empty" data-nkb-changes-empty>{changeLogReset ? '更早的变更记录已超出保留范围，当前没有可读取的记录。' : '暂无变更记录。在本地修改文件后会自动出现在这里。'}</div>
+            <div data-nkb-changes-empty="">
+              <EmptyState
+                compact
+                title="暂无变更记录"
+                hint={changeLogReset ? '更早的变更记录已超出保留范围，当前没有可读取的记录。' : '在本地修改文件后会自动出现在这里。'}
+              />
+            </div>
           ) : (
-            <div className="nkb-changes" data-nkb-changes role="list">
+            <div className="nkb-changes" data-nkb-changes="" role="list">
               {changeLog.map((c: any) => {
                 let clickable: string | null = null
                 if (c.type === 'added' || c.type === 'updated') {
@@ -2485,7 +3016,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
                   <div key={`${c.revision ?? ''}|${c.type}|${c.rel}|${c.at ?? ''}`} className="nkb-change" role="listitem" data-nkb-change={c.rel} data-change-type={c.type}>
                     <span className={`nkb-change__type nkb-change__type--${changeTypeTone(c.type)}`}>{changeTypeLabel(c.type)}</span>
                     {clickable
-                      ? <button type="button" className="nkb-btn nkb-btn--sm nkb-btn--ghost nkb-change__rel" onClick={() => void openDoc(clickable!)}>{c.rel}</button>
+                      ? <button type="button" className="wb-link nkb-change__rel" onClick={() => void openDoc(clickable!)}>{c.rel}</button>
                       : <span className="nkb-change__rel">{c.rel}</span>}
                     <span className="nkb-change__rev">{typeof c.revision === 'number' ? `r${c.revision}` : ''}</span>
                     <span className="nkb-change__time">{formatTime(c.at)}</span>
@@ -2495,7 +3026,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
             </div>
           )}
         </div>
-        <p className="nkb-muted nkb-small">知识库根目录：<span className="nkb-mono">{meta.root}</span> · 索引是派生的，Markdown 原件仍是唯一真源。</p>
+        <p className="nkb-panel__note">知识库根目录：<span className="nkb-mono">{meta.root}</span> · 索引是派生的，Markdown 原件仍是唯一真源。</p>
       </>
     )
   }
@@ -2504,23 +3035,6 @@ function KnowledgePanel({ layout }: { layout?: any }) {
     <SetupView meta={meta} mode="reconfigure" onCancel={() => setReconfiguring(false)} onDone={handleSetupDone} />
   ) : (
     <>
-      <div className="nkb-tabs" role="tablist" aria-label="知识库导航">
-        {tabDefs.map((t) => (
-          <button
-            key={t.id}
-            id={`nkb-tab-${t.id}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            aria-controls={`nkb-panel-${t.id}`}
-            tabIndex={tab === t.id ? 0 : -1}
-            className="nkb-tab"
-            data-nkb-tab={t.id}
-            onClick={() => { switchTab(t.id) }}
-            onKeyDown={(e) => onTabKeyDown(e, t.id)}
-          >{t.icon}{t.label}</button>
-        ))}
-      </div>
       {tab === 'home' ? <div role="tabpanel" id="nkb-panel-home" aria-labelledby="nkb-tab-home" className="nkb-tabpanel" data-nkb-panel="home">{renderHome()}</div> : null}
       {tab === 'library' ? <div role="tabpanel" id="nkb-panel-library" aria-labelledby="nkb-tab-library" className="nkb-tabpanel" data-nkb-panel="library">{renderLibrary()}</div> : null}
       {tab === 'projects' ? <div role="tabpanel" id="nkb-panel-projects" aria-labelledby="nkb-tab-projects" className="nkb-tabpanel" data-nkb-panel="projects">{renderProjects()}</div> : null}
@@ -2531,11 +3045,13 @@ function KnowledgePanel({ layout }: { layout?: any }) {
 
   if (view === 'overview') {
     return (
-      <div ref={rootRef} className="nkb-root" {...rootAttrs}>
+      <div ref={rootRef} className={shellClass} {...rootAttrs}>
         <div className="nkb-frame nkb-frame--overview">
+          {header}
+          {banners}
           <KnowledgeOverview
             model={overviewModel}
-            banner={banners}
+            banner={null}
             empty={emptyLibrary}
             readOnly={readOnly}
             offline={offline}
@@ -2551,9 +3067,9 @@ function KnowledgePanel({ layout }: { layout?: any }) {
   }
 
   return (
-    <div ref={rootRef} className="nkb-root" {...rootAttrs}>
+    <div ref={rootRef} className={shellClass} {...rootAttrs}>
       <div className="nkb-frame">
-        {hero}
+        {header}
         {banners}
         {body}
         <footer className="nkb-footer">
@@ -2637,7 +3153,7 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }: S
       setFiles(flat)
       filesLoadedForRef.current = libKeyRef.current
     } catch (e) {
-      if (aliveRef.current && !isAbortError(e)) setOpError(describeError(e))
+      if (aliveRef.current && !isAbortError(e)) setOpError(describeWorkbenchError(e))
     } finally {
       if (aliveRef.current && filesCtrlRef.current === ctrl) setFilesLoading(false)
     }
@@ -2688,7 +3204,7 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }: S
           m = await api('/meta', { timeoutMs: 12000, signal: ctrl.signal })
         } catch (e) {
           if (cancelled || ctrl.signal.aborted) return
-          if (!isAbortError(e)) setFailed(describeError(e))
+          if (!isAbortError(e)) setFailed(describeWorkbenchError(e))
           return
         }
         if (cancelled || ctrl.signal.aborted || !aliveRef.current) return
@@ -2753,7 +3269,7 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }: S
             }
           } catch (e) {
             if (cancelled || ctrl.signal.aborted || !aliveRef.current) return
-            if (!isAbortError(e)) setBindingError(describeError(e))
+            if (!isAbortError(e)) setBindingError(describeWorkbenchError(e))
           }
         } else {
           bindingRef.current = null
@@ -2805,9 +3321,9 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }: S
       triggerRef.current()
     } catch (e) {
       if (!aliveRef.current || isAbortError(e)) return
-      setOpError(describeError(e))
-      if (errorStatus(e) === 423 || errorCode(e) === 'LIBRARY_LOCKED') triggerRef.current()
-      if (errorStatus(e) === 409 || errorCode(e) === 'REVISION_CONFLICT') triggerRef.current()
+      setOpError(describeWorkbenchError(e))
+      if (errorStatus(e) === 423 || errorCodeOf(e) === 'LIBRARY_LOCKED') triggerRef.current()
+      if (errorStatus(e) === 409 || errorCodeOf(e) === 'REVISION_CONFLICT') triggerRef.current()
     } finally {
       busyRef.current = false
       if (aliveRef.current) setBusy(false)
@@ -2849,39 +3365,9 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }: S
 
   /* --------------------------------- render -------------------------------- */
 
-  const binding = bindingRes?.binding ?? null
-  const boundProjectId: string | null = binding?.projectId ?? null
-  const boundProject: any | null = boundProjectId
-    ? (bindingRes?.project ?? projects.find((p: any) => p.id === boundProjectId) ?? null)
-    : null
-  const pinned: string[] = Array.isArray(binding?.pinned) ? binding.pinned : []
-  const pinnedSet = new Set(pinned)
-  const readOnly = Boolean(meta?.readOnly || meta?.lockConflict)
-  const offline = Boolean(meta && meta.configured && meta.initialized && meta.missingRoot)
-  const ready = Boolean(meta && meta.configured && meta.initialized)
-  const currentRevision = typeof meta?.revision === 'number' ? meta.revision : null
-  const showUpdate = Boolean(ready && currentRevision !== null && seenRevision !== null && currentRevision > seenRevision)
-  const writeDisabled = busy || readOnly || offline
-
-  let sideState: string
-  if (!sid) sideState = 'no-session'
-  else if (failed && !meta) sideState = 'error'
-  else if (!meta) sideState = 'loading'
-  else if (!meta.configured || !meta.initialized) sideState = 'uninitialized'
-  else if (meta.missingRoot) sideState = 'offline'
-  else if (bindingError && !bindingRes) sideState = 'binding-error'
-  else if (!bindingRes) sideState = 'loading'
-  else if (boundProjectId && !boundProject) sideState = 'project-missing'
-  else if (boundProjectId) sideState = 'bound'
-  else sideState = 'unbound'
-
-  const filterText = pickerQuery.trim().toLowerCase()
-  const filteredFiles = filterText ? files.filter((f: any) => String(f.rel).toLowerCase().includes(filterText)) : files
-  const draftsOfBound: any[] = boundProject && Array.isArray(boundProject.drafts) ? boundProject.drafts : []
-
   return (
     <div
-      className={`nkb-side ${presentation === 'overlay' ? 'nkb-side--overlay' : ''}`}
+      className={`nkb-side wb-ui ${presentation === 'overlay' ? 'nkb-side--overlay' : ''}`.trim()}
       data-nkb-sidebar-summary=""
       data-nkb-side-state={sideState}
       data-nkb-side-session={sid}
@@ -2890,62 +3376,85 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }: S
       role="group"
       aria-label="知识库会话摘要"
     >
+      <div className="nkb-side__head">
+        <span className="nkb-side__title">知识库</span>
+        {meta && meta.configured && meta.initialized ? (
+          <span className="nkb-side__meta" data-nkb-side-meta="">{offline ? '离线' : readOnly ? '只读' : `资料 ${meta.docsCount ?? 0} 份 · r${currentRevision ?? 0}`}</span>
+        ) : null}
+      </div>
+
       {failed ? (
-        <div className="nkb-side__banner nkb-side__banner--warn" role="status" data-nkb-side-service-error>
+        <Banner
+          tone="warn"
+          role="status"
+          data-nkb-side-service-error=""
+          action={<Button variant="ghost" size="sm" onClick={() => triggerRef.current()} data-nkb-side-retry="">重试</Button>}
+        >
           知识库服务暂不可用：{failed}
-          <button type="button" className="nkb-btn nkb-btn--sm" style={{ marginLeft: 6 }} onClick={() => triggerRef.current()} data-nkb-side-retry>重试</button>
+        </Banner>
+      ) : null}
+
+      {!sid ? <p className="nkb-side__note" data-nkb-side-no-session="">未获取到当前会话标识，无法读取知识库绑定。</p> : null}
+
+      {sid && !meta && !failed ? (
+        <div className="nkb-side__loading" data-nkb-side-loading="">
+          <SkeletonRows rows={3} label="正在读取知识库与当前会话绑定…" />
         </div>
       ) : null}
 
-      {!sid ? <div className="nkb-small nkb-muted" data-nkb-side-no-session>未获取到当前会话标识，无法读取知识库绑定。</div> : null}
-
-      {sid && !meta && !failed ? <div className="nkb-small nkb-muted" data-nkb-side-loading>正在读取知识库与当前会话绑定…</div> : null}
-
       {sid && failed && !meta ? (
-        <div className="nkb-small" data-nkb-side-error>
-          <div>知识库服务暂不可用。</div>
-          <button type="button" className="nkb-btn nkb-btn--sm nkb-side__btn" style={{ marginTop: 6 }} onClick={() => triggerRef.current()} data-nkb-side-retry>重试</button>
-        </div>
+        <Banner
+          tone="error"
+          role="alert"
+          data-nkb-side-error=""
+          action={<Button variant="ghost" size="sm" onClick={() => triggerRef.current()} data-nkb-side-retry="">重试</Button>}
+        >
+          知识库服务暂不可用。
+        </Banner>
       ) : null}
 
       {sid && meta && (!meta.configured || !meta.initialized) ? (
-        <div className="nkb-side__empty" data-nkb-side-uninitialized>
+        <div className="nkb-side__empty" data-nkb-side-uninitialized="">
           <div>{meta.configured ? '知识库尚未初始化，请先完成目录确认。' : '尚未配置知识库。'}</div>
-          <button type="button" className="nkb-btn nkb-btn--sm nkb-side__btn" style={{ marginTop: 6 }} onClick={() => openWithIntent({})} data-nkb-side-setup>去设置知识库</button>
+          <Button variant="outline" size="sm" onClick={() => openWithIntent({})} data-nkb-side-setup="">去设置知识库</Button>
         </div>
       ) : null}
 
       {sid && ready ? (
         <>
           {offline ? (
-            <div className="nkb-side__banner nkb-side__banner--warn" role="status" data-nkb-side-offline>
-              知识库根目录离线，已保留本地视图；恢复后自动补齐。
-            </div>
+            <Banner tone="warn" role="status" data-nkb-side-offline="">知识库根目录离线，已保留本地视图；恢复后自动补齐。</Banner>
           ) : null}
           {readOnly ? (
-            <div className="nkb-side__banner nkb-side__banner--warn" role="status" data-nkb-side-readonly-banner>
-              只读模式：另一个实例正在写入此目录，会话绑定与资料选取已停用。
-            </div>
+            <Banner tone="warn" role="status" data-nkb-side-readonly-banner="">只读模式：另一个实例正在写入此目录，会话绑定与资料选取已停用。</Banner>
           ) : null}
           {bindingError ? (
-            <div className="nkb-side__banner nkb-side__banner--error" role="alert" data-nkb-side-binding-error>
+            <Banner
+              tone="error"
+              role="alert"
+              data-nkb-side-binding-error=""
+              action={<Button variant="ghost" size="sm" onClick={() => triggerRef.current()} data-nkb-side-retry="">重试</Button>}
+            >
               读取会话绑定失败：{bindingError}
-              <button type="button" className="nkb-btn nkb-btn--sm" style={{ marginLeft: 6 }} onClick={() => triggerRef.current()} data-nkb-side-retry>重试</button>
+            </Banner>
+          ) : null}
+          {!bindingRes && !bindingError ? (
+            <div className="nkb-side__loading" data-nkb-side-loading="">
+              <SkeletonRows rows={2} label="正在读取当前会话绑定…" />
             </div>
           ) : null}
-          {!bindingRes && !bindingError ? <div className="nkb-small nkb-muted" data-nkb-side-loading>正在读取当前会话绑定…</div> : null}
 
           {bindingRes ? (
             <>
               <label className="nkb-side__field">
                 <span className="nkb-side__label">绑定项目</span>
                 <select
-                  className="nkb-input nkb-side__select"
+                  className="nkb-input nkb-select nkb-side__select"
                   value={boundProjectId ?? ''}
                   onChange={(e) => { const value = e.target.value; void mutateBinding({ projectId: value || null }, value ? '已绑定项目。' : '已取消项目绑定。') }}
                   disabled={writeDisabled}
                   aria-label="为当前会话选择绑定项目"
-                  data-nkb-side-project-select
+                  data-nkb-side-project-select=""
                 >
                   <option value="">未绑定项目</option>
                   {projects.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -2957,112 +3466,112 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }: S
 
               {boundProjectId && boundProject ? (
                 <div className="nkb-side__project" data-nkb-side-project={boundProject.id}>
-                  <div className="nkb-side__project-name" data-nkb-side-project-name>{boundProject.name}</div>
-                  <div className="nkb-side__row"><span>下一步</span><span data-nkb-side-next>{boundProject.next || '待补充'}</span></div>
-                  <div className="nkb-side__row"><span>最新交付</span>
+                  <div className="nkb-side__project-name" data-nkb-side-project-name="">{boundProject.name}</div>
+                  <div className="nkb-side__row"><span className="nkb-side__rowlabel">下一步</span><span data-nkb-side-next="">{boundProject.next || '待补充'}</span></div>
+                  <div className="nkb-side__row"><span className="nkb-side__rowlabel">最新交付</span>
                     <span className="nkb-side__value">
                       {boundProject.delivery && boundProject.delivery.exists ? (
                         <button
                           type="button"
-                          className="nkb-side__link"
+                          className="wb-link nkb-side__link"
                           onClick={() => openWithIntent({ projectId: boundProject.id, docRel: boundProject.delivery.rel })}
                           data-nkb-side-open-delivery={boundProject.delivery.rel}
                           title={boundProject.delivery.rel}
                         >{boundProject.delivery.name || String(boundProject.delivery.rel).split('/').pop()}</button>
-                      ) : boundProject.delivery ? <span className="nkb-status nkb-status--warn">原交付文件已不存在</span> : <span className="nkb-muted" data-nkb-side-delivery-none>未指定</span>}
+                      ) : boundProject.delivery ? <span className="nkb-status nkb-status--warn">原交付文件已不存在</span> : <span className="nkb-side__muted" data-nkb-side-delivery-none="">未指定</span>}
                     </span>
                   </div>
                   {draftsOfBound.length > 0 ? (
-                    <div className="nkb-side__hint" data-nkb-side-drafts>有新文件 {draftsOfBound.length} 个（仅提示，不替换正式交付）</div>
+                    <div className="nkb-side__hint" data-nkb-side-drafts="">有新文件 {draftsOfBound.length} 个（仅提示，不替换正式交付）</div>
                   ) : null}
                 </div>
               ) : boundProjectId ? (
-                <div className="nkb-side__empty" data-nkb-side-project-missing>
+                <div className="nkb-side__empty" data-nkb-side-project-missing="">
                   绑定项目已不存在（可能已被删除）。请重新选择绑定项目。
                 </div>
               ) : (
-                <div className="nkb-side__empty" data-nkb-side-unbound>当前会话尚未绑定项目</div>
+                <div className="nkb-side__empty" data-nkb-side-unbound="">当前会话尚未绑定项目</div>
               )}
 
               {showUpdate ? (
-                <div className="nkb-side__update" role="status" data-nkb-side-update>
+                <div className="nkb-side__update" role="status" data-nkb-side-update="">
                   <span>本会话上次查看 r{seenRevision} 后，知识库有更新（当前 r{currentRevision}）。</span>
-                  <button type="button" className="nkb-btn nkb-btn--sm" onClick={markSeen} data-nkb-side-mark-seen aria-label="将知识库更新标记为已读">知道了</button>
+                  <Button variant="ghost" size="sm" onClick={markSeen} data-nkb-side-mark-seen="" aria-label="将知识库更新标记为已读">知道了</Button>
                 </div>
               ) : null}
 
               <div className="nkb-side__section-head">
                 <span className="nkb-side__label">已选取资料（{pinned.length}）</span>
-                <button
-                  type="button"
-                  className="nkb-btn nkb-btn--sm"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={togglePicker}
                   disabled={writeDisabled}
                   aria-expanded={pickerOpen}
-                  data-nkb-side-pick-toggle
-                >{pickerOpen ? '收起选取' : '选取资料'}</button>
+                  data-nkb-side-pick-toggle=""
+                >{pickerOpen ? '收起选取' : '选取资料'}</Button>
               </div>
               {pinned.length === 0 ? (
-                <div className="nkb-small nkb-muted" data-nkb-side-pinned-empty>尚未选取资料</div>
+                <p className="nkb-side__note" data-nkb-side-pinned-empty="">尚未选取资料</p>
               ) : (
-                <ul className="nkb-side__pins" data-nkb-side-pinned>
+                <ul className="nkb-side__pins" data-nkb-side-pinned="">
                   {pinned.map((rel) => (
                     <li key={rel} className="nkb-side__pin" data-nkb-side-pinned-item={rel}>
                       <button
                         type="button"
-                        className="nkb-side__pin-link"
+                        className="wb-link nkb-side__pin-link"
                         onClick={() => openWithIntent({ projectId: boundProjectId, docRel: rel })}
                         title={rel}
                         data-nkb-side-open-pinned={rel}
                       >{String(rel).split('/').pop()}</button>
-                      <button
-                        type="button"
-                        className="nkb-btn nkb-btn--sm"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => void togglePin(rel)}
                         disabled={writeDisabled}
                         aria-label={`取消选取 ${rel}`}
                         data-nkb-side-unpin={rel}
-                      >取消选取</button>
+                      >取消选取</Button>
                     </li>
                   ))}
                 </ul>
               )}
               {pickerOpen ? (
-                <div className="nkb-side__picker" data-nkb-side-picker>
+                <div className="nkb-side__picker" data-nkb-side-picker="">
                   <input
                     className="nkb-input nkb-side__filter"
                     value={pickerQuery}
                     onChange={(e) => setPickerQuery(e.target.value)}
                     placeholder="筛选库内文件…"
                     aria-label="筛选库内文件"
-                    data-nkb-side-filter
+                    data-nkb-side-filter=""
                   />
-                  {filesLoading ? <div className="nkb-small nkb-muted">正在读取库内文件…</div> : files.length === 0 ? (
-                    <div className="nkb-small nkb-muted">知识库暂无可选取文件。</div>
+                  {filesLoading ? <p className="nkb-side__note">正在读取库内文件…</p> : files.length === 0 ? (
+                    <p className="nkb-side__note">知识库暂无可选取文件。</p>
                   ) : filteredFiles.length === 0 ? (
-                    <div className="nkb-small nkb-muted">没有匹配的文件。</div>
+                    <p className="nkb-side__note">没有匹配的文件。</p>
                   ) : (
                     <ul className="nkb-side__filelist">
                       {filteredFiles.slice(0, 60).map((f: any) => {
                         const isPinned = pinnedSet.has(f.rel)
                         return (
                           <li key={f.rel} className="nkb-side__filerow">
-                            <button
-                              type="button"
-                              className={`nkb-btn nkb-btn--sm ${isPinned ? 'nkb-btn--primary' : ''}`}
+                            <Button
+                              variant={isPinned ? 'outline' : 'ghost'}
+                              size="sm"
                               onClick={() => void togglePin(f.rel)}
                               disabled={writeDisabled}
                               aria-pressed={isPinned}
                               aria-label={`${isPinned ? '取消选取' : '选取'} ${f.rel}`}
                               data-nkb-side-pick-file={f.rel}
-                            >{isPinned ? '已选取' : '选取'}</button>
+                            >{isPinned ? '已选取' : '选取'}</Button>
                             <span className="nkb-side__filename" title={f.rel}>{f.rel}</span>
                           </li>
                         )
                       })}
                     </ul>
                   )}
-                  {filteredFiles.length > 60 ? <div className="nkb-small nkb-muted">仅显示前 60 项，请继续输入筛选。</div> : null}
+                  {filteredFiles.length > 60 ? <p className="nkb-side__note">仅显示前 60 项，请继续输入筛选。</p> : null}
                 </div>
               ) : null}
             </>
@@ -3070,22 +3579,19 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }: S
         </>
       ) : null}
 
-      {opError ? <div className="nkb-side__banner nkb-side__banner--error" role="alert" data-nkb-side-error-message>{opError}</div> : null}
-      {notice ? <div className="nkb-side__banner nkb-side__banner--ok" role="status" aria-live="polite" data-nkb-side-notice>{notice}</div> : null}
+      {opError ? <Banner tone="error" role="alert" data-nkb-side-error-message="">{opError}</Banner> : null}
+      {notice ? <Banner tone="ok" role="status" aria-live="polite" data-nkb-side-notice="">{notice}</Banner> : null}
 
       {ready ? (
-        <div className="nkb-side__quick" data-nkb-side-quick>
-          <button type="button" className="nkb-btn nkb-btn--sm" data-nkb-side-open-tab="home" onClick={() => openTab('home')}>总控台</button>
-          <button type="button" className="nkb-btn nkb-btn--sm" data-nkb-side-open-tab="projects" onClick={() => openTab('projects')}>项目</button>
-          <button type="button" className="nkb-btn nkb-btn--sm" data-nkb-side-open-tab="skills" onClick={() => openTab('skills')}>技能库</button>
-          <button type="button" className="nkb-btn nkb-btn--sm" data-nkb-side-open-tab="recent" onClick={() => openTab('recent')}>最近更新</button>
+        <div className="nkb-side__quick" data-nkb-side-quick="">
+          <button type="button" className="wb-link nkb-side__quicklink" data-nkb-side-open-tab="home" onClick={() => openTab('home')}>总控台</button>
+          <button type="button" className="wb-link nkb-side__quicklink" data-nkb-side-open-tab="projects" onClick={() => openTab('projects')}>项目</button>
+          <button type="button" className="wb-link nkb-side__quicklink" data-nkb-side-open-tab="skills" onClick={() => openTab('skills')}>技能库</button>
+          <button type="button" className="wb-link nkb-side__quicklink" data-nkb-side-open-tab="recent" onClick={() => openTab('recent')}>最近更新</button>
         </div>
       ) : null}
       <div className="nkb-side__footer">
-        <button type="button" className="nkb-btn nkb-btn--sm nkb-side__open" onClick={() => openWithIntent()} data-nkb-side-open>打开知识库</button>
-        {meta && meta.configured && meta.initialized ? (
-          <span className="nkb-side__meta" data-nkb-side-meta>{offline ? '离线' : readOnly ? '只读' : `资料 ${meta.docsCount ?? 0} 份 · r${currentRevision ?? 0}`}</span>
-        ) : null}
+        <Button variant="outline" size="sm" onClick={() => openWithIntent()} data-nkb-side-open="">打开知识库</Button>
       </div>
     </div>
   )
@@ -3093,17 +3599,205 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }: S
 
 /* ------------------------------ slot exports ----------------------------- */
 
+function ReaderTab(props: any) {
+  const useTabInfo = typeof props?.useTabInfo === 'function' ? props.useTabInfo : () => null
+  const info = useTabInfo()
+  const params = info?.tab?.navigation?.params
+  const paramsRel = params && typeof params.rel === 'string' ? params.rel : ''
+  const navigationRevision = typeof info?.tab?.navigation?.revision === 'number' ? info.tab.navigation.revision : 0
+  const [rel, setRel] = useState(paramsRel)
+  const [doc, setDoc] = useState<any | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [reloadTick, setReloadTick] = useState(0)
+  const seqRef = useRef(0)
+
+  useEffect(() => {
+    if (paramsRel) setRel(paramsRel)
+  }, [paramsRel, navigationRevision])
+
+  useEffect(() => {
+    if (!rel) {
+      setDoc(null)
+      setLoading(false)
+      setError(null)
+      return
+    }
+    let cancelled = false
+    const seq = ++seqRef.current
+    const ctrl = new AbortController()
+    setLoading(true)
+    setError(null)
+    api('/document/read', { method: 'POST', body: { rel }, signal: ctrl.signal, timeoutMs: 15000 })
+      .then((res) => {
+        if (cancelled || seq !== seqRef.current) return
+        setDoc(res)
+        setLoading(false)
+      })
+      .catch((e) => {
+        if (cancelled || seq !== seqRef.current) return
+        if (isAbortError(e)) return
+        setError(describeWorkbenchError(e))
+        setLoading(false)
+      })
+    return () => {
+      cancelled = true
+      try { ctrl.abort() } catch { /* ignore */ }
+    }
+  }, [rel, reloadTick])
+
+  const currentRel = typeof doc?.rel === 'string' ? doc.rel : rel
+  return (
+    <div className="nkb-reader-root wb-ui" data-nkb-sidebar-reader={rel}>
+      <header className="nkb-reader-root__head">
+        <span className="nkb-reader-root__path" title={currentRel || rel}>{currentRel || '知识库'}</span>
+        <Tooltip label="重新载入" side="bottom">
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<IconRefreshOutlineRegular size={15} />}
+            onClick={() => setReloadTick((t) => t + 1)}
+            disabled={loading || !rel}
+            aria-label="重新载入文档"
+            data-nkb-reader-refresh=""
+          />
+        </Tooltip>
+      </header>
+      <div className="nkb-reader-root__body">
+        {!rel ? (
+          <EmptyState compact title="未指定文档" hint="从知识库面板选择文档后使用分屏阅读。" />
+        ) : loading ? (
+          <SkeletonRows rows={5} label="正在载入文档…" />
+        ) : error ? (
+          <Banner
+            tone="error"
+            role="alert"
+            data-nkb-reader-error=""
+            action={<Button variant="outline" size="sm" onClick={() => setReloadTick((t) => t + 1)}>重试</Button>}
+          >{error}</Banner>
+        ) : doc?.binary ? (
+          <EmptyState compact title="二进制或非文本文件" hint="该文件无法在侧栏预览，请用本地应用打开原文件。" />
+        ) : doc?.tooLarge ? (
+          <EmptyState compact title="文档超过 1 MiB" hint="为避免卡顿暂不在侧栏展示，可直接用本地编辑器打开。" />
+        ) : doc ? (
+          <MarkdownReader
+            rel={typeof doc.rel === 'string' ? doc.rel : rel}
+            content={typeof doc.content === 'string' ? doc.content : ''}
+            onOpenFile={(next) => setRel(next)}
+            emptyHint="该文档暂无内容。"
+          />
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+function ReaderTabTitle(props: any) {
+  const useTabInfo = typeof props?.useTabInfo === 'function' ? props.useTabInfo : () => null
+  const info = useTabInfo()
+  const params = info?.tab?.navigation?.params
+  const rel = params && typeof params.rel === 'string' ? params.rel : ''
+  const name = rel ? rel.split('/').pop() : '知识库'
+  return <span className="nkb-reader-title" data-nkb-reader-title={rel}>{name || '知识库'}</span>
+}
+
 export function apply(ctx: any) {
   ctx.effect(() => {
     if (typeof document === 'undefined') return () => {}
     const style = document.createElement('style')
     style.setAttribute('data-plugin', 'no996-workbench-knowledge')
-    style.textContent = css
+    style.textContent = SHARED_CSS + '\n' + css
     document.head.appendChild(style)
     return () => { style.remove() }
   }, 'workbench-knowledge: scoped styles')
 
-  const Panel = () => <KnowledgePanel layout={ctx.layout} />
+  const openReaderInSidebar = async (rel: string): Promise<void> => {
+    const service = sidebarRuntime.service
+    if (!service || typeof service.openContent !== 'function') {
+      throw new Error('当前界面暂不支持右侧栏分屏阅读。')
+    }
+    const open = () => service.openContent(READER_KIND, { rel }, { key: READER_CONTENT_KEY })
+    let mountedSession: any = undefined
+    try { mountedSession = service.mounted?.getSnapshot?.() } catch { mountedSession = undefined }
+    if (mountedSession) {
+      try {
+        open()
+        return
+      } catch (e) {
+        throw new Error(friendlySplitOpenError(e))
+      }
+    }
+    try { ctx.layout?.selectPanel?.(null) } catch { /* ignore */ }
+    const hasSession = await waitForSidebarSession(service)
+    if (!hasSession) {
+      pendingSplitFeedback = { message: NO_SESSION_SPLIT_MESSAGE, at: Date.now() }
+      try { ctx.layout?.selectPanel?.(PANEL_KEY) } catch { /* ignore */ }
+      throw new Error(NO_SESSION_SPLIT_MESSAGE)
+    }
+    let lastError: unknown = null
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        await waitSidebarFrame()
+        if (!sidebarRuntime.service || sidebarRuntime.service !== service) {
+          throw new Error('当前界面暂不支持右侧栏分屏阅读。')
+        }
+        open()
+        return
+      } catch (e) {
+        lastError = e
+        if (attempt < 4) await waitSidebarDelay(120)
+      }
+    }
+    const message = friendlySplitOpenError(lastError)
+    pendingSplitFeedback = { message, at: Date.now() }
+    try { ctx.layout?.selectPanel?.(PANEL_KEY) } catch { /* ignore */ }
+    throw new Error(message)
+  }
+
+  ctx.effect(() => {
+    return () => {
+      for (const cancel of [...sidebarRuntime.pending]) {
+        try { cancel() } catch { /* ignore */ }
+      }
+      sidebarRuntime.pending.clear()
+      const service = sidebarRuntime.service
+      if (!service) return
+      try {
+        const tabs = service.openTabs?.getSnapshot?.() ?? []
+        for (const tab of tabs) {
+          if (!tab || tab.kind !== READER_KIND) continue
+          try { service.closeIn?.(tab.sessionId, tab.tabId) } catch { /* ignore */ }
+        }
+      } catch { /* ignore */ }
+      setSidebarService(null)
+    }
+  }, 'workbench-knowledge: right sidebar reader cleanup')
+
+  ctx.inject(['sidebarRight', 'sidebarRightTabs'], (scope: any) => {
+    setSidebarService(scope.sidebarRight)
+    scope.effect(() => () => {
+      if (sidebarRuntime.service === scope.sidebarRight) setSidebarService(null)
+    }, 'workbench-knowledge: right sidebar service presence')
+    scope.effect(
+      () => scope.sidebarRightTabs.register({
+        id: READER_TAB_ID,
+        kind: READER_KIND,
+        title: () => '知识库',
+        keepMounted: true,
+      }),
+      'workbench-knowledge: right sidebar reader type',
+    )
+    scope.effect(
+      () => scope.slots.inject('sidebar.right.pane.tab', () => scope.slots.register({ name: 'sidebar.right.pane.tab', key: READER_TAB_ID }, ReaderTab)),
+      'workbench-knowledge: right sidebar reader body',
+    )
+    scope.effect(
+      () => scope.slots.inject('sidebar.right.pane.tab.title', () => scope.slots.register({ name: 'sidebar.right.pane.tab.title', key: READER_TAB_ID }, ReaderTabTitle)),
+      'workbench-knowledge: right sidebar reader title',
+    )
+  })
+
+  const Panel = () => <KnowledgePanel layout={ctx.layout} openInSidebar={openReaderInSidebar} />
   const Sidebar = (props: any) => (
     <KnowledgeSidebar
       key={String(props?.sessionId ?? 'none')}

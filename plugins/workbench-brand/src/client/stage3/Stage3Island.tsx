@@ -203,7 +203,7 @@ export function Stage3Island({
       label: displayName,
       name: displayName,
       role: role?.name ?? seat.roleName,
-      task: seat.taskIds.length > 0 ? seat.taskIds.join(', ') : undefined,
+      task: seat.taskIds.map(id => tasks?.find(task => task.id === id)?.subject || id).join('、') || undefined,
       stationIndex: seat.seatIndex,
       posesIndex: seat.seatIndex,
       status: 'working',
@@ -211,7 +211,7 @@ export function Stage3Island({
       taskIds: seat.taskIds,
       workReasons: seat.workReasons,
     }
-  }), [visibility.seats, visibility.rootSessionId, roleById, memberById, selectedRoleId])
+  }), [visibility.seats, visibility.rootSessionId, roleById, memberById, selectedRoleId, tasks])
 
   const selectedIslandId = useMemo(() => {
     if (!selectedRoleId) return undefined
@@ -230,8 +230,20 @@ export function Stage3Island({
 
   const description = stateDescription(visibility.state)
   const hasVisibleMember = (memberId: string) => Object.prototype.hasOwnProperty.call(visibility.seatIndexByMemberId, memberId)
-  const transferBlocked = Boolean(transfer && (visibility.state !== 'visible'
-    || !hasVisibleMember(transfer.from) || !hasVisibleMember(transfer.to)))
+  const canSend = (event: Stage3Transfer) => visibility.state === 'visible' && event.from !== event.to
+    && hasVisibleMember(event.from) && hasVisibleMember(event.to)
+  const transferBlocked = Boolean(transfer && !canSend(transfer))
+
+  // The parent consumes a handoff on acceptance. Removing the prop at that
+  // instant would cancel the first-version stage's 1450ms flight before paint.
+  const [flight, setFlight] = useState<{ root: typeof rootSessionId; event: Stage3Transfer }>()
+  const retained = flight && flight.root === rootSessionId && canSend(flight.event) ? flight.event : undefined
+  useEffect(() => {
+    if (!flight) return
+    if (!retained) { setFlight(undefined); return }
+    const timer = window.setTimeout(() => setFlight(current => current === flight ? undefined : current), 1600)
+    return () => window.clearTimeout(timer)
+  }, [flight, retained])
 
   const retryButton = description.canRetry && onRetryWork ? (
     <button
@@ -252,17 +264,13 @@ export function Stage3Island({
       data-stage3-island-state={visibility.state}
     >
       <div className="no996-s3-island__emptyScene" aria-hidden="true">
-        <span>无人物场景 · 静态降级</span>
+        <span>工作成员</span>
       </div>
       <div className="no996-s3-island__fallbackHead">
-        <span className="no996-s3-tag no996-s3-tag--sample">3D 渲染不可用 · 无人物场景与真实在岗列表</span>
+        <span className="no996-s3-tag no996-s3-tag--sample">3D 暂不可用 · 列表模式</span>
         <strong>{template?.name ?? '当前团队'} · {description.headline}</strong>
         <p>
-          {webgl
-            ? '3D 场景加载失败；不加载带人物的静态图，只列出有明确真实工作的在岗成员。'
-            : '当前浏览器未提供 WebGL；不加载带人物的静态图，只列出有明确真实工作的在岗成员。'}
-          {description.detail}
-          静态状态不播放交接动画，也不报动画完成。
+          {webgl ? '场景加载失败。' : '当前浏览器不支持 WebGL。'}不加载带人物的静态图，静态状态不播放交接动画。可在「我的团队」查看全部成员。
         </p>
         {retryButton}
       </div>
@@ -298,7 +306,7 @@ export function Stage3Island({
       ) : (
         <p className="no996-s3-island__fallbackEmpty" data-stage3-island-empty="">
           {visibility.state === 'empty'
-            ? '当前没有有明确工作的在岗成员，不显示任何预设、空闲或占位人物。'
+            ? '当前没有在岗成员。'
             : description.headline}
         </p>
       )}
@@ -316,12 +324,9 @@ export function Stage3Island({
     >
       <div className="no996-s3-island__bar">
         <div>
-          <span className="no996-s3__label">首版 Tideline 小岛 · 七工位</span>
+          <span className="no996-s3__label">团队小岛 · 七工位</span>
           <small>
-            {visibility.message}
-            {' · '}
-            {description.headline}
-            {' · '}仅按当前架构、已验证绑定与真实工作绘制
+            {visibility.state === 'visible' ? `${visibility.seats.length} 人在岗` : description.headline}
           </small>
         </div>
         <div className="no996-s3-island__controls">
@@ -337,8 +342,11 @@ export function Stage3Island({
               members={islandMembers}
               selectedId={selectedIslandId}
               onSelectMember={onIslandSelect}
-              transfer={transfer}
-              onTransfer={onTransfer}
+              transfer={transferBlocked ? undefined : transfer ?? retained}
+              onTransfer={event => {
+                setFlight({ root: rootSessionId, event })
+                onTransfer?.(event)
+              }}
               controls={controlsRef}
               daylight={dark ? 'dark' : 'light'}
             />
@@ -346,11 +354,11 @@ export function Stage3Island({
         ) : fallback}
       </div>
       <div className="no996-s3-island__legend">
-        <span><i className="no996-s3-dot no996-s3-dot--live" />在岗真实成员（仅绘制有明确真实工作者）</span>
-        <span>空岗不显示人物、名牌、点击区、选中框或交接目标；物理工位：露台 / 策划中枢 / 专家位一~四 / 球场</span>
+        <span><i className="no996-s3-dot no996-s3-dot--live" />在岗成员</span>
+        <span>点选成员查看任务；全部成员请看「我的团队」。</span>
         {transferBlocked ? (
           <span data-stage3-island-transfer-note="">
-            交接事件中的成员不在当前在岗席位：不向空座飞信，保留真实交接记录且不确认动画完成。
+            本次交接有成员不在岛上，请在工作群查看任务。
           </span>
         ) : null}
       </div>

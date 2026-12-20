@@ -61,6 +61,91 @@ body[data-ds-dark-theme] .no996-brand-symbol-art--dark { display: block; }
 /* Main-chat empty-state hero brand mark and headline replacement.
    Scoped strictly to the sibling adjacent to our plugin-owned hero mark so
    disabling the plugin restores the official logo, headline, and badge. */
+canvas[data-home-whale] {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* Custom CHASE fade-in / fade-out hero background animation */
+.no996-chase-layer {
+  display: contents;
+}
+
+.no996-chase-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 12vh;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.no996-chase-word {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.14em;
+  font-family: "Alibaba PuHuiTi", var(--dsw-font-family), sans-serif;
+  font-size: clamp(72px, 14vw, 184px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  color: var(--dsw-alias-label-primary);
+}
+
+.no996-chase-letter {
+  display: inline-block;
+  color: transparent;
+  background-image: radial-gradient(var(--dsw-alias-label-primary) 1.15px, transparent 1.55px);
+  background-size: 4.5px 4.5px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+  animation: no996-chase-rise-fade 2.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+[data-ds-dark-theme] .no996-chase-letter,
+.dark .no996-chase-letter {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.9) 1.15px, transparent 1.55px);
+}
+
+@keyframes no996-chase-rise-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.95);
+    filter: blur(8px);
+  }
+  24% {
+    opacity: 0.24;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+  62% {
+    opacity: 0.2;
+    transform: translateY(-2px) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px) scale(1.03);
+    filter: blur(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .no996-chase-letter {
+    animation: none;
+    opacity: 0.08;
+    filter: none;
+    transform: none;
+  }
+}
+
 .no996-hero-mark {
   display: inline-flex;
   align-items: center;
@@ -177,10 +262,11 @@ body[data-ds-dark-theme] .no996-brand-symbol-art--dark { display: block; }
 .no996-nav-settings *::before,
 .no996-nav-settings *::after { box-sizing: border-box; }
 
-/* Keep focus-visible accessible on buttons/links while keeping text inputs caret-only
-   (No996 Design Kit Input Focus Policy). */
-:where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) :where(input, textarea):focus-visible {
-  outline: none;
+/* Global No996 Input Focus Policy: never draw harsh orange/yellow focus boxes
+   around text inputs, textareas, or selects — keep them caret-only with calm borders. */
+:where(input:not([type='radio']):not([type='checkbox']), textarea, select):focus,
+:where(input:not([type='radio']):not([type='checkbox']), textarea, select):focus-visible {
+  outline: none !important;
   box-shadow: none;
 }
 

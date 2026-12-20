@@ -15,7 +15,24 @@
  */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import {
+  Button,
+  IconChevronLeftOutlineRegular,
+  IconClockOutlineRegular,
+  IconCloseOutlineRegular,
+  IconDatabaseOutlineRegular,
+  IconEditOutlineRegular,
+  IconPlusOutlineRegular,
+  IconRefreshOutlineRegular,
+  IconSearchOutlineRegular,
+  Tooltip,
+} from '@deepseek-ai/dsh-client-ui-primitives'
 import css from './panel.css'
+import { SHARED_CSS, Banner, Chip, EmptyState, InfoHelp, SelectField, SkeletonRows } from '../../../../shared/workbench-ui/client/ui'
+import {
+  createApiClient,
+  describeWorkbenchError,
+} from '../../../../shared/workbench-ui/client/api'
 import {
   MemoryErrorView,
   MemoryLoadingView,
@@ -40,63 +57,14 @@ const API_PREFIX = '/api/workbench-memory'
 
 /* ------------------------------- transport ------------------------------- */
 
-class ApiError extends Error {
-  status: number
-  code: string | null
-  action: string | null
-  constructor(message: string, status: number, code?: string | null, action?: string | null) {
-    super(message)
-    this.name = 'ApiError'
-    this.status = status
-    this.code = code ?? null
-    this.action = action ?? null
-  }
-}
-
-async function api<T = any>(path: string, options?: { method?: string; body?: unknown }): Promise<T> {
-  const hasBody = options?.body !== undefined
-  let response: Response
-  try {
-    response = await fetch(`${API_PREFIX}${path}`, {
-      method: options?.method ?? (hasBody ? 'POST' : 'GET'),
-      credentials: 'same-origin',
-      headers: hasBody ? { 'content-type': 'application/json' } : undefined,
-      body: hasBody ? JSON.stringify(options?.body) : undefined,
-    })
-  } catch {
-    throw new ApiError('无法连接到当前空间的记忆服务，请确认官方 Host 仍在运行。', 0, 'NETWORK_ERROR')
-  }
-  const text = await response.text()
-  let payload: any = null
-  if (text) {
-    try {
-      payload = JSON.parse(text)
-    } catch {
-      payload = null
-    }
-  }
-  if (!response.ok) {
-    const error = payload && typeof payload === 'object' ? payload.error : null
-    const fallback =
-      response.status === 401
-        ? '未授权或登录已失效，请重新连接当前空间。'
-        : response.status === 403
-          ? '当前身份无权访问该记忆数据根。'
-          : response.status === 404
-            ? '记忆插件路由未挂载（404）。'
-            : `请求失败（HTTP ${response.status}）`
-    throw new ApiError(error?.message || fallback, response.status, error?.code, error?.action)
-  }
-  return payload as T
-}
+const api = createApiClient(API_PREFIX, {
+  networkMessage: '无法连接到当前空间的记忆服务，请确认官方 Host 仍在运行。',
+  forbiddenMessage: '当前身份无权访问该记忆数据根。',
+  notFoundMessage: '记忆插件路由未挂载（404）。',
+})
 
 function describeError(error: unknown): string {
-  if (error instanceof ApiError) {
-    const code = error.code ? `（${error.code}）` : ''
-    return `${error.message}${code}`
-  }
-  if (error instanceof Error) return error.message
-  return '未知错误'
+  return describeWorkbenchError(error)
 }
 
 /* --------------------------------- labels -------------------------------- */
@@ -457,50 +425,34 @@ function MemoryGlyph({ size = 18 }: { size?: number }) {
   )
 }
 
-function RefreshGlyph({ size = 15 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M20 11a8 8 0 0 0-14.3-4.2L4 8.5" />
-      <path d="M4 4v4.5h4.5" />
-      <path d="M4 13a8 8 0 0 0 14.3 4.2L20 15.5" />
-      <path d="M20 20v-4.5h-4.5" />
-    </svg>
-  )
-}
-
-function SearchGlyph({ size = 15 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="m16 16 4.5 4.5" />
-    </svg>
-  )
-}
-
-function PlusGlyph({ size = 15 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  )
-}
-
 /* ------------------------------- components ------------------------------ */
 
 type Tone = 'neutral' | 'accent' | 'ok' | 'warn' | 'danger' | 'muted'
 
 function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={`nwm-badge nwm-badge--${tone}`}>{children}</span>
+  const sharedTone = tone === 'muted' ? 'neutral' : tone
+  const toneClass = sharedTone === 'neutral' ? '' : `wb-chip--${sharedTone}`
+  return <span className={`wb-chip nwm-badge ${toneClass} ${tone === 'muted' ? 'nwm-badge--muted' : ''}`.trim()}>{children}</span>
 }
 
-function EmptyBlock({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
+function EmptyBlock({
+  title,
+  hint,
+  action,
+  icon,
+}: {
+  title: string
+  hint?: string
+  action?: ReactNode
+  icon?: ReactNode
+}) {
   return (
-    <div className="nwm-empty">
-      <div className="nwm-empty__mark" aria-hidden="true">✦</div>
-      <p className="nwm-empty__title">{title}</p>
-      {hint ? <p className="nwm-empty__hint">{hint}</p> : null}
-      {action ? <div className="nwm-empty__action">{action}</div> : null}
-    </div>
+    <EmptyState
+      icon={icon ?? <IconDatabaseOutlineRegular size={20} />}
+      title={title}
+      hint={hint}
+      action={action}
+    />
   )
 }
 
@@ -695,17 +647,22 @@ function SetupView({
   const disabled = busy || storeUnavailable || locked
 
   return (
-    <section className="nwm-setup" data-nwm-setup="" data-nwm-root-locked={locked ? '' : undefined}>
-      <div className="nwm-setup__head">
-        <div>
-          <p className="nwm-eyebrow">数据根设置</p>
-          <h2>{locked ? '记忆数据根由 Host 锁定' : meta?.configured ? '更改记忆数据根' : '连接记忆数据根'}</h2>
+    <section className="wb-surface nwm-setup" data-nwm-setup="" data-nwm-root-locked={locked ? '' : undefined}>
+      <div className="wb-header nwm-setup__head">
+        <div className="wb-header__row">
+          <div className="wb-header__left">
+            <p className="nwm-eyebrow">数据根设置</p>
+            <h2 className="wb-header__title">{locked ? '记忆数据根由 Host 锁定' : meta?.configured ? '更改记忆数据根' : '连接记忆数据根'}</h2>
+          </div>
+          {onCancel ? (
+            <div className="wb-header__actions">
+              <Button variant="ghost" size="sm" onClick={onCancel} disabled={busy}>
+                取消
+              </Button>
+            </div>
+          ) : null}
         </div>
-        {onCancel ? (
-          <button type="button" className="nwm-btn nwm-btn--ghost" onClick={onCancel} disabled={busy}>
-            取消
-          </button>
-        ) : null}
+        <div className="wb-header__rule" />
       </div>
 
       {locked ? (
@@ -725,9 +682,7 @@ function SetupView({
             {rootErrorCode && rootErrorCode !== 'DATA_ROOT_UNCONFIGURED' ? (
               <div className="nwm-kv__wide">
                 <dt>原因</dt>
-                <dd>
-                  {ROOT_ERROR_MESSAGE[rootErrorCode] ?? rootErrorCode}（<code>{rootErrorCode}</code>）
-                </dd>
+                <dd>{ROOT_ERROR_MESSAGE[rootErrorCode] ?? '数据根校验未通过，请检查 Host 配置。'}</dd>
               </div>
             ) : null}
           </dl>
@@ -739,15 +694,15 @@ function SetupView({
             No996 Memory Engine 连接；不会复制或删除已有数据。
           </p>
           {storeUnavailable ? (
-            <div className="nwm-notice nwm-notice--error" role="alert" data-nwm-store-unavailable="">
+            <Banner tone="error" role="alert" data-nwm-store-unavailable="">
               Host 未提供设置存储目录：需要显式 <code>DSH_HOME</code>（写入其下 <code>plugin-data/</code>）或 <code>NO996_MEMORY_SETTINGS_DIR</code>。
               当前无法从界面持久化数据根，请由启动器注入环境变量或配置 Host 配置行。
-            </div>
+            </Banner>
           ) : null}
           {rootErrorCode && rootErrorCode !== 'DATA_ROOT_UNCONFIGURED' ? (
-            <div className="nwm-notice nwm-notice--error" role="alert" data-nwm-root-error={rootErrorCode}>
-              当前数据根不可用：{ROOT_ERROR_MESSAGE[rootErrorCode] ?? '校验未通过。'}（<code>{rootErrorCode}</code>）
-            </div>
+            <Banner tone="error" role="alert" data-nwm-root-error={rootErrorCode}>
+              当前数据根不可用：{ROOT_ERROR_MESSAGE[rootErrorCode] ?? '校验未通过。'}
+            </Banner>
           ) : null}
           <form
             className="nwm-form nwm-setup__form"
@@ -775,23 +730,24 @@ function SetupView({
               <span className="nwm-muted">
                 校验通过后写入 Host 设置并立即重新连接；相对路径、磁盘根、HOME / DSH_HOME、MyBrain、workbench/memory-engine 与知识库目录会被拒绝。
               </span>
-              <button
+              <Button
                 type="submit"
-                className="nwm-btn nwm-btn--primary"
+                variant="primary"
+                size="md"
                 data-nwm-action="save-config"
                 disabled={disabled || value.trim().length === 0}
               >
                 {busy ? '保存并连接中…' : '保存并连接'}
-              </button>
+              </Button>
             </div>
           </form>
         </>
       )}
 
       {error ? (
-        <div className="nwm-notice nwm-notice--error" role="alert" data-nwm-config-error="">
+        <Banner tone="error" role="alert" data-nwm-config-error="">
           {error}
-        </div>
+        </Banner>
       ) : null}
     </section>
   )
@@ -854,6 +810,11 @@ function MemoryPanel() {
   const [autoSaveBusy, setAutoSaveBusy] = useState(false)
   const [autoSaveError, setAutoSaveError] = useState<string | null>(null)
   const [autoNotice, setAutoNotice] = useState<string | null>(null)
+  const [isWide, setIsWide] = useState<boolean>(() =>
+    typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+      ? true
+      : window.matchMedia('(min-width: 900px)').matches,
+  )
 
   const panelRef = useRef<HTMLDivElement>(null)
   const dataGenRef = useRef(0)
@@ -866,6 +827,17 @@ function MemoryPanel() {
     return () => {
       aliveRef.current = false
     }
+  }, [])
+
+  // Wide panels auto-select the first item so the detail column never sits
+  // empty; narrow panels stay list-first and only open detail on click.
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia('(min-width: 900px)')
+    const update = () => setIsWide(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
   }, [])
 
   const refreshData = useCallback(async (silent = false, generation?: number) => {
@@ -885,7 +857,7 @@ function MemoryPanel() {
       setDataVersion((value) => value + 1)
       setSelectedId((current) => {
         if (current && Array.isArray(snap?.documents) && snap.documents.some((doc: any) => doc.id === current)) return current
-        return snap?.documents?.[0]?.id ?? null
+        return null
       })
     } catch (error) {
       if (!aliveRef.current || gen !== dataGenRef.current) return
@@ -1119,9 +1091,12 @@ function MemoryPanel() {
     if (selectedId) {
       const hit = documents.find((doc) => doc.id === selectedId)
       if (hit) return hit
+      const listed = listItems.find((item: any) => item?.doc?.id === selectedId)
+      if (listed?.doc) return listed.doc
     }
+    if (!isWide) return null
     return listItems[0]?.doc ?? null
-  }, [documents, selectedId, listItems])
+  }, [documents, selectedId, listItems, isWide])
 
   const proposals: any[] = Array.isArray(snapshot?.proposals) ? snapshot.proposals : []
   const pendingProposals = useMemo(() => proposals.filter((p) => p.status === 'pending'), [proposals])
@@ -1448,7 +1423,6 @@ function MemoryPanel() {
   const autoStatus = autoOverview?.status ?? null
   const autoEngineState = autoStatus?.state ?? overview?.status?.state
   const autoEngineVersion = autoStatus?.version ?? overview?.status?.version ?? '0.1.0'
-  const autoEngineError = autoOverview?.lastErrorCode ?? autoStatus?.lastErrorCode ?? overview?.status?.lastErrorCode ?? null
   const autoSettingsRev = autoSettings?.revision ?? overview?.settings?.revision
   const autoRecallOn = autoOverview?.settings ? autoSettings?.autoRecall !== false : Boolean(overview?.settings?.autoRecall)
   const autoRecallBudget = autoOverview?.settings ? autoSettings?.contextBudget : overview?.settings?.contextBudget
@@ -1460,6 +1434,27 @@ function MemoryPanel() {
     setAutoNotice(null)
     setAutoForm((current) => ({ ...(current ?? autoFormFromSettings(autoSettings)), ...patch }))
   }
+  const clearFilters = () => {
+    setCategoryFilter('all')
+    setScopeFilter('all')
+    setStatusFilter('active')
+  }
+  const clearSearchAndFilters = () => {
+    clearFilters()
+    setQuery('')
+    setSearchResult(null)
+    setSearchError(null)
+  }
+  const backToList = () => {
+    setSelectedId(null)
+    if (editor) {
+      setEditor(null)
+      setEditorError(null)
+    }
+  }
+  const detailActive = Boolean(editor || selectedDoc)
+  const filtersActive = categoryFilter !== 'all' || scopeFilter !== 'all' || statusFilter !== 'active'
+  const showWorkspaceList = listItems.length > 0 && (isWide || !detailActive)
 
   /* ------------------------- overview navigation ------------------------- */
 
@@ -1491,6 +1486,7 @@ function MemoryPanel() {
     setCategoryFilter(filter)
     setScopeFilter('all')
     setStatusFilter('active')
+    setSelectedId(null)
     setQuery('')
     setSearchResult(null)
     setSearchError(null)
@@ -1643,7 +1639,7 @@ function MemoryPanel() {
   return (
     <div
       ref={panelRef}
-      className="nwm-root"
+      className="nwm-root wb-ui"
       data-workbench-memory-panel=""
       data-nwm-root-source={meta?.rootSource ?? undefined}
       data-nwm-root-locked={meta?.rootLocked === true ? '' : undefined}
@@ -1700,12 +1696,17 @@ function MemoryPanel() {
               onRetry={() => void refreshData(true)}
             />
             {loadError ? (
-              <div className="nwm-notice nwm-notice--error" role="alert">
-                <span>刷新失败：{loadError}</span>
-                <button type="button" className="nwm-link" onClick={() => void refreshData(true)}>
-                  重试
-                </button>
-              </div>
+              <Banner
+                tone="error"
+                role="alert"
+                action={
+                  <Button variant="outline" size="sm" onClick={() => void refreshData(true)}>
+                    重试
+                  </Button>
+                }
+              >
+                刷新失败：{loadError}
+              </Banner>
             ) : null}
           </>
         ) : (
@@ -1732,27 +1733,34 @@ function MemoryPanel() {
               onBack={backToOverview}
               actions={
                 view === 'settings' ? (
-                  <button type="button" className="nwm-btn nwm-btn--ghost" onClick={openTracesFromUpdates} data-nwm-settings-open-traces="">
+                  <Button variant="outline" size="sm" onClick={openTracesFromUpdates} data-nwm-settings-open-traces="">
                     召回与自动记忆
-                  </button>
+                  </Button>
                 ) : (
                   <>
                     {tab === 'memories' ? (
-                      <button type="button" className="nwm-btn nwm-btn--primary" onClick={startCreate} disabled={!snapshot}>
-                        <PlusGlyph /> 新建记忆
-                      </button>
+                      <Button
+                        variant="primary"
+                        size="md"
+                        onClick={startCreate}
+                        disabled={!snapshot}
+                        icon={<IconPlusOutlineRegular size={16} />}
+                      >
+                        新建记忆
+                      </Button>
                     ) : null}
-                    <button
-                      type="button"
-                      className="nwm-btn nwm-btn--ghost"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => void manualRefresh()}
                       disabled={loading || refreshing || Boolean(metaError)}
+                      icon={<IconRefreshOutlineRegular size={15} />}
                     >
-                      <RefreshGlyph /> {refreshing ? '刷新中…' : '刷新'}
-                    </button>
-                    <button type="button" className="nwm-btn nwm-btn--ghost" onClick={openSettings} data-nwm-open-settings="">
+                      {refreshing ? '刷新中…' : '刷新'}
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={openSettings} data-nwm-open-settings="">
                       数据根与设置
-                    </button>
+                    </Button>
                   </>
                 )
               }
@@ -1773,7 +1781,7 @@ function MemoryPanel() {
             {/* ---------------------------- status strip --------------------------- */}
             <section className="nwm-status" aria-label="当前数据根与引擎状态">
               <div
-                className="nwm-status__card nwm-status__card--root"
+                className="wb-surface nwm-status__card nwm-status__card--root"
                 data-nwm-root-source={meta?.rootSource ?? undefined}
                 data-nwm-root-locked={meta?.rootLocked === true ? '' : undefined}
               >
@@ -1798,9 +1806,9 @@ function MemoryPanel() {
                   </p>
                 ) : meta?.rootLocked === false ? (
                   <div className="nwm-status__actions">
-                    <button
-                      type="button"
-                      className="nwm-btn nwm-btn--ghost nwm-btn--sm"
+                    <Button
+                      variant="outline"
+                      size="sm"
                       data-nwm-action="edit-config"
                       onClick={() => {
                         setConfigError(null)
@@ -1809,7 +1817,7 @@ function MemoryPanel() {
                       disabled={configBusy || meta?.settingsEditable === false}
                     >
                       {showSetup ? '收起数据根设置' : '修改数据根…'}
-                    </button>
+                    </Button>
                     {meta?.settingsEditable === false ? (
                       <span className="nwm-muted">设置存储不可用（需显式 DSH_HOME 或 NO996_MEMORY_SETTINGS_DIR）</span>
                     ) : null}
@@ -1817,7 +1825,7 @@ function MemoryPanel() {
                 ) : null}
               </div>
 
-              <div className="nwm-status__card">
+              <div className="wb-surface nwm-status__card">
                 <div className="nwm-status__head">
                   <span className="nwm-status__label">MyBrain 正式库</span>
                   <Badge tone={brainStatus?.state === 'ready' ? 'ok' : 'warn'}>
@@ -1845,7 +1853,7 @@ function MemoryPanel() {
                 </p>
               </div>
 
-              <div className="nwm-status__card">
+              <div className="wb-surface nwm-status__card">
                 <div className="nwm-status__head">
                   <span className="nwm-status__label">No996 Memory Engine</span>
                   <Badge tone={autoEngineState === 'ready' ? 'ok' : autoEngineState ? 'warn' : 'muted'}>
@@ -1874,12 +1882,6 @@ function MemoryPanel() {
                   原生自动记忆 v{autoEngineVersion} · 设置 rev {autoSettingsRev ?? '—'} · 自动召回 {autoRecallOn ? '开' : '关'} ·
                   短规则摘记 {autoOverview?.settings ? (autoSettings?.shortNotes === false ? '关' : '开') : '—'} · 预算{' '}
                   {autoRecallBudget ?? '—'} 字符 / {autoRecallItems ?? '—'} 条
-                  {autoEngineError ? (
-                    <>
-                      {' '}
-                      · <code>{autoEngineError}</code>
-                    </>
-                  ) : null}
                 </p>
               </div>
             </section>
@@ -1894,26 +1896,36 @@ function MemoryPanel() {
             ) : null}
 
             {notice ? (
-              <div className="nwm-notice" role="status">
-                <span>{notice}</span>
-                <button type="button" className="nwm-link" onClick={() => setNotice(null)} aria-label="关闭提示">
-                  关闭
-                </button>
-              </div>
+              <Banner
+                tone="info"
+                role="status"
+                action={
+                  <button type="button" className="wb-link" onClick={() => setNotice(null)} aria-label="关闭提示">
+                    关闭
+                  </button>
+                }
+              >
+                {notice}
+              </Banner>
             ) : null}
             {loadError ? (
-              <div className="nwm-notice nwm-notice--error" role="alert">
-                <span>刷新失败：{loadError}</span>
-                <button type="button" className="nwm-link" onClick={() => void refreshData(true)}>
-                  重试
-                </button>
-              </div>
+              <Banner
+                tone="error"
+                role="alert"
+                action={
+                  <Button variant="outline" size="sm" onClick={() => void refreshData(true)}>
+                    重试
+                  </Button>
+                }
+              >
+                刷新失败：{loadError}
+              </Banner>
             ) : null}
 
             {view === 'workspace' ? (
               <>
             {/* ------------------------------- tabs ------------------------------ */}
-            <div className="nwm-tabs" role="tablist" aria-label="记忆视图">
+            <div className="wb-tabs nwm-tabs" role="tablist" aria-label="记忆视图">
               <button
                 id="nwm-tab-memories"
                 type="button"
@@ -1921,11 +1933,11 @@ function MemoryPanel() {
                 aria-selected={tab === 'memories'}
                 tabIndex={tab === 'memories' ? 0 : -1}
                 data-nwm-tab="memories"
-                className={`nwm-tab ${tab === 'memories' ? 'is-active' : ''}`}
+                className={`wb-tab nwm-tab ${tab === 'memories' ? 'is-active' : ''}`}
                 onClick={() => setTab('memories')}
                 onKeyDown={(event) => onWorkspaceTabKeyDown(event, 'memories')}
               >
-                记忆条目 <span className="nwm-tab__count">{documents.length}</span>
+                记忆条目 <span className="wb-tab__count nwm-tab__count">{documents.length}</span>
               </button>
               <button
                 id="nwm-tab-proposals"
@@ -1934,12 +1946,12 @@ function MemoryPanel() {
                 aria-selected={tab === 'proposals'}
                 tabIndex={tab === 'proposals' ? 0 : -1}
                 data-nwm-tab="proposals"
-                className={`nwm-tab ${tab === 'proposals' ? 'is-active' : ''}`}
+                className={`wb-tab nwm-tab ${tab === 'proposals' ? 'is-active' : ''}`}
                 onClick={() => setTab('proposals')}
                 onKeyDown={(event) => onWorkspaceTabKeyDown(event, 'proposals')}
               >
                 待确认{' '}
-                <span className={`nwm-tab__count ${pendingProposals.length > 0 ? 'is-hot' : ''}`}>
+                <span className={`wb-tab__count nwm-tab__count ${pendingProposals.length > 0 ? 'is-hot' : ''}`}>
                   {pendingProposals.length}
                 </span>
               </button>
@@ -1950,19 +1962,19 @@ function MemoryPanel() {
                 aria-selected={tab === 'traces'}
                 tabIndex={tab === 'traces' ? 0 : -1}
                 data-nwm-tab="traces"
-                className={`nwm-tab ${tab === 'traces' ? 'is-active' : ''}`}
+                className={`wb-tab nwm-tab ${tab === 'traces' ? 'is-active' : ''}`}
                 onClick={() => setTab('traces')}
                 onKeyDown={(event) => onWorkspaceTabKeyDown(event, 'traces')}
               >
-                召回记录 <span className="nwm-tab__count">只读</span>
+                召回记录 <span className="nwm-tab-note">只读</span>
               </button>
             </div>
 
             {tab === 'memories' ? (
               <div className="nwm-memories">
-                <div className="nwm-toolbar">
-                  <label className="nwm-search">
-                    <SearchGlyph />
+                <div className="wb-toolbar nwm-toolbar">
+                  <label className="wb-search nwm-search">
+                    <IconSearchOutlineRegular size={15} />
                     <input
                       type="search"
                       value={query}
@@ -1973,429 +1985,533 @@ function MemoryPanel() {
                     />
                     {searching ? <span className="nwm-spinner nwm-spinner--sm" aria-hidden="true" /> : null}
                   </label>
-                  <div className="nwm-filters">
-                    <label className="nwm-select">
-                      <span>分类</span>
-                      <select
-                        value={categoryFilter}
-                        onChange={(event) => setCategoryFilter(event.target.value as MemoryCategoryFilter)}
-                        aria-label="按分类筛选"
-                        data-nwm-field="category"
-                      >
-                        <option value="all">全部分类</option>
-                        <option value="profile">个人档案</option>
-                        <option value="preference">个人偏好</option>
-                        <option value="business">业务知识</option>
-                        <option value="experience">能力经验</option>
-                        <option value="case">优秀案例</option>
-                        <option value="uncategorized">未分类</option>
-                      </select>
-                    </label>
-                    <label className="nwm-select">
-                      <span>范围</span>
-                      <select value={scopeFilter} onChange={(event) => setScopeFilter(event.target.value as any)} aria-label="按作用域筛选">
-                        <option value="all">全部范围</option>
-                        <option value="personal">个人</option>
-                        <option value="workspace">工作区</option>
-                        <option value="project">项目</option>
-                      </select>
-                    </label>
-                    <label className="nwm-select">
-                      <span>状态</span>
-                      <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as any)} aria-label="按状态筛选">
-                        <option value="active">生效中</option>
-                        <option value="archived">已归档</option>
-                        <option value="all">全部</option>
-                      </select>
-                    </label>
+                  <div className="wb-filters nwm-filters">
+                    <SelectField
+                      label="分类"
+                      value={categoryFilter}
+                      onChange={(value) => setCategoryFilter(value as MemoryCategoryFilter)}
+                      ariaLabel="按分类筛选"
+                      dataField="category"
+                      options={[
+                        { value: 'all', label: '全部分类' },
+                        { value: 'profile', label: '个人档案' },
+                        { value: 'preference', label: '个人偏好' },
+                        { value: 'business', label: '业务知识' },
+                        { value: 'experience', label: '能力经验' },
+                        { value: 'case', label: '优秀案例' },
+                        { value: 'uncategorized', label: '未分类' },
+                      ]}
+                    />
+                    <SelectField
+                      label="范围"
+                      value={scopeFilter}
+                      onChange={(value) => setScopeFilter(value as any)}
+                      ariaLabel="按作用域筛选"
+                      options={[
+                        { value: 'all', label: '全部范围' },
+                        { value: 'personal', label: '个人' },
+                        { value: 'workspace', label: '工作区' },
+                        { value: 'project', label: '项目' },
+                      ]}
+                    />
+                    <InfoHelp label="作用域说明" className="nwm-scope-help">
+                      <div className="wb-help__row">
+                        <Chip tone="accent">个人</Chip>
+                        <span>{SCOPE_HINT.personal}</span>
+                      </div>
+                      <div className="wb-help__row">
+                        <Chip tone="ok">工作区</Chip>
+                        <span>{SCOPE_HINT.workspace}</span>
+                      </div>
+                      <div className="wb-help__row">
+                        <Chip>项目</Chip>
+                        <span>{SCOPE_HINT.project}</span>
+                      </div>
+                      <p>会话级绑定见「召回记录」中的绑定查询与 trace 范围。</p>
+                    </InfoHelp>
+                    <SelectField
+                      label="状态"
+                      value={statusFilter}
+                      onChange={(value) => setStatusFilter(value as any)}
+                      ariaLabel="按状态筛选"
+                      options={[
+                        { value: 'active', label: '生效中' },
+                        { value: 'archived', label: '已归档' },
+                        { value: 'all', label: '全部' },
+                      ]}
+                    />
                   </div>
-                </div>
-
-                <div className="nwm-scope-note">
-                  <span>
-                    <Badge tone="accent">个人</Badge> {SCOPE_HINT.personal}
-                  </span>
-                  <span>
-                    <Badge tone="ok">工作区</Badge> {SCOPE_HINT.workspace}
-                  </span>
-                  <span>
-                    <Badge tone="neutral">项目</Badge> {SCOPE_HINT.project}
-                  </span>
-                  <span>
-                    <Badge tone="muted">会话</Badge> 会话级绑定见“召回记录”中的绑定查询与 trace 范围
-                  </span>
                 </div>
 
                 {searchError ? (
-                  <div className="nwm-notice nwm-notice--error" role="alert">
+                  <Banner tone="error" role="alert">
                     搜索失败：{searchError}
-                  </div>
+                  </Banner>
                 ) : null}
 
-                <div className="nwm-workspace">
-                  <section className="nwm-list" aria-label="记忆列表">
-                    <div className="nwm-list__head">
-                      <span>
-                        {hasQuery
-                          ? searching
-                            ? '搜索中…'
-                            : `搜索“${query.trim()}” · ${categoryFilter === 'all' ? (searchResult?.total ?? listItems.length) : listItems.length} 条`
-                          : `共 ${filteredDocuments.length} 条`}
+                <div className="wb-list-head nwm-list__head">
+                  <div className="wb-list-head__meta">
+                    <span className="wb-count">
+                      {hasQuery
+                        ? searching
+                          ? '搜索中…'
+                          : `搜索“${query.trim()}” · ${categoryFilter === 'all' ? (searchResult?.total ?? listItems.length) : listItems.length} 条`
+                        : `共 ${filteredDocuments.length} 条`}
+                    </span>
+                    {categoryFilter !== 'all' ? (
+                      <span className="nwm-filter-chip" data-nwm-category-chip={categoryFilter}>
+                        <Chip tone="accent">
+                          {memoryCategoryLabel(categoryFilter)}
+                          <Tooltip label="清除分类筛选">
+                            <button
+                              type="button"
+                              className="nwm-chip-clear"
+                              onClick={() => setCategoryFilter('all')}
+                              data-nwm-clear-category=""
+                              aria-label="清除分类筛选"
+                            >
+                              <IconCloseOutlineRegular size={12} />
+                            </button>
+                          </Tooltip>
+                        </Chip>
                       </span>
-                      {categoryFilter !== 'all' ? (
-                        <span className="nwm-filter-chip" data-nwm-category-chip={categoryFilter}>
-                          分类：{memoryCategoryLabel(categoryFilter)}
-                          <button
-                            type="button"
-                            className="nwm-link"
-                            onClick={() => setCategoryFilter('all')}
-                            data-nwm-clear-category=""
-                          >
-                            查看全部
-                          </button>
-                        </span>
-                      ) : null}
-                      {hasQuery && searchResult ? <span className="nwm-muted">服务端搜索 · {searchResult.mode === 'history' ? '含历史' : '当前版本'}</span> : null}
-                    </div>
-                    {listItems.length === 0 ? (
-                      hasQuery && !searching ? (
-                        <EmptyBlock
-                          title="没有匹配的记忆"
-                          hint={
-                            categoryFilter !== 'all'
-                              ? `当前分类「${memoryCategoryLabel(categoryFilter)}」内没有匹配；可以清除分类限定或换关键词。`
-                              : '换一个关键词，或调整范围 / 状态筛选。'
-                          }
-                          action={
-                            categoryFilter !== 'all' ? (
-                              <button type="button" className="nwm-btn nwm-btn--ghost" onClick={() => setCategoryFilter('all')}>
-                                在全部条目中搜索
-                              </button>
-                            ) : undefined
-                          }
-                        />
-                      ) : documents.length === 0 ? (
-                        <EmptyBlock
-                          title="当前数据根还没有记忆条目"
-                          hint="新建第一条记忆会通过现有 MyBrain 写入服务保存为正式版本。"
-                          action={
-                            <button type="button" className="nwm-btn nwm-btn--primary" onClick={startCreate}>
-                              <PlusGlyph /> 新建第一条记忆
-                            </button>
-                          }
-                        />
-                      ) : categoryFilter !== 'all' ? (
-                        <EmptyBlock
-                          title={`「${memoryCategoryLabel(categoryFilter)}」分类下没有条目`}
-                          hint="未分类或自定义模板的记忆可以在「全部条目」找回，也可以切换分类或状态筛选。"
-                          action={
-                            <button type="button" className="nwm-btn nwm-btn--ghost" onClick={() => setCategoryFilter('all')}>
-                              查看全部条目
-                            </button>
-                          }
-                        />
-                      ) : (
-                        <EmptyBlock title="当前筛选下没有条目" hint="可以切换范围或状态筛选。" />
-                      )
-                    ) : (
-                      <ul className="nwm-list__items">
-                        {listItems.map(({ doc, snippet, matchedIn }: any) => (
-                          <li key={doc.id}>
-                            <button
-                              type="button"
-                              className={`nwm-row ${selectedDoc?.id === doc.id ? 'is-active' : ''}`}
-                              onClick={() => selectDoc(doc.id)}
-                              data-doc-id={doc.id}
-                            >
-                              <span className="nwm-row__top">
-                                <span className="nwm-row__title">{doc.title}</span>
-                                <span className="nwm-row__rev">V{doc.revision}</span>
-                              </span>
-                              <span className="nwm-row__badges">
-                                <Badge tone={doc.scope === 'workspace' ? 'ok' : doc.scope === 'project' ? 'neutral' : 'accent'}>
-                                  {SCOPE_LABEL[doc.scope] ?? doc.scope}
-                                </Badge>
-                                <Badge tone="muted">{templateName(doc.type)}</Badge>
-                                {doc.privacy === 'private' ? <Badge tone="warn">私密</Badge> : null}
-                                {doc.status === 'archived' ? <Badge tone="warn">已归档</Badge> : null}
-                              </span>
-                              <span className="nwm-row__snippet">{snippet || '（正文为空）'}</span>
-                              <span className="nwm-row__foot">
-                                <span>{formatTime(doc.updatedAt)}</span>
-                                {Array.isArray(matchedIn) && matchedIn.length > 0 ? (
-                                  <span className="nwm-row__match">命中：{matchedIn.join(' / ')}</span>
-                                ) : null}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
+                    ) : null}
+                    {scopeFilter !== 'all' ? (
+                      <Chip>
+                        {SCOPE_LABEL[scopeFilter] ?? scopeFilter}
+                        <button type="button" className="nwm-chip-clear" onClick={() => setScopeFilter('all')} aria-label="清除范围筛选">
+                          <IconCloseOutlineRegular size={12} />
+                        </button>
+                      </Chip>
+                    ) : null}
+                    {statusFilter !== 'active' ? (
+                      <Chip>
+                        {statusFilter === 'archived' ? '已归档' : '全部状态'}
+                        <button type="button" className="nwm-chip-clear" onClick={() => setStatusFilter('active')} aria-label="清除状态筛选">
+                          <IconCloseOutlineRegular size={12} />
+                        </button>
+                      </Chip>
+                    ) : null}
+                    {hasQuery && searchResult ? (
+                      <span className="nwm-list-mode">服务端搜索 · {searchResult.mode === 'history' ? '含历史' : '当前版本'}</span>
+                    ) : null}
+                  </div>
+                  {filtersActive || hasQuery ? (
+                    <button type="button" className="wb-link nwm-clear-filters" onClick={clearSearchAndFilters}>
+                      {hasQuery ? '清除搜索与筛选' : '清除筛选'}
+                    </button>
+                  ) : null}
+                </div>
 
-                  <section className="nwm-detail" aria-label="记忆详情">
-                    {editor ? (
-                      <div className="nwm-editor">
-                        <div className="nwm-detail__head">
-                          <div>
-                            <p className="nwm-eyebrow">{editor.mode === 'create' ? '新建记忆' : `编辑 ${editor.id?.slice(0, 14) ?? ''}…`}</p>
-                            <h2>{editor.mode === 'create' ? '写入 MyBrain 正式库' : '保存为新版本'}</h2>
-                          </div>
-                          <button type="button" className="nwm-btn nwm-btn--ghost" onClick={() => setEditor(null)} disabled={saving}>
-                            取消
-                          </button>
-                        </div>
-                        {editorError ? (
-                          <div className="nwm-notice nwm-notice--error" role="alert">
-                            {editorError}
-                          </div>
-                        ) : null}
-                        <div className="nwm-form">
-                          <label className="nwm-field nwm-field--wide">
-                            <span>模板类型</span>
-                            {editor.mode === 'create' ? (
-                              <select data-nwm-field="type" value={editor.type} onChange={(e) => setEditor({ ...editor, type: e.target.value })}>
-                                {(templates.length > 0 ? templates : [{ key: 'blank', name: '空白' }]).map((tpl: any) => (
-                                  <option key={tpl.key} value={tpl.key}>
-                                    {tpl.name}（{tpl.key}）
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <input value={templateName(editor.type)} readOnly aria-readonly="true" />
-                            )}
-                          </label>
-                          <label className="nwm-field nwm-field--wide">
-                            <span>标题 *</span>
-                            <input
-                              data-nwm-field="title"
-                              value={editor.title}
-                              maxLength={200}
-                              placeholder="一句话说明这条记忆"
-                              onChange={(e) => setEditor({ ...editor, title: e.target.value })}
-                            />
-                          </label>
-                          <label className="nwm-field nwm-field--wide">
-                            <span>正文</span>
-                            <textarea
-                              data-nwm-field="body"
-                              rows={8}
-                              value={editor.body}
-                              placeholder="记忆内容；请只写入本人确认的事实、偏好或经验。"
-                              onChange={(e) => setEditor({ ...editor, body: e.target.value })}
-                            />
-                          </label>
-                          <label className="nwm-field">
-                            <span>作用域</span>
-                            <select data-nwm-field="scope" value={editor.scope} onChange={(e) => setEditor({ ...editor, scope: e.target.value as EditorState['scope'] })}>
-                              <option value="personal">个人（personal）</option>
-                              <option value="workspace">工作区（workspace）</option>
-                              <option value="project">项目（project）</option>
-                            </select>
-                          </label>
-                          <label className="nwm-field">
-                            <span>隐私级别</span>
-                            <select data-nwm-field="privacy" value={editor.privacy} onChange={(e) => setEditor({ ...editor, privacy: e.target.value as EditorState['privacy'] })}>
-                              <option value="private">私密（private，不参与召回）</option>
-                              <option value="internal">工作台内部（internal）</option>
-                              <option value="public">可引用外发（public）</option>
-                            </select>
-                          </label>
-                          <label className="nwm-field nwm-field--wide">
-                            <span>项目 ID{editor.scope === 'project' ? ' *' : '（仅项目范围可填）'}</span>
-                            <input
-                              data-nwm-field="projectId"
-                              value={editor.projectId}
-                              disabled={editor.scope !== 'project'}
-                              placeholder="例如 project_xxx"
-                              onChange={(e) => setEditor({ ...editor, projectId: e.target.value })}
-                            />
-                          </label>
-                          <label className="nwm-field nwm-field--wide">
-                            <span>标签（逗号分隔）</span>
-                            <input data-nwm-field="tags" value={editor.tags} placeholder="例如 写作偏好, 朋友圈" onChange={(e) => setEditor({ ...editor, tags: e.target.value })} />
-                          </label>
-                          <label className="nwm-field nwm-field--wide">
-                            <span>修订说明</span>
-                            <input
-                              data-nwm-field="revisionNote"
-                              value={editor.revisionNote}
-                              maxLength={1000}
-                              placeholder={editor.mode === 'create' ? '可选' : '可选：这次修改了什么'}
-                              onChange={(e) => setEditor({ ...editor, revisionNote: e.target.value })}
-                            />
-                          </label>
-                        </div>
-                        <div className="nwm-form__actions">
-                          <span className="nwm-muted">
-                            {editor.mode === 'edit'
-                              ? `基于 V${editor.expectedRevision} 乐观并发保存；冲突会被原有服务拒绝。`
-                              : '通过 POST /brain/document/save 写入唯一正式库。'}
-                          </span>
-                          <button type="button" className="nwm-btn nwm-btn--primary" data-nwm-action="save-document" onClick={() => void saveEditor()} disabled={saving}>
-                            {saving ? '保存中…' : editor.mode === 'create' ? '保存记忆' : '保存新版本'}
-                          </button>
-                        </div>
+                {listItems.length === 0 && !editor ? (
+                  <div className="nwm-workspace nwm-workspace--empty">
+                    {searching && hasQuery ? (
+                      <div className="nwm-empty-stage">
+                        <SkeletonRows rows={4} label="正在搜索记忆…" />
                       </div>
-                    ) : selectedDoc ? (
-                      <>
-                        <div className="nwm-detail__head">
-                          <div>
-                            <p className="nwm-eyebrow">记忆详情 · {selectedDoc.id}</p>
-                            <h2>{selectedDoc.title}</h2>
-                          </div>
-                          <div className="nwm-detail__actions">
-                            <button type="button" className="nwm-btn nwm-btn--ghost" onClick={() => startEdit(selectedDoc)}>
-                              编辑 / 改范围
-                            </button>
-                            <button
-                              type="button"
-                              className="nwm-btn nwm-btn--ghost"
-                              onClick={() => void openHistory(selectedDoc.id)}
-                              disabled={historyLoading}
-                            >
-                              {historyLoading ? '读取历史…' : '版本历史'}
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="nwm-detail__badges">
-                          <Badge tone="accent">V{selectedDoc.revision}</Badge>
-                          <Badge tone={selectedDoc.scope === 'workspace' ? 'ok' : selectedDoc.scope === 'project' ? 'neutral' : 'accent'}>
-                            {SCOPE_LABEL[selectedDoc.scope] ?? selectedDoc.scope}
-                            {selectedDoc.scope === 'project' && selectedDoc.projectId ? ` · ${selectedDoc.projectId}` : ''}
-                          </Badge>
-                          <Badge tone="muted">{templateName(selectedDoc.type)}</Badge>
-                          <Badge tone={selectedDoc.privacy === 'private' ? 'warn' : 'muted'}>{PRIVACY_LABEL[selectedDoc.privacy] ?? selectedDoc.privacy}</Badge>
-                          <Badge tone={selectedDoc.status === 'active' ? 'ok' : 'warn'}>
-                            {DOC_STATUS_LABEL[selectedDoc.status] ?? selectedDoc.status}
-                          </Badge>
-                          <Badge tone="muted">{AUTHORITY_LABEL[selectedDoc.authority] ?? selectedDoc.authority}</Badge>
-                        </div>
-
-                        <dl className="nwm-kv">
-                          <div>
-                            <dt>更新时间</dt>
-                            <dd>{formatTime(selectedDoc.updatedAt)}</dd>
-                          </div>
-                          <div>
-                            <dt>来源归属</dt>
-                            <dd>{ATTRIBUTION_LABEL[selectedDoc.attribution] ?? selectedDoc.attribution}</dd>
-                          </div>
-                          <div>
-                            <dt>有效期</dt>
-                            <dd>
-                              {formatTime(selectedDoc.validFrom)} → {selectedDoc.validTo ? formatTime(selectedDoc.validTo) : '长期'}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt>模板</dt>
-                            <dd>
-                              {selectedDoc.templateKey} v{selectedDoc.templateVersion}
-                            </dd>
-                          </div>
-                          {Object.keys(selectedDoc.bindings ?? {}).length > 0 ? (
-                            <div className="nwm-kv__wide">
-                              <dt>绑定</dt>
-                              <dd>
-                                {Object.entries(selectedDoc.bindings)
-                                  .map(([key, value]) => `${key}=${value}`)
-                                  .join(' · ')}
-                              </dd>
-                            </div>
-                          ) : null}
-                          {Array.isArray(selectedDoc.tags) && selectedDoc.tags.length > 0 ? (
-                            <div className="nwm-kv__wide">
-                              <dt>标签</dt>
-                              <dd>
-                                <span className="nwm-tags">
-                                  {selectedDoc.tags.map((tag: string) => (
-                                    <span key={tag} className="nwm-tag">
-                                      #{tag}
-                                    </span>
-                                  ))}
-                                </span>
-                              </dd>
-                            </div>
-                          ) : null}
-                        </dl>
-
-                        <article className="nwm-body">
-                          <h3>正文</h3>
-                          {selectedDoc.body ? <pre>{selectedDoc.body}</pre> : <p className="nwm-muted">（正文为空）</p>}
-                        </article>
-
-                        <div className="nwm-sources">
-                          <h3>依据与来源</h3>
-                          {Array.isArray(selectedDoc.sources) && selectedDoc.sources.length > 0 ? (
-                            <ul>
-                              {selectedDoc.sources.map((source: any, index: number) => (
-                                <li key={index}>
-                                  <Badge tone="muted">{source.kind}</Badge>
-                                  <span>{source.text || '（未附原话）'}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          ) : (
-                            <p className="nwm-muted">这条记忆没有附带来源原话。</p>
-                          )}
-                          {selectedDoc.revisionNote ? (
-                            <p className="nwm-status__meta">
-                              本版说明：<span>{selectedDoc.revisionNote}</span>
-                            </p>
-                          ) : null}
-                        </div>
-
-                        {historyError ? (
-                          <div className="nwm-notice nwm-notice--error" role="alert">
-                            读取历史失败：{historyError}
-                          </div>
-                        ) : null}
-                        {history && history.id === selectedDoc.id ? (
-                          <div className="nwm-history">
-                            <div className="nwm-history__head">
-                              <h3>版本历史</h3>
-                              <span className="nwm-muted">
-                                共 {history.revisions?.length ?? 0} 个版本 · 当前 V{history.currentRevision}
-                              </span>
-                            </div>
-                            <ol>
-                              {[...(history.revisions ?? [])].reverse().map((entry: any) => (
-                                <li key={entry.meta?.revision ?? entry.document?.revision}>
-                                  <details>
-                                    <summary>
-                                      <span className="nwm-history__rev">V{entry.meta?.revision ?? entry.document?.revision}</span>
-                                      <span className="nwm-history__title">{entry.meta?.title ?? entry.document?.title}</span>
-                                      <span className="nwm-muted">{formatTime(entry.meta?.updatedAt ?? entry.document?.updatedAt)}</span>
-                                      {entry.meta?.revisionNote ? <span className="nwm-history__note">{entry.meta.revisionNote}</span> : null}
-                                    </summary>
-                                    <pre className="nwm-history__body">{entry.document?.body || '（正文为空）'}</pre>
-                                  </details>
-                                </li>
-                              ))}
-                            </ol>
-                          </div>
-                        ) : null}
-                      </>
+                    ) : hasQuery ? (
+                      <EmptyState
+                        icon={<IconSearchOutlineRegular size={20} />}
+                        title="没有匹配的记忆"
+                        hint={
+                          categoryFilter !== 'all'
+                            ? `当前分类「${memoryCategoryLabel(categoryFilter)}」内没有匹配；可以清除分类限定或换关键词。`
+                            : '换一个关键词，或调整范围 / 状态筛选。'
+                        }
+                        action={
+                          <Button
+                            variant="primary"
+                            size="md"
+                            onClick={categoryFilter !== 'all' ? () => setCategoryFilter('all') : clearSearchAndFilters}
+                          >
+                            {categoryFilter !== 'all' ? '在全部条目中搜索' : '清除搜索与筛选'}
+                          </Button>
+                        }
+                      />
+                    ) : documents.length === 0 ? (
+                      <EmptyState
+                        icon={<IconDatabaseOutlineRegular size={20} />}
+                        title="当前数据根还没有记忆条目"
+                        hint="新建第一条记忆会通过现有 MyBrain 写入服务保存为正式版本。"
+                        action={
+                          <Button variant="primary" size="md" onClick={startCreate} icon={<IconPlusOutlineRegular size={16} />}>
+                            新建第一条记忆
+                          </Button>
+                        }
+                      />
+                    ) : categoryFilter !== 'all' ? (
+                      <EmptyState
+                        icon={<IconDatabaseOutlineRegular size={20} />}
+                        title={`「${memoryCategoryLabel(categoryFilter)}」分类下没有条目`}
+                        hint="未分类或自定义模板的记忆可以在「全部条目」找回，也可以切换分类或状态筛选。"
+                        action={
+                          <Button variant="primary" size="md" onClick={() => setCategoryFilter('all')}>
+                            查看全部条目
+                          </Button>
+                        }
+                      />
                     ) : (
-                      <EmptyBlock
-                        title="选择左侧一条记忆查看详情"
-                        hint="详情来自 MyBrain 快照；来源、版本与作用域都是正式库记录。"
+                      <EmptyState
+                        icon={<IconDatabaseOutlineRegular size={20} />}
+                        title="当前筛选下没有条目"
+                        hint="可以切换范围或状态筛选。"
+                        action={
+                          <Button variant="primary" size="md" onClick={clearFilters}>
+                            清除筛选
+                          </Button>
+                        }
                       />
                     )}
-                  </section>
-                </div>
+                  </div>
+                ) : (
+                  <div className={`nwm-workspace${isWide ? '' : ' nwm-workspace--narrow'}${showWorkspaceList ? '' : ' nwm-workspace--detail-only'}`}>
+                    {showWorkspaceList ? (
+                      <section className="wb-surface nwm-list" aria-label="记忆列表">
+                        <ul className="nwm-list__items">
+                          {listItems.map(({ doc, snippet, matchedIn }: any) => (
+                            <li key={doc.id}>
+                              <button
+                                type="button"
+                                className={`nwm-row ${selectedDoc?.id === doc.id ? 'is-active' : ''}`}
+                                onClick={() => selectDoc(doc.id)}
+                                data-doc-id={doc.id}
+                              >
+                                <span className="nwm-row__top">
+                                  <span className="nwm-row__title">{doc.title}</span>
+                                  <span className="nwm-row__rev">V{doc.revision}</span>
+                                </span>
+                                <span className="nwm-row__badges">
+                                  <Badge tone={doc.scope === 'workspace' ? 'ok' : doc.scope === 'project' ? 'neutral' : 'accent'}>
+                                    {SCOPE_LABEL[doc.scope] ?? doc.scope}
+                                  </Badge>
+                                  <Badge tone="muted">{templateName(doc.type)}</Badge>
+                                  {doc.privacy === 'private' ? <Badge tone="warn">私密</Badge> : null}
+                                  {doc.status === 'archived' ? <Badge tone="warn">已归档</Badge> : null}
+                                </span>
+                                <span className="nwm-row__snippet">{snippet || '（正文为空）'}</span>
+                                <span className="nwm-row__foot">
+                                  <span>{formatTime(doc.updatedAt)}</span>
+                                  {Array.isArray(matchedIn) && matchedIn.length > 0 ? (
+                                    <span className="nwm-row__match">命中：{matchedIn.join(' / ')}</span>
+                                  ) : null}
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    ) : null}
+
+                    {editor || selectedDoc ? (
+                      <section className="wb-surface nwm-detail" aria-label="记忆详情">
+                        {editor ? (
+                          <div className="nwm-editor">
+                            <div className="nwm-detail__head">
+                              <div>
+                                <p className="nwm-eyebrow">{editor.mode === 'create' ? '新建记忆' : `编辑 ${editor.id?.slice(0, 14) ?? ''}…`}</p>
+                                <h2>{editor.mode === 'create' ? '写入 MyBrain 正式库' : '保存为新版本'}</h2>
+                              </div>
+                              <div className="nwm-detail__actions">
+                                {!isWide ? (
+                                  <Button variant="ghost" size="sm" onClick={backToList} icon={<IconChevronLeftOutlineRegular size={15} />}>
+                                    列表
+                                  </Button>
+                                ) : null}
+                                <Button variant="ghost" size="sm" onClick={() => setEditor(null)} disabled={saving}>
+                                  取消
+                                </Button>
+                              </div>
+                            </div>
+                            {editorError ? (
+                              <Banner tone="error" role="alert">
+                                {editorError}
+                              </Banner>
+                            ) : null}
+                            <div className="nwm-form">
+                              <div className="nwm-field nwm-field--wide">
+                                <span>模板类型</span>
+                                {editor.mode === 'create' ? (
+                                  <SelectField
+                                    value={editor.type}
+                                    onChange={(value) => setEditor({ ...editor, type: value })}
+                                    ariaLabel="模板类型"
+                                    dataField="type"
+                                    className="nwm-field__select"
+                                    options={(templates.length > 0 ? templates : [{ key: 'blank', name: '空白' }]).map((tpl: any) => ({
+                                      value: tpl.key,
+                                      label: `${tpl.name}（${tpl.key}）`,
+                                    }))}
+                                  />
+                                ) : (
+                                  <input value={templateName(editor.type)} readOnly aria-readonly="true" />
+                                )}
+                              </div>
+                              <label className="nwm-field nwm-field--wide">
+                                <span>标题 *</span>
+                                <input
+                                  data-nwm-field="title"
+                                  value={editor.title}
+                                  maxLength={200}
+                                  placeholder="一句话说明这条记忆"
+                                  onChange={(e) => setEditor({ ...editor, title: e.target.value })}
+                                />
+                              </label>
+                              <label className="nwm-field nwm-field--wide">
+                                <span>正文</span>
+                                <textarea
+                                  data-nwm-field="body"
+                                  rows={8}
+                                  value={editor.body}
+                                  placeholder="记忆内容；请只写入本人确认的事实、偏好或经验。"
+                                  onChange={(e) => setEditor({ ...editor, body: e.target.value })}
+                                />
+                              </label>
+                              <div className="nwm-field">
+                                <span>作用域</span>
+                                <SelectField
+                                  value={editor.scope}
+                                  onChange={(value) => setEditor({ ...editor, scope: value as EditorState['scope'] })}
+                                  ariaLabel="作用域"
+                                  dataField="scope"
+                                  className="nwm-field__select"
+                                  options={[
+                                    { value: 'personal', label: '个人（personal）' },
+                                    { value: 'workspace', label: '工作区（workspace）' },
+                                    { value: 'project', label: '项目（project）' },
+                                  ]}
+                                />
+                              </div>
+                              <div className="nwm-field">
+                                <span>隐私级别</span>
+                                <SelectField
+                                  value={editor.privacy}
+                                  onChange={(value) => setEditor({ ...editor, privacy: value as EditorState['privacy'] })}
+                                  ariaLabel="隐私级别"
+                                  dataField="privacy"
+                                  className="nwm-field__select"
+                                  options={[
+                                    { value: 'private', label: '私密（private，不参与召回）' },
+                                    { value: 'internal', label: '工作台内部（internal）' },
+                                    { value: 'public', label: '可引用外发（public）' },
+                                  ]}
+                                />
+                              </div>
+                              <label className="nwm-field nwm-field--wide">
+                                <span>项目 ID{editor.scope === 'project' ? ' *' : '（仅项目范围可填）'}</span>
+                                <input
+                                  data-nwm-field="projectId"
+                                  value={editor.projectId}
+                                  disabled={editor.scope !== 'project'}
+                                  placeholder="例如 project_xxx"
+                                  onChange={(e) => setEditor({ ...editor, projectId: e.target.value })}
+                                />
+                              </label>
+                              <label className="nwm-field nwm-field--wide">
+                                <span>标签（逗号分隔）</span>
+                                <input data-nwm-field="tags" value={editor.tags} placeholder="例如 写作偏好, 朋友圈" onChange={(e) => setEditor({ ...editor, tags: e.target.value })} />
+                              </label>
+                              <label className="nwm-field nwm-field--wide">
+                                <span>修订说明</span>
+                                <input
+                                  data-nwm-field="revisionNote"
+                                  value={editor.revisionNote}
+                                  maxLength={1000}
+                                  placeholder={editor.mode === 'create' ? '可选' : '可选：这次修改了什么'}
+                                  onChange={(e) => setEditor({ ...editor, revisionNote: e.target.value })}
+                                />
+                              </label>
+                            </div>
+                            <div className="nwm-form__actions">
+                              <span className="nwm-muted">
+                                {editor.mode === 'edit'
+                                  ? `基于 V${editor.expectedRevision} 乐观并发保存；冲突会被原有服务拒绝。`
+                                  : '通过 POST /brain/document/save 写入唯一正式库。'}
+                              </span>
+                              <Button
+                                variant="primary"
+                                size="md"
+                                data-nwm-action="save-document"
+                                onClick={() => void saveEditor()}
+                                disabled={saving}
+                              >
+                                {saving ? '保存中…' : editor.mode === 'create' ? '保存记忆' : '保存新版本'}
+                              </Button>
+                            </div>
+                          </div>
+                        ) : selectedDoc ? (
+                          <>
+                            <div className="nwm-detail__head">
+                              <div className="nwm-detail__title">
+                                {!isWide ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={backToList}
+                                    icon={<IconChevronLeftOutlineRegular size={15} />}
+                                  >
+                                    列表
+                                  </Button>
+                                ) : null}
+                                <div>
+                                  <p className="nwm-eyebrow">记忆详情 · {selectedDoc.id}</p>
+                                  <h2>{selectedDoc.title}</h2>
+                                </div>
+                              </div>
+                              <div className="nwm-detail__actions">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => startEdit(selectedDoc)}
+                                  icon={<IconEditOutlineRegular size={15} />}
+                                >
+                                  编辑 / 改范围
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => void openHistory(selectedDoc.id)}
+                                  disabled={historyLoading}
+                                  icon={<IconClockOutlineRegular size={15} />}
+                                >
+                                  {historyLoading ? '读取历史…' : '版本历史'}
+                                </Button>
+                              </div>
+                            </div>
+
+                            <div className="nwm-detail__badges">
+                              <Badge tone="accent">V{selectedDoc.revision}</Badge>
+                              <Badge tone={selectedDoc.scope === 'workspace' ? 'ok' : selectedDoc.scope === 'project' ? 'neutral' : 'accent'}>
+                                {SCOPE_LABEL[selectedDoc.scope] ?? selectedDoc.scope}
+                                {selectedDoc.scope === 'project' && selectedDoc.projectId ? ` · ${selectedDoc.projectId}` : ''}
+                              </Badge>
+                              <Badge tone="muted">{templateName(selectedDoc.type)}</Badge>
+                              <Badge tone={selectedDoc.privacy === 'private' ? 'warn' : 'muted'}>{PRIVACY_LABEL[selectedDoc.privacy] ?? selectedDoc.privacy}</Badge>
+                              <Badge tone={selectedDoc.status === 'active' ? 'ok' : 'warn'}>
+                                {DOC_STATUS_LABEL[selectedDoc.status] ?? selectedDoc.status}
+                              </Badge>
+                              <Badge tone="muted">{AUTHORITY_LABEL[selectedDoc.authority] ?? selectedDoc.authority}</Badge>
+                            </div>
+
+                            <dl className="nwm-kv">
+                              <div>
+                                <dt>更新时间</dt>
+                                <dd>{formatTime(selectedDoc.updatedAt)}</dd>
+                              </div>
+                              <div>
+                                <dt>来源归属</dt>
+                                <dd>{ATTRIBUTION_LABEL[selectedDoc.attribution] ?? selectedDoc.attribution}</dd>
+                              </div>
+                              <div>
+                                <dt>有效期</dt>
+                                <dd>
+                                  {formatTime(selectedDoc.validFrom)} → {selectedDoc.validTo ? formatTime(selectedDoc.validTo) : '长期'}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>模板</dt>
+                                <dd>
+                                  {selectedDoc.templateKey} v{selectedDoc.templateVersion}
+                                </dd>
+                              </div>
+                              {Object.keys(selectedDoc.bindings ?? {}).length > 0 ? (
+                                <div className="nwm-kv__wide">
+                                  <dt>绑定</dt>
+                                  <dd>
+                                    {Object.entries(selectedDoc.bindings)
+                                      .map(([key, value]) => `${key}=${value}`)
+                                      .join(' · ')}
+                                  </dd>
+                                </div>
+                              ) : null}
+                              {Array.isArray(selectedDoc.tags) && selectedDoc.tags.length > 0 ? (
+                                <div className="nwm-kv__wide">
+                                  <dt>标签</dt>
+                                  <dd>
+                                    <span className="nwm-tags">
+                                      {selectedDoc.tags.map((tag: string) => (
+                                        <span key={tag} className="nwm-tag">
+                                          #{tag}
+                                        </span>
+                                      ))}
+                                    </span>
+                                  </dd>
+                                </div>
+                              ) : null}
+                            </dl>
+
+                            <article className="nwm-body">
+                              <h3>正文</h3>
+                              {selectedDoc.body ? <pre>{selectedDoc.body}</pre> : <p className="nwm-muted">（正文为空）</p>}
+                            </article>
+
+                            <div className="nwm-sources">
+                              <h3>依据与来源</h3>
+                              {Array.isArray(selectedDoc.sources) && selectedDoc.sources.length > 0 ? (
+                                <ul>
+                                  {selectedDoc.sources.map((source: any, index: number) => (
+                                    <li key={index}>
+                                      <Badge tone="muted">{source.kind}</Badge>
+                                      <span>{source.text || '（未附原话）'}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p className="nwm-muted">这条记忆没有附带来源原话。</p>
+                              )}
+                              {selectedDoc.revisionNote ? (
+                                <p className="nwm-status__meta">
+                                  本版说明：<span>{selectedDoc.revisionNote}</span>
+                                </p>
+                              ) : null}
+                            </div>
+
+                            {historyError ? (
+                              <Banner tone="error" role="alert">
+                                读取历史失败：{historyError}
+                              </Banner>
+                            ) : null}
+                            {history && history.id === selectedDoc.id ? (
+                              <div className="nwm-history">
+                                <div className="nwm-history__head">
+                                  <h3>版本历史</h3>
+                                  <span className="nwm-muted">
+                                    共 {history.revisions?.length ?? 0} 个版本 · 当前 V{history.currentRevision}
+                                  </span>
+                                </div>
+                                <ol>
+                                  {[...(history.revisions ?? [])].reverse().map((entry: any) => (
+                                    <li key={entry.meta?.revision ?? entry.document?.revision}>
+                                      <details>
+                                        <summary>
+                                          <span className="nwm-history__rev">V{entry.meta?.revision ?? entry.document?.revision}</span>
+                                          <span className="nwm-history__title">{entry.meta?.title ?? entry.document?.title}</span>
+                                          <span className="nwm-muted">{formatTime(entry.meta?.updatedAt ?? entry.document?.updatedAt)}</span>
+                                          {entry.meta?.revisionNote ? <span className="nwm-history__note">{entry.meta.revisionNote}</span> : null}
+                                        </summary>
+                                        <pre className="nwm-history__body">{entry.document?.body || '（正文为空）'}</pre>
+                                      </details>
+                                    </li>
+                                  ))}
+                                </ol>
+                              </div>
+                            ) : null}
+                          </>
+                        ) : null}
+                      </section>
+                    ) : null}
+                  </div>
+                )}
               </div>
             ) : null}
 
             {tab === 'proposals' ? (
               <div className="nwm-proposals">
                 {reviewError ? (
-                  <div className="nwm-notice nwm-notice--error" role="alert">
+                  <Banner tone="error" role="alert">
                     处理提案失败：{reviewError}
-                  </div>
+                  </Banner>
                 ) : null}
-                <section className="nwm-panel">
+                <section className="wb-surface nwm-panel">
                   <div className="nwm-panel__head">
                     <div>
                       <h2>待确认提案</h2>
@@ -2479,45 +2595,46 @@ function MemoryPanel() {
                               {conflictId === proposal.id ? (
                                 <>
                                   <span className="nwm-muted">目标已有新版本，请选择处理方式：</span>
-                                  <button
-                                    type="button"
-                                    className="nwm-btn nwm-btn--primary"
+                                  <Button
+                                    variant="primary"
+                                    size="md"
                                     data-nwm-action="keep-both"
                                     onClick={() => void reviewProposal(proposal, 'accept', 'keep_both')}
                                     disabled={busy}
                                   >
                                     保留双方（另存新记忆）
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="nwm-btn nwm-btn--danger"
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="md"
+                                    className="nwm-btn-danger"
                                     data-nwm-action="overwrite"
                                     onClick={() => void reviewProposal(proposal, 'accept', 'overwrite')}
                                     disabled={busy}
                                   >
                                     覆盖当前目标
-                                  </button>
+                                  </Button>
                                 </>
                               ) : (
                                 <>
-                                  <button
-                                    type="button"
-                                    className="nwm-btn nwm-btn--primary"
+                                  <Button
+                                    variant="primary"
+                                    size="md"
                                     data-nwm-action="accept"
                                     onClick={() => void reviewProposal(proposal, 'accept')}
                                     disabled={busy}
                                   >
                                     {busy ? '处理中…' : '接受并写入正式记忆'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="nwm-btn nwm-btn--ghost"
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="md"
                                     data-nwm-action="reject"
                                     onClick={() => void reviewProposal(proposal, 'reject')}
                                     disabled={busy}
                                   >
                                     拒绝
-                                  </button>
+                                  </Button>
                                 </>
                               )}
                             </div>
@@ -2529,7 +2646,7 @@ function MemoryPanel() {
                 </section>
 
                 {reviewedProposals.length > 0 ? (
-                  <section className="nwm-panel">
+                  <section className="wb-surface nwm-panel">
                     <div className="nwm-panel__head">
                       <div>
                         <h2>最近已处理</h2>
@@ -2557,7 +2674,7 @@ function MemoryPanel() {
 
             {tab === 'traces' ? (
               <div className="nwm-traces">
-                <section className="nwm-panel nwm-auto-panel" data-workbench-memory-auto="">
+                <section className="wb-surface nwm-panel nwm-auto-panel" data-workbench-memory-auto="">
                   <div className="nwm-panel__head">
                     <div>
                       <h2>本轮原生自动记忆</h2>
@@ -2565,15 +2682,16 @@ function MemoryPanel() {
                         来自当前空间的原生自动记忆状态（最近最多 10 轮）。阶段分别计数：检索命中 → 已组装 → 已实际携带 → 回答引用；只有引擎在实际请求中观察到本轮标记才升为“已实际携带”，组装不等于模型已收到。
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      className="nwm-btn nwm-btn--ghost"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       data-nwm-action="refresh-auto"
                       onClick={() => void loadAutoOverview(true)}
                       disabled={autoLoading}
+                      icon={<IconRefreshOutlineRegular size={15} />}
                     >
-                      <RefreshGlyph /> {autoLoading ? '读取中…' : '刷新自动记忆'}
-                    </button>
+                      {autoLoading ? '读取中…' : '刷新自动记忆'}
+                    </Button>
                   </div>
                   {autoOverview ? (
                     <div className="nwm-auto-policy" data-nwm-auto-policy="">
@@ -2600,25 +2718,23 @@ function MemoryPanel() {
                       <p className="nwm-auto-muted">
                         短摘记默认保留 {autoSettings?.retentionDays ?? '—'} 天 · 预算 {autoSettings?.contextBudget ?? '—'} 字符 / 最多{' '}
                         {autoSettings?.maxRecallItems ?? '—'} 条 · 设置 rev {autoSettings?.revision ?? '—'}
-                        {autoOverview.lastErrorCode ? (
-                          <>
-                            {' '}
-                            · <code>{autoOverview.lastErrorCode}</code>
-                          </>
-                        ) : null}
                       </p>
                     </div>
                   ) : null}
                   {autoError ? (
-                    <div className="nwm-notice nwm-notice--error" role="alert" data-nwm-auto-error="">
-                      <span>
-                        读取原生自动记忆失败：{autoError}
-                        {autoOverview ? '（下方为上次成功读取的数据）' : ''}
-                      </span>
-                      <button type="button" className="nwm-link" onClick={() => void loadAutoOverview(true)}>
-                        重试
-                      </button>
-                    </div>
+                    <Banner
+                      tone="error"
+                      role="alert"
+                      data-nwm-auto-error=""
+                      action={
+                        <Button variant="outline" size="sm" onClick={() => void loadAutoOverview(true)}>
+                          重试
+                        </Button>
+                      }
+                    >
+                      读取原生自动记忆失败：{autoError}
+                      {autoOverview ? '（下方为上次成功读取的数据）' : ''}
+                    </Banner>
                   ) : null}
                   {autoLoading && !autoOverview ? (
                     <p className="nwm-muted" role="status" data-nwm-auto-loading="">
@@ -2716,7 +2832,7 @@ function MemoryPanel() {
                   ) : null}
                 </section>
 
-                <section className="nwm-panel" data-workbench-memory-auto-settings="">
+                <section className="wb-surface nwm-panel" data-workbench-memory-auto-settings="">
                   <div className="nwm-panel__head">
                     <div>
                       <h2>自动记忆设置</h2>
@@ -2726,9 +2842,9 @@ function MemoryPanel() {
                     </div>
                   </div>
                   {autoError && !autoForm ? (
-                    <div className="nwm-notice nwm-notice--error" role="alert" data-nwm-auto-settings-unavailable="">
+                    <Banner tone="error" role="alert" data-nwm-auto-settings-unavailable="">
                       自动记忆设置读取失败：{autoError}。恢复连接后才能修改。
-                    </div>
+                    </Banner>
                   ) : null}
                   <div className="nwm-auto-form">
                     <label className="nwm-auto-check">
@@ -2793,15 +2909,15 @@ function MemoryPanel() {
                     </label>
                   </div>
                   <div className="nwm-auto-form__actions">
-                    <button
-                      type="button"
-                      className="nwm-btn nwm-btn--primary"
+                    <Button
+                      variant="primary"
+                      size="md"
                       data-nwm-action="save-auto-settings"
                       onClick={() => void saveAutoSettings()}
                       disabled={!autoForm || autoSaveBusy}
                     >
                       {autoSaveBusy ? '保存中…' : '保存自动记忆设置'}
-                    </button>
+                    </Button>
                     <span className="nwm-muted">
                       {!autoForm
                         ? autoError
@@ -2811,18 +2927,18 @@ function MemoryPanel() {
                     </span>
                   </div>
                   {autoSaveError ? (
-                    <div className="nwm-notice nwm-notice--error" role="alert" data-nwm-auto-settings-error="">
+                    <Banner tone="error" role="alert" data-nwm-auto-settings-error="">
                       保存自动记忆设置失败：{autoSaveError}
-                    </div>
+                    </Banner>
                   ) : null}
                   {autoNotice ? (
-                    <div className="nwm-notice" role="status" data-nwm-auto-settings-notice="">
+                    <Banner tone="ok" role="status" data-nwm-auto-settings-notice="">
                       {autoNotice}
-                    </div>
+                    </Banner>
                   ) : null}
                 </section>
 
-                <section className="nwm-panel">
+                <section className="wb-surface nwm-panel">
                   <div className="nwm-panel__head">
                     <div>
                       <h2>召回 traces · 只读审计</h2>
@@ -2830,14 +2946,20 @@ function MemoryPanel() {
                         旧引擎历史召回记录只读保留，作为历史审计；它不等同于上方原生自动记忆的本轮真实阶段证据。只有真正拼入运行输入的记忆才记为“已提供”，预览不算提供。
                       </p>
                     </div>
-                    <button type="button" className="nwm-btn nwm-btn--ghost" onClick={() => void loadTraces()} disabled={traceLoading}>
-                      <RefreshGlyph /> {traceLoading ? '读取中…' : '刷新记录'}
-                    </button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void loadTraces()}
+                      disabled={traceLoading}
+                      icon={<IconRefreshOutlineRegular size={15} />}
+                    >
+                      {traceLoading ? '读取中…' : '刷新记录'}
+                    </Button>
                   </div>
                   {traceError ? (
-                    <div className="nwm-notice nwm-notice--error" role="alert">
+                    <Banner tone="error" role="alert">
                       读取召回记录失败：{traceError}
-                    </div>
+                    </Banner>
                   ) : null}
                   {traceData && traceData.traces.length === 0 ? (
                     <EmptyBlock
@@ -2874,7 +2996,7 @@ function MemoryPanel() {
                                 <dt>会话</dt>
                                 <dd>
                                   {trace.conversationId ? (
-                                    <button type="button" className="nwm-link nwm-mono" onClick={() => setBindingConvId(trace.conversationId)}>
+                                    <button type="button" className="wb-link nwm-mono" onClick={() => setBindingConvId(trace.conversationId)}>
                                       {trace.conversationId}
                                     </button>
                                   ) : (
@@ -2937,7 +3059,7 @@ function MemoryPanel() {
                   ) : null}
                 </section>
 
-                <section className="nwm-panel">
+                <section className="wb-surface nwm-panel">
                   <div className="nwm-panel__head">
                     <div>
                       <h2>会话作用域绑定 · 只读查询</h2>
@@ -2953,14 +3075,14 @@ function MemoryPanel() {
                       aria-label="会话 ID"
                       spellCheck={false}
                     />
-                    <button type="button" className="nwm-btn nwm-btn--ghost" data-nwm-action="lookup-binding" onClick={() => void lookupBinding()} disabled={bindingLoading}>
+                    <Button variant="outline" size="sm" data-nwm-action="lookup-binding" onClick={() => void lookupBinding()} disabled={bindingLoading}>
                       {bindingLoading ? '查询中…' : '查询绑定'}
-                    </button>
+                    </Button>
                   </div>
                   {bindingError ? (
-                    <div className="nwm-notice nwm-notice--error" role="alert">
+                    <Banner tone="error" role="alert">
                       {bindingError}
-                    </div>
+                    </Banner>
                   ) : null}
                   {bindingResult ? (
                     <dl className="nwm-kv nwm-kv--compact">
@@ -3365,7 +3487,7 @@ function MemorySummary({
 
   return (
     <div
-      className={`nwm-side nwm-side--${presentationName}`}
+      className={`nwm-side nwm-side--${presentationName} wb-ui`}
       data-workbench-memory-summary=""
       data-nwm-side="root"
       data-nwm-side-state={phase}
@@ -3380,9 +3502,9 @@ function MemorySummary({
       {phase === 'error' ? (
         <div className="nwm-side__error" role="alert" data-nwm-side-error="">
           <p>无法读取记忆状态：{error}</p>
-          <button
-            type="button"
-            className="nwm-btn nwm-btn--ghost nwm-btn--sm"
+          <Button
+            variant="outline"
+            size="sm"
             data-nwm-side-action="refresh"
             onClick={() => {
               setError(null)
@@ -3391,7 +3513,7 @@ function MemorySummary({
             }}
           >
             重试
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -3404,14 +3526,14 @@ function MemorySummary({
               数据根由 Host 配置锁定（{ROOT_SOURCE_LABEL[meta?.rootSource] ?? meta?.rootSource ?? '—'}），请在 Host 侧修正后重启。
             </p>
           ) : (
-            <button
-              type="button"
-              className="nwm-btn nwm-btn--primary nwm-btn--sm"
+            <Button
+              variant="primary"
+              size="sm"
               data-nwm-side-action="setup"
               onClick={() => openMain({ kind: 'setup' })}
             >
               去设置数据根
-            </button>
+            </Button>
           )}
         </div>
       ) : null}
@@ -3447,14 +3569,14 @@ function MemorySummary({
                   读取原生自动记忆失败：{autoError}
                   {auto ? '（下方为上次成功读取的数据）' : ''}
                 </p>
-                <button
-                  type="button"
-                  className="nwm-btn nwm-btn--ghost nwm-btn--sm"
+                <Button
+                  variant="outline"
+                  size="sm"
                   data-nwm-side-action="refresh-auto"
                   onClick={() => void loadAuto()}
                 >
                   重试
-                </button>
+                </Button>
               </div>
             ) : null}
           </div>
@@ -3512,9 +3634,9 @@ function MemorySummary({
           <div className="nwm-side__block" data-nwm-side="pause">
             <div className="nwm-side__label">本次暂停</div>
             <div className="nwm-side__pause">
-              <button
-                type="button"
-                className={`nwm-btn nwm-btn--sm ${paused ? 'nwm-btn--primary' : 'nwm-btn--ghost'}`}
+              <Button
+                variant={paused ? 'primary' : 'outline'}
+                size="sm"
                 data-nwm-side-action="pause"
                 aria-pressed={paused}
                 aria-label={paused ? '记忆已暂停（本次不用），点击恢复本轮自动记忆' : '暂停本次自动记忆（本轮与下一轮）'}
@@ -3522,7 +3644,7 @@ function MemorySummary({
                 onClick={() => void togglePause()}
               >
                 {pauseBusy ? '提交中…' : paused ? '恢复本轮记忆' : '暂停本次'}
-              </button>
+              </Button>
               {paused ? (
                 <div className="nwm-side__warn" data-nwm-side="paused" role="status">
                   已暂停（本次不用）：本轮/下一轮不召回、不记短摘记、不归集；整轮结束后自动恢复开启，不删除历史。
@@ -3717,9 +3839,9 @@ function MemorySummary({
                       ) : null}
                       {source.rel ? <span className="nwm-side__footnote">{source.rel}</span> : null}
                       <div className="nwm-side__restore-row">
-                        <button
-                          type="button"
-                          className="nwm-btn nwm-btn--ghost nwm-btn--sm"
+                        <Button
+                          variant="outline"
+                          size="sm"
                           data-nwm-action="restore-source"
                           data-nwm-restore-ref={restoreRef || undefined}
                           data-nwm-restore-busy={busy ? '' : undefined}
@@ -3729,7 +3851,7 @@ function MemorySummary({
                           onClick={() => void restoreSource(source, busyKey)}
                         >
                           {busy ? '重新确认中…' : '重新确认'}
-                        </button>
+                        </Button>
                       </div>
                     </li>
                   )
@@ -3853,9 +3975,9 @@ function MemorySummary({
           </details>
 
           <div className="nwm-side__actions">
-            <button
-              type="button"
-              className="nwm-btn nwm-btn--primary nwm-btn--sm"
+            <Button
+              variant="primary"
+              size="sm"
               data-nwm-side-action="provenance"
               onClick={() =>
                 openMain({
@@ -3867,24 +3989,24 @@ function MemorySummary({
               }
             >
               查看依据
-            </button>
-            <button
-              type="button"
-              className="nwm-btn nwm-btn--ghost nwm-btn--sm"
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               data-nwm-side-action="pending"
               onClick={() => openMain({ kind: 'pending' })}
             >
               待审{pendingCount !== null ? ` ${pendingCount}` : ''}
-            </button>
-            <button
-              type="button"
-              className="nwm-btn nwm-btn--ghost nwm-btn--sm"
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               data-nwm-side-action="refresh"
               onClick={() => void manualRefresh()}
               disabled={refreshing}
             >
               {refreshing ? '刷新中…' : '刷新'}
-            </button>
+            </Button>
           </div>
         </>
       ) : null}
@@ -4015,7 +4137,7 @@ function MemoryInputToggle({ sessionId }: { sessionId?: string }) {
     return (
       <button
         type="button"
-        className="nwm-input__toggle is-disabled"
+        className="nwm-input__toggle is-disabled wb-ui"
         data-workbench-memory-toggle=""
         data-nwm-action="toggle-pause"
         data-nwm-auto-state="unconfigured"
@@ -4033,7 +4155,7 @@ function MemoryInputToggle({ sessionId }: { sessionId?: string }) {
     return (
       <button
         type="button"
-        className="nwm-input__toggle is-error"
+        className="nwm-input__toggle is-error wb-ui"
         data-workbench-memory-toggle=""
         data-nwm-action="toggle-pause"
         data-nwm-auto-state="error"
@@ -4064,7 +4186,7 @@ function MemoryInputToggle({ sessionId }: { sessionId?: string }) {
       : '记忆：开启，点击暂停本次与下一轮自动记忆'
 
   return (
-    <span className="nwm-input" data-nwm-auto-state={state}>
+    <span className="nwm-input wb-ui" data-nwm-auto-state={state}>
       <button
         type="button"
         className={`nwm-input__toggle ${paused ? 'is-paused' : ''} ${autoRecallOff ? 'is-off' : ''}`}
@@ -4102,7 +4224,7 @@ export function apply(ctx: any) {
     if (typeof document === 'undefined') return () => {}
     const style = document.createElement('style')
     style.setAttribute('data-plugin', 'no996-workbench-memory')
-    style.textContent = css
+    style.textContent = `${SHARED_CSS}\n${css}`
     document.head.appendChild(style)
     return () => {
       style.remove()

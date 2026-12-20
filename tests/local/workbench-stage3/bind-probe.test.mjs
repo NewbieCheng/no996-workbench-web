@@ -4,7 +4,7 @@
  * Runs the real official @deepseek-ai/dsh 0.3.0-rc.4 Web Host from a fresh
  * OS-temp DSH_HOME + synthetic workspace with a local overlay providing only a
  * deterministic fake LlmAdapter and evidence recorders. The workspace's own
- * `plugins/workbench-team-presets` bundle (29 role presets) is registered via
+ * `plugins/workbench-team-presets` bundle (four shared presets) is registered via
  * the official `dsh plugin --profile web add <absolute path>` before launch.
  * No real model, network model call, personal profile or credential is used.
  * No production source is changed.
@@ -23,7 +23,6 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { startOfficialHost } from '../../../server/native/index.ts'
-import { STAGE3_PRESET_ENTRIES } from '../../../shared/stage3-contract.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(here, '..', '..', '..')
@@ -32,9 +31,8 @@ const presetBundleDir = resolve(repoRoot, 'plugins', 'workbench-team-presets')
 const verifyRoot = join(repoRoot, '.verify', 'phase3', 'binding06')
 const PROVIDER = 'no996-bind06-probe'
 const MODEL = 'bind06-probe-v1'
-const COMMANDER_PRESET = 'no996-brand-commander'
-const COPYWRITER_PRESET = 'no996-brand-copywriter'
-const ROOT_MARKER = '品牌整案交付组'
+const COMMANDER_PRESET = 'no996-team-lead'
+const COPYWRITER_PRESET = 'no996-text'
 const nodeExec = join(repoRoot, 'node_modules', 'node', 'bin', process.platform === 'win32' ? 'node.exe' : 'node')
 const dshBin = join(repoRoot, 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js')
 
@@ -156,6 +154,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       env: {
         NO996_BIND06_OUT: evidenceDir,
         NO996_BIND06_CONTROL: controlFile,
+        NO996_WORKBENCH_DATA_ROOT: join(runRoot, 'business-data'),
         NO996_TELEMETRY_DISABLED: '1',
       },
       startupTimeoutMs: 120_000,
@@ -320,22 +319,18 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       toolNames: requestRecord.toolNames,
       subagentPropertyNames: Object.keys(props),
       agentPresetProperty: props.agent_preset ?? null,
-      commanderPersonaPresent: allText.includes('品牌整案交付组的总指挥'),
-      copywriterPersonaPresent: allText.includes('品牌整案交付组的文案岗'),
+      commanderPersonaPresent: allText.includes('你是不加班工作台的团队主管'),
+      copywriterPersonaPresent: allText.includes('你是不加班工作台的文本创作'),
     }
   }
 
   try {
     // =====================================================================
-    // 1. Official CLI registers the workspace's 29-preset bundle in temp HOME
+    // 1. Official CLI registers the workspace's shared presets in temp HOME
     // =====================================================================
     facts.bundlePath = 'plugins/workbench-team-presets'
-    const expectedEntries = STAGE3_PRESET_ENTRIES
-    const expectedIds = expectedEntries.map((entry) => entry.presetId)
-    const expectedAllowed = expectedEntries
-      .filter((entry) => entry.templateId === 'brand-delivery' && entry.lead === false)
-      .map((entry) => entry.presetId)
-    check('contract exposes 29 preset entries and 6 allowed non-lead brand roles', expectedIds.length === 29 && expectedAllowed.length === 6 && expectedAllowed.includes(COPYWRITER_PRESET), { expectedIds: expectedIds.length, expectedAllowed })
+    const expectedAllowed = [COPYWRITER_PRESET, 'no996-image', 'no996-review']
+    const expectedIds = [COMMANDER_PRESET, ...expectedAllowed]
 
     const add = runPluginCli(['add', presetBundleDir], dshHome, workspaceDir)
     facts.bundleInstall = {
@@ -355,7 +350,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
     await writeFile(join(verifyRun, 'temp-profile-package.json'), sanitize(JSON.stringify(profilePkg, null, 2)) + '\n')
 
     // =====================================================================
-    // 2. Launch real official Host with temp HOME; load all 29 presets
+    // 2. Launch real official Host with temp HOME; load the four presets
     // =====================================================================
     active = await launch(1)
     const gen1 = active
@@ -381,7 +376,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       hasCommander: rosterIds.includes(COMMANDER_PRESET),
       missingExpected: expectedIds.filter((id) => !rosterIds.includes(id)),
     }
-    check('agentPresets/list lists all 29 real no996 preset declarations after official CLI install', no996Ids.length === 29 && expectedIds.every((id) => rosterIds.includes(id)) && rosterIds.includes(COMMANDER_PRESET), facts.roster)
+    check('agentPresets/list exposes exactly the four shared presets', no996Ids.length === expectedIds.length && expectedIds.every((id) => rosterIds.includes(id)), facts.roster)
     const readCommander = await gen1.rpc('agentPresets/read', { agentPreset: COMMANDER_PRESET })
     const readCommanderFile = await saveRpc('gen1-agentPresets-read-commander', readCommander)
     facts.roster.commanderReadFile = readCommanderFile
@@ -395,7 +390,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
     const composedRoot = await gen1.rpcRaw('agentPresets/composed', { agentId: rootId })
     await saveRpc('gen1-agentPresets-composed-root', composedRoot)
     facts.root.composed = composedRoot
-    check('agentPresets/composed reports the live root session composed under no996-brand-commander', composedRoot.ok === true && composedRoot.value === COMMANDER_PRESET, composedRoot)
+    check('agentPresets/composed reports the live root session composed under no996-team-lead', composedRoot.ok === true && composedRoot.value === COMMANDER_PRESET, composedRoot)
     const selRoot = await gen1.rpc('session/selectModel', { request: { sessionId: rootId, provider: PROVIDER, model: MODEL } })
     check('root session selected the isolated fake model route', selRoot?.selected?.provider === PROVIDER && selRoot?.selected?.model === MODEL, selRoot)
 
@@ -424,7 +419,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
     }
     check('commander request exposes real subagent tool with agent_preset field', subagentTool !== undefined && Object.hasOwn(props, 'agent_preset'), facts.commanderSchema)
     check('subagent parameter field name is agent_preset (no camelCase agentPreset)', !Object.hasOwn(props, 'agentPreset') && !Object.hasOwn(props, 'agentPresetId'), Object.keys(props))
-    check('allowedAgentPresets enum equals the 6 brand non-lead role presets', JSON.stringify(props.agent_preset?.enum) === JSON.stringify(expectedAllowed), { actual: props.agent_preset?.enum, expected: expectedAllowed })
+    check('allowedAgentPresets enum equals the three non-lead presets', JSON.stringify(props.agent_preset?.enum) === JSON.stringify(expectedAllowed), { actual: props.agent_preset?.enum, expected: expectedAllowed })
     check('commander persona is present in the first root model request', schemaSummary.commanderPersonaPresent === true, schemaSummary)
 
     // ---- Enable Team mode, then spawn child with agent_preset ------------
@@ -438,7 +433,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
     facts.teamEnabled = { file: enabledFile, agentPreset: enabledProjection.values.agentPreset }
 
     const spawnSeq = latestSeq(gen1, rootId)
-    const spawnPrompt = await promptRoot(gen1, rootId, 'ROOT_SPAWN_COPYWRITER: 请通过官方 subagent 工具，以 no996-brand-copywriter 岗位预设启动运行名为 xiaowang 的成员。')
+    const spawnPrompt = await promptRoot(gen1, rootId, 'ROOT_SPAWN_COPYWRITER: 请通过官方 subagent 工具，以 no996-text 岗位预设启动运行名为 xiaowang 的成员。')
     check('root role-preset spawn prompt accepted', spawnPrompt.raw.ok === true && spawnPrompt.raw.value?.accepted === true, spawnPrompt.raw)
     await waitAssistant(gen1, rootId, 'ROOT_SPAWNED_COPYWRITER:', { afterSeq: spawnSeq, label: 'ROOT_SPAWNED_COPYWRITER' })
     const catalogEntry = await waitFor(async () => {
@@ -477,7 +472,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
     }
     check('subagent spawn created a distinct continuable child session with arbitrary runtime name xiaowang', typeof childId === 'string' && childId !== rootId && catalogEntry.mode === 'continuable' && catalogEntry.name === 'xiaowang' && typeof catalogEntry.createdAt === 'number', catalogEntry)
     check('subagentCatalog entry contains id/name/label/mode/createdAt and no preset/role/parent field', ['id', 'name', 'label', 'mode', 'createdAt'].every((key) => Object.hasOwn(catalogEntry, key)) && Object.values(facts.member.catalogFields).filter((present, index) => index < 7).every((present) => present === false), facts.member.catalogFields)
-    check('child runs the no996-brand-copywriter persona and role tool set through real delegation', childSummary.copywriterPersonaPresent === true && Array.isArray(childSummary.toolNames) && childSummary.toolNames.includes('send_message') && childSummary.toolNames.includes('list_agents') && !childSummary.toolNames.includes('subagent'), { tools: childSummary.toolNames, personaPresent: childSummary.copywriterPersonaPresent })
+    check('child runs the no996-text persona and role tool set through real delegation', childSummary.copywriterPersonaPresent === true && Array.isArray(childSummary.toolNames) && childSummary.toolNames.includes('send_message') && childSummary.toolNames.includes('list_agents') && !childSummary.toolNames.includes('subagent'), { tools: childSummary.toolNames, personaPresent: childSummary.copywriterPersonaPresent })
 
     // ---- Read the raw root projection after spawn -------------------------
     const projectionAfterSpawn = await readProjection(gen1, rootId)
@@ -491,7 +486,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       agentPreset: projectionAfterSpawn.values.agentPreset,
       catalog: projectionAfterSpawn.values.subagentCatalog,
     }
-    check('root session projection records agentPreset=no996-brand-commander', projectionAfterSpawn.values.agentPreset === COMMANDER_PRESET, projectionAfterSpawn.values.agentPreset)
+    check('root session projection records agentPreset=no996-team-lead', projectionAfterSpawn.values.agentPreset === COMMANDER_PRESET, projectionAfterSpawn.values.agentPreset)
     check('root subagentCatalog raw JSON is exactly the five-field catalog entry', Array.isArray(projectionAfterSpawn.values.subagentCatalog) && projectionAfterSpawn.values.subagentCatalog.length === 1 && Object.keys(projectionAfterSpawn.values.subagentCatalog[0]).sort().join(',') === 'createdAt,id,label,mode,name', projectionAfterSpawn.values.subagentCatalog)
 
     // ---- Create task-1 and assign it to runtime name xiaowang ------------
@@ -549,9 +544,9 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       presetSelectedEvents: presetEventsInPage,
       descriptorEvents: descriptorEventsInPage,
       mentionsCopywriterPresetInJson: pageJson.includes(COPYWRITER_PRESET),
-      mentionsCopywriterPersonaInJson: pageJson.includes('品牌整案交付组的文案岗'),
+      mentionsCopywriterPersonaInJson: pageJson.includes('你是不加班工作台的文本创作'),
     }
-    check('child session/page (subagent address) exposes durable agent-preset/selected event with no996-brand-copywriter', presetEventsInPage.length >= 1 && presetEventsInPage[0]?.data?.agentPreset === COPYWRITER_PRESET, { events: presetEventsInPage, firstRecord: pageGen1.records?.[0] })
+    check('child session/page (subagent address) exposes durable agent-preset/selected event with no996-text', presetEventsInPage.length >= 1 && presetEventsInPage[0]?.data?.agentPreset === COPYWRITER_PRESET, { events: presetEventsInPage, firstRecord: pageGen1.records?.[0] })
     check('child session/page also includes the subagent/descriptor event and child history', descriptorEventsInPage.length >= 1 && pageJson.includes('MEMBER_INTRO_ACK'), { descriptor: descriptorEventsInPage, recordCount: facts.childPage.recordCount })
 
     const childProjRaw = await gen1.rpcRaw('session/projections', { request: { sessionId: childId } })
@@ -566,7 +561,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       keys: Object.keys(childProjValues),
       subagentProjection: childProjValues.subagent ?? null,
     }
-    check('official read-only session/projections on childSessionId returns values.agentPreset=no996-brand-copywriter', childProjRaw.ok === true && childProjValues.agentPreset === COPYWRITER_PRESET, facts.childProjection)
+    check('official read-only session/projections on childSessionId returns values.agentPreset=no996-text', childProjRaw.ok === true && childProjValues.agentPreset === COPYWRITER_PRESET, facts.childProjection)
     check('child projection reports agentPresetSelectable=false after its turn started', childProjValues.agentPresetSelectable === false, { agentPresetSelectable: childProjValues.agentPresetSelectable ?? null })
 
     const listRaw = await gen1.rpcRaw('session/list', { _request: {} })
@@ -594,8 +589,8 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       childCount: childCreatedEvents.length,
       child: firstChildCreated ? { source: firstChildCreated.source, headerAgentPreset: firstChildCreated.header?.agentPreset ?? null, headerParentSession: firstChildCreated.header?.parentSession ?? null, headerOrigin: firstChildCreated.header?.origin ?? null, headerDelegationDepth: firstChildCreated.header?.delegationDepth ?? null, headerKeys: Object.keys(firstChildCreated.header ?? {}), payloadKeys: firstChildCreated.payloadKeys, agentKeys: firstChildCreated.agentKeys } : null,
     }
-    check('Host agent/created event header records child agentPreset=no996-brand-copywriter and parentSession=rootId', firstChildCreated?.header?.agentPreset === COPYWRITER_PRESET && firstChildCreated?.header?.parentSession === rootId && firstChildCreated?.header?.origin === 'subagent', facts.agentCreated.child)
-    check('Host agent/created event header records root agentPreset=no996-brand-commander', firstRootCreated?.header?.agentPreset === COMMANDER_PRESET, facts.agentCreated.root)
+    check('Host agent/created event header records child agentPreset=no996-text and parentSession=rootId', firstChildCreated?.header?.agentPreset === COPYWRITER_PRESET && firstChildCreated?.header?.parentSession === rootId && firstChildCreated?.header?.origin === 'subagent', facts.agentCreated.child)
+    check('Host agent/created event header records root agentPreset=no996-team-lead', firstRootCreated?.header?.agentPreset === COMMANDER_PRESET, facts.agentCreated.root)
 
     const childSessionEventTypes = [...new Set(sessionEvents(gen1, childId).map((event) => event.type))]
     const childPresetSelectedEvent = sessionEvents(gen1, childId, 'agent-preset/selected')[0] ?? null
@@ -606,7 +601,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       subagentDescriptor: childDescriptorEvent,
       hasSessionCreated: sessionEvents(gen1, childId, 'session/created').length > 0,
     }
-    check('child durable session event log starts with exact agent-preset/selected payload {agentPreset:no996-brand-copywriter}', childPresetSelectedEvent?.data?.agentPreset === COPYWRITER_PRESET, childPresetSelectedEvent)
+    check('child durable session event log starts with exact agent-preset/selected payload {agentPreset:no996-text}', childPresetSelectedEvent?.data?.agentPreset === COPYWRITER_PRESET, childPresetSelectedEvent)
     check('child durable log contains exact subagent/descriptor payload with mode continuable', childDescriptorEvent?.data?.mode === 'continuable' && childDescriptorEvent?.data?.version !== undefined, childDescriptorEvent)
 
     // =====================================================================
@@ -730,7 +725,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
     // ---- Invalid/not-allowed agent_preset via real subagent tool ---------
     const catalogBeforeBad = (await readProjection(gen1, rootId)).values.subagentCatalog
     const badSeq = latestSeq(gen1, rootId)
-    const badPrompt = await promptRoot(gen1, rootId, 'ROOT_BAD_PRESET: 请尝试用不在 allowedAgentPresets 内的 no996-selfmedia-topic-title 预设派发成员。')
+    const badPrompt = await promptRoot(gen1, rootId, 'ROOT_BAD_PRESET: 请尝试用不在 allowedAgentPresets 内的 no996-team-lead 预设派发成员。')
     check('root invalid-preset attempt accepted for model step', badPrompt.raw.ok === true && badPrompt.raw.value?.accepted === true, badPrompt.raw)
     await waitAssistant(gen1, rootId, 'ROOT_BAD_PRESET_DONE:', { afterSeq: badSeq, label: 'ROOT_BAD_PRESET_DONE' })
     const badCall = await waitFor(() => toolRecords(gen1, rootId).find((record) => record.name === 'subagent' && record.args?.name === 'bad-preset-member') ?? null, { label: 'bad preset subagent tool record' })
@@ -754,7 +749,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
     const selectRaw = await gen1.rpcRaw('agentPresets/select', { agentId: prestartId, agentPreset: COMMANDER_PRESET })
     await saveRpc('gen1-prestart-agentPresets-select', selectRaw)
     const composedPre = await gen1.rpcRaw('agentPresets/composed', { agentId: prestartId })
-    check('agentPresets/select before start switches a blank session to no996-brand-commander', selectRaw.ok === true && composedPre.ok === true && composedPre.value === COMMANDER_PRESET, { selectRaw, composedPre })
+    check('agentPresets/select before start switches a blank session to no996-team-lead', selectRaw.ok === true && composedPre.ok === true && composedPre.value === COMMANDER_PRESET, { selectRaw, composedPre })
     await gen1.rpc('session/selectModel', { request: { sessionId: prestartId, provider: PROVIDER, model: MODEL } })
     const preSeq = latestSeq(gen1, prestartId)
     const prePrompt = await promptRoot(gen1, prestartId, 'PRESET_SELECT_CHECK: 请确认该会话已实际采用总指挥预设。')
@@ -773,6 +768,77 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       commanderPersonaPresent: preSummary.commanderPersonaPresent,
     }
     check('pre-start selected session actually adopts commander persona and allowedAgentPresets enum on first model request', preSummary.commanderPersonaPresent === true && JSON.stringify(preSummary.agentPresetProperty?.enum) === JSON.stringify(expectedAllowed), facts.prestartSelect)
+
+    // Same bootstrap sequence as the workgroup. No model input before enabling Team.
+    const createdTeam = await gen1.rpc('session/create', { request: { agentPreset: COMMANDER_PRESET } })
+    const teamId = createdTeam.sessionId
+    await gen1.rpc('agentTeams/setEnabled', { agentId: teamId, enabled: true })
+    const initial = (await readProjection(gen1, teamId)).values
+    check('new team starts with the right lead and empty native board', initial.agentPreset === COMMANDER_PRESET && initial.agentTeam.enabled && initial.agentTeam.tasks.length === 0, initial.agentTeam)
+    await gen1.rpc('session/selectModel', { request: { sessionId: teamId, provider: PROVIDER, model: MODEL } })
+    const collab = await promptRoot(gen1, teamId, 'ROOT_COLLABORATE: 请创作并审核一条标题。')
+    check('one prompt starts the collaboration', collab.raw.value?.accepted === true, collab.raw)
+    await waitAssistant(gen1, teamId, 'ROOT_DELIVERY: 春风入杯', { afterSeq: 0, label: 'review delivered to lead' })
+    const result = (await readProjection(gen1, teamId)).values
+    const author = result.subagentCatalog.find((entry) => entry.name === 'author')
+    const reviewer = result.subagentCatalog.find((entry) => entry.name === 'reviewer')
+    check('one prompt created two different native children', result.subagentCatalog.length === 2 && author?.id && reviewer?.id && author.id !== reviewer.id, result.subagentCatalog)
+    check('author completed the assigned task', result.agentTeam.tasks.length === 1 && result.agentTeam.tasks[0].status === 'completed' && result.agentTeam.tasks[0].ownerId === author.id, result.agentTeam)
+    for (const [id, preset, target] of [[author.id, COPYWRITER_PRESET, 'reviewer'], [reviewer.id, 'no996-review', 'lead']]) {
+      const child = (await readProjection(gen1, id)).values
+      check(`child uses ${preset}`, child.agentPreset === preset, child.agentPreset)
+      const records = toolRecords(gen1, id)
+      check(`${preset} handed off to ${target}`, records.some((call) => call.name === 'send_message' && !call.isError && call.args.agent === target), records)
+    }
+    check('reviewer reads the same board', toolRecords(gen1, reviewer.id).some((call) => call.name === 'team_task_get' && !call.isError && call.resultText.includes('completed')))
+    check('other lead still owns independent board', (await readProjection(gen1, rootId)).values.agentTeam.tasks[0].ownerId === childId)
+
+    // A signed-in owner explicitly applies a fixed plan. No root prompt,
+    // sidebar retention, invented caller or real model is involved.
+    const applyPlan = async (sessionId, architecture, extra = {}, cookie = gen1.cookie) => {
+      const res = await fetch(gen1.origin + '/local/v1/stage3/initialize', {
+        method: 'POST', headers: { origin: gen1.origin, cookie, 'content-type':'application/json' },
+        body: JSON.stringify({sessionId, architecture, instruction:'合成样例，不调用外部资源', ...extra}),
+      })
+      return { status: res.status, body: await res.json().catch(() => null) }
+    }
+    check('anonymous initialization refused', [401,403].includes((await applyPlan(teamId, 'quick', {}, '')).status))
+    check('child cannot initialize a separate tree', (await applyPlan(author.id, 'quick')).status === 403)
+    for (const [architecture, names] of [['quick',['creator']], ['parallel',['text','image']], ['delivery',['planner','text','image','review']]]) {
+      const {sessionId} = await gen1.rpc('session/create', {request:{agentPreset:COMMANDER_PRESET}})
+      await gen1.rpc('session/selectModel', {request:{sessionId,provider:PROVIDER,model:MODEL}})
+      check(`${architecture}: disabled lead rejected`, (await applyPlan(sessionId, architecture)).status === 403)
+      await gen1.rpc('agentTeams/setEnabled', {agentId:sessionId, enabled:true})
+      check(`${architecture}: cannot provide own caller or preset`, (await applyPlan(sessionId, architecture,{caller:teamId})).status === 400)
+      const attempts = await Promise.all([1,2].map(() => applyPlan(sessionId, architecture, {quickKind:'image'})))
+      check(`${architecture}: one admission on double click`, attempts.some(r => r.status === 200) && attempts.some(r => r.status === 409), attempts)
+      const data = attempts.find(r => r.status === 200).body.data
+      const board = (await readProjection(gen1, sessionId)).values
+      const tasks = board.agentTeam.tasks
+      check(`${architecture}: real native catalog and board`, names.length === board.subagentCatalog.length && names.length === tasks.length && names.every((name,i) => data.members[i].name === name && board.subagentCatalog.some(c => c.id === data.members[i].id && c.name === name) && data.taskIds[i] === tasks[i].id), board.agentTeam)
+      check(`${architecture}: active tasks owned by real child IDs`, tasks.every((task,i) => task.blockedBy.length || task.ownerId === data.members[i].id), tasks)
+      if (architecture === 'delivery') assert.deepEqual(tasks.map(task => task.blockedBy), [[],[tasks[0].id],[tasks[0].id],[tasks[1].id,tasks[2].id]])
+      for (const member of data.members) {
+        const preset = (await readProjection(gen1, member.id)).values.agentPreset
+        assert.equal(preset, ['creator','image'].includes(member.name) ? 'no996-image' : member.name === 'review' ? 'no996-review' : 'no996-text')
+        if (architecture !== 'delivery') await waitAssistant(gen1, member.id, 'BIND06_PLAIN_REPLY')
+      }
+      if (architecture === 'delivery') {
+        await waitAssistant(gen1, data.members[3].id, 'NATIVE_REVIEW_DONE')
+        const updated = (await readProjection(gen1, sessionId)).values.agentTeam.tasks
+        check('native handoff unblocks real workers and independent review', updated.every((task,i) => task.status === 'completed' && task.ownerId === data.members[i].id), updated)
+      }
+      const leadCalls = entries(gen1).filter(e => e.kind === 'adapter-request' && e.sessionId === sessionId && !e.purpose)
+      // A send_message may reactivate an idle worker. DSH can issue a native
+      // settlement notice to the lead for that subsequent activation; only
+      // those notices may wake it, never a synthetic root initialization turn.
+      check(`${architecture}: no lead prompt or lead tool dispatch`, toolRecords(gen1, sessionId).length === 0 &&
+        (architecture === 'delivery' || leadCalls.length === 0) && leadCalls.every(call => {
+          const first = snapshot(gen1, call).messages.find(m => m.role === 'user')
+          return first?.source?.kind === 'subagent-settled' && data.members.some(m => m.id === first.source.senderSessionId)
+        }))
+      check(`${architecture}: later replay refused`, (await applyPlan(sessionId, architecture)).status === 409)
+    }
 
     const gen1Summary = {
       rootId,
@@ -809,7 +875,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
     const childProjGen2Raw = await gen2.rpcRaw('session/projections', { request: { sessionId: childId } })
     const childProjGen2File = await saveRpc('gen2-child-projections-after-restart', childProjGen2Raw)
     facts.restart.childProjection = { file: childProjGen2File, ok: childProjGen2Raw.ok, agentPreset: childProjGen2Raw.ok ? childProjGen2Raw.value?.values?.agentPreset ?? null : null, agentPresetSelectable: childProjGen2Raw.ok ? childProjGen2Raw.value?.values?.agentPresetSelectable ?? null : null }
-    check('after Host restart child projection still returns values.agentPreset=no996-brand-copywriter', childProjGen2Raw.ok === true && childProjGen2Raw.value?.values?.agentPreset === COPYWRITER_PRESET, facts.restart.childProjection)
+    check('after Host restart child projection still returns values.agentPreset=no996-text', childProjGen2Raw.ok === true && childProjGen2Raw.value?.values?.agentPreset === COPYWRITER_PRESET, facts.restart.childProjection)
 
     const childPageGen2 = await childPage(gen2, rootId, childId)
     const childPageGen2File = await saveRpc('gen2-child-session-page-after-restart', childPageGen2)
@@ -841,7 +907,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       agentPresetEnum: restartSummary.agentPresetProperty?.enum ?? null,
       commanderPersonaPresent: restartSummary.commanderPersonaPresent,
     }
-    check('restarted root still runs commander persona and 6-value allowedAgentPresets enum', restartSummary.commanderPersonaPresent === true && JSON.stringify(restartSummary.agentPresetProperty?.enum) === JSON.stringify(expectedAllowed), facts.restart.rootRequest)
+    check('restarted root still runs commander persona and three-value allowedAgentPresets enum', restartSummary.commanderPersonaPresent === true && JSON.stringify(restartSummary.agentPresetProperty?.enum) === JSON.stringify(expectedAllowed), facts.restart.rootRequest)
 
     await writeFile(join(verifyRun, 'facts.json'), JSON.stringify(facts, null, 2) + '\n')
   } catch (error) {

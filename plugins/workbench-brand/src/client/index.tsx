@@ -46,6 +46,7 @@ import { navEntryById, type NavIconKey } from './sidebar/nav.ts'
 import { NavEditorOverlay, SidebarSettingsSection } from './sidebar/NavEditor.tsx'
 import { PANEL_ID, THEME_SOURCE, TOKEN_OVERRIDES } from './tokens'
 import { BrandName, ComposerBrandButton, HeroBrandMark, WorkbenchHome } from './views.tsx'
+import { ChaseHeroFrame } from './ChaseHeroFrame.tsx'
 import { registerNativeChat, type NativeChatDockHandle } from './chat/index.ts'
 import { STUDIO_PAGES, StudioIcon, findStudioPage, type StudioPageId } from './studios/index.ts'
 import { platformIconForPanelId } from './design-kit/index.ts'
@@ -244,6 +245,10 @@ export function apply(ctx: any): void {
     ctx.slots.register({ name: 'conversation.hero.brand.mark', priority: -10 }, HeroBrandMark)),
   'no996-workbench-brand: conversation hero brand mark')
 
+  ctx.effect(() => ctx.slots.inject('conversation.hero.frame', () =>
+    ctx.slots.register({ name: 'conversation.hero.frame', id: 'no996-chase-hero', order: -10 }, ChaseHeroFrame)),
+  'no996-workbench-brand: CHASE hero background frame')
+
   // 3b. Footer `关于我们` action beside native Settings (rendered inside L4 workbench-sidebar).
   ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
     name: 'sidebar.footer.action',
@@ -308,7 +313,7 @@ export function apply(ctx: any): void {
     const dispose = ctx.slots.register({
       name: 'main',
       key: PANEL_ID,
-      inject: () => ({ openConversation, openPlugins, sessions, uiWorkspace, nav, chatDock }),
+      inject: () => ({ openConversation, openPlugins, sessions, uiWorkspace, nav, chatDock, sessionStatus: readService('uiSession.sessionStatus') }),
     }, WorkbenchHome)
     const stopLanding = landOnWorkbench(ctx)
     return () => {

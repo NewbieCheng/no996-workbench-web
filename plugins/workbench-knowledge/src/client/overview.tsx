@@ -1,14 +1,26 @@
 /**
  * Overview-first 知识库 presentation components.
  *
- * First screen: book mark + title, 「添加资料」「搜索资料」 primary actions,
- * three real overview numbers (full docs from /meta, projects, 近 7 天更新
- * with its time range), five common category rows mapped to the existing
- * library/projects/recent views, and a collapsed 更多入口 for 总控台/技能库.
- * It deliberately does not show data roots, watcher mechanics or directory
- * management instructions on the landing screen.
+ * First screen: quiet actions (添加资料 / 搜索资料), three real overview numbers
+ * (full docs from /meta, projects, 近 7 天更新 with its time range), five common
+ * category rows mapped to the existing library/projects/recent views, and a
+ * collapsed 更多入口 for 总控台/技能库. The old big icon header now lives in the
+ * panel's compact one-row header; this file only owns the page body.
  */
 import type { ReactNode } from 'react'
+import {
+  Button,
+  IconChevronLeftOutlineRegular,
+  IconChevronRightOutlineRegular,
+  IconEditOutlineRegular,
+  IconFolderOpenRegular,
+  IconGoalOutlineRegular,
+  IconLayersOutlineRegular,
+  IconPlusOutlineRegular,
+  IconRefreshOutlineRegular,
+  IconSearchOutlineRegular,
+} from '@deepseek-ai/dsh-client-ui-primitives'
+import { SkeletonRows } from '../../../../shared/workbench-ui/client/ui'
 import {
   KNOWLEDGE_ENTRIES,
   knowledgeCategoryLabel,
@@ -16,102 +28,26 @@ import {
   type KnowledgeOverviewModel,
 } from './overview-model'
 
-function BookIcon({ size = 20 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z" />
-      <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20" />
-      <path d="M9 7.5h6.5M9 11h4.5" />
-    </svg>
-  )
-}
-
-function PlusIcon({ size = 15 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  )
-}
-
-function SearchIcon({ size = 15 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="m16 16 4.5 4.5" />
-    </svg>
-  )
-}
-
-function ArrowIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m9 5.5 6.5 6.5L9 18.5" />
-    </svg>
-  )
-}
-
-function BackIcon({ size = 15 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M15 5.5 8 12l7 6.5" />
-    </svg>
-  )
-}
-
-function AllDocsIcon({ size = 19 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M7 4.5h9l3.5 3.5v11.5H7V4.5Z" />
-      <path d="M16 4.5V8h3.5M4 8v12h2" />
-      <path d="M10 12h6.5M10 15.5h4.5" />
-    </svg>
-  )
-}
-
-function CorpusIcon({ size = 19 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 3.5 19.5 6v6.2c0 4-3 6.8-7.5 8.3-4.5-1.5-7.5-4.3-7.5-8.3V6L12 3.5Z" />
-      <path d="m8.8 12 2.2 2.2 4.2-4.4" />
-    </svg>
-  )
-}
-
-function StylesIcon({ size = 19 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 18.5 8 10l7.5-5.5 3.5 3.5L13.5 15 5 18.5Z" />
-      <path d="m10.5 7.5 3.5 3.5M13.5 15H20" />
-    </svg>
-  )
-}
-
-function ProjectsIcon({ size = 19 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H11l1.8 2H17.5A2.5 2.5 0 0 1 20 9.5v7A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-9Z" />
-      <path d="M8 12.5h8M8 15.5h5" />
-    </svg>
-  )
-}
-
-function RecentIcon({ size = 19 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 8.7" />
-      <path d="M4.5 4.5v4.2h4.2" />
-      <path d="M12 8v4.4l3 1.7" />
-    </svg>
-  )
-}
+const DEFAULT_TOP_DIRS = [
+  '00-总控台',
+  '01-关于我',
+  '02-用户与客户',
+  '03-收集箱',
+  '04-业务项目',
+  '05-学习与情报',
+  '06-知识与方法论',
+  '07-内容资产',
+  '08-AI工具与工作流',
+  '09-复盘与成长',
+  '10-历史归档',
+]
 
 function entryIcon(key: KnowledgeCategory): ReactNode {
-  if (key === 'all') return <AllDocsIcon />
-  if (key === 'corpus') return <CorpusIcon />
-  if (key === 'styles') return <StylesIcon />
-  if (key === 'projects') return <ProjectsIcon />
-  return <RecentIcon />
+  if (key === 'all') return <IconLayersOutlineRegular size={16} />
+  if (key === 'corpus') return <IconGoalOutlineRegular size={16} />
+  if (key === 'styles') return <IconEditOutlineRegular size={16} />
+  if (key === 'projects') return <IconFolderOpenRegular size={16} />
+  return <IconRefreshOutlineRegular size={16} />
 }
 
 function formatCount(value: number | null, pending = false): string {
@@ -155,39 +91,27 @@ export function KnowledgeOverview({
 
   return (
     <section className="nkb-overview" data-nkb-overview="" aria-label="知识库概览">
-      <header className="nkb-ov-head">
-        <div className="nkb-ov-title">
-          <span className="nkb-ov-mark" aria-hidden="true">
-            <BookIcon />
-          </span>
-          <div>
-            <h1>知识库</h1>
-            <p>你的资料，按分类放好</p>
-          </div>
-        </div>
-      </header>
-
-      {banner}
+      {banner ? <div className="nkb-banners">{banner}</div> : null}
 
       <div className="nkb-ov-actions" role="group" aria-label="资料操作">
-        <button
-          type="button"
-          className="nkb-btn nkb-btn--primary nkb-ov-action"
+        <Button
+          variant="primary"
+          icon={<IconPlusOutlineRegular size={15} />}
           data-nkb-action="add-material"
           onClick={onAddMaterial}
           disabled={addDisabled}
           title={addHint}
         >
-          <PlusIcon /> 添加资料
-        </button>
-        <button
-          type="button"
-          className="nkb-btn nkb-ov-action"
+          添加资料
+        </Button>
+        <Button
+          variant="outline"
+          icon={<IconSearchOutlineRegular size={15} />}
           data-nkb-action="search-material"
           onClick={onSearch}
         >
-          <SearchIcon /> 搜索资料
-        </button>
+          搜索资料
+        </Button>
       </div>
 
       <div className="nkb-ov-stats" data-nkb-ov-stats="" role="group" aria-label="知识库数量概览">
@@ -259,7 +183,7 @@ export function KnowledgeOverview({
                 </span>
                 <span className="nkb-ov-row__meta">
                   <span className="nkb-ov-row__count">{countLabel}</span>
-                  <ArrowIcon />
+                  <IconChevronRightOutlineRegular size={15} />
                 </span>
               </button>
             </li>
@@ -270,12 +194,10 @@ export function KnowledgeOverview({
       <details className="nkb-ov-more" data-nkb-more="">
         <summary>更多入口（总控台 · 技能库）</summary>
         <div className="nkb-ov-more__body">
-          <button type="button" className="nkb-btn nkb-btn--sm" onClick={onOpenHome} data-nkb-more-home="">
-            总控台
-          </button>
-          <button type="button" className="nkb-btn nkb-btn--sm" onClick={onOpenSkills} data-nkb-more-skills="">
+          <Button variant="ghost" size="sm" onClick={onOpenHome} data-nkb-more-home="">总控台</Button>
+          <Button variant="ghost" size="sm" onClick={onOpenSkills} data-nkb-more-skills="">
             技能库{model.skillsCount !== null ? `（${model.skillsCount} 项本地收录）` : ''}
-          </button>
+          </Button>
           <span className="nkb-ov-more__hint">
             技能库只登记本地 SKILL.md 与版本，不执行脚本、不安装、不启用；文件本身不等于已授权技能。
           </span>
@@ -287,35 +209,71 @@ export function KnowledgeOverview({
 
 export function KnowledgeUnconfiguredView({
   mode,
-  onSetup,
+  root = '',
+  rootLocked = false,
+  dirNames,
+  onInit,
+  onConnect,
+  onChangeRoot,
 }: {
   mode: 'unconfigured' | 'uninitialized'
-  onSetup: () => void
+  root?: string
+  rootLocked?: boolean
+  dirNames?: string[]
+  onInit: () => void
+  onConnect: () => void
+  onChangeRoot: () => void
 }) {
-  const initialized = mode === 'uninitialized'
+  const dirs = Array.isArray(dirNames) && dirNames.length > 0 ? dirNames : DEFAULT_TOP_DIRS
+  const hasRoot = Boolean(root)
   return (
-    <section className="nkb-overview" data-nkb-overview-unconfigured={mode}>
-      <header className="nkb-ov-head">
-        <div className="nkb-ov-title">
-          <span className="nkb-ov-mark" aria-hidden="true">
-            <BookIcon />
-          </span>
-          <div>
-            <h1>知识库</h1>
-            <p>你的资料，按分类放好</p>
-          </div>
-        </div>
-      </header>
-      <div className="nkb-ov-state">
-        <p className="nkb-ov-state__title">{initialized ? '知识库尚未初始化' : '知识库尚未连接'}</p>
-        <p className="nkb-ov-state__text">
-          {initialized
-            ? '已选好知识库位置，但目录还没有按 11 大目录框架初始化。继续检查目录并确认后才会创建缺失目录，不改动已有文件。'
-            : '选择一个本地的绝对目录作为知识库位置。先只读检查目录并展示影响，确认后才会创建缺失目录；取消不会写入任何文件。'}
-        </p>
-        <button type="button" className="nkb-btn nkb-btn--primary" data-nkb-action="setup-root" onClick={onSetup}>
-          {initialized ? '继续初始化知识库' : '选择知识库位置'}
-        </button>
+    <section className="nkb-guide" data-nkb-overview-unconfigured={mode} aria-label="开始使用知识库">
+      <div className="nkb-guide__panel">
+        <header className="nkb-guide__head">
+          <h2 className="nkb-guide__title">开始使用知识库</h2>
+          <p className="nkb-guide__lead">整理 Markdown 资料。初始化只补齐缺失目录，不会改动已有文件。</p>
+        </header>
+        <ol className="nkb-guide__steps">
+          <li className="nkb-guide__step">
+            <span className="nkb-guide__num" aria-hidden="true">1</span>
+            <div className="nkb-guide__step-body">
+              <span className="nkb-guide__label">库位置</span>
+              <div className="nkb-guide__path-row">
+                <span className={`nkb-guide__path ${hasRoot ? '' : 'is-empty'}`} data-nkb-guide-root="">{hasRoot ? root : '尚未选择知识库位置'}</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onChangeRoot}
+                  disabled={rootLocked}
+                  title={rootLocked ? '当前库位置已由工作台启动配置锁定' : undefined}
+                >{hasRoot ? '更改' : '选择知识库位置'}</Button>
+              </div>
+              {rootLocked ? <span className="nkb-guide__hint">当前位置由工作台或环境变量指定，不能在面板内修改。</span> : null}
+            </div>
+          </li>
+          <li className="nkb-guide__step">
+            <span className="nkb-guide__num" aria-hidden="true">2</span>
+            <div className="nkb-guide__step-body">
+              <details className="nkb-guide__dirs" data-nkb-guide-dirs="">
+                <summary>将创建 {dirs.length} 个目录</summary>
+                <ul>
+                  {dirs.map((name) => <li key={name}>{name}</li>)}
+                </ul>
+              </details>
+              <span className="nkb-guide__hint">已存在的目录会保留，只补齐缺少的部分。</span>
+            </div>
+          </li>
+          <li className="nkb-guide__step">
+            <span className="nkb-guide__num" aria-hidden="true">3</span>
+            <div className="nkb-guide__step-body">
+              <div className="nkb-guide__actions">
+                <Button variant="primary" data-nkb-action="setup-root" onClick={onInit}>初始化知识库</Button>
+                <Button variant="outline" onClick={onConnect}>连接已有知识库</Button>
+              </div>
+              <span className="nkb-guide__hint">继续前会先只读检查目录并展示影响，确认后才会写入。</span>
+            </div>
+          </li>
+        </ol>
       </div>
     </section>
   )
@@ -336,14 +294,12 @@ export function KnowledgeSubHeader({
 }) {
   return (
     <header className="nkb-sub-head" data-nkb-sub-head="">
-      <div className="nkb-sub-head__left">
-        <button type="button" className="nkb-btn nkb-btn--sm nkb-sub-back" onClick={onBack} aria-label={backLabel} {...{ [backAttr]: '' }}>
-          <BackIcon /> {backLabel}
-        </button>
-        <div className="nkb-sub-head__copy">
-          <h1>{title}</h1>
-          {subtitle ? <p>{subtitle}</p> : null}
-        </div>
+      <button type="button" className="wb-back" onClick={onBack} aria-label={backLabel} {...{ [backAttr]: '' }}>
+        <IconChevronLeftOutlineRegular size={15} /> {backLabel}
+      </button>
+      <div className="nkb-sub-head__copy">
+        <h1>{title}</h1>
+        {subtitle ? <p>{subtitle}</p> : null}
       </div>
     </header>
   )
@@ -351,20 +307,10 @@ export function KnowledgeSubHeader({
 
 export function KnowledgeLoadingView() {
   return (
-    <section className="nkb-overview" data-nkb-overview-loading="">
-      <header className="nkb-ov-head">
-        <div className="nkb-ov-title">
-          <span className="nkb-ov-mark" aria-hidden="true">
-            <BookIcon />
-          </span>
-          <div>
-            <h1>知识库</h1>
-          </div>
-        </div>
-      </header>
-      <div className="nkb-ov-state" role="status" aria-live="polite">
-        <span className="nkb-spinner" aria-hidden="true" />
-        <p className="nkb-ov-state__text">正在读取当前空间的知识库状态…</p>
+    <section className="nkb-overview nkb-loading" data-nkb-overview-loading="">
+      <div className="nkb-state-panel" role="status" aria-live="polite">
+        <SkeletonRows rows={5} label="正在读取当前空间的知识库状态…" />
+        <p className="nkb-state-panel__text">正在读取当前空间的知识库状态…</p>
       </div>
     </section>
   )
@@ -379,22 +325,10 @@ export function KnowledgeErrorView({
 }) {
   return (
     <section className="nkb-overview" data-nkb-overview-error-state="">
-      <header className="nkb-ov-head">
-        <div className="nkb-ov-title">
-          <span className="nkb-ov-mark" aria-hidden="true">
-            <BookIcon />
-          </span>
-          <div>
-            <h1>知识库</h1>
-          </div>
-        </div>
-      </header>
-      <div className="nkb-ov-state" role="alert" data-nkb-load-error="">
-        <p className="nkb-ov-state__title">知识库服务暂时不可用</p>
-        <p className="nkb-ov-state__text">{message}</p>
-        <button type="button" className="nkb-btn nkb-btn--primary" onClick={onRetry} data-nkb-retry="">
-          重试连接
-        </button>
+      <div className="nkb-state-panel" role="alert" data-nkb-load-error="">
+        <h2 className="nkb-state-panel__title">知识库服务暂时不可用</h2>
+        <p className="nkb-state-panel__text">{message}</p>
+        <Button variant="primary" onClick={onRetry} data-nkb-retry="">重试连接</Button>
       </div>
     </section>
   )

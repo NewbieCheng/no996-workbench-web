@@ -33,6 +33,7 @@ import { createTeamService, handleTeamRoute } from '../../../server/team/index.t
 import { createPanelService, handlePanelRoute } from '../../../server/panels/index.ts'
 import { createDeliverableService, handleDeliverableRoute } from '../../../server/deliverables/index.ts'
 import { createBusinessRouteHandler } from '../../../server/business/routes.ts'
+import { createTeamInitializer } from './initialize-team.js'
 import { buildCapabilityCatalog } from '../../../server/business/capability-catalog.ts'
 import { readSystemOverview } from '../../../server/business/system-overview.ts'
 import { createStage3Service, handleStage3Route } from '../../../server/business/stage3.ts'
@@ -234,6 +235,8 @@ export function createBusinessRuntime(options = {}) {
   const platform = options.platform ?? process.platform
   const connection = options.connection ?? null
   const resolution = resolveDataRoot(options.config ?? {}, env, platform)
+  const initializeTeam = createTeamInitializer(options.ctx)
+  const lifetime = new AbortController()
 
   let closed = false
   let routeHandler = null
@@ -372,7 +375,11 @@ export function createBusinessRuntime(options = {}) {
       // 3) Reuse the existing domain router/handlers: bounded 64 KiB JSON,
       //    strict schema validation, CAS/idempotency and shared error bodies.
       const method = String(request.method ?? '').toUpperCase()
-      const handled = await routeHandler({
+      const dispatch = url.pathname === `${API_PREFIX}/stage3/initialize`
+        ? createBusinessRouteHandler({ backend: {
+          stage3Route: action => initializeTeam(action, AbortSignal.any([lifetime.signal, admittedPeer.signal])),
+        } }) : routeHandler
+      const handled = await dispatch({
         req: request,
         res: response,
         method,
@@ -400,6 +407,7 @@ export function createBusinessRuntime(options = {}) {
   function close() {
     if (closed) return
     closed = true
+    lifetime.abort()
     routeHandler = null
     services = null
   }
@@ -419,7 +427,7 @@ export function createBusinessRuntime(options = {}) {
  * failure or plugin unload removes every route and releases service references.
  */
 export function install(ctx, config = {}, env = process.env, platform = process.platform) {
-  const runtime = createBusinessRuntime({ config, env, platform, connection: ctx.connection })
+  const runtime = createBusinessRuntime({ config, env, platform, connection: ctx.connection, ctx })
   ctx.effect(() => {
     const disposers = []
     try {

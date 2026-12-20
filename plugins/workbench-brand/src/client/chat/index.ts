@@ -8,9 +8,8 @@
  * 2. Home's visible "AI 对话" launcher calls
  *    `chatDock.toggle({ presentation: 'dock', opener: event.currentTarget })`
  *    (or `open`/`close`/`setPresentation`/`restoreMain`).
- * 3. The registered `shell.overlay` entry owns the outer drawer/floating
- *    container and renders the official `conversation.content` Component
- *    Factory; no shell/home code draws any chat UI.
+ * 3. The official sidebarRight resource provider owns the conversation.
+ *    Without a mounted sidebar, open the same target in uiWorkspace.
  *
  * The returned object also implements `getSnapshot()`/`subscribe()` and pairs
  * with `useNativeChatDock(handle)` for React consumers.

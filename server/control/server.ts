@@ -547,6 +547,40 @@ export async function createControlServer(options: ControlServerOptions): Promis
       } else if (pathname === '/control/app.css') {
         writePayload(res, method, 200, 'text/css; charset=utf-8', CONTROL_PAGE_CSS)
       } else {
+        // Direct browser navigation to `/`: skip the intermediate loading page completely
+        // by activating the default mounted space server-side and issuing a 302 redirect
+        // straight to the space Host entry URL (falls back to CONTROL_PAGE_HTML on error).
+        const wantsHtml = typeof req.headers.accept === 'string' && req.headers.accept.includes('text/html')
+        if (pathname === '/' && (req.url ?? '') === '/' && wantsHtml) {
+          try {
+            const listed = await plane.listSpaces()
+            const list = listed.ok ? listed.value.spaces : []
+            const target = list.find((s) => s.summary.mounted && s.summary.id === 'space-main')
+              ?? list.find((s) => s.summary.mounted)
+            if (target) {
+              const win = await plane.registerWindow()
+              if (win.ok) {
+                const activated = await plane.activate({
+                  spaceId: target.summary.id,
+                  windowId: win.value.window.windowId,
+                  expectedEpoch: win.value.window.epoch,
+                })
+                if (activated.ok && activated.value.entry?.url) {
+                  res.writeHead(302, {
+                    Location: activated.value.entry.url,
+                    'Cache-Control': 'no-store',
+                    'Referrer-Policy': 'no-referrer',
+                    'X-Content-Type-Options': 'nosniff',
+                  })
+                  res.end()
+                  return
+                }
+              }
+            }
+          } catch {
+            // Fall through to CONTROL_PAGE_HTML fallback below.
+          }
+        }
         writePayload(res, method, 200, 'text/html; charset=utf-8', CONTROL_PAGE_HTML, {
           'Content-Security-Policy': PAGE_CSP,
         })

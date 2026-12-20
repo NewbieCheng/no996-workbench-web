@@ -6,7 +6,7 @@
  * - 官方 Host 只加载项目既有的 L0 配置覆盖层与自有插件，不修改 node_modules；
  * - 含凭据的 loginUrl 只保留在内存，经 SpaceInstance.issueEntry 交给控制面激活响应。
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { normalizeDisabledPlugins } from '../../shared/space-contract.ts'
 import type { ControlEntryGrant, SpaceInstance, SpaceRuntimeFactory, SpaceStartRequest } from '../../shared/space-contract.ts'
@@ -28,7 +28,7 @@ export interface WorkbenchPluginSpec {
 
 /**
  * 正式版默认装载的自有插件；目录必须存在并已构建（Host 入口 main，Client 入口 lib/client.js）。
- * 记忆 / 知识库以官方 profile bundle 登记到每个空间（不再写 runtime overlay）；
+ * 记忆 / 知识库 / 团队预设只以官方 profile bundle 登记到每个空间；
  * 品牌 / 业务仍由 runtime overlay 注入。
  *
  * 开发预览包 @no996/workbench-views（27 个离线预览资产）不在生产默认列表中：
@@ -51,7 +51,7 @@ export interface OfficialRuntimeFactoryOptions {
   readonly disabledPlugins?: readonly string[]
   /** 完全关闭自有插件覆盖层（只跑官方原版，用于 P1.5 基线对照）。 */
   readonly disableAllPlugins?: boolean
-  /** 需以官方 profile bundle 登记（可在官方「插件 → 已安装」管理）的插件 id；默认记忆与知识库。 */
+  /** 额外以官方 profile bundle 登记的插件 id；自带的三包不能切回 overlay。 */
   readonly bundlePluginIds?: readonly string[]
   /** 官方 `dsh plugin --profile web add` 超时预算（毫秒）。 */
   readonly bundleRegistrationTimeoutMs?: number
@@ -203,21 +203,27 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
   const globalDisabledIds = [...new Set(options.disabledPlugins ?? [])]
   const globalDisabledSet = new Set(globalDisabledIds)
   const disableAll = options.disableAllPlugins === true
-  const managedIds = new Set(options.bundlePluginIds ?? WORKBENCH_BUNDLE_PLUGIN_IDS)
+  const managedIds = new Set([...WORKBENCH_BUNDLE_PLUGIN_IDS, ...(options.bundlePluginIds ?? [])])
 
   // 同步基线摘要/兼容视图：只看全局选项（disabled 记为 skipped），不随空间策略变化。
   const discovered = disableAll
     ? { rows: [], skipped: specs.map((spec) => ({ id: spec.id, reason: 'all-disabled' })) }
     : discoverPluginRows(repoRoot, specs, globalDisabledIds)
 
-  // 插件发现只依赖仓库文件，构造时算一次；禁用/回退/overlay 过滤在每次 start 内按空间策略计算。
+  // 插件发现只依赖仓库文件，构造时算一次；禁用/overlay 过滤在每次 start 内按空间策略计算。
   const resolvedAll = discoverPluginRows(repoRoot, specs, [])
 
   // 受管 bundle 候选：已构建完成的记忆 / 知识库 / 团队预设（基线模式也用于取消既有登记的选择）。
   const bundleCandidates: ManagedBundleEntry[] = []
+  const managedPatches = new Set<string>()
   for (const row of resolvedAll.rows) {
+    // 预览配置可能使用旧别名；以实际包名归一，避免同一 Host 从两个入口激活。
+    if (row.packageName && WORKBENCH_BUNDLE_PLUGIN_IDS.includes(row.packageName)) managedIds.add(row.id)
     if (managedIds.has(row.id) && row.packageName !== null) {
-      bundleCandidates.push({ id: row.id, packageName: row.packageName, pluginDir: row.dir })
+      for (const patch of row.patchPaths) managedPatches.add(realpathSync(patch))
+      if (bundleCandidates.some(entry => entry.packageName === row.packageName)) continue
+      const id = WORKBENCH_BUNDLE_PLUGIN_IDS.includes(row.packageName) ? row.packageName : row.id
+      bundleCandidates.push({ id, packageName: row.packageName, pluginDir: row.dir })
     }
   }
   const managedBundleIds = new Set(bundleCandidates.map((entry) => entry.id))
@@ -253,10 +259,6 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
               .filter((row) => effectiveDisabled.has(row.id) && !(managedIds.has(row.id) && row.packageName !== null))
               .map((row) => ({ id: row.id, reason: 'disabled' })),
           ]
-      // 受管 bundle 即使被禁用也要先登记/安装（保持官方「已安装」列表可见），不在此过滤。
-      const runtimeRows = disableAll
-        ? []
-        : resolvedAll.rows.filter((row) => !effectiveDisabled.has(row.id) || (managedIds.has(row.id) && row.packageName !== null))
       for (const skipped of runtimeSkipped) {
         options.onEvent?.({ type: 'plugin-skipped', spaceId: request.spaceId, detail: `${skipped.id}:${skipped.reason}` })
       }
@@ -307,7 +309,7 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
             action: 'failed' as const,
             installed: false,
             enabled: false,
-            overlayFallback: !disableAll && !effectiveDisabled.has(entry.id),
+            overlayFallback: false,
             reason: 'registration-exception',
           }))
         }
@@ -324,28 +326,20 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
         if (!same) writePolicyDisabledBundles(request.state, nextTracked)
       }
 
-      const outcomeById = new Map(outcomes.map((outcome) => [outcome.id, outcome]))
       for (const outcome of outcomes) {
-        if (outcome.action === 'failed' && !outcome.overlayFallback) {
+        if (outcome.action === 'failed') {
           options.onEvent?.({ type: 'plugin-skipped', spaceId: request.spaceId, detail: `${outcome.id}:bundle-registration-failed` })
         }
       }
-      // 已以官方 bundle 登记（含停用保留安装）的受管插件不写入 runtime overlay，避免重复加载；
-      // 仅登记失败且未禁用的受管插件回退到 overlay（不伪造官方已安装列表）。
+      // CLI 失败也可能已部分写入 profile。绝不再用绝对路径加载受管包。
       const overlayRows = disableAll
         ? []
-        : runtimeRows.filter((row) => {
-            const managedCandidate = managedIds.has(row.id) && row.packageName !== null
-            if (!managedCandidate) return true
-            const outcome = outcomeById.get(row.id)
-            if (outcome === undefined) return !effectiveDisabled.has(row.id)
-            return outcome.overlayFallback
-          })
+        : resolvedAll.rows.filter(row => !effectiveDisabled.has(row.id) && !managedIds.has(row.id))
 
       const patches: string[] = []
       for (const patch of basePatches) {
         if (!existsSync(patch)) throw new Error(`PNP_NATIVE_BASE_PATCH_MISSING: ${patch}`)
-        patches.push(patch)
+        if (!managedPatches.has(realpathSync(patch))) patches.push(patch)
       }
       if (overlayRows.length > 0) {
         // 每空间独立 workbench，再按空间 id 分子目录，避免不同空间并发启动互相覆盖/读到对方 overlay。
@@ -361,7 +355,7 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
       for (const extra of options.extraPatches ?? []) {
         const resolved = resolve(repoRoot, extra)
         if (!existsSync(resolved)) throw new Error(`PNP_NATIVE_EXTRA_PATCH_MISSING: ${resolved}`)
-        patches.push(resolved)
+        if (!managedPatches.has(realpathSync(resolved))) patches.push(resolved)
       }
 
       const extraEnv = options.envForSpace?.(request) ?? {}

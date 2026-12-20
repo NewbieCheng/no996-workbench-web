@@ -114,11 +114,29 @@ export function apply(ctx: any): void {
     useSectionScroller: () => noopScroller,
   }
 
+  const openSplitChat = (destination: 'sidebar' | 'float'): void => {
+    const sessions = ctx.get?.('sessions')
+    const byId = sessions?.list?.getSnapshot?.()?.byId ?? {}
+    const entries = Object.values(byId) as Array<{ id?: string; retainedBy?: Record<string, number> }>
+    const main = entries.find((e) => typeof e?.id === 'string' && e.id.length > 0 && (e.retainedBy?.mainView ?? 0) > 0)
+      ?? entries.find((e) => typeof e?.id === 'string' && e.id.length > 0)
+    const sr = ctx.get?.('sidebarRight')
+    if (main?.id && typeof sr?.openResource === 'function') {
+      sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(main.id)}`, {
+        kind: 'subagentchat',
+        destination,
+      })
+      return
+    }
+    ctx.layout.selectPanel(null)
+  }
+
   const injectProps = () => ({
     startSession: (workspaceId?: string) => ctx.get('uiWorkspace')?.startSession?.(workspaceId),
     toggleSidebar: () => ctx.layout.toggleSidebar(),
     selectPanel: (id: string | null) => ctx.layout.selectPanel(id),
     setThemePreference: (mode: 'light' | 'dark') => ctx.theme.setTheme(mode),
+    openSplitChat,
     sectionHookContext,
     hooks: {
       panels,

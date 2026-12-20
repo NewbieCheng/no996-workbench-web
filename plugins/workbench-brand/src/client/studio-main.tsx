@@ -8,6 +8,7 @@
 import { useMemo } from 'react'
 import { StudioHost, type StudioActions, type StudioHandoff, type StudioPageId } from './studios/index.ts'
 import type { NativeChatDockHandle } from './chat/index.ts'
+import { teamRootKey } from './stage3/api.ts'
 
 export interface StudioPanelProps {
   pageId: StudioPageId | null
@@ -53,9 +54,11 @@ export function StudioPanel({
       const draftText = handoff.draftText ?? ''
       let placed = false
       if (chatDock) {
-        chatDock.open({ presentation: 'dock' })
+        let root: string | undefined
+        try { root = localStorage.getItem(teamRootKey(spaceId)) || undefined } catch { /* no pin */ }
+        chatDock.open({ presentation: 'dock', target: root })
         const target = chatDock.getSnapshot().target
-        if (target?.kind === 'session' && draftText && writeDraft) {
+        if (target?.kind === 'session' && (!root || target.sessionId === root) && draftText && writeDraft) {
           try { placed = writeDraft(target.sessionId, draftText) } catch { placed = false }
         }
         if (placed) return
@@ -65,10 +68,10 @@ export function StudioPanel({
       await copyHandoffText(draftText)
       openConversation()
     },
-  }), [openWorkbench, openStudio, openConversation, chatDock, writeDraft])
+  }), [openWorkbench, openStudio, openConversation, chatDock, writeDraft, spaceId])
 
   const context = useMemo(() => ({
-    spaceId: spaceId ?? null,
+    spaceId: spaceId ?? undefined,
     projectId: null,
     projectName: null,
     products: [],

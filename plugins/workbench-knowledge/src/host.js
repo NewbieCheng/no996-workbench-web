@@ -55,11 +55,22 @@ const BRIDGE_MAX_HASH_BYTES = 8 * 1024 * 1024
 const BRIDGE_MAX_CANDIDATES = 200
 const MAX_BODY_BYTES = 2 * 1024 * 1024
 const MAX_TEXT_BYTES = 1024 * 1024
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 const MAX_WAIT_MS = 25000
 const DEFAULT_POLL_MS = 2500
 const DEBOUNCE_MS = 120
 const TEXT_EXT = new Set(['.md', '.markdown', '.txt', '.json', '.jsonl', '.yaml', '.yml', '.csv'])
 const EDITABLE_EXT = new Set(['.md', '.markdown', '.txt', '.json', '.jsonl', '.yaml', '.yml', '.csv'])
+const IMAGE_MIME = new Map([
+  ['.png', 'image/png'],
+  ['.jpg', 'image/jpeg'],
+  ['.jpeg', 'image/jpeg'],
+  ['.gif', 'image/gif'],
+  ['.webp', 'image/webp'],
+  ['.avif', 'image/avif'],
+  ['.bmp', 'image/bmp'],
+  ['.svg', 'image/svg+xml'],
+])
 const SKIP_DIRS = new Set([META_DIR, '.git', 'node_modules'])
 const SKIP_DIRS_LOWER = new Set([...SKIP_DIRS].map((entry) => entry.toLowerCase()))
 const RESERVED_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
@@ -323,6 +334,41 @@ function isTextPath(rel) {
 
 function isEditablePath(rel) {
   return EDITABLE_EXT.has(pathExt(rel))
+}
+
+function isImagePath(rel) {
+  return IMAGE_MIME.has(pathExt(rel))
+}
+
+function matchesBytes(buf, bytes, offset = 0) {
+  if (buf.length < offset + bytes.length) return false
+  for (let i = 0; i < bytes.length; i += 1) {
+    if (buf[offset + i] !== bytes[i]) return false
+  }
+  return true
+}
+
+/** Check the declared image extension against the file's leading bytes. */
+function looksLikeImage(ext, buf) {
+  switch (ext) {
+    case '.png': return matchesBytes(buf, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    case '.jpg':
+    case '.jpeg': return matchesBytes(buf, [0xff, 0xd8, 0xff])
+    case '.gif': return matchesBytes(buf, [0x47, 0x49, 0x46, 0x38, 0x37, 0x61]) || matchesBytes(buf, [0x47, 0x49, 0x46, 0x38, 0x39, 0x61])
+    case '.webp': return matchesBytes(buf, [0x52, 0x49, 0x46, 0x46]) && matchesBytes(buf, [0x57, 0x45, 0x42, 0x50], 8)
+    case '.bmp': return matchesBytes(buf, [0x42, 0x4d])
+    case '.avif': {
+      if (!matchesBytes(buf, [0x66, 0x74, 0x79, 0x70], 4)) return false
+      const brand = buf.subarray(8, 12).toString('latin1')
+      return brand === 'avif' || brand === 'avis'
+    }
+    case '.svg': {
+      const head = buf.subarray(0, 4096).toString('utf8').replace(/^\uFEFF/, '').trimStart()
+      if (!/^(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(head)) return false
+      return !/<script[\s>]/i.test(head) && !/<!ENTITY/i.test(head)
+    }
+    default: return false
+  }
 }
 
 function own(object, key) {
@@ -2677,6 +2723,37 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
         case 'GET tree': sendJson(response, 200, await activeLibrary.tree()); return
         case 'GET skills': sendJson(response, 200, { skills: await activeLibrary.skills(), revision: activeLibrary.state.revision, lastScanAt: activeLibrary.lastScanAt }); return
         case 'GET projects': sendJson(response, 200, { projects: await activeLibrary.listProjects(), revision: activeLibrary.state.revision }); return
+        case 'GET raw': {
+          const target = await activeLibrary.resolveSafe(url.searchParams.get('rel'))
+          const ext = pathExt(target.rel)
+          const mime = IMAGE_MIME.get(ext)
+          if (!mime) throw new KnowledgeError(415, 'UNSUPPORTED_MEDIA_TYPE', '仅支持读取图片文件')
+          let info
+          try { info = await stat(target.abs) } catch { throw new KnowledgeError(404, 'ASSET_NOT_FOUND', '图片不存在') }
+          if (!info.isFile()) throw new KnowledgeError(404, 'ASSET_NOT_FOUND', '图片不存在')
+          if (info.size > MAX_IMAGE_BYTES) throw new KnowledgeError(413, 'OVERSIZED_ASSET', '图片超过大小上限')
+          const buf = await readFile(target.abs)
+          if (buf.length > MAX_IMAGE_BYTES) throw new KnowledgeError(413, 'OVERSIZED_ASSET', '图片超过大小上限')
+          if (!looksLikeImage(ext, buf)) throw new KnowledgeError(415, 'UNSUPPORTED_MEDIA_TYPE', '文件内容不是受支持的图片')
+          const etag = `"${sha256(buf)}"`
+          const headers = {
+            'content-type': mime,
+            'cache-control': 'private, max-age=0, must-revalidate',
+            'x-content-type-options': 'nosniff',
+            etag,
+          }
+          if (mime === 'image/svg+xml') {
+            headers['content-security-policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+          }
+          if (request.headers['if-none-match'] === etag) {
+            response.writeHead(304, headers)
+            response.end()
+            return
+          }
+          response.writeHead(200, { ...headers, 'content-length': String(buf.length) })
+          response.end(buf)
+          return
+        }
         case 'POST document/read': sendJson(response, 200, await activeLibrary.readDocument(body.rel)); return
         case 'POST document/save': sendJson(response, 200, await activeLibrary.saveDocument(body.rel, body.content, body.expectedHash)); return
         case 'POST document/create': sendJson(response, 200, await activeLibrary.createDocument(body)); return

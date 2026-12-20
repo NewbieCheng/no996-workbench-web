@@ -1,4 +1,4 @@
-// src/host.js
+// plugins/workbench-knowledge/src/host.js
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, unlinkSync, watch, writeFileSync } from "node:fs";
 import { lstat, mkdir, readFile, readdir, realpath, rename, stat, unlink, writeFile } from "node:fs/promises";
@@ -42,11 +42,22 @@ var BRIDGE_MAX_HASH_BYTES = 8 * 1024 * 1024;
 var BRIDGE_MAX_CANDIDATES = 200;
 var MAX_BODY_BYTES = 2 * 1024 * 1024;
 var MAX_TEXT_BYTES = 1024 * 1024;
+var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 var MAX_WAIT_MS = 25e3;
 var DEFAULT_POLL_MS = 2500;
 var DEBOUNCE_MS = 120;
 var TEXT_EXT = /* @__PURE__ */ new Set([".md", ".markdown", ".txt", ".json", ".jsonl", ".yaml", ".yml", ".csv"]);
 var EDITABLE_EXT = /* @__PURE__ */ new Set([".md", ".markdown", ".txt", ".json", ".jsonl", ".yaml", ".yml", ".csv"]);
+var IMAGE_MIME = /* @__PURE__ */ new Map([
+  [".png", "image/png"],
+  [".jpg", "image/jpeg"],
+  [".jpeg", "image/jpeg"],
+  [".gif", "image/gif"],
+  [".webp", "image/webp"],
+  [".avif", "image/avif"],
+  [".bmp", "image/bmp"],
+  [".svg", "image/svg+xml"]
+]);
 var SKIP_DIRS = /* @__PURE__ */ new Set([META_DIR, ".git", "node_modules"]);
 var SKIP_DIRS_LOWER = new Set([...SKIP_DIRS].map((entry) => entry.toLowerCase()));
 var RESERVED_OBJECT_KEYS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
@@ -275,6 +286,40 @@ function isTextPath(rel) {
 }
 function isEditablePath(rel) {
   return EDITABLE_EXT.has(pathExt(rel));
+}
+function matchesBytes(buf, bytes, offset = 0) {
+  if (buf.length < offset + bytes.length) return false;
+  for (let i = 0; i < bytes.length; i += 1) {
+    if (buf[offset + i] !== bytes[i]) return false;
+  }
+  return true;
+}
+function looksLikeImage(ext, buf) {
+  switch (ext) {
+    case ".png":
+      return matchesBytes(buf, [137, 80, 78, 71, 13, 10, 26, 10]);
+    case ".jpg":
+    case ".jpeg":
+      return matchesBytes(buf, [255, 216, 255]);
+    case ".gif":
+      return matchesBytes(buf, [71, 73, 70, 56, 55, 97]) || matchesBytes(buf, [71, 73, 70, 56, 57, 97]);
+    case ".webp":
+      return matchesBytes(buf, [82, 73, 70, 70]) && matchesBytes(buf, [87, 69, 66, 80], 8);
+    case ".bmp":
+      return matchesBytes(buf, [66, 77]);
+    case ".avif": {
+      if (!matchesBytes(buf, [102, 116, 121, 112], 4)) return false;
+      const brand = buf.subarray(8, 12).toString("latin1");
+      return brand === "avif" || brand === "avis";
+    }
+    case ".svg": {
+      const head = buf.subarray(0, 4096).toString("utf8").replace(/^\uFEFF/, "").trimStart();
+      if (!/^(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(head)) return false;
+      return !/<script[\s>]/i.test(head) && !/<!ENTITY/i.test(head);
+    }
+    default:
+      return false;
+  }
 }
 function own(object, key) {
   return Boolean(object) && Object.prototype.hasOwnProperty.call(object, key);
@@ -2635,6 +2680,41 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
         case "GET projects":
           sendJson(response, 200, { projects: await activeLibrary.listProjects(), revision: activeLibrary.state.revision });
           return;
+        case "GET raw": {
+          const target = await activeLibrary.resolveSafe(url.searchParams.get("rel"));
+          const ext = pathExt(target.rel);
+          const mime = IMAGE_MIME.get(ext);
+          if (!mime) throw new KnowledgeError(415, "UNSUPPORTED_MEDIA_TYPE", "\u4EC5\u652F\u6301\u8BFB\u53D6\u56FE\u7247\u6587\u4EF6");
+          let info;
+          try {
+            info = await stat(target.abs);
+          } catch {
+            throw new KnowledgeError(404, "ASSET_NOT_FOUND", "\u56FE\u7247\u4E0D\u5B58\u5728");
+          }
+          if (!info.isFile()) throw new KnowledgeError(404, "ASSET_NOT_FOUND", "\u56FE\u7247\u4E0D\u5B58\u5728");
+          if (info.size > MAX_IMAGE_BYTES) throw new KnowledgeError(413, "OVERSIZED_ASSET", "\u56FE\u7247\u8D85\u8FC7\u5927\u5C0F\u4E0A\u9650");
+          const buf = await readFile(target.abs);
+          if (buf.length > MAX_IMAGE_BYTES) throw new KnowledgeError(413, "OVERSIZED_ASSET", "\u56FE\u7247\u8D85\u8FC7\u5927\u5C0F\u4E0A\u9650");
+          if (!looksLikeImage(ext, buf)) throw new KnowledgeError(415, "UNSUPPORTED_MEDIA_TYPE", "\u6587\u4EF6\u5185\u5BB9\u4E0D\u662F\u53D7\u652F\u6301\u7684\u56FE\u7247");
+          const etag = `"${sha256(buf)}"`;
+          const headers = {
+            "content-type": mime,
+            "cache-control": "private, max-age=0, must-revalidate",
+            "x-content-type-options": "nosniff",
+            etag
+          };
+          if (mime === "image/svg+xml") {
+            headers["content-security-policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+          }
+          if (request.headers["if-none-match"] === etag) {
+            response.writeHead(304, headers);
+            response.end();
+            return;
+          }
+          response.writeHead(200, { ...headers, "content-length": String(buf.length) });
+          response.end(buf);
+          return;
+        }
         case "POST document/read":
           sendJson(response, 200, await activeLibrary.readDocument(body.rel));
           return;

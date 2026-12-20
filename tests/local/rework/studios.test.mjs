@@ -58,6 +58,15 @@ const studioUi = await loadStudioBundle()
 const React = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
 const renderHost = (props) => renderToStaticMarkup(React.createElement(studioUi.exports.StudioHost, props))
+/**
+ * Legacy working editor still exported for the execution/draft contract tests.
+ * StudioHost now serves the restored Phase-1 UI for these pages, so behavior
+ * tests for the legacy editor mount it directly.
+ */
+const renderLegacy = (pageId, props) => renderToStaticMarkup(React.createElement(
+  pageId === 'titles' ? studioUi.exports.TitlesStudio : studioUi.exports.MomentsStudio,
+  props,
+))
 
 let spaceCounter = 0
 function freshContext(extra = {}) {
@@ -982,7 +991,7 @@ test('runStudioHandoff only calls the host callback once and reports done/error/
 /* --------------------------- SSR tests --------------------------- */
 
 test('SSR disconnected Titles page is honest, editable, accessible and has no fake samples', () => {
-  const html = renderHost({ pageId: 'titles', context: freshContext() })
+  const html = renderLegacy('titles', { pageId: 'titles', context: freshContext() })
   assert.ok(html.includes('data-no996-studio-root=""'))
   assert.ok(html.includes('data-studio-page="titles"'))
   assert.ok(html.includes('data-studio-connected="false"'))
@@ -1026,7 +1035,7 @@ test('SSR disconnected Titles page is honest, editable, accessible and has no fa
 })
 
 test('SSR disconnected Moments page exposes its own form and honest plan-only copy', () => {
-  const html = renderHost({ pageId: 'moments', context: freshContext() })
+  const html = renderLegacy('moments', { pageId: 'moments', context: freshContext() })
   assert.ok(html.includes('data-studio-page="moments"'))
   assert.ok(html.includes('未连接 AI 执行'))
   assert.ok(html.includes('今天想说什么'))
@@ -1049,7 +1058,7 @@ test('SSR disconnected Moments page exposes its own form and honest plan-only co
 
 test('SSR connected vs unavailable adapters switch the primary action honestly', () => {
   const readyAdapter = makeAdapter()
-  const titlesHtml = renderHost({
+  const titlesHtml = renderLegacy('titles', {
     pageId: 'titles',
     context: freshContext({ execution: readyAdapter }),
   })
@@ -1062,14 +1071,14 @@ test('SSR connected vs unavailable adapters switch the primary action honestly',
   assert.ok(titlesHtml.includes('带到 AI 对话'))
   assert.equal(titlesHtml.includes('data-studio-item="'), false)
 
-  const momentsHtml = renderHost({
+  const momentsHtml = renderLegacy('moments', {
     pageId: 'moments',
     context: freshContext({ execution: readyAdapter }),
   })
   assert.ok(momentsHtml.includes('data-studio-connected="true"'))
   assert.ok(momentsHtml.includes('生成朋友圈草稿'))
 
-  const unavailableHtml = renderHost({
+  const unavailableHtml = renderLegacy('titles', {
     pageId: 'titles',
     context: freshContext({
       execution: makeAdapter({ status: () => ({ state: 'unavailable', reason: '当前空间未授权执行' }) }),
@@ -1080,7 +1089,7 @@ test('SSR connected vs unavailable adapters switch the primary action honestly',
   assert.ok(unavailableHtml.includes('当前空间未授权执行'))
   assert.equal(unavailableHtml.includes('data-studio-action="generate"'), false)
 
-  const throwingHtml = renderHost({
+  const throwingHtml = renderLegacy('titles', {
     pageId: 'titles',
     context: freshContext({
       execution: makeAdapter({
@@ -1169,7 +1178,7 @@ test('SSR populated in-memory drafts restore per scope and show edits/versions h
     }
   })
 
-  const html = renderHost({
+  const html = renderLegacy('titles', {
     pageId: 'titles',
     context,
     actions: { onBack: () => {} },
@@ -1204,13 +1213,13 @@ test('SSR populated in-memory drafts restore per scope and show edits/versions h
   assert.ok(html.includes('data-studio-field="topic"'))
 
   // Other projects/spaces must not see project A's draft.
-  const otherHtml = renderHost({ pageId: 'titles', context: otherProject, actions: { onBack: () => {} } })
+  const otherHtml = renderLegacy('titles', { pageId: 'titles', context: otherProject, actions: { onBack: () => {} } })
   assert.equal(otherHtml.includes('手写标题一'), false)
   assert.equal(otherHtml.includes('data-studio-item="'), false)
   assert.ok(otherHtml.includes('data-studio-empty=""'))
   assert.ok(otherHtml.includes('项目：另一项目'))
 
-  const otherSpaceHtml = renderHost({ pageId: 'titles', context: { ...context, spaceId: `${context.spaceId}-other` } })
+  const otherSpaceHtml = renderLegacy('titles', { pageId: 'titles', context: { ...context, spaceId: `${context.spaceId}-other` } })
   assert.equal(otherSpaceHtml.includes('手写标题一'), false)
 
   // Moments with items shows the rewrite trigger, but no fake proposal yet.
@@ -1221,7 +1230,7 @@ test('SSR populated in-memory drafts restore per scope and show edits/versions h
     items: [{ id: 'mm1', text: '朋友圈手写草稿', origin: 'manual', updatedAt: 1 }],
     revision: 1,
   }))
-  const momentsHtml = renderHost({ pageId: 'moments', context: momentsContext })
+  const momentsHtml = renderLegacy('moments', { pageId: 'moments', context: momentsContext })
   assert.ok(momentsHtml.includes('data-studio-rewrite-start="mm1"'))
   assert.ok(momentsHtml.includes('自然一点'))
   assert.ok(momentsHtml.includes('朋友圈手写草稿'))
@@ -1285,9 +1294,11 @@ test('module exports the stable integration surface and bundles only its own fil
   assert.ok(exp.STUDIOS_CSS.includes('prefers-reduced-motion'))
   assert.ok(studioUi.inputs.length >= 10)
   for (const input of studioUi.inputs) {
-    assert.ok(input.startsWith(`${STUDIOS_DIR}/`), `unexpected bundled input: ${input}`)
+    const allowed = input.startsWith(`${STUDIOS_DIR}/`) ||
+      input.startsWith('node_modules/lucide-react/')
+    assert.ok(allowed, `unexpected bundled input: ${input}`)
   }
-  assert.equal(studioUi.inputs.some((input) => input.includes('lucide')), false)
+  assert.ok(studioUi.inputs.some((input) => input.endsWith('/studios/restored/titles.tsx')))
   assert.equal(studioUi.inputs.some((input) => input.includes('src/features/')), false)
 })
 

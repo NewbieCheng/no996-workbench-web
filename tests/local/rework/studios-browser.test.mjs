@@ -31,9 +31,20 @@ import * as Studio from './plugins/workbench-brand/src/client/studios/index.ts'
 
 let root = null
 
+/**
+ * The legacy editor remains exported for its draft/execution contracts.
+ * StudioHost now serves the restored Phase-1 UI, so this browser suite mounts
+ * the legacy working editor directly for the pages it exercises.
+ */
+function LegacyHost(props) {
+  if (props.pageId === 'titles') return React.createElement(Studio.TitlesStudio, props)
+  if (props.pageId === 'moments') return React.createElement(Studio.MomentsStudio, props)
+  return React.createElement(Studio.StudioHost, props)
+}
+
 window.__render = (props) => {
   if (!root) root = createRoot(document.getElementById('root'))
-  root.render(React.createElement(Studio.StudioHost, props))
+  root.render(React.createElement(LegacyHost, props))
 }
 
 window.__unmount = () => {

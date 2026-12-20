@@ -6,3 +6,5 @@
       name: ./probe-plugin.mjs
       config:
         marker: bind06-probe
+    - id: no996-bind06-business
+      name: ../../../../plugins/workbench-business/index.js

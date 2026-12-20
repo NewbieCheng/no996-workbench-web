@@ -83,8 +83,8 @@ export interface BundleRegistrationOutcome {
   readonly action: 'added' | 'repaired' | 'none' | 'failed'
   readonly installed: boolean
   readonly enabled: boolean
-  /** 登记失败且未被禁用时，调用方可回退到 runtime overlay 加载（不会出现在官方已安装列表）。 */
-  readonly overlayFallback: boolean
+  /** 保留原有诊断字段；受管包不允许从 overlay 二次加载。 */
+  readonly overlayFallback: false
   readonly reason?: string
 }
 
@@ -337,7 +337,7 @@ async function withProfileHomeLock<T>(dshHome: string, task: () => Promise<T>): 
  * - 仅在依赖缺失或 node_modules 链接失效时调用官方 CLI（可一次 add 多个目录）；
  * - 已登记且健康的插件不改写选择状态：用户通过官方 UI 停用的状态在重启后保持；
  * - `disabledIds` / `disableAll` 命中的受管 bundle 保留安装但移出 `dsh.profile.bundles`；
- * - CLI 失败或异常时不伪造登记：未禁用的条目返回 overlayFallback=true，由调用方回退 overlay。
+ * - CLI 失败或异常时不伪造登记，也不注入第二个 Host 入口。
  */
 export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Promise<BundleRegistrationOutcome[]> {
   if (input.entries.length === 0) return []
@@ -385,7 +385,7 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
       }
     }
 
-    // 第二轮：重新读取最终状态；禁用/基线只移出 bundles，登记失败时根据实际状态决定回退。
+    // 第二轮：以 profile 实际结果为准，区分首次登记、修复与用户停用。
     const outcomes: BundleRegistrationOutcome[] = []
     for (const entry of entries) {
       const initial = initialStates.get(entry.id)
@@ -396,17 +396,17 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
       let state = inspectProfileBundle(profileDir, entry)
 
       if (state.installed && state.linkValid) {
-        if (isDisabled && state.enabled) {
+        const userDisabled = attempted && initial.installed && !initial.enabled && !shouldRestore
+        if ((isDisabled || userDisabled) && state.enabled) {
           // 与官方「停用」一致：只从 dsh.profile.bundles 移除，依赖、链接和空间数据都保留。
           if (writeProfileBundleSelection(profileDir, entry.packageName, false)) {
-            input.onEvent?.({ type: 'bundle-disabled', id: entry.id, packageName: entry.packageName, detail: input.disableAll ? 'baseline' : 'disabled-by-option' })
+            input.onEvent?.({ type: 'bundle-disabled', id: entry.id, packageName: entry.packageName, detail: userDisabled ? 'user-disabled' : input.disableAll ? 'baseline' : 'disabled-by-option' })
           }
           state = inspectProfileBundle(profileDir, entry)
-        } else if (shouldRestore && !state.enabled) {
-          // 空间策略解除禁用：只恢复此前确实由策略移出、且已安装/链接健康的 bundle。
-          // 用户通过官方插件页停用的 bundle 不在 restoreIds 中，不会被重新勾选。
+        } else if (!isDisabled && (shouldRestore || (attempted && !userDisabled)) && !state.enabled) {
+          // 首装默认启用，或恢复原先启用的受损链接。用户主动停用过的选择保持不变。
           if (writeProfileBundleSelection(profileDir, entry.packageName, true)) {
-            input.onEvent?.({ type: 'bundle-enabled', id: entry.id, packageName: entry.packageName, detail: 'policy-restored' })
+            input.onEvent?.({ type: 'bundle-enabled', id: entry.id, packageName: entry.packageName, detail: shouldRestore ? 'policy-restored' : 'default-enabled' })
           }
           state = inspectProfileBundle(profileDir, entry)
         }
@@ -441,14 +441,13 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
           // 只读/损坏 manifest：交由后续官方 Host 启动失败明确暴露，不伪造成功。
         }
       }
-      const overlayFallback = !isDisabled
       outcomes.push({
         id: entry.id,
         packageName: entry.packageName,
         action: input.disableAll ? 'none' : 'failed',
         installed: state.installed,
         enabled: state.enabled,
-        overlayFallback,
+        overlayFallback: false,
         reason: input.disableAll ? 'baseline' : (addFailure ?? (attempted ? 'bundle-not-registered' : 'dependency-missing')),
       })
     }

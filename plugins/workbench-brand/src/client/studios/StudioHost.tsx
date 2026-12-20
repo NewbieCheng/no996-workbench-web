@@ -18,6 +18,16 @@ import { DigitalHumanStudio, MaterialsStudio, VoiceStudio } from './pages/media.
 import { PersonaStudio, PositionStudio, ProductHubStudio } from './pages/foundation.tsx'
 import { DetailPageStudio, PosterRemakeStudio, PostersStudio, ProductImagesStudio } from './pages/visual.tsx'
 import { CopyStudio, LiveScriptStudio, VideoScriptStudio, WechatStudio, XiaohongshuStudio } from './pages/content.tsx'
+import { RestoredTitlesStudio } from './restored/titles.tsx'
+import { RestoredMomentsStudio } from './restored/moments.tsx'
+import { RestoredVideoScriptStudio, RestoredLiveScriptStudio } from './restored/script-lab.tsx'
+import { RestoredPersonaStudio } from './restored/persona.tsx'
+import { RestoredPositionStudio } from './restored/position.tsx'
+import { RestoredXiaohongshuStudio } from './restored/xiaohongshu.tsx'
+import { RestoredWechatStudio } from './restored/wechat-article.tsx'
+import { RestoredVoiceStudio } from './restored/voice.tsx'
+import { RestoredDigitalHumanStudio } from './restored/digital-human.tsx'
+import { RestoredExtensionStudio } from './restored/extension.tsx'
 import { StudioIcon } from './icons.tsx'
 import { useStudioStyle } from './useStudioStyle.ts'
 import type { StudioActions, StudioHostProps, StudioPageProps } from './types.ts'
@@ -171,29 +181,32 @@ export function StudioHost({ pageId, context, actions, injectStyle = true }: Stu
   if (!page) {
     return <StudioMissing rawId={String(pageId)} actions={actions} injectStyle={injectStyle} />
   }
+  // Local drafts are scoped by space + project (and page). Remounting the
+  // restored page on scope change prevents drafts from leaking across spaces.
+  const restoredScopeKey = `${page.pageId}:${context?.spaceId ?? ''}:${context?.projectId ?? ''}`
   if (page.pageId === 'titles') {
-    return <TitlesStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredTitlesStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'moments') {
-    return <MomentsStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredMomentsStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'voice') {
-    return <VoiceStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredVoiceStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'digital-human') {
-    return <DigitalHumanStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredDigitalHumanStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'extension') {
-    return <MaterialsStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredExtensionStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'persona') {
-    return <PersonaStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredPersonaStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'product-hub') {
     return <ProductHubStudio context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'position') {
-    return <PositionStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredPositionStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'product-images') {
     return <ProductImagesStudio context={context} actions={actions} injectStyle={injectStyle} />
@@ -208,16 +221,16 @@ export function StudioHost({ pageId, context, actions, injectStyle = true }: Stu
     return <DetailPageStudio context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'video-script') {
-    return <VideoScriptStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredVideoScriptStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'live-script') {
-    return <LiveScriptStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredLiveScriptStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'xiaohongshu') {
-    return <XiaohongshuStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredXiaohongshuStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'wechat-article') {
-    return <WechatStudio context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredWechatStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'copy') {
     return <CopyStudio context={context} actions={actions} injectStyle={injectStyle} />

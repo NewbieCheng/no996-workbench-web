@@ -596,7 +596,7 @@ export function visibleSeats(input: VisibleSeatsInput | null | undefined): Visib
     }
     let memberLabel: string | undefined
     if (memberId !== rootSessionId) {
-      const found = memberById.get(memberId) ?? []
+      const found: IslandMemberIdentityInput[] = memberById.get(memberId) ?? []
       if (found.length === 0) {
         issue('member-not-in-root')
         continue
@@ -605,7 +605,7 @@ export function visibleSeats(input: VisibleSeatsInput | null | undefined): Visib
         issue('duplicate-member')
         continue
       }
-      const member = found[0]
+      const member: IslandMemberIdentityInput = found[0]
       if (member.rootSessionId !== undefined && member.rootSessionId !== rootSessionId) {
         issue('root-mismatch')
         continue

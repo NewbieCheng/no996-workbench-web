@@ -1,13 +1,28 @@
 /**
  * Overview-first 记忆 presentation components.
  *
- * The first screen only shows: the small brain mark + title, real overview
- * numbers derived from the Host snapshot, the five category/update rows, and
- * one primary action. Existing search/detail/proposal/history/engine views
- * stay in secondary screens; data roots and engine explanations live in the
- * settings screen instead of the landing screen.
+ * The first screen only shows: one quiet header line with the title and the
+ * primary action, a single-row numeric strip derived from the Host snapshot,
+ * the category/update rows, and a real empty-state hint. Existing
+ * search/detail/proposal/history/engine views stay in secondary screens; data
+ * roots and engine explanations live in the settings screen instead of the
+ * landing screen.
  */
 import type { ReactNode } from 'react'
+import {
+  Button,
+  IconChevronLeftOutlineRegular,
+  IconChevronRightOutlineRegular,
+  IconDatabaseOutlineRegular,
+  IconFolderOpenOutlineRegular,
+  IconPlusOutlineRegular,
+  IconRefreshOutlineRegular,
+  IconSlidersTwoOutlineRegular,
+  IconSparkleRegular,
+  IconUserOutlineRegular,
+  IconWarningOutlineRegular,
+} from '@deepseek-ai/dsh-client-ui-primitives'
+import { Banner, EmptyState, SkeletonRows } from '../../../../shared/workbench-ui/client/ui'
 import {
   OVERVIEW_CATEGORIES,
   memoryCategoryLabel,
@@ -22,95 +37,33 @@ function formatOverviewTime(iso?: string | null): string {
   return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
-function BrainIcon({ size = 20 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9.5 4.2a3.2 3.2 0 0 0-5 2.5 3 3 0 0 0-1 5.7A3.1 3.1 0 0 0 5.4 18a3 3 0 0 0 5.7-1.2V6.2a2 2 0 0 0-1.6-2Z" />
-      <path d="M14.5 4.2a3.2 3.2 0 0 1 5 2.5 3 3 0 0 1 1 5.7A3.1 3.1 0 0 1 18.6 18a3 3 0 0 1-5.7-1.2V6.2a2 2 0 0 1 1.6-2Z" />
-      <path d="M7.5 9.5h2.2M7 13.2h2.6M14.3 9.5h2.2M14.4 13.2H17" />
-    </svg>
-  )
-}
-
-function PlusIcon({ size = 15 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  )
-}
-
-function ArrowIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="m9 5.5 6.5 6.5L9 18.5" />
-    </svg>
-  )
-}
-
-function BackIcon({ size = 15 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M15 5.5 8 12l7 6.5" />
-    </svg>
-  )
-}
-
-function ProfileIcon({ size = 19 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="4" y="3.5" width="16" height="17" rx="3" />
-      <circle cx="12" cy="9.5" r="2.4" />
-      <path d="M8 17c.7-1.5 2.1-2.3 4-2.3s3.3.8 4 2.3" />
-    </svg>
-  )
-}
-
-function PreferenceIcon({ size = 19 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h8M16 17h4" />
-      <circle cx="16" cy="7" r="2" />
-      <circle cx="10" cy="12" r="2" />
-      <circle cx="14" cy="17" r="2" />
-    </svg>
-  )
-}
-
-function BusinessIcon({ size = 19 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H11l1.8 2H17.5A2.5 2.5 0 0 1 20 9.5v7A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-9Z" />
-      <path d="M8 12.5h8M8 15.5h5" />
-    </svg>
-  )
-}
-
-function ExperienceIcon({ size = 19 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 3.5 14.6 8l5 .8-3.6 3.5.9 5-4.9-2.6-4.9 2.6.9-5L4.4 8.8l5-.8L12 3.5Z" />
-      <path d="M8.5 20.5h7" />
-    </svg>
-  )
-}
-
-function UpdatesIcon({ size = 19 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 8.7" />
-      <path d="M4.5 4.5v4.2h4.2" />
-      <path d="M12 8v4.4l3 1.7" />
-    </svg>
-  )
-}
-
 function categoryIcon(key: MemoryCategoryKey): ReactNode {
-  if (key === 'profile') return <ProfileIcon />
-  if (key === 'preference') return <PreferenceIcon />
-  if (key === 'business') return <BusinessIcon />
-  if (key === 'experience') return <ExperienceIcon />
-  return <UpdatesIcon />
+  if (key === 'profile') return <IconUserOutlineRegular size={16} />
+  if (key === 'preference') return <IconSlidersTwoOutlineRegular size={16} />
+  if (key === 'business') return <IconFolderOpenOutlineRegular size={16} />
+  if (key === 'experience') return <IconSparkleRegular size={16} />
+  return <IconRefreshOutlineRegular size={16} />
+}
+
+function MemoryPageHeader({
+  subtitle,
+  actions,
+}: {
+  subtitle?: string
+  actions?: ReactNode
+}) {
+  return (
+    <header className="wb-header nwm-page-head" data-nwm-overview-head="">
+      <div className="wb-header__row">
+        <div className="wb-header__left">
+          <h1 className="wb-header__title">记忆</h1>
+          {subtitle ? <p className="wb-header__subtitle">{subtitle}</p> : null}
+        </div>
+        {actions ? <div className="wb-header__actions">{actions}</div> : null}
+      </div>
+      <div className="wb-header__rule" />
+    </header>
+  )
 }
 
 export function MemoryOverview({
@@ -144,42 +97,43 @@ export function MemoryOverview({
 
   return (
     <section className="nwm-overview" data-nwm-overview="" aria-label="记忆概览">
-      <header className="nwm-ov-head">
-        <div className="nwm-ov-title">
-          <span className="nwm-ov-mark" aria-hidden="true">
-            <BrainIcon />
-          </span>
-          <div>
-            <h1>记忆</h1>
-            <p>AI 学到的偏好、事实与经验</p>
-          </div>
-        </div>
-        {canCreate ? (
-          <button
-            type="button"
-            className="nwm-btn nwm-btn--primary nwm-ov-primary"
-            data-nwm-action="new-memory"
-            onClick={onStartCreate}
-          >
-            <PlusIcon /> {entryCount === 0 ? '新建第一条记忆' : '新建记忆'}
-          </button>
-        ) : null}
-      </header>
+      <MemoryPageHeader
+        subtitle="AI 学到的偏好、事实与经验"
+        actions={
+          canCreate ? (
+            <Button
+              variant="primary"
+              size="md"
+              data-nwm-action="new-memory"
+              onClick={onStartCreate}
+              icon={<IconPlusOutlineRegular size={16} />}
+            >
+              {entryCount === 0 ? '新建第一条记忆' : '新建记忆'}
+            </Button>
+          ) : null
+        }
+      />
 
       {refreshError ? (
-        <div className="nwm-notice nwm-notice--error" role="alert" data-nwm-overview-error="">
-          <span>刷新失败：{refreshError}</span>
-          {onRetry ? (
-            <button type="button" className="nwm-link" onClick={onRetry}>
-              重试
-            </button>
-          ) : null}
-        </div>
+        <Banner
+          tone="error"
+          role="alert"
+          data-nwm-overview-error=""
+          action={
+            onRetry ? (
+              <Button variant="outline" size="sm" onClick={onRetry}>
+                重试
+              </Button>
+            ) : null
+          }
+        >
+          刷新失败：{refreshError}
+        </Banner>
       ) : null}
       {notice ? (
-        <div className="nwm-notice" role="status" data-nwm-overview-notice="">
-          <span>{notice}</span>
-        </div>
+        <Banner tone="info" role="status" data-nwm-overview-notice="">
+          {notice}
+        </Banner>
       ) : null}
 
       <div className="nwm-ov-stats" data-nwm-ov-stats="" role="group" aria-label="记忆数量概览">
@@ -196,6 +150,19 @@ export function MemoryOverview({
           <span className="nwm-ov-stat__hint">{model.archived ? `另有 ${model.archived} 条归档` : '生效中的正式记忆'}</span>
         </button>
 
+        <button
+          type="button"
+          className="nwm-ov-stat"
+          data-nwm-stat="pending"
+          onClick={onOpenPending}
+          disabled={model.pending === null}
+          aria-label={model.pending === null ? '待确认记忆暂不可用' : `待确认记忆 ${model.pending} 条，查看提案`}
+        >
+          <span className="nwm-ov-stat__value" data-nwm-stat-value="pending">{model.pending === null ? '—' : model.pending}</span>
+          <span className="nwm-ov-stat__label">待确认</span>
+          <span className="nwm-ov-stat__hint">接受后才写入正式库</span>
+        </button>
+
         {model.caseStat.available ? (
           <button
             type="button"
@@ -209,24 +176,11 @@ export function MemoryOverview({
             <span className="nwm-ov-stat__hint">明确标记为案例</span>
           </button>
         ) : null}
-
-        <button
-          type="button"
-          className="nwm-ov-stat"
-          data-nwm-stat="pending"
-          onClick={onOpenPending}
-          disabled={model.pending === null}
-          aria-label={model.pending === null ? '待确认记忆暂不可用' : `待确认记忆 ${model.pending} 条，查看提案`}
-        >
-          <span className="nwm-ov-stat__value" data-nwm-stat-value="pending">{model.pending === null ? '—' : model.pending}</span>
-          <span className="nwm-ov-stat__label">待确认记忆</span>
-          <span className="nwm-ov-stat__hint">接受后才写入正式库</span>
-        </button>
       </div>
 
       {emptyLibrary ? (
         <p className="nwm-ov-empty-hint" role="status" data-nwm-overview-empty="">
-          当前还没有正式记忆。可以点击「新建第一条记忆」，或在对话中产生的提案会先进入「待确认记忆」。
+          当前还没有正式记忆。可以点击「新建第一条记忆」，或在对话中产生的提案会先进入「待确认」。
         </p>
       ) : null}
 
@@ -250,8 +204,8 @@ export function MemoryOverview({
                   <span className="nwm-ov-row__desc">{category.summary}</span>
                 </span>
                 <span className="nwm-ov-row__meta">
-                  <span className="nwm-ov-row__count">{count === null ? '—' : count}</span>
-                  <ArrowIcon />
+                  <span className="nwm-ov-row__count wb-count">{count === null ? '—' : count}</span>
+                  <IconChevronRightOutlineRegular size={16} className="nwm-ov-row__chevron" />
                 </span>
               </button>
             </li>
@@ -266,15 +220,15 @@ export function MemoryOverview({
             aria-label={`记忆更新记录${updatesCount === null ? '' : ` ${updatesCount} 条`}，查看列表`}
           >
             <span className="nwm-ov-row__icon" aria-hidden="true">
-              <UpdatesIcon />
+              <IconRefreshOutlineRegular size={16} />
             </span>
             <span className="nwm-ov-row__copy">
               <span className="nwm-ov-row__name">记忆更新记录</span>
               <span className="nwm-ov-row__desc">修改时间、历史版本与学习来源</span>
             </span>
             <span className="nwm-ov-row__meta">
-              <span className="nwm-ov-row__count">{updatesCount === null ? '—' : updatesCount}</span>
-              <ArrowIcon />
+              <span className="nwm-ov-row__count wb-count">{updatesCount === null ? '—' : updatesCount}</span>
+              <IconChevronRightOutlineRegular size={16} className="nwm-ov-row__chevron" />
             </span>
           </button>
         </li>
@@ -295,23 +249,25 @@ export function MemorySecondaryHeader({
   actions?: ReactNode
 }) {
   return (
-    <header className="nwm-sub-head" data-nwm-secondary-head="">
-      <div className="nwm-sub-head__left">
-        <button
-          type="button"
-          className="nwm-btn nwm-btn--ghost nwm-sub-back"
-          onClick={onBack}
-          data-nwm-secondary-back=""
-          aria-label="返回记忆概览"
-        >
-          <BackIcon /> 返回概览
-        </button>
-        <div className="nwm-sub-head__copy">
-          <h1>{title}</h1>
-          {subtitle ? <p>{subtitle}</p> : null}
+    <header className="wb-header nwm-sub-head" data-nwm-secondary-head="">
+      <div className="wb-header__row">
+        <div className="wb-header__left">
+          <button
+            type="button"
+            className="wb-back nwm-sub-back"
+            onClick={onBack}
+            data-nwm-secondary-back=""
+            aria-label="返回记忆概览"
+          >
+            <IconChevronLeftOutlineRegular size={16} />
+            返回
+          </button>
+          <h1 className="wb-header__title">{title}</h1>
+          {subtitle ? <p className="wb-header__subtitle">{subtitle}</p> : null}
         </div>
+        {actions ? <div className="wb-header__actions">{actions}</div> : null}
       </div>
-      {actions ? <div className="nwm-sub-head__actions">{actions}</div> : null}
+      <div className="wb-header__rule" />
     </header>
   )
 }
@@ -319,18 +275,9 @@ export function MemorySecondaryHeader({
 export function MemoryLoadingView() {
   return (
     <section className="nwm-overview" data-nwm-overview-loading="">
-      <header className="nwm-ov-head">
-        <div className="nwm-ov-title">
-          <span className="nwm-ov-mark" aria-hidden="true">
-            <BrainIcon />
-          </span>
-          <div>
-            <h1>记忆</h1>
-          </div>
-        </div>
-      </header>
+      <MemoryPageHeader />
       <div className="nwm-ov-state" role="status" aria-live="polite">
-        <span className="nwm-spinner" aria-hidden="true" />
+        <SkeletonRows rows={3} label="正在读取当前空间的记忆状态…" />
         <p className="nwm-ov-state__text">正在读取当前空间的记忆状态…</p>
       </div>
     </section>
@@ -348,22 +295,18 @@ export function MemoryErrorView({
 }) {
   return (
     <section className="nwm-overview" data-nwm-overview-error-state="">
-      <header className="nwm-ov-head">
-        <div className="nwm-ov-title">
-          <span className="nwm-ov-mark" aria-hidden="true">
-            <BrainIcon />
-          </span>
-          <div>
-            <h1>记忆</h1>
-          </div>
-        </div>
-      </header>
+      <MemoryPageHeader />
       <div className="nwm-ov-state" role="alert">
-        <p className="nwm-ov-state__title">{title}</p>
-        <p className="nwm-ov-state__text">{message}</p>
-        <button type="button" className="nwm-btn nwm-btn--primary" onClick={onRetry} data-nwm-overview-retry="">
-          重试
-        </button>
+        <EmptyState
+          icon={<IconWarningOutlineRegular size={20} />}
+          title={title}
+          hint={message}
+          action={
+            <Button variant="primary" size="md" onClick={onRetry} data-nwm-overview-retry="">
+              重试
+            </Button>
+          }
+        />
       </div>
     </section>
   )
@@ -378,32 +321,27 @@ export function MemoryUnconfiguredView({
 }) {
   return (
     <section className="nwm-overview" data-nwm-overview-unconfigured="">
-      <header className="nwm-ov-head">
-        <div className="nwm-ov-title">
-          <span className="nwm-ov-mark" aria-hidden="true">
-            <BrainIcon />
-          </span>
-          <div>
-            <h1>记忆</h1>
-            <p>AI 学到的偏好、事实与经验</p>
-          </div>
-        </div>
-      </header>
+      <MemoryPageHeader subtitle="AI 学到的偏好、事实与经验" />
       <div className="nwm-ov-state">
-        <p className="nwm-ov-state__title">记忆尚未连接</p>
-        <p className="nwm-ov-state__text">
-          {locked
-            ? '数据根由当前空间的 Host 配置或环境变量指定，但仍未连接。可以先查看来源与校验结果。'
-            : '选择当前空间的记忆数据根后，MyBrain 正式库与自动记忆才能开始工作。保存前不会复制或删除已有数据。'}
-        </p>
-        <button
-          type="button"
-          className="nwm-btn nwm-btn--primary"
-          data-nwm-action="setup-root"
-          onClick={onOpenSetup}
-        >
-          {locked ? '查看数据根说明' : '设置记忆位置'}
-        </button>
+        <EmptyState
+          icon={<IconDatabaseOutlineRegular size={20} />}
+          title="记忆尚未连接"
+          hint={
+            locked
+              ? '数据根由当前空间的 Host 配置或环境变量指定，但仍未连接。可以先查看来源与校验结果。'
+              : '选择当前空间的记忆数据根后，MyBrain 正式库与自动记忆才能开始工作。保存前不会复制或删除已有数据。'
+          }
+          action={
+            <Button
+              variant="primary"
+              size="md"
+              data-nwm-action="setup-root"
+              onClick={onOpenSetup}
+            >
+              {locked ? '查看数据根说明' : '设置记忆位置'}
+            </Button>
+          }
+        />
       </div>
     </section>
   )
@@ -434,30 +372,42 @@ export function MemoryUpdatesView({
         onBack={onBack}
         actions={
           <>
-            <button type="button" className="nwm-btn nwm-btn--ghost" onClick={onOpenTraces} data-nwm-updates-open-traces="">
+            <Button variant="outline" size="sm" onClick={onOpenTraces} data-nwm-updates-open-traces="">
               召回与自动记忆
-            </button>
-            <button type="button" className="nwm-btn nwm-btn--ghost" onClick={onOpenSettings} data-nwm-updates-open-settings="">
+            </Button>
+            <Button variant="outline" size="sm" onClick={onOpenSettings} data-nwm-updates-open-settings="">
               数据根与设置
-            </button>
+            </Button>
           </>
         }
       />
 
-      <div className="nwm-panel">
+      <div className="wb-surface nwm-panel">
         <div className="nwm-panel__head">
           <div>
             <h2>最近修改的正式记忆</h2>
             <p>来自 MyBrain 快照的正式版本时间，按更新时间倒序。</p>
           </div>
           {onRetry ? (
-            <button type="button" className="nwm-btn nwm-btn--ghost nwm-btn--sm" onClick={onRetry}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onRetry}
+              icon={<IconRefreshOutlineRegular size={15} />}
+            >
               刷新
-            </button>
+            </Button>
           ) : null}
         </div>
         {recent.length === 0 ? (
-          <p className="nwm-muted" data-nwm-updates-recent-empty="">还没有正式记忆条目。</p>
+          <div data-nwm-updates-recent-empty="">
+            <EmptyState
+              compact
+              icon={<IconDatabaseOutlineRegular size={20} />}
+              title="还没有正式记忆条目"
+              hint="新建第一条记忆后会在这里显示最近修改的正式版本。"
+            />
+          </div>
         ) : (
           <ul className="nwm-update-list" data-nwm-updates-recent="">
             {recent.map((doc) => (
@@ -480,7 +430,7 @@ export function MemoryUpdatesView({
         )}
       </div>
 
-      <div className="nwm-panel">
+      <div className="wb-surface nwm-panel">
         <div className="nwm-panel__head">
           <div>
             <h2>操作记录</h2>
@@ -488,11 +438,18 @@ export function MemoryUpdatesView({
           </div>
         </div>
         {!updates.available ? (
-          <div className="nwm-notice" role="status" data-nwm-updates-unavailable="">
+          <Banner tone="info" role="status" data-nwm-updates-unavailable="">
             当前快照未返回操作记录，无法确认写入历史；上方仅展示正式记忆的最近修改时间。
-          </div>
+          </Banner>
         ) : updates.items.length === 0 ? (
-          <p className="nwm-muted" data-nwm-updates-empty="">尚无正式写入或审核记录。</p>
+          <div data-nwm-updates-empty="">
+            <EmptyState
+              compact
+              icon={<IconRefreshOutlineRegular size={20} />}
+              title="尚无正式写入或审核记录"
+              hint="写入、接受或拒绝提案后会在这里留下活动记录。"
+            />
+          </div>
         ) : (
           <ul className="nwm-update-list" data-nwm-updates-activity="">
             {updates.items.map((item) => (
@@ -511,14 +468,17 @@ export function MemoryUpdatesView({
         )}
       </div>
 
-      <div className="nwm-notice nwm-updates-note" role="note">
-        <span>
-          版本历史与依据在记忆详情中查看；每轮检索/携带证据在「召回与自动记忆」中查看。召回 traces 只作审计，不是对正式记忆的修改。
-        </span>
-        <button type="button" className="nwm-link" onClick={onOpenTraces}>
-          查看召回与自动记忆
-        </button>
-      </div>
+      <Banner
+        tone="info"
+        className="nwm-updates-note"
+        action={
+          <button type="button" className="wb-link" onClick={onOpenTraces}>
+            查看召回与自动记忆
+          </button>
+        }
+      >
+        版本历史与依据在记忆详情中查看；每轮检索/携带证据在「召回与自动记忆」中查看。召回 traces 只作审计，不是对正式记忆的修改。
+      </Banner>
     </section>
   )
 }

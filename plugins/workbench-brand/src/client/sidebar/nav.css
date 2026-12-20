@@ -243,11 +243,14 @@
 }
 .no996-nav-editor__footerEnd { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 
-.no996-nav-editor button:focus-visible,
+.no996-nav-editor button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--dsw-alias-border-l2, rgba(9, 9, 11, 0.2));
+}
 .no996-nav-editor input:focus-visible,
 .no996-nav-editor select:focus-visible {
-  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #C44812));
-  outline-offset: 2px;
+  outline: none !important;
+  box-shadow: none;
 }
 
 /* Modal layer opened from blank sidebar context menu. */

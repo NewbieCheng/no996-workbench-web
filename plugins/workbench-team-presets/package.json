@@ -1,20 +1,22 @@
 {
   "name": "no996-workbench-team-presets",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "不加班工作台五套组织模板的 29 个官方 DSH Agent 岗位预设声明（静态声明 bundle，不含运行时逻辑、不调用模型）。",
+  "description": "提供团队主管、文本创作、图片生成与独立审核四个预设，复用原生团队共享任务和成员通信。",
   "license": "UNLICENSED",
   "type": "module",
   "main": "index.js",
   "exports": {
     ".": "./index.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "files": [
     "index.js",
     "cordis.patch.yml",
-    "README.md"
+    "README.md",
+    "locale"
   ],
   "engines": {
     "dsh": ">=0.3.0-rc.4 <0.4.0-0"

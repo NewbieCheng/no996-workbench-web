@@ -67,8 +67,9 @@ test('renderPluginOverlay emits absolute quoted host entry paths and escapes sin
   assert.equal(text.includes('\r\n'), false)
 })
 
-test('default plugin list names the five production workbench plugins in stable order and excludes the dev views preview', () => {
+test('default plugin list names the six production workbench plugins in stable order and excludes the dev views preview', () => {
   assert.deepEqual(DEFAULT_WORKBENCH_PLUGINS.map((item) => item.id), [
+    'no996-workbench-sidebar',
     'no996-workbench-brand',
     'no996-workbench-memory',
     'no996-workbench-knowledge',
@@ -406,7 +407,10 @@ test('adapter disabledPlugins installs the managed bundle but leaves it disabled
       'no996-workbench-business',
       TEAM_PRESETS_ID,
     ])
-    assert.deepEqual(factory.pluginSummary.skipped, [{ id: MEMORY_ID, reason: 'disabled' }])
+    assert.deepEqual(factory.pluginSummary.skipped, [
+      { id: 'no996-workbench-sidebar', reason: 'not-installed' },
+      { id: MEMORY_ID, reason: 'disabled' },
+    ])
 
     const request = spaceRequest(root, 'space-a')
     const instance = await factory.runtimeFactory.start(request)
@@ -437,7 +441,7 @@ test('adapter disabledPlugins installs the managed bundle but leaves it disabled
   }
 })
 
-test('adapter registration failure falls back to overlay only for enabled bundles and reports sanitized failure', async () => {
+test('adapter registration failure never injects managed bundles and reports sanitized failure', async () => {
   const root = await mkdtemp(join(tmpdir(), 'no996-adapter-fail-'))
   try {
     const { basePatch } = await writeWorkbenchFixture(root)
@@ -457,9 +461,7 @@ test('adapter registration failure falls back to overlay only for enabled bundle
     assert.equal(existsSync(join(request.dshHome, 'profiles', 'web', 'package.json')), false)
     assert.deepEqual(captures[0].overlayIds, [
       'no996-workbench-brand',
-      KNOWLEDGE_ID,
       'no996-workbench-business',
-      TEAM_PRESETS_ID,
     ])
     const failed = events.find((event) => event.type === 'bundle-failed')
     assert.ok(failed?.detail?.includes('<DSH_HOME>'))
@@ -739,6 +741,7 @@ test('global disabledPlugins has priority and unions with per-space policy', asy
     // 同步基线摘要仍反映全局选项。
     assert.deepEqual(factory.pluginSummary.rows.map((row) => row.id), [KNOWLEDGE_ID, 'no996-workbench-business', TEAM_PRESETS_ID])
     assert.deepEqual(factory.pluginSummary.skipped, [
+      { id: 'no996-workbench-sidebar', reason: 'not-installed' },
       { id: 'no996-workbench-brand', reason: 'disabled' },
       { id: MEMORY_ID, reason: 'disabled' },
     ])
@@ -777,7 +780,7 @@ test('global disabledPlugins has priority and unions with per-space policy', asy
   }
 })
 
-test('bundle registration failure under per-space policy falls back only for enabled bundles and marks policy-disabled ones skipped', async () => {
+test('bundle registration failure under per-space policy skips managed overlays in both spaces', async () => {
   const root = await mkdtemp(join(tmpdir(), 'no996-adapter-policy-fallback-'))
   try {
     const { basePatch } = await writeWorkbenchFixture(root)
@@ -800,14 +803,13 @@ test('bundle registration failure under per-space policy falls back only for ena
     const instanceB = await factory.runtimeFactory.start(requestB)
     const captureA = captures.find((item) => item.spaceId === 'space-a')!
     const captureB = captures.find((item) => item.spaceId === 'space-b')!
-    // 登记失败：未禁用的受管 bundle 回退到 overlay；被空间策略禁用的记忆不回退/不加载。
-    assert.deepEqual(captureA.overlayIds, ['no996-workbench-brand', KNOWLEDGE_ID, 'no996-workbench-business', TEAM_PRESETS_ID])
-    assert.deepEqual(captureB.overlayIds, ['no996-workbench-brand', MEMORY_ID, KNOWLEDGE_ID, 'no996-workbench-business', TEAM_PRESETS_ID])
+    assert.deepEqual(captureA.overlayIds, ['no996-workbench-brand', 'no996-workbench-business'])
+    assert.deepEqual(captureB.overlayIds, captureA.overlayIds)
     assert.equal(captureA.overlayIds.includes(MEMORY_ID), false)
     assert.equal(existsSync(join(requestA.dshHome, 'profiles', 'web', 'package.json')), false)
     assert.equal(existsSync(join(requestB.dshHome, 'profiles', 'web', 'package.json')), false)
     assert.ok(events.some((event) => event.spaceId === 'space-a' && event.type === 'plugin-skipped' && event.detail === `${MEMORY_ID}:bundle-registration-failed`))
-    assert.equal(events.some((event) => event.spaceId === 'space-b' && event.type === 'plugin-skipped' && event.detail === `${MEMORY_ID}:bundle-registration-failed`), false)
+    assert.ok(events.some((event) => event.spaceId === 'space-b' && event.type === 'plugin-skipped' && event.detail === `${MEMORY_ID}:bundle-registration-failed`))
     assert.ok(events.some((event) => event.spaceId === 'space-a' && event.type === 'bundle-failed' && event.detail?.includes('<DSH_HOME>') === true))
     assert.equal(events.some((event) => event.detail?.includes(requestA.dshHome) === true), false)
     await instanceA.close()

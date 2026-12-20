@@ -14,17 +14,11 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import YAML from 'yaml'
-import {
-  STAGE3_PRESET_ENTRIES,
-  STAGE3_TEAM_TEMPLATES,
-  getStage3Template,
-  validateStage3Template,
-} from '../../../shared/stage3-contract.ts'
+import { TEAM_PRESETS } from '../../../shared/team-presets.ts'
 import {
   DEFAULT_OUT_DIR,
   PRESET_BUNDLE_FILES,
   PRESET_PACKAGE_NAME,
-  assertStage3ProfessionalMapping,
   buildCordisPatch,
   buildPresetBundleFiles,
   buildPresetIndexJs,
@@ -33,17 +27,12 @@ import {
   buildStage3Persona,
   checkPresetBundle,
 } from '../../../scripts/generate-team-presets.mjs'
-import {
-  STAGE3_ROLE_PROFESSIONAL_MAPPINGS,
-  STAGE3_SKILL_ROUTING_CANDIDATES,
-  validateStage3ProfessionalMapping,
-} from '../../../shared/stage3-routing.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..', '..')
 const BUNDLE_DIR = join(REPO_ROOT, 'plugins', 'workbench-team-presets')
 const GENERATOR = join(REPO_ROOT, 'scripts', 'generate-team-presets.mjs')
-const EXPECTED_FILES = ['README.md', 'cordis.patch.yml', 'index.js', 'package.json']
+const EXPECTED_FILES = ['README.md', 'cordis.patch.yml', 'index.js', 'locale', 'package.json']
 
 function readBundleFile(name) {
   return readFileSync(join(BUNDLE_DIR, name), 'utf8')
@@ -70,18 +59,19 @@ test('package.json declares the official static bundle manifest for no996-workbe
   const pkg = JSON.parse(readBundleFile('package.json'))
   assert.equal(pkg.name, 'no996-workbench-team-presets')
   assert.equal(pkg.private, true)
-  assert.equal(pkg.version, '1.0.0')
+  assert.equal(pkg.version, '2.0.0')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.main, 'index.js')
   assert.deepEqual(pkg.exports, {
     '.': './index.js',
     './cordis.patch.yml': './cordis.patch.yml',
+    './locale/*.json': './locale/*.json',
     './package.json': './package.json',
   })
   assert.equal(pkg.dsh.manifestVersion, 1)
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
   assert.equal(pkg.engines.dsh, '>=0.3.0-rc.4 <0.4.0-0')
-  assert.deepEqual(pkg.files, ['index.js', 'cordis.patch.yml', 'README.md'])
+  assert.deepEqual(pkg.files, ['index.js', 'cordis.patch.yml', 'README.md', 'locale'])
   assert.deepEqual(Object.keys(pkg.dsh).sort(), ['bundle', 'manifestVersion'])
   assert.equal(pkg.dependencies, undefined)
   assert.equal(pkg.scripts, undefined)
@@ -103,171 +93,38 @@ test('index.js is an inert Host entry: exports name, empty apply(), no imports o
   assert.deepEqual(Object.keys(loaded).sort(), ['apply', 'name'])
 })
 
-test('cordis.patch.yml parses into one official insert with 29 preset rows, 29 non-empty personas and stable orders', () => {
+test('four native presets are stable, distinct and keep delegation exclusive to the lead', () => {
   const rows = parsePatchRows()
-  assert.equal(rows.length, 29)
-  assert.equal(STAGE3_PRESET_ENTRIES.length, 29)
-
-  const byPresetId = new Map()
-  const rowIds = new Set()
-  for (const row of rows) {
-    assert.equal(typeof row.id, 'string')
-    assert.equal(rowIds.has(row.id), false, `duplicate row id ${row.id}`)
-    rowIds.add(row.id)
+  const ids = ['no996-team-lead', 'no996-text', 'no996-image', 'no996-review']
+  assert.deepEqual(rows.map(row => row.config.id), ids)
+  assert.deepEqual(rows.map(row => row.config.name), ['团队主管', '文本创作', '图片生成', '独立审核'])
+  assert.deepEqual(rows.map(row => row.config.order), [900, 901, 902, 903])
+  for (const [index, row] of rows.entries()) {
+    const { config } = row
+    assert.equal(row.id, `preset-${config.id}`)
     assert.equal(row.name, '@deepseek-ai/dsh-agent-preset')
-    assert.ok(row.config && typeof row.config === 'object')
-    assert.deepEqual(Object.keys(row.config).sort(), ['description', 'id', 'name', 'order', 'plugins'])
-    assert.equal(typeof row.config.id, 'string')
-    assert.equal(byPresetId.has(row.config.id), false, `duplicate config.id ${row.config.id}`)
-    assert.equal(row.id, `preset-${row.config.id}`)
-    assert.match(row.id, /^preset-no996-[a-z0-9]+(?:-[a-z0-9]+)*$/)
-    assert.equal(Number.isInteger(row.config.order), true)
-    byPresetId.set(row.config.id, row)
+    assert.deepEqual(Object.keys(config).sort(), ['description', 'id', 'name', 'order', 'plugins'])
+    assert.ok(config.description.trim())
+    const expected = [
+      { id: 'persona', name: '@deepseek-ai/dsh-persona', config: { prefix: buildStage3Persona(TEAM_PRESETS[index]) } },
+      { id: 'tool-subagent-control', name: '@deepseek-ai/dsh-tool-subagent-control', config: { interrupt: false } },
+    ]
+    if (index === 0) expected.push({
+      id: 'tool-subagent', name: '@deepseek-ai/dsh-tool-subagent',
+      config: { provider: 'spawn', toolName: 'subagent', allowedAgentPresets: ids.slice(1) },
+    })
+    assert.deepEqual(config.plugins, expected)
+    assert.ok(config.plugins[0].config.prefix.startsWith(`你是不加班工作台的${config.name}。`))
   }
-  assert.equal(byPresetId.size, 29)
-
-  const expectedPresetIds = STAGE3_PRESET_ENTRIES.map((entry) => entry.presetId)
-  assert.deepEqual([...byPresetId.keys()], expectedPresetIds, 'row order follows template then role order')
-  assert.deepEqual(
-    rows.map((row) => row.config.order),
-    Array.from({ length: 29 }, (_, index) => 900 + index),
-    'orders are high, contiguous and stable',
-  )
-
-  for (const entry of STAGE3_PRESET_ENTRIES) {
-    const template = getStage3Template(entry.templateId)
-    assert.ok(template)
-    const role = template.roles.find((candidate) => candidate.id === entry.roleId)
-    assert.ok(role)
-    // The embedded template is always valid contract data.
-    assert.equal(validateStage3Template(template).ok, true)
-    const row = byPresetId.get(entry.presetId)
-    assert.ok(row, `missing row for ${entry.presetId}`)
-    assert.equal(row.config.id, role.presetId)
-    assert.equal(row.config.id, `no996-${template.shortId}-${role.id}`)
-    assert.equal(row.config.name, `${role.name} · ${template.name}`)
-    assert.equal(row.config.order, entry.order)
-    assert.equal(typeof row.config.description, 'string')
-    assert.ok(row.config.description.trim().length > 0)
-    assert.ok(row.config.description.includes(entry.presetId))
-    assert.ok(row.config.description.includes(template.name))
-    assert.ok(row.config.description.includes(role.name))
-    assert.ok(row.config.description.includes(template.id))
-
-    assert.ok(Array.isArray(row.config.plugins))
-    const persona = row.config.plugins.find((plugin) => plugin.id === 'persona')
-    assert.ok(persona, `${entry.presetId} has persona plugin`)
-    assert.equal(persona.name, '@deepseek-ai/dsh-persona')
-    assert.ok(persona.config && typeof persona.config === 'object')
-    const prefix = persona.config.prefix
-    assert.equal(typeof prefix, 'string')
-    assert.ok(prefix.trim().length > 0, 'persona prefix must be non-empty')
-    assert.equal(prefix, buildStage3Persona(template, role))
-    assert.ok(prefix.startsWith(`你是${template.name}的${role.name}。`), 'prefix starts with template and role names')
-    for (const section of ['职责：', '工作说明：', '输入：', '输出：', '可用资料与工具：', '验收：', '交接：']) {
-      assert.ok(prefix.includes(section), `${entry.presetId} prefix has ${section}`)
-    }
-    assert.ok(prefix.includes(`职责：${role.duty}`))
-    assert.ok(prefix.includes(role.brief))
-    for (const item of role.inputs) assert.ok(prefix.includes(item), `prefix includes input ${item}`)
-    for (const item of role.outputs) assert.ok(prefix.includes(item), `prefix includes output ${item}`)
-    for (const item of role.acceptance) assert.ok(prefix.includes(item), `prefix includes acceptance ${item}`)
-    for (const targetId of role.handoffTo) {
-      const targetName = template.roles.find((candidate) => candidate.id === targetId).name
-      assert.ok(prefix.includes(targetName), `prefix names handoff target ${targetName}`)
-    }
-    if (role.reviewer) {
-      assert.ok(prefix.includes('独立于作者'))
-      assert.ok(prefix.includes('不修改原稿'))
-    }
-    if (role.lead) {
-      assert.ok(prefix.includes('allowedAgentPresets'))
-      assert.ok(prefix.includes('唯一负责人'))
-    } else {
-      assert.equal(prefix.includes('唯一负责人'), false)
-    }
+  const [lead, text, image, review] = rows.map(row => row.config.plugins[0].config.prefix)
+  for (const keyword of ['按需求自动选择方案', '明确指定或切换', '快速创作', '图文协作', '完整交付', 'team_task_create', 'team_task_update', 'agent_preset', 'send_message', ...ids.slice(1)]) {
+    assert.ok(lead.includes(keyword), keyword)
   }
-})
-
-test('only the five leads declare official tool-subagent with allowedAgentPresets limited to their own template non-lead roles', () => {
-  const rows = parsePatchRows()
-  const rowIds = new Set(rows.map((row) => row.config.id))
-  const allowedPluginNames = new Set([
-    '@deepseek-ai/dsh-persona',
-    '@deepseek-ai/dsh-tool-subagent-control',
-    '@deepseek-ai/dsh-tool-subagent',
-  ])
-  const pluginNameCounts = new Map()
-  for (const row of rows) {
-    const template = STAGE3_TEAM_TEMPLATES.find((candidate) =>
-      candidate.roles.some((role) => role.presetId === row.config.id),
-    )
-    assert.ok(template, `${row.config.id} belongs to a template`)
-    const role = template.roles.find((candidate) => candidate.presetId === row.config.id)
-    const plugins = row.config.plugins
-    assert.equal(Array.isArray(plugins), true)
-    assert.deepEqual(plugins.map((plugin) => plugin.id), role.lead ? ['persona', 'tool-subagent-control', 'tool-subagent'] : ['persona', 'tool-subagent-control'])
-    for (const plugin of plugins) {
-      assert.equal(allowedPluginNames.has(plugin.name), true, `unexpected plugin name ${plugin.name}`)
-      pluginNameCounts.set(plugin.name, (pluginNameCounts.get(plugin.name) ?? 0) + 1)
-    }
-    const persona = plugins[0]
-    assert.equal(persona.id, 'persona')
-    assert.equal(persona.name, '@deepseek-ai/dsh-persona')
-    assert.deepEqual(Object.keys(persona.config), ['prefix'])
-
-    const control = plugins.find((plugin) => plugin.id === 'tool-subagent-control')
-    assert.ok(control)
-    assert.equal(control.name, '@deepseek-ai/dsh-tool-subagent-control')
-    assert.deepEqual(control.config, { interrupt: false })
-
-    const subagent = plugins.find((plugin) => plugin.id === 'tool-subagent')
-    if (!role.lead) {
-      assert.equal(subagent, undefined, `${role.presetId} is not a lead and must not declare tool-subagent`)
-      continue
-    }
-    assert.ok(subagent, `${role.presetId} lead declares tool-subagent`)
-    assert.equal(subagent.name, '@deepseek-ai/dsh-tool-subagent')
-    assert.deepEqual(Object.keys(subagent.config).sort(), ['allowedAgentPresets', 'provider', 'toolName'])
-    assert.equal(subagent.config.provider, 'spawn')
-    assert.equal(subagent.config.toolName, 'subagent')
-    assert.ok(Array.isArray(subagent.config.allowedAgentPresets))
-    const expectedAllowed = template.roles.filter((candidate) => !candidate.lead).map((candidate) => candidate.presetId)
-    assert.deepEqual(subagent.config.allowedAgentPresets, expectedAllowed)
-    assert.equal(new Set(subagent.config.allowedAgentPresets).size, expectedAllowed.length)
-    assert.equal(subagent.config.allowedAgentPresets.includes(role.presetId), false, 'lead cannot dispatch itself')
-    for (const allowed of subagent.config.allowedAgentPresets) {
-      assert.ok(rowIds.has(allowed), `allowed preset ${allowed} must exist in the bundle`)
-      assert.ok(allowed.startsWith(`no996-${template.shortId}-`), 'allowed presets stay inside the same template')
-      assert.equal(allowed, template.roles.find((candidate) => candidate.presetId === allowed).presetId)
-    }
-    for (const other of STAGE3_TEAM_TEMPLATES) {
-      if (other.id === template.id) continue
-      for (const candidate of other.roles) {
-        assert.equal(subagent.config.allowedAgentPresets.includes(candidate.presetId), false, 'no cross-template dispatch')
-      }
-    }
-  }
-  assert.equal(pluginNameCounts.get('@deepseek-ai/dsh-persona'), 29)
-  assert.equal(pluginNameCounts.get('@deepseek-ai/dsh-tool-subagent-control'), 29)
-  assert.equal(pluginNameCounts.get('@deepseek-ai/dsh-tool-subagent'), 5)
-
-  const leadIds = rows.filter((row) => row.config.plugins.some((plugin) => plugin.id === 'tool-subagent')).map((row) => row.config.id)
-  assert.deepEqual(leadIds, [
-    'no996-ecommerce-commander',
-    'no996-selfmedia-chief-editor',
-    'no996-audience-strategy-lead',
-    'no996-brand-commander',
-    'no996-review-ops-lead',
-  ])
-  const allowedCounts = rows
-    .filter((row) => row.config.plugins.some((plugin) => plugin.id === 'tool-subagent'))
-    .map((row) => row.config.plugins.find((plugin) => plugin.id === 'tool-subagent').config.allowedAgentPresets.length)
-  assert.deepEqual(allowedCounts, [6, 3, 4, 6, 5])
-  const reviewerRow = rows.find((row) => row.config.id === 'no996-brand-independent-reviewer')
-  assert.ok(reviewerRow)
-  assert.deepEqual(reviewerRow.config.plugins.map((plugin) => plugin.id), ['persona', 'tool-subagent-control'])
-  assert.equal(reviewerRow.config.name, '独立审核岗 · 品牌整案交付组')
+  assert.match(text, /Skill/)
+  assert.match(image, /codex_image_generate.*回执与附件/)
+  assert.match(review, /独立于作者.*不修改原稿/)
+  assert.equal(JSON.parse(readBundleFile('locale/zh.json')).meta.title, '不加班 · 团队预设')
+  assert.ok(JSON.parse(readBundleFile('locale/en.json')).meta.description)
 })
 
 test('generated files match the generator byte-for-byte, are deterministic, and contain no machine absolute paths', () => {
@@ -285,7 +142,7 @@ test('generated files match the generator byte-for-byte, are deterministic, and 
   const check = checkPresetBundle()
   assert.equal(check.ok, true)
   assert.deepEqual(check.mismatches, [])
-  assert.equal(check.files.length, 4)
+  assert.equal(check.files.length, 6)
 
   const readme = readBundleFile('README.md')
   assert.ok(readme.includes('dsh plugin --profile web add ./plugins/workbench-team-presets'))
@@ -294,8 +151,8 @@ test('generated files match the generator byte-for-byte, are deterministic, and 
   assert.ok(readme.includes('每个空间'))
   assert.ok(readme.includes('不会自动启动模型'))
   assert.ok(readme.includes('不会自动启动模型、发送消息或派工'))
-  for (const entry of STAGE3_PRESET_ENTRIES) {
-    assert.ok(readme.includes(entry.presetId), `README lists ${entry.presetId}`)
+  for (const entry of TEAM_PRESETS) {
+    assert.ok(readme.includes(entry.id), `README lists ${entry.id}`)
   }
   const forbidden = [/[A-Za-z]:[\\/]/, /(?:^|[\s(`])\/(?:Users|home|root|tmp|var)\//, /\\\\[A-Za-z0-9._-]+\\/]
   for (const name of PRESET_BUNDLE_FILES) {
@@ -310,7 +167,7 @@ test('generated files match the generator byte-for-byte, are deterministic, and 
   }
   const patch = readBundleFile('cordis.patch.yml')
   assert.ok(patch.startsWith('# Generated by scripts/generate-team-presets.mjs'))
-  assert.equal(patch.split('\n').filter((line) => /^    - id: "preset-no996-/.test(line)).length, 29)
+  assert.equal(patch.split('\n').filter((line) => /^    - id: "preset-no996-/.test(line)).length, 4)
 })
 
 test('generator --check validates the committed bundle without writing', () => {
@@ -323,7 +180,7 @@ test('generator --check validates the committed bundle without writing', () => {
   const result = runGenerator(['--check'])
   assert.equal(result.status, 0, `check failed: ${result.stderr}`)
   assert.equal(result.stderr, '')
-  assert.match(result.stdout, /29 presets across 5 templates are up to date/)
+  assert.match(result.stdout, /4 presets are up to date/)
   for (const name of PRESET_BUNDLE_FILES) {
     const path = join(BUNDLE_DIR, name)
     assert.equal(readFileSync(path, 'utf8'), before[name].content)
@@ -362,7 +219,7 @@ test('generator writes deterministic files to --out, is idempotent, and --check 
     const cleanCheck = runGenerator(['--check', '--out', outDir])
     assert.equal(cleanCheck.status, 0, cleanCheck.stderr)
     assert.equal(cleanCheck.stderr, '')
-    assert.match(cleanCheck.stdout, /29 presets across 5 templates are up to date/)
+    assert.match(cleanCheck.stdout, /4 presets are up to date/)
     assert.deepEqual(readdirSync(outDir).sort(), EXPECTED_FILES, '--check does not create files')
 
     // 3) Drift: --check reports both a modified file and a missing file, exits non-zero and never repairs them.
@@ -407,51 +264,4 @@ test('generator writes deterministic files to --out, is idempotent, and --check 
   } finally {
     rmSync(tempRoot, { recursive: true, force: true })
   }
-})
-
-test('generated README documents the machine-checked 29-role professional mapping and missing skill state while legacy presets stay active', () => {
-  const validation = assertStage3ProfessionalMapping()
-  assert.equal(validation.ok, true)
-  assert.deepEqual(validation.errors, [])
-  assert.equal(validation.legacyRoleCount, 29)
-  assert.equal(validation.legacyPresetCount, 29)
-  assert.equal(validation.activeTargetPresetIds.length, 11)
-  assert.deepEqual(validation.sharedTargetPresetIds, [
-    'no996-pro-content-creation',
-    'no996-pro-product-planning',
-    'no996-pro-visual-design',
-  ])
-  assert.equal(STAGE3_ROLE_PROFESSIONAL_MAPPINGS.length, 29)
-  assert.equal(validateStage3ProfessionalMapping().ok, true)
-
-  // Current emitted bundle remains the compatible 29 legacy presets, not the planned shared set.
-  const rows = parsePatchRows()
-  assert.equal(rows.length, 29)
-  assert.deepEqual(
-    rows.map((row) => row.config.id),
-    STAGE3_ROLE_PROFESSIONAL_MAPPINGS.map((row) => row.legacyPresetId),
-  )
-  for (const row of STAGE3_ROLE_PROFESSIONAL_MAPPINGS) {
-    assert.equal(rows.some((patchRow) => patchRow.config.id === row.professionalPresetId && row.professionalPresetId !== row.legacyPresetId), false, 'shared professional presets are not emitted before caller migration')
-  }
-
-  const readme = readBundleFile('README.md')
-  assert.ok(readme.includes('29 岗位到可复用专业预设的映射'))
-  assert.ok(readme.includes('旧 29 个岗位预设 ID'))
-  assert.ok(readme.includes('active-compat-alias'))
-  assert.ok(readme.includes('缺失 Skill'))
-  assert.ok(readme.includes('迁移完成后的活动预设数为 11'))
-  for (const row of STAGE3_ROLE_PROFESSIONAL_MAPPINGS) {
-    assert.ok(readme.includes(row.legacyPresetId), `mapping README lists legacy ${row.legacyPresetId}`)
-    assert.ok(readme.includes(row.professionalPresetId), `mapping README lists target ${row.professionalPresetId}`)
-    assert.ok(readme.includes(row.capabilityFamily), `mapping README lists family ${row.capabilityFamily}`)
-    assert.ok(readme.includes(row.reason), `mapping README lists reason for ${row.legacyPresetId}`)
-  }
-  for (const candidate of STAGE3_SKILL_ROUTING_CANDIDATES) {
-    assert.ok(readme.includes(candidate.pageId))
-    assert.ok(readme.includes(candidate.businessMode))
-    assert.ok(readme.includes(candidate.professionalPresetId))
-    assert.ok(readme.includes(candidate.status))
-  }
-  assert.equal(readBundleFile('README.md'), buildPresetReadme())
 })

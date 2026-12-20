@@ -158,8 +158,8 @@ test('source and built client: overview-first landing, retained secondary hooks,
   assert.ok(overviewSrc.includes('model.caseStat.available ?'), 'case overview card is conditional on real marker support')
   assert.ok(indexSrc.includes('model={overviewModel}'), 'overview renders the derived model rather than literals')
   assert.ok(indexSrc.includes("event.key !== 'Escape'"), 'Escape handler present for secondary/setup focus return')
-  assert.ok(indexSrc.includes('data-nwm-field="category"'), 'category filter retained in secondary list')
-  assert.ok(indexSrc.includes('<option value="uncategorized">未分类</option>'), 'uncategorized memories remain findable')
+  assert.ok(indexSrc.includes('dataField="category"'), 'category filter retained through shared SelectField (emits data-nwm-field="category")')
+  assert.ok(indexSrc.includes("{ value: 'uncategorized', label: '未分类' }"), 'uncategorized memories remain findable')
   // Existing features stay in secondary screens.
   for (const retained of [
     'data-nwm-field="search"',

@@ -37,6 +37,8 @@ export interface BoardCanvasProps {
   /** Explicitly resolved roleId -> member bindings; never preset/first-match guesses. */
   boundMembers?: Record<string, NativeMember>
   tasks: NativeTask[]
+  /** Official session activity for the current tree, independent of task status. */
+  runningSessionIds?: readonly string[]
   selectedRoleId?: string
   loading?: boolean
   useReducedMotion?: boolean
@@ -122,14 +124,14 @@ interface NodeEntry {
 
 function nodeEntries(role: Stage3Role, member: NativeMember | undefined): NodeEntry[] {
   const pages = relatedPagesForRole(role)
-  const entries: NodeEntry[] = pages.slice(0, 2).map((page) => ({
+  const entries: NodeEntry[] = pages.slice(0, member ? 1 : 2).map((page) => ({
     key: `page-${page.pageId}`,
     label: page.label,
     kind: 'page',
     pageId: page.pageId,
   }))
   if (entries.length < 2) {
-    if (member && !role.lead) {
+    if (member?.mode === 'continuable' && !role.lead) {
       entries.push({ key: 'member', label: '对话', kind: 'member', memberId: member.id })
     } else if (entries.length === 0) {
       entries.push(role.lead
@@ -206,6 +208,7 @@ export function BoardCanvas({
   members,
   boundMembers,
   tasks,
+  runningSessionIds,
   selectedRoleId,
   loading = false,
   useReducedMotion = false,
@@ -448,7 +451,7 @@ export function BoardCanvas({
   const taskCountByMember = useMemo(() => {
     const map = new Map<string, number>()
     for (const task of tasks) {
-      if (task.ownerId && task.status !== 'completed' && task.status !== 'deleted') {
+      if (task.ownerId && task.status === 'in_progress') {
         map.set(task.ownerId, (map.get(task.ownerId) ?? 0) + 1)
       }
     }
@@ -460,6 +463,7 @@ export function BoardCanvas({
       ref={rootRef}
       className={`no996-s3-plane no996-s3-plane__canvas${freeMode ? ' is-free' : ''}${ready ? ' is-ready' : ''}`}
       data-stage3-plane=""
+      data-stage3-motion={useReducedMotion ? 'reduced' : 'auto'}
       data-stage3-free={freeMode ? 'true' : 'false'}
       data-stage3-orientation={layout.orientation}
       data-stage3-view-scale={Math.round(view.scale * 100) / 100}
@@ -491,6 +495,7 @@ export function BoardCanvas({
           const selected = selectedRoleId === role.id
           const entries = nodeEntries(role, member)
           const activeTasks = member ? taskCountByMember.get(member.id) ?? 0 : 0
+          const working = activeTasks > 0 || Boolean(member && runningSessionIds?.includes(member.id))
           const style: CSSProperties = { left: rect.x, top: rect.y, width: rect.w, height: rect.h }
           return (
             <div
@@ -501,11 +506,17 @@ export function BoardCanvas({
               data-stage3-selected={selected ? 'true' : 'false'}
               data-stage3-node-column={layout.columns.findIndex((column) => column.includes(role.id))}
               data-stage3-member={member?.id ?? ''}
+              data-stage3-working={working ? 'true' : undefined}
             >
               <div
                 className={`no996-s3-node${selected ? ' is-selected' : ''}${member ? ' has-member' : ''}`}
                 title={`${role.name} · ${member ? `已绑定成员 ${member.label || member.name || ''}` : '尚未绑定成员'}`}
               >
+                {working && (
+                  <svg className="no996-s3-node__flow" aria-hidden="true" focusable="false">
+                    <rect x="1" y="1" width={rect.w - 2} height={rect.h - 2} rx="12" pathLength="100" />
+                  </svg>
+                )}
                 <button
                   type="button"
                   className="no996-s3-node__main"
@@ -557,8 +568,8 @@ export function BoardCanvas({
 
       {roles.length === 0 ? (
         <div className="no996-s3-plane__empty" data-stage3-plane-empty="">
-          <strong>{loading ? '正在读取团队架构…' : '还没有可展示的团队架构'}</strong>
-          {loading ? null : <p>从左上角选择一套架构，或打开 AI 对话开始工作。</p>}
+          <strong>{loading ? '正在读取成员…' : '尚未连接团队'}</strong>
+          {loading ? null : <p>在工作群开始协作后，这里会显示成员和任务依赖。</p>}
         </div>
       ) : null}
 

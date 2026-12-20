@@ -361,7 +361,7 @@ test('user-disabled bundle stays disabled across restarts and disabledIds only d
   })
 })
 
-test('CLI failure never fakes registration: enabled entries fall back to overlay, disabled entries stay off', async () => {
+test('CLI failure never fakes registration or falls back to a second Host source', async () => {
   await withTempRoot('no996-bundle-fail-', async (root) => {
     const memoryDir = await createFixturePlugin(root, MEMORY_ID)
     const knowledgeDir = await createFixturePlugin(root, KNOWLEDGE_ID)
@@ -399,7 +399,7 @@ test('CLI failure never fakes registration: enabled entries fall back to overlay
       action: 'failed',
       installed: false,
       enabled: false,
-      overlayFallback: true,
+      overlayFallback: false,
       reason: events[0]?.detail ?? '',
     })
     // 没有伪造 profile 或依赖；事件中的绝对路径均已脱敏为占位符。
@@ -493,6 +493,28 @@ test('broken node_modules link triggers official re-add only for that plugin and
     assert.equal(map.get(KNOWLEDGE_ID)?.enabled, true)
     assert.equal(map.get(MEMORY_ID)?.action, 'none')
     assert.equal(inspectProfileBundle(profileDirOf(dshHome), entries[1]).linkValid, true)
+  })
+})
+
+test('first install enables a newly linked package, repair preserves a manual disable', async () => {
+  await withTempRoot('no996-bundle-selection-', async (root) => {
+    const dshHome = join(root, 'space-home')
+    const profile = profileDirOf(dshHome)
+    const pluginDir = await createFixturePlugin(root, MEMORY_ID)
+    const entries = [{ id: MEMORY_ID, packageName: MEMORY_ID, pluginDir }]
+    const input = { repoRoot: process.cwd(), dshHome, entries, disabledIds: [], disableAll: false }
+    const cli = createStubCli()
+    const first = await ensureManagedBundles({ ...input, runAdd: async args => {
+      const installed = await cli.runAdd(args)
+      writeProfileBundleSelection(profile, MEMORY_ID, false)
+      return installed
+    } })
+    assert.equal(first[0].enabled, true)
+    writeProfileBundleSelection(profile, MEMORY_ID, false)
+    rmSync(join(profile, 'node_modules', MEMORY_ID), { recursive: true, force: true })
+    const repaired = await ensureManagedBundles({ ...input, runAdd: cli.runAdd })
+    assert.equal(repaired[0].action, 'repaired')
+    assert.equal(repaired[0].enabled, false)
   })
 })
 

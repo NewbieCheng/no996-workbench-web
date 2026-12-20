@@ -1,6 +1,8 @@
 /** Same-origin clients for the stage-3 template store and official Agent Teams projections. */
+import { TEAM_LEAD_PRESET } from '../../../../../shared/team-presets.ts'
+import { TEAM_ARCHITECTURES, type TeamArchitecture } from '../../../../../shared/team-architectures.ts'
 
-export interface Stage3Role {
+export type Stage3Role = {
   id: string
   name: string
   duty?: string
@@ -36,7 +38,7 @@ export interface Stage3State {
   presetIds: string[]
 }
 
-export interface NativeMember {
+export type NativeMember = {
   id: string
   name?: string
   label?: string
@@ -46,7 +48,7 @@ export interface NativeMember {
   agentPreset?: string
 }
 
-export interface NativeTask {
+export type NativeTask = {
   id: string
   revision?: number
   subject?: string
@@ -247,7 +249,8 @@ export async function nativeRpc<T = unknown>(method: string, args: unknown, sign
   return body.result.value as T
 }
 
-export async function getTeamProjection(sessionId: string, signal?: AbortSignal): Promise<{
+export async function getTeamProjection(sessionId: string, signal?: AbortSignal, previous: NativeMember[] = []): Promise<{
+  agentPreset?: string
   enabled: boolean
   tasks: NativeTask[]
   members: NativeMember[]
@@ -259,13 +262,19 @@ export async function getTeamProjection(sessionId: string, signal?: AbortSignal)
   )
   const values = value?.values && typeof value.values === 'object' ? value.values : value
   const team = values?.agentTeam
+  if (!team || typeof team.enabled !== 'boolean' || !Array.isArray(team.tasks)) {
+    throw new Stage3ApiError('此会话没有可用的官方团队任务板', 'TEAM_UNAVAILABLE')
+  }
   const catalog = values?.subagentCatalog
-  const tasks = Array.isArray(team?.tasks) ? team.tasks : Array.isArray(team) ? team : []
+  const tasks = team.tasks
   const members = Array.isArray(catalog) ? catalog : Array.isArray(catalog?.members) ? catalog.members : []
   const visible = members.filter((member: any) => member && typeof member.id === 'string')
   // Root subagentCatalog only carries id/name/label/mode/createdAt. Each child's
   // own official projection exposes its selected agentPreset; enrich read-only.
+  const presets = new Map(previous.map(member => [member.id, member.agentPreset]))
   const enriched = await Promise.all(visible.map(async (member: NativeMember) => {
+    const known = member.agentPreset || presets.get(member.id)
+    if (known) return { ...member, agentPreset: known }
     try {
       const child: any = await nativeRpc('session/projections', { request: { sessionId: member.id } }, signal)
       const childValues = child?.values && typeof child.values === 'object' ? child.values : child
@@ -278,10 +287,59 @@ export async function getTeamProjection(sessionId: string, signal?: AbortSignal)
     }
   }))
   return {
+    agentPreset: values.agentPreset,
     enabled: team?.enabled === true,
     tasks: tasks.filter((task: any) => task && typeof task.id === 'string' && task.status !== 'deleted'),
     members: enriched,
   }
+}
+
+export const teamRootKey = (spaceId?: string | null) => `no996:team:root:${spaceId || 'host'}`
+
+/** The business Host can access native Team services that are not browser Remotes. */
+export async function initializeTeam(sessionId: string, architecture: TeamArchitecture, instruction: string, quickKind: 'text' | 'image') {
+  const response = await fetch('/local/v1/stage3/initialize', {
+    method: 'POST', credentials: 'same-origin',
+    headers: { accept: 'application/json', 'content-type': 'application/json' },
+    body: JSON.stringify({ sessionId, architecture, instruction, ...(architecture === 'quick' ? { quickKind } : {}) }),
+  })
+  const body = await readJson(response)
+  const data = body?.data
+  const steps = TEAM_ARCHITECTURES[architecture].steps
+  if (body?.ok !== true || data?.sessionId !== sessionId || !Array.isArray(data.members) || !Array.isArray(data.taskIds)
+    || data.taskIds.length !== steps.length || data.members.length !== steps.length
+    || !data.taskIds.every((id: unknown) => typeof id === 'string' && id) || new Set(data.taskIds).size !== steps.length
+    || !steps.every(step => data.members.some((m: NativeMember) => m?.name === step.id && typeof m.id === 'string' && m.id && m.id !== sessionId))
+    || new Set(data.members.map((m: NativeMember) => m.id)).size !== steps.length) {
+    throw new Error(body?.error?.message || '派工回执不完整，请先核对工作群，不要重复提交。')
+  }
+  return data as { sessionId: string; members: { id: string; name: string }[]; taskIds: string[] }
+}
+
+/** Only the explicit “开始团队工作” action may create a session or enable Team.
+ * Pin the receipt before enabling, so a failed enable can resume the same root. */
+export async function startTeamRoot(rootId: string, remember: (id: string) => void) {
+  if (!rootId) {
+    const created = await nativeRpc<{sessionId: string; agentPreset?: string}>('session/create', {
+      request: { agentPreset: TEAM_LEAD_PRESET },
+    })
+    if (!created?.sessionId || created.agentPreset !== TEAM_LEAD_PRESET) {
+      throw new Error('未能创建团队主管，请确认团队预设插件已启用')
+    }
+    rootId = created.sessionId
+    remember(rootId)
+  } else {
+    const current = await getTeamProjection(rootId)
+    if (current.enabled) return { rootId, projection: current }
+    if (current.agentPreset !== TEAM_LEAD_PRESET) throw new Error('请在此会话的官方对话中开启团队模式')
+  }
+  let failure: unknown
+  try {
+    await nativeRpc('agentTeams/setEnabled', { agentId: rootId, enabled: true })
+  } catch (error) { failure = error }
+  const projection = await getTeamProjection(rootId)
+  if (!projection.enabled) throw failure ?? new Error('主管会话尚未开启团队模式')
+  return { rootId, projection, unconfirmed: !!failure }
 }
 
 function requestIdForPrompt(): string {

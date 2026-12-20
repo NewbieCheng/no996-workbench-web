@@ -92,6 +92,7 @@
 }
 
 .no996-s3-node {
+  position: relative;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
@@ -106,6 +107,34 @@
   transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+}
+
+.no996-s3-node__flow {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  pointer-events: none;
+  fill: none;
+  stroke: var(--s3-accent);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  opacity: 0.65;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-stage3-motion="auto"] .no996-s3-node__flow rect {
+    stroke-dasharray: 14 86;
+    animation: no996-s3-node-flow 3.6s linear infinite;
+    filter: drop-shadow(0 0 3px var(--s3-accent));
+  }
+  .no996-s3-island .home-island__letter:not([hidden]) {
+    filter: drop-shadow(0 0 5px var(--s3-accent)) drop-shadow(0 0 10px color-mix(in srgb, var(--s3-accent) 65%, transparent));
+  }
+}
+
+@keyframes no996-s3-node-flow {
+  to { stroke-dashoffset: -100; }
 }
 
 .no996-s3-node:hover {
@@ -340,7 +369,7 @@
   background: var(--s3-border);
 }
 
-@media (max-width: 720px) {
+@container no996-stage (max-width: 720px) {
   .no996-s3-plane__tools {
     top: 10px;
     right: 10px;

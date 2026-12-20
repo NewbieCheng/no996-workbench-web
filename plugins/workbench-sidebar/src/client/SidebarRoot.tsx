@@ -19,6 +19,7 @@ import {
   ChevronDown,
   LayoutGrid,
   MessageSquare,
+  PanelRight,
   RotateCcw,
   Search,
   Settings,
@@ -70,6 +71,7 @@ export interface SidebarRootProps {
   toggleSidebar?: () => void
   selectPanel?: (id: string | null) => void
   setThemePreference?: (mode: 'light' | 'dark') => void
+  openSplitChat?: (destination: 'sidebar' | 'float') => void
   usePanels: <T>(selector: (panels: readonly SidebarPanelEntry[]) => T) => T
   usePanelInfo: <T>(selector: (info: { activePanelId: string | null }) => T) => T
   useColorScheme?: <T>(selector: (scheme: 'light' | 'dark') => T) => T
@@ -128,6 +130,7 @@ export function SidebarRoot({
   toggleSidebar,
   selectPanel,
   setThemePreference,
+  openSplitChat,
   usePanels,
   usePanelInfo,
   useColorScheme,
@@ -146,6 +149,9 @@ export function SidebarRoot({
   const [noticeOpen, setNoticeOpen] = useState(false)
   const [viewMenuOpen, setViewMenuOpen] = useState(false)
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false)
+  const [splitMenuOpen, setSplitMenuOpen] = useState(false)
+  const [spaceMenuOpen, setSpaceMenuOpen] = useState(false)
+  const [spaceInfo, setSpaceInfo] = useState<{ spaceId: string; label: string; controlOrigin: string } | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchIndex, setSearchIndex] = useState(0)
@@ -153,9 +159,27 @@ export function SidebarRoot({
   const themeMode = useScheme((scheme) => scheme)
   const viewMenuRef = useRef<HTMLDivElement | null>(null)
   const settingsMenuRef = useRef<HTMLDivElement | null>(null)
+  const splitMenuRef = useRef<HTMLDivElement | null>(null)
+  const spaceMenuRef = useRef<HTMLDivElement | null>(null)
   const searchWrapRef = useRef<HTMLDivElement | null>(null)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
+
+  useEffect(() => {
+    let active = true
+    fetch('/local/v1/space/context', { credentials: 'same-origin', cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data || data.ok !== true || !data.spaceId) return
+        setSpaceInfo({
+          spaceId: String(data.spaceId),
+          label: String(data.label || data.spaceId),
+          controlOrigin: String(data.controlOrigin || ''),
+        })
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     const onGlobalKey = (event: globalThis.KeyboardEvent) => {
@@ -176,7 +200,7 @@ export function SidebarRoot({
   }, [setThemePreference])
 
   useEffect(() => {
-    if (!viewMenuOpen && !settingsMenuOpen && !searchOpen) return undefined
+    if (!viewMenuOpen && !settingsMenuOpen && !splitMenuOpen && !spaceMenuOpen && !searchOpen) return undefined
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as Node
       if (viewMenuOpen && viewMenuRef.current && !viewMenuRef.current.contains(target)) {
@@ -184,6 +208,12 @@ export function SidebarRoot({
       }
       if (settingsMenuOpen && settingsMenuRef.current && !settingsMenuRef.current.contains(target)) {
         setSettingsMenuOpen(false)
+      }
+      if (splitMenuOpen && splitMenuRef.current && !splitMenuRef.current.contains(target)) {
+        setSplitMenuOpen(false)
+      }
+      if (spaceMenuOpen && spaceMenuRef.current && !spaceMenuRef.current.contains(target)) {
+        setSpaceMenuOpen(false)
       }
       if (searchOpen && searchWrapRef.current && !searchWrapRef.current.contains(target)) {
         setSearchOpen(false)
@@ -193,6 +223,8 @@ export function SidebarRoot({
       if (event.key === 'Escape') {
         setViewMenuOpen(false)
         setSettingsMenuOpen(false)
+        setSplitMenuOpen(false)
+        setSpaceMenuOpen(false)
         setSearchOpen(false)
       }
     }
@@ -202,7 +234,7 @@ export function SidebarRoot({
       document.removeEventListener('mousedown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [viewMenuOpen, settingsMenuOpen, searchOpen])
+  }, [viewMenuOpen, settingsMenuOpen, splitMenuOpen, spaceMenuOpen, searchOpen])
 
   const openNativeSettings = useCallback(() => {
     // Dispatch Ctrl+, / click official settings trigger if present.
@@ -558,14 +590,50 @@ export function SidebarRoot({
           : null}
       </div>
 
-      {/* Tab 2: Full-height native DSH workspaces & multi-space sessions */}
+      {/* Tab 2: Full-height native DSH workspaces & space switcher */}
       {wide ? (
         <div
           className="no996-l4-workspacesTab"
           role="tabpanel"
-          aria-label="工作区"
+          aria-label="超级对话"
           hidden={activeTab !== 'workspaces'}
         >
+          <div ref={spaceMenuRef} className="no996-l4-spaceSwitch">
+            <button
+              type="button"
+              className="no996-l4-spaceSwitch__btn"
+              aria-haspopup="menu"
+              aria-expanded={spaceMenuOpen}
+              onClick={() => setSpaceMenuOpen((v) => !v)}
+            >
+              <span className="no996-l4-spaceSwitch__dot" aria-hidden="true" />
+              <span className="no996-l4-spaceSwitch__label">{spaceInfo?.label ?? '默认空间'}</span>
+              <ChevronDown className={`no996-l4-spaceSwitch__caret${spaceMenuOpen ? ' is-open' : ''}`} size={13} strokeWidth={1.85} aria-hidden="true" />
+            </button>
+            {spaceMenuOpen ? (
+              <div className="no996-l4-spaceSwitch__menu" role="menu" aria-label="工作空间">
+                <div className="no996-l4-spaceSwitch__meta">
+                  <strong>{spaceInfo?.label ?? '默认空间'}</strong>
+                  <span>{spaceInfo?.spaceId ?? 'space-main'}</span>
+                </div>
+                {spaceInfo?.controlOrigin ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="no996-l4-spaceSwitch__item"
+                    onClick={() => {
+                      setSpaceMenuOpen(false)
+                      window.location.href = spaceInfo.controlOrigin
+                    }}
+                  >
+                    切换 / 管理空间
+                  </button>
+                ) : (
+                  <div className="no996-l4-spaceSwitch__hint">当前为单空间模式</div>
+                )}
+              </div>
+            ) : null}
+          </div>
           <div className="no996-l4-workspaces">
             {renderSlot('sidebar.workspaces', {
               wide,
@@ -728,6 +796,41 @@ export function SidebarRoot({
                 </div>
               </div>
               <div className="no996-l4-topbar__right">
+                <div ref={splitMenuRef} className="no996-l4-topbar__settingsWrap">
+                  <Tooltip label="分屏 / 悬浮对话" side="bottom" align="end" portal disabled={splitMenuOpen}>
+                    <button
+                      type="button"
+                      className="no996-l4-topbar__iconBtn"
+                      aria-label="分屏或悬浮对话"
+                      aria-haspopup="menu"
+                      aria-expanded={splitMenuOpen}
+                      onClick={() => setSplitMenuOpen((v) => !v)}
+                    >
+                      <PanelRight size={15} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                  </Tooltip>
+                  {splitMenuOpen ? (
+                    <div className="no996-l4-topbar__menu" role="menu" aria-label="对话显示方式">
+                      <div className="no996-l4-topbar__menuLabel">AI 分屏对话</div>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="no996-l4-topbar__menuItem"
+                        onClick={() => { setSplitMenuOpen(false); openSplitChat?.('sidebar') }}
+                      >
+                        <span>右侧分屏停靠</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="no996-l4-topbar__menuItem"
+                        onClick={() => { setSplitMenuOpen(false); openSplitChat?.('float') }}
+                      >
+                        <span>独立悬浮窗</span>
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
                 <Tooltip label="回到总控台" side="bottom" portal>
                   <button
                     type="button"

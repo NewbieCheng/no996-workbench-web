@@ -4,15 +4,15 @@ var __export = (target, all) => {
     __defProp(target, name2, { get: all[name2], enumerable: true });
 };
 
-// src/host.js
+// plugins/workbench-business/src/host.js
 import { realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname as dirname3, isAbsolute, parse as parsePath, resolve as resolve4, sep } from "node:path";
 
-// ../../server/team/service.ts
+// server/team/service.ts
 import { randomUUID } from "node:crypto";
 
-// ../../node_modules/zod/v4/classic/external.js
+// node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
   $brand: () => $brand,
@@ -275,7 +275,7 @@ __export(external_exports, {
   xor: () => xor
 });
 
-// ../../node_modules/zod/v4/core/index.js
+// node_modules/zod/v4/core/index.js
 var core_exports2 = {};
 __export(core_exports2, {
   $ZodAny: () => $ZodAny,
@@ -592,7 +592,7 @@ __export(core_exports2, {
   withParser: () => withParser
 });
 
-// ../../node_modules/zod/v4/core/util.js
+// node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -1448,7 +1448,7 @@ function constantCatch(value) {
   return fn;
 }
 
-// ../../node_modules/zod/v4/core/core.js
+// node_modules/zod/v4/core/core.js
 var _a;
 var NEVER = /* @__PURE__ */ Object.freeze({
   status: "aborted"
@@ -1570,7 +1570,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// ../../node_modules/zod/v4/core/errors.js
+// node_modules/zod/v4/core/errors.js
 function _getMessage() {
   const internals = this._zod;
   internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2));
@@ -1762,7 +1762,7 @@ function prettifyError(error62) {
   return lines.join("\n");
 }
 
-// ../../node_modules/zod/v4/core/parse.js
+// node_modules/zod/v4/core/parse.js
 function finalizeParams(callee, params) {
   return { callee: params?.callee ?? callee, Err: params?.Err };
 }
@@ -1922,7 +1922,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
 };
 var safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync($ZodRealError);
 
-// ../../node_modules/zod/v4/core/regexes.js
+// node_modules/zod/v4/core/regexes.js
 var regexes_exports = {};
 __export(regexes_exports, {
   anyString: () => anyString,
@@ -2094,7 +2094,7 @@ var sha512_hex = /^[0-9a-fA-F]{128}$/;
 var sha512_base64 = /* @__PURE__ */ fixedBase64(86, "==");
 var sha512_base64url = /* @__PURE__ */ fixedBase64url(86);
 
-// ../../node_modules/zod/v4/core/checks.js
+// node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -2570,7 +2570,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// ../../node_modules/zod/v4/core/doc.js
+// node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = [], closed = {}) {
     this.content = [];
@@ -2611,14 +2611,14 @@ ${content.join("\n")}
   }
 };
 
-// ../../node_modules/zod/v4/core/versions.js
+// node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 6,
   patch: 6
 };
 
-// ../../node_modules/zod/v4/core/schemas.js
+// node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -5060,7 +5060,7 @@ function handleRefineResult(result, payload, input2, inst) {
   }
 }
 
-// ../../node_modules/zod/v4/core/memoizer.js
+// node_modules/zod/v4/core/memoizer.js
 var $ZodCyclicError = class extends Error {
   constructor() {
     super(`Cannot parse a reference cycle that closes through a transform`);
@@ -5337,7 +5337,7 @@ function isBackEdge(ctx, value) {
   return backEdges !== void 0 && isRef(value) && backEdges.has(value);
 }
 
-// ../../node_modules/zod/v4/locales/index.js
+// node_modules/zod/v4/locales/index.js
 var locales_exports = {};
 __export(locales_exports, {
   ar: () => ar_default,
@@ -5405,7 +5405,7 @@ __export(locales_exports, {
   zhTW: () => zh_TW_default
 });
 
-// ../../node_modules/zod/v4/locales/ar.js
+// node_modules/zod/v4/locales/ar.js
 var error = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0641", verb: "\u0623\u0646 \u064A\u062D\u0648\u064A" },
@@ -5517,7 +5517,7 @@ function ar_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/az.js
+// node_modules/zod/v4/locales/az.js
 var error2 = () => {
   const Sizable = {
     string: { unit: "simvol", verb: "olmal\u0131d\u0131r" },
@@ -5628,7 +5628,7 @@ function az_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/be.js
+// node_modules/zod/v4/locales/be.js
 function getBelarusianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -5797,7 +5797,7 @@ function be_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/bg.js
+// node_modules/zod/v4/locales/bg.js
 var error4 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0430", verb: "\u0434\u0430 \u0441\u044A\u0434\u044A\u0440\u0436\u0430" },
@@ -5923,7 +5923,7 @@ function bg_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/bn.js
+// node_modules/zod/v4/locales/bn.js
 var error5 = () => {
   const Sizable = {
     string: { unit: "\u0985\u0995\u09CD\u09B7\u09B0", verb: "\u09A5\u09BE\u0995\u09A4\u09C7 \u09B9\u09AC\u09C7" },
@@ -6037,7 +6037,7 @@ function bn_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ca.js
+// node_modules/zod/v4/locales/ca.js
 var error6 = () => {
   const Sizable = {
     string: { unit: "car\xE0cters", verb: "contenir" },
@@ -6151,7 +6151,7 @@ function ca_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ckb.js
+// node_modules/zod/v4/locales/ckb.js
 var error7 = () => {
   const Sizable = {
     string: { unit: "\u067E\u06CC\u062A", verb: "\u0628\u06CE\u062A" },
@@ -6284,7 +6284,7 @@ function ckb_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/cs.js
+// node_modules/zod/v4/locales/cs.js
 var error8 = () => {
   const Sizable = {
     string: { unit: "znak\u016F", verb: "m\xEDt" },
@@ -6401,7 +6401,7 @@ function cs_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/da.js
+// node_modules/zod/v4/locales/da.js
 var error9 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "havde" },
@@ -6522,7 +6522,7 @@ function da_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/de.js
+// node_modules/zod/v4/locales/de.js
 var error10 = () => {
   const Sizable = {
     string: { unit: "Zeichen", verb: "zu haben" },
@@ -6636,7 +6636,7 @@ function de_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/el.js
+// node_modules/zod/v4/locales/el.js
 var error11 = () => {
   const Sizable = {
     string: { unit: "\u03C7\u03B1\u03C1\u03B1\u03BA\u03C4\u03AE\u03C1\u03B5\u03C2", verb: "\u03BD\u03B1 \u03AD\u03C7\u03B5\u03B9" },
@@ -6749,7 +6749,7 @@ function el_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/en.js
+// node_modules/zod/v4/locales/en.js
 var error12 = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -6874,7 +6874,7 @@ function en_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/eo.js
+// node_modules/zod/v4/locales/eo.js
 var error13 = () => {
   const Sizable = {
     string: { unit: "karaktrojn", verb: "havi" },
@@ -6989,7 +6989,7 @@ function eo_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/es.js
+// node_modules/zod/v4/locales/es.js
 var error14 = () => {
   const Sizable = {
     string: { unit: "caracteres", verb: "tener" },
@@ -7126,7 +7126,7 @@ function es_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/fa.js
+// node_modules/zod/v4/locales/fa.js
 var error15 = () => {
   const Sizable = {
     string: { unit: "\u06A9\u0627\u0631\u0627\u06A9\u062A\u0631", verb: "\u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u062F" },
@@ -7246,7 +7246,7 @@ function fa_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/fi.js
+// node_modules/zod/v4/locales/fi.js
 var error16 = () => {
   const Sizable = {
     string: { unit: "merkki\xE4", subject: "merkkijonon" },
@@ -7364,7 +7364,7 @@ function fi_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/fr.js
+// node_modules/zod/v4/locales/fr.js
 var error17 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -7494,7 +7494,7 @@ function fr_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/fr-CA.js
+// node_modules/zod/v4/locales/fr-CA.js
 var error18 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -7607,7 +7607,7 @@ function fr_CA_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/gu.js
+// node_modules/zod/v4/locales/gu.js
 var error19 = () => {
   const Sizable = {
     string: { unit: "\u0A85\u0A95\u0ACD\u0AB7\u0AB0", verb: "\u0AB9\u0ACB\u0AB5\u0ABE \u0A9C\u0ACB\u0A88\u0A8F" },
@@ -7721,7 +7721,7 @@ function gu_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/he.js
+// node_modules/zod/v4/locales/he.js
 var error20 = () => {
   const TypeNames = {
     string: { label: "\u05DE\u05D7\u05E8\u05D5\u05D6\u05EA", gender: "f" },
@@ -7923,7 +7923,7 @@ function he_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/hi.js
+// node_modules/zod/v4/locales/hi.js
 var error21 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0930\u0916\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F" },
@@ -8035,7 +8035,7 @@ function hi_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/hr.js
+// node_modules/zod/v4/locales/hr.js
 var error22 = () => {
   const Sizable = {
     string: { unit: "znakova", verb: "imati" },
@@ -8162,7 +8162,7 @@ function hr_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/hu.js
+// node_modules/zod/v4/locales/hu.js
 var error23 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "legyen" },
@@ -8276,7 +8276,7 @@ function hu_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/hy.js
+// node_modules/zod/v4/locales/hy.js
 function getArmenianPlural(count, one, many) {
   return Math.abs(count) === 1 ? one : many;
 }
@@ -8435,7 +8435,7 @@ function hy_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/id.js
+// node_modules/zod/v4/locales/id.js
 var error25 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "memiliki" },
@@ -8547,7 +8547,7 @@ function id_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/is.js
+// node_modules/zod/v4/locales/is.js
 var error26 = () => {
   const Sizable = {
     string: { unit: "stafi", verb: "a\xF0 hafa" },
@@ -8662,7 +8662,7 @@ function is_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/it.js
+// node_modules/zod/v4/locales/it.js
 var error27 = () => {
   const Sizable = {
     string: { unit: "caratteri", verb: "avere" },
@@ -8776,7 +8776,7 @@ function it_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ja.js
+// node_modules/zod/v4/locales/ja.js
 var error28 = () => {
   const Sizable = {
     string: { unit: "\u6587\u5B57", verb: "\u3067\u3042\u308B" },
@@ -8889,7 +8889,7 @@ function ja_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ka.js
+// node_modules/zod/v4/locales/ka.js
 var error29 = () => {
   const Sizable = {
     string: { unit: "\u10E1\u10D8\u10DB\u10D1\u10DD\u10DA\u10DD", verb: "\u10E3\u10DC\u10D3\u10D0 \u10E8\u10D4\u10D8\u10EA\u10D0\u10D5\u10D3\u10D4\u10E1" },
@@ -9007,7 +9007,7 @@ function ka_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/km.js
+// node_modules/zod/v4/locales/km.js
 var error30 = () => {
   const Sizable = {
     string: { unit: "\u178F\u17BD\u17A2\u1780\u17D2\u179F\u179A", verb: "\u1782\u17BD\u179A\u1798\u17B6\u1793" },
@@ -9123,12 +9123,12 @@ function km_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/kh.js
+// node_modules/zod/v4/locales/kh.js
 function kh_default() {
   return km_default();
 }
 
-// ../../node_modules/zod/v4/locales/kn.js
+// node_modules/zod/v4/locales/kn.js
 var error31 = () => {
   const Sizable = {
     string: { unit: "\u0C85\u0C95\u0CCD\u0CB7\u0CB0\u0C97\u0CB3\u0CC1", verb: "\u0CB9\u0CCA\u0C82\u0CA6\u0CB2\u0CC1" },
@@ -9244,7 +9244,7 @@ function kn_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ko.js
+// node_modules/zod/v4/locales/ko.js
 var error32 = () => {
   const Sizable = {
     string: { unit: "\uBB38\uC790", verb: "to have" },
@@ -9361,9 +9361,9 @@ function ko_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/lt.js
-var capitalizeFirstCharacter = (text) => {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+// node_modules/zod/v4/locales/lt.js
+var capitalizeFirstCharacter = (text2) => {
+  return text2.charAt(0).toUpperCase() + text2.slice(1);
 };
 function getUnitTypeFromNumber(number4) {
   const abs = Math.abs(number4);
@@ -9569,7 +9569,7 @@ function lt_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/mk.js
+// node_modules/zod/v4/locales/mk.js
 var error34 = () => {
   const Sizable = {
     string: { unit: "\u0437\u043D\u0430\u0446\u0438", verb: "\u0434\u0430 \u0438\u043C\u0430\u0430\u0442" },
@@ -9684,7 +9684,7 @@ function mk_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ms.js
+// node_modules/zod/v4/locales/ms.js
 var error35 = () => {
   const Sizable = {
     string: { unit: "aksara", verb: "mempunyai" },
@@ -9797,7 +9797,7 @@ function ms_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ne.js
+// node_modules/zod/v4/locales/ne.js
 var error36 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0939\u0941\u0928\u0941\u092A\u0930\u094D\u091B" },
@@ -9909,7 +9909,7 @@ function ne_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/nl.js
+// node_modules/zod/v4/locales/nl.js
 var error37 = () => {
   const Sizable = {
     string: { unit: "tekens", verb: "heeft" },
@@ -10025,7 +10025,7 @@ function nl_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/nn.js
+// node_modules/zod/v4/locales/nn.js
 var error38 = () => {
   const Sizable = {
     string: { unit: "teikn", verb: "\xE5 ha" },
@@ -10139,7 +10139,7 @@ function nn_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/no.js
+// node_modules/zod/v4/locales/no.js
 var error39 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "\xE5 ha" },
@@ -10253,7 +10253,7 @@ function no_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ota.js
+// node_modules/zod/v4/locales/ota.js
 var error40 = () => {
   const Sizable = {
     string: { unit: "harf", verb: "olmal\u0131d\u0131r" },
@@ -10368,7 +10368,7 @@ function ota_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ps.js
+// node_modules/zod/v4/locales/ps.js
 var error41 = () => {
   const Sizable = {
     string: { unit: "\u062A\u0648\u06A9\u064A", verb: "\u0648\u0644\u0631\u064A" },
@@ -10488,7 +10488,7 @@ function ps_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/pl.js
+// node_modules/zod/v4/locales/pl.js
 var error42 = () => {
   const Sizable = {
     string: { unit: "znak\xF3w", verb: "mie\u0107" },
@@ -10603,7 +10603,7 @@ function pl_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/pt.js
+// node_modules/zod/v4/locales/pt.js
 var error43 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -10747,7 +10747,7 @@ function pt_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/pt-BR.js
+// node_modules/zod/v4/locales/pt-BR.js
 var error44 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -10892,7 +10892,7 @@ function pt_BR_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ro.js
+// node_modules/zod/v4/locales/ro.js
 var error45 = () => {
   const Sizable = {
     string: { unit: "caractere", verb: "s\u0103 aib\u0103" },
@@ -11015,7 +11015,7 @@ function ro_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ru.js
+// node_modules/zod/v4/locales/ru.js
 function getRussianPlural(count, one, few, many) {
   const absCount = Math.abs(count);
   const lastDigit = absCount % 10;
@@ -11184,7 +11184,7 @@ function ru_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/sk.js
+// node_modules/zod/v4/locales/sk.js
 var error47 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "ma\u0165" },
@@ -11301,7 +11301,7 @@ function sk_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/sl.js
+// node_modules/zod/v4/locales/sl.js
 var error48 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "imeti" },
@@ -11416,7 +11416,7 @@ function sl_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/sv.js
+// node_modules/zod/v4/locales/sv.js
 var error49 = () => {
   const Sizable = {
     string: { unit: "tecken", verb: "att ha" },
@@ -11532,7 +11532,7 @@ function sv_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ta.js
+// node_modules/zod/v4/locales/ta.js
 var error50 = () => {
   const Sizable = {
     string: { unit: "\u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BCD\u0B95\u0BB3\u0BCD", verb: "\u0B95\u0BCA\u0BA3\u0BCD\u0B9F\u0BBF\u0BB0\u0BC1\u0B95\u0BCD\u0B95 \u0BB5\u0BC7\u0BA3\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD" },
@@ -11648,7 +11648,7 @@ function ta_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/tg.js
+// node_modules/zod/v4/locales/tg.js
 var error51 = () => {
   const Sizable = {
     string: { unit: "\u0430\u043B\u043E\u043C\u0430\u0442", verb: "\u0434\u043E\u0448\u0442\u0430 \u0431\u043E\u0448\u0430\u0434" },
@@ -11765,7 +11765,7 @@ function tg_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/th.js
+// node_modules/zod/v4/locales/th.js
 var error52 = () => {
   const Sizable = {
     string: { unit: "\u0E15\u0E31\u0E27\u0E2D\u0E31\u0E01\u0E29\u0E23", verb: "\u0E04\u0E27\u0E23\u0E21\u0E35" },
@@ -11881,7 +11881,7 @@ function th_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/tk.js
+// node_modules/zod/v4/locales/tk.js
 var error53 = () => {
   const Sizable = {
     string: { unit: "simwol", verb: "bolmaly" },
@@ -11989,7 +11989,7 @@ function tk_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/tr.js
+// node_modules/zod/v4/locales/tr.js
 var error54 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "olmal\u0131" },
@@ -12100,7 +12100,7 @@ function tr_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/uk.js
+// node_modules/zod/v4/locales/uk.js
 var error55 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0456\u0432", verb: "\u043C\u0430\u0442\u0438\u043C\u0435" },
@@ -12214,12 +12214,12 @@ function uk_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/ua.js
+// node_modules/zod/v4/locales/ua.js
 function ua_default() {
   return uk_default();
 }
 
-// ../../node_modules/zod/v4/locales/ur.js
+// node_modules/zod/v4/locales/ur.js
 var error56 = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0648\u0641", verb: "\u06C1\u0648\u0646\u0627" },
@@ -12335,7 +12335,7 @@ function ur_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/uz.js
+// node_modules/zod/v4/locales/uz.js
 var error57 = () => {
   const Sizable = {
     string: { unit: "belgi", verb: "bo\u2018lishi kerak" },
@@ -12449,7 +12449,7 @@ function uz_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/vi.js
+// node_modules/zod/v4/locales/vi.js
 var error58 = () => {
   const Sizable = {
     string: { unit: "k\xFD t\u1EF1", verb: "c\xF3" },
@@ -12563,7 +12563,7 @@ function vi_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/zh-CN.js
+// node_modules/zod/v4/locales/zh-CN.js
 var error59 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u7B26", verb: "\u5305\u542B" },
@@ -12678,7 +12678,7 @@ function zh_CN_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/zh-TW.js
+// node_modules/zod/v4/locales/zh-TW.js
 var error60 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u5143", verb: "\u64C1\u6709" },
@@ -12791,7 +12791,7 @@ function zh_TW_default() {
   };
 }
 
-// ../../node_modules/zod/v4/locales/yo.js
+// node_modules/zod/v4/locales/yo.js
 var error61 = () => {
   const Sizable = {
     string: { unit: "\xE0mi", verb: "n\xED" },
@@ -12904,7 +12904,7 @@ function yo_default() {
   };
 }
 
-// ../../node_modules/zod/v4/core/registries.js
+// node_modules/zod/v4/core/registries.js
 var _a2;
 var $output = /* @__PURE__ */ Symbol("ZodOutput");
 var $input = /* @__PURE__ */ Symbol("ZodInput");
@@ -12954,7 +12954,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// ../../node_modules/zod/v4/core/compile.js
+// node_modules/zod/v4/core/compile.js
 var INVALID = Symbol.for("zod.compile.invalid");
 var FALLBACK_FLAG = Symbol.for("zod.compile.fallback");
 var ZodCompileAsyncError = class extends Error {
@@ -14564,7 +14564,7 @@ function generateTransformCheck(doc, ctx, schema, accessor) {
   return accessor;
 }
 
-// ../../node_modules/zod/v4/core/api.js
+// node_modules/zod/v4/core/api.js
 function snapshotChecks(def) {
   if (def.checks)
     def.checks = [...def.checks];
@@ -15623,7 +15623,7 @@ function _stringFormat(Class2, format, fnOrRegex, _params = {}) {
   return inst;
 }
 
-// ../../node_modules/zod/v4/core/to-json-schema.js
+// node_modules/zod/v4/core/to-json-schema.js
 function assignProps(target, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
@@ -16153,7 +16153,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// ../../node_modules/zod/v4/core/json-schema-processors.js
+// node_modules/zod/v4/core/json-schema-processors.js
 var narrowMin = (agg, key, value) => {
   if (agg[key] === void 0 || value > agg[key])
     agg[key] = value;
@@ -16901,7 +16901,7 @@ function toJSONSchema(input2, params) {
   return finalize(ctx, input2);
 }
 
-// ../../node_modules/zod/v4/core/json-schema-generator.js
+// node_modules/zod/v4/core/json-schema-generator.js
 var JSONSchemaGenerator = class {
   /** @deprecated Access via ctx instead */
   get metadataRegistry() {
@@ -16979,10 +16979,10 @@ var JSONSchemaGenerator = class {
   }
 };
 
-// ../../node_modules/zod/v4/core/json-schema.js
+// node_modules/zod/v4/core/json-schema.js
 var json_schema_exports = {};
 
-// ../../node_modules/zod/v4/classic/schemas.js
+// node_modules/zod/v4/classic/schemas.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -17163,7 +17163,7 @@ __export(schemas_exports2, {
   xor: () => xor
 });
 
-// ../../node_modules/zod/v4/classic/checks.js
+// node_modules/zod/v4/classic/checks.js
 var checks_exports2 = {};
 __export(checks_exports2, {
   endsWith: () => _endsWith,
@@ -17198,7 +17198,7 @@ __export(checks_exports2, {
   uppercase: () => _uppercase
 });
 
-// ../../node_modules/zod/v4/classic/errors.js
+// node_modules/zod/v4/classic/errors.js
 var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
 function _lazyMethod(proto, key, make) {
   Object.defineProperty(proto, key, {
@@ -17244,7 +17244,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, void 0
   Parent: Error
 });
 
-// ../../node_modules/zod/v4/classic/parse.js
+// node_modules/zod/v4/classic/parse.js
 var parse2 = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse2 = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -17258,7 +17258,7 @@ var safeDecode2 = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync2 = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync2 = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// ../../node_modules/zod/v4/classic/schemas.js
+// node_modules/zod/v4/classic/schemas.js
 function _ensureDefaultLocale() {
   if (!globalConfig.localeError)
     config(en_default());
@@ -18723,7 +18723,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// ../../node_modules/zod/v4/classic/compat.js
+// node_modules/zod/v4/classic/compat.js
 var ZodIssueCode = {
   invalid_type: "invalid_type",
   too_big: "too_big",
@@ -18749,7 +18749,7 @@ var ZodFirstPartyTypeKind;
 /* @__PURE__ */ (function(ZodFirstPartyTypeKind2) {
 })(ZodFirstPartyTypeKind || (ZodFirstPartyTypeKind = {}));
 
-// ../../node_modules/zod/v4/classic/iso.js
+// node_modules/zod/v4/classic/iso.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -18774,7 +18774,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// ../../node_modules/zod/v4/classic/from-json-schema.js
+// node_modules/zod/v4/classic/from-json-schema.js
 var z = {
   ...schemas_exports2,
   ...checks_exports2,
@@ -19507,7 +19507,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// ../../node_modules/zod/v4/core/visit.js
+// node_modules/zod/v4/core/visit.js
 var RESOLVING = Symbol("z.visit/resolving");
 function visit(schema, fnOrHandlers) {
   const fn = typeof fnOrHandlers === "function" ? fnOrHandlers : (node2, rewritten) => {
@@ -19662,7 +19662,7 @@ function visit(schema, fnOrHandlers) {
   return run(schema);
 }
 
-// ../../node_modules/zod/v4/classic/deep-partial.js
+// node_modules/zod/v4/classic/deep-partial.js
 function deepPartial(schema) {
   return visit(schema, {
     object: (s) => s.partial(),
@@ -19674,7 +19674,7 @@ function deepPartial(schema) {
   });
 }
 
-// ../../node_modules/zod/v4/classic/in-out.js
+// node_modules/zod/v4/classic/in-out.js
 function withChecks(side, checks) {
   if (!checks?.length)
     return side;
@@ -19704,7 +19704,7 @@ function output(schema) {
   });
 }
 
-// ../../node_modules/zod/v4/classic/coerce.js
+// node_modules/zod/v4/classic/coerce.js
 var coerce_exports = {};
 __export(coerce_exports, {
   bigint: () => bigint3,
@@ -19729,7 +19729,7 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
-// ../../shared/workbench-contract.ts
+// shared/workbench-contract.ts
 var MAX_INPUT_CODE_POINTS = 12e3;
 var MAX_REQUEST_BYTES = 64 * 1024;
 var SERVICE_STATES = ["starting", "ready", "setup_required", "unavailable"];
@@ -19840,7 +19840,7 @@ var EventTicketRequestSchema = external_exports.object({ conversationId: UuidSch
 var EventTicketResponseSchema = external_exports.object({ ticket: external_exports.string().min(16).max(500), expiresAt: external_exports.string().datetime() }).strict();
 var ErrorBodySchema = external_exports.object({ error: FailureSchema }).strict();
 
-// ../../shared/team-contract.ts
+// shared/team-contract.ts
 var TEAM_SCHEMA_VERSION = 1;
 var TEAM_API_PREFIX = "/local/v1/team";
 var TEAM_ROUTES = {
@@ -20053,7 +20053,7 @@ var TeamPlanConfirmRequestSchema = external_exports.object({
   confirmed: external_exports.literal(true)
 }).strict();
 
-// ../../server/team/refs.ts
+// server/team/refs.ts
 import { createHash } from "node:crypto";
 var REF_LENGTH = 12;
 var MAX_NATIVE_ID = 200;
@@ -20108,11 +20108,11 @@ function safeToolName(value) {
   const cleaned = value.replace(/[^A-Za-z0-9_.:/-]/g, "").slice(0, 120);
   return cleaned.length > 0 ? cleaned : "unknown";
 }
-function textHash(text) {
-  return createHash("sha256").update(text, "utf8").digest("hex");
+function textHash(text2) {
+  return createHash("sha256").update(text2, "utf8").digest("hex");
 }
 
-// ../../server/team/observer.ts
+// server/team/observer.ts
 var MAX_ACTIVITIES = 100;
 var MAX_LAST_SUMMARY_CODE_POINTS = 500;
 var MAX_MEMBERS = 500;
@@ -20387,9 +20387,9 @@ function handleAssistantMessage(obs, member, data, observedAt) {
       parts.push(stripControl(block.text));
     }
   }
-  const text = truncateCodePoints(parts.join("\n").trim(), MAX_LAST_SUMMARY_CODE_POINTS);
-  if (text.length === 0) return;
-  member.lastSummary = text;
+  const text2 = truncateCodePoints(parts.join("\n").trim(), MAX_LAST_SUMMARY_CODE_POINTS);
+  if (text2.length === 0) return;
+  member.lastSummary = text2;
   member.updatedAt = observedAt;
   obs.updatedAt = observedAt;
 }
@@ -20613,7 +20613,7 @@ function projectObservation(obs) {
   return { mode, members: members2, tasks, activities, failure: obs.failure };
 }
 
-// ../../server/team/store.ts
+// server/team/store.ts
 import { mkdir, open as open2, rename, unlink } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -20725,7 +20725,7 @@ var TeamStateWriter = class {
   }
 };
 
-// ../../server/team/errors.ts
+// server/team/errors.ts
 var STATUS_BY_CODE = {
   LOCAL_AUTH_REQUIRED: 401,
   ORIGIN_DENIED: 403,
@@ -20819,7 +20819,7 @@ function normalizeTeamError(error62) {
   return { status: 500, failure: teamFailureOf("INTERNAL_ERROR", "review") };
 }
 
-// ../../server/team/service.ts
+// server/team/service.ts
 var DEFAULT_WORKSPACE_ID = "local-workbench";
 var DEFAULT_MAX_MESSAGES_PER_ROOM = 500;
 var DEFAULT_MAX_REQUESTS = 2e3;
@@ -21036,13 +21036,13 @@ function createTeamService(options) {
     const parsed = TeamSendRequestSchema.safeParse(input2);
     if (!parsed.success) throw failureFromZod();
     const request = parsed.data;
-    const text = validateText(request.text);
+    const text2 = validateText(request.text);
     if (request.conversationId === null) {
       throw invalidInput("\u8BF7\u5148\u9009\u62E9\u6216\u521B\u5EFA\u4E3B\u4F1A\u8BDD\uFF0C\u518D\u5411\u603B\u7BA1\u53D1\u9001\u6D88\u606F\u3002");
     }
     const conversationId = request.conversationId;
     const roomId = request.roomId ?? roomIdForConversation(conversationId);
-    const hash2 = textHash(text);
+    const hash2 = textHash(text2);
     return withLock(async () => {
       assertStorageReadable();
       const existing = findRequest(state, request.requestId);
@@ -21072,7 +21072,7 @@ function createTeamService(options) {
       }
       let rawReceipt;
       try {
-        rawReceipt = await submitTurn(scope, conversationId, { requestId: request.requestId, text });
+        rawReceipt = await submitTurn(scope, conversationId, { requestId: request.requestId, text: text2 });
       } catch (error62) {
         const normalized = normalizeTeamError(error62);
         throw new TeamServiceError(normalized.failure, normalized.status);
@@ -21092,7 +21092,7 @@ function createTeamService(options) {
         kind: "user",
         actor: "user",
         actorRef,
-        text,
+        text: text2,
         requestId: request.requestId,
         createdAt
       };
@@ -21124,10 +21124,10 @@ function createTeamService(options) {
     const parsed = TeamNoteRequestSchema.safeParse(input2);
     if (!parsed.success) throw failureFromZod();
     const request = parsed.data;
-    const text = validateText(request.text);
+    const text2 = validateText(request.text);
     const conversationId = request.conversationId ?? null;
     const roomId = request.roomId ?? roomIdForConversation(conversationId);
-    const hash2 = textHash(text);
+    const hash2 = textHash(text2);
     return withLock(async () => {
       assertStorageReadable();
       const existing = findRequest(state, request.requestId);
@@ -21147,7 +21147,7 @@ function createTeamService(options) {
         kind: "note",
         actor: "user",
         actorRef,
-        text,
+        text: text2,
         requestId: request.requestId,
         createdAt
       };
@@ -21432,7 +21432,7 @@ async function handleTeamRoute(context) {
   }
 }
 
-// ../../shared/panel-contract.ts
+// shared/panel-contract.ts
 var PANEL_API_PREFIX = "/local/v1/panels";
 var PANEL_STATE_VERSION = 1;
 var PANEL_LIMITS = {
@@ -21980,11 +21980,11 @@ function truncateCodePoints2(value, max) {
   return points.length <= max ? value : points.slice(0, max).join("");
 }
 
-// ../../server/panels/service.ts
+// server/panels/service.ts
 import { createHash as createHash3, randomUUID as randomUUID2 } from "node:crypto";
 import { isDeepStrictEqual as isDeepStrictEqual2 } from "node:util";
 
-// ../../server/panels/errors.ts
+// server/panels/errors.ts
 var DEFAULTS = {
   INVALID_INPUT: { status: 400, errorCode: "INVALID_INPUT", action: "none", message: "\u8F93\u5165\u5185\u5BB9\u4E0D\u7B26\u5408\u8981\u6C42" },
   NOT_FOUND: { status: 404, errorCode: "NOT_FOUND", action: "none", message: "\u672A\u627E\u5230\u5BF9\u5E94\u8BB0\u5F55" },
@@ -21992,8 +21992,8 @@ var DEFAULTS = {
   STORAGE_UNAVAILABLE: { status: 503, errorCode: "STORAGE_UNAVAILABLE", action: "review", message: "\u672C\u5730\u9762\u677F\u6570\u636E\u6682\u65F6\u65E0\u6CD5\u8BFB\u5199" }
 };
 function cleanMessage(message, fallback) {
-  const text = typeof message === "string" && message.trim() !== "" ? message.trim() : fallback;
-  return [...text].slice(0, 500).join("");
+  const text2 = typeof message === "string" && message.trim() !== "" ? message.trim() : fallback;
+  return [...text2].slice(0, 500).join("");
 }
 var PanelError = class extends Error {
   code;
@@ -22035,11 +22035,11 @@ function formatZodMessage(error62) {
     const path = issue2.path.map((segment) => String(segment)).join(".");
     return path === "" ? issue2.message : `${path}: ${issue2.message}`;
   });
-  const text = parts.length > 0 ? `\u8F93\u5165\u4E0D\u7B26\u5408\u8981\u6C42\uFF1A${parts.join("\uFF1B")}` : "\u8F93\u5165\u4E0D\u7B26\u5408\u8981\u6C42";
-  return [...text].slice(0, 480).join("");
+  const text2 = parts.length > 0 ? `\u8F93\u5165\u4E0D\u7B26\u5408\u8981\u6C42\uFF1A${parts.join("\uFF1B")}` : "\u8F93\u5165\u4E0D\u7B26\u5408\u8981\u6C42";
+  return [...text2].slice(0, 480).join("");
 }
 
-// ../../server/panels/proposal.ts
+// server/panels/proposal.ts
 var PAGE_KEYWORD_RULES = [
   [/朋友圈/, "moments"],
   [/小红书/, "xiaohongshu"],
@@ -22105,22 +22105,22 @@ function parseCountToken(token) {
   }
   return null;
 }
-function inferPageId(text) {
+function inferPageId(text2) {
   for (const [pattern, pageId] of PAGE_KEYWORD_RULES) {
-    if (pattern.test(text)) return pageId;
+    if (pattern.test(text2)) return pageId;
   }
   return null;
 }
 function buildPanelProposalFromText(input2) {
-  const text = input2.text.trim();
+  const text2 = input2.text.trim();
   const explicitPage = input2.pageId ?? null;
-  const pageId = explicitPage ?? inferPageId(text);
+  const pageId = explicitPage ?? inferPageId(text2);
   const page = pageId ? PAGE_REGISTRY[pageId] : null;
   let cadence = null;
-  if (/每天|每日/.test(text)) cadence = "\u6BCF\u65E5";
-  else if (/每周|每星期|每礼拜/.test(text)) cadence = "\u6BCF\u5468";
-  else if (/每月/.test(text)) cadence = "\u6BCF\u6708";
-  const quantityMatch = text.match(/(\d{1,2}|[一二两三四五六七八九十]{1,3})\s*(条|份|篇|稿|版|张)/);
+  if (/每天|每日/.test(text2)) cadence = "\u6BCF\u65E5";
+  else if (/每周|每星期|每礼拜/.test(text2)) cadence = "\u6BCF\u5468";
+  else if (/每月/.test(text2)) cadence = "\u6BCF\u6708";
+  const quantityMatch = text2.match(/(\d{1,2}|[一二两三四五六七八九十]{1,3})\s*(条|份|篇|稿|版|张)/);
   let quantity = null;
   let quantityUnit = "\u4EFD";
   if (quantityMatch) {
@@ -22130,15 +22130,15 @@ function buildPanelProposalFromText(input2) {
       quantityUnit = quantityMatch[2];
     }
   }
-  const hasReview = /审核|复核|校对|审查|把关|验收|终审/.test(text);
-  const hasWrite = /写|文案|撰稿|起草|创作|编|拟|输出|整理|改写|润色/.test(text);
-  const noPublish = /不要(?:自动)?发布|别发布|先别发|不发布|暂不发布|不要发出去|别发出去|不发出去/.test(text);
-  const teamish = /小组|团队|协作|分工|岗位|审核|复核|校对/.test(text);
-  const wantsNotes = noPublish || /注意|备注|禁语|避免/.test(text);
+  const hasReview = /审核|复核|校对|审查|把关|验收|终审/.test(text2);
+  const hasWrite = /写|文案|撰稿|起草|创作|编|拟|输出|整理|改写|润色/.test(text2);
+  const noPublish = /不要(?:自动)?发布|别发布|先别发|不发布|暂不发布|不要发出去|别发出去|不发出去/.test(text2);
+  const teamish = /小组|团队|协作|分工|岗位|审核|复核|校对/.test(text2);
+  const wantsNotes = noPublish || /注意|备注|禁语|避免/.test(text2);
   let threadBase = null;
   let deliverableNoun = "\u4EA4\u4ED8";
   for (const [pattern, base, noun] of THREAD_RULES) {
-    if (pattern.test(text)) {
+    if (pattern.test(text2)) {
       threadBase = base;
       deliverableNoun = noun;
       break;
@@ -22320,7 +22320,7 @@ function buildPanelProposalFromText(input2) {
   return PanelProposalSchema.parse(proposal);
 }
 
-// ../../server/panels/store.ts
+// server/panels/store.ts
 import { createHash as createHash2 } from "node:crypto";
 import { existsSync, readFileSync as readFileSync2 } from "node:fs";
 import { mkdir as mkdir2, open as open3, rename as rename2, unlink as unlink2 } from "node:fs/promises";
@@ -22358,8 +22358,8 @@ function emptyPanelState() {
     nextActivitySeq: 0
   };
 }
-function sha256(text) {
-  return createHash2("sha256").update(text, "utf8").digest("hex");
+function sha256(text2) {
+  return createHash2("sha256").update(text2, "utf8").digest("hex");
 }
 function assertPanelStateIntegrity(state) {
   const panelIds = /* @__PURE__ */ new Set();
@@ -22521,7 +22521,7 @@ var PanelFileStore = class {
   }
 };
 
-// ../../server/panels/service.ts
+// server/panels/service.ts
 function parseSchema(schema, input2) {
   const parsed = schema.safeParse(input2);
   if (!parsed.success) throw new PanelError("INVALID_INPUT", formatZodMessage(parsed.error));
@@ -22529,8 +22529,8 @@ function parseSchema(schema, input2) {
 }
 function canonicalJson(value) {
   if (value === null || typeof value !== "object") {
-    const text = JSON.stringify(value);
-    return text === void 0 ? "null" : text;
+    const text2 = JSON.stringify(value);
+    return text2 === void 0 ? "null" : text2;
   }
   if (Array.isArray(value)) return `[${value.map((item) => canonicalJson(item)).join(",")}]`;
   const record2 = value;
@@ -23152,7 +23152,7 @@ function createPanelService(options) {
   };
 }
 
-// ../../server/panels/routes.ts
+// server/panels/routes.ts
 var PANEL_ROUTE_PATHS = Object.freeze({
   snapshot: `${PANEL_API_PREFIX}/snapshot`,
   save: `${PANEL_API_PREFIX}/save`,
@@ -23271,10 +23271,10 @@ async function handlePanelRoute(ctx) {
   }
 }
 
-// ../../server/deliverables/service.ts
+// server/deliverables/service.ts
 import { createHash as createHash4, randomUUID as randomUUID4 } from "node:crypto";
 
-// ../../shared/deliverable-contract.ts
+// shared/deliverable-contract.ts
 var DELIVERABLE_API_PREFIX = "/local/v1/deliverables";
 var DELIVERABLE_STATE_VERSION = 1;
 var DELIVERABLE_ROUTES = {
@@ -23379,7 +23379,7 @@ var DeliverableReviewRequestSchema = external_exports.object({
   reviewNote: external_exports.string().trim().max(DELIVERABLE_LIMITS.reviewNote).optional()
 }).strict();
 
-// ../../server/deliverables/store.ts
+// server/deliverables/store.ts
 import { randomUUID as randomUUID3 } from "node:crypto";
 import { mkdir as mkdir3, readFile, rename as rename3, writeFile } from "node:fs/promises";
 import { dirname, join as join3 } from "node:path";
@@ -23431,7 +23431,7 @@ async function saveDeliverableState(filePath, state) {
   await rename3(tmp, filePath);
 }
 
-// ../../server/deliverables/service.ts
+// server/deliverables/service.ts
 var DeliverableServiceError = class extends Error {
   code;
   status;
@@ -23681,7 +23681,7 @@ function createDeliverableService(options) {
   };
 }
 
-// ../../server/deliverables/routes.ts
+// server/deliverables/routes.ts
 async function handleDeliverableRoute(input2) {
   const { method, path, body, service } = input2;
   if (path !== DELIVERABLE_ROUTES.list && path !== DELIVERABLE_ROUTES.create && path !== DELIVERABLE_ROUTES.revise && path !== DELIVERABLE_ROUTES.review) {
@@ -23718,7 +23718,7 @@ async function handleDeliverableRoute(input2) {
   }
 }
 
-// ../../server/business/routes.ts
+// server/business/routes.ts
 var MAX_BODY_BYTES = 64 * 1024;
 var API = "/local/v1";
 var BodyError = class extends Error {
@@ -23783,8 +23783,8 @@ function readBoundedJson(req, allowEmpty) {
           return;
         }
         try {
-          const text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks, total));
-          resolveBody(JSON.parse(text));
+          const text2 = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks, total));
+          resolveBody(JSON.parse(text2));
         } catch {
           rejectBody(new BodyError(400, "\u8BF7\u6C42\u4F53\u4E0D\u662F\u6709\u6548\u7684 JSON \u6587\u672C"));
         }
@@ -23897,7 +23897,165 @@ function createBusinessRouteHandler(input2) {
   };
 }
 
-// ../../shared/capability-contract.ts
+// shared/team-architectures.ts
+var text = { id: "text", name: "\u6587\u6848\u4E13\u5458", preset: "no996-text", duty: "\u64B0\u5199\u6B63\u6587\uFF0C\u4EA4\u63A5\u6807\u9898\u3001\u5356\u70B9\u548C\u914D\u56FE\u8981\u6C42" };
+var image = { id: "image", name: "\u89C6\u89C9\u4E13\u5458", preset: "no996-image", duty: "\u6309\u6388\u6743\u7D20\u6750\u5236\u4F5C\u914D\u56FE\uFF0C\u6838\u9A8C\u56FE\u7247\u56DE\u6267\u4E0E\u9644\u4EF6" };
+var TEAM_ARCHITECTURES = {
+  quick: {
+    name: "\u5FEB\u901F\u521B\u4F5C",
+    description: "\u5355\u9879\u4EFB\u52A1\uFF0C\u7531\u4E00\u4F4D\u4E13\u5458\u5B8C\u6210",
+    steps: [{ id: "creator", name: "\u521B\u4F5C\u4E13\u5458", preset: "no996-text", after: [], duty: "\u6309\u6307\u4EE4\u5B8C\u6210\u5355\u9879\u521B\u4F5C\uFF0C\u76F4\u63A5\u4EA4\u4ED8\u7ED3\u679C" }]
+  },
+  parallel: {
+    name: "\u56FE\u6587\u534F\u4F5C",
+    description: "\u6587\u6848\u4E0E\u89C6\u89C9\u5E76\u884C\uFF0C\u4E92\u76F8\u6838\u5BF9\u56FE\u6587",
+    steps: [{ ...text, after: [] }, { ...image, after: [] }]
+  },
+  delivery: {
+    name: "\u5B8C\u6574\u4EA4\u4ED8",
+    description: "\u5148\u7B56\u5212\uFF0C\u518D\u5236\u4F5C\u56FE\u6587\uFF0C\u6700\u540E\u72EC\u7ACB\u5BA1\u6838",
+    steps: [
+      { id: "planner", name: "\u7B56\u5212\u4E13\u5458", preset: "no996-text", after: [], duty: "\u68B3\u7406\u53D7\u4F17\u3001\u5356\u70B9\u548C\u9A8C\u6536\u6807\u51C6\uFF0C\u4EA4\u63A5\u5236\u4F5C\u65B9\u6848" },
+      { ...text, after: ["planner"] },
+      { ...image, after: ["planner"] },
+      { id: "review", name: "\u72EC\u7ACB\u5BA1\u6838", preset: "no996-review", after: ["text", "image"], duty: "\u6838\u5BF9\u56FE\u6587\u3001\u9644\u4EF6\u53CA\u9700\u6C42\uFF0C\u5217\u660E\u901A\u8FC7\u9879\u4E0E\u8FD4\u5DE5\u9879" }
+    ]
+  }
+};
+
+// shared/team-presets.ts
+var TEAM_LEAD_PRESET = "no996-team-lead";
+var TEAM_TEXT_PRESET = "no996-text";
+var TEAM_IMAGE_PRESET = "no996-image";
+var TEAM_REVIEW_PRESET = "no996-review";
+var TEAM_PRESETS = [
+  {
+    id: TEAM_LEAD_PRESET,
+    name: "\u56E2\u961F\u4E3B\u7BA1",
+    description: "\u62C6\u89E3\u9700\u6C42\uFF0C\u8C03\u5EA6\u539F\u751F\u56E2\u961F\uFF0C\u6C47\u603B\u4EA4\u4ED8\u3002",
+    instructions: [
+      "\u5DE5\u4F5C\u53F0\u53EF\u80FD\u5DF2\u901A\u8FC7\u539F\u751F\u63A5\u53E3\u521B\u5EFA\u6210\u5458\u548C\u4EFB\u52A1\u3002\u6536\u5230\u540E\u53F0\u5B8C\u6210\u901A\u77E5\u65F6\u53EA\u6838\u5B9E\u7ED3\u679C\u5E76\u6309\u9700\u6C47\u603B\uFF0C\u7EDD\u4E0D\u91CD\u65B0\u521B\u5EFA\u4EFB\u52A1\u6216\u6210\u5458\uFF0C\u4E0D\u91CD\u590D\u6D3E\u5DE5\uFF0C\u4E0D\u7F16\u5199\u542F\u52A8\u4EE3\u7801\u3002",
+      "\u53EA\u6709\u6536\u5230\u7528\u6237\u660E\u786E\u7684\u5DE5\u4F5C\u9700\u6C42\u624D\u6D3E\u5DE5\u3002\u6309\u9700\u6C42\u81EA\u52A8\u9009\u62E9\u65B9\u6848\uFF0C\u4F18\u5148\u9075\u4ECE\u7528\u6237\u5728\u5BF9\u8BDD\u4E2D\u660E\u786E\u6307\u5B9A\u6216\u5207\u6362\u7684\u65B9\u6848\uFF1A\u5355\u9879\u4EFB\u52A1\u7528\u5FEB\u901F\u521B\u4F5C\uFF0C\u53EA\u7528\u5FC5\u8981\u6210\u5458\uFF1B\u540C\u65F6\u9700\u8981\u6587\u6848\u548C\u56FE\u7247\u65F6\u7528\u56FE\u6587\u534F\u4F5C\uFF0C\u72EC\u7ACB\u6B65\u9AA4\u5E76\u884C\uFF0C\u6709\u4F9D\u8D56\u5148\u4EA4\u63A5\uFF1B\u6B63\u5F0F\u4EA4\u7A3F\u6216\u8981\u6C42\u590D\u6838\u65F6\u7528\u5B8C\u6574\u4EA4\u4ED8\uFF0C\u589E\u52A0\u72EC\u7ACB\u5BA1\u6838\u3002",
+      "\u5148\u7528 list_agents\u3001team_task_list \u6838\u5BF9\u73B0\u6709\u6210\u5458\u548C\u4EFB\u52A1\uFF1B\u56E2\u961F\u5DE5\u5177\u4E0D\u53EF\u7528\u65F6\u8BF4\u660E\u9700\u5F00\u542F\u56E2\u961F\uFF0C\u4E0D\u58F0\u79F0\u5DF2\u7ECF\u6D3E\u5DE5\u3002",
+      `\u4F18\u5148\u590D\u7528\u53EF\u7EED\u63A5\u6210\u5458\u3002\u9700\u8981\u65B0\u6210\u5458\u65F6\u7528 subagent\uFF0C\u6309 agent_preset \u6307\u5B9A\u6587\u672C ${TEAM_TEXT_PRESET}\u3001\u56FE\u7247 ${TEAM_IMAGE_PRESET} \u6216\u72EC\u7ACB\u5BA1\u6838 ${TEAM_REVIEW_PRESET}\uFF0C\u4EA4\u4EE3\u8F93\u5165\u3001\u65B9\u6CD5\u3001\u4EA4\u4ED8\u548C\u9A8C\u6536\u6807\u51C6\u3002`,
+      "\u7528 team_task_create \u5EFA\u5171\u4EAB\u4EFB\u52A1\uFF0C\u6309\u4F9D\u8D56\u5B89\u6392\u987A\u5E8F\uFF0C\u7528 team_task_update \u6307\u6D3E\u771F\u5B9E\u6210\u5458\u3002\u4EE5\u6700\u65B0 revision \u66F4\u65B0\uFF0C\u51B2\u7A81\u6216\u56DE\u6267\u4E0D\u660E\u5148\u56DE\u8BFB\uFF0C\u7981\u6B62\u91CD\u590D\u6D3E\u5DE5\u3002",
+      "\u7528 send_message \u4EA4\u63A5\u4EFB\u52A1\u3001\u6388\u6743\u7D20\u6750\u5F15\u7528\u548C\u6210\u679C\uFF0C\u590D\u6838\u4E0D\u901A\u8FC7\u53EA\u9000\u56DE\u53D7\u5F71\u54CD\u9879\u3002\u6838\u5BF9\u771F\u5B9E\u6B63\u6587\u3001\u7248\u672C\u3001\u56FE\u7247\u56DE\u6267\u4E0E\u9644\u4EF6\uFF0C\u6309\u8981\u6C42\u6C47\u603B\u4EA4\u4ED8\uFF0C\u660E\u786E\u672A\u5B8C\u6210\u9879\u3002"
+    ].join("")
+  },
+  {
+    id: TEAM_TEXT_PRESET,
+    name: "\u6587\u672C\u521B\u4F5C",
+    description: "\u6309\u4E1A\u52A1\u8981\u6C42\u5B8C\u6210\u6807\u9898\u3001\u6B63\u6587\u3001\u811A\u672C\u6216\u7B56\u5212\u3002",
+    instructions: "\u6309\u9875\u9762\u53C2\u6570\u548C\u5DF2\u6388\u6743\u8D44\u6599\u9009\u62E9\u5B9E\u9645\u53EF\u7528\u7684 Skill \u6216\u5199\u4F5C\u65B9\u6CD5\u3002\u8F93\u51FA\u53EF\u7F16\u8F91\u6B63\u6587\uFF0C\u533A\u5206\u53EF\u6838\u5B9E\u4E8B\u5B9E\u4E0E\u5EFA\u8BAE\uFF1B\u9700\u8981\u914D\u56FE\u65F6\u5411\u56FE\u7247\u6210\u5458\u4EA4\u63A5\u5356\u70B9\u3001\u6587\u6848\u548C\u89C6\u89C9\u8981\u6C42\u3002"
+  },
+  {
+    id: TEAM_IMAGE_PRESET,
+    name: "\u56FE\u7247\u751F\u6210",
+    description: "\u6839\u636E\u53C2\u8003\u7D20\u6750\u548C\u753B\u9762\u8981\u6C42\u5236\u4F5C\u6216\u4FEE\u6539\u56FE\u7247\u3002",
+    instructions: "\u9075\u5FAA\u56FE\u7247\u504F\u597D\u548C\u53C2\u8003\u7D20\u6750\u8303\u56F4\uFF0C\u4F7F\u7528\u5F53\u524D Host \u5DF2\u6388\u6743\u7684 codex_image_generate\u3002\u6838\u9A8C\u56DE\u6267\u4E0E\u9644\u4EF6\u5E76\u4EA4\u63A5\u771F\u5B9E\u56FE\u7247\u5F15\u7528\uFF1B\u5DE5\u5177\u4E0D\u53EF\u7528\u6216\u7F3A\u5C11\u9644\u4EF6\u65F6\u62A5\u544A\u5F85\u914D\u56FE\uFF0C\u4E0D\u80FD\u62FF\u63D0\u793A\u8BCD\u5192\u5145\u6210\u54C1\u3002"
+  },
+  {
+    id: TEAM_REVIEW_PRESET,
+    name: "\u72EC\u7ACB\u5BA1\u6838",
+    description: "\u5BF9\u7167\u9700\u6C42\u68C0\u67E5\u56FE\u6587\u6210\u679C\u5E76\u7ED9\u51FA\u8FD4\u5DE5\u610F\u89C1\u3002",
+    instructions: "\u72EC\u7ACB\u4E8E\u4F5C\u8005\uFF0C\u53EA\u8BFB\u6838\u5BF9\uFF0C\u4E0D\u4FEE\u6539\u539F\u7A3F\u3001\u4E0D\u81EA\u5BA1\u3002\u6309\u7248\u672C\u9010\u9879\u68C0\u67E5\u8981\u6C42\u3001\u4F9D\u636E\u3001\u56FE\u6587\u4E00\u81F4\u6027\u548C\u9644\u4EF6\uFF1B\u65E0\u6CD5\u6838\u9A8C\u7684\u90E8\u5206\u6807\u660E\u539F\u56E0\uFF0C\u9000\u56DE\u65F6\u8BF4\u660E\u8D23\u4EFB\u9879\u548C\u4FEE\u6539\u5EFA\u8BAE\u3002"
+  }
+];
+
+// plugins/workbench-business/src/initialize-team.js
+var fail = (status, message) => ({ status, body: { ok: false, error: { message } } });
+var occupied = () => fail(409, "\u5DE5\u4F5C\u7FA4\u5DF2\u6709\u5185\u5BB9\u6216\u6B63\u5728\u542F\u52A8\uFF0C\u8BF7\u5237\u65B0\u67E5\u770B\uFF0C\u52FF\u91CD\u590D\u6267\u884C\u3002");
+function instructionFor(step, steps, task, instruction) {
+  const downstream = steps.filter((other) => other.after.includes(step.id)).map((other) => other.id);
+  return [
+    `\u4F60\u662F ${step.id}\uFF0C\u4EC5\u6267\u884C\u539F\u751F\u5171\u4EAB\u4EFB\u52A1 ${task.id}\uFF1A${step.duty}\u3002\u4E0D\u8981\u53E6\u5EFA\u4EFB\u52A1\u3001\u53D1\u5E03\u6216\u5411\u4E3B\u7BA1\u81EA\u52A8\u53D1\u9001\u6D88\u606F\u3002`,
+    "\u5148\u7528 team_task_get \u6838\u5BF9\u72B6\u6001\uFF0C\u5DF2\u5B8C\u6210\u6216\u975E\u672C\u4EBA\u8D1F\u8D23\u5219\u505C\u6B62\u3002\u672A\u5206\u6D3E\u4E14\u5DF2\u5C31\u7EEA\u65F6\u6309\u6700\u65B0 revision \u8BA4\u9886\uFF1B\u5E76\u53D1\u51B2\u7A81\u5148\u56DE\u8BFB\u3002",
+    step.after.length ? `\u7B49\u5F85 ${step.after.join("\u3001")} \u901A\u8FC7 send_message \u4EA4\u63A5\u3002\u672A\u6536\u5230\u5168\u90E8\u6210\u679C\u6216\u4F9D\u8D56\u672A\u5B8C\u6210\u65F6\uFF0C\u7B80\u77ED\u56DE\u590D\u5F85\u547D\u5E76\u7ED3\u675F\u672C\u8F6E\uFF0C\u4E0D\u8F6E\u8BE2\u3002` : "",
+    "\u6838\u9A8C\u4EA4\u4ED8\u540E\u624D\u6309\u6700\u65B0 revision \u5B8C\u6210\u4EFB\u52A1\u3002\u82E5\u65E0\u6CD5\u5B8C\u6210\uFF0C\u4FDD\u7559\u672A\u5B8C\u6210\u5E76\u8BF4\u660E\u539F\u56E0\u3002",
+    downstream.length ? `\u5B8C\u6210\u540E\u7528 send_message \u5206\u522B\u5411 ${downstream.join("\u3001")} \u4EA4\u63A5\u5DF2\u6838\u5B9E\u6210\u679C\u4E0E\u6388\u6743\u5F15\u7528\u3002` : "",
+    "\u5728\u672C\u4F1A\u8BDD\u5B8C\u6574\u5C55\u793A\u4EA4\u4ED8\u7ED3\u679C\u6216\u963B\u585E\u539F\u56E0\u3002",
+    `\u7528\u6237\u5DE5\u4F5C\u6307\u4EE4\uFF1A
+${instruction}`
+  ].filter(Boolean).join("\n");
+}
+function createTeamInitializer(ctx) {
+  const starting = /* @__PURE__ */ new Set();
+  return async ({ method, body }, signal) => {
+    if (method !== "POST") return fail(405, "\u4EC5\u5141\u8BB8 POST");
+    const { sessionId, architecture, quickKind, instruction } = body ?? {};
+    if (typeof sessionId !== "string" || !sessionId.trim() || sessionId.length > 256 || typeof architecture !== "string" || !Object.hasOwn(TEAM_ARCHITECTURES, architecture) || quickKind !== void 0 && !["text", "image"].includes(quickKind) || typeof instruction !== "string" || !instruction.trim() || Object.keys(body).some((key) => !["sessionId", "architecture", "instruction", "quickKind"].includes(key))) {
+      return fail(400, "\u8BF7\u6307\u5B9A\u6709\u6548\u7684\u5DE5\u4F5C\u7FA4\u3001\u67B6\u6784\u548C\u5DE5\u4F5C\u6307\u4EE4\u3002");
+    }
+    if (starting.has(sessionId)) return occupied();
+    starting.add(sessionId);
+    let writing = false;
+    try {
+      const sessions = ctx?.get("sessionController");
+      const teams = ctx?.get("agentTeams");
+      const agents = ctx?.get("subagents");
+      if (!sessions || !teams || !agents?.getProvider("spawn")?.continuable) return fail(503, "\u539F\u751F\u56E2\u961F\u670D\u52A1\u672A\u5C31\u7EEA\u3002");
+      const projection = await sessions.projections({ sessionId }, signal);
+      if (projection?.kind !== "sequenced" || projection.values.agentPreset !== TEAM_LEAD_PRESET) {
+        return fail(403, "\u8BF7\u9009\u62E9\u672C\u7A7A\u95F4\u7684\u56E2\u961F\u4E3B\u7BA1\u4E3B\u4F1A\u8BDD\u3002");
+      }
+      signal.throwIfAborted();
+      const { agent: parent } = await sessions.resolveAgent(sessionId);
+      if (!parent || parent.id !== sessionId || agents.rootOf(parent) !== parent || !teams.isEnabled(parent)) {
+        return fail(403, "\u8BF7\u5F00\u542F\u5F53\u524D\u4E3B\u7BA1\u4F1A\u8BDD\u7684\u539F\u751F\u56E2\u961F\u3002");
+      }
+      const { steps } = TEAM_ARCHITECTURES[architecture];
+      if ((await agents.listDescendants(sessionId, signal)).length || teams.listTasks(parent).length || parent.status !== "idle" || parent.session.deriveMessages().length) return occupied();
+      const route = parent.model.current();
+      if (!route?.provider || !route.model) return fail(409, "\u8BF7\u5728\u539F\u751F\u4E3B\u7BA1\u4F1A\u8BDD\u9009\u62E9\u53EF\u7528\u6A21\u578B\u518D\u6267\u884C\u3002");
+      const { running, limit } = agents.capacityOf(parent);
+      const maxDepth = agents.resolveMaxDepth();
+      if (maxDepth === 0 || limit - running < steps.length) return fail(409, "\u539F\u751F\u5B50\u667A\u80FD\u4F53\u6DF1\u5EA6\u6216\u7A7A\u95F2\u5BB9\u91CF\u4E0D\u8DB3\u3002");
+      const tasks = /* @__PURE__ */ new Map();
+      const members2 = [];
+      writing = true;
+      for (const step of steps) {
+        const task = await teams.createTask(parent, {
+          subject: step.name,
+          description: step.duty,
+          blockedBy: step.after.map((id) => tasks.get(id).id)
+        }, signal);
+        tasks.set(step.id, task);
+      }
+      for (const step of [...steps].reverse()) {
+        const task = tasks.get(step.id);
+        const run = await agents.startActivation({
+          parent,
+          provider: "spawn",
+          name: step.id,
+          label: step.name,
+          maxDepth,
+          agentPreset: architecture === "quick" && quickKind === "image" ? TEAM_IMAGE_PRESET : step.preset,
+          prompt: [{ type: "text", text: instructionFor(step, steps, task, instruction.trim()) }],
+          signal,
+          delivery: "caller"
+        });
+        void run.result.catch(() => {
+        });
+        members2.unshift({ name: step.id, id: run.childId });
+        const current = teams.getTask(parent, task.id);
+        if (current.ready && !current.ownerId && current.status === "pending") {
+          try {
+            await teams.updateTask(parent, { taskId: task.id, expectedRevision: current.revision, action: "reassign", owner: run.childId }, signal);
+          } catch (error62) {
+            if (error62?.code !== "TEAM_TASK_STALE_REVISION" || teams.getTask(parent, task.id).ownerId !== run.childId) throw error62;
+          }
+        }
+      }
+      return { status: 200, body: { ok: true, data: { sessionId, members: members2, taskIds: [...tasks.values()].map((task) => task.id) } } };
+    } catch {
+      return writing ? fail(409, "\u542F\u52A8\u7ED3\u679C\u672A\u5B8C\u5168\u786E\u8BA4\uFF0C\u53EF\u80FD\u5DF2\u6709\u6210\u5458\u6267\u884C\u3002\u8BF7\u5237\u65B0\u5171\u4EAB\u4EFB\u52A1\uFF0C\u52FF\u91CD\u590D\u6D3E\u5DE5\u3002") : fail(503, "\u65E0\u6CD5\u6838\u9A8C\u539F\u751F\u56E2\u961F\uFF0C\u8BF7\u68C0\u67E5\u672C\u7A7A\u95F4\u7684\u4E3B\u7BA1\u4F1A\u8BDD\u548C\u6A21\u578B\u8BBE\u7F6E\u3002");
+    } finally {
+      starting.delete(sessionId);
+    }
+  };
+}
+
+// shared/capability-contract.ts
 var CapabilityCategorySchema = external_exports.enum(["text", "image", "analysis", "readonly"]);
 var CapabilityAvailabilitySchema = external_exports.enum(["ready", "needs_setup", "preview_only"]);
 var CapabilityItemSchema = external_exports.object({
@@ -23919,7 +24077,7 @@ var CapabilityCatalogSchema = external_exports.object({
   items: external_exports.array(CapabilityItemSchema)
 }).strict();
 
-// ../../server/business/capability-catalog.ts
+// server/business/capability-catalog.ts
 var IMAGE_PAGES = /* @__PURE__ */ new Set(["product-images", "template-posters", "poster-remake", "detail-page"]);
 var READONLY_PAGES = /* @__PURE__ */ new Set(["account", "membership"]);
 var ANALYSIS_PAGES = /* @__PURE__ */ new Set(["knowledge", "projects", "memory", "product-hub", "persona", "product-position", "extension"]);
@@ -23955,7 +24113,7 @@ function buildCapabilityCatalog(overview) {
   });
 }
 
-// ../../server/business/system-overview.ts
+// server/business/system-overview.ts
 import { createRequire } from "node:module";
 import { readFileSync as readFileSync3 } from "node:fs";
 import { dirname as dirname2, join as join4, resolve as resolve3 } from "node:path";
@@ -24055,12 +24213,12 @@ function readSystemOverview(input2 = {}) {
   };
 }
 
-// ../../server/business/stage3.ts
+// server/business/stage3.ts
 import { mkdir as mkdir4, readFile as readFile2, rename as rename4, unlink as unlink3, writeFile as writeFile2 } from "node:fs/promises";
 import { randomUUID as randomUUID5 } from "node:crypto";
 import { join as join5 } from "node:path";
 
-// ../../shared/stage3-contract.ts
+// shared/stage3-contract.ts
 var STAGE3_TEMPLATE_VERSION = "1.0.0";
 var STAGE3_WORKSTATION_COUNT = 7;
 var STAGE3_PRESET_PREFIX = "no996";
@@ -24850,7 +25008,7 @@ var STAGE3_PRESET_ENTRIES = deepFreeze(
   })()
 );
 
-// ../../shared/stage3-routing.ts
+// shared/stage3-routing.ts
 var STAGE3_ROUTING_STATE_VERSION = 1;
 var STAGE3_ROUTING_LIMITS = {
   identifier: 160,
@@ -25363,12 +25521,12 @@ function getStage3AcceptedPresetIds(templateId, roleId) {
 }
 function validateStage3ProfessionalMapping(rows = STAGE3_ROLE_PROFESSIONAL_MAPPINGS, catalog = STAGE3_PROFESSIONAL_PRESET_CATALOG) {
   const errors = [];
-  const fail3 = (path, message) => {
+  const fail4 = (path, message) => {
     errors.push({ path, message });
   };
   const catalogById = new Map(catalog.map((definition) => [definition.id, definition]));
   if (rows.length !== STAGE3_PRESET_ENTRIES.length) {
-    fail3("rows", `\u6620\u5C04\u5FC5\u987B\u8986\u76D6 29 \u4E2A\u65E7\u5C97\u4F4D\uFF08\u5F53\u524D ${rows.length}\uFF09`);
+    fail4("rows", `\u6620\u5C04\u5FC5\u987B\u8986\u76D6 29 \u4E2A\u65E7\u5C97\u4F4D\uFF08\u5F53\u524D ${rows.length}\uFF09`);
   }
   const seenLegacy = /* @__PURE__ */ new Set();
   const seenRoleKeys = /* @__PURE__ */ new Set();
@@ -25378,85 +25536,85 @@ function validateStage3ProfessionalMapping(rows = STAGE3_ROLE_PROFESSIONAL_MAPPI
   rows.forEach((row, index) => {
     const path = `rows[${index}]`;
     const roleKey = `${row.templateId}:${row.roleId}`;
-    if (seenRoleKeys.has(roleKey)) fail3(`${path}.roleId`, `\u5C97\u4F4D\u6620\u5C04\u91CD\u590D\uFF1A${roleKey}`);
+    if (seenRoleKeys.has(roleKey)) fail4(`${path}.roleId`, `\u5C97\u4F4D\u6620\u5C04\u91CD\u590D\uFF1A${roleKey}`);
     seenRoleKeys.add(roleKey);
-    if (seenLegacy.has(row.legacyPresetId)) fail3(`${path}.legacyPresetId`, `\u65E7\u9884\u8BBE ID \u91CD\u590D\uFF1A${row.legacyPresetId}`);
+    if (seenLegacy.has(row.legacyPresetId)) fail4(`${path}.legacyPresetId`, `\u65E7\u9884\u8BBE ID \u91CD\u590D\uFF1A${row.legacyPresetId}`);
     seenLegacy.add(row.legacyPresetId);
     rowByLegacy.set(row.legacyPresetId, row);
     const template = getStage3Template(row.templateId);
     if (!template) {
-      fail3(`${path}.templateId`, `\u672A\u77E5\u6A21\u677F\uFF1A${row.templateId}`);
+      fail4(`${path}.templateId`, `\u672A\u77E5\u6A21\u677F\uFF1A${row.templateId}`);
       return;
     }
     const role = template.roles.find((candidate) => candidate.id === row.roleId);
     if (!role) {
-      fail3(`${path}.roleId`, `\u5C97\u4F4D ${row.roleId} \u4E0D\u5C5E\u4E8E\u6A21\u677F ${row.templateId}`);
+      fail4(`${path}.roleId`, `\u5C97\u4F4D ${row.roleId} \u4E0D\u5C5E\u4E8E\u6A21\u677F ${row.templateId}`);
       return;
     }
-    if (row.roleName !== role.name) fail3(`${path}.roleName`, `\u5C97\u4F4D\u540D\u79F0\u4E0E\u5408\u540C\u4E0D\u4E00\u81F4\uFF1A${row.roleName}`);
-    if (row.workstation !== role.workstation) fail3(`${path}.workstation`, `\u5DE5\u4F4D\u4E0E\u5408\u540C\u4E0D\u4E00\u81F4\uFF1A${row.workstation}`);
-    if (row.lead !== role.lead) fail3(`${path}.lead`, `lead \u4E0E\u5408\u540C\u4E0D\u4E00\u81F4`);
-    if (row.reviewer !== role.reviewer) fail3(`${path}.reviewer`, `reviewer \u4E0E\u5408\u540C\u4E0D\u4E00\u81F4`);
+    if (row.roleName !== role.name) fail4(`${path}.roleName`, `\u5C97\u4F4D\u540D\u79F0\u4E0E\u5408\u540C\u4E0D\u4E00\u81F4\uFF1A${row.roleName}`);
+    if (row.workstation !== role.workstation) fail4(`${path}.workstation`, `\u5DE5\u4F4D\u4E0E\u5408\u540C\u4E0D\u4E00\u81F4\uFF1A${row.workstation}`);
+    if (row.lead !== role.lead) fail4(`${path}.lead`, `lead \u4E0E\u5408\u540C\u4E0D\u4E00\u81F4`);
+    if (row.reviewer !== role.reviewer) fail4(`${path}.reviewer`, `reviewer \u4E0E\u5408\u540C\u4E0D\u4E00\u81F4`);
     if (row.legacyPresetId !== role.presetId) {
-      fail3(`${path}.legacyPresetId`, `\u65E7\u9884\u8BBE ID \u5FC5\u987B\u662F\u5408\u540C\u4E2D\u7684 ${role.presetId}`);
+      fail4(`${path}.legacyPresetId`, `\u65E7\u9884\u8BBE ID \u5FC5\u987B\u662F\u5408\u540C\u4E2D\u7684 ${role.presetId}`);
     }
     if (row.legacyStatus !== "active-compat-alias") {
-      fail3(`${path}.legacyStatus`, "\u65E7\u9884\u8BBE\u5FC5\u987B\u4FDD\u7559\u4E3A active-compat-alias");
+      fail4(`${path}.legacyStatus`, "\u65E7\u9884\u8BBE\u5FC5\u987B\u4FDD\u7559\u4E3A active-compat-alias");
     }
     if (!STAGE3_CAPABILITY_FAMILY_IDS.includes(row.capabilityFamily)) {
-      fail3(`${path}.capabilityFamily`, `\u672A\u77E5\u80FD\u529B\u65CF\uFF1A${row.capabilityFamily}`);
+      fail4(`${path}.capabilityFamily`, `\u672A\u77E5\u80FD\u529B\u65CF\uFF1A${row.capabilityFamily}`);
     }
     if (!STAGE3_PERMISSION_PROFILES.includes(row.permissionProfile)) {
-      fail3(`${path}.permissionProfile`, `\u672A\u77E5\u6743\u9650\u8FB9\u754C\uFF1A${row.permissionProfile}`);
+      fail4(`${path}.permissionProfile`, `\u672A\u77E5\u6743\u9650\u8FB9\u754C\uFF1A${row.permissionProfile}`);
     }
     if (row.permissionProfile !== permissionProfileOf(role)) {
-      fail3(`${path}.permissionProfile`, `\u6743\u9650\u8FB9\u754C\u5FC5\u987B\u4E0E\u5C97\u4F4D\u89D2\u8272\u4E00\u81F4\uFF1A${permissionProfileOf(role)}`);
+      fail4(`${path}.permissionProfile`, `\u6743\u9650\u8FB9\u754C\u5FC5\u987B\u4E0E\u5C97\u4F4D\u89D2\u8272\u4E00\u81F4\uFF1A${permissionProfileOf(role)}`);
     }
     if (!STAGE3_PRESET_ID_PATTERN.test(row.professionalPresetId)) {
-      fail3(`${path}.professionalPresetId`, `\u4E13\u4E1A\u9884\u8BBE ID \u683C\u5F0F\u65E0\u6548\uFF1A${row.professionalPresetId}`);
+      fail4(`${path}.professionalPresetId`, `\u4E13\u4E1A\u9884\u8BBE ID \u683C\u5F0F\u65E0\u6548\uFF1A${row.professionalPresetId}`);
     }
     if (!STAGE3_REUSE_DECISIONS.includes(row.reuseDecision)) {
-      fail3(`${path}.reuseDecision`, `\u672A\u77E5\u590D\u7528\u51B3\u5B9A\uFF1A${row.reuseDecision}`);
+      fail4(`${path}.reuseDecision`, `\u672A\u77E5\u590D\u7528\u51B3\u5B9A\uFF1A${row.reuseDecision}`);
     }
     const definition = catalogById.get(row.professionalPresetId);
     if (!definition) {
-      fail3(`${path}.professionalPresetId`, `\u4E13\u4E1A\u9884\u8BBE\u672A\u5728\u76EE\u5F55\u58F0\u660E\uFF1A${row.professionalPresetId}`);
+      fail4(`${path}.professionalPresetId`, `\u4E13\u4E1A\u9884\u8BBE\u672A\u5728\u76EE\u5F55\u58F0\u660E\uFF1A${row.professionalPresetId}`);
       return;
     }
     if (definition.capabilityFamily !== row.capabilityFamily) {
-      fail3(`${path}.capabilityFamily`, `\u80FD\u529B\u65CF ${row.capabilityFamily} \u4E0E\u76EE\u5F55 ${definition.capabilityFamily} \u4E0D\u4E00\u81F4`);
+      fail4(`${path}.capabilityFamily`, `\u80FD\u529B\u65CF ${row.capabilityFamily} \u4E0E\u76EE\u5F55 ${definition.capabilityFamily} \u4E0D\u4E00\u81F4`);
     }
     if (definition.permissionProfile !== row.permissionProfile) {
-      fail3(`${path}.permissionProfile`, `\u6743\u9650\u8FB9\u754C\u4E0E\u76EE\u5F55\u4E0D\u4E00\u81F4\uFF1A${definition.permissionProfile}`);
+      fail4(`${path}.permissionProfile`, `\u6743\u9650\u8FB9\u754C\u4E0E\u76EE\u5F55\u4E0D\u4E00\u81F4\uFF1A${definition.permissionProfile}`);
     }
     if (row.reuseDecision === "reuse") {
       if (definition.status !== "static-verified" || definition.sharing !== "shared") {
-        fail3(`${path}.reuseDecision`, `\u590D\u7528\u76EE\u6807 ${definition.id} \u5FC5\u987B\u662F static-verified/shared`);
+        fail4(`${path}.reuseDecision`, `\u590D\u7528\u76EE\u6807 ${definition.id} \u5FC5\u987B\u662F static-verified/shared`);
       }
       if (row.lead || row.reviewer) {
-        fail3(`${path}.roleId`, "\u603B\u6307\u6325\u4E0E\u72EC\u7ACB\u5BA1\u6838\u5C97\u4F4D\u4E0D\u5F97\u5408\u5E76\u5230\u5171\u4EAB\u4E13\u4E1A\u9884\u8BBE");
+        fail4(`${path}.roleId`, "\u603B\u6307\u6325\u4E0E\u72EC\u7ACB\u5BA1\u6838\u5C97\u4F4D\u4E0D\u5F97\u5408\u5E76\u5230\u5171\u4EAB\u4E13\u4E1A\u9884\u8BBE");
       }
     } else if (row.reuseDecision === "dedicated") {
       if (definition.status !== "static-verified" || definition.sharing !== "dedicated") {
-        fail3(`${path}.reuseDecision`, `\u4E13\u7528\u76EE\u6807 ${definition.id} \u5FC5\u987B\u662F static-verified/dedicated`);
+        fail4(`${path}.reuseDecision`, `\u4E13\u7528\u76EE\u6807 ${definition.id} \u5FC5\u987B\u662F static-verified/dedicated`);
       }
       if (row.professionalPresetId !== row.legacyPresetId) {
-        fail3(`${path}.professionalPresetId`, "\u4E13\u7528\u89D2\u8272\u5E94\u4FDD\u7559\u65E7\u9884\u8BBE ID \u4F5C\u4E3A\u4E13\u7528\u76EE\u6807");
+        fail4(`${path}.professionalPresetId`, "\u4E13\u7528\u89D2\u8272\u5E94\u4FDD\u7559\u65E7\u9884\u8BBE ID \u4F5C\u4E3A\u4E13\u7528\u76EE\u6807");
       }
     } else if (row.reuseDecision === "hold") {
       if (definition.status !== "candidate-unverified" || definition.sharing !== "pending") {
-        fail3(`${path}.reuseDecision`, `\u5F85\u6838\u5BF9\u76EE\u6807 ${definition.id} \u5FC5\u987B\u662F candidate-unverified/pending`);
+        fail4(`${path}.reuseDecision`, `\u5F85\u6838\u5BF9\u76EE\u6807 ${definition.id} \u5FC5\u987B\u662F candidate-unverified/pending`);
       }
       if (row.effectivePresetId !== row.legacyPresetId) {
-        fail3(`${path}.effectivePresetId`, "\u5F85\u6838\u5BF9\u5C97\u4F4D\u5FC5\u987B\u4FDD\u7559\u65E7\u9884\u8BBE ID");
+        fail4(`${path}.effectivePresetId`, "\u5F85\u6838\u5BF9\u5C97\u4F4D\u5FC5\u987B\u4FDD\u7559\u65E7\u9884\u8BBE ID");
       }
     }
     if (row.reuseDecision === "hold") {
       if (row.effectivePresetId !== row.legacyPresetId) {
-        fail3(`${path}.effectivePresetId`, "hold \u884C effectivePresetId \u5FC5\u987B\u662F\u65E7 ID");
+        fail4(`${path}.effectivePresetId`, "hold \u884C effectivePresetId \u5FC5\u987B\u662F\u65E7 ID");
       }
     } else if (row.effectivePresetId !== row.professionalPresetId) {
-      fail3(`${path}.effectivePresetId`, "effectivePresetId \u5FC5\u987B\u7B49\u4E8E professionalPresetId");
+      fail4(`${path}.effectivePresetId`, "effectivePresetId \u5FC5\u987B\u7B49\u4E8E professionalPresetId");
     }
     const targetRows = rowsByTarget.get(row.effectivePresetId) ?? [];
     targetRows.push(row);
@@ -25466,31 +25624,31 @@ function validateStage3ProfessionalMapping(rows = STAGE3_ROLE_PROFESSIONAL_MAPPI
     rowsByTemplate.set(row.templateId, templateRows);
   });
   for (const entry of STAGE3_PRESET_ENTRIES) {
-    if (!seenLegacy.has(entry.presetId)) fail3("rows", `\u7F3A\u5C11\u65E7\u9884\u8BBE\u6620\u5C04\uFF1A${entry.presetId}`);
+    if (!seenLegacy.has(entry.presetId)) fail4("rows", `\u7F3A\u5C11\u65E7\u9884\u8BBE\u6620\u5C04\uFF1A${entry.presetId}`);
     if (!seenRoleKeys.has(`${entry.templateId}:${entry.roleId}`)) {
-      fail3("rows", `\u7F3A\u5C11\u5C97\u4F4D\u6620\u5C04\uFF1A${entry.templateId}/${entry.roleId}`);
+      fail4("rows", `\u7F3A\u5C11\u5C97\u4F4D\u6620\u5C04\uFF1A${entry.templateId}/${entry.roleId}`);
     }
   }
   for (const [targetId, targetRows] of rowsByTarget) {
     const definition = catalogById.get(targetId);
     if (!definition) continue;
     if (definition.sharing === "shared" && targetRows.length < 2) {
-      fail3(`catalog.${targetId}`, `\u5171\u4EAB\u4E13\u4E1A\u9884\u8BBE ${targetId} \u53EA\u6620\u5C04\u5230 ${targetRows.length} \u4E2A\u5C97\u4F4D`);
+      fail4(`catalog.${targetId}`, `\u5171\u4EAB\u4E13\u4E1A\u9884\u8BBE ${targetId} \u53EA\u6620\u5C04\u5230 ${targetRows.length} \u4E2A\u5C97\u4F4D`);
     }
     const profiles = new Set(targetRows.map((row) => row.permissionProfile));
-    if (profiles.size !== 1) fail3(`target.${targetId}`, `\u540C\u4E00\u9884\u8BBE ${targetId} \u6DF7\u7528\u4E86\u4E0D\u540C\u6743\u9650\u8FB9\u754C`);
+    if (profiles.size !== 1) fail4(`target.${targetId}`, `\u540C\u4E00\u9884\u8BBE ${targetId} \u6DF7\u7528\u4E86\u4E0D\u540C\u6743\u9650\u8FB9\u754C`);
     if (targetRows.some((row) => row.lead) && targetRows.length > 1) {
-      fail3(`target.${targetId}`, `\u603B\u6307\u6325\u76EE\u6807 ${targetId} \u4E0D\u5F97\u4E0E\u5176\u5B83\u5C97\u4F4D\u5171\u4EAB`);
+      fail4(`target.${targetId}`, `\u603B\u6307\u6325\u76EE\u6807 ${targetId} \u4E0D\u5F97\u4E0E\u5176\u5B83\u5C97\u4F4D\u5171\u4EAB`);
     }
     if (targetRows.some((row) => row.reviewer)) {
       const nonReviewers = targetRows.filter((row) => !row.reviewer);
-      if (nonReviewers.length > 0) fail3(`target.${targetId}`, `\u72EC\u7ACB\u5BA1\u6838\u9884\u8BBE ${targetId} \u4E0D\u5F97\u4E0E\u4F5C\u8005\u5C97\u4F4D\u5171\u4EAB`);
+      if (nonReviewers.length > 0) fail4(`target.${targetId}`, `\u72EC\u7ACB\u5BA1\u6838\u9884\u8BBE ${targetId} \u4E0D\u5F97\u4E0E\u4F5C\u8005\u5C97\u4F4D\u5171\u4EAB`);
     }
   }
   for (const row of rows) {
     if (!row.lead) {
       if (row.allowedTargetPresetIds.length !== 0) {
-        fail3(`lead.${row.legacyPresetId}`, "\u975E\u8D1F\u8D23\u4EBA\u5C97\u4F4D\u4E0D\u5F97\u58F0\u660E\u59D4\u6D3E\u76EE\u6807");
+        fail4(`lead.${row.legacyPresetId}`, "\u975E\u8D1F\u8D23\u4EBA\u5C97\u4F4D\u4E0D\u5F97\u58F0\u660E\u59D4\u6D3E\u76EE\u6807");
       }
       continue;
     }
@@ -25500,13 +25658,13 @@ function validateStage3ProfessionalMapping(rows = STAGE3_ROLE_PROFESSIONAL_MAPPI
     for (const legacy of entry.allowedAgentPresets) {
       const targetRow = rowByLegacy.get(legacy);
       if (!targetRow) {
-        fail3(`lead.${row.legacyPresetId}`, `\u59D4\u6D3E\u76EE\u6807\u7F3A\u5C11\u6620\u5C04\uFF1A${legacy}`);
+        fail4(`lead.${row.legacyPresetId}`, `\u59D4\u6D3E\u76EE\u6807\u7F3A\u5C11\u6620\u5C04\uFF1A${legacy}`);
         continue;
       }
       if (!expected.includes(targetRow.effectivePresetId)) expected.push(targetRow.effectivePresetId);
     }
     if (row.allowedTargetPresetIds.join("|") !== expected.join("|")) {
-      fail3(
+      fail4(
         `lead.${row.legacyPresetId}.allowedTargetPresetIds`,
         `\u59D4\u6D3E\u8FB9\u754C\u5FC5\u987B\u6765\u81EA\u672C\u6A21\u677F\u65E7 allowedAgentPresets\uFF1A\u671F\u671B ${expected.join(", ")}\uFF0C\u5B9E\u9645 ${row.allowedTargetPresetIds.join(", ")}`
       );
@@ -25514,19 +25672,19 @@ function validateStage3ProfessionalMapping(rows = STAGE3_ROLE_PROFESSIONAL_MAPPI
     for (const target of row.allowedTargetPresetIds) {
       const targetRows = rowsByTarget.get(target) ?? [];
       if (targetRows.length > 0 && !targetRows.some((candidate) => candidate.templateId === row.templateId)) {
-        fail3(`lead.${row.legacyPresetId}`, `\u59D4\u6D3E\u76EE\u6807 ${target} \u4E0D\u5C5E\u4E8E\u672C\u6A21\u677F\u7684\u6620\u5C04\u96C6\u5408`);
+        fail4(`lead.${row.legacyPresetId}`, `\u59D4\u6D3E\u76EE\u6807 ${target} \u4E0D\u5C5E\u4E8E\u672C\u6A21\u677F\u7684\u6620\u5C04\u96C6\u5408`);
       }
       if (target === row.effectivePresetId) {
-        fail3(`lead.${row.legacyPresetId}`, "\u603B\u6307\u6325\u4E0D\u80FD\u59D4\u6D3E\u81EA\u5DF1");
+        fail4(`lead.${row.legacyPresetId}`, "\u603B\u6307\u6325\u4E0D\u80FD\u59D4\u6D3E\u81EA\u5DF1");
       }
     }
   }
   const catalogIds = /* @__PURE__ */ new Set();
   for (const definition of catalog) {
-    if (catalogIds.has(definition.id)) fail3(`catalog.${definition.id}`, `\u76EE\u5F55 ID \u91CD\u590D\uFF1A${definition.id}`);
+    if (catalogIds.has(definition.id)) fail4(`catalog.${definition.id}`, `\u76EE\u5F55 ID \u91CD\u590D\uFF1A${definition.id}`);
     catalogIds.add(definition.id);
     if (!rows.some((row) => row.professionalPresetId === definition.id)) {
-      fail3(`catalog.${definition.id}`, `\u76EE\u5F55\u6761\u76EE\u672A\u88AB\u4EFB\u4F55\u5C97\u4F4D\u6620\u5C04\u5F15\u7528\uFF1A${definition.id}`);
+      fail4(`catalog.${definition.id}`, `\u76EE\u5F55\u6761\u76EE\u672A\u88AB\u4EFB\u4F55\u5C97\u4F4D\u6620\u5C04\u5F15\u7528\uFF1A${definition.id}`);
     }
   }
   const targetPresetIds = [...new Set(rows.map((row) => row.professionalPresetId))].sort();
@@ -25742,84 +25900,84 @@ function normalizeEvidence(raw, expected) {
   };
   return { ok: true, evidence };
 }
-function validateEvidenceStructure(raw, path, fail3) {
+function validateEvidenceStructure(raw, path, fail4) {
   if (!isRecord2(raw)) {
-    fail3(path, "\u7ED1\u5B9A\u8BC1\u636E\u5FC5\u987B\u662F\u5BF9\u8C61");
+    fail4(path, "\u7ED1\u5B9A\u8BC1\u636E\u5FC5\u987B\u662F\u5BF9\u8C61");
     return null;
   }
-  for (const key of hasOnlyKeys(raw, EVIDENCE_BASE_KEYS)) fail3(`${path}.${key}`, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
+  for (const key of hasOnlyKeys(raw, EVIDENCE_BASE_KEYS)) fail4(`${path}.${key}`, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
   for (const key of EVIDENCE_REQUIRED_KEYS) {
-    if (!isNonEmptyString(raw[key])) fail3(`${path}.${key}`, "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+    if (!isNonEmptyString(raw[key])) fail4(`${path}.${key}`, "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
   }
   if (!STAGE3_BINDING_EVIDENCE_KINDS.includes(raw.kind)) {
-    fail3(`${path}.kind`, `\u8BC1\u636E\u7C7B\u578B\u5FC5\u987B\u662F ${STAGE3_BINDING_EVIDENCE_KINDS.join("/")} \u4E4B\u4E00`);
+    fail4(`${path}.kind`, `\u8BC1\u636E\u7C7B\u578B\u5FC5\u987B\u662F ${STAGE3_BINDING_EVIDENCE_KINDS.join("/")} \u4E4B\u4E00`);
   }
-  if (!isTimestamp(raw.issuedAt)) fail3(`${path}.issuedAt`, "\u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+  if (!isTimestamp(raw.issuedAt)) fail4(`${path}.issuedAt`, "\u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
   if (isNonEmptyString(raw.presetId) && !STAGE3_PRESET_ID_PATTERN.test(raw.presetId)) {
-    fail3(`${path}.presetId`, "\u5FC5\u987B\u662F\u5408\u6CD5\u7684\u9884\u8BBE ID");
+    fail4(`${path}.presetId`, "\u5FC5\u987B\u662F\u5408\u6CD5\u7684\u9884\u8BBE ID");
   }
   for (const key of ["dispatchId", "taskId", "approvedBy", "note"]) {
     if (raw[key] !== void 0 && !isNonEmptyString(raw[key])) {
-      fail3(`${path}.${key}`, "\u63D0\u4F9B\u65F6\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+      fail4(`${path}.${key}`, "\u63D0\u4F9B\u65F6\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
     }
   }
   if (raw.kind === "dispatch-receipt" && !isNonEmptyString(raw.dispatchId)) {
-    fail3(`${path}.dispatchId`, "\u6D3E\u5355\u56DE\u6267\u8BC1\u636E\u5FC5\u987B\u5305\u542B dispatchId");
+    fail4(`${path}.dispatchId`, "\u6D3E\u5355\u56DE\u6267\u8BC1\u636E\u5FC5\u987B\u5305\u542B dispatchId");
   }
   if (raw.kind === "authorization-binding" && !isNonEmptyString(raw.approvedBy)) {
-    fail3(`${path}.approvedBy`, "\u6388\u6743\u7ED1\u5B9A\u8BC1\u636E\u5FC5\u987B\u5305\u542B approvedBy");
+    fail4(`${path}.approvedBy`, "\u6388\u6743\u7ED1\u5B9A\u8BC1\u636E\u5FC5\u987B\u5305\u542B approvedBy");
   }
   return raw;
 }
 function validateBindingRecordStructure(raw, index, errors) {
   const path = `bindings[${index}]`;
-  const fail3 = (at, message) => {
+  const fail4 = (at, message) => {
     errors.push({ path: at, message });
   };
   if (!isRecord2(raw)) {
-    fail3(path, "\u7ED1\u5B9A\u8BB0\u5F55\u5FC5\u987B\u662F\u5BF9\u8C61");
+    fail4(path, "\u7ED1\u5B9A\u8BB0\u5F55\u5FC5\u987B\u662F\u5BF9\u8C61");
     return;
   }
-  for (const key of hasOnlyKeys(raw, BINDING_RECORD_KEYS)) fail3(`${path}.${key}`, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
+  for (const key of hasOnlyKeys(raw, BINDING_RECORD_KEYS)) fail4(`${path}.${key}`, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
   for (const key of ["bindingId", "spaceId", "rootSessionId", "organizationId", "templateId", "roleId", "roleInstanceId", "presetId", "memberId"]) {
-    if (!isNonEmptyString(raw[key])) fail3(`${path}.${key}`, "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+    if (!isNonEmptyString(raw[key])) fail4(`${path}.${key}`, "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
   }
   if (isNonEmptyString(raw.roleInstanceId) && !raw.roleInstanceId.trim().startsWith("ri:")) {
-    fail3(`${path}.roleInstanceId`, "roleInstanceId \u5FC5\u987B\u4EE5 ri: \u5F00\u5934");
+    fail4(`${path}.roleInstanceId`, "roleInstanceId \u5FC5\u987B\u4EE5 ri: \u5F00\u5934");
   }
   if (raw.rootGeneration === void 0 || typeof raw.rootGeneration !== "number" || !Number.isInteger(raw.rootGeneration) || raw.rootGeneration < 0) {
-    fail3(`${path}.rootGeneration`, "\u5FC5\u987B\u662F >= 0 \u7684\u6574\u6570");
+    fail4(`${path}.rootGeneration`, "\u5FC5\u987B\u662F >= 0 \u7684\u6574\u6570");
   }
   if (typeof raw.workstation !== "number" || !Number.isInteger(raw.workstation) || raw.workstation < 0 || raw.workstation >= STAGE3_WORKSTATION_COUNT) {
-    fail3(`${path}.workstation`, `\u5FC5\u987B\u662F 0..${STAGE3_WORKSTATION_COUNT - 1} \u7684\u6574\u6570`);
+    fail4(`${path}.workstation`, `\u5FC5\u987B\u662F 0..${STAGE3_WORKSTATION_COUNT - 1} \u7684\u6574\u6570`);
   }
   if (!STAGE3_BINDING_RECORD_STATUSES.includes(raw.status)) {
-    fail3(`${path}.status`, `\u72B6\u6001\u5FC5\u987B\u662F ${STAGE3_BINDING_RECORD_STATUSES.join("/")} \u4E4B\u4E00`);
+    fail4(`${path}.status`, `\u72B6\u6001\u5FC5\u987B\u662F ${STAGE3_BINDING_RECORD_STATUSES.join("/")} \u4E4B\u4E00`);
   }
-  if (!isTimestamp(raw.boundAt)) fail3(`${path}.boundAt`, "\u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
-  if (!isTimestamp(raw.updatedAt)) fail3(`${path}.updatedAt`, "\u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+  if (!isTimestamp(raw.boundAt)) fail4(`${path}.boundAt`, "\u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+  if (!isTimestamp(raw.updatedAt)) fail4(`${path}.updatedAt`, "\u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
   if (raw.supersedesBindingId !== void 0 && !isNonEmptyString(raw.supersedesBindingId)) {
-    fail3(`${path}.supersedesBindingId`, "\u63D0\u4F9B\u65F6\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+    fail4(`${path}.supersedesBindingId`, "\u63D0\u4F9B\u65F6\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
   }
   if (isNonEmptyString(raw.presetId) && !STAGE3_PRESET_ID_PATTERN.test(raw.presetId)) {
-    fail3(`${path}.presetId`, "presetId \u683C\u5F0F\u65E0\u6548");
+    fail4(`${path}.presetId`, "presetId \u683C\u5F0F\u65E0\u6548");
   }
   if (isNonEmptyString(raw.templateId)) {
     const template = getStage3Template(raw.templateId);
-    if (!template) fail3(`${path}.templateId`, `\u672A\u77E5\u6A21\u677F ${raw.templateId}`);
+    if (!template) fail4(`${path}.templateId`, `\u672A\u77E5\u6A21\u677F ${raw.templateId}`);
     else if (isNonEmptyString(raw.roleId) && !template.roles.some((role) => role.id === raw.roleId)) {
-      fail3(`${path}.roleId`, `\u5C97\u4F4D ${raw.roleId} \u4E0D\u5C5E\u4E8E\u6A21\u677F ${raw.templateId}`);
+      fail4(`${path}.roleId`, `\u5C97\u4F4D ${raw.roleId} \u4E0D\u5C5E\u4E8E\u6A21\u677F ${raw.templateId}`);
     }
   }
-  const evidence = validateEvidenceStructure(raw.evidence, `${path}.evidence`, fail3);
+  const evidence = validateEvidenceStructure(raw.evidence, `${path}.evidence`, fail4);
   if (evidence && errors.every((error62) => !error62.path.startsWith(`${path}.`))) {
     const matches = evidence.spaceId === raw.spaceId && evidence.rootSessionId === raw.rootSessionId && evidence.organizationId === raw.organizationId && evidence.templateId === raw.templateId && evidence.roleId === raw.roleId && evidence.roleInstanceId === raw.roleInstanceId && evidence.memberId === raw.memberId && evidence.presetId === raw.presetId;
-    if (!matches) fail3(`${path}.evidence`, "\u8BC1\u636E\u5B57\u6BB5\u5FC5\u987B\u4E0E\u7ED1\u5B9A\u8BB0\u5F55(scoped fields)\u4E00\u81F4");
+    if (!matches) fail4(`${path}.evidence`, "\u8BC1\u636E\u5B57\u6BB5\u5FC5\u987B\u4E0E\u7ED1\u5B9A\u8BB0\u5F55(scoped fields)\u4E00\u81F4");
   }
 }
 function validateStage3RoutingState(input2) {
   const errors = [];
-  const fail3 = (path, message) => {
+  const fail4 = (path, message) => {
     errors.push({ path, message });
   };
   const done = () => {
@@ -25827,53 +25985,53 @@ function validateStage3RoutingState(input2) {
     return { ok: ok4, valid: ok4, errors };
   };
   if (!isRecord2(input2)) {
-    fail3("", "\u7ED1\u5B9A\u72B6\u6001\u5FC5\u987B\u662F\u5BF9\u8C61");
+    fail4("", "\u7ED1\u5B9A\u72B6\u6001\u5FC5\u987B\u662F\u5BF9\u8C61");
     return done();
   }
   for (const key of hasOnlyKeys(input2, ["version", "spaceId", "currentRootSessionId", "rootGeneration", "organization", "bindings", "updatedAt"])) {
-    fail3(key, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
+    fail4(key, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
   }
   if (input2.version !== STAGE3_ROUTING_STATE_VERSION) {
-    fail3("version", `version \u5FC5\u987B\u662F ${STAGE3_ROUTING_STATE_VERSION}`);
+    fail4("version", `version \u5FC5\u987B\u662F ${STAGE3_ROUTING_STATE_VERSION}`);
   }
-  if (!isNonEmptyString(input2.spaceId)) fail3("spaceId", "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+  if (!isNonEmptyString(input2.spaceId)) fail4("spaceId", "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
   if (input2.currentRootSessionId !== null && !isNonEmptyString(input2.currentRootSessionId)) {
-    fail3("currentRootSessionId", "\u5FC5\u987B\u662F null \u6216\u975E\u7A7A\u5B57\u7B26\u4E32");
+    fail4("currentRootSessionId", "\u5FC5\u987B\u662F null \u6216\u975E\u7A7A\u5B57\u7B26\u4E32");
   }
   if (typeof input2.rootGeneration !== "number" || !Number.isInteger(input2.rootGeneration) || input2.rootGeneration < 0) {
-    fail3("rootGeneration", "\u5FC5\u987B\u662F >= 0 \u7684\u6574\u6570");
+    fail4("rootGeneration", "\u5FC5\u987B\u662F >= 0 \u7684\u6574\u6570");
   }
   if (input2.updatedAt !== null && !isTimestamp(input2.updatedAt)) {
-    fail3("updatedAt", "\u5FC5\u987B\u662F null \u6216\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+    fail4("updatedAt", "\u5FC5\u987B\u662F null \u6216\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
   }
   if (input2.organization !== null) {
     if (!isRecord2(input2.organization)) {
-      fail3("organization", "\u5FC5\u987B\u662F null \u6216\u5BF9\u8C61");
+      fail4("organization", "\u5FC5\u987B\u662F null \u6216\u5BF9\u8C61");
     } else {
       for (const key of hasOnlyKeys(input2.organization, ["organizationId", "templateId", "adopted", "adoptedAt"])) {
-        fail3(`organization.${key}`, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
+        fail4(`organization.${key}`, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
       }
-      if (!isNonEmptyString(input2.organization.organizationId)) fail3("organization.organizationId", "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+      if (!isNonEmptyString(input2.organization.organizationId)) fail4("organization.organizationId", "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
       if (!isNonEmptyString(input2.organization.templateId) || !getStage3Template(input2.organization.templateId)) {
-        fail3("organization.templateId", "\u5FC5\u987B\u662F\u5DF2\u77E5\u6A21\u677F ID");
+        fail4("organization.templateId", "\u5FC5\u987B\u662F\u5DF2\u77E5\u6A21\u677F ID");
       }
-      if (typeof input2.organization.adopted !== "boolean") fail3("organization.adopted", "\u5FC5\u987B\u662F\u5E03\u5C14\u503C");
+      if (typeof input2.organization.adopted !== "boolean") fail4("organization.adopted", "\u5FC5\u987B\u662F\u5E03\u5C14\u503C");
       if (input2.organization.adoptedAt !== null && !isTimestamp(input2.organization.adoptedAt)) {
-        fail3("organization.adoptedAt", "\u5FC5\u987B\u662F null \u6216\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+        fail4("organization.adoptedAt", "\u5FC5\u987B\u662F null \u6216\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
       }
     }
   }
   if (!Array.isArray(input2.bindings)) {
-    fail3("bindings", "\u5FC5\u987B\u662F\u6570\u7EC4");
+    fail4("bindings", "\u5FC5\u987B\u662F\u6570\u7EC4");
   } else {
     if (input2.bindings.length > STAGE3_ROUTING_LIMITS.bindings) {
-      fail3("bindings", `\u7ED1\u5B9A\u6570\u91CF\u8D85\u8FC7\u4E0A\u9650 ${STAGE3_ROUTING_LIMITS.bindings}`);
+      fail4("bindings", `\u7ED1\u5B9A\u6570\u91CF\u8D85\u8FC7\u4E0A\u9650 ${STAGE3_ROUTING_LIMITS.bindings}`);
     }
     input2.bindings.forEach((binding, index) => validateBindingRecordStructure(binding, index, errors));
     const ids = /* @__PURE__ */ new Set();
     input2.bindings.forEach((binding, index) => {
       if (isRecord2(binding) && isNonEmptyString(binding.bindingId)) {
-        if (ids.has(binding.bindingId)) fail3(`bindings[${index}].bindingId`, `bindingId \u91CD\u590D\uFF1A${binding.bindingId}`);
+        if (ids.has(binding.bindingId)) fail4(`bindings[${index}].bindingId`, `bindingId \u91CD\u590D\uFF1A${binding.bindingId}`);
         ids.add(binding.bindingId);
       }
     });
@@ -26007,32 +26165,32 @@ function setStage3Organization(state, input2) {
 }
 function bindStage3Role(input2) {
   const state = input2.state;
-  const fail3 = (code, message) => ({ ok: false, code, message, state });
-  if (!isTimestamp(input2.now)) return fail3("INVALID_TIMESTAMP", "now \u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+  const fail4 = (code, message) => ({ ok: false, code, message, state });
+  if (!isTimestamp(input2.now)) return fail4("INVALID_TIMESTAMP", "now \u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
   const now = input2.now.trim();
   if (input2.spaceId !== void 0 && input2.spaceId !== state.spaceId) {
-    return fail3("SPACE_MISMATCH", `\u7A7A\u95F4\u4E0D\u5339\u914D\uFF1A\u671F\u671B ${state.spaceId}\uFF0C\u5B9E\u9645 ${input2.spaceId}`);
+    return fail4("SPACE_MISMATCH", `\u7A7A\u95F4\u4E0D\u5339\u914D\uFF1A\u671F\u671B ${state.spaceId}\uFF0C\u5B9E\u9645 ${input2.spaceId}`);
   }
   if (!isNonEmptyString(input2.roleId) || !isNonEmptyString(input2.memberId) || !isNonEmptyString(input2.presetId)) {
-    return fail3("INVALID_INPUT", "roleId\u3001memberId \u4E0E presetId \u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+    return fail4("INVALID_INPUT", "roleId\u3001memberId \u4E0E presetId \u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
   }
-  if (state.currentRootSessionId === null) return fail3("NO_ACTIVE_ROOT", "\u5F53\u524D\u7A7A\u95F4\u5C1A\u672A\u7ED1\u5B9A\u6839\u4F1A\u8BDD");
+  if (state.currentRootSessionId === null) return fail4("NO_ACTIVE_ROOT", "\u5F53\u524D\u7A7A\u95F4\u5C1A\u672A\u7ED1\u5B9A\u6839\u4F1A\u8BDD");
   if (state.organization === null || !state.organization.adopted) {
-    return fail3("NO_ADOPTED_ORGANIZATION", "\u7EC4\u7EC7\u5B9E\u4F8B\u5C1A\u672A\u91C7\u7528\uFF0C\u4E0D\u80FD\u5199\u5165\u7ED1\u5B9A");
+    return fail4("NO_ADOPTED_ORGANIZATION", "\u7EC4\u7EC7\u5B9E\u4F8B\u5C1A\u672A\u91C7\u7528\uFF0C\u4E0D\u80FD\u5199\u5165\u7ED1\u5B9A");
   }
   const templateId = input2.templateId === void 0 ? state.organization.templateId : input2.templateId.trim();
   if (templateId !== state.organization.templateId) {
-    return fail3("ORGANIZATION_MISMATCH", "templateId \u4E0E\u5F53\u524D\u91C7\u7528\u7684\u7EC4\u7EC7\u5B9E\u4F8B\u4E0D\u4E00\u81F4");
+    return fail4("ORGANIZATION_MISMATCH", "templateId \u4E0E\u5F53\u524D\u91C7\u7528\u7684\u7EC4\u7EC7\u5B9E\u4F8B\u4E0D\u4E00\u81F4");
   }
   const organizationId = input2.organizationId === void 0 ? state.organization.organizationId : input2.organizationId.trim();
   if (organizationId !== state.organization.organizationId) {
-    return fail3("ORGANIZATION_MISMATCH", "organizationId \u4E0E\u5F53\u524D\u91C7\u7528\u7684\u7EC4\u7EC7\u5B9E\u4F8B\u4E0D\u4E00\u81F4");
+    return fail4("ORGANIZATION_MISMATCH", "organizationId \u4E0E\u5F53\u524D\u91C7\u7528\u7684\u7EC4\u7EC7\u5B9E\u4F8B\u4E0D\u4E00\u81F4");
   }
   const template = getStage3Template(templateId);
-  if (!template) return fail3("ORGANIZATION_MISMATCH", `\u672A\u77E5\u6A21\u677F ${templateId}`);
+  if (!template) return fail4("ORGANIZATION_MISMATCH", `\u672A\u77E5\u6A21\u677F ${templateId}`);
   const roleId = input2.roleId.trim();
   const role = template.roles.find((candidate) => candidate.id === roleId);
-  if (!role) return fail3("ROLE_NOT_FOUND", `\u5C97\u4F4D ${roleId} \u4E0D\u5C5E\u4E8E\u6A21\u677F ${templateId}`);
+  if (!role) return fail4("ROLE_NOT_FOUND", `\u5C97\u4F4D ${roleId} \u4E0D\u5C5E\u4E8E\u6A21\u677F ${templateId}`);
   const roleInstanceId = input2.roleInstanceId === void 0 ? stage3RoleInstanceId({
     spaceId: state.spaceId,
     organizationId,
@@ -26040,26 +26198,26 @@ function bindStage3Role(input2) {
     roleId
   }) : input2.roleInstanceId.trim();
   if (!roleInstanceId.startsWith("ri:") || roleInstanceId.length > STAGE3_ROUTING_LIMITS.roleInstanceId) {
-    return fail3("INVALID_INPUT", "roleInstanceId \u683C\u5F0F\u65E0\u6548");
+    return fail4("INVALID_INPUT", "roleInstanceId \u683C\u5F0F\u65E0\u6548");
   }
   const workstation = input2.workstation === void 0 ? role.workstation : input2.workstation;
   if (typeof workstation !== "number" || !Number.isInteger(workstation) || workstation < 0 || workstation >= STAGE3_WORKSTATION_COUNT) {
-    return fail3("INVALID_INPUT", `workstation \u5FC5\u987B\u662F 0..${STAGE3_WORKSTATION_COUNT - 1} \u7684\u6574\u6570`);
+    return fail4("INVALID_INPUT", `workstation \u5FC5\u987B\u662F 0..${STAGE3_WORKSTATION_COUNT - 1} \u7684\u6574\u6570`);
   }
   const memberId = input2.memberId.trim();
   const presetId = input2.presetId.trim();
   const acceptedPresets = getStage3AcceptedPresetIds(templateId, roleId);
   if (!acceptedPresets.includes(presetId)) {
-    return fail3(
+    return fail4(
       "PRESET_NOT_ALLOWED",
       `\u9884\u8BBE ${presetId} \u4E0D\u5141\u8BB8\u7528\u4E8E\u5C97\u4F4D ${templateId}/${roleId}\uFF08\u5141\u8BB8\uFF1A${acceptedPresets.join(", ")}\uFF09`
     );
   }
   if (role.lead && memberId !== state.currentRootSessionId) {
-    return fail3("LEAD_MUST_BIND_ROOT", "\u603B\u6307\u6325\u5C97\u4F4D\u5FC5\u987B\u7ED1\u5B9A\u5F53\u524D\u6839\u4F1A\u8BDD\u672C\u8EAB\uFF0C\u4E0D\u80FD\u7ED1\u5B9A\u5B50\u6210\u5458");
+    return fail4("LEAD_MUST_BIND_ROOT", "\u603B\u6307\u6325\u5C97\u4F4D\u5FC5\u987B\u7ED1\u5B9A\u5F53\u524D\u6839\u4F1A\u8BDD\u672C\u8EAB\uFF0C\u4E0D\u80FD\u7ED1\u5B9A\u5B50\u6210\u5458");
   }
   if (!role.lead && memberId === state.currentRootSessionId) {
-    return fail3("MEMBER_MUST_BE_CHILD", "\u975E\u603B\u6307\u6325\u5C97\u4F4D\u4E0D\u80FD\u7ED1\u5B9A\u6839\u4F1A\u8BDD\u4F5C\u4E3A\u5B50\u6210\u5458");
+    return fail4("MEMBER_MUST_BE_CHILD", "\u975E\u603B\u6307\u6325\u5C97\u4F4D\u4E0D\u80FD\u7ED1\u5B9A\u6839\u4F1A\u8BDD\u4F5C\u4E3A\u5B50\u6210\u5458");
   }
   const evidenceResult = normalizeEvidence(input2.evidence, {
     spaceId: state.spaceId,
@@ -26073,11 +26231,11 @@ function bindStage3Role(input2) {
   });
   if (!evidenceResult.ok) {
     const code = evidenceResult.code === "MISSING_EVIDENCE" ? "MISSING_EVIDENCE" : evidenceResult.code === "EVIDENCE_MISMATCH" ? "EVIDENCE_MISMATCH" : "INVALID_EVIDENCE";
-    return fail3(code, evidenceResult.message);
+    return fail4(code, evidenceResult.message);
   }
   const evidence = evidenceResult.evidence;
   const mode = input2.mode ?? "bind";
-  if (mode !== "bind" && mode !== "reassign") return fail3("INVALID_INPUT", "mode \u53EA\u80FD\u662F bind \u6216 reassign");
+  if (mode !== "bind" && mode !== "reassign") return fail4("INVALID_INPUT", "mode \u53EA\u80FD\u662F bind \u6216 reassign");
   const inScope = state.bindings.filter(
     (binding2) => binding2.spaceId === state.spaceId && binding2.rootSessionId === state.currentRootSessionId && binding2.organizationId === organizationId && binding2.templateId === templateId && binding2.status === "active"
   );
@@ -26090,7 +26248,7 @@ function bindStage3Role(input2) {
       if (exact) {
         return { ok: true, changed: false, state, binding: existingForRole[0] };
       }
-      return fail3("ALREADY_BOUND", "\u8BE5\u5C97\u4F4D\u5B9E\u4F8B\u5DF2\u6709\u6709\u6548\u7ED1\u5B9A\uFF1B\u91CD\u65B0\u5173\u8054\u5FC5\u987B\u663E\u5F0F\u4F7F\u7528 reassign");
+      return fail4("ALREADY_BOUND", "\u8BE5\u5C97\u4F4D\u5B9E\u4F8B\u5DF2\u6709\u6709\u6548\u7ED1\u5B9A\uFF1B\u91CD\u65B0\u5173\u8054\u5FC5\u987B\u663E\u5F0F\u4F7F\u7528 reassign");
     }
     supersedesBindingId = existingForRole[existingForRole.length - 1].bindingId;
     const supersededIds = new Set(existingForRole.map((binding2) => binding2.bindingId));
@@ -26102,17 +26260,17 @@ function bindStage3Role(input2) {
     (binding2) => binding2.memberId === memberId && binding2.roleInstanceId !== roleInstanceId
   );
   if (otherRoleForMember) {
-    return fail3("MEMBER_ROLE_CONFLICT", `\u6210\u5458 ${memberId} \u5DF2\u7ED1\u5B9A\u5230\u53E6\u4E00\u4E2A\u5C97\u4F4D\u5B9E\u4F8B ${otherRoleForMember.roleInstanceId}`);
+    return fail4("MEMBER_ROLE_CONFLICT", `\u6210\u5458 ${memberId} \u5DF2\u7ED1\u5B9A\u5230\u53E6\u4E00\u4E2A\u5C97\u4F4D\u5B9E\u4F8B ${otherRoleForMember.roleInstanceId}`);
   }
   const otherWorkstation = inScope.find(
     (binding2) => binding2.workstation === workstation && binding2.roleInstanceId !== roleInstanceId
   );
   if (otherWorkstation) {
-    return fail3("WORKSTATION_CONFLICT", `\u5DE5\u4F4D ${workstation} \u5DF2\u88AB\u5C97\u4F4D\u5B9E\u4F8B ${otherWorkstation.roleInstanceId} \u7ED1\u5B9A`);
+    return fail4("WORKSTATION_CONFLICT", `\u5DE5\u4F4D ${workstation} \u5DF2\u88AB\u5C97\u4F4D\u5B9E\u4F8B ${otherWorkstation.roleInstanceId} \u7ED1\u5B9A`);
   }
   const bindingId = makeStage3BindingId({ roleInstanceId, memberId, evidenceId: evidence.evidenceId, boundAt: now });
   if (bindings.some((binding2) => binding2.bindingId === bindingId)) {
-    return fail3("INVALID_INPUT", "bindingId \u51B2\u7A81\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+    return fail4("INVALID_INPUT", "bindingId \u51B2\u7A81\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
   }
   const binding = {
     bindingId,
@@ -26145,21 +26303,21 @@ function bindStage3Role(input2) {
 }
 function disableStage3Binding(input2) {
   const state = input2.state;
-  const fail3 = (code, message) => ({ ok: false, code, message, state });
-  if (!isTimestamp(input2.now)) return fail3("INVALID_TIMESTAMP", "now \u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+  const fail4 = (code, message) => ({ ok: false, code, message, state });
+  if (!isTimestamp(input2.now)) return fail4("INVALID_TIMESTAMP", "now \u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
   if (input2.spaceId !== void 0 && input2.spaceId !== state.spaceId) {
-    return fail3("SPACE_MISMATCH", `\u7A7A\u95F4\u4E0D\u5339\u914D\uFF1A\u671F\u671B ${state.spaceId}\uFF0C\u5B9E\u9645 ${input2.spaceId}`);
+    return fail4("SPACE_MISMATCH", `\u7A7A\u95F4\u4E0D\u5339\u914D\uFF1A\u671F\u671B ${state.spaceId}\uFF0C\u5B9E\u9645 ${input2.spaceId}`);
   }
   if (!isNonEmptyString(input2.bindingId) && !isNonEmptyString(input2.roleInstanceId)) {
-    return fail3("INVALID_INPUT", "\u9700\u8981 bindingId \u6216 roleInstanceId");
+    return fail4("INVALID_INPUT", "\u9700\u8981 bindingId \u6216 roleInstanceId");
   }
   const action = input2.action ?? "disable";
-  if (action !== "disable" && action !== "revoke") return fail3("INVALID_INPUT", "action \u53EA\u80FD\u662F disable \u6216 revoke");
+  if (action !== "disable" && action !== "revoke") return fail4("INVALID_INPUT", "action \u53EA\u80FD\u662F disable \u6216 revoke");
   const now = input2.now.trim();
   const matches = state.bindings.filter(
     (binding) => binding.status === "active" && (input2.bindingId !== void 0 ? binding.bindingId === input2.bindingId.trim() : binding.roleInstanceId === input2.roleInstanceId?.trim())
   );
-  if (matches.length === 0) return fail3("BINDING_NOT_FOUND", "\u6CA1\u6709\u627E\u5230\u53EF\u505C\u7528\u7684\u6709\u6548\u7ED1\u5B9A");
+  if (matches.length === 0) return fail4("BINDING_NOT_FOUND", "\u6CA1\u6709\u627E\u5230\u53EF\u505C\u7528\u7684\u6709\u6548\u7ED1\u5B9A");
   const ids = new Set(matches.map((binding) => binding.bindingId));
   const nextStatus = action === "revoke" ? "revoked" : "disabled";
   const updated = state.bindings.map(
@@ -26952,7 +27110,7 @@ if (!STATIC_MAPPING_CHECK.ok) {
   );
 }
 
-// ../../server/business/stage3.ts
+// server/business/stage3.ts
 var STAGE3_STATE_VERSION = 1;
 var STAGE3_API = "/local/v1/stage3";
 var Stage3Error = class extends Error {
@@ -27296,58 +27454,58 @@ function createStage3Service(options) {
 function ok2(body, status = 200) {
   return { status, body };
 }
-function fail(status, code, message, action = "review") {
+function fail2(status, code, message, action = "review") {
   return { status, body: { error: { code, message, action } } };
 }
 async function handleStage3Route(input2) {
   const { method, path, body, service } = input2;
   if (!path.startsWith(STAGE3_API)) return null;
   if (path === `${STAGE3_API}/templates`) {
-    if (method !== "GET") return fail(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    if (method !== "GET") return fail2(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
     return ok2(service.listTemplates());
   }
   if (path === `${STAGE3_API}/state`) {
-    if (method !== "GET") return fail(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    if (method !== "GET") return fail2(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
     return ok2(await service.getState());
   }
   if (path === `${STAGE3_API}/adopt`) {
-    if (method !== "POST") return fail(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    if (method !== "POST") return fail2(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
     const record2 = body !== null && typeof body === "object" && !Array.isArray(body) ? body : null;
-    if (!record2) return fail(400, "INVALID_INPUT", "\u8BF7\u6C42\u4F53\u5FC5\u987B\u662F JSON \u5BF9\u8C61", "none");
+    if (!record2) return fail2(400, "INVALID_INPUT", "\u8BF7\u6C42\u4F53\u5FC5\u987B\u662F JSON \u5BF9\u8C61", "none");
     const known = /* @__PURE__ */ new Set(["templateId"]);
     if (Object.keys(record2).some((key) => !known.has(key))) {
-      return fail(400, "INVALID_INPUT", "\u8BF7\u6C42\u5305\u542B\u672A\u77E5\u5B57\u6BB5", "none");
+      return fail2(400, "INVALID_INPUT", "\u8BF7\u6C42\u5305\u542B\u672A\u77E5\u5B57\u6BB5", "none");
     }
     return ok2(await service.adopt(record2.templateId));
   }
   if (path === `${STAGE3_API}/bindings`) {
-    if (method !== "GET") return fail(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    if (method !== "GET") return fail2(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
     return ok2(await service.getBindingsState());
   }
   if (path === `${STAGE3_API}/bindings/root`) {
-    if (method !== "POST") return fail(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    if (method !== "POST") return fail2(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
     return ok2(await service.setBindingsRoot(body));
   }
   if (path === `${STAGE3_API}/bindings/organization`) {
-    if (method !== "POST") return fail(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    if (method !== "POST") return fail2(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
     return ok2(await service.setBindingsOrganization(body));
   }
   if (path === `${STAGE3_API}/bindings/bind`) {
-    if (method !== "POST") return fail(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    if (method !== "POST") return fail2(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
     return ok2(await service.bindRole(body));
   }
   if (path === `${STAGE3_API}/bindings/disable`) {
-    if (method !== "POST") return fail(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    if (method !== "POST") return fail2(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
     return ok2(await service.disableBinding(body));
   }
   if (path === `${STAGE3_API}/bindings/resolve`) {
-    if (method !== "POST") return fail(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    if (method !== "POST") return fail2(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
     return ok2(await service.resolveBindings(body));
   }
   return null;
 }
 
-// ../../server/business/collaboration.ts
+// server/business/collaboration.ts
 import { randomUUID as randomUUID6 } from "node:crypto";
 import { mkdir as mkdir5, readFile as readFile3, rename as rename5, unlink as unlink4, writeFile as writeFile3 } from "node:fs/promises";
 import { join as join6 } from "node:path";
@@ -27882,7 +28040,7 @@ function createCollaborationService(options) {
 function ok3(body, status = 200) {
   return { status, body };
 }
-function fail2(status, code, message, action = "review") {
+function fail3(status, code, message, action = "review") {
   return { status, body: { error: { code, message, action } } };
 }
 async function handleCollaborationRoute(input2) {
@@ -27890,15 +28048,15 @@ async function handleCollaborationRoute(input2) {
   if (!path.startsWith(COLLABORATION_API)) return null;
   try {
     if (path === `${COLLABORATION_API}/state`) {
-      if (method !== "GET") return fail2(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+      if (method !== "GET") return fail3(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
       return ok3(await service.getState());
     }
     if (path === `${COLLABORATION_API}/deliveries`) {
-      if (method !== "POST") return fail2(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+      if (method !== "POST") return fail3(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
       return ok3(await service.createDelivery(body), 201);
     }
     if (path === `${COLLABORATION_API}/reviews`) {
-      if (method !== "POST") return fail2(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+      if (method !== "POST") return fail3(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
       return ok3(await service.createReview(body), 201);
     }
     return null;
@@ -27916,7 +28074,7 @@ async function handleCollaborationRoute(input2) {
   }
 }
 
-// src/host.js
+// plugins/workbench-business/src/host.js
 var name = "no996-workbench-business";
 var inject = ["webServer", "connection"];
 var PLUGIN_ID = name;
@@ -28064,6 +28222,8 @@ function createBusinessRuntime(options = {}) {
   const platform = options.platform ?? process.platform;
   const connection = options.connection ?? null;
   const resolution = resolveDataRoot(options.config ?? {}, env, platform);
+  const initializeTeam = createTeamInitializer(options.ctx);
+  const lifetime = new AbortController();
   let closed = false;
   let routeHandler = null;
   let services = null;
@@ -28186,7 +28346,10 @@ function createBusinessRuntime(options = {}) {
         return;
       }
       const method = String(request.method ?? "").toUpperCase();
-      const handled = await routeHandler({
+      const dispatch = url2.pathname === `${API_PREFIX}/stage3/initialize` ? createBusinessRouteHandler({ backend: {
+        stage3Route: (action) => initializeTeam(action, AbortSignal.any([lifetime.signal, admittedPeer.signal]))
+      } }) : routeHandler;
+      const handled = await dispatch({
         req: request,
         res: response,
         method,
@@ -28211,6 +28374,7 @@ function createBusinessRuntime(options = {}) {
   function close() {
     if (closed) return;
     closed = true;
+    lifetime.abort();
     routeHandler = null;
     services = null;
   }
@@ -28224,7 +28388,7 @@ function createBusinessRuntime(options = {}) {
   };
 }
 function install(ctx, config2 = {}, env = process.env, platform = process.platform) {
-  const runtime = createBusinessRuntime({ config: config2, env, platform, connection: ctx.connection });
+  const runtime = createBusinessRuntime({ config: config2, env, platform, connection: ctx.connection, ctx });
   ctx.effect(() => {
     const disposers = [];
     try {

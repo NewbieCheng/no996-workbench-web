@@ -455,6 +455,122 @@ body[data-ds-dark-theme] .no996-l4-searchBox:focus-within {
   animation: no996TabIn 180ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+.no996-l4-spaceSwitch {
+  position: relative;
+  margin: 2px 2px 8px;
+}
+
+.no996-l4-spaceSwitch__btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-card-fill);
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.no996-l4-spaceSwitch__btn:hover {
+  background: var(--dsw-alias-card-fill-hover);
+  border-color: var(--dsw-alias-border-l2);
+}
+
+.no996-l4-spaceSwitch__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--dsw-alias-brand-primary, #ff6400);
+  flex: 0 0 auto;
+}
+
+.no996-l4-spaceSwitch__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.no996-l4-spaceSwitch__caret {
+  flex: 0 0 auto;
+  color: var(--dsw-alias-label-secondary);
+  transition: transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.no996-l4-spaceSwitch__caret.is-open {
+  transform: rotate(180deg);
+}
+
+.no996-l4-spaceSwitch__menu {
+  position: absolute;
+  top: 38px;
+  left: 0;
+  right: 0;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-overlay);
+  box-shadow: 0 12px 30px rgba(9, 9, 11, 0.14);
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: no996PopoverIn 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.no996-l4-spaceSwitch__meta {
+  padding: 5px 8px 6px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.no996-l4-spaceSwitch__meta strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.no996-l4-spaceSwitch__meta span {
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.no996-l4-spaceSwitch__item {
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.no996-l4-spaceSwitch__item:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.no996-l4-spaceSwitch__hint {
+  padding: 6px 8px;
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
 .no996-l4-workspacesTab[hidden],
 .no996-l4-sidebar__scroll[hidden] {
   display: none !important;
@@ -946,8 +1062,8 @@ body[data-ds-dark-theme] .no996-l4-row.is-active {
 }
 
 .no996-l4-sidebar :is(button):focus-visible {
-  outline: 2px solid var(--no996-sb-primary);
-  outline-offset: -1px;
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--no996-sb-primary) 45%, transparent);
 }
 
 /* === Global 38px TopBar + Crisp Pure White Light Mode / Pure Dark Mode === */
@@ -1927,8 +2043,20 @@ var __iconData18 = {
 __iconData18.node;
 var Package = createLucideIcon(__iconData18);
 
-// node_modules/lucide-react/dist/esm/icons/panels-top-left.mjs
+// node_modules/lucide-react/dist/esm/icons/panel-right.mjs
 var __iconData19 = {
+  name: "panel-right",
+  size: 24,
+  node: [
+    ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+    ["path", { d: "M15 3v18", key: "14nvp0" }]
+  ]
+};
+__iconData19.node;
+var PanelRight = createLucideIcon(__iconData19);
+
+// node_modules/lucide-react/dist/esm/icons/panels-top-left.mjs
+var __iconData20 = {
   name: "panels-top-left",
   size: 24,
   node: [
@@ -1938,11 +2066,11 @@ var __iconData19 = {
   ],
   aliases: ["layout"]
 };
-__iconData19.node;
-var PanelsTopLeft = createLucideIcon(__iconData19);
+__iconData20.node;
+var PanelsTopLeft = createLucideIcon(__iconData20);
 
 // node_modules/lucide-react/dist/esm/icons/pen-line.mjs
-var __iconData20 = {
+var __iconData21 = {
   name: "pen-line",
   size: 24,
   node: [
@@ -1957,11 +2085,11 @@ var __iconData20 = {
   ],
   aliases: ["edit-3"]
 };
-__iconData20.node;
-var PenLine = createLucideIcon(__iconData20);
+__iconData21.node;
+var PenLine = createLucideIcon(__iconData21);
 
 // node_modules/lucide-react/dist/esm/icons/puzzle.mjs
-var __iconData21 = {
+var __iconData22 = {
   name: "puzzle",
   size: 24,
   node: [
@@ -1974,11 +2102,11 @@ var __iconData21 = {
     ]
   ]
 };
-__iconData21.node;
-var Puzzle = createLucideIcon(__iconData21);
+__iconData22.node;
+var Puzzle = createLucideIcon(__iconData22);
 
 // node_modules/lucide-react/dist/esm/icons/rotate-ccw.mjs
-var __iconData22 = {
+var __iconData23 = {
   name: "rotate-ccw",
   size: 24,
   node: [
@@ -1986,11 +2114,11 @@ var __iconData22 = {
     ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
   ]
 };
-__iconData22.node;
-var RotateCcw = createLucideIcon(__iconData22);
+__iconData23.node;
+var RotateCcw = createLucideIcon(__iconData23);
 
 // node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData23 = {
+var __iconData24 = {
   name: "search",
   size: 24,
   node: [
@@ -1998,11 +2126,11 @@ var __iconData23 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData23.node;
-var Search = createLucideIcon(__iconData23);
+__iconData24.node;
+var Search = createLucideIcon(__iconData24);
 
 // node_modules/lucide-react/dist/esm/icons/settings.mjs
-var __iconData24 = {
+var __iconData25 = {
   name: "settings",
   size: 24,
   node: [
@@ -2016,11 +2144,11 @@ var __iconData24 = {
     ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
   ]
 };
-__iconData24.node;
-var Settings = createLucideIcon(__iconData24);
+__iconData25.node;
+var Settings = createLucideIcon(__iconData25);
 
 // node_modules/lucide-react/dist/esm/icons/shopping-bag.mjs
-var __iconData25 = {
+var __iconData26 = {
   name: "shopping-bag",
   size: 24,
   node: [
@@ -2035,11 +2163,11 @@ var __iconData25 = {
     ]
   ]
 };
-__iconData25.node;
-var ShoppingBag = createLucideIcon(__iconData25);
+__iconData26.node;
+var ShoppingBag = createLucideIcon(__iconData26);
 
 // node_modules/lucide-react/dist/esm/icons/square-user-round.mjs
-var __iconData26 = {
+var __iconData27 = {
   name: "square-user-round",
   size: 24,
   node: [
@@ -2049,11 +2177,11 @@ var __iconData26 = {
   ],
   aliases: ["user-square-2"]
 };
-__iconData26.node;
-var SquareUserRound = createLucideIcon(__iconData26);
+__iconData27.node;
+var SquareUserRound = createLucideIcon(__iconData27);
 
 // node_modules/lucide-react/dist/esm/icons/target.mjs
-var __iconData27 = {
+var __iconData28 = {
   name: "target",
   size: 24,
   node: [
@@ -2062,11 +2190,11 @@ var __iconData27 = {
     ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
   ]
 };
-__iconData27.node;
-var Target = createLucideIcon(__iconData27);
+__iconData28.node;
+var Target = createLucideIcon(__iconData28);
 
 // node_modules/lucide-react/dist/esm/icons/type.mjs
-var __iconData28 = {
+var __iconData29 = {
   name: "type",
   size: 24,
   node: [
@@ -2075,11 +2203,11 @@ var __iconData28 = {
     ["path", { d: "M9 20h6", key: "s66wpe" }]
   ]
 };
-__iconData28.node;
-var Type = createLucideIcon(__iconData28);
+__iconData29.node;
+var Type = createLucideIcon(__iconData29);
 
 // node_modules/lucide-react/dist/esm/icons/user-round.mjs
-var __iconData29 = {
+var __iconData30 = {
   name: "user-round",
   size: 24,
   node: [
@@ -2088,11 +2216,11 @@ var __iconData29 = {
   ],
   aliases: ["user-2"]
 };
-__iconData29.node;
-var UserRound = createLucideIcon(__iconData29);
+__iconData30.node;
+var UserRound = createLucideIcon(__iconData30);
 
 // node_modules/lucide-react/dist/esm/icons/users.mjs
-var __iconData30 = {
+var __iconData31 = {
   name: "users",
   size: 24,
   node: [
@@ -2102,11 +2230,11 @@ var __iconData30 = {
     ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
   ]
 };
-__iconData30.node;
-var Users = createLucideIcon(__iconData30);
+__iconData31.node;
+var Users = createLucideIcon(__iconData31);
 
 // node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData31 = {
+var __iconData32 = {
   name: "video",
   size: 24,
   node: [
@@ -2120,11 +2248,11 @@ var __iconData31 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData31.node;
-var Video = createLucideIcon(__iconData31);
+__iconData32.node;
+var Video = createLucideIcon(__iconData32);
 
 // node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData32 = {
+var __iconData33 = {
   name: "x",
   size: 24,
   node: [
@@ -2132,8 +2260,8 @@ var __iconData32 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData32.node;
-var X = createLucideIcon(__iconData32);
+__iconData33.node;
+var X = createLucideIcon(__iconData33);
 
 // plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
@@ -2437,6 +2565,7 @@ function SidebarRoot({
   toggleSidebar,
   selectPanel,
   setThemePreference,
+  openSplitChat,
   usePanels,
   usePanelInfo,
   useColorScheme,
@@ -2454,6 +2583,9 @@ function SidebarRoot({
   const [noticeOpen, setNoticeOpen] = (0, import_react4.useState)(false);
   const [viewMenuOpen, setViewMenuOpen] = (0, import_react4.useState)(false);
   const [settingsMenuOpen, setSettingsMenuOpen] = (0, import_react4.useState)(false);
+  const [splitMenuOpen, setSplitMenuOpen] = (0, import_react4.useState)(false);
+  const [spaceMenuOpen, setSpaceMenuOpen] = (0, import_react4.useState)(false);
+  const [spaceInfo, setSpaceInfo] = (0, import_react4.useState)(null);
   const [searchOpen, setSearchOpen] = (0, import_react4.useState)(false);
   const [searchQuery, setSearchQuery] = (0, import_react4.useState)("");
   const [searchIndex, setSearchIndex] = (0, import_react4.useState)(0);
@@ -2461,9 +2593,26 @@ function SidebarRoot({
   const themeMode = useScheme((scheme) => scheme);
   const viewMenuRef = (0, import_react4.useRef)(null);
   const settingsMenuRef = (0, import_react4.useRef)(null);
+  const splitMenuRef = (0, import_react4.useRef)(null);
+  const spaceMenuRef = (0, import_react4.useRef)(null);
   const searchWrapRef = (0, import_react4.useRef)(null);
   const scrollerRef = (0, import_react4.useRef)(null);
   const searchInputRef = (0, import_react4.useRef)(null);
+  (0, import_react4.useEffect)(() => {
+    let active = true;
+    fetch("/local/v1/space/context", { credentials: "same-origin", cache: "no-store" }).then((res) => res.ok ? res.json() : null).then((data) => {
+      if (!active || !data || data.ok !== true || !data.spaceId) return;
+      setSpaceInfo({
+        spaceId: String(data.spaceId),
+        label: String(data.label || data.spaceId),
+        controlOrigin: String(data.controlOrigin || "")
+      });
+    }).catch(() => {
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   (0, import_react4.useEffect)(() => {
     const onGlobalKey = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !event.altKey && !event.shiftKey) {
@@ -2481,7 +2630,7 @@ function SidebarRoot({
     setSettingsMenuOpen(false);
   }, [setThemePreference]);
   (0, import_react4.useEffect)(() => {
-    if (!viewMenuOpen && !settingsMenuOpen && !searchOpen) return void 0;
+    if (!viewMenuOpen && !settingsMenuOpen && !splitMenuOpen && !spaceMenuOpen && !searchOpen) return void 0;
     const onPointerDown = (event) => {
       const target = event.target;
       if (viewMenuOpen && viewMenuRef.current && !viewMenuRef.current.contains(target)) {
@@ -2489,6 +2638,12 @@ function SidebarRoot({
       }
       if (settingsMenuOpen && settingsMenuRef.current && !settingsMenuRef.current.contains(target)) {
         setSettingsMenuOpen(false);
+      }
+      if (splitMenuOpen && splitMenuRef.current && !splitMenuRef.current.contains(target)) {
+        setSplitMenuOpen(false);
+      }
+      if (spaceMenuOpen && spaceMenuRef.current && !spaceMenuRef.current.contains(target)) {
+        setSpaceMenuOpen(false);
       }
       if (searchOpen && searchWrapRef.current && !searchWrapRef.current.contains(target)) {
         setSearchOpen(false);
@@ -2498,6 +2653,8 @@ function SidebarRoot({
       if (event.key === "Escape") {
         setViewMenuOpen(false);
         setSettingsMenuOpen(false);
+        setSplitMenuOpen(false);
+        setSpaceMenuOpen(false);
         setSearchOpen(false);
       }
     };
@@ -2507,7 +2664,7 @@ function SidebarRoot({
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [viewMenuOpen, settingsMenuOpen, searchOpen]);
+  }, [viewMenuOpen, settingsMenuOpen, splitMenuOpen, spaceMenuOpen, searchOpen]);
   const openNativeSettings = (0, import_react4.useCallback)(() => {
     const trigger = document.querySelector(".no996-l4-sidebar__settingsSlot button");
     if (trigger) {
@@ -2837,19 +2994,57 @@ function SidebarRoot({
             ]
           }
         ),
-        wide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        wide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
           "div",
           {
             className: "no996-l4-workspacesTab",
             role: "tabpanel",
-            "aria-label": "\u5DE5\u4F5C\u533A",
+            "aria-label": "\u8D85\u7EA7\u5BF9\u8BDD",
             hidden: activeTab !== "workspaces",
-            children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-workspaces", children: renderSlot("sidebar.workspaces", {
-              wide,
-              expandSidebar: () => {
-                if (collapsed) toggleSidebar?.();
-              }
-            }, { hookContext: sectionHookContext }) })
+            children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { ref: spaceMenuRef, className: "no996-l4-spaceSwitch", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "no996-l4-spaceSwitch__btn",
+                    "aria-haspopup": "menu",
+                    "aria-expanded": spaceMenuOpen,
+                    onClick: () => setSpaceMenuOpen((v) => !v),
+                    children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-spaceSwitch__dot", "aria-hidden": "true" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-spaceSwitch__label", children: spaceInfo?.label ?? "\u9ED8\u8BA4\u7A7A\u95F4" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ChevronDown, { className: `no996-l4-spaceSwitch__caret${spaceMenuOpen ? " is-open" : ""}`, size: 13, strokeWidth: 1.85, "aria-hidden": "true" })
+                    ]
+                  }
+                ),
+                spaceMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-spaceSwitch__menu", role: "menu", "aria-label": "\u5DE5\u4F5C\u7A7A\u95F4", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-spaceSwitch__meta", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: spaceInfo?.label ?? "\u9ED8\u8BA4\u7A7A\u95F4" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: spaceInfo?.spaceId ?? "space-main" })
+                  ] }),
+                  spaceInfo?.controlOrigin ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                    "button",
+                    {
+                      type: "button",
+                      role: "menuitem",
+                      className: "no996-l4-spaceSwitch__item",
+                      onClick: () => {
+                        setSpaceMenuOpen(false);
+                        window.location.href = spaceInfo.controlOrigin;
+                      },
+                      children: "\u5207\u6362 / \u7BA1\u7406\u7A7A\u95F4"
+                    }
+                  ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-spaceSwitch__hint", children: "\u5F53\u524D\u4E3A\u5355\u7A7A\u95F4\u6A21\u5F0F" })
+                ] }) : null
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-workspaces", children: renderSlot("sidebar.workspaces", {
+                wide,
+                expandSidebar: () => {
+                  if (collapsed) toggleSidebar?.();
+                }
+              }, { hookContext: sectionHookContext }) })
+            ]
           }
         ) : null,
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-sidebar__footer", children: [
@@ -2991,6 +3186,49 @@ function SidebarRoot({
               ] }) : null
             ] }) }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-topbar__right", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { ref: splitMenuRef, className: "no996-l4-topbar__settingsWrap", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u5206\u5C4F / \u60AC\u6D6E\u5BF9\u8BDD", side: "bottom", align: "end", portal: true, disabled: splitMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "no996-l4-topbar__iconBtn",
+                    "aria-label": "\u5206\u5C4F\u6216\u60AC\u6D6E\u5BF9\u8BDD",
+                    "aria-haspopup": "menu",
+                    "aria-expanded": splitMenuOpen,
+                    onClick: () => setSplitMenuOpen((v) => !v),
+                    children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PanelRight, { size: 15, strokeWidth: 1.75, "aria-hidden": "true" })
+                  }
+                ) }),
+                splitMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-topbar__menu", role: "menu", "aria-label": "\u5BF9\u8BDD\u663E\u793A\u65B9\u5F0F", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-topbar__menuLabel", children: "AI \u5206\u5C4F\u5BF9\u8BDD" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                    "button",
+                    {
+                      type: "button",
+                      role: "menuitem",
+                      className: "no996-l4-topbar__menuItem",
+                      onClick: () => {
+                        setSplitMenuOpen(false);
+                        openSplitChat?.("sidebar");
+                      },
+                      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u53F3\u4FA7\u5206\u5C4F\u505C\u9760" })
+                    }
+                  ),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                    "button",
+                    {
+                      type: "button",
+                      role: "menuitem",
+                      className: "no996-l4-topbar__menuItem",
+                      onClick: () => {
+                        setSplitMenuOpen(false);
+                        openSplitChat?.("float");
+                      },
+                      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u72EC\u7ACB\u60AC\u6D6E\u7A97" })
+                    }
+                  )
+                ] }) : null
+              ] }),
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u56DE\u5230\u603B\u63A7\u53F0", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
                 "button",
                 {
@@ -3156,11 +3394,27 @@ function apply(ctx) {
   const sectionHookContext = {
     useSectionScroller: () => noopScroller
   };
+  const openSplitChat = (destination) => {
+    const sessions = ctx.get?.("sessions");
+    const byId = sessions?.list?.getSnapshot?.()?.byId ?? {};
+    const entries = Object.values(byId);
+    const main = entries.find((e) => typeof e?.id === "string" && e.id.length > 0 && (e.retainedBy?.mainView ?? 0) > 0) ?? entries.find((e) => typeof e?.id === "string" && e.id.length > 0);
+    const sr = ctx.get?.("sidebarRight");
+    if (main?.id && typeof sr?.openResource === "function") {
+      sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(main.id)}`, {
+        kind: "subagentchat",
+        destination
+      });
+      return;
+    }
+    ctx.layout.selectPanel(null);
+  };
   const injectProps = () => ({
     startSession: (workspaceId) => ctx.get("uiWorkspace")?.startSession?.(workspaceId),
     toggleSidebar: () => ctx.layout.toggleSidebar(),
     selectPanel: (id) => ctx.layout.selectPanel(id),
     setThemePreference: (mode) => ctx.theme.setTheme(mode),
+    openSplitChat,
     sectionHookContext,
     hooks: {
       panels,
@@ -3231,6 +3485,7 @@ lucide-react/dist/esm/icons/library.mjs:
 lucide-react/dist/esm/icons/message-square.mjs:
 lucide-react/dist/esm/icons/mic.mjs:
 lucide-react/dist/esm/icons/package.mjs:
+lucide-react/dist/esm/icons/panel-right.mjs:
 lucide-react/dist/esm/icons/panels-top-left.mjs:
 lucide-react/dist/esm/icons/pen-line.mjs:
 lucide-react/dist/esm/icons/puzzle.mjs:

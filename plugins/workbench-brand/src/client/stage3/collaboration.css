@@ -246,16 +246,18 @@
 .no996-collab__btn--danger { color: #8f2418; background: #fff1ef; border-color: #f0bdb1; }
 .no996-collab__btn--danger:hover:not(:disabled) { border-color: #b53a26; }
 .no996-collab__btn--small { padding: 4px 9px; font-size: 11px; }
-.no996-collab__btn:focus,
-.no996-collab__btn:focus-visible,
+.no996-collab__btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--dsw-alias-border-l2, rgba(9, 9, 11, 0.2));
+}
 .no996-collab__input:focus,
 .no996-collab__input:focus-visible,
 .no996-collab__select:focus,
 .no996-collab__select:focus-visible,
 .no996-collab__textarea:focus,
 .no996-collab__textarea:focus-visible {
-  outline: 2px solid var(--dsw-alias-brand-primary, #c44812);
-  outline-offset: 2px;
+  outline: none !important;
+  box-shadow: none;
 }
 .no996-collab__actions {
   display: flex;

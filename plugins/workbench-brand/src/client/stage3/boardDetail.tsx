@@ -8,16 +8,8 @@ export interface RoleDetailProps {
   member?: NativeMember
   tasks: NativeTask[]
   projectionEnabled: boolean
-  instruction: string
-  delivery: 'queue' | 'steer'
-  sending: boolean
-  receipt: string | null
-  error: string | null
   pageNotice: string | null
   closeButtonRef?: RefObject<HTMLButtonElement>
-  onInstructionChange: (value: string) => void
-  onDeliveryChange: (value: 'queue' | 'steer') => void
-  onSend: () => void
   onClose: () => void
   onOpenMember: (memberId: string) => void
   onOpenConversation: () => void
@@ -36,48 +28,28 @@ function safeList(value: readonly string[] | undefined): string[] {
   return Array.isArray(value) ? value.filter((item) => typeof item === 'string' && item.length > 0) : []
 }
 
-function roleTaskList(role: Stage3Role, member: NativeMember | undefined, tasks: NativeTask[]): NativeTask[] {
-  return tasks.filter((task) => {
-    if (member && task.ownerId === member.id) return true
-    const owner = task.ownerName
-    return typeof owner === 'string' && owner.length > 0 && (owner === role.name || owner === member?.label || owner === member?.name)
-  })
-}
-
-/**
- * On-demand role sheet. It is closed by default; only offered actions are
- * rendered, and targeted changes go through the official subagent prompt
- * receipt exactly once per explicit click.
- */
+/** Read-only member details. All messages stay in the native conversation. */
 export function RoleDetail({
   role,
   templateId,
   member,
   tasks,
   projectionEnabled,
-  instruction,
-  delivery,
-  sending,
-  receipt,
-  error,
   pageNotice,
   closeButtonRef,
-  onInstructionChange,
-  onDeliveryChange,
-  onSend,
   onClose,
   onOpenMember,
   onOpenConversation,
   onOpenPage,
 }: RoleDetailProps) {
   const pages = useMemo(() => relatedPagesForRole(role), [role])
-  const relatedTasks = useMemo(() => roleTaskList(role, member, tasks), [role, member, tasks])
+  const relatedTasks = useMemo(() => member ? tasks.filter(task => task.ownerId === member.id) : [], [member, tasks])
   const inputs = safeList(role.inputs)
   const outputs = safeList(role.outputs)
   const tools = safeList(role.tools)
   const acceptance = safeList(role.acceptance)
   const memberLabel = member ? member.label || member.name || '该成员' : ''
-  const duty = role.duty ?? role.brief ?? '职责待补充'
+  const duty = role.brief ?? role.duty ?? '暂无任务'
 
   return (
     <aside
@@ -118,14 +90,14 @@ export function RoleDetail({
       </div>
 
       <div className="no996-s3-detail__actions no996-s3-detail__actions--primary">
-        {role.lead || !member ? (
+        {role.lead || member?.mode !== 'continuable' ? (
           <button
             type="button"
             className="no996-s3__btn no996-s3__btn--primary"
             data-stage3-open-main-conversation=""
             onClick={onOpenConversation}
           >
-            到 AI 对话准备指令
+            打开主对话
           </button>
         ) : (
           <button
@@ -175,7 +147,7 @@ export function RoleDetail({
         </div>
       ) : null}
 
-      <details className="no996-s3-detail__more" open>
+      {inputs.length + outputs.length + tools.length + acceptance.length > 0 && <details className="no996-s3-detail__more" open>
         <summary>职责要求与交付</summary>
         <div className="no996-s3-detail__grid">
           <div>
@@ -199,33 +171,12 @@ export function RoleDetail({
           <h3>交接对象</h3>
           <p>{role.handoffTo && role.handoffTo.length ? `${role.handoffTo.length} 个下游岗位` : '由负责人按任务需要分派'}</p>
         </div>
-      </details>
+      </details>}
 
       {!projectionEnabled && relatedTasks.length === 0 ? (
         <p className="no996-s3-detail__note">尚未读取到共享任务。成员启动或任务创建后，这里会显示真实关联任务。</p>
       ) : null}
 
-      <div className="no996-s3-detail__actions">
-        {member ? (
-          <div className="no996-s3-target" data-stage3-open-member="" data-stage3-open-member-id={member.id}>
-            <div className="no996-s3-target__head">
-              <strong>与成员对话</strong>
-              <span>{memberLabel} · 官方会话</span>
-            </div>
-            <p className="no996-s3-target__note">
-              消息、附件、工具调用与审批都直接在官方 DSH 对话中输入和查看；工作台不重画聊天输入框，也不在后台另发一份消息。
-            </p>
-            <button
-              type="button"
-              className="no996-s3__btn no996-s3__btn--primary"
-              data-stage3-open-member-conversation=""
-              onClick={() => onOpenMember(member.id)}
-            >
-              在官方对话中打开
-            </button>
-          </div>
-        ) : null}
-      </div>
       <span className="no996-s3-srOnly" data-stage3-detail-context={`${templateId}:${role.id}`} />
     </aside>
   )

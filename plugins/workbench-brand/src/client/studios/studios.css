@@ -65,18 +65,20 @@
 }
 
 .no996-studio button:focus-visible,
-.no996-studio input:focus-visible,
-.no996-studio textarea:focus-visible,
-.no996-studio select:focus-visible,
 .no996-studio [tabindex]:focus-visible {
-  outline: 2px solid var(--st-focus);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--dsw-alias-border-l2, rgba(9, 9, 11, 0.2));
 }
 
+.no996-studio input:focus,
 .no996-studio input:focus-visible,
+.no996-studio textarea:focus,
 .no996-studio textarea:focus-visible,
+.no996-studio select:focus,
 .no996-studio select:focus-visible {
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: none;
+  border-color: var(--st-border-strong);
 }
 
 /* ---------- Header ---------- */
