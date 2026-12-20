@@ -22,6 +22,7 @@ import {
   LayoutGrid,
   LayoutTemplate,
   Library,
+  MessageSquare,
   Mic,
   Package,
   PanelsTopLeft,
@@ -47,7 +48,7 @@ import {
 } from '../../../workbench-brand/src/client/design-kit/PlatformIcons.tsx'
 import type { SidebarBucketId } from './model.ts'
 
-export { Bell, Check, ChevronDown, LayoutGrid, RotateCcw, Search, Settings, X }
+export { Bell, Check, ChevronDown, LayoutGrid, MessageSquare, RotateCcw, Search, Settings, X }
 
 const PANEL_ICON_BY_LABEL = new Map<string, LucideIcon>([
   ['总控台', LayoutGrid],

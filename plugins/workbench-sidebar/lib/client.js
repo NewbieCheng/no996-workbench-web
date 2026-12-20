@@ -53,7 +53,7 @@ var sidebar_default = `/* L4 Fork Sidebar \u2014 No996 Design Kit (Light & Dark 
   min-height: 0;
   width: 100%;
   flex: 1 1 auto;
-  background: var(--dsw-specific-sidebar-fill);
+  background: transparent;
   color: var(--no996-sb-fg);
   font-family: 'Alibaba PuHuiTi', var(--dsw-font-family, -apple-system, BlinkMacSystemFont, sans-serif);
   /* Seam-free edge: contrast between sidebar and rounded main card creates hierarchy */
@@ -192,20 +192,49 @@ body[data-ds-dark-theme] .no996-l4-sidebar {
 .no996-l4-viewSelect__trigger {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   height: 28px;
-  padding: 0 8px 0 10px;
+  padding: 0 7px 0 9px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 9px;
   background: transparent;
   color: var(--no996-sb-fg);
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.no996-l4-viewSelect__leadIcon {
+  flex: 0 0 auto;
+  color: var(--no996-sb-muted);
+}
+
+.no996-l4-viewSelect__itemLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.no996-l4-viewSelect__itemIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 8px;
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--no996-sb-muted);
+}
+
+.no996-l4-viewSelect__item.is-selected .no996-l4-viewSelect__itemIcon {
+  background: var(--dsw-alias-interactive-bg-active);
+  color: var(--dsw-alias-brand-primary);
 }
 
 .no996-l4-viewSelect__trigger:hover,
@@ -251,8 +280,8 @@ body[data-ds-dark-theme] .no996-l4-sidebar {
   width: 224px;
   padding: 6px;
   border-radius: 16px;
-  border: 1px solid rgba(9, 9, 11, 0.08);
-  background: #ffffff;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-overlay);
   box-shadow: 0 14px 36px rgba(9, 9, 11, 0.14), 0 2px 6px rgba(9, 9, 11, 0.05);
   z-index: 160;
   display: flex;
@@ -263,8 +292,8 @@ body[data-ds-dark-theme] .no996-l4-sidebar {
 }
 
 body[data-ds-dark-theme] .no996-l4-viewSelect__menu {
-  background: #1c1e24;
-  border-color: rgba(255, 255, 255, 0.12);
+  background: var(--dsw-alias-bg-overlay);
+  border-color: var(--dsw-alias-border-l2);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
@@ -921,21 +950,25 @@ body[data-ds-dark-theme] .no996-l4-row.is-active {
   outline-offset: -1px;
 }
 
-/* === Global 38px TopBar + Rounded Top-Left Main Canvas (AppFrame stable anchors) === */
+/* === Global 38px TopBar + Crisp Pure White Light Mode / Pure Dark Mode === */
 #root {
   padding-top: 38px;
   box-sizing: border-box;
   background: var(--dsw-specific-sidebar-fill);
 }
 
-div:has(> [data-rightbar-col]) {
+body[data-ds-dark-theme] #root {
   background: var(--dsw-specific-sidebar-fill);
+}
+
+div:has(> [data-rightbar-col]) {
+  background: transparent;
 }
 
 div:has(> [data-rightbar-col]) > div:has(.no996-l4-sidebar) {
   border-right: 0 !important;
   box-shadow: none !important;
-  background: var(--dsw-specific-sidebar-fill);
+  background: transparent;
 }
 
 div:has(> [data-rightbar-col]) > div:has(+ [data-rightbar-col]) {
@@ -987,9 +1020,9 @@ div:has(> [data-rightbar-col]) > [data-side="sidebar"][data-dragging]::after {
   min-width: 148px;
   padding: 5px;
   border-radius: 12px;
-  border: 1px solid rgba(9, 9, 11, 0.09);
-  background: #ffffff;
-  color: #0f1115;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-overlay);
+  color: var(--dsw-alias-label-primary);
   box-shadow: 0 12px 32px rgba(9, 9, 11, 0.14);
   z-index: 160;
   display: flex;
@@ -998,9 +1031,9 @@ div:has(> [data-rightbar-col]) > [data-side="sidebar"][data-dragging]::after {
 }
 
 body[data-ds-dark-theme] .no996-l4-topbar__menu {
-  border-color: rgba(255, 255, 255, 0.12);
-  background: #1c1e24;
-  color: #f4f4f6;
+  border-color: var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-overlay);
+  color: var(--dsw-alias-label-primary);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
 }
 
@@ -1067,16 +1100,16 @@ body[data-ds-dark-theme] .no996-l4-topbar__menuSep {
   align-items: center;
   justify-content: space-between;
   padding: 0 12px;
-  background: var(--dsw-specific-sidebar-fill);
-  color: var(--dsw-alias-label-secondary, #525866);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
   font-family: 'Alibaba PuHuiTi', var(--dsw-font-family, -apple-system, BlinkMacSystemFont, sans-serif);
   font-size: 12.5px;
   user-select: none;
 }
 
 body[data-ds-dark-theme] .no996-l4-topbar {
-  background: var(--dsw-specific-sidebar-fill);
-  color: var(--dsw-alias-label-secondary, #a1a1aa);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
 }
 
 .no996-l4-topbar__left,
@@ -1084,6 +1117,235 @@ body[data-ds-dark-theme] .no996-l4-topbar {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex: 0 0 auto;
+}
+
+.no996-l4-topbar__center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(360px, calc(100vw - 260px));
+  display: flex;
+  justify-content: center;
+  z-index: 95;
+}
+
+.no996-l4-cmd {
+  position: relative;
+  width: 100%;
+}
+
+.no996-l4-cmd__bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 26px;
+  padding: 0 6px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-card-fill);
+  color: var(--dsw-alias-label-secondary);
+  cursor: text;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.no996-l4-cmd__bar:hover {
+  background: var(--dsw-alias-card-fill-hover);
+  border-color: var(--dsw-alias-border-l2);
+}
+
+.no996-l4-cmd.is-open .no996-l4-cmd__bar {
+  background: var(--dsw-alias-bg-overlay);
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6400) 45%, var(--dsw-alias-border-l2));
+  box-shadow: 0 4px 16px rgba(9, 9, 11, 0.08);
+}
+
+body[data-ds-dark-theme] .no996-l4-cmd.is-open .no996-l4-cmd__bar {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.no996-l4-cmd__icon {
+  flex: 0 0 auto;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.no996-l4-cmd__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.no996-l4-cmd__input::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.no996-l4-cmd__kbd {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-tertiary);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.no996-l4-cmd__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+.no996-l4-cmd__clear:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.no996-l4-cmd__panel {
+  position: absolute;
+  top: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, 90vw);
+  border-radius: 16px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-overlay);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 18px 44px rgba(9, 9, 11, 0.16), 0 2px 8px rgba(9, 9, 11, 0.05);
+  overflow: hidden;
+  z-index: 180;
+  transform-origin: top center;
+  animation: no996CmdIn 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body[data-ds-dark-theme] .no996-l4-cmd__panel {
+  border-color: var(--dsw-alias-border-l2);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.62), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+@keyframes no996CmdIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.no996-l4-cmd__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-tertiary);
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+
+.no996-l4-cmd__hint {
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.no996-l4-cmd__list {
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.no996-l4-cmd__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 110ms ease, color 110ms ease;
+}
+
+.no996-l4-cmd__item.is-active {
+  background: var(--dsw-alias-interactive-bg-active);
+  color: var(--dsw-alias-brand-primary);
+}
+
+.no996-l4-cmd__itemIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.no996-l4-cmd__item.is-active .no996-l4-cmd__itemIcon {
+  color: var(--dsw-alias-brand-primary);
+}
+
+.no996-l4-cmd__itemLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.no996-l4-cmd__itemGroup {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.no996-l4-cmd__empty {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+@media (max-width: 680px) {
+  .no996-l4-topbar__center {
+    width: min(210px, calc(100vw - 180px));
+  }
+  .no996-l4-cmd__kbd {
+    display: none;
+  }
 }
 
 .no996-l4-topbar__iconBtn,
@@ -1106,14 +1368,14 @@ body[data-ds-dark-theme] .no996-l4-topbar {
 
 .no996-l4-topbar__iconBtn:hover,
 .no996-l4-topbar__noticeBtn:hover {
-  background: rgba(5, 29, 67, 0.06);
-  color: var(--dsw-alias-label-primary, #0f1115);
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
 }
 
 body[data-ds-dark-theme] .no996-l4-topbar__iconBtn:hover,
 body[data-ds-dark-theme] .no996-l4-topbar__noticeBtn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #f4f4f6;
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
 }
 
 .no996-l4-topbar__noticeWrap {
@@ -1127,17 +1389,17 @@ body[data-ds-dark-theme] .no996-l4-topbar__noticeBtn:hover {
   width: 280px;
   padding: 12px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(9, 9, 11, 0.09);
-  background: #ffffff;
-  color: #0f1115;
+  border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-overlay);
+  color: var(--dsw-alias-label-primary);
   box-shadow: 0 12px 32px rgba(9, 9, 11, 0.14);
   z-index: 120;
 }
 
 body[data-ds-dark-theme] .no996-l4-topbar__popover {
-  border-color: rgba(255, 255, 255, 0.12);
-  background: #1c1e24;
-  color: #f4f4f6;
+  border-color: var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-overlay);
+  color: var(--dsw-alias-label-primary);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
 }
 
@@ -1152,23 +1414,6 @@ body[data-ds-dark-theme] .no996-l4-topbar__popover {
   font-size: 12px;
   line-height: 1.55;
   opacity: 0.78;
-}
-
-.no996-l4-topbar__pill {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 500;
-  background: rgba(255, 100, 0, 0.11);
-  color: #d94e00;
-}
-
-body[data-ds-dark-theme] .no996-l4-topbar__pill {
-  background: rgba(255, 122, 36, 0.18);
-  color: #ff9c5c;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1632,8 +1877,25 @@ var __iconData15 = {
 __iconData15.node;
 var Library = createLucideIcon(__iconData15);
 
-// node_modules/lucide-react/dist/esm/icons/mic.mjs
+// node_modules/lucide-react/dist/esm/icons/message-square.mjs
 var __iconData16 = {
+  name: "message-square",
+  size: 24,
+  node: [
+    [
+      "path",
+      {
+        d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
+        key: "18887p"
+      }
+    ]
+  ]
+};
+__iconData16.node;
+var MessageSquare = createLucideIcon(__iconData16);
+
+// node_modules/lucide-react/dist/esm/icons/mic.mjs
+var __iconData17 = {
   name: "mic",
   size: 24,
   node: [
@@ -1642,11 +1904,11 @@ var __iconData16 = {
     ["rect", { x: "9", y: "2", width: "6", height: "13", rx: "3", key: "s6n7sd" }]
   ]
 };
-__iconData16.node;
-var Mic = createLucideIcon(__iconData16);
+__iconData17.node;
+var Mic = createLucideIcon(__iconData17);
 
 // node_modules/lucide-react/dist/esm/icons/package.mjs
-var __iconData17 = {
+var __iconData18 = {
   name: "package",
   size: 24,
   node: [
@@ -1662,11 +1924,11 @@ var __iconData17 = {
     ["path", { d: "m7.5 4.27 9 5.15", key: "1c824w" }]
   ]
 };
-__iconData17.node;
-var Package = createLucideIcon(__iconData17);
+__iconData18.node;
+var Package = createLucideIcon(__iconData18);
 
 // node_modules/lucide-react/dist/esm/icons/panels-top-left.mjs
-var __iconData18 = {
+var __iconData19 = {
   name: "panels-top-left",
   size: 24,
   node: [
@@ -1676,11 +1938,11 @@ var __iconData18 = {
   ],
   aliases: ["layout"]
 };
-__iconData18.node;
-var PanelsTopLeft = createLucideIcon(__iconData18);
+__iconData19.node;
+var PanelsTopLeft = createLucideIcon(__iconData19);
 
 // node_modules/lucide-react/dist/esm/icons/pen-line.mjs
-var __iconData19 = {
+var __iconData20 = {
   name: "pen-line",
   size: 24,
   node: [
@@ -1695,11 +1957,11 @@ var __iconData19 = {
   ],
   aliases: ["edit-3"]
 };
-__iconData19.node;
-var PenLine = createLucideIcon(__iconData19);
+__iconData20.node;
+var PenLine = createLucideIcon(__iconData20);
 
 // node_modules/lucide-react/dist/esm/icons/puzzle.mjs
-var __iconData20 = {
+var __iconData21 = {
   name: "puzzle",
   size: 24,
   node: [
@@ -1712,11 +1974,11 @@ var __iconData20 = {
     ]
   ]
 };
-__iconData20.node;
-var Puzzle = createLucideIcon(__iconData20);
+__iconData21.node;
+var Puzzle = createLucideIcon(__iconData21);
 
 // node_modules/lucide-react/dist/esm/icons/rotate-ccw.mjs
-var __iconData21 = {
+var __iconData22 = {
   name: "rotate-ccw",
   size: 24,
   node: [
@@ -1724,11 +1986,11 @@ var __iconData21 = {
     ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
   ]
 };
-__iconData21.node;
-var RotateCcw = createLucideIcon(__iconData21);
+__iconData22.node;
+var RotateCcw = createLucideIcon(__iconData22);
 
 // node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData22 = {
+var __iconData23 = {
   name: "search",
   size: 24,
   node: [
@@ -1736,11 +1998,11 @@ var __iconData22 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData22.node;
-var Search = createLucideIcon(__iconData22);
+__iconData23.node;
+var Search = createLucideIcon(__iconData23);
 
 // node_modules/lucide-react/dist/esm/icons/settings.mjs
-var __iconData23 = {
+var __iconData24 = {
   name: "settings",
   size: 24,
   node: [
@@ -1754,11 +2016,11 @@ var __iconData23 = {
     ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
   ]
 };
-__iconData23.node;
-var Settings = createLucideIcon(__iconData23);
+__iconData24.node;
+var Settings = createLucideIcon(__iconData24);
 
 // node_modules/lucide-react/dist/esm/icons/shopping-bag.mjs
-var __iconData24 = {
+var __iconData25 = {
   name: "shopping-bag",
   size: 24,
   node: [
@@ -1773,11 +2035,11 @@ var __iconData24 = {
     ]
   ]
 };
-__iconData24.node;
-var ShoppingBag = createLucideIcon(__iconData24);
+__iconData25.node;
+var ShoppingBag = createLucideIcon(__iconData25);
 
 // node_modules/lucide-react/dist/esm/icons/square-user-round.mjs
-var __iconData25 = {
+var __iconData26 = {
   name: "square-user-round",
   size: 24,
   node: [
@@ -1787,11 +2049,11 @@ var __iconData25 = {
   ],
   aliases: ["user-square-2"]
 };
-__iconData25.node;
-var SquareUserRound = createLucideIcon(__iconData25);
+__iconData26.node;
+var SquareUserRound = createLucideIcon(__iconData26);
 
 // node_modules/lucide-react/dist/esm/icons/target.mjs
-var __iconData26 = {
+var __iconData27 = {
   name: "target",
   size: 24,
   node: [
@@ -1800,11 +2062,11 @@ var __iconData26 = {
     ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
   ]
 };
-__iconData26.node;
-var Target = createLucideIcon(__iconData26);
+__iconData27.node;
+var Target = createLucideIcon(__iconData27);
 
 // node_modules/lucide-react/dist/esm/icons/type.mjs
-var __iconData27 = {
+var __iconData28 = {
   name: "type",
   size: 24,
   node: [
@@ -1813,11 +2075,11 @@ var __iconData27 = {
     ["path", { d: "M9 20h6", key: "s66wpe" }]
   ]
 };
-__iconData27.node;
-var Type = createLucideIcon(__iconData27);
+__iconData28.node;
+var Type = createLucideIcon(__iconData28);
 
 // node_modules/lucide-react/dist/esm/icons/user-round.mjs
-var __iconData28 = {
+var __iconData29 = {
   name: "user-round",
   size: 24,
   node: [
@@ -1826,11 +2088,11 @@ var __iconData28 = {
   ],
   aliases: ["user-2"]
 };
-__iconData28.node;
-var UserRound = createLucideIcon(__iconData28);
+__iconData29.node;
+var UserRound = createLucideIcon(__iconData29);
 
 // node_modules/lucide-react/dist/esm/icons/users.mjs
-var __iconData29 = {
+var __iconData30 = {
   name: "users",
   size: 24,
   node: [
@@ -1840,11 +2102,11 @@ var __iconData29 = {
     ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
   ]
 };
-__iconData29.node;
-var Users = createLucideIcon(__iconData29);
+__iconData30.node;
+var Users = createLucideIcon(__iconData30);
 
 // node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData30 = {
+var __iconData31 = {
   name: "video",
   size: 24,
   node: [
@@ -1858,11 +2120,11 @@ var __iconData30 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData30.node;
-var Video = createLucideIcon(__iconData30);
+__iconData31.node;
+var Video = createLucideIcon(__iconData31);
 
 // node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData31 = {
+var __iconData32 = {
   name: "x",
   size: 24,
   node: [
@@ -1870,8 +2132,8 @@ var __iconData31 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData31.node;
-var X = createLucideIcon(__iconData31);
+__iconData32.node;
+var X = createLucideIcon(__iconData32);
 
 // plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
@@ -2194,25 +2456,32 @@ function SidebarRoot({
   const [settingsMenuOpen, setSettingsMenuOpen] = (0, import_react4.useState)(false);
   const [searchOpen, setSearchOpen] = (0, import_react4.useState)(false);
   const [searchQuery, setSearchQuery] = (0, import_react4.useState)("");
+  const [searchIndex, setSearchIndex] = (0, import_react4.useState)(0);
   const useScheme = useColorScheme ?? ((selector) => selector("light"));
   const themeMode = useScheme((scheme) => scheme);
   const viewMenuRef = (0, import_react4.useRef)(null);
   const settingsMenuRef = (0, import_react4.useRef)(null);
+  const searchWrapRef = (0, import_react4.useRef)(null);
   const scrollerRef = (0, import_react4.useRef)(null);
   const searchInputRef = (0, import_react4.useRef)(null);
   (0, import_react4.useEffect)(() => {
-    if (searchOpen && activeTab === "workbench") {
-      const id = requestAnimationFrame(() => searchInputRef.current?.focus());
-      return () => cancelAnimationFrame(id);
-    }
-    return void 0;
-  }, [searchOpen, activeTab]);
+    const onGlobalKey = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !event.altKey && !event.shiftKey) {
+        event.preventDefault();
+        setSearchOpen(true);
+        setSearchIndex(0);
+        requestAnimationFrame(() => searchInputRef.current?.focus());
+      }
+    };
+    document.addEventListener("keydown", onGlobalKey);
+    return () => document.removeEventListener("keydown", onGlobalKey);
+  }, []);
   const applyThemeMode = (0, import_react4.useCallback)((mode) => {
     setThemePreference?.(mode);
     setSettingsMenuOpen(false);
   }, [setThemePreference]);
   (0, import_react4.useEffect)(() => {
-    if (!viewMenuOpen && !settingsMenuOpen) return void 0;
+    if (!viewMenuOpen && !settingsMenuOpen && !searchOpen) return void 0;
     const onPointerDown = (event) => {
       const target = event.target;
       if (viewMenuOpen && viewMenuRef.current && !viewMenuRef.current.contains(target)) {
@@ -2221,11 +2490,15 @@ function SidebarRoot({
       if (settingsMenuOpen && settingsMenuRef.current && !settingsMenuRef.current.contains(target)) {
         setSettingsMenuOpen(false);
       }
+      if (searchOpen && searchWrapRef.current && !searchWrapRef.current.contains(target)) {
+        setSearchOpen(false);
+      }
     };
     const onKeyDown = (event) => {
       if (event.key === "Escape") {
         setViewMenuOpen(false);
         setSettingsMenuOpen(false);
+        setSearchOpen(false);
       }
     };
     document.addEventListener("mousedown", onPointerDown);
@@ -2234,7 +2507,7 @@ function SidebarRoot({
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [viewMenuOpen, settingsMenuOpen]);
+  }, [viewMenuOpen, settingsMenuOpen, searchOpen]);
   const openNativeSettings = (0, import_react4.useCallback)(() => {
     const trigger = document.querySelector(".no996-l4-sidebar__settingsSlot button");
     if (trigger) {
@@ -2366,16 +2639,34 @@ function SidebarRoot({
     );
   };
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const isSearching = activeTab === "workbench" && normalizedQuery.length > 0;
-  const matchesQuery = (0, import_react4.useCallback)(
-    (entry) => !isSearching || entry.label.toLowerCase().includes(normalizedQuery),
-    [isSearching, normalizedQuery]
-  );
+  const searchResults = (0, import_react4.useMemo)(() => {
+    const bucketLabels = new Map(SIDEBAR_BUCKETS.map((b) => [b.id, b.label]));
+    const flat = [];
+    for (const bucket of SIDEBAR_BUCKETS) {
+      for (const entry of grouped[bucket.id]) {
+        if (!normalizedQuery || entry.label.toLowerCase().includes(normalizedQuery) || (bucketLabels.get(bucket.id) ?? "").toLowerCase().includes(normalizedQuery)) {
+          flat.push({
+            id: entry.id,
+            label: entry.label,
+            group: bucketLabels.get(bucket.id) ?? "",
+            badge: ROW_BADGES.get(entry.label)
+          });
+        }
+      }
+    }
+    return flat;
+  }, [grouped, normalizedQuery]);
+  const selectSearchResult = (0, import_react4.useCallback)((id) => {
+    selectPanel?.(id);
+    setSearchOpen(false);
+    setSearchQuery("");
+    setSearchIndex(0);
+    searchInputRef.current?.blur();
+  }, [selectPanel]);
   const renderCollapsibleBucket = (bucketId, label) => {
-    const rawItems = grouped[bucketId];
-    const items = isSearching ? rawItems.filter(matchesQuery) : rawItems;
+    const items = grouped[bucketId];
     if (items.length === 0 && !draggingId) return null;
-    const open = isSearching || !collapsedSet.has(bucketId);
+    const open = !collapsedSet.has(bucketId);
     const isDropTarget = draggingId !== null && dropIndicator?.bucket === bucketId && dropIndicator.targetId === null;
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
       "section",
@@ -2441,85 +2732,72 @@ function SidebarRoot({
               ]
             }
           ) }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-headerActions", children: [
-            activeTab === "workbench" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u641C\u7D22\u529F\u80FD", side: "bottom", portal: true, disabled: searchOpen, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-headerActions", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { ref: viewMenuRef, className: "no996-l4-viewSelect", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
               "button",
               {
                 type: "button",
-                className: `no996-l4-headerIconBtn${searchOpen ? " is-active" : ""}`,
-                "aria-label": "\u641C\u7D22\u529F\u80FD",
-                "aria-expanded": searchOpen,
-                onClick: () => {
-                  setSearchOpen((prev) => {
-                    if (prev) setSearchQuery("");
-                    return !prev;
-                  });
-                },
-                children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Search, { size: 15, strokeWidth: 1.75, "aria-hidden": "true" })
+                className: `no996-l4-viewSelect__trigger${viewMenuOpen ? " is-open" : ""}`,
+                "aria-haspopup": "menu",
+                "aria-expanded": viewMenuOpen,
+                "aria-label": "\u5207\u6362\u6A21\u5F0F",
+                onClick: () => setViewMenuOpen((v) => !v),
+                children: [
+                  activeTab === "workbench" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(LayoutGrid, { className: "no996-l4-viewSelect__leadIcon", size: 13, strokeWidth: 1.8, "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MessageSquare, { className: "no996-l4-viewSelect__leadIcon", size: 13, strokeWidth: 1.8, "aria-hidden": "true" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: activeTab === "workbench" ? "\u5DE5\u4F5C\u53F0" : "\u8D85\u7EA7\u5BF9\u8BDD" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ChevronDown, { className: "no996-l4-viewSelect__caret", size: 12.5, strokeWidth: 1.85, "aria-hidden": "true" })
+                ]
               }
-            ) }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { ref: viewMenuRef, className: "no996-l4-viewSelect", children: [
+            ),
+            viewMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-viewSelect__menu", role: "menu", "aria-label": "\u5207\u6362\u6A21\u5F0F", children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
                 "button",
                 {
                   type: "button",
-                  className: `no996-l4-viewSelect__trigger${viewMenuOpen ? " is-open" : ""}`,
-                  "aria-haspopup": "menu",
-                  "aria-expanded": viewMenuOpen,
-                  "aria-label": "\u5207\u6362\u4FA7\u680F\u89C6\u56FE",
-                  onClick: () => setViewMenuOpen((v) => !v),
+                  role: "menuitemradio",
+                  "aria-checked": activeTab === "workbench",
+                  className: `no996-l4-viewSelect__item${activeTab === "workbench" ? " is-selected" : ""}`,
+                  onClick: () => {
+                    setActiveTab("workbench");
+                    setViewMenuOpen(false);
+                  },
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: activeTab === "workbench" ? "\u5DE5\u4F5C\u53F0" : "\u5DE5\u4F5C\u533A" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ChevronDown, { className: "no996-l4-viewSelect__caret", size: 13, strokeWidth: 1.85, "aria-hidden": "true" })
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "no996-l4-viewSelect__itemLeft", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemIcon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(LayoutGrid, { size: 14, strokeWidth: 1.8 }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "no996-l4-viewSelect__itemText", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemTitle", children: "\u5DE5\u4F5C\u53F0" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemSub", children: "\u603B\u63A7\u3001\u5DE5\u5177\u4E0E\u63D2\u4EF6" })
+                      ] })
+                    ] }),
+                    activeTab === "workbench" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Check, { className: "no996-l4-viewSelect__check", size: 14, strokeWidth: 2.1, "aria-hidden": "true" }) : null
                   ]
                 }
               ),
-              viewMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-viewSelect__menu", role: "menu", "aria-label": "\u5207\u6362\u6A21\u5F0F", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-                  "button",
-                  {
-                    type: "button",
-                    role: "menuitemradio",
-                    "aria-checked": activeTab === "workbench",
-                    className: `no996-l4-viewSelect__item${activeTab === "workbench" ? " is-selected" : ""}`,
-                    onClick: () => {
-                      setActiveTab("workbench");
-                      setViewMenuOpen(false);
-                    },
-                    children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                "button",
+                {
+                  type: "button",
+                  role: "menuitemradio",
+                  "aria-checked": activeTab === "workspaces",
+                  className: `no996-l4-viewSelect__item${activeTab === "workspaces" ? " is-selected" : ""}`,
+                  onClick: () => {
+                    setActiveTab("workspaces");
+                    setViewMenuOpen(false);
+                  },
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "no996-l4-viewSelect__itemLeft", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemIcon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MessageSquare, { size: 14, strokeWidth: 1.8 }) }),
                       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "no996-l4-viewSelect__itemText", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemTitle", children: "\u5DE5\u4F5C\u53F0" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemSub", children: "\u603B\u63A7\u53F0\u3001\u521B\u4F5C\u5DE5\u5177\u4E0E\u63D2\u4EF6" })
-                      ] }),
-                      activeTab === "workbench" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Check, { className: "no996-l4-viewSelect__check", size: 15, strokeWidth: 2.1, "aria-hidden": "true" }) : null
-                    ]
-                  }
-                ),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-                  "button",
-                  {
-                    type: "button",
-                    role: "menuitemradio",
-                    "aria-checked": activeTab === "workspaces",
-                    className: `no996-l4-viewSelect__item${activeTab === "workspaces" ? " is-selected" : ""}`,
-                    onClick: () => {
-                      setActiveTab("workspaces");
-                      setViewMenuOpen(false);
-                      setSearchOpen(false);
-                      setSearchQuery("");
-                    },
-                    children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "no996-l4-viewSelect__itemText", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemTitle", children: "\u5DE5\u4F5C\u533A" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemSub", children: "\u5BF9\u8BDD\u3001\u9879\u76EE\u4E0E\u5386\u53F2\u4F1A\u8BDD" })
-                      ] }),
-                      activeTab === "workspaces" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Check, { className: "no996-l4-viewSelect__check", size: 15, strokeWidth: 2.1, "aria-hidden": "true" }) : null
-                    ]
-                  }
-                )
-              ] }) : null
-            ] })
-          ] })
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemTitle", children: "\u8D85\u7EA7\u5BF9\u8BDD" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemSub", children: "\u5BF9\u8BDD\u3001\u76EE\u5F55\u4E0E\u5386\u53F2" })
+                      ] })
+                    ] }),
+                    activeTab === "workspaces" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Check, { className: "no996-l4-viewSelect__check", size: 14, strokeWidth: 2.1, "aria-hidden": "true" }) : null
+                  ]
+                }
+              )
+            ] }) : null
+          ] }) })
         ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u5C55\u5F00\u4FA7\u8FB9\u680F", side: "right", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
           "button",
           {
@@ -2543,48 +2821,6 @@ function SidebarRoot({
             "data-sidebar-scrollport": wide ? "" : void 0,
             hidden: wide && activeTab !== "workbench",
             children: [
-              wide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                "div",
-                {
-                  className: `no996-l4-searchSlot${searchOpen ? " is-open" : ""}`,
-                  "aria-hidden": !searchOpen,
-                  ...!searchOpen ? { inert: "" } : {},
-                  children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-searchSlot__inner", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-searchBox", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Search, { className: "no996-l4-searchBox__icon", size: 14, strokeWidth: 1.75, "aria-hidden": "true" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      "input",
-                      {
-                        ref: searchInputRef,
-                        type: "text",
-                        className: "no996-l4-searchBox__input",
-                        value: searchQuery,
-                        placeholder: "\u641C\u7D22\u5DE5\u5177\u3001\u9875\u9762\u6216\u63D2\u4EF6...",
-                        "aria-label": "\u641C\u7D22\u4FA7\u680F\u529F\u80FD",
-                        onChange: (event) => setSearchQuery(event.target.value),
-                        onKeyDown: (event) => {
-                          if (event.key === "Escape") {
-                            setSearchQuery("");
-                            setSearchOpen(false);
-                          }
-                        }
-                      }
-                    ),
-                    searchQuery ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      "button",
-                      {
-                        type: "button",
-                        className: "no996-l4-searchBox__clear",
-                        "aria-label": "\u6E05\u7A7A\u641C\u7D22",
-                        onClick: () => {
-                          setSearchQuery("");
-                          searchInputRef.current?.focus();
-                        },
-                        children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(X, { size: 13, strokeWidth: 1.9, "aria-hidden": "true" })
-                      }
-                    ) : null
-                  ] }) })
-                }
-              ) : null,
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
                 "section",
                 {
@@ -2593,10 +2829,10 @@ function SidebarRoot({
                   "aria-label": "\u6838\u5FC3\u5165\u53E3",
                   onDragOver: (event) => handleBucketDragOver(event, "core"),
                   onDrop: (event) => handleBucketDrop(event, "core"),
-                  children: (isSearching ? grouped.core.filter(matchesQuery) : grouped.core).map((entry) => renderRow(entry, "core"))
+                  children: grouped.core.map((entry) => renderRow(entry, "core"))
                 }
               ),
-              wide && !isSearching ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }) : null,
+              wide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }) : null,
               wide ? SIDEBAR_BUCKETS.filter((b) => b.collapsible).map((b) => renderCollapsibleBucket(b.id, b.label)) : null
             ]
           }
@@ -2668,6 +2904,92 @@ function SidebarRoot({
                 ] }) : null
               ] })
             ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-topbar__center", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { ref: searchWrapRef, className: `no996-l4-cmd${searchOpen ? " is-open" : ""}`, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-cmd__bar", onClick: () => {
+                setSearchOpen(true);
+                searchInputRef.current?.focus();
+              }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Search, { className: "no996-l4-cmd__icon", size: 13.5, strokeWidth: 1.8, "aria-hidden": "true" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  "input",
+                  {
+                    ref: searchInputRef,
+                    type: "text",
+                    className: "no996-l4-cmd__input",
+                    value: searchQuery,
+                    placeholder: "\u641C\u7D22\u5DE5\u5177\u3001\u9875\u9762\u6216\u63D2\u4EF6\u2026",
+                    "aria-label": "\u5168\u5C40\u641C\u7D22",
+                    "aria-expanded": searchOpen,
+                    "aria-autocomplete": "list",
+                    onFocus: () => setSearchOpen(true),
+                    onChange: (event) => {
+                      setSearchQuery(event.target.value);
+                      setSearchIndex(0);
+                      setSearchOpen(true);
+                    },
+                    onKeyDown: (event) => {
+                      if (event.key === "ArrowDown") {
+                        event.preventDefault();
+                        setSearchIndex((i) => searchResults.length ? (i + 1) % searchResults.length : 0);
+                      } else if (event.key === "ArrowUp") {
+                        event.preventDefault();
+                        setSearchIndex((i) => searchResults.length ? (i - 1 + searchResults.length) % searchResults.length : 0);
+                      } else if (event.key === "Enter" && searchResults[searchIndex]) {
+                        event.preventDefault();
+                        selectSearchResult(searchResults[searchIndex].id);
+                      } else if (event.key === "Escape") {
+                        setSearchOpen(false);
+                        setSearchQuery("");
+                        searchInputRef.current?.blur();
+                      }
+                    }
+                  }
+                ),
+                searchQuery ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "no996-l4-cmd__clear",
+                    "aria-label": "\u6E05\u7A7A\u641C\u7D22",
+                    onClick: (event) => {
+                      event.stopPropagation();
+                      setSearchQuery("");
+                      setSearchIndex(0);
+                      searchInputRef.current?.focus();
+                    },
+                    children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(X, { size: 12.5, strokeWidth: 1.9, "aria-hidden": "true" })
+                  }
+                ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("kbd", { className: "no996-l4-cmd__kbd", children: "Ctrl K" })
+              ] }),
+              searchOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-cmd__panel", role: "listbox", "aria-label": "\u641C\u7D22\u7ED3\u679C", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-cmd__head", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: normalizedQuery ? `\u5339\u914D\u5230 ${searchResults.length} \u9879` : "\u5FEB\u901F\u8DF3\u8F6C" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-cmd__hint", children: "\u2191\u2193 \u9009\u62E9 \xB7 Enter \u6253\u5F00" })
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-cmd__list", children: searchResults.length > 0 ? searchResults.map((item, idx) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                  "button",
+                  {
+                    type: "button",
+                    role: "option",
+                    "aria-selected": idx === searchIndex,
+                    className: `no996-l4-cmd__item${idx === searchIndex ? " is-active" : ""}`,
+                    onMouseEnter: () => setSearchIndex(idx),
+                    onClick: () => selectSearchResult(item.id),
+                    children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-cmd__itemIcon", "aria-hidden": "true", children: renderUnifiedPanelIcon(item.label, 15) ?? renderFactorySlot("sidebar.panel.icon", { id: item.id, size: 15, active: idx === searchIndex }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-cmd__itemLabel", children: item.label }),
+                      item.badge ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `no996-l4-badge no996-l4-badge--${item.badge}`, children: item.badge === "new" ? "NEW" : "BETA" }) : null,
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-cmd__itemGroup", children: item.group })
+                    ]
+                  },
+                  item.id
+                )) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-cmd__empty", children: [
+                  "\u672A\u627E\u5230\u4E0E\u300C",
+                  searchQuery,
+                  "\u300D\u5339\u914D\u7684\u5DE5\u5177\u6216\u9875\u9762"
+                ] }) })
+              ] }) : null
+            ] }) }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-topbar__right", children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u56DE\u5230\u603B\u63A7\u53F0", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
                 "button",
@@ -2737,8 +3059,7 @@ function SidebarRoot({
                     }
                   )
                 ] }) : null
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-topbar__pill", children: "\u672C\u5730\u6A21\u5F0F" })
+              ] })
             ] })
           ] }),
           document.body
@@ -2907,6 +3228,7 @@ lucide-react/dist/esm/icons/image.mjs:
 lucide-react/dist/esm/icons/layout-grid.mjs:
 lucide-react/dist/esm/icons/layout-template.mjs:
 lucide-react/dist/esm/icons/library.mjs:
+lucide-react/dist/esm/icons/message-square.mjs:
 lucide-react/dist/esm/icons/mic.mjs:
 lucide-react/dist/esm/icons/package.mjs:
 lucide-react/dist/esm/icons/panels-top-left.mjs:

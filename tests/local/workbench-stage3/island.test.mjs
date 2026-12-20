@@ -38,7 +38,7 @@ const ORIGINAL_SHA256 = {
 }
 
 const ORIGINAL_FILES = Object.keys(ORIGINAL_SHA256).sort()
-// Approved minimal diff (docs/rework/06-island.md P0): visibility-aware drawing
+// Approved minimal diff from the original island: visibility-aware drawing
 // in characters.ts, character-free fallback stills/visible-tag projection in
 // stage.ts, filtered tags/static note in Island.tsx, and fallback/static-note
 // CSS in island.css. Original hashes stay above as provenance; any further

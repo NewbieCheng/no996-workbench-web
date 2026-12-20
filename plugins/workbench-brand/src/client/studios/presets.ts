@@ -4,8 +4,7 @@
  * Titles and Moments both belong to the same `content-creation` preset and
  * submit different business methods (`titles` vs `moments`). This module does
  * NOT claim any Skill is installed or executed: the real Skill id/version must
- * be resolved and recorded by the authorized adapter after the routing owner
- * verifies it (docs/rework/10-routing.md).
+ * be verified and recorded by the authorized adapter.
  */
 import type { StudioChoiceOption, StudioMethodConfig, StudioSecondaryField } from './types.ts'
 

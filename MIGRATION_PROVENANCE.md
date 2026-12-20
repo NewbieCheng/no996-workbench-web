@@ -1,14 +1,9 @@
-# 迁移来源与许可
+# 来源与许可
 
-更新：2026-12-19（V3.0 旧版彻底退役后）
+- **官方底座**：`@deepseek-ai/dsh`、`@deepseek-ai/dsh-web-app`、`@deepseek-ai/dsh-web-frontend` 锁定 `0.3.0-rc.4`。运行和构建依赖见 [package.json](package.json) 与 [锁文件](package-lock.json)，保留各自许可。独立启动官方 Web Host，不改官方源码。
+- **供应商**：[dsh-codex-subscription](https://github.com/WSL043/dsh-codex-subscription) `3.4.0`（`openai-codex`）、`dsh-opencode-go` `0.7.4`、豆包工作（包名、版本与来源待核）。本机兼容不等于已获分发权；按[分发要求](docs/06-upgrades.md)核准来源、许可与安装方式，不分发账号、凭据或 OAuth 令牌。
+- **[3D 小岛](plugins/workbench-brand/src/client/stage3/island/)**：本项目 Git `9b985296230aa0612e97eaaad372128b56e18cb9:src/features/home/island`，tree `f6499d4e4896ffb2d57ad6ba7a5062b5e7c26de5`，18 个原始文件。MIT License，Copyright (c) 2026 huxint。保留 LICENSE、4 张日夜 WebP 与首版模型，适配昼夜、工位和可见性；原始与批准差异哈希见[小岛测试](tests/local/workbench-stage3/island.test.mjs)。`three` 与 `@types/three` 使用 MIT 许可。
+- **界面与素材**：[离线预览](src/features/)来自负责人提供的协作副本和 UI 补丁，仅复用界面、交互与虚构样例。预览包内联 [品牌图形](public/brand/logo-symbol-color.svg)；品牌插件使用自有标识，[设计令牌](plugins/workbench-brand/src/client/design-kit/tokens.css)标注来源为 `NewbieCheng/no996-design-kit@db44cac`。
+- **项目自有实现**：MyBrain 与 No996 Memory Engine 由记忆插件复用，[引擎源码](server/memory-engine/index.ts)保留 Markdown 协议参考说明，不含旧 Mnemon 副本。业务插件复用本仓团队、面板、交付与共享合同。
 
-- **官方 DSH Web 底座**：通过 npm 锁定依赖 `@deepseek-ai/dsh@0.3.0-rc.4`、`@deepseek-ai/dsh-web-app@0.3.0-rc.4`、`@deepseek-ai/dsh-web-frontend@0.3.0-rc.4`。工作台独立启动官方 Web Host，不修改或打包其源码，不携带账号、密钥或 Cookie。
-- **供应商/订阅插件**：已知目标 `dsh-codex-subscription@3.4.0`（provider `openai-codex`，来源 [WSL043/dsh-codex-subscription](https://github.com/WSL043/dsh-codex-subscription)）与 `dsh-opencode-go@0.7.4`（provider `dsh-opencode-go`，文本/识图/编排首选 `deepseek-v4.1-flash`）；新增豆包工作，包名、版本、来源和适配待核。三者均按[专项](docs/phases/03-providers.md)先核分发权及安装方式，预装是目标而非现状，不重分发账号、凭据或 OAuth 令牌。
-- **首版 3D 小岛（已核验来源，第 06 步已移植接线）**：本项目 Git `9b985296230aa0612e97eaaad372128b56e18cb9:src/features/home/island`，tree `f6499d4e4896ffb2d57ad6ba7a5062b5e7c26de5`（18 文件），目录 MIT License，Copyright (c) 2026 huxint。第 06 步移植到 `plugins/workbench-brand/src/client/stage3/island/`，保留 LICENSE、4 张日夜 WebP 与首版造型/模型源码（15 个首版文件字节一致，`stage.ts`/`environment.ts` 仅改 daylight import 一行），新增 `daylight.ts`/`seating.ts` 适配；根依赖声明并安装 `three@0.185.1` / `@types/three@0.185.0`（MIT），esbuild 以 `.webp: dataurl` 打入品牌客户端并注入小岛 CSS。核验记录见[第 05 步来源核验](docs/probes/3d-source-05.md)、[移植探针](docs/probes/island-port-06.md)与[专项](docs/phases/03-home.md)；仅取独立视觉模块，不恢复旧应用链。
-- **43 视图预览源码**：`src/features/super-workbench/` 与 `src/features/super-workbench-pages/` 依据项目负责人提供的协作副本和分页面 UI 补丁整理为本地 React/CSS 参考页；只取界面与交互，使用虚构样例与页内状态。未迁入旧后台、旧登录、真实账号/支付、个人素材或旧业务存储。`plugins/workbench-views` 仅打包这些现有源码并做官方主题/样式作用域适配。
-- **品牌与素材**：`public/brand/logo-symbol-color.svg` 是预览构建时读取并由 views 插件内联的项目品牌素材；`plugins/workbench-brand` 内联自有品牌图形与令牌。其余旧版 `public/desktop/`、字体、许可素材与设计档案已随旧版删除。
-- **No996 Memory Engine / MyBrain**：`server/brain/` 与 `server/memory-engine/` 为本项目业务代码，由 `plugins/workbench-memory` 复用并打包进 Host 插件；算法来源说明保留在 `server/memory-engine/index.ts`（Markdown 协议参考，未内置旧 Mnemon 上游副本）。不包含旧 Mnemon 插件、归档或第三方快照。
-- **业务领域**：`server/team/`、`server/panels/`、`server/deliverables/`、`server/business/` 与 `shared/` 合同为本项目业务实现，由 `plugins/workbench-business` 复用；旧执行链及相关依赖已删除。
-- **开源依赖**：直接运行/构建依赖见 `package.json` 与 `package-lock.json`（React 18、lucide-react、react-router-dom、zod、esbuild、postcss、TypeScript、playwright-core、项目锁定 Node 等）。未修改第三方源码；各依赖保留其原始许可。
-
-除上述内容外，不保留旧 Web 业务、旧 SDK 执行链、旧运行时插件、旧视频工程、旧文档或历史归档。后续若引入外部素材或代码，须先补齐来源、署名与许可依据。
+引入外部代码或素材前补齐来源、署名与许可依据。

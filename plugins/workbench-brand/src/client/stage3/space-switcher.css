@@ -1,6 +1,4 @@
-/* Legacy workspace-reorder rules removed: WorkbenchSidebar now controls the
-   exact vertical order directly in DOM so dividers, core entries, native
-   workspaces, and collapsible business groups never invert. */
+/* Workspace ordering belongs to the separate workbench-sidebar plugin. */
 .no996-space-switcher-noop {
   /* Keeps stylesheet hygiene checks happy (reduced motion handled below). */
   transition-duration: 0ms;

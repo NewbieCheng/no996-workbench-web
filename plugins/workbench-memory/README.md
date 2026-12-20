@@ -206,4 +206,4 @@ DSH_HOME=<temp-dsh-home> WORKBENCH_MEMORY_DATA_ROOT=<space-data-root> \
 - 快速单元/路由测试（构建产物 + 真实 `node:http`）：`node_modules/node/bin/node.exe --experimental-strip-types --test tests/local/workbench-memory-native/host-adapter.test.mjs`
 - 官方 Host 集成测试（临时 `DSH_HOME`、port 0、真实 `dsh plugin add/remove`、重启持久化、卸载不删数据）：`node_modules/node/bin/node.exe --experimental-strip-types --test tests/local/workbench-memory-native/official-host.integration.mjs`
 - 浏览器实机 E2E（Chrome headless + playwright-core；需本机 Chrome，路径可用 `CHROME_PATH` 覆盖）：`node_modules/node/bin/node.exe --experimental-strip-types tests/local/workbench-memory-native/browser-e2e.mjs`
-- 测试证据与边界见 `docs/probes/memory-native.md`。
+- 自动召回、暂停和撤权的隔离验收见 [M2 测试说明](../../tests/local/workbench-m2/README.md)。

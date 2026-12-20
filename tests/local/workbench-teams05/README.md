@@ -8,8 +8,6 @@
 - 本地 overlay 注入的确定性假 `LlmAdapter`（`no996-probe / team05-probe-v1`，无网络、无真实模型费用）；
 - 合成角色预设 bundle，仅安装进本次临时 profile，再重启同一临时 `DSH_HOME` 读取。
 
-只写本目录、`docs/probes/team-05.md` 与 `.verify/phase3/team05/**`；不改生产源码、不 commit/push。
-
 ## 文件
 
 | 文件 | 用途 |
@@ -18,7 +16,6 @@
 | [probe-plugin.mjs](./probe-plugin.mjs) | overlay 插件：脚本化假模型 + 事件/请求快照记录器；脚本只调用**官方真实工具**（`subagent`、`send_message`、`team_task_*`），不直接写数据库或任务服务。 |
 | [probe.patch.yml](./probe.patch.yml) | 将探针插件插入隔离 Host 的官方 loader overlay；绝不安装进正式 profile。 |
 | [preset-bundle/](./preset-bundle/) | 测试专用本地 bundle：用官方 `@deepseek-ai/dsh-agent-preset` 行声明三个合成岗位预设（writer/reviewer/lead），仅供临时 profile 安装。 |
-| [docs/probes/team-05.md](../../docs/probes/team-05.md) | 实验事实报告：接口分层、能力矩阵、阻塞项、对 06/09 建议。 |
 
 ## 运行
 

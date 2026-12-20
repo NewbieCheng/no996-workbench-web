@@ -1,12 +1,4 @@
-/**
- * Stable registry of the 17 business studio pages from docs/rework/15-studios.md.
- *
- * Order follows the default business navigation order in that document. Only
- * `titles` and `moments` are implemented in this delivery; the remaining 15
- * pages keep their stable id/label/icon/group so menus and panels do not have
- * to change when each page is built later. `status: 'planned'` must stay
- * visible as an explicit placeholder state.
- */
+/** Stable studio navigation IDs. Page readiness does not imply AI execution. */
 import type {
   StudioGroupDefinition,
   StudioGroupId,
