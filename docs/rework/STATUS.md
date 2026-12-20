@@ -23,7 +23,7 @@
 | 08 工作群/协作 | 真实任务/交付/复核记录保留；成员详情不再自绘聊天输入框或代发消息，改为打开官方成员会话；任务/交接动态与官方对话入口分离 | `tests/local/rework/home.visual.mjs` 183 项；协作后端测试在全量 `test-local` 中通过 |
 | 09 我的团队 | 岗位/成员/绑定状态只读展示；未绑定明确显示，不按姓名/预设顺序猜人 | `home.visual.mjs`、`tests/local/workbench-stage3/routing*.test.ts` |
 | 10 预设/路由/绑定 | 纯绑定合同、29 岗→专业能力族映射、显式证据写入/禁用/解析、双成员同预设与晚包防护、旧模板只读兼容；`/local/v1/stage3/bindings/*` | `routing.test.ts`、`routing-service.test.ts`、`presets.test.mjs`；`bind-probe.test.mjs` 通过；`generate-team-presets --check` 通过 |
-| 11/12 记忆/知识库 | 首屏概览/真实计数/分类入口/单一主操作；二级保留搜索、详情、提案、版本、导入；空/未初始化/错误各自可恢复；知识库未初始化不伪造目录 | `tests/local/rework/memory-ui.test.mjs`、`knowledge-ui.test.mjs`；真实 Host `.verify/rework/panels/03-memory.png`、`04-knowledge.png` |
+| 11/12 记忆/知识库 | 首屏概览/真实计数/分类入口/单一主操作；二级保留搜索、详情、提案、版本、导入；空/未初始化/错误各自可恢复；知识库未初始化不伪造目录。独立插件版本升至 `0.2.1`，对应 `workbench-plugins-v0.2.1` Release 的 `no996-workbench-memory-0.2.1.tgz`、`no996-workbench-knowledge-0.2.1.tgz` 与 `SHA256SUMS.txt` | `tests/local/rework/memory-ui.test.mjs`、`knowledge-ui.test.mjs`；真实 Host `.verify/rework/panels/03-memory.png`、`04-knowledge.png` |
 | 13/14 项目/面板 | 「我的项目」「我的面板」保留独立入口与原有只读能力概览/项目摘要；首页不堆叠它们 | 全量 `test-local` 436 项通过 |
 | 15 创作页 | 17/17 页均有真实可编辑表单/草稿/空态/未连接边界，统一从导航与主面板 key 进入；无假生成/假进度/假上传/假发布；草稿带入官方对话 | 四组页面测试 **62/62**（foundation 14、visual 13、content 23、media 12）；真实 Host 17 页逐页 **17/17 无错误/无占位/无横向溢出** `.verify/rework/e2e-studios.log`、`.verify/rework/studios/*.png`；`studios.test.mjs` 27/27 |
 | 16/17 设置/模型 | 设置内新增「模型接入」统一只读面板与「自定义侧栏」；三家供应商分开显示已证实状态，三路官方只读 RPC 独立超时/容错，不登录不读密钥不调模型 | `tests/local/rework/models-ui.test.mjs`；真实设置截图 `.verify/rework/settings/01-settings-open.png`、`02-models-settings.png`、`03-nav-settings.png` |

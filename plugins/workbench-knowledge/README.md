@@ -2,7 +2,7 @@
 
 不加班 AI 工作台 V3.0 · 阶段一（M1）知识库插件。可独立安装进官方 DSH Web（`0.3.0-rc.4`）的任一 profile，不依赖记忆插件、工作台启动器、品牌插件或 Mnemon；也可由工作台默认装配。它回答“原件在哪里、项目下一步是什么、最近更新了什么”。
 
-- 包名：`no996-workbench-knowledge`（版本 `0.2.0`）
+- 包名：`no996-workbench-knowledge`（版本 `0.2.1`）
 - 适配：`@deepseek-ai/dsh` `0.3.0-rc.4`（`engines.dsh: >=0.3.0-rc.4 <0.4.0-0`）
 - Host 入口：`lib/host.js`（ESM，由 `src/host.js` 打包，只依赖 Node 内置模块）
 - Client 入口：`lib/client.js`（`window.__ModuleLoader__.load({ id, factory })` 包装；React 由官方共享模块表提供）

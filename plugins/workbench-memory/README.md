@@ -2,7 +2,7 @@
 
 不加班 AI 工作台 V3.0 · 记忆插件（M1 管理 + M2 原生自动记忆界面）。把**现有** MyBrain（`server/brain`）唯一正式库与 **No996 Memory Engine**（`server/memory-engine`、`server/memory-engine/auto.ts`）真实接到当前空间的官方 DSH Web Host，并在官方 Client 侧栏、主面板、原生输入栏和会话右栏提供「记忆」入口、原生自动记忆开关与真实阶段证据。
 
-- 包名：`no996-workbench-memory`（版本 `0.2.0`）
+- 包名：`no996-workbench-memory`（版本 `0.2.1`）
 - 适配：`@deepseek-ai/dsh` `0.3.0-rc.4`（`engines.dsh: >=0.3.0-rc.4 <0.4.0-0`）
 - Host 入口：`lib/host.js`（ESM，由 `src/host.js` 编译打包，含现有 `server/brain` 与 `server/memory-engine` 的编译产物，仅 `node:*` 内置模块外置）
 - Client 入口：`lib/client.js`（`window.__ModuleLoader__.load({ id, factory })` 包装；`react` / `react/jsx-runtime` 外置走官方共享模块表）

@@ -1,6 +1,6 @@
 {
   "name": "no996-workbench-memory",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "不加班 AI 工作台 · 记忆：官方 DSH Web Host + Client 插件，直连现有 MyBrain 唯一正式库与 No996 Memory Engine，提供原生面板与会话右栏。",
   "license": "UNLICENSED",
