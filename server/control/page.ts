@@ -18,18 +18,18 @@ export const CONTROL_PAGE_HTML = `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>不加班 AI 工作台 · 空间入口</title>
+  <title>不加班 AI 工作台</title>
   <link rel="stylesheet" href="/control/app.css">
   <script src="/control/app.js" defer></script>
 </head>
 <body>
-  <main class="shell">
-    <header class="top">
+  <main class="shell" id="control-shell" data-control-view="booting">
+    <header class="top" id="control-top" hidden>
       <div class="brand">
         <span class="mark" aria-hidden="true">不</span>
         <div class="brand-text">
           <h1>不加班 AI 工作台</h1>
-          <p id="subtitle">本地空间入口 · 选择或新建一个独立空间</p>
+          <p id="subtitle">选择工作空间</p>
         </div>
       </div>
       <div class="top-actions">
@@ -39,7 +39,7 @@ export const CONTROL_PAGE_HTML = `<!doctype html>
 
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
 
-    <section id="loading" class="panel loading" aria-live="polite">正在读取本地空间…</section>
+    <section id="loading" class="panel loading" aria-live="polite" hidden></section>
 
     <section id="auth-error" class="panel auth-error" hidden>
   <h2>本地入口暂不可用</h2>
@@ -50,21 +50,21 @@ export const CONTROL_PAGE_HTML = `<!doctype html>
     <div id="workspace-ui" hidden>
       <section class="panel toolbar">
         <div class="toolbar-title">
-          <h2>我的空间</h2>
+          <h2>选择工作空间</h2>
           <p id="window-info" class="hint"></p>
         </div>
         <form id="create-form" class="create-form" autocomplete="off">
           <label class="sr-only" for="space-label">新空间名称</label>
-          <input id="space-label" name="label" maxlength="60" placeholder="新空间名称，例如：电商项目" required>
-          <button type="submit" class="btn primary">新建空空间</button>
+          <input id="space-label" name="label" maxlength="60" placeholder="工作空间名称" required>
+          <button type="submit" class="btn primary">新建</button>
         </form>
       </section>
 
       <section id="spaces" class="spaces" aria-live="polite"></section>
       <section id="empty" class="panel empty" hidden>
-        <p>还没有空间。新建一个空空间开始，每个空间都有独立的 HOME、工作区与登录态。</p>
+        <p>还没有工作空间。新建一个开始。</p>
       </section>
-      <p class="footnote">进入空间会整页跳转到该空间官方 Host 自己的地址；本入口不代理聊天、模型或文件请求。</p>
+      <p class="footnote">每个工作空间的会话、资料和设置彼此独立。</p>
     </div>
   </main>
 </body>
@@ -248,6 +248,12 @@ const APP_JS_LINES: string[] = [
   "  function $(id) { return document.getElementById(id) }",
   "  function setText(id, text) { $(id).textContent = text }",
   "  function show(id, visible) { $(id).hidden = !visible }",
+  "  function showControlChrome(visible) {",
+  "    var shell = $('control-shell')",
+  "    var top = $('control-top')",
+  "    if (shell) shell.dataset.controlView = visible ? 'chooser' : 'booting'",
+  "    if (top) top.hidden = !visible",
+  "  }",
   "  function el(tag, className, text) {",
   "    var node = document.createElement(tag)",
   "    if (className) node.className = className",
@@ -338,6 +344,7 @@ const APP_JS_LINES: string[] = [
   "    show('loading', false)",
   "    show('workspace-ui', false)",
   "    show('auth-error', true)",
+  "    showControlChrome(true)",
   "    setConnection('需要重新进入', 'idle')",
   "  }",
   "",
@@ -494,12 +501,14 @@ const APP_JS_LINES: string[] = [
   "      setConnection('已连接', 'ok')",
   "      var message = res.payload && res.payload.error ? res.payload.error.message : '进入空间失败，请重新选择。'",
   "      setNotice('error', message + ' 已回到安全选择页。')",
+  "      showControlChrome(true)",
   "      await refreshAfterEnterFailure(res.payload)",
   "    } catch (err) {",
   "      busy = false",
   "      setConnection('已连接', 'ok')",
   "      if (err && err.code === 'CONTROL_UNAUTHORIZED') { showAuthError(err.message); return }",
   "      setNotice('error', fmtError(err) + ' 已回到安全选择页。')",
+  "      showControlChrome(true)",
   "      try { await refreshAfterEnterFailure(null) } catch (ignored) { /* ignore */ }",
   "    }",
   "  }",
@@ -515,6 +524,7 @@ const APP_JS_LINES: string[] = [
   "      }",
   "    }",
   "    if (!target) {",
+  "      showControlChrome(true)",
   "      setNotice('info', '还没有已挂载的空间，请先新建一个空空间。')",
   "      return",
   "    }",
@@ -764,6 +774,7 @@ const APP_JS_LINES: string[] = [
   "  }",
   "",
   "  async function boot() {",
+  "    showControlChrome(false)",
   "    var hash = window.location.hash || ''",
   "    var params = new URLSearchParams(hash.replace(/^#/, ''))",
   "    var code = params.get('bootstrap')",
@@ -802,6 +813,7 @@ const APP_JS_LINES: string[] = [
   "      show('workspace-ui', true)",
   "      setConnection('已连接', 'ok')",
   "      render()",
+  "      if (hasRequestedSpace || !autoMode) showControlChrome(true)",
   "      if (hasRequestedSpace) {",
   "        var requested = null",
   "        if (requestedSpaceId) {",
@@ -819,6 +831,7 @@ const APP_JS_LINES: string[] = [
   "      show('loading', false)",
   "      show('auth-error', false)",
   "      show('workspace-ui', true)",
+  "      showControlChrome(true)",
   "      setConnection('已连接', 'ok')",
   "      setNotice('error', fmtError(err))",
   "      render()",

@@ -28,10 +28,19 @@ export function courtOffset(time: number) {
 export class Characters {
   readonly voxels = new MovingVoxels(320, 'residents', createVoxelMaterial())
 
-  draw(time: number, selected: number): void {
+  /**
+   * Build the voxel instances for the visible seats only. The default is an
+   * empty set: callers must pass the verified working seat indexes, so an
+   * unconfirmed state never draws a resident.
+   */
+  draw(time: number, selected: number, visible: ReadonlySet<number> | readonly number[] = []): void {
     const v = this.voxels
+    const isVisible = visible instanceof Set
+      ? (index: number) => visible.has(index)
+      : (index: number) => Array.isArray(visible) && visible.includes(index)
     v.begin()
     for (const [index, actor] of poses.entries()) {
+      if (!isVisible(index)) continue
       const clothes = appearance(index - 1)
       const isLeader = index === 0
       const seated = actor.motion === 'work' || actor.motion === 'read'

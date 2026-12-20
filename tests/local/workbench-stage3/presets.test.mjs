@@ -24,6 +24,7 @@ import {
   DEFAULT_OUT_DIR,
   PRESET_BUNDLE_FILES,
   PRESET_PACKAGE_NAME,
+  assertStage3ProfessionalMapping,
   buildCordisPatch,
   buildPresetBundleFiles,
   buildPresetIndexJs,
@@ -32,6 +33,11 @@ import {
   buildStage3Persona,
   checkPresetBundle,
 } from '../../../scripts/generate-team-presets.mjs'
+import {
+  STAGE3_ROLE_PROFESSIONAL_MAPPINGS,
+  STAGE3_SKILL_ROUTING_CANDIDATES,
+  validateStage3ProfessionalMapping,
+} from '../../../shared/stage3-routing.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..', '..')
@@ -401,4 +407,51 @@ test('generator writes deterministic files to --out, is idempotent, and --check 
   } finally {
     rmSync(tempRoot, { recursive: true, force: true })
   }
+})
+
+test('generated README documents the machine-checked 29-role professional mapping and missing skill state while legacy presets stay active', () => {
+  const validation = assertStage3ProfessionalMapping()
+  assert.equal(validation.ok, true)
+  assert.deepEqual(validation.errors, [])
+  assert.equal(validation.legacyRoleCount, 29)
+  assert.equal(validation.legacyPresetCount, 29)
+  assert.equal(validation.activeTargetPresetIds.length, 11)
+  assert.deepEqual(validation.sharedTargetPresetIds, [
+    'no996-pro-content-creation',
+    'no996-pro-product-planning',
+    'no996-pro-visual-design',
+  ])
+  assert.equal(STAGE3_ROLE_PROFESSIONAL_MAPPINGS.length, 29)
+  assert.equal(validateStage3ProfessionalMapping().ok, true)
+
+  // Current emitted bundle remains the compatible 29 legacy presets, not the planned shared set.
+  const rows = parsePatchRows()
+  assert.equal(rows.length, 29)
+  assert.deepEqual(
+    rows.map((row) => row.config.id),
+    STAGE3_ROLE_PROFESSIONAL_MAPPINGS.map((row) => row.legacyPresetId),
+  )
+  for (const row of STAGE3_ROLE_PROFESSIONAL_MAPPINGS) {
+    assert.equal(rows.some((patchRow) => patchRow.config.id === row.professionalPresetId && row.professionalPresetId !== row.legacyPresetId), false, 'shared professional presets are not emitted before caller migration')
+  }
+
+  const readme = readBundleFile('README.md')
+  assert.ok(readme.includes('29 岗位到可复用专业预设的映射'))
+  assert.ok(readme.includes('旧 29 个岗位预设 ID'))
+  assert.ok(readme.includes('active-compat-alias'))
+  assert.ok(readme.includes('缺失 Skill'))
+  assert.ok(readme.includes('迁移完成后的活动预设数为 11'))
+  for (const row of STAGE3_ROLE_PROFESSIONAL_MAPPINGS) {
+    assert.ok(readme.includes(row.legacyPresetId), `mapping README lists legacy ${row.legacyPresetId}`)
+    assert.ok(readme.includes(row.professionalPresetId), `mapping README lists target ${row.professionalPresetId}`)
+    assert.ok(readme.includes(row.capabilityFamily), `mapping README lists family ${row.capabilityFamily}`)
+    assert.ok(readme.includes(row.reason), `mapping README lists reason for ${row.legacyPresetId}`)
+  }
+  for (const candidate of STAGE3_SKILL_ROUTING_CANDIDATES) {
+    assert.ok(readme.includes(candidate.pageId))
+    assert.ok(readme.includes(candidate.businessMode))
+    assert.ok(readme.includes(candidate.professionalPresetId))
+    assert.ok(readme.includes(candidate.status))
+  }
+  assert.equal(readBundleFile('README.md'), buildPresetReadme())
 })

@@ -21,6 +21,12 @@ import {
   STAGE3_WORKSTATION_COUNT,
   getStage3Template,
 } from '../shared/stage3-contract.ts'
+import {
+  STAGE3_PROFESSIONAL_PRESET_CATALOG,
+  STAGE3_ROLE_PROFESSIONAL_MAPPINGS,
+  STAGE3_SKILL_ROUTING_CANDIDATES,
+  validateStage3ProfessionalMapping,
+} from '../shared/stage3-routing.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = resolve(HERE, '..')
@@ -28,6 +34,16 @@ export const PRESET_PACKAGE_NAME = 'no996-workbench-team-presets'
 export const PRESET_PACKAGE_VERSION = STAGE3_TEMPLATE_VERSION
 export const DEFAULT_OUT_DIR = join(REPO_ROOT, 'plugins', 'workbench-team-presets')
 export const PRESET_BUNDLE_FILES = ['package.json', 'index.js', 'cordis.patch.yml', 'README.md']
+
+/** The generator refuses to emit a bundle when the 29-role reuse mapping drifts. */
+export function assertStage3ProfessionalMapping() {
+  const result = validateStage3ProfessionalMapping()
+  if (!result.ok) {
+    const detail = result.errors.map((error) => `${error.path}: ${error.message}`).join('; ')
+    throw new Error(`Stage 3 professional mapping is invalid: ${detail}`)
+  }
+  return result
+}
 
 /** JSON double-quoted scalars are valid YAML double-quoted scalars, so JSON.stringify safely escapes everything. */
 function yamlString(value) {
@@ -165,7 +181,7 @@ export function buildPresetReadme() {
   const lines = []
   lines.push('# 不加班工作台 · 五套团队岗位预设包（no996-workbench-team-presets）', '')
   lines.push(
-    '> 本目录由 `scripts/generate-team-presets.mjs` 从 `shared/stage3-contract.ts` 生成，请勿手改。修改模板后重新运行生成脚本，并用 `--check` 校验生成物一致。',
+    '> 本目录由 `scripts/generate-team-presets.mjs` 从 `shared/stage3-contract.ts` 与 `shared/stage3-routing.ts`（29 岗位复用映射）生成，请勿手改。修改模板或映射后重新运行生成脚本，并用 `--check` 校验生成物一致。',
     '',
   )
   lines.push(
@@ -202,6 +218,10 @@ export function buildPresetReadme() {
     '- 独立审核岗只出现在品牌整案交付组，只读核对，不是作者也不被任何作者依赖；`kind: return` 的退回边是显式返工路径，不是自动循环。审核通过后交老板复核，不等于自动发布或批准工具权限。',
     '',
   )
+  lines.push(
+    '- 旧 29 个岗位预设 ID 目前全部保留为可读兼容别名（`active-compat-alias`），调用方尚未全部迁移前不删除、不改写历史会话。上述每条 `allowedAgentPresets` 仍只列本模板旧 ID，不把不同模板的委派边界求并集。',
+    '',
+  )
   lines.push('## 模板与 29 个岗位预设', '')
   lines.push('| 模板 ID | 模板 | 版本 | 岗位数 | 岗位 | 预设 ID | 工位 | 角色 |')
   lines.push('|---|---|---|---:|---|---|---:|---|')
@@ -221,13 +241,52 @@ export function buildPresetReadme() {
     `合计：5 套模板、29 个岗位、29 个全局唯一预设 ID；工位号 0..${STAGE3_WORKSTATION_COUNT - 1} 对应首版小岛七个 \`poses\`，未使用的工位为空岗，不生成假成员。`,
     '',
   )
+  lines.push('## 29 岗位到可复用专业预设的映射（迁移规划，机器可核对）', '')
+  lines.push(
+    '下表由 `shared/stage3-routing.ts` 的 `STAGE3_ROLE_PROFESSIONAL_MAPPINGS` 生成，生成脚本在输出前校验 29/29 覆盖、旧 ID 唯一、能力族与权限边界一致。当前静态 bundle 仍只发布上表 29 个旧 ID 预设；下表是调用方全部改读显式绑定后的收敛目标，不是已经新增的官方预设。',
+    '',
+  )
+  lines.push('| 模板 | 岗位 | 工位 | 旧预设 ID（兼容） | 能力族 | 目标专业预设 | 决策 | 权限边界 | 说明 |')
+  lines.push('|---|---|---:|---|---|---|---|---|---|')
+  for (const row of STAGE3_ROLE_PROFESSIONAL_MAPPINGS) {
+    lines.push(
+      `| \`${row.templateId}\` | ${row.roleName} | ${row.workstation} | \`${row.legacyPresetId}\` | ${row.capabilityFamily} | \`${row.professionalPresetId}\` | ${row.reuseDecision} | ${row.permissionProfile} | ${row.reason} |`,
+    )
+  }
+  lines.push('')
+  lines.push('### 目标专业预设目录（存在理由与权限边界）', '')
+  lines.push('| 目标预设 ID | 名称 | 能力族 | 状态 | 共享范围 | 权限边界 | 存在理由 |')
+  lines.push('|---|---|---|---|---|---|---|')
+  for (const definition of STAGE3_PROFESSIONAL_PRESET_CATALOG) {
+    lines.push(
+      `| \`${definition.id}\` | ${definition.name} | ${definition.capabilityFamily} | ${definition.status} | ${definition.sharing} | ${definition.permissionProfile} | ${definition.rationale} |`,
+    )
+  }
+  lines.push('')
+  lines.push(
+    '收敛口径：5 个负责人与 1 个品牌独立审核岗因委派/审核隔离保留专用旧 ID；内容创作、产品策划、视觉设计 3 族分别复用 3 个新专业预设；数据分析岗与用户反馈岗因数据工具/权限尚未核对继续 hold，保留 2 个旧 ID。迁移完成后的活动预设数为 11（3 个共享专业预设 + 6 个专用旧 ID + 2 个待核对保留旧 ID）；若分析能力核对后合并，可降至 10。页面与业务模式不新增预设。',
+    '',
+  )
+  lines.push('### 缺失 Skill（未接入真实注册核验）', '')
+  lines.push('| 页面 | 业务模式 | 目标专业预设 | 旧预设兼容别名 | 候选方法 | 真实 Skill ID | 状态 | 缺失时行为 |')
+  lines.push('|---|---|---|---|---|---|---|---|')
+  for (const candidate of STAGE3_SKILL_ROUTING_CANDIDATES) {
+    lines.push(
+      `| \`${candidate.pageId}\` | ${candidate.businessMode} | \`${candidate.professionalPresetId}\` | \`${candidate.legacyPresetAlias}\` | ${candidate.candidateSkillLabel} | 未核验 | ${candidate.status} | ${candidate.note} |`,
+    )
+  }
+  lines.push('')
+  lines.push(
+    '以上为标题与朋友圈第一对样板；真实 Skill 注册标识与输入契约必须在当前空间隔离核验后写入，未核验前只能保存草稿并明确提示，不能以拼接提示词或文字冒充执行/生图结果。',
+    '',
+  )
   lines.push('## 重新生成与校验', '')
   lines.push('```sh')
   lines.push('node scripts/generate-team-presets.mjs            # 重新生成（内容不变时不改动文件）')
   lines.push('node scripts/generate-team-presets.mjs --check    # 只校验，不写文件；不一致时退出码非 0')
   lines.push('```', '')
   lines.push(
-    '生成脚本只读取 `shared/stage3-contract.ts`，输出本目录的 `package.json`、`index.js`、`cordis.patch.yml`、`README.md`，内容完全确定、可重复。',
+    '生成脚本读取 `shared/stage3-contract.ts` 与 `shared/stage3-routing.ts`，先校验 29/29 映射与委派边界，再输出本目录的 `package.json`、`index.js`、`cordis.patch.yml`、`README.md`，内容完全确定、可重复。',
     '',
   )
   return `${lines.join('\n')}\n`
@@ -235,6 +294,7 @@ export function buildPresetReadme() {
 
 /** All generated files keyed by filename, in stable order. */
 export function buildPresetBundleFiles() {
+  assertStage3ProfessionalMapping()
   return {
     'package.json': `${JSON.stringify(buildPresetPackageJson(), null, 2)}\n`,
     'index.js': buildPresetIndexJs(),

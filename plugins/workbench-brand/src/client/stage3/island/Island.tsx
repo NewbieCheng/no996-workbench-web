@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { lightingForMode } from './daylight'
 import { mapMembersToSeats, resolveSelectedSeat, type IslandMember } from './seating'
 import { mountStage } from './stage'
@@ -6,6 +6,12 @@ import './island.css'
 
 export { ISLAND_POSE_IDS, ISLAND_POSE_LABELS, ISLAND_SEAT_COUNT, ISLAND_SEATS, mapMembersToSeats, resolveSelectedSeat } from './seating'
 export type { IslandMember, IslandOverflowEntry, IslandOverflowReason, IslandPlacedMember, IslandSeat, IslandSeating, MapMembersOptions } from './seating'
+export { visibleSeatIndexSet, visibleSeats } from './runtime'
+export type {
+  HiddenSeat, HiddenSeatReason, IgnoredTask, IgnoredTaskReason, IslandActivityInput, IslandBindingInput,
+  IslandMemberIdentityInput, IslandReworkActivity, IslandSeatRoleInput, IslandTaskInput, IslandWorkSnapshot,
+  SeatVisibilityState, VisibleSeat, VisibleSeatsInput, VisibleSeatsResult,
+} from './runtime'
 
 const shortRoles: Record<string, string> = { product: '营销策划', reviewer: '合规审核' }
 const fallbackColor = '#d5682c'
@@ -75,35 +81,44 @@ export function Island({
   const packet = useRef<HTMLSpanElement>(null)
   const stage = useRef<ReturnType<typeof mountStage> | null>(null)
   const lastTransferSeq = useRef<number | null>(null)
+  const [staticMode, setStaticMode] = useState(false)
   const onTransferRef = useRef(onTransfer)
   onTransferRef.current = onTransfer
 
   const seating = useMemo(() => mapMembersToSeats(members, { sequential }), [members, sequential])
+  const visibleIndexes = useMemo(() => seating.placed.map(entry => entry.index), [seating])
   const lighting = useMemo(() => lightingForMode(daylight, isNight), [daylight, isNight])
   const selected = resolveSelectedSeat(seating, selectedId)
   const from = transfer ? (seating.seatIndexById[transfer.from] ?? -1) : -1
   const to = transfer ? (seating.seatIndexById[transfer.to] ?? -1) : -1
+  const transferVisible = Boolean(transfer && from >= 0 && to >= 0)
   const handleSelect = onSelectMember ?? onSelect
 
   useLayoutEffect(() => {
-    const world = mountStage(root.current!, fallback.current!, packet.current!)
+    let mounted = true
+    const world = mountStage(root.current!, fallback.current!, packet.current!, {
+      onStaticChange: (isStatic) => { if (mounted) setStaticMode(isStatic) },
+    })
     stage.current = world
     if (controls) controls.current = { zoom: world.zoom, reset: world.reset }
     return () => {
+      mounted = false
       if (controls) controls.current = null
       stage.current = null
       world.dispose()
     }
   }, [controls])
   useLayoutEffect(() => { stage.current?.setDaylight(lighting) }, [controls, lighting])
-  useLayoutEffect(() => { stage.current?.select(selected) }, [controls, members, selected])
+  useLayoutEffect(() => { stage.current?.setVisibleSeats(visibleIndexes) }, [controls, visibleIndexes])
+  useLayoutEffect(() => { stage.current?.select(selected) }, [controls, selected, visibleIndexes])
   useLayoutEffect(() => {
-    stage.current?.send(from, to)
-    if (transfer && from >= 0 && to >= 0 && lastTransferSeq.current !== transfer.seq) {
+    if (transferVisible && !staticMode) stage.current?.send(from, to)
+    else stage.current?.cancelTransfer()
+    if (transfer && transferVisible && !staticMode && stage.current?.isStatic() !== true && lastTransferSeq.current !== transfer.seq) {
       lastTransferSeq.current = transfer.seq
       onTransferRef.current?.(transfer)
     }
-  }, [controls, from, to, transfer?.seq])
+  }, [controls, from, to, transfer?.seq, transferVisible, staticMode])
 
   return (
     <div ref={root} className={className ? `home-island ${className}` : 'home-island'} role="group" aria-label="团队海岛，拖动旋转，滚轮或双指缩放">
@@ -132,19 +147,14 @@ export function Island({
       </div>
       {seating.seats.map(seat => {
         const member = seat.member
-        if (member === null) {
-          // Inert projection slot: keeps `mountStage`'s seven-button order aligned
-          // with the seven poses without rendering a fake member for an empty seat.
-          return (
-            <button type="button" key={`seat-${seat.index}`} hidden disabled tabIndex={-1}
-              aria-hidden="true" data-empty-seat={seat.index} data-seat-index={seat.index} />
-          )
-        }
+        // Empty seats render no name tag, hit area, selection target or tab stop.
+        if (member === null) return null
         const { text, ariaLabel, color } = memberPresentation(member)
         return (
           <button type="button" key={`seat-${seat.index}`} className="home-island__tag"
             data-seat-index={seat.index} data-seat-id={seat.id} data-member-id={member.id}
-            data-status={member.status ?? ''} aria-label={ariaLabel}
+            data-status={member.status ?? ''} data-work={Array.isArray(member.taskIds) ? (member.taskIds as string[]).join(',') : ''}
+            aria-label={ariaLabel}
             aria-pressed={seat.index === selected}
             onClick={() => handleSelect?.(member.id)}>
             <i style={{ backgroundColor: color }} />{text}
@@ -157,6 +167,11 @@ export function Island({
           <path d="M2 3l11 8L24 3" />
         </svg>
       </span>
+      {staticMode ? (
+        <div className="home-island__staticNote" role="status" data-island-static="true">
+          静态降级 · 当前无 WebGL：场景不含人物，仅显示真实在岗成员，不播放交接动画
+        </div>
+      ) : null}
     </div>
   )
 }

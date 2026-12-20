@@ -38,13 +38,36 @@ const ORIGINAL_SHA256 = {
 }
 
 const ORIGINAL_FILES = Object.keys(ORIGINAL_SHA256).sort()
-const UNCHANGED_FILES = ORIGINAL_FILES.filter(name => !['Island.tsx', 'stage.ts', 'environment.ts'].includes(name))
+// Approved minimal diff (docs/rework/06-island.md P0): visibility-aware drawing
+// in characters.ts, character-free fallback stills/visible-tag projection in
+// stage.ts, filtered tags/static note in Island.tsx, and fallback/static-note
+// CSS in island.css. Original hashes stay above as provenance; any further
+// change must be explicitly approved by updating APPROVED_DIFF_SHA256.
+const APPROVED_DIFF_SHA256 = {
+  'Island.tsx': 'f0a04288c5c1db8b0ae849804789cf7f5b9396d1aea6d5f799a9d53fa924f465',
+  'characters.ts': '38f490dd8a02d45aad7d19e811b2187066a6c40f42632fa7024272dd18765bd3',
+  'island.css': '11e5f2a0529b6dae1ffb982040e7f7a793f39b3adced6441a9d5f14101d64ed1',
+  'stage.ts': '0733984856631bdcd5bfa15c40631ddca4b536c2c0200fa2483d18a0f8b4e90c',
+}
+const APPROVED_DIFF_FILES = Object.keys(APPROVED_DIFF_SHA256).sort()
+const UNCHANGED_FILES = ORIGINAL_FILES.filter(name => !APPROVED_DIFF_FILES.includes(name) && name !== 'environment.ts')
 const WEBP_HASHES = {
   'wide.webp': '4b28eae5f1a756746ef74079ee48bd9c1b317e7e935b4ee0e0c45491a33d46e6',
   'wide-night.webp': '9fd9b6af79a5ed00f4961fb17f49ce5666be5a698706ed2686b1dc253a61b737',
   'tall.webp': '221beefd77c4277ceb67fbd83a21041a3a4d2e127c26e8785e01e423bc542575',
   'tall-night.webp': '9d42d2797a2d73b9e06d9832c9a020883db80a36ee020f437363ff2de3a56719',
 }
+// Character-free stills derived in this round from the same licensed first-
+// version scene/camera extents with the Characters mesh omitted. They are new
+// files; the four original baked-resident WebPs above remain byte-identical
+// source evidence and are never imported/displayed by stage.ts.
+const DERIVED_EMPTY_WEBP_HASHES = {
+  'tall-empty-night.webp': 'c0dc3d667660d59c861b7f081f0fe0f1ee15c4da1803abf0cf9af1107012d7ca',
+  'tall-empty.webp': '54fc7d75644ac31d7a811451c48cf8843f759e8a3ea51d3a7f79fe67b1713130',
+  'wide-empty-night.webp': '8b29076c3d69f125f6fa162732ed167109c961ba427914d0af3da0c17667cce7',
+  'wide-empty.webp': '57035fa17d3b3c95a184efc25b3232f4ea6d806287201529241bb53395adfbca',
+}
+const LOCAL_ADAPTER_FILES = ['daylight.ts', 'runtime.ts', 'seating.ts']
 
 const sha256 = data => createHash('sha256').update(data).digest('hex')
 const read = name => readFileSync(join(islandDir, name), 'utf8')
@@ -54,9 +77,9 @@ const seating = await import(pathToFileURL(join(islandDir, 'seating.ts')).href)
 const daylightMod = await import(pathToFileURL(join(islandDir, 'daylight.ts')).href)
 
 describe('island file inventory and provenance', () => {
-  test('all 18 source files exist with exact case plus the two local adapter modules', () => {
+  test('all 18 source files exist with exact case plus local adapter modules and derived empty stills', () => {
     const actual = readdirSync(islandDir).filter(name => statSync(join(islandDir, name)).isFile()).sort()
-    const expected = [...ORIGINAL_FILES, 'daylight.ts', 'seating.ts'].sort()
+    const expected = [...ORIGINAL_FILES, ...LOCAL_ADAPTER_FILES, ...Object.keys(DERIVED_EMPTY_WEBP_HASHES)].sort()
     assert.deepEqual(actual, expected)
     for (const name of ORIGINAL_FILES) {
       assert.equal(existsSync(join(islandDir, name)), true, `${name} missing`)
@@ -84,21 +107,52 @@ describe('island file inventory and provenance', () => {
     }
   })
 
+  test('derived character-free stills are valid WebP files with recorded hashes, separate from originals', () => {
+    for (const [name, hash] of Object.entries(DERIVED_EMPTY_WEBP_HASHES)) {
+      assert.equal(hashFile(name), hash, `${name} changed`)
+      assert.equal(Object.values(WEBP_HASHES).includes(hash), false, `${name} must not reuse a baked-resident original`)
+      const bytes = readFileSync(join(islandDir, name))
+      assert.equal(bytes.subarray(0, 4).toString('ascii'), 'RIFF')
+      assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP')
+      assert.ok(bytes.length > 10_000, `${name} too small to be a rendered still`)
+    }
+  })
+
   test('every untouched core/model/CSS file is byte-identical to the first version', () => {
     for (const name of UNCHANGED_FILES) {
       assert.equal(hashFile(name), ORIGINAL_SHA256[name], `${name} must stay byte-identical to ${SOURCE_COMMIT}:${SOURCE_DIR}/${name}`)
     }
   })
 
-  test('stage.ts and environment.ts differ from the original only by their local Daylight type import', () => {
+  test('approved visibility/fallback file diffs match recorded hashes and still differ from the originals', () => {
+    for (const name of APPROVED_DIFF_FILES) {
+      assert.equal(hashFile(name), APPROVED_DIFF_SHA256[name], `${name} changed beyond the approved minimal diff`)
+      assert.notEqual(APPROVED_DIFF_SHA256[name], ORIGINAL_SHA256[name], `${name} should record an approved diff`)
+    }
+    assert.equal(APPROVED_DIFF_FILES.length, 4, 'only the four approved source files may differ from the first version')
+  })
+
+  test('environment.ts differs from the original only by its local Daylight type import', () => {
     const oldImport = "import type { Daylight } from '../../../app/daylight'"
     const newImport = "import type { Daylight } from './daylight.ts'"
-    for (const name of ['stage.ts', 'environment.ts']) {
+    for (const name of ['environment.ts']) {
       const source = read(name)
       assert.equal(source.split(newImport).length - 1, 1, `${name} must have exactly one local Daylight import`)
       assert.equal(source.includes(oldImport), false, `${name} must not keep the old app/daylight import`)
       const reverted = source.split(newImport).join(oldImport)
       assert.equal(sha256(reverted), ORIGINAL_SHA256[name], `${name} changed beyond the single import line`)
+    }
+  })
+
+  test('stage.ts keeps the local daylight adapter and replaces baked-resident background imports', () => {
+    const source = read('stage.ts')
+    assert.equal(source.includes("import type { Daylight } from './daylight.ts'"), true)
+    assert.equal(source.includes("import type { Daylight } from '../../../app/daylight'"), false)
+    for (const baked of ['wide.webp', 'wide-night.webp', 'tall.webp', 'tall-night.webp']) {
+      assert.equal(source.includes(`from './${baked}'`), false, `stage.ts must not import baked-resident ${baked}`)
+    }
+    for (const empty of ['wide-empty.webp', 'wide-empty-night.webp', 'tall-empty.webp', 'tall-empty-night.webp']) {
+      assert.equal(source.includes(`from './${empty}'`), true, `stage.ts must use derived character-free ${empty}`)
     }
   })
 })
@@ -109,6 +163,9 @@ describe('ported core keeps the first-version visuals and stage lifecycle', () =
     assert.match(source, /export const poses = \[/)
     assert.match(source, /export function courtOffset\(time: number\)/)
     assert.match(source, /export class Characters/)
+    assert.match(source, /draw\(time: number, selected: number, visible: ReadonlySet<number> \| readonly number\[\] = \[\]\): void/)
+    assert.match(source, /if \(!isVisible\(index\)\) continue/)
+    assert.ok(source.includes('never draws a resident'))
     const motions = [...source.matchAll(/motion: '(\w+)'/g)].map(match => match[1])
     assert.deepEqual(motions, ['talk', 'work', 'write', 'work', 'talk', 'read', 'play'])
     // stable physical seat definitions stay aligned with the 3D pose order
@@ -137,7 +194,7 @@ describe('ported core keeps the first-version visuals and stage lifecycle', () =
   test('stage.ts keeps mountStage, WebGL renderer, OrbitControls, camera reset/zoom, selection, handoff and dispose', () => {
     const source = read('stage.ts')
     const needles = [
-      'export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: HTMLSpanElement)',
+      'export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: HTMLSpanElement, options: MountStageOptions = {})',
       "from 'three'",
       "from 'three/addons/controls/OrbitControls.js'",
       'new WebGLRenderer({ canvas, context, alpha: true, antialias: true })',
@@ -146,8 +203,15 @@ describe('ported core keeps the first-version visuals and stage lifecycle', () =
       'function zoom(direction: number)',
       'function fallback()',
       'webglcontextlost',
-      'select(index: number) { selected = index; invalidate() }',
+      'select(index: number) { selected = Number.isInteger(index) && visibleSeats.has(index) ? index : -1; invalidate() }',
       'send(from: number, to: number)',
+      'setVisibleSeats(next: readonly number[] | ReadonlySet<number>)',
+      'isStatic() { return staticNotified }',
+      'cancelTransfer()',
+      'characters.draw(time, selected, visibleSeats)',
+      'if (!scene) return',
+      'button.home-island__tag[data-seat-index]',
+      'if (!visibleSeats.has(from) || !visibleSeats.has(to)) return',
       'setDaylight(light: Daylight)',
       'cancelAnimationFrame(frame)',
       'forceContextLoss()',
@@ -157,21 +221,29 @@ describe('ported core keeps the first-version visuals and stage lifecycle', () =
       'requestAnimationFrame(tick)',
       'dispose()',
       'renderer.shadowMap.enabled = true',
-      'import wide from \'./wide.webp\'',
-      'import tall from \'./tall.webp\'',
-      'import wideNight from \'./wide-night.webp\'',
-      'import tallNight from \'./tall-night.webp\'',
+      'import wide from \'./wide-empty.webp\'',
+      'import tall from \'./tall-empty.webp\'',
+      'import wideNight from \'./wide-empty-night.webp\'',
+      'import tallNight from \'./tall-empty-night.webp\'',
     ]
     for (const needle of needles) assert.ok(source.includes(needle), `stage.ts missing ${needle}`)
+    assert.equal(source.includes("from './wide.webp'"), false)
+    assert.equal(source.includes("from './tall.webp'"), false)
+    assert.equal(source.includes("from './wide-night.webp'"), false)
+    assert.equal(source.includes("from './tall-night.webp'"), false)
+    assert.equal(/Array\.from\(root\.querySelectorAll\('button'\)\)/.test(source), false, 'labels must be bound by seat index, not 7-button array order')
   })
 
-  test('island.css is unchanged and scoped under .home-island', () => {
+  test('island.css keeps original scope and only appends approved static/fallback rules', () => {
     const css = read('island.css')
-    assert.equal(sha256(css), ORIGINAL_SHA256['island.css'])
+    assert.equal(sha256(css), APPROVED_DIFF_SHA256['island.css'])
     assert.ok(css.startsWith('.home-island {'))
     assert.equal(/^\s*(:root|html|body)\b/m.test(css), false)
     assert.equal(/@import\b/.test(css), false)
     assert.equal(/https?:\/\//.test(css), false)
+    assert.ok(css.includes('.home-island__staticNote'))
+    assert.ok(css.includes('.no996-s3-island__emptyScene'))
+    assert.ok(css.includes('.no996-s3-island__fallbackEmpty'))
   })
 })
 
@@ -218,29 +290,57 @@ describe('self-contained module boundaries', () => {
       'isNight?: boolean',
       'className?: string',
       'sequential?: boolean',
-      'const world = mountStage(root.current!, fallback.current!, packet.current!)',
+      'const world = mountStage(root.current!, fallback.current!, packet.current!, {',
       'world.dispose()',
       'stage.current = null',
       'controls.current = { zoom: world.zoom, reset: world.reset }',
       'stage.current?.setDaylight(lighting)',
+      'stage.current?.setVisibleSeats(visibleIndexes)',
       'stage.current?.select(selected)',
       'stage.current?.send(from, to)',
+      'stage.current?.cancelTransfer()',
+      'stage.current?.isStatic()',
       'lightingForMode(daylight, isNight)',
       'mapMembersToSeats(members, { sequential })',
       'data-seat-index={seat.index}',
-      'data-empty-seat={seat.index}',
       'data-member-id={member.id}',
       'data-status={member.status ?? \'\'}',
-      'hidden disabled tabIndex={-1}',
+      'if (member === null) return null',
+      'data-island-static="true"',
       'aria-pressed={seat.index === selected}',
       'export default Island',
     ]
     for (const needle of needles) assert.ok(source.includes(needle), `Island.tsx missing ${needle}`)
+    assert.equal(source.includes('data-empty-seat'), false, 'empty seats must not keep DOM placeholders')
+    assert.equal(source.includes('preset-preview'), false, 'preview positions are never rendered as people')
     // still preserves the original sky/sun/moon backdrop and fallback images
     assert.ok(source.includes('id="isle-stars"'))
     assert.ok(source.includes('home-island__sun'))
     assert.ok(source.includes('home-island__moon'))
     assert.ok(source.includes('className="home-island__letter"'))
+  })
+
+  test('Stage3Island fails closed by default and never renders preview/preset fake people', () => {
+    const source = readFileSync(join(root, 'plugins/workbench-brand/src/client/stage3/Stage3Island.tsx'), 'utf8')
+    const needles = [
+      "import { visibleSeats } from './island/runtime.ts'",
+      'workSnapshot?: IslandWorkSnapshot | null',
+      'bindings?: readonly IslandBindingInput[] | null',
+      'tasks?: readonly IslandTaskInput[] | null',
+      'activity?: IslandActivityInput | null',
+      'onRetryWork?: () => void',
+      'data-stage3-island-state={visibility.state}',
+      'data-stage3-island-visible={visibility.seatIndexes.join(\',\')}',
+      'data-stage3-island-visible-count={visibility.seats.length}',
+      'data-stage3-island-empty=""',
+      'data-stage3-island-retry=""',
+      '不加载带人物的静态图',
+      '静态状态不播放交接动画',
+    ]
+    for (const needle of needles) assert.ok(source.includes(needle), `Stage3Island.tsx missing ${needle}`)
+    assert.equal(source.includes('preset-preview'), false, 'preview positions must not be rendered as people')
+    assert.equal(source.includes("status: 'preset-preview'"), false)
+    assert.equal(/role\.workstation.*slice\(0,\s*n\)/.test(source), false)
   })
 })
 

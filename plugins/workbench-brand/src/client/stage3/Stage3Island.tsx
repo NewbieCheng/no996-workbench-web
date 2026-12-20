@@ -1,6 +1,10 @@
 import { Component, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
 import { Island } from './island/Island.tsx'
 import islandCss from './island/island.css'
+import { visibleSeats } from './island/runtime.ts'
+import type {
+  IslandActivityInput, IslandBindingInput, IslandMemberIdentityInput, IslandTaskInput, IslandWorkSnapshot,
+} from './island/runtime.ts'
 import type { IslandMember } from './island/seating.ts'
 import type { NativeMember, Stage3Role, Stage3Template } from './api.ts'
 
@@ -14,8 +18,32 @@ export interface Stage3IslandProps {
   onOpenMember: (memberId: string) => void
   /** Observed owner handoff (member ids) to forward to the first-version island. */
   transfer?: Stage3Transfer
-  /** Called by the island only after it accepts a valid transfer for seated members. */
+  /** Called by the island only after it accepts a valid transfer for visible seats. */
   onTransfer?: (transfer: Stage3Transfer) => void
+
+  /* ----------------------------------------------------------------------
+   * Explicit adoption / binding / real-work inputs (optional, fail-closed).
+   *
+   * Old callers that only pass the props above are safe: with no explicit
+   * adopted template + ready root work snapshot + verified bindings, nobody
+   * is drawn. The home integration passes these fields for visibilty.
+   * -------------------------------------------------------------------- */
+
+  /** Current selected architecture is the adopted one. Defaults to `!isPreview && template != null`. */
+  adopted?: boolean
+  spaceId?: string | null
+  /** Official root session that the tasks/projection belong to. */
+  rootSessionId?: string | null
+  /** Official projection snapshot status and root/template identity. */
+  workSnapshot?: IslandWorkSnapshot | null
+  /** Verified bindings / resolved roles from the routing core for the current root+template. */
+  bindings?: readonly IslandBindingInput[] | null
+  /** Official team tasks for the current root (read-only). */
+  tasks?: readonly IslandTaskInput[] | null
+  /** Official running/activity facts and open rework for current root. */
+  activity?: IslandActivityInput | null
+  /** Retry action for failed/stale work state; island never fabricates work. */
+  onRetryWork?: () => void
 }
 
 export interface Stage3Transfer {
@@ -24,18 +52,13 @@ export interface Stage3Transfer {
   seq: number
 }
 
-function sameMember(role: Stage3Role, members: NativeMember[]): NativeMember | undefined {
-  if (!role.presetId) return undefined
-  return members.find((member) => member.agentPreset === role.presetId)
-}
-
 class IslandErrorBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true }
   }
   componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    // The fallback keeps the role list usable when WebGL or a host API is unavailable.
+    // The fallback keeps the real working-member list usable when WebGL or a host API is unavailable.
   }
   render(): ReactNode {
     return this.state.failed ? this.props.fallback : this.props.children
@@ -52,14 +75,64 @@ function probeWebgl(): boolean {
   }
 }
 
-export function Stage3Island({ template, roles, members, selectedRoleId, isPreview, onSelectRole, onOpenMember, transfer, onTransfer }: Stage3IslandProps) {
+function memberDisplayName(member: NativeMember | undefined, role: Stage3Role | undefined, memberId: string, rootSessionId: string | null): string {
+  if (member) return member.label || member.name || role?.name || memberId.slice(0, 8)
+  if (role && memberId === rootSessionId) return role.name
+  return role?.name || memberId.slice(0, 8)
+}
+
+function stateDescription(state: string): { headline: string; detail: string; canRetry: boolean } {
+  switch (state) {
+    case 'visible':
+      return { headline: '有明确真实工作的在岗成员', detail: '仅绘制当前架构下已验证绑定且存在进行中/待审核/未结返工工作的成员；空岗不绘制人物、名牌、点击区、选中框或交接目标。', canRetry: false }
+    case 'empty':
+      return { headline: '当前没有明确进行中工作的在岗成员', detail: '完整岛与团队选择仍然保留；无工作、空闲、未采用、未绑定或示例任务不会被画成人物。', canRetry: false }
+    case 'preview':
+      return { headline: '架构预览不显示在岗人物', detail: '预览岗位不等于已绑定成员，也不会被画成人物或占位假人。', canRetry: false }
+    case 'loading':
+      return { headline: '正在读取真实工作状态', detail: '加载中不推断在线，也不绘制任何人物。', canRetry: false }
+    case 'error':
+      return { headline: '真实工作状态读取失败', detail: '失败时不伪造空闲或人物；修复或重试后再显示。', canRetry: true }
+    case 'unbound':
+      return { headline: '尚未绑定当前主会话', detail: '未绑定主会话时无法确认工作归属，不显示人物。', canRetry: false }
+    case 'disabled':
+      return { headline: '当前主会话未开启官方 Agent Teams', detail: '没有真实共享任务投影时，不显示人物。', canRetry: false }
+    case 'stale':
+      return { headline: '当前工作状态已过期', detail: '晚到的旧根或旧代际数据已被忽略，不显示人物。', canRetry: true }
+    case 'unconfigured':
+    default:
+      return { headline: '尚未接入真实工作与绑定数据', detail: '无法确认谁在岗工作时按无人处理，不显示预设或空闲假人。', canRetry: true }
+  }
+}
+
+export function Stage3Island({
+  template,
+  roles,
+  members,
+  selectedRoleId,
+  isPreview,
+  onSelectRole,
+  onOpenMember,
+  transfer,
+  onTransfer,
+  adopted: adoptedProp,
+  spaceId,
+  rootSessionId,
+  workSnapshot,
+  bindings,
+  tasks,
+  activity,
+  onRetryWork,
+}: Stage3IslandProps) {
   const controlsRef = useRef<{ zoom(direction: number): void; reset(): void } | null>(null)
   const [dark, setDark] = useState(false)
   // Probe during the very first render: otherwise <Island> would mount for one
   // commit even without WebGL and could accept a transfer before the fallback
   // list replaces it (the fallback list must never consume/claim the event).
   const [webgl, setWebgl] = useState(probeWebgl)
-  const isPreviewMode = isPreview || members.length === 0
+  const adopted = adoptedProp ?? (!isPreview && template !== null)
+  const effectiveRoles = roles.length > 0 ? roles : (template?.roles ?? [])
+  const effectiveTemplateId = template?.id ?? null
 
   // First-version island.css is imported as text by the esbuild CSS loader. It must
   // actually be attached while this view is mounted (the source's side-effect CSS
@@ -104,103 +177,151 @@ export function Stage3Island({ template, roles, members, selectedRoleId, isPrevi
     setWebgl(probeWebgl())
   }, [])
 
-  const islandMembers = useMemo<IslandMember[]>(() => {
-    const list: IslandMember[] = []
-    for (const role of roles) {
-      const real = sameMember(role, members)
-      const stationIndex = typeof role.workstation === 'number' && Number.isInteger(role.workstation) ? role.workstation : null
-      if (real) {
-        list.push({
-          id: real.id,
-          label: real.label || real.name || role.name,
-          name: real.label || real.name || role.name,
-          role: role.name,
-          stationIndex,
-          posesIndex: stationIndex,
-          status: 'member',
-          selected: role.id === selectedRoleId,
-        })
-        continue
-      }
-      if (isPreviewMode) {
-        // Preview figures only represent declared preset roles and are visibly marked
-        // "预设岗位 · 未启动"; they are never passed as real members/tasks.
-        list.push({
-          id: `preset-preview:${role.id}`,
-          label: role.name,
-          name: role.name,
-          role: role.name,
-          stationIndex,
-          posesIndex: stationIndex,
-          status: 'preset-preview',
-          selected: role.id === selectedRoleId,
-        })
-      }
+  const visibility = useMemo(() => visibleSeats({
+    templateId: effectiveTemplateId,
+    roles: effectiveRoles,
+    adopted,
+    isPreview,
+    spaceId: spaceId ?? null,
+    rootSessionId: rootSessionId ?? null,
+    snapshot: workSnapshot ?? null,
+    bindings: bindings ?? null,
+    tasks: tasks ?? null,
+    activity: activity ?? null,
+    members: members as readonly IslandMemberIdentityInput[],
+  }), [effectiveTemplateId, effectiveRoles, adopted, isPreview, spaceId, rootSessionId, workSnapshot, bindings, tasks, activity, members])
+
+  const roleById = useMemo(() => new Map(effectiveRoles.map((role) => [role.id, role])), [effectiveRoles])
+  const memberById = useMemo(() => new Map(members.map((member) => [member.id, member])), [members])
+
+  const islandMembers = useMemo<IslandMember[]>(() => visibility.seats.map((seat) => {
+    const role = roleById.get(seat.roleId)
+    const member = memberById.get(seat.memberId)
+    const displayName = memberDisplayName(member, role, seat.memberId, visibility.rootSessionId)
+    return {
+      id: seat.memberId,
+      label: displayName,
+      name: displayName,
+      role: role?.name ?? seat.roleName,
+      task: seat.taskIds.length > 0 ? seat.taskIds.join(', ') : undefined,
+      stationIndex: seat.seatIndex,
+      posesIndex: seat.seatIndex,
+      status: 'working',
+      selected: seat.roleId === selectedRoleId,
+      taskIds: seat.taskIds,
+      workReasons: seat.workReasons,
     }
-    return list
-  }, [roles, members, selectedRoleId, isPreviewMode])
+  }), [visibility.seats, visibility.rootSessionId, roleById, memberById, selectedRoleId])
 
   const selectedIslandId = useMemo(() => {
     if (!selectedRoleId) return undefined
-    const real = islandMembers.find((member) => !String(member.id).startsWith('preset-preview:') && member.selected)
-    if (real) return String(real.id)
-    const preview = islandMembers.find((member) => String(member.id) === `preset-preview:${selectedRoleId}`)
-    return preview ? String(preview.id) : undefined
-  }, [islandMembers, selectedRoleId])
+    return visibility.seats.find((seat) => seat.roleId === selectedRoleId)?.memberId
+  }, [visibility.seats, selectedRoleId])
 
   const onIslandSelect = (memberId: string) => {
-    if (memberId.startsWith('preset-preview:')) {
-      const roleId = memberId.slice('preset-preview:'.length)
-      if (roles.some((role) => role.id === roleId)) onSelectRole(roleId)
+    const seat = visibility.seats.find((item) => item.memberId === memberId)
+    if (!seat) return
+    if (roleById.has(seat.roleId)) {
+      onSelectRole(seat.roleId)
       return
     }
-    const role = roles.find((item) => sameMember(item, members)?.id === memberId)
-    if (role) onSelectRole(role.id)
-    else onOpenMember(memberId)
+    onOpenMember(memberId)
   }
 
+  const description = stateDescription(visibility.state)
+  const hasVisibleMember = (memberId: string) => Object.prototype.hasOwnProperty.call(visibility.seatIndexByMemberId, memberId)
+  const transferBlocked = Boolean(transfer && (visibility.state !== 'visible'
+    || !hasVisibleMember(transfer.from) || !hasVisibleMember(transfer.to)))
+
+  const retryButton = description.canRetry && onRetryWork ? (
+    <button
+      type="button"
+      className="no996-s3__btn no996-s3__btn--small"
+      data-stage3-island-retry=""
+      onClick={onRetryWork}
+    >
+      重试读取工作状态
+    </button>
+  ) : null
+
   const fallback = (
-    <div className="no996-s3-island__fallback" data-stage3-island-fallback="">
+    <div
+      className="no996-s3-island__fallback"
+      data-stage3-island-fallback=""
+      data-stage3-island-static="true"
+      data-stage3-island-state={visibility.state}
+    >
+      <div className="no996-s3-island__emptyScene" aria-hidden="true">
+        <span>无人物场景 · 静态降级</span>
+      </div>
       <div className="no996-s3-island__fallbackHead">
-        <span className="no996-s3-tag no996-s3-tag--sample">3D 渲染不可用 · 已保留工位列表</span>
-        <strong>{template?.name ?? '组织架构'} · 七个物理工位</strong>
-        <p>{webgl ? '3D 场景加载失败，可改用平面指挥或按下方工位列表选择岗位。' : '当前浏览器未提供 WebGL。仍可按工位列表选择岗位、查看职责并打开原生会话；这不代表 3D 已通过。'}</p>
+        <span className="no996-s3-tag no996-s3-tag--sample">3D 渲染不可用 · 无人物场景与真实在岗列表</span>
+        <strong>{template?.name ?? '当前团队'} · {description.headline}</strong>
+        <p>
+          {webgl
+            ? '3D 场景加载失败；不加载带人物的静态图，只列出有明确真实工作的在岗成员。'
+            : '当前浏览器未提供 WebGL；不加载带人物的静态图，只列出有明确真实工作的在岗成员。'}
+          {description.detail}
+          静态状态不播放交接动画，也不报动画完成。
+        </p>
+        {retryButton}
       </div>
-      <div className="no996-s3-island__seats" role="group" aria-label="工位列表（3D 降级）">
-        {roles.map((role) => {
-          const real = sameMember(role, members)
-          const selected = role.id === selectedRoleId
-          return (
-            <button
-              key={role.id}
-              type="button"
-              className={`no996-s3-island__seat${selected ? ' is-selected' : ''}`}
-              data-stage3-island-seat={role.id}
-              data-stage3-island-seat-index={typeof role.workstation === 'number' ? role.workstation : ''}
-              aria-pressed={selected}
-              onClick={() => onSelectRole(role.id)}
-            >
-              <span>{role.name}</span>
-              <small>{real ? `成员 ${real.label || real.name || real.id.slice(0, 8)}` : '预设岗位 · 未启动'}</small>
-            </button>
-          )
-        })}
-      </div>
+      {visibility.seats.length > 0 ? (
+        <div className="no996-s3-island__seats" role="group" aria-label="在岗工作成员（3D 静态降级列表）">
+          {visibility.seats.map((seat) => {
+            const selected = seat.roleId === selectedRoleId
+            const role = roleById.get(seat.roleId)
+            const member = memberById.get(seat.memberId)
+            const displayName = memberDisplayName(member, role, seat.memberId, visibility.rootSessionId)
+            return (
+              <button
+                key={seat.roleId}
+                type="button"
+                className={`no996-s3-island__seat${selected ? ' is-selected' : ''}`}
+                data-stage3-island-seat={seat.roleId}
+                data-stage3-island-seat-index={seat.seatIndex}
+                data-seat-index={seat.seatIndex}
+                data-member-id={seat.memberId}
+                data-work-count={seat.taskIds.length}
+                aria-pressed={selected}
+                onClick={() => onSelectRole(seat.roleId)}
+              >
+                <span>{seat.roleName}</span>
+                <small>
+                  {seat.seatLabel}（座 {seat.seatIndex + 1}）· {displayName} · 在岗工作
+                  {seat.taskIds.length > 0 ? ` · ${seat.taskIds.length} 项任务` : ''}
+                </small>
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        <p className="no996-s3-island__fallbackEmpty" data-stage3-island-empty="">
+          {visibility.state === 'empty'
+            ? '当前没有有明确工作的在岗成员，不显示任何预设、空闲或占位人物。'
+            : description.headline}
+        </p>
+      )}
     </div>
   )
 
   return (
-    <div className="no996-s3-island" data-stage3-island="">
+    <div
+      className="no996-s3-island"
+      data-stage3-island=""
+      data-stage3-island-state={visibility.state}
+      data-stage3-island-visible={visibility.seatIndexes.join(',')}
+      data-stage3-island-visible-count={visibility.seats.length}
+      data-stage3-island-transfer-blocked={transferBlocked ? 'true' : undefined}
+    >
       <div className="no996-s3-island__bar">
         <div>
           <span className="no996-s3__label">首版 Tideline 小岛 · 七工位</span>
           <small>
-            {isPreview
-              ? '推荐预览：顶标人物为预设岗位，不代表在线成员'
-              : members.length > 0
-                ? `真实成员 ${members.length} 人 · 未启动岗位以空席表示`
-                : '已采用架构：尚无真实成员，当前按预设岗位示位，未启动席位不代表在线成员'}
-            {' · '}拖动旋转，滚轮缩放；工位由岗位稳定映射
+            {visibility.message}
+            {' · '}
+            {description.headline}
+            {' · '}仅按当前架构、已验证绑定与真实工作绘制
           </small>
         </div>
         <div className="no996-s3-island__controls">
@@ -225,9 +346,13 @@ export function Stage3Island({ template, roles, members, selectedRoleId, isPrevi
         ) : fallback}
       </div>
       <div className="no996-s3-island__legend">
-        <span><i className="no996-s3-dot no996-s3-dot--live" />真实成员</span>
-        <span><i className="no996-s3-dot no996-s3-dot--preview" />预设岗位 · 未启动</span>
-        <span>物理工位：露台 / 策划中枢 / 专家位一~四 / 球场；空岗保持空席，不伪造员工。</span>
+        <span><i className="no996-s3-dot no996-s3-dot--live" />在岗真实成员（仅绘制有明确真实工作者）</span>
+        <span>空岗不显示人物、名牌、点击区、选中框或交接目标；物理工位：露台 / 策划中枢 / 专家位一~四 / 球场</span>
+        {transferBlocked ? (
+          <span data-stage3-island-transfer-note="">
+            交接事件中的成员不在当前在岗席位：不向空座飞信，保留真实交接记录且不确认动画完成。
+          </span>
+        ) : null}
       </div>
     </div>
   )

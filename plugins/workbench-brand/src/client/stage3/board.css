@@ -1,0 +1,366 @@
+/* Plane command canvas: world-space nodes and curves share one transform. */
+
+.no996-s3-plane {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  overscroll-behavior: contain;
+  user-select: none;
+  outline: none;
+}
+
+.no996-s3-plane:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--s3-accent) 55%, transparent);
+}
+
+.no996-s3-plane.is-free {
+  cursor: default;
+}
+
+.no996-s3-plane__world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.no996-s3-plane__edges {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.no996-s3-edge__path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--s3-ink) 34%, transparent);
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  transition: stroke 0.18s ease, opacity 0.18s ease;
+}
+
+.no996-s3-edge--report .no996-s3-edge__path {
+  stroke: color-mix(in srgb, var(--s3-ink) 20%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+.no996-s3-edge--report .no996-s3-edge__port {
+  opacity: 0.45;
+}
+
+.no996-s3-edge--review .no996-s3-edge__path {
+  stroke: color-mix(in srgb, #4667c9 56%, transparent);
+}
+
+.no996-s3-edge--return .no996-s3-edge__path {
+  stroke: color-mix(in srgb, var(--s3-accent) 55%, transparent);
+  stroke-width: 1.35;
+  stroke-dasharray: 5 5;
+}
+
+.no996-s3-edge__port {
+  fill: var(--s3-surface);
+  stroke: color-mix(in srgb, var(--s3-ink) 38%, transparent);
+  stroke-width: 1.4;
+}
+
+.no996-s3-edge--review .no996-s3-edge__port {
+  stroke: color-mix(in srgb, #4667c9 65%, transparent);
+}
+
+.no996-s3-edge--return .no996-s3-edge__port {
+  stroke: color-mix(in srgb, var(--s3-accent) 65%, transparent);
+}
+
+.no996-s3-plane__slot {
+  position: absolute;
+  z-index: 1;
+}
+
+.no996-s3-plane.is-free .no996-s3-plane__slot {
+  cursor: grab;
+}
+
+.no996-s3-plane.is-free .no996-s3-plane__slot:active {
+  cursor: grabbing;
+}
+
+.no996-s3-node {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--s3-border);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--s3-surface) 94%, transparent);
+  box-shadow: 0 7px 18px -12px color-mix(in srgb, #3a2a1d 55%, transparent);
+  overflow: hidden;
+  color: var(--s3-ink);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.no996-s3-node:hover {
+  border-color: color-mix(in srgb, var(--s3-accent) 42%, var(--s3-border));
+}
+
+.no996-s3-node.is-selected {
+  border-color: var(--s3-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--s3-accent) 26%, transparent), 0 10px 22px -14px color-mix(in srgb, #3a2a1d 65%, transparent);
+}
+
+.no996-s3-node__main {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 9px 10px 6px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.no996-s3-node__icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--s3-accent) 12%, var(--s3-surface));
+  color: var(--s3-accent);
+}
+
+.no996-s3-node__text {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.no996-s3-node__headline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.no996-s3-node__headline strong {
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.no996-s3-node__member {
+  font-style: normal;
+  font-size: 10px;
+  line-height: 1.45;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--s3-accent) 11%, transparent);
+  color: color-mix(in srgb, var(--s3-accent) 88%, var(--s3-ink));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 68px;
+  flex: none;
+}
+
+.no996-s3-node__work {
+  margin-left: auto;
+  flex: none;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--s3-accent);
+  color: var(--s3-on-accent);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+
+.no996-s3-node__text small {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--s3-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.no996-s3-node__entries {
+  flex: none;
+  display: flex;
+  gap: 5px;
+  padding: 0 9px 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.no996-s3-node__entry {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--s3-border) 90%, transparent);
+  background: color-mix(in srgb, var(--s3-surface-hi) 82%, transparent);
+  color: var(--s3-ink-2);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 1.4;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.no996-s3-node__entry:hover {
+  border-color: color-mix(in srgb, var(--s3-accent) 45%, var(--s3-border));
+  color: var(--s3-accent);
+  background: color-mix(in srgb, var(--s3-accent) 8%, var(--s3-surface));
+}
+
+.no996-s3-plane__empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+  color: var(--s3-ink-2);
+  pointer-events: none;
+}
+
+.no996-s3-plane__empty strong {
+  font-size: 14px;
+  color: var(--s3-ink);
+}
+
+.no996-s3-plane__empty p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  max-width: 300px;
+}
+
+/* Canvas tools float above the transformed world and never scale with it. */
+.no996-s3-plane__tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid var(--s3-border);
+  background: color-mix(in srgb, var(--s3-surface) 88%, transparent);
+  box-shadow: var(--s3-shadow);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--s3-ink-2);
+  cursor: default;
+  user-select: none;
+}
+
+.no996-s3-toolBtn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  height: 30px;
+  min-width: 30px;
+  padding: 0 7px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.no996-s3-toolBtn:hover {
+  background: color-mix(in srgb, var(--s3-accent) 10%, transparent);
+  color: var(--s3-ink);
+}
+
+.no996-s3-toolBtn[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--s3-accent) 16%, transparent);
+  color: var(--s3-accent);
+}
+
+.no996-s3-plane__zoom {
+  min-width: 40px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--s3-ink);
+  opacity: 0.82;
+}
+
+.no996-s3-plane__toolSep {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--s3-border);
+}
+
+@media (max-width: 720px) {
+  .no996-s3-plane__tools {
+    top: 10px;
+    right: 10px;
+  }
+  .no996-s3-toolBtn__label {
+    display: none;
+  }
+  .no996-s3-toolBtn {
+    padding: 0 5px;
+  }
+  .no996-s3-plane__toolSep {
+    margin: 0 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .no996-s3-edge__path,
+  .no996-s3-node,
+  .no996-s3-node__entry,
+  .no996-s3-toolBtn {
+    transition: none !important;
+  }
+}

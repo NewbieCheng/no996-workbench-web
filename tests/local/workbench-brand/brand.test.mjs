@@ -121,6 +121,9 @@ function loadClientModule() {
   assert.equal(typeof registrations[0].factory, 'function')
   const exports = registrations[0].factory((name) => {
     if (name === 'react' || name === 'react/jsx-runtime') return requireFromRepo(name)
+    // The shell ports its space-switch trigger into the native workspace
+    // heading; the unit fixture has no DOM, so portal returns its children.
+    if (name === 'react-dom') return { createPortal: (children) => children }
     throw new Error(`unexpected external request: ${name}`)
   })
   return exports
@@ -137,6 +140,10 @@ function installFakeDom() {
     head,
     documentElement: head,
     title: '',
+    addEventListener() {},
+    removeEventListener() {},
+    querySelector() { return null },
+    querySelectorAll() { return [] },
     createElement(tag) {
       const attributes = new Map()
       const node = {
@@ -278,11 +285,11 @@ test('apply registers public slots, official theme layer, style and first-run la
 
     // Public slot registrations
     const bySlot = (name) => state.registrations.filter((entry) => entry.options.name === name)
-    assert.equal(state.registrations.length, 16)
+    assert.ok(state.registrations.length >= 16, 'official additive slots plus studio entries stay registered')
     // Only additive list/keyed slots plus the two intentionally shadowed brand singles.
     const allowedSlots = new Set([
       'sidebar.brand.mark', 'sidebar.brand.name', 'sidebar.panellist', 'sidebar.footer.action',
-      'main', 'conversation.input.right', 'settings.section', 'settings.section.icon',
+      'main', 'conversation.input.right', 'settings.section', 'settings.section.icon', 'shell.overlay',
     ])
     for (const entry of state.registrations) {
       assert.ok(allowedSlots.has(entry.options.name), `unexpected slot registration: ${entry.options.name}`)
@@ -298,26 +305,24 @@ test('apply registers public slots, official theme layer, style and first-run la
     assert.equal(brandName.length, 1)
     assert.equal(brandName[0].options.priority, -10)
     const panellist = bySlot('sidebar.panellist')
-    assert.equal(panellist.length, 4)
+    assert.ok(panellist.length >= 4, 'core rows and any visible studio rows are registered')
     const panelsById = new Map(panellist.map((entry) => [entry.options.id, entry]))
-    const expectPanel = (id, order, label) => {
+    const expectPanel = (id, label) => {
       const entry = panelsById.get(id)
       assert.ok(entry, `missing sidebar.panellist entry ${id}`)
-      assert.equal(entry.options.order, order)
       assert.equal(entry.options.label(), label)
       assert.equal(typeof entry.component, 'function')
       return entry
     }
-    expectPanel('no996.workbench', -10, '首页')
-    expectPanel('no996.agents', -5, '智能体')
-    expectPanel('no996.tools', -3, '工具')
-    expectPanel('no996.projects', -1, '项目')
-    assert.equal(new Set(panellist.map((entry) => entry.options.id)).size, 4, 'panel ids stay unique')
-    assert.deepEqual(
-      [...panellist].sort((a, b) => a.options.order - b.options.order).map((entry) => entry.options.id),
-      ['no996.workbench', 'no996.agents', 'no996.tools', 'no996.projects'],
-      'home stays first; additive overviews follow it and precede official order-0 plugins',
-    )
+    expectPanel('no996.workbench', '总控台')
+    expectPanel('no996.agents', '我的团队')
+    expectPanel('no996.tools', '我的面板')
+    expectPanel('no996.projects', '我的项目')
+    assert.equal(new Set(panellist.map((entry) => entry.options.id)).size, panellist.length, 'panel ids stay unique')
+    const visibleOrder = [...panellist].sort((a, b) => a.options.order - b.options.order).map((entry) => entry.options.id)
+    assert.equal(visibleOrder[0], 'no996.workbench', 'home stays first')
+    assert.ok(visibleOrder.indexOf('no996.projects') < visibleOrder.indexOf('no996.studio.titles'), 'core entries precede studio entries')
+    assert.equal(panellist.some((entry) => entry.options.id === 'no996.studio.titles'), true, 'content studio rows are registered from the shared catalog')
     const footerAction = bySlot('sidebar.footer.action')
     assert.equal(footerAction.length, 1)
     assert.equal(footerAction[0].options.id, 'no996-space-switch')
@@ -328,18 +333,20 @@ test('apply registers public slots, official theme layer, style and first-run la
     const providersSection = settingsSections.find((entry) => entry.options.id === 'no996-providers')
     assert.ok(providersSection, 'read-only providers settings section is registered additively')
     assert.equal(providersSection.options.order, 11)
-    assert.equal(providersSection.options.label(), '模型与订阅')
+    assert.equal(providersSection.options.label(), '模型接入')
     assert.equal(typeof providersSection.component, 'function')
     const settingsIcons = bySlot('settings.section.icon')
     assert.ok(settingsIcons.some((entry) => entry.options.id === 'no996-providers'))
     assert.equal(state.registrations.some((entry) => entry.options.name === 'settings.launcher' || entry.options.name === 'settings.notice'), false, 'must not shadow official settings single slots')
     const main = bySlot('main')
-    assert.equal(main.length, 4)
+    assert.ok(main.length >= 4, 'core and studio main keys are registered')
     const mainByKey = new Map(main.map((entry) => [entry.options.key, entry]))
     for (const entry of panellist) {
       assert.ok(mainByKey.has(entry.options.id), `every sidebar row has a same-key main panel: ${entry.options.id}`)
     }
     assert.equal(mainByKey.get('no996.workbench').options.key, panelsById.get('no996.workbench').options.id)
+    assert.ok(mainByKey.has('no996.studio.titles'), 'titles studio has a main key')
+    assert.ok(mainByKey.has('no996.studio.moments'), 'moments studio has a main key')
     const mainInjected = mainByKey.get('no996.workbench').options.inject()
     assert.equal(typeof mainInjected.openConversation, 'function')
     assert.equal(typeof mainInjected.openPlugins, 'function')
@@ -374,7 +381,11 @@ test('apply registers public slots, official theme layer, style and first-run la
     await new Promise((resolveWait) => setTimeout(resolveWait, 450))
     assert.equal(state.activePanelId, 'no996.workbench')
     assert.equal(state.selected.filter((id) => id === 'no996.workbench').length, 1)
-    assert.equal(listeners.size, 0, 'landing removes its interaction listeners after success')
+    assert.equal(
+      [...listeners.keys()].filter((type) => type !== 'no996:open-business-page').length,
+      0,
+      'landing removes its interaction listeners after success; only the plugin-owned studio event stays',
+    )
     mainInjected.openConversation()
     assert.equal(state.activePanelId, null, 'conversation action selects the official null panel')
     mainInjected.openPlugins()

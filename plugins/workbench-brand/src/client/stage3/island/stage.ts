@@ -10,10 +10,13 @@ import { Characters, courtOffset, poses } from './characters'
 import { Environment } from './environment'
 import type { Daylight } from './daylight.ts'
 import { createIsland } from './model'
-import wide from './wide.webp'
-import tall from './tall.webp'
-import wideNight from './wide-night.webp'
-import tallNight from './tall-night.webp'
+// Character-free stills derived from the same licensed scene and camera
+// extents (the original first-version WebPs contain baked residents and stay
+// untouched in this directory as source evidence; they are never displayed).
+import wide from './wide-empty.webp'
+import tall from './tall-empty.webp'
+import wideNight from './wide-empty-night.webp'
+import tallNight from './tall-empty-night.webp'
 
 // The transparent fallback stills are rendered from the same camera extents, so
 // project() can drive one set of interactive buttons even without a GL context.
@@ -112,10 +115,10 @@ function buildScene(renderer: WebGLRenderer) {
       halos.material.uniforms.glow.value = night + 0.25 * gold
       renderer.shadowMap.needsUpdate = true
     },
-    render(camera: OrthographicCamera, time: number, selected: number) {
+    render(camera: OrthographicCamera, time: number, selected: number, visibleSeats: ReadonlySet<number>) {
       halos.material.uniforms.size.value = 1.7 * renderer.domElement.height * camera.zoom / (2 * camera.top)
       environment.update(time)
-      characters.draw(time, selected)
+      characters.draw(time, selected, visibleSeats)
       renderer.render(scene, camera)
     },
     dispose() {
@@ -138,16 +141,22 @@ function buildScene(renderer: WebGLRenderer) {
   }
 }
 
-export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: HTMLSpanElement) {
+export interface MountStageOptions {
+  /** Notified once when the stage enters its static (no-WebGL) fallback. */
+  onStaticChange?: (staticMode: boolean) => void
+}
+
+export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: HTMLSpanElement, options: MountStageOptions = {}) {
   const [dayImage, nightImage] = Array.from(image.querySelectorAll('img'))
-  const labels = Array.from(root.querySelectorAll('button'))
   const camera = new OrthographicCamera(-21, 21, 13.5, -13.5, 0.1, 180)
   const canvas = document.createElement('canvas')
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const anchors = poses.map(() => new Vector3())
   let frame = 0, previous = 0, time = 0, width = 0, height = 0, selected = -1
+  let visibleSeats: ReadonlySet<number> = new Set()
   let view = landscape
   let visible = true, dirty = true
+  let staticNotified = false
   let delivery: { start: number; from: number; to: number } | undefined
   let orbit: OrbitControls | undefined
   let scene: ReturnType<typeof buildScene> | undefined
@@ -193,7 +202,7 @@ export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: 
       // ResizeObserver fires after RAF: refill the cleared buffer before paint.
       if (visible && scene) {
         project()
-        scene.render(camera, time, selected)
+        scene.render(camera, time, selected, visibleSeats)
       }
     } else {
       dayImage.src = view.image
@@ -208,16 +217,30 @@ export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: 
     camera.updateMatrixWorld()
     if (!scene) image.style.transform = `translate(-50%,-50%) scale(${camera.zoom})`
     const pixels = height * camera.zoom / (2 * camera.top)
+    const visibleIndexes = [...visibleSeats]
+      .filter(index => Number.isInteger(index) && index >= 0 && index < poses.length)
+      .sort((a, b) => a - b)
+    const buttons = new Map<number, HTMLButtonElement>()
+    for (const element of root.querySelectorAll<HTMLButtonElement>('button.home-island__tag[data-seat-index]')) {
+      const index = Number(element.getAttribute('data-seat-index'))
+      if (Number.isInteger(index) && visibleSeats.has(index)) buttons.set(index, element)
+    }
     // Read all widths first so CSS updates can't force layout between labels.
-    const widths = labels.map(button => button.offsetWidth)
+    const widths = new Map<number, number>()
+    for (const index of visibleIndexes) {
+      const button = buttons.get(index)
+      if (button) widths.set(index, button.offsetWidth)
+    }
     const tagged: { x: number; y: number; width: number }[] = []
-    for (const [i, button] of labels.entries()) {
+    for (const i of visibleIndexes) {
+      const button = buttons.get(i)
+      const w = widths.get(i)
+      if (!button || w === undefined) continue
       const { position: p } = poses[i]
       const offset = scene && poses[i].motion === 'play' ? courtOffset(time) : 0
       const pt = anchors[i].set(p.x + offset, p.y + 1.07, p.z).project(camera)
       pt.x = (pt.x + 1) * width / 2
       pt.y = (1 - pt.y) * height / 2
-      const w = widths[i]
       let x = Math.max(w / 2 + 4, Math.min(width - w / 2 - 4, pt.x))
       const above = pt.y - pixels * 1.06 - 6
       let y = above
@@ -247,7 +270,13 @@ export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: 
       previous = now
       if (dirty || scene) project()
       dirty = false
-      scene?.render(camera, time, selected)
+      scene?.render(camera, time, selected, visibleSeats)
+      if (delivery) {
+        if (!visibleSeats.has(delivery.from) || !visibleSeats.has(delivery.to)) {
+          delivery = undefined
+          packet.hidden = true
+        }
+      }
       if (delivery) {
         const a = anchors[delivery.from], b = anchors[delivery.to]
         const t = motion.matches ? 1 : Math.max(0, Math.min(1, (now - delivery.start) / 1450))
@@ -261,6 +290,12 @@ export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: 
     if (delivery || (scene && !motion.matches)) frame = requestAnimationFrame(tick)
   }
 
+  function notifyStatic() {
+    if (staticNotified) return
+    staticNotified = true
+    options.onStaticChange?.(true)
+  }
+
   function fallback() {
     orbit?.dispose()
     orbit = undefined
@@ -269,7 +304,10 @@ export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: 
     scene = undefined
     renderer = undefined
     canvas.remove()
+    delivery = undefined
+    packet.hidden = true
     image.hidden = false
+    notifyStatic()
     reset()
     resize()
   }
@@ -297,7 +335,8 @@ export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: 
   } catch {
     fallback()
   }
-  image.hidden = !!scene
+  if (scene) image.hidden = true
+  else if (!staticNotified) fallback()
   resize()
   const sizing = new ResizeObserver(resize)
   sizing.observe(root)
@@ -309,13 +348,42 @@ export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: 
   motion.addEventListener('change', invalidate)
   return {
     reset, zoom,
+    isStatic() { return staticNotified },
+    setVisibleSeats(next: readonly number[] | ReadonlySet<number>) {
+      const normalized = new Set<number>()
+      for (const value of next) {
+        if (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < poses.length) normalized.add(value)
+      }
+      let changed = normalized.size !== visibleSeats.size
+      if (!changed) {
+        for (const value of normalized) {
+          if (!visibleSeats.has(value)) { changed = true; break }
+        }
+      }
+      if (!changed) return
+      visibleSeats = normalized
+      if (selected >= 0 && !visibleSeats.has(selected)) selected = -1
+      if (delivery && (!visibleSeats.has(delivery.from) || !visibleSeats.has(delivery.to))) {
+        delivery = undefined
+        packet.hidden = true
+      }
+      invalidate()
+    },
     setDaylight(light: Daylight) {
       paintSky(root, light)
       scene?.setDaylight(light)
       invalidate()
     },
-    select(index: number) { selected = index; invalidate() },
+    select(index: number) { selected = Number.isInteger(index) && visibleSeats.has(index) ? index : -1; invalidate() },
+    cancelTransfer() {
+      if (!delivery) return
+      delivery = undefined
+      packet.hidden = true
+      invalidate()
+    },
     send(from: number, to: number) {
+      if (!scene) return
+      if (!visibleSeats.has(from) || !visibleSeats.has(to)) return
       if (!anchors[from] || !anchors[to] || motion.matches) return
       delivery = { start: performance.now(), from, to }
       invalidate()

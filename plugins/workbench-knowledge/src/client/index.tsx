@@ -14,6 +14,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import css from './styles.css'
+import {
+  KnowledgeErrorView,
+  KnowledgeLoadingView,
+  KnowledgeOverview,
+  KnowledgeSubHeader,
+  KnowledgeUnconfiguredView,
+} from './overview'
+import {
+  buildKnowledgeOverview,
+  filterKnowledgeTree,
+  knowledgeCategoryLabel,
+  knowledgeCategoryOfRel,
+  type ChangeLogState,
+  type KnowledgeCategory,
+} from './overview-model'
 
 export const name = 'no996-workbench-knowledge-client'
 export const inject = ['slots', 'layout']
@@ -465,7 +480,7 @@ function SetupView({ meta, mode = 'setup', onDone, onCancel }: {
       <section className="nkb-panel">
         <div className="nkb-panel__head">
           <h2>{mode === 'reconfigure' ? '重新配置知识库位置' : meta?.configured ? '初始化知识库' : '设置知识库位置'}</h2>
-          {mode === 'reconfigure' && onCancel ? (
+          {onCancel ? (
             <button type="button" className="nkb-btn nkb-btn--sm" onClick={onCancel} disabled={busy !== null} data-nkb-setup-cancel>取消</button>
           ) : null}
         </div>
@@ -758,6 +773,9 @@ function KnowledgePanel({ layout }: { layout?: any }) {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('home')
+  const [view, setView] = useState<'overview' | 'secondary'>('overview')
+  const [categoryFilter, setCategoryFilter] = useState<KnowledgeCategory>('all')
+  const [showSetup, setShowSetup] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -778,6 +796,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
   const [reconfiguring, setReconfiguring] = useState(false)
   const [changeLog, setChangeLog] = useState<any[]>([])
   const [changeLogReset, setChangeLogReset] = useState(false)
+  const [changeLogState, setChangeLogState] = useState<ChangeLogState>('idle')
   const [syncError, setSyncError] = useState<string | null>(null)
   const [lastRefreshOkAt, setLastRefreshOkAt] = useState<string | null>(null)
   const [mobileDetail, setMobileDetail] = useState(false)
@@ -785,6 +804,9 @@ function KnowledgePanel({ layout }: { layout?: any }) {
   const [intentTick, setIntentTick] = useState(0)
 
   const metaRef = useRef<any | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const returnFocusRef = useRef<string | null>(null)
+  const pendingFocusRef = useRef<'search' | 'new-doc' | null>(null)
   const revRef = useRef<number>(-1)
   const keyRef = useRef<string | null>(null)
   const genRef = useRef(0)
@@ -868,6 +890,10 @@ function KnowledgePanel({ layout }: { layout?: any }) {
     setResults(null)
     setChangeLog([])
     setChangeLogReset(false)
+    setChangeLogState('idle')
+    setView('overview')
+    setCategoryFilter('all')
+    setShowSetup(false)
     setError(null)
     setNotice(null)
     setSaveError(null)
@@ -905,6 +931,9 @@ function KnowledgePanel({ layout }: { layout?: any }) {
   }, [])
 
   const fetchChangeHistory = useCallback(async (gen: number) => {
+    if (aliveRef.current && gen === genRef.current) {
+      setChangeLogState((prev) => (prev === 'ready' ? prev : 'loading'))
+    }
     try {
       const res = await api('/changes?since=0&wait=0&all=1', { timeoutMs: 15000 })
       if (!aliveRef.current || gen !== genRef.current) return
@@ -912,6 +941,7 @@ function KnowledgePanel({ layout }: { layout?: any }) {
       if (changes.length > 0) mergeChanges(changes)
       const resetEmpty = Boolean(res?.reset) && changes.length === 0
       setChangeLogReset(resetEmpty)
+      setChangeLogState('ready')
       if (resetEmpty && logMapRef.current.size === 0) {
         const rev = typeof res?.revision === 'number' ? res.revision : revRef.current
         if (rev > 0) {
@@ -921,7 +951,10 @@ function KnowledgePanel({ layout }: { layout?: any }) {
           } catch { /* history is auxiliary */ }
         }
       }
-    } catch { /* history is auxiliary; the live loop still works */ }
+    } catch {
+      /* history is auxiliary; the live loop still works */
+      if (aliveRef.current && gen === genRef.current) setChangeLogState('error')
+    }
   }, [mergeChanges])
 
   /* --------------------------- silent editor refresh ----------------------- */
@@ -1069,6 +1102,10 @@ function KnowledgePanel({ layout }: { layout?: any }) {
           genRef.current += 1
           logMapRef.current = new Map()
           setChangeLog([]); setChangeLogReset(false)
+          setChangeLogState('idle')
+          setView('overview')
+          setCategoryFilter('all')
+          setShowSetup(false)
         }
         revRef.current = -1
         setTree([]); setProjects([]); setSkills([]); setEditor(null); setResults(null)
@@ -1509,6 +1546,9 @@ function KnowledgePanel({ layout }: { layout?: any }) {
     const created = Array.isArray(result?.created) ? result.created.length : 0
     const conflicts = Array.isArray(result?.conflicts) ? result.conflicts.length : 0
     setReconfiguring(false)
+    setShowSetup(false)
+    setView('overview')
+    setCategoryFilter('all')
     await reloadAll('bootstrap')
     if (result && result.created === undefined) {
       setNotice('已切换知识库位置。')
@@ -1543,6 +1583,9 @@ function KnowledgePanel({ layout }: { layout?: any }) {
     if (!intent) return
     pendingIntent = null
     setReconfiguring(false)
+    setShowSetup(false)
+    setView('secondary')
+    setCategoryFilter('all')
     if (intent.projectId) setFocusProjectId(intent.projectId)
     if (intent.tab) {
       setTab(intent.tab)
@@ -1575,8 +1618,21 @@ function KnowledgePanel({ layout }: { layout?: any }) {
   const projectOf = editor ? projects.find((p: any) => editor.rel.startsWith(`${p.rel}/`)) ?? null : null
   const offline = Boolean(meta && meta.configured && meta.initialized && meta.missingRoot)
   const readOnly = Boolean(meta?.readOnly || meta?.lockConflict)
-  const emptyLibrary = Boolean(meta && meta.configured && meta.initialized && tree.length === 0)
+  const emptyLibrary = Boolean(
+    meta && meta.configured && meta.initialized &&
+      (typeof meta.docsCount === 'number' && Number.isFinite(meta.docsCount) ? meta.docsCount === 0 : tree.length === 0),
+  )
   const scanError = meta?.lastScanError || null
+  const overviewModel = useMemo(
+    () => buildKnowledgeOverview({ meta, tree, projects, changeLog, changeLogState }),
+    [meta, tree, projects, changeLog, changeLogState],
+  )
+  const filteredTree = useMemo(() => filterKnowledgeTree(tree, categoryFilter), [tree, categoryFilter])
+  const visibleResults = useMemo(() => {
+    if (results === null) return null
+    if (categoryFilter === 'all' || categoryFilter === 'projects' || categoryFilter === 'recent') return results
+    return results.filter((item: any) => knowledgeCategoryOfRel(item?.rel) === categoryFilter)
+  }, [results, categoryFilter])
 
   const panelState: 'loading' | 'error' | 'unconfigured' | 'uninitialized' | 'ready' = loading && !meta ? 'loading'
     : !meta ? 'error'
@@ -1611,6 +1667,174 @@ function KnowledgePanel({ layout }: { layout?: any }) {
 
   const reconfigureAllowed = canReconfigureRoot(meta) && !readOnly
 
+  /* --------------------------- overview navigation -------------------------- */
+
+  const backToOverview = useCallback((): boolean => {
+    if (editorRef.current?.dirty && typeof window !== 'undefined' && !window.confirm('当前文档有未保存更改，返回概览会保留草稿但不会自动保存。继续吗？')) return false
+    setShowSetup(false)
+    setReconfiguring(false)
+    setMobileDetail(false)
+    setView('overview')
+    return true
+  }, [])
+
+  const clearLibrarySearch = () => {
+    searchSeqRef.current += 1
+    setQuery('')
+    setResults(null)
+    setSearching(false)
+  }
+
+  const openEntry = (key: KnowledgeCategory) => {
+    setError(null)
+    setNotice(null)
+    clearLibrarySearch()
+    returnFocusRef.current = `[data-nkb-entry="${key}"]`
+    setMobileDetail(false)
+    setReconfiguring(false)
+    if (key === 'all' || key === 'corpus' || key === 'styles') {
+      setCategoryFilter(key)
+      setTab('library')
+    } else if (key === 'projects') {
+      setCategoryFilter('all')
+      setTab('projects')
+    } else {
+      setCategoryFilter('all')
+      setTab('recent')
+    }
+    setView('secondary')
+  }
+
+  const openAddMaterial = () => {
+    if (readOnly || offline) return
+    setError(null)
+    setNotice(null)
+    clearLibrarySearch()
+    setCategoryFilter('all')
+    setTab('library')
+    setView('secondary')
+    setMobileDetail(false)
+    setShowNewDoc(true)
+    pendingFocusRef.current = 'new-doc'
+  }
+
+  const openSearchMaterial = () => {
+    setError(null)
+    setNotice(null)
+    clearLibrarySearch()
+    setCategoryFilter('all')
+    setTab('library')
+    setView('secondary')
+    setMobileDetail(false)
+    pendingFocusRef.current = 'search'
+  }
+
+  const openHome = () => {
+    setError(null)
+    setNotice(null)
+    setCategoryFilter('all')
+    setTab('home')
+    setView('secondary')
+    setMobileDetail(false)
+    returnFocusRef.current = '[data-nkb-more-home]'
+  }
+
+  const openSkills = () => {
+    setError(null)
+    setNotice(null)
+    setCategoryFilter('all')
+    setTab('skills')
+    setView('secondary')
+    setMobileDetail(false)
+    returnFocusRef.current = '[data-nkb-more-skills]'
+  }
+
+  const closeSetupLanding = () => {
+    setShowSetup(false)
+    setTimeout(() => {
+      const root = rootRef.current
+      if (!root) return
+      const target = root.querySelector('[data-nkb-action="setup-root"]') as HTMLElement | null
+      if (target) {
+        try {
+          target.focus({ preventScroll: true })
+        } catch {
+          // Focus restoration is best effort.
+        }
+      }
+    }, 0)
+  }
+
+  const handleRootKeyDown = (event: any) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return
+    if (showSetup) {
+      event.preventDefault()
+      closeSetupLanding()
+      return
+    }
+    if (panelState !== 'ready' || view !== 'secondary') return
+    if (editorRef.current) {
+      if (editorRef.current.dirty) return
+      event.preventDefault()
+      setEditor(null)
+      setSaveError(null)
+      setEditorNotice(null)
+      return
+    }
+    event.preventDefault()
+    backToOverview()
+  }
+
+  useEffect(() => {
+    if (panelState !== 'ready' || showSetup) return
+    const root = rootRef.current
+    if (!root) return
+    if (view === 'secondary') {
+      const pending = pendingFocusRef.current
+      pendingFocusRef.current = null
+      const timer = setTimeout(() => {
+        const selector = pending === 'search' ? '[data-nkb-search-input]' : pending === 'new-doc' ? '[data-nkb-new-doc-name]' : null
+        const target = ((selector ? root.querySelector(selector) : null) ?? root.querySelector('[data-nkb-back-overview]')) as HTMLElement | null
+        if (target) {
+          try {
+            target.focus({ preventScroll: true })
+          } catch {
+            // Focus restoration is best effort.
+          }
+        }
+      }, 0)
+      return () => clearTimeout(timer)
+    }
+    const selector = returnFocusRef.current
+    if (!selector) return
+    returnFocusRef.current = null
+    const target = root.querySelector(selector) as HTMLElement | null
+    if (target) {
+      try {
+        target.focus({ preventScroll: true })
+      } catch {
+        // Focus restoration is best effort.
+      }
+    }
+  }, [view, panelState, showSetup])
+
+  useEffect(() => {
+    if (!showSetup) return
+    const timer = setTimeout(() => {
+      const root = rootRef.current
+      if (!root) return
+      const target = (root.querySelector('[data-nkb-root-input]') ?? root.querySelector('[data-nkb-setup-cancel]')) as HTMLElement | null
+      if (target) {
+        try {
+          target.focus({ preventScroll: true })
+        } catch {
+          // Focus restoration is best effort.
+        }
+      }
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [showSetup])
+
   /* --------------------------------- render -------------------------------- */
 
   const rootAttrs: any = {
@@ -1621,13 +1845,16 @@ function KnowledgePanel({ layout }: { layout?: any }) {
     'data-nkb-empty': emptyLibrary ? 'true' : 'false',
     'data-nkb-revision': meta && typeof meta.revision === 'number' ? String(meta.revision) : '',
     'data-nkb-reconfiguring': reconfiguring ? 'true' : 'false',
+    'data-nkb-screen': panelState === 'ready' ? (view === 'overview' ? 'overview' : 'workspace') : panelState,
+    'data-nkb-category': categoryFilter,
+    onKeyDown: handleRootKeyDown,
   }
 
   if (panelState === 'loading') {
     return (
-      <div className="nkb-root" {...rootAttrs}>
-        <div className="nkb-frame">
-          <div className="nkb-empty"><span className="nkb-spinner" aria-hidden="true" /> 正在连接知识库…</div>
+      <div ref={rootRef} className="nkb-root" {...rootAttrs}>
+        <div className="nkb-frame nkb-frame--overview">
+          <KnowledgeLoadingView />
         </div>
       </div>
     )
@@ -1636,6 +1863,15 @@ function KnowledgePanel({ layout }: { layout?: any }) {
   const hero = (
     <header className="nkb-hero">
       <div className="nkb-hero__title">
+        <button
+          type="button"
+          className="nkb-btn nkb-btn--sm nkb-hero__back"
+          onClick={() => backToOverview()}
+          data-nkb-back-overview=""
+          aria-label="返回知识库概览"
+        >
+          <BackGlyph /> 返回概览
+        </button>
         <span className="nkb-hero__mark" aria-hidden="true"><KnowledgeGlyph size={22} /></span>
         <div>
           <h1>知识库</h1>
@@ -1707,15 +1943,12 @@ function KnowledgePanel({ layout }: { layout?: any }) {
 
   if (panelState === 'error') {
     return (
-      <div className="nkb-root" {...rootAttrs}>
-        <div className="nkb-frame">
-          {hero}
-          <div className="nkb-panel" data-nkb-load-error>
-            <div className="nkb-msg nkb-msg--error" role="alert">{loadError || '知识库服务暂时不可用。'}</div>
-            <div className="nkb-row" style={{ marginTop: 10 }}>
-              <button type="button" className="nkb-btn nkb-btn--primary" onClick={() => void reloadAll('retry')} data-nkb-retry>重试连接</button>
-            </div>
-          </div>
+      <div ref={rootRef} className="nkb-root" {...rootAttrs}>
+        <div className="nkb-frame nkb-frame--overview">
+          <KnowledgeErrorView
+            message={loadError || '知识库服务暂时不可用。'}
+            onRetry={() => void reloadAll('retry')}
+          />
         </div>
       </div>
     )
@@ -1723,12 +1956,25 @@ function KnowledgePanel({ layout }: { layout?: any }) {
 
   if (panelState === 'unconfigured' || panelState === 'uninitialized') {
     return (
-      <div className="nkb-root" {...rootAttrs}>
-        <div className="nkb-frame">
-          {hero}
-          {banners}
-          {error ? null : null}
-          <SetupView meta={meta} mode="setup" onDone={handleSetupDone} />
+      <div ref={rootRef} className="nkb-root" {...rootAttrs}>
+        <div className="nkb-frame nkb-frame--overview">
+          {showSetup ? (
+            <>
+              <KnowledgeSubHeader
+                title={panelState === 'uninitialized' ? '初始化知识库' : '选择知识库位置'}
+                subtitle="先只读检查目录并展示影响，确认后才会创建缺失目录。"
+                onBack={closeSetupLanding}
+                backLabel="返回概览"
+              />
+              {banners}
+              <SetupView meta={meta} mode="setup" onDone={handleSetupDone} onCancel={closeSetupLanding} />
+            </>
+          ) : (
+            <>
+              {banners}
+              <KnowledgeUnconfiguredView mode={panelState} onSetup={() => setShowSetup(true)} />
+            </>
+          )}
         </div>
       </div>
     )
@@ -1739,9 +1985,9 @@ function KnowledgePanel({ layout }: { layout?: any }) {
   const renderHome = () => (
     <>
       <div className="nkb-grid nkb-grid--stats">
-        <div className="nkb-stat"><div className="nkb-stat__label">资料文件</div><div className="nkb-stat__value" data-nkb-stat="docs">{meta.docsCount ?? allFiles.length}</div></div>
-        <div className="nkb-stat"><div className="nkb-stat__label">业务项目</div><div className="nkb-stat__value" data-nkb-stat="projects">{projects.length}</div></div>
-        <div className="nkb-stat"><div className="nkb-stat__label">本地 Skill</div><div className="nkb-stat__value" data-nkb-stat="skills">{skills.length}</div></div>
+        <div className="nkb-stat"><div className="nkb-stat__label">资料文件</div><div className="nkb-stat__value" data-nkb-stat="docs">{overviewModel.docsCount ?? '—'}</div></div>
+        <div className="nkb-stat"><div className="nkb-stat__label">业务项目</div><div className="nkb-stat__value" data-nkb-stat="projects">{overviewModel.projectsCount ?? '—'}</div></div>
+        <div className="nkb-stat"><div className="nkb-stat__label">本地 Skill</div><div className="nkb-stat__value" data-nkb-stat="skills">{overviewModel.skillsCount ?? '—'}</div></div>
         <div className="nkb-stat"><div className="nkb-stat__label">自动更新</div><div className="nkb-stat__value nkb-stat__value--text" data-nkb-stat="watcher">{meta.missingRoot ? '离线' : meta.watcher === 'fs.watch' ? '监听中' : meta.watcher === 'poll' ? '轮询中' : '已停止'}</div></div>
       </div>
 
@@ -1901,11 +2147,22 @@ function KnowledgePanel({ layout }: { layout?: any }) {
               }}
             /> 包含历史归档
           </label>
-          {results !== null ? <button type="button" className="nkb-btn" onClick={() => { setResults(null); setQuery(''); searchSeqRef.current += 1; setSearching(false) }} data-nkb-search-clear>清除</button> : null}
+          {results !== null ? <button type="button" className="nkb-btn" onClick={() => clearLibrarySearch()} data-nkb-search-clear>清除</button> : null}
           <button type="button" className="nkb-btn" onClick={() => setShowNewDoc((v) => !v)} disabled={readOnly} data-nkb-toggle-new-doc aria-expanded={showNewDoc}><PlusGlyph /> 新建文档</button>
         </div>
         {includeArchive ? <p className="nkb-muted nkb-small nkb-search__hint" data-nkb-archive-hint>已显式包含「10-历史归档」；日常检索默认不命中归档资料。</p> : null}
       </div>
+      {categoryFilter !== 'all' ? (
+        <div className="nkb-category-bar" data-nkb-category-bar={categoryFilter} role="status">
+          <span>
+            正在查看「{knowledgeCategoryLabel(categoryFilter)}」：按知识库一级目录归类
+            <span className="nkb-category-bar__hint">，未匹配此分类的资料保留在全部资料</span>
+          </span>
+          <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => setCategoryFilter('all')} data-nkb-clear-category>
+            查看全部资料
+          </button>
+        </div>
+      ) : null}
       {showNewDoc && !readOnly ? (
         <div className="nkb-panel" data-nkb-new-doc>
           <div className="nkb-row">
@@ -1933,10 +2190,29 @@ function KnowledgePanel({ layout }: { layout?: any }) {
       ) : null}
       {results !== null ? (
         <div className="nkb-panel" data-nkb-search-results>
-          <div className="nkb-panel__head"><h2>搜索结果 · {results.length}{includeArchive ? '（含历史归档）' : ''}</h2></div>
-          {results.length === 0 ? <div className="nkb-empty">没有匹配的文档。</div> : (
+          <div className="nkb-panel__head">
+            <h2>
+              搜索结果 · {(visibleResults ?? results).length}
+              {categoryFilter !== 'all' ? `（当前分类：${knowledgeCategoryLabel(categoryFilter)}）` : ''}
+              {includeArchive ? '（含历史归档）' : ''}
+            </h2>
+          </div>
+          {(visibleResults ?? results).length === 0 ? (
+            categoryFilter !== 'all' && results.length > 0 ? (
+              <div className="nkb-empty" data-nkb-category-search-empty="">
+                「{knowledgeCategoryLabel(categoryFilter)}」分类内没有匹配的文档，其他分类有 {results.length} 条结果。
+                <div className="nkb-row" style={{ justifyContent: 'center', marginTop: 8 }}>
+                  <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => setCategoryFilter('all')} data-nkb-search-all-categories>
+                    在全部资料中查看
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="nkb-empty">没有匹配的文档。</div>
+            )
+          ) : (
             <div className="nkb-dir-list">
-              {results.map((r: any) => (
+              {(visibleResults ?? results).map((r: any) => (
                 <button key={r.rel} type="button" className="nkb-result" onClick={() => void openDoc(r.rel)} data-nkb-search-result={r.rel}>
                   <span className="nkb-card__title">{r.title} <span className="nkb-muted nkb-small">· {r.rel}</span></span>
                   <span className="nkb-result__excerpt">{r.excerpt}</span>
@@ -1948,7 +2224,22 @@ function KnowledgePanel({ layout }: { layout?: any }) {
       ) : null}
       <div className={`nkb-layout ${mobileDetail ? 'nkb-layout--detail' : ''}`} data-nkb-view={mobileDetail ? 'detail' : 'list'}>
         <aside className="nkb-tree" aria-label="知识库目录" data-nkb-tree>
-          {tree.length === 0 ? <div className="nkb-empty">知识库为空，可新建文档或到本地放入文件。</div> : tree.map((node) => <TreeBranch key={node.rel || node.name} node={node} depth={0} currentRel={editor?.rel ?? null} onOpenFile={(rel) => void openDoc(rel)} />)}
+          {filteredTree.length === 0 ? (
+            tree.length === 0 ? (
+              <div className="nkb-empty">知识库为空，可新建文档或到本地放入文件。</div>
+            ) : (
+              <div className="nkb-empty" data-nkb-category-empty="">
+                「{knowledgeCategoryLabel(categoryFilter)}」分类下暂无资料。
+                <div className="nkb-row" style={{ justifyContent: 'center', marginTop: 8 }}>
+                  <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => setCategoryFilter('all')} data-nkb-clear-category-empty>
+                    查看全部资料
+                  </button>
+                </div>
+              </div>
+            )
+          ) : (
+            filteredTree.map((node) => <TreeBranch key={node.rel || node.name} node={node} depth={0} currentRel={editor?.rel ?? null} onOpenFile={(rel) => void openDoc(rel)} />)
+          )}
         </aside>
         <div className="nkb-layout__detail" data-nkb-detail>
           <EditorPane
@@ -2138,7 +2429,12 @@ function KnowledgePanel({ layout }: { layout?: any }) {
       <>
         <div className="nkb-panel" data-nkb-recent>
           <div className="nkb-panel__head">
-            <h2>最近更新 · 来自本地自动索引</h2>
+            <div>
+              <h2>最近更新 · 来自本地自动索引</h2>
+              <p className="nkb-muted nkb-small" style={{ margin: '3px 0 0' }}>
+                概览中的「近 {overviewModel.recent.windowDays} 天更新」按当前保留的变更记录时间范围统计；下方列出当前保留的变更记录。
+              </p>
+            </div>
             <div className="nkb-row">
               <button type="button" className="nkb-btn nkb-btn--sm" onClick={() => void syncNow()} disabled={busy} data-nkb-check-now aria-label="立即检查知识库更新">
                 <RefreshGlyph /> {busy ? '检查中…' : failedReason ? '重试检查' : '立即检查更新'}
@@ -2233,8 +2529,29 @@ function KnowledgePanel({ layout }: { layout?: any }) {
     </>
   )
 
+  if (view === 'overview') {
+    return (
+      <div ref={rootRef} className="nkb-root" {...rootAttrs}>
+        <div className="nkb-frame nkb-frame--overview">
+          <KnowledgeOverview
+            model={overviewModel}
+            banner={banners}
+            empty={emptyLibrary}
+            readOnly={readOnly}
+            offline={offline}
+            onAddMaterial={openAddMaterial}
+            onSearch={openSearchMaterial}
+            onOpenEntry={openEntry}
+            onOpenHome={openHome}
+            onOpenSkills={openSkills}
+          />
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="nkb-root" {...rootAttrs}>
+    <div ref={rootRef} className="nkb-root" {...rootAttrs}>
       <div className="nkb-frame">
         {hero}
         {banners}

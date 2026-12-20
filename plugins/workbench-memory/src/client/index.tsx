@@ -16,6 +16,21 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import css from './panel.css'
+import {
+  MemoryErrorView,
+  MemoryLoadingView,
+  MemoryOverview,
+  MemorySecondaryHeader,
+  MemoryUnconfiguredView,
+  MemoryUpdatesView,
+} from './overview'
+import {
+  buildMemoryOverview,
+  matchesMemoryFilter,
+  memoryCategoryLabel,
+  type MemoryCategoryKey,
+  type MemoryCategoryFilter,
+} from './overview-model'
 
 export const name = 'no996-workbench-memory-client'
 export const inject = ['slots', 'layout']
@@ -794,9 +809,11 @@ function MemoryPanel() {
   const [dataVersion, setDataVersion] = useState(0)
 
   const [tab, setTab] = useState<Tab>('memories')
+  const [view, setView] = useState<'overview' | 'workspace' | 'updates' | 'settings'>('overview')
   const [query, setQuery] = useState('')
   const [scopeFilter, setScopeFilter] = useState<'all' | 'personal' | 'workspace' | 'project'>('all')
   const [statusFilter, setStatusFilter] = useState<'active' | 'archived' | 'all'>('active')
+  const [categoryFilter, setCategoryFilter] = useState<MemoryCategoryFilter>('all')
   const [searchResult, setSearchResult] = useState<any | null>(null)
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState<string | null>(null)
@@ -843,6 +860,7 @@ function MemoryPanel() {
   const autoReqRef = useRef(0)
   const autoFormDirtyRef = useRef(false)
   const aliveRef = useRef(true)
+  const returnFocusRef = useRef<string | null>(null)
   useEffect(() => {
     aliveRef.current = true
     return () => {
@@ -957,10 +975,14 @@ function MemoryPanel() {
       takePendingIntent()
       if (intent.kind === 'pending') {
         setTab('proposals')
+        setView('workspace')
+        setShowSetup(false)
         setNotice(null)
         setIntentTick((value) => value + 1)
       } else if (intent.kind === 'provenance') {
         setTab('traces')
+        setView('workspace')
+        setShowSetup(false)
         setNotice(null)
         setIntentTraceId(intent.traceId ?? null)
         setIntentTurnKey(intent.turnKey ?? null)
@@ -968,6 +990,7 @@ function MemoryPanel() {
       } else if (intent.kind === 'setup') {
         setConfigError(null)
         setShowSetup(true)
+        setView('settings')
       }
     }
     intentListeners.add(applyIntent)
@@ -1063,21 +1086,24 @@ function MemoryPanel() {
       documents.filter(
         (doc) =>
           (scopeFilter === 'all' || doc.scope === scopeFilter) &&
-          (statusFilter === 'all' || doc.status === statusFilter),
+          (statusFilter === 'all' || doc.status === statusFilter) &&
+          matchesMemoryFilter(doc, categoryFilter),
       ),
-    [documents, scopeFilter, statusFilter],
+    [documents, scopeFilter, statusFilter, categoryFilter],
   )
 
   const hasQuery = query.trim().length > 0
   const listItems: any[] = useMemo(() => {
     if (hasQuery) {
       const items = Array.isArray(searchResult?.items) ? searchResult.items : []
-      return items.map((item: any) => ({
-        doc: item.document,
-        snippet: item.snippet,
-        matchedIn: item.matchedIn,
-        score: item.score,
-      }))
+      return items
+        .filter((item: any) => item?.document && matchesMemoryFilter(item.document, categoryFilter))
+        .map((item: any) => ({
+          doc: item.document,
+          snippet: item.snippet,
+          matchedIn: item.matchedIn,
+          score: item.score,
+        }))
     }
     return filteredDocuments.map((doc) => ({
       doc,
@@ -1085,7 +1111,9 @@ function MemoryPanel() {
       matchedIn: null,
       score: null,
     }))
-  }, [hasQuery, searchResult, filteredDocuments])
+  }, [hasQuery, searchResult, filteredDocuments, categoryFilter])
+
+  const overviewModel = useMemo(() => buildMemoryOverview(snapshot), [snapshot])
 
   const selectedDoc = useMemo(() => {
     if (selectedId) {
@@ -1146,7 +1174,14 @@ function MemoryPanel() {
       revisionNote: '',
     })
     setEditorError(null)
+    setCategoryFilter('all')
+    setScopeFilter('all')
+    setStatusFilter('active')
+    setQuery('')
+    setSearchResult(null)
+    setSearchError(null)
     setTab('memories')
+    setView('workspace')
   }, [templates])
 
   const startEdit = useCallback((doc: any) => {
@@ -1402,6 +1437,7 @@ function MemoryPanel() {
   /* -------------------------------- render ------------------------------- */
 
   const configured = Boolean(meta?.configured)
+  const overviewFrame = loading || Boolean(metaError) || !configured || (Boolean(loadError) && !snapshot) || view === 'overview' || view === 'updates'
   const autoSettings = autoOverview?.settings
   const autoTurns: any[] = Array.isArray(autoOverview?.turns)
     ? [...autoOverview.turns].filter((turn: any) => turn && typeof turn === 'object').sort((a: any, b: any) => autoTurnTimestamp(b).localeCompare(autoTurnTimestamp(a)))
@@ -1425,6 +1461,185 @@ function MemoryPanel() {
     setAutoForm((current) => ({ ...(current ?? autoFormFromSettings(autoSettings)), ...patch }))
   }
 
+  /* ------------------------- overview navigation ------------------------- */
+
+  const backToOverview = () => {
+    if (editor?.dirty && typeof window !== 'undefined' && !window.confirm('当前记忆有未保存更改，返回概览会保留草稿但不会自动保存。继续吗？')) return
+    setView('overview')
+  }
+
+  const closeSetup = () => {
+    setShowSetup(false)
+    setConfigError(null)
+    setTimeout(() => {
+      const root = panelRef.current
+      if (!root) return
+      const selector = meta?.configured ? '[data-nwm-action="edit-config"]' : '[data-nwm-action="setup-root"]'
+      const target = root.querySelector(selector) as HTMLElement | null
+      if (target) {
+        try {
+          target.focus({ preventScroll: true })
+        } catch {
+          // Focus restoration is best effort.
+        }
+      }
+    }, 0)
+  }
+
+  const openMemories = (filter: MemoryCategoryFilter, focusSelector: string) => {
+    returnFocusRef.current = focusSelector
+    setCategoryFilter(filter)
+    setScopeFilter('all')
+    setStatusFilter('active')
+    setQuery('')
+    setSearchResult(null)
+    setSearchError(null)
+    if (!editor?.dirty) {
+      setEditor(null)
+      setEditorError(null)
+    }
+    setTab('memories')
+    setView('workspace')
+  }
+
+  const openPendingProposals = () => {
+    returnFocusRef.current = '[data-nwm-stat="pending"]'
+    setTab('proposals')
+    setView('workspace')
+  }
+
+  const openUpdates = () => {
+    returnFocusRef.current = '[data-nwm-entry="updates"]'
+    setView('updates')
+  }
+
+  const openDocumentFromUpdates = (id: string) => {
+    if (editor?.dirty && typeof window !== 'undefined' && !window.confirm('当前记忆有未保存更改，打开其他条目将离开当前草稿。继续吗？')) return
+    setSelectedId(id)
+    setEditor(null)
+    setEditorError(null)
+    setCategoryFilter('all')
+    setScopeFilter('all')
+    setStatusFilter('all')
+    setQuery('')
+    setSearchResult(null)
+    setSearchError(null)
+    setHistory(null)
+    setHistoryError(null)
+    setTab('memories')
+    setView('workspace')
+  }
+
+  const openTracesFromUpdates = () => {
+    setTab('traces')
+    setView('workspace')
+  }
+
+  const openSettings = () => {
+    setConfigError(null)
+    setShowSetup(false)
+    setView('settings')
+  }
+
+  const workspaceTabs: Tab[] = ['memories', 'proposals', 'traces']
+  const onWorkspaceTabKeyDown = (event: any, current: Tab) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return
+    const index = workspaceTabs.indexOf(current)
+    let nextIndex = index
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % workspaceTabs.length
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + workspaceTabs.length) % workspaceTabs.length
+    else if (event.key === 'Home') nextIndex = 0
+    else nextIndex = workspaceTabs.length - 1
+    event.preventDefault()
+    const next = workspaceTabs[nextIndex]
+    setTab(next)
+    if (typeof document !== 'undefined') {
+      const target = document.querySelector(`[data-nwm-tab="${next}"]`) as HTMLElement | null
+      if (target) {
+        try {
+          target.focus()
+        } catch {
+          // Focus movement is best effort.
+        }
+      }
+    }
+  }
+
+  const handleRootKeyDown = (event: any) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return
+    if (showSetup) {
+      event.preventDefault()
+      closeSetup()
+      return
+    }
+    if (view === 'overview') return
+    if (view === 'workspace' && editor) {
+      if (editor.dirty) return
+      event.preventDefault()
+      setEditor(null)
+      setEditorError(null)
+      return
+    }
+    event.preventDefault()
+    backToOverview()
+  }
+
+  useEffect(() => {
+    const root = panelRef.current
+    if (!root) return
+    if (view === 'overview') {
+      const selector = returnFocusRef.current
+      if (!selector) return
+      returnFocusRef.current = null
+      const target = root.querySelector(selector) as HTMLElement | null
+      if (target) {
+        try {
+          target.focus({ preventScroll: true })
+        } catch {
+          // Focus restoration is best effort.
+        }
+      }
+      return
+    }
+    if (view === 'workspace' && editor && !editor.loading) {
+      const title = root.querySelector('[data-nwm-field="title"]') as HTMLElement | null
+      if (title) {
+        try {
+          title.focus({ preventScroll: true })
+        } catch {
+          // Focus restoration is best effort.
+        }
+        return
+      }
+    }
+    const back = root.querySelector('[data-nwm-secondary-back]') as HTMLElement | null
+    if (back) {
+      try {
+        back.focus({ preventScroll: true })
+      } catch {
+        // Focus restoration is best effort.
+      }
+    }
+  }, [view])
+
+  useEffect(() => {
+    if (!showSetup) return
+    const timer = setTimeout(() => {
+      const root = panelRef.current
+      if (!root) return
+      const target = (root.querySelector('[data-nwm-field="data-root"]') ??
+        root.querySelector('[data-nwm-setup] button:not([disabled])')) as HTMLElement | null
+      if (target) {
+        try {
+          target.focus({ preventScroll: true })
+        } catch {
+          // Focus restoration is best effort.
+        }
+      }
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [showSetup])
+
   return (
     <div
       ref={panelRef}
@@ -1432,77 +1647,129 @@ function MemoryPanel() {
       data-workbench-memory-panel=""
       data-nwm-root-source={meta?.rootSource ?? undefined}
       data-nwm-root-locked={meta?.rootLocked === true ? '' : undefined}
+      onKeyDown={handleRootKeyDown}
     >
-      <div className="nwm-frame">
-        <header className="nwm-hero">
-          <div className="nwm-hero__title">
-            <span className="nwm-hero__mark" aria-hidden="true">
-              <MemoryGlyph size={22} />
-            </span>
-            <div>
-              <h1>记忆</h1>
-              <p>MyBrain 唯一正式库 · No996 Memory Engine · 当前空间实时数据</p>
-            </div>
-          </div>
-          <div className="nwm-hero__actions">
-            {configured ? (
-              <button type="button" className="nwm-btn nwm-btn--ghost" onClick={startCreate} disabled={!snapshot}>
-                <PlusGlyph /> 新建记忆
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="nwm-btn nwm-btn--ghost"
-              onClick={() => void manualRefresh()}
-              disabled={loading || refreshing || Boolean(metaError)}
-            >
-              <RefreshGlyph /> {refreshing ? '刷新中…' : '刷新'}
-            </button>
-          </div>
-        </header>
-
+      <div className={`nwm-frame${overviewFrame ? ' nwm-frame--overview' : ''}`}>
         {loading ? (
-          <div className="nwm-loading" role="status">
-            <span className="nwm-spinner" aria-hidden="true" />
-            正在连接当前空间的记忆数据根…
-          </div>
+          <MemoryLoadingView />
         ) : metaError ? (
-          <div className="nwm-blocker" role="alert">
-            <p className="nwm-blocker__title">记忆未连接</p>
-            <p className="nwm-blocker__text">{metaError}</p>
-            <button type="button" className="nwm-btn nwm-btn--primary" onClick={() => void boot()}>
-              重试
-            </button>
-          </div>
+          <MemoryErrorView title="记忆未连接" message={metaError} onRetry={() => void boot()} />
         ) : !configured ? (
-          meta?.rootLocked === true ? (
-            <SetupView meta={meta} locked />
+          showSetup ? (
+            <SetupView
+              meta={meta}
+              locked={meta?.rootLocked === true}
+              busy={configBusy}
+              error={configError}
+              onSave={(value) => void submitConfig(value)}
+              onCancel={closeSetup}
+            />
           ) : (
-            <SetupView meta={meta} busy={configBusy} error={configError} onSave={(value) => void submitConfig(value)} />
+            <MemoryUnconfiguredView
+              locked={meta?.rootLocked === true}
+              onOpenSetup={() => {
+                setConfigError(null)
+                setShowSetup(true)
+              }}
+            />
           )
         ) : loadError && !snapshot ? (
-          <div className="nwm-blocker" role="alert">
-            <p className="nwm-blocker__title">读取正式记忆库失败</p>
-            <p className="nwm-blocker__text">{loadError}</p>
-            <button type="button" className="nwm-btn nwm-btn--primary" onClick={() => void refreshData(true)}>
-              重试
-            </button>
-          </div>
+          <MemoryErrorView title="读取正式记忆库失败" message={loadError} onRetry={() => void refreshData(true)} />
+        ) : view === 'overview' ? (
+          <MemoryOverview
+            model={overviewModel}
+            canCreate={Boolean(snapshot)}
+            onStartCreate={startCreate}
+            onOpenEntries={() => openMemories('all', '[data-nwm-stat="entries"]')}
+            onOpenCases={() => openMemories('case', '[data-nwm-stat="cases"]')}
+            onOpenPending={openPendingProposals}
+            onOpenCategory={(key: MemoryCategoryKey) => openMemories(key, `[data-nwm-category="${key}"]`)}
+            onOpenUpdates={openUpdates}
+            refreshError={loadError}
+            onRetry={() => void refreshData(true)}
+            notice={notice}
+          />
+        ) : view === 'updates' ? (
+          <>
+            <MemoryUpdatesView
+              model={overviewModel}
+              onBack={backToOverview}
+              onOpenDocument={openDocumentFromUpdates}
+              onOpenTraces={openTracesFromUpdates}
+              onOpenSettings={openSettings}
+              onRetry={() => void refreshData(true)}
+            />
+            {loadError ? (
+              <div className="nwm-notice nwm-notice--error" role="alert">
+                <span>刷新失败：{loadError}</span>
+                <button type="button" className="nwm-link" onClick={() => void refreshData(true)}>
+                  重试
+                </button>
+              </div>
+            ) : null}
+          </>
         ) : (
           <>
-            {showSetup && meta?.rootLocked === false ? (
+            <MemorySecondaryHeader
+              title={
+                view === 'settings'
+                  ? '数据根与设置'
+                  : tab === 'memories'
+                    ? '记忆条目'
+                    : tab === 'proposals'
+                      ? '待确认记忆'
+                      : '召回与自动记忆'
+              }
+              subtitle={
+                view === 'settings'
+                  ? '连接位置、引擎状态与写入边界；停用或卸载插件不会删除已有数据。'
+                  : tab === 'memories'
+                    ? '搜索、查看详情、版本历史与作用范围'
+                    : tab === 'proposals'
+                      ? '接受后才写入正式记忆，拒绝不会修改正式库'
+                      : '原生每轮证据、自动记忆设置与旧引擎只读审计'
+              }
+              onBack={backToOverview}
+              actions={
+                view === 'settings' ? (
+                  <button type="button" className="nwm-btn nwm-btn--ghost" onClick={openTracesFromUpdates} data-nwm-settings-open-traces="">
+                    召回与自动记忆
+                  </button>
+                ) : (
+                  <>
+                    {tab === 'memories' ? (
+                      <button type="button" className="nwm-btn nwm-btn--primary" onClick={startCreate} disabled={!snapshot}>
+                        <PlusGlyph /> 新建记忆
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="nwm-btn nwm-btn--ghost"
+                      onClick={() => void manualRefresh()}
+                      disabled={loading || refreshing || Boolean(metaError)}
+                    >
+                      <RefreshGlyph /> {refreshing ? '刷新中…' : '刷新'}
+                    </button>
+                    <button type="button" className="nwm-btn nwm-btn--ghost" onClick={openSettings} data-nwm-open-settings="">
+                      数据根与设置
+                    </button>
+                  </>
+                )
+              }
+            />
+
+            {view === 'settings' && showSetup && meta?.rootLocked === false ? (
               <SetupView
                 meta={meta}
                 busy={configBusy}
                 error={configError}
                 onSave={(value) => void submitConfig(value)}
-                onCancel={() => {
-                  setShowSetup(false)
-                  setConfigError(null)
-                }}
+                onCancel={closeSetup}
               />
             ) : null}
 
+            {view === 'settings' ? (
+              <>
             {/* ---------------------------- status strip --------------------------- */}
             <section className="nwm-status" aria-label="当前数据根与引擎状态">
               <div
@@ -1623,6 +1890,8 @@ function MemoryPanel() {
                 官方对话的原生每轮自动记忆已由本插件接入：本面板真实直连 MyBrain、No996 Memory Engine 与原生自动记忆状态，可读可写正式库；右栏的“本轮原生自动记忆”分别展示检索命中、已组装、已实际携带与回答引用，不把组装当成实际携带。规则短摘记仅私有短期保存、不写正式库；归集到知识库默认关闭且仍需按会话开启，只进 03 收集箱待确认。跨 HOME 全局共享未启用，本插件不读取其他 HOME 的 MyBrain。
               </span>
             </div>
+              </>
+            ) : null}
 
             {notice ? (
               <div className="nwm-notice" role="status">
@@ -1641,25 +1910,33 @@ function MemoryPanel() {
               </div>
             ) : null}
 
+            {view === 'workspace' ? (
+              <>
             {/* ------------------------------- tabs ------------------------------ */}
             <div className="nwm-tabs" role="tablist" aria-label="记忆视图">
               <button
+                id="nwm-tab-memories"
                 type="button"
                 role="tab"
                 aria-selected={tab === 'memories'}
+                tabIndex={tab === 'memories' ? 0 : -1}
                 data-nwm-tab="memories"
                 className={`nwm-tab ${tab === 'memories' ? 'is-active' : ''}`}
                 onClick={() => setTab('memories')}
+                onKeyDown={(event) => onWorkspaceTabKeyDown(event, 'memories')}
               >
                 记忆条目 <span className="nwm-tab__count">{documents.length}</span>
               </button>
               <button
+                id="nwm-tab-proposals"
                 type="button"
                 role="tab"
                 aria-selected={tab === 'proposals'}
+                tabIndex={tab === 'proposals' ? 0 : -1}
                 data-nwm-tab="proposals"
                 className={`nwm-tab ${tab === 'proposals' ? 'is-active' : ''}`}
                 onClick={() => setTab('proposals')}
+                onKeyDown={(event) => onWorkspaceTabKeyDown(event, 'proposals')}
               >
                 待确认{' '}
                 <span className={`nwm-tab__count ${pendingProposals.length > 0 ? 'is-hot' : ''}`}>
@@ -1667,12 +1944,15 @@ function MemoryPanel() {
                 </span>
               </button>
               <button
+                id="nwm-tab-traces"
                 type="button"
                 role="tab"
                 aria-selected={tab === 'traces'}
+                tabIndex={tab === 'traces' ? 0 : -1}
                 data-nwm-tab="traces"
                 className={`nwm-tab ${tab === 'traces' ? 'is-active' : ''}`}
                 onClick={() => setTab('traces')}
+                onKeyDown={(event) => onWorkspaceTabKeyDown(event, 'traces')}
               >
                 召回记录 <span className="nwm-tab__count">只读</span>
               </button>
@@ -1694,6 +1974,23 @@ function MemoryPanel() {
                     {searching ? <span className="nwm-spinner nwm-spinner--sm" aria-hidden="true" /> : null}
                   </label>
                   <div className="nwm-filters">
+                    <label className="nwm-select">
+                      <span>分类</span>
+                      <select
+                        value={categoryFilter}
+                        onChange={(event) => setCategoryFilter(event.target.value as MemoryCategoryFilter)}
+                        aria-label="按分类筛选"
+                        data-nwm-field="category"
+                      >
+                        <option value="all">全部分类</option>
+                        <option value="profile">个人档案</option>
+                        <option value="preference">个人偏好</option>
+                        <option value="business">业务知识</option>
+                        <option value="experience">能力经验</option>
+                        <option value="case">优秀案例</option>
+                        <option value="uncategorized">未分类</option>
+                      </select>
+                    </label>
                     <label className="nwm-select">
                       <span>范围</span>
                       <select value={scopeFilter} onChange={(event) => setScopeFilter(event.target.value as any)} aria-label="按作用域筛选">
@@ -1742,14 +2039,41 @@ function MemoryPanel() {
                         {hasQuery
                           ? searching
                             ? '搜索中…'
-                            : `搜索“${query.trim()}” · ${searchResult?.total ?? listItems.length} 条`
+                            : `搜索“${query.trim()}” · ${categoryFilter === 'all' ? (searchResult?.total ?? listItems.length) : listItems.length} 条`
                           : `共 ${filteredDocuments.length} 条`}
                       </span>
+                      {categoryFilter !== 'all' ? (
+                        <span className="nwm-filter-chip" data-nwm-category-chip={categoryFilter}>
+                          分类：{memoryCategoryLabel(categoryFilter)}
+                          <button
+                            type="button"
+                            className="nwm-link"
+                            onClick={() => setCategoryFilter('all')}
+                            data-nwm-clear-category=""
+                          >
+                            查看全部
+                          </button>
+                        </span>
+                      ) : null}
                       {hasQuery && searchResult ? <span className="nwm-muted">服务端搜索 · {searchResult.mode === 'history' ? '含历史' : '当前版本'}</span> : null}
                     </div>
                     {listItems.length === 0 ? (
                       hasQuery && !searching ? (
-                        <EmptyBlock title="没有匹配的记忆" hint="换一个关键词，或调整范围 / 状态筛选。" />
+                        <EmptyBlock
+                          title="没有匹配的记忆"
+                          hint={
+                            categoryFilter !== 'all'
+                              ? `当前分类「${memoryCategoryLabel(categoryFilter)}」内没有匹配；可以清除分类限定或换关键词。`
+                              : '换一个关键词，或调整范围 / 状态筛选。'
+                          }
+                          action={
+                            categoryFilter !== 'all' ? (
+                              <button type="button" className="nwm-btn nwm-btn--ghost" onClick={() => setCategoryFilter('all')}>
+                                在全部条目中搜索
+                              </button>
+                            ) : undefined
+                          }
+                        />
                       ) : documents.length === 0 ? (
                         <EmptyBlock
                           title="当前数据根还没有记忆条目"
@@ -1757,6 +2081,16 @@ function MemoryPanel() {
                           action={
                             <button type="button" className="nwm-btn nwm-btn--primary" onClick={startCreate}>
                               <PlusGlyph /> 新建第一条记忆
+                            </button>
+                          }
+                        />
+                      ) : categoryFilter !== 'all' ? (
+                        <EmptyBlock
+                          title={`「${memoryCategoryLabel(categoryFilter)}」分类下没有条目`}
+                          hint="未分类或自定义模板的记忆可以在「全部条目」找回，也可以切换分类或状态筛选。"
+                          action={
+                            <button type="button" className="nwm-btn nwm-btn--ghost" onClick={() => setCategoryFilter('all')}>
+                              查看全部条目
                             </button>
                           }
                         />
@@ -2656,15 +2990,19 @@ function MemoryPanel() {
                 </section>
               </div>
             ) : null}
+              </>
+            ) : null}
 
-            <footer className="nwm-footer">
-              <span>
-                插件 <code>{meta?.plugin?.name ?? name}</code> v{meta?.plugin?.version ?? '0.1.0'} · 官方 DSH Web Host / Client
-              </span>
-              <span>
-                数据归属：仅当前数据根内 <code>MyBrain/</code> 与 <code>workbench/memory-engine/state.json</code>；停用或卸载插件不会删除数据。
-              </span>
-            </footer>
+            {view === 'settings' ? (
+              <footer className="nwm-footer">
+                <span>
+                  插件 <code>{meta?.plugin?.name ?? name}</code> v{meta?.plugin?.version ?? '0.1.0'} · 官方 DSH Web Host / Client
+                </span>
+                <span>
+                  数据归属：仅当前数据根内 <code>MyBrain/</code> 与 <code>workbench/memory-engine/state.json</code>；停用或卸载插件不会删除数据。
+                </span>
+              </footer>
+            ) : null}
           </>
         )}
       </div>

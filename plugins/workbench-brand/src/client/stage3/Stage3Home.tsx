@@ -1,35 +1,55 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import {
   adoptTemplate,
   directMemberPrompt,
   getStage3State,
   getTeamProjection,
+  getStage3BindingsState,
   getTemplates,
   readRootSessions,
+  resolveStage3Bindings,
   type NativeMember,
   type NativeTask,
   type SessionSummaryLite,
   type Stage3Role,
+  type Stage3ResolvedRoleLite,
   type Stage3State,
   type Stage3Template,
 } from './api.ts'
 import { Stage3Island } from './Stage3Island.tsx'
-import { CollaborationPanel } from './CollaborationPanel.tsx'
-import { ProvidersHomeSummary } from '../providers/ProvidersSection.tsx'
+import { BoardCanvas } from './boardCanvas.tsx'
+import { RoleDetail } from './boardDetail.tsx'
+import { GroupWork, TeamWork } from './groupWork.tsx'
+import { PAGE_TABS, openBusinessPage } from './boardEntries.ts'
+import boardCss from './board.css'
+import groupCss from './group.css'
 
-export type Stage3Mode = 'plane' | 'island' | 'group'
+export type Stage3Mode = 'plane' | 'island' | 'group' | 'team'
+
+/** Optional handle injected by the shell when the native chat dock is available. */
+export interface NativeChatDockLike {
+  getSnapshot?: () => { mode?: string; lastPresentation?: string }
+  open?: (options?: { presentation?: 'dock' | 'float'; opener?: HTMLElement | null }) => void
+  toggle?: (options?: { presentation?: 'dock' | 'float'; opener?: HTMLElement | null }) => void
+  close?: () => void
+}
 
 export interface Stage3HomeProps {
   openConversation: () => void
   openPlugins: () => void
   sessions?: any
   uiWorkspace?: { openSession?: (sessionId: string) => void } | null
+  /** Optional native chat container handle (07). Falls back to openConversation. */
+  chatDock?: NativeChatDockLike | null
+  /** Current isolated space id when provided by the shell. */
+  spaceId?: string | null
 }
 
-const MODE_LABELS: ReadonlyArray<{ id: Stage3Mode; label: string; hint: string }> = [
-  { id: 'plane', label: '平面指挥', hint: '看分工、依赖与任务' },
-  { id: 'island', label: '3D 工位', hint: '按七个工位定位岗位' },
-  { id: 'group', label: '工作群', hint: '看交接与请此人修改' },
+const MODE_LABELS: ReadonlyArray<{ id: Stage3Mode; label: string }> = [
+  { id: 'plane', label: '平面指挥' },
+  { id: 'island', label: '3D 空间' },
+  { id: 'group', label: '工作群' },
+  { id: 'team', label: '我的团队' },
 ]
 
 const STATUS_LABEL: Record<string, string> = {
@@ -40,49 +60,9 @@ const STATUS_LABEL: Record<string, string> = {
   ready: '就绪',
 }
 
-const SAMPLE_TASKS: Record<string, { title: string; detail: string }> = {
-  'ecommerce-launch': {
-    title: '给一款新茶做上新资料',
-    detail: '示例：产品策划定卖点，视觉统筹定方向，文案/详情/摄影/海报分别交付，总指挥汇总缺项与版本。',
-  },
-  'selfmedia-ops': {
-    title: '把一次新品发布改成三种内容',
-    detail: '示例：内容主编派发标题、图文与短视频脚本三个工位，只启动任务真正需要的岗位。',
-  },
-  'audience-insight': {
-    title: '为两类人群各做一套卖点和标题',
-    detail: '示例：人群研究标注样本与证据，产品研究核规格，渠道策划与创意验证交叉引用。',
-  },
-  'brand-delivery': {
-    title: '给新品做统一口径的海报、详情页与社媒稿',
-    detail: '示例：内容/设计主管分派，文案、主视觉、详情页交付，独立审核岗逐项核对后老板复核。',
-  },
-  'social-review': {
-    title: '根据上周反馈准备下周公众号和朋友圈草稿',
-    detail: '示例：数据与用户反馈汇合后，选题编辑定主题，再分发到公众号与朋友圈编辑。',
-  },
-}
-
 function errorText(error: unknown): string {
   if (error instanceof Error) return error.message
   return String(error ?? '未知错误')
-}
-
-function matchMember(role: Stage3Role, members: NativeMember[]): NativeMember | undefined {
-  if (!role.presetId) return undefined
-  return members.find((member) => member.agentPreset === role.presetId)
-}
-
-function safeRole(role: Stage3Role) {
-  const duty = role.duty ?? role.brief ?? '职责待补充'
-  return {
-    duty,
-    inputs: role.inputs ?? [],
-    outputs: role.outputs ?? [],
-    tools: role.tools ?? [],
-    acceptance: role.acceptance ?? [],
-    handoffTo: role.handoffTo ?? [],
-  }
 }
 
 /** A real owner change observed between two consecutive official projections. */
@@ -167,100 +147,67 @@ function detectOwnerTransfer(
   return candidates[0]
 }
 
-interface NodePosition {
-  role: Stage3Role
-  x: number
-  y: number
-}
-
-function layoutNodes(template: Stage3Template): NodePosition[] {
-  const roles = template.roles ?? []
-  const width = 760
-  const leadIndex = roles.findIndex((role) => role.lead)
-  const lead = leadIndex >= 0 ? roles[leadIndex] : roles[0]
-  const rest = roles.filter((role) => role !== lead)
-  const columns = rest.length <= 4 ? 2 : 3
-  const rows = Math.max(1, Math.ceil(rest.length / columns))
-  const positions: NodePosition[] = []
-  if (lead) positions.push({ role: lead, x: width / 2, y: 52 })
-  rest.forEach((role, index) => {
-    const column = index % columns
-    const row = Math.floor(index / columns)
-    const slotWidth = width / columns
-    positions.push({
-      role,
-      x: slotWidth * column + slotWidth / 2,
-      y: 200 + row * 118 + (rows > 1 && column === columns - 1 && rest.length % columns === 1 ? 0 : 0),
-    })
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        : false
+    } catch {
+      return false
+    }
   })
-  return positions
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setReduced(media.matches)
+    update()
+    try {
+      media.addEventListener('change', update)
+      return () => media.removeEventListener('change', update)
+    } catch {
+      return undefined
+    }
+  }, [])
+  return reduced
 }
 
-function NodeCard({
-  role,
-  member,
-  selected,
-  onSelect,
-  onOpenMember,
-  compact = false,
-}: {
-  role: Stage3Role
-  member?: NativeMember
-  selected: boolean
-  onSelect: () => void
-  onOpenMember?: () => void
-  compact?: boolean
-}) {
-  return (
-    <div
-      className={`no996-s3-node${selected ? ' is-selected' : ''}${compact ? ' is-compact' : ''}`}
-      data-stage3-role-node={role.id}
-      data-stage3-selected={selected ? 'true' : 'false'}
-    >
-      <button
-        type="button"
-        className="no996-s3-node__main"
-        onClick={onSelect}
-        aria-pressed={selected}
-        aria-label={`选择岗位 ${role.name}`}
-      >
-        <span className="no996-s3-node__avatar" aria-hidden="true">{role.name.slice(0, 1)}</span>
-        <span className="no996-s3-node__text">
-          <strong>{role.name}</strong>
-          <small>{member ? `成员 ${member.label || member.name || member.id.slice(0, 8)}` : '预设岗位 · 未启动'}</small>
-        </span>
-        {role.reviewer ? <span className="no996-s3-tag no996-s3-tag--review">独立审核</span> : null}
-      </button>
-      {member && onOpenMember ? (
-        <button
-          type="button"
-          className="no996-s3-node__open"
-          onClick={onOpenMember}
-          data-stage3-open-member={member.id}
-          title={`打开与 ${member.label || member.name || '成员'} 的原生对话`}
-        >
-          对话
-        </button>
-      ) : null}
-    </div>
-  )
+function ViewIcon({ mode }: { mode: Stage3Mode }) {
+  switch (mode) {
+    case 'plane':
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="9" width="6" height="6" rx="1.5" /><rect x="15" y="4" width="6" height="5" rx="1.5" /><rect x="15" y="15" width="6" height="5" rx="1.5" /><path d="M9 12h3M12 12V6.5h3M12 12v5.5h3" /></svg>
+    case 'island':
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></svg>
+    case 'group':
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z" /><path d="M8 9h8M8 12.5h5" /></svg>
+    case 'team':
+      return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3.5 19c.8-3.2 2.7-4.8 5.5-4.8s4.7 1.6 5.5 4.8M15 13.6c2.1.2 3.7 1.4 4.5 3.7" /></svg>
+  }
 }
 
-export function Stage3Home({ openConversation, openPlugins, sessions, uiWorkspace }: Stage3HomeProps) {
+export function Stage3Home({ openConversation, openPlugins, sessions, uiWorkspace, chatDock, spaceId }: Stage3HomeProps) {
   const [templates, setTemplates] = useState<Stage3Template[]>([])
   const [state, setState] = useState<Stage3State | null>(null)
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('')
   const [mode, setMode] = useState<Stage3Mode>('plane')
   const [selectedRoleId, setSelectedRoleId] = useState<string>('')
+  const [detailOpen, setDetailOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [adopting, setAdopting] = useState(false)
+  const adoptingRef = useRef(false)
   const [adoptError, setAdoptError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [showArchitectures, setShowArchitectures] = useState(false)
+  const [pagePanelOpen, setPagePanelOpen] = useState(false)
   const [rootSessions, setRootSessions] = useState<SessionSummaryLite[]>([])
   const [boundSessionId, setBoundSessionId] = useState<string>('')
   const [projection, setProjection] = useState<{ enabled: boolean; tasks: NativeTask[]; members: NativeMember[] } | null>(null)
+  const [routing, setRouting] = useState<{ status: 'idle' | 'loading' | 'ready' | 'error'; roles: Stage3ResolvedRoleLite[]; error: string | null }>({
+    status: 'idle',
+    roles: [],
+    error: null,
+  })
   const [projectionError, setProjectionError] = useState<string | null>(null)
   const [projectionLoading, setProjectionLoading] = useState(false)
   const [pendingTransfer, setPendingTransfer] = useState<Stage3TransferEvent | null>(null)
@@ -268,21 +215,57 @@ export function Stage3Home({ openConversation, openPlugins, sessions, uiWorkspac
   const [instruction, setInstruction] = useState('')
   const [delivery, setDelivery] = useState<'queue' | 'steer'>('queue')
   const [sending, setSending] = useState(false)
+  const sendingRef = useRef(false)
   const [promptReceipt, setPromptReceipt] = useState<string | null>(null)
   const [promptError, setPromptError] = useState<string | null>(null)
+  const [pageNotice, setPageNotice] = useState<string | null>(null)
   const aliveRef = useRef(true)
   const loadSeqRef = useRef(0)
   const projectionSeqRef = useRef(0)
+  const routingSeqRef = useRef(0)
+  const membersRef = useRef<NativeMember[]>([])
   const previousProjectionRef = useRef<ProjectionBaseline | null>(null)
   const pendingTransferRef = useRef<Stage3TransferEvent | null>(null)
   const transferSeqRef = useRef(0)
   const templateRef = useRef<{ id: string; roles: Stage3Role[] }>({ id: '', roles: [] })
   const modeButtonRefs = useRef<Partial<Record<Stage3Mode, HTMLButtonElement | null>>>({})
+  const archWrapRef = useRef<HTMLDivElement>(null)
+  const archTriggerRef = useRef<HTMLButtonElement>(null)
+  const pageWrapRef = useRef<HTMLDivElement>(null)
+  const pageTriggerRef = useRef<HTMLButtonElement>(null)
+  const detailCloseRef = useRef<HTMLButtonElement>(null)
+  const detailReturnFocusRef = useRef<HTMLElement | null>(null)
+  const reducedMotion = usePrefersReducedMotion()
+
+  // The board/group stylesheets are plugin-owned and injected only while the
+  // home is mounted, so disabling the brand plugin leaves no styles behind.
+  useLayoutEffect(() => {
+    if (typeof document === 'undefined') return undefined
+    const boardStyle = document.createElement('style')
+    boardStyle.setAttribute('data-no996-board', '')
+    boardStyle.textContent = boardCss
+    const groupStyle = document.createElement('style')
+    groupStyle.setAttribute('data-no996-group', '')
+    groupStyle.textContent = groupCss
+    document.head.appendChild(boardStyle)
+    document.head.appendChild(groupStyle)
+    return () => {
+      boardStyle.remove()
+      groupStyle.remove()
+    }
+  }, [])
 
   useEffect(() => {
     aliveRef.current = true
     return () => { aliveRef.current = false }
   }, [])
+
+  // Notices are short-lived confirmations; errors stay until resolved/dismissed.
+  useEffect(() => {
+    if (!notice) return undefined
+    const timer = window.setTimeout(() => setNotice(null), 6000)
+    return () => window.clearTimeout(timer)
+  }, [notice])
 
   const loadBootstrap = useCallback(async () => {
     const seq = ++loadSeqRef.current
@@ -314,20 +297,81 @@ export function Stage3Home({ openConversation, openPlugins, sessions, uiWorkspac
     [templates, state?.adoptedTemplateId],
   )
   const isPreview = !state?.adoptedTemplateId || state.adoptedTemplateId !== selectedTemplateId
-  const roles = selectedTemplate?.roles ?? []
+  const roles = useMemo(() => selectedTemplate?.roles ?? [], [selectedTemplate])
   templateRef.current = { id: selectedTemplateId, roles }
   const selectedRole = roles.find((role) => role.id === selectedRoleId) ?? roles.find((role) => role.lead) ?? roles[0] ?? null
   const members = projection?.members ?? []
   const tasks = projection?.tasks ?? []
-  const matchedMemberIds = useMemo(() => {
-    const ids = new Set<string>()
-    for (const role of roles) {
-      const member = matchMember(role, members)
-      if (member) ids.add(member.id)
+  membersRef.current = members
+  const membersKey = useMemo(
+    () => members.map((member) => `${member.id}:${member.agentPreset ?? ''}:${member.mode ?? ''}`).join('|'),
+    [members],
+  )
+
+  // Explicit binding resolution (10-routing): preview/unadopted/stale/ambiguous
+  // states come back unbound; UI never fabricates a member binding from the
+  // legacy preset equality or member array order.
+  useEffect(() => {
+    const seq = ++routingSeqRef.current
+    if (!boundSessionId || !selectedTemplate || isPreview || projection?.enabled !== true || membersKey.length === 0) {
+      setRouting({ status: 'idle', roles: [], error: null })
+      return undefined
     }
-    return ids
-  }, [roles, members])
-  const unassignedMembers = members.filter((member) => !matchedMemberIds.has(member.id))
+    const controller = new AbortController()
+    setRouting((previous) => ({ status: previous.status === 'ready' ? 'ready' : 'loading', roles: previous.status === 'ready' ? previous.roles : [], error: null }))
+    void (async () => {
+      try {
+        const bindings = await getStage3BindingsState(controller.signal)
+        if (!aliveRef.current || seq !== routingSeqRef.current) return
+        const resolution = await resolveStage3Bindings({
+          spaceId: spaceId ?? bindings.spaceId,
+          rootSessionId: boundSessionId,
+          rootGeneration: typeof bindings.rootGeneration === 'number' ? bindings.rootGeneration : 0,
+          organizationId: bindings.organization?.organizationId ?? '',
+          templateId: selectedTemplate.id,
+          adopted: true,
+          members: membersRef.current.map((member) => ({
+            id: member.id,
+            agentPreset: member.agentPreset,
+            origin: member.mode,
+            mode: member.mode,
+            name: member.name,
+            label: member.label,
+          })),
+        }, controller.signal)
+        if (!aliveRef.current || seq !== routingSeqRef.current) return
+        const resolved = (Array.isArray(resolution.roles) ? resolution.roles : []).filter((role) =>
+          role && typeof role.roleId === 'string'
+          && role.templateId === selectedTemplate.id
+          && role.rootSessionId === boundSessionId,
+        )
+        setRouting({ status: 'ready', roles: resolved, error: null })
+      } catch (error) {
+        if (controller.signal.aborted || !aliveRef.current || seq !== routingSeqRef.current) return
+        setRouting({ status: 'error', roles: [], error: errorText(error) })
+      }
+    })()
+    return () => controller.abort()
+  }, [boundSessionId, selectedTemplate, isPreview, projection?.enabled, membersKey, spaceId])
+
+  const boundMembers = useMemo(() => {
+    const map: Record<string, NativeMember> = {}
+    if (routing.status !== 'ready') return map
+    const usedMembers = new Set<string>()
+    for (const role of roles) {
+      const resolved = routing.roles.find((item) => item.roleId === role.id)
+      if (!resolved || resolved.status !== 'bound' || !resolved.memberId) continue
+      if (usedMembers.has(resolved.memberId)) continue
+      const member = members.find((item) => item.id === resolved.memberId)
+      if (!member) continue
+      usedMembers.add(member.id)
+      map[role.id] = member
+    }
+    return map
+  }, [routing, roles, members])
+  const boundMemberIds = useMemo(() => new Set(Object.values(boundMembers).map((member) => member.id)), [boundMembers])
+  const unassignedMembers = routing.status === 'ready' ? members.filter((member) => !boundMemberIds.has(member.id)) : []
+  const selectedMember = selectedRole ? boundMembers[selectedRole.id] : undefined
 
   const clearTransferState = useCallback(() => {
     previousProjectionRef.current = null
@@ -348,6 +392,19 @@ export function Stage3Home({ openConversation, openPlugins, sessions, uiWorkspac
       setSelectedRoleId((roles.find((role) => role.lead) ?? roles[0]).id)
     }
   }, [roles, selectedRoleId])
+
+  useEffect(() => {
+    if (selectedRole) return
+    setDetailOpen(false)
+  }, [selectedRole])
+
+  useEffect(() => {
+    if (!detailOpen) return
+    const frame = window.requestAnimationFrame(() => {
+      try { detailCloseRef.current?.focus() } catch { /* ignore */ }
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [detailOpen, selectedRole?.id])
 
   const refreshSessions = useCallback(() => {
     const next = readRootSessions(sessions)
@@ -472,18 +529,29 @@ export function Stage3Home({ openConversation, openPlugins, sessions, uiWorkspac
     setAcceptedTransfer(current)
   }, [])
 
+  const closeArchitectures = useCallback((returnFocus = true) => {
+    setShowArchitectures(false)
+    if (returnFocus) {
+      window.requestAnimationFrame(() => {
+        try { archTriggerRef.current?.focus() } catch { /* ignore */ }
+      })
+    }
+  }, [])
+
   const selectTemplate = (templateId: string) => {
     setSelectedTemplateId(templateId)
     setNotice(null)
     setAdoptError(null)
+    setPageNotice(null)
+    setDetailOpen(false)
     const next = templates.find((template) => template.id === templateId)
     const nextRole = next?.roles.find((role) => role.lead) ?? next?.roles[0]
     setSelectedRoleId(nextRole?.id ?? '')
-    setShowArchitectures(false)
   }
 
   const onAdopt = async () => {
-    if (!selectedTemplateId || adopting) return
+    if (!selectedTemplateId || adopting || adoptingRef.current) return
+    adoptingRef.current = true
     setAdopting(true)
     setAdoptError(null)
     setNotice(null)
@@ -491,34 +559,108 @@ export function Stage3Home({ openConversation, openPlugins, sessions, uiWorkspac
       const result = await adoptTemplate(selectedTemplateId)
       if (!aliveRef.current) return
       setState(result.state)
-      setNotice(
-        result.changed
-          ? `已采用「${selectedTemplate?.name ?? selectedTemplateId}」并保存到当前空间，共 ${result.state.presetIds.length} 个岗位预设映射。预览不等于已启动成员或已发生模型调用。`
-          : `当前空间已采用「${selectedTemplate?.name ?? selectedTemplateId}」，未重复写入。`,
-      )
+      setNotice(result.changed
+        ? `已采用「${selectedTemplate?.name ?? selectedTemplateId}」`
+        : `「${selectedTemplate?.name ?? selectedTemplateId}」已经是当前架构`)
+      closeArchitectures()
     } catch (error) {
       if (aliveRef.current) setAdoptError(errorText(error))
     } finally {
+      adoptingRef.current = false
       if (aliveRef.current) setAdopting(false)
     }
   }
 
-  const sample = selectedTemplate ? SAMPLE_TASKS[selectedTemplate.id] : undefined
-  const detail = selectedRole ? safeRole(selectedRole) : null
-  const selectedMember = selectedRole ? matchMember(selectedRole, members) : undefined
-  const nodes = selectedTemplate ? layoutNodes(selectedTemplate) : []
-  const roleById = new Map(roles.map((role) => [role.id, role]))
+  // Esc closes the topmost floating layer and returns focus to its trigger.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (showArchitectures) {
+        event.preventDefault()
+        closeArchitectures()
+      } else if (pagePanelOpen) {
+        event.preventDefault()
+        setPagePanelOpen(false)
+        window.requestAnimationFrame(() => { try { pageTriggerRef.current?.focus() } catch { /* ignore */ } })
+      } else if (detailOpen) {
+        event.preventDefault()
+        setDetailOpen(false)
+        const target = detailReturnFocusRef.current
+        detailReturnFocusRef.current = null
+        window.requestAnimationFrame(() => { try { target?.focus?.() } catch { /* ignore */ } })
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [showArchitectures, pagePanelOpen, detailOpen, closeArchitectures])
+
+  // Click outside closes an open popover without stealing focus.
+  useEffect(() => {
+    if (!showArchitectures && !pagePanelOpen) return undefined
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null
+      if (!target) return
+      if (showArchitectures && archWrapRef.current && !archWrapRef.current.contains(target)) setShowArchitectures(false)
+      if (pagePanelOpen && pageWrapRef.current && !pageWrapRef.current.contains(target)) setPagePanelOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => document.removeEventListener('pointerdown', onPointerDown, true)
+  }, [showArchitectures, pagePanelOpen])
 
   useEffect(() => {
     setInstruction('')
     setPromptReceipt(null)
     setPromptError(null)
+    setPageNotice(null)
   }, [selectedRole?.id, selectedMember?.id])
+
+  const openDetail = useCallback((roleId: string, trigger?: HTMLElement | null) => {
+    setSelectedRoleId(roleId)
+    if (!detailOpen) {
+      const active = trigger ?? (typeof document !== 'undefined' ? document.activeElement as HTMLElement | null : null)
+      detailReturnFocusRef.current = active && active !== detailCloseRef.current ? active : null
+    }
+    setDetailOpen(true)
+  }, [detailOpen])
+
+  const closeDetail = useCallback(() => {
+    setDetailOpen(false)
+    const target = detailReturnFocusRef.current
+    detailReturnFocusRef.current = null
+    window.requestAnimationFrame(() => { try { target?.focus?.() } catch { /* ignore */ } })
+  }, [])
+
+  // Selecting a node in the canvas/island opens the on-demand detail sheet;
+  // selecting a member in the group/team lists only updates shared selection.
+  const handleBoardSelect = useCallback((roleId: string, trigger?: HTMLElement | null) => {
+    openDetail(roleId, trigger)
+  }, [openDetail])
+
+  const handlePlainSelect = useCallback((roleId: string) => {
+    setSelectedRoleId(roleId)
+  }, [])
+
+  const handleOpenPage = useCallback((pageId: string, roleId: string, source: 'node' | 'detail' = 'node') => {
+    const handled = openBusinessPage(pageId, {
+      roleId,
+      templateId: selectedTemplate?.id ?? '',
+      source,
+    })
+    if (handled) {
+      setPageNotice(null)
+      return
+    }
+    const label = PAGE_TABS[pageId] ?? '该页面'
+    const message = `「${label}」创作页尚未接入当前空间，可先在 AI 对话中准备草稿。`
+    setPageNotice(message)
+    setNotice(message)
+  }, [selectedTemplate?.id])
 
   const sendTargeted = async () => {
     const member = selectedMember
     const text = instruction.trim()
-    if (!member || text.length === 0 || sending) return
+    if (!member || text.length === 0 || sending || sendingRef.current) return
+    sendingRef.current = true
     setSending(true)
     setPromptError(null)
     setPromptReceipt(null)
@@ -531,16 +673,69 @@ export function Stage3Home({ openConversation, openPlugins, sessions, uiWorkspac
     } catch (sendError) {
       if (aliveRef.current) setPromptError(errorText(sendError))
     } finally {
+      sendingRef.current = false
       if (aliveRef.current) setSending(false)
     }
   }
+
+  const toggleConversation = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const opener = event.currentTarget
+    if (chatDock) {
+      try {
+        const mode = typeof chatDock.getSnapshot === 'function' ? chatDock.getSnapshot()?.mode : undefined
+        if ((mode === 'closed' || mode === undefined) && typeof chatDock.open === 'function') {
+          chatDock.open({ presentation: 'dock', opener })
+          return
+        }
+        if (mode !== 'closed' && typeof chatDock.close === 'function') {
+          chatDock.close()
+          return
+        }
+        if (typeof chatDock.toggle === 'function') {
+          chatDock.toggle({ presentation: 'dock', opener })
+          return
+        }
+      } catch {
+        // Fall back to the official main conversation when the dock is unavailable.
+      }
+    }
+    openConversation()
+  }
+
+  const stateValue = projectionError ? 'error' : projection?.enabled ? 'enabled' : boundSessionId ? 'disabled' : 'unbound'
+  const stateLabel = projectionError
+    ? '团队数据读取失败，可重试'
+    : projection?.enabled
+      ? `已读取团队数据：${members.length} 位成员，${tasks.length} 项共享任务`
+      : boundSessionId
+        ? '当前会话已准备，可继续工作'
+        : '尚未绑定主会话'
+
+  const islandBindings = routing.status === 'ready' ? routing.roles : []
+
+  const workSnapshot = useMemo(() => ({
+    status: projectionError ? 'error' : !boundSessionId ? 'unbound' : projectionLoading && !projection ? 'loading' : projection?.enabled ? 'ready' : 'disabled',
+    rootSessionId: boundSessionId,
+    templateId: selectedTemplate?.id ?? '',
+    ...(projectionError ? { error: projectionError } : {}),
+  }), [projectionError, boundSessionId, projectionLoading, projection, selectedTemplate?.id])
+
+  const selectRoleFromGroup = useCallback((roleId: string, trigger?: HTMLElement | null) => {
+    void trigger
+    setSelectedRoleId(roleId)
+  }, [])
+
+  const detailVisible = detailOpen && selectedRole !== null
 
   return (
     <section
       className="no996-wb no996-s3"
       data-no996-brand-root=""
       data-stage3-root=""
-      aria-label="不加班 · 工作台首页"
+      data-stage3-mode={mode}
+      data-stage3-bound-session={boundSessionId}
+      data-stage3-view={mode}
+      aria-label="不加班 · 总控台"
       data-stage3-transfer-pending={pendingTransfer ? 'true' : undefined}
       data-stage3-transfer-pending-seq={pendingTransfer ? pendingTransfer.seq : undefined}
       data-stage3-transfer-pending-from={pendingTransfer ? pendingTransfer.from : undefined}
@@ -554,123 +749,370 @@ export function Stage3Home({ openConversation, openPlugins, sessions, uiWorkspac
       data-stage3-transfer-from-role={acceptedTransfer ? acceptedTransfer.fromRoleId : undefined}
       data-stage3-transfer-to-role={acceptedTransfer ? acceptedTransfer.toRoleId : undefined}
     >
-      <div className="no996-s3__inner">
-        <header className="no996-s3__top">
-          <div className="no996-s3__titleBlock">
-            <span className="no996-s3__eyebrow">不加班 AI 工作台 · 首页</span>
-            <h1 className="no996-s3__title">{selectedTemplate?.name ?? (loading ? '正在读取组织架构…' : '工作台首页')}</h1>
-            <p className="no996-s3__sub">
-              {selectedTemplate?.tagline || selectedTemplate?.description || '一个团队、一块共享任务板、一条原生执行链。'}
-            </p>
-          </div>
-          <div className="no996-s3__topActions">
-            <button
-              type="button"
-              className="no996-s3__btn"
-              data-stage3-action="toggle-architectures"
-              aria-expanded={showArchitectures}
-              onClick={() => setShowArchitectures((value) => !value)}
-            >
-              {showArchitectures ? '收起架构' : '换架构'}
-            </button>
-            <button
-              type="button"
-              className="no996-s3__btn no996-s3__btn--primary"
-              data-stage3-action="adopt"
-              disabled={adopting || loading || !selectedTemplate}
-              onClick={() => void onAdopt()}
-            >
-              {adopting ? '保存中…' : state?.adoptedTemplateId === selectedTemplateId ? '已采用 · 当前架构' : '采用并生成岗位预设'}
-            </button>
-            <button type="button" className="no996-s3__btn no996-s3__btn--ghost" data-no996-action="open-plugins" onClick={openPlugins}>
-              管理插件
-            </button>
-          </div>
-        </header>
+      <div className="no996-s3__surface">
+        {/* Accessible page heading; visually hidden to keep the work surface immersive. */}
+        <h1 className="no996-s3__title no996-s3-srOnly">{selectedTemplate?.name ?? '总控台'}</h1>
 
-        <div className="no996-s3__banners">
-          <span
-            className={`no996-s3__badge${isPreview ? ' is-preview' : ' is-adopted'}`}
-            data-stage3-adoption={isPreview ? 'preview' : 'adopted'}
-          >
-            {isPreview ? '推荐预览 · 尚未采用' : '已采用 · 当前空间配置'}
-          </span>
-          {state?.adoptedTemplateId ? (
-            <span className="no996-s3__muted" data-stage3-adopted-name>
-              当前已采用：{adoptedTemplate?.name ?? state.adoptedTemplateId}
-            </span>
-          ) : (
-            <span className="no996-s3__muted">尚未采用任何架构；切架构只预览，不写配置也不启动模型。</span>
-          )}
-          <span className="no996-s3__muted">{roles.length} 个 AI 岗位 · 预设包映射 {state?.presetIds?.length ?? 0} 项（当前已采用）</span>
+        <div className="no996-s3__topLeft">
+          <div ref={archWrapRef} className="no996-s3__archWrap">
+            <button
+              ref={archTriggerRef}
+              type="button"
+              className="no996-s3__archTrigger"
+              data-stage3-action="toggle-architectures"
+              data-stage3-adoption={isPreview ? 'preview' : 'adopted'}
+              aria-haspopup="dialog"
+              aria-expanded={showArchitectures}
+              aria-label={`团队架构：${selectedTemplate?.name ?? '选择团队'}`}
+              title="切换团队架构"
+              onClick={() => setShowArchitectures((value) => {
+                const next = !value
+                if (next) setPagePanelOpen(false)
+                return next
+              })}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown' && !showArchitectures) {
+                  event.preventDefault()
+                  setShowArchitectures(true)
+                }
+              }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="4" rx="1.2" /><rect x="3" y="16" width="6" height="4" rx="1.2" /><rect x="15" y="16" width="6" height="4" rx="1.2" /><path d="M12 7v4M6 16v-2.5h12V16" /></svg>
+              <span className="no996-s3__archTriggerText">{selectedTemplate?.name ?? '选择团队'}</span>
+              <svg className="no996-s3__archTriggerChevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            {showArchitectures ? (
+              <div
+                className="no996-s3__archPop"
+                data-stage3-architectures=""
+                role="dialog"
+                aria-label="团队架构预览与选择"
+              >
+                <div className="no996-s3__archPopHead">
+                  <strong>团队架构</strong>
+                  <span>选择只预览，不自动派单</span>
+                </div>
+                <div className="no996-s3__archList" role="group" aria-label="五套团队架构">
+                  {templates.length === 0 ? (
+                    <p className="no996-s3__archEmpty">{loading ? '正在读取团队架构…' : '暂无可选架构'}</p>
+                  ) : templates.map((template) => {
+                    const selected = template.id === selectedTemplateId
+                    const adopted = state?.adoptedTemplateId === template.id
+                    return (
+                      <button
+                        key={template.id}
+                        type="button"
+                        className={`no996-s3__archCard${selected ? ' is-selected' : ''}${adopted ? ' is-adopted' : ''}`}
+                        data-stage3-template-card={template.id}
+                        aria-pressed={selected}
+                        onClick={() => selectTemplate(template.id)}
+                      >
+                        <span className="no996-s3__archTop">
+                          <strong>{template.name}</strong>
+                          <span className="no996-s3__archState">{adopted ? '已采用' : selected ? '预览中' : ''}</span>
+                        </span>
+                        <span className="no996-s3__archDesc">{template.tagline || template.description || ''}</span>
+                        <span className="no996-s3__archRoles">
+                          {(template.roles ?? []).map((role) => role.name).join(' · ')}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+                {adoptError ? (
+                  <div className="no996-s3__popError" role="alert" data-stage3-adopt-error="">
+                    <span>采用失败：{adoptError}</span>
+                    <button type="button" className="no996-s3__link" onClick={() => void onAdopt()}>重试</button>
+                  </div>
+                ) : null}
+                <div className="no996-s3__archFoot">
+                  <button
+                    type="button"
+                    className="no996-s3__btn no996-s3__btn--primary"
+                    data-stage3-action="adopt"
+                    disabled={adopting || loading || !selectedTemplate || state?.adoptedTemplateId === selectedTemplateId}
+                    onClick={() => void onAdopt()}
+                  >
+                    {adopting ? '保存中…' : state?.adoptedTemplateId === selectedTemplateId ? '当前已采用' : '采用此架构'}
+                  </button>
+                  <button
+                    type="button"
+                    className="no996-s3__btn no996-s3__btn--ghost"
+                    data-stage3-arch-manage=""
+                    onClick={() => {
+                      setMode('team')
+                      closeArchitectures(false)
+                    }}
+                  >
+                    管理团队
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
         </div>
 
-        <ProvidersHomeSummary />
-
-        {notice ? <div className="no996-s3__notice" role="status" data-stage3-notice="">{notice}</div> : null}
-        {adoptError ? <div className="no996-s3__error" role="alert" data-stage3-adopt-error="">采用失败：{adoptError}</div> : null}
-        {pendingTransfer ? (
+        <div className="no996-s3__main">
           <div
-            className="no996-s3__notice"
-            role="status"
-            aria-live="polite"
-            data-stage3-transfer-pending-note=""
-            data-stage3-transfer-note-seq={pendingTransfer.seq}
+            className={`no996-s3__stage no996-s3__stage--${mode}`}
+            data-stage3-mode={mode}
+            id="no996-s3-stage"
           >
-            观测到任务交接：{pendingTransfer.fromRoleName} → {pendingTransfer.toRoleName}（seq {pendingTransfer.seq}，尚未在 3D 工位确认展示；进入「3D 工位」后由小岛消费一次）
-          </div>
-        ) : null}
-        {acceptedTransfer ? (
-          <div
-            className="no996-s3__notice"
-            role="status"
-            aria-live="polite"
-            data-stage3-transfer-status=""
-            data-stage3-transfer-status-seq={acceptedTransfer.seq}
-          >
-            已观测任务交接：{acceptedTransfer.fromRoleName} → {acceptedTransfer.toRoleName}
-          </div>
-        ) : null}
-        {loadError ? (
-          <div className="no996-s3__error" role="alert" data-stage3-load-error="">
-            读取组织模板失败：{loadError}
-            <button type="button" className="no996-s3__link" onClick={() => void loadBootstrap()}>重试</button>
-          </div>
-        ) : null}
+            {mode === 'plane' ? (
+              <BoardCanvas
+                template={selectedTemplate}
+                roles={roles}
+                members={members}
+                boundMembers={boundMembers}
+                tasks={tasks}
+                selectedRoleId={selectedRole?.id}
+                loading={loading}
+                useReducedMotion={reducedMotion}
+                onSelectRole={handleBoardSelect}
+                onOpenMember={openMember}
+                onOpenConversation={openConversation}
+                onOpenTeam={(roleId) => {
+                  setSelectedRoleId(roleId)
+                  setMode('team')
+                }}
+                onOpenPage={(pageId, roleId) => handleOpenPage(pageId, roleId, 'node')}
+              />
+            ) : null}
 
-        {showArchitectures ? (
-          <div className="no996-s3__architectures" data-stage3-architectures="" role="group" aria-label="五套组织架构预览">
-            {templates.map((template) => (
+            {mode === 'island' ? (
+              <div className="no996-s3__islandWrap" data-stage3-island-wrap="">
+                <Stage3Island
+                  template={selectedTemplate}
+                  roles={roles}
+                  members={members}
+                  selectedRoleId={selectedRole?.id}
+                  isPreview={isPreview}
+                  onSelectRole={(roleId) => openDetail(roleId)}
+                  onOpenMember={openMember}
+                  transfer={pendingTransfer ?? undefined}
+                  onTransfer={acceptIslandTransfer}
+                  adopted={!isPreview}
+                  spaceId={spaceId ?? null}
+                  rootSessionId={boundSessionId}
+                  workSnapshot={workSnapshot}
+                  tasks={tasks}
+                  activity={{ runningSessionIds: rootSessions.filter((session) => session.running).map((session) => session.id) }}
+                  bindings={islandBindings}
+                  onRetryWork={() => { void refreshProjection() }}
+                />
+              </div>
+            ) : null}
+
+            {mode === 'group' ? (
+              <GroupWork
+                template={selectedTemplate}
+                templates={templates}
+                roles={roles}
+                members={members}
+                boundMembers={boundMembers}
+                tasks={tasks}
+                selectedRole={selectedRole}
+                selectedMember={selectedMember}
+                projectionEnabled={projection?.enabled === true}
+                projectionLoading={projectionLoading}
+                projectionError={projectionError}
+                boundSessionId={boundSessionId}
+                onSelectRole={selectRoleFromGroup}
+                onOpenMember={openMember}
+                onOpenConversation={openConversation}
+                onOpenDetail={openDetail}
+                onRefreshProjection={() => { void refreshProjection() }}
+              />
+            ) : null}
+
+            {mode === 'team' ? (
+              <TeamWork
+                template={selectedTemplate}
+                roles={roles}
+                members={members}
+                boundMembers={boundMembers}
+                tasks={tasks}
+                projectionEnabled={projection?.enabled === true}
+                projectionLoading={projectionLoading}
+                projectionError={projectionError}
+                boundSessionId={boundSessionId}
+                selectedRoleId={selectedRole?.id}
+                unassignedMembers={unassignedMembers.map((member) => member.label || member.name || '成员')}
+                onSelectRole={selectRoleFromGroup}
+                onOpenMember={openMember}
+                onOpenConversation={openConversation}
+                onOpenDetail={openDetail}
+                onOpenArchitectures={() => {
+                  setPagePanelOpen(false)
+                  setShowArchitectures(true)
+                }}
+                onRefreshProjection={() => { void refreshProjection() }}
+              />
+            ) : null}
+          </div>
+
+          {detailVisible && selectedRole ? (
+            <RoleDetail
+              role={selectedRole}
+              templateId={selectedTemplate?.id ?? ''}
+              member={selectedMember}
+              tasks={tasks}
+              projectionEnabled={projection?.enabled === true}
+              instruction={instruction}
+              delivery={delivery}
+              sending={sending}
+              receipt={promptReceipt}
+              error={promptError}
+              pageNotice={pageNotice}
+              closeButtonRef={detailCloseRef}
+              onInstructionChange={setInstruction}
+              onDeliveryChange={setDelivery}
+              onSend={() => { void sendTargeted() }}
+              onClose={closeDetail}
+              onOpenMember={openMember}
+              onOpenConversation={openConversation}
+              onOpenPage={(pageId) => handleOpenPage(pageId, selectedRole.id, 'detail')}
+            />
+          ) : null}
+        </div>
+
+        {/* Real status/projection hooks for assistive tech and existing tests; not visible. */}
+        <div className="no996-s3-srOnly" aria-live="polite">
+          <span data-stage3-team-state={stateValue} data-stage3-state-line="">{stateLabel}</span>
+          {boundSessionId ? <span data-stage3-bound-session-note={boundSessionId} aria-hidden="true" /> : null}
+        </div>
+
+        <div className="no996-s3__toasts" aria-live="polite">
+          {loadError ? (
+            <div className="no996-s3__toast is-error" role="alert" data-stage3-load-error="">
+              <span>读取团队架构失败：{loadError}</span>
+              <button type="button" className="no996-s3__link" onClick={() => void loadBootstrap()}>重试</button>
+            </div>
+          ) : null}
+          {projectionError ? (
+            <div className="no996-s3__toast is-error" role="alert" data-stage3-projection-error="">
+              <span>读取团队任务失败：{projectionError}</span>
+              <button type="button" className="no996-s3__link" onClick={() => { void refreshProjection() }}>重试</button>
+            </div>
+          ) : null}
+          {notice ? (
+            <div className="no996-s3__toast" role="status" data-stage3-notice="">
+              <span>{notice}</span>
+              <button type="button" className="no996-s3__toastClose" aria-label="关闭提示" onClick={() => setNotice(null)}>×</button>
+            </div>
+          ) : null}
+          {pendingTransfer ? (
+            <div
+              className="no996-s3__toast"
+              role="status"
+              data-stage3-transfer-pending-note=""
+              data-stage3-transfer-note-seq={pendingTransfer.seq}
+            >
+              <span>任务交接：{pendingTransfer.fromRoleName} → {pendingTransfer.toRoleName}</span>
+              <button type="button" className="no996-s3__link" onClick={() => setMode('island')}>到 3D 空间查看</button>
+            </div>
+          ) : null}
+          {acceptedTransfer ? (
+            <div
+              className="no996-s3__toast"
+              role="status"
+              data-stage3-transfer-status=""
+              data-stage3-transfer-status-seq={acceptedTransfer.seq}
+            >
+              <span>已交接：{acceptedTransfer.fromRoleName} → {acceptedTransfer.toRoleName}</span>
+            </div>
+          ) : null}
+          {routing.status === 'error' ? (
+            <div className="no996-s3__toast is-error" role="alert" data-stage3-routing-error="">
+              <span>成员身份校验失败：{routing.error}</span>
+              <button type="button" className="no996-s3__link" onClick={() => { void refreshProjection() }}>重试</button>
+            </div>
+          ) : null}
+        </div>
+
+        <footer className="no996-s3__hud">
+          <div className="no996-s3__hudLeft">
+            <div ref={pageWrapRef} className="no996-s3__pageWrap">
               <button
-                key={template.id}
+                ref={pageTriggerRef}
                 type="button"
-                className={`no996-s3__archCard${template.id === selectedTemplateId ? ' is-selected' : ''}`}
-                data-stage3-template-card={template.id}
-                onClick={() => selectTemplate(template.id)}
-                aria-pressed={template.id === selectedTemplateId}
+                className="no996-s3__hudPill"
+                data-stage3-action="page-panel"
+                aria-haspopup="dialog"
+                aria-expanded={pagePanelOpen}
+                onClick={() => setPagePanelOpen((value) => {
+                  const next = !value
+                  if (next) setShowArchitectures(false)
+                  return next
+                })}
               >
-                <span className="no996-s3__archTop">
-                  <strong>{template.name}</strong>
-                  <span>{template.aiCount ?? template.roles.length} 岗</span>
-                </span>
-                <span className="no996-s3__archDesc">{template.tagline || template.description}</span>
-                <span className="no996-s3__archMeta">
-                  {state?.adoptedTemplateId === template.id ? '当前已采用' : template.id === selectedTemplateId ? '正在预览' : '点击预览'}
-                </span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M9 9v11" /></svg>
+                <span>本页面板</span>
               </button>
-            ))}
+              {pagePanelOpen ? (
+                <div className="no996-s3__popover no996-s3__popover--up" role="dialog" aria-label="本页面板">
+                  <div className="no996-s3__popoverTitle">本页面板</div>
+                  <button
+                    type="button"
+                    className="no996-s3__menuItem"
+                    data-stage3-panel="open-conversation"
+                    onClick={() => { setPagePanelOpen(false); openConversation() }}
+                  >
+                    打开 AI 对话
+                  </button>
+                  <button
+                    type="button"
+                    className="no996-s3__menuItem"
+                    data-stage3-panel="refresh"
+                    onClick={() => { setPagePanelOpen(false); void refreshProjection() }}
+                  >
+                    刷新团队任务
+                  </button>
+                  <label className="no996-s3__sessionPick">
+                    <span>主会话</span>
+                    <select
+                      className="no996-s3__select"
+                      data-stage3-session-select=""
+                      value={boundSessionId}
+                      onChange={(event) => {
+                        setBoundSessionId(event.target.value)
+                        setProjection(null)
+                        setProjectionError(null)
+                        setPagePanelOpen(false)
+                      }}
+                      aria-label="选择绑定的主会话"
+                    >
+                      <option value="">未绑定</option>
+                      {rootSessions.map((session, index) => (
+                        <option key={session.id} value={session.id}>
+                          {(session.displayTitle || session.title || `对话 ${index + 1}`).slice(0, 40)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="no996-s3__menuItem"
+                    data-no996-action="open-plugins"
+                    onClick={() => { setPagePanelOpen(false); openPlugins() }}
+                  >
+                    管理插件
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </div>
-        ) : null}
 
-        <div className="no996-s3__toolbar">
-          <div className="no996-s3__modes" role="tablist" aria-label="三种展示模式">
+          <nav className="no996-s3__views" role="tablist" aria-label="工作台视图">
             {MODE_LABELS.map((item, index) => (
               <button
                 key={item.id}
                 type="button"
                 role="tab"
                 ref={(element) => { modeButtonRefs.current[item.id] = element }}
+                id={`no996-s3-tab-${item.id}`}
                 aria-selected={mode === item.id}
+                aria-controls="no996-s3-stage"
                 tabIndex={mode === item.id ? 0 : -1}
                 className={`no996-s3__mode${mode === item.id ? ' is-active' : ''}`}
                 data-stage3-mode-tab={item.id}
@@ -687,381 +1129,27 @@ export function Stage3Home({ openConversation, openPlugins, sessions, uiWorkspac
                   setMode(next.id)
                   modeButtonRefs.current[next.id]?.focus()
                 }}
-                title={item.hint}
               >
-                {item.label}
+                <ViewIcon mode={item.id} />
+                <span>{item.label}</span>
               </button>
             ))}
-          </div>
-          <div className="no996-s3__sessionBar">
-            <label className="no996-s3__sessionLabel">
-              <span>主会话</span>
-              <select
-                className="no996-s3__select"
-                data-stage3-session-select=""
-                value={boundSessionId}
-                onChange={(event) => { setBoundSessionId(event.target.value); setProjection(null); setProjectionError(null) }}
-                aria-label="选择绑定原生主会话"
-              >
-                <option value="">未绑定（仅预览，不读取任务）</option>
-                {rootSessions.map((session) => (
-                  <option key={session.id} value={session.id}>
-                    {(session.displayTitle || session.title || session.id).slice(0, 34)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="no996-s3__btn no996-s3__btn--small" onClick={openConversation} data-no996-action="open-conversation">
-              打开原生对话
+          </nav>
+
+          <div className="no996-s3__hudRight">
+            <button
+              type="button"
+              className="no996-s3__aiBtn"
+              data-no996-action="open-conversation"
+              data-stage3-action="open-conversation"
+              aria-label="AI 对话"
+              title="AI 对话"
+              onClick={toggleConversation}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z" /><path d="M8.5 9.5h7M8.5 12.5h4.5" /></svg>
+              <span>AI 对话</span>
             </button>
           </div>
-        </div>
-
-        <div className="no996-s3__stateLine" role="status" data-stage3-team-state={projectionError ? 'error' : projection?.enabled ? 'enabled' : boundSessionId ? 'disabled' : 'unbound'}>
-          {!boundSessionId ? (
-            <span>未绑定主会话：三视图只展示「{selectedTemplate?.name ?? '架构'}」的推荐岗位预览，不显示真实任务或成员。</span>
-          ) : projectionError ? (
-            <span className="no996-s3__warn">读取原生团队投影失败：{projectionError}（可重试，页面不会伪造状态）</span>
-          ) : projectionLoading && !projection ? (
-            <span>正在读取原生 Agent Teams 投影…</span>
-          ) : projection?.enabled ? (
-            <span className="no996-s3__ok">原生 Agent Teams 已开启 · 读取到 {members.length} 个成员、{tasks.length} 个共享任务。</span>
-          ) : (
-            <span>当前主会话尚未开启官方 Agent Teams；可在官方对话的模型/推理菜单开启。三视图不会伪造成员、任务或进度。</span>
-          )}
-          {boundSessionId ? (
-            <span className="no996-s3__sessionId" data-stage3-bound-session={boundSessionId}>会话 {boundSessionId}</span>
-          ) : null}
-        </div>
-
-        <div className="no996-s3__body">
-          <div className="no996-s3__stage" data-stage3-mode={mode}>
-            {mode === 'plane' ? (
-              <div className="no996-s3-plane" data-stage3-plane="">
-                <div className="no996-s3-plane__canvas" style={{ minHeight: Math.max(330, 220 + Math.ceil(Math.max(0, roles.length - 1) / (roles.length > 4 ? 3 : 2)) * 118) }}>
-                  <svg className="no996-s3-plane__edges" viewBox="0 0 760 520" preserveAspectRatio="none" aria-hidden="true">
-                    {nodes.map((node) => {
-                      const manager = roleById.get(node.role.managerId ?? '')
-                      const managerNode = nodes.find((item) => item.role === manager) ?? (node.role.lead ? null : nodes.find((item) => item.role.lead))
-                      if (!managerNode || managerNode === node) return null
-                      return (
-                        <line
-                          key={`edge-${managerNode.role.id}-${node.role.id}`}
-                          x1={managerNode.x}
-                          y1={managerNode.y + 28}
-                          x2={node.x}
-                          y2={node.y - 28}
-                          stroke="currentColor"
-                          strokeWidth="1.4"
-                        />
-                      )
-                    })}
-                  </svg>
-                  {nodes.map((node) => (
-                    <div
-                      key={node.role.id}
-                      className="no996-s3-plane__slot"
-                      style={{ left: `${(node.x / 760) * 100}%`, top: node.y - 28 }}
-                    >
-                      <NodeCard
-                        role={node.role}
-                        member={matchMember(node.role, members)}
-                        selected={selectedRole?.id === node.role.id}
-                        onSelect={() => setSelectedRoleId(node.role.id)}
-                        onOpenMember={matchMember(node.role, members) ? () => openMember(matchMember(node.role, members)!.id) : undefined}
-                      />
-                    </div>
-                  ))}
-                </div>
-                <div className="no996-s3-board" data-stage3-board="">
-                  <div className="no996-s3-board__head">
-                    <div>
-                      <span className="no996-s3__label">共享任务板</span>
-                      <small>{isPreview ? '示例（尚未采用/启动）' : projection?.enabled ? '原生 Agent Teams 投影只读' : '未连接真实任务'}</small>
-                    </div>
-                    <span className="no996-s3__counter" data-stage3-task-count={tasks.length}>{tasks.length} 个真实任务</span>
-                  </div>
-                  {projection?.enabled && tasks.length > 0 ? (
-                    <ul className="no996-s3-board__list" data-stage3-task-list="">
-                      {tasks.map((task) => (
-                        <li key={task.id} className="no996-s3-task" data-stage3-task-id={task.id} data-stage3-task-status={task.status ?? ''}>
-                          <div className="no996-s3-task__top">
-                            <strong>{task.subject || task.id}</strong>
-                            <span className={`no996-s3-status is-${task.status ?? 'unknown'}`}>{STATUS_LABEL[task.status ?? ''] ?? task.status ?? '未知'}</span>
-                          </div>
-                          <p>{task.description || '（无任务描述）'}</p>
-                          <div className="no996-s3-task__meta">
-                            <span>负责人：{task.ownerName || '未认领'}</span>
-                            <span>rev {task.revision ?? '—'}</span>
-                            {task.writeScopes && task.writeScopes.length > 0 ? <span>范围：{task.writeScopes.join('、')}</span> : null}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : isPreview && sample ? (
-                    <div className="no996-s3-sample" data-stage3-sample-task="">
-                      <span className="no996-s3-tag no996-s3-tag--sample">示例 · 未启动</span>
-                      <strong>{sample.title}</strong>
-                      <p>{sample.detail}</p>
-                      <span className="no996-s3__muted">示例不是运行记录，不会发送消息或写入任务。</span>
-                    </div>
-                  ) : (
-                    <div className="no996-s3-board__empty" data-stage3-board-empty="">
-                      <strong>{projection?.enabled ? '当前主会话还没有共享任务' : '还没有可读取的原生团队任务'}</strong>
-                      <p>
-                        {projection?.enabled
-                          ? '在官方对话中让模型用 team_task_create 创建任务并分派给成员后，这里会按原生投影只读展示。'
-                          : '先在官方对话中启用 Agent Teams 并创建主任务；工作台不另建可写任务库，也不会模拟进度。'}
-                      </p>
-                      <button type="button" className="no996-s3__btn no996-s3__btn--small" onClick={openConversation}>去原生对话</button>
-                    </div>
-                  )}
-                  <div className="no996-s3-board__legend">
-                    <span>只读投影：`agentTeam.tasks`</span>
-                    <span>写任务仅经官方模型工具</span>
-                    {unassignedMembers.length > 0 ? (
-                      <span className="no996-s3__warn" data-stage3-unassigned-members={unassignedMembers.length}>
-                        未映射岗位的成员：{unassignedMembers.map((member) => member.label || member.name || member.id.slice(0, 8)).join('、')}
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            {mode === 'island' ? (
-              <Stage3Island
-                template={selectedTemplate}
-                roles={roles}
-                members={members}
-                selectedRoleId={selectedRole?.id}
-                isPreview={isPreview}
-                onSelectRole={setSelectedRoleId}
-                onOpenMember={openMember}
-                transfer={pendingTransfer ?? undefined}
-                onTransfer={acceptIslandTransfer}
-              />
-            ) : null}
-
-            {mode === 'group' ? (
-              <div className="no996-s3-group" data-stage3-group="">
-                <div className="no996-s3-group__members" role="group" aria-label="群成员">
-                  <span className="no996-s3__label">当前团队岗位</span>
-                  {roles.map((role) => {
-                    const member = matchMember(role, members)
-                    return (
-                      <button
-                        key={role.id}
-                        type="button"
-                        className={`no996-s3-memberChip${selectedRole?.id === role.id ? ' is-selected' : ''}`}
-                        data-stage3-group-member={role.id}
-                        onClick={() => setSelectedRoleId(role.id)}
-                        aria-pressed={selectedRole?.id === role.id}
-                      >
-                        <span className="no996-s3-node__avatar" aria-hidden="true">{role.name.slice(0, 1)}</span>
-                        <span>{role.name}</span>
-                        <small>{member ? (member.label || member.name || '已启动') : '未启动'}</small>
-                      </button>
-                    )
-                  })}
-                </div>
-                <div className="no996-s3-group__feed">
-                  <div className="no996-s3-board__head">
-                    <div>
-                      <span className="no996-s3__label">工作群 · 交接与成果</span>
-                      <small>仅展示官方投影可读的任务/成员；不伪造聊天记录或发送回执</small>
-                    </div>
-                    {selectedRole ? (
-                      <span className="no996-s3-recipient" data-stage3-recipient={selectedRole.id}>
-                        当前选中：{selectedRole.name}{selectedMember ? `（成员 ${selectedMember.label || selectedMember.name || selectedMember.id.slice(0, 8)}）` : '（未启动）'}
-                      </span>
-                    ) : null}
-                  </div>
-                  {projection?.enabled && tasks.length > 0 ? (
-                    <ul className="no996-s3-group__tasks">
-                      {tasks.map((task) => (
-                        <li key={task.id} className="no996-s3-handoff" data-stage3-handoff-task={task.id}>
-                          <span className={`no996-s3-status is-${task.status ?? 'unknown'}`}>{STATUS_LABEL[task.status ?? ''] ?? task.status ?? '未知'}</span>
-                          <div>
-                            <strong>{task.subject || task.id}</strong>
-                            <p>负责人：{task.ownerName || '未认领'} · 修订 rev {task.revision ?? '—'}</p>
-                            <p>{task.description || '（无交接描述）'}</p>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : isPreview && sample ? (
-                    <div className="no996-s3-sample">
-                      <span className="no996-s3-tag no996-s3-tag--sample">示例预览 · 未启动</span>
-                      <strong>{sample.title}</strong>
-                      <p>{sample.detail}</p>
-                    </div>
-                  ) : (
-                    <div className="no996-s3-board__empty">
-                      <strong>{projection?.enabled ? '还没有可见的任务交接' : '未绑定已开启 Agent Teams 的主会话'}</strong>
-                      <p>原生不解析文本 @，也没有群聊广播。请从上方明确选中一个岗位/成员，再从右侧打开与该成员的原生对话；无 @ 或明确切回总指挥才走主会话。</p>
-                      <button type="button" className="no996-s3__btn no996-s3__btn--small" onClick={openConversation}>打开主会话</button>
-                    </div>
-                  )}
-                  <div className="no996-s3-group__note">
-                    提示：当前官方投影只读共享任务与成员目录，没有群聊消息时间线；实际成员对话请在各自原生子会话查看。
-                  </div>
-                </div>
-                <CollaborationPanel
-                  template={selectedTemplate}
-                  templates={templates}
-                  roles={roles}
-                  members={members}
-                  tasks={tasks}
-                  projectionEnabled={projection?.enabled === true}
-                  boundSessionId={boundSessionId}
-                  selectedRole={selectedRole}
-                  selectedMember={selectedMember}
-                  refreshProjection={refreshProjection}
-                />
-              </div>
-            ) : null}
-          </div>
-
-          <aside className="no996-s3-detail" data-stage3-detail="" aria-label="岗位详情">
-            {selectedRole && detail ? (
-              <>
-                <div className="no996-s3-detail__head">
-                  <span className="no996-s3-detail__avatar" aria-hidden="true">{selectedRole.name.slice(0, 1)}</span>
-                  <div>
-                    <span className="no996-s3__label">岗位详情</span>
-                    <h2>{selectedRole.name}</h2>
-                    <p>{selectedMember ? `已匹配成员：${selectedMember.label || selectedMember.name || selectedMember.id}` : '预设岗位 · 未启动（不虚构在线）'}</p>
-                  </div>
-                </div>
-                <div className="no996-s3-detail__chips">
-                  {selectedRole.lead ? <span className="no996-s3-tag">总指挥 / 负责人</span> : null}
-                  {selectedRole.reviewer ? <span className="no996-s3-tag no996-s3-tag--review">独立审核</span> : null}
-                  <span className="no996-s3-tag">工位 #{typeof selectedRole.workstation === 'number' ? selectedRole.workstation + 1 : '—'}</span>
-                  {selectedRole.presetId ? <span className="no996-s3-tag no996-s3-tag--preset">{selectedRole.presetId}</span> : null}
-                </div>
-                <div className="no996-s3-detail__section">
-                  <h3>职责</h3>
-                  <p>{detail.duty}</p>
-                </div>
-                <div className="no996-s3-detail__grid">
-                  <div>
-                    <h3>输入</h3>
-                    <ul>{detail.inputs.length ? detail.inputs.map((item, index) => <li key={`in-${index}`}>{item}</li>) : <li>待补充</li>}</ul>
-                  </div>
-                  <div>
-                    <h3>交付物</h3>
-                    <ul>{detail.outputs.length ? detail.outputs.map((item, index) => <li key={`out-${index}`}>{item}</li>) : <li>待补充</li>}</ul>
-                  </div>
-                  <div>
-                    <h3>工具</h3>
-                    <ul>{detail.tools.length ? detail.tools.map((item, index) => <li key={`tool-${index}`}>{item}</li>) : <li>按当前空间授权</li>}</ul>
-                  </div>
-                  <div>
-                    <h3>验收</h3>
-                    <ul>{detail.acceptance.length ? detail.acceptance.map((item, index) => <li key={`ac-${index}`}>{item}</li>) : <li>按交付合同验收</li>}</ul>
-                  </div>
-                </div>
-                <div className="no996-s3-detail__section">
-                  <h3>交接对象</h3>
-                  <p>{detail.handoffTo.length ? detail.handoffTo.map((id) => roleById.get(id)?.name ?? id).join('、') : '由总指挥按任务需要分派'}</p>
-                </div>
-                <div className="no996-s3-detail__actions">
-                  {selectedMember ? (
-                    <button
-                      type="button"
-                      className="no996-s3__btn no996-s3__btn--primary"
-                      data-stage3-open-selected-member={selectedMember.id}
-                      onClick={() => openMember(selectedMember.id)}
-                    >
-                      打开与 {selectedMember.label || selectedMember.name || '成员'} 的原生对话
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="no996-s3__btn no996-s3__btn--primary"
-                      data-stage3-open-main-conversation=""
-                      onClick={openConversation}
-                    >
-                      到原生会话发起任务
-                    </button>
-                  )}
-                  <span className="no996-s3__muted">
-                    {selectedMember
-                      ? '查看或继续该成员对话不会自动发送消息；定向修改仍走官方成员会话。'
-                      : isPreview
-                        ? '当前是推荐预览；采用架构并启动任务前不会创建成员或发送模型请求。'
-                        : '该岗位尚未绑定成员；请先在官方主会话中按需要派发。'}
-                  </span>
-                  {selectedMember ? (
-                    <div className="no996-s3-target" data-stage3-targeted="" data-stage3-targeted-member={selectedMember.id}>
-                      <div className="no996-s3-target__head">
-                        <strong>定向修改 / 审核返工</strong>
-                        <span>仅发送给 {selectedMember.label || selectedMember.name || '该成员'}</span>
-                      </div>
-                      <p className="no996-s3-target__note">明确发给选中成员，不是群发；不会按文本 @ 猜人，也不会自动改投总指挥。实际任务变更以官方投影或成员原生对话为准。</p>
-                      <label className="no996-s3-target__label">
-                        <span>修改要求 / 退回原因</span>
-                        <textarea
-                          className="no996-s3-target__input"
-                          data-stage3-targeted-input=""
-                          value={instruction}
-                          onChange={(event) => setInstruction(event.target.value)}
-                          rows={3}
-                          maxLength={2000}
-                          placeholder="写清任务、要改的事实/版本/验收项与退回原因；只有收到官方受理回执才显示已受理。"
-                          disabled={sending}
-                        />
-                      </label>
-                      <div className="no996-s3-target__row">
-                        <label>
-                          <span>投递方式</span>
-                          <select
-                            className="no996-s3-target__select"
-                            data-stage3-targeted-delivery=""
-                            value={delivery}
-                            onChange={(event) => setDelivery(event.target.value === 'steer' ? 'steer' : 'queue')}
-                            disabled={sending}
-                          >
-                            <option value="queue">queue · 成员忙时排队</option>
-                            <option value="steer">steer · 优先转向</option>
-                          </select>
-                        </label>
-                        <button
-                          type="button"
-                          className="no996-s3__btn no996-s3__btn--primary"
-                          data-stage3-targeted-send=""
-                          disabled={sending || instruction.trim().length === 0}
-                          onClick={() => void sendTargeted()}
-                        >
-                          {sending ? '发送中…' : '定向发送修改要求'}
-                        </button>
-                      </div>
-                      {promptReceipt ? (
-                        <div className="no996-s3-target__receipt" role="status" data-stage3-targeted-receipt={promptReceipt}>
-                          官方已受理 · 回执 {promptReceipt} · 仅确认进入该成员收件箱，结果请查看任务投影或成员对话。
-                        </div>
-                      ) : null}
-                      {promptError ? (
-                        <div className="no996-s3-target__error" role="alert" data-stage3-targeted-error="">发送失败：{promptError}</div>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-              </>
-            ) : (
-              <div className="no996-s3-detail__empty">
-                <strong>选择一个岗位</strong>
-                <p>从平面指挥、3D 工位或工作群中选择岗位，查看职责、输入、交付物、验收与允许的工具。</p>
-              </div>
-            )}
-          </aside>
-        </div>
-
-        <footer className="no996-s3__foot">
-          <span>不加班 AI 工作台 · 三视图共用同一岗位选择与原生主会话</span>
-          <span>所有真实任务/成员来自官方 Agent Teams 投影；未连接时只显示明确的预览或空态。</span>
-          <button type="button" className="no996-s3__link" onClick={openPlugins}>管理插件</button>
         </footer>
       </div>
     </section>

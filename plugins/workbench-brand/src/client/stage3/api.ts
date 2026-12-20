@@ -126,6 +126,96 @@ export async function adoptTemplate(templateId: string, signal?: AbortSignal): P
   return readJson(response)
 }
 
+export interface Stage3BindingsStateLite {
+  version: 1
+  spaceId: string
+  currentRootSessionId: string | null
+  rootGeneration: number
+  organization: { organizationId: string; templateId: string; adopted: boolean; adoptedAt?: string | null } | null
+  bindings: unknown[]
+  updatedAt: string | null
+}
+
+export interface Stage3ResolvedRoleLite {
+  roleInstanceId?: string
+  roleId: string
+  roleName?: string
+  spaceId?: string
+  rootSessionId?: string
+  rootGeneration?: number
+  organizationId?: string
+  templateId?: string
+  workstation?: number
+  lead?: boolean
+  reviewer?: boolean
+  presetId?: string
+  memberId: string | null
+  status: string
+  reason?: string
+  detail?: string
+}
+
+export interface Stage3RoutingResolutionLite {
+  version: 1
+  spaceId: string
+  rootSessionId: string
+  rootGeneration: number
+  organizationId: string
+  templateId: string
+  adopted: boolean
+  allBound?: boolean
+  roles: Stage3ResolvedRoleLite[]
+  boundMemberIds?: string[]
+  seatedWorkstations?: number[]
+  unboundObservedMemberIds?: string[]
+}
+
+/** GET /local/v1/stage3/bindings — routing state for the current space (read-only here). */
+export async function getStage3BindingsState(signal?: AbortSignal): Promise<Stage3BindingsStateLite> {
+  const response = await fetch('/local/v1/stage3/bindings', {
+    method: 'GET',
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+    signal,
+  })
+  const body = await readJson(response)
+  if (!body || typeof body !== 'object' || typeof body.spaceId !== 'string' || !Array.isArray(body.bindings)) {
+    throw new Stage3ApiError('绑定状态响应缺少必要字段', 'INVALID_RESPONSE', response.status)
+  }
+  return body
+}
+
+/**
+ * POST /local/v1/stage3/bindings/resolve — explicit identity resolution.
+ * Preview, unadopted, stale-root or ambiguous states come back as unbound
+ * roles; the home never invents a verified binding from preset equality.
+ */
+export async function resolveStage3Bindings(
+  context: {
+    spaceId: string
+    rootSessionId: string
+    rootGeneration: number
+    organizationId: string
+    templateId: string
+    adopted: boolean
+    members: Array<{ id: string; agentPreset?: string; origin?: string; mode?: string; name?: string; label?: string }>
+  },
+  signal?: AbortSignal,
+): Promise<Stage3RoutingResolutionLite> {
+  const response = await fetch('/local/v1/stage3/bindings/resolve', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { accept: 'application/json', 'content-type': 'application/json' },
+    body: JSON.stringify({ context }),
+    signal,
+  })
+  const body = await readJson(response)
+  if (!body || typeof body !== 'object' || !Array.isArray(body.roles)) {
+    throw new Stage3ApiError('绑定解析响应缺少 roles 字段', 'INVALID_RESPONSE', response.status)
+  }
+  return body
+}
+
 /** Official HTTP RPC envelope used by the native Web client. */
 export async function nativeRpc<T = unknown>(method: string, args: unknown, signal?: AbortSignal): Promise<T> {
   const rpcId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'

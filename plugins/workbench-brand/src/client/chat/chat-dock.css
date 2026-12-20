@@ -1,0 +1,258 @@
+/* Outer chrome and bounded geometry for the official Conversation occurrence.
+   This file only styles the workbench-owned container (layer, header, drag
+   handle, actions, focus rings). It never styles messages, composer, tool
+   cards, attachments, or approvals: those keep the official DSH styles. */
+
+.no996-chat-layer {
+  position: fixed;
+  inset: 0;
+  /* Above the official sidebar drawer (z=71) and below official menus (z=100). */
+  z-index: 72;
+  pointer-events: none;
+}
+
+.no996-chat-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: auto;
+  color: var(--dsw-alias-label-primary, #1c1b19);
+  background: var(--dsw-alias-bg-base, #faf9f7);
+  border: 1px solid var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.1));
+  box-shadow: var(--dsw-elevation-prominent, 0 18px 48px rgba(0, 0, 0, 0.18));
+}
+
+.no996-chat-panel[hidden] {
+  display: none;
+}
+
+.no996-chat-panel[data-presentation="dock"]:not([data-fullscreen="true"]) {
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 1px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  border-radius: 0;
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.14);
+}
+
+.no996-chat-panel[data-presentation="float"]:not([data-fullscreen="true"]) {
+  border-radius: var(--dsw-radius-md, 12px);
+}
+
+.no996-chat-panel[data-fullscreen="true"] {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.no996-chat-chrome {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px 6px 12px;
+  background: var(--dsw-alias-bg-layer-2, #f3f1ed);
+  border-bottom: 1px solid var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.08));
+}
+
+.no996-chat-heading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.no996-chat-title {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--dsw-alias-label-primary, #1c1b19);
+}
+
+.no996-chat-target {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 1px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary, #5c5852);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--dsw-alias-bg-base, #ffffff);
+  border: 1px solid var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.08));
+  border-radius: 999px;
+}
+
+.no996-chat-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.no996-chat-btn {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--dsw-alias-label-secondary, #5c5852);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--dsw-radius-s, 6px);
+}
+
+.no996-chat-btn:hover {
+  color: var(--dsw-alias-label-primary, #1c1b19);
+  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.05));
+}
+
+.no996-chat-btn--close {
+  color: var(--dsw-alias-label-primary, #1c1b19);
+}
+
+.no996-chat-drag {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 26px;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--dsw-alias-label-tertiary, #8a8580);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  background: transparent;
+  border-radius: var(--dsw-radius-s, 6px);
+}
+
+.no996-chat-drag:hover {
+  color: var(--dsw-alias-label-primary, #1c1b19);
+  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.05));
+}
+
+.no996-chat-panel[data-dragging="true"] .no996-chat-drag {
+  cursor: grabbing;
+}
+
+.no996-chat-panel:focus-visible,
+.no996-chat-btn:focus-visible,
+.no996-chat-drag:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, #c44812);
+  outline-offset: 1px;
+}
+
+.no996-chat-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-base, #faf9f7);
+}
+
+.no996-chat-body > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+.no996-chat-error {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-primary, #1c1b19);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #b3261e) 10%, var(--dsw-alias-bg-base, #ffffff));
+  border-bottom: 1px solid var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.08));
+}
+
+.no996-chat-error__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.no996-chat-loading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary, #5c5852);
+}
+
+:is(html.dark, body[data-ds-dark-theme]) .no996-chat-panel {
+  box-shadow: var(--dsw-elevation-prominent, 0 18px 48px rgba(0, 0, 0, 0.45));
+}
+
+:is(html.dark, body[data-ds-dark-theme]) .no996-chat-panel[data-presentation="dock"]:not([data-fullscreen="true"]) {
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.4);
+}
+
+/* Narrow screens always present the container as a full-screen layer. The JS
+   geometry already switches at the same 768px breakpoint; this rule keeps the
+   very first frame of a narrow viewport from flashing a wide inline rect. */
+@media (max-width: 767px) {
+  .no996-chat-panel {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .no996-chat-drag {
+    display: none !important;
+  }
+
+  .no996-chat-btn {
+    min-height: 36px;
+    padding: 7px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .no996-chat-panel,
+  .no996-chat-chrome,
+  .no996-chat-btn,
+  .no996-chat-drag {
+    transition: none !important;
+    animation: none !important;
+  }
+}

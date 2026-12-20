@@ -3,14 +3,24 @@
  *
  * Public extension points only:
  * - `sidebar.brand.mark` / `sidebar.brand.name` (single slots shadowed at
- *   priority -10; official occupants return as soon as this plugin unloads)
- * - `sidebar.panellist` + `main` (same plugin-owned key): 首页 plus the
- *   additive read-only overviews 智能体 / 工具 / 项目
- * - `conversation.input.right` compact entry
- * - `settings.section` / `settings.section.icon` additive brand page
+ *   priority -10; original company artwork, official occupants return when
+ *   this plugin unloads)
+ * - `sidebar.panellist` + matching `main` keys: brand-owned business entries
+ *   (总控台 / 我的团队 / 我的项目 / 我的面板) with space-scoped user preferences
+ *   for visibility, order and grouping. Sibling/official entries keep their
+ *   own registrations and are never hidden or re-registered here.
+ * - `shell.overlay`: the sidebar preference editor opened from blank sidebar
+ *   context menu (settings section renders the same editor embedded)
+ * - `sidebar.footer.action`: compact safe fallback space switch trigger (the
+ *   official workspace heading has no public slot; see SpaceSwitcher.tsx)
+ * - `conversation.input.right`: compact shortcut back to the workbench
+ * - `settings.section` / `settings.section.icon`: additive 「自定义侧栏」 and
+ *   「模型接入」 sections; official settings remain untouched
  * - `ctx.theme.overrideTokens` for the official orange alias layer
- * The only document mutation is a plugin-owned `<style data-no996-brand>`
- * plus the title maintenance while the workbench panel is mounted.
+ * The only document mutations are the plugin-owned `<style data-no996-brand>`,
+ * the document title while the workbench panel is mounted, the blank-sidebar
+ * contextmenu listener, and the modal editor's own focus handling; all are
+ * disposed with this plugin.
  */
 import brandCss from './brand.css'
 import stage3Css from './stage3/stage3.css'
@@ -18,17 +28,28 @@ import collaborationCss from './stage3/collaboration.css'
 import spaceSwitcherCss from './stage3/space-switcher.css'
 import providersCss from './providers/providers.css'
 import sidebarCss from './sidebar.css'
+import navCss from './sidebar/nav.css'
 import { SpaceSwitcher } from './stage3/SpaceSwitcher.tsx'
-import { ProvidersIcon, ProvidersSection } from './providers/ProvidersSection.tsx'
-import { BrandMark, PanelIcon } from './brand-mark'
+import {
+  PROVIDERS_SECTION_ID, PROVIDERS_SECTION_LABEL, PROVIDERS_SECTION_ORDER,
+  ProvidersIcon, ProvidersSection,
+} from './providers/ProvidersSection.tsx'
+import { BrandMark } from './shell/brand-logo.tsx'
+import { ControlIcon, SidebarLayoutIcon } from './shell/icons.tsx'
+import { isSidebarContextTarget } from './shell/sidebar-context.ts'
 import { AgentsIcon, ProjectsIcon, ToolsIcon } from './sidebar/icons.tsx'
 import { AgentsPanel } from './sidebar/AgentsPanel.tsx'
 import { ToolsPanel } from './sidebar/ToolsPanel.tsx'
 import { ProjectsPanel } from './sidebar/ProjectsPanel.tsx'
-import { BRAND_TITLE, PANEL_ID, THEME_SOURCE, TOKEN_OVERRIDES } from './tokens'
-import {
-  BrandName, BrandSettingsSection, ComposerBrandButton, WorkbenchHome,
-} from './views'
+import { NavController } from './sidebar/nav-controller.ts'
+import { navEntryById, type NavIconKey } from './sidebar/nav.ts'
+import { NavEditorOverlay, SidebarSettingsSection } from './sidebar/NavEditor.tsx'
+import { PANEL_ID, THEME_SOURCE, TOKEN_OVERRIDES } from './tokens'
+import { BrandName, ComposerBrandButton, WorkbenchHome } from './views.tsx'
+import { registerNativeChat, type NativeChatDockHandle } from './chat/index.ts'
+import { STUDIO_PAGES, StudioIcon, findStudioPage, type StudioPageId } from './studios/index.ts'
+import { StudioPanel } from './studio-main.tsx'
+import { BUSINESS_PAGE_EVENT } from './stage3/boardEntries.ts'
 
 export const name = 'no996-workbench-brand-client'
 
@@ -38,9 +59,25 @@ export const inject = ['slots', 'theme', 'layout', 'sessions', 'uiWorkspace']
 const PLUGINS_PANEL_ID = 'plugins'
 const KNOWLEDGE_PANEL_ID = 'no996.workbench-knowledge'
 
+const NAV_ICON_COMPONENTS: Record<Exclude<NavIconKey, 'studio'>, (props: { size?: number; active?: boolean }) => any> = {
+  control: ControlIcon,
+  team: AgentsIcon,
+  projects: ProjectsIcon,
+  panels: ToolsIcon,
+}
+
+function StudioNavIcon({ pageId, size = 18 }: { pageId: StudioPageId; size?: number }) {
+  const page = findStudioPage(pageId)
+  return (
+    <span className="no996-studio-nav-icon" aria-hidden="true">
+      <StudioIcon name={page?.icon ?? 'titles'} size={size} />
+    </span>
+  )
+}
+
 /**
- * Land on the workbench on a cold boot only. Never steals a selected official
- * panel or a user interaction: retries are bounded and cancel on input.
+ * Land on the workbench (总控台) on a cold boot only. Never steals a selected
+ * official panel or a user interaction: retries are bounded and cancel on input.
  */
 function landOnWorkbench(ctx: any): () => void {
   let stopped = false
@@ -108,23 +145,24 @@ function landOnWorkbench(ctx: any): () => void {
 }
 
 export function apply(ctx: any): void {
-  const readService = (name: string): any => {
+  const readService = (serviceName: string): any => {
     try {
       if (typeof ctx.get === 'function') {
-        const value = ctx.get(name)
+        const value = ctx.get(serviceName)
         if (value !== undefined && value !== null) return value
       }
     } catch {
       // Fall through to the injected property or optional absence.
     }
-    return ctx[name]
+    return ctx[serviceName]
   }
+
   // 1. Plugin-owned runtime stylesheet, removed by its disposer.
   ctx.effect(() => {
     if (typeof document === 'undefined') return () => {}
     const style = document.createElement('style')
     style.setAttribute('data-no996-brand', '')
-    style.textContent = `${brandCss}\n${stage3Css}\n${collaborationCss}\n${spaceSwitcherCss}\n${providersCss}\n${sidebarCss}`
+    style.textContent = `${brandCss}\n${stage3Css}\n${collaborationCss}\n${spaceSwitcherCss}\n${providersCss}\n${sidebarCss}\n${navCss}`
     document.head.appendChild(style)
     return () => { style.remove() }
   }, 'no996-workbench-brand: runtime stylesheet')
@@ -134,6 +172,12 @@ export function apply(ctx: any): void {
     () => ctx.theme.overrideTokens(THEME_SOURCE, TOKEN_OVERRIDES),
     'no996-workbench-brand: official theme tokens',
   )
+
+  const nav = new NavController()
+  ctx.effect(() => {
+    void nav.refreshSpace()
+    return () => { nav.dispose() }
+  }, 'no996-workbench-brand: space-scoped nav preferences')
 
   const openConversation = (): void => { ctx.layout.selectPanel(null) }
   const openPlugins = (): boolean => {
@@ -155,48 +199,82 @@ export function apply(ctx: any): void {
     }
   }
   const openWorkbench = (): void => { ctx.layout.selectPanel(PANEL_ID) }
+  const writeConversationDraft = (sessionId: string, text: string): boolean => {
+    try {
+      const conversation = readService('conversation')
+      const shell = conversation?.input?.shell?.(sessionId)
+      if (!shell || typeof shell.setDraft !== 'function') return false
+      shell.setDraft(text)
+      return true
+    } catch {
+      return false
+    }
+  }
+  const studioKey = (pageId: StudioPageId): string => `no996.studio.${pageId}`
+  const openStudio = (pageId: StudioPageId): boolean => {
+    try {
+      ctx.layout.selectPanel(studioKey(pageId))
+      return true
+    } catch (error) {
+      console.warn('[no996-workbench-brand] 创作页暂不可用', error)
+      return false
+    }
+  }
+
+  let chatDock: NativeChatDockHandle | null = null
+  try {
+    chatDock = registerNativeChat(ctx)
+  } catch (error) {
+    console.warn('[no996-workbench-brand] 原生 AI 对话容器暂不可用，使用官方主对话入口', error)
+  }
 
   // 3. Shadow the two official single brand slots at a lower priority so
   //    disabling this plugin restores the official occupants immediately.
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () =>
-    ctx.slots.inject('sidebar.brand.name', function* () {
-      yield ctx.slots.register({ name: 'sidebar.brand.mark', priority: -10 }, BrandMark)
-      yield ctx.slots.register({ name: 'sidebar.brand.name', priority: -10 }, BrandName)
-    })), 'no996-workbench-brand: sidebar brand slots')
+    ctx.slots.register({ name: 'sidebar.brand.mark', priority: -10 }, BrandMark)),
+  'no996-workbench-brand: sidebar brand mark')
 
-  // 4. Sidebar entry and the same-key main panel.
-  ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-    name: 'sidebar.panellist',
-    id: PANEL_ID,
-    order: -10,
-    label: () => '首页',
-  }, PanelIcon)), 'no996-workbench-brand: sidebar entry')
+  ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () =>
+    ctx.slots.register({ name: 'sidebar.brand.name', priority: -10 }, BrandName)),
+  'no996-workbench-brand: sidebar brand name')
 
-  // 4a. Additive read-only overview entries. Orders keep 首页 first, then the
-  //     plugin-owned 智能体 / 工具 / 项目 rows before official plugin rows;
-  //     official 新会话 / 插件 / 自动化任务 / 记忆 / 知识库 / 更多 / 工作区 stay untouched.
-  ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-    name: 'sidebar.panellist',
-    id: 'no996.agents',
-    order: -5,
-    label: () => '智能体',
-  }, AgentsIcon)), 'no996-workbench-brand: agents sidebar entry')
+  // 4. Brand-owned business navigation rows. Registrations are rebuilt from
+  //    the committed preference record so order/visibility follow the user's
+  //    saved sidebar while official/sibling entries keep their own rows.
+  ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => {
+    const rowDisposers: Array<() => void> = []
+    const sync = (): void => {
+      for (const dispose of rowDisposers.splice(0).reverse()) {
+        try { dispose() } catch { /* entry already disposed with its effect */ }
+      }
+      nav.visibleIds().forEach((id, index) => {
+        const entry = navEntryById(id, nav.catalog)
+        if (!entry) return
+        const icon = entry.studioPageId
+          ? (props: { size?: number; active?: boolean }) => <StudioNavIcon pageId={entry.studioPageId!} size={props.size ?? 18} />
+          : NAV_ICON_COMPONENTS[entry.icon as Exclude<NavIconKey, 'studio'>]
+        const dispose = ctx.slots.register({
+          name: 'sidebar.panellist',
+          id: entry.id,
+          order: -1000 + index * 10,
+          label: () => entry.label,
+        }, icon)
+        if (typeof dispose === 'function') rowDisposers.push(dispose)
+      })
+    }
+    const unsubscribe = nav.subscribe(sync)
+    sync()
+    return () => {
+      unsubscribe()
+      for (const dispose of rowDisposers.splice(0).reverse()) {
+        try { dispose() } catch { /* ignore disposed entries */ }
+      }
+    }
+  }), 'no996-workbench-brand: customizable business navigation')
 
-  ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-    name: 'sidebar.panellist',
-    id: 'no996.tools',
-    order: -3,
-    label: () => '工具',
-  }, ToolsIcon)), 'no996-workbench-brand: tools sidebar entry')
-
-  ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-    name: 'sidebar.panellist',
-    id: 'no996.projects',
-    order: -1,
-    label: () => '项目',
-  }, ProjectsIcon)), 'no996-workbench-brand: projects sidebar entry')
-
-  // 4b. Same-key main panels for the three additive entries (read-only).
+  // 4a. Sidebar-dropdown-style maker entry: same-key main panels for the
+  //     business entries. Main keys stay registered even when a row is hidden,
+  //     so hiding an entry never disables its panel or loses current work.
   ctx.effect(() => ctx.slots.inject('main', () => {
     const sessions = readService('sessions')
     const uiWorkspace = readService('uiWorkspace')
@@ -205,13 +283,13 @@ export function apply(ctx: any): void {
       key: 'no996.agents',
       inject: () => ({ openWorkbench, openConversation, sessions, uiWorkspace }),
     }, AgentsPanel)
-  }), 'no996-workbench-brand: agents main panel')
+  }), 'no996-workbench-brand: team main panel')
 
   ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
     name: 'main',
     key: 'no996.tools',
     inject: () => ({ openPlugins, openWorkbench }),
-  }, ToolsPanel)), 'no996-workbench-brand: tools main panel')
+  }, ToolsPanel)), 'no996-workbench-brand: panels main panel')
 
   ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
     name: 'main',
@@ -219,13 +297,16 @@ export function apply(ctx: any): void {
     inject: () => ({ openKnowledge, openWorkbench }),
   }, ProjectsPanel)), 'no996-workbench-brand: projects main panel')
 
-  // 4c. Current-space switcher in the official additive footer action slot.
+  // 4b. Current-space switch fallback in the official additive footer action.
+  //     Compact action only; not a bottom "current space" card. Moving it into
+  //     the native workspace heading needs a workspace-header slot or approved
+  //     narrow shell patch (documented gap; native browser is never replaced).
   ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
     name: 'sidebar.footer.action',
     id: 'no996-space-switch',
     order: -50,
     inject: () => ({}),
-  }, SpaceSwitcher)), 'no996-workbench-brand: space switcher')
+  }, SpaceSwitcher)), 'no996-workbench-brand: space switch fallback')
 
   ctx.effect(() => ctx.slots.inject('main', () => {
     const sessions = readService('sessions')
@@ -233,7 +314,7 @@ export function apply(ctx: any): void {
     const dispose = ctx.slots.register({
       name: 'main',
       key: PANEL_ID,
-      inject: () => ({ openConversation, openPlugins, sessions, uiWorkspace }),
+      inject: () => ({ openConversation, openPlugins, sessions, uiWorkspace, nav, chatDock }),
     }, WorkbenchHome)
     const stopLanding = landOnWorkbench(ctx)
     return () => {
@@ -242,40 +323,95 @@ export function apply(ctx: any): void {
     }
   }), 'no996-workbench-brand: main workbench panel')
 
+  // 4d. Embeddable creative pages. Each business page owns an additive main
+  //     key and is opened through the nav registry, board page entries, or
+  //     the Studio directory. No host chat/model UI is recreated by these pages.
+  for (const page of STUDIO_PAGES) {
+    const key = studioKey(page.pageId)
+    ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
+      name: 'main',
+      key,
+      inject: () => ({
+        pageId: page.pageId,
+        openWorkbench,
+        openConversation,
+        openStudio,
+        chatDock,
+        spaceId: nav.getSnapshot().spaceId,
+        writeDraft: writeConversationDraft,
+      }),
+    }, StudioPanel)), `no996-workbench-brand: studio ${page.pageId}`)
+  }
+
+  ctx.effect(() => {
+    if (typeof window === 'undefined') return () => {}
+    const openFromBoard = (event: Event): void => {
+      const detail = (event as CustomEvent).detail
+      const pageId = typeof detail?.pageId === 'string' ? detail.pageId : ''
+      const known = STUDIO_PAGES.some((page) => page.pageId === pageId)
+      if (!known) return
+      if (openStudio(pageId as StudioPageId)) event.preventDefault()
+    }
+    window.addEventListener(BUSINESS_PAGE_EVENT, openFromBoard)
+    return () => window.removeEventListener(BUSINESS_PAGE_EVENT, openFromBoard)
+  }, 'no996-workbench-brand: studio page entries')
+
   // 5. Lightweight composer shortcut (additive list entry).
   ctx.effect(() => ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
     name: 'conversation.input.right',
     id: 'no996-workbench.open',
     order: 900,
-    label: () => '平面指挥',
+    label: () => '总控台',
     inject: () => ({ openWorkbench }),
   }, ComposerBrandButton)), 'no996-workbench-brand: composer shortcut')
 
-  // 6. Additive settings section and its navigation icon.
+  // 6. Sidebar editor modal (opened from blank sidebar right-click) and its
+  //    official context-menu listener; both removed with the plugin.
+  ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay',
+    id: 'no996-sidebar-editor',
+    order: 900,
+    inject: () => ({ nav }),
+  }, NavEditorOverlay)), 'no996-workbench-brand: sidebar editor overlay')
+
+  ctx.effect(() => {
+    if (typeof document === 'undefined') return () => {}
+    const onContextMenu = (event: MouseEvent): void => {
+      if (event.defaultPrevented) return
+      if (!isSidebarContextTarget(event.target)) return
+      if (nav.getSnapshot().modalOpen) return
+      event.preventDefault()
+      nav.openEditor()
+    }
+    document.addEventListener('contextmenu', onContextMenu)
+    return () => document.removeEventListener('contextmenu', onContextMenu)
+  }, 'no996-workbench-brand: sidebar blank context menu')
+
+  // 7. Additive settings section 「自定义侧栏」 (same editor, embedded) +
+  //    「模型接入」 owned by the models plugin section; official settings stay.
   ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
     id: 'no996-brand',
     order: 900,
-    label: () => '不加班品牌',
-    inject: () => ({ openWorkbench }),
-  }, BrandSettingsSection)), 'no996-workbench-brand: settings section')
+    label: () => '自定义侧栏',
+    inject: () => ({ nav, openWorkbench }),
+  }, SidebarSettingsSection)), 'no996-workbench-brand: sidebar settings section')
 
   ctx.effect(() => ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
     name: 'settings.section.icon',
     id: 'no996-brand',
-  }, PanelIcon)), 'no996-workbench-brand: settings icon')
+  }, SidebarLayoutIcon)), 'no996-workbench-brand: sidebar settings icon')
 
-  // 7. Read-only model/subscription summary section; official Models stays untouched.
   ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
-    id: 'no996-providers',
-    order: 11,
-    label: () => '模型与订阅',
+    id: PROVIDERS_SECTION_ID,
+    order: PROVIDERS_SECTION_ORDER,
+    label: () => PROVIDERS_SECTION_LABEL,
     inject: () => ({}),
   }, ProvidersSection)), 'no996-workbench-brand: providers settings section')
 
   ctx.effect(() => ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
     name: 'settings.section.icon',
-    id: 'no996-providers',
+    id: PROVIDERS_SECTION_ID,
   }, ProvidersIcon)), 'no996-workbench-brand: providers settings icon')
 }
