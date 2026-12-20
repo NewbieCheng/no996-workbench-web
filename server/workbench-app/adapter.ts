@@ -35,6 +35,7 @@ export interface WorkbenchPluginSpec {
  * 仅当调用方显式传入 pluginSpecs 进行开发验收时才装载，默认菜单不暴露预览入口。
  */
 export const DEFAULT_WORKBENCH_PLUGINS: readonly WorkbenchPluginSpec[] = [
+  { id: 'no996-workbench-sidebar', dir: 'plugins/workbench-sidebar' },
   { id: 'no996-workbench-brand', dir: 'plugins/workbench-brand' },
   { id: 'no996-workbench-memory', dir: 'plugins/workbench-memory' },
   { id: 'no996-workbench-knowledge', dir: 'plugins/workbench-knowledge' },

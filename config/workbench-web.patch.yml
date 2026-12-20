@@ -17,3 +17,8 @@
 - id: ui-settings-general
   config:
     welcomeNoticeVersion: '2026-09-28.1'
+# L4 PATCH-01: 停用内置 ui-sidebar，改由 plugins/workbench-sidebar 完整接管
+# sidebar 及其全部 8 个标准子槽（原生 React 实现 1/2/3 级分组与拖拽排序）。
+# 回退：使用 --baseline 或删除以下两行即可恢复官方原版侧栏。
+- id: ui-sidebar
+  disabled: true

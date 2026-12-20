@@ -6,12 +6,89 @@
  * files, accepts no query and is removed together with the plugin effect.
  */
 
+import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+
 /** Stable Host plugin name. */
 export const name = 'no996-workbench-brand'
 
 export const inject = ['webServer', 'connection']
 
 export const SPACE_CONTEXT_PATH = '/local/v1/space/context'
+export const BRAND_FONTS_PREFIX = '/local/v1/brand/fonts'
+
+const ALLOWED_FONT_FILES = new Set([
+  'AlibabaPuHuiTi-3-55-Regular.woff2',
+  'AlibabaPuHuiTi-3-65-Medium.woff2',
+  'AlibabaPuHuiTi-3-75-SemiBold.woff2',
+  'AlibabaPuHuiTi-3-85-Bold.woff2',
+])
+
+function resolveAliFontsDir() {
+  try {
+    const req = createRequire(import.meta.url)
+    const pkgPath = req.resolve('@pinhai/ali-fonts/package.json')
+    return join(dirname(pkgPath), 'fonts')
+  } catch {
+    return null
+  }
+}
+
+export function createBrandFontsHandler() {
+  const fontsDir = resolveAliFontsDir()
+  return function brandFontsHandler(request, response) {
+    const method = String(request.method ?? '').toUpperCase()
+    if (method !== 'GET' && method !== 'HEAD') {
+      response.writeHead(405, { 'content-type': 'text/plain; charset=utf-8' })
+      response.end('Method Not Allowed')
+      return
+    }
+    let url
+    try { url = new URL(String(request.url ?? ''), 'http://dsh.invalid') } catch {
+      response.writeHead(400)
+      response.end()
+      return
+    }
+    const prefix = `${BRAND_FONTS_PREFIX}/`
+    if (!fontsDir || !url.pathname.startsWith(prefix)) {
+      response.writeHead(404)
+      response.end()
+      return
+    }
+    const fileName = url.pathname.slice(prefix.length)
+    if (!ALLOWED_FONT_FILES.has(fileName)) {
+      response.writeHead(404)
+      response.end()
+      return
+    }
+    const filePath = join(fontsDir, fileName)
+    if (!existsSync(filePath)) {
+      response.writeHead(404)
+      response.end()
+      return
+    }
+    try {
+      const stat = statSync(filePath)
+      response.writeHead(200, {
+        'content-type': 'font/woff2',
+        'content-length': String(stat.size),
+        'cache-control': 'public, max-age=31536000, immutable',
+        'x-content-type-options': 'nosniff',
+      })
+      if (method === 'HEAD') {
+        response.end()
+        return
+      }
+      const stream = createReadStream(filePath)
+      stream.on('error', () => { if (!response.headersSent) response.writeHead(500); response.end() })
+      stream.pipe(response)
+    } catch {
+      response.writeHead(500)
+      response.end()
+    }
+  }
+}
 
 function json(response, status, body) {
   response.writeHead(status, {
@@ -102,16 +179,26 @@ export function createSpaceContextHandler(options = {}) {
   }
 }
 
-/** Register the route inside one managed effect so plugin unload removes it. */
+/** Register the routes inside managed effects so plugin unload removes them. */
 export function apply(ctx, config = {}, env = process.env) {
   const handler = createSpaceContextHandler({ env, connection: ctx.connection })
+  const fontsHandler = createBrandFontsHandler()
   ctx.effect(() => {
-    const dispose = ctx.webServer.register({
+    const disposeContext = ctx.webServer.register({
       kind: 'exact',
       path: SPACE_CONTEXT_PATH,
       auth: 'required',
       handler: (request, response, peer) => handler(request, response, peer),
     })
-    return () => { if (typeof dispose === 'function') dispose() }
+    const disposeFonts = ctx.webServer.register({
+      kind: 'prefix',
+      path: BRAND_FONTS_PREFIX,
+      auth: 'none',
+      handler: (request, response) => fontsHandler(request, response),
+    })
+    return () => {
+      if (typeof disposeContext === 'function') disposeContext()
+      if (typeof disposeFonts === 'function') disposeFonts()
+    }
   })
 }

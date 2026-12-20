@@ -2,17 +2,15 @@
  * Client half of @no996/workbench-brand.
  *
  * Public extension points only:
- * - `sidebar.brand.mark` / `sidebar.brand.name` (single slots shadowed at
- *   priority -10; original company artwork, official occupants return when
- *   this plugin unloads)
+ * - `sidebar.brand.mark` / `sidebar.brand.name` / `conversation.hero.brand.mark`
+ *   (single slots shadowed at priority -10; original company artwork, official
+ *   occupants return when this plugin unloads)
  * - `sidebar.panellist` + matching `main` keys: brand-owned business entries
  *   (总控台 / 我的团队 / 我的项目 / 我的面板) with space-scoped user preferences
  *   for visibility, order and grouping. Sibling/official entries keep their
  *   own registrations and are never hidden or re-registered here.
  * - `shell.overlay`: the sidebar preference editor opened from blank sidebar
  *   context menu (settings section renders the same editor embedded)
- * - `sidebar.footer.action`: compact safe fallback space switch trigger (the
- *   official workspace heading has no public slot; see SpaceSwitcher.tsx)
  * - `conversation.input.right`: compact shortcut back to the workbench
  * - `settings.section` / `settings.section.icon`: additive 「自定义侧栏」 and
  *   「模型接入」 sections; official settings remain untouched
@@ -22,6 +20,8 @@
  * contextmenu listener, and the modal editor's own focus handling; all are
  * disposed with this plugin.
  */
+import kitTokensCss from './design-kit/tokens.css'
+import kitButtonCss from './design-kit/button.css'
 import brandCss from './brand.css'
 import stage3Css from './stage3/stage3.css'
 import collaborationCss from './stage3/collaboration.css'
@@ -29,7 +29,7 @@ import spaceSwitcherCss from './stage3/space-switcher.css'
 import providersCss from './providers/providers.css'
 import sidebarCss from './sidebar.css'
 import navCss from './sidebar/nav.css'
-import { SpaceSwitcher } from './stage3/SpaceSwitcher.tsx'
+import { AboutFooterAction } from './sidebar/AboutFooterAction.tsx'
 import {
   PROVIDERS_SECTION_ID, PROVIDERS_SECTION_LABEL, PROVIDERS_SECTION_ORDER,
   ProvidersIcon, ProvidersSection,
@@ -45,9 +45,10 @@ import { NavController } from './sidebar/nav-controller.ts'
 import { navEntryById, type NavIconKey } from './sidebar/nav.ts'
 import { NavEditorOverlay, SidebarSettingsSection } from './sidebar/NavEditor.tsx'
 import { PANEL_ID, THEME_SOURCE, TOKEN_OVERRIDES } from './tokens'
-import { BrandName, ComposerBrandButton, WorkbenchHome } from './views.tsx'
+import { BrandName, ComposerBrandButton, HeroBrandMark, WorkbenchHome } from './views.tsx'
 import { registerNativeChat, type NativeChatDockHandle } from './chat/index.ts'
 import { STUDIO_PAGES, StudioIcon, findStudioPage, type StudioPageId } from './studios/index.ts'
+import { platformIconForPanelId } from './design-kit/index.ts'
 import { StudioPanel } from './studio-main.tsx'
 import { BUSINESS_PAGE_EVENT } from './stage3/boardEntries.ts'
 
@@ -162,7 +163,7 @@ export function apply(ctx: any): void {
     if (typeof document === 'undefined') return () => {}
     const style = document.createElement('style')
     style.setAttribute('data-no996-brand', '')
-    style.textContent = `${brandCss}\n${stage3Css}\n${collaborationCss}\n${spaceSwitcherCss}\n${providersCss}\n${sidebarCss}\n${navCss}`
+    style.textContent = `${kitTokensCss}\n${kitButtonCss}\n${brandCss}\n${stage3Css}\n${collaborationCss}\n${spaceSwitcherCss}\n${providersCss}\n${sidebarCss}\n${navCss}`
     document.head.appendChild(style)
     return () => { style.remove() }
   }, 'no996-workbench-brand: runtime stylesheet')
@@ -228,8 +229,9 @@ export function apply(ctx: any): void {
     console.warn('[no996-workbench-brand] 原生 AI 对话容器暂不可用，使用官方主对话入口', error)
   }
 
-  // 3. Shadow the two official single brand slots at a lower priority so
-  //    disabling this plugin restores the official occupants immediately.
+  // 3. Shadow only the leaf brand slots at priority -10 so the official
+  //    sidebar (新会话, 工作区, 新建工作区, 搜索, 设置) stays 100% intact and
+  //    disabling this plugin restores the official logo verbatim.
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () =>
     ctx.slots.register({ name: 'sidebar.brand.mark', priority: -10 }, BrandMark)),
   'no996-workbench-brand: sidebar brand mark')
@@ -237,6 +239,18 @@ export function apply(ctx: any): void {
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () =>
     ctx.slots.register({ name: 'sidebar.brand.name', priority: -10 }, BrandName)),
   'no996-workbench-brand: sidebar brand name')
+
+  ctx.effect(() => ctx.slots.inject('conversation.hero.brand.mark', () =>
+    ctx.slots.register({ name: 'conversation.hero.brand.mark', priority: -10 }, HeroBrandMark)),
+  'no996-workbench-brand: conversation hero brand mark')
+
+  // 3b. Footer `关于我们` action beside native Settings (rendered inside L4 workbench-sidebar).
+  ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
+    name: 'sidebar.footer.action',
+    id: 'no996-about',
+    order: -10,
+    inject: () => ({}),
+  }, AboutFooterAction)), 'no996-workbench-brand: about footer action')
 
   // 4. Brand-owned business navigation rows. Registrations are rebuilt from
   //    the committed preference record so order/visibility follow the user's
@@ -250,9 +264,12 @@ export function apply(ctx: any): void {
       nav.visibleIds().forEach((id, index) => {
         const entry = navEntryById(id, nav.catalog)
         if (!entry) return
-        const icon = entry.studioPageId
-          ? (props: { size?: number; active?: boolean }) => <StudioNavIcon pageId={entry.studioPageId!} size={props.size ?? 18} />
-          : NAV_ICON_COMPONENTS[entry.icon as Exclude<NavIconKey, 'studio'>]
+        const platformIcon = platformIconForPanelId(entry.id, 18)
+        const icon = platformIcon
+          ? (props: { size?: number; active?: boolean }) => platformIconForPanelId(entry.id, props.size ?? 18)
+          : entry.studioPageId
+            ? (props: { size?: number; active?: boolean }) => <StudioNavIcon pageId={entry.studioPageId!} size={props.size ?? 18} />
+            : NAV_ICON_COMPONENTS[entry.icon as Exclude<NavIconKey, 'studio'>]
         const dispose = ctx.slots.register({
           name: 'sidebar.panellist',
           id: entry.id,
@@ -272,9 +289,9 @@ export function apply(ctx: any): void {
     }
   }), 'no996-workbench-brand: customizable business navigation')
 
-  // 4a. Sidebar-dropdown-style maker entry: same-key main panels for the
-  //     business entries. Main keys stay registered even when a row is hidden,
-  //     so hiding an entry never disables its panel or loses current work.
+  // 4a. Sidebar-dropdown-style maker entry: main panel for team overview stays
+  //     available via 总控台. 我的项目 (no996.projects) and 我的面板 (no996.tools)
+  //     have been removed per user direction.
   ctx.effect(() => ctx.slots.inject('main', () => {
     const sessions = readService('sessions')
     const uiWorkspace = readService('uiWorkspace')
@@ -284,29 +301,6 @@ export function apply(ctx: any): void {
       inject: () => ({ openWorkbench, openConversation, sessions, uiWorkspace }),
     }, AgentsPanel)
   }), 'no996-workbench-brand: team main panel')
-
-  ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
-    name: 'main',
-    key: 'no996.tools',
-    inject: () => ({ openPlugins, openWorkbench }),
-  }, ToolsPanel)), 'no996-workbench-brand: panels main panel')
-
-  ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
-    name: 'main',
-    key: 'no996.projects',
-    inject: () => ({ openKnowledge, openWorkbench }),
-  }, ProjectsPanel)), 'no996-workbench-brand: projects main panel')
-
-  // 4b. Current-space switch fallback in the official additive footer action.
-  //     Compact action only; not a bottom "current space" card. Moving it into
-  //     the native workspace heading needs a workspace-header slot or approved
-  //     narrow shell patch (documented gap; native browser is never replaced).
-  ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
-    name: 'sidebar.footer.action',
-    id: 'no996-space-switch',
-    order: -50,
-    inject: () => ({}),
-  }, SpaceSwitcher)), 'no996-workbench-brand: space switch fallback')
 
   ctx.effect(() => ctx.slots.inject('main', () => {
     const sessions = readService('sessions')

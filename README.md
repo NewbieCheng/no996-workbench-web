@@ -48,9 +48,10 @@ npm run test:local     # 新版本离线单元/集成测试（不调用模型）
   • 独占 DSH_HOME / workspace / workbench / 回环端口 / 进程 / 官方登录 Cookie
   • 官方原生：会话、流式消息、停止、工具、权限审批、模型与账号设置、插件管理、Agent Teams
   • L0 配置：config/workbench-web.patch.yml（仅两个官方首启字段，详见 docs/08）
-• 五个默认自有插件（L4 官方外壳补丁为 0；记忆/知识库/团队岗位预设包以官方 profile bundle 登记，品牌/业务经官方 --patch 注入；views 仅保留为显式开发预览资产）：
-@no996/workbench-brand     品牌/圆角主题令牌、第 06 步首页三视图（平面指挥/3D 工位/工作群）、五套架构预览与采用、设置分节、输入区回首页
-@no996/workbench-team-presets 五套公司架构 29 个官方 Agent 岗位预设声明（由 scripts/generate-team-presets.mjs 生成）
+  • 六个默认自有插件（0 个 `node_modules`/核心修改，1 个 L4 可撤销侧栏替代包 `PATCH-01`；记忆/知识库/团队岗位预设包以官方 profile bundle 登记，侧栏/品牌/业务经官方 --patch 注入；views 仅保留为显式开发预览资产）：
+      @no996/workbench-sidebar   L4 侧栏替代包（PATCH-01）：38px 顶栏、1/2/3 级分组拖拽排序、官方 `ctx.theme` 浅深色切换、工作台/工作区切换
+      @no996/workbench-brand     品牌/圆角主题令牌（含 `--dsw-specific-sidebar-fill`）、首页三视图（平面指挥/3D 工位/工作群）、五套架构预览与采用、设置分节、创作页
+      @no996/workbench-team-presets 五套公司架构 29 个官方 Agent 岗位预设声明（由 scripts/generate-team-presets.mjs 生成）
       no996-workbench-memory     「记忆」原生面板 + 会话右栏 → /api/workbench-memory/* → 当前空间 MyBrain / No996 Memory Engine
       no996-workbench-knowledge  「知识库」原生面板 + 会话右栏 → /api/workbench-knowledge/* → 11 目录本地库、自动更新、本地 Skill 识别
       no996-workbench-business   /local/v1/{team,panels,deliverables,capabilities,system} → 业务服务
@@ -75,7 +76,7 @@ npm run test:local     # 新版本离线单元/集成测试（不调用模型）
 | `server/workbench-app/` | 装配控制面、SpaceManager、官方 Host 与自有插件 overlay |
 | `server/brain/`、`server/memory-engine/` | 记忆业务服务（被 memory 插件复用） |
 | `server/team/`、`server/panels/`、`server/deliverables/`、`server/business/` | 业务 domain、路由适配与只读概览（被 business 插件复用） |
-| `plugins/workbench-{brand,memory,knowledge,business,team-presets}/` | 五个生产默认官方插件包与各自 README/构建脚本/产物；记忆/知识库/团队预设可独立安装 |
+| `plugins/workbench-{sidebar,brand,memory,knowledge,business,team-presets}/` | 六个生产默认官方插件包与各自 README/构建脚本/产物；记忆/知识库/团队预设可独立安装 |
 | `plugins/workbench-views/` | 仅开发验收显式装载的离线预览包：27 个保留业务预览资产 |
 | `src/features/super-workbench*/` | 27 个业务预览资产 UI 源码（非生产导航） |
 | `config/workbench-web.patch.yml` | L0 首启覆盖（2 个官方字段） |
@@ -109,19 +110,13 @@ node tests/local/workbench-memory-native/browser-e2e.mjs
 
 ## 文档
 
-- [总计划与台账](docs/super-workbench-plan.md)
-- [架构](docs/architecture.md)
-- [多空间](docs/04-spaces.md)
-- [P5 迁移、删除与清理记录](docs/05-migration.md)
-- [升级与回退](docs/06-upgrades.md)
-- [启动与分发](docs/07-startup-distribution.md)
+- **[文档总索引](docs/README.md)**（推荐入口）
+- [UI 规范与 DSH 官方插件修改方法](docs/ui-guidelines.md)
 - [复用与补丁登记](docs/08-reuse-patches.md)
-- [UI 规范](docs/ui-guidelines.md)
-- [原生 UI 接入调查与验收](docs/ui-native-integration-handoff.md)（执行顺序见总计划 §5）
-- [官方复用决策](docs/decisions/web-ui-reuse.md)
-- [记忆原生探针](docs/probes/memory-native.md)
-- [阶段一：记忆 × 知识库双插件实施书](docs/desktop-memory-knowledge-plan.md)
-- [阶段一：记忆 × 知识库交付与交接](docs/phase1-memory-knowledge-handoff.md)
+- [架构](docs/architecture.md)
+- [总计划与台账](docs/super-workbench-plan.md)
+- [多空间](docs/04-spaces.md) · [迁移清理](docs/05-migration.md) · [升级回退](docs/06-upgrades.md) · [启动分发](docs/07-startup-distribution.md)
+- [官方复用决策](docs/decisions/web-ui-reuse.md) · [记忆原生探针](docs/probes/memory-native.md)
 - [迁移来源与许可](MIGRATION_PROVENANCE.md)
 
 ## 数据与安全

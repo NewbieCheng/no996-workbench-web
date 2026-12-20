@@ -1,0 +1,3 @@
+- insert:
+    - id: workbench-sidebar
+      name: '@no996/workbench-sidebar'

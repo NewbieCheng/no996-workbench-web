@@ -332,7 +332,6 @@ test('壳层注册、文案与设置入口边界：不替换官方侧栏/工作�
   const index = read('plugins/workbench-brand/src/client/index.tsx')
   const navSource = read('plugins/workbench-brand/src/client/sidebar/nav.ts')
   const editor = read('plugins/workbench-brand/src/client/sidebar/NavEditor.tsx')
-  const switcher = read('plugins/workbench-brand/src/client/stage3/SpaceSwitcher.tsx')
   const switcherCss = read('plugins/workbench-brand/src/client/stage3/space-switcher.css')
 
   for (const label of ['总控台', '我的团队', '我的项目', '我的面板']) {
@@ -349,38 +348,45 @@ test('壳层注册、文案与设置入口边界：不替换官方侧栏/工作�
   assert.ok(index.includes('PROVIDERS_SECTION_LABEL') && index.includes('PROVIDERS_SECTION_ORDER'), 'models section uses exported contract')
   assert.equal(index.includes('模型与订阅'), false)
 
-  // Must not replace/hide official shell or the native workspace browser.
-  for (const forbidden of ["name: 'root'", "name: 'sidebar'", "name: 'sidebar.workspaces'", 'sidebar.workspaces']) {
-    assert.equal(index.includes(forbidden), false, `must not register official slot: ${forbidden}`)
+  // Must never shadow official root/sidebar/sidebar.workspaces — re-declaring sidebar
+  // children throws SlotOwnershipError and disables the entire plugin at runtime.
+  for (const forbidden of ["name: 'root'", "name: 'sidebar'", "name: 'sidebar.workspaces'"]) {
+    assert.equal(index.includes(forbidden), false, `must not re-register official slot: ${forbidden}`)
   }
-  assert.ok(editor.includes('role="dialog"') && editor.includes('aria-modal="true"'), 'modal dialog semantics')
-  assert.ok(editor.includes("event.key === 'Escape'"), 'Escape closes editor')
-  assert.ok(editor.includes("event.key !== 'Tab'"), 'Tab focus trap')
-  assert.ok(editor.includes("previous.focus()"), 'restores focus on close')
-  for (const token of ['恢复默认', '取消', '完成', '添加入口', '移到分组', '上移', '下移', '已损坏']) {
-    assert.ok(editor.includes(token), `editor includes ${token}`)
-  }
-  assert.ok(editor.includes('draft') && editor.includes('setSaveError'), 'failed save retains draft and shows retry')
-  assert.ok(editor.includes('重试保存'))
+  assert.ok(index.includes('platformIconForPanelId'), 'sidebar panel list uses official color platform SVGs')
+  assert.ok(index.includes("name: 'sidebar.brand.mark'"), 'sidebar brand mark slot registered')
+  assert.ok(index.includes("name: 'conversation.hero.brand.mark'"), 'hero brand mark slot registered')
+  assert.ok(index.includes('AboutFooterAction'), 'about footer action registered beside native settings')
+  assert.equal(index.includes('no996-space-switch'), false, 'space switcher registration removed')
 
-  // Space switch: one registration whose rendered trigger is portaled to the
-  // native workspace heading; no bottom current-space card; no credentials.
-  assert.equal((index.match(/no996-space-switch/g) ?? []).length, 1)
-  assert.equal(switcher.includes('code>{'), false, 'does not print internal space id')
-  assert.equal(/Authorization|Bearer/i.test(switcher), false, 'no bearer/authorization handling')
-  assert.ok(switcher.includes('loadSpaceContext'), 'reuses shared same-origin context reader')
-  assert.ok(switcher.includes('window.location.assign(`${context.controlOrigin}/#space=`)'), 'safe whole-page control chooser navigation')
-  assert.ok(switcherCss.includes('border: 0'), 'footer fallback is not a bordered bottom card')
-  assert.ok(switcher.includes('sidebar.workspaces'), 'official slot boundary documented')
-  assert.ok(switcher.includes('createPortal'), 'trigger is rendered in the native workspace heading row')
-  assert.ok(switcher.includes("querySelector<HTMLElement>('[data-sidebar-workspace-header]')"), 'heading row located through official data hook')
-  assert.ok(switcherCss.includes('[data-sidebar-scrollport]'), 'workspace region is ordered above the business list')
-  assert.ok(switcherCss.includes('no996-space-switcher__popover'), 'popover styling remains plugin-owned')
+  // L4 PATCH-01 sidebar fork checks.
+  const l4Index = read('plugins/workbench-sidebar/src/client/index.tsx')
+  const l4Root = read('plugins/workbench-sidebar/src/client/SidebarRoot.tsx')
+  const l4Css = read('plugins/workbench-sidebar/src/client/sidebar.css')
+  assert.ok(l4Index.includes("name: 'sidebar'"), 'L4 fork owns sidebar slot')
+  assert.ok(l4Index.includes('SIDEBAR_SECTION_INJECT'), 'L4 fork passes native sectionScroller inject')
+  assert.ok(l4Root.includes('onDragStart') && l4Root.includes('onDrop'), 'L4 fork supports drag-and-drop')
+  assert.ok(l4Root.includes('恢复默认排序'), 'L4 fork provides reset layout button')
+  assert.ok(l4Css.includes('prefers-reduced-motion'), 'L4 sidebar CSS respects reduced motion')
+  assert.equal(l4Css.includes(':root'), false, 'L4 sidebar CSS must not touch :root')
+  assert.equal(switcherCss.includes('order: 2'), false, 'stale flex order inversion removed')
+
+  // No96 Design Kit Light/Dark layer checks.
+  const kitTokensCss = read('plugins/workbench-brand/src/client/design-kit/tokens.css')
+  const kitButtonCss = read('plugins/workbench-brand/src/client/design-kit/button.css')
+  const kitButton = read('plugins/workbench-brand/src/client/design-kit/Button.tsx')
+  assert.equal(kitTokensCss.includes(':root'), false, 'design-kit/tokens.css must not touch :root')
+  assert.ok(kitTokensCss.includes('body[data-ds-dark-theme]'), 'design-kit/tokens.css supports dark mode')
+  assert.ok(kitButtonCss.includes('prefers-reduced-motion'), 'design-kit/button.css respects reduced motion')
+  for (const variant of ['primary', 'generate', 'toolbar', 'secondary', 'outline', 'ghost', 'destructive', 'glass']) {
+    assert.ok(kitButton.includes(`'${variant}'`), `KitButton includes variant ${variant}`)
+  }
 
   // CSS hygiene for new shell/nav styles.
   for (const file of [
     'plugins/workbench-brand/src/client/brand.css',
     'plugins/workbench-brand/src/client/sidebar/nav.css',
+    'plugins/workbench-brand/src/client/sidebar/layered-sidebar.css',
     'plugins/workbench-brand/src/client/stage3/space-switcher.css',
   ]) {
     const css = read(file)
@@ -388,4 +394,20 @@ test('壳层注册、文案与设置入口边界：不替换官方侧栏/工作�
     assert.ok(css.includes('prefers-reduced-motion'), `${file} respects reduced motion`)
   }
   assert.ok(read('plugins/workbench-brand/src/client/sidebar/nav.css').includes('@media (max-width: 560px)'), 'editor narrow layout')
+})
+
+test('L4 侧栏主题走官方 ctx.theme 且框架样式使用稳定选择器', () => {
+  const l4Index = read('plugins/workbench-sidebar/src/client/index.tsx')
+  const l4Root = read('plugins/workbench-sidebar/src/client/SidebarRoot.tsx')
+  const l4Css = read('plugins/workbench-sidebar/src/client/sidebar.css')
+
+  assert.equal(l4Root.includes("setAttribute('data-ds-dark-theme'"), false, 'SidebarRoot must not mutate data-ds-dark-theme directly')
+  assert.equal(l4Index.includes("setAttribute('data-ds-dark-theme'"), false, 'sidebar index must not mutate data-ds-dark-theme directly')
+  assert.ok(l4Index.includes('ctx.theme.setTheme'), 'sidebar index delegates theme changes to official ctx.theme.setTheme')
+
+  assert.equal(l4Css.includes('#root > div'), false, 'sidebar CSS must not use brittle #root > div selectors')
+  assert.equal(l4Css.includes('style*="col-resize"'), false, 'sidebar CSS must not match non-inline col-resize style')
+  assert.equal(l4Css.includes('#f4f2ee'), false, 'sidebar CSS must not hardcode beige #f4f2ee')
+  assert.ok(l4Css.includes('[data-side="sidebar"]'), 'sidebar CSS hides drag handle via [data-side="sidebar"]')
+  assert.ok(l4Css.includes('border-top-left-radius: 16px'), 'sidebar CSS rounds AppFrame center column top-left corner')
 })

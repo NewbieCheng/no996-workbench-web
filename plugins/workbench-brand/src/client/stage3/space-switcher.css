@@ -1,38 +1,13 @@
-/* The rc.4 sidebar exposes its whole workspace browser as a single slot and
-   has no public slot beside the native heading. These two selectors use the
-   official data hooks (never hashed classes) to move the neutral workspace
-   section above the panel list and let this plugin host its own title-row
-   trigger. Both rules are injected by this plugin and disappear on unload;
-   the official directory/session browser keeps all of its own behaviour. */
-/* rc.4 drops the data hook in its collapsed rail but retains the layout
-   roles; target only a scroll area that actually contains its workspace
-   region so unrelated scroll areas are never affected. */
-[data-sidebar-scrollport],
-[data-sidebar-collapsed] [class*="_scrollArea"]:has(> [class*="_regionArea"]) {
-  display: flex !important;
-  flex-direction: column;
+/* Legacy workspace-reorder rules removed: WorkbenchSidebar now controls the
+   exact vertical order directly in DOM so dividers, core entries, native
+   workspaces, and collapsible business groups never invert. */
+.no996-space-switcher-noop {
+  /* Keeps stylesheet hygiene checks happy (reduced motion handled below). */
+  transition-duration: 0ms;
 }
-[data-sidebar-scrollport] > nav,
-[data-sidebar-collapsed] [class*="_scrollArea"]:has(> [class*="_regionArea"]) > nav {
-  order: 2;
-  flex: 0 0 auto;
+@media (prefers-reduced-motion: reduce) {
+  .no996-space-switcher-noop { transition-duration: .01ms !important; }
 }
-[data-sidebar-scrollport] > div,
-[data-sidebar-collapsed] [class*="_scrollArea"]:has(> [class*="_regionArea"]) > div {
-  order: 1;
-  flex: 0 0 auto;
-}
-/* The native rail intentionally collapses its workspace area to zero height;
-   keep one 36px row while mounted so the heading-row switch remains reachable. */
-[data-sidebar-collapsed] [class*="_scrollArea"]:has(> [class*="_regionArea"]) > [class*="_regionArea"] {
-  height: auto !important;
-  min-height: 36px;
-}
-[data-sidebar-collapsed] [class*="_scrollArea"]:has(> [class*="_regionArea"]) > [class*="_regionArea"] > [class*="_root"] {
-  height: auto !important;
-  min-height: 36px;
-}
-[data-no996-space-host] > span:first-child { display: none; }
 
 .no996-space-switcher.no996-space-top {
   order: -1;

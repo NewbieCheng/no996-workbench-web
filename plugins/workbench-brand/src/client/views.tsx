@@ -24,13 +24,18 @@ function useBrandTitle(): void {
   }, [])
 }
 
-/**
- * Expanded sidebar brand-name occupant: the original horizontal lockup lives
- * in `sidebar.brand.mark` (it swaps to the symbol in the collapsed rail), so
- * the name seat stays empty and carries no edition badge or extra tagline.
- */
+/** Expanded sidebar brand-name occupant */
 export function BrandName() {
   return <span className="no996-brand-name" data-no996-brand-name="" hidden />
+}
+
+/** Main-chat empty-state hero brand mark: replaces the default DSH whale icon. */
+export function HeroBrandMark({ size = 34 }: { size?: number }) {
+  return (
+    <span className="no996-hero-mark" data-no996-hero-mark="">
+      <BrandSymbol size={size} />
+    </span>
+  )
 }
 
 /** Compact composer shortcut to the workbench panel; leaves native composer intact. */

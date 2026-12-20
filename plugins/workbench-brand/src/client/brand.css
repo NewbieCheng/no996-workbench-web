@@ -58,6 +58,32 @@ body[data-ds-dark-theme] .no996-brand-symbol-art--dark { display: block; }
 .no996-brand-name[hidden] { display: none; }
 .no996-brand-symbol { display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
 
+/* Main-chat empty-state hero brand mark and headline replacement.
+   Scoped strictly to the sibling adjacent to our plugin-owned hero mark so
+   disabling the plugin restores the official logo, headline, and badge. */
+.no996-hero-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+[data-conversation-content] span:has([data-no996-hero-mark]) + span {
+  font-size: 0;
+  line-height: 0;
+}
+[data-conversation-content] span:has([data-no996-hero-mark]) + span > * {
+  display: none;
+}
+[data-conversation-content] span:has([data-no996-hero-mark]) + span::before {
+  content: '今天不加班 AI';
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--dsw-alias-label-primary);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
 /* Composer shortcut (lives inside the native composer row). */
 .no996-wb__composerBtn {
   display: inline-flex;
@@ -79,6 +105,39 @@ body[data-ds-dark-theme] .no996-brand-symbol-art--dark { display: block; }
   outline-offset: 2px;
 }
 
+/* Alibaba PuHuiTi 3.0 — served locally by @no996/workbench-brand Host route */
+@font-face {
+  font-family: 'Alibaba PuHuiTi';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-55-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alibaba PuHuiTi';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-65-Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alibaba PuHuiTi';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-75-SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alibaba PuHuiTi';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-85-Bold.woff2') format('woff2');
+}
+
 /* Workbench main panel: fills the official mainPanel flex column. The
    immersive inner layout and scrolling are owned by Stage3Home/stage3.css. */
 .no996-wb {
@@ -88,6 +147,23 @@ body[data-ds-dark-theme] .no996-brand-symbol-art--dark { display: block; }
   min-width: 0;
   min-height: 0;
   flex: 1 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-family);
+}
+
+/* Studio pages host: fills official mainPanel and scrolls vertically so bottom
+   content is never clipped by AppFrame centerCol overflow: hidden. */
+.no996-studio-host {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
   overflow-x: hidden;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
@@ -101,6 +177,164 @@ body[data-ds-dark-theme] .no996-brand-symbol-art--dark { display: block; }
 .no996-nav-settings *::before,
 .no996-nav-settings *::after { box-sizing: border-box; }
 
+/* Keep focus-visible accessible on buttons/links while keeping text inputs caret-only
+   (No996 Design Kit Input Focus Policy). */
+:where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) :where(input, textarea):focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Unified Kit button surface polish for existing plugin-owned buttons so all
+   panels and studios match the No996 Design Kit Light/Dark pill aesthetic. */
+:where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button:not(.no996-kit-btn):not(.no996-ls__row):not(.no996-ls__groupHead):not(.no996-ls__brand):not(.no996-ls__toggle) {
+  border-radius: 999px;
+  font-family: var(--no996-font-sans, var(--dsw-font-family));
+  transition:
+    background-color 140ms var(--shell-ease, ease),
+    border-color 140ms var(--shell-ease, ease),
+    box-shadow 140ms var(--shell-ease, ease),
+    transform 110ms var(--shell-ease, ease);
+}
+:where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button:not(.no996-kit-btn):active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* Footer 关于我们 trigger & modal (rendered via sidebar.footer.action). */
+.no996-about-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: var(--no996-font-sans, inherit);
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.no996-about-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.no996-about__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, #000 38%, transparent);
+}
+.no996-about__dialog {
+  width: min(380px, 100%);
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--panel-edge-top, var(--dsw-alias-border-l2));
+  background: var(--no996-popover, var(--dsw-alias-bg-elevated, var(--dsw-alias-bg-base)));
+  color: var(--no996-fg, var(--dsw-alias-label-primary));
+  box-shadow: inset 0 1px 0 0 var(--glass-inner-top, transparent), 0 18px 48px var(--glass-shadow, rgba(0, 0, 0, 0.22));
+}
+.no996-about__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.no996-about__brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.no996-about__close { width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 18px; line-height: 1; cursor: pointer; }
+.no996-about__close:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.no996-about__desc { margin: 0 0 14px; font-size: 13px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
+.no996-about__meta { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; font-size: 12.5px; border-top: 1px solid var(--dsw-alias-border-l1); }
+.no996-about__meta span:first-child { color: var(--dsw-alias-label-secondary); }
+.no996-about__actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+
 @media (prefers-reduced-motion: reduce) {
-  .no996-wb__composerBtn { transition-duration: .01ms !important; }
+  .no996-wb__composerBtn,
+  :where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button {
+    transition-duration: .01ms !important;
+  }
+}
+
+/* No996 Sky (themes-variants.css) and original dark shell. Keep these tokens
+   local: the official composer and message surfaces own their own palette. */
+.no996-ls, .no996-s3 {
+  --wb-base: #f3f8fe;
+  --wb-glow-a: #cfe4fb;
+  --wb-glow-b: #b8e0f2;
+  --wb-glow-c: #ffe0c2;
+  --wb-ink: #16346b;
+  --wb-secondary: #2b4a7d;
+  --wb-muted: #526580;
+  --wb-edge: rgb(22 52 107 / 10%);
+  --wb-sheen: rgb(255 255 255 / 74%);
+  --wb-pane: rgb(255 255 255 / 78%);
+  --wb-frost: color-mix(in srgb, var(--wb-glow-a) 22%, color-mix(in srgb, var(--wb-glow-b) 12%, rgb(255 255 255 / 62%)));
+  --wb-shadow: inset 0 1px var(--wb-sheen), 0 6px 18px -14px rgb(22 52 107 / 50%);
+  --wb-blur: blur(30px) saturate(180%);
+}
+body[data-ds-dark-theme] :is(.no996-ls, .no996-s3) {
+  --wb-base: #08090a;
+  --wb-glow-a: #2a1f4e;
+  --wb-glow-b: #0c3a45;
+  --wb-glow-c: #3a1d10;
+  --wb-ink: var(--dsw-alias-label-primary);
+  --wb-secondary: var(--dsw-alias-label-primary);
+  --wb-muted: var(--dsw-alias-label-secondary);
+  --wb-edge: rgb(255 255 255 / 13%);
+  --wb-sheen: rgb(255 255 255 / 10%);
+  --wb-pane: rgb(29 33 44 / 82%);
+  --wb-frost: rgb(8 9 10 / 60%);
+  --wb-shadow: inset 0 1px var(--wb-sheen), 0 6px 18px -14px rgb(0 0 0 / 85%);
+}
+
+/* Blur the light behind the sidebar, not the sidebar itself: its fixed
+   dialogs must still use the viewport as their containing block. */
+aside.no996-ls {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse 135% 50% at 0 48%, var(--wb-glow-b), transparent),
+    linear-gradient(164deg, var(--wb-glow-a), var(--wb-base) 73%, var(--wb-glow-c));
+  border-right-color: var(--wb-edge);
+  color: var(--wb-ink);
+}
+aside.no996-ls::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: color-mix(in srgb, var(--wb-frost) 78%, transparent);
+  backdrop-filter: var(--wb-blur);
+  box-shadow: inset -1px 0 var(--wb-sheen);
+}
+.no996-ls .no996-ls__row { color: var(--wb-secondary); }
+.no996-ls .no996-ls__row:hover { background: color-mix(in srgb, var(--wb-pane) 60%, transparent); }
+.no996-ls .no996-ls__row.is-active {
+  background: var(--wb-pane);
+  color: var(--wb-ink);
+  box-shadow: var(--wb-shadow);
+}
+.no996-ls .no996-ls__divider { background: var(--wb-edge); }
+
+.no996-s3[data-stage3-root] {
+  --s3-ink: var(--wb-ink);
+  --s3-ink-2: var(--wb-muted);
+  --s3-border: var(--wb-edge);
+  --s3-shadow: var(--wb-shadow);
+  background-color: var(--wb-base);
+  background-image:
+    radial-gradient(circle at 1px 1px, var(--wb-edge) 1px, transparent 1.25px),
+    radial-gradient(ellipse 64% 76% at 0 42%, color-mix(in srgb, var(--wb-glow-b) 55%, transparent), transparent),
+    radial-gradient(ellipse 50% 55% at 92% 0, color-mix(in srgb, var(--wb-glow-c) 42%, transparent), transparent),
+    linear-gradient(168deg, color-mix(in srgb, var(--wb-glow-a) 42%, transparent), transparent 52%, color-mix(in srgb, var(--wb-glow-b) 38%, transparent));
+  background-size: 20px 20px, auto, auto, auto;
+}
+.no996-s3 :is(.no996-s3__archTrigger, .no996-s3__views, .no996-s3__hudPill, .no996-s3-plane__tools, .no996-s3-node) {
+  background-color: var(--wb-pane);
+  backdrop-filter: var(--wb-blur);
+}
+.no996-s3 .no996-s3-node:not(.is-selected) { box-shadow: var(--wb-shadow); }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .no996-ls, .no996-s3 {
+    --wb-blur: none;
+    --wb-pane: var(--dsw-alias-bg-layer-1, var(--wb-base));
+  }
+  aside.no996-ls::before { background: var(--wb-base); }
 }

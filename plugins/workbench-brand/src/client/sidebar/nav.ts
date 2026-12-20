@@ -40,15 +40,23 @@ export interface NavCatalog {
   readonly entries: readonly NavEntryDef[]
 }
 
+const STUDIO_GROUP_MAP: Record<string, string> = {
+  foundation: 'content',
+  visual: 'content',
+  copy: 'content',
+  media: 'audio-video',
+  materials: 'extensions',
+}
+
+export const DEFAULT_COLLAPSED_GROUPS: readonly string[] = ['audio-video', 'extensions']
+
 export const NAV_CATALOG: NavCatalog = {
   groups: [
-    { id: 'core', label: '总控台与协作', order: 10 },
-    { id: 'studio-foundation', label: '资料与定位', order: 20 },
-    { id: 'studio-copy', label: '内容创作', order: 30 },
-    { id: 'studio-visual', label: '视觉设计', order: 40 },
-    { id: 'studio-media', label: '音视频与素材', order: 50 },
-    { id: 'studio-materials', label: '素材与拓展', order: 55 },
-    { id: 'panels', label: '工具与面板', order: 60 },
+    { id: 'core', label: '核心入口', order: 10 },
+    { id: 'panels', label: '我的面板', order: 20 },
+    { id: 'content', label: '内容创作', order: 30 },
+    { id: 'audio-video', label: '音视频', order: 40 },
+    { id: 'extensions', label: '插件拓展', order: 50 },
   ],
   entries: [
     {
@@ -87,10 +95,11 @@ export const NAV_CATALOG: NavCatalog = {
       id: `no996.studio.${page.pageId}`,
       label: page.label,
       description: page.summary,
-      defaultGroup: `studio-${page.group}`,
+      defaultGroup: STUDIO_GROUP_MAP[page.group] ?? 'content',
       defaultOrder: 100 + page.order,
       icon: 'studio',
       studioPageId: page.pageId,
+      optional: page.pageId === 'copy' ? true : undefined,
     })),
   ],
 }
@@ -196,7 +205,7 @@ export function defaultNavPrefs(catalog: NavCatalog = NAV_CATALOG): NavPrefs {
     version: NAV_PREFS_VERSION,
     orderedIds,
     groupById,
-    collapsedIds: [],
+    collapsedIds: DEFAULT_COLLAPSED_GROUPS.filter((id) => groups.has(id)),
     hiddenBusinessIds,
     shortcuts: [],
   }

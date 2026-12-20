@@ -39,14 +39,14 @@
 - 不在仓库、日志、文档或提交中写入账号、密钥、令牌、私人素材或本机绝对路径。
 - 未经明确要求不 commit/push/发布；需要提交时只提交源码、测试与文档，不提交 `dist/`、`.verify/`、`.local` 或数据目录。
 - **分支边界（用户明确要求，避免推错）**：本项目的工作分支是 `feat/desktop-plugin`（插件开发分支）和 `collab/desktop-plugin`（协作分支）。用户明确要求推送时，只推送这两个分支并保持两者同步，例如 `git push origin feat/desktop-plugin collab/desktop-plugin`。**绝对不要把本项目推送到 `main`**：这里的 `main` 属于另一个项目/主分支，不是本插件工作分支；不要向 `main` push、force push、merge 或发起以 `main` 为目标的合并请求，除非用户再次单独、明确授权。不要使用 `--all`、`--mirror` 或未指定分支的默认全量推送；推送前用 `git branch -vv` 和 `git status` 核对分支与工作区。
-- **插件默认随主仓一起推送（用户明确要求）**：每次推送 `feat/desktop-plugin` / `collab/desktop-plugin` 时，仓库内全部自有插件（`plugins/workbench-brand`、`plugins/workbench-business`、`plugins/workbench-team-presets`、`plugins/workbench-memory`、`plugins/workbench-knowledge` 及受控的 `plugins/workbench-views` 预览包）必须随主仓一起提交并推送，不得只推外壳而漏掉记忆、知识库等独立插件；各插件已被版本控制的构建产物（如 `lib/client.js`、`lib/host.js`、`lib/client.js.map`、`plugins/workbench-business/index.js`）随源码一起更新提交。`dist/` 下的独立 `.tgz` 交付包仍不默认入库，除非用户单独明确要求发布或作为 Release 附件。
+- **插件默认随主仓一起推送（用户明确要求）**：每次推送 `feat/desktop-plugin` / `collab/desktop-plugin` 时，仓库内全部自有插件（`plugins/workbench-sidebar`、`plugins/workbench-brand`、`plugins/workbench-business`、`plugins/workbench-team-presets`、`plugins/workbench-memory`、`plugins/workbench-knowledge` 及受控的 `plugins/workbench-views` 预览包）必须随主仓一起提交并推送，不得只推外壳而漏掉记忆、知识库等独立插件；各插件已被版本控制的构建产物（如 `lib/client.js`、`lib/host.js`、`lib/client.js.map`、`plugins/workbench-business/index.js`）随源码一起更新提交。`dist/` 下的独立 `.tgz` 交付包仍不默认入库，除非用户单独明确要求发布或作为 Release 附件。
 - 外部来源与许可登记见 [MIGRATION_PROVENANCE.md](./MIGRATION_PROVENANCE.md)。
 
 ## 当前保留文档
 
-- [README.md](./README.md)
+- [文档总索引](./docs/README.md) · [README.md](./README.md)
+- [UI 规范与 DSH 插件修改方法](./docs/ui-guidelines.md) · [复用与补丁登记](./docs/08-reuse-patches.md)
 - [架构](./docs/architecture.md)
 - [总计划](docs/super-workbench-plan.md) · [官方复用决策](docs/decisions/web-ui-reuse.md) · [P5 清理记录](docs/05-migration.md)
-- [UI 规范](./docs/ui-guidelines.md)
 - [协作交接（总纲 §7）](./docs/super-workbench-plan.md#7-交接)
 - [迁移来源与许可](./MIGRATION_PROVENANCE.md)
