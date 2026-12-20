@@ -26,6 +26,7 @@ import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path'
 import { isIP } from 'node:net'
 import { StringDecoder } from 'node:string_decoder'
+import { currentProcessStartedAt, pidMatchesStartSync } from '../process-identity.ts'
 
 export const REDACTED = '[REDACTED]'
 export const OFFICIAL_HOST_DEFAULTS = Object.freeze({
@@ -614,6 +615,7 @@ interface LockRecord {
   pid: number
   nonce: string
   createdAt: string
+  startedAt?: number
 }
 
 function isPidAlive(pid: number): boolean {
@@ -633,7 +635,7 @@ function acquireHomeLock(dshHome: string): { path: string; nonce: string } {
     try {
       const fd = openSync(lockPath, 'wx', 0o600)
       try {
-        const record: LockRecord = { pid: process.pid, nonce, createdAt: new Date().toISOString() }
+        const record: LockRecord = { pid: process.pid, nonce, createdAt: new Date().toISOString(), startedAt: currentProcessStartedAt() }
         writeFileSync(fd, JSON.stringify(record))
       } finally {
         closeSync(fd)
@@ -653,13 +655,19 @@ function acquireHomeLock(dshHome: string): { path: string; nonce: string } {
       const pid = record !== null && typeof record === 'object' && 'pid' in record
         ? (record as { pid?: unknown }).pid
         : undefined
+      const recordedStart = record !== null && typeof record === 'object' && 'startedAt' in record
+        ? (record as { startedAt?: unknown }).startedAt
+        : undefined
       if (typeof pid !== 'number' || !Number.isInteger(pid) || pid <= 0) {
         throw new OfficialHostError('DSH_HOME_IN_USE', 'DSH_HOME is locked by another native host', { path: lockPath })
       }
-      if (isPidAlive(pid)) {
+      const pidLive = isPidAlive(pid)
+      const sameOwner = pidLive && (typeof recordedStart !== 'number' || !Number.isFinite(recordedStart) || recordedStart <= 0
+        || pidMatchesStartSync(pid, recordedStart))
+      if (sameOwner) {
         throw new OfficialHostError('DSH_HOME_IN_USE', `DSH_HOME is already in use by pid ${pid}`, { pid })
       }
-      // Stale lock from a dead process: remove and retry.
+      // Stale lock from a dead process or a reused PID: remove and retry.
       try {
         unlinkSync(lockPath)
       } catch (unlinkError) {

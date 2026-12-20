@@ -31,6 +31,7 @@ import type {
   WorkbenchPluginPolicyId,
 } from '../../shared/space-contract.ts'
 import { CONTROL_LOOPBACK_HOST, isValidSpaceLoopbackHost, nextLoopbackHost } from './loopback.ts'
+import { currentProcessStartedAt, pidMatchesStart } from '../process-identity.ts'
 
 interface StoredSpace {
   id: SpaceId
@@ -54,6 +55,7 @@ interface LockInfo {
   pid: number
   nonce: string
   at: number
+  startedAt?: number
 }
 
 interface RuntimeSlot {
@@ -223,7 +225,8 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
       try {
         const parsed: unknown = JSON.parse(text)
         if (isRecord(parsed) && typeof parsed.pid === 'number' && Number.isSafeInteger(parsed.pid) && parsed.pid > 0
-          && typeof parsed.nonce === 'string' && parsed.nonce.length >= 8 && typeof parsed.at === 'number') {
+          && typeof parsed.nonce === 'string' && parsed.nonce.length >= 8 && typeof parsed.at === 'number'
+          && (parsed.startedAt === undefined || (typeof parsed.startedAt === 'number' && Number.isFinite(parsed.startedAt) && parsed.startedAt > 0))) {
           return { info: parsed as unknown as LockInfo, exists: true, at: info.mtimeMs }
         }
       } catch {
@@ -236,18 +239,24 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
     }
   }
 
-  function lockIsLive(lock: { info: LockInfo | null; exists: boolean; at?: number }, nowMs: number): boolean {
+  async function lockIsLive(lock: { info: LockInfo | null; exists: boolean; at?: number }, nowMs: number): Promise<boolean> {
     if (!lock.exists) return false
     if (lock.info === null) return lock.at !== undefined && nowMs - lock.at < 10_000
-    return pidIsAlive(lock.info.pid)
+    if (!pidIsAlive(lock.info.pid)) return false
+    // A reused PID belonging to an unrelated process is not a live lock owner.
+    // Legacy records without startedAt remain conservative PID-alive.
+    if (lock.info.startedAt !== undefined) {
+      return await pidMatchesStart(lock.info.pid, lock.info.startedAt)
+    }
+    return true
   }
 
   /** 仅移除已证明所有者死亡且内容未变化的陈旧锁。新锁竞争由短暂重试处理。 */
   async function reclaimStaleLock(lockPath: string): Promise<boolean> {
     const first = await readLock(lockPath)
-    if (!first.exists || lockIsLive(first, Date.now())) return false
+    if (!first.exists || await lockIsLive(first, Date.now())) return false
     const again = await readLock(lockPath)
-    if (!again.exists || lockIsLive(again, Date.now())) return false
+    if (!again.exists || await lockIsLive(again, Date.now())) return false
     if (first.info?.nonce !== again.info?.nonce && (first.info !== null || again.info !== null)) return false
     if (first.info === null && again.at !== first.at) return false
     try {
@@ -267,7 +276,7 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
       try {
         const handle = await open(lockPath, 'wx', 0o600)
         try {
-          await handle.writeFile(JSON.stringify({ pid: process.pid, nonce, at: Date.now() } satisfies LockInfo), 'utf8')
+          await handle.writeFile(JSON.stringify({ pid: process.pid, nonce, at: Date.now(), startedAt: currentProcessStartedAt() } satisfies LockInfo), 'utf8')
         } finally {
           await handle.close()
         }
@@ -340,7 +349,7 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
         for (const record of loaded) {
           const lockPath = resolve(spacesRoot, record.id, RUNTIME_LOCK)
           const lock = await readLock(lockPath).catch(() => ({ info: null, exists: false }))
-          if (['starting', 'ready', 'draining'].includes(record.state) && !lockIsLive(lock, Date.now())) {
+          if (['starting', 'ready', 'draining'].includes(record.state) && !(await lockIsLive(lock, Date.now()))) {
             if (lock.exists) await removeFile(lockPath).catch(() => undefined)
             changed = true
             reconciled.push({
@@ -1044,7 +1053,7 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
         return failed(failure('SPACE_DIRECTORY_INVALID', '空间目录不可读，无法重新挂载。'))
       }
       const runtimeLock = await readLock(resolve(paths.spaceDir, RUNTIME_LOCK)).catch(() => ({ info: null, exists: false }))
-      if (lockIsLive(runtimeLock, Date.now())) {
+      if (await lockIsLive(runtimeLock, Date.now())) {
         return failed(failure('SPACE_LOCKED', '该空间正在被另一个运行实例使用，暂时无法重新挂载。'))
       }
       try {
