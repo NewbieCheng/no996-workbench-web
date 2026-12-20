@@ -8,6 +8,10 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { chmod, lstat, mkdir, open, readFile, realpath, rename, rmdir, stat, unlink } from 'node:fs/promises'
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path'
+import {
+  WORKBENCH_PLUGIN_POLICY_IDS,
+  normalizeDisabledPlugins,
+} from '../../shared/space-contract.ts'
 import type {
   SpaceActivity,
   SpaceEndpoint,
@@ -18,10 +22,13 @@ import type {
   SpaceLease,
   SpaceManager,
   SpaceManagerOptions,
+  SpacePluginPolicyUpdateInput,
+  SpacePluginPolicyValue,
   SpaceResult,
   SpaceRuntimePaths,
   SpaceState,
   SpaceSummary,
+  WorkbenchPluginPolicyId,
 } from '../../shared/space-contract.ts'
 import { CONTROL_LOOPBACK_HOST, isValidSpaceLoopbackHost, nextLoopbackHost } from './loopback.ts'
 
@@ -35,6 +42,7 @@ interface StoredSpace {
   lastError: SpaceFailure | null
   mounted: boolean
   loopbackHost: string | null
+  disabledPlugins?: string[]
 }
 
 interface StoredRegistry {
@@ -83,6 +91,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function validSummary(value: unknown): value is StoredSpace {
   if (!isRecord(value)) return false
   const state: readonly string[] = ['stopped', 'starting', 'ready', 'draining', 'error']
+  const pluginIds: readonly string[] = WORKBENCH_PLUGIN_POLICY_IDS
   return typeof value.id === 'string' && ID_PATTERN.test(value.id)
     && typeof value.label === 'string' && value.label.length > 0 && value.label.length <= 60
     && typeof value.state === 'string' && state.includes(value.state)
@@ -93,6 +102,11 @@ function validSummary(value: unknown): value is StoredSpace {
     && (value.mounted === undefined || typeof value.mounted === 'boolean')
     && (value.loopbackHost === undefined || value.loopbackHost === null
       || (typeof value.loopbackHost === 'string' && isValidSpaceLoopbackHost(value.loopbackHost)))
+    && (value.disabledPlugins === undefined
+      || (Array.isArray(value.disabledPlugins)
+        && value.disabledPlugins.length <= pluginIds.length
+        && value.disabledPlugins.every((id) => typeof id === 'string' && pluginIds.includes(id))
+        && new Set(value.disabledPlugins).size === value.disabledPlugins.length))
 }
 
 function validRegistry(value: unknown): value is StoredRegistry {
@@ -115,6 +129,7 @@ function normalizeStored(record: StoredSpace): StoredSpace {
     loopbackHost: typeof record.loopbackHost === 'string' && isValidSpaceLoopbackHost(record.loopbackHost)
       ? record.loopbackHost
       : null,
+    disabledPlugins: record.disabledPlugins === undefined ? [] : [...record.disabledPlugins],
   }
 }
 
@@ -129,6 +144,7 @@ function project(record: StoredSpace): SpaceSummary {
     lastError: record.lastError === null ? null : { code: record.lastError.code, message: record.lastError.message },
     mounted: record.mounted,
     loopbackHost: record.loopbackHost ?? '',
+    disabledPlugins: [...((record.disabledPlugins ?? []) as WorkbenchPluginPolicyId[])],
   }
 }
 
@@ -580,6 +596,8 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
         const currentRecord = findRecord(id)
         const runtime = await options.runtimeFactory.start({
           spaceId: id,
+          label: currentRecord?.label ?? id,
+          disabledPlugins: [...(currentRecord?.disabledPlugins ?? [])],
           ...paths,
           signal: abort.signal,
           loopbackHost: currentRecord?.loopbackHost ?? undefined,
@@ -679,6 +697,7 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
               lastError: null,
               mounted: true,
               loopbackHost: loopbackHostMode === 'same-host' ? CONTROL_LOOPBACK_HOST : nextLoopbackHost(usedHosts),
+              disabledPlugins: [],
             }
             const next = [...records, record]
             await writeRegistry(next)
@@ -811,6 +830,55 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
         retainReasons,
       }
       return { ok: true, value: info }
+    },
+
+    async updatePluginPolicy(spaceId, input: SpacePluginPolicyUpdateInput): Promise<SpaceResult<SpacePluginPolicyValue>> {
+      if (!spaceIdIsValid(spaceId)) return failed(failure('SPACE_INVALID_ID', '空间标识不合法。'))
+      if (!isRecord(input) || !('disabledPlugins' in input)) {
+        return failed(failure('SPACE_INVALID_PLUGIN_POLICY', '插件策略必须为 { disabledPlugins: string[] }。'))
+      }
+      const normalized = normalizeDisabledPlugins(input.disabledPlugins)
+      if (!normalized.ok) return failed(failure('SPACE_INVALID_PLUGIN_POLICY', normalized.message))
+      try {
+        await ensureReady()
+      } catch {
+        return failed(failure('SPACE_REGISTRY_FAILED', '空间注册表不可用。'))
+      }
+      try {
+        return await mutate(async () => {
+          const record = findRecord(spaceId)
+          if (record === undefined) return failed(failure('SPACE_NOT_FOUND', '空间不存在。'))
+          const current = (record.disabledPlugins ?? []) as readonly WorkbenchPluginPolicyId[]
+          const changed = normalized.value.length !== current.length
+            || normalized.value.some((id, index) => id !== current[index])
+          let restartRequired = false
+          if (changed) {
+            record.disabledPlugins = [...normalized.value]
+            record.revision += 1
+            record.updatedAt = now().toISOString()
+            try {
+              await writeRegistry(records)
+            } catch {
+              // 写盘失败时回滚内存记录，下一次 mutate 也会从磁盘重读。
+              record.disabledPlugins = [...current]
+              record.revision -= 1
+              return failed(failure('SPACE_REGISTRY_FAILED', '无法保存空间插件策略。'))
+            }
+            const slot = slots.get(spaceId)
+            restartRequired = slot !== undefined && (slot.runtime !== null || slot.startPromise !== null)
+          }
+          return {
+            ok: true as const,
+            value: {
+              space: project(record),
+              disabledPlugins: [...normalized.value],
+              restartRequired,
+            },
+          }
+        })
+      } catch {
+        return failed(failure('SPACE_REGISTRY_FAILED', '无法保存空间插件策略。'))
+      }
     },
 
     async refresh(spaceId) {

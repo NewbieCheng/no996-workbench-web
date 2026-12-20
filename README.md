@@ -48,8 +48,9 @@ npm run test:local     # 新版本离线单元/集成测试（不调用模型）
   • 独占 DSH_HOME / workspace / workbench / 回环端口 / 进程 / 官方登录 Cookie
   • 官方原生：会话、流式消息、停止、工具、权限审批、模型与账号设置、插件管理、Agent Teams
   • L0 配置：config/workbench-web.patch.yml（仅两个官方首启字段，详见 docs/08）
-  • 四个默认自有插件（L4 官方外壳补丁为 0；记忆/知识库以官方 profile bundle 登记，品牌/业务经官方 --patch 注入；views 仅保留为显式开发预览资产）：
-      @no996/workbench-brand     品牌/圆角主题令牌、平面指挥首屏、设置分节、输入区回首页
+• 五个默认自有插件（L4 官方外壳补丁为 0；记忆/知识库/团队岗位预设包以官方 profile bundle 登记，品牌/业务经官方 --patch 注入；views 仅保留为显式开发预览资产）：
+@no996/workbench-brand     品牌/圆角主题令牌、第 06 步首页三视图（平面指挥/3D 工位/工作群）、五套架构预览与采用、设置分节、输入区回首页
+@no996/workbench-team-presets 五套公司架构 29 个官方 Agent 岗位预设声明（由 scripts/generate-team-presets.mjs 生成）
       no996-workbench-memory     「记忆」原生面板 + 会话右栏 → /api/workbench-memory/* → 当前空间 MyBrain / No996 Memory Engine
       no996-workbench-knowledge  「知识库」原生面板 + 会话右栏 → /api/workbench-knowledge/* → 11 目录本地库、自动更新、本地 Skill 识别
       no996-workbench-business   /local/v1/{team,panels,deliverables,capabilities,system} → 业务服务
@@ -67,14 +68,14 @@ npm run test:local     # 新版本离线单元/集成测试（不调用模型）
 | 路径 | 职责 |
 |---|---|
 | `scripts/start-workbench.mjs` | 唯一启动入口：构建插件、控制面、空间 Host、清理 |
-| `scripts/build-workbench.mjs` | 构建四个插件产物 |
+| `scripts/build-workbench.mjs` | 构建五个默认自有插件产物（含独立生成的团队预设包） |
 | `scripts/test-local.mjs` | 新版本离线测试入口 |
 | `server/native/` | 官方 DSH Web Host 启动、认证 URL 捕获、脱敏、锁、进程回收 |
 | `server/spaces/`、`server/control/` | 空间生命周期/租约/锁、最小本地控制面与窗口绑定 |
 | `server/workbench-app/` | 装配控制面、SpaceManager、官方 Host 与自有插件 overlay |
 | `server/brain/`、`server/memory-engine/` | 记忆业务服务（被 memory 插件复用） |
 | `server/team/`、`server/panels/`、`server/deliverables/`、`server/business/` | 业务 domain、路由适配与只读概览（被 business 插件复用） |
-| `plugins/workbench-{brand,memory,knowledge,business}/` | 四个生产默认官方插件包与各自 README/构建脚本/产物；记忆/知识库可独立安装 |
+| `plugins/workbench-{brand,memory,knowledge,business,team-presets}/` | 五个生产默认官方插件包与各自 README/构建脚本/产物；记忆/知识库/团队预设可独立安装 |
 | `plugins/workbench-views/` | 仅开发验收显式装载的离线预览包：27 个保留业务预览资产 |
 | `src/features/super-workbench*/` | 27 个业务预览资产 UI 源码（非生产导航） |
 | `config/workbench-web.patch.yml` | L0 首启覆盖（2 个官方字段） |

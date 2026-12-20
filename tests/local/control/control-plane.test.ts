@@ -489,3 +489,81 @@ test('retained binding whose runtime disappeared is dropped cleanly and re-acqui
     await h.close()
   }
 })
+
+test('plugin policy updates are per-space, atomic, return restartRequired while running, and feed the next start request', async () => {
+  const h = await makeHarness()
+  try {
+    const createdA = value(await h.plane.createSpace({ id: 'space-a', label: '甲' }))
+    const createdB = value(await h.plane.createSpace({ id: 'space-b', label: '乙' }))
+    assert.deepEqual(createdA.space.summary.disabledPlugins, [])
+    assert.deepEqual(createdB.space.summary.disabledPlugins, [])
+    value(await h.plane.registerWindow({ windowId: 'window-alpha' }))
+    value(await h.plane.activate({ spaceId: 'space-a', windowId: 'window-alpha', expectedEpoch: 0 }))
+    assert.equal(h.host.counts.startsBySpace['space-a'], 1)
+
+    // 规范化别名/重复项；运行中更新返回 restartRequired=true 且不热重启。
+    const updated = value(await h.plane.updatePluginPolicy('space-a', {
+      disabledPlugins: ['no996-workbench-memory', '@no996/workbench-brand', 'no996-workbench-memory'],
+    }))
+    assert.deepEqual([...updated.disabledPlugins], ['no996-workbench-brand', 'no996-workbench-memory'])
+    assert.deepEqual([...updated.space.summary.disabledPlugins], ['no996-workbench-brand', 'no996-workbench-memory'])
+    assert.equal(updated.restartRequired, true)
+    assert.equal(h.host.counts.startsBySpace['space-a'], 1)
+    assert.equal(h.host.counts.closesBySpace['space-a'] ?? 0, 0)
+
+    // 相同策略幂等：不再要求重启，revision 不变。
+    const revisionAfterFirst = updated.space.summary.revision
+    const repeated = value(await h.plane.updatePluginPolicy('space-a', {
+      disabledPlugins: ['@no996/workbench-brand', 'no996-workbench-memory'],
+    }))
+    assert.equal(repeated.restartRequired, false)
+    assert.equal(repeated.space.summary.revision, revisionAfterFirst)
+
+    // 列表反映最新策略；B 不受影响且未启动。
+    const listed = value(await h.plane.listSpaces())
+    const viewA = listed.spaces.find((item) => item.summary.id === 'space-a')!
+    const viewB = listed.spaces.find((item) => item.summary.id === 'space-b')!
+    assert.deepEqual(viewA.summary.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+    assert.deepEqual(viewB.summary.disabledPlugins, [])
+    assert.equal(h.host.counts.startsBySpace['space-b'] ?? 0, 0)
+
+    // 停止 B（原本停止）后更新：restartRequired=false；策略只落在 B。
+    const stoppedUpdateB = value(await h.plane.updatePluginPolicy('space-b', {
+      disabledPlugins: ['no996-workbench-business'],
+    }))
+    assert.equal(stoppedUpdateB.restartRequired, false)
+    assert.deepEqual([...stoppedUpdateB.space.summary.disabledPlugins], ['no996-workbench-business'])
+    const aAfterB = value(await h.manager.get('space-a'))
+    assert.deepEqual(aAfterB.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+
+    // 未知 id / 非法输入被拒绝且不改写已有策略。
+    const unknown = await h.plane.updatePluginPolicy('space-b', { disabledPlugins: ['no996-workbench-nope'] })
+    assert.equal(errorOf(unknown).code, 'SPACE_INVALID_PLUGIN_POLICY')
+    const nonString = await h.plane.updatePluginPolicy('space-b', { disabledPlugins: [42 as unknown as string] })
+    assert.equal(errorOf(nonString).code, 'SPACE_INVALID_PLUGIN_POLICY')
+    const extraField = await h.plane.updatePluginPolicy('space-b', {
+      disabledPlugins: [],
+      unexpected: true,
+    } as unknown as { disabledPlugins: readonly string[] })
+    assert.equal(errorOf(extraField).code, 'CONTROL_INVALID_INPUT')
+    const missing = await h.plane.updatePluginPolicy('space-missing', { disabledPlugins: [] })
+    assert.equal(errorOf(missing).code, 'SPACE_NOT_FOUND')
+    const bAfterErrors = value(await h.manager.get('space-b'))
+    assert.deepEqual(bAfterErrors.disabledPlugins, ['no996-workbench-business'])
+
+    // A 停止后重新启动（控制面 startSpace 走 manager.acquire）→ 新实例请求携带最新策略。
+    value(await h.plane.stopSpace('space-a'))
+    value(await h.plane.startSpace('space-a'))
+    assert.equal(h.host.counts.startsBySpace['space-a'], 2)
+    const latestRequest = h.host.counts.requests.filter((request) => request.spaceId === 'space-a').at(-1)
+    assert.deepEqual(latestRequest?.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+    // 策略已写入注册表，供下次进程读取。
+    const registry = JSON.parse(await readFile(join(h.root, '.spaces-registry.json'), 'utf8')) as {
+      spaces: Array<{ id: string; disabledPlugins: string[] }>
+    }
+    assert.deepEqual(registry.spaces.find((item) => item.id === 'space-a')?.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+    assert.deepEqual(registry.spaces.find((item) => item.id === 'space-b')?.disabledPlugins, ['no996-workbench-business'])
+  } finally {
+    await h.close()
+  }
+})

@@ -17,6 +17,7 @@ import type {
   ControlFailure,
   ControlResult,
   ControlSpaceListValue,
+  ControlSpacePolicyValue,
   ControlSpaceValue,
   ControlWindowRegisterInput,
   ControlWindowValue,
@@ -28,6 +29,7 @@ import type {
   SpaceInstanceInfo,
   SpaceLease,
   SpaceManager,
+  SpacePluginPolicyUpdateInput,
   SpaceSummary,
   SpaceView,
   SpaceWindowBinding,
@@ -62,6 +64,11 @@ export interface SpaceControlPlane {
   stopSpace(spaceId: SpaceId): Promise<ControlResult<ControlSpaceValue>>
   unmountSpace(spaceId: SpaceId): Promise<ControlResult<ControlSpaceValue>>
   mountSpace(spaceId: SpaceId): Promise<ControlResult<ControlSpaceValue>>
+  /**
+   * 更新并持久化按空间插件策略；返回最新策略与空间视图。
+   * 不热卸载、不自动重启；空间运行/启动中时 restartRequired=true（重启后生效）。
+   */
+  updatePluginPolicy(spaceId: SpaceId, input: SpacePluginPolicyUpdateInput): Promise<ControlResult<ControlSpacePolicyValue>>
   registerWindow(input?: ControlWindowRegisterInput): Promise<ControlResult<ControlWindowValue>>
   getWindow(windowId: string): Promise<ControlResult<ControlWindowValue>>
   activate(input: ControlActivateInput): Promise<ControlResult<ControlActivateValue>>
@@ -92,6 +99,7 @@ function sanitizeSummary(summary: SpaceSummary): SpaceSummary {
     lastError: summary.lastError === null ? null : { code: summary.lastError.code, message: summary.lastError.message },
     mounted: summary.mounted,
     loopbackHost: summary.loopbackHost,
+    disabledPlugins: [...(summary.disabledPlugins ?? [])],
   }
 }
 
@@ -318,6 +326,29 @@ export function createSpaceControlPlane(options: SpaceControlPlaneOptions): Spac
         const mounted = await manager.mount(spaceId)
         if (!mounted.ok) return fromSpace(mounted.error)
         return getSpaceValue(spaceId)
+      })
+    },
+
+    updatePluginPolicy(spaceId, input) {
+      return exclusive(async () => {
+        if (typeof spaceId !== 'string') return fail('CONTROL_INVALID_INPUT', '空间标识必须为字符串。')
+        if (!isRecord(input)) return fail('CONTROL_INVALID_INPUT', '插件策略参数必须为对象。')
+        const keys = Object.keys(input)
+        if (keys.some((key) => key !== 'disabledPlugins') || !Array.isArray(input.disabledPlugins)) {
+          return fail('CONTROL_INVALID_INPUT', '插件策略请求体只能包含 disabledPlugins 字符串数组。')
+        }
+        const updated = await manager.updatePluginPolicy(spaceId, { disabledPlugins: input.disabledPlugins })
+        if (!updated.ok) return fromSpace(updated.error)
+        const view = await getSpaceView(spaceId)
+        if (!view.ok) return view
+        return {
+          ok: true,
+          value: {
+            space: view.value,
+            disabledPlugins: [...updated.value.disabledPlugins],
+            restartRequired: updated.value.restartRequired,
+          },
+        }
       })
     },
 

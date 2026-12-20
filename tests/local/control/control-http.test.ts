@@ -597,3 +597,120 @@ test('loopback reenter issues a fresh control session only for same-origin JSON 
     await h.close()
   }
 })
+
+test('per-space plugin policy HTTP API is authenticated, strict, persisted and only takes effect on restart', async () => {
+  const h = await makeHarness()
+  try {
+    assert.equal((await h.call('/local/v1/spaces', { method: 'POST', body: { id: 'space-a', label: '空间甲' } })).status, 201)
+    assert.equal((await h.call('/local/v1/spaces', { method: 'POST', body: { id: 'space-b', label: '空间乙' } })).status, 201)
+    const path = '/local/v1/spaces/space-a/plugin-policy'
+
+    // 新空间默认策略为空数组（全部自有插件启用）。
+    const initial = await h.call('/local/v1/spaces')
+    const initialA = initial.json.value.spaces.find((view: any) => view.summary.id === 'space-a')
+    const initialB = initial.json.value.spaces.find((view: any) => view.summary.id === 'space-b')
+    assert.deepEqual(initialA.summary.disabledPlugins, [])
+    assert.deepEqual(initialB.summary.disabledPlugins, [])
+
+    // 鉴权/来源/Sec-Fetch-Site/方法/不存在空间。
+    assert.equal((await h.call(path, { method: 'POST', token: null, body: { disabledPlugins: [] } })).status, 401)
+    assert.equal((await h.call(path, { method: 'POST', origin: 'http://evil.example', body: { disabledPlugins: [] } })).status, 403)
+    assert.equal((await h.call(path, { method: 'POST', origin: null, body: { disabledPlugins: [] } })).status, 403)
+    const crossSite = await h.call(path, {
+      method: 'POST',
+      headers: { 'Sec-Fetch-Site': 'cross-site' },
+      body: { disabledPlugins: [] },
+    })
+    assert.equal(crossSite.status, 403)
+    assert.equal(crossSite.json.error.code, 'CONTROL_ORIGIN_DENIED')
+    assert.equal(crossSite.headers.get('access-control-allow-origin'), null)
+    const wrongMethod = await h.call(path, { method: 'GET' })
+    assert.equal(wrongMethod.status, 405)
+    assert.equal(wrongMethod.headers.get('allow'), 'POST')
+    assert.equal((await h.call('/local/v1/spaces/missing/plugin-policy', { method: 'POST', body: { disabledPlugins: [] } })).status, 404)
+
+    // 严格 schema：缺字段、非数组、非字符串、额外字段 → CONTROL_INVALID_INPUT；未知 id → SPACE_INVALID_PLUGIN_POLICY。
+    const invalidBodies: Array<[unknown, string]> = [
+      [{}, 'CONTROL_INVALID_INPUT'],
+      [{ disabledPlugins: 'no996-workbench-brand' }, 'CONTROL_INVALID_INPUT'],
+      [{ disabledPlugins: [1] }, 'CONTROL_INVALID_INPUT'],
+      [{ disabledPlugins: [], extra: true }, 'CONTROL_INVALID_INPUT'],
+      [{ disabledPlugins: ['no996-workbench-not-a-plugin'] }, 'SPACE_INVALID_PLUGIN_POLICY'],
+      [{ disabledPlugins: ['@no996/unknown'] }, 'SPACE_INVALID_PLUGIN_POLICY'],
+      [{ disabledPlugins: [''] }, 'SPACE_INVALID_PLUGIN_POLICY'],
+    ]
+    for (const [body, code] of invalidBodies) {
+      const res = await h.call(path, { method: 'POST', body })
+      assert.equal(res.status, 400, JSON.stringify(body))
+      assert.equal(res.json.ok, false)
+      assert.equal(res.json.error.code, code, JSON.stringify(body))
+    }
+    const tooLarge = await h.call(path, {
+      method: 'POST',
+      rawBody: JSON.stringify({ disabledPlugins: ['x'.repeat(20_000)] }),
+    })
+    assert.equal(tooLarge.status, 413)
+    assert.equal(tooLarge.json.error.code, 'CONTROL_PAYLOAD_TOO_LARGE')
+    assert.equal((await h.call(path, { method: 'POST', rawBody: '{bad' })).status, 400)
+    assert.equal((await h.call(path, { method: 'POST', rawBody: '{}', contentType: 'text/plain' })).status, 400)
+    // 所有失败都没能改动策略。
+    const afterFailures = await h.call('/local/v1/spaces')
+    assert.deepEqual(
+      afterFailures.json.value.spaces.find((view: any) => view.summary.id === 'space-a').summary.disabledPlugins,
+      [],
+    )
+
+    // 别名规范化为 canonical row id、去重、稳定排序；B 不受影响；持久化到注册表。
+    const updated = await h.call(path, {
+      method: 'POST',
+      body: { disabledPlugins: ['no996-workbench-memory', '@no996/workbench-brand', 'no996-workbench-memory'] },
+    })
+    assert.equal(updated.status, 200)
+    assert.equal(updated.json.ok, true)
+    assert.deepEqual(updated.json.value.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+    assert.deepEqual(updated.json.value.space.summary.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+    assert.equal(updated.json.value.restartRequired, false)
+    const registry = JSON.parse(await readFile(join(h.root, '.spaces-registry.json'), 'utf8')) as {
+      spaces: Array<{ id: string; disabledPlugins: string[] }>
+    }
+    assert.deepEqual(registry.spaces.find((item) => item.id === 'space-a')?.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+    assert.deepEqual(registry.spaces.find((item) => item.id === 'space-b')?.disabledPlugins, [])
+
+    // 启动空间时策略随 SpaceStartRequest 传给 runtimeFactory。
+    const started = await h.call('/local/v1/spaces/space-a/start', { method: 'POST' })
+    assert.equal(started.status, 200)
+    const firstRequest = h.host.counts.requests.filter((request) => request.spaceId === 'space-a').at(-1)
+    assert.deepEqual(firstRequest?.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+
+    // 运行中修改：只持久化并返回 restartRequired=true，不热卸载/不重启 Host。
+    const runningUpdate = await h.call(path, { method: 'POST', body: { disabledPlugins: ['@no996/workbench-knowledge'] } })
+    assert.equal(runningUpdate.status, 200)
+    assert.equal(runningUpdate.json.value.restartRequired, true)
+    assert.deepEqual(runningUpdate.json.value.disabledPlugins, ['no996-workbench-knowledge'])
+    assert.equal(h.host.counts.startsBySpace['space-a'], 1)
+    assert.equal(h.host.counts.closesBySpace['space-a'] ?? 0, 0)
+    // 相同策略重复提交是幂等的，不要求再次重启。
+    const idempotent = await h.call(path, { method: 'POST', body: { disabledPlugins: ['no996-workbench-knowledge'] } })
+    assert.equal(idempotent.status, 200)
+    assert.equal(idempotent.json.value.restartRequired, false)
+    // 列表投影含最新策略，B 仍为空。
+    const listed = await h.call('/local/v1/spaces')
+    const listedA = listed.json.value.spaces.find((view: any) => view.summary.id === 'space-a')
+    const listedB = listed.json.value.spaces.find((view: any) => view.summary.id === 'space-b')
+    assert.deepEqual(listedA.summary.disabledPlugins, ['no996-workbench-knowledge'])
+    assert.deepEqual(listedB.summary.disabledPlugins, [])
+    // 停止再启动后才用新策略。
+    assert.equal((await h.call('/local/v1/spaces/space-a/stop', { method: 'POST' })).status, 200)
+    assert.equal((await h.call('/local/v1/spaces/space-a/start', { method: 'POST' })).status, 200)
+    assert.equal(h.host.counts.startsBySpace['space-a'], 2)
+    assert.deepEqual(
+      h.host.counts.requests.filter((request) => request.spaceId === 'space-a').at(-1)?.disabledPlugins,
+      ['no996-workbench-knowledge'],
+    )
+    // B 从未启动，也未受 A 的策略影响。
+    assert.equal(h.host.counts.startsBySpace['space-b'] ?? 0, 0)
+    assert.equal(h.host.counts.requests.some((request) => request.spaceId === 'space-b'), false)
+  } finally {
+    await h.close()
+  }
+})

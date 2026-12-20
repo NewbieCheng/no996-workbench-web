@@ -1,0 +1,139 @@
+.home-island {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  user-select: none;
+  background: radial-gradient(ellipse at 50% 65%, var(--haze), transparent 70%),
+    linear-gradient(180deg, var(--zenith), var(--horizon) 53%, var(--shore) 105%);
+}
+
+.home-island__sky, .home-island__sun, .home-island__moon {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.home-island__sky {
+  inset: 0;
+  opacity: var(--night);
+  mask-image: linear-gradient(to bottom, black, transparent 87%);
+}
+.home-island__sun, .home-island__moon {
+  width: clamp(32px, 5cqw, 56px);
+  transform: translate(-50%, -50%);
+}
+.home-island__sun {
+  left: var(--sun-x);
+  top: var(--sun-y);
+  opacity: calc(1 - var(--night));
+  filter: drop-shadow(0 0 13px #ffe595a3) drop-shadow(0 0 32px #ffd68e85);
+}
+.home-island__moon {
+  left: var(--moon-x);
+  top: var(--moon-y);
+  opacity: var(--night);
+  filter: drop-shadow(0 0 10px #fff3b674) drop-shadow(0 0 26px #82cfff9e);
+}
+
+.home-island > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.home-island > canvas:active { cursor: grabbing; }
+
+.home-island__still {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  isolation: isolate;
+  pointer-events: none;
+}
+.home-island__still img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.home-island__still img:first-child {
+  opacity: calc(1 - var(--night));
+  filter: sepia(calc(var(--gold) * 0.64)) saturate(calc(1 + var(--gold) * 0.54)) brightness(calc(1 - var(--gold) * 0.12));
+}
+.home-island__still img:last-child { opacity: var(--night); mix-blend-mode: plus-lighter; }
+
+@container (max-width: 620px) {
+  .home-island__sun { top: max(92px, var(--sun-y)); }
+  .home-island__moon { top: max(92px, var(--moon-y)); }
+}
+
+.home-island__tag, .home-island__letter {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-150%, -150%);
+}
+
+.home-island__tag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  background: #fffefa;
+  color: #173547;
+  border: 1px solid #34556d22;
+  border-radius: 7px;
+  filter: drop-shadow(0 2px 2px #17334640);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.18;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.home-island__tag i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #17354712;
+}
+
+.home-island__tag::after {
+  content: '';
+  position: absolute;
+  left: clamp(6px, 50% + var(--actor-offset) - 4px, 100% - 14px);
+  bottom: -4px;
+  background: inherit;
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+}
+
+/* Extend the button down over the actual projected body, not just its name. */
+.home-island__tag::before {
+  content: '';
+  position: absolute;
+  top: calc(100% + var(--actor-top));
+  left: calc(50% + var(--actor-offset));
+  width: 28px;
+  height: var(--actor-hit);
+  transform: translateX(-50%);
+}
+
+.home-island__tag:is(:hover, :focus-visible, [aria-pressed='true']) {
+  z-index: 1;
+  background: #13364a;
+  color: #fffefa;
+}
+
+.home-island__tag:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+
+.home-island__letter {
+  z-index: 2;
+  pointer-events: none;
+  color: #ec7622;
+  filter: drop-shadow(0 3px 2px #55412047);
+}
+
+@container (max-width: 760px) {
+  .home-island__tag { font-size: 11px; padding: 3px 5px; gap: 3px; }
+  .home-island__tag i { width: 6px; height: 6px; }
+}

@@ -22,6 +22,8 @@ export interface BusinessRouteBackend {
   panelRoute?: (request: BusinessRouteRequest) => Promise<BusinessRouteResult | null>
   teamRoute?: (request: BusinessRouteRequest) => Promise<BusinessRouteResult | null>
   deliverableRoute?: (request: BusinessRouteRequest) => Promise<BusinessRouteResult | null>
+  stage3Route?: (request: BusinessRouteRequest) => Promise<BusinessRouteResult | null>
+  collaborationRoute?: (request: BusinessRouteRequest) => Promise<BusinessRouteResult | null>
 }
 
 class BodyError extends Error {
@@ -153,7 +155,7 @@ export function createBusinessRouteHandler(input: {
   path: string
 }) => Promise<boolean> {
   const { backend } = input
-  const known = /^\/local\/v1\/(?:system\/overview|capabilities\/catalog|panels(?:\/|$)|team(?:\/|$)|deliverables(?:\/|$))/
+  const known = /^\/local\/v1\/(?:system\/overview|capabilities\/catalog|panels(?:\/|$)|team(?:\/|$)|deliverables(?:\/|$)|stage3(?:\/|$)|collaboration(?:\/|$))/
 
   return async (context) => {
     const { req, res, method, path } = context
@@ -193,6 +195,12 @@ export function createBusinessRouteHandler(input: {
         result = backend.teamRoute ? await backend.teamRoute({ method, path, body }) : null
       } else if (path.startsWith(`${API}/deliverables`)) {
         result = backend.deliverableRoute ? await backend.deliverableRoute({ method, path, body }) : null
+      } else if (path.startsWith(`${API}/stage3`)) {
+        result = backend.stage3Route ? await backend.stage3Route({ method, path, body }) : null
+      } else if (path.startsWith(`${API}/collaboration`)) {
+        result = backend.collaborationRoute
+          ? await backend.collaborationRoute({ method, path, body })
+          : null
       }
       if (!result) {
         writeJson(res, 404, failureBody('NOT_FOUND', '未找到对应的业务功能入口', 'none'))

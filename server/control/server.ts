@@ -89,6 +89,7 @@ function statusFor(code: ApiError['code']): number {
       return 403
     case 'CONTROL_INVALID_INPUT':
     case 'SPACE_INVALID_ID':
+    case 'SPACE_INVALID_PLUGIN_POLICY':
       return 400
     case 'CONTROL_NOT_FOUND':
     case 'CONTROL_WINDOW_NOT_FOUND':
@@ -386,7 +387,7 @@ export async function createControlServer(options: ControlServerOptions): Promis
       const spaceId = segments[3]
       const action = segments[4]
       if (action !== 'activate' && action !== 'start' && action !== 'stop' && action !== 'unmount'
-        && action !== 'remount' && action !== 'mount') {
+        && action !== 'remount' && action !== 'mount' && action !== 'plugin-policy') {
         sendError(res, method, 404, 'CONTROL_NOT_FOUND', '未找到对应的本地空间接口。')
         return
       }
@@ -406,6 +407,20 @@ export async function createControlServer(options: ControlServerOptions): Promis
           ...(body.workspaceRef === undefined ? {} : { workspaceRef: body.workspaceRef as string | null }),
           ...(body.sessionId === undefined ? {} : { sessionId: body.sessionId as string | null }),
         })
+        sendJson(res, method, result.ok ? 200 : statusFor(result.error.code), result)
+        return
+      }
+      if (action === 'plugin-policy') {
+        const read = await readJson(req, false)
+        if (!read.ok) return sendReadFailure(res, method, read)
+        const body = read.value as Record<string, unknown>
+        const keys = Object.keys(body)
+        if (keys.some((key) => key !== 'disabledPlugins') || !Array.isArray(body.disabledPlugins)
+          || body.disabledPlugins.some((item) => typeof item !== 'string')) {
+          sendError(res, method, 400, 'CONTROL_INVALID_INPUT', '插件策略请求体必须为 { disabledPlugins: string[] }，不允许其他字段。')
+          return
+        }
+        const result = await plane.updatePluginPolicy(spaceId, { disabledPlugins: body.disabledPlugins })
         sendJson(res, method, result.ok ? 200 : statusFor(result.error.code), result)
         return
       }
@@ -568,7 +583,11 @@ export async function createControlServer(options: ControlServerOptions): Promis
   })
   server.requestTimeout = MAX_REQUEST_TIMEOUT_MS
   server.headersTimeout = MAX_REQUEST_TIMEOUT_MS
-  server.keepAliveTimeout = 5_000
+  // Browsers may reuse an idle keep-alive socket just as it ages out. Keep it
+  // alive longer than the ordinary navigation gap and never turn an already
+  // reset client socket into an HTTP 400 that the browser attributes to its
+  // next request on the same connection.
+  server.keepAliveTimeout = 65_000
   server.maxHeadersCount = 64
   server.on('connection', (socket) => {
     sockets.add(socket)
@@ -582,9 +601,13 @@ export async function createControlServer(options: ControlServerOptions): Promis
     }
     socket.destroy()
   })
-  server.on('clientError', (_error, socket) => {
-    if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
-    else socket.destroy()
+  server.on('clientError', (error, socket) => {
+    const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : ''
+    if (code === 'ECONNRESET' || code === 'EPIPE' || code === 'ETIMEDOUT' || !socket.writable) {
+      socket.destroy()
+      return
+    }
+    socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
   })
 
   await new Promise<void>((resolveListen, rejectListen) => {

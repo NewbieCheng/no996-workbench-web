@@ -222,7 +222,7 @@ test('install registers only owned /local/v1 prefixes, requires official auth, r
 
   const runtime = install(ctx, {}, { [DATA_ROOT_ENV]: root }, process.platform)
   assert.equal(runtime.resolution.configured, true)
-  assert.equal(routes.size, 5)
+  assert.equal(routes.size, 7)
   assert.deepEqual(
     [...routes.keys()].sort(),
     ROUTE_REGISTRATIONS.map((r) => `${r.kind}:${r.path}`).sort(),
@@ -231,7 +231,7 @@ test('install registers only owned /local/v1 prefixes, requires official auth, r
     assert.equal(route.kind, 'prefix')
     assert.equal(route.auth, 'required')
     assert.ok(
-      ['/local/v1/team', '/local/v1/panels', '/local/v1/deliverables', '/local/v1/capabilities', '/local/v1/system'].includes(route.path),
+      ['/local/v1/team', '/local/v1/panels', '/local/v1/deliverables', '/local/v1/capabilities', '/local/v1/system', '/local/v1/stage3', '/local/v1/collaboration'].includes(route.path),
     )
   }
   for (const path of [
@@ -580,6 +580,148 @@ test('missing data root fails closed with 503 without touching disk', async () =
   assertErrorBody(body, 'STORAGE_UNAVAILABLE')
   assert.ok(body.error.message.includes(DATA_ROOT_ENV))
   runtime.close()
+})
+
+test('owner real HTTP collaboration flow persists delivery/review records, stays authenticated and isolates spaces', async (t) => {
+  const root = await makeTempRoot('no996-business-collab-')
+  const otherRoot = await makeTempRoot('no996-business-collab-other-')
+  t.after(() => rm(root, { recursive: true, force: true }))
+  t.after(() => rm(otherRoot, { recursive: true, force: true }))
+
+  const harness = await createHarness({ root })
+  let restarted = null
+  let other = null
+  try {
+    const anonymous = await harness.request('/local/v1/collaboration/state', { auth: 'none' })
+    assert.equal(anonymous.status, 401)
+    assertErrorBody(anonymous.body, 'LOCAL_AUTH_REQUIRED')
+    const guest = await harness.request('/local/v1/collaboration/state', { auth: 'guest' })
+    assert.equal(guest.status, 403)
+    assertErrorBody(guest.body, 'ORIGIN_DENIED')
+    const query = await harness.request('/local/v1/collaboration/state?x=1')
+    assert.equal(query.status, 400)
+    assertErrorBody(query.body, 'INVALID_INPUT')
+
+    const empty = await harness.request('/local/v1/collaboration/state')
+    assert.equal(empty.status, 200)
+    assert.deepEqual(empty.body, {
+      version: 1,
+      deliveries: [],
+      reviews: [],
+      events: [],
+      summary: { deliveryCount: 0, approvedCount: 0, returnedCount: 0, openReworkCount: 0 },
+    })
+
+    const taskId = `task-${randomUUID()}`
+    const deliveryBody = {
+      templateId: 'brand-delivery',
+      roleId: 'copywriter',
+      memberId: 'child-author-http-1',
+      rootSessionId: 'root-http-1',
+      taskId,
+      taskRevision: 1,
+      deliverableId: 'dlv_http_1',
+      deliverableVersion: 1,
+      note: 'HTTP 交付引用',
+      evidenceRefs: ['receipt:http-run-1'],
+    }
+    const created = await harness.request('/local/v1/collaboration/deliveries', {
+      method: 'POST',
+      body: deliveryBody,
+    })
+    assert.equal(created.status, 201)
+    assert.equal(created.body.delivery.round, 1)
+    assert.equal(created.body.state.summary.deliveryCount, 1)
+    const deliveryId = created.body.delivery.id
+
+    const selfReview = await harness.request('/local/v1/collaboration/reviews', {
+      method: 'POST',
+      body: {
+        deliveryId,
+        reviewerRoleId: 'copywriter',
+        reviewerMemberId: 'another-member',
+        decision: 'approved',
+      },
+    })
+    assert.equal(selfReview.status, 409)
+    assert.equal(selfReview.body.error.code, 'SELF_REVIEW_FORBIDDEN')
+    assert.equal(selfReview.body.error.action, 'review')
+    assert.ok(typeof selfReview.body.error.message === 'string' && selfReview.body.error.message.length > 0)
+
+    const returned = await harness.request('/local/v1/collaboration/reviews', {
+      method: 'POST',
+      body: {
+        deliveryId,
+        reviewerRoleId: 'independent-reviewer',
+        reviewerMemberId: 'child-reviewer-http-1',
+        decision: 'returned',
+        reasons: ['HTTP 返工原因'],
+      },
+    })
+    assert.equal(returned.status, 201)
+    assert.equal(returned.body.review.decision, 'returned')
+    assert.equal(returned.body.state.summary.openReworkCount, 1)
+
+    const rework = await harness.request('/local/v1/collaboration/deliveries', {
+      method: 'POST',
+      body: {
+        ...deliveryBody,
+        taskRevision: 2,
+        deliverableVersion: 2,
+        note: '第二轮返工交付引用',
+      },
+    })
+    assert.equal(rework.status, 201)
+    assert.equal(rework.body.delivery.round, 2)
+    assert.equal(rework.body.delivery.reworkOfDeliveryId, deliveryId)
+    const reworkId = rework.body.delivery.id
+
+    const approved = await harness.request('/local/v1/collaboration/reviews', {
+      method: 'POST',
+      body: {
+        deliveryId: reworkId,
+        reviewerRoleId: 'independent-reviewer',
+        reviewerMemberId: 'child-reviewer-http-1',
+        decision: 'approved',
+        reasons: ['第二轮复核通过'],
+      },
+    })
+    assert.equal(approved.status, 201)
+    assert.equal(approved.body.review.round, 2)
+    assert.deepEqual(approved.body.state.summary, {
+      deliveryCount: 2,
+      approvedCount: 1,
+      returnedCount: 1,
+      openReworkCount: 0,
+    })
+
+    const storedRaw = await readFile(join(root, 'stage3', 'collaboration.json'), 'utf8')
+    const stored = JSON.parse(storedRaw)
+    assert.equal(stored.version, 1)
+    assert.equal(stored.deliveries.length, 2)
+    assert.equal(stored.reviews.length, 2)
+    assert.equal(stored.events.length, 5)
+    assert.equal(storedRaw.includes('"summary"'), false)
+    assert.equal(storedRaw.includes('"status"'), false)
+    assert.equal(storedRaw.includes('"published"'), false)
+
+    await harness.close()
+    restarted = await createHarness({ root })
+    const afterRestart = await restarted.request('/local/v1/collaboration/state')
+    assert.equal(afterRestart.status, 200)
+    assert.equal(afterRestart.body.summary.deliveryCount, 2)
+    assert.equal(afterRestart.body.summary.approvedCount, 1)
+    assert.equal(afterRestart.body.deliveries[1].reworkOfDeliveryId, deliveryId)
+
+    other = await createHarness({ root: otherRoot })
+    const otherSpace = await other.request('/local/v1/collaboration/state')
+    assert.equal(otherSpace.status, 200)
+    assert.equal(otherSpace.body.summary.deliveryCount, 0)
+  } finally {
+    if (restarted) await restarted.close()
+    if (other) await other.close()
+    if (!harness.runtime.closed) await harness.close()
+  }
 })
 
 test('corrupt state files fail closed through existing store contracts without overwriting data', async (t) => {

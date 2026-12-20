@@ -12,6 +12,65 @@
 export type SpaceId = string
 export type SpaceState = 'stopped' | 'starting' | 'ready' | 'draining' | 'error'
 
+/**
+ * 自有工作台插件（按空间策略可停用的完整 id 集合）。
+ * 与 server/workbench-app/adapter.ts 的 DEFAULT_WORKBENCH_PLUGINS[].id 一一对应；
+ * 受管 bundle（memory / knowledge / team-presets）与 runtime overlay（brand / business）都以此为准。
+ */
+export const WORKBENCH_PLUGIN_POLICY_IDS = Object.freeze([
+  'no996-workbench-brand',
+  'no996-workbench-memory',
+  'no996-workbench-knowledge',
+  'no996-workbench-business',
+  'no996-workbench-team-presets',
+] as const)
+
+export type WorkbenchPluginPolicyId = (typeof WORKBENCH_PLUGIN_POLICY_IDS)[number]
+
+/** 兼容包名写法（`@no996/workbench-brand` 等）到 row id 的别名。 */
+const WORKBENCH_PLUGIN_POLICY_ALIASES: Readonly<Record<string, WorkbenchPluginPolicyId>> = Object.freeze({
+  '@no996/workbench-brand': 'no996-workbench-brand',
+  '@no996/workbench-memory': 'no996-workbench-memory',
+  '@no996/workbench-knowledge': 'no996-workbench-knowledge',
+  '@no996/workbench-business': 'no996-workbench-business',
+  '@no996/workbench-team-presets': 'no996-workbench-team-presets',
+})
+
+export type DisabledPluginsNormalization =
+  | { readonly ok: true; readonly value: readonly WorkbenchPluginPolicyId[] }
+  | { readonly ok: false; readonly message: string }
+
+/**
+ * 校验并规范化按空间停用的自有插件 id 列表：
+ * - 接受 canonical row id 或对应包名别名，统一存 canonical row id；
+ * - 去重，并按 WORKBENCH_PLUGIN_POLICY_IDS 的固定顺序返回；
+ * - 未知 id / 非字符串 / 过多条目返回明确错误（不静默丢弃）。
+ */
+export function normalizeDisabledPlugins(input: unknown): DisabledPluginsNormalization {
+  if (!Array.isArray(input)) {
+    return { ok: false, message: 'disabledPlugins 必须为插件 id 字符串数组。' }
+  }
+  if (input.length > WORKBENCH_PLUGIN_POLICY_IDS.length * 4) {
+    return { ok: false, message: 'disabledPlugins 条目过多，只允许自有工作台插件 id。' }
+  }
+  const selected = new Set<WorkbenchPluginPolicyId>()
+  for (const item of input) {
+    if (typeof item !== 'string') {
+      return { ok: false, message: 'disabledPlugins 的每一项都必须为字符串。' }
+    }
+    const key = item.trim()
+    const canonical = (WORKBENCH_PLUGIN_POLICY_IDS as readonly string[]).includes(key)
+      ? key as WorkbenchPluginPolicyId
+      : WORKBENCH_PLUGIN_POLICY_ALIASES[key]
+    if (canonical === undefined) {
+      const display = key.length > 80 ? `${key.slice(0, 77)}…` : key
+      return { ok: false, message: `未知的自有插件 id：${display === '' ? '（空）' : display}。仅支持 ${WORKBENCH_PLUGIN_POLICY_IDS.join('、')}。` }
+    }
+    selected.add(canonical)
+  }
+  return { ok: true, value: WORKBENCH_PLUGIN_POLICY_IDS.filter((id) => selected.has(id)) }
+}
+
 export type SpaceErrorCode =
   | 'SPACE_INVALID_ID'
   | 'SPACE_ALREADY_EXISTS'
@@ -33,6 +92,8 @@ export type SpaceErrorCode =
   | 'SPACE_DIRECTORY_INVALID'
   /** 显式停止后，原窗口绑定随之失效。 */
   | 'SPACE_STOPPED'
+  /** 按空间插件策略包含未知 id、非字符串或非数组。 */
+  | 'SPACE_INVALID_PLUGIN_POLICY'
 
 export interface SpaceFailure {
   readonly code: SpaceErrorCode
@@ -65,6 +126,11 @@ export interface SpaceSummary {
    * 实验模式才会分配 127.0.0.2、127.0.0.3…。真实浏览器 Cookie 隔离待联调复验。
    */
   readonly loopbackHost: string
+  /**
+   * 按空间停用的自有工作台插件 id（canonical row id，已去重排序）。
+   * 旧注册表缺省为空数组；全局 disabledPlugins / disableAllPlugins 仍优先于本字段。
+   */
+  readonly disabledPlugins: readonly WorkbenchPluginPolicyId[]
 }
 
 /** 官方 Host 实际监听的 loopback 端点；不含任何凭据。 */
@@ -121,8 +187,15 @@ export interface SpaceInstance {
 }
 
 export interface SpaceStartRequest {
-  readonly spaceId: SpaceId
-  readonly dshHome: string
+readonly spaceId: SpaceId
+/** Human-facing space label for read-only in-space context (never credentials). */
+readonly label?: string
+/**
+ * 本空间持久化策略中停用的自有插件 id（已规范化）。实际有效禁用集合还会并上
+ * 进程级 disabledPlugins / disableAllPlugins；仅影响本次启动装配，不热卸载。
+ */
+readonly disabledPlugins?: readonly string[]
+readonly dshHome: string
   readonly workspace: string
   readonly workbench: string
   readonly state: string
@@ -183,12 +256,29 @@ export interface SpaceManager {
   /** 脱敏实例状态（运行、端点、活动任务、保留原因）。 */
   inspect(spaceId: SpaceId): Promise<SpaceResult<SpaceInstanceInfo>>
   /**
+   * 原子更新并持久化按空间插件策略（只允许自有插件 canonical id / 包名别名）。
+   * 不热卸载、不自动重启正在运行的 Host；若修改时实例运行/启动中则返回 restartRequired=true。
+   */
+  updatePluginPolicy(spaceId: SpaceId, input: SpacePluginPolicyUpdateInput): Promise<SpaceResult<SpacePluginPolicyValue>>
+  /**
    * 通过运行中官方 Host 实例签发本窗口的认证入口；等价于把实例的 issueEntry 适配成
    * SpaceEntryLauncher 的默认实现。返回的 URL 含一次性凭据，调用方不得记录或持久化。
    */
   issueEntry(spaceId: SpaceId, context: { readonly windowId: string; readonly epoch: number }): Promise<SpaceResult<ControlEntryGrant>>
   /** 清理本进程拥有的定时器与实例；不删除空间目录。 */
   shutdown(): Promise<void>
+}
+
+export interface SpacePluginPolicyUpdateInput {
+  /** 本空间停用的插件 id 列表；重复项去重，未知 id 返回 SPACE_INVALID_PLUGIN_POLICY。 */
+  readonly disabledPlugins: readonly string[]
+}
+
+export interface SpacePluginPolicyValue {
+  readonly space: SpaceSummary
+  readonly disabledPlugins: readonly WorkbenchPluginPolicyId[]
+  /** true 表示已有实例运行/启动中，新策略仅对下次启动（含 stop→start）生效。 */
+  readonly restartRequired: boolean
 }
 
 /* -------------------------------------------------------------------------- */
@@ -316,6 +406,13 @@ export interface ControlSpaceListValue {
 
 export interface ControlSpaceValue {
   readonly space: SpaceView
+}
+
+export interface ControlSpacePolicyValue {
+  readonly space: SpaceView
+  readonly disabledPlugins: readonly WorkbenchPluginPolicyId[]
+  /** true 表示空间正在运行/启动，需重启该空间后策略才生效（不会自动重启/热卸载）。 */
+  readonly restartRequired: boolean
 }
 
 export interface ControlWindowValue {

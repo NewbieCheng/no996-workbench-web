@@ -19,6 +19,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile, rename } from 'node:fs/promise
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { setTimeout as delay } from 'node:timers/promises'
 import { startOfficialHost } from '../../../server/native/index.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -189,7 +190,19 @@ test('Phase3 step05: two native DSH Agent Teams members, one shared task, target
       async setControl(state) {
         const temp = controlFile + '.tmp-' + process.pid
         await writeFile(temp, JSON.stringify(state, null, 2))
-        await rename(temp, controlFile)
+        // The fake-model probe polls control.json while the test atomically replaces it.
+        // On Windows a concurrent reader briefly holds the destination handle, so retry
+        // transient sharing violations instead of failing the whole suite under load.
+        for (let attempt = 0; ; attempt += 1) {
+          try {
+            await rename(temp, controlFile)
+            break
+          } catch (error) {
+            const code = error?.code
+            if (!['EPERM', 'EBUSY', 'EACCES'].includes(code) || attempt >= 20) throw error
+            await delay(10 + attempt * 5)
+          }
+        }
       },
       async stop() {
         await host.stop()

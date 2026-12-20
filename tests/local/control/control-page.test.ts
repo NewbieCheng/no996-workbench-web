@@ -21,9 +21,11 @@ class FakeElement {
   className = ''
   hidden = false
   disabled = false
+  checked = false
   type = ''
   value = ''
   dataset: Record<string, string> = {}
+  attributes: Record<string, string> = {}
   children: FakeElement[] = []
   listeners: Record<string, Array<(event: any) => void>> = {}
   private text = ''
@@ -55,6 +57,15 @@ class FakeElement {
     if (name === 'data-kind') delete this.dataset.kind
   }
 
+  setAttribute(name: string, value: string): void {
+    this.attributes[name] = String(value)
+    if (name === 'id') this.id = String(value)
+  }
+
+  getAttribute(name: string): string | null {
+    return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null
+  }
+
   reset(): void {
     this.value = ''
   }
@@ -62,6 +73,31 @@ class FakeElement {
   click(): void {
     for (const handler of this.listeners.click ?? []) handler({ preventDefault() {} })
   }
+}
+
+function descendants(node: FakeElement): FakeElement[] {
+  const result: FakeElement[] = []
+  const visit = (current: FakeElement) => {
+    for (const child of current.children) {
+      result.push(child)
+      visit(child)
+    }
+  }
+  visit(node)
+  return result
+}
+
+function elementsByAttribute(root: FakeElement, name: string, value?: string): FakeElement[] {
+  return descendants(root).filter((node) =>
+    Object.prototype.hasOwnProperty.call(node.attributes, name)
+    && (value === undefined || node.attributes[name] === value))
+}
+
+function toggleCheckbox(node: FakeElement, checked: boolean): void {
+  assert.equal(node.tagName, 'INPUT', 'expected a checkbox input')
+  assert.equal(node.disabled, false, 'checkbox must be editable')
+  node.checked = checked
+  for (const handler of node.listeners.change ?? []) handler({ target: node })
 }
 
 const ELEMENT_IDS = [
@@ -76,7 +112,18 @@ interface PageEnv {
   location: { href: string; hash: string; pathname: string }
 }
 
-function runPage(server: ControlServerHandle, options: { hash: string; store?: Map<string, string> }): PageEnv {
+function runPage(
+  server: ControlServerHandle,
+  options: {
+    hash: string
+    store?: Map<string, string>
+    fetchWrapper?: (
+      input: string,
+      init: Record<string, any>,
+      next: (input: string, init: Record<string, any>) => Promise<any>,
+    ) => Promise<any>
+  },
+): PageEnv {
   const elements = new Map<string, FakeElement>()
   for (const id of ELEMENT_IDS) {
     const node = new FakeElement('div')
@@ -124,10 +171,13 @@ function runPage(server: ControlServerHandle, options: { hash: string; store?: M
   const windowObject = { location: locationProxy, history, sessionStorage }
   const realFetch = globalThis.fetch
   const pageFetch = async (input: string, init: Record<string, any> = {}) => {
-    const url = input.startsWith('http') ? input : `${server.origin}${input}`
-    const headers: Record<string, string> = { ...(init.headers ?? {}) }
-    if ((init.method ?? 'GET') !== 'GET') headers.Origin = server.origin
-    return realFetch(url, { ...init, headers })
+    const next = async (nextInput: string, nextInit: Record<string, any> = {}) => {
+      const url = nextInput.startsWith('http') ? nextInput : `${server.origin}${nextInput}`
+      const headers: Record<string, string> = { ...(nextInit.headers ?? {}) }
+      if ((nextInit.method ?? 'GET') !== 'GET') headers.Origin = server.origin
+      return realFetch(url, { ...nextInit, headers })
+    }
+    return options.fetchWrapper ? options.fetchWrapper(input, init, next) : next(input, init)
   }
   const sandbox: Record<string, unknown> = {
     window: windowObject,
@@ -315,6 +365,218 @@ test('auto=1 failure lands on the safe selection page and keeps the window regis
     assert.equal(env.elements.get('spaces')!.children.length, 1)
     const buttons = env.elements.get('spaces')!.children[0].children.flatMap((child) => child.children)
     assert.ok(buttons.some((node) => node.tagName === 'BUTTON' && node.textContent === '进入空间'))
+  } finally {
+    await h.close()
+  }
+})
+
+test('plugin policy panel renders five accessible checkboxes from summary, saves exact disabled ids, and keeps the draft/panel in place', async () => {
+  const h = await makeHarness()
+  try {
+    await api(h, 'POST', '/local/v1/spaces', { id: 'space-main', label: '默认工作区' })
+    await api(h, 'POST', '/local/v1/spaces', { id: 'space-other', label: '其他空间' })
+    // 预设持久策略：页面初始勾选必须来自 summary.disabledPlugins，而不是写死全部启用。
+    await api(h, 'POST', '/local/v1/spaces/space-other/plugin-policy', { disabledPlugins: ['no996-workbench-knowledge'] })
+    const normalUrl = h.server.issueBootstrapUrl().url
+    const env = runPage(h.server, { hash: new URL(normalUrl).hash })
+    const container = env.elements.get('spaces')!
+    await until(() => env.elements.get('workspace-ui')!.hidden === false && container.children.length === 2)
+    assert.equal(env.navigatedTo, null, 'the policy flow stays on the control selection page')
+
+    const toggleFor = (spaceId: string) => elementsByAttribute(container, 'data-plugin-policy-toggle', spaceId)[0]
+    const panelFor = (spaceId: string) => elementsByAttribute(container, 'data-plugin-policy-panel', spaceId)[0]
+    const checkboxFor = (spaceId: string, pluginId: string) =>
+      elementsByAttribute(container, 'data-plugin-policy-checkbox', pluginId)
+        .find((node) => node.attributes['data-plugin-policy-space'] === spaceId)!
+
+    assert.equal(elementsByAttribute(container, 'data-plugin-policy-panel').length, 0, 'panels start collapsed')
+    assert.equal(toggleFor('space-main').getAttribute('aria-expanded'), 'false')
+    assert.equal(toggleFor('space-main').textContent, '插件策略')
+    assert.equal(toggleFor('space-main').getAttribute('aria-controls'), 'plugin-policy-panel-space-main')
+    assert.equal(elementsByAttribute(container, 'data-plugin-policy-checkbox').length, 0)
+
+    toggleFor('space-main').click()
+    const mainPanel = panelFor('space-main')
+    assert.ok(mainPanel, 'toggle expands the policy panel')
+    assert.equal(toggleFor('space-main').getAttribute('aria-expanded'), 'true')
+    assert.equal(mainPanel.id, 'plugin-policy-panel-space-main')
+    assert.equal(mainPanel.getAttribute('role'), 'group')
+    const note = mainPanel.children.find((node) => node.className === 'policy-note')!
+    assert.ok(note.textContent.includes('停用只影响此空间'))
+    assert.ok(note.textContent.includes('记忆/团队预设官方 profile 将不再启用'))
+    assert.ok(note.textContent.includes('运行中的空间需停止并重新进入后生效'))
+    assert.ok(note.textContent.includes('不影响其他空间'))
+    assert.ok(note.textContent.includes('不删数据'))
+
+    const expectedPlugins = [
+      'no996-workbench-brand',
+      'no996-workbench-memory',
+      'no996-workbench-knowledge',
+      'no996-workbench-business',
+      'no996-workbench-team-presets',
+    ]
+    const mainCheckboxes = elementsByAttribute(mainPanel, 'data-plugin-policy-checkbox')
+    assert.deepEqual(mainCheckboxes.map((node) => node.attributes['data-plugin-policy-checkbox']), expectedPlugins)
+    for (const checkbox of mainCheckboxes) {
+      assert.equal(checkbox.tagName, 'INPUT')
+      assert.equal(checkbox.type, 'checkbox')
+      assert.equal(checkbox.checked, true, 'space-main starts with all five plugins enabled')
+      assert.equal(checkbox.disabled, false)
+      const label = mainPanel.children.flatMap((child) => child.children)
+        .find((row) => row.children.includes(checkbox))
+      assert.ok(label, 'checkbox is wrapped by an accessible label row')
+      const text = label!.textContent
+      const pluginId = checkbox.attributes['data-plugin-policy-checkbox']
+      assert.ok(text.includes(pluginId), `label includes canonical id ${pluginId}`)
+      if (pluginId === 'no996-workbench-brand') assert.ok(text.includes('不加班品牌/首页'))
+      if (pluginId === 'no996-workbench-memory') assert.ok(text.includes('记忆'))
+      if (pluginId === 'no996-workbench-knowledge') assert.ok(text.includes('知识库'))
+      if (pluginId === 'no996-workbench-business') assert.ok(text.includes('业务域'))
+      if (pluginId === 'no996-workbench-team-presets') assert.ok(text.includes('团队岗位预设'))
+    }
+
+    // 第二个空间使用独立的持久策略：知识库初始未勾选，其余勾选。
+    toggleFor('space-other').click()
+    const otherPanel = panelFor('space-other')!
+    const otherCheckboxes = elementsByAttribute(otherPanel, 'data-plugin-policy-checkbox')
+    assert.equal(otherCheckboxes.length, 5)
+    assert.equal(checkboxFor('space-other', 'no996-workbench-knowledge').checked, false)
+    assert.equal(checkboxFor('space-other', 'no996-workbench-brand').checked, true)
+    // 主空间面板仍保持展开且未被另一空间影响。
+    assert.equal(panelFor('space-main') !== undefined, true)
+    assert.equal(checkboxFor('space-main', 'no996-workbench-knowledge').checked, true)
+
+    // 取消勾选品牌与记忆后保存；未保存前服务端策略不变。
+    toggleCheckbox(checkboxFor('space-main', 'no996-workbench-brand'), false)
+    toggleCheckbox(checkboxFor('space-main', 'no996-workbench-memory'), false)
+    const beforeSave = await api(h, 'GET', '/local/v1/spaces')
+    assert.deepEqual(beforeSave.value.spaces.find((view: any) => view.summary.id === 'space-main').summary.disabledPlugins, [])
+
+    elementsByAttribute(container, 'data-plugin-policy-save', 'space-main')[0].click()
+    await until(() => elementsByAttribute(container, 'data-plugin-policy-message', 'space-main').length === 1)
+    const message = elementsByAttribute(container, 'data-plugin-policy-message', 'space-main')[0]
+    assert.equal(message.getAttribute('data-kind'), 'ok')
+    assert.equal(message.getAttribute('role'), 'status')
+    assert.equal(message.textContent, '停用已保存；下次启动生效。')
+    assert.equal(env.elements.get('notice')!.dataset.kind, 'info')
+    assert.equal(env.elements.get('notice')!.textContent, '停用已保存；下次启动生效。')
+    assert.equal(env.navigatedTo, null)
+
+    // 成功后本地 spaces/summary 更新，面板保持打开，已保存的勾选状态保持。
+    const afterSave = await api(h, 'GET', '/local/v1/spaces')
+    const mainView = afterSave.value.spaces.find((view: any) => view.summary.id === 'space-main')
+    const otherView = afterSave.value.spaces.find((view: any) => view.summary.id === 'space-other')
+    assert.deepEqual(mainView.summary.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+    assert.deepEqual(otherView.summary.disabledPlugins, ['no996-workbench-knowledge'])
+    assert.equal(toggleFor('space-main').getAttribute('aria-expanded'), 'true')
+    assert.ok(panelFor('space-main'), 'panel stays open after saving')
+    assert.equal(checkboxFor('space-main', 'no996-workbench-brand').checked, false)
+    assert.equal(checkboxFor('space-main', 'no996-workbench-memory').checked, false)
+    assert.equal(checkboxFor('space-main', 'no996-workbench-knowledge').checked, true)
+    assert.equal(checkboxFor('space-main', 'no996-workbench-business').checked, true)
+    assert.equal(checkboxFor('space-main', 'no996-workbench-team-presets').checked, true)
+    assert.equal(checkboxFor('space-other', 'no996-workbench-knowledge').checked, false)
+    assert.ok(toggleFor('space-main').textContent.includes('已停用 2 项'))
+    assert.equal(elementsByAttribute(container, 'data-plugin-policy-save', 'space-main')[0].disabled, false)
+
+    // 全部重新启用时走“启用已保存”文案。
+    toggleCheckbox(checkboxFor('space-main', 'no996-workbench-brand'), true)
+    toggleCheckbox(checkboxFor('space-main', 'no996-workbench-memory'), true)
+    elementsByAttribute(container, 'data-plugin-policy-save', 'space-main')[0].click()
+    await until(() => {
+      const node = elementsByAttribute(container, 'data-plugin-policy-message', 'space-main')[0]
+      return node !== undefined && node.textContent === '启用已保存；下次启动生效。'
+    })
+    const restored = await api(h, 'GET', '/local/v1/spaces')
+    assert.deepEqual(restored.value.spaces.find((view: any) => view.summary.id === 'space-main').summary.disabledPlugins, [])
+    assert.equal(checkboxFor('space-main', 'no996-workbench-brand').checked, true)
+    assert.equal(checkboxFor('space-main', 'no996-workbench-memory').checked, true)
+  } finally {
+    await h.close()
+  }
+})
+
+test('plugin policy save disables controls while pending, surfaces the literal error on failure, and keeps unsaved selections for retry', async () => {
+  const h = await makeHarness()
+  try {
+    await api(h, 'POST', '/local/v1/spaces', { id: 'space-main', label: '默认工作区' })
+    const normalUrl = h.server.issueBootstrapUrl().url
+    let hold = true
+    let releasePending: (() => void) | null = null
+    let policyCalls = 0
+    const env = runPage(h.server, {
+      hash: new URL(normalUrl).hash,
+      fetchWrapper: async (input, init, next) => {
+        if (input.includes('/plugin-policy')) {
+          policyCalls += 1
+          if (hold) await new Promise<void>((resolve) => { releasePending = resolve })
+          if (policyCalls === 1) {
+            return {
+              status: 400,
+              async json() {
+                return { ok: false, error: { code: 'SPACE_INVALID_PLUGIN_POLICY', message: '合成策略错误：未知的自有插件 id。' } }
+              },
+            }
+          }
+        }
+        return next(input, init)
+      },
+    })
+    const container = env.elements.get('spaces')!
+    await until(() => env.elements.get('workspace-ui')!.hidden === false && container.children.length === 1)
+    elementsByAttribute(container, 'data-plugin-policy-toggle', 'space-main')[0].click()
+    const checkboxFor = (pluginId: string) =>
+      elementsByAttribute(container, 'data-plugin-policy-checkbox', pluginId)
+        .find((node) => node.attributes['data-plugin-policy-space'] === 'space-main')!
+    toggleCheckbox(checkboxFor('no996-workbench-brand'), false)
+    elementsByAttribute(container, 'data-plugin-policy-save', 'space-main')[0].click()
+
+    // 请求进行中：保存按钮禁用并显示保存中，复选框禁用，面板保持展开且勾选不变。
+    await until(() => releasePending !== null)
+    const pendingSave = elementsByAttribute(container, 'data-plugin-policy-save', 'space-main')[0]
+    assert.equal(pendingSave.disabled, true)
+    assert.equal(pendingSave.textContent, '正在保存…')
+    assert.equal(checkboxFor('no996-workbench-brand').disabled, true)
+    assert.equal(checkboxFor('no996-workbench-brand').checked, false)
+    assert.equal(checkboxFor('no996-workbench-memory').checked, true)
+    assert.ok(elementsByAttribute(container, 'data-plugin-policy-panel', 'space-main')[0])
+    const releaseFirst = releasePending!
+    releasePending = null
+    releaseFirst()
+
+    // 失败：既有 notice 显示服务端字面错误；本地消息为错误态；未保存勾选（brand 未勾选）不被重置。
+    await until(() => elementsByAttribute(container, 'data-plugin-policy-message', 'space-main').length === 1)
+    const failedMessage = elementsByAttribute(container, 'data-plugin-policy-message', 'space-main')[0]
+    assert.equal(failedMessage.getAttribute('data-kind'), 'error')
+    assert.equal(failedMessage.getAttribute('role'), 'alert')
+    assert.ok(failedMessage.textContent.includes('保存失败：合成策略错误：未知的自有插件 id。'))
+    assert.equal(env.elements.get('notice')!.dataset.kind, 'error')
+    assert.equal(env.elements.get('notice')!.hidden, false)
+    assert.equal(env.elements.get('notice')!.textContent, '合成策略错误：未知的自有插件 id。')
+    assert.equal(checkboxFor('no996-workbench-brand').checked, false, 'unsaved checkbox choice survives a failed save')
+    assert.equal(checkboxFor('no996-workbench-memory').checked, true)
+    assert.equal(checkboxFor('no996-workbench-brand').disabled, false)
+    const retrySave = elementsByAttribute(container, 'data-plugin-policy-save', 'space-main')[0]
+    assert.equal(retrySave.disabled, false)
+    assert.equal(retrySave.textContent, '保存插件策略')
+    const unchanged = await api(h, 'GET', '/local/v1/spaces')
+    assert.deepEqual(unchanged.value.spaces[0].summary.disabledPlugins, [])
+
+    // 重试成功：使用失败后保留的草稿（仅 brand 停用），不退回旧摘要的全选。
+    hold = false
+    retrySave.click()
+    await until(() => {
+      const node = elementsByAttribute(container, 'data-plugin-policy-message', 'space-main')[0]
+      return node !== undefined && node.getAttribute('data-kind') === 'ok'
+    })
+    assert.equal(policyCalls, 2)
+    const savedNode = elementsByAttribute(container, 'data-plugin-policy-message', 'space-main')[0]
+    assert.equal(savedNode.textContent, '停用已保存；下次启动生效。')
+    const after = await api(h, 'GET', '/local/v1/spaces')
+    assert.deepEqual(after.value.spaces[0].summary.disabledPlugins, ['no996-workbench-brand'])
+    assert.equal(checkboxFor('no996-workbench-brand').checked, false)
+    assert.equal(checkboxFor('no996-workbench-memory').checked, true)
+    assert.ok(elementsByAttribute(container, 'data-plugin-policy-panel', 'space-main')[0], 'panel remains open after retry')
   } finally {
     await h.close()
   }

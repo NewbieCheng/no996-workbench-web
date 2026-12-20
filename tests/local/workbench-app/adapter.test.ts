@@ -12,6 +12,7 @@ import {
   resolveDefaultDataRoot,
 } from '../../../server/workbench-app/adapter.ts'
 import type { RuntimeAdapterEvent } from '../../../server/workbench-app/adapter.ts'
+import { writeProfileBundleSelection } from '../../../server/workbench-app/bundle-registration.ts'
 import type { OfficialHost, OfficialHostStartOptions } from '../../../server/native/index.ts'
 import type { SpaceStartRequest } from '../../../shared/space-contract.ts'
 import { SystemOverviewSchema } from '../../../shared/system-contract.ts'
@@ -19,6 +20,7 @@ import { readSystemOverview } from '../../../server/business/system-overview.ts'
 
 const MEMORY_ID = 'no996-workbench-memory'
 const KNOWLEDGE_ID = 'no996-workbench-knowledge'
+const TEAM_PRESETS_ID = 'no996-workbench-team-presets'
 
 test('discoverPluginRows skips disabled/missing/unbuilt plugins without guessing', async () => {
   const root = await mkdtemp(join(tmpdir(), 'no996-app-adapter-'))
@@ -65,12 +67,13 @@ test('renderPluginOverlay emits absolute quoted host entry paths and escapes sin
   assert.equal(text.includes('\r\n'), false)
 })
 
-test('default plugin list names the four production workbench plugins in stable order and excludes the dev views preview', () => {
+test('default plugin list names the five production workbench plugins in stable order and excludes the dev views preview', () => {
   assert.deepEqual(DEFAULT_WORKBENCH_PLUGINS.map((item) => item.id), [
     'no996-workbench-brand',
     'no996-workbench-memory',
     'no996-workbench-knowledge',
     'no996-workbench-business',
+    'no996-workbench-team-presets',
   ])
   assert.equal(DEFAULT_WORKBENCH_PLUGINS.some((item) => item.id === 'no996-workbench-views'), false)
   assert.equal(DEFAULT_WORKBENCH_PLUGINS.some((item) => item.dir === 'plugins/workbench-views'), false)
@@ -105,9 +108,10 @@ test('dev preview package is loaded only through explicit pluginSpecs and never 
       MEMORY_ID,
       KNOWLEDGE_ID,
       'no996-workbench-business',
+      TEAM_PRESETS_ID,
       'no996-workbench-views',
     ])
-    assert.deepEqual([...factory.pluginSummary.managedBundles], [MEMORY_ID, KNOWLEDGE_ID])
+    assert.deepEqual([...factory.pluginSummary.managedBundles], [MEMORY_ID, KNOWLEDGE_ID, TEAM_PRESETS_ID])
     const instance = await factory.runtimeFactory.start(spaceRequest(root, 'space-preview'))
     assert.deepEqual(captures[0].overlayIds, [
       'no996-workbench-brand',
@@ -118,6 +122,7 @@ test('dev preview package is loaded only through explicit pluginSpecs and never 
     assert.deepEqual(cli.calls[0], [
       resolve(root, 'plugins/workbench-memory'),
       resolve(root, 'plugins/workbench-knowledge'),
+      resolve(root, 'plugins/workbench-team-presets'),
     ])
     await instance.close()
 
@@ -171,6 +176,7 @@ test('readSystemOverview lists 记忆 and 知识库 as builtin plugins and stays
 // ---------------------------------------------------------------------------
 
 interface CapturedHostStart {
+  readonly spaceId: string | undefined
   readonly patches: readonly string[]
   readonly overlayPath: string | null
   readonly overlayIds: readonly string[]
@@ -205,6 +211,7 @@ async function writeWorkbenchFixture(root: string): Promise<{ basePatch: string 
   await createBundlePlugin(root, 'plugins/workbench-memory', MEMORY_ID)
   await createBundlePlugin(root, 'plugins/workbench-knowledge', KNOWLEDGE_ID)
   await createBundlePlugin(root, 'plugins/workbench-business', 'no996-workbench-business')
+  await createBundlePlugin(root, 'plugins/workbench-team-presets', TEAM_PRESETS_ID)
   const basePatch = join(root, 'base.patch.yml')
   await writeFile(basePatch, '- insert: []\n')
   return { basePatch }
@@ -244,10 +251,11 @@ function installBundlesLikeCli(dshHome: string, pluginDirs: readonly string[]): 
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
 }
 
-function createStubRegistrar(options: { fail?: boolean; output?: string } = {}) {
+function createStubRegistrar(options: { fail?: boolean; output?: string; delayMs?: number } = {}) {
   const calls: string[][] = []
   const runPluginAdd = async (input: { dshHome: string; pluginDirs: readonly string[] }) => {
     calls.push([...input.pluginDirs])
+    if (options.delayMs !== undefined) await new Promise((done) => setTimeout(done, options.delayMs))
     if (options.fail === true) {
       return { ok: false, exitCode: 1, timedOut: false, output: options.output ?? 'simulated failure' }
     }
@@ -263,7 +271,13 @@ function createFakeHostLauncher(captures: CapturedHostStart[]) {
     const overlayPath = patches.find((patch) => patch.endsWith('plugins.patch.yml')) ?? null
     const overlayText = overlayPath !== null && existsSync(overlayPath) ? readFileSync(overlayPath, 'utf8') : ''
     const overlayIds = [...overlayText.matchAll(/^\s*- id: (.+)$/gm)].map((match) => match[1].trim())
-    captures.push({ patches, overlayPath, overlayIds, env: { ...(input.env ?? {}) } })
+    captures.push({
+      spaceId: input.env?.NO996_SPACE_ID,
+      patches,
+      overlayPath,
+      overlayIds,
+      env: { ...(input.env ?? {}) },
+    })
     let stopped = false
     return {
       origin: 'http://127.0.0.1:43123',
@@ -325,8 +339,9 @@ test('adapter registers memory and knowledge as official bundles and keeps them 
       MEMORY_ID,
       KNOWLEDGE_ID,
       'no996-workbench-business',
+      TEAM_PRESETS_ID,
     ])
-    assert.deepEqual([...factory.pluginSummary.managedBundles], [MEMORY_ID, KNOWLEDGE_ID])
+    assert.deepEqual([...factory.pluginSummary.managedBundles], [MEMORY_ID, KNOWLEDGE_ID, TEAM_PRESETS_ID])
 
     const request = spaceRequest(root, 'space-a')
     const instance = await factory.runtimeFactory.start(request)
@@ -334,6 +349,7 @@ test('adapter registers memory and knowledge as official bundles and keeps them 
     assert.deepEqual(cli.calls[0], [
       resolve(root, 'plugins/workbench-memory'),
       resolve(root, 'plugins/workbench-knowledge'),
+      resolve(root, 'plugins/workbench-team-presets'),
     ])
     assert.equal(captures.length, 1)
     assert.deepEqual(captures[0].overlayIds, [
@@ -360,7 +376,7 @@ test('adapter registers memory and knowledge as official bundles and keeps them 
     ])
     assert.deepEqual(
       events.filter((event) => event.type === 'bundle-registered').map((event) => event.detail).sort(),
-      [`${KNOWLEDGE_ID}:${KNOWLEDGE_ID}:added`, `${MEMORY_ID}:${MEMORY_ID}:added`],
+      [`${KNOWLEDGE_ID}:${KNOWLEDGE_ID}:added`, `${MEMORY_ID}:${MEMORY_ID}:added`, `${TEAM_PRESETS_ID}:${TEAM_PRESETS_ID}:added`],
     )
     await instance.close()
   } finally {
@@ -388,6 +404,7 @@ test('adapter disabledPlugins installs the managed bundle but leaves it disabled
       'no996-workbench-brand',
       KNOWLEDGE_ID,
       'no996-workbench-business',
+      TEAM_PRESETS_ID,
     ])
     assert.deepEqual(factory.pluginSummary.skipped, [{ id: MEMORY_ID, reason: 'disabled' }])
 
@@ -397,6 +414,7 @@ test('adapter disabledPlugins installs the managed bundle but leaves it disabled
     assert.deepEqual(cli.calls[0], [
       resolve(root, 'plugins/workbench-memory'),
       resolve(root, 'plugins/workbench-knowledge'),
+      resolve(root, 'plugins/workbench-team-presets'),
     ])
     const profileDir = join(request.dshHome, 'profiles', 'web')
     const profile = JSON.parse(readFileSync(join(profileDir, 'package.json'), 'utf8')) as {
@@ -441,6 +459,7 @@ test('adapter registration failure falls back to overlay only for enabled bundle
       'no996-workbench-brand',
       KNOWLEDGE_ID,
       'no996-workbench-business',
+      TEAM_PRESETS_ID,
     ])
     const failed = events.find((event) => event.type === 'bundle-failed')
     assert.ok(failed?.detail?.includes('<DSH_HOME>'))
@@ -480,6 +499,7 @@ test('adapter disableAllPlugins never registers bundles, writes no overlay, and 
     installBundlesLikeCli(request.dshHome, [
       resolve(root, 'plugins/workbench-memory'),
       resolve(root, 'plugins/workbench-knowledge'),
+      resolve(root, 'plugins/workbench-team-presets'),
     ])
     const captures2: CapturedHostStart[] = []
     const factory2 = createOfficialRuntimeFactory({
@@ -497,8 +517,301 @@ test('adapter disableAllPlugins never registers bundles, writes no overlay, and 
       dsh: { profile: { bundles: string[] } }
     }
     assert.deepEqual(manifest.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
-    assert.deepEqual(Object.keys(manifest.dependencies).sort(), [KNOWLEDGE_ID, MEMORY_ID].sort())
+    assert.deepEqual(Object.keys(manifest.dependencies).sort(), [KNOWLEDGE_ID, MEMORY_ID, TEAM_PRESETS_ID].sort())
     await instance2.close()
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+function readProfileBundles(dshHome: string): string[] {
+  const manifest = JSON.parse(readFileSync(join(dshHome, 'profiles', 'web', 'package.json'), 'utf8')) as {
+    dependencies: Record<string, string>
+    dsh: { profile: { bundles: string[] } }
+  }
+  return manifest.dsh.profile.bundles
+}
+
+function readProfileDependencies(dshHome: string): Record<string, string> {
+  const manifest = JSON.parse(readFileSync(join(dshHome, 'profiles', 'web', 'package.json'), 'utf8')) as {
+    dependencies: Record<string, string>
+  }
+  return manifest.dependencies
+}
+
+test('per-space plugin policy isolates concurrent runtime overlays and managed bundle selections', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'no996-adapter-space-policy-'))
+  try {
+    const { basePatch } = await writeWorkbenchFixture(root)
+    const cli = createStubRegistrar({ delayMs: 20 })
+    const captures: CapturedHostStart[] = []
+    const events: RuntimeAdapterEvent[] = []
+    const factory = createOfficialRuntimeFactory({
+      repoRoot: root,
+      basePatches: [basePatch],
+      runPluginAdd: cli.runPluginAdd,
+      startHost: createFakeHostLauncher(captures),
+      onEvent: (event) => events.push(event),
+    })
+    const requestA: SpaceStartRequest = {
+      ...spaceRequest(root, 'space-a'),
+      disabledPlugins: ['no996-workbench-brand', MEMORY_ID],
+    }
+    // B 用包名别名指定 business；规范化为 canonical row id 后应只影响 B。
+    const requestB: SpaceStartRequest = {
+      ...spaceRequest(root, 'space-b'),
+      disabledPlugins: ['@no996/workbench-business', KNOWLEDGE_ID],
+    }
+    const [instanceA, instanceB] = await Promise.all([
+      factory.runtimeFactory.start(requestA),
+      factory.runtimeFactory.start(requestB),
+    ])
+    const captureA = captures.find((item) => item.spaceId === 'space-a')
+    const captureB = captures.find((item) => item.spaceId === 'space-b')
+    assert.ok(captureA !== undefined && captureB !== undefined, 'each space starts its own host')
+    assert.equal(captures.length, 2)
+    assert.deepEqual(captureA.overlayIds, ['no996-workbench-business'])
+    assert.deepEqual(captureB.overlayIds, ['no996-workbench-brand'])
+    assert.notEqual(captureA.overlayPath, captureB.overlayPath)
+    assert.ok(captureA.overlayPath?.startsWith(join(requestA.workbench, '.runtime')))
+    assert.ok(captureB.overlayPath?.startsWith(join(requestB.workbench, '.runtime')))
+    // 两个启动都结束后重读 overlay 文件，证明并发启动没有互相覆盖。
+    const overlayTextA = readFileSync(captureA.overlayPath!, 'utf8')
+    const overlayTextB = readFileSync(captureB.overlayPath!, 'utf8')
+    assert.ok(overlayTextA.includes('no996-workbench-business'))
+    assert.equal(overlayTextA.includes('no996-workbench-brand'), false)
+    assert.equal(overlayTextA.includes(MEMORY_ID), false)
+    assert.ok(overlayTextB.includes('no996-workbench-brand'))
+    assert.equal(overlayTextB.includes('no996-workbench-business'), false)
+    assert.equal(overlayTextB.includes(KNOWLEDGE_ID), false)
+
+    // A 的受管 bundle：记忆停用；知识库/团队预设启用。B：知识库停用；记忆/团队预设启用。
+    assert.equal(cli.calls.length, 2)
+    for (const capture of [captureA, captureB]) {
+      assert.equal(capture.overlayIds.some((id) => [MEMORY_ID, KNOWLEDGE_ID, TEAM_PRESETS_ID].includes(id)), false)
+    }
+    const bundlesA = readProfileBundles(requestA.dshHome)
+    const bundlesB = readProfileBundles(requestB.dshHome)
+    assert.equal(bundlesA.includes(MEMORY_ID), false)
+    assert.equal(bundlesA.includes(KNOWLEDGE_ID), true)
+    assert.equal(bundlesA.includes(TEAM_PRESETS_ID), true)
+    assert.equal(bundlesB.includes(MEMORY_ID), true)
+    assert.equal(bundlesB.includes(KNOWLEDGE_ID), false)
+    assert.equal(bundlesB.includes(TEAM_PRESETS_ID), true)
+    // 禁用只是移出选择；依赖、链接和空间数据保留。
+    assert.equal(typeof readProfileDependencies(requestA.dshHome)[MEMORY_ID], 'string')
+    assert.equal(typeof readProfileDependencies(requestB.dshHome)[KNOWLEDGE_ID], 'string')
+    assert.equal(existsSync(join(requestA.dshHome, 'profiles', 'web', 'node_modules', MEMORY_ID, 'package.json')), true)
+    assert.equal(existsSync(join(requestB.dshHome, 'profiles', 'web', 'node_modules', KNOWLEDGE_ID, 'package.json')), true)
+
+    // 事件带正确的 spaceId，不串空间。
+    assert.deepEqual(
+      events.filter((event) => event.type === 'plugin-overlay' && event.spaceId === 'space-a').map((event) => event.detail),
+      ['no996-workbench-business'],
+    )
+    assert.deepEqual(
+      events.filter((event) => event.type === 'plugin-overlay' && event.spaceId === 'space-b').map((event) => event.detail),
+      ['no996-workbench-brand'],
+    )
+    assert.ok(events.some((event) => event.spaceId === 'space-a' && event.type === 'bundle-disabled' && event.detail === `${MEMORY_ID}:${MEMORY_ID}:disabled-by-option`))
+    assert.ok(events.some((event) => event.spaceId === 'space-b' && event.type === 'bundle-disabled' && event.detail === `${KNOWLEDGE_ID}:${KNOWLEDGE_ID}:disabled-by-option`))
+    const overlayOrSkipped = (event: RuntimeAdapterEvent): boolean =>
+      event.type === 'plugin-overlay' || event.type === 'plugin-skipped'
+    assert.equal(events.some((event) => event.spaceId === 'space-a' && overlayOrSkipped(event)
+      && event.detail?.includes(KNOWLEDGE_ID) === true), false)
+    assert.equal(events.some((event) => event.spaceId === 'space-b' && overlayOrSkipped(event)
+      && event.detail?.includes(MEMORY_ID) === true), false)
+    // 同步 pluginSummary 保持全局默认基线（不代表每空间最终状态），不被空间策略污染。
+    assert.deepEqual(factory.pluginSummary.rows.map((row) => row.id), [
+      'no996-workbench-brand',
+      MEMORY_ID,
+      KNOWLEDGE_ID,
+      'no996-workbench-business',
+      TEAM_PRESETS_ID,
+    ])
+    await instanceA.close()
+    await instanceB.close()
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('space policy disable persists across restarts, restore only re-enables policy-disabled bundles, and respects user-disabled bundles', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'no996-adapter-space-restore-'))
+  try {
+    const { basePatch } = await writeWorkbenchFixture(root)
+    const cli = createStubRegistrar()
+    const captures: CapturedHostStart[] = []
+    const events: RuntimeAdapterEvent[] = []
+    const factory = createOfficialRuntimeFactory({
+      repoRoot: root,
+      basePatches: [basePatch],
+      runPluginAdd: cli.runPluginAdd,
+      startHost: createFakeHostLauncher(captures),
+      onEvent: (event) => events.push(event),
+    })
+    const request = spaceRequest(root, 'space-a')
+    const policyStatePath = join(request.state, 'plugin-policy.json')
+
+    // 1) 策略停用记忆：登记时安装但移出选择，记录由策略停用的 bundle。
+    const first = await factory.runtimeFactory.start({ ...request, disabledPlugins: [MEMORY_ID] })
+    assert.equal(existsSync(policyStatePath), true)
+    assert.deepEqual(
+      (JSON.parse(readFileSync(policyStatePath, 'utf8')) as { policyDisabled: string[] }).policyDisabled,
+      [MEMORY_ID],
+    )
+    assert.equal(readProfileBundles(request.dshHome).includes(MEMORY_ID), false)
+    assert.equal(readProfileBundles(request.dshHome).includes(KNOWLEDGE_ID), true)
+    await first.close()
+    assert.equal(cli.calls.length, 1)
+
+    // 2) 重启仍是同一空间策略：保持停用、不重复调用 CLI、不误恢复。
+    const beforeRestart = events.length
+    const second = await factory.runtimeFactory.start({ ...request, disabledPlugins: [MEMORY_ID] })
+    assert.equal(cli.calls.length, 1)
+    assert.equal(readProfileBundles(request.dshHome).includes(MEMORY_ID), false)
+    assert.deepEqual(
+      (JSON.parse(readFileSync(policyStatePath, 'utf8')) as { policyDisabled: string[] }).policyDisabled,
+      [MEMORY_ID],
+    )
+    assert.equal(events.slice(beforeRestart).some((event) => event.type === 'bundle-enabled'), false)
+    await second.close()
+
+    // 模拟用户通过官方「插件 → 已安装」停用知识库。
+    const profileDir = join(request.dshHome, 'profiles', 'web')
+    assert.equal(writeProfileBundleSelection(profileDir, KNOWLEDGE_ID, false), true)
+
+    // 3) 空间策略解除：只恢复此前由策略停用的记忆；用户停用的知识库保持停用。
+    const third = await factory.runtimeFactory.start({ ...request, disabledPlugins: [] })
+    const bundlesAfterRestore = readProfileBundles(request.dshHome)
+    assert.equal(bundlesAfterRestore.includes(MEMORY_ID), true)
+    assert.equal(bundlesAfterRestore.includes(KNOWLEDGE_ID), false)
+    assert.equal(bundlesAfterRestore.includes(TEAM_PRESETS_ID), true)
+    assert.deepEqual(
+      (JSON.parse(readFileSync(policyStatePath, 'utf8')) as { policyDisabled: string[] }).policyDisabled,
+      [],
+    )
+    assert.ok(events.some((event) => event.spaceId === 'space-a' && event.type === 'bundle-enabled'
+      && event.detail === `${MEMORY_ID}:${MEMORY_ID}:policy-restored`))
+    assert.equal(events.some((event) => event.type === 'bundle-enabled' && event.detail?.includes(KNOWLEDGE_ID)), false)
+    await third.close()
+
+    // 4) 再停用团队预设：只移出团队预设；记忆保持启用、用户停用的知识库仍保持停用。
+    const fourth = await factory.runtimeFactory.start({ ...request, disabledPlugins: [TEAM_PRESETS_ID] })
+    assert.equal(readProfileBundles(request.dshHome).includes(TEAM_PRESETS_ID), false)
+    assert.equal(readProfileBundles(request.dshHome).includes(MEMORY_ID), true)
+    assert.equal(readProfileBundles(request.dshHome).includes(KNOWLEDGE_ID), false)
+    assert.deepEqual(
+      (JSON.parse(readFileSync(policyStatePath, 'utf8')) as { policyDisabled: string[] }).policyDisabled,
+      [TEAM_PRESETS_ID],
+    )
+    await fourth.close()
+
+    // 5) 再次解除：团队预设恢复启用；记忆仍启用；用户停用的知识库仍停用。
+    const fifth = await factory.runtimeFactory.start({ ...request, disabledPlugins: [] })
+    const finalBundles = readProfileBundles(request.dshHome)
+    assert.equal(finalBundles.includes(TEAM_PRESETS_ID), true)
+    assert.equal(finalBundles.includes(MEMORY_ID), true)
+    assert.equal(finalBundles.includes(KNOWLEDGE_ID), false)
+    assert.ok(events.some((event) => event.type === 'bundle-enabled' && event.detail === `${TEAM_PRESETS_ID}:${TEAM_PRESETS_ID}:policy-restored`))
+    assert.equal(cli.calls.length, 1, 'all state transitions edit only profile bundles selection')
+    await fifth.close()
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('global disabledPlugins has priority and unions with per-space policy', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'no996-adapter-global-union-'))
+  try {
+    const { basePatch } = await writeWorkbenchFixture(root)
+    const cli = createStubRegistrar()
+    const captures: CapturedHostStart[] = []
+    const events: RuntimeAdapterEvent[] = []
+    const factory = createOfficialRuntimeFactory({
+      repoRoot: root,
+      basePatches: [basePatch],
+      disabledPlugins: ['no996-workbench-brand', MEMORY_ID],
+      runPluginAdd: cli.runPluginAdd,
+      startHost: createFakeHostLauncher(captures),
+      onEvent: (event) => events.push(event),
+    })
+    // 同步基线摘要仍反映全局选项。
+    assert.deepEqual(factory.pluginSummary.rows.map((row) => row.id), [KNOWLEDGE_ID, 'no996-workbench-business', TEAM_PRESETS_ID])
+    assert.deepEqual(factory.pluginSummary.skipped, [
+      { id: 'no996-workbench-brand', reason: 'disabled' },
+      { id: MEMORY_ID, reason: 'disabled' },
+    ])
+
+    // A 没有空间级禁用：全局 brand 仍被排除，全局 memory 仍停用。
+    const requestA = spaceRequest(root, 'space-a')
+    const instanceA = await factory.runtimeFactory.start(requestA)
+    const captureA = captures.find((item) => item.spaceId === 'space-a')!
+    assert.deepEqual(captureA.overlayIds, ['no996-workbench-business'])
+    assert.equal(readProfileBundles(requestA.dshHome).includes(MEMORY_ID), false)
+    assert.equal(readProfileBundles(requestA.dshHome).includes(KNOWLEDGE_ID), true)
+    assert.equal(readProfileBundles(requestA.dshHome).includes(TEAM_PRESETS_ID), true)
+    await instanceA.close()
+
+    // B 额外空间级禁用 knowledge 和 business：有效集合 = 全局 ∪ 空间 → overlay 为空、记忆与知识库都停用。
+    const requestB: SpaceStartRequest = {
+      ...spaceRequest(root, 'space-b'),
+      disabledPlugins: [KNOWLEDGE_ID, 'no996-workbench-business'],
+    }
+    const instanceB = await factory.runtimeFactory.start(requestB)
+    const captureB = captures.find((item) => item.spaceId === 'space-b')!
+    assert.deepEqual(captureB.overlayIds, [])
+    assert.equal(captureB.overlayPath, null)
+    assert.deepEqual(captureB.patches, [basePatch])
+    assert.equal(readProfileBundles(requestB.dshHome).includes(MEMORY_ID), false)
+    assert.equal(readProfileBundles(requestB.dshHome).includes(KNOWLEDGE_ID), false)
+    assert.equal(readProfileBundles(requestB.dshHome).includes(TEAM_PRESETS_ID), true)
+    // 全局 brand 被排除的 skipped 事件在 A、B 两次启动里都报告；B 还额外报告 knowledge/business 的禁用。
+    assert.ok(events.some((event) => event.spaceId === 'space-a' && event.type === 'plugin-skipped' && event.detail === 'no996-workbench-brand:disabled'))
+    assert.ok(events.some((event) => event.spaceId === 'space-b' && event.type === 'plugin-skipped' && event.detail === 'no996-workbench-business:disabled'))
+    assert.ok(events.some((event) => event.spaceId === 'space-b' && event.type === 'bundle-disabled'
+      && event.detail === `${KNOWLEDGE_ID}:${KNOWLEDGE_ID}:disabled-by-option`))
+    await instanceB.close()
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('bundle registration failure under per-space policy falls back only for enabled bundles and marks policy-disabled ones skipped', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'no996-adapter-policy-fallback-'))
+  try {
+    const { basePatch } = await writeWorkbenchFixture(root)
+    const captures: CapturedHostStart[] = []
+    const events: RuntimeAdapterEvent[] = []
+    const requestA: SpaceStartRequest = {
+      ...spaceRequest(root, 'space-a'),
+      disabledPlugins: [MEMORY_ID],
+    }
+    const cli = createStubRegistrar({ fail: true, output: `EACCES linking ${requestA.dshHome}\\profiles\\web` })
+    const factory = createOfficialRuntimeFactory({
+      repoRoot: root,
+      basePatches: [basePatch],
+      runPluginAdd: cli.runPluginAdd,
+      startHost: createFakeHostLauncher(captures),
+      onEvent: (event) => events.push(event),
+    })
+    const requestB = spaceRequest(root, 'space-b')
+    const instanceA = await factory.runtimeFactory.start(requestA)
+    const instanceB = await factory.runtimeFactory.start(requestB)
+    const captureA = captures.find((item) => item.spaceId === 'space-a')!
+    const captureB = captures.find((item) => item.spaceId === 'space-b')!
+    // 登记失败：未禁用的受管 bundle 回退到 overlay；被空间策略禁用的记忆不回退/不加载。
+    assert.deepEqual(captureA.overlayIds, ['no996-workbench-brand', KNOWLEDGE_ID, 'no996-workbench-business', TEAM_PRESETS_ID])
+    assert.deepEqual(captureB.overlayIds, ['no996-workbench-brand', MEMORY_ID, KNOWLEDGE_ID, 'no996-workbench-business', TEAM_PRESETS_ID])
+    assert.equal(captureA.overlayIds.includes(MEMORY_ID), false)
+    assert.equal(existsSync(join(requestA.dshHome, 'profiles', 'web', 'package.json')), false)
+    assert.equal(existsSync(join(requestB.dshHome, 'profiles', 'web', 'package.json')), false)
+    assert.ok(events.some((event) => event.spaceId === 'space-a' && event.type === 'plugin-skipped' && event.detail === `${MEMORY_ID}:bundle-registration-failed`))
+    assert.equal(events.some((event) => event.spaceId === 'space-b' && event.type === 'plugin-skipped' && event.detail === `${MEMORY_ID}:bundle-registration-failed`), false)
+    assert.ok(events.some((event) => event.spaceId === 'space-a' && event.type === 'bundle-failed' && event.detail?.includes('<DSH_HOME>') === true))
+    assert.equal(events.some((event) => event.detail?.includes(requestA.dshHome) === true), false)
+    await instanceA.close()
+    await instanceB.close()
   } finally {
     await rm(root, { recursive: true, force: true })
   }

@@ -13,8 +13,9 @@
   • 独占 DSH_HOME / workspace / workbench / 进程 / 回环端口；0.3.0-rc.4
   • 官方原生：/api、WebSocket、会话、流式消息、停止、工具、审批、模型设置、插件管理、Agent Teams
   • L0 配置：config/workbench-web.patch.yml（关闭预览欢迎与强制模型引导）
-  • 四个默认自有插件（品牌、业务走 overlay；记忆、知识库按空间登记为官方 profile bundle，不重复加载；views 仅保留为显式开发验收资产，不在生产默认列表）：
-      workbench-brand    品牌主题、平面指挥首屏、设置分节
+• 五个默认自有插件（品牌、业务走 overlay；记忆、知识库、团队岗位预设按空间登记为官方 profile bundle，不重复加载；views 仅保留为显式开发验收资产，不在生产默认列表）：
+workbench-brand    品牌主题、首页三视图与五套架构采用、设置分节
+workbench-team-presets  29 个官方 Agent 岗位预设声明（5 套模板，按空间受管登记）
       workbench-memory   /api/workbench-memory/* → 现有 MyBrain / No996 Memory Engine（单写）
       workbench-knowledge /api/workbench-knowledge/* → 本地知识库、项目绑定与变更监听
       workbench-business /local/v1/{team,panels,deliverables,capabilities,system} → 现有业务服务
@@ -33,7 +34,7 @@
 | 模块 | 职责 |
 |---|---|
 | `scripts/start-workbench.mjs` | 唯一入口：构建插件、启动服务、打开/写一次性入口、信号清理 |
-| `scripts/build-workbench.mjs` | 依次构建默认生产插件产物（brand/memory/knowledge/business）；views 需显式参数才构建 |
+| `scripts/build-workbench.mjs` | 依次构建默认生产插件产物（brand/memory/knowledge/business/team-presets）；views 需显式参数才构建 |
 | `server/native/` | 官方 DSH Web Host 子进程启动、登录 URL 捕获/脱敏、HOME 锁、健康与进程树回收 |
 | `server/spaces/` | 空间注册表、独占目录、锁、租约、挂载/启停、活跃探针、失败恢复、authority 分配 |
 | `server/control/` | 最小控制面：空间管理、窗口 epoch/绑定、一次性 bootstrap、静态控制页、受控跳转；无代理/无 WS |

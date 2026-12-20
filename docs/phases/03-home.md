@@ -50,3 +50,23 @@ git ls-tree -r 9b985296230aa0612e97eaaad372128b56e18cb9 -- src/features/home/isl
 - 在 1440×900 与 820px 宽度验证亮暗主题，保存完整平面图、完整 3D 场景、同岗选中前后、对话入口及降级截图。检查遮挡、空画布、键盘焦点、减少动效和重复切换的资源释放。注明实际使用硬件或软件渲染；只跑列表不能标记 3D 通过。
 - 工程缺陷自行修复、重测、留证；无法跑 3D 时单列未验原因并继续独立项。最终只请用户判断视觉还原程度、操作手感和业务动线，不要求逐步确认。
 - 五套团队逐一采用并刷新，自动遍历全部预置岗位，分别点人物与工位，核对岗位、预设、任务和会话 ID。覆盖走动人物、镜头旋转、双击、成员重排、无权和换区后旧点击失效。原景与移植版差异单独记录；静态底图、空点击、仅能看样例均不通过。
+
+## 第 06 步实施进展（2026-12-19，进行中，不标记全部完成）
+
+本轮已把首页与三视图骨架真实接入生产品牌客户端（不是离线视图包）：
+
+- **五套组织模板与 29 个岗位预设**：`shared/stage3-contract.ts` 固化 7/4/5/7/6=29 岗位、职责/输入输出/工具/验收、依赖 DAG、显式 return 退回边、稳定 `workstation` 0..6、`presetId`；`scripts/generate-team-presets.mjs` 生成官方 `@deepseek-ai/dsh-agent-preset` 声明 bundle `plugins/workbench-team-presets/`（29 行、5 个 lead 的 `allowedAgentPresets` 仅引用本模板非 lead 岗位、独立审核岗无派发权）。模板/预设测试 18 项通过，生成器 `--check` 幂等。
+- **受管预设包与状态隔离**：`no996-workbench-team-presets` 已加入 `DEFAULT_WORKBENCH_PLUGINS` 与 `WORKBENCH_BUNDLE_PLUGIN_IDS`，由官方 CLI 在**各空间自己的 DSH_HOME/profile** 登记，不写 runtime overlay；状态走 `/local/v1/stage3/{templates,state,adopt}`，写入各空间业务数据根 `stage3/state.json`，采用按模板 ID 幂等，损坏状态 fail-closed 不覆盖原文件；业务插件已重建。
+- **首页与三视图**：品牌插件 `src/client/stage3/` 实现首页：五套架构切换只改推荐预览、`采用并生成岗位预设` 才持久化；平面指挥（岗位节点+共享任务板）、3D 工位（首版小岛）、工作群（岗位/成员列表 + 只读任务交接）共享同一个 `selectedRoleId` 与绑定的原生主会话，右侧共用岗位详情。未绑定/未开团队/无任务时明确显示预览或空态，不伪造成员、进度、聊天或发送回执。侧栏入口本轮收敛为原生「首页」单入口。
+- **3D 移植与真实渲染**：18 个首版文件及许可/4 张 WebP 全部进入 `plugins/workbench-brand/src/client/stage3/island/`（15 文件与 `9b98529` raw blob 字节一致，2 文件仅改一行 daylight import），新增 `seating.ts` 七席位安全映射（空岗、越界、冲突、溢出不猜测）；`three@0.185.1`/`@types/three@0.185.0` 已登记并安装，esbuild `.webp: dataurl`，小岛 CSS 显式注入并由 React 卸载释放。浏览器实测 3D 画布成功渲染（canvas=1、无降级、7 个带 `preset-preview` 状态的岗位名牌），提供放大/缩小/复位与 WebGL 失败/异常降级工位列表；**强制 WebGL 不可用、拖动旋转/交接动效/减少动效与资源释放的浏览器自动化仍待补**。
+- **真实浏览器证据**：`tests/local/workbench-app/e2e-spaces.mjs` 使用临时根 + 真实官方 Host/Chromium（软件 WebGL）跑 **32 断言通过**、零页面错误/零非预期坏响应：五架构预览、切换只预览不持久化、采用后模板与 7 个 presetId 持久化、刷新后仍为已采用、三视图切换共享选中岗位、3D 画布渲染、真实模式空任务板不造假；同次回归原记忆/空间隔离与双 Cookie。截图 `.verify/lead-p1/e2e-spaces/{01b-stage3-adopted-plane,01c-stage3-island}.png`。单测新增模板/预设/3D 合同/服务路由，品牌、适配器与业务宿主断言已更新。
+
+**尚未完成（第 06 步后续与 07–09）**：原生运行期成员（由模型 `subagent` 实际创建、名称任意）到岗位预设的稳定绑定/持久化、真实成员点击打开同一子会话与三视图真实任务状态在浏览器中的实测、群内显式 @收件人经官方 `subagents/prompt` 发送与回执/失败处理、官方模型派发到模板岗位预设的端到端验证、完整原生侧栏信息架构（对话/智能体/工具/项目等）、切区/主题/窄屏/键盘/收起恢复、模型订阅面板与真实业务审核返工。当前不得把 06 标为全部完成，也不声称 07–09 已实施。
+
+### 第 06 步第二轮补充（2026-12-19）
+
+- **修复强制降级缺口**：`Stage3Island` 之前只靠 ErrorBoundary 兜底，但首版 `mountStage` 在无 WebGL 时自行退回静帧并不会抛错，导致“无 WebGL 仍只显示静态画布而无工位列表”。现改为 WebGL 探测失败时**不挂载 3D 渲染器**、直接渲染 7 个可键盘操作的岗位工位按钮列表，并保留角色选中联动；正常环境仍走真实首版 `Island`，渲染异常由 ErrorBoundary 降级。
+- **三视图键盘与交互**：模式标签 `role="tablist"` 支持左右/上下方向键、Home/End 切换并同步焦点与 `aria-selected`，非活动标签 `tabIndex=-1`。3D 放大/缩小/复位和真实拖动已由浏览器实测无异常、画布保持挂载。
+- **扩展 E2E**：真实官方 Host + Chromium 的 `tests/local/workbench-app/e2e-spaces.mjs` 从 32 条扩展到 **42 条断言通过**，仍 `pageErrors=[]`、`badResponses=[]`。新增验证：键盘切换模式；`body[data-ds-dark-theme]` 暗色背景/详情颜色改变；820px 窄屏文档无横向溢出、三模式可见（截图 `01e-stage3-narrow-820.png`）；暗色截图 `01d-stage3-dark.png`；3D 画布 box、拖动/缩放/复位与 `01f-stage3-island-controls.png`；独立页面注入强制无 WebGL 后进入工位列表、7 个工位按钮、点击「文案岗」更新右侧详情，截图 `01g-stage3-island-webgl-fallback.png`。
+- **客户端真实投影绑定测试**：在独立页面拦截官方 `/api/session/projections` 返回**合成投影响应**（仅客户端绑定测试，不是真实团队运行），验证 2 个原生任务按 `data-stage3-task-id/status` 展示、`copywriter` 成员匹配「文案岗」→节点显示“成员 文案岗”、未匹配成员「小王」列入未映射列表、不显示示例任务；3D 只出现 1 个真实成员名牌且其余 6 席为空席、选中共享到该成员；工作群显示 2 条任务交接及选中成员「文案岗」，无假聊天，截图 `01h-stage3-group-projected.png`。真实官方 Host 模板预设派发与目录字段探针另见 `docs/probes/binding-06.md`（进行中）。
+- 新日志 `.verify/phase3/e2e-spaces-round2.log`；构建产物已重建；最终全量单测在交接中记录。

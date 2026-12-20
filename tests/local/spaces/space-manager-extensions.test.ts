@@ -327,3 +327,160 @@ test('stop during startup aborts the start, closes any late runtime and leaves c
     assert.equal(host.counts.closes, 2)
   })
 })
+
+test('plugin policy defaults empty, migrates old registries, validates ids and persists atomically per space', async () => {
+  await withRoot(async (root) => {
+    const first = makeManager(root, { idleTtlMs: 60_000 })
+    try {
+      const a = value(await first.manager.create({ id: 'space-a', label: '甲' }))
+      const b = value(await first.manager.create({ id: 'space-b', label: '乙' }))
+      assert.deepEqual(a.disabledPlugins, [])
+      assert.deepEqual(b.disabledPlugins, [])
+
+      const updated = value(await first.manager.updatePluginPolicy('space-a', {
+        disabledPlugins: ['no996-workbench-memory', '@no996/workbench-brand', 'no996-workbench-memory'],
+      }))
+      assert.deepEqual(updated.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+      assert.deepEqual(updated.space.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+      assert.equal(updated.restartRequired, false)
+      assert.ok(updated.space.revision > a.revision)
+      assert.deepEqual([...value(await first.manager.get('space-b')).disabledPlugins], [])
+
+      // 相同策略幂等（revision 不变）；非法输入被拒绝且不改写已有策略。
+      const revision = updated.space.revision
+      const repeated = value(await first.manager.updatePluginPolicy('space-a', {
+        disabledPlugins: ['@no996/workbench-brand', 'no996-workbench-memory'],
+      }))
+      assert.equal(repeated.restartRequired, false)
+      assert.equal(repeated.space.revision, revision)
+      for (const [input, expectedCode] of [
+        [{ disabledPlugins: ['no996-workbench-not-real'] }, 'SPACE_INVALID_PLUGIN_POLICY'],
+        [{ disabledPlugins: [7] }, 'SPACE_INVALID_PLUGIN_POLICY'],
+        [{ disabledPlugins: 'no996-workbench-brand' }, 'SPACE_INVALID_PLUGIN_POLICY'],
+        [{}, 'SPACE_INVALID_PLUGIN_POLICY'],
+      ] as const) {
+        const result = await first.manager.updatePluginPolicy('space-a', input as any)
+        assert.equal(code(result), expectedCode, JSON.stringify(input))
+      }
+      assert.equal(code(await first.manager.updatePluginPolicy('space-missing', { disabledPlugins: [] })), 'SPACE_NOT_FOUND')
+      assert.equal(code(await first.manager.updatePluginPolicy('../bad', { disabledPlugins: [] })), 'SPACE_INVALID_ID')
+      const afterErrors = value(await first.manager.get('space-a'))
+      assert.equal(afterErrors.revision, revision)
+      assert.deepEqual(afterErrors.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+
+      const listed = value(await first.manager.list())
+      assert.deepEqual(listed.find((item) => item.id === 'space-a')?.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+      assert.deepEqual(listed.find((item) => item.id === 'space-b')?.disabledPlugins, [])
+    } finally {
+      await first.manager.shutdown()
+    }
+
+    const registryPath = join(root, '.spaces-registry.json')
+    const registry = JSON.parse(await readFile(registryPath, 'utf8')) as {
+      version: number
+      spaces: Array<Record<string, unknown> & { id: string; disabledPlugins?: string[] }>
+    }
+    assert.equal(registry.version, 1)
+    assert.deepEqual(registry.spaces.find((item) => item.id === 'space-a')?.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+    assert.deepEqual(registry.spaces.find((item) => item.id === 'space-b')?.disabledPlugins, [])
+
+    // 旧注册表（version 1、无 disabledPlugins 字段）仍可读：默认 []、默认全部启用。
+    for (const item of registry.spaces) delete item.disabledPlugins
+    await writeFile(registryPath, JSON.stringify(registry), 'utf8')
+    const secondHost = createFakeHost()
+    const second = createSpaceManager({ rootDir: root, runtimeFactory: secondHost.factory, idleTtlMs: 60_000 })
+    try {
+      const migrated = value(await second.list())
+      assert.deepEqual(migrated.map((item) => [item.id, item.disabledPlugins]), [['space-a', []], ['space-b', []]])
+      const leaseA = value(await second.acquire('space-a'))
+      assert.deepEqual(secondHost.counts.requests.at(-1)?.disabledPlugins, [])
+      await leaseA.release()
+      value(await second.stop('space-a'))
+
+      // 新策略持久化到磁盘，后续 manager 重启后可读并随下一次启动请求下发。
+      value(await second.updatePluginPolicy('space-a', { disabledPlugins: ['no996-workbench-team-presets'] }))
+    } finally {
+      await second.shutdown()
+    }
+    const thirdHost = createFakeHost()
+    const third = createSpaceManager({ rootDir: root, runtimeFactory: thirdHost.factory, idleTtlMs: 60_000 })
+    try {
+      assert.deepEqual(value(await third.get('space-a')).disabledPlugins, ['no996-workbench-team-presets'])
+      const leaseA = value(await third.acquire('space-a'))
+      assert.deepEqual(thirdHost.counts.requests.at(-1)?.disabledPlugins, ['no996-workbench-team-presets'])
+      assert.equal(thirdHost.counts.requests.at(-1)?.label, '甲')
+      await leaseA.release()
+      value(await third.stop('space-a'))
+    } finally {
+      await third.shutdown()
+    }
+
+    // 损坏/非规范策略（未知 id、重复项）使注册表 fail-closed，不静默改写。
+    const validText = await readFile(registryPath, 'utf8')
+    const corrupted = JSON.parse(validText) as typeof registry
+    corrupted.spaces.find((item) => item.id === 'space-a')!.disabledPlugins = ['no996-workbench-unknown']
+    const corruptedText = JSON.stringify(corrupted)
+    await writeFile(registryPath, corruptedText, 'utf8')
+    const broken = createSpaceManager({ rootDir: root, runtimeFactory: createFakeHost().factory })
+    try {
+      assert.equal(code(await broken.list()), 'SPACE_REGISTRY_FAILED')
+      assert.equal(await readFile(registryPath, 'utf8'), corruptedText)
+    } finally {
+      await broken.shutdown()
+    }
+    const duplicate = JSON.parse(validText) as typeof registry
+    duplicate.spaces.find((item) => item.id === 'space-a')!.disabledPlugins = ['no996-workbench-memory', 'no996-workbench-memory']
+    await writeFile(registryPath, JSON.stringify(duplicate), 'utf8')
+    const brokenDuplicate = createSpaceManager({ rootDir: root, runtimeFactory: createFakeHost().factory })
+    try {
+      assert.equal(code(await brokenDuplicate.list()), 'SPACE_REGISTRY_FAILED')
+    } finally {
+      await brokenDuplicate.shutdown()
+    }
+    await writeFile(registryPath, validText, 'utf8')
+  })
+})
+
+test('plugin policy update while running reports restartRequired, never hot-restarts, and next start uses new policy', async () => {
+  await withRoot(async (root) => {
+    const { manager, host } = makeManager(root, { idleTtlMs: 60_000 })
+    try {
+      value(await manager.create({ id: 'space-a', label: '甲' }))
+      const lease = value(await manager.acquire('space-a'))
+      assert.equal(host.counts.startsBySpace['space-a'], 1)
+      assert.deepEqual(host.counts.requests.at(-1)?.disabledPlugins, [])
+
+      const runningUpdate = value(await manager.updatePluginPolicy('space-a', {
+        disabledPlugins: ['no996-workbench-memory', 'no996-workbench-brand'],
+      }))
+      assert.equal(runningUpdate.restartRequired, true)
+      assert.deepEqual(runningUpdate.disabledPlugins, ['no996-workbench-brand', 'no996-workbench-memory'])
+      // 运行中的实例不被关闭/重启/热卸载；仍可继续使用原租约。
+      assert.equal(host.counts.startsBySpace['space-a'], 1)
+      assert.equal(host.counts.closesBySpace['space-a'] ?? 0, 0)
+      assert.equal(value(await manager.inspect('space-a')).running, true)
+
+      const sameAgain = value(await manager.updatePluginPolicy('space-a', {
+        disabledPlugins: ['no996-workbench-brand', 'no996-workbench-memory'],
+      }))
+      assert.equal(sameAgain.restartRequired, false)
+      assert.equal(host.counts.starts, 1)
+      assert.equal(host.counts.closes, 0)
+      await lease.release()
+
+      // stop 再 acquire：新实例请求携带新策略；停止状态下修改返回 restartRequired=false。
+      value(await manager.stop('space-a'))
+      assert.equal(host.counts.closesBySpace['space-a'], 1)
+      const stoppedUpdate = value(await manager.updatePluginPolicy('space-a', {
+        disabledPlugins: ['no996-workbench-knowledge'],
+      }))
+      assert.equal(stoppedUpdate.restartRequired, false)
+      const next = value(await manager.acquire('space-a'))
+      assert.equal(host.counts.startsBySpace['space-a'], 2)
+      assert.deepEqual(host.counts.requests.at(-1)?.disabledPlugins, ['no996-workbench-knowledge'])
+      await next.release()
+    } finally {
+      await manager.shutdown()
+    }
+  })
+})

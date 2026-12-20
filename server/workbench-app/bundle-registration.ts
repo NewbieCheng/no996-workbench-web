@@ -21,6 +21,7 @@ import { join, resolve } from 'node:path'
 export const WORKBENCH_BUNDLE_PLUGIN_IDS: readonly string[] = Object.freeze([
   'no996-workbench-memory',
   'no996-workbench-knowledge',
+  'no996-workbench-team-presets',
 ])
 
 /** 官方 Web profile 名（与 server/native/official-host.ts 的 `--profile web` 一致）。 */
@@ -69,7 +70,7 @@ export interface OfficialPluginAddInput {
 export type OfficialPluginAddRunner = (input: OfficialPluginAddInput) => Promise<OfficialPluginAddResult>
 
 export interface ManagedBundleEvent {
-  readonly type: 'bundle-registered' | 'bundle-disabled' | 'bundle-failed'
+  readonly type: 'bundle-registered' | 'bundle-enabled' | 'bundle-disabled' | 'bundle-failed'
   readonly id: string
   readonly packageName: string
   readonly detail?: string
@@ -92,6 +93,12 @@ export interface EnsureManagedBundlesInput {
   readonly dshHome: string
   readonly entries: readonly ManagedBundleEntry[]
   readonly disabledIds: readonly string[]
+  /**
+   * 之前由调用方的空间策略停用、现在策略已解除且不再被禁用的受管 bundle id：
+   * 仅当已安装且链接健康、当前未启用时重新加入 `dsh.profile.bundles`（保留依赖）。
+   * 不在该列表中的已停用 bundle 保持原选择（尊重用户通过官方插件页停用）。
+   */
+  readonly restoreIds?: readonly string[]
   /** `--baseline`：不登记新 bundle；仅对已登记的受管 bundle 取消选择，回到官方原版启动。 */
   readonly disableAll: boolean
   readonly timeoutMs?: number
@@ -341,6 +348,7 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
   return withProfileHomeLock(dshHome, async () => {
     const profileDir = join(dshHome, 'profiles', OFFICIAL_WEB_PROFILE)
     const disabled = new Set(input.disabledIds)
+    const restore = new Set(input.restoreIds ?? [])
     const runAdd = input.runAdd ?? runOfficialPluginAdd
 
     // 第一轮：只读检查；仅缺失依赖或链接失效的条目需要官方 CLI。
@@ -383,6 +391,7 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
       const initial = initialStates.get(entry.id)
       if (initial === undefined) continue
       const isDisabled = input.disableAll || disabled.has(entry.id)
+      const shouldRestore = !input.disableAll && !isDisabled && restore.has(entry.id)
       const attempted = toAdd.some((item) => item.id === entry.id)
       let state = inspectProfileBundle(profileDir, entry)
 
@@ -391,6 +400,13 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
           // 与官方「停用」一致：只从 dsh.profile.bundles 移除，依赖、链接和空间数据都保留。
           if (writeProfileBundleSelection(profileDir, entry.packageName, false)) {
             input.onEvent?.({ type: 'bundle-disabled', id: entry.id, packageName: entry.packageName, detail: input.disableAll ? 'baseline' : 'disabled-by-option' })
+          }
+          state = inspectProfileBundle(profileDir, entry)
+        } else if (shouldRestore && !state.enabled) {
+          // 空间策略解除禁用：只恢复此前确实由策略移出、且已安装/链接健康的 bundle。
+          // 用户通过官方插件页停用的 bundle 不在 restoreIds 中，不会被重新勾选。
+          if (writeProfileBundleSelection(profileDir, entry.packageName, true)) {
+            input.onEvent?.({ type: 'bundle-enabled', id: entry.id, packageName: entry.packageName, detail: 'policy-restored' })
           }
           state = inspectProfileBundle(profileDir, entry)
         }

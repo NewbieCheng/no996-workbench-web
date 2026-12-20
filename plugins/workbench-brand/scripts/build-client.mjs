@@ -29,7 +29,7 @@ await build({
   platform: 'browser',
   target: 'es2022',
   outfile: join(packageRoot, 'lib/client.js'),
-  loader: { '.css': 'text' },
+  loader: { '.css': 'text', '.webp': 'dataurl' },
   jsx: 'automatic',
   external: [
     'react',

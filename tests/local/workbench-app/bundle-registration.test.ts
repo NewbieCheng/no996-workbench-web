@@ -131,8 +131,8 @@ function outcomeMap(outcomes: readonly BundleRegistrationOutcome[]): Map<string,
   return new Map(outcomes.map((outcome) => [outcome.id, outcome]))
 }
 
-test('default managed bundle ids cover memory and knowledge only', () => {
-  assert.deepEqual([...WORKBENCH_BUNDLE_PLUGIN_IDS], [MEMORY_ID, KNOWLEDGE_ID])
+test('default managed bundle ids cover memory, knowledge and the stage-3 team presets bundle', () => {
+  assert.deepEqual([...WORKBENCH_BUNDLE_PLUGIN_IDS], [MEMORY_ID, KNOWLEDGE_ID, 'no996-workbench-team-presets'])
   assert.equal(DEFAULT_PLUGIN_ADD_TIMEOUT_MS, 120_000)
 })
 
@@ -514,5 +514,183 @@ test('concurrent registration for the same DSH_HOME serializes and invokes the o
     assert.deepEqual(first.map((outcome) => outcome.action), ['added', 'added'])
     assert.deepEqual(second.map((outcome) => outcome.action), ['none', 'none'])
     assert.deepEqual(second.map((outcome) => outcome.enabled), [true, true])
+  })
+})
+
+test('restoreIds re-enables only policy-disabled bundles and leaves user-disabled selections untouched', async () => {
+  await withTempRoot('no996-bundle-restore-', async (root) => {
+    const memoryDir = await createFixturePlugin(root, MEMORY_ID)
+    const knowledgeDir = await createFixturePlugin(root, KNOWLEDGE_ID)
+    const dshHome = join(root, 'space-home')
+    const entries: ManagedBundleEntry[] = [
+      { id: MEMORY_ID, packageName: MEMORY_ID, pluginDir: memoryDir },
+      { id: KNOWLEDGE_ID, packageName: KNOWLEDGE_ID, pluginDir: knowledgeDir },
+    ]
+    const cli = createStubCli()
+
+    // 首次登记时空间策略停用知识库：安装但移出 bundles，保留依赖/链接。
+    const first = outcomeMap(await ensureManagedBundles({
+      repoRoot: process.cwd(), dshHome, entries, disabledIds: [KNOWLEDGE_ID], disableAll: false, runAdd: cli.runAdd,
+    }))
+    assert.equal(first.get(KNOWLEDGE_ID)?.installed, true)
+    assert.equal(first.get(KNOWLEDGE_ID)?.enabled, false)
+    assert.equal(first.get(KNOWLEDGE_ID)?.reason, 'disabled-by-option')
+    assert.equal(first.get(MEMORY_ID)?.enabled, true)
+    assert.equal(existsSync(join(profileDirOf(dshHome), 'node_modules', KNOWLEDGE_ID, 'package.json')), true)
+    assert.equal(cli.calls.length, 1)
+
+    // 空间策略解除：只有 restoreIds 指定的、已安装且链接健康的 bundle 被重新启用。
+    const restoreEvents: ManagedBundleEvent[] = []
+    const restored = outcomeMap(await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries,
+      disabledIds: [],
+      restoreIds: [KNOWLEDGE_ID],
+      disableAll: false,
+      runAdd: cli.runAdd,
+      onEvent: (event) => restoreEvents.push(event),
+    }))
+    assert.equal(cli.calls.length, 1, 'restore only edits the selection; no official re-add needed')
+    assert.equal(restored.get(KNOWLEDGE_ID)?.installed, true)
+    assert.equal(restored.get(KNOWLEDGE_ID)?.enabled, true)
+    assert.equal(restored.get(KNOWLEDGE_ID)?.action, 'none')
+    assert.equal(restored.get(KNOWLEDGE_ID)?.reason, undefined)
+    assert.equal(restored.get(MEMORY_ID)?.enabled, true)
+    assert.deepEqual(restoreEvents.map((event) => [event.type, event.id, event.detail]), [
+      ['bundle-enabled', KNOWLEDGE_ID, 'policy-restored'],
+    ])
+    assert.ok(readBundles(dshHome).includes(KNOWLEDGE_ID))
+    assert.ok(readDependencies(dshHome)[KNOWLEDGE_ID], 'dependency retained after restore')
+
+    // 用户通过官方 UI 停用记忆插件（已启用 → 移出 bundles），随后策略再禁用/解除知识库。
+    assert.equal(writeProfileBundleSelection(profileDirOf(dshHome), MEMORY_ID, false), true)
+    const userDisabled = outcomeMap(await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries,
+      disabledIds: [],
+      restoreIds: [KNOWLEDGE_ID],
+      disableAll: false,
+      runAdd: cli.runAdd,
+    }))
+    assert.equal(userDisabled.get(MEMORY_ID)?.installed, true)
+    assert.equal(userDisabled.get(MEMORY_ID)?.enabled, false, 'plain call or unrelated restore never re-enables a user-disabled bundle')
+    assert.equal(userDisabled.get(KNOWLEDGE_ID)?.enabled, true)
+    assert.equal(readBundles(dshHome).includes(MEMORY_ID), false)
+
+    // 空间策略禁用知识库 + 记忆插件：策略只对仍启用的知识库产生 bundle-disabled 事件。
+    const policyDisabledEvents: ManagedBundleEvent[] = []
+    const disabledAgain = outcomeMap(await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries,
+      disabledIds: [MEMORY_ID, KNOWLEDGE_ID],
+      disableAll: false,
+      runAdd: cli.runAdd,
+      onEvent: (event) => policyDisabledEvents.push(event),
+    }))
+    assert.equal(disabledAgain.get(KNOWLEDGE_ID)?.enabled, false)
+    assert.equal(disabledAgain.get(MEMORY_ID)?.enabled, false)
+    assert.deepEqual(policyDisabledEvents.map((event) => [event.type, event.id, event.detail]), [
+      ['bundle-disabled', KNOWLEDGE_ID, 'disabled-by-option'],
+    ])
+    assert.deepEqual(readBundles(dshHome), ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+    assert.deepEqual(Object.keys(readDependencies(dshHome)).sort(), [KNOWLEDGE_ID, MEMORY_ID].sort())
+
+    // 策略解除且只恢复此前由策略停用的知识库：用户停用的记忆插件继续停用。
+    const finalEvents: ManagedBundleEvent[] = []
+    const final = outcomeMap(await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries,
+      disabledIds: [],
+      restoreIds: [KNOWLEDGE_ID],
+      disableAll: false,
+      runAdd: cli.runAdd,
+      onEvent: (event) => finalEvents.push(event),
+    }))
+    assert.equal(final.get(KNOWLEDGE_ID)?.enabled, true)
+    assert.equal(final.get(MEMORY_ID)?.enabled, false)
+    assert.deepEqual(finalEvents.map((event) => [event.type, event.id, event.detail]), [
+      ['bundle-enabled', KNOWLEDGE_ID, 'policy-restored'],
+    ])
+
+    // restoreIds 在 baseline（disableAll）下无效：不能借恢复绕过全局总开关。
+    const baselineEvents: ManagedBundleEvent[] = []
+    const baseline = outcomeMap(await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries,
+      disabledIds: [],
+      restoreIds: [KNOWLEDGE_ID],
+      disableAll: true,
+      runAdd: cli.runAdd,
+      onEvent: (event) => baselineEvents.push(event),
+    }))
+    assert.equal(baseline.get(KNOWLEDGE_ID)?.enabled, false)
+    assert.equal(baseline.get(KNOWLEDGE_ID)?.reason, 'baseline')
+    assert.equal(baselineEvents.some((event) => event.type === 'bundle-enabled'), false)
+    assert.deepEqual(readBundles(dshHome), ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'])
+  })
+})
+
+test('real official CLI: policy disable deselects a freshly registered bundle and restoreIds re-enables it without re-adding', async () => {
+  await withTempRoot('no996-bundle-real-policy-', async (root) => {
+    const memoryDir = await createFixturePlugin(root, MEMORY_ID)
+    const knowledgeDir = await createFixturePlugin(root, KNOWLEDGE_ID)
+    const dshHome = join(root, 'space-home')
+    const entries: ManagedBundleEntry[] = [
+      { id: MEMORY_ID, packageName: MEMORY_ID, pluginDir: memoryDir },
+      { id: KNOWLEDGE_ID, packageName: KNOWLEDGE_ID, pluginDir: knowledgeDir },
+    ]
+    const calls: string[][] = []
+    const runner: OfficialPluginAddRunner = async (input) => {
+      calls.push([...input.pluginDirs])
+      return runOfficialPluginAdd(input)
+    }
+
+    const first = outcomeMap(await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries,
+      disabledIds: [KNOWLEDGE_ID],
+      disableAll: false,
+      timeoutMs: 120_000,
+      runAdd: runner,
+    }))
+    assert.equal(calls.length, 1)
+    assert.deepEqual([...calls[0]].sort(), [memoryDir, knowledgeDir].sort())
+    assert.equal(first.get(MEMORY_ID)?.installed, true)
+    assert.equal(first.get(MEMORY_ID)?.enabled, true)
+    assert.equal(first.get(KNOWLEDGE_ID)?.installed, true)
+    assert.equal(first.get(KNOWLEDGE_ID)?.enabled, false)
+    assert.equal(first.get(KNOWLEDGE_ID)?.reason, 'disabled-by-option')
+    assert.equal(readBundles(dshHome).includes(MEMORY_ID), true)
+    assert.equal(readBundles(dshHome).includes(KNOWLEDGE_ID), false)
+    assert.equal(typeof readDependencies(dshHome)[KNOWLEDGE_ID], 'string')
+    assert.equal(await realpath(join(profileDirOf(dshHome), 'node_modules', KNOWLEDGE_ID)), await realpath(knowledgeDir))
+
+    const restoreEvents: ManagedBundleEvent[] = []
+    const restored = outcomeMap(await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries,
+      disabledIds: [],
+      restoreIds: [KNOWLEDGE_ID],
+      disableAll: false,
+      timeoutMs: 120_000,
+      runAdd: runner,
+      onEvent: (event) => restoreEvents.push(event),
+    }))
+    assert.equal(calls.length, 1, 'restore only changes profile selection; official CLI is not needed')
+    assert.equal(restored.get(KNOWLEDGE_ID)?.installed, true)
+    assert.equal(restored.get(KNOWLEDGE_ID)?.enabled, true)
+    assert.equal(restored.get(MEMORY_ID)?.enabled, true)
+    assert.equal(readBundles(dshHome).includes(KNOWLEDGE_ID), true)
+    assert.equal(typeof readDependencies(dshHome)[KNOWLEDGE_ID], 'string')
+    assert.deepEqual(restoreEvents.map((event) => [event.type, event.id, event.detail]), [
+      ['bundle-enabled', KNOWLEDGE_ID, 'policy-restored'],
+    ])
   })
 })

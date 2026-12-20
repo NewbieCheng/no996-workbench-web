@@ -16,7 +16,7 @@ import { createOfficialRuntimeFactory, resolveDefaultDataRoot } from './adapter.
 import type { OfficialRuntimeFactoryResult, WorkbenchPluginSpec } from './adapter.ts'
 
 export interface WorkbenchServiceEvent {
-  readonly type: 'space-created' | 'plugin-skipped' | 'bundle-registered' | 'bundle-disabled' | 'bundle-failed' | 'error'
+  readonly type: 'space-created' | 'plugin-skipped' | 'bundle-registered' | 'bundle-enabled' | 'bundle-disabled' | 'bundle-failed' | 'error'
   readonly detail?: string
 }
 
@@ -61,6 +61,7 @@ export async function startWorkbenchService(options: StartWorkbenchOptions): Pro
   const dataRoot = resolve(options.dataRoot ?? resolveDefaultDataRoot())
   mkdirSync(dataRoot, { recursive: true })
 
+  let controlOriginForSpaces: string | null = null
   const runtime = createOfficialRuntimeFactory({
     repoRoot,
     basePatches: options.basePatches,
@@ -68,11 +69,14 @@ export async function startWorkbenchService(options: StartWorkbenchOptions): Pro
     disabledPlugins: options.disabledPlugins,
     disableAllPlugins: options.disableAllPlugins,
     extraPatches: options.extraPatches,
-    envForSpace: options.envForSpace,
+    envForSpace: (request) => ({
+      ...(options.envForSpace?.(request) ?? {}),
+      ...(controlOriginForSpaces ? { NO996_CONTROL_ORIGIN: controlOriginForSpaces } : {}),
+    }),
     onEvent: (event) => {
       if (event.type === 'plugin-skipped') options.onEvent?.({ type: 'plugin-skipped', detail: event.detail })
       else if (event.type === 'host-error' || event.type === 'bundle-failed') options.onEvent?.({ type: 'error', detail: event.detail })
-      else if (event.type === 'bundle-registered' || event.type === 'bundle-disabled') options.onEvent?.({ type: event.type, detail: event.detail })
+      else if (event.type === 'bundle-registered' || event.type === 'bundle-enabled' || event.type === 'bundle-disabled') options.onEvent?.({ type: event.type, detail: event.detail })
     },
   })
   // 保守默认：控制面持有 active/retained 窗口租约，实例不会被闲置回收；显式停止/解除挂载由活动探针保护。
@@ -110,6 +114,9 @@ export async function startWorkbenchService(options: StartWorkbenchOptions): Pro
       },
     })
     const controlHandle: ControlServerHandle = control
+    // Injected read-only into each space's official Host after the loopback
+    // control listener exists; plugins expose only this origin, never a token.
+    controlOriginForSpaces = new URL(controlHandle.url).origin
     const auto = options.autoEnter !== false
     const bootstrapUrl = auto ? controlHandle.issueBootstrapUrl({ auto: true }).url : controlHandle.bootstrapUrl
     let closed = false

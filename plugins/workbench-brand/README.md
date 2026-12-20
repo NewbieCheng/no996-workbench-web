@@ -21,10 +21,10 @@
 | 位置 | 类型 | 行为 |
 |---|---|---|
 | `sidebar.brand.mark`、`sidebar.brand.name` | single（**有意遮蔽**） | 以 `priority: -10` 遮蔽官方品牌（官方优先级 0，低优先级渲染）。显示暖橙色“日落/下班”标识、中文名「不加班」与「AI 工作台」标签。插件卸载后官方鲸鱼标识与名称自动恢复。 |
-| `sidebar.panellist` | list（追加） | `id: no996.workbench`，`order: -10`，标签「不加班 · 平面指挥」，内含同款暖橙面板图标。 |
-| `main` | keyed（新 key） | `key: no996.workbench`，与侧栏入口同 key；渲染真实首页：平面指挥空态示意、工作台入口卡（原生对话 / 插件管理 / 模型与设置说明）、原生能力标签。不显示虚构任务、成员或模型结果。 |
+| `sidebar.panellist` | list（追加） | `id: no996.workbench`，`order: -10`，标签「首页」，内含同款暖橙面板图标。 |
+| `main` | keyed（新 key） | `key: no996.workbench`，与侧栏入口同 key；第 06 步起渲染真实首页：五套组织架构预览/采用、平面指挥、3D 工位（首版 Tideline 小岛移植）、工作群三视图共享岗位选中与绑定原生主会话，右侧岗位详情。未连接官方 Agent Teams 投影时只显示明确的预览或空态；不伪造任务、成员、进度或模型结果。 |
 | `conversation.input.right` | list（追加） | 轻量橙色 Logo 按钮（`id: no996-workbench.open`，`order: 900`），点击回到平面指挥面板；不新建会话、不改草稿、不替换输入框。 |
-| `settings.section`、`settings.section.icon` | list（追加） | `id: no996-brand` 的「不加班品牌」设置分节：说明品牌层与官方令牌，提供「回到平面指挥」。 |
+| `settings.section`、`settings.section.icon` | list（追加） | `id: no996-brand` 的「不加班品牌」设置分节：说明品牌层与官方令牌，提供「回到首页」。 |
 | `ctx.theme.overrideTokens` | 官方主题层 | 仅覆盖 `--dsw-alias-brand-primary`（亮 `#C44812` / 暗 `#FF8A4C`）与 `--dsw-alias-button-primary-hover`（亮 `#A63A0D` / 暗 `#FFA66E`），卸载时自动撤回。 |
 | 自有 `<style data-no996-brand>` | 运行时注入 | 所有选择器限定在 `no996-*` 自有类/属性下；背景、描边、文字、圆角使用 `--dsw-alias-bg-*`、`--dsw-alias-border-*`、`--dsw-alias-label-*`、`--dsw-radius-*` 语义令牌；仅对自有组件在亮/暗下派生暖橙强调色。`ctx.effect` 释放时移除节点。 |
 

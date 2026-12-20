@@ -41,7 +41,37 @@ test('package manifest, bundle patch and Host half match DSH 0.3.0-rc.4', async 
   const host = await import(new URL('../../../plugins/workbench-brand/src/index.js', import.meta.url))
   assert.equal(host.name, 'no996-workbench-brand')
   assert.equal(typeof host.apply, 'function')
-  assert.equal(host.apply(), undefined)
+  assert.deepEqual(host.inject, ['webServer', 'connection'])
+  const hostRoutes = []
+  let hostCleanup = null
+  const hostResult = host.apply({
+    webServer: { register(route) { hostRoutes.push(route); return () => { hostCleanup = route } } },
+    connection: {},
+    effect(fn) { return fn() },
+  }, {}, { NO996_SPACE_ID: 'space-a', NO996_SPACE_LABEL: '空间A', NO996_CONTROL_ORIGIN: 'http://127.0.0.1:40986' })
+  assert.equal(hostResult, undefined)
+  assert.equal(hostRoutes.length, 1)
+  assert.equal(hostRoutes[0].path, '/local/v1/space/context')
+  assert.equal(hostRoutes[0].kind, 'exact')
+  assert.equal(hostRoutes[0].auth, 'required')
+  assert.equal(typeof hostRoutes[0].handler, 'function')
+  const handler = host.createSpaceContextHandler({ env: { NO996_SPACE_ID: 'space-a', NO996_SPACE_LABEL: '空间A', NO996_CONTROL_ORIGIN: 'http://127.0.0.1:40986/' } })
+  function invoke(request, peer) {
+    let status = 0
+    let body = ''
+    const response = { writeHead(code) { status = code }, end(text) { body = text } }
+    handler(request, response, peer)
+    return { status, json: body ? JSON.parse(body) : null }
+  }
+  const owner = { principal: { kind: 'owner' }, signal: new AbortController().signal }
+  const contextOk = invoke({ method: 'GET', url: '/local/v1/space/context' }, owner)
+  assert.equal(contextOk.status, 200)
+  assert.deepEqual(contextOk.json, { ok: true, spaceId: 'space-a', label: '空间A', controlOrigin: 'http://127.0.0.1:40986' })
+  assert.equal(invoke({ method: 'POST', url: '/local/v1/space/context' }, owner).status, 405)
+  assert.equal(invoke({ method: 'GET', url: '/local/v1/space/context?space=b' }, owner).status, 404)
+  assert.equal(invoke({ method: 'GET', url: '/local/v1/space/context' }, { principal: { kind: 'guest' } }).status, 403)
+  assert.equal(host.createSpaceContextHandler({ env: { NO996_SPACE_ID: 'space-a' } })({ method: 'GET', url: '/local/v1/space/context' }, { writeHead() {}, end() {} }, owner), undefined)
+  hostCleanup?.()
 })
 
 test('built lib/client.js is a ModuleLoader-wrapped CJS client bundle', () => {
@@ -51,8 +81,20 @@ test('built lib/client.js is a ModuleLoader-wrapped CJS client bundle', () => {
   assert.ok(artifact.includes('return module.exports; } });'))
   assert.ok(artifact.includes('require("react")'))
   assert.ok(artifact.includes('require("react/jsx-runtime")'))
-  assert.equal(artifact.includes('fetch('), false)
-  assert.equal(artifact.includes('XMLHttpRequest'), false)
+  // Stage 3 native homepage calls only same-origin workbench/native routes.
+  assert.ok(artifact.includes('/local/v1/stage3/'))
+  assert.ok(artifact.includes('session/projections'))
+  // Stage 06 additive sidebar overviews: same-origin read-only routes and markers.
+  for (const needle of [
+    'no996.agents', 'no996.tools', 'no996.projects',
+    'data-no996-sidebar-panel', '.no996-side-page',
+    '/local/v1/capabilities/catalog', '/local/v1/system/overview',
+    '/api/workbench-knowledge/projects', 'no996.workbench-knowledge',
+  ]) {
+    assert.ok(artifact.includes(needle), `missing additive sidebar marker: ${needle}`)
+  }
+  // Three.js ships its own loaders; stage-3's own network calls go through same-origin fetch()
+  // paths asserted above, and no XHR/WebSocket client is implemented by this brand plugin.
   assert.equal(/name:\s*[`"']root[`"']/.test(artifact), false, 'must not replace the root slot')
   assert.equal(/reload\s*\(/.test(artifact), false, 'must not reload the page')
 })
@@ -188,7 +230,7 @@ function createFakeContext({ activePanelId = null, failSelectionTimes = 0 } = {}
 test('apply registers public slots, official theme layer, style and first-run landing', async () => {
   const exports = loadClientModule()
   assert.equal(exports.name, 'no996-workbench-brand-client')
-  assert.deepEqual(exports.inject, ['slots', 'theme', 'layout'])
+  assert.deepEqual(exports.inject, ['slots', 'theme', 'layout', 'sessions', 'uiWorkspace'])
   assert.equal(typeof exports.apply, 'function')
 
   const previousDocument = globalThis.document
@@ -222,6 +264,8 @@ test('apply registers public slots, official theme layer, style and first-run la
     assert.ok(style.textContent.includes('.no996-wb'))
     assert.ok(style.textContent.includes('--dsw-radius-'))
     assert.ok(style.textContent.includes('data-ds-dark-theme'))
+    assert.ok(style.textContent.includes('.no996-side-page'))
+    assert.ok(style.textContent.includes('.no996-side-glyph'))
     assert.equal(style.textContent.includes(':root'), false, 'must not rewrite root theme variables')
 
     // Official theme override layer
@@ -234,7 +278,18 @@ test('apply registers public slots, official theme layer, style and first-run la
 
     // Public slot registrations
     const bySlot = (name) => state.registrations.filter((entry) => entry.options.name === name)
-    assert.equal(state.registrations.length, 7)
+    assert.equal(state.registrations.length, 16)
+    // Only additive list/keyed slots plus the two intentionally shadowed brand singles.
+    const allowedSlots = new Set([
+      'sidebar.brand.mark', 'sidebar.brand.name', 'sidebar.panellist', 'sidebar.footer.action',
+      'main', 'conversation.input.right', 'settings.section', 'settings.section.icon',
+    ])
+    for (const entry of state.registrations) {
+      assert.ok(allowedSlots.has(entry.options.name), `unexpected slot registration: ${entry.options.name}`)
+    }
+    for (const official of ['sidebar', 'root', 'sidebar.workspaces', 'sidebar.settings', 'sidebar.session.action', 'sidebar.toggle.badge']) {
+      assert.equal(bySlot(official).length, 0, `must not shadow official ${official} slot`)
+    }
     const brandMark = bySlot('sidebar.brand.mark')
     assert.equal(brandMark.length, 1)
     assert.equal(brandMark[0].options.priority, -10)
@@ -243,27 +298,77 @@ test('apply registers public slots, official theme layer, style and first-run la
     assert.equal(brandName.length, 1)
     assert.equal(brandName[0].options.priority, -10)
     const panellist = bySlot('sidebar.panellist')
-    assert.equal(panellist.length, 1)
-    assert.equal(panellist[0].options.id, 'no996.workbench')
-    assert.equal(panellist[0].options.order, -10)
-    assert.equal(panellist[0].options.label(), '不加班 · 平面指挥')
+    assert.equal(panellist.length, 4)
+    const panelsById = new Map(panellist.map((entry) => [entry.options.id, entry]))
+    const expectPanel = (id, order, label) => {
+      const entry = panelsById.get(id)
+      assert.ok(entry, `missing sidebar.panellist entry ${id}`)
+      assert.equal(entry.options.order, order)
+      assert.equal(entry.options.label(), label)
+      assert.equal(typeof entry.component, 'function')
+      return entry
+    }
+    expectPanel('no996.workbench', -10, '首页')
+    expectPanel('no996.agents', -5, '智能体')
+    expectPanel('no996.tools', -3, '工具')
+    expectPanel('no996.projects', -1, '项目')
+    assert.equal(new Set(panellist.map((entry) => entry.options.id)).size, 4, 'panel ids stay unique')
+    assert.deepEqual(
+      [...panellist].sort((a, b) => a.options.order - b.options.order).map((entry) => entry.options.id),
+      ['no996.workbench', 'no996.agents', 'no996.tools', 'no996.projects'],
+      'home stays first; additive overviews follow it and precede official order-0 plugins',
+    )
+    const footerAction = bySlot('sidebar.footer.action')
+    assert.equal(footerAction.length, 1)
+    assert.equal(footerAction[0].options.id, 'no996-space-switch')
+    assert.equal(footerAction[0].options.order, -50)
+    assert.equal(typeof footerAction[0].component, 'function')
+    const settingsSections = bySlot('settings.section')
+    assert.equal(settingsSections.length, 2)
+    const providersSection = settingsSections.find((entry) => entry.options.id === 'no996-providers')
+    assert.ok(providersSection, 'read-only providers settings section is registered additively')
+    assert.equal(providersSection.options.order, 11)
+    assert.equal(providersSection.options.label(), '模型与订阅')
+    assert.equal(typeof providersSection.component, 'function')
+    const settingsIcons = bySlot('settings.section.icon')
+    assert.ok(settingsIcons.some((entry) => entry.options.id === 'no996-providers'))
+    assert.equal(state.registrations.some((entry) => entry.options.name === 'settings.launcher' || entry.options.name === 'settings.notice'), false, 'must not shadow official settings single slots')
     const main = bySlot('main')
-    assert.equal(main.length, 1)
-    assert.equal(main[0].options.key, panellist[0].options.id)
-    const mainInjected = main[0].options.inject()
+    assert.equal(main.length, 4)
+    const mainByKey = new Map(main.map((entry) => [entry.options.key, entry]))
+    for (const entry of panellist) {
+      assert.ok(mainByKey.has(entry.options.id), `every sidebar row has a same-key main panel: ${entry.options.id}`)
+    }
+    assert.equal(mainByKey.get('no996.workbench').options.key, panelsById.get('no996.workbench').options.id)
+    const mainInjected = mainByKey.get('no996.workbench').options.inject()
     assert.equal(typeof mainInjected.openConversation, 'function')
     assert.equal(typeof mainInjected.openPlugins, 'function')
+    const agentsInjected = mainByKey.get('no996.agents').options.inject()
+    assert.equal(typeof mainByKey.get('no996.agents').component, 'function')
+    assert.equal(typeof agentsInjected.openWorkbench, 'function')
+    assert.equal(typeof agentsInjected.openConversation, 'function')
+    assert.ok('sessions' in agentsInjected)
+    assert.ok('uiWorkspace' in agentsInjected)
+    const toolsInjected = mainByKey.get('no996.tools').options.inject()
+    assert.equal(typeof mainByKey.get('no996.tools').component, 'function')
+    assert.equal(typeof toolsInjected.openPlugins, 'function')
+    assert.equal(typeof toolsInjected.openWorkbench, 'function')
+    const projectsInjected = mainByKey.get('no996.projects').options.inject()
+    assert.equal(typeof mainByKey.get('no996.projects').component, 'function')
+    assert.equal(typeof projectsInjected.openKnowledge, 'function')
+    assert.equal(typeof projectsInjected.openWorkbench, 'function')
     const composer = bySlot('conversation.input.right')
     assert.equal(composer.length, 1)
     assert.equal(composer[0].options.id, 'no996-workbench.open')
     assert.equal(typeof composer[0].options.inject().openWorkbench, 'function')
     const settings = bySlot('settings.section')
-    assert.equal(settings.length, 1)
-    assert.equal(settings[0].options.id, 'no996-brand')
-    assert.equal(typeof settings[0].options.inject().openWorkbench, 'function')
+    assert.equal(settings.length, 2)
+    const brandSettings = settings.find((entry) => entry.options.id === 'no996-brand')
+    assert.ok(brandSettings)
+    assert.equal(typeof brandSettings.options.inject().openWorkbench, 'function')
     const icon = bySlot('settings.section.icon')
-    assert.equal(icon.length, 1)
-    assert.equal(icon[0].options.id, settings[0].options.id)
+    assert.equal(icon.length, 2)
+    assert.ok(icon.some((entry) => entry.options.id === brandSettings.options.id))
 
     // First-run landing is retried, then stops after success.
     await new Promise((resolveWait) => setTimeout(resolveWait, 450))
@@ -274,6 +379,40 @@ test('apply registers public slots, official theme layer, style and first-run la
     assert.equal(state.activePanelId, null, 'conversation action selects the official null panel')
     mainInjected.openPlugins()
     assert.equal(state.selected.at(-1), 'plugins')
+    assert.equal(mainInjected.openPlugins(), true)
+
+    // Additive read-only overviews navigate only through the public layout service.
+    agentsInjected.openWorkbench()
+    assert.equal(state.activePanelId, 'no996.workbench')
+    toolsInjected.openWorkbench()
+    assert.equal(state.activePanelId, 'no996.workbench')
+    projectsInjected.openWorkbench()
+    assert.equal(state.activePanelId, 'no996.workbench')
+    agentsInjected.openConversation()
+    assert.equal(state.activePanelId, null, 'agents panel opens the official native conversation')
+
+    // The knowledge panel key belongs to the sibling knowledge plugin: when that
+    // plugin is disabled or unregistered, opening it fails closed without navigating.
+    const selectedBeforeMissingKnowledge = state.selected.length
+    const previousWarn = console.warn
+    const warnings = []
+    console.warn = (...args) => { warnings.push(args) }
+    try {
+      assert.equal(projectsInjected.openKnowledge(), false)
+    } finally {
+      console.warn = previousWarn
+    }
+    assert.equal(state.selected.length, selectedBeforeMissingKnowledge, 'missing knowledge panel does not navigate')
+    assert.ok(warnings.length >= 1, 'missing knowledge panel is reported honestly')
+    // Stand in for the registered sibling main key and verify the exact key is selected.
+    const knowledgeStandIn = { options: { name: 'main', key: 'no996.workbench-knowledge' }, component: () => null, disposed: true }
+    state.registrations.push(knowledgeStandIn)
+    try {
+      assert.equal(projectsInjected.openKnowledge(), true)
+      assert.equal(state.activePanelId, 'no996.workbench-knowledge')
+    } finally {
+      state.registrations.splice(state.registrations.indexOf(knowledgeStandIn), 1)
+    }
 
     // Disposal releases every contribution and the style node.
     for (const effect of state.effects) effect.dispose()

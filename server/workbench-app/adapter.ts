@@ -8,6 +8,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { normalizeDisabledPlugins } from '../../shared/space-contract.ts'
 import type { ControlEntryGrant, SpaceInstance, SpaceRuntimeFactory, SpaceStartRequest } from '../../shared/space-contract.ts'
 import { startOfficialHost } from '../native/index.ts'
 import {
@@ -38,6 +39,7 @@ export const DEFAULT_WORKBENCH_PLUGINS: readonly WorkbenchPluginSpec[] = [
   { id: 'no996-workbench-memory', dir: 'plugins/workbench-memory' },
   { id: 'no996-workbench-knowledge', dir: 'plugins/workbench-knowledge' },
   { id: 'no996-workbench-business', dir: 'plugins/workbench-business' },
+  { id: 'no996-workbench-team-presets', dir: 'plugins/workbench-team-presets' },
 ]
 
 export interface OfficialRuntimeFactoryOptions {
@@ -67,6 +69,7 @@ export interface RuntimeAdapterEvent {
     | 'plugin-overlay'
     | 'plugin-skipped'
     | 'bundle-registered'
+    | 'bundle-enabled'
     | 'bundle-disabled'
     | 'bundle-failed'
     | 'host-started'
@@ -152,7 +155,11 @@ export function renderPluginOverlay(rows: readonly ResolvedPluginRow[]): string 
 
 export interface OfficialRuntimeFactoryResult {
   readonly runtimeFactory: SpaceRuntimeFactory
-  /** 最近一次已加载/跳过的自有插件，以及走官方 profile bundle 登记的受管插件 id（不含凭据）。 */
+  /**
+   * 进程级基线摘要（按构造时的全局 disabledPlugins / disableAllPlugins 计算，不含任何空间策略；
+   * 仅用于启动日志/概览与兼容旧调用，不代表某个空间实际装配的插件集合）。
+   * 实际每空间生效集合在 runtimeFactory.start(request) 时按 request.disabledPlugins 计算。
+   */
   readonly pluginSummary: {
     rows: readonly ResolvedPluginRow[]
     skipped: readonly { id: string; reason: string }[]
@@ -160,51 +167,107 @@ export interface OfficialRuntimeFactoryResult {
   }
 }
 
+const PLUGIN_POLICY_STATE_FILE = 'plugin-policy.json'
+
+/**
+ * 读取本空间上一次由空间策略主动停用的受管 bundle id。
+ * 仅用于在空间策略解除禁用时恢复“是我们关掉的” bundle；用户通过官方插件页停用的选择不在其中。
+ */
+function readPolicyDisabledBundles(stateDir: string, managedBundleIds: ReadonlySet<string>): string[] {
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(join(stateDir, PLUGIN_POLICY_STATE_FILE), 'utf8'))
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return []
+    const raw = (parsed as { policyDisabled?: unknown }).policyDisabled
+    const normalized = normalizeDisabledPlugins(Array.isArray(raw) ? raw : [])
+    if (!normalized.ok) return []
+    return normalized.value.filter((id) => managedBundleIds.has(id))
+  } catch {
+    return []
+  }
+}
+
+function writePolicyDisabledBundles(stateDir: string, ids: readonly string[]): void {
+  mkdirSync(stateDir, { recursive: true, mode: 0o700 })
+  writeFileSync(
+    join(stateDir, PLUGIN_POLICY_STATE_FILE),
+    `${JSON.stringify({ version: 1, policyDisabled: [...ids] }, null, 2)}\n`,
+    { encoding: 'utf8', mode: 0o600 },
+  )
+}
+
 export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOptions): OfficialRuntimeFactoryResult {
   const repoRoot = resolve(options.repoRoot)
   const basePatches = (options.basePatches ?? [resolve(repoRoot, 'config', 'workbench-web.patch.yml')]).map((item) => resolve(repoRoot, item))
   const specs = options.pluginSpecs ?? DEFAULT_WORKBENCH_PLUGINS
-  const disabledIds = options.disabledPlugins ?? []
-  const disabledSet = new Set(disabledIds)
+  const globalDisabledIds = [...new Set(options.disabledPlugins ?? [])]
+  const globalDisabledSet = new Set(globalDisabledIds)
   const disableAll = options.disableAllPlugins === true
   const managedIds = new Set(options.bundlePluginIds ?? WORKBENCH_BUNDLE_PLUGIN_IDS)
 
-  // 启动摘要/兼容视图：保持既有 discoverPluginRows 语义（disabled 记为 skipped）。
+  // 同步基线摘要/兼容视图：只看全局选项（disabled 记为 skipped），不随空间策略变化。
   const discovered = disableAll
     ? { rows: [], skipped: specs.map((spec) => ({ id: spec.id, reason: 'all-disabled' })) }
-    : discoverPluginRows(repoRoot, specs, disabledIds)
+    : discoverPluginRows(repoRoot, specs, globalDisabledIds)
 
-  // 运行期视图：受管 bundle 即使被 disabledPlugins 命中也要先登记（安装但不启用），不在此过滤。
+  // 插件发现只依赖仓库文件，构造时算一次；禁用/回退/overlay 过滤在每次 start 内按空间策略计算。
   const resolvedAll = discoverPluginRows(repoRoot, specs, [])
-  const runtimeSkipped = disableAll
-    ? specs.map((spec) => ({ id: spec.id, reason: 'all-disabled' }))
-    : [
-        ...resolvedAll.skipped,
-        ...resolvedAll.rows
-          .filter((row) => disabledSet.has(row.id) && !(managedIds.has(row.id) && row.packageName !== null))
-          .map((row) => ({ id: row.id, reason: 'disabled' })),
-      ]
-  const runtimeRows = disableAll
-    ? []
-    : resolvedAll.rows.filter((row) => !disabledSet.has(row.id) || (managedIds.has(row.id) && row.packageName !== null))
 
-  // 受管 bundle 候选：已构建完成的记忆 / 知识库（基线模式也用于取消既有登记的选择）。
+  // 受管 bundle 候选：已构建完成的记忆 / 知识库 / 团队预设（基线模式也用于取消既有登记的选择）。
   const bundleCandidates: ManagedBundleEntry[] = []
   for (const row of resolvedAll.rows) {
     if (managedIds.has(row.id) && row.packageName !== null) {
       bundleCandidates.push({ id: row.id, packageName: row.packageName, pluginDir: row.dir })
     }
   }
+  const managedBundleIds = new Set(bundleCandidates.map((entry) => entry.id))
 
   const runtimeFactory: SpaceRuntimeFactory = {
     async start(request: SpaceStartRequest): Promise<SpaceInstance> {
       const startedAt = new Date().toISOString()
+      // 有效禁用集合 = 全局 disabledPlugins ∪ 本空间 disabledPlugins（规范化别名 + 原样 id）。
+      const effectiveDisabled = new Set<string>(globalDisabledSet)
+      const requestPolicyRaw = request.disabledPlugins ?? []
+      for (const raw of requestPolicyRaw) {
+        if (typeof raw === 'string') effectiveDisabled.add(raw.trim())
+      }
+      const requestPolicy = normalizeDisabledPlugins(requestPolicyRaw)
+      if (requestPolicy.ok) {
+        for (const id of requestPolicy.value) effectiveDisabled.add(id)
+      }
+      const spacePolicyManaged = new Set<string>()
+      for (const raw of requestPolicyRaw) {
+        if (typeof raw === 'string' && managedBundleIds.has(raw.trim())) spacePolicyManaged.add(raw.trim())
+      }
+      if (requestPolicy.ok) {
+        for (const id of requestPolicy.value) {
+          if (managedBundleIds.has(id)) spacePolicyManaged.add(id)
+        }
+      }
+
+      const runtimeSkipped = disableAll
+        ? specs.map((spec) => ({ id: spec.id, reason: 'all-disabled' }))
+        : [
+            ...resolvedAll.skipped,
+            ...resolvedAll.rows
+              .filter((row) => effectiveDisabled.has(row.id) && !(managedIds.has(row.id) && row.packageName !== null))
+              .map((row) => ({ id: row.id, reason: 'disabled' })),
+          ]
+      // 受管 bundle 即使被禁用也要先登记/安装（保持官方「已安装」列表可见），不在此过滤。
+      const runtimeRows = disableAll
+        ? []
+        : resolvedAll.rows.filter((row) => !effectiveDisabled.has(row.id) || (managedIds.has(row.id) && row.packageName !== null))
       for (const skipped of runtimeSkipped) {
         options.onEvent?.({ type: 'plugin-skipped', spaceId: request.spaceId, detail: `${skipped.id}:${skipped.reason}` })
       }
       if (request.signal.aborted) throw new Error('PNP_NATIVE_START_ABORTED')
 
       // 在启动官方 Host 之前，把受管 bundle 登记/停用到当前空间独占的 DSH_HOME。
+      const previousPolicyDisabled = disableAll ? [] : readPolicyDisabledBundles(request.state, managedBundleIds)
+      const previousPolicySet = new Set(previousPolicyDisabled)
+      // 之前由空间策略停用、现在不再被任何策略禁用的 bundle 才尝试恢复；
+      // 官方插件页里用户自己停用的 bundle 不在记录中，不会被重新启用。
+      const restoreIds = previousPolicyDisabled.filter((id) => !effectiveDisabled.has(id))
+      const disabledByPolicyThisRun = new Set<string>()
       let outcomes: BundleRegistrationOutcome[] = []
       if (bundleCandidates.length > 0) {
         try {
@@ -212,14 +275,21 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
             repoRoot,
             dshHome: request.dshHome,
             entries: bundleCandidates,
-            disabledIds,
+            disabledIds: [...effectiveDisabled],
+            restoreIds,
             disableAll,
             timeoutMs: options.bundleRegistrationTimeoutMs,
             runAdd: options.runPluginAdd,
             onEvent: (event) => {
               const suffix = event.detail === undefined ? '' : `:${event.detail}`
+              if (event.type === 'bundle-disabled' && event.detail === 'disabled-by-option' && !disableAll
+                && spacePolicyManaged.has(event.id)) {
+                disabledByPolicyThisRun.add(event.id)
+              }
               if (event.type === 'bundle-registered') {
                 options.onEvent?.({ type: 'bundle-registered', spaceId: request.spaceId, detail: `${event.id}:${event.packageName}${suffix}` })
+              } else if (event.type === 'bundle-enabled') {
+                options.onEvent?.({ type: 'bundle-enabled', spaceId: request.spaceId, detail: `${event.id}:${event.packageName}${suffix}` })
               } else if (event.type === 'bundle-disabled') {
                 options.onEvent?.({ type: 'bundle-disabled', spaceId: request.spaceId, detail: `${event.id}:${event.packageName}${suffix}` })
               } else {
@@ -236,12 +306,22 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
             action: 'failed' as const,
             installed: false,
             enabled: false,
-            overlayFallback: !disableAll && !disabledSet.has(entry.id),
+            overlayFallback: !disableAll && !effectiveDisabled.has(entry.id),
             reason: 'registration-exception',
           }))
         }
       }
       if (request.signal.aborted) throw new Error('PNP_NATIVE_START_ABORTED')
+      if (!disableAll) {
+        // 记录“由空间策略主动停用”的受管 bundle：上一轮已记录且策略仍禁用，或本轮确实被策略从启用改为停用。
+        // 用户先停用、策略后禁用同一 bundle 时本轮不会主动改写选择，因此不纳入可自动恢复集合。
+        const nextTracked = bundleCandidates
+          .map((entry) => entry.id)
+          .filter((id) => spacePolicyManaged.has(id) && (previousPolicySet.has(id) || disabledByPolicyThisRun.has(id)))
+        const same = nextTracked.length === previousPolicyDisabled.length
+          && nextTracked.every((id, index) => id === previousPolicyDisabled[index])
+        if (!same) writePolicyDisabledBundles(request.state, nextTracked)
+      }
 
       const outcomeById = new Map(outcomes.map((outcome) => [outcome.id, outcome]))
       for (const outcome of outcomes) {
@@ -257,7 +337,7 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
             const managedCandidate = managedIds.has(row.id) && row.packageName !== null
             if (!managedCandidate) return true
             const outcome = outcomeById.get(row.id)
-            if (outcome === undefined) return !disabledSet.has(row.id)
+            if (outcome === undefined) return !effectiveDisabled.has(row.id)
             return outcome.overlayFallback
           })
 
@@ -267,7 +347,8 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
         patches.push(patch)
       }
       if (overlayRows.length > 0) {
-        const runtimeDir = join(request.workbench, '.runtime')
+        // 每空间独立 workbench，再按空间 id 分子目录，避免不同空间并发启动互相覆盖/读到对方 overlay。
+        const runtimeDir = join(request.workbench, '.runtime', request.spaceId.replace(/[^A-Za-z0-9._-]/g, '_'))
         mkdirSync(runtimeDir, { recursive: true })
         const overlayPath = join(runtimeDir, 'plugins.patch.yml')
         writeFileSync(overlayPath, renderPluginOverlay(overlayRows), { encoding: 'utf8', mode: 0o600 })
@@ -291,13 +372,14 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
         port: 0,
         host: request.loopbackHost ?? '127.0.0.1',
         env: {
+          ...extraEnv,
           NO996_SPACE_ID: request.spaceId,
+          NO996_SPACE_LABEL: request.label ?? request.spaceId,
           NO996_WORKBENCH_DATA_ROOT: request.workbench,
           // 与旧工作台数据根等价：request.workbench 下直接包含 MyBrain/ 与 workbench/，
           // 迁移旧记忆时只复制数据、不改变正式库身份或内部布局。
           WORKBENCH_MEMORY_DATA_ROOT: request.workbench,
           WORKBENCH_DATA_ROOT: request.workbench,
-          ...extraEnv,
         },
         onLog: (entry) => {
           // 默认静默：官方日志可能含路径/诊断；需要时由启动器通过独立事件挂接脱敏日志。

@@ -35,6 +35,11 @@ import { createDeliverableService, handleDeliverableRoute } from '../../../serve
 import { createBusinessRouteHandler } from '../../../server/business/routes.ts'
 import { buildCapabilityCatalog } from '../../../server/business/capability-catalog.ts'
 import { readSystemOverview } from '../../../server/business/system-overview.ts'
+import { createStage3Service, handleStage3Route } from '../../../server/business/stage3.ts'
+import {
+  createCollaborationService,
+  handleCollaborationRoute,
+} from '../../../server/business/collaboration.ts'
 
 export const name = 'no996-workbench-business'
 export const inject = ['webServer', 'connection']
@@ -58,6 +63,8 @@ export const ROUTE_REGISTRATIONS = Object.freeze([
   Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/deliverables` }),
   Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/capabilities` }),
   Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/system` }),
+  Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/stage3` }),
+  Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/collaboration` }),
 ])
 
 function safeHomedir() {
@@ -245,6 +252,8 @@ export function createBusinessRuntime(options = {}) {
     })
     const panelService = createPanelService({ rootDir, principalId: PRINCIPAL_ID })
     const deliverableService = createDeliverableService({ rootDir, principalId: PRINCIPAL_ID })
+    const stage3Service = createStage3Service({ rootDir })
+    const collaborationService = createCollaborationService({ rootDir })
     const systemOverview = () => readSystemOverview({ rootDir })
     routeHandler = createBusinessRouteHandler({
       backend: {
@@ -271,9 +280,23 @@ export function createBusinessRuntime(options = {}) {
             body: request.body,
             service: deliverableService,
           }),
+        stage3Route: (request) =>
+          handleStage3Route({
+            method: request.method,
+            path: request.path,
+            body: request.body,
+            service: stage3Service,
+          }),
+        collaborationRoute: (request) =>
+          handleCollaborationRoute({
+            method: request.method,
+            path: request.path,
+            body: request.body,
+            service: collaborationService,
+          }),
       },
     })
-    services = { teamService, panelService, deliverableService }
+    services = { teamService, panelService, deliverableService, stage3Service, collaborationService }
   }
 
   async function handler(request, response, peer) {

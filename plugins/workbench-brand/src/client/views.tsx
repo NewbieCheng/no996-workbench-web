@@ -3,6 +3,7 @@ import {
   ArrowIcon, BrandMark, ChatIcon, PanelIcon, PlusIcon, PuzzleIcon, SlidersIcon, SparkIcon,
 } from './brand-mark'
 import { BRAND_TITLE } from './tokens'
+import { Stage3Home } from './stage3/Stage3Home.tsx'
 
 type Navigate = () => void
 
@@ -92,7 +93,7 @@ export function BrandSettingsSection({
           className="no996-wb__btn no996-wb__btn--primary no996-brand-settings__back"
           onClick={() => { close(); openWorkbench() }}
         >
-          回到平面指挥
+          回到首页
           <ArrowIcon />
         </button>
       </div>
@@ -105,7 +106,7 @@ export function BrandSettingsSection({
  * navigate to native DSH capabilities. No task, member, or model result is
  * fabricated here; business modules arrive as later plugins.
  */
-export function WorkbenchHome({
+function LegacyWorkbenchHome({
   openConversation,
   openPlugins,
 }: {
@@ -114,7 +115,7 @@ export function WorkbenchHome({
 }) {
   useBrandTitle()
   return (
-    <section className="no996-wb" data-no996-brand-root="" aria-label="不加班 · 平面指挥">
+    <section className="no996-wb" data-no996-brand-root="" aria-label="不加班 · 工作台首页">
       <div className="no996-wb__inner">
         <header className="no996-wb__header">
           <div className="no996-wb__identity">
@@ -251,6 +252,29 @@ export function WorkbenchHome({
         </footer>
       </div>
     </section>
+  )
+}
+
+/** The stage-3 native homepage: five organization templates, three shared views, and real Agent Teams projections. */
+export function WorkbenchHome({
+  openConversation,
+  openPlugins,
+  sessions,
+  uiWorkspace,
+}: {
+  openConversation: Navigate
+  openPlugins: Navigate
+  sessions?: any
+  uiWorkspace?: { openSession?: (sessionId: string) => void } | null
+}) {
+  useBrandTitle()
+  return (
+    <Stage3Home
+      openConversation={openConversation}
+      openPlugins={openPlugins}
+      sessions={sessions}
+      uiWorkspace={uiWorkspace}
+    />
   )
 }
 
