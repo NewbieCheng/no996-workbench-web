@@ -23,12 +23,23 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   }
 }
 
+export interface ChatDockPendingState {
+  readonly phase: 'idle' | 'creating' | 'error'
+  readonly presentation: 'dock' | 'float'
+  readonly message: string
+}
+
 /** Props received by the root `shell.overlay` entry registered by `registerNativeChat`. */
 export interface ChatDockOverlayProps {
   readonly controller: NativeChatDockController
   /** Official framework-wired Session provider supplied by the slot runtime. */
   readonly SessionProvider: ComponentType<{ readonly session?: SessionReference; readonly children?: ReactNode }>
   readonly renderSlot: (key: 'no996.chat.host', owner: Record<string, never>) => ReactNode
+  readonly getPending?: () => ChatDockPendingState
+  readonly subscribePending?: (listener: () => void) => () => void
+  readonly dismissPending?: () => void
+  readonly retryPending?: () => void
+  readonly openMainFallback?: () => void
 }
 
 /** Props received by the session-scoped host inside `SessionProvider`. */

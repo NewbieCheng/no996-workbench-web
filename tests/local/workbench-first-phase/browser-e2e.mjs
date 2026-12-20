@@ -76,6 +76,8 @@ const knowledgeRoot = join(spaceData, '超级AI助理')
 const sessionsRoot = join(dshHome, 'sessions')
 const checks = []
 const measurements = {}
+const pageErrors = []
+const consoleErrors = []
 let host
 let browser
 let failed = false
@@ -126,8 +128,6 @@ try {
   browser = await chromium.launch({ executablePath: chromeExecutable, headless: true, args: ['--no-sandbox'] })
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const page = await context.newPage()
-  const pageErrors = []
-  const consoleErrors = []
   page.on('pageerror', (error) => pageErrors.push(String(error).slice(0, 300)))
   page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 300)) })
   page.on('dialog', (dialog) => { void dialog.accept().catch(() => {}) })
@@ -169,7 +169,8 @@ try {
   await page.locator('[data-nwm-field="title"]').waitFor({ timeout: 5000 })
   await page.locator('[data-nwm-field="title"]').fill(memTitle)
   await page.locator('[data-nwm-field="body"]').fill('朋友圈开头直接写当天发生的具体场景，不用“家人们”开头。')
-  await page.locator('[data-nwm-field="scope"]').selectOption('workspace')
+  await page.locator('.wb-sheet [data-nwm-field="scope"]').click()
+  await page.locator('.wb-select__menu [data-wb-option="workspace"]').click()
   await page.locator('[data-nwm-action="save-document"]').click()
   await page.waitForFunction(() => (document.querySelector('[data-workbench-memory-panel]')?.textContent ?? '').includes('已新建记忆'), null, { timeout: 15_000 })
   await page.waitForTimeout(800)
@@ -319,6 +320,9 @@ try {
   await page.getByRole('button', { name: '记忆', exact: true }).first().click()
   await page.locator('[data-workbench-memory-panel]').waitFor({ timeout: 10_000 })
   await page.waitForTimeout(800)
+  // The landing is an overview-first index; open the entries list to see the real memory again.
+  await page.locator('[data-nwm-stat="entries"]').click()
+  await page.waitForFunction((title) => (document.querySelector('[data-workbench-memory-panel]')?.textContent ?? '').includes(title), memTitle, { timeout: 10_000 })
   assert.ok((await memPanel.innerText()).includes(memTitle), 'memory panel still lists its memory after knowledge interaction')
   await page.screenshot({ path: join(evidenceDir, '07-memory-panel-after-dual.png') })
   checks.push('memory-panel-coexists-after-knowledge')
@@ -341,20 +345,21 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.waitForTimeout(600)
   const lum = (color) => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(color ?? ''); return m ? Number(m[1]) * 0.2126 + Number(m[2]) * 0.7152 + Number(m[3]) * 0.0722 : null }
-  const kbLight = await page.evaluate(() => { const el = document.querySelector('[data-workbench-knowledge-panel] .nkb-panel'); return el ? getComputedStyle(el).backgroundColor : null })
+  const surfaceBg = (sel) => page.evaluate((s) => { const root = document.querySelector(s); const el = root?.querySelector('.wb-page') ?? root; return el ? getComputedStyle(el).backgroundColor : null }, sel)
+  const kbLight = await surfaceBg('[data-workbench-knowledge-panel]')
   await page.getByRole('button', { name: '记忆', exact: true }).first().click()
   await page.locator('[data-workbench-memory-panel]').waitFor({ timeout: 10_000 })
   await page.waitForTimeout(700)
-  const memLight = await page.evaluate(() => { const el = document.querySelector('[data-workbench-memory-panel] .nwm-status__card') ?? document.querySelector('[data-workbench-memory-panel] .nwm-frame'); return el ? getComputedStyle(el).backgroundColor : null })
+  const memLight = await surfaceBg('[data-workbench-memory-panel]')
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.waitForTimeout(1000)
-  const memDark = await page.evaluate(() => { const el = document.querySelector('[data-workbench-memory-panel] .nwm-status__card') ?? document.querySelector('[data-workbench-memory-panel] .nwm-frame'); return el ? getComputedStyle(el).backgroundColor : null })
+  const memDark = await surfaceBg('[data-workbench-memory-panel]')
   assert.ok(await memPanel.isVisible(), 'memory panel visible in dark')
   await page.screenshot({ path: join(evidenceDir, '10-dark-memory.png') })
   await page.getByRole('button', { name: '知识库', exact: true }).first().click()
   await page.locator('[data-workbench-knowledge-panel]').waitFor({ timeout: 10_000 })
   await page.waitForTimeout(900)
-  const kbDark = await page.evaluate(() => { const el = document.querySelector('[data-workbench-knowledge-panel] .nkb-panel'); return el ? getComputedStyle(el).backgroundColor : null })
+  const kbDark = await surfaceBg('[data-workbench-knowledge-panel]')
   assert.ok(await kbPanel.isVisible(), 'knowledge panel visible in dark')
   await page.screenshot({ path: join(evidenceDir, '11-dark-knowledge.png') })
   // The official theme flips prefers-color-scheme; plugin surfaces should darken with semantic tokens.

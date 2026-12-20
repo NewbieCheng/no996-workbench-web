@@ -1125,6 +1125,12 @@ div:has(> [data-rightbar-col]) > [data-side="sidebar"][data-dragging]::after {
   background: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6400) 55%, transparent);
 }
 
+/* Embedded split chat clearance on business panels (sits strictly below 38px global topbar) */
+html[data-no996-split-open="true"] div:has(> [data-rightbar-col]) > div:has(+ [data-rightbar-col]) {
+  margin-right: var(--no996-split-width, 0px) !important;
+  transition: margin-right 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .no996-l4-topbar__settingsWrap {
   position: relative;
 }
@@ -3491,9 +3497,16 @@ function apply(ctx) {
     return entries.find((e) => typeof e?.id === "string" && e.id.length > 0)?.id;
   };
   const openSplitChat = (destination) => {
+    const activePanelId = ctx.layout.panelInfo?.getSnapshot?.()?.activePanelId ?? null;
+    if (activePanelId !== null && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("no996:split-chat", {
+        detail: { action: destination === "float" ? "float" : "dock" }
+      }));
+      return;
+    }
     const sr = ctx.get?.("sidebarRight");
     const sessionId = resolveBestSplitSessionId();
-    if (sessionId && typeof sr?.openResource === "function") {
+    if (sessionId && typeof sr?.openResource === "function" && sr.mounted?.getSnapshot?.() !== void 0) {
       sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(sessionId)}`, {
         kind: "subagentchat",
         destination
@@ -3501,16 +3514,21 @@ function apply(ctx) {
       return;
     }
     try {
-      if (sr && typeof sr.isExpanded === "function" && !sr.isExpanded()) {
+      if (sr && sr.mounted?.getSnapshot?.() !== void 0 && typeof sr.isExpanded === "function" && !sr.isExpanded()) {
         sr.toggleExpanded?.();
       }
     } catch {
     }
   };
   const toggleSplitChat = () => {
+    const activePanelId = ctx.layout.panelInfo?.getSnapshot?.()?.activePanelId ?? null;
+    if (activePanelId !== null && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("no996:split-chat", { detail: { action: "toggle" } }));
+      return;
+    }
     const sr = ctx.get?.("sidebarRight");
     try {
-      if (sr && typeof sr.isExpanded === "function" && sr.isExpanded()) {
+      if (sr && sr.mounted?.getSnapshot?.() !== void 0 && typeof sr.isExpanded === "function" && sr.isExpanded()) {
         sr.toggleExpanded?.();
         return;
       }
@@ -3519,6 +3537,11 @@ function apply(ctx) {
     openSplitChat("sidebar");
   };
   const createAndOpenSplitChat = async () => {
+    const activePanelId = ctx.layout.panelInfo?.getSnapshot?.()?.activePanelId ?? null;
+    if (activePanelId !== null && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("no996:split-chat", { detail: { action: "new" } }));
+      return;
+    }
     const sr = ctx.get?.("sidebarRight");
     try {
       const rpcId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `rpc-${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -3530,7 +3553,7 @@ function apply(ctx) {
       });
       const body = await res.json().catch(() => null);
       const sessionId = body?.result?.ok === true ? body?.result?.value?.sessionId : void 0;
-      if (typeof sessionId === "string" && sessionId.length > 0 && typeof sr?.openResource === "function") {
+      if (typeof sessionId === "string" && sessionId.length > 0 && typeof sr?.openResource === "function" && sr.mounted?.getSnapshot?.() !== void 0) {
         sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(sessionId)}`, {
           kind: "subagentchat",
           destination: "sidebar"

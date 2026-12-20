@@ -1,11 +1,12 @@
 /**
- * Rework 12 · 知识库 overview-first checks.
+ * Rework 12 · 知识库 overview-first + UI v3 checks.
  *
  * Covers the pure overview model (full counts from /meta, category filters by
  * the existing top-level directory framework only, explicit 7-day window for
  * changes, unavailable fields never turned into 0/sample numbers), the setup
- * landing state, and retained secondary features. Real browser/Host checks are
- * separate and are listed in the rework acceptance report.
+ * landing state, the UI v3 shared shell contract and retained secondary
+ * features. Real browser/Host checks are separate and are listed in the
+ * rework acceptance report.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -137,7 +138,7 @@ test('overview model: full counts from /meta, explicit 7-day range, missing fiel
   assert.equal(missing.categoryCounts.all, null)
 })
 
-test('source and built client: simple overview, one setup action, secondary retention, honest states', async () => {
+test('UI v3 source and built client: shared page shell, overview, library, retained hooks, honest states', async () => {
   const [indexSrc, overviewSrc, modelSrc, css, built] = await Promise.all([
     read('src/client/index.tsx'),
     read('src/client/overview.tsx'),
@@ -147,58 +148,181 @@ test('source and built client: simple overview, one setup action, secondary rete
   ])
   const decoded = decodeEscapes(built)
   const clientAttr = decoded.replace(/"(data-[a-z0-9-]+)":\s*/g, '$1=')
-  const combined = `${indexSrc}\n${overviewSrc}\n${modelSrc}`
+  const combinedTsx = `${indexSrc}\n${overviewSrc}`
+  const combined = `${combinedTsx}\n${modelSrc}`
 
-  for (const hook of [
-    'data-nkb-overview',
-    'data-nkb-action="add-material"',
-    'data-nkb-action="search-material"',
-    'data-nkb-stat="docs"',
-    'data-nkb-stat="projects"',
-    'data-nkb-stat="recent"',
-    'data-nkb-entry={entry.key}',
-    'data-nkb-more',
-    'data-nkb-more-skills',
-    'data-nkb-overview-unconfigured',
-    'data-nkb-action="setup-root"',
-    '选择知识库位置',
-    'data-nkb-back-overview',
-  ]) {
-    assert.ok(overviewSrc.includes(hook) || indexSrc.includes(hook), `source carries ${hook}`)
+  // Shared UI v3 shell: PageShell + PageHeader + PageBody, no native controls.
+  for (const shared of ['PageShell', 'PageHeader', 'PageBody', 'Button', 'IconButton', 'Pressable', 'Select', 'SearchField', 'Input', 'TextArea', 'Segmented', 'MenuButton', 'Dialog', 'ConfirmDialog', 'StatsStrip', 'NavRow', 'Chip', 'Banner', 'EmptyState', 'Skeleton', 'SkeletonRows']) {
+    assert.ok(`\n${combinedTsx}`.includes(shared) || css.includes(shared), `shared UI vocabulary referenced: ${shared}`)
   }
-  assert.ok(indexSrc.includes('view === \'overview\''), 'overview is the default rendering branch')
-  assert.ok(indexSrc.includes('view, setView] = useState<\'overview\' | \'secondary\'>(\'overview\')'), 'default view is overview')
-  assert.ok(indexSrc.includes("event.key !== 'Escape'"), 'Escape handler present for secondary/setup focus return')
+  assert.ok(indexSrc.includes("shared/workbench-ui/client/ui"), 'index imports the shared UI layer')
+  assert.ok(overviewSrc.includes("shared/workbench-ui/client/ui"), 'overview imports the shared UI layer')
+  assert.ok(indexSrc.includes('PageShell') && indexSrc.includes('PageHeader') && indexSrc.includes('PageBody'), 'panel renders shared PageShell/PageHeader/PageBody')
+  assert.ok(indexSrc.includes('title="知识库"'), 'PageHeader title is 知识库')
+  assert.ok(indexSrc.includes("'data-nkb-tab': t.id"), 'tabs carry data-nkb-tab')
+  assert.ok(indexSrc.includes("'data-nkb-tab':") && indexSrc.includes('nkb-panel-'), 'tab panel ids kept')
+  assert.ok(indexSrc.includes("useState<Tab>('home')"), 'default tab is 总控台 (home)')
+  for (const tab of ["id: 'home'", "id: 'library'", "id: 'projects'", "id: 'skills'", "id: 'recent'"]) {
+    assert.ok(indexSrc.includes(tab), `tab def present: ${tab}`)
+  }
+
+  // Overview body: StatsStrip + NavRow + quiet empty/more states.
+  assert.ok(overviewSrc.includes('StatsStrip'), 'overview uses shared StatsStrip')
+  assert.ok(overviewSrc.includes('NavRow'), 'overview uses shared NavRow')
+  assert.ok(overviewSrc.includes("'data-nkb-stat': 'docs'") && overviewSrc.includes("'data-nkb-stat': 'projects'") && overviewSrc.includes("'data-nkb-stat': 'recent'"), 'three real overview stats')
+  assert.ok(overviewSrc.includes("'data-nkb-entry': entry.key"), 'NavRow keeps data-nkb-entry')
+  assert.ok(overviewSrc.includes('data-nkb-overview') && overviewSrc.includes('data-nkb-more') && overviewSrc.includes('data-nkb-more-skills'), 'overview hooks kept')
+  assert.ok(overviewSrc.includes('data-nkb-action="search-material"'), 'search action kept in overview')
+  assert.ok(indexSrc.includes('data-nkb-action="add-material"'), 'primary add-material action in page header')
+  assert.ok(indexSrc.includes('data-nkb-sync') && indexSrc.includes('data-nkb-reconfigure'), 'sync and settings header actions kept')
+  assert.ok(indexSrc.includes('自动同步 · 文件监听') && indexSrc.includes('立即同步') && indexSrc.includes('数据根与设置'), 'header status/sync/settings copy present')
+  assert.ok(indexSrc.includes('data-nkb-overview-unconfigured') || overviewSrc.includes('data-nkb-overview-unconfigured'), 'unconfigured guide hook kept')
+  assert.ok(overviewSrc.includes('data-nkb-action="setup-root"'), 'setup guide action kept')
+  assert.ok(overviewSrc.includes('选择知识库位置'), 'root choose copy kept')
+  assert.ok(indexSrc.includes('data-nkb-root-input') && indexSrc.includes('data-nkb-preview-btn') && indexSrc.includes('data-nkb-confirm-btn'), 'setup form hooks kept')
+  assert.ok(indexSrc.includes('data-nkb-include-templates') && indexSrc.includes('data-nkb-count-missing') && indexSrc.includes('data-nkb-count-existing') && indexSrc.includes('data-nkb-count-conflict'), 'setup preview hooks kept')
+  assert.ok(indexSrc.includes('onDone={handleSetupDone}') && indexSrc.includes('onCancel={closeSetupLanding}') && indexSrc.includes('onBack={closeSetupLanding}'), 'setup uses the existing preview/confirm flow with cancel, back and focus return')
+
+  // Page header is the only header; no bottom footer / version / data-root strip.
+  assert.equal(/nkb-footer/.test(combined), false, 'no nkb-footer JSX')
+  assert.equal(/\bnkb-footer\b/.test(css), false, 'no nkb-footer CSS')
+  assert.equal(/\bnkb-header\b/.test(`${combinedTsx}\n${css}`), false, 'no old nkb-header implementation')
+  assert.equal(/插件 no996-workbench-knowledge v/.test(`${combined}\n${css}`), false, 'no plugin version footer text')
+  assert.equal(/停用或卸载插件不会删除知识库文件/.test(`${combined}\n${css}`), false, 'no footer explanation strip')
+
+  // Library: full-height split, tree hooks, search/category hooks, editor/dialog hooks.
+  for (const hook of [
+    'data-nkb-panel="library"',
+    'data-nkb-tree',
+    'data-nkb-tree-dir={node.rel || node.name}',
+    'data-nkb-tree-file={node.rel}',
+    'data-nkb-search-input',
+    'data-nkb-search-results',
+    'data-nkb-search-result={r.rel}',
+    'data-nkb-search-clear',
+    'data-nkb-search-include-archive',
+    'data-nkb-include-archive',
+    'data-nkb-search-btn',
+    'data-nkb-toggle-new-doc',
+    'data-nkb-new-doc',
+    'data-nkb-new-doc-dir',
+    'data-nkb-new-doc-name',
+    'data-nkb-new-doc-create',
+    'data-nkb-editor',
+    'data-nkb-editor-mode',
+    'data-nkb-textarea',
+    'data-nkb-save',
+    'data-nkb-saved',
+    'data-nkb-dirty',
+    'data-nkb-field="goal"',
+    'data-nkb-edit-toggle',
+    'data-nkb-split',
+    'data-nkb-more',
+    'data-nkb-open-move',
+    'data-nkb-delete',
+    'data-nkb-move-dir',
+    'data-nkb-move-name',
+    'data-nkb-move-confirm',
+    'data-nkb-target',
+    'data-nkb-view',
+    'data-nkb-back',
+    'data-nkb-copy-path',
+  ]) {
+    assert.ok(combinedTsx.includes(hook) || css.includes(hook), `source carries ${hook}`)
+  }
   assert.ok(indexSrc.includes('data-nkb-category-bar={categoryFilter}'), 'library keeps the active category visible')
   assert.ok(indexSrc.includes('data-nkb-clear-category'), 'category filter can be cleared')
   assert.ok(indexSrc.includes('data-nkb-category-empty'), 'empty category state offers a recovery path')
   assert.ok(indexSrc.includes('data-nkb-category-search-empty'), 'search distinguishes empty category from empty results')
   assert.equal(indexSrc.includes('meta.docsCount ?? allFiles.length'), false, 'partial tree file count never substitutes for full docs count')
   assert.equal(indexSrc.includes('? allFiles.length'), false, 'no tree fallback for authoritative counts')
-  // Secondary features stay reachable.
-  for (const retained of [
-    'data-nkb-tab={t.id}',
-    'data-nkb-panel="library"',
-    'data-nkb-search-input',
-    'data-nkb-editor',
-    'data-nkb-toggle-new-doc',
+
+  // Projects / skills / recent hooks.
+  for (const hook of [
+    'data-nkb-project-id',
+    'data-nkb-project-card',
+    'data-nkb-project-new',
     'data-nkb-project-create',
+    'data-nkb-project-name',
+    'data-nkb-project-category',
+    'data-nkb-project-owner',
+    'data-nkb-project-goal',
+    'data-nkb-project-next',
+    'data-nkb-delivery-select',
     'data-nkb-set-delivery',
-    'data-nkb-sync',
-    'data-nkb-reconfigure',
-    'data-nkb-sidebar-summary',
+    'data-nkb-open-delivery',
+    'data-nkb-drafts',
+    'data-nkb-delivery-none',
+    'data-nkb-skill',
+    'data-nkb-skills-notice',
+    'data-nkb-open-skill',
+    'data-nkb-revision',
+    'data-nkb-state',
+    'data-nkb-check-now',
+    'data-nkb-recent',
+    'data-nkb-sync-status',
+    'data-nkb-changes',
   ]) {
-    assert.ok(`${indexSrc}\n${overviewSrc}`.includes(retained), `retained feature: ${retained}`)
+    assert.ok(indexSrc.includes(hook), `retained feature: ${hook}`)
   }
   assert.ok(combined.includes('不执行脚本、不安装、不启用'), 'skill management stays collapsed and non-executing')
-  assert.ok(indexSrc.includes('onDone={handleSetupDone}') && indexSrc.includes('onCancel={closeSetupLanding}') && indexSrc.includes('onBack={closeSetupLanding}'), 'setup uses the existing preview/confirm flow with cancel and focus return')
-  // No fake upload: add material goes through the existing create-document form.
-  assert.ok(indexSrc.includes("setShowNewDoc(true)") && !indexSrc.includes('type="file"'), 'no fake upload control')
-  assert.ok(css.includes('.nkb-frame--overview') && css.includes('@container') && css.includes('.nkb-ov-row'), 'overview responsive CSS present')
-  assert.ok(css.includes('min-height: 60px'), 'row rhythm follows compact ~60px')
-  assert.ok(css.includes('--nkb-surface') && css.includes('--nkb-fg'), 'overview uses theme tokens for light/dark')
-  assert.equal(/(^|\n)\s*body\s*\{/.test(css), false, 'CSS stays scoped')
+  assert.ok(indexSrc.includes('绝不执行脚本、不联网、不安装、不启用、不注入指令'), 'skills view states the no-execution boundary')
+
+  // Right sidebar + reader hooks/registration.
+  for (const hook of [
+    'data-workbench-knowledge-summary',
+    'data-nkb-sidebar-summary',
+    'data-nkb-side-state',
+    'data-nkb-side-session',
+    'data-nkb-side-revision',
+    'data-nkb-side-meta',
+    'data-nkb-side-project-select',
+    'data-nkb-side-open-delivery',
+    'data-nkb-side-pinned-item',
+    'data-nkb-side-pick-toggle',
+    'data-nkb-side-open',
+    'data-nkb-sidebar-reader',
+    'data-nkb-reader',
+    'data-nkb-reader-title',
+    'data-nkb-reader-refresh',
+  ]) {
+    assert.ok(indexSrc.includes(hook), `right rail hook kept: ${hook}`)
+  }
+  assert.ok(indexSrc.includes('openContent(READER_KIND') && indexSrc.includes('sidebarRightTabs.register'), 'native right-sidebar split registration kept')
+  assert.ok(indexSrc.includes('MarkdownText') && indexSrc.includes('MarkdownDelegateProvider'), 'official Markdown reader kept')
+  assert.ok(indexSrc.includes('NO_SESSION_SPLIT_MESSAGE'), 'no-session split message kept')
+
+  // No native form tags / raw buttons in page TSX, no direct official Button/Input/Modal/SegmentedControl.
+  for (const [name, source] of [['index.tsx', indexSrc], ['overview.tsx', overviewSrc]]) {
+    const native = source.match(/<(select|option|input|textarea|button)(?=[\s>/])/g)
+    assert.equal(native, null, `${name} uses shared controls/Pressable instead of native ${native?.join(', ')}`)
+  }
+  for (const [name, source] of [['index.tsx', indexSrc], ['overview.tsx', overviewSrc]]) {
+    const blocks = [...source.matchAll(/import\s*\{([\s\S]*?)\}\s*from\s*['"]@deepseek-ai\/dsh-client-ui-primitives['"]/g)]
+    const imports = blocks.map((match) => match[1]).join(',')
+    for (const banned of ['Button', 'Input', 'Modal', 'SegmentedControl', 'SelectField']) {
+      const pattern = new RegExp(`(^|[\\s,{])${banned}([\\s,}]|$)`)
+      assert.equal(pattern.test(imports), false, `${name} should not import official ${banned}`)
+    }
+  }
+
+  // No hardcoded colors in TSX/CSS, no iframe.
+  for (const [name, source] of [['index.tsx', indexSrc], ['overview.tsx', overviewSrc], ['styles.css', css]]) {
+    assert.equal(/#[0-9a-fA-F]{3,8}\b/.test(source), false, `${name} contains hardcoded hex colors`)
+    assert.equal(/\b(?:rgba?|hsla?)\(/.test(source), false, `${name} contains hardcoded rgb/hsl colors`)
+  }
   assert.equal(/<iframe|createElement\(["']iframe["']\)/.test(built), false, 'no iframe')
+  assert.equal(/(^|\n)\s*body\s*\{/.test(css), false, 'CSS stays scoped')
+
+  // CSS keeps theme tokens and v3 layout hooks.
+  assert.ok(css.includes('--nkb-surface') && css.includes('--nkb-fg'), 'uses theme tokens for light/dark')
+  assert.ok(css.includes('.nkb-library__split') && css.includes('.nkb-library__side') && css.includes('.nkb-editor'), 'library split CSS present')
+  assert.ok(css.includes('@media (max-width: 960px)') && css.includes('@media (max-width: 900px)'), 'responsive breakpoints present')
+  assert.ok(css.includes('.nkb-sync-btn__label') && css.includes('.nkb-status--header .nkb-status__text'), 'narrow header hides status text / sync label')
+  assert.ok(css.includes('--wb-radius-lg') && css.includes('--wb-fs-sm'), 'shared tokens reused')
+
+  // No fake upload: add material goes through the existing create-document dialog.
+  assert.ok(indexSrc.includes('setShowNewDoc(true)') && !indexSrc.includes('type="file"'), 'no fake upload control')
 
   for (const marker of [
     'data-nkb-overview',
@@ -207,7 +331,20 @@ test('source and built client: simple overview, one setup action, secondary rete
     '选择知识库位置',
     'data-nkb-more-skills',
     '近 ',
+    'data-nkb-tab',
+    'data-nkb-stat',
+    'data-workbench-knowledge-panel',
+    'data-nkb-search-input',
+    'data-nkb-tree',
+    'data-nkb-editor',
+    'data-nkb-reader',
+    'data-nkb-sidebar-reader',
+    'data-nkb-sidebar-summary',
+    'data-nkb-reconfigure',
+    'data-nkb-sync',
+    'wb-topbar',
   ]) {
     assert.ok(clientAttr.includes(marker), `built client carries ${marker}`)
   }
+  assert.equal(/nkb-footer/.test(decoded), false, 'built client has no footer')
 })

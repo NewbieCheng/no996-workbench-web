@@ -20,7 +20,9 @@ const modes = [
   ['island', '3D 空间', Boxes], ['team', '我的团队', Users],
 ] as const
 export type Stage3Mode = typeof modes[number][0]
-export type NativeChatDockLike = Pick<NativeChatDockHandle, 'open' | 'close' | 'getSnapshot'>
+export type NativeChatDockLike = Pick<NativeChatDockHandle, 'open' | 'close' | 'getSnapshot'> & {
+  subscribe?: NativeChatDockHandle['subscribe']
+}
 const ARCH_ICONS = {
   quick: Zap,
   parallel: Layers,
@@ -87,6 +89,14 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
   const [modeMenuOpen, setModeMenuOpen] = useState(false)
   const [promptText, setPromptText] = useState('')
   const [openStyle, setOpenStyle] = useState<'float' | 'dock'>('float')
+  const [chatDockOpen, setChatDockOpen] = useState(() => (chatDock?.getSnapshot().mode ?? 'closed') !== 'closed')
+
+  useEffect(() => {
+    if (!chatDock) { setChatDockOpen(false); return undefined }
+    const sync = () => setChatDockOpen(chatDock.getSnapshot().mode !== 'closed')
+    sync()
+    return chatDock.subscribe?.(sync)
+  }, [chatDock])
   const [availableModels, setAvailableModels] = useState<Array<{ key: string; name: string; providerId: string; id: string }>>([])
   const [selectedModelKey, setSelectedModelKey] = useState(() => {
     try { return localStorage.getItem('no996.stage3.model.v1') || '' } catch { return '' }
@@ -543,6 +553,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
           {projection.agentPreset === TEAM_LEAD_PRESET ? <button className="no996-s3__link" onClick={() => void start()}>开启团队</button>
             : <button className="no996-s3__link" onClick={openMain}>前往原会话设置</button>}</div>}
       </div>
+      {!chatDockOpen ? (
       <footer className="no996-s3__hud">
         <form
           className={`no996-s3__composer${composerExpanded ? ' is-expanded' : ''}${dragOver ? ' is-dragover' : ''}`}
@@ -692,6 +703,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
           </div>
         </form>
       </footer>
+      ) : null}
     </div>
   </section>
 }

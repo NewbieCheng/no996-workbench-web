@@ -166,14 +166,31 @@ try {
   check('sidebar-entry-and-no-auto-select')
 
   const panel = page.locator('[data-workbench-memory-panel]')
+  // v3: overview is the landing tab; settings is a PageHeader tab.
+  await panel.locator('.wb-topbar').waitFor({ timeout: 10_000 })
+  assert.equal(await panel.locator('[data-nwm-tab]').count(), 5, 'five top-level memory tabs in PageHeader')
+  assert.equal(await panel.locator('select').count(), 0, 'no native select in memory panel')
+  assert.equal(await panel.locator('.nwm-footer, .nwm-frame').count(), 0, 'no legacy footer or narrow frame')
+  await page.locator('[data-nwm-overview]').waitFor({ timeout: 10_000 })
+  await page.locator('[data-nwm-tab="settings"]').click()
+  await page.waitForFunction(
+    () => (document.querySelector('[data-workbench-memory-panel]')?.textContent ?? '').includes('原生每轮注入 · 在线'),
+    null,
+    { timeout: 10_000 },
+  )
+  const settingsText = await panel.innerText()
+  assert.ok(settingsText.includes(dataRoot), 'settings displays injected data root')
+  assert.ok(settingsText.includes('MyBrain 正式库'), 'settings shows MyBrain status')
+  assert.ok(settingsText.includes('No996 Memory Engine'), 'settings shows Memory Engine status')
+  assert.ok(settingsText.includes('原生每轮注入 · 在线'), 'native automation status replaces legacy heartbeat wording')
+  assert.equal(settingsText.includes('自动召回未接入'), false, 'stale not-connected notice is removed')
+  assert.equal(settingsText.includes('插件 no996-workbench-memory v'), false, 'legacy footer is removed')
+  await page.locator('[data-nwm-tab="overview"]').click()
+  await page.locator('[data-nwm-overview]').waitFor({ timeout: 10_000 })
+  await page.locator('[data-nwm-stat="entries"]').click()
+  await page.waitForTimeout(800)
   const text0 = await panel.innerText()
-  assert.ok(text0.includes(dataRoot), 'panel displays injected data root')
-  assert.ok(text0.includes('MyBrain 正式库'), 'panel shows MyBrain status')
-  assert.ok(text0.includes('No996 Memory Engine'), 'panel shows Memory Engine status')
   assert.ok(text0.includes(seedDoc.title), 'panel lists seed memory')
-  assert.ok(text0.includes('原生每轮自动记忆'), 'M2 native auto-recall section is visible')
-  assert.ok(text0.includes('原生每轮注入 · 在线'), 'native automation status replaces legacy heartbeat wording')
-  assert.equal(text0.includes('自动召回未接入'), false, 'stale not-connected notice is removed')
   await page.screenshot({ path: join(evidenceDir, '01-memories.png') })
   check('real-status-and-list')
 
@@ -202,15 +219,17 @@ try {
   // ---- Create a new memory through the existing saveDocument route --------
   const newTitle = '浏览器新建：朋友圈开场更生活化'
   await page.getByRole('button', { name: '新建记忆', exact: true }).click()
-  await page.waitForTimeout(300)
+  const sheet = page.locator('.wb-sheet[role="dialog"]')
+  await sheet.waitFor({ timeout: 5000 })
   await page.locator('[data-nwm-field="title"]').fill(newTitle)
   await page.locator('[data-nwm-field="body"]').fill('朋友圈开头写具体生活场景，更口语化。')
-  await page.locator('[data-nwm-field="scope"]').selectOption('workspace')
+  await sheet.locator('[data-nwm-field="scope"]').click()
+  await page.locator('.wb-select__menu [data-wb-option="workspace"]').click()
   await page.locator('[data-nwm-field="tags"]').fill('浏览器测试, 写作偏好')
   await page.locator('[data-nwm-field="revisionNote"]').fill('通过官方面板新建')
   await page.locator('[data-nwm-action="save-document"]').click()
   await page.waitForFunction(
-    () => document.querySelector('.nwm-notice')?.textContent?.includes('已新建记忆') ?? false,
+    () => (document.querySelector('[data-workbench-memory-panel]')?.textContent ?? '').includes('已新建记忆'),
     null,
     { timeout: 15_000 },
   )
@@ -229,13 +248,14 @@ try {
 
   // ---- Edit scope personal/workspace -> project through CAS save ----------
   await page.getByRole('button', { name: '编辑 / 改范围' }).click()
-  await page.waitForTimeout(300)
-  await page.locator('[data-nwm-field="scope"]').selectOption('project')
+  await sheet.waitFor({ timeout: 5000 })
+  await sheet.locator('[data-nwm-field="scope"]').click()
+  await page.locator('.wb-select__menu [data-wb-option="project"]').click()
   await page.locator('[data-nwm-field="projectId"]').fill('project_demo_ui')
   await page.locator('[data-nwm-field="revisionNote"]').fill('改为项目作用域')
   await page.locator('[data-nwm-action="save-document"]').click()
   await page.waitForFunction(
-    () => document.querySelector('.nwm-notice')?.textContent?.includes('已保存') ?? false,
+    () => (document.querySelector('[data-workbench-memory-panel]')?.textContent ?? '').includes('已保存'),
     null,
     { timeout: 15_000 },
   )
@@ -258,7 +278,7 @@ try {
   const acceptCard = page.locator('.nwm-proposal').filter({ hasText: '待确认：公众号标题更克制' })
   await acceptCard.locator('[data-nwm-action="accept"]').click()
   await page.waitForFunction(
-    () => document.querySelector('.nwm-notice')?.textContent?.includes('已接受提案') ?? false,
+    () => (document.querySelector('[data-workbench-memory-panel]')?.textContent ?? '').includes('已接受提案'),
     null,
     { timeout: 15_000 },
   )
@@ -266,7 +286,7 @@ try {
   const rejectCard = page.locator('.nwm-proposal').filter({ hasText: '待拒绝：活动文案不要太夸张' })
   await rejectCard.locator('[data-nwm-action="reject"]').click()
   await page.waitForFunction(
-    () => document.querySelector('.nwm-notice')?.textContent?.includes('已拒绝该提案') ?? false,
+    () => (document.querySelector('[data-workbench-memory-panel]')?.textContent ?? '').includes('已拒绝该提案'),
     null,
     { timeout: 15_000 },
   )
@@ -291,7 +311,7 @@ try {
   assert.ok(tracesText.includes('已提供'), 'trace outcome label')
   assert.ok(tracesText.includes(conversationId), 'trace shows conversation id')
   await page.screenshot({ path: join(evidenceDir, '06-traces.png') })
-  await page.locator('.nwm-traces .nwm-link.nwm-mono').first().click()
+  await page.locator('.nwm-traces .wb-link.nwm-mono').first().click()
   await page.locator('[data-nwm-action="lookup-binding"]').click()
   await page.waitForTimeout(800)
   const bindingText = await page.locator('.nwm-traces').innerText()
@@ -299,10 +319,39 @@ try {
   assert.ok(bindingText.includes('通用（未绑定任何范围）'), 'binding query shows empty scope')
   check('traces-and-binding-readonly')
 
+  // ---- Auto-memory settings: official Switch rows + Input + save ----------
+  const autoSettings = page.locator('[data-workbench-memory-auto-settings]').first()
+  await page.waitForFunction(
+    () => !document.querySelector('[data-workbench-memory-auto-settings] [data-nwm-auto-setting="retentionDays"]')?.disabled,
+    null,
+    { timeout: 10_000 },
+  )
+  const aggregateSwitch = autoSettings.locator('[data-nwm-auto-setting="autoAggregate"] [role="switch"]').first()
+  assert.equal(await aggregateSwitch.getAttribute('aria-checked'), 'false', 'autoAggregate switch starts off')
+  await aggregateSwitch.click()
+  await autoSettings.locator('[data-nwm-auto-setting="retentionDays"]').fill('9')
+  await autoSettings.locator('[data-nwm-action="save-auto-settings"]').click()
+  await page.locator('[data-nwm-auto-settings-notice]').first().waitFor({ state: 'visible', timeout: 8000 })
+  assert.ok((await page.locator('[data-nwm-auto-settings-notice]').first().innerText()).includes('自动记忆设置已保存'), 'auto settings save notice shown')
+  const autoPersisted = await page.evaluate(async () => {
+    const res = await fetch('/api/workbench-memory/auto/overview')
+    return res.ok ? res.json() : null
+  })
+  assert.equal(autoPersisted?.settings?.autoAggregate, true, 'autoAggregate persisted via Host')
+  assert.equal(autoPersisted?.settings?.retentionDays, 9, 'retentionDays persisted via Host')
+  check('auto-memory-settings-v3-switch')
+
   // ---- Narrow viewport layout sanity (responsive, still usable) -----------
   await page.setViewportSize({ width: 820, height: 1000 })
   await page.locator('[data-nwm-tab="memories"]').click()
   await page.waitForTimeout(500)
+  const narrowBack = page.locator('[data-nwm-secondary-back]')
+  if (await narrowBack.count()) {
+    await narrowBack.click()
+    await page.locator('.nwm-row').first().waitFor({ timeout: 5000 })
+  }
+  await page.locator('.nwm-row').first().click()
+  await page.locator('[data-nwm-secondary-back]').waitFor({ timeout: 5000 })
   await page.screenshot({ path: join(evidenceDir, '07-narrow.png') })
   check('narrow-viewport-render')
 

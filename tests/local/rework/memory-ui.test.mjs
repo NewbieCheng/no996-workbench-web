@@ -127,7 +127,7 @@ test('overview model: missing fields stay unavailable instead of showing zero or
   assert.equal(realZero.updates.items.length, 0)
 })
 
-test('source and built client: overview-first landing, retained secondary hooks, no legacy name or iframe', async () => {
+test('UI v3 source: shared shell/components, no native form controls or raw colors, retained hooks', async () => {
   const [indexSrc, overviewSrc, modelSrc, css, built] = await Promise.all([
     read('src/client/index.tsx'),
     read('src/client/overview.tsx'),
@@ -141,45 +141,121 @@ test('source and built client: overview-first landing, retained secondary hooks,
   assert.equal(allSource.includes('我的记忆'), false, 'unified name 记忆 kept')
   assert.equal(/<iframe|createElement\(["']iframe["']\)/.test(built), false, 'no iframe')
 
+  // Single v3 page shell: PageShell + PageHeader + PageBody from shared UI.
+  for (const component of [
+    'PageShell',
+    'PageHeader',
+    'PageBody',
+    'SideSheet',
+    'SearchField',
+    'Select',
+    'Input',
+    'TextArea',
+    'Button',
+    'IconButton',
+    'Pressable',
+    'Chip',
+    'Banner',
+    'EmptyState',
+    'InfoHelp',
+    'SkeletonRows',
+  ]) {
+    assert.ok(indexSrc.includes(component), `index uses shared component ${component}`)
+  }
+  assert.ok(overviewSrc.includes('StatsStrip') && overviewSrc.includes('NavRow'), 'overview uses shared StatsStrip + NavRow')
+  assert.ok(overviewSrc.includes('type HeaderTab') && overviewSrc.includes('MEMORY_TABS'), 'shared HeaderTab tab config exported')
+  for (const tab of ['overview', 'memories', 'proposals', 'traces', 'settings']) {
+    assert.ok(overviewSrc.includes(`'data-nwm-tab': '${tab}'`), `top-level tab ${tab} carried by data-nwm-tab`)
+  }
+  assert.ok(indexSrc.includes('tabs={showTabs ? MEMORY_TABS : undefined}') && indexSrc.includes('<PageHeader'), 'PageHeader owns the unified header')
+  assert.ok(indexSrc.includes('title="记忆"'), 'page title is 记忆')
+  assert.equal(indexSrc.includes('MemorySecondaryHeader'), false, 'old secondary header removed')
+  assert.equal(indexSrc.includes('SelectField'), false, 'old SelectField removed in favour of shared Select')
+
+  // No native form controls/buttons in page TSX (shared components or Pressable only).
+  for (const [name, source] of [['index.tsx', indexSrc], ['overview.tsx', overviewSrc]]) {
+    assert.equal(/<\s*(select|option|input|textarea|button)\b/.test(source), false, `${name} has no native select/option/input/textarea/button tags`)
+  }
+  // No raw colors in TSX/CSS and no legacy footer / custom header classes.
+  const rawColor = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/
+  for (const [name, source] of [['index.tsx', indexSrc], ['overview.tsx', overviewSrc], ['panel.css', css]]) {
+    assert.equal(rawColor.test(source), false, `${name} uses shared --wb-* tokens only (no raw hex/rgb/hsl)`)
+  }
+  for (const legacy of ['nwm-frame', 'nwm-footer', 'nwm-page-head', 'wb-header']) {
+    assert.equal(`${indexSrc}\n${overviewSrc}\n${css}`.includes(legacy), false, `legacy ${legacy} removed from source/styles`)
+  }
+
+  // Overview: StatsStrip counters and NavRow category / updates rows keep their hooks.
   for (const hook of [
     'data-nwm-overview',
-    'data-nwm-stat="entries"',
-    'data-nwm-stat="cases"',
-    'data-nwm-stat="pending"',
-    'data-nwm-category={category.key}',
-    'data-nwm-entry="updates"',
-    'data-nwm-action="new-memory"',
-    'data-nwm-action="setup-root"',
-    '设置记忆位置',
-    'data-nwm-secondary-back',
+    "'data-nwm-stat': 'entries'",
+    "'data-nwm-stat': 'pending'",
+    "'data-nwm-stat': 'cases'",
+    "'data-nwm-category': category.key",
+    "'data-nwm-entry': 'updates'",
+    'data-nwm-overview-empty',
   ]) {
-    assert.ok(overviewSrc.includes(hook) || indexSrc.includes(hook), `source carries ${hook}`)
+    assert.ok(overviewSrc.includes(hook), `overview source carries ${hook}`)
   }
-  assert.ok(overviewSrc.includes('model.caseStat.available ?'), 'case overview card is conditional on real marker support')
+  assert.ok(overviewSrc.includes('model.caseStat.available'), 'case overview card is conditional on real marker support')
+  assert.ok(overviewSrc.includes('data-nwm-action="setup-root"') && overviewSrc.includes('设置记忆位置'), 'unconfigured guide primary action kept')
+  assert.ok(overviewSrc.includes('data-nwm-overview-error-state') && overviewSrc.includes('data-nwm-overview-retry'), 'error view kept')
+  assert.ok(overviewSrc.includes('data-nwm-overview-loading') && overviewSrc.includes('Skeleton'), 'loading skeleton kept')
   assert.ok(indexSrc.includes('model={overviewModel}'), 'overview renders the derived model rather than literals')
-  assert.ok(indexSrc.includes("event.key !== 'Escape'"), 'Escape handler present for secondary/setup focus return')
-  assert.ok(indexSrc.includes('dataField="category"'), 'category filter retained through shared SelectField (emits data-nwm-field="category")')
+  assert.ok(indexSrc.includes("event.key !== 'Escape'"), 'Escape handler present for setup/detail key handling')
+  assert.ok(indexSrc.includes("'data-nwm-field': 'category'") && indexSrc.includes("'data-nwm-field': 'scope'") && indexSrc.includes("'data-nwm-field': 'status'"), 'toolbar Select triggers carry data-nwm-field hooks')
+  assert.ok(indexSrc.includes("inputData={{ 'data-nwm-field': 'search' }}"), 'SearchField carries data-nwm-field=search')
   assert.ok(indexSrc.includes("{ value: 'uncategorized', label: '未分类' }"), 'uncategorized memories remain findable')
-  // Existing features stay in secondary screens.
+  assert.ok(indexSrc.includes('triggerData={{ \'data-nwm-field\': \'scope\' }}'), 'editor scope Select keeps data-nwm-field=scope')
+  assert.ok(indexSrc.includes('data-nwm-action="new-memory"') && indexSrc.includes('data-nwm-action="setup-root"'), 'overview entry actions kept in the panel')
+  assert.ok(indexSrc.includes('data-nwm-action="save-document"') && indexSrc.includes('<SideSheet'), 'create/edit uses SideSheet + save action')
+
+  // Existing features stay in their new tab locations.
   for (const retained of [
-    'data-nwm-field="search"',
+    'data-nwm-field="title"',
+    'data-nwm-field="body"',
     'data-nwm-action="accept"',
     'data-nwm-action="reject"',
     '版本历史',
     'data-nwm-action="save-auto-settings"',
     'data-workbench-memory-auto',
     'data-nwm-action="lookup-binding"',
+    'data-workbench-memory-panel',
+    'data-workbench-memory-summary',
+    'data-workbench-memory-toggle',
+    'data-nwm-side-action="pause"',
+    'data-nwm-side-control="aggregate"',
+    'data-nwm-root-source',
+    'data-nwm-secondary-back',
+    "'data-nwm-open-settings': ''",
   ]) {
-    assert.ok(indexSrc.includes(retained), `retained secondary feature: ${retained}`)
+    assert.ok(indexSrc.includes(retained) || overviewSrc.includes(retained), `retained secondary feature: ${retained}`)
   }
+  assert.ok(overviewSrc.includes('data-workbench-memory-panel') === false, 'root hook lives on the single MemoryPanel PageShell')
+  assert.ok(indexSrc.includes('data-workbench-memory-panel=""'), 'root PageShell carries data-workbench-memory-panel')
+  assert.ok(indexSrc.includes('PageBody') && indexSrc.includes('id={`nwm-panel-${effectiveTab}`}'), 'active panel id follows nwm-panel-<key>')
   // Overview source must not embed the sample figures from the design sketch.
   assert.equal(/\b48\b|\b26\b/.test(overviewSrc), false, 'no sample overview figures hardcoded')
-  assert.ok(css.includes('.nwm-frame--overview') && css.includes('@container') && css.includes('.nwm-ov-row'), 'overview responsive CSS present')
-  assert.ok(css.includes('min-height: 60px'), 'row height follows compact ~60px rhythm')
+  assert.ok(css.includes('.nwm-row') && css.includes('.nwm-detail') && css.includes('.nwm-workspace') && css.includes('@media (max-width: 960px)'), 'v3 responsive workspace CSS present')
+  assert.ok(css.includes('var(--wb-accent)') && css.includes('var(--wb-active)'), 'selected row uses accent token + warm active background')
+  assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'), 'reduced motion handled')
   assert.equal(/(^|\n)\s*body\s*\{/.test(css), false, 'CSS stays scoped')
 
-  for (const marker of ['data-nwm-overview', 'data-nwm-stat', 'data-nwm-category', 'data-nwm-entry="updates"', '设置记忆位置', '未分类']) {
+  for (const marker of [
+    'data-workbench-memory-panel',
+    'data-nwm-overview',
+    'data-nwm-stat="entries"',
+    'data-nwm-category',
+    'data-nwm-entry="updates"',
+    'data-nwm-tab="overview"',
+    'data-nwm-tab="settings"',
+    'data-nwm-field="search"',
+    'data-nwm-action="new-memory"',
+    '设置记忆位置',
+    '未分类',
+  ]) {
     assert.ok(clientAttr.includes(marker), `built client carries ${marker}`)
   }
   assert.equal(decoded.includes('我的记忆'), false, 'built client has no legacy name')
+  assert.equal(decoded.includes('SelectField'), false, 'built client no longer references removed SelectField')
 })

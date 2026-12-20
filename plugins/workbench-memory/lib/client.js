@@ -31,44 +31,2290 @@ var import_react2 = require("react");
 var import_dsh_client_ui_primitives3 = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // plugins/workbench-memory/src/client/panel.css
-var panel_default = "/* No996 Workbench Memory \u2014 \u8BB0\u5FC6. Selectors are scoped under .nwm-root,\n * .nwm-side or .nwm-input (each carries .wb-ui for the shared workbench UI\n * variables and classes). Shared tokens/atoms come from\n * shared/workbench-ui/client/tokens.css, injected before this file.\n * Plain tokens only; no global element/root overrides. */\n\n/* ------------------------------- page shell ------------------------------ */\n\n.nwm-root {\n  box-sizing: border-box;\n  height: 100%;\n  min-height: 0;\n  overflow: auto;\n  background: var(--wb-bg);\n  color: var(--wb-fg);\n  font-family: inherit;\n  font-size: var(--wb-fs-base);\n  line-height: var(--wb-line);\n}\n\n.nwm-root *,\n.nwm-root *::before,\n.nwm-root *::after,\n.nwm-side *,\n.nwm-side *::before,\n.nwm-side *::after,\n.nwm-input *,\n.nwm-input *::before,\n.nwm-input *::after {\n  box-sizing: border-box;\n}\n\n.nwm-root :where(button, input, select, textarea),\n.nwm-side :where(button, input, select, textarea) {\n  font: inherit;\n  color: inherit;\n}\n\n.nwm-frame {\n  width: 100%;\n  max-width: 1200px;\n  margin: 0 auto;\n  padding: 18px clamp(12px, 2.2vw, 28px) 28px;\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n}\n\n.nwm-frame--overview {\n  width: 100%;\n  max-width: 880px;\n  margin: 0 auto;\n  padding: 22px clamp(14px, 2.4vw, 30px) 32px;\n  gap: 16px;\n}\n\n.nwm-eyebrow {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-weight: 500;\n  letter-spacing: 0.02em;\n}\n\n.nwm-muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-mono {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11.5px;\n}\n\n.nwm-root code,\n.nwm-side code {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11.5px;\n}\n\n.nwm-spinner {\n  width: 15px;\n  height: 15px;\n  border-radius: 50%;\n  border: 2px solid color-mix(in srgb, var(--wb-accent) 25%, transparent);\n  border-top-color: var(--wb-accent);\n  display: inline-block;\n  flex: none;\n  animation: nwm-spin 0.8s linear infinite;\n}\n\n.nwm-spinner--sm {\n  width: 12px;\n  height: 12px;\n  border-width: 2px;\n}\n\n@keyframes nwm-spin {\n  to {\n    transform: rotate(360deg);\n  }\n}\n\n/* ------------------------------ page headers ----------------------------- */\n\n.nwm-page-head,\n.nwm-sub-head {\n  min-width: 0;\n}\n\n.nwm-page-head .wb-header__subtitle,\n.nwm-sub-head .wb-header__subtitle {\n  flex: 0 1 auto;\n}\n\n.nwm-sub-head .wb-header__left {\n  flex-wrap: nowrap;\n}\n\n@media (max-width: 640px) {\n  .nwm-sub-head .wb-header__left {\n    flex-wrap: wrap;\n  }\n}\n\n/* -------------------------- overview-first \u8BB0\u5FC6 --------------------------- */\n\n.nwm-overview {\n  container-type: inline-size;\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n  width: 100%;\n}\n\n.nwm-overview--wide {\n  max-width: none;\n}\n\n.nwm-ov-stats {\n  display: grid;\n  grid-auto-flow: column;\n  grid-auto-columns: minmax(0, 1fr);\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-ov-stat {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2px;\n  min-width: 0;\n  padding: 14px 16px;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  color: var(--wb-fg);\n  text-align: left;\n  cursor: pointer;\n  font: inherit;\n  transition: background 0.12s ease;\n}\n\n.nwm-ov-stat + .nwm-ov-stat {\n  border-left: 1px solid var(--wb-border);\n}\n\n.nwm-ov-stat:hover:not(:disabled) {\n  background: var(--wb-hover);\n}\n\n.nwm-ov-stat:disabled {\n  cursor: default;\n  opacity: 0.6;\n}\n\n.nwm-ov-stat__value {\n  font-size: 24px;\n  font-weight: 650;\n  line-height: 1.15;\n  letter-spacing: -0.01em;\n  font-variant-numeric: tabular-nums;\n  color: var(--wb-fg);\n}\n\n.nwm-ov-stat__label {\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  color: var(--wb-fg);\n}\n\n.nwm-ov-stat__hint {\n  font-size: var(--wb-fs-xs);\n  line-height: 1.45;\n  color: var(--wb-muted);\n  overflow-wrap: anywhere;\n}\n\n.nwm-ov-empty-hint {\n  margin: 0;\n  padding: 9px 12px;\n  border-radius: 8px;\n  border: 1px solid var(--wb-border);\n  background: var(--wb-surface);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-ov-rows {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-ov-rows > li {\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-ov-row {\n  display: grid;\n  grid-template-columns: 24px minmax(0, 1fr) auto;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 60px;\n  padding: 10px 4px;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  color: var(--wb-fg);\n  text-align: left;\n  cursor: pointer;\n  font: inherit;\n  transition: background 0.12s ease;\n}\n\n.nwm-ov-row:hover {\n  background: var(--wb-hover);\n}\n\n.nwm-ov-row__icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  color: var(--wb-fg-2);\n  flex: none;\n}\n\n.nwm-ov-row:hover .nwm-ov-row__icon {\n  color: var(--wb-fg);\n}\n\n.nwm-ov-row__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 0;\n}\n\n.nwm-ov-row__name {\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  color: var(--wb-fg);\n}\n\n.nwm-ov-row__desc {\n  font-size: var(--wb-fs-sm);\n  color: var(--wb-muted);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nwm-ov-row__meta {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--wb-muted);\n  flex: none;\n}\n\n.nwm-ov-row__count {\n  font-size: var(--wb-fs-sm);\n  color: var(--wb-fg-2);\n  min-width: 18px;\n  text-align: right;\n}\n\n.nwm-ov-row__chevron {\n  color: var(--wb-muted);\n}\n\n.nwm-ov-state {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-ov-state__text {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-ov-state__title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n}\n\n@container (max-width: 460px) {\n  .nwm-ov-stat {\n    padding: 12px 12px;\n  }\n\n  .nwm-ov-stat__value {\n    font-size: 22px;\n  }\n\n  .nwm-ov-row {\n    grid-template-columns: 24px minmax(0, 1fr) auto;\n    gap: 10px;\n    padding: 9px 2px;\n  }\n}\n\n@container (max-width: 350px) {\n  .nwm-ov-stats {\n    grid-auto-flow: row;\n    grid-auto-columns: auto;\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-ov-stat + .nwm-ov-stat {\n    border-left: 0;\n    border-top: 1px solid var(--wb-border);\n  }\n}\n\n/* ------------------------------ shared cards ----------------------------- */\n\n.nwm-setup,\n.nwm-panel,\n.nwm-status__card,\n.nwm-list,\n.nwm-detail {\n  border-radius: 10px;\n  box-shadow: none;\n}\n\n.nwm-panel {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px 18px 18px;\n  min-width: 0;\n}\n\n.nwm-panel__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-panel__head > div {\n  min-width: 0;\n}\n\n.nwm-panel__head h2 {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nwm-panel__head p {\n  margin: 3px 0 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  max-width: 76ch;\n}\n\n/* ------------------------------- settings -------------------------------- */\n\n.nwm-status {\n  display: grid;\n  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);\n  gap: 12px;\n}\n\n.nwm-status__card {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 13px 15px;\n  min-width: 0;\n}\n\n.nwm-status__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-status__label {\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.nwm-path {\n  display: block;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  padding: 5px 8px;\n  border-radius: 7px;\n  background: var(--wb-surface-2);\n  border: 1px solid var(--wb-border);\n}\n\n.nwm-status__meta {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-status__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  font-size: 11.5px;\n}\n\n.nwm-stats {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 14px;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-stats b {\n  color: var(--wb-fg);\n  font-weight: 650;\n  font-size: var(--wb-fs-md);\n  margin-right: 2px;\n}\n\n.nwm-pills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.nwm-honest {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 10px 12px;\n  border-radius: 10px;\n  background: var(--wb-warn-soft);\n  border: 1px solid color-mix(in srgb, var(--wb-warn) 24%, transparent);\n  color: color-mix(in srgb, var(--wb-fg) 80%, var(--wb-warn));\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-honest strong {\n  flex: none;\n  font-weight: 600;\n  color: var(--wb-warn);\n}\n\n.nwm-footer {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 16px;\n  justify-content: space-between;\n  padding-top: 12px;\n  border-top: 1px solid var(--wb-border);\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n/* ------------------------------ setup view ------------------------------- */\n\n.nwm-setup {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px 18px 18px;\n  min-width: 0;\n}\n\n.nwm-setup__head {\n  min-width: 0;\n}\n\n.nwm-setup__text {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-base);\n  line-height: 1.65;\n  max-width: 80ch;\n}\n\n.nwm-setup__form {\n  margin-top: 2px;\n}\n\n/* ------------------------------- workspace ------------------------------- */\n\n.nwm-memories,\n.nwm-proposals,\n.nwm-traces {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nwm-toolbar {\n  min-width: 0;\n}\n\n.nwm-tab-note {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-weight: 400;\n}\n\n.nwm-empty-stage .wb-skeleton-rows {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.nwm-scope-help {\n  align-self: center;\n  flex: none;\n}\n\n.nwm-scope-help .wb-help > summary {\n  width: 28px;\n  height: 28px;\n}\n\n.nwm-chip-clear {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 14px;\n  height: 14px;\n  margin-left: 1px;\n  padding: 0;\n  border: 0;\n  border-radius: 3px;\n  background: transparent;\n  color: inherit;\n  cursor: pointer;\n  opacity: 0.72;\n}\n\n.nwm-chip-clear:hover {\n  opacity: 1;\n  background: color-mix(in srgb, currentColor 14%, transparent);\n}\n\n.nwm-list__head {\n  padding: 0 2px;\n  min-width: 0;\n}\n\n.nwm-list-mode {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.nwm-clear-filters {\n  font-size: var(--wb-fs-sm);\n  flex: none;\n}\n\n.nwm-workspace {\n  display: grid;\n  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);\n  gap: 14px;\n  align-items: start;\n  min-width: 0;\n}\n\n.nwm-workspace--narrow {\n  grid-template-columns: minmax(0, 1fr);\n}\n\n.nwm-workspace--detail-only {\n  grid-template-columns: minmax(0, 1fr);\n}\n\n.nwm-workspace--empty {\n  display: flex;\n  flex-direction: column;\n  align-items: stretch;\n  justify-content: center;\n  min-height: 260px;\n}\n\n.nwm-workspace--empty .wb-empty {\n  padding: 44px 20px;\n}\n\n.nwm-empty-stage {\n  width: 100%;\n  max-width: 520px;\n  margin: 0 auto;\n  padding: 24px 8px;\n}\n\n.nwm-list {\n  display: flex;\n  flex-direction: column;\n  max-height: calc(100vh - 210px);\n  min-height: 420px;\n  overflow: hidden;\n  min-width: 0;\n}\n\n.nwm-list__items {\n  list-style: none;\n  margin: 0;\n  padding: 6px;\n  overflow: auto;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.nwm-row {\n  width: 100%;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  text-align: left;\n  padding: 10px 11px;\n  border-radius: 8px;\n  border: 1px solid transparent;\n  background: transparent;\n  cursor: pointer;\n  transition: background 0.12s ease, border-color 0.12s ease;\n}\n\n.nwm-row:hover {\n  background: var(--wb-hover);\n}\n\n.nwm-row.is-active {\n  background: var(--wb-accent-soft);\n  border-color: color-mix(in srgb, var(--wb-accent) 26%, transparent);\n}\n\n.nwm-row:focus-visible {\n  outline: 2px solid var(--wb-focus);\n  outline-offset: -2px;\n}\n\n.nwm-row__top {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n.nwm-row__title {\n  font-weight: 600;\n  font-size: var(--wb-fs-base);\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nwm-row__rev {\n  flex: none;\n  font-size: var(--wb-fs-xs);\n  color: var(--wb-muted);\n  font-variant-numeric: tabular-nums;\n  padding-top: 1px;\n}\n\n.nwm-row__badges {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n}\n\n.nwm-row__snippet {\n  font-size: var(--wb-fs-sm);\n  color: var(--wb-fg-2);\n  display: -webkit-box;\n  -webkit-line-clamp: 2;\n  -webkit-box-orient: vertical;\n  overflow: hidden;\n  overflow-wrap: anywhere;\n}\n\n.nwm-row__foot {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  font-size: var(--wb-fs-xs);\n  color: var(--wb-muted);\n}\n\n.nwm-row__match {\n  color: var(--wb-fg-2);\n}\n\n/* -------------------------------- detail --------------------------------- */\n\n.nwm-detail {\n  padding: 16px 18px 20px;\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-height: 420px;\n  min-width: 0;\n}\n\n.nwm-detail__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-detail__title {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-detail__head h2 {\n  margin: 2px 0 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-lg);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nwm-detail__actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.nwm-detail__badges {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n}\n\n.nwm-editor {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nwm-form {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 10px 12px;\n  min-width: 0;\n}\n\n.nwm-field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-field > span {\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  font-weight: 500;\n}\n\n.nwm-field--wide {\n  grid-column: 1 / -1;\n}\n\n.nwm-field input,\n.nwm-field select,\n.nwm-field textarea,\n.nwm-binding-form input {\n  width: 100%;\n  min-width: 0;\n  height: 32px;\n  padding: 0 9px;\n  border: 1px solid var(--wb-border-strong);\n  border-radius: 7px;\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  outline: none;\n}\n\n.nwm-field textarea {\n  height: auto;\n  padding: 8px 9px;\n  line-height: 1.6;\n  resize: vertical;\n}\n\n.nwm-field input:focus,\n.nwm-field select:focus,\n.nwm-field textarea:focus,\n.nwm-binding-form input:focus {\n  border-color: var(--wb-accent);\n  outline: 2px solid color-mix(in srgb, var(--wb-focus) 35%, transparent);\n  outline-offset: -1px;\n}\n\n.nwm-field input:disabled,\n.nwm-field textarea:disabled,\n.nwm-field select:disabled {\n  opacity: 0.55;\n}\n\n.nwm-field input[readonly] {\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n}\n\n.nwm-field .wb-select {\n  width: 100%;\n  height: 32px;\n}\n\n.nwm-field .wb-select select {\n  flex: 1 1 auto;\n  width: 100%;\n  max-width: none;\n}\n\n.nwm-field .wb-select__label {\n  display: none;\n}\n\n.nwm-form__actions {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-form__actions .nwm-muted {\n  flex: 1 1 240px;\n}\n\n/* ----------------------------- detail content ---------------------------- */\n\n.nwm-kv {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px 16px;\n  margin: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface);\n  min-width: 0;\n}\n\n.nwm-kv--compact {\n  gap: 4px 12px;\n  padding: 8px 10px;\n}\n\n.nwm-kv > div {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 0;\n}\n\n.nwm-kv__wide {\n  grid-column: 1 / -1;\n}\n\n.nwm-kv dt {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.nwm-kv dd {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-tags {\n  display: inline-flex;\n  flex-wrap: wrap;\n  gap: 4px;\n}\n\n.nwm-tag {\n  display: inline-flex;\n  align-items: center;\n  height: 20px;\n  padding: 0 6px;\n  border-radius: 4px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-xs);\n}\n\n.nwm-body h3,\n.nwm-sources h3,\n.nwm-history h3 {\n  margin: 0 0 6px;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.nwm-body pre,\n.nwm-history__body,\n.nwm-proposal__body pre,\n.nwm-diff pre {\n  margin: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-body pre {\n  background: var(--wb-bg);\n}\n\n.nwm-sources {\n  min-width: 0;\n}\n\n.nwm-sources ul {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.nwm-sources li {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  flex-wrap: wrap;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-history {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding-top: 10px;\n  border-top: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-history__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-history__head h3 {\n  margin: 0;\n}\n\n.nwm-history ol {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.nwm-history li {\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-history li:last-child {\n  border-bottom: 0;\n}\n\n.nwm-history summary {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  padding: 5px 0;\n  cursor: pointer;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-history__rev {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  color: var(--wb-fg-2);\n}\n\n.nwm-history__title {\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-history__note {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  overflow-wrap: anywhere;\n}\n\n.nwm-history__body {\n  margin: 2px 0 8px;\n}\n\n/* ------------------------------- proposals ------------------------------- */\n\n.nwm-proposal-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.nwm-proposal {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 12px 14px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface);\n  min-width: 0;\n}\n\n.nwm-proposal__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n}\n\n.nwm-proposal__head h3 {\n  margin: 2px 0 0;\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nwm-proposal__meta {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 12px;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.nwm-proposal__rationale {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  overflow-wrap: anywhere;\n}\n\n.nwm-quote {\n  margin: 0;\n  padding: 8px 10px;\n  border-left: 2px solid var(--wb-border-strong);\n  border-radius: 0 6px 6px 0;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  overflow-wrap: anywhere;\n}\n\n.nwm-quote span {\n  display: block;\n  margin-bottom: 2px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.nwm-proposal__body {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.nwm-diff {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n\n.nwm-diff__row {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.nwm-diff__field {\n  color: var(--wb-muted);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n}\n\n.nwm-diff__cols {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n}\n\n.nwm-diff__cols > div {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n\n.nwm-diff__label {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.nwm-diff__before {\n  border-left: 2px solid color-mix(in srgb, var(--wb-danger) 45%, transparent);\n}\n\n.nwm-diff__after {\n  border-left: 2px solid color-mix(in srgb, var(--wb-ok) 45%, transparent);\n}\n\n.nwm-proposal__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding-top: 8px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-btn-danger {\n  color: var(--wb-danger) !important;\n  box-shadow: inset 0 0 0 var(--dsh-hairline-width, 0.5px) color-mix(in srgb, var(--wb-danger) 40%, transparent) !important;\n}\n\n.nwm-reviewed {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-reviewed li {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  padding: 8px 0;\n  border-bottom: 1px solid var(--wb-border);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-reviewed li:last-child {\n  border-bottom: 0;\n}\n\n.nwm-reviewed__title {\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n/* --------------------------------- traces -------------------------------- */\n\n.nwm-trace-total {\n  margin: 0;\n  font-size: 11.5px;\n}\n\n.nwm-trace-list,\n.nwm-auto-turn-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.nwm-trace,\n.nwm-auto-turn {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 11px 13px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface);\n  min-width: 0;\n}\n\n.nwm-trace.is-intent-target,\n.nwm-auto-turn.is-intent-target {\n  border-color: color-mix(in srgb, var(--wb-accent) 45%, transparent);\n  background: color-mix(in srgb, var(--wb-accent) 4%, var(--wb-surface));\n}\n\n.nwm-trace__head,\n.nwm-auto-turn__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-trace__id {\n  color: var(--wb-muted);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  word-break: break-all;\n}\n\n.nwm-auto-turn__ids {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  color: var(--wb-muted);\n  font-size: 11px;\n}\n\n.nwm-auto-turn__facts {\n  background: var(--wb-bg);\n}\n\n.nwm-auto-turn__aggregate {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-turn__aggregate-label {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-trace-items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n}\n\n.nwm-trace-items li {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-trace-reasons {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-trace-empty {\n  margin: 0;\n}\n\n.nwm-binding-form {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-binding-form input {\n  flex: 1 1 240px;\n  width: auto;\n}\n\n/* --------------------------- native auto evidence ------------------------ */\n\n.nwm-auto-chain {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-chain__step {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 7px;\n  border-radius: 6px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  line-height: 1.6;\n  white-space: nowrap;\n}\n\n.nwm-auto-chain__step b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-auto-chain__step--assembled {\n  color: var(--wb-fg);\n}\n\n.nwm-auto-chain__step--carried,\n.nwm-auto-chain__step--referenced {\n  background: var(--wb-ok-soft);\n  color: var(--wb-ok);\n}\n\n.nwm-auto-chain__step--carried b,\n.nwm-auto-chain__step--referenced b {\n  color: var(--wb-ok);\n}\n\n.nwm-auto-chain__arrow {\n  color: var(--wb-muted);\n  font-size: 11px;\n}\n\n.nwm-auto-items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.nwm-auto-item {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  padding: 8px 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface);\n  min-width: 0;\n}\n\n.nwm-auto-item__head {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.nwm-auto-item__title {\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-item__meta {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  color: var(--wb-muted);\n  font-size: 11px;\n}\n\n.nwm-auto-code,\n.nwm-auto-item__id {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  color: var(--wb-muted);\n}\n\n.nwm-auto-muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.nwm-auto-empty-line {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-reason {\n  padding: 7px 10px;\n  border-radius: 7px;\n  border: 1px solid var(--wb-border);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-auto-reason--warn {\n  border-color: color-mix(in srgb, var(--wb-warn) 28%, transparent);\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n}\n\n.nwm-auto-reason--danger {\n  border-color: color-mix(in srgb, var(--wb-danger) 28%, transparent);\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n}\n\n.nwm-auto-reason--muted {\n  color: var(--wb-muted);\n}\n\n.nwm-auto-aggregate {\n  display: inline-flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: 11.5px;\n}\n\n.nwm-auto-panel .wb-banner,\n.nwm-panel .wb-banner {\n  margin: 0;\n}\n\n.nwm-auto-policy {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface-2);\n  min-width: 0;\n}\n\n.nwm-auto-policy__badges {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.nwm-auto-form {\n  display: flex;\n  flex-direction: column;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  overflow: hidden;\n  background: var(--wb-surface);\n}\n\n.nwm-auto-check,\n.nwm-auto-field {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 11px 12px;\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-auto-check:last-child,\n.nwm-auto-field:last-child {\n  border-bottom: 0;\n}\n\n.nwm-auto-field {\n  align-items: center;\n  justify-content: space-between;\n}\n\n.nwm-auto-check input[type='checkbox'] {\n  flex: none;\n  width: 16px;\n  height: 16px;\n  margin: 2px 0 0;\n  accent-color: var(--wb-accent);\n  cursor: pointer;\n}\n\n.nwm-auto-check > span,\n.nwm-auto-field > span {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.nwm-auto-check b,\n.nwm-auto-field b {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-auto-check small,\n.nwm-auto-field small {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-check input[type='checkbox']:disabled,\n.nwm-auto-field input[type='number']:disabled {\n  cursor: not-allowed;\n  opacity: 0.55;\n}\n\n.nwm-auto-field input[type='number'] {\n  flex: none;\n  width: 88px;\n  height: 32px;\n  padding: 0 8px;\n  border: 1px solid var(--wb-border-strong);\n  border-radius: 7px;\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n}\n\n.nwm-auto-field input[type='number']:focus {\n  border-color: var(--wb-accent);\n  outline: 2px solid color-mix(in srgb, var(--wb-focus) 35%, transparent);\n  outline-offset: -1px;\n}\n\n.nwm-auto-form__actions {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-form__actions .nwm-muted {\n  flex: 1 1 240px;\n}\n\n/* -------------------- conversation session panel summary ----------------- */\n\n.nwm-side {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: var(--wb-line);\n  min-width: 0;\n}\n\n.nwm-side__loading {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 12px 2px;\n  color: var(--wb-muted);\n  font-size: 12px;\n}\n\n.nwm-side__empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  padding: 4px 0 10px;\n}\n\n.nwm-side__empty-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-side__chain-status {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding: 0 0 10px;\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-side__block {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 10px 0;\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-side__label {\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n  font-weight: 600;\n  letter-spacing: 0.01em;\n}\n\n.nwm-side__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n}\n\n.nwm-side__muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__warn {\n  padding: 7px 9px;\n  border-radius: 7px;\n  border: 1px solid color-mix(in srgb, var(--wb-warn) 28%, transparent);\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__error {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  padding: 7px 9px;\n  border-radius: 7px;\n  border: 1px solid color-mix(in srgb, var(--wb-danger) 28%, transparent);\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__error p {\n  margin: 0;\n  flex: 1 1 160px;\n}\n\n.nwm-side__row {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.nwm-side__row > span:first-child {\n  flex: none;\n  color: var(--wb-muted);\n}\n\n.nwm-side__row > span:last-child {\n  min-width: 0;\n  text-align: right;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__footnote {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__stats {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 12px;\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n}\n\n.nwm-side__stats b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-side__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.nwm-side__items li {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  padding: 7px 9px;\n  border: 1px solid var(--wb-border);\n  border-radius: 7px;\n  background: var(--wb-surface);\n  min-width: 0;\n}\n\n.nwm-side__item-title {\n  font-size: 12px;\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__reason {\n  font-size: 11.5px;\n  color: var(--wb-fg-2);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__pause {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-side__actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  padding-top: 10px;\n}\n\n.nwm-auto-note__row {\n  display: flex;\n  gap: 6px;\n  min-width: 0;\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.nwm-auto-note__key {\n  flex: none;\n  min-width: 2.8em;\n  color: var(--wb-muted);\n}\n\n.nwm-auto-note__row > span:last-child {\n  min-width: 0;\n  color: var(--wb-fg);\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__switch {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 24px;\n  align-self: flex-start;\n  color: var(--wb-fg);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n.nwm-side .nwm-side__switch input[type='checkbox'] {\n  appearance: none;\n  -webkit-appearance: none;\n  position: relative;\n  flex: none;\n  width: 30px;\n  height: 18px;\n  margin: 0;\n  border-radius: 999px;\n  background: var(--wb-border-strong);\n  cursor: pointer;\n  transition: background 0.12s ease;\n}\n\n.nwm-side .nwm-side__switch input[type='checkbox']::after {\n  content: '';\n  position: absolute;\n  top: 2px;\n  left: 2px;\n  width: 14px;\n  height: 14px;\n  border-radius: 50%;\n  background: #fff;\n  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);\n  transition: transform 0.12s ease;\n}\n\n.nwm-side .nwm-side__switch input[type='checkbox']:checked {\n  background: var(--wb-accent);\n}\n\n.nwm-side .nwm-side__switch input[type='checkbox']:checked::after {\n  transform: translateX(12px);\n}\n\n.nwm-side .nwm-side__switch input[type='checkbox']:focus-visible {\n  outline: 2px solid var(--wb-focus);\n  outline-offset: 2px;\n}\n\n.nwm-side .nwm-side__switch input[type='checkbox']:disabled {\n  cursor: not-allowed;\n  opacity: 0.5;\n}\n\n.nwm-side__legacy {\n  min-width: 0;\n  padding: 8px 0;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-side__legacy > summary {\n  cursor: pointer;\n  user-select: none;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  font-weight: 500;\n}\n\n.nwm-side__legacy > summary:focus-visible {\n  outline: 2px solid var(--wb-focus);\n  outline-offset: 2px;\n  border-radius: 4px;\n}\n\n.nwm-side__legacy-body {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding-top: 6px;\n  min-width: 0;\n}\n\n.nwm-side__restore-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n/* -------------------- composer input row: session toggle ----------------- */\n\n.nwm-input {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 100%;\n  vertical-align: middle;\n  font-family: inherit;\n}\n\n.nwm-input__toggle {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  box-sizing: border-box;\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 116px;\n  height: 28px;\n  padding: 0 9px;\n  border-radius: 999px;\n  border: 1px solid var(--wb-border);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-family: inherit;\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1;\n  white-space: nowrap;\n  cursor: pointer;\n  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;\n}\n\n.nwm-input__toggle:hover:not(:disabled) {\n  background: var(--wb-hover);\n  color: var(--wb-fg);\n}\n\n.nwm-input__toggle:focus-visible {\n  outline: 2px solid var(--wb-focus);\n  outline-offset: 1px;\n}\n\n.nwm-input__toggle:disabled {\n  cursor: not-allowed;\n  opacity: 0.64;\n}\n\n.nwm-input__toggle.is-paused {\n  color: var(--wb-warn);\n  border-color: color-mix(in srgb, var(--wb-warn) 32%, transparent);\n  background: var(--wb-warn-soft);\n}\n\n.nwm-input__toggle.is-error {\n  color: var(--wb-danger);\n}\n\n.nwm-input__dot {\n  flex: none;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--wb-ok);\n}\n\n.nwm-input__toggle.is-paused .nwm-input__dot {\n  background: var(--wb-warn);\n}\n\n.nwm-input__toggle.is-off .nwm-input__dot {\n  background: var(--wb-muted);\n}\n\n.nwm-input__label {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-input__pending {\n  flex: none;\n  font-size: 10px;\n  opacity: 0.8;\n}\n\n.nwm-input__error {\n  flex: none;\n  font-size: 11px;\n  line-height: 1;\n  color: var(--wb-danger);\n}\n\n/* ------------------------------- responsive ------------------------------ */\n\n@media (max-width: 1120px) {\n  .nwm-status {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n\n  .nwm-status__card--root {\n    grid-column: 1 / -1;\n  }\n}\n\n@media (max-width: 900px) {\n  .nwm-workspace {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-list {\n    max-height: 420px;\n    min-height: 0;\n  }\n\n  .nwm-detail {\n    min-height: 320px;\n  }\n}\n\n@media (max-width: 640px) {\n  .nwm-frame,\n  .nwm-frame--overview {\n    padding: 14px 12px 24px;\n    gap: 12px;\n  }\n\n  .nwm-status {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-form,\n  .nwm-kv,\n  .nwm-diff__cols {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-auto-field {\n    flex-wrap: wrap;\n  }\n\n  .nwm-root .nwm-auto-turn__facts.nwm-kv--compact {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n\n  .nwm-detail,\n  .nwm-panel,\n  .nwm-setup {\n    padding: 14px;\n  }\n}\n\n@media (max-width: 420px) {\n  .nwm-input__toggle {\n    max-width: 98px;\n    padding: 0 7px;\n    font-size: 11px;\n  }\n\n  .nwm-input__dot {\n    display: none;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .nwm-spinner {\n    animation: none;\n  }\n\n  .nwm-ov-stat,\n  .nwm-ov-row,\n  .nwm-row,\n  .nwm-update-row,\n  .nwm-input__toggle,\n  .nwm-side__switch input[type='checkbox'] {\n    transition: none;\n  }\n}\n\n/* ------------------------------ updates view ----------------------------- */\n\n.nwm-update-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-update-row {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2px;\n  width: 100%;\n  padding: 9px 2px;\n  border: 0;\n  border-bottom: 1px solid var(--wb-border);\n  background: transparent;\n  color: var(--wb-fg);\n  text-align: left;\n  cursor: pointer;\n  font: inherit;\n}\n\n.nwm-update-row:hover {\n  background: var(--wb-hover);\n}\n\n.nwm-update-row__title {\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-update-row__meta {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-update-item {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  padding: 8px 2px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-update-item:last-child {\n  border-bottom: 0;\n}\n\n.nwm-update-item__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-update-item__kind {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.nwm-update-item__time {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-update-item__summary {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-updates-note {\n  align-items: center;\n}\n";
+var panel_default = "/* No996 Workbench Memory \u2014 \u8BB0\u5FC6 UI v3.\n * Scoped to the memory surfaces (.nwm-root, .nwm-side, .nwm-input, each with\n * .wb-ui). Colors, radii, type scale and control sizes come from the shared\n * --wb-* tokens; no raw color literals and no global element/root overrides. */\n\n/* ------------------------------- page shell ------------------------------ */\n\n.nwm-root {\n  height: 100%;\n  min-height: 0;\n  min-width: 0;\n  background: var(--wb-bg);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: var(--wb-line);\n}\n\n.nwm-shell {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  height: 100%;\n  overflow: hidden;\n}\n\n.nwm-body {\n  min-width: 0;\n}\n\n.nwm-root :where(code) {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11.5px;\n}\n\n.nwm-muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-eyebrow {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-weight: 500;\n  letter-spacing: 0.02em;\n}\n\n.nwm-mono {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-badge--muted {\n  color: var(--wb-muted);\n}\n\n.nwm-section {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n  padding: 18px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-section-head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-section-head > div:first-child {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nwm-section-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nwm-section-head p {\n  margin: 0;\n  max-width: 84ch;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-section-head__actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.nwm-subsection {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.nwm-subsection__head h3 {\n  margin: 0 0 2px;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-subsection__head p {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n/* --------------------------------- overview ------------------------------ */\n\n.nwm-overview {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.nwm-overview > .wb-empty {\n  padding: 22px 4px;\n  align-items: flex-start;\n  text-align: left;\n}\n\n.nwm-ov-rows {\n  margin-top: 16px;\n}\n\n/* --------------------------------- loading ------------------------------- */\n\n.nwm-loading {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.nwm-skeleton-stats {\n  display: flex;\n  align-items: stretch;\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-stat {\n  flex: 1 1 0;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 18px 24px;\n  border-left: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-stat:first-child {\n  border-left: 0;\n  padding-left: 2px;\n}\n\n.nwm-skeleton-rows {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nwm-skeleton-row {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  padding: 14px 6px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-row__lines {\n  flex: 1 1 auto;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-loading__text {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-loading--entries {\n  flex: 1 1 auto;\n  min-height: 0;\n  gap: 12px;\n}\n\n.nwm-skeleton-toolbar {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-skeleton-workspace {\n  flex: 1 1 auto;\n  min-height: 0;\n  display: grid;\n  grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-list {\n  display: flex;\n  flex-direction: column;\n  border-right: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-skeleton-list .nwm-skeleton-row {\n  align-items: flex-start;\n}\n\n.nwm-skeleton-detail {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  padding: 18px 2px 20px 24px;\n  min-width: 0;\n}\n\n.nwm-skeleton-detail__meta {\n  display: flex;\n  gap: 6px;\n}\n\n/* ------------------------------- state views ----------------------------- */\n\n.nwm-state {\n  flex: 1 1 auto;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 280px;\n  padding: 24px 12px 48px;\n}\n\n.nwm-guide .wb-empty {\n  max-width: 46ch;\n}\n\n/* --------------------------------- updates ------------------------------- */\n\n.nwm-updates {\n  display: flex;\n  flex-direction: column;\n  gap: 18px;\n  min-width: 0;\n}\n\n.nwm-update-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-update-row {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2px;\n  width: 100%;\n  padding: 10px 6px;\n  border-bottom: 1px solid var(--wb-border);\n  color: var(--wb-fg);\n  transition: background 0.14s ease;\n}\n\n.nwm-update-row:hover {\n  background: var(--wb-hover);\n}\n\n.nwm-update-row__title {\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-update-row__meta {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-update-item {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  padding: 10px 4px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-update-item:last-child {\n  border-bottom: 0;\n}\n\n.nwm-update-item__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-update-item__kind {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.nwm-update-item__time {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-update-item__summary {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n/* -------------------------------- memories ------------------------------- */\n\n.nwm-memories {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  gap: 10px;\n  min-width: 0;\n  min-height: 0;\n}\n\n.nwm-toolbar {\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n\n.nwm-search {\n  flex: 1 1 240px;\n  max-width: 560px;\n  min-width: 200px;\n}\n\n.nwm-search-spinner {\n  flex: none;\n  color: var(--wb-muted);\n}\n\n.nwm-filters {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-scope-help {\n  align-self: center;\n}\n\n.nwm-reset {\n  padding: 0 4px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-chip-clear {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  margin-left: 3px;\n  padding: 0;\n  border: 0;\n  border-radius: 50%;\n  background: transparent;\n  color: inherit;\n  cursor: pointer;\n  opacity: 0.7;\n}\n\n.nwm-chip-clear:hover {\n  background: var(--wb-hover);\n  opacity: 1;\n}\n\n.nwm-list__head {\n  flex: none;\n  padding: 0 2px;\n}\n\n.nwm-list-mode {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.nwm-filter-chip {\n  display: inline-flex;\n  align-items: center;\n}\n\n.nwm-workspace {\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  display: grid;\n  grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-workspace--detail-only {\n  grid-template-columns: minmax(0, 1fr);\n}\n\n.nwm-workspace--empty {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  border-top: 0;\n  padding: 20px 0;\n}\n\n.nwm-workspace--narrow {\n  grid-template-columns: minmax(0, 1fr);\n}\n\n.nwm-empty-stage {\n  width: 100%;\n  max-width: 460px;\n}\n\n.nwm-list {\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  border-right: 1px solid var(--wb-border);\n}\n\n.nwm-workspace--narrow .nwm-list,\n.nwm-workspace--detail-only .nwm-list {\n  border-right: 0;\n}\n\n.nwm-list__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-row {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  width: 100%;\n  padding: 14px 16px 13px 18px;\n  border-bottom: 1px solid var(--wb-border);\n  color: var(--wb-fg);\n  transition: background 0.14s ease;\n}\n\n.nwm-row:hover {\n  background: var(--wb-hover);\n}\n\n.nwm-row.is-active {\n  background: var(--wb-active);\n  box-shadow: inset 3px 0 0 var(--wb-accent);\n}\n\n.nwm-row__top {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n.nwm-row__title {\n  min-width: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nwm-row__rev {\n  flex: none;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-row__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n}\n\n.nwm-row__snippet {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-row__foot {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 10px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-row__match {\n  color: var(--wb-fg-2);\n  overflow-wrap: anywhere;\n}\n\n.nwm-detail {\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  padding: 14px 4px 28px 26px;\n}\n\n.nwm-detail__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 16px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-detail__title {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-detail__title h2 {\n  margin: 2px 0 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-xl);\n  font-weight: 600;\n  line-height: 1.3;\n  overflow-wrap: anywhere;\n}\n\n.nwm-detail__back {\n  margin: 0 0 0 -6px;\n}\n\n.nwm-detail__actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.nwm-detail__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-detail > .nwm-detail__badges {\n  margin-top: 10px;\n}\n\n.nwm-kv {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 0 24px;\n  margin: 14px 0 0;\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-kv--compact {\n  margin-top: 0;\n  border-top: 0;\n  border-bottom: 0;\n}\n\n.nwm-kv > div {\n  display: grid;\n  grid-template-columns: 96px minmax(0, 1fr);\n  align-items: baseline;\n  gap: 10px;\n  min-width: 0;\n  padding: 10px 0;\n  border-bottom: 1px solid var(--wb-border);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-kv > div:last-child,\n.nwm-kv--compact > div {\n  border-bottom: 0;\n}\n\n.nwm-kv--compact > div {\n  padding: 5px 0;\n}\n\n.nwm-kv__wide {\n  grid-column: 1 / -1;\n}\n\n.nwm-kv dt {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  font-weight: 500;\n}\n\n.nwm-kv dd {\n  margin: 0;\n  min-width: 0;\n  color: var(--wb-fg);\n  overflow-wrap: anywhere;\n}\n\n.nwm-kv dd code {\n  color: var(--wb-fg-2);\n}\n\n.nwm-tags {\n  display: inline-flex;\n  flex-wrap: wrap;\n  gap: 5px;\n}\n\n.nwm-tag {\n  display: inline-flex;\n  align-items: center;\n  padding: 1px 7px;\n  border-radius: var(--wb-radius-sm);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: 12px;\n  line-height: 1.7;\n}\n\n.nwm-body,\n.nwm-sources {\n  margin-top: 18px;\n  min-width: 0;\n}\n\n.nwm-body h3,\n.nwm-sources h3,\n.nwm-history h3 {\n  margin: 0 0 8px;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-body pre {\n  margin: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: 1.7;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-body .wb-empty__hint,\n.nwm-sources p {\n  margin: 0;\n}\n\n.nwm-sources {\n  padding-top: 14px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-sources ul {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.nwm-sources li {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-sources .nwm-status__meta {\n  margin-top: 8px;\n}\n\n.nwm-history {\n  margin-top: 16px;\n  padding-top: 14px;\n  border-top: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-history__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin-bottom: 6px;\n}\n\n.nwm-history__head h3 {\n  margin: 0;\n}\n\n.nwm-history ol {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-history li {\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-history li:last-child {\n  border-bottom: 0;\n}\n\n.nwm-history summary {\n  display: flex;\n  align-items: baseline;\n  flex-wrap: wrap;\n  gap: 6px 10px;\n  padding: 9px 2px;\n  cursor: pointer;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-history__rev {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-history__title {\n  color: var(--wb-fg);\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}\n\n.nwm-history__note {\n  color: var(--wb-fg-2);\n  overflow-wrap: anywhere;\n}\n\n.nwm-history__body {\n  margin: 0 0 10px;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------- proposals ------------------------------- */\n\n.nwm-proposals,\n.nwm-traces,\n.nwm-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.nwm-proposals > .nwm-section:first-child,\n.nwm-traces > .nwm-section:first-child {\n  border-top: 0;\n  padding-top: 2px;\n}\n\n.nwm-proposal-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-proposal {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  padding: 16px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-proposal:first-child {\n  border-top: 0;\n  padding-top: 2px;\n}\n\n.nwm-proposal__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 14px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-proposal__head h3 {\n  margin: 2px 0 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nwm-proposal__meta {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 14px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.55;\n}\n\n.nwm-proposal__rationale {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-quote {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  margin: 0;\n  padding: 8px 12px;\n  border-left: 2px solid var(--wb-accent);\n  border-radius: 0 8px 8px 0;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  overflow-wrap: anywhere;\n}\n\n.nwm-quote span {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-diff {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.nwm-diff__row {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.nwm-diff__field {\n  color: var(--wb-fg-2);\n  font-size: 12px;\n  font-weight: 600;\n}\n\n.nwm-diff__cols {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-diff__cols > div {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n\n.nwm-diff__label {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-diff pre {\n  margin: 0;\n  padding: 8px 10px;\n  border-radius: 8px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-diff__before {\n  border-left: 2px solid color-mix(in srgb, var(--wb-danger) 45%, transparent);\n}\n\n.nwm-diff__after {\n  border-left: 2px solid color-mix(in srgb, var(--wb-ok) 45%, transparent);\n}\n\n.nwm-proposal__body {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nwm-proposal__body pre {\n  margin: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: 1.65;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-proposal__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-reviewed {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-reviewed li {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  padding: 9px 0;\n  border-bottom: 1px solid var(--wb-border);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-reviewed li:last-child {\n  border-bottom: 0;\n}\n\n.nwm-reviewed__title {\n  color: var(--wb-fg);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n/* --------------------------------- traces -------------------------------- */\n\n.nwm-trace-total {\n  margin: 0;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-trace-list,\n.nwm-auto-turn-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-trace,\n.nwm-auto-turn {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 14px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-trace.is-intent-target,\n.nwm-auto-turn.is-intent-target {\n  padding-left: 12px;\n  border-radius: 8px;\n  background: var(--wb-active);\n  box-shadow: inset 3px 0 0 var(--wb-accent);\n}\n\n.nwm-trace__head,\n.nwm-auto-turn__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-trace__id {\n  color: var(--wb-muted);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  word-break: break-all;\n}\n\n.nwm-auto-turn__ids {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-turn__facts {\n  margin: 0;\n  padding: 6px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n}\n\n.nwm-auto-turn__aggregate {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-turn__aggregate-label {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-trace-items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n}\n\n.nwm-trace-items li {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  font-size: var(--wb-fs-sm);\n  min-width: 0;\n}\n\n.nwm-trace-reasons {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-trace-empty {\n  margin: 0;\n}\n\n.nwm-binding-form {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-binding-input {\n  flex: 1 1 260px;\n  max-width: 520px;\n}\n\n/* --------------------------- native auto evidence ------------------------ */\n\n.nwm-auto-policy {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n}\n\n.nwm-auto-policy__badges {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.nwm-auto-chain {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-chain__step {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 8px;\n  border-radius: var(--wb-radius-sm);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  line-height: 1.6;\n  white-space: nowrap;\n}\n\n.nwm-auto-chain__step b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-auto-chain__step--assembled {\n  color: var(--wb-fg);\n}\n\n.nwm-auto-chain__step--carried,\n.nwm-auto-chain__step--referenced {\n  background: var(--wb-ok-soft);\n  color: var(--wb-ok);\n}\n\n.nwm-auto-chain__step--carried b,\n.nwm-auto-chain__step--referenced b {\n  color: var(--wb-ok);\n}\n\n.nwm-auto-chain__arrow {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.nwm-auto-item {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n  padding: 7px 0 7px 10px;\n  border-left: 2px solid var(--wb-border);\n}\n\n.nwm-auto-item__head {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.nwm-auto-item__title {\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-item__meta {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-code,\n.nwm-auto-item__id {\n  color: var(--wb-muted);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.nwm-auto-empty-line {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-reason {\n  padding: 7px 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-auto-reason--warn {\n  border-color: color-mix(in srgb, var(--wb-warn) 28%, transparent);\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n}\n\n.nwm-auto-reason--danger {\n  border-color: color-mix(in srgb, var(--wb-danger) 28%, transparent);\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n}\n\n.nwm-auto-reason--muted {\n  color: var(--wb-muted);\n}\n\n.nwm-auto-aggregate {\n  display: inline-flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: 11.5px;\n}\n\n.nwm-auto-form {\n  display: flex;\n  flex-direction: column;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-auto-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  min-width: 0;\n  padding: 14px 2px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-auto-row__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n\n.nwm-auto-row__copy b {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-auto-row__copy small {\n  color: var(--wb-muted);\n  font-size: 12px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-days {\n  flex: none;\n  width: 96px;\n}\n\n.nwm-auto-form__actions {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  padding-top: 12px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-form__actions > .nwm-muted {\n  flex: 1 1 240px;\n  font-size: 12px;\n}\n\n/* -------------------------------- settings ------------------------------- */\n\n.nwm-status {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-status__card {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 16px 20px;\n  border-left: 1px solid var(--wb-border);\n  background: var(--wb-surface);\n}\n\n.nwm-status__card:first-child {\n  border-left: 0;\n  padding-left: 16px;\n}\n\n.nwm-status__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-status__label {\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.nwm-path {\n  display: block;\n  padding: 8px 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-bg);\n  color: var(--wb-fg);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-status__meta {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 12px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-status__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-stats {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 14px;\n  color: var(--wb-fg-2);\n  font-size: 12.5px;\n}\n\n.nwm-stats b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-pills {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n}\n\n.nwm-title-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n/* ------------------------------- setup form ------------------------------ */\n\n.nwm-setup {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n  max-width: 720px;\n  padding: 18px 0 8px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-setup__text {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n}\n\n.nwm-setup__form {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  max-width: 720px;\n  min-width: 0;\n}\n\n.nwm-setup__hint {\n  margin: 0;\n  font-size: 12px;\n}\n\n.nwm-form__actions {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-sheet-form {\n  min-width: 0;\n}\n\n.nwm-form-note {\n  margin: 0;\n  font-size: 12px;\n}\n\n/* --------------------- conversation session panel summary ---------------- */\n\n.nwm-side {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: var(--wb-line);\n}\n\n.nwm-side__loading {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 12px 2px;\n  color: var(--wb-muted);\n  font-size: 12px;\n}\n\n.nwm-side__empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  padding: 4px 0 10px;\n  min-width: 0;\n}\n\n.nwm-side__empty-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-side__muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__chain-status {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding: 0 0 10px;\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-side__block {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 10px 0;\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-side__label {\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n  font-weight: 600;\n  letter-spacing: 0.01em;\n}\n\n.nwm-side__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n}\n\n.nwm-side__warn {\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--wb-warn) 28%, transparent);\n  border-radius: 8px;\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__error {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--wb-danger) 28%, transparent);\n  border-radius: 8px;\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__error p {\n  flex: 1 1 160px;\n  margin: 0;\n}\n\n.nwm-side__row {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.nwm-side__row > span:first-child {\n  flex: none;\n  color: var(--wb-muted);\n}\n\n.nwm-side__row > span:last-child {\n  min-width: 0;\n  text-align: right;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__footnote {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__stats {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 12px;\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n}\n\n.nwm-side__stats b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-side__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.nwm-side__items li {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n  padding: 7px 9px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface);\n}\n\n.nwm-side__item-title {\n  font-size: 12px;\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__reason {\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__pause {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-side__actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  padding-top: 10px;\n}\n\n.nwm-side__switch {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 24px;\n  align-self: flex-start;\n  color: var(--wb-fg);\n  font-size: 12px;\n}\n\n.nwm-side__legacy {\n  min-width: 0;\n  padding: 8px 0;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-side__legacy > summary {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  font-weight: 500;\n  cursor: pointer;\n  user-select: none;\n}\n\n.nwm-side__legacy-body {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding-top: 6px;\n  min-width: 0;\n}\n\n.nwm-side__restore-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-auto-note__row {\n  display: flex;\n  gap: 6px;\n  min-width: 0;\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.nwm-auto-note__key {\n  flex: none;\n  min-width: 2.8em;\n  color: var(--wb-muted);\n}\n\n.nwm-auto-note__row > span:last-child {\n  min-width: 0;\n  color: var(--wb-fg);\n  overflow-wrap: anywhere;\n}\n\n/* -------------------- composer input row: session toggle ----------------- */\n\n.nwm-input {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 100%;\n  vertical-align: middle;\n  font-family: inherit;\n}\n\n.nwm-input__toggle {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  box-sizing: border-box;\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 116px;\n  height: 28px;\n  padding: 0 9px;\n  border: 1px solid var(--wb-border);\n  border-radius: 999px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-family: inherit;\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1;\n  white-space: nowrap;\n  cursor: pointer;\n  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;\n}\n\n.nwm-input__toggle:hover:not(:disabled) {\n  background: var(--wb-hover);\n  color: var(--wb-fg);\n}\n\n.nwm-input__toggle:disabled {\n  cursor: not-allowed;\n  opacity: 0.64;\n}\n\n.nwm-input__toggle.is-paused {\n  color: var(--wb-warn);\n  border-color: color-mix(in srgb, var(--wb-warn) 32%, transparent);\n  background: var(--wb-warn-soft);\n}\n\n.nwm-input__toggle.is-error {\n  color: var(--wb-danger);\n}\n\n.nwm-input__dot {\n  flex: none;\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--wb-ok);\n}\n\n.nwm-input__toggle.is-paused .nwm-input__dot {\n  background: var(--wb-warn);\n}\n\n.nwm-input__toggle.is-off .nwm-input__dot {\n  background: var(--wb-muted);\n}\n\n.nwm-input__label {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-input__pending {\n  flex: none;\n  font-size: 10px;\n  opacity: 0.8;\n}\n\n.nwm-input__error {\n  flex: none;\n  font-size: 11px;\n  line-height: 1;\n  color: var(--wb-danger);\n}\n\n/* ------------------------------- responsive ------------------------------ */\n\n@media (max-width: 1120px) {\n  .nwm-status {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n\n  .nwm-status__card--root {\n    grid-column: 1 / -1;\n    border-left: 0;\n  }\n}\n\n@media (max-width: 960px) {\n  .nwm-workspace {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-list {\n    border-right: 0;\n  }\n\n  .nwm-detail {\n    padding: 10px 2px 24px;\n  }\n\n  .nwm-skeleton-workspace {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-skeleton-list {\n    border-right: 0;\n    border-bottom: 1px solid var(--wb-border);\n  }\n\n  .nwm-skeleton-detail {\n    padding: 14px 2px 20px;\n  }\n}\n\n@media (max-width: 700px) {\n  .nwm-status {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-status__card {\n    border-left: 0;\n    padding: 12px 14px;\n  }\n\n  .nwm-status__card + .nwm-status__card {\n    border-top: 1px solid var(--wb-border);\n  }\n\n  .nwm-kv {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-diff__cols {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-auto-row {\n    flex-wrap: wrap;\n    align-items: flex-start;\n  }\n\n  .nwm-skeleton-stats {\n    flex-direction: column;\n  }\n\n  .nwm-skeleton-stat {\n    border-left: 0;\n    padding: 12px 2px;\n  }\n\n  .nwm-skeleton-stat + .nwm-skeleton-stat {\n    border-top: 1px solid var(--wb-border);\n  }\n\n  .nwm-detail__head {\n    padding-bottom: 2px;\n  }\n\n  .nwm-section-head {\n    gap: 8px;\n  }\n}\n\n@media (max-width: 420px) {\n  .nwm-input__toggle {\n    max-width: 98px;\n    padding: 0 7px;\n    font-size: 11px;\n  }\n\n  .nwm-input__dot {\n    display: none;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .nwm-row,\n  .nwm-update-row,\n  .nwm-input__toggle {\n    transition: none;\n  }\n}\n";
 
 // shared/workbench-ui/client/ui.tsx
 var import_react = require("react");
+var import_react_dom = require("react-dom");
 var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // shared/workbench-ui/client/tokens.css
-var tokens_default = '/* No996 Workbench shared UI layer \u2014 \u8BB0\u5FC6 / \u77E5\u8BC6\u5E93 plugin-owned surfaces.\n * All values come from DSH semantic tokens so light/dark and brand overrides\n * follow the host. Never target :root or host-owned selectors.\n * Plain CSS on purpose: both plugin bundles import this file as text and inject\n * it inside their own `<style data-plugin="...">` element. */\n\n.wb-ui {\n  --wb-bg: var(--dsw-alias-bg-base, #f7f8fa);\n  --wb-surface: var(--dsw-alias-bg-layer-1, #ffffff);\n  --wb-surface-2: var(--dsw-alias-bg-layer-2, #f2f4f7);\n  --wb-fg: var(--dsw-alias-label-primary, #1f2329);\n  --wb-fg-2: var(--dsw-alias-label-secondary, #5c6470);\n  --wb-muted: var(--dsw-alias-label-tertiary, #8a919c);\n  --wb-border: var(--dsw-alias-border-l2, rgba(15, 23, 42, 0.1));\n  --wb-border-strong: var(--dsw-alias-border-l3, rgba(15, 23, 42, 0.16));\n  --wb-hover: var(--dsw-alias-interactive-bg-hover, rgba(15, 23, 42, 0.05));\n  --wb-active: var(--dsw-alias-interactive-bg-active, rgba(15, 23, 42, 0.08));\n  --wb-accent: var(--dsw-alias-brand-primary, #c44812);\n  --wb-accent-soft: color-mix(in srgb, var(--wb-accent) 10%, transparent);\n  --wb-on-accent: var(--dsw-alias-label-on-color, #ffffff);\n  --wb-ok: var(--dsw-alias-state-success-primary, #188a5a);\n  --wb-ok-soft: color-mix(in srgb, var(--wb-ok) 12%, transparent);\n  --wb-warn: var(--dsw-alias-state-warn-label, #a76a00);\n  --wb-warn-soft: color-mix(in srgb, var(--wb-warn) 13%, transparent);\n  --wb-danger: var(--dsw-alias-state-error-primary, #c93b3b);\n  --wb-danger-soft: color-mix(in srgb, var(--wb-danger) 11%, transparent);\n  --wb-focus: var(--dsw-focus-ring-color, var(--wb-accent));\n  --wb-elevation: var(--dsw-elevation-panel, 0 8px 28px rgba(15, 23, 42, 0.14));\n  --wb-radius-sm: var(--dsw-radius-sm, 6px);\n  --wb-radius-md: var(--dsw-radius-md, 8px);\n  --wb-radius-lg: var(--dsw-radius-lg, 12px);\n  --wb-control-h: 32px;\n  --wb-control-h-sm: 28px;\n  --wb-fs-xs: 11px;\n  --wb-fs-sm: 12px;\n  --wb-fs-base: 13px;\n  --wb-fs-md: 14px;\n  --wb-fs-lg: 16px;\n  --wb-fs-xl: 20px;\n  --wb-line: 1.55;\n  --wb-weight-strong: 600;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  line-height: var(--wb-line);\n}\n\n.wb-ui *,\n.wb-ui *::before,\n.wb-ui *::after {\n  box-sizing: border-box;\n}\n\n.wb-ui :where(button, input, select, textarea) {\n  font: inherit;\n  color: inherit;\n}\n\n.wb-ui :where(button, a, summary, [tabindex]):focus-visible {\n  outline: 2px solid var(--wb-focus);\n  outline-offset: 1px;\n}\n\n.wb-ui :where(input, select, textarea):focus-visible {\n  outline: 2px solid var(--wb-focus);\n  outline-offset: -1px;\n}\n\n/* ------------------------------- header -------------------------------- */\n\n.wb-header {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.wb-header__row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px 14px;\n  flex-wrap: wrap;\n  min-height: 36px;\n  min-width: 0;\n}\n\n.wb-header__left {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n\n.wb-header__title {\n  margin: 0;\n  font-size: var(--wb-fs-xl);\n  font-weight: var(--wb-weight-strong);\n  line-height: 28px;\n  letter-spacing: 0.01em;\n  white-space: nowrap;\n}\n\n.wb-header__subtitle {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.wb-header__actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.wb-header__rule {\n  height: 1px;\n  background: var(--wb-border);\n  margin-top: 10px;\n  border: 0;\n  flex: none;\n}\n\n.wb-back {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  height: var(--wb-control-h-sm);\n  padding: 0 8px 0 4px;\n  border: 0;\n  border-radius: var(--wb-radius-md);\n  background: transparent;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-base);\n  cursor: pointer;\n  flex: none;\n}\n\n.wb-back:hover {\n  background: var(--wb-hover);\n  color: var(--wb-fg);\n}\n\n/* --------------------------- underline tabs ---------------------------- */\n\n.wb-header__tabs {\n  display: flex;\n  align-items: stretch;\n  gap: 18px;\n  min-width: 0;\n  flex: 1 1 auto;\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n\n.wb-header__tabs::-webkit-scrollbar {\n  display: none;\n}\n\n.wb-tabs {\n  display: flex;\n  align-items: stretch;\n  gap: 18px;\n  min-width: 0;\n  margin-top: 8px;\n  border-bottom: 1px solid var(--wb-border);\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n\n.wb-tabs::-webkit-scrollbar {\n  display: none;\n}\n\n.wb-tab {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 36px;\n  padding: 0 1px;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  white-space: nowrap;\n  cursor: pointer;\n  flex: none;\n}\n\n.wb-tab:hover {\n  color: var(--wb-fg);\n}\n\n.wb-tab.is-active,\n.wb-tab[aria-selected="true"] {\n  color: var(--wb-fg);\n  font-weight: var(--wb-weight-strong);\n}\n\n.wb-tab.is-active::after,\n.wb-tab[aria-selected="true"]::after {\n  content: "";\n  position: absolute;\n  left: 0;\n  right: 0;\n  bottom: -1px;\n  height: 2px;\n  border-radius: 2px 2px 0 0;\n  background: var(--wb-accent);\n}\n\n.wb-tab__count {\n  display: inline-flex;\n  align-items: center;\n  min-width: 16px;\n  height: 16px;\n  padding: 0 4px;\n  border-radius: 4px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-xs);\n  font-weight: 500;\n  font-variant-numeric: tabular-nums;\n  line-height: 16px;\n  justify-content: center;\n}\n\n.wb-tab__count.is-hot,\n.wb-tab__count.is-accent {\n  background: var(--wb-accent-soft);\n  color: var(--wb-accent);\n}\n\n/* ------------------------------- toolbar ------------------------------- */\n\n.wb-toolbar {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.wb-search {\n  flex: 1 1 240px;\n  min-width: 160px;\n  max-width: 520px;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  height: var(--wb-control-h);\n  padding: 0 10px;\n  border: 1px solid var(--wb-border-strong);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-muted);\n}\n\n.wb-search:focus-within {\n  border-color: var(--wb-accent);\n  outline: 2px solid color-mix(in srgb, var(--wb-focus) 45%, transparent);\n  outline-offset: -1px;\n}\n\n.wb-search input {\n  flex: 1 1 auto;\n  min-width: 0;\n  height: 100%;\n  padding: 0;\n  border: 0;\n  outline: none;\n  background: transparent;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n}\n\n.wb-search input::placeholder {\n  color: var(--wb-muted);\n}\n\n.wb-search input:focus-visible {\n  outline: none;\n}\n\n.wb-filters {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.wb-select {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: var(--wb-control-h);\n  padding: 0 4px 0 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  min-width: 0;\n}\n\n.wb-select:hover {\n  border-color: var(--wb-border-strong);\n}\n\n.wb-select:focus-within {\n  border-color: var(--wb-accent);\n  outline: 2px solid color-mix(in srgb, var(--wb-focus) 45%, transparent);\n  outline-offset: -1px;\n}\n\n.wb-select__label {\n  flex: none;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  white-space: nowrap;\n}\n\n.wb-select select {\n  appearance: none;\n  -webkit-appearance: none;\n  min-width: 0;\n  max-width: 132px;\n  height: 100%;\n  padding: 0 20px 0 0;\n  border: 0;\n  outline: none;\n  background: transparent;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  text-overflow: ellipsis;\n  cursor: pointer;\n}\n\n.wb-select select:focus-visible {\n  outline: none;\n}\n\n.wb-select__chevron {\n  position: absolute;\n  right: 7px;\n  top: 50%;\n  transform: translateY(-50%);\n  color: var(--wb-muted);\n  pointer-events: none;\n}\n\n.wb-select.is-disabled {\n  opacity: 0.55;\n}\n\n.wb-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 22px;\n  padding: 0 7px;\n  border-radius: 5px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-xs);\n  font-weight: 500;\n  white-space: nowrap;\n}\n\n.wb-chip--accent {\n  background: var(--wb-accent-soft);\n  color: var(--wb-accent);\n}\n\n.wb-chip--ok {\n  background: var(--wb-ok-soft);\n  color: var(--wb-ok);\n}\n\n.wb-chip--warn {\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n}\n\n.wb-chip--danger {\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n}\n\n.wb-icon-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: var(--wb-control-h);\n  height: var(--wb-control-h);\n  padding: 0;\n  border: 0;\n  border-radius: var(--wb-radius-md);\n  background: transparent;\n  color: var(--wb-fg-2);\n  cursor: pointer;\n  flex: none;\n}\n\n.wb-icon-btn:hover {\n  background: var(--wb-hover);\n  color: var(--wb-fg);\n}\n\n.wb-icon-btn[aria-pressed="true"],\n.wb-icon-btn[aria-expanded="true"] {\n  background: var(--wb-active);\n  color: var(--wb-fg);\n}\n\n.wb-link {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--wb-accent);\n  font-size: inherit;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.wb-link:hover {\n  text-decoration: underline;\n  text-underline-offset: 2px;\n}\n\n/* ------------------------------- banners ------------------------------- */\n\n.wb-banner {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 8px 12px;\n  border: 1px solid transparent;\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.wb-banner__icon {\n  flex: none;\n  margin-top: 1px;\n}\n\n.wb-banner__text {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.wb-banner__action {\n  flex: none;\n}\n\n.wb-banner--error {\n  border-color: color-mix(in srgb, var(--wb-danger) 34%, transparent);\n  background: var(--wb-danger-soft);\n}\n\n.wb-banner--error .wb-banner__icon {\n  color: var(--wb-danger);\n}\n\n.wb-banner--warn {\n  border-color: color-mix(in srgb, var(--wb-warn) 34%, transparent);\n  background: var(--wb-warn-soft);\n}\n\n.wb-banner--warn .wb-banner__icon {\n  color: var(--wb-warn);\n}\n\n.wb-banner--ok {\n  border-color: color-mix(in srgb, var(--wb-ok) 30%, transparent);\n  background: var(--wb-ok-soft);\n}\n\n.wb-banner--ok .wb-banner__icon {\n  color: var(--wb-ok);\n}\n\n.wb-banner--info {\n  border-color: var(--wb-border);\n  background: var(--wb-surface-2);\n}\n\n.wb-banner--info .wb-banner__icon {\n  color: var(--wb-fg-2);\n}\n\n/* -------------------------------- empty -------------------------------- */\n\n.wb-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  padding: 40px 20px;\n  text-align: center;\n  color: var(--wb-fg-2);\n}\n\n.wb-empty--compact {\n  padding: 24px 16px;\n}\n\n.wb-empty__icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 32px;\n  height: 32px;\n  margin-bottom: 4px;\n  color: var(--wb-muted);\n}\n\n.wb-empty__title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: var(--wb-weight-strong);\n}\n\n.wb-empty__hint {\n  margin: 0;\n  max-width: 46ch;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.wb-empty__action {\n  margin-top: 10px;\n}\n\n/* ------------------------------- surfaces ------------------------------ */\n\n.wb-surface {\n  background: var(--wb-surface);\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-lg);\n  min-width: 0;\n}\n\n.wb-section-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: var(--wb-weight-strong);\n  line-height: 1.4;\n}\n\n.wb-muted {\n  color: var(--wb-muted);\n}\n\n.wb-skeleton {\n  border-radius: var(--wb-radius-sm);\n  background: linear-gradient(90deg, var(--wb-surface-2) 25%, var(--wb-surface) 50%, var(--wb-surface-2) 75%);\n  background-size: 200% 100%;\n  animation: wb-shimmer 1.4s ease-in-out infinite;\n}\n\n.wb-skeleton-row {\n  height: 14px;\n  margin: 10px 0;\n}\n\n@keyframes wb-shimmer {\n  from {\n    background-position: 200% 0;\n  }\n  to {\n    background-position: -200% 0;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .wb-skeleton {\n    animation: none;\n  }\n}\n\n/* ------------------------------ info help ------------------------------ */\n\n.wb-help {\n  position: relative;\n  display: inline-flex;\n}\n\n.wb-help > summary {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  border-radius: 50%;\n  color: var(--wb-muted);\n  cursor: pointer;\n  list-style: none;\n}\n\n.wb-help > summary::-webkit-details-marker {\n  display: none;\n}\n\n.wb-help > summary:hover,\n.wb-help[open] > summary {\n  background: var(--wb-hover);\n  color: var(--wb-fg);\n}\n\n.wb-help__panel {\n  position: absolute;\n  z-index: 20;\n  top: calc(100% + 6px);\n  right: 0;\n  width: min(320px, calc(100vw - 32px));\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--wb-surface);\n  box-shadow: var(--wb-elevation);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n}\n\n.wb-help__panel p {\n  margin: 0 0 6px;\n}\n\n.wb-help__panel p:last-child {\n  margin-bottom: 0;\n}\n\n.wb-help__row {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  margin: 0 0 6px;\n}\n\n.wb-help__row:last-child {\n  margin-bottom: 0;\n}\n\n/* ------------------------------ tabs/filters --------------------------- */\n\n.wb-list-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-height: 32px;\n  padding: 0 2px;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.wb-list-head__meta {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.wb-count {\n  font-variant-numeric: tabular-nums;\n}\n\n/* ------------------------------ page frame ----------------------------- */\n\n.wb-frame {\n  width: 100%;\n  max-width: 1200px;\n  margin: 0 auto;\n  padding: 18px clamp(12px, 2.2vw, 28px) 28px;\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n}\n\n@media (max-width: 640px) {\n  .wb-frame {\n    padding: 14px 12px 22px;\n    gap: 12px;\n  }\n\n  .wb-header__title {\n    font-size: 18px;\n  }\n\n  .wb-search {\n    flex-basis: 100%;\n    max-width: none;\n  }\n}\n';
+var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 / \u77E5\u8BC6\u5E93 plugin-owned surfaces.
+ * Semantic tokens follow the host theme and the \u4ECA\u5929\u4E0D\u52A0\u73ED brand override
+ * (--dsw-alias-*). Never target :root, body or host-owned selectors.
+ * Both plugin bundles import this file as text and inject it inside their own
+ * <style data-plugin="..."> element. */
+
+.wb-ui {
+  --wb-bg: var(--dsw-alias-bg-base, #fbfbfc);
+  --wb-surface: var(--dsw-alias-bg-layer-1, #ffffff);
+  --wb-surface-2: var(--dsw-alias-bg-layer-2, #f7f8fa);
+  --wb-surface-3: var(--dsw-alias-bg-layer-3, #f1f3f5);
+  --wb-fg: var(--dsw-alias-label-primary, #0a0b0d);
+  --wb-fg-2: var(--dsw-alias-label-secondary, #63666e);
+  --wb-muted: var(--dsw-alias-label-tertiary, #81858c);
+  --wb-border: var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.07));
+  --wb-border-strong: var(--dsw-alias-border-l2, rgba(9, 9, 11, 0.13));
+  --wb-border-stronger: var(--dsw-alias-border-l3, rgba(9, 9, 11, 0.16));
+  --wb-hover: var(--dsw-alias-interactive-bg-hover, rgba(5, 29, 67, 0.05));
+  --wb-active: var(--dsw-alias-interactive-bg-active, rgba(255, 100, 0, 0.1));
+  --wb-accent: var(--dsw-alias-brand-primary, #ff6400);
+  --wb-accent-hover: var(--dsw-alias-button-primary-hover, color-mix(in srgb, var(--wb-accent) 88%, #000));
+  --wb-accent-soft: color-mix(in srgb, var(--wb-accent) 9%, transparent);
+  --wb-on-accent: var(--dsw-alias-label-primary-foreground, var(--wb-bg));
+  --wb-ok: var(--dsw-alias-state-success-primary, #188a5a);
+  --wb-ok-soft: color-mix(in srgb, var(--wb-ok) 12%, transparent);
+  --wb-warn: var(--dsw-alias-state-warn-primary, #a76a00);
+  --wb-warn-soft: color-mix(in srgb, var(--wb-warn) 13%, transparent);
+  --wb-danger: var(--dsw-alias-state-error-primary, #c93b3b);
+  --wb-danger-soft: color-mix(in srgb, var(--wb-danger) 11%, transparent);
+  --wb-focus: var(--dsw-focus-ring-color, var(--wb-accent));
+  --wb-elevation: var(--dsw-elevation-panel, 0 14px 36px -14px rgba(9, 11, 17, 0.22), 0 3px 10px -6px rgba(9, 11, 17, 0.1));
+  --wb-font: var(--dsw-font-family, 'Alibaba PuHuiTi', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  --wb-radius-sm: 6px;
+  --wb-radius-md: 10px;
+  --wb-radius-lg: 12px;
+  --wb-control-h: 36px;
+  --wb-control-h-sm: 30px;
+  --wb-fs-xs: 11.5px;
+  --wb-fs-sm: 12.5px;
+  --wb-fs-base: 13.5px;
+  --wb-fs-md: 15px;
+  --wb-fs-lg: 18px;
+  --wb-fs-xl: 20px;
+  --wb-line: 1.55;
+  --wb-weight-strong: 600;
+  --wb-gutter: clamp(16px, 1.7vw, 24px);
+  --wb-topbar-h: 64px;
+  --wb-z-popover: 1300;
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+}
+
+.wb-ui *,
+.wb-ui *::before,
+.wb-ui *::after {
+  box-sizing: border-box;
+}
+
+.wb-ui :where(button, input, textarea) {
+  font: inherit;
+  color: inherit;
+}
+
+.wb-ui :where(button, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--wb-focus);
+  outline-offset: 2px;
+}
+
+.wb-ui :where(input, textarea):focus-visible {
+  outline: none;
+}
+
+.wb-ui ::selection {
+  background: var(--wb-accent-soft);
+}
+
+/* ----------------------------- page shell ----------------------------- */
+
+.wb-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--wb-bg);
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+}
+
+.wb-page__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: 20px var(--wb-gutter) 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.wb-page__body--fill {
+  overflow: hidden;
+  padding: 16px var(--wb-gutter) 16px;
+  gap: 12px;
+}
+
+/* ------------------------------- topbar ------------------------------- */
+
+.wb-topbar {
+  flex: none;
+  min-width: 0;
+  padding: 0 var(--wb-gutter);
+  border-bottom: 1px solid var(--wb-border);
+  background: var(--wb-bg);
+  color: var(--wb-fg);
+}
+
+.wb-topbar__row {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: calc(var(--wb-topbar-h) - 1px);
+  min-height: calc(var(--wb-topbar-h) - 1px);
+  min-width: 0;
+}
+
+.wb-topbar__title {
+  margin: 0;
+  align-self: center;
+  flex: none;
+  color: var(--wb-fg);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.wb-topbar__back {
+  align-self: center;
+  margin: 0 6px 0 -8px;
+}
+
+.wb-topbar__tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 22px;
+  margin-left: 22px;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.wb-topbar__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.wb-topbar__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 1px;
+  border: 0;
+  background: transparent;
+  color: var(--wb-fg-2);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+  transition: color 0.14s ease;
+}
+
+.wb-topbar__tab:hover {
+  color: var(--wb-fg);
+}
+
+.wb-topbar__tab.is-active,
+.wb-topbar__tab[aria-selected="true"] {
+  color: var(--wb-fg);
+  font-weight: 600;
+}
+
+.wb-topbar__tab.is-active::after,
+.wb-topbar__tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--wb-accent);
+}
+
+.wb-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--wb-surface-2);
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 17px;
+}
+
+.wb-tab__count.is-hot,
+.wb-tab__count.is-accent {
+  background: var(--wb-accent-soft);
+  color: var(--wb-accent);
+}
+
+.wb-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  padding-left: 16px;
+  min-width: 0;
+}
+
+.wb-topbar__actions .wb-btn {
+  height: 36px;
+}
+
+/* ------------------------------- buttons ------------------------------ */
+
+.wb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--wb-control-h);
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--wb-radius-md);
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  flex: none;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, transform 0.1s ease;
+}
+
+.wb-btn:hover:not(:disabled) {
+  background: var(--wb-hover);
+}
+
+.wb-btn:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.wb-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wb-btn--sm {
+  height: var(--wb-control-h-sm);
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: var(--wb-fs-sm);
+  gap: 5px;
+}
+
+.wb-btn--lg {
+  height: 40px;
+  padding: 0 18px;
+}
+
+.wb-btn--icon {
+  width: var(--wb-control-h);
+  padding: 0;
+}
+
+.wb-btn--sm.wb-btn--icon,
+.wb-btn--icon.wb-btn--sm {
+  width: var(--wb-control-h-sm);
+}
+
+.wb-btn__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.wb-btn--primary {
+  background: var(--wb-accent);
+  border-color: var(--wb-accent);
+  color: var(--wb-on-accent);
+  font-weight: 600;
+}
+
+.wb-btn--primary:hover:not(:disabled) {
+  background: var(--wb-accent-hover);
+  border-color: var(--wb-accent-hover);
+  color: var(--wb-on-accent);
+}
+
+.wb-btn--outline {
+  background: var(--wb-surface);
+  border-color: var(--wb-border-strong);
+  color: var(--wb-fg);
+}
+
+.wb-btn--outline:hover:not(:disabled) {
+  background: var(--wb-surface-2);
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--wb-fg-2);
+}
+
+.wb-btn--ghost:hover:not(:disabled) {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.wb-btn--danger {
+  background: var(--wb-danger);
+  border-color: var(--wb-danger);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.wb-btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--wb-danger) 88%, #000);
+  border-color: color-mix(in srgb, var(--wb-danger) 88%, #000);
+}
+
+.wb-btn--danger-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--wb-danger);
+}
+
+.wb-btn--danger-ghost:hover:not(:disabled) {
+  background: var(--wb-danger-soft);
+  color: var(--wb-danger);
+}
+
+.wb-spinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: wb-spin 0.7s linear infinite;
+}
+
+@keyframes wb-spin {
+  to { transform: rotate(360deg); }
+}
+
+.wb-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wb-radius-md);
+  background: transparent;
+  color: var(--wb-fg-2);
+  cursor: pointer;
+  flex: none;
+}
+
+.wb-icon-btn:hover {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.wb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--wb-accent);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wb-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.wb-pressable {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-pressable:disabled {
+  cursor: not-allowed;
+}
+
+/* ------------------------------ segmented ----------------------------- */
+
+.wb-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--wb-control-h);
+  padding: 3px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-2);
+  flex: none;
+}
+
+.wb-seg__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--wb-fg-2);
+  font-family: inherit;
+  font-size: var(--wb-fs-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wb-seg__item:hover:not(:disabled) {
+  color: var(--wb-fg);
+}
+
+.wb-seg__item.is-active,
+.wb-seg__item[aria-selected="true"] {
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(9, 11, 17, 0.08);
+}
+
+.wb-seg__item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wb-seg--sm {
+  height: var(--wb-control-h-sm);
+  padding: 2px;
+  border-radius: 8px;
+}
+
+.wb-seg--sm .wb-seg__item {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+/* ------------------------------- toolbar ------------------------------ */
+
+.wb-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.wb-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.wb-toolbar__spacer {
+  flex: 1 1 auto;
+}
+
+.wb-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 260px;
+  min-width: 160px;
+  max-width: 560px;
+  height: var(--wb-control-h);
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  color: var(--wb-muted);
+  transition: border-color 0.14s ease;
+}
+
+.wb-search:hover {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-search:focus-within {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-search--sm {
+  height: var(--wb-control-h-sm);
+  border-radius: 8px;
+  padding: 0 8px 0 10px;
+}
+
+.wb-search--full {
+  max-width: none;
+  width: 100%;
+}
+
+.wb-search__icon {
+  flex: none;
+  color: var(--wb-muted);
+}
+
+.wb-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+}
+
+.wb-search__input::placeholder {
+  color: var(--wb-muted);
+}
+
+.wb-search__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--wb-muted);
+  cursor: pointer;
+  flex: none;
+}
+
+.wb-search__clear:hover {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+/* ------------------------------- fields ------------------------------- */
+
+.wb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wb-field__label {
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.wb-field__hint {
+  margin: 0;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+}
+
+.wb-field__error {
+  margin: 0;
+  color: var(--wb-danger);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+}
+
+.wb-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: var(--wb-control-h);
+  padding: 0 12px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  color: var(--wb-muted);
+  transition: border-color 0.14s ease;
+}
+
+.wb-input:hover {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-input:focus-within {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-input--sm {
+  height: var(--wb-control-h-sm);
+  border-radius: 8px;
+  padding: 0 10px;
+}
+
+.wb-input__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--wb-muted);
+}
+
+.wb-input__el {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+}
+
+.wb-input__el::placeholder {
+  color: var(--wb-muted);
+}
+
+.wb-field.has-error .wb-input,
+.wb-field.has-error .wb-textarea {
+  border-color: var(--wb-danger);
+}
+
+.wb-textarea {
+  display: flex;
+  min-width: 0;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  transition: border-color 0.14s ease;
+}
+
+.wb-textarea:focus-within,
+.wb-textarea:hover {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-textarea textarea {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 120px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  line-height: 1.65;
+}
+
+.wb-textarea textarea::placeholder {
+  color: var(--wb-muted);
+}
+
+.wb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+  min-width: 0;
+}
+
+.wb-form--wide {
+  max-width: none;
+}
+
+.wb-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wb-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wb-setting-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--wb-border);
+  min-width: 0;
+}
+
+.wb-setting-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.wb-setting-row__title {
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-base);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.wb-setting-row__hint {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+}
+
+/* ------------------------------- select ------------------------------- */
+
+.wb-select-wrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wb-select-wrap--field {
+  display: flex;
+  width: 100%;
+}
+
+.wb-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  height: var(--wb-control-h);
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.wb-select:hover:not(:disabled) {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-select[aria-expanded="true"] {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.wb-select--sm {
+  height: var(--wb-control-h-sm);
+  border-radius: 8px;
+  padding: 0 8px 0 10px;
+  font-size: var(--wb-fs-sm);
+}
+
+.wb-select--field {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.wb-select__label {
+  flex: none;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  font-weight: 400;
+}
+
+.wb-select__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--wb-fg);
+  font-weight: 500;
+}
+
+.wb-select--placeholder .wb-select__value {
+  color: var(--wb-muted);
+  font-weight: 400;
+}
+
+.wb-select__chevron {
+  flex: none;
+  color: var(--wb-fg-2);
+  transition: transform 0.14s ease;
+}
+
+.wb-select[aria-expanded="true"] .wb-select__chevron {
+  transform: rotate(180deg);
+}
+
+.wb-select__menu {
+  position: fixed;
+  z-index: var(--wb-z-popover, 1000);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  box-shadow: var(--wb-elevation);
+  box-sizing: border-box;
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: 1.45;
+  animation: wb-pop-in 0.12s ease-out;
+}
+
+.wb-select__menu:focus {
+  outline: none;
+}
+
+.wb-select__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-select__option.is-active {
+  background: var(--wb-hover);
+}
+
+.wb-select__option.is-selected {
+  color: var(--wb-accent);
+  font-weight: 600;
+}
+
+.wb-select__option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wb-select__option-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wb-select__option-check {
+  flex: none;
+  color: var(--wb-accent);
+}
+
+@keyframes wb-pop-in {
+  from { opacity: 0; transform: translateY(-3px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ------------------------------- menus -------------------------------- */
+
+.wb-menu {
+  position: fixed;
+  z-index: var(--wb-z-popover, 1000);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  box-shadow: var(--wb-elevation);
+  box-sizing: border-box;
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: 1.45;
+  animation: wb-pop-in 0.12s ease-out;
+}
+
+.wb-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-menu__item:hover:not(:disabled),
+.wb-menu__item:focus-visible {
+  background: var(--wb-hover);
+  outline: none;
+}
+
+.wb-menu__item.danger {
+  color: var(--wb-danger);
+}
+
+.wb-menu__item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wb-menu__item-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--wb-fg-2);
+}
+
+.wb-menu__item.danger .wb-menu__item-icon {
+  color: var(--wb-danger);
+}
+
+.wb-menu__item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wb-menu__sep {
+  height: 1px;
+  margin: 4px;
+  background: var(--wb-border);
+  flex: none;
+}
+
+/* ------------------------------- chips -------------------------------- */
+
+.wb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--wb-surface-2);
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-xs);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-chip--accent {
+  background: var(--wb-accent-soft);
+  color: var(--wb-accent);
+}
+
+.wb-chip--ok {
+  background: var(--wb-ok-soft);
+  color: var(--wb-ok);
+}
+
+.wb-chip--warn {
+  background: var(--wb-warn-soft);
+  color: var(--wb-warn);
+}
+
+.wb-chip--danger {
+  background: var(--wb-danger-soft);
+  color: var(--wb-danger);
+}
+
+/* ------------------------------- banners ------------------------------ */
+
+.wb-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-2);
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.55;
+  min-width: 0;
+}
+
+.wb-banner__icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.wb-banner__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wb-banner__action {
+  flex: none;
+}
+
+.wb-banner--error {
+  border-color: color-mix(in srgb, var(--wb-danger) 30%, transparent);
+  background: var(--wb-danger-soft);
+}
+
+.wb-banner--error .wb-banner__icon {
+  color: var(--wb-danger);
+}
+
+.wb-banner--warn {
+  border-color: color-mix(in srgb, var(--wb-warn) 30%, transparent);
+  background: var(--wb-warn-soft);
+}
+
+.wb-banner--warn .wb-banner__icon {
+  color: var(--wb-warn);
+}
+
+.wb-banner--ok {
+  border-color: color-mix(in srgb, var(--wb-ok) 28%, transparent);
+  background: var(--wb-ok-soft);
+}
+
+.wb-banner--ok .wb-banner__icon {
+  color: var(--wb-ok);
+}
+
+.wb-banner--info {
+  border-color: var(--wb-border);
+  background: var(--wb-surface-2);
+}
+
+.wb-banner--info .wb-banner__icon {
+  color: var(--wb-fg-2);
+}
+
+/* ------------------------------- empty -------------------------------- */
+
+.wb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--wb-fg-2);
+  min-width: 0;
+}
+
+.wb-empty--compact {
+  padding: 24px 16px;
+}
+
+.wb-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 4px;
+  border: 1px solid var(--wb-border);
+  border-radius: 10px;
+  background: var(--wb-surface);
+  color: var(--wb-muted);
+}
+
+.wb-empty__title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-md);
+  font-weight: 600;
+}
+
+.wb-empty__hint {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.6;
+}
+
+.wb-empty__action {
+  margin-top: 10px;
+}
+
+/* ------------------------------- surfaces ----------------------------- */
+
+.wb-panel {
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  min-width: 0;
+}
+
+.wb-surface {
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  min-width: 0;
+}
+
+.wb-section-title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.wb-muted {
+  color: var(--wb-muted);
+}
+
+.wb-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 12px;
+}
+
+/* ------------------------------- stats -------------------------------- */
+
+.wb-stats {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  border-top: 1px solid var(--wb-border);
+  border-bottom: 1px solid var(--wb-border);
+}
+
+.wb-stat {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 18px 24px;
+  border: 0;
+  border-left: 1px solid var(--wb-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  transition: background 0.14s ease;
+}
+
+.wb-stat:first-child {
+  border-left: 0;
+  padding-left: 2px;
+}
+
+button.wb-stat {
+  cursor: pointer;
+}
+
+button.wb-stat:hover {
+  background: color-mix(in srgb, var(--wb-hover) 65%, transparent);
+}
+
+.wb-stat__value {
+  color: var(--wb-fg);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-stat__label {
+  color: var(--wb-fg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.wb-stat__hint {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.45;
+}
+
+/* ----------------------------- nav rows ------------------------------- */
+
+.wb-navlist {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wb-navrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 66px;
+  padding: 12px 6px;
+  border: 0;
+  border-top: 1px solid var(--wb-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.wb-navrow:last-child {
+  border-bottom: 1px solid var(--wb-border);
+}
+
+.wb-navrow:hover {
+  background: color-mix(in srgb, var(--wb-hover) 60%, transparent);
+}
+
+.wb-navrow__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 1px solid var(--wb-border);
+  border-radius: 10px;
+  background: var(--wb-surface);
+  color: var(--wb-fg-2);
+}
+
+.wb-navrow__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wb-navrow__title {
+  color: var(--wb-fg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-navrow__hint {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-navrow__count {
+  flex: none;
+  min-width: 24px;
+  text-align: right;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-base);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-navrow__chevron {
+  flex: none;
+  display: inline-flex;
+  color: var(--wb-muted);
+}
+
+/* ------------------------------- skeleton ----------------------------- */
+
+.wb-skeleton {
+  display: block;
+  border-radius: var(--wb-radius-sm);
+  background: linear-gradient(90deg, var(--wb-surface-2) 25%, var(--wb-surface) 50%, var(--wb-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: wb-shimmer 1.4s ease-in-out infinite;
+}
+
+.wb-skeleton-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.wb-skeleton-row {
+  height: 14px;
+  width: 100%;
+}
+
+@keyframes wb-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-skeleton { animation: none; }
+  .wb-select__menu,
+  .wb-menu { animation: none; }
+}
+
+/* ------------------------------ info help ----------------------------- */
+
+.wb-help {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.wb-help > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--wb-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.wb-help > summary::-webkit-details-marker {
+  display: none;
+}
+
+.wb-help > summary:hover,
+.wb-help[open] > summary {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.wb-help__panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(320px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+  box-shadow: var(--wb-elevation);
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.65;
+}
+
+.wb-help__panel p {
+  margin: 0 0 6px;
+}
+
+.wb-help__panel p:last-child {
+  margin-bottom: 0;
+}
+
+.wb-help__row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+.wb-help__row:last-child {
+  margin-bottom: 0;
+}
+
+/* ------------------------------- list head ---------------------------- */
+
+.wb-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  min-height: 32px;
+  padding: 0 2px;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+}
+
+.wb-list-head__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.wb-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-section-label {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* ------------------------------- dialog ------------------------------- */
+
+.wb-dialog.wb-dialog--sm { width: min(400px, 100%); }
+.wb-dialog.wb-dialog--md { width: min(480px, 100%); }
+.wb-dialog.wb-dialog--lg { width: min(640px, 100%); }
+.wb-dialog.wb-dialog--xl { width: min(820px, 100%); }
+
+.wb-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+}
+
+.wb-dialog__message {
+  margin: 0;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-base);
+  line-height: 1.65;
+}
+
+.wb-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* ------------------------------- side sheet --------------------------- */
+
+.wb-sheet-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wb-sheet__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 9, 11, 0.32);
+  animation: wb-fade-in 0.16s ease-out;
+}
+
+.wb-sheet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: var(--wb-sheet-width, 520px);
+  max-width: 100vw;
+  height: 100%;
+  min-height: 0;
+  background: var(--wb-surface);
+  border-left: 1px solid var(--wb-border);
+  box-shadow: -16px 0 44px -18px rgba(9, 11, 17, 0.28);
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+  outline: none;
+  animation: wb-sheet-in 0.18s ease-out;
+}
+
+.wb-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--wb-border);
+}
+
+.wb-sheet__title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.wb-sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.wb-sheet__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+  padding: 12px 20px;
+  border-top: 1px solid var(--wb-border);
+  background: var(--wb-bg);
+}
+
+@keyframes wb-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes wb-sheet-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-sheet,
+  .wb-sheet__scrim { animation: none; }
+}
+
+/* ------------------------------ responsive ---------------------------- */
+
+@media (max-width: 960px) {
+  .wb-topbar__row {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 0;
+    padding: 6px 0 0;
+    gap: 0 12px;
+    align-items: center;
+  }
+
+  .wb-topbar__back {
+    order: 1;
+    margin: 0;
+  }
+
+  .wb-topbar__title {
+    order: 1;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  .wb-topbar__actions {
+    order: 2;
+    height: 44px;
+    margin-left: auto;
+    padding-left: 0;
+    gap: 6px;
+  }
+
+  .wb-topbar__tabs {
+    order: 3;
+    flex: 1 1 100%;
+    height: 40px;
+    margin-left: 0;
+    gap: 18px;
+  }
+
+  .wb-topbar__tab {
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 700px) {
+  .wb-page__body {
+    padding: 16px 12px 24px;
+    gap: 14px;
+  }
+
+  .wb-page__body--fill {
+    padding: 12px 12px 12px;
+  }
+
+  .wb-topbar {
+    padding: 0 12px;
+  }
+
+  .wb-stats {
+    flex-direction: column;
+  }
+
+  .wb-stat {
+    border-left: 0;
+    border-top: 1px solid var(--wb-border);
+    padding: 12px 2px;
+  }
+
+  .wb-stat:first-child {
+    border-top: 0;
+  }
+
+  .wb-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wb-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .wb-navrow {
+    min-height: 60px;
+    gap: 10px;
+    padding: 10px 2px;
+  }
+
+  .wb-navrow__hint {
+    white-space: normal;
+  }
+
+  .wb-sheet {
+    width: 100vw;
+  }
+}
+`;
 
 // shared/workbench-ui/client/ui.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
 var SHARED_CSS = tokens_default;
-function SelectField({
+function PageShell({
+  fill = false,
+  className = "",
+  children,
+  ...rest
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-page wb-ui ${fill ? "wb-page--fill" : ""} ${className}`.trim(), ...rest, children });
+}
+function PageHeader({
+  title,
+  titleId,
+  tabs,
+  activeTab,
+  onTabChange,
+  tabsLabel = "\u9875\u9762\u5BFC\u822A",
+  actions,
+  back,
+  className = "",
+  data
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("header", { className: `wb-topbar ${className}`.trim(), ...data, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "wb-topbar__row", children: [
+    back ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      IconButton,
+      {
+        label: back.label,
+        icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconChevronLeftOutlineRegular, { size: 18 }),
+        className: "wb-topbar__back wb-btn--sm",
+        onClick: back.onClick,
+        ...back.data ?? {}
+      }
+    ) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", { className: "wb-topbar__title", id: titleId, children: title }),
+    tabs && tabs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-topbar__tabs", role: "tablist", "aria-label": tabsLabel, children: tabs.map((tab) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+      "button",
+      {
+        type: "button",
+        role: "tab",
+        "aria-selected": tab.key === activeTab,
+        tabIndex: tab.key === activeTab ? 0 : -1,
+        className: `wb-topbar__tab ${tab.key === activeTab ? "is-active" : ""}`.trim(),
+        onClick: () => {
+          if (tab.key !== activeTab) onTabChange?.(tab.key);
+        },
+        ...tab.data ?? {},
+        children: [
+          tab.label,
+          tab.count !== void 0 && tab.count !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `wb-tab__count ${tab.hot ? "is-hot" : ""}`.trim(), children: tab.count }) : null
+        ]
+      },
+      tab.key
+    )) }) : null,
+    actions ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-topbar__actions", children: actions }) : null
+  ] }) });
+}
+function PageBody({
+  fill = false,
+  className = "",
+  children,
+  ...rest
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-page__body ${fill ? "wb-page__body--fill" : ""} ${className}`.trim(), ...rest, children });
+}
+var Button = (0, import_react.forwardRef)(function Button2({
+  variant = "ghost",
+  size = "md",
+  icon,
+  loading = false,
+  className = "",
+  children,
+  disabled,
+  ...rest
+}, ref) {
+  const iconOnly = (children === void 0 || children === null) && icon !== void 0;
+  const classes = [
+    "wb-btn",
+    `wb-btn--${variant}`,
+    size === "md" ? "" : `wb-btn--${size}`,
+    iconOnly ? "wb-btn--icon" : "",
+    className
+  ].filter(Boolean).join(" ");
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { ref, type: "button", className: classes, disabled: disabled || loading, ...rest, children: [
+    loading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-spinner", "aria-hidden": "true" }) : icon ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-btn__icon", "aria-hidden": "true", children: icon }) : null,
+    children !== void 0 && children !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-btn__label", children }) : null
+  ] });
+});
+var IconButton = (0, import_react.forwardRef)(function IconButton2({
   label,
+  icon,
+  variant = "ghost",
+  size = "md",
+  className = "",
+  tooltipSide = "bottom",
+  ...rest
+}, ref) {
+  const button = /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+    Button,
+    {
+      ref,
+      variant,
+      size,
+      icon,
+      "aria-label": label,
+      className: `wb-icon-btn ${className}`.trim(),
+      ...rest
+    }
+  );
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.Tooltip, { label, side: tooltipSide, portal: true, children: button });
+});
+var Pressable = (0, import_react.forwardRef)(function Pressable2({
+  className = "",
+  type = "button",
+  ...rest
+}, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { ref, type, className: `wb-pressable ${className}`.trim(), ...rest });
+});
+function useFieldId(id) {
+  const auto = (0, import_react.useId)();
+  return id ?? auto;
+}
+var SearchField = (0, import_react.forwardRef)(function SearchField2({
+  value,
+  onChange,
+  placeholder,
+  ariaLabel,
+  inputData,
+  className = "",
+  inputClassName = "",
+  disabled = false,
+  onSubmit,
+  allowClear = true,
+  clearLabel = "\u6E05\u9664\u641C\u7D22",
+  autoFocus = false,
+  size = "md",
+  fullWidth = false
+}, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `wb-search ${size === "sm" ? "wb-search--sm" : ""} ${fullWidth ? "wb-search--full" : ""} ${className}`.trim(), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconSearchOutlineRegular, { size: 16, className: "wb-search__icon", "aria-hidden": "true" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      "input",
+      {
+        ref,
+        className: `wb-search__input ${inputClassName}`.trim(),
+        value,
+        onChange: (event) => onChange(event.target.value),
+        onKeyDown: (event) => {
+          if (event.key === "Enter" && onSubmit) {
+            event.preventDefault();
+            onSubmit();
+          }
+        },
+        placeholder,
+        "aria-label": ariaLabel,
+        disabled,
+        autoFocus,
+        spellCheck: false,
+        ...inputData ?? {}
+      }
+    ),
+    allowClear && value ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "wb-search__clear", "aria-label": clearLabel, onClick: () => onChange(""), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconCloseOutlineRegular, { size: 13, "aria-hidden": "true" }) }) : null
+  ] });
+});
+var Input = (0, import_react.forwardRef)(function Input2({
+  label,
+  hint,
+  error,
+  icon,
+  id,
+  className = "",
+  containerClassName = "",
+  ...rest
+}, ref) {
+  const inputId = useFieldId(id);
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${containerClassName}`.trim(), children: [
+    label ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { className: "wb-field__label", htmlFor: inputId, children: label }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `wb-input ${className}`.trim(), children: [
+      icon ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-input__icon", "aria-hidden": "true", children: icon }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { ref, id: inputId, className: "wb-input__el", ...rest })
+    ] }),
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-field__hint", children: hint }) : null,
+    error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-field__error", role: "alert", children: error }) : null
+  ] });
+});
+var TextArea = (0, import_react.forwardRef)(function TextArea2({
+  label,
+  hint,
+  error,
+  id,
+  className = "",
+  containerClassName = "",
+  textareaClassName = "",
+  ...rest
+}, ref) {
+  const inputId = useFieldId(id);
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${containerClassName}`.trim(), children: [
+    label ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { className: "wb-field__label", htmlFor: inputId, children: label }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-textarea ${className}`.trim(), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", { ref, id: inputId, className: textareaClassName || void 0, ...rest }) }),
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-field__hint", children: hint }) : null,
+    error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-field__error", role: "alert", children: error }) : null
+  ] });
+});
+function popupPosition(trigger, width, align, matchWidth, minWidth) {
+  const rect = trigger.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const resolvedWidth = Math.min(Math.max(matchWidth ? rect.width : Math.max(rect.width, minWidth), minWidth), vw - 16);
+  let left = align === "end" ? rect.right - resolvedWidth : rect.left;
+  left = Math.max(8, Math.min(left, Math.max(8, vw - resolvedWidth - 8)));
+  const spaceBelow = vh - rect.bottom - 8;
+  const spaceAbove = rect.top - 8;
+  const openUp = spaceBelow < 200 && spaceAbove > spaceBelow;
+  const maxHeight = Math.max(120, Math.min(300, openUp ? spaceAbove : spaceBelow));
+  return openUp ? { left, width: resolvedWidth, maxHeight, top: "auto", bottom: vh - rect.top + 6 } : { left, width: resolvedWidth, maxHeight, top: rect.bottom + 6, bottom: "auto" };
+}
+function Select({
   value,
   options,
   onChange,
   ariaLabel,
-  dataField,
-  dataValue,
+  label,
+  placeholder = "\u8BF7\u9009\u62E9",
   disabled = false,
+  variant = "toolbar",
+  size = "md",
+  align = "start",
+  hint,
+  error,
+  className = "",
+  triggerClassName = "",
+  triggerData,
+  menuData,
+  optionData,
+  minMenuWidth = 176,
+  id
+}) {
+  const autoId = (0, import_react.useId)();
+  const uid = id ?? autoId;
+  const labelId = `${uid}-label`;
+  const menuId = `${uid}-listbox`;
+  const triggerRef = (0, import_react.useRef)(null);
+  const menuRef = (0, import_react.useRef)(null);
+  const [open, setOpen] = (0, import_react.useState)(false);
+  const [menuStyle, setMenuStyle] = (0, import_react.useState)({});
+  const optionsList = (0, import_react.useMemo)(() => options, [options]);
+  const selectedIndex = optionsList.findIndex((option) => option.value === value);
+  const selected = selectedIndex >= 0 ? optionsList[selectedIndex] : null;
+  const [activeIndex, setActiveIndex] = (0, import_react.useState)(-1);
+  const enabledIndexes = (0, import_react.useMemo)(
+    () => optionsList.map((option, index) => option.disabled ? -1 : index).filter((index) => index >= 0),
+    [optionsList]
+  );
+  const typeaheadRef = (0, import_react.useRef)("");
+  const typeaheadTimer = (0, import_react.useRef)(null);
+  const reposition = (0, import_react.useCallback)(() => {
+    const trigger2 = triggerRef.current;
+    if (!trigger2) return;
+    setMenuStyle(popupPosition(trigger2, trigger2.getBoundingClientRect().width, align, true, minMenuWidth));
+  }, [align, minMenuWidth]);
+  const close = (0, import_react.useCallback)((focusTrigger = false) => {
+    setOpen(false);
+    if (focusTrigger) triggerRef.current?.focus();
+  }, []);
+  (0, import_react.useEffect)(() => {
+    if (!open) return void 0;
+    reposition();
+    const onPointerDown = (event) => {
+      const target = event.target;
+      if (target && (triggerRef.current?.contains(target) || menuRef.current?.contains(target))) return;
+      setOpen(false);
+    };
+    const onUpdate = () => reposition();
+    document.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("resize", onUpdate);
+    window.addEventListener("scroll", onUpdate, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("resize", onUpdate);
+      window.removeEventListener("scroll", onUpdate, true);
+    };
+  }, [open, reposition]);
+  (0, import_react.useEffect)(() => {
+    if (disabled && open) setOpen(false);
+  }, [disabled, open]);
+  (0, import_react.useEffect)(() => {
+    if (!open || activeIndex < 0) return;
+    const node = menuRef.current?.querySelector(`[data-index="${activeIndex}"]`);
+    node?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex]);
+  const initialActive = () => {
+    if (selectedIndex >= 0 && !optionsList[selectedIndex]?.disabled) return selectedIndex;
+    return enabledIndexes[0] ?? -1;
+  };
+  const openMenu = () => {
+    if (disabled) return;
+    setActiveIndex(initialActive());
+    reposition();
+    setOpen(true);
+  };
+  const moveActive = (step) => {
+    if (enabledIndexes.length === 0) return;
+    const currentPos = enabledIndexes.indexOf(activeIndex);
+    const nextPos = currentPos < 0 ? step > 0 ? 0 : enabledIndexes.length - 1 : (currentPos + step + enabledIndexes.length) % enabledIndexes.length;
+    setActiveIndex(enabledIndexes[nextPos] ?? -1);
+  };
+  const choose = (index) => {
+    const option = optionsList[index];
+    if (!option || option.disabled) return;
+    if (option.value !== value) onChange(option.value);
+    close(true);
+  };
+  const onTriggerKeyDown = (event) => {
+    if (disabled) return;
+    const { key } = event;
+    if (key === "ArrowDown" || key === "ArrowUp") {
+      event.preventDefault();
+      if (!open) openMenu();
+      else moveActive(key === "ArrowDown" ? 1 : -1);
+      return;
+    }
+    if (key === "Home" || key === "End") {
+      if (!open) return;
+      event.preventDefault();
+      const next = key === "Home" ? enabledIndexes[0] : enabledIndexes[enabledIndexes.length - 1];
+      if (next !== void 0) setActiveIndex(next);
+      return;
+    }
+    if (key === "Enter" || key === " ") {
+      event.preventDefault();
+      if (!open) openMenu();
+      else if (activeIndex >= 0) choose(activeIndex);
+      return;
+    }
+    if (key === "Escape") {
+      if (open) {
+        event.preventDefault();
+        event.stopPropagation();
+        close(true);
+      }
+      return;
+    }
+    if (key === "Tab") {
+      if (open) setOpen(false);
+      return;
+    }
+    if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      typeaheadRef.current += key.toLowerCase();
+      if (typeaheadTimer.current) clearTimeout(typeaheadTimer.current);
+      typeaheadTimer.current = setTimeout(() => {
+        typeaheadRef.current = "";
+      }, 600);
+      const match = enabledIndexes.find((index) => optionsList[index].label.toLowerCase().startsWith(typeaheadRef.current));
+      if (match !== void 0) {
+        if (!open) {
+          setActiveIndex(match);
+          reposition();
+          setOpen(true);
+        } else {
+          setActiveIndex(match);
+        }
+      }
+    }
+  };
+  const trigger = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+    "button",
+    {
+      ref: triggerRef,
+      id: uid,
+      type: "button",
+      role: "combobox",
+      "aria-haspopup": "listbox",
+      "aria-expanded": open,
+      "aria-controls": open ? menuId : void 0,
+      "aria-activedescendant": open && activeIndex >= 0 ? `${uid}-opt-${activeIndex}` : void 0,
+      "aria-label": variant === "field" && label ? void 0 : ariaLabel,
+      "aria-labelledby": variant === "field" && label ? labelId : void 0,
+      className: [
+        "wb-select",
+        variant === "field" ? "wb-select--field" : "",
+        size === "sm" ? "wb-select--sm" : "",
+        selected ? "" : "wb-select--placeholder",
+        triggerClassName
+      ].filter(Boolean).join(" "),
+      disabled,
+      onClick: () => {
+        if (open) close(true);
+        else openMenu();
+      },
+      onKeyDown: onTriggerKeyDown,
+      ...triggerData ?? {},
+      children: [
+        variant !== "field" && label ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-select__label", children: label }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-select__value", children: selected ? selected.label : placeholder }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconChevronDownOutlineRegular, { size: 14, className: "wb-select__chevron", "aria-hidden": "true" })
+      ]
+    }
+  );
+  const field = variant === "field" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${className}`.trim(), children: [
+    label ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-field__label", id: labelId, children: label }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-select-wrap wb-select-wrap--field", children: trigger }),
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-field__hint", children: hint }) : null,
+    error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-field__error", role: "alert", children: error }) : null
+  ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-select-wrap ${className}`.trim(), children: trigger });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+    field,
+    open ? (0, import_react_dom.createPortal)(
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        "div",
+        {
+          ref: menuRef,
+          id: menuId,
+          role: "listbox",
+          "aria-label": ariaLabel,
+          className: "wb-ui wb-select__menu",
+          style: menuStyle,
+          ...menuData ?? {},
+          children: optionsList.map((option, index) => {
+            const isSelected = option.value === value;
+            const isActive = index === activeIndex;
+            return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              "button",
+              {
+                id: `${uid}-opt-${index}`,
+                type: "button",
+                role: "option",
+                "aria-selected": isSelected,
+                disabled: option.disabled,
+                "data-index": index,
+                "data-wb-option": option.value,
+                className: `wb-select__option ${isActive ? "is-active" : ""} ${isSelected ? "is-selected" : ""}`.trim(),
+                onMouseDown: (event) => event.preventDefault(),
+                onMouseEnter: () => {
+                  if (!option.disabled) setActiveIndex(index);
+                },
+                onClick: () => choose(index),
+                ...optionData ? optionData(option, index) : {},
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-select__option-label", children: option.label }),
+                  isSelected ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconCheckOutlineRegular, { size: 14, className: "wb-select__option-check", "aria-hidden": "true" }) : null
+                ]
+              },
+              option.value
+            );
+          })
+        }
+      ),
+      document.body
+    ) : null
+  ] });
+}
+function StatsStrip({ items, className = "" }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-stats ${className}`.trim(), children: items.map((item) => {
+    const content = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-stat__value", children: item.value }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-stat__label", children: item.label }),
+      item.hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-stat__hint", children: item.hint }) : null
+    ] });
+    return item.onClick ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "wb-stat", onClick: item.onClick, ...item.data ?? {}, children: content }, item.key) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-stat", ...item.data ?? {}, children: content }, item.key);
+  }) });
+}
+function NavRow({
+  icon,
+  title,
+  hint,
+  count,
+  onClick,
+  data,
   className = ""
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: `wb-select ${disabled ? "is-disabled" : ""} ${className}`.trim(), children: [
-    label ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-select__label", children: label }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-      "select",
-      {
-        value,
-        disabled,
-        "aria-label": ariaLabel,
-        "data-nwm-field": dataField,
-        onChange: (event) => onChange(event.target.value),
-        children: options.map((option) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: option.value, children: option.label }, option.value))
-      }
-    ),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconChevronDownOutlineRegular, { size: 14, className: "wb-select__chevron" })
+  const content = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__icon", "aria-hidden": "true", children: icon }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "wb-navrow__main", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__title", children: title }),
+      hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__hint", children: hint }) : null
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__count", children: count !== void 0 && count !== null ? count : "" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__chevron", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconChevronRightOutlineRegular, { size: 16 }) })
   ] });
+  return onClick ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: `wb-navrow ${className}`.trim(), onClick, ...data ?? {}, children: content }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-navrow ${className}`.trim(), ...data ?? {}, children: content });
+}
+function SideSheet({
+  open,
+  onClose,
+  title,
+  children,
+  footer,
+  width = 520,
+  closeLabel = "\u5173\u95ED",
+  className = "",
+  bodyClassName = "",
+  data
+}) {
+  const panelRef = (0, import_react.useRef)(null);
+  const restoreRef = (0, import_react.useRef)(null);
+  const onCloseRef = (0, import_react.useRef)(onClose);
+  onCloseRef.current = onClose;
+  (0, import_react.useEffect)(() => {
+    if (!open) return void 0;
+    restoreRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusTimer = setTimeout(() => panelRef.current?.focus(), 0);
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const panel = panelRef.current;
+      if (!panel) return;
+      const nodes = Array.from(panel.querySelectorAll(
+        'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter((node) => node.offsetParent !== null || node === document.activeElement);
+      if (nodes.length === 0) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      document.removeEventListener("keydown", onKeyDown);
+      restoreRef.current?.focus?.();
+    };
+  }, [open]);
+  if (!open) return null;
+  return (0, import_react_dom.createPortal)(
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "wb-ui wb-sheet-root", role: "presentation", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-sheet__scrim", "aria-hidden": "true", onClick: onClose }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+        "div",
+        {
+          ref: panelRef,
+          tabIndex: -1,
+          role: "dialog",
+          "aria-modal": "true",
+          "aria-label": title,
+          className: `wb-sheet ${className}`.trim(),
+          style: { "--wb-sheet-width": `${width}px` },
+          ...data ?? {},
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { className: "wb-sheet__head", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { className: "wb-sheet__title", children: title }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)(IconButton, { label: closeLabel, icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconCloseOutlineRegular, { size: 16 }), onClick: onClose })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-sheet__body ${bodyClassName}`.trim(), children }),
+            footer ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("footer", { className: "wb-sheet__foot", children: footer }) : null
+          ]
+        }
+      )
+    ] }),
+    document.body
+  );
 }
 function Chip({
   tone = "neutral",
@@ -110,8 +2356,25 @@ function EmptyState({
     action ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-empty__action", children: action }) : null
   ] });
 }
-function SkeletonRows({ rows = 3, label = "\u6B63\u5728\u52A0\u8F7D\u2026" }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { role: "status", "aria-live": "polite", "aria-label": label, className: "wb-skeleton-rows", children: Array.from({ length: rows }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-skeleton wb-skeleton-row", style: { width: `${88 - index * 12}%` } }, index)) });
+function Skeleton({
+  width,
+  height = 14,
+  radius,
+  className = ""
+}) {
+  const style = {};
+  if (width !== void 0) style.width = typeof width === "number" ? `${width}px` : width;
+  if (height !== void 0) style.height = typeof height === "number" ? `${height}px` : height;
+  if (radius !== void 0) style.borderRadius = typeof radius === "number" ? `${radius}px` : radius;
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-skeleton ${className}`.trim(), style, "aria-hidden": "true" });
+}
+function SkeletonRows({
+  rows = 3,
+  label = "\u6B63\u5728\u52A0\u8F7D\u2026",
+  widths,
+  className = ""
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { role: "status", "aria-live": "polite", "aria-label": label, className: `wb-skeleton-rows ${className}`.trim(), children: Array.from({ length: rows }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-skeleton wb-skeleton-row", style: { width: `${widths?.[index] ?? Math.max(40, 88 - index * 12)}%` } }, index)) });
 }
 function InfoHelp({
   label,
@@ -131,7 +2394,7 @@ function InfoHelp({
         }
       },
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("summary", { "aria-label": label, title: label, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconInfoOutlineRegular, { size: 15 }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("summary", { "aria-label": label, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconInfoOutlineRegular, { size: 15 }) }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-help__panel", role: "note", children })
       ]
     }
@@ -457,6 +2720,13 @@ function buildMemoryOverview(snapshot) {
 
 // plugins/workbench-memory/src/client/overview.tsx
 var import_jsx_runtime2 = require("react/jsx-runtime");
+var MEMORY_TABS = [
+  { key: "overview", label: "\u6982\u89C8", data: { "data-nwm-tab": "overview" } },
+  { key: "memories", label: "\u6761\u76EE", data: { "data-nwm-tab": "memories" } },
+  { key: "proposals", label: "\u5F85\u786E\u8BA4", data: { "data-nwm-tab": "proposals" } },
+  { key: "traces", label: "\u81EA\u52A8\u8BB0\u5FC6", data: { "data-nwm-tab": "traces" } },
+  { key: "settings", label: "\u8BBE\u7F6E", data: { "data-nwm-tab": "settings", "data-nwm-open-settings": "" } }
+];
 function formatOverviewTime(iso) {
   if (!iso) return "\u2014";
   const date = new Date(iso);
@@ -464,26 +2734,11 @@ function formatOverviewTime(iso) {
   return date.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 function categoryIcon(key) {
-  if (key === "profile") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconUserOutlineRegular, { size: 16 });
-  if (key === "preference") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconSlidersTwoOutlineRegular, { size: 16 });
-  if (key === "business") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconFolderOpenOutlineRegular, { size: 16 });
-  if (key === "experience") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconSparkleRegular, { size: 16 });
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconRefreshOutlineRegular, { size: 16 });
-}
-function MemoryPageHeader({
-  subtitle,
-  actions
-}) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { className: "wb-header nwm-page-head", "data-nwm-overview-head": "", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "wb-header__row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "wb-header__left", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h1", { className: "wb-header__title", children: "\u8BB0\u5FC6" }),
-        subtitle ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "wb-header__subtitle", children: subtitle }) : null
-      ] }),
-      actions ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "wb-header__actions", children: actions }) : null
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "wb-header__rule" })
-  ] });
+  if (key === "profile") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconUserOutlineRegular, { size: 17 });
+  if (key === "preference") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconSlidersTwoOutlineRegular, { size: 17 });
+  if (key === "business") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconFolderOpenOutlineRegular, { size: 17 });
+  if (key === "experience") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconSparkleRegular, { size: 17 });
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconRefreshOutlineRegular, { size: 17 });
 }
 function MemoryOverview({
   model,
@@ -493,183 +2748,127 @@ function MemoryOverview({
   onOpenCases,
   onOpenPending,
   onOpenCategory,
-  onOpenUpdates,
-  refreshError = null,
-  onRetry,
-  notice = null
+  onOpenUpdates
 }) {
   const entryCount = model.entries;
   const emptyLibrary = entryCount === 0 && (model.pending === null || model.pending === 0);
   const updatesCount = model.updates.available ? model.updates.items.length : null;
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "nwm-overview", "data-nwm-overview": "", "aria-label": "\u8BB0\u5FC6\u6982\u89C8", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-      MemoryPageHeader,
+  const statItems = [
+    {
+      key: "entries",
+      value: model.entries === null ? "\u2014" : model.entries,
+      label: "\u8BB0\u5FC6\u6761\u76EE",
+      hint: model.archived ? `\u53E6\u6709 ${model.archived} \u6761\u5F52\u6863` : "\u751F\u6548\u4E2D\u7684\u6B63\u5F0F\u8BB0\u5FC6",
+      onClick: onOpenEntries,
+      data: { "data-nwm-stat": "entries", "data-nwm-stat-value": "entries" }
+    },
+    {
+      key: "pending",
+      value: model.pending === null ? "\u2014" : model.pending,
+      label: "\u5F85\u786E\u8BA4",
+      hint: "\u63A5\u53D7\u540E\u624D\u5199\u5165\u6B63\u5F0F\u5E93",
+      onClick: onOpenPending,
+      data: { "data-nwm-stat": "pending", "data-nwm-stat-value": "pending" }
+    },
+    ...model.caseStat.available ? [
       {
-        subtitle: "AI \u5B66\u5230\u7684\u504F\u597D\u3001\u4E8B\u5B9E\u4E0E\u7ECF\u9A8C",
-        actions: canCreate ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-          import_dsh_client_ui_primitives2.Button,
-          {
-            variant: "primary",
-            size: "md",
-            "data-nwm-action": "new-memory",
-            onClick: onStartCreate,
-            icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconPlusOutlineRegular, { size: 16 }),
-            children: entryCount === 0 ? "\u65B0\u5EFA\u7B2C\u4E00\u6761\u8BB0\u5FC6" : "\u65B0\u5EFA\u8BB0\u5FC6"
-          }
-        ) : null
+        key: "cases",
+        value: model.caseStat.count ?? 0,
+        label: "\u4F18\u79C0\u6848\u4F8B",
+        hint: "\u660E\u786E\u6807\u8BB0\u4E3A\u6848\u4F8B",
+        onClick: onOpenCases,
+        data: { "data-nwm-stat": "cases", "data-nwm-stat-value": "cases" }
       }
-    ),
-    refreshError ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-      Banner,
+    ] : []
+  ];
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "nwm-overview", "data-nwm-overview": "", "aria-label": "\u8BB0\u5FC6\u6982\u89C8", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(StatsStrip, { items: statItems }),
+    emptyLibrary ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      EmptyState,
       {
-        tone: "error",
-        role: "alert",
-        "data-nwm-overview-error": "",
-        action: onRetry ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.Button, { variant: "outline", size: "sm", onClick: onRetry, children: "\u91CD\u8BD5" }) : null,
-        children: [
-          "\u5237\u65B0\u5931\u8D25\uFF1A",
-          refreshError
-        ]
+        compact: true,
+        icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconDatabaseOutlineRegular, { size: 18 }),
+        title: "\u8FD8\u6CA1\u6709\u6B63\u5F0F\u8BB0\u5FC6",
+        hint: "\u70B9\u51FB\u300C\u65B0\u5EFA\u7B2C\u4E00\u6761\u8BB0\u5FC6\u300D\u624B\u52A8\u5199\u5165\uFF0C\u6216\u7B49\u5F85\u5BF9\u8BDD\u4EA7\u751F\u7684\u63D0\u6848\u8FDB\u5165\u300C\u5F85\u786E\u8BA4\u300D\u3002",
+        action: canCreate ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Button, { variant: "outline", size: "sm", onClick: onStartCreate, children: "\u65B0\u5EFA\u7B2C\u4E00\u6761\u8BB0\u5FC6" }) : void 0,
+        "data-nwm-overview-empty": ""
       }
     ) : null,
-    notice ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Banner, { tone: "info", role: "status", "data-nwm-overview-notice": "", children: notice }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nwm-ov-stats", "data-nwm-ov-stats": "", role: "group", "aria-label": "\u8BB0\u5FC6\u6570\u91CF\u6982\u89C8", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-        "button",
-        {
-          type: "button",
-          className: "nwm-ov-stat",
-          "data-nwm-stat": "entries",
-          onClick: onOpenEntries,
-          disabled: model.entries === null,
-          "aria-label": model.entries === null ? "\u8BB0\u5FC6\u6761\u76EE\u6682\u4E0D\u53EF\u7528" : `\u8BB0\u5FC6\u6761\u76EE ${model.entries} \u6761\uFF0C\u67E5\u770B\u5217\u8868`,
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-stat__value", "data-nwm-stat-value": "entries", children: model.entries === null ? "\u2014" : model.entries }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-stat__label", children: "\u8BB0\u5FC6\u6761\u76EE" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-stat__hint", children: model.archived ? `\u53E6\u6709 ${model.archived} \u6761\u5F52\u6863` : "\u751F\u6548\u4E2D\u7684\u6B63\u5F0F\u8BB0\u5FC6" })
-          ]
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-        "button",
-        {
-          type: "button",
-          className: "nwm-ov-stat",
-          "data-nwm-stat": "pending",
-          onClick: onOpenPending,
-          disabled: model.pending === null,
-          "aria-label": model.pending === null ? "\u5F85\u786E\u8BA4\u8BB0\u5FC6\u6682\u4E0D\u53EF\u7528" : `\u5F85\u786E\u8BA4\u8BB0\u5FC6 ${model.pending} \u6761\uFF0C\u67E5\u770B\u63D0\u6848`,
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-stat__value", "data-nwm-stat-value": "pending", children: model.pending === null ? "\u2014" : model.pending }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-stat__label", children: "\u5F85\u786E\u8BA4" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-stat__hint", children: "\u63A5\u53D7\u540E\u624D\u5199\u5165\u6B63\u5F0F\u5E93" })
-          ]
-        }
-      ),
-      model.caseStat.available ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-        "button",
-        {
-          type: "button",
-          className: "nwm-ov-stat",
-          "data-nwm-stat": "cases",
-          onClick: onOpenCases,
-          "aria-label": `\u4F18\u79C0\u6848\u4F8B ${model.caseStat.count ?? 0} \u6761\uFF0C\u67E5\u770B\u5217\u8868`,
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-stat__value", "data-nwm-stat-value": "cases", children: model.caseStat.count ?? 0 }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-stat__label", children: "\u4F18\u79C0\u6848\u4F8B" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-stat__hint", children: "\u660E\u786E\u6807\u8BB0\u4E3A\u6848\u4F8B" })
-          ]
-        }
-      ) : null
-    ] }),
-    emptyLibrary ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "nwm-ov-empty-hint", role: "status", "data-nwm-overview-empty": "", children: "\u5F53\u524D\u8FD8\u6CA1\u6709\u6B63\u5F0F\u8BB0\u5FC6\u3002\u53EF\u4EE5\u70B9\u51FB\u300C\u65B0\u5EFA\u7B2C\u4E00\u6761\u8BB0\u5FC6\u300D\uFF0C\u6216\u5728\u5BF9\u8BDD\u4E2D\u4EA7\u751F\u7684\u63D0\u6848\u4F1A\u5148\u8FDB\u5165\u300C\u5F85\u786E\u8BA4\u300D\u3002" }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("ul", { className: "nwm-ov-rows", "aria-label": "\u8BB0\u5FC6\u5206\u7C7B", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "wb-navlist nwm-ov-rows", role: "group", "aria-label": "\u8BB0\u5FC6\u5206\u7C7B", children: [
       OVERVIEW_CATEGORIES.map((category) => {
         const count = model.categoryCounts ? model.categoryCounts[category.key] : null;
-        return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-          "button",
+        return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          NavRow,
           {
-            type: "button",
-            className: "nwm-ov-row",
-            "data-nwm-category": category.key,
+            icon: categoryIcon(category.key),
+            title: category.label,
+            hint: category.summary,
+            count: count === null ? "\u2014" : count,
             onClick: () => onOpenCategory(category.key),
-            "aria-label": `${category.label}${count === null ? "" : ` ${count} \u6761`}\uFF0C\u67E5\u770B\u5217\u8868`,
-            children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-row__icon", "aria-hidden": "true", children: categoryIcon(category.key) }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "nwm-ov-row__copy", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-row__name", children: category.label }),
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-row__desc", children: category.summary })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "nwm-ov-row__meta", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-row__count wb-count", children: count === null ? "\u2014" : count }),
-                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconChevronRightOutlineRegular, { size: 16, className: "nwm-ov-row__chevron" })
-              ] })
-            ]
-          }
-        ) }, category.key);
+            data: { "data-nwm-category": category.key }
+          },
+          category.key
+        );
       }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-        "button",
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        NavRow,
         {
-          type: "button",
-          className: "nwm-ov-row",
-          "data-nwm-entry": "updates",
+          icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconClockOutlineRegular, { size: 17 }),
+          title: "\u8BB0\u5FC6\u66F4\u65B0\u8BB0\u5F55",
+          hint: "\u4FEE\u6539\u65F6\u95F4\u3001\u5386\u53F2\u7248\u672C\u4E0E\u5B66\u4E60\u6765\u6E90",
+          count: updatesCount === null ? "\u2014" : updatesCount,
           onClick: onOpenUpdates,
-          "aria-label": `\u8BB0\u5FC6\u66F4\u65B0\u8BB0\u5F55${updatesCount === null ? "" : ` ${updatesCount} \u6761`}\uFF0C\u67E5\u770B\u5217\u8868`,
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-row__icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconRefreshOutlineRegular, { size: 16 }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "nwm-ov-row__copy", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-row__name", children: "\u8BB0\u5FC6\u66F4\u65B0\u8BB0\u5F55" }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-row__desc", children: "\u4FEE\u6539\u65F6\u95F4\u3001\u5386\u53F2\u7248\u672C\u4E0E\u5B66\u4E60\u6765\u6E90" })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "nwm-ov-row__meta", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nwm-ov-row__count wb-count", children: updatesCount === null ? "\u2014" : updatesCount }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconChevronRightOutlineRegular, { size: 16, className: "nwm-ov-row__chevron" })
-            ] })
-          ]
+          data: { "data-nwm-entry": "updates" }
         }
-      ) })
+      )
     ] })
   ] });
 }
-function MemorySecondaryHeader({
-  title,
-  subtitle,
-  onBack,
-  actions
-}) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { className: "wb-header nwm-sub-head", "data-nwm-secondary-head": "", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "wb-header__row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "wb-header__left", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-          "button",
-          {
-            type: "button",
-            className: "wb-back nwm-sub-back",
-            onClick: onBack,
-            "data-nwm-secondary-back": "",
-            "aria-label": "\u8FD4\u56DE\u8BB0\u5FC6\u6982\u89C8",
-            children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconChevronLeftOutlineRegular, { size: 16 }),
-              "\u8FD4\u56DE"
-            ]
-          }
-        ),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h1", { className: "wb-header__title", children: title }),
-        subtitle ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "wb-header__subtitle", children: subtitle }) : null
+function MemoryLoadingView({ variant = "overview" }) {
+  if (variant === "entries") {
+    return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "nwm-loading nwm-loading--entries", "data-nwm-overview-loading": "", role: "status", "aria-live": "polite", "aria-label": "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7A7A\u95F4\u7684\u8BB0\u5FC6\u72B6\u6001\u2026", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nwm-skeleton-toolbar", "aria-hidden": "true", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 260, height: 36, radius: 10 }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 140, height: 36, radius: 10 }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 120, height: 36, radius: 10 }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 110, height: 36, radius: 10 })
       ] }),
-      actions ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "wb-header__actions", children: actions }) : null
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "wb-header__rule" })
-  ] });
-}
-function MemoryLoadingView() {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "nwm-overview", "data-nwm-overview-loading": "", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(MemoryPageHeader, {}),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nwm-ov-state", role: "status", "aria-live": "polite", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(SkeletonRows, { rows: 3, label: "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7A7A\u95F4\u7684\u8BB0\u5FC6\u72B6\u6001\u2026" }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "nwm-ov-state__text", children: "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7A7A\u95F4\u7684\u8BB0\u5FC6\u72B6\u6001\u2026" })
-    ] })
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nwm-skeleton-workspace", "aria-hidden": "true", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nwm-skeleton-list", children: [0, 1, 2, 3, 4].map((index) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nwm-skeleton-row", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nwm-skeleton-row__lines", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: "58%", height: 14 }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: "38%", height: 12 }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: "80%", height: 12 })
+        ] }) }, index)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nwm-skeleton-detail", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: "46%", height: 24 }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nwm-skeleton-detail__meta", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 34, height: 20, radius: 6 }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 64, height: 20, radius: 6 }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 78, height: 20, radius: 6 })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: "100%", height: 14 }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: "92%", height: 14 }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: "70%", height: 14 })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "nwm-loading__text", children: "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7A7A\u95F4\u7684\u8BB0\u5FC6\u72B6\u6001\u2026" })
+    ] });
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "nwm-loading", "data-nwm-overview-loading": "", role: "status", "aria-live": "polite", "aria-label": "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7A7A\u95F4\u7684\u8BB0\u5FC6\u72B6\u6001\u2026", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nwm-skeleton-stats", "aria-hidden": "true", children: [0, 1, 2].map((index) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nwm-skeleton-stat", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 54, height: 30 }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 92, height: 14 }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 132, height: 12 })
+    ] }, index)) }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nwm-skeleton-rows", "aria-hidden": "true", children: [0, 1, 2, 3, 4].map((index) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nwm-skeleton-row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 38, height: 38, radius: 10 }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nwm-skeleton-row__lines", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: "28%", height: 14 }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: "56%", height: 12 })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 24, height: 14 })
+    ] }, index)) }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "nwm-loading__text", children: "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7A7A\u95F4\u7684\u8BB0\u5FC6\u72B6\u6001\u2026" })
   ] });
 }
 function MemoryErrorView({
@@ -677,85 +2876,55 @@ function MemoryErrorView({
   message,
   onRetry
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "nwm-overview", "data-nwm-overview-error-state": "", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(MemoryPageHeader, {}),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nwm-ov-state", role: "alert", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-      EmptyState,
-      {
-        icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconWarningOutlineRegular, { size: 20 }),
-        title,
-        hint: message,
-        action: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.Button, { variant: "primary", size: "md", onClick: onRetry, "data-nwm-overview-retry": "", children: "\u91CD\u8BD5" })
-      }
-    ) })
-  ] });
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("section", { className: "nwm-state", "data-nwm-overview-error-state": "", role: "alert", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    EmptyState,
+    {
+      icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconWarningOutlineRegular, { size: 20 }),
+      title,
+      hint: message,
+      action: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Button, { variant: "primary", size: "md", onClick: onRetry, "data-nwm-overview-retry": "", children: "\u91CD\u8BD5" })
+    }
+  ) });
 }
 function MemoryUnconfiguredView({
   locked = false,
   onOpenSetup
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "nwm-overview", "data-nwm-overview-unconfigured": "", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(MemoryPageHeader, { subtitle: "AI \u5B66\u5230\u7684\u504F\u597D\u3001\u4E8B\u5B9E\u4E0E\u7ECF\u9A8C" }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nwm-ov-state", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-      EmptyState,
-      {
-        icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconDatabaseOutlineRegular, { size: 20 }),
-        title: "\u8BB0\u5FC6\u5C1A\u672A\u8FDE\u63A5",
-        hint: locked ? "\u6570\u636E\u6839\u7531\u5F53\u524D\u7A7A\u95F4\u7684 Host \u914D\u7F6E\u6216\u73AF\u5883\u53D8\u91CF\u6307\u5B9A\uFF0C\u4F46\u4ECD\u672A\u8FDE\u63A5\u3002\u53EF\u4EE5\u5148\u67E5\u770B\u6765\u6E90\u4E0E\u6821\u9A8C\u7ED3\u679C\u3002" : "\u9009\u62E9\u5F53\u524D\u7A7A\u95F4\u7684\u8BB0\u5FC6\u6570\u636E\u6839\u540E\uFF0CMyBrain \u6B63\u5F0F\u5E93\u4E0E\u81EA\u52A8\u8BB0\u5FC6\u624D\u80FD\u5F00\u59CB\u5DE5\u4F5C\u3002\u4FDD\u5B58\u524D\u4E0D\u4F1A\u590D\u5236\u6216\u5220\u9664\u5DF2\u6709\u6570\u636E\u3002",
-        action: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-          import_dsh_client_ui_primitives2.Button,
-          {
-            variant: "primary",
-            size: "md",
-            "data-nwm-action": "setup-root",
-            onClick: onOpenSetup,
-            children: locked ? "\u67E5\u770B\u6570\u636E\u6839\u8BF4\u660E" : "\u8BBE\u7F6E\u8BB0\u5FC6\u4F4D\u7F6E"
-          }
-        )
-      }
-    ) })
-  ] });
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("section", { className: "nwm-state nwm-guide", "data-nwm-overview-unconfigured": "", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    EmptyState,
+    {
+      icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconDatabaseOutlineRegular, { size: 20 }),
+      title: "\u8BB0\u5FC6\u5C1A\u672A\u8FDE\u63A5",
+      hint: locked ? "\u6570\u636E\u6839\u7531\u5F53\u524D\u7A7A\u95F4\u7684 Host \u914D\u7F6E\u6216\u73AF\u5883\u53D8\u91CF\u6307\u5B9A\uFF0C\u4F46\u4ECD\u672A\u8FDE\u63A5\u3002\u53EF\u4EE5\u5148\u67E5\u770B\u6765\u6E90\u4E0E\u6821\u9A8C\u7ED3\u679C\u3002" : "\u9009\u62E9\u5F53\u524D\u7A7A\u95F4\u7684\u8BB0\u5FC6\u6570\u636E\u6839\u540E\uFF0CMyBrain \u6B63\u5F0F\u5E93\u4E0E\u81EA\u52A8\u8BB0\u5FC6\u624D\u80FD\u5F00\u59CB\u5DE5\u4F5C\u3002\u4FDD\u5B58\u524D\u4E0D\u4F1A\u590D\u5236\u6216\u5220\u9664\u5DF2\u6709\u6570\u636E\u3002",
+      action: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Button, { variant: "primary", size: "md", "data-nwm-action": "setup-root", onClick: onOpenSetup, children: locked ? "\u67E5\u770B\u6570\u636E\u6839\u8BF4\u660E" : "\u8BBE\u7F6E\u8BB0\u5FC6\u4F4D\u7F6E" })
+    }
+  ) });
 }
 function MemoryUpdatesView({
   model,
-  onBack,
   onOpenDocument,
   onOpenTraces,
-  onOpenSettings,
+  onBack,
   onRetry
 }) {
   const updates = model.updates;
   const recent = model.recentDocuments;
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "nwm-overview nwm-overview--wide", "data-nwm-updates-view": "", "aria-label": "\u8BB0\u5FC6\u66F4\u65B0\u8BB0\u5F55", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-      MemorySecondaryHeader,
-      {
-        title: "\u8BB0\u5FC6\u66F4\u65B0\u8BB0\u5F55",
-        subtitle: "\u6B63\u5F0F\u8BB0\u5FC6\u7684\u4FEE\u6539\u65F6\u95F4\u3001\u5386\u53F2\u7248\u672C\u4E0E\u5B66\u4E60\u6765\u6E90\uFF1B\u53EC\u56DE\u8BB0\u5F55\u4E0D\u7B49\u4E8E\u4FEE\u6539\u3002",
-        onBack,
-        actions: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.Button, { variant: "outline", size: "sm", onClick: onOpenTraces, "data-nwm-updates-open-traces": "", children: "\u53EC\u56DE\u4E0E\u81EA\u52A8\u8BB0\u5FC6" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.Button, { variant: "outline", size: "sm", onClick: onOpenSettings, "data-nwm-updates-open-settings": "", children: "\u6570\u636E\u6839\u4E0E\u8BBE\u7F6E" })
-        ] })
-      }
-    ),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "wb-surface nwm-panel", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nwm-panel__head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { children: "\u6700\u8FD1\u4FEE\u6539\u7684\u6B63\u5F0F\u8BB0\u5FC6" }),
-          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: "\u6765\u81EA MyBrain \u5FEB\u7167\u7684\u6B63\u5F0F\u7248\u672C\u65F6\u95F4\uFF0C\u6309\u66F4\u65B0\u65F6\u95F4\u5012\u5E8F\u3002" })
-        ] }),
-        onRetry ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-          import_dsh_client_ui_primitives2.Button,
-          {
-            variant: "ghost",
-            size: "sm",
-            onClick: onRetry,
-            icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconRefreshOutlineRegular, { size: 15 }),
-            children: "\u5237\u65B0"
-          }
-        ) : null
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "nwm-updates", "data-nwm-updates-view": "", "aria-label": "\u8BB0\u5FC6\u66F4\u65B0\u8BB0\u5F55", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nwm-section-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "nwm-section-title", children: "\u8BB0\u5FC6\u66F4\u65B0\u8BB0\u5F55" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "nwm-muted", children: "\u6B63\u5F0F\u8BB0\u5FC6\u7684\u4FEE\u6539\u65F6\u95F4\u3001\u5386\u53F2\u7248\u672C\u4E0E\u5B66\u4E60\u6765\u6E90\uFF1B\u53EC\u56DE\u8BB0\u5F55\u4E0D\u7B49\u4E8E\u4FEE\u6539\u3002" })
       ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nwm-section-head__actions", children: [
+        onBack ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Button, { variant: "outline", size: "sm", onClick: onBack, children: "\u8FD4\u56DE\u6761\u76EE\u5217\u8868" }) : null,
+        onRetry ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Button, { variant: "ghost", size: "sm", onClick: onRetry, icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconRefreshOutlineRegular, { size: 15 }), children: "\u5237\u65B0" }) : null
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "nwm-subsection", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nwm-subsection__head", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: "\u6700\u8FD1\u4FEE\u6539\u7684\u6B63\u5F0F\u8BB0\u5FC6" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: "\u6765\u81EA MyBrain \u5FEB\u7167\u7684\u6B63\u5F0F\u7248\u672C\u65F6\u95F4\uFF0C\u6309\u66F4\u65B0\u65F6\u95F4\u5012\u5E8F\u3002" })
+      ] }) }),
       recent.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { "data-nwm-updates-recent-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
         EmptyState,
         {
@@ -765,9 +2934,8 @@ function MemoryUpdatesView({
           hint: "\u65B0\u5EFA\u7B2C\u4E00\u6761\u8BB0\u5FC6\u540E\u4F1A\u5728\u8FD9\u91CC\u663E\u793A\u6700\u8FD1\u4FEE\u6539\u7684\u6B63\u5F0F\u7248\u672C\u3002"
         }
       ) }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("ul", { className: "nwm-update-list", "data-nwm-updates-recent": "", children: recent.map((doc) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-        "button",
+        Pressable,
         {
-          type: "button",
           className: "nwm-update-row",
           "data-nwm-update-doc": doc.id,
           onClick: () => onOpenDocument(doc.id),
@@ -783,9 +2951,9 @@ function MemoryUpdatesView({
         }
       ) }, doc.id)) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "wb-surface nwm-panel", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nwm-panel__head", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { children: "\u64CD\u4F5C\u8BB0\u5F55" }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "nwm-subsection", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nwm-subsection__head", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h3", { children: "\u64CD\u4F5C\u8BB0\u5F55" }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: "\u6765\u81EA MyBrain \u6D3B\u52A8\u8BB0\u5F55\u7684\u771F\u5B9E\u5199\u5165\u3001\u5BA1\u6838\u4E0E\u8BBE\u7F6E\u53D8\u66F4\uFF0C\u4E0D\u5305\u542B\u53EC\u56DE\u5BA1\u8BA1\u3002" })
       ] }) }),
       !updates.available ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Banner, { tone: "info", role: "status", "data-nwm-updates-unavailable": "", children: "\u5F53\u524D\u5FEB\u7167\u672A\u8FD4\u56DE\u64CD\u4F5C\u8BB0\u5F55\uFF0C\u65E0\u6CD5\u786E\u8BA4\u5199\u5165\u5386\u53F2\uFF1B\u4E0A\u65B9\u4EC5\u5C55\u793A\u6B63\u5F0F\u8BB0\u5FC6\u7684\u6700\u8FD1\u4FEE\u6539\u65F6\u95F4\u3002" }) : updates.items.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { "data-nwm-updates-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
@@ -812,7 +2980,7 @@ function MemoryUpdatesView({
       {
         tone: "info",
         className: "nwm-updates-note",
-        action: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "wb-link", onClick: onOpenTraces, children: "\u67E5\u770B\u53EC\u56DE\u4E0E\u81EA\u52A8\u8BB0\u5FC6" }),
+        action: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Pressable, { className: "wb-link", onClick: onOpenTraces, "data-nwm-updates-open-traces": "", children: "\u67E5\u770B\u53EC\u56DE\u4E0E\u81EA\u52A8\u8BB0\u5FC6" }),
         children: "\u7248\u672C\u5386\u53F2\u4E0E\u4F9D\u636E\u5728\u8BB0\u5FC6\u8BE6\u60C5\u4E2D\u67E5\u770B\uFF1B\u6BCF\u8F6E\u68C0\u7D22/\u643A\u5E26\u8BC1\u636E\u5728\u300C\u53EC\u56DE\u4E0E\u81EA\u52A8\u8BB0\u5FC6\u300D\u4E2D\u67E5\u770B\u3002\u53EC\u56DE traces \u53EA\u4F5C\u5BA1\u8BA1\uFF0C\u4E0D\u662F\u5BF9\u6B63\u5F0F\u8BB0\u5FC6\u7684\u4FEE\u6539\u3002"
       }
     )
@@ -1124,8 +3292,7 @@ function MemoryGlyph({ size = 18 }) {
 }
 function Badge({ tone = "neutral", children }) {
   const sharedTone = tone === "muted" ? "neutral" : tone;
-  const toneClass = sharedTone === "neutral" ? "" : `wb-chip--${sharedTone}`;
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `wb-chip nwm-badge ${toneClass} ${tone === "muted" ? "nwm-badge--muted" : ""}`.trim(), children });
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chip, { tone: sharedTone, className: tone === "muted" ? "nwm-badge--muted" : void 0, children });
 }
 function EmptyBlock({
   title,
@@ -1260,16 +3427,19 @@ function SetupView({
   const storeUnavailable = meta?.settingsStoreAvailable === false || Boolean(meta?.settingsStoreError);
   const rootErrorCode = typeof meta?.rootError === "string" ? meta.rootError : null;
   const disabled = busy || storeUnavailable || locked;
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "wb-surface nwm-setup", "data-nwm-setup": "", "data-nwm-root-locked": locked ? "" : void 0, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-header nwm-setup__head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-header__row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-header__left", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-eyebrow", children: "\u6570\u636E\u6839\u8BBE\u7F6E" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "wb-header__title", children: locked ? "\u8BB0\u5FC6\u6570\u636E\u6839\u7531 Host \u9501\u5B9A" : meta?.configured ? "\u66F4\u6539\u8BB0\u5FC6\u6570\u636E\u6839" : "\u8FDE\u63A5\u8BB0\u5FC6\u6570\u636E\u6839" })
-        ] }),
-        onCancel ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "wb-header__actions", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: onCancel, disabled: busy, children: "\u53D6\u6D88" }) }) : null
+  const submit = () => {
+    if (disabled) return;
+    const next = value.trim();
+    if (!next) return;
+    onSave?.(next);
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nwm-setup", "data-nwm-setup": "", "data-nwm-root-locked": locked ? "" : void 0, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-section-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "nwm-section-title", children: locked ? "\u8BB0\u5FC6\u6570\u636E\u6839\u7531 Host \u9501\u5B9A" : meta?.configured ? "\u66F4\u6539\u8BB0\u5FC6\u6570\u636E\u6839" : "\u8FDE\u63A5\u8BB0\u5FC6\u6570\u636E\u6839" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", children: locked ? "\u5F53\u524D\u6570\u636E\u6839\u7531 Host \u914D\u7F6E\u884C\u6216\u73AF\u5883\u53D8\u91CF\u6307\u5B9A\uFF0C\u9762\u677F\u53EA\u8BFB\u5C55\u793A\u6765\u6E90\u4E0E\u539F\u56E0\u3002" : "\u4FDD\u5B58\u540E\u7531 Host \u6821\u9A8C\u5E76\u5199\u5165\u63D2\u4EF6\u8BBE\u7F6E\uFF1B\u4E0D\u4F1A\u590D\u5236\u6216\u5220\u9664\u5DF2\u6709\u6570\u636E\u3002" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "wb-header__rule" })
+      onCancel ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: onCancel, disabled: busy, children: "\u53D6\u6D88" }) : null
     ] }),
     locked ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-setup__text", children: "\u5F53\u524D\u6570\u636E\u6839\u7531 Host \u914D\u7F6E\u884C\u6216\u73AF\u5883\u53D8\u91CF\u6307\u5B9A\uFF0C\u63D2\u4EF6\u9762\u677F\u53EA\u8BFB\u5C55\u793A\u6765\u6E90\u4E0E\u539F\u56E0\uFF0C\u4E0D\u80FD\u5728\u8FD9\u91CC\u4FEE\u6539\uFF1B\u8BF7\u8C03\u6574\u542F\u52A8\u53C2\u6570\u6216\u73AF\u5883\u53D8\u91CF\u540E\u91CD\u542F\u5F53\u524D\u7A7A\u95F4 Host\u3002" }),
@@ -1309,44 +3479,38 @@ function SetupView({
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
         "form",
         {
-          className: "nwm-form nwm-setup__form",
+          className: "nwm-setup__form",
           onSubmit: (event) => {
             event.preventDefault();
-            if (disabled) return;
-            const next = value.trim();
-            if (!next) return;
-            onSave?.(next);
+            submit();
           },
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nwm-field nwm-field--wide", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6570\u636E\u6839\u7EDD\u5BF9\u8DEF\u5F84 *" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                "input",
-                {
-                  "data-nwm-field": "data-root",
-                  value,
-                  onChange: (event) => setValue(event.target.value),
-                  placeholder: "\u4F8B\u5982 D:\\workbench\\space-data",
-                  spellCheck: false,
-                  autoComplete: "off",
-                  disabled
-                }
-              )
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-form__actions", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-muted", children: "\u6821\u9A8C\u901A\u8FC7\u540E\u5199\u5165 Host \u8BBE\u7F6E\u5E76\u7ACB\u5373\u91CD\u65B0\u8FDE\u63A5\uFF1B\u76F8\u5BF9\u8DEF\u5F84\u3001\u78C1\u76D8\u6839\u3001HOME / DSH_HOME\u3001MyBrain\u3001workbench/memory-engine \u4E0E\u77E5\u8BC6\u5E93\u76EE\u5F55\u4F1A\u88AB\u62D2\u7EDD\u3002" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                import_dsh_client_ui_primitives3.Button,
-                {
-                  type: "submit",
-                  variant: "primary",
-                  size: "md",
-                  "data-nwm-action": "save-config",
-                  disabled: disabled || value.trim().length === 0,
-                  children: busy ? "\u4FDD\u5B58\u5E76\u8FDE\u63A5\u4E2D\u2026" : "\u4FDD\u5B58\u5E76\u8FDE\u63A5"
-                }
-              )
-            ] })
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              Input,
+              {
+                label: "\u6570\u636E\u6839\u7EDD\u5BF9\u8DEF\u5F84 *",
+                "data-nwm-field": "data-root",
+                value,
+                onChange: (event) => setValue(event.target.value),
+                placeholder: "\u4F8B\u5982 D:\\workbench\\space-data",
+                spellCheck: false,
+                autoComplete: "off",
+                disabled
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted nwm-setup__hint", children: "\u6821\u9A8C\u901A\u8FC7\u540E\u5199\u5165 Host \u8BBE\u7F6E\u5E76\u7ACB\u5373\u91CD\u65B0\u8FDE\u63A5\uFF1B\u76F8\u5BF9\u8DEF\u5F84\u3001\u78C1\u76D8\u6839\u3001HOME / DSH_HOME\u3001MyBrain\u3001workbench/memory-engine \u4E0E\u77E5\u8BC6\u5E93\u76EE\u5F55\u4F1A\u88AB\u62D2\u7EDD\u3002" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-form__actions", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              Button,
+              {
+                type: "submit",
+                variant: "primary",
+                size: "md",
+                "data-nwm-action": "save-config",
+                disabled: disabled || value.trim().length === 0,
+                loading: busy,
+                children: busy ? "\u4FDD\u5B58\u5E76\u8FDE\u63A5\u4E2D\u2026" : "\u4FDD\u5B58\u5E76\u8FDE\u63A5"
+              }
+            ) })
           ]
         }
       )
@@ -1364,8 +3528,8 @@ function MemoryPanel() {
   const [refreshing, setRefreshing] = (0, import_react2.useState)(false);
   const [loadError, setLoadError] = (0, import_react2.useState)(null);
   const [dataVersion, setDataVersion] = (0, import_react2.useState)(0);
-  const [tab, setTab] = (0, import_react2.useState)("memories");
-  const [view, setView] = (0, import_react2.useState)("overview");
+  const [tab, setTab] = (0, import_react2.useState)("overview");
+  const [updatesOpen, setUpdatesOpen] = (0, import_react2.useState)(false);
   const [query, setQuery] = (0, import_react2.useState)("");
   const [scopeFilter, setScopeFilter] = (0, import_react2.useState)("all");
   const [statusFilter, setStatusFilter] = (0, import_react2.useState)("active");
@@ -1405,7 +3569,7 @@ function MemoryPanel() {
   const [autoSaveError, setAutoSaveError] = (0, import_react2.useState)(null);
   const [autoNotice, setAutoNotice] = (0, import_react2.useState)(null);
   const [isWide, setIsWide] = (0, import_react2.useState)(
-    () => typeof window === "undefined" || typeof window.matchMedia !== "function" ? true : window.matchMedia("(min-width: 900px)").matches
+    () => typeof window === "undefined" || typeof window.matchMedia !== "function" ? true : window.matchMedia("(min-width: 960px)").matches
   );
   const panelRef = (0, import_react2.useRef)(null);
   const dataGenRef = (0, import_react2.useRef)(0);
@@ -1421,7 +3585,7 @@ function MemoryPanel() {
   }, []);
   (0, import_react2.useEffect)(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const query2 = window.matchMedia("(min-width: 900px)");
+    const query2 = window.matchMedia("(min-width: 960px)");
     const update = () => setIsWide(query2.matches);
     update();
     query2.addEventListener("change", update);
@@ -1527,13 +3691,13 @@ function MemoryPanel() {
       takePendingIntent();
       if (intent.kind === "pending") {
         setTab("proposals");
-        setView("workspace");
+        setUpdatesOpen(false);
         setShowSetup(false);
         setNotice(null);
         setIntentTick((value) => value + 1);
       } else if (intent.kind === "provenance") {
         setTab("traces");
-        setView("workspace");
+        setUpdatesOpen(false);
         setShowSetup(false);
         setNotice(null);
         setIntentTraceId(intent.traceId ?? null);
@@ -1542,7 +3706,8 @@ function MemoryPanel() {
       } else if (intent.kind === "setup") {
         setConfigError(null);
         setShowSetup(true);
-        setView("settings");
+        setUpdatesOpen(false);
+        setTab("settings");
       }
     };
     intentListeners.add(applyIntent);
@@ -1705,8 +3870,10 @@ function MemoryPanel() {
     setQuery("");
     setSearchResult(null);
     setSearchError(null);
+    setUpdatesOpen(false);
+    setShowSetup(false);
+    setConfigError(null);
     setTab("memories");
-    setView("workspace");
   }, [templates]);
   const startEdit = (0, import_react2.useCallback)((doc) => {
     setEditor({
@@ -1937,7 +4104,8 @@ function MemoryPanel() {
     if (tab === "traces") await Promise.all([loadTraces(), loadAutoOverview(true)]);
   }, [meta?.configured, boot, refreshData, tab, loadTraces, loadAutoOverview]);
   const configured = Boolean(meta?.configured);
-  const overviewFrame = loading || Boolean(metaError) || !configured || Boolean(loadError) && !snapshot || view === "overview" || view === "updates";
+  const showTabs = !loading && !metaError && configured;
+  const effectiveTab = showTabs ? tab : "overview";
   const autoSettings = autoOverview?.settings;
   const autoTurns = Array.isArray(autoOverview?.turns) ? [...autoOverview.turns].filter((turn) => turn && typeof turn === "object").sort((a, b) => autoTurnTimestamp(b).localeCompare(autoTurnTimestamp(a))) : [];
   const autoPaused = autoOverview?.paused === true;
@@ -1975,12 +4143,17 @@ function MemoryPanel() {
       setEditorError(null);
     }
   };
-  const detailActive = Boolean(editor || selectedDoc);
+  const detailActive = Boolean(selectedDoc);
   const filtersActive = categoryFilter !== "all" || scopeFilter !== "all" || statusFilter !== "active";
   const showWorkspaceList = listItems.length > 0 && (isWide || !detailActive);
-  const backToOverview = () => {
-    if (editor?.dirty && typeof window !== "undefined" && !window.confirm("\u5F53\u524D\u8BB0\u5FC6\u6709\u672A\u4FDD\u5B58\u66F4\u6539\uFF0C\u8FD4\u56DE\u6982\u89C8\u4F1A\u4FDD\u7559\u8349\u7A3F\u4F46\u4E0D\u4F1A\u81EA\u52A8\u4FDD\u5B58\u3002\u7EE7\u7EED\u5417\uFF1F")) return;
-    setView("overview");
+  const entriesCountForCreate = documents.length;
+  const selectTab = (next) => {
+    if (next !== "settings") {
+      setShowSetup(false);
+      setConfigError(null);
+    }
+    if (next === "memories") setUpdatesOpen(false);
+    if (next !== tab) setTab(next);
   };
   const closeSetup = () => {
     setShowSetup(false);
@@ -2004,6 +4177,7 @@ function MemoryPanel() {
     setScopeFilter("all");
     setStatusFilter("active");
     setSelectedId(null);
+    setUpdatesOpen(false);
     setQuery("");
     setSearchResult(null);
     setSearchError(null);
@@ -2011,20 +4185,28 @@ function MemoryPanel() {
       setEditor(null);
       setEditorError(null);
     }
+    setShowSetup(false);
+    setConfigError(null);
     setTab("memories");
-    setView("workspace");
   };
   const openPendingProposals = () => {
     returnFocusRef.current = '[data-nwm-stat="pending"]';
+    setUpdatesOpen(false);
     setTab("proposals");
-    setView("workspace");
   };
   const openUpdates = () => {
     returnFocusRef.current = '[data-nwm-entry="updates"]';
-    setView("updates");
+    setSelectedId(null);
+    setQuery("");
+    setSearchResult(null);
+    setSearchError(null);
+    setShowSetup(false);
+    setConfigError(null);
+    setUpdatesOpen(true);
+    setTab("memories");
   };
   const openDocumentFromUpdates = (id) => {
-    if (editor?.dirty && typeof window !== "undefined" && !window.confirm("\u5F53\u524D\u8BB0\u5FC6\u6709\u672A\u4FDD\u5B58\u66F4\u6539\uFF0C\u6253\u5F00\u5176\u4ED6\u6761\u76EE\u5C06\u79BB\u5F00\u5F53\u524D\u8349\u7A3F\u3002\u7EE7\u7EED\u5417\uFF1F")) return;
+    if (editor?.dirty && typeof window !== "undefined" && !window.confirm("\u5F53\u524D\u8BB0\u5FC6\u6709\u672A\u4FDD\u5B58\u66F4\u6539\uFF0C\u4FEE\u6539\u65F6\u95F4\u89C6\u56FE\u5C06\u79BB\u5F00\u5F53\u524D\u8349\u7A3F\u3002\u7EE7\u7EED\u5417\uFF1F")) return;
     setSelectedId(id);
     setEditor(null);
     setEditorError(null);
@@ -2036,62 +4218,40 @@ function MemoryPanel() {
     setSearchError(null);
     setHistory(null);
     setHistoryError(null);
+    setUpdatesOpen(false);
     setTab("memories");
-    setView("workspace");
   };
   const openTracesFromUpdates = () => {
+    setUpdatesOpen(false);
     setTab("traces");
-    setView("workspace");
-  };
-  const openSettings = () => {
-    setConfigError(null);
-    setShowSetup(false);
-    setView("settings");
-  };
-  const workspaceTabs = ["memories", "proposals", "traces"];
-  const onWorkspaceTabKeyDown = (event, current) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight" && event.key !== "Home" && event.key !== "End") return;
-    const index = workspaceTabs.indexOf(current);
-    let nextIndex = index;
-    if (event.key === "ArrowRight") nextIndex = (index + 1) % workspaceTabs.length;
-    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + workspaceTabs.length) % workspaceTabs.length;
-    else if (event.key === "Home") nextIndex = 0;
-    else nextIndex = workspaceTabs.length - 1;
-    event.preventDefault();
-    const next = workspaceTabs[nextIndex];
-    setTab(next);
-    if (typeof document !== "undefined") {
-      const target = document.querySelector(`[data-nwm-tab="${next}"]`);
-      if (target) {
-        try {
-          target.focus();
-        } catch {
-        }
-      }
-    }
   };
   const handleRootKeyDown = (event) => {
     if (event.key !== "Escape" || event.defaultPrevented) return;
+    if (editor) return;
     if (showSetup) {
       event.preventDefault();
       closeSetup();
       return;
     }
-    if (view === "overview") return;
-    if (view === "workspace" && editor) {
-      if (editor.dirty) return;
+    if (tab === "memories" && updatesOpen) {
       event.preventDefault();
-      setEditor(null);
-      setEditorError(null);
+      setUpdatesOpen(false);
       return;
     }
-    event.preventDefault();
-    backToOverview();
+    if (tab === "memories" && selectedId && !isWide) {
+      event.preventDefault();
+      backToList();
+      return;
+    }
+    if (tab !== "overview" && configured) {
+      event.preventDefault();
+      setTab("overview");
+    }
   };
   (0, import_react2.useEffect)(() => {
     const root = panelRef.current;
     if (!root) return;
-    if (view === "overview") {
+    if (tab === "overview" && !loading && !metaError) {
       const selector = returnFocusRef.current;
       if (!selector) return;
       returnFocusRef.current = null;
@@ -2102,26 +4262,8 @@ function MemoryPanel() {
         } catch {
         }
       }
-      return;
     }
-    if (view === "workspace" && editor && !editor.loading) {
-      const title = root.querySelector('[data-nwm-field="title"]');
-      if (title) {
-        try {
-          title.focus({ preventScroll: true });
-        } catch {
-        }
-        return;
-      }
-    }
-    const back = root.querySelector("[data-nwm-secondary-back]");
-    if (back) {
-      try {
-        back.focus({ preventScroll: true });
-      } catch {
-      }
-    }
-  }, [view]);
+  }, [tab, loading, metaError]);
   (0, import_react2.useEffect)(() => {
     if (!showSetup) return;
     const timer = setTimeout(() => {
@@ -2137,1348 +4279,1273 @@ function MemoryPanel() {
     }, 0);
     return () => clearTimeout(timer);
   }, [showSetup]);
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-    "div",
+  const showNotices = showTabs && !(loadError && !snapshot);
+  const bodyFill = showTabs && tab === "memories" && !updatesOpen && !(loadError && !snapshot);
+  const headerActions = showTabs ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      IconButton,
+      {
+        label: refreshing ? "\u5237\u65B0\u4E2D" : "\u5237\u65B0",
+        icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconRefreshOutlineRegular, { size: 16 }),
+        onClick: () => void manualRefresh(),
+        disabled: refreshing || Boolean(metaError)
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      Button,
+      {
+        variant: "primary",
+        size: "md",
+        "data-nwm-action": "new-memory",
+        onClick: startCreate,
+        disabled: !snapshot,
+        icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 16 }),
+        children: entriesCountForCreate === 0 ? "\u65B0\u5EFA\u7B2C\u4E00\u6761\u8BB0\u5FC6" : "\u65B0\u5EFA\u8BB0\u5FC6"
+      }
+    )
+  ] }) : void 0;
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+    PageShell,
     {
-      ref: panelRef,
-      className: "nwm-root wb-ui",
+      className: "nwm-root",
       "data-workbench-memory-panel": "",
       "data-nwm-root-source": meta?.rootSource ?? void 0,
       "data-nwm-root-locked": meta?.rootLocked === true ? "" : void 0,
       onKeyDown: handleRootKeyDown,
-      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: `nwm-frame${overviewFrame ? " nwm-frame--overview" : ""}`, children: loading ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MemoryLoadingView, {}) : metaError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MemoryErrorView, { title: "\u8BB0\u5FC6\u672A\u8FDE\u63A5", message: metaError, onRetry: () => void boot() }) : !configured ? showSetup ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        SetupView,
-        {
-          meta,
-          locked: meta?.rootLocked === true,
-          busy: configBusy,
-          error: configError,
-          onSave: (value) => void submitConfig(value),
-          onCancel: closeSetup
-        }
-      ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        MemoryUnconfiguredView,
-        {
-          locked: meta?.rootLocked === true,
-          onOpenSetup: () => {
-            setConfigError(null);
-            setShowSetup(true);
-          }
-        }
-      ) : loadError && !snapshot ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MemoryErrorView, { title: "\u8BFB\u53D6\u6B63\u5F0F\u8BB0\u5FC6\u5E93\u5931\u8D25", message: loadError, onRetry: () => void refreshData(true) }) : view === "overview" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        MemoryOverview,
-        {
-          model: overviewModel,
-          canCreate: Boolean(snapshot),
-          onStartCreate: startCreate,
-          onOpenEntries: () => openMemories("all", '[data-nwm-stat="entries"]'),
-          onOpenCases: () => openMemories("case", '[data-nwm-stat="cases"]'),
-          onOpenPending: openPendingProposals,
-          onOpenCategory: (key) => openMemories(key, `[data-nwm-category="${key}"]`),
-          onOpenUpdates: openUpdates,
-          refreshError: loadError,
-          onRetry: () => void refreshData(true),
-          notice
-        }
-      ) : view === "updates" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          MemoryUpdatesView,
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { ref: panelRef, className: "nwm-shell", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            PageHeader,
+            {
+              title: "\u8BB0\u5FC6",
+              titleId: "nwm-title",
+              tabs: showTabs ? MEMORY_TABS : void 0,
+              activeTab: effectiveTab,
+              onTabChange: (key) => selectTab(key),
+              tabsLabel: "\u8BB0\u5FC6\u9875\u9762\u5BFC\u822A",
+              actions: headerActions
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            PageBody,
+            {
+              id: `nwm-panel-${effectiveTab}`,
+              "data-nwm-panel": effectiveTab,
+              fill: bodyFill,
+              className: "nwm-body",
+              children: loading ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MemoryLoadingView, { variant: tab === "memories" ? "entries" : "overview" }) : metaError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MemoryErrorView, { title: "\u8BB0\u5FC6\u672A\u8FDE\u63A5", message: metaError, onRetry: () => void boot() }) : !configured ? showSetup ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                SetupView,
+                {
+                  meta,
+                  locked: meta?.rootLocked === true,
+                  busy: configBusy,
+                  error: configError,
+                  onSave: (value) => void submitConfig(value),
+                  onCancel: closeSetup
+                }
+              ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                MemoryUnconfiguredView,
+                {
+                  locked: meta?.rootLocked === true,
+                  onOpenSetup: () => {
+                    setConfigError(null);
+                    setShowSetup(true);
+                  }
+                }
+              ) : loadError && !snapshot ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MemoryErrorView, { title: "\u8BFB\u53D6\u6B63\u5F0F\u8BB0\u5FC6\u5E93\u5931\u8D25", message: loadError, onRetry: () => void refreshData(true) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+                showNotices && notice ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  Banner,
+                  {
+                    tone: "info",
+                    role: "status",
+                    action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pressable, { className: "wb-link", onClick: () => setNotice(null), "aria-label": "\u5173\u95ED\u63D0\u793A", children: "\u5173\u95ED" }),
+                    children: notice
+                  }
+                ) : null,
+                showNotices && loadError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                  Banner,
+                  {
+                    tone: "error",
+                    role: "alert",
+                    action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", onClick: () => void refreshData(true), children: "\u91CD\u8BD5" }),
+                    children: [
+                      "\u5237\u65B0\u5931\u8D25\uFF1A",
+                      loadError
+                    ]
+                  }
+                ) : null,
+                tab === "overview" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  MemoryOverview,
+                  {
+                    model: overviewModel,
+                    canCreate: Boolean(snapshot),
+                    onStartCreate: startCreate,
+                    onOpenEntries: () => openMemories("all", '[data-nwm-stat="entries"]'),
+                    onOpenCases: () => openMemories("case", '[data-nwm-stat="cases"]'),
+                    onOpenPending: openPendingProposals,
+                    onOpenCategory: (key) => openMemories(key, `[data-nwm-category="${key}"]`),
+                    onOpenUpdates: openUpdates
+                  }
+                ) : null,
+                tab === "memories" && updatesOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  MemoryUpdatesView,
+                  {
+                    model: overviewModel,
+                    onOpenDocument: openDocumentFromUpdates,
+                    onOpenTraces: openTracesFromUpdates,
+                    onBack: () => setUpdatesOpen(false),
+                    onRetry: () => void refreshData(true)
+                  }
+                ) : null,
+                tab === "memories" && !updatesOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-memories", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-toolbar nwm-toolbar", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                      SearchField,
+                      {
+                        value: query,
+                        onChange: setQuery,
+                        placeholder: "\u641C\u7D22\u6807\u9898\u3001\u6B63\u6587\u3001\u6807\u7B7E\u6216\u5386\u53F2\u7248\u672C\u2026",
+                        ariaLabel: "\u641C\u7D22\u8BB0\u5FC6",
+                        inputData: { "data-nwm-field": "search" },
+                        className: "nwm-search",
+                        size: "md"
+                      }
+                    ),
+                    searching ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-spinner nwm-search-spinner", "aria-hidden": "true" }) : null,
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-filters nwm-filters", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                        Select,
+                        {
+                          label: "\u5206\u7C7B",
+                          value: categoryFilter,
+                          onChange: (value) => setCategoryFilter(value),
+                          ariaLabel: "\u6309\u5206\u7C7B\u7B5B\u9009",
+                          triggerData: { "data-nwm-field": "category" },
+                          options: [
+                            { value: "all", label: "\u5168\u90E8\u5206\u7C7B" },
+                            { value: "profile", label: "\u4E2A\u4EBA\u6863\u6848" },
+                            { value: "preference", label: "\u4E2A\u4EBA\u504F\u597D" },
+                            { value: "business", label: "\u4E1A\u52A1\u77E5\u8BC6" },
+                            { value: "experience", label: "\u80FD\u529B\u7ECF\u9A8C" },
+                            { value: "case", label: "\u4F18\u79C0\u6848\u4F8B" },
+                            { value: "uncategorized", label: "\u672A\u5206\u7C7B" }
+                          ]
+                        }
+                      ),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                        Select,
+                        {
+                          label: "\u8303\u56F4",
+                          value: scopeFilter,
+                          onChange: (value) => setScopeFilter(value),
+                          ariaLabel: "\u6309\u4F5C\u7528\u57DF\u7B5B\u9009",
+                          triggerData: { "data-nwm-field": "scope" },
+                          options: [
+                            { value: "all", label: "\u5168\u90E8\u8303\u56F4" },
+                            { value: "personal", label: "\u4E2A\u4EBA" },
+                            { value: "workspace", label: "\u5DE5\u4F5C\u533A" },
+                            { value: "project", label: "\u9879\u76EE" }
+                          ]
+                        }
+                      ),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                        Select,
+                        {
+                          label: "\u72B6\u6001",
+                          value: statusFilter,
+                          onChange: (value) => setStatusFilter(value),
+                          ariaLabel: "\u6309\u72B6\u6001\u7B5B\u9009",
+                          triggerData: { "data-nwm-field": "status" },
+                          options: [
+                            { value: "active", label: "\u751F\u6548\u4E2D" },
+                            { value: "archived", label: "\u5DF2\u5F52\u6863" },
+                            { value: "all", label: "\u5168\u90E8" }
+                          ]
+                        }
+                      ),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(InfoHelp, { label: "\u4F5C\u7528\u57DF\u8BF4\u660E", className: "nwm-scope-help", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-help__row", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chip, { tone: "accent", children: "\u4E2A\u4EBA" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: SCOPE_HINT.personal })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-help__row", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chip, { tone: "ok", children: "\u5DE5\u4F5C\u533A" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: SCOPE_HINT.workspace })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-help__row", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chip, { children: "\u9879\u76EE" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: SCOPE_HINT.project })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u4F1A\u8BDD\u7EA7\u7ED1\u5B9A\u89C1\u300C\u81EA\u52A8\u8BB0\u5FC6\u300D\u4E2D\u7684\u7ED1\u5B9A\u67E5\u8BE2\u4E0E trace \u8303\u56F4\u3002" })
+                      ] }),
+                      filtersActive || hasQuery ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pressable, { className: "wb-link nwm-reset", onClick: clearSearchAndFilters, children: "\u91CD\u7F6E" }) : null
+                    ] })
+                  ] }),
+                  searchError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", children: [
+                    "\u641C\u7D22\u5931\u8D25\uFF1A",
+                    searchError
+                  ] }) : null,
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "wb-list-head nwm-list__head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-list-head__meta", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-count", children: hasQuery ? searching ? "\u641C\u7D22\u4E2D\u2026" : `\u641C\u7D22\u201C${query.trim()}\u201D \xB7 ${categoryFilter === "all" ? searchResult?.total ?? listItems.length : listItems.length} \u6761` : `\u5171 ${filteredDocuments.length} \u6761` }),
+                    categoryFilter !== "all" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-filter-chip", "data-nwm-category-chip": categoryFilter, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Chip, { tone: "accent", children: [
+                      memoryCategoryLabel(categoryFilter),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                        Pressable,
+                        {
+                          className: "nwm-chip-clear",
+                          onClick: () => setCategoryFilter("all"),
+                          "data-nwm-clear-category": "",
+                          "aria-label": "\u6E05\u9664\u5206\u7C7B\u7B5B\u9009",
+                          children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconCloseOutlineRegular, { size: 12 })
+                        }
+                      )
+                    ] }) }) : null,
+                    scopeFilter !== "all" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Chip, { children: [
+                      SCOPE_LABEL[scopeFilter] ?? scopeFilter,
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pressable, { className: "nwm-chip-clear", onClick: () => setScopeFilter("all"), "aria-label": "\u6E05\u9664\u8303\u56F4\u7B5B\u9009", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconCloseOutlineRegular, { size: 12 }) })
+                    ] }) : null,
+                    statusFilter !== "active" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Chip, { children: [
+                      statusFilter === "archived" ? "\u5DF2\u5F52\u6863" : "\u5168\u90E8\u72B6\u6001",
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pressable, { className: "nwm-chip-clear", onClick: () => setStatusFilter("active"), "aria-label": "\u6E05\u9664\u72B6\u6001\u7B5B\u9009", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconCloseOutlineRegular, { size: 12 }) })
+                    ] }) : null,
+                    hasQuery && searchResult ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-list-mode", children: [
+                      "\u670D\u52A1\u7AEF\u641C\u7D22 \xB7 ",
+                      searchResult.mode === "history" ? "\u542B\u5386\u53F2" : "\u5F53\u524D\u7248\u672C"
+                    ] }) : null
+                  ] }) }),
+                  listItems.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-workspace nwm-workspace--empty", children: searching && hasQuery ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-empty-stage", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SkeletonRows, { rows: 4, label: "\u6B63\u5728\u641C\u7D22\u8BB0\u5FC6\u2026" }) }) : hasQuery ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                    EmptyState,
+                    {
+                      icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconSearchOutlineRegular, { size: 20 }),
+                      title: "\u6CA1\u6709\u5339\u914D\u7684\u8BB0\u5FC6",
+                      hint: categoryFilter !== "all" ? `\u5F53\u524D\u5206\u7C7B\u300C${memoryCategoryLabel(categoryFilter)}\u300D\u5185\u6CA1\u6709\u5339\u914D\uFF1B\u53EF\u4EE5\u6E05\u9664\u5206\u7C7B\u9650\u5B9A\u6216\u6362\u5173\u952E\u8BCD\u3002` : "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u6E05\u9664\u8303\u56F4/\u72B6\u6001\u7B5B\u9009\u540E\u518D\u8BD5\u3002",
+                      action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", onClick: clearSearchAndFilters, children: "\u6E05\u9664\u641C\u7D22\u4E0E\u7B5B\u9009" })
+                    }
+                  ) : documents.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                    EmptyState,
+                    {
+                      icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconDatabaseOutlineRegular, { size: 20 }),
+                      title: "\u5F53\u524D\u6570\u636E\u6839\u8FD8\u6CA1\u6709\u8BB0\u5FC6\u6761\u76EE",
+                      hint: "\u65B0\u5EFA\u7B2C\u4E00\u6761\u8BB0\u5FC6\u4F1A\u901A\u8FC7\u73B0\u6709 MyBrain \u5199\u5165\u670D\u52A1\u4FDD\u5B58\u4E3A\u6B63\u5F0F\u7248\u672C\u3002",
+                      action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "primary", size: "md", onClick: startCreate, icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 16 }), children: "\u65B0\u5EFA\u7B2C\u4E00\u6761\u8BB0\u5FC6" })
+                    }
+                  ) : categoryFilter !== "all" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                    EmptyState,
+                    {
+                      icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconDatabaseOutlineRegular, { size: 20 }),
+                      title: `\u300C${memoryCategoryLabel(categoryFilter)}\u300D\u5206\u7C7B\u4E0B\u6CA1\u6709\u6761\u76EE`,
+                      hint: "\u672A\u5206\u7C7B\u6216\u81EA\u5B9A\u4E49\u6A21\u677F\u7684\u8BB0\u5FC6\u53EF\u4EE5\u5728\u300C\u5168\u90E8\u5206\u7C7B\u300D\u627E\u56DE\uFF0C\u4E5F\u53EF\u4EE5\u5207\u6362\u5206\u7C7B\u6216\u72B6\u6001\u7B5B\u9009\u3002",
+                      action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "primary", size: "md", onClick: () => setCategoryFilter("all"), children: "\u67E5\u770B\u5168\u90E8\u6761\u76EE" })
+                    }
+                  ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                    EmptyState,
+                    {
+                      icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconDatabaseOutlineRegular, { size: 20 }),
+                      title: "\u5F53\u524D\u7B5B\u9009\u4E0B\u6CA1\u6709\u6761\u76EE",
+                      hint: "\u53EF\u4EE5\u5207\u6362\u8303\u56F4\u6216\u72B6\u6001\u7B5B\u9009\u3002",
+                      action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "primary", size: "md", onClick: clearFilters, children: "\u6E05\u9664\u7B5B\u9009" })
+                    }
+                  ) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: `nwm-workspace${isWide ? "" : " nwm-workspace--narrow"}${showWorkspaceList ? "" : " nwm-workspace--detail-only"}`, children: [
+                    showWorkspaceList ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("section", { className: "nwm-list", "aria-label": "\u8BB0\u5FC6\u5217\u8868", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-list__items", children: listItems.map(({ doc, snippet, matchedIn }) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                      Pressable,
+                      {
+                        className: `nwm-row ${selectedDoc?.id === doc.id ? "is-active" : ""}`.trim(),
+                        onClick: () => selectDoc(doc.id),
+                        "data-doc-id": doc.id,
+                        "aria-current": selectedDoc?.id === doc.id ? "true" : void 0,
+                        children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-row__top", children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-row__title", children: doc.title }),
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-row__rev", children: [
+                              "V",
+                              doc.revision
+                            ] })
+                          ] }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-row__badges", children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: doc.scope === "workspace" ? "ok" : doc.scope === "project" ? "neutral" : "accent", children: SCOPE_LABEL[doc.scope] ?? doc.scope }),
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: templateName(doc.type) }),
+                            doc.privacy === "private" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: "\u79C1\u5BC6" }) : null,
+                            doc.status === "archived" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: "\u5DF2\u5F52\u6863" }) : null
+                          ] }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-row__snippet", children: snippet || "\uFF08\u6B63\u6587\u4E3A\u7A7A\uFF09" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-row__foot", children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: formatTime(doc.updatedAt) }),
+                            Array.isArray(matchedIn) && matchedIn.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-row__match", children: [
+                              "\u547D\u4E2D\uFF1A",
+                              matchedIn.join(" / ")
+                            ] }) : null
+                          ] })
+                        ]
+                      }
+                    ) }, doc.id)) }) }) : null,
+                    selectedDoc ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nwm-detail", "aria-label": "\u8BB0\u5FC6\u8BE6\u60C5", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__head", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__title", children: [
+                          !isWide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                            IconButton,
+                            {
+                              label: "\u8FD4\u56DE\u5217\u8868",
+                              icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconChevronLeftOutlineRegular, { size: 18 }),
+                              onClick: backToList,
+                              "data-nwm-secondary-back": "",
+                              className: "nwm-detail__back"
+                            }
+                          ) : null,
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-eyebrow", children: [
+                              "\u8BB0\u5FC6\u8BE6\u60C5 \xB7 ",
+                              selectedDoc.id
+                            ] }),
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: selectedDoc.title })
+                          ] })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__actions", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                            Button,
+                            {
+                              variant: "outline",
+                              size: "sm",
+                              onClick: () => startEdit(selectedDoc),
+                              icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconEditOutlineRegular, { size: 15 }),
+                              children: "\u7F16\u8F91 / \u6539\u8303\u56F4"
+                            }
+                          ),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                            Button,
+                            {
+                              variant: "outline",
+                              size: "sm",
+                              onClick: () => void openHistory(selectedDoc.id),
+                              disabled: historyLoading,
+                              icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconClockOutlineRegular, { size: 15 }),
+                              children: historyLoading ? "\u8BFB\u53D6\u5386\u53F2\u2026" : "\u7248\u672C\u5386\u53F2"
+                            }
+                          )
+                        ] })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__badges", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: "accent", children: [
+                          "V",
+                          selectedDoc.revision
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: selectedDoc.scope === "workspace" ? "ok" : selectedDoc.scope === "project" ? "neutral" : "accent", children: [
+                          SCOPE_LABEL[selectedDoc.scope] ?? selectedDoc.scope,
+                          selectedDoc.scope === "project" && selectedDoc.projectId ? ` \xB7 ${selectedDoc.projectId}` : ""
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: templateName(selectedDoc.type) }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: selectedDoc.privacy === "private" ? "warn" : "muted", children: PRIVACY_LABEL[selectedDoc.privacy] ?? selectedDoc.privacy }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: selectedDoc.status === "active" ? "ok" : "warn", children: DOC_STATUS_LABEL[selectedDoc.status] ?? selectedDoc.status }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: AUTHORITY_LABEL[selectedDoc.authority] ?? selectedDoc.authority })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dl", { className: "nwm-kv", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u66F4\u65B0\u65F6\u95F4" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: formatTime(selectedDoc.updatedAt) })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6765\u6E90\u5F52\u5C5E" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: ATTRIBUTION_LABEL[selectedDoc.attribution] ?? selectedDoc.attribution })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6709\u6548\u671F" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dd", { children: [
+                            formatTime(selectedDoc.validFrom),
+                            " \u2192 ",
+                            selectedDoc.validTo ? formatTime(selectedDoc.validTo) : "\u957F\u671F"
+                          ] })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6A21\u677F" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dd", { children: [
+                            selectedDoc.templateKey,
+                            " v",
+                            selectedDoc.templateVersion
+                          ] })
+                        ] }),
+                        Object.keys(selectedDoc.bindings ?? {}).length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-kv__wide", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u7ED1\u5B9A" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: Object.entries(selectedDoc.bindings).map(([key, value]) => `${key}=${value}`).join(" \xB7 ") })
+                        ] }) : null,
+                        Array.isArray(selectedDoc.tags) && selectedDoc.tags.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-kv__wide", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6807\u7B7E" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-tags", children: selectedDoc.tags.map((tag) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-tag", children: [
+                            "#",
+                            tag
+                          ] }, tag)) }) })
+                        ] }) : null
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("article", { className: "nwm-body", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "\u6B63\u6587" }),
+                        selectedDoc.body ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("pre", { children: selectedDoc.body }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", children: "\uFF08\u6B63\u6587\u4E3A\u7A7A\uFF09" })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-sources", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "\u4F9D\u636E\u4E0E\u6765\u6E90" }),
+                        Array.isArray(selectedDoc.sources) && selectedDoc.sources.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { children: selectedDoc.sources.map((source, index) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: source.kind }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: source.text || "\uFF08\u672A\u9644\u539F\u8BDD\uFF09" })
+                        ] }, index)) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", children: "\u8FD9\u6761\u8BB0\u5FC6\u6CA1\u6709\u9644\u5E26\u6765\u6E90\u539F\u8BDD\u3002" }),
+                        selectedDoc.revisionNote ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-status__meta", children: [
+                          "\u672C\u7248\u8BF4\u660E\uFF1A",
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: selectedDoc.revisionNote })
+                        ] }) : null
+                      ] }),
+                      historyError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", children: [
+                        "\u8BFB\u53D6\u5386\u53F2\u5931\u8D25\uFF1A",
+                        historyError
+                      ] }) : null,
+                      history && history.id === selectedDoc.id ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-history", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-history__head", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "\u7248\u672C\u5386\u53F2" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-muted", children: [
+                            "\u5171 ",
+                            history.revisions?.length ?? 0,
+                            " \u4E2A\u7248\u672C \xB7 \u5F53\u524D V",
+                            history.currentRevision
+                          ] })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ol", { children: [...history.revisions ?? []].reverse().map((entry) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("summary", { children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-history__rev", children: [
+                              "V",
+                              entry.meta?.revision ?? entry.document?.revision
+                            ] }),
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-history__title", children: entry.meta?.title ?? entry.document?.title }),
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-muted", children: formatTime(entry.meta?.updatedAt ?? entry.document?.updatedAt) }),
+                            entry.meta?.revisionNote ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-history__note", children: entry.meta.revisionNote }) : null
+                          ] }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("pre", { className: "nwm-history__body", children: entry.document?.body || "\uFF08\u6B63\u6587\u4E3A\u7A7A\uFF09" })
+                        ] }) }, entry.meta?.revision ?? entry.document?.revision)) })
+                      ] }) : null
+                    ] }) : null
+                  ] })
+                ] }) : null,
+                tab === "proposals" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-proposals", children: [
+                  reviewError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", children: [
+                    "\u5904\u7406\u63D0\u6848\u5931\u8D25\uFF1A",
+                    reviewError
+                  ] }) : null,
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nwm-section", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-section-head", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "nwm-section-title", children: "\u5F85\u786E\u8BA4\u63D0\u6848" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", children: "\u63D0\u6848\u53EA\u80FD\u7531\u672C\u4EBA\u63A5\u53D7\u6216\u62D2\u7EDD\uFF1B\u63A5\u53D7\u540E\u624D\u901A\u8FC7\u65E2\u6709\u5199\u5165\u670D\u52A1\u751F\u6210\u6216\u66F4\u65B0\u6B63\u5F0F\u8BB0\u5FC6\u7248\u672C\u3002" })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: pendingProposals.length > 0 ? "warn" : "muted", children: [
+                        pendingProposals.length,
+                        " \u6761\u5F85\u786E\u8BA4"
+                      ] })
+                    ] }),
+                    pendingProposals.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                      EmptyBlock,
+                      {
+                        title: "\u6CA1\u6709\u5F85\u786E\u8BA4\u7684\u63D0\u6848",
+                        hint: "\u73B0\u6709\u6355\u83B7 / \u590D\u76D8\u89C4\u5219\u5728\u5BF9\u8BDD\u6216\u624B\u52A8 review \u540E\u53EA\u4F1A\u751F\u6210 pending \u63D0\u6848\uFF1B\u672C\u9762\u677F\u4E0D\u5236\u9020\u5047\u5019\u9009\u3002"
+                      }
+                    ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-proposal-list", children: pendingProposals.map((proposal) => {
+                      const busy = reviewBusy !== null && reviewBusy.endsWith(`:${proposal.id}`);
+                      const proposed = proposal.proposed ?? {};
+                      const changes = Array.isArray(proposal.diff?.changes) ? proposal.diff.changes : [];
+                      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { className: "nwm-proposal", "data-proposal-id": proposal.id, children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-proposal__head", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-eyebrow", children: [
+                              "\u63D0\u6848 ",
+                              proposal.id
+                            ] }),
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: proposed.title || "\uFF08\u65E0\u6807\u9898\uFF09" })
+                          ] }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__badges", children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: PROPOSAL_KIND_LABEL[proposal.kind] ?? proposal.kind }),
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "neutral", children: PROPOSAL_STATUS_LABEL[proposal.status] ?? proposal.status }),
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: "muted", children: [
+                              "\u6765\u6E90\uFF1A",
+                              proposal.sourceKind
+                            ] })
+                          ] })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-proposal__meta", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+                            "\u521B\u5EFA ",
+                            formatTime(proposal.createdAt)
+                          ] }),
+                          proposal.targetId ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+                            "\u76EE\u6807 ",
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { children: proposal.targetId }),
+                            "\uFF08base V",
+                            proposal.baseRevision ?? "\u2014",
+                            "\uFF09"
+                          ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u65B0\u5EFA\u6761\u76EE" }),
+                          proposed.scope ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+                            "\u4F5C\u7528\u57DF ",
+                            SCOPE_LABEL[proposed.scope] ?? proposed.scope,
+                            proposed.scope === "project" && proposed.projectId ? ` \xB7 ${proposed.projectId}` : ""
+                          ] }) : null,
+                          proposed.privacy ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+                            "\u9690\u79C1 ",
+                            PRIVACY_LABEL[proposed.privacy] ?? proposed.privacy
+                          ] }) : null
+                        ] }),
+                        proposal.rationale ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-proposal__rationale", children: proposal.rationale }) : null,
+                        proposal.sourceText ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("blockquote", { className: "nwm-quote", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6765\u6E90\u539F\u8BDD" }),
+                          proposal.sourceText
+                        ] }) : null,
+                        changes.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-diff", children: changes.map((change) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-diff__row", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-diff__field", children: change.field }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-diff__cols", children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-diff__label", children: "\u65E7" }),
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("pre", { className: "nwm-diff__before", children: typeof change.before === "string" ? change.before : JSON.stringify(change.before, null, 2) })
+                            ] }),
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-diff__label", children: "\u65B0" }),
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("pre", { className: "nwm-diff__after", children: typeof change.after === "string" ? change.after : JSON.stringify(change.after, null, 2) })
+                            ] })
+                          ] })
+                        ] }, change.field)) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-proposal__body", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-muted", children: "\u63D0\u8BAE\u6B63\u6587" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("pre", { children: proposed.body || "\uFF08\u6B63\u6587\u4E3A\u7A7A\uFF09" })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-proposal__actions", children: conflictId === proposal.id ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-muted", children: "\u76EE\u6807\u5DF2\u6709\u65B0\u7248\u672C\uFF0C\u8BF7\u9009\u62E9\u5904\u7406\u65B9\u5F0F\uFF1A" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                            Button,
+                            {
+                              variant: "primary",
+                              size: "md",
+                              "data-nwm-action": "keep-both",
+                              onClick: () => void reviewProposal(proposal, "accept", "keep_both"),
+                              disabled: busy,
+                              children: "\u4FDD\u7559\u53CC\u65B9\uFF08\u53E6\u5B58\u65B0\u8BB0\u5FC6\uFF09"
+                            }
+                          ),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                            Button,
+                            {
+                              variant: "outline",
+                              size: "md",
+                              "data-nwm-action": "overwrite",
+                              onClick: () => void reviewProposal(proposal, "accept", "overwrite"),
+                              disabled: busy,
+                              children: "\u8986\u76D6\u5F53\u524D\u76EE\u6807"
+                            }
+                          )
+                        ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                            Button,
+                            {
+                              variant: "primary",
+                              size: "md",
+                              "data-nwm-action": "accept",
+                              onClick: () => void reviewProposal(proposal, "accept"),
+                              disabled: busy,
+                              children: busy ? "\u5904\u7406\u4E2D\u2026" : "\u63A5\u53D7\u5E76\u5199\u5165\u6B63\u5F0F\u8BB0\u5FC6"
+                            }
+                          ),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                            Button,
+                            {
+                              variant: "ghost",
+                              size: "md",
+                              "data-nwm-action": "reject",
+                              onClick: () => void reviewProposal(proposal, "reject"),
+                              disabled: busy,
+                              children: "\u62D2\u7EDD"
+                            }
+                          )
+                        ] }) })
+                      ] }, proposal.id);
+                    }) })
+                  ] }),
+                  reviewedProposals.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nwm-section", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-section-head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "nwm-section-title", children: "\u6700\u8FD1\u5DF2\u5904\u7406" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", children: "\u53EA\u8BFB\u56DE\u6267\uFF0C\u6765\u81EA MyBrain \u63D0\u6848\u8BB0\u5F55\u3002" })
+                    ] }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-reviewed", children: reviewedProposals.map((proposal) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: proposal.status === "accepted" ? "ok" : "muted", children: PROPOSAL_STATUS_LABEL[proposal.status] ?? proposal.status }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-reviewed__title", children: proposal.proposed?.title ?? proposal.id }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-muted", children: [
+                        PROPOSAL_KIND_LABEL[proposal.kind] ?? proposal.kind,
+                        " \xB7 \u5BA1\u6838\u4E8E ",
+                        formatTime(proposal.reviewedAt),
+                        proposal.status === "accepted" && proposal.acceptedRevision ? ` \xB7 \u2192 V${proposal.acceptedRevision}` : ""
+                      ] })
+                    ] }, proposal.id)) })
+                  ] }) : null
+                ] }) : null,
+                tab === "traces" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-traces", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nwm-section nwm-auto-panel", "data-workbench-memory-auto": "", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-section-head", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "nwm-section-title", children: "\u672C\u8F6E\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", children: "\u6765\u81EA\u5F53\u524D\u7A7A\u95F4\u7684\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u72B6\u6001\uFF08\u6700\u8FD1\u6700\u591A 10 \u8F6E\uFF09\u3002\u9636\u6BB5\u5206\u522B\u8BA1\u6570\uFF1A\u68C0\u7D22\u547D\u4E2D \u2192 \u5DF2\u7EC4\u88C5 \u2192 \u5DF2\u5B9E\u9645\u643A\u5E26 \u2192 \u56DE\u7B54\u5F15\u7528\uFF1B\u53EA\u6709\u5F15\u64CE\u5728\u5B9E\u9645\u8BF7\u6C42\u4E2D\u89C2\u5BDF\u5230\u672C\u8F6E\u6807\u8BB0\u624D\u5347\u4E3A\u201C\u5DF2\u5B9E\u9645\u643A\u5E26\u201D\uFF0C\u7EC4\u88C5\u4E0D\u7B49\u4E8E\u6A21\u578B\u5DF2\u6536\u5230\u3002" })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                        Button,
+                        {
+                          variant: "ghost",
+                          size: "sm",
+                          "data-nwm-action": "refresh-auto",
+                          onClick: () => void loadAutoOverview(true),
+                          disabled: autoLoading,
+                          icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconRefreshOutlineRegular, { size: 15 }),
+                          children: autoLoading ? "\u8BFB\u53D6\u4E2D\u2026" : "\u5237\u65B0\u81EA\u52A8\u8BB0\u5FC6"
+                        }
+                      )
+                    ] }),
+                    autoOverview ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-policy", "data-nwm-auto-policy": "", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-policy__badges", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: autoNativeOnline ? "ok" : "warn", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-native-status": "", children: autoNativeOnline ? "\u539F\u751F\u6BCF\u8F6E\u6CE8\u5165 \xB7 \u5728\u7EBF" : "\u539F\u751F\u6BCF\u8F6E\u6CE8\u5165 \xB7 \u672A\u751F\u6548" }) }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: autoPaused ? "warn" : "ok", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-paused-state": "", children: autoPaused ? "\u5F53\u524D\u6682\u505C\uFF08\u672C\u6B21\u4E0D\u7528\uFF09" : "\u539F\u751F\u94FE\u8DEF\u8FD0\u884C\u4E2D" }) }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: autoSettings?.autoRecall === false ? "muted" : "ok", children: [
+                          "\u81EA\u52A8\u53EC\u56DE\u8BBE\u7F6E\uFF1A",
+                          autoSettings?.autoRecall === false ? "\u5173\u95ED" : "\u5F00\u542F"
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: autoSettings?.shortNotes === false ? "muted" : "ok", children: [
+                          "\u77ED\u89C4\u5219\u6458\u8BB0\uFF1A",
+                          autoSettings?.shortNotes === false ? "\u5173\u95ED" : "\u5F00\u542F"
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: autoSettings?.autoAggregate === true ? "accent" : "muted", children: [
+                          "\u5168\u5C40\u5141\u8BB8\u5F52\u96C6\uFF1A",
+                          autoSettings?.autoAggregate === true ? "\u5F00\u542F" : "\u5173\u95ED\uFF08\u9ED8\u8BA4\uFF09"
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: autoKnowledgeAvailable ? "ok" : "muted", children: [
+                          "\u77E5\u8BC6\u5E93\uFF1A",
+                          autoKnowledgeAvailable ? "\u53EF\u7528" : "\u4E0D\u53EF\u7528"
+                        ] })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-auto-muted", children: [
+                        "\u77ED\u6458\u8BB0\u9ED8\u8BA4\u4FDD\u7559 ",
+                        autoSettings?.retentionDays ?? "\u2014",
+                        " \u5929 \xB7 \u9884\u7B97 ",
+                        autoSettings?.contextBudget ?? "\u2014",
+                        " \u5B57\u7B26 / \u6700\u591A",
+                        " ",
+                        autoSettings?.maxRecallItems ?? "\u2014",
+                        " \u6761 \xB7 \u8BBE\u7F6E rev ",
+                        autoSettings?.revision ?? "\u2014"
+                      ] })
+                    ] }) : null,
+                    autoError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                      Banner,
+                      {
+                        tone: "error",
+                        role: "alert",
+                        "data-nwm-auto-error": "",
+                        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", onClick: () => void loadAutoOverview(true), children: "\u91CD\u8BD5" }),
+                        children: [
+                          "\u8BFB\u53D6\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u5931\u8D25\uFF1A",
+                          autoError,
+                          autoOverview ? "\uFF08\u4E0B\u65B9\u4E3A\u4E0A\u6B21\u6210\u529F\u8BFB\u53D6\u7684\u6570\u636E\uFF09" : ""
+                        ]
+                      }
+                    ) : null,
+                    autoLoading && !autoOverview ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", role: "status", "data-nwm-auto-loading": "", children: "\u6B63\u5728\u8BFB\u53D6\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u2026" }) : null,
+                    !autoError && autoOverview && autoTurns.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-nwm-auto-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                      EmptyBlock,
+                      {
+                        title: "\u8FD8\u6CA1\u6709\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u8F6E\u6B21",
+                        hint: "\u5728\u5B98\u65B9\u5BF9\u8BDD\u53D1\u9001\u4E00\u6761\u6D88\u606F\u540E\uFF0C\u8FD9\u91CC\u4F1A\u663E\u793A\u8BE5\u8F6E\u7684\u771F\u5B9E\u81EA\u52A8\u8BB0\u5FC6\u72B6\u6001\u4E0E\u9636\u6BB5\u8BC1\u636E\uFF1B\u82E5\u4E00\u76F4\u4E3A\u7A7A\uFF0C\u8BF7\u68C0\u67E5\u539F\u751F\u94FE\u8DEF\u72B6\u6001\u4E0E\u81EA\u52A8\u53EC\u56DE\u8BBE\u7F6E\u3002"
+                      }
+                    ) }) : null,
+                    autoTurns.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-muted nwm-trace-total", children: [
+                        "\u6700\u8FD1 ",
+                        autoTurns.length,
+                        " \u8F6E\uFF08\u6700\u65B0\u5728\u524D\uFF09"
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-auto-turn-list", "data-nwm-auto-turns": "", children: autoTurns.map((turn, index) => {
+                        const target = intentTurnKey !== null && intentTurnKey === turn.turnKey;
+                        return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                          "li",
+                          {
+                            className: `nwm-auto-turn ${target ? "is-intent-target" : ""}`.trim(),
+                            "data-auto-turn-key": turn.turnKey ?? "",
+                            "data-nwm-auto-status": turn.status ?? "",
+                            "data-nwm-auto-outcome": turn.recallOutcome ?? "",
+                            "data-intent-target": target ? "" : void 0,
+                            children: [
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-turn__head", children: [
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__badges", children: [
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: AUTO_STATUS_TONE[turn.status] ?? "neutral", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-turn-status": "", children: AUTO_STATUS_LABEL[turn.status] ?? turn.status ?? "\u2014" }) }),
+                                  turn.recallOutcome ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: AUTO_OUTCOME_TONE[turn.recallOutcome] ?? "neutral", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { "data-nwm-turn-outcome": "", children: [
+                                    "\u53EC\u56DE ",
+                                    AUTO_OUTCOME_LABEL[turn.recallOutcome] ?? turn.recallOutcome
+                                  ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: "\u5C1A\u65E0\u53EC\u56DE\u7ED3\u679C" }),
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: formatTime(autoTurnTimestamp(turn)) }),
+                                  turn.paused === true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: "\u672C\u6B21\u6682\u505C" }) : null,
+                                  turn.isSubagent === true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: "\u5B50\u4EE3\u7406" }) : null,
+                                  turn.isReplay === true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: "\u56DE\u653E" }) : null,
+                                  turn.admitted === false && turn.paused !== true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: "\u672A\u7EB3\u5165" }) : null
+                                ] }),
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-turn__ids", children: [
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+                                    "\u8F6E\u6B21 ",
+                                    turn.turn ?? "\u2014"
+                                  ] }),
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { children: turn.turnKey ?? "\u2014" })
+                                ] })
+                              ] }),
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoStageChain, { turn }),
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoOutcomeNote, { turn }),
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dl", { className: "nwm-kv nwm-kv--compact nwm-auto-turn__facts", children: [
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u8BA4\u9886\u65F6\u95F4" }),
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: formatTime(turn.claimedAt ?? turn.createdAt) })
+                                ] }),
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u5DF2\u7EC4\u88C5\u65F6\u95F4" }),
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: formatTime(turn.assembledAt) })
+                                ] }),
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u5B9E\u9645\u643A\u5E26\u8BC1\u636E" }),
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: formatTime(turn.carriedAt) })
+                                ] }),
+                                turn.completedReason ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-kv__wide", children: [
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u7ED3\u675F\u539F\u56E0" }),
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { "data-nwm-reason": "completed", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoReasonCode, { code: turn.completedReason }) })
+                                ] }) : null,
+                                turn.noteId ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u77ED\u6458\u8BB0" }),
+                                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { children: turn.noteId }) })
+                                ] }) : null
+                              ] }),
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoTurnItems, { turn, emptyHint: "\u672C\u8F6E\u6CA1\u6709\u6761\u76EE\u8FDB\u5165\u68C0\u7D22/\u7EC4\u88C5/\u643A\u5E26\u9636\u6BB5\u3002" }),
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-turn__aggregate", "data-nwm-turn-aggregate": "", children: [
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-auto-turn__aggregate-label", children: "\u5F52\u96C6\u72B6\u6001" }),
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoAggregateLine, { aggregate: turn.aggregate, compact: false })
+                              ] })
+                            ]
+                          },
+                          turn.turnKey ?? index
+                        );
+                      }) })
+                    ] }) : null
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nwm-section", "data-workbench-memory-auto-settings": "", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-section-head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "nwm-section-title", children: "\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", children: "\u4FDD\u5B58\u540E\u5199\u5165\u5F53\u524D\u7A7A\u95F4\u5F15\u64CE\u72B6\u6001\u5E76\u7ACB\u5373\u5237\u65B0\uFF1B\u66F4\u6539\u53EA\u5F71\u54CD\u540E\u7EED\u8F6E\u6B21\uFF0C\u5DF2\u53D1\u9001\u8BF7\u6C42\u4E0D\u80FD\u8FFD\u6EAF\u64A4\u9500\u3002\u81EA\u52A8\u53EC\u56DE\u4E0E\u77ED\u89C4\u5219\u6458\u8BB0\u9ED8\u8BA4\u5F00\u542F\uFF0C\u5141\u8BB8\u5F52\u96C6\u9ED8\u8BA4\u5173\u95ED\u4E14\u4ECD\u9700\u6309\u4F1A\u8BDD\u5F00\u542F\u3002" })
+                    ] }) }),
+                    autoError && !autoForm ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", "data-nwm-auto-settings-unavailable": "", children: [
+                      "\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u8BFB\u53D6\u5931\u8D25\uFF1A",
+                      autoError,
+                      "\u3002\u6062\u590D\u8FDE\u63A5\u540E\u624D\u80FD\u4FEE\u6539\u3002"
+                    ] }) : null,
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-form", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-row", "data-nwm-auto-setting": "autoRecall", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-row__copy", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: "\u81EA\u52A8\u53EC\u56DE" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "\u539F\u751F\u6BCF\u8F6E\u5728\u6388\u6743\u3001\u4F1A\u8BDD\u7ED1\u5B9A\u3001\u65F6\u6548\u4E0E\u9884\u7B97\u5185\u68C0\u7D22\u5E76\u88C5\u914D\u8BB0\u5FC6\u4E0A\u4E0B\u6587\uFF1B\u5173\u95ED\u540E\u4E0D\u53EC\u56DE\u3002" })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                          import_dsh_client_ui_primitives3.Switch,
+                          {
+                            checked: settingsForm.autoRecall,
+                            onChange: (next) => editAutoForm({ autoRecall: next }),
+                            label: "\u81EA\u52A8\u53EC\u56DE",
+                            disabled: !autoForm || autoSaveBusy
+                          }
+                        )
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-row", "data-nwm-auto-setting": "shortNotes", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-row__copy", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: "\u77ED\u89C4\u5219\u6458\u8BB0" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "\u4EC5\u6210\u529F\u5B8C\u6210\u7684\u7528\u6237\u8F6E\u5F02\u6B65\u8BB0\u5F55\u76EE\u6807\u3001\u7ED3\u679C\u3001\u672A\u5B8C\u6210\u9879\u4E0E\u6765\u6E90\uFF1B\u79C1\u6709\u77ED\u671F\u4FDD\u5B58\u3001\u53EF\u8FC7\u671F\uFF0C\u4E0D\u8FDB\u5165 MyBrain \u6B63\u5F0F\u5E93\u3002" })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                          import_dsh_client_ui_primitives3.Switch,
+                          {
+                            checked: settingsForm.shortNotes,
+                            onChange: (next) => editAutoForm({ shortNotes: next }),
+                            label: "\u77ED\u89C4\u5219\u6458\u8BB0",
+                            disabled: !autoForm || autoSaveBusy
+                          }
+                        )
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-row", "data-nwm-auto-setting": "autoAggregate", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-row__copy", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: "\u5141\u8BB8\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93\uFF08\u9ED8\u8BA4\u5173\u95ED\uFF09" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "\u5373\u4F7F\u5728\u6B64\u5141\u8BB8\uFF0C\u4ECD\u9700\u5728\u4F1A\u8BDD\u53F3\u680F\u4E3A\u672C\u4F1A\u8BDD\u5355\u72EC\u5F00\u542F\uFF1B\u53EA\u5728 03 \u6536\u96C6\u7BB1\u65B0\u589E\u5F85\u786E\u8BA4\u5F15\u7528\uFF0C\u4E0D\u5199\u6B63\u5F0F\u8D44\u6599\u3001\u4E0D\u81EA\u52A8\u786E\u8BA4\u3001\u4E0D\u590D\u5236\u5168\u804A\u3002" })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                          import_dsh_client_ui_primitives3.Switch,
+                          {
+                            checked: settingsForm.autoAggregate,
+                            onChange: (next) => editAutoForm({ autoAggregate: next }),
+                            label: "\u5141\u8BB8\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93",
+                            disabled: !autoForm || autoSaveBusy
+                          }
+                        )
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-row", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-row__copy", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: "\u77ED\u6458\u8BB0\u4FDD\u7559\u5929\u6570" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "1\u2013365 \u5929\uFF1B\u5230\u671F\u540E\u81EA\u52A8\u8FC7\u671F\uFF0C\u4E0D\u518D\u4F5C\u4E3A\u53EF\u7528\u6458\u8BB0\u643A\u5E26\u3002" })
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                          Input,
+                          {
+                            containerClassName: "nwm-auto-days",
+                            type: "number",
+                            min: 1,
+                            max: 365,
+                            step: 1,
+                            inputMode: "numeric",
+                            "data-nwm-auto-setting": "retentionDays",
+                            value: settingsForm.retentionDays,
+                            onChange: (event) => editAutoForm({ retentionDays: event.target.value }),
+                            disabled: !autoForm || autoSaveBusy,
+                            "aria-label": "\u77ED\u6458\u8BB0\u4FDD\u7559\u5929\u6570"
+                          }
+                        )
+                      ] })
+                    ] }),
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-form__actions", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                        Button,
+                        {
+                          variant: "primary",
+                          size: "md",
+                          "data-nwm-action": "save-auto-settings",
+                          onClick: () => void saveAutoSettings(),
+                          disabled: !autoForm || autoSaveBusy,
+                          loading: autoSaveBusy,
+                          children: autoSaveBusy ? "\u4FDD\u5B58\u4E2D\u2026" : "\u4FDD\u5B58\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E"
+                        }
+                      ),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-muted", children: !autoForm ? autoError ? "\u8BBE\u7F6E\u5C1A\u672A\u8BFB\u53D6\uFF0C\u6682\u4E0D\u80FD\u4FDD\u5B58\u3002" : "\u6B63\u5728\u8BFB\u53D6\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u2026" : "\u5141\u8BB8\u5F52\u96C6\u9ED8\u8BA4\u5173\u95ED\uFF1B\u4F1A\u8BDD\u7EA7\u5F00\u5173\u5728\u53F3\u680F\u300C\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93\uFF08\u672C\u4F1A\u8BDD\uFF09\u300D\u3002" })
+                    ] }),
+                    autoSaveError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", "data-nwm-auto-settings-error": "", children: [
+                      "\u4FDD\u5B58\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u5931\u8D25\uFF1A",
+                      autoSaveError
+                    ] }) : null,
+                    autoNotice ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "ok", role: "status", "data-nwm-auto-settings-notice": "", children: autoNotice }) : null
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nwm-section", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-section-head", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "nwm-section-title", children: "\u53EC\u56DE traces \xB7 \u53EA\u8BFB\u5BA1\u8BA1" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", children: "\u65E7\u5F15\u64CE\u5386\u53F2\u53EC\u56DE\u8BB0\u5F55\u53EA\u8BFB\u4FDD\u7559\uFF0C\u4F5C\u4E3A\u5386\u53F2\u5BA1\u8BA1\uFF1B\u5B83\u4E0D\u7B49\u540C\u4E8E\u4E0A\u65B9\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u7684\u672C\u8F6E\u771F\u5B9E\u9636\u6BB5\u8BC1\u636E\u3002\u53EA\u6709\u771F\u6B63\u62FC\u5165\u8FD0\u884C\u8F93\u5165\u7684\u8BB0\u5FC6\u624D\u8BB0\u4E3A\u201C\u5DF2\u63D0\u4F9B\u201D\uFF0C\u9884\u89C8\u4E0D\u7B97\u63D0\u4F9B\u3002" })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                        Button,
+                        {
+                          variant: "ghost",
+                          size: "sm",
+                          onClick: () => void loadTraces(),
+                          disabled: traceLoading,
+                          icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconRefreshOutlineRegular, { size: 15 }),
+                          children: traceLoading ? "\u8BFB\u53D6\u4E2D\u2026" : "\u5237\u65B0\u8BB0\u5F55"
+                        }
+                      )
+                    ] }),
+                    traceError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", children: [
+                      "\u8BFB\u53D6\u53EC\u56DE\u8BB0\u5F55\u5931\u8D25\uFF1A",
+                      traceError
+                    ] }) : null,
+                    traceData && traceData.traces.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                      EmptyBlock,
+                      {
+                        title: "\u8FD8\u6CA1\u6709\u53EC\u56DE\u8BB0\u5F55",
+                        hint: "\u8BE5\u53EA\u8BFB\u5217\u8868\u6765\u81EA\u65E7\u5F15\u64CE\u5386\u53F2\u5BA1\u8BA1\u8BB0\u5F55\uFF0C\u4E3A\u7A7A\u662F\u6B63\u5E38\u72B6\u6001\uFF1B\u5B98\u65B9\u5BF9\u8BDD\u7684\u672C\u8F6E\u771F\u5B9E\u8BC1\u636E\u8BF7\u770B\u4E0A\u65B9\u300C\u672C\u8F6E\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u300D\u3002"
+                      }
+                    ) : null,
+                    traceData && traceData.traces.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-muted nwm-trace-total", children: [
+                        "\u663E\u793A\u6700\u8FD1 ",
+                        traceData.traces.length,
+                        " \u6761 / \u5171 ",
+                        traceData.total,
+                        " \u6761"
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-trace-list", children: traceData.traces.map((trace) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                        "li",
+                        {
+                          className: `nwm-trace ${intentTraceId === trace.traceId ? "is-intent-target" : ""}`.trim(),
+                          "data-trace-id": trace.traceId,
+                          "data-intent-target": intentTraceId === trace.traceId ? "" : void 0,
+                          children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-trace__head", children: [
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__badges", children: [
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: OUTCOME_TONE[trace.outcome] ?? "neutral", children: OUTCOME_LABEL[trace.outcome] ?? trace.outcome }),
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: formatTime(trace.createdAt) }),
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: formatChars(trace.usedChars ?? 0, trace.budgetChars ?? 0) }),
+                                trace.truncated ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: "\u5DF2\u622A\u65AD" }) : null
+                              ] }),
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { className: "nwm-trace__id", children: trace.traceId })
+                            ] }),
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dl", { className: "nwm-kv nwm-kv--compact", children: [
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u4F1A\u8BDD" }),
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: trace.conversationId ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pressable, { className: "wb-link nwm-mono", onClick: () => setBindingConvId(trace.conversationId), children: trace.conversationId }) : "\u2014" })
+                              ] }),
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u8FD0\u884C" }),
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: trace.runId ?? "\u2014" })
+                              ] }),
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-kv__wide", children: [
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u547D\u4E2D\u8303\u56F4" }),
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: [
+                                  trace.scope?.projectId ? `project=${trace.scope.projectId}` : null,
+                                  trace.scope?.personaId ? `persona=${trace.scope.personaId}` : null,
+                                  trace.scope?.productId ? `product=${trace.scope.productId}` : null,
+                                  trace.scope?.channel ? `channel=${trace.scope.channel}` : null
+                                ].filter(Boolean).join(" \xB7 ") || "\u901A\u7528\uFF08\u65E0\u7ED1\u5B9A\uFF09" })
+                              ] }),
+                              trace.errorCode ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-kv__wide", children: [
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u9519\u8BEF\u7801" }),
+                                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { children: trace.errorCode }) })
+                              ] }) : null
+                            ] }),
+                            Array.isArray(trace.items) && trace.items.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-trace-items", children: trace.items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { children: [
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: "ok", children: [
+                                item.title,
+                                " \xB7 V",
+                                item.revision
+                              ] }),
+                              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-muted", children: [
+                                item.chars,
+                                " \u5B57\u7B26",
+                                item.truncated ? "\uFF08\u622A\u65AD\uFF09" : ""
+                              ] }),
+                              Array.isArray(item.reasons) && item.reasons.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-trace-reasons", children: [
+                                "\u4F9D\u636E\uFF1A",
+                                item.reasons.join("\uFF1B")
+                              ] }) : null
+                            ] }, `${item.id}@${item.revision}`)) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted nwm-trace-empty", children: "\u672C\u8F6E trace \u6CA1\u6709\u5B9E\u9645\u63D0\u4F9B\u7684\u6761\u76EE\u3002" }),
+                            Array.isArray(trace.referencedIds) && trace.referencedIds.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-status__meta", children: [
+                              "\u56DE\u590D\u4E2D\u660E\u786E\u5F15\u7528\uFF1A",
+                              trace.referencedIds.join("\u3001")
+                            ] }) : null
+                          ]
+                        },
+                        trace.traceId
+                      )) })
+                    ] }) : null
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nwm-section", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-section-head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "nwm-section-title", children: "\u4F1A\u8BDD\u4F5C\u7528\u57DF\u7ED1\u5B9A \xB7 \u53EA\u8BFB\u67E5\u8BE2" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", children: "\u6309\u4F1A\u8BDD ID \u8BFB\u53D6 Memory Engine \u4FDD\u5B58\u7684\u7ED1\u5B9A\u8303\u56F4\uFF08\u4EBA\u8BBE / \u4EA7\u54C1 / \u6E20\u9053 / \u9879\u76EE\uFF09\uFF1B\u672C\u9762\u677F\u4E0D\u5728\u6B64\u5904\u5199\u5165\u7ED1\u5B9A\u3002" })
+                    ] }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-binding-form", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                        Input,
+                        {
+                          containerClassName: "nwm-binding-input",
+                          "data-nwm-field": "binding-conversation",
+                          value: bindingConvId,
+                          onChange: (event) => setBindingConvId(event.target.value),
+                          placeholder: "\u8F93\u5165\u4F1A\u8BDD ID\uFF0C\u6216\u70B9\u51FB\u4E0A\u65B9 trace \u4E2D\u7684\u4F1A\u8BDD",
+                          "aria-label": "\u4F1A\u8BDD ID",
+                          spellCheck: false
+                        }
+                      ),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", "data-nwm-action": "lookup-binding", onClick: () => void lookupBinding(), disabled: bindingLoading, children: bindingLoading ? "\u67E5\u8BE2\u4E2D\u2026" : "\u67E5\u8BE2\u7ED1\u5B9A" })
+                    ] }),
+                    bindingError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "error", role: "alert", children: bindingError }) : null,
+                    bindingResult ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dl", { className: "nwm-kv nwm-kv--compact", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u7ED1\u5B9A\u7248\u672C" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dd", { children: [
+                          "rev ",
+                          bindingResult.revision
+                        ] })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u66F4\u65B0\u65F6\u95F4" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: formatTime(bindingResult.updatedAt) })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-kv__wide", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u8303\u56F4" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: [
+                          bindingResult.scope?.personaId ? `persona=${bindingResult.scope.personaId}` : null,
+                          bindingResult.scope?.productId ? `product=${bindingResult.scope.productId}` : null,
+                          bindingResult.scope?.channel ? `channel=${bindingResult.scope.channel}` : null,
+                          bindingResult.scope?.projectId ? `project=${bindingResult.scope.projectId}` : null
+                        ].filter(Boolean).join(" \xB7 ") || "\u901A\u7528\uFF08\u672A\u7ED1\u5B9A\u4EFB\u4F55\u8303\u56F4\uFF09" })
+                      ] })
+                    ] }) : null
+                  ] })
+                ] }) : null,
+                tab === "settings" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-settings", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-section-head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-title-row", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "nwm-section-title", children: "\u6570\u636E\u6839" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(InfoHelp, { label: "\u5982\u5B9E\u8BF4\u660E", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u5B98\u65B9\u5BF9\u8BDD\u7684\u539F\u751F\u6BCF\u8F6E\u81EA\u52A8\u8BB0\u5FC6\u5DF2\u7531\u672C\u63D2\u4EF6\u63A5\u5165\uFF1A\u672C\u9762\u677F\u771F\u5B9E\u76F4\u8FDE MyBrain\u3001No996 Memory Engine \u4E0E\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u72B6\u6001\uFF0C\u53EF\u8BFB\u53EF\u5199\u6B63\u5F0F\u5E93\uFF1B\u53F3\u680F\u7684\u201C\u672C\u8F6E\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u201D\u5206\u522B\u5C55\u793A\u68C0\u7D22\u547D\u4E2D\u3001\u5DF2\u7EC4\u88C5\u3001\u5DF2\u5B9E\u9645\u643A\u5E26\u4E0E\u56DE\u7B54\u5F15\u7528\uFF0C\u4E0D\u628A\u7EC4\u88C5\u5F53\u6210\u5B9E\u9645\u643A\u5E26\u3002" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u89C4\u5219\u77ED\u6458\u8BB0\u4EC5\u79C1\u6709\u77ED\u671F\u4FDD\u5B58\u3001\u4E0D\u5199\u6B63\u5F0F\u5E93\uFF1B\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93\u9ED8\u8BA4\u5173\u95ED\u4E14\u4ECD\u9700\u6309\u4F1A\u8BDD\u5F00\u542F\uFF0C\u53EA\u8FDB 03 \u6536\u96C6\u7BB1\u5F85\u786E\u8BA4\u3002\u8DE8 HOME \u5168\u5C40\u5171\u4EAB\u672A\u542F\u7528\uFF0C\u672C\u63D2\u4EF6\u4E0D\u8BFB\u53D6\u5176\u4ED6 HOME \u7684 MyBrain\u3002" })
+                      ] })
+                    ] }),
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", children: "\u8FDE\u63A5\u4F4D\u7F6E\u3001\u5F15\u64CE\u72B6\u6001\u4E0E\u5199\u5165\u8FB9\u754C\uFF1B\u505C\u7528\u6216\u5378\u8F7D\u63D2\u4EF6\u4E0D\u4F1A\u5220\u9664\u5DF2\u6709\u6570\u636E\u3002" })
+                  ] }) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nwm-status", "aria-label": "\u5F53\u524D\u6570\u636E\u6839\u4E0E\u5F15\u64CE\u72B6\u6001", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                      "div",
+                      {
+                        className: "nwm-status__card nwm-status__card--root",
+                        "data-nwm-root-source": meta?.rootSource ?? void 0,
+                        "data-nwm-root-locked": meta?.rootLocked === true ? "" : void 0,
+                        children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-status__head", children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-status__label", children: "\u5F53\u524D\u6570\u636E\u6839" }),
+                            meta?.rootLocked === true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: "\u53EA\u8BFB \xB7 Host \u914D\u7F6E\u9501\u5B9A" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "ok", children: "\u5DF2\u8FDE\u63A5" })
+                          ] }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { className: "nwm-path", title: meta?.dataRoot ?? "", children: meta?.dataRoot }),
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-status__meta", children: [
+                            ROOT_SOURCE_LABEL[meta?.rootSource] ?? meta?.rootSource ?? "\u2014",
+                            " \xB7 \u6B63\u5F0F\u5E93\u8EAB\u4EFD",
+                            " ",
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { children: meta?.principalId })
+                          ] }),
+                          meta?.rootLocked === true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-status__meta", "data-nwm-root-locked-note": "", children: "\u6570\u636E\u6839\u7531 Host \u914D\u7F6E\u884C\u6216\u73AF\u5883\u53D8\u91CF\u6307\u5B9A\uFF0C\u9762\u677F\u53EA\u8BFB\u5C55\u793A\u6765\u6E90\uFF0C\u4E0D\u80FD\u5728\u754C\u9762\u4E2D\u4FEE\u6539\u3002" }) : meta?.rootLocked === false ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-status__actions", children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                              Button,
+                              {
+                                variant: "outline",
+                                size: "sm",
+                                "data-nwm-action": "edit-config",
+                                onClick: () => {
+                                  setConfigError(null);
+                                  setShowSetup((value) => !value);
+                                },
+                                disabled: configBusy || meta?.settingsEditable === false,
+                                children: showSetup ? "\u6536\u8D77\u6570\u636E\u6839\u8BBE\u7F6E" : "\u4FEE\u6539\u6570\u636E\u6839\u2026"
+                              }
+                            ),
+                            meta?.settingsEditable === false ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-muted", children: "\u8BBE\u7F6E\u5B58\u50A8\u4E0D\u53EF\u7528\uFF08\u9700\u663E\u5F0F DSH_HOME \u6216 NO996_MEMORY_SETTINGS_DIR\uFF09" }) : null
+                          ] }) : null
+                        ]
+                      }
+                    ),
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-status__card", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-status__head", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-status__label", children: "MyBrain \u6B63\u5F0F\u5E93" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: brainStatus?.state === "ready" ? "ok" : "warn", children: ENGINE_STATE_LABEL[brainStatus?.state] ?? brainStatus?.state ?? "\u2014" })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-stats", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: brainStatus?.counts?.activeDocuments ?? "\u2014" }),
+                          " \u751F\u6548"
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: brainStatus?.counts?.archivedDocuments ?? 0 }),
+                          " \u5F52\u6863"
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: brainStatus?.counts?.pendingProposals ?? pendingProposals.length }),
+                          " \u5F85\u786E\u8BA4"
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: brainStatus?.counts?.revisions ?? "\u2014" }),
+                          " \u4FEE\u8BA2"
+                        ] })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-status__meta", children: [
+                        "\u5FEB\u7167 rev ",
+                        brainStatus?.snapshotRevision ?? "\u2014",
+                        " \xB7 \u7D22\u5F15 ",
+                        brainStatus?.engine?.indexState ?? "\u2014",
+                        " \xB7 \u641C\u7D22",
+                        " ",
+                        brainStatus?.engine?.searchBackend === "sqlite-fts5" ? "SQLite FTS5" : "\u8FDB\u7A0B\u5185\u626B\u63CF"
+                      ] })
+                    ] }),
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-status__card", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-status__head", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-status__label", children: "No996 Memory Engine" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: autoEngineState === "ready" ? "ok" : autoEngineState ? "warn" : "muted", children: ENGINE_STATE_LABEL[autoEngineState] ?? autoEngineState ?? "\u8BFB\u53D6\u4E2D" })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-pills", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: autoOverview ? autoNativeOnline ? "ok" : "warn" : "muted", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-panel-native-status": autoOverview ? autoNativeOnline ? "online" : "offline" : "unknown", children: autoOverview ? autoNativeOnline ? "\u539F\u751F\u6BCF\u8F6E\u6CE8\u5165 \xB7 \u5728\u7EBF" : "\u539F\u751F\u6BCF\u8F6E\u6CE8\u5165 \xB7 \u672A\u751F\u6548" : "\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6 \xB7 \u8BFB\u53D6\u4E2D" }) }),
+                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: autoOverview ? autoRecallOn ? "ok" : "muted" : "muted", children: autoOverview ? autoRecallOn ? "\u81EA\u52A8\u53EC\u56DE \xB7 \u5DF2\u5F00\u542F" : "\u81EA\u52A8\u53EC\u56DE \xB7 \u957F\u671F\u5173\u95ED" : "\u81EA\u52A8\u53EC\u56DE \xB7 \u7B49\u5F85\u72B6\u6001" })
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-status__meta", children: [
+                        "\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6 v",
+                        autoEngineVersion,
+                        " \xB7 \u8BBE\u7F6E rev ",
+                        autoSettingsRev ?? "\u2014",
+                        " \xB7 \u81EA\u52A8\u53EC\u56DE ",
+                        autoRecallOn ? "\u5F00" : "\u5173",
+                        " \xB7 \u77ED\u89C4\u5219\u6458\u8BB0 ",
+                        autoOverview?.settings ? autoSettings?.shortNotes === false ? "\u5173" : "\u5F00" : "\u2014",
+                        " \xB7 \u9884\u7B97",
+                        " ",
+                        autoRecallBudget ?? "\u2014",
+                        " \u5B57\u7B26 / ",
+                        autoRecallItems ?? "\u2014",
+                        " \u6761"
+                      ] })
+                    ] })
+                  ] }),
+                  showSetup && meta?.rootLocked === false ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                    SetupView,
+                    {
+                      meta,
+                      busy: configBusy,
+                      error: configError,
+                      onSave: (value) => void submitConfig(value),
+                      onCancel: closeSetup
+                    }
+                  ) : null
+                ] }) : null
+              ] })
+            }
+          )
+        ] }),
+        editor ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+          SideSheet,
           {
-            model: overviewModel,
-            onBack: backToOverview,
-            onOpenDocument: openDocumentFromUpdates,
-            onOpenTraces: openTracesFromUpdates,
-            onOpenSettings: openSettings,
-            onRetry: () => void refreshData(true)
-          }
-        ),
-        loadError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-          Banner,
-          {
-            tone: "error",
-            role: "alert",
-            action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: () => void refreshData(true), children: "\u91CD\u8BD5" }),
-            children: [
-              "\u5237\u65B0\u5931\u8D25\uFF1A",
-              loadError
-            ]
-          }
-        ) : null
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          MemorySecondaryHeader,
-          {
-            title: view === "settings" ? "\u6570\u636E\u6839\u4E0E\u8BBE\u7F6E" : tab === "memories" ? "\u8BB0\u5FC6\u6761\u76EE" : tab === "proposals" ? "\u5F85\u786E\u8BA4\u8BB0\u5FC6" : "\u53EC\u56DE\u4E0E\u81EA\u52A8\u8BB0\u5FC6",
-            subtitle: view === "settings" ? "\u8FDE\u63A5\u4F4D\u7F6E\u3001\u5F15\u64CE\u72B6\u6001\u4E0E\u5199\u5165\u8FB9\u754C\uFF1B\u505C\u7528\u6216\u5378\u8F7D\u63D2\u4EF6\u4E0D\u4F1A\u5220\u9664\u5DF2\u6709\u6570\u636E\u3002" : tab === "memories" ? "\u641C\u7D22\u3001\u67E5\u770B\u8BE6\u60C5\u3001\u7248\u672C\u5386\u53F2\u4E0E\u4F5C\u7528\u8303\u56F4" : tab === "proposals" ? "\u63A5\u53D7\u540E\u624D\u5199\u5165\u6B63\u5F0F\u8BB0\u5FC6\uFF0C\u62D2\u7EDD\u4E0D\u4F1A\u4FEE\u6539\u6B63\u5F0F\u5E93" : "\u539F\u751F\u6BCF\u8F6E\u8BC1\u636E\u3001\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u4E0E\u65E7\u5F15\u64CE\u53EA\u8BFB\u5BA1\u8BA1",
-            onBack: backToOverview,
-            actions: view === "settings" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: openTracesFromUpdates, "data-nwm-settings-open-traces": "", children: "\u53EC\u56DE\u4E0E\u81EA\u52A8\u8BB0\u5FC6" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-              tab === "memories" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                import_dsh_client_ui_primitives3.Button,
+            open: true,
+            onClose: () => {
+              if (saving) return;
+              setEditor(null);
+              setEditorError(null);
+            },
+            title: editor.mode === "create" ? "\u65B0\u5EFA\u8BB0\u5FC6" : "\u7F16\u8F91\u8BB0\u5FC6",
+            width: 520,
+            data: { "data-nwm-sheet": "editor" },
+            footer: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                Button,
+                {
+                  variant: "outline",
+                  size: "md",
+                  onClick: () => {
+                    if (saving) return;
+                    setEditor(null);
+                    setEditorError(null);
+                  },
+                  disabled: saving,
+                  children: "\u53D6\u6D88"
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                Button,
                 {
                   variant: "primary",
                   size: "md",
-                  onClick: startCreate,
-                  disabled: !snapshot,
-                  icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 16 }),
-                  children: "\u65B0\u5EFA\u8BB0\u5FC6"
+                  "data-nwm-action": "save-document",
+                  onClick: () => void saveEditor(),
+                  loading: saving,
+                  children: saving ? "\u4FDD\u5B58\u4E2D\u2026" : editor.mode === "create" ? "\u4FDD\u5B58\u8BB0\u5FC6" : "\u4FDD\u5B58\u65B0\u7248\u672C"
                 }
-              ) : null,
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                import_dsh_client_ui_primitives3.Button,
-                {
-                  variant: "ghost",
-                  size: "sm",
-                  onClick: () => void manualRefresh(),
-                  disabled: loading || refreshing || Boolean(metaError),
-                  icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconRefreshOutlineRegular, { size: 15 }),
-                  children: refreshing ? "\u5237\u65B0\u4E2D\u2026" : "\u5237\u65B0"
-                }
-              ),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: openSettings, "data-nwm-open-settings": "", children: "\u6570\u636E\u6839\u4E0E\u8BBE\u7F6E" })
-            ] })
-          }
-        ),
-        view === "settings" && showSetup && meta?.rootLocked === false ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          SetupView,
-          {
-            meta,
-            busy: configBusy,
-            error: configError,
-            onSave: (value) => void submitConfig(value),
-            onCancel: closeSetup
-          }
-        ) : null,
-        view === "settings" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nwm-status", "aria-label": "\u5F53\u524D\u6570\u636E\u6839\u4E0E\u5F15\u64CE\u72B6\u6001", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-              "div",
-              {
-                className: "wb-surface nwm-status__card nwm-status__card--root",
-                "data-nwm-root-source": meta?.rootSource ?? void 0,
-                "data-nwm-root-locked": meta?.rootLocked === true ? "" : void 0,
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-status__head", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-status__label", children: "\u5F53\u524D\u6570\u636E\u6839" }),
-                    meta?.rootLocked === true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: "\u53EA\u8BFB \xB7 Host \u914D\u7F6E\u9501\u5B9A" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "ok", children: "\u5DF2\u8FDE\u63A5" })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { className: "nwm-path", title: meta?.dataRoot ?? "", children: meta?.dataRoot }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-status__meta", children: [
-                    ROOT_SOURCE_LABEL[meta?.rootSource] ?? meta?.rootSource ?? "\u2014",
-                    " \xB7 \u6B63\u5F0F\u5E93\u8EAB\u4EFD",
-                    " ",
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { children: meta?.principalId })
-                  ] }),
-                  meta?.rootLocked === true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-status__meta", "data-nwm-root-locked-note": "", children: "\u6570\u636E\u6839\u7531 Host \u914D\u7F6E\u884C\u6216\u73AF\u5883\u53D8\u91CF\u6307\u5B9A\uFF0C\u9762\u677F\u53EA\u8BFB\u5C55\u793A\u6765\u6E90\uFF0C\u4E0D\u80FD\u5728\u754C\u9762\u4E2D\u4FEE\u6539\u3002" }) : meta?.rootLocked === false ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-status__actions", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      import_dsh_client_ui_primitives3.Button,
-                      {
-                        variant: "outline",
-                        size: "sm",
-                        "data-nwm-action": "edit-config",
-                        onClick: () => {
-                          setConfigError(null);
-                          setShowSetup((value) => !value);
-                        },
-                        disabled: configBusy || meta?.settingsEditable === false,
-                        children: showSetup ? "\u6536\u8D77\u6570\u636E\u6839\u8BBE\u7F6E" : "\u4FEE\u6539\u6570\u636E\u6839\u2026"
-                      }
-                    ),
-                    meta?.settingsEditable === false ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-muted", children: "\u8BBE\u7F6E\u5B58\u50A8\u4E0D\u53EF\u7528\uFF08\u9700\u663E\u5F0F DSH_HOME \u6216 NO996_MEMORY_SETTINGS_DIR\uFF09" }) : null
-                  ] }) : null
-                ]
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-surface nwm-status__card", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-status__head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-status__label", children: "MyBrain \u6B63\u5F0F\u5E93" }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: brainStatus?.state === "ready" ? "ok" : "warn", children: ENGINE_STATE_LABEL[brainStatus?.state] ?? brainStatus?.state ?? "\u2014" })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-stats", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: brainStatus?.counts?.activeDocuments ?? "\u2014" }),
-                  " \u751F\u6548"
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: brainStatus?.counts?.archivedDocuments ?? 0 }),
-                  " \u5F52\u6863"
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: brainStatus?.counts?.pendingProposals ?? pendingProposals.length }),
-                  " \u5F85\u786E\u8BA4"
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: brainStatus?.counts?.revisions ?? "\u2014" }),
-                  " \u4FEE\u8BA2"
-                ] })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-status__meta", children: [
-                "\u5FEB\u7167 rev ",
-                brainStatus?.snapshotRevision ?? "\u2014",
-                " \xB7 \u7D22\u5F15",
-                " ",
-                brainStatus?.engine?.indexState ?? "\u2014",
-                " \xB7 \u641C\u7D22",
-                " ",
-                brainStatus?.engine?.searchBackend === "sqlite-fts5" ? "SQLite FTS5" : "\u8FDB\u7A0B\u5185\u626B\u63CF"
-              ] })
+              )
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-surface nwm-status__card", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-status__head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-status__label", children: "No996 Memory Engine" }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: autoEngineState === "ready" ? "ok" : autoEngineState ? "warn" : "muted", children: ENGINE_STATE_LABEL[autoEngineState] ?? autoEngineState ?? "\u8BFB\u53D6\u4E2D" })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-pills", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: autoOverview ? autoNativeOnline ? "ok" : "warn" : "muted", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-panel-native-status": autoOverview ? autoNativeOnline ? "online" : "offline" : "unknown", children: autoOverview ? autoNativeOnline ? "\u539F\u751F\u6BCF\u8F6E\u6CE8\u5165 \xB7 \u5728\u7EBF" : "\u539F\u751F\u6BCF\u8F6E\u6CE8\u5165 \xB7 \u672A\u751F\u6548" : "\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6 \xB7 \u8BFB\u53D6\u4E2D" }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: autoOverview ? autoRecallOn ? "ok" : "muted" : "muted", children: autoOverview ? autoRecallOn ? "\u81EA\u52A8\u53EC\u56DE \xB7 \u5DF2\u5F00\u542F" : "\u81EA\u52A8\u53EC\u56DE \xB7 \u957F\u671F\u5173\u95ED" : "\u81EA\u52A8\u53EC\u56DE \xB7 \u7B49\u5F85\u72B6\u6001" })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-status__meta", children: [
-                "\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6 v",
-                autoEngineVersion,
-                " \xB7 \u8BBE\u7F6E rev ",
-                autoSettingsRev ?? "\u2014",
-                " \xB7 \u81EA\u52A8\u53EC\u56DE ",
-                autoRecallOn ? "\u5F00" : "\u5173",
-                " \xB7 \u77ED\u89C4\u5219\u6458\u8BB0 ",
-                autoOverview?.settings ? autoSettings?.shortNotes === false ? "\u5173" : "\u5F00" : "\u2014",
-                " \xB7 \u9884\u7B97",
-                " ",
-                autoRecallBudget ?? "\u2014",
-                " \u5B57\u7B26 / ",
-                autoRecallItems ?? "\u2014",
-                " \u6761"
-              ] })
-            ] })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-honest", role: "note", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "\u5982\u5B9E\u8BF4\u660E" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u5B98\u65B9\u5BF9\u8BDD\u7684\u539F\u751F\u6BCF\u8F6E\u81EA\u52A8\u8BB0\u5FC6\u5DF2\u7531\u672C\u63D2\u4EF6\u63A5\u5165\uFF1A\u672C\u9762\u677F\u771F\u5B9E\u76F4\u8FDE MyBrain\u3001No996 Memory Engine \u4E0E\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u72B6\u6001\uFF0C\u53EF\u8BFB\u53EF\u5199\u6B63\u5F0F\u5E93\uFF1B\u53F3\u680F\u7684\u201C\u672C\u8F6E\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u201D\u5206\u522B\u5C55\u793A\u68C0\u7D22\u547D\u4E2D\u3001\u5DF2\u7EC4\u88C5\u3001\u5DF2\u5B9E\u9645\u643A\u5E26\u4E0E\u56DE\u7B54\u5F15\u7528\uFF0C\u4E0D\u628A\u7EC4\u88C5\u5F53\u6210\u5B9E\u9645\u643A\u5E26\u3002\u89C4\u5219\u77ED\u6458\u8BB0\u4EC5\u79C1\u6709\u77ED\u671F\u4FDD\u5B58\u3001\u4E0D\u5199\u6B63\u5F0F\u5E93\uFF1B\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93\u9ED8\u8BA4\u5173\u95ED\u4E14\u4ECD\u9700\u6309\u4F1A\u8BDD\u5F00\u542F\uFF0C\u53EA\u8FDB 03 \u6536\u96C6\u7BB1\u5F85\u786E\u8BA4\u3002\u8DE8 HOME \u5168\u5C40\u5171\u4EAB\u672A\u542F\u7528\uFF0C\u672C\u63D2\u4EF6\u4E0D\u8BFB\u53D6\u5176\u4ED6 HOME \u7684 MyBrain\u3002" })
-          ] })
-        ] }) : null,
-        notice ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          Banner,
-          {
-            tone: "info",
-            role: "status",
-            action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "wb-link", onClick: () => setNotice(null), "aria-label": "\u5173\u95ED\u63D0\u793A", children: "\u5173\u95ED" }),
-            children: notice
-          }
-        ) : null,
-        loadError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-          Banner,
-          {
-            tone: "error",
-            role: "alert",
-            action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: () => void refreshData(true), children: "\u91CD\u8BD5" }),
             children: [
-              "\u5237\u65B0\u5931\u8D25\uFF1A",
-              loadError
+              editorError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "error", role: "alert", "data-nwm-editor-error": "", children: editorError }) : null,
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-form nwm-sheet-form", children: [
+                editor.mode === "create" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  Select,
+                  {
+                    variant: "field",
+                    label: "\u5206\u7C7B",
+                    value: editor.type,
+                    onChange: (value) => setEditor({ ...editor, type: value }),
+                    ariaLabel: "\u5206\u7C7B",
+                    triggerData: { "data-nwm-field": "category" },
+                    options: (templates.length > 0 ? templates : [{ key: "blank", name: "\u7A7A\u767D" }]).map((tpl) => ({
+                      value: tpl.key,
+                      label: `${tpl.name}\uFF08${tpl.key}\uFF09`
+                    }))
+                  }
+                ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Input, { label: "\u5206\u7C7B", value: templateName(editor.type), readOnly: true, "aria-readonly": "true" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  Input,
+                  {
+                    label: "\u6807\u9898 *",
+                    "data-nwm-field": "title",
+                    value: editor.title,
+                    maxLength: 200,
+                    placeholder: "\u4E00\u53E5\u8BDD\u8BF4\u660E\u8FD9\u6761\u8BB0\u5FC6",
+                    onChange: (event) => setEditor({ ...editor, title: event.target.value })
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  TextArea,
+                  {
+                    label: "\u6B63\u6587",
+                    "data-nwm-field": "body",
+                    rows: 7,
+                    value: editor.body,
+                    placeholder: "\u8BB0\u5FC6\u5185\u5BB9\uFF1B\u8BF7\u53EA\u5199\u5165\u672C\u4EBA\u786E\u8BA4\u7684\u4E8B\u5B9E\u3001\u504F\u597D\u6216\u7ECF\u9A8C\u3002",
+                    onChange: (event) => setEditor({ ...editor, body: event.target.value })
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-form-row", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                    Select,
+                    {
+                      variant: "field",
+                      label: "\u4F5C\u7528\u57DF",
+                      value: editor.scope,
+                      onChange: (value) => setEditor({ ...editor, scope: value }),
+                      ariaLabel: "\u4F5C\u7528\u57DF",
+                      triggerData: { "data-nwm-field": "scope" },
+                      options: [
+                        { value: "personal", label: "\u4E2A\u4EBA\uFF08personal\uFF09" },
+                        { value: "workspace", label: "\u5DE5\u4F5C\u533A\uFF08workspace\uFF09" },
+                        { value: "project", label: "\u9879\u76EE\uFF08project\uFF09" }
+                      ]
+                    }
+                  ),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                    Select,
+                    {
+                      variant: "field",
+                      label: "\u9690\u79C1\u7EA7\u522B",
+                      value: editor.privacy,
+                      onChange: (value) => setEditor({ ...editor, privacy: value }),
+                      ariaLabel: "\u9690\u79C1\u7EA7\u522B",
+                      triggerData: { "data-nwm-field": "privacy" },
+                      options: [
+                        { value: "private", label: "\u79C1\u5BC6\uFF08private\uFF0C\u4E0D\u53C2\u4E0E\u53EC\u56DE\uFF09" },
+                        { value: "internal", label: "\u5DE5\u4F5C\u53F0\u5185\u90E8\uFF08internal\uFF09" },
+                        { value: "public", label: "\u53EF\u5F15\u7528\u5916\u53D1\uFF08public\uFF09" }
+                      ]
+                    }
+                  )
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  Input,
+                  {
+                    label: `\u9879\u76EE ID${editor.scope === "project" ? " *" : "\uFF08\u4EC5\u9879\u76EE\u8303\u56F4\u53EF\u586B\uFF09"}`,
+                    "data-nwm-field": "projectId",
+                    value: editor.projectId,
+                    disabled: editor.scope !== "project",
+                    placeholder: "\u4F8B\u5982 project_xxx",
+                    onChange: (event) => setEditor({ ...editor, projectId: event.target.value })
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  Input,
+                  {
+                    label: "\u6807\u7B7E\uFF08\u9017\u53F7\u5206\u9694\uFF09",
+                    "data-nwm-field": "tags",
+                    value: editor.tags,
+                    placeholder: "\u4F8B\u5982 \u5199\u4F5C\u504F\u597D, \u670B\u53CB\u5708",
+                    onChange: (event) => setEditor({ ...editor, tags: event.target.value })
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  Input,
+                  {
+                    label: "\u4FEE\u8BA2\u8BF4\u660E",
+                    "data-nwm-field": "revisionNote",
+                    value: editor.revisionNote,
+                    maxLength: 1e3,
+                    placeholder: editor.mode === "create" ? "\u53EF\u9009" : "\u53EF\u9009\uFF1A\u8FD9\u6B21\u4FEE\u6539\u4E86\u4EC0\u4E48",
+                    onChange: (event) => setEditor({ ...editor, revisionNote: event.target.value })
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted nwm-form-note", children: editor.mode === "edit" ? `\u57FA\u4E8E V${editor.expectedRevision} \u4E50\u89C2\u5E76\u53D1\u4FDD\u5B58\uFF1B\u51B2\u7A81\u4F1A\u88AB\u539F\u6709\u670D\u52A1\u62D2\u7EDD\u3002` : "\u901A\u8FC7 POST /brain/document/save \u5199\u5165\u552F\u4E00\u6B63\u5F0F\u5E93\u3002" })
+              ] })
             ]
           }
-        ) : null,
-        view === "workspace" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-tabs nwm-tabs", role: "tablist", "aria-label": "\u8BB0\u5FC6\u89C6\u56FE", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-              "button",
-              {
-                id: "nwm-tab-memories",
-                type: "button",
-                role: "tab",
-                "aria-selected": tab === "memories",
-                tabIndex: tab === "memories" ? 0 : -1,
-                "data-nwm-tab": "memories",
-                className: `wb-tab nwm-tab ${tab === "memories" ? "is-active" : ""}`,
-                onClick: () => setTab("memories"),
-                onKeyDown: (event) => onWorkspaceTabKeyDown(event, "memories"),
-                children: [
-                  "\u8BB0\u5FC6\u6761\u76EE ",
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-tab__count nwm-tab__count", children: documents.length })
-                ]
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-              "button",
-              {
-                id: "nwm-tab-proposals",
-                type: "button",
-                role: "tab",
-                "aria-selected": tab === "proposals",
-                tabIndex: tab === "proposals" ? 0 : -1,
-                "data-nwm-tab": "proposals",
-                className: `wb-tab nwm-tab ${tab === "proposals" ? "is-active" : ""}`,
-                onClick: () => setTab("proposals"),
-                onKeyDown: (event) => onWorkspaceTabKeyDown(event, "proposals"),
-                children: [
-                  "\u5F85\u786E\u8BA4",
-                  " ",
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `wb-tab__count nwm-tab__count ${pendingProposals.length > 0 ? "is-hot" : ""}`, children: pendingProposals.length })
-                ]
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-              "button",
-              {
-                id: "nwm-tab-traces",
-                type: "button",
-                role: "tab",
-                "aria-selected": tab === "traces",
-                tabIndex: tab === "traces" ? 0 : -1,
-                "data-nwm-tab": "traces",
-                className: `wb-tab nwm-tab ${tab === "traces" ? "is-active" : ""}`,
-                onClick: () => setTab("traces"),
-                onKeyDown: (event) => onWorkspaceTabKeyDown(event, "traces"),
-                children: [
-                  "\u53EC\u56DE\u8BB0\u5F55 ",
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-tab-note", children: "\u53EA\u8BFB" })
-                ]
-              }
-            )
-          ] }),
-          tab === "memories" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-memories", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-toolbar nwm-toolbar", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "wb-search nwm-search", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconSearchOutlineRegular, { size: 15 }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                  "input",
-                  {
-                    type: "search",
-                    value: query,
-                    "data-nwm-field": "search",
-                    placeholder: "\u641C\u7D22\u6807\u9898\u3001\u6B63\u6587\u3001\u6807\u7B7E\u6216\u5386\u53F2\u7248\u672C\u2026",
-                    "aria-label": "\u641C\u7D22\u8BB0\u5FC6",
-                    onChange: (event) => setQuery(event.target.value)
-                  }
-                ),
-                searching ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-spinner nwm-spinner--sm", "aria-hidden": "true" }) : null
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-filters nwm-filters", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                  SelectField,
-                  {
-                    label: "\u5206\u7C7B",
-                    value: categoryFilter,
-                    onChange: (value) => setCategoryFilter(value),
-                    ariaLabel: "\u6309\u5206\u7C7B\u7B5B\u9009",
-                    dataField: "category",
-                    options: [
-                      { value: "all", label: "\u5168\u90E8\u5206\u7C7B" },
-                      { value: "profile", label: "\u4E2A\u4EBA\u6863\u6848" },
-                      { value: "preference", label: "\u4E2A\u4EBA\u504F\u597D" },
-                      { value: "business", label: "\u4E1A\u52A1\u77E5\u8BC6" },
-                      { value: "experience", label: "\u80FD\u529B\u7ECF\u9A8C" },
-                      { value: "case", label: "\u4F18\u79C0\u6848\u4F8B" },
-                      { value: "uncategorized", label: "\u672A\u5206\u7C7B" }
-                    ]
-                  }
-                ),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                  SelectField,
-                  {
-                    label: "\u8303\u56F4",
-                    value: scopeFilter,
-                    onChange: (value) => setScopeFilter(value),
-                    ariaLabel: "\u6309\u4F5C\u7528\u57DF\u7B5B\u9009",
-                    options: [
-                      { value: "all", label: "\u5168\u90E8\u8303\u56F4" },
-                      { value: "personal", label: "\u4E2A\u4EBA" },
-                      { value: "workspace", label: "\u5DE5\u4F5C\u533A" },
-                      { value: "project", label: "\u9879\u76EE" }
-                    ]
-                  }
-                ),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(InfoHelp, { label: "\u4F5C\u7528\u57DF\u8BF4\u660E", className: "nwm-scope-help", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-help__row", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chip, { tone: "accent", children: "\u4E2A\u4EBA" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: SCOPE_HINT.personal })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-help__row", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chip, { tone: "ok", children: "\u5DE5\u4F5C\u533A" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: SCOPE_HINT.workspace })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-help__row", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chip, { children: "\u9879\u76EE" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: SCOPE_HINT.project })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u4F1A\u8BDD\u7EA7\u7ED1\u5B9A\u89C1\u300C\u53EC\u56DE\u8BB0\u5F55\u300D\u4E2D\u7684\u7ED1\u5B9A\u67E5\u8BE2\u4E0E trace \u8303\u56F4\u3002" })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                  SelectField,
-                  {
-                    label: "\u72B6\u6001",
-                    value: statusFilter,
-                    onChange: (value) => setStatusFilter(value),
-                    ariaLabel: "\u6309\u72B6\u6001\u7B5B\u9009",
-                    options: [
-                      { value: "active", label: "\u751F\u6548\u4E2D" },
-                      { value: "archived", label: "\u5DF2\u5F52\u6863" },
-                      { value: "all", label: "\u5168\u90E8" }
-                    ]
-                  }
-                )
-              ] })
-            ] }),
-            searchError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", children: [
-              "\u641C\u7D22\u5931\u8D25\uFF1A",
-              searchError
-            ] }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-list-head nwm-list__head", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-list-head__meta", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-count", children: hasQuery ? searching ? "\u641C\u7D22\u4E2D\u2026" : `\u641C\u7D22\u201C${query.trim()}\u201D \xB7 ${categoryFilter === "all" ? searchResult?.total ?? listItems.length : listItems.length} \u6761` : `\u5171 ${filteredDocuments.length} \u6761` }),
-                categoryFilter !== "all" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-filter-chip", "data-nwm-category-chip": categoryFilter, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Chip, { tone: "accent", children: [
-                  memoryCategoryLabel(categoryFilter),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Tooltip, { label: "\u6E05\u9664\u5206\u7C7B\u7B5B\u9009", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                    "button",
-                    {
-                      type: "button",
-                      className: "nwm-chip-clear",
-                      onClick: () => setCategoryFilter("all"),
-                      "data-nwm-clear-category": "",
-                      "aria-label": "\u6E05\u9664\u5206\u7C7B\u7B5B\u9009",
-                      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconCloseOutlineRegular, { size: 12 })
-                    }
-                  ) })
-                ] }) }) : null,
-                scopeFilter !== "all" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Chip, { children: [
-                  SCOPE_LABEL[scopeFilter] ?? scopeFilter,
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "nwm-chip-clear", onClick: () => setScopeFilter("all"), "aria-label": "\u6E05\u9664\u8303\u56F4\u7B5B\u9009", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconCloseOutlineRegular, { size: 12 }) })
-                ] }) : null,
-                statusFilter !== "active" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Chip, { children: [
-                  statusFilter === "archived" ? "\u5DF2\u5F52\u6863" : "\u5168\u90E8\u72B6\u6001",
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "nwm-chip-clear", onClick: () => setStatusFilter("active"), "aria-label": "\u6E05\u9664\u72B6\u6001\u7B5B\u9009", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconCloseOutlineRegular, { size: 12 }) })
-                ] }) : null,
-                hasQuery && searchResult ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-list-mode", children: [
-                  "\u670D\u52A1\u7AEF\u641C\u7D22 \xB7 ",
-                  searchResult.mode === "history" ? "\u542B\u5386\u53F2" : "\u5F53\u524D\u7248\u672C"
-                ] }) : null
-              ] }),
-              filtersActive || hasQuery ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "wb-link nwm-clear-filters", onClick: clearSearchAndFilters, children: hasQuery ? "\u6E05\u9664\u641C\u7D22\u4E0E\u7B5B\u9009" : "\u6E05\u9664\u7B5B\u9009" }) : null
-            ] }),
-            listItems.length === 0 && !editor ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-workspace nwm-workspace--empty", children: searching && hasQuery ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-empty-stage", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SkeletonRows, { rows: 4, label: "\u6B63\u5728\u641C\u7D22\u8BB0\u5FC6\u2026" }) }) : hasQuery ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-              EmptyState,
-              {
-                icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconSearchOutlineRegular, { size: 20 }),
-                title: "\u6CA1\u6709\u5339\u914D\u7684\u8BB0\u5FC6",
-                hint: categoryFilter !== "all" ? `\u5F53\u524D\u5206\u7C7B\u300C${memoryCategoryLabel(categoryFilter)}\u300D\u5185\u6CA1\u6709\u5339\u914D\uFF1B\u53EF\u4EE5\u6E05\u9664\u5206\u7C7B\u9650\u5B9A\u6216\u6362\u5173\u952E\u8BCD\u3002` : "\u6362\u4E00\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u8C03\u6574\u8303\u56F4 / \u72B6\u6001\u7B5B\u9009\u3002",
-                action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                  import_dsh_client_ui_primitives3.Button,
-                  {
-                    variant: "primary",
-                    size: "md",
-                    onClick: categoryFilter !== "all" ? () => setCategoryFilter("all") : clearSearchAndFilters,
-                    children: categoryFilter !== "all" ? "\u5728\u5168\u90E8\u6761\u76EE\u4E2D\u641C\u7D22" : "\u6E05\u9664\u641C\u7D22\u4E0E\u7B5B\u9009"
-                  }
-                )
-              }
-            ) : documents.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-              EmptyState,
-              {
-                icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconDatabaseOutlineRegular, { size: 20 }),
-                title: "\u5F53\u524D\u6570\u636E\u6839\u8FD8\u6CA1\u6709\u8BB0\u5FC6\u6761\u76EE",
-                hint: "\u65B0\u5EFA\u7B2C\u4E00\u6761\u8BB0\u5FC6\u4F1A\u901A\u8FC7\u73B0\u6709 MyBrain \u5199\u5165\u670D\u52A1\u4FDD\u5B58\u4E3A\u6B63\u5F0F\u7248\u672C\u3002",
-                action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "primary", size: "md", onClick: startCreate, icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 16 }), children: "\u65B0\u5EFA\u7B2C\u4E00\u6761\u8BB0\u5FC6" })
-              }
-            ) : categoryFilter !== "all" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-              EmptyState,
-              {
-                icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconDatabaseOutlineRegular, { size: 20 }),
-                title: `\u300C${memoryCategoryLabel(categoryFilter)}\u300D\u5206\u7C7B\u4E0B\u6CA1\u6709\u6761\u76EE`,
-                hint: "\u672A\u5206\u7C7B\u6216\u81EA\u5B9A\u4E49\u6A21\u677F\u7684\u8BB0\u5FC6\u53EF\u4EE5\u5728\u300C\u5168\u90E8\u6761\u76EE\u300D\u627E\u56DE\uFF0C\u4E5F\u53EF\u4EE5\u5207\u6362\u5206\u7C7B\u6216\u72B6\u6001\u7B5B\u9009\u3002",
-                action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "primary", size: "md", onClick: () => setCategoryFilter("all"), children: "\u67E5\u770B\u5168\u90E8\u6761\u76EE" })
-              }
-            ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-              EmptyState,
-              {
-                icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconDatabaseOutlineRegular, { size: 20 }),
-                title: "\u5F53\u524D\u7B5B\u9009\u4E0B\u6CA1\u6709\u6761\u76EE",
-                hint: "\u53EF\u4EE5\u5207\u6362\u8303\u56F4\u6216\u72B6\u6001\u7B5B\u9009\u3002",
-                action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "primary", size: "md", onClick: clearFilters, children: "\u6E05\u9664\u7B5B\u9009" })
-              }
-            ) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: `nwm-workspace${isWide ? "" : " nwm-workspace--narrow"}${showWorkspaceList ? "" : " nwm-workspace--detail-only"}`, children: [
-              showWorkspaceList ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("section", { className: "wb-surface nwm-list", "aria-label": "\u8BB0\u5FC6\u5217\u8868", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-list__items", children: listItems.map(({ doc, snippet, matchedIn }) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-                "button",
-                {
-                  type: "button",
-                  className: `nwm-row ${selectedDoc?.id === doc.id ? "is-active" : ""}`,
-                  onClick: () => selectDoc(doc.id),
-                  "data-doc-id": doc.id,
-                  children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-row__top", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-row__title", children: doc.title }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-row__rev", children: [
-                        "V",
-                        doc.revision
-                      ] })
-                    ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-row__badges", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: doc.scope === "workspace" ? "ok" : doc.scope === "project" ? "neutral" : "accent", children: SCOPE_LABEL[doc.scope] ?? doc.scope }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: templateName(doc.type) }),
-                      doc.privacy === "private" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: "\u79C1\u5BC6" }) : null,
-                      doc.status === "archived" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: "\u5DF2\u5F52\u6863" }) : null
-                    ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-row__snippet", children: snippet || "\uFF08\u6B63\u6587\u4E3A\u7A7A\uFF09" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-row__foot", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: formatTime(doc.updatedAt) }),
-                      Array.isArray(matchedIn) && matchedIn.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-row__match", children: [
-                        "\u547D\u4E2D\uFF1A",
-                        matchedIn.join(" / ")
-                      ] }) : null
-                    ] })
-                  ]
-                }
-              ) }, doc.id)) }) }) : null,
-              editor || selectedDoc ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("section", { className: "wb-surface nwm-detail", "aria-label": "\u8BB0\u5FC6\u8BE6\u60C5", children: editor ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-editor", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__head", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-eyebrow", children: editor.mode === "create" ? "\u65B0\u5EFA\u8BB0\u5FC6" : `\u7F16\u8F91 ${editor.id?.slice(0, 14) ?? ""}\u2026` }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: editor.mode === "create" ? "\u5199\u5165 MyBrain \u6B63\u5F0F\u5E93" : "\u4FDD\u5B58\u4E3A\u65B0\u7248\u672C" })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__actions", children: [
-                    !isWide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: backToList, icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconChevronLeftOutlineRegular, { size: 15 }), children: "\u5217\u8868" }) : null,
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => setEditor(null), disabled: saving, children: "\u53D6\u6D88" })
-                  ] })
-                ] }),
-                editorError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "error", role: "alert", children: editorError }) : null,
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-form", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-field nwm-field--wide", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6A21\u677F\u7C7B\u578B" }),
-                    editor.mode === "create" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      SelectField,
-                      {
-                        value: editor.type,
-                        onChange: (value) => setEditor({ ...editor, type: value }),
-                        ariaLabel: "\u6A21\u677F\u7C7B\u578B",
-                        dataField: "type",
-                        className: "nwm-field__select",
-                        options: (templates.length > 0 ? templates : [{ key: "blank", name: "\u7A7A\u767D" }]).map((tpl) => ({
-                          value: tpl.key,
-                          label: `${tpl.name}\uFF08${tpl.key}\uFF09`
-                        }))
-                      }
-                    ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { value: templateName(editor.type), readOnly: true, "aria-readonly": "true" })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nwm-field nwm-field--wide", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6807\u9898 *" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      "input",
-                      {
-                        "data-nwm-field": "title",
-                        value: editor.title,
-                        maxLength: 200,
-                        placeholder: "\u4E00\u53E5\u8BDD\u8BF4\u660E\u8FD9\u6761\u8BB0\u5FC6",
-                        onChange: (e) => setEditor({ ...editor, title: e.target.value })
-                      }
-                    )
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nwm-field nwm-field--wide", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6B63\u6587" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      "textarea",
-                      {
-                        "data-nwm-field": "body",
-                        rows: 8,
-                        value: editor.body,
-                        placeholder: "\u8BB0\u5FC6\u5185\u5BB9\uFF1B\u8BF7\u53EA\u5199\u5165\u672C\u4EBA\u786E\u8BA4\u7684\u4E8B\u5B9E\u3001\u504F\u597D\u6216\u7ECF\u9A8C\u3002",
-                        onChange: (e) => setEditor({ ...editor, body: e.target.value })
-                      }
-                    )
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-field", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u4F5C\u7528\u57DF" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      SelectField,
-                      {
-                        value: editor.scope,
-                        onChange: (value) => setEditor({ ...editor, scope: value }),
-                        ariaLabel: "\u4F5C\u7528\u57DF",
-                        dataField: "scope",
-                        className: "nwm-field__select",
-                        options: [
-                          { value: "personal", label: "\u4E2A\u4EBA\uFF08personal\uFF09" },
-                          { value: "workspace", label: "\u5DE5\u4F5C\u533A\uFF08workspace\uFF09" },
-                          { value: "project", label: "\u9879\u76EE\uFF08project\uFF09" }
-                        ]
-                      }
-                    )
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-field", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u9690\u79C1\u7EA7\u522B" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      SelectField,
-                      {
-                        value: editor.privacy,
-                        onChange: (value) => setEditor({ ...editor, privacy: value }),
-                        ariaLabel: "\u9690\u79C1\u7EA7\u522B",
-                        dataField: "privacy",
-                        className: "nwm-field__select",
-                        options: [
-                          { value: "private", label: "\u79C1\u5BC6\uFF08private\uFF0C\u4E0D\u53C2\u4E0E\u53EC\u56DE\uFF09" },
-                          { value: "internal", label: "\u5DE5\u4F5C\u53F0\u5185\u90E8\uFF08internal\uFF09" },
-                          { value: "public", label: "\u53EF\u5F15\u7528\u5916\u53D1\uFF08public\uFF09" }
-                        ]
-                      }
-                    )
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nwm-field nwm-field--wide", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                      "\u9879\u76EE ID",
-                      editor.scope === "project" ? " *" : "\uFF08\u4EC5\u9879\u76EE\u8303\u56F4\u53EF\u586B\uFF09"
-                    ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      "input",
-                      {
-                        "data-nwm-field": "projectId",
-                        value: editor.projectId,
-                        disabled: editor.scope !== "project",
-                        placeholder: "\u4F8B\u5982 project_xxx",
-                        onChange: (e) => setEditor({ ...editor, projectId: e.target.value })
-                      }
-                    )
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nwm-field nwm-field--wide", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6807\u7B7E\uFF08\u9017\u53F7\u5206\u9694\uFF09" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { "data-nwm-field": "tags", value: editor.tags, placeholder: "\u4F8B\u5982 \u5199\u4F5C\u504F\u597D, \u670B\u53CB\u5708", onChange: (e) => setEditor({ ...editor, tags: e.target.value }) })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nwm-field nwm-field--wide", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u4FEE\u8BA2\u8BF4\u660E" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      "input",
-                      {
-                        "data-nwm-field": "revisionNote",
-                        value: editor.revisionNote,
-                        maxLength: 1e3,
-                        placeholder: editor.mode === "create" ? "\u53EF\u9009" : "\u53EF\u9009\uFF1A\u8FD9\u6B21\u4FEE\u6539\u4E86\u4EC0\u4E48",
-                        onChange: (e) => setEditor({ ...editor, revisionNote: e.target.value })
-                      }
-                    )
-                  ] })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-form__actions", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-muted", children: editor.mode === "edit" ? `\u57FA\u4E8E V${editor.expectedRevision} \u4E50\u89C2\u5E76\u53D1\u4FDD\u5B58\uFF1B\u51B2\u7A81\u4F1A\u88AB\u539F\u6709\u670D\u52A1\u62D2\u7EDD\u3002` : "\u901A\u8FC7 POST /brain/document/save \u5199\u5165\u552F\u4E00\u6B63\u5F0F\u5E93\u3002" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                    import_dsh_client_ui_primitives3.Button,
-                    {
-                      variant: "primary",
-                      size: "md",
-                      "data-nwm-action": "save-document",
-                      onClick: () => void saveEditor(),
-                      disabled: saving,
-                      children: saving ? "\u4FDD\u5B58\u4E2D\u2026" : editor.mode === "create" ? "\u4FDD\u5B58\u8BB0\u5FC6" : "\u4FDD\u5B58\u65B0\u7248\u672C"
-                    }
-                  )
-                ] })
-              ] }) : selectedDoc ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__head", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__title", children: [
-                    !isWide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      import_dsh_client_ui_primitives3.Button,
-                      {
-                        variant: "ghost",
-                        size: "sm",
-                        onClick: backToList,
-                        icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconChevronLeftOutlineRegular, { size: 15 }),
-                        children: "\u5217\u8868"
-                      }
-                    ) : null,
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-eyebrow", children: [
-                        "\u8BB0\u5FC6\u8BE6\u60C5 \xB7 ",
-                        selectedDoc.id
-                      ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: selectedDoc.title })
-                    ] })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__actions", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      import_dsh_client_ui_primitives3.Button,
-                      {
-                        variant: "outline",
-                        size: "sm",
-                        onClick: () => startEdit(selectedDoc),
-                        icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconEditOutlineRegular, { size: 15 }),
-                        children: "\u7F16\u8F91 / \u6539\u8303\u56F4"
-                      }
-                    ),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      import_dsh_client_ui_primitives3.Button,
-                      {
-                        variant: "outline",
-                        size: "sm",
-                        onClick: () => void openHistory(selectedDoc.id),
-                        disabled: historyLoading,
-                        icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconClockOutlineRegular, { size: 15 }),
-                        children: historyLoading ? "\u8BFB\u53D6\u5386\u53F2\u2026" : "\u7248\u672C\u5386\u53F2"
-                      }
-                    )
-                  ] })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__badges", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: "accent", children: [
-                    "V",
-                    selectedDoc.revision
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: selectedDoc.scope === "workspace" ? "ok" : selectedDoc.scope === "project" ? "neutral" : "accent", children: [
-                    SCOPE_LABEL[selectedDoc.scope] ?? selectedDoc.scope,
-                    selectedDoc.scope === "project" && selectedDoc.projectId ? ` \xB7 ${selectedDoc.projectId}` : ""
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: templateName(selectedDoc.type) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: selectedDoc.privacy === "private" ? "warn" : "muted", children: PRIVACY_LABEL[selectedDoc.privacy] ?? selectedDoc.privacy }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: selectedDoc.status === "active" ? "ok" : "warn", children: DOC_STATUS_LABEL[selectedDoc.status] ?? selectedDoc.status }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: AUTHORITY_LABEL[selectedDoc.authority] ?? selectedDoc.authority })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dl", { className: "nwm-kv", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u66F4\u65B0\u65F6\u95F4" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: formatTime(selectedDoc.updatedAt) })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6765\u6E90\u5F52\u5C5E" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: ATTRIBUTION_LABEL[selectedDoc.attribution] ?? selectedDoc.attribution })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6709\u6548\u671F" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dd", { children: [
-                      formatTime(selectedDoc.validFrom),
-                      " \u2192 ",
-                      selectedDoc.validTo ? formatTime(selectedDoc.validTo) : "\u957F\u671F"
-                    ] })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6A21\u677F" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dd", { children: [
-                      selectedDoc.templateKey,
-                      " v",
-                      selectedDoc.templateVersion
-                    ] })
-                  ] }),
-                  Object.keys(selectedDoc.bindings ?? {}).length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-kv__wide", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u7ED1\u5B9A" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: Object.entries(selectedDoc.bindings).map(([key, value]) => `${key}=${value}`).join(" \xB7 ") })
-                  ] }) : null,
-                  Array.isArray(selectedDoc.tags) && selectedDoc.tags.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-kv__wide", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6807\u7B7E" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-tags", children: selectedDoc.tags.map((tag) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-tag", children: [
-                      "#",
-                      tag
-                    ] }, tag)) }) })
-                  ] }) : null
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("article", { className: "nwm-body", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "\u6B63\u6587" }),
-                  selectedDoc.body ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("pre", { children: selectedDoc.body }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", children: "\uFF08\u6B63\u6587\u4E3A\u7A7A\uFF09" })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-sources", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "\u4F9D\u636E\u4E0E\u6765\u6E90" }),
-                  Array.isArray(selectedDoc.sources) && selectedDoc.sources.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { children: selectedDoc.sources.map((source, index) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: source.kind }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: source.text || "\uFF08\u672A\u9644\u539F\u8BDD\uFF09" })
-                  ] }, index)) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", children: "\u8FD9\u6761\u8BB0\u5FC6\u6CA1\u6709\u9644\u5E26\u6765\u6E90\u539F\u8BDD\u3002" }),
-                  selectedDoc.revisionNote ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-status__meta", children: [
-                    "\u672C\u7248\u8BF4\u660E\uFF1A",
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: selectedDoc.revisionNote })
-                  ] }) : null
-                ] }),
-                historyError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", children: [
-                  "\u8BFB\u53D6\u5386\u53F2\u5931\u8D25\uFF1A",
-                  historyError
-                ] }) : null,
-                history && history.id === selectedDoc.id ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-history", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-history__head", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: "\u7248\u672C\u5386\u53F2" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-muted", children: [
-                      "\u5171 ",
-                      history.revisions?.length ?? 0,
-                      " \u4E2A\u7248\u672C \xB7 \u5F53\u524D V",
-                      history.currentRevision
-                    ] })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ol", { children: [...history.revisions ?? []].reverse().map((entry) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("summary", { children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-history__rev", children: [
-                        "V",
-                        entry.meta?.revision ?? entry.document?.revision
-                      ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-history__title", children: entry.meta?.title ?? entry.document?.title }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-muted", children: formatTime(entry.meta?.updatedAt ?? entry.document?.updatedAt) }),
-                      entry.meta?.revisionNote ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-history__note", children: entry.meta.revisionNote }) : null
-                    ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("pre", { className: "nwm-history__body", children: entry.document?.body || "\uFF08\u6B63\u6587\u4E3A\u7A7A\uFF09" })
-                  ] }) }, entry.meta?.revision ?? entry.document?.revision)) })
-                ] }) : null
-              ] }) : null }) : null
-            ] })
-          ] }) : null,
-          tab === "proposals" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-proposals", children: [
-            reviewError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", children: [
-              "\u5904\u7406\u63D0\u6848\u5931\u8D25\uFF1A",
-              reviewError
-            ] }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "wb-surface nwm-panel", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-panel__head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: "\u5F85\u786E\u8BA4\u63D0\u6848" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u63D0\u6848\u53EA\u80FD\u7531\u672C\u4EBA\u63A5\u53D7\u6216\u62D2\u7EDD\uFF1B\u63A5\u53D7\u540E\u624D\u901A\u8FC7\u65E2\u6709\u5199\u5165\u670D\u52A1\u751F\u6210\u6216\u66F4\u65B0\u6B63\u5F0F\u8BB0\u5FC6\u7248\u672C\u3002" })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: pendingProposals.length > 0 ? "warn" : "muted", children: [
-                  pendingProposals.length,
-                  " \u6761\u5F85\u786E\u8BA4"
-                ] })
-              ] }),
-              pendingProposals.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                EmptyBlock,
-                {
-                  title: "\u6CA1\u6709\u5F85\u786E\u8BA4\u7684\u63D0\u6848",
-                  hint: "\u73B0\u6709\u6355\u83B7 / \u590D\u76D8\u89C4\u5219\u5728\u5BF9\u8BDD\u6216\u624B\u52A8 review \u540E\u53EA\u4F1A\u751F\u6210 pending \u63D0\u6848\uFF1B\u672C\u9762\u677F\u4E0D\u5236\u9020\u5047\u5019\u9009\u3002"
-                }
-              ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-proposal-list", children: pendingProposals.map((proposal) => {
-                const busy = reviewBusy !== null && reviewBusy.endsWith(`:${proposal.id}`);
-                const proposed = proposal.proposed ?? {};
-                const changes = Array.isArray(proposal.diff?.changes) ? proposal.diff.changes : [];
-                return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { className: "nwm-proposal", "data-proposal-id": proposal.id, children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-proposal__head", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-eyebrow", children: [
-                        "\u63D0\u6848 ",
-                        proposal.id
-                      ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h3", { children: proposed.title || "\uFF08\u65E0\u6807\u9898\uFF09" })
-                    ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__badges", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: PROPOSAL_KIND_LABEL[proposal.kind] ?? proposal.kind }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "neutral", children: PROPOSAL_STATUS_LABEL[proposal.status] ?? proposal.status }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: "muted", children: [
-                        "\u6765\u6E90\uFF1A",
-                        proposal.sourceKind
-                      ] })
-                    ] })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-proposal__meta", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                      "\u521B\u5EFA ",
-                      formatTime(proposal.createdAt)
-                    ] }),
-                    proposal.targetId ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                      "\u76EE\u6807 ",
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { children: proposal.targetId }),
-                      "\uFF08base V",
-                      proposal.baseRevision ?? "\u2014",
-                      "\uFF09"
-                    ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u65B0\u5EFA\u6761\u76EE" }),
-                    proposed.scope ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                      "\u4F5C\u7528\u57DF ",
-                      SCOPE_LABEL[proposed.scope] ?? proposed.scope,
-                      proposed.scope === "project" && proposed.projectId ? ` \xB7 ${proposed.projectId}` : ""
-                    ] }) : null,
-                    proposed.privacy ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                      "\u9690\u79C1 ",
-                      PRIVACY_LABEL[proposed.privacy] ?? proposed.privacy
-                    ] }) : null
-                  ] }),
-                  proposal.rationale ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-proposal__rationale", children: proposal.rationale }) : null,
-                  proposal.sourceText ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("blockquote", { className: "nwm-quote", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6765\u6E90\u539F\u8BDD" }),
-                    proposal.sourceText
-                  ] }) : null,
-                  changes.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-diff", children: changes.map((change) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-diff__row", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-diff__field", children: change.field }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-diff__cols", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-diff__label", children: "\u65E7" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("pre", { className: "nwm-diff__before", children: typeof change.before === "string" ? change.before : JSON.stringify(change.before, null, 2) })
-                      ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-diff__label", children: "\u65B0" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("pre", { className: "nwm-diff__after", children: typeof change.after === "string" ? change.after : JSON.stringify(change.after, null, 2) })
-                      ] })
-                    ] })
-                  ] }, change.field)) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-proposal__body", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-muted", children: "\u63D0\u8BAE\u6B63\u6587" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("pre", { children: proposed.body || "\uFF08\u6B63\u6587\u4E3A\u7A7A\uFF09" })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-proposal__actions", children: conflictId === proposal.id ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-muted", children: "\u76EE\u6807\u5DF2\u6709\u65B0\u7248\u672C\uFF0C\u8BF7\u9009\u62E9\u5904\u7406\u65B9\u5F0F\uFF1A" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      import_dsh_client_ui_primitives3.Button,
-                      {
-                        variant: "primary",
-                        size: "md",
-                        "data-nwm-action": "keep-both",
-                        onClick: () => void reviewProposal(proposal, "accept", "keep_both"),
-                        disabled: busy,
-                        children: "\u4FDD\u7559\u53CC\u65B9\uFF08\u53E6\u5B58\u65B0\u8BB0\u5FC6\uFF09"
-                      }
-                    ),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      import_dsh_client_ui_primitives3.Button,
-                      {
-                        variant: "outline",
-                        size: "md",
-                        className: "nwm-btn-danger",
-                        "data-nwm-action": "overwrite",
-                        onClick: () => void reviewProposal(proposal, "accept", "overwrite"),
-                        disabled: busy,
-                        children: "\u8986\u76D6\u5F53\u524D\u76EE\u6807"
-                      }
-                    )
-                  ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      import_dsh_client_ui_primitives3.Button,
-                      {
-                        variant: "primary",
-                        size: "md",
-                        "data-nwm-action": "accept",
-                        onClick: () => void reviewProposal(proposal, "accept"),
-                        disabled: busy,
-                        children: busy ? "\u5904\u7406\u4E2D\u2026" : "\u63A5\u53D7\u5E76\u5199\u5165\u6B63\u5F0F\u8BB0\u5FC6"
-                      }
-                    ),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      import_dsh_client_ui_primitives3.Button,
-                      {
-                        variant: "ghost",
-                        size: "md",
-                        "data-nwm-action": "reject",
-                        onClick: () => void reviewProposal(proposal, "reject"),
-                        disabled: busy,
-                        children: "\u62D2\u7EDD"
-                      }
-                    )
-                  ] }) })
-                ] }, proposal.id);
-              }) })
-            ] }),
-            reviewedProposals.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "wb-surface nwm-panel", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-panel__head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: "\u6700\u8FD1\u5DF2\u5904\u7406" }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u53EA\u8BFB\u56DE\u6267\uFF0C\u6765\u81EA MyBrain \u63D0\u6848\u8BB0\u5F55\u3002" })
-              ] }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-reviewed", children: reviewedProposals.map((proposal) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: proposal.status === "accepted" ? "ok" : "muted", children: PROPOSAL_STATUS_LABEL[proposal.status] ?? proposal.status }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-reviewed__title", children: proposal.proposed?.title ?? proposal.id }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-muted", children: [
-                  PROPOSAL_KIND_LABEL[proposal.kind] ?? proposal.kind,
-                  " \xB7 \u5BA1\u6838\u4E8E ",
-                  formatTime(proposal.reviewedAt),
-                  proposal.status === "accepted" && proposal.acceptedRevision ? ` \xB7 \u2192 V${proposal.acceptedRevision}` : ""
-                ] })
-              ] }, proposal.id)) })
-            ] }) : null
-          ] }) : null,
-          tab === "traces" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-traces", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "wb-surface nwm-panel nwm-auto-panel", "data-workbench-memory-auto": "", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-panel__head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: "\u672C\u8F6E\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u6765\u81EA\u5F53\u524D\u7A7A\u95F4\u7684\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u72B6\u6001\uFF08\u6700\u8FD1\u6700\u591A 10 \u8F6E\uFF09\u3002\u9636\u6BB5\u5206\u522B\u8BA1\u6570\uFF1A\u68C0\u7D22\u547D\u4E2D \u2192 \u5DF2\u7EC4\u88C5 \u2192 \u5DF2\u5B9E\u9645\u643A\u5E26 \u2192 \u56DE\u7B54\u5F15\u7528\uFF1B\u53EA\u6709\u5F15\u64CE\u5728\u5B9E\u9645\u8BF7\u6C42\u4E2D\u89C2\u5BDF\u5230\u672C\u8F6E\u6807\u8BB0\u624D\u5347\u4E3A\u201C\u5DF2\u5B9E\u9645\u643A\u5E26\u201D\uFF0C\u7EC4\u88C5\u4E0D\u7B49\u4E8E\u6A21\u578B\u5DF2\u6536\u5230\u3002" })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                  import_dsh_client_ui_primitives3.Button,
-                  {
-                    variant: "ghost",
-                    size: "sm",
-                    "data-nwm-action": "refresh-auto",
-                    onClick: () => void loadAutoOverview(true),
-                    disabled: autoLoading,
-                    icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconRefreshOutlineRegular, { size: 15 }),
-                    children: autoLoading ? "\u8BFB\u53D6\u4E2D\u2026" : "\u5237\u65B0\u81EA\u52A8\u8BB0\u5FC6"
-                  }
-                )
-              ] }),
-              autoOverview ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-policy", "data-nwm-auto-policy": "", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-policy__badges", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: autoNativeOnline ? "ok" : "warn", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-native-status": "", children: autoNativeOnline ? "\u539F\u751F\u6BCF\u8F6E\u6CE8\u5165 \xB7 \u5728\u7EBF" : "\u539F\u751F\u6BCF\u8F6E\u6CE8\u5165 \xB7 \u672A\u751F\u6548" }) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: autoPaused ? "warn" : "ok", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-paused-state": "", children: autoPaused ? "\u5F53\u524D\u6682\u505C\uFF08\u672C\u6B21\u4E0D\u7528\uFF09" : "\u539F\u751F\u94FE\u8DEF\u8FD0\u884C\u4E2D" }) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: autoSettings?.autoRecall === false ? "muted" : "ok", children: [
-                    "\u81EA\u52A8\u53EC\u56DE\u8BBE\u7F6E\uFF1A",
-                    autoSettings?.autoRecall === false ? "\u5173\u95ED" : "\u5F00\u542F"
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: autoSettings?.shortNotes === false ? "muted" : "ok", children: [
-                    "\u77ED\u89C4\u5219\u6458\u8BB0\uFF1A",
-                    autoSettings?.shortNotes === false ? "\u5173\u95ED" : "\u5F00\u542F"
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: autoSettings?.autoAggregate === true ? "accent" : "muted", children: [
-                    "\u5168\u5C40\u5141\u8BB8\u5F52\u96C6\uFF1A",
-                    autoSettings?.autoAggregate === true ? "\u5F00\u542F" : "\u5173\u95ED\uFF08\u9ED8\u8BA4\uFF09"
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Badge, { tone: autoKnowledgeAvailable ? "ok" : "muted", children: [
-                    "\u77E5\u8BC6\u5E93\uFF1A",
-                    autoKnowledgeAvailable ? "\u53EF\u7528" : "\u4E0D\u53EF\u7528"
-                  ] })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-auto-muted", children: [
-                  "\u77ED\u6458\u8BB0\u9ED8\u8BA4\u4FDD\u7559 ",
-                  autoSettings?.retentionDays ?? "\u2014",
-                  " \u5929 \xB7 \u9884\u7B97 ",
-                  autoSettings?.contextBudget ?? "\u2014",
-                  " \u5B57\u7B26 / \u6700\u591A",
-                  " ",
-                  autoSettings?.maxRecallItems ?? "\u2014",
-                  " \u6761 \xB7 \u8BBE\u7F6E rev ",
-                  autoSettings?.revision ?? "\u2014"
-                ] })
-              ] }) : null,
-              autoError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-                Banner,
-                {
-                  tone: "error",
-                  role: "alert",
-                  "data-nwm-auto-error": "",
-                  action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: () => void loadAutoOverview(true), children: "\u91CD\u8BD5" }),
-                  children: [
-                    "\u8BFB\u53D6\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u5931\u8D25\uFF1A",
-                    autoError,
-                    autoOverview ? "\uFF08\u4E0B\u65B9\u4E3A\u4E0A\u6B21\u6210\u529F\u8BFB\u53D6\u7684\u6570\u636E\uFF09" : ""
-                  ]
-                }
-              ) : null,
-              autoLoading && !autoOverview ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted", role: "status", "data-nwm-auto-loading": "", children: "\u6B63\u5728\u8BFB\u53D6\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u2026" }) : null,
-              !autoError && autoOverview && autoTurns.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-nwm-auto-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                EmptyBlock,
-                {
-                  title: "\u8FD8\u6CA1\u6709\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u8F6E\u6B21",
-                  hint: "\u5728\u5B98\u65B9\u5BF9\u8BDD\u53D1\u9001\u4E00\u6761\u6D88\u606F\u540E\uFF0C\u8FD9\u91CC\u4F1A\u663E\u793A\u8BE5\u8F6E\u7684\u771F\u5B9E\u81EA\u52A8\u8BB0\u5FC6\u72B6\u6001\u4E0E\u9636\u6BB5\u8BC1\u636E\uFF1B\u82E5\u4E00\u76F4\u4E3A\u7A7A\uFF0C\u8BF7\u68C0\u67E5\u539F\u751F\u94FE\u8DEF\u72B6\u6001\u4E0E\u81EA\u52A8\u53EC\u56DE\u8BBE\u7F6E\u3002"
-                }
-              ) }) : null,
-              autoTurns.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-muted nwm-trace-total", children: [
-                  "\u6700\u8FD1 ",
-                  autoTurns.length,
-                  " \u8F6E\uFF08\u6700\u65B0\u5728\u524D\uFF09"
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-auto-turn-list", "data-nwm-auto-turns": "", children: autoTurns.map((turn, index) => {
-                  const target = intentTurnKey !== null && intentTurnKey === turn.turnKey;
-                  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-                    "li",
-                    {
-                      className: `nwm-auto-turn ${target ? "is-intent-target" : ""}`,
-                      "data-auto-turn-key": turn.turnKey ?? "",
-                      "data-nwm-auto-status": turn.status ?? "",
-                      "data-nwm-auto-outcome": turn.recallOutcome ?? "",
-                      "data-intent-target": target ? "" : void 0,
-                      children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-turn__head", children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__badges", children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: AUTO_STATUS_TONE[turn.status] ?? "neutral", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nwm-turn-status": "", children: AUTO_STATUS_LABEL[turn.status] ?? turn.status ?? "\u2014" }) }),
-                            turn.recallOutcome ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: AUTO_OUTCOME_TONE[turn.recallOutcome] ?? "neutral", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { "data-nwm-turn-outcome": "", children: [
-                              "\u53EC\u56DE ",
-                              AUTO_OUTCOME_LABEL[turn.recallOutcome] ?? turn.recallOutcome
-                            ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: "\u5C1A\u65E0\u53EC\u56DE\u7ED3\u679C" }),
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: formatTime(autoTurnTimestamp(turn)) }),
-                            turn.paused === true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: "\u672C\u6B21\u6682\u505C" }) : null,
-                            turn.isSubagent === true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: "\u5B50\u4EE3\u7406" }) : null,
-                            turn.isReplay === true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: "\u56DE\u653E" }) : null,
-                            turn.admitted === false && turn.paused !== true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: "\u672A\u7EB3\u5165" }) : null
-                          ] }),
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-turn__ids", children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                              "\u8F6E\u6B21 ",
-                              turn.turn ?? "\u2014"
-                            ] }),
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { children: turn.turnKey ?? "\u2014" })
-                          ] })
-                        ] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoStageChain, { turn }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoOutcomeNote, { turn }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dl", { className: "nwm-kv nwm-kv--compact nwm-auto-turn__facts", children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u8BA4\u9886\u65F6\u95F4" }),
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: formatTime(turn.claimedAt ?? turn.createdAt) })
-                          ] }),
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u5DF2\u7EC4\u88C5\u65F6\u95F4" }),
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: formatTime(turn.assembledAt) })
-                          ] }),
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u5B9E\u9645\u643A\u5E26\u8BC1\u636E" }),
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: formatTime(turn.carriedAt) })
-                          ] }),
-                          turn.completedReason ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-kv__wide", children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u7ED3\u675F\u539F\u56E0" }),
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { "data-nwm-reason": "completed", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoReasonCode, { code: turn.completedReason }) })
-                          ] }) : null,
-                          turn.noteId ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u77ED\u6458\u8BB0" }),
-                            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { children: turn.noteId }) })
-                          ] }) : null
-                        ] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoTurnItems, { turn, emptyHint: "\u672C\u8F6E\u6CA1\u6709\u6761\u76EE\u8FDB\u5165\u68C0\u7D22/\u7EC4\u88C5/\u643A\u5E26\u9636\u6BB5\u3002" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-turn__aggregate", "data-nwm-turn-aggregate": "", children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-auto-turn__aggregate-label", children: "\u5F52\u96C6\u72B6\u6001" }),
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(AutoAggregateLine, { aggregate: turn.aggregate, compact: false })
-                        ] })
-                      ]
-                    },
-                    turn.turnKey ?? index
-                  );
-                }) })
-              ] }) : null
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "wb-surface nwm-panel", "data-workbench-memory-auto-settings": "", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-panel__head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: "\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E" }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u4FDD\u5B58\u540E\u5199\u5165\u5F53\u524D\u7A7A\u95F4\u5F15\u64CE\u72B6\u6001\u5E76\u7ACB\u5373\u5237\u65B0\uFF1B\u66F4\u6539\u53EA\u5F71\u54CD\u540E\u7EED\u8F6E\u6B21\uFF0C\u5DF2\u53D1\u9001\u8BF7\u6C42\u4E0D\u80FD\u8FFD\u6EAF\u64A4\u9500\u3002\u81EA\u52A8\u53EC\u56DE\u4E0E\u77ED\u89C4\u5219\u6458\u8BB0\u9ED8\u8BA4\u5F00\u542F\uFF0C\u5141\u8BB8\u5F52\u96C6\u9ED8\u8BA4\u5173\u95ED\u4E14\u4ECD\u9700\u6309\u4F1A\u8BDD\u5F00\u542F\u3002" })
-              ] }) }),
-              autoError && !autoForm ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", "data-nwm-auto-settings-unavailable": "", children: [
-                "\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u8BFB\u53D6\u5931\u8D25\uFF1A",
-                autoError,
-                "\u3002\u6062\u590D\u8FDE\u63A5\u540E\u624D\u80FD\u4FEE\u6539\u3002"
-              ] }) : null,
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-form", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nwm-auto-check", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                    "input",
-                    {
-                      type: "checkbox",
-                      "data-nwm-auto-setting": "autoRecall",
-                      checked: settingsForm.autoRecall,
-                      onChange: (event) => editAutoForm({ autoRecall: event.target.checked }),
-                      disabled: !autoForm || autoSaveBusy,
-                      "aria-label": "\u81EA\u52A8\u53EC\u56DE"
-                    }
-                  ),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: "\u81EA\u52A8\u53EC\u56DE" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "\u539F\u751F\u6BCF\u8F6E\u5728\u6388\u6743\u3001\u4F1A\u8BDD\u7ED1\u5B9A\u3001\u65F6\u6548\u4E0E\u9884\u7B97\u5185\u68C0\u7D22\u5E76\u88C5\u914D\u8BB0\u5FC6\u4E0A\u4E0B\u6587\uFF1B\u5173\u95ED\u540E\u4E0D\u53EC\u56DE\u3002" })
-                  ] })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nwm-auto-check", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                    "input",
-                    {
-                      type: "checkbox",
-                      "data-nwm-auto-setting": "shortNotes",
-                      checked: settingsForm.shortNotes,
-                      onChange: (event) => editAutoForm({ shortNotes: event.target.checked }),
-                      disabled: !autoForm || autoSaveBusy,
-                      "aria-label": "\u77ED\u89C4\u5219\u6458\u8BB0"
-                    }
-                  ),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: "\u77ED\u89C4\u5219\u6458\u8BB0" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "\u4EC5\u6210\u529F\u5B8C\u6210\u7684\u7528\u6237\u8F6E\u5F02\u6B65\u8BB0\u5F55\u76EE\u6807\u3001\u7ED3\u679C\u3001\u672A\u5B8C\u6210\u9879\u4E0E\u6765\u6E90\uFF1B\u79C1\u6709\u77ED\u671F\u4FDD\u5B58\u3001\u53EF\u8FC7\u671F\uFF0C\u4E0D\u8FDB\u5165 MyBrain \u6B63\u5F0F\u5E93\u3002" })
-                  ] })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nwm-auto-check", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                    "input",
-                    {
-                      type: "checkbox",
-                      "data-nwm-auto-setting": "autoAggregate",
-                      checked: settingsForm.autoAggregate,
-                      onChange: (event) => editAutoForm({ autoAggregate: event.target.checked }),
-                      disabled: !autoForm || autoSaveBusy,
-                      "aria-label": "\u5141\u8BB8\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93"
-                    }
-                  ),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: "\u5141\u8BB8\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93\uFF08\u9ED8\u8BA4\u5173\u95ED\uFF09" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "\u5373\u4F7F\u5728\u6B64\u5141\u8BB8\uFF0C\u4ECD\u9700\u5728\u4F1A\u8BDD\u53F3\u680F\u4E3A\u672C\u4F1A\u8BDD\u5355\u72EC\u5F00\u542F\uFF1B\u53EA\u5728 03 \u6536\u96C6\u7BB1\u65B0\u589E\u5F85\u786E\u8BA4\u5F15\u7528\uFF0C\u4E0D\u5199\u6B63\u5F0F\u8D44\u6599\u3001\u4E0D\u81EA\u52A8\u786E\u8BA4\u3001\u4E0D\u590D\u5236\u5168\u804A\u3002" })
-                  ] })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nwm-auto-field", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: "\u77ED\u6458\u8BB0\u4FDD\u7559\u5929\u6570" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "1\u2013365 \u5929\uFF1B\u5230\u671F\u540E\u81EA\u52A8\u8FC7\u671F\uFF0C\u4E0D\u518D\u4F5C\u4E3A\u53EF\u7528\u6458\u8BB0\u643A\u5E26\u3002" })
-                  ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                    "input",
-                    {
-                      type: "number",
-                      min: 1,
-                      max: 365,
-                      step: 1,
-                      inputMode: "numeric",
-                      "data-nwm-auto-setting": "retentionDays",
-                      value: settingsForm.retentionDays,
-                      onChange: (event) => editAutoForm({ retentionDays: event.target.value }),
-                      disabled: !autoForm || autoSaveBusy,
-                      "aria-label": "\u77ED\u6458\u8BB0\u4FDD\u7559\u5929\u6570"
-                    }
-                  )
-                ] })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-auto-form__actions", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                  import_dsh_client_ui_primitives3.Button,
-                  {
-                    variant: "primary",
-                    size: "md",
-                    "data-nwm-action": "save-auto-settings",
-                    onClick: () => void saveAutoSettings(),
-                    disabled: !autoForm || autoSaveBusy,
-                    children: autoSaveBusy ? "\u4FDD\u5B58\u4E2D\u2026" : "\u4FDD\u5B58\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E"
-                  }
-                ),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-muted", children: !autoForm ? autoError ? "\u8BBE\u7F6E\u5C1A\u672A\u8BFB\u53D6\uFF0C\u6682\u4E0D\u80FD\u4FDD\u5B58\u3002" : "\u6B63\u5728\u8BFB\u53D6\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u2026" : "\u5141\u8BB8\u5F52\u96C6\u9ED8\u8BA4\u5173\u95ED\uFF1B\u4F1A\u8BDD\u7EA7\u5F00\u5173\u5728\u53F3\u680F\u300C\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93\uFF08\u672C\u4F1A\u8BDD\uFF09\u300D\u3002" })
-              ] }),
-              autoSaveError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", "data-nwm-auto-settings-error": "", children: [
-                "\u4FDD\u5B58\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u5931\u8D25\uFF1A",
-                autoSaveError
-              ] }) : null,
-              autoNotice ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "ok", role: "status", "data-nwm-auto-settings-notice": "", children: autoNotice }) : null
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "wb-surface nwm-panel", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-panel__head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: "\u53EC\u56DE traces \xB7 \u53EA\u8BFB\u5BA1\u8BA1" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u65E7\u5F15\u64CE\u5386\u53F2\u53EC\u56DE\u8BB0\u5F55\u53EA\u8BFB\u4FDD\u7559\uFF0C\u4F5C\u4E3A\u5386\u53F2\u5BA1\u8BA1\uFF1B\u5B83\u4E0D\u7B49\u540C\u4E8E\u4E0A\u65B9\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u7684\u672C\u8F6E\u771F\u5B9E\u9636\u6BB5\u8BC1\u636E\u3002\u53EA\u6709\u771F\u6B63\u62FC\u5165\u8FD0\u884C\u8F93\u5165\u7684\u8BB0\u5FC6\u624D\u8BB0\u4E3A\u201C\u5DF2\u63D0\u4F9B\u201D\uFF0C\u9884\u89C8\u4E0D\u7B97\u63D0\u4F9B\u3002" })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                  import_dsh_client_ui_primitives3.Button,
-                  {
-                    variant: "ghost",
-                    size: "sm",
-                    onClick: () => void loadTraces(),
-                    disabled: traceLoading,
-                    icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconRefreshOutlineRegular, { size: 15 }),
-                    children: traceLoading ? "\u8BFB\u53D6\u4E2D\u2026" : "\u5237\u65B0\u8BB0\u5F55"
-                  }
-                )
-              ] }),
-              traceError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", children: [
-                "\u8BFB\u53D6\u53EC\u56DE\u8BB0\u5F55\u5931\u8D25\uFF1A",
-                traceError
-              ] }) : null,
-              traceData && traceData.traces.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                EmptyBlock,
-                {
-                  title: "\u8FD8\u6CA1\u6709\u53EC\u56DE\u8BB0\u5F55",
-                  hint: "\u8BE5\u53EA\u8BFB\u5217\u8868\u6765\u81EA\u65E7\u5F15\u64CE\u5386\u53F2\u5BA1\u8BA1\u8BB0\u5F55\uFF0C\u4E3A\u7A7A\u662F\u6B63\u5E38\u72B6\u6001\uFF1B\u5B98\u65B9\u5BF9\u8BDD\u7684\u672C\u8F6E\u771F\u5B9E\u8BC1\u636E\u8BF7\u770B\u4E0A\u65B9\u300C\u672C\u8F6E\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u300D\u3002"
-                }
-              ) : null,
-              traceData && traceData.traces.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-muted nwm-trace-total", children: [
-                  "\u663E\u793A\u6700\u8FD1 ",
-                  traceData.traces.length,
-                  " \u6761 / \u5171 ",
-                  traceData.total,
-                  " \u6761"
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-trace-list", children: traceData.traces.map((trace) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-                  "li",
-                  {
-                    className: `nwm-trace ${intentTraceId === trace.traceId ? "is-intent-target" : ""}`,
-                    "data-trace-id": trace.traceId,
-                    "data-intent-target": intentTraceId === trace.traceId ? "" : void 0,
-                    children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-trace__head", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-detail__badges", children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: OUTCOME_TONE[trace.outcome] ?? "neutral", children: OUTCOME_LABEL[trace.outcome] ?? trace.outcome }),
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: formatTime(trace.createdAt) }),
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "muted", children: formatChars(trace.usedChars ?? 0, trace.budgetChars ?? 0) }),
-                          trace.truncated ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Badge, { tone: "warn", children: "\u5DF2\u622A\u65AD" }) : null
-                        ] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { className: "nwm-trace__id", children: trace.traceId })
-                      ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dl", { className: "nwm-kv nwm-kv--compact", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u4F1A\u8BDD" }),
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: trace.conversationId ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "wb-link nwm-mono", onClick: () => setBindingConvId(trace.conversationId), children: trace.conversationId }) : "\u2014" })
-                        ] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u8FD0\u884C" }),
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: trace.runId ?? "\u2014" })
-                        ] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-kv__wide", children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u547D\u4E2D\u8303\u56F4" }),
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: [
-                            trace.scope?.projectId ? `project=${trace.scope.projectId}` : null,
-                            trace.scope?.personaId ? `persona=${trace.scope.personaId}` : null,
-                            trace.scope?.productId ? `product=${trace.scope.productId}` : null,
-                            trace.scope?.channel ? `channel=${trace.scope.channel}` : null
-                          ].filter(Boolean).join(" \xB7 ") || "\u901A\u7528\uFF08\u65E0\u7ED1\u5B9A\uFF09" })
-                        ] }),
-                        trace.errorCode ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-kv__wide", children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u9519\u8BEF\u7801" }),
-                          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { children: trace.errorCode }) })
-                        ] }) : null
-                      ] }),
-                      Array.isArray(trace.items) && trace.items.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nwm-trace-items", children: trace.items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-badge nwm-badge--ok", children: [
-                          item.title,
-                          " \xB7 V",
-                          item.revision
-                        ] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-muted", children: [
-                          item.chars,
-                          " \u5B57\u7B26",
-                          item.truncated ? "\uFF08\u622A\u65AD\uFF09" : ""
-                        ] }),
-                        Array.isArray(item.reasons) && item.reasons.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-trace-reasons", children: [
-                          "\u4F9D\u636E\uFF1A",
-                          item.reasons.join("\uFF1B")
-                        ] }) : null
-                      ] }, `${item.id}@${item.revision}`)) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-muted nwm-trace-empty", children: "\u672C\u8F6E trace \u6CA1\u6709\u5B9E\u9645\u63D0\u4F9B\u7684\u6761\u76EE\u3002" }),
-                      Array.isArray(trace.referencedIds) && trace.referencedIds.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nwm-status__meta", children: [
-                        "\u56DE\u590D\u4E2D\u660E\u786E\u5F15\u7528\uFF1A",
-                        trace.referencedIds.join("\u3001")
-                      ] }) : null
-                    ]
-                  },
-                  trace.traceId
-                )) })
-              ] }) : null
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "wb-surface nwm-panel", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-panel__head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: "\u4F1A\u8BDD\u4F5C\u7528\u57DF\u7ED1\u5B9A \xB7 \u53EA\u8BFB\u67E5\u8BE2" }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u6309\u4F1A\u8BDD ID \u8BFB\u53D6 Memory Engine \u4FDD\u5B58\u7684\u7ED1\u5B9A\u8303\u56F4\uFF08\u4EBA\u8BBE / \u4EA7\u54C1 / \u6E20\u9053 / \u9879\u76EE\uFF09\uFF1B\u672C\u9762\u677F\u4E0D\u5728\u6B64\u5904\u5199\u5165\u7ED1\u5B9A\u3002" })
-              ] }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-binding-form", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                  "input",
-                  {
-                    "data-nwm-field": "binding-conversation",
-                    value: bindingConvId,
-                    onChange: (event) => setBindingConvId(event.target.value),
-                    placeholder: "\u8F93\u5165\u4F1A\u8BDD ID\uFF0C\u6216\u70B9\u51FB\u4E0A\u65B9 trace \u4E2D\u7684\u4F1A\u8BDD",
-                    "aria-label": "\u4F1A\u8BDD ID",
-                    spellCheck: false
-                  }
-                ),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", "data-nwm-action": "lookup-binding", onClick: () => void lookupBinding(), disabled: bindingLoading, children: bindingLoading ? "\u67E5\u8BE2\u4E2D\u2026" : "\u67E5\u8BE2\u7ED1\u5B9A" })
-              ] }),
-              bindingError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "error", role: "alert", children: bindingError }) : null,
-              bindingResult ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dl", { className: "nwm-kv nwm-kv--compact", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u7ED1\u5B9A\u7248\u672C" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dd", { children: [
-                    "rev ",
-                    bindingResult.revision
-                  ] })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u66F4\u65B0\u65F6\u95F4" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: formatTime(bindingResult.updatedAt) })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-kv__wide", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u8303\u56F4" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: [
-                    bindingResult.scope?.personaId ? `persona=${bindingResult.scope.personaId}` : null,
-                    bindingResult.scope?.productId ? `product=${bindingResult.scope.productId}` : null,
-                    bindingResult.scope?.channel ? `channel=${bindingResult.scope.channel}` : null,
-                    bindingResult.scope?.projectId ? `project=${bindingResult.scope.projectId}` : null
-                  ].filter(Boolean).join(" \xB7 ") || "\u901A\u7528\uFF08\u672A\u7ED1\u5B9A\u4EFB\u4F55\u8303\u56F4\uFF09" })
-                ] })
-              ] }) : null
-            ] })
-          ] }) : null
-        ] }) : null,
-        view === "settings" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("footer", { className: "nwm-footer", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-            "\u63D2\u4EF6 ",
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { children: meta?.plugin?.name ?? name }),
-            " v",
-            meta?.plugin?.version ?? "0.1.0",
-            " \xB7 \u5B98\u65B9 DSH Web Host / Client"
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-            "\u6570\u636E\u5F52\u5C5E\uFF1A\u4EC5\u5F53\u524D\u6570\u636E\u6839\u5185 ",
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { children: "MyBrain/" }),
-            " \u4E0E ",
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("code", { children: "workbench/memory-engine/state.json" }),
-            "\uFF1B\u505C\u7528\u6216\u5378\u8F7D\u63D2\u4EF6\u4E0D\u4F1A\u5220\u9664\u6570\u636E\u3002"
-          ] })
-        ] }) : null
-      ] }) })
+        ) : null
+      ]
     }
   );
 }
@@ -3798,7 +5865,7 @@ function MemorySummary({
       "data-nwm-side-presentation": presentationName,
       children: [
         phase === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__loading", role: "status", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-spinner nwm-spinner--sm", "aria-hidden": "true" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-spinner", "aria-hidden": "true" }),
           " \u6B63\u5728\u8BFB\u53D6\u4F1A\u8BDD\u8BB0\u5FC6\u72B6\u6001\u2026"
         ] }) : null,
         phase === "error" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__error", role: "alert", "data-nwm-side-error": "", children: [
@@ -3807,7 +5874,7 @@ function MemorySummary({
             error
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-            import_dsh_client_ui_primitives3.Button,
+            Button,
             {
               variant: "outline",
               size: "sm",
@@ -3829,7 +5896,7 @@ function MemorySummary({
             ROOT_SOURCE_LABEL[meta?.rootSource] ?? meta?.rootSource ?? "\u2014",
             "\uFF09\uFF0C\u8BF7\u5728 Host \u4FA7\u4FEE\u6B63\u540E\u91CD\u542F\u3002"
           ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-            import_dsh_client_ui_primitives3.Button,
+            Button,
             {
               variant: "primary",
               size: "sm",
@@ -3868,7 +5935,7 @@ function MemorySummary({
                     auto ? "\uFF08\u4E0B\u65B9\u4E3A\u4E0A\u6B21\u6210\u529F\u8BFB\u53D6\u7684\u6570\u636E\uFF09" : ""
                   ] }),
                   /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                    import_dsh_client_ui_primitives3.Button,
+                    Button,
                     {
                       variant: "outline",
                       size: "sm",
@@ -3920,7 +5987,7 @@ function MemorySummary({
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__label", children: "\u672C\u6B21\u6682\u505C" }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__pause", children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                import_dsh_client_ui_primitives3.Button,
+                Button,
                 {
                   variant: paused ? "primary" : "outline",
                   size: "sm",
@@ -4044,17 +6111,14 @@ function MemorySummary({
             ] }),
             auto?.settings?.autoAggregate === false ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nwm-side__footnote", children: "\u5168\u5C40\u201C\u5141\u8BB8\u5F52\u96C6\u201D\u9ED8\u8BA4\u5173\u95ED\uFF1B\u5373\u4F7F\u672C\u4F1A\u8BDD\u5F00\u542F\uFF0C\u4E5F\u9700\u5728\u300C\u8BB0\u5FC6 \u2192 \u53EC\u56DE\u8BB0\u5F55 \u2192 \u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E\u300D\u4E2D\u5141\u8BB8\u624D\u4F1A\u5199\u5165\u77E5\u8BC6\u5E93 03 \u6536\u96C6\u7BB1\u5F85\u786E\u8BA4\u5F15\u7528\u3002" }) : null,
             aggregateEnabled && auto?.knowledgeAvailable !== true ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__warn", children: "\u77E5\u8BC6\u5E93\u5F53\u524D\u4E0D\u53EF\u7528\uFF1A\u672C\u8F6E\u4F1A\u8BB0\u4E3A\u4E0D\u53EF\u5F52\u96C6\u6216\u8DF3\u8FC7\uFF0C\u4E0D\u5077\u5077\u8865\u4F20\u6216\u5199\u5165\u6B63\u5F0F\u8D44\u6599\u3002" }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nwm-side__switch", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__switch", "data-nwm-side-control": "aggregate", children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                "input",
+                import_dsh_client_ui_primitives3.Switch,
                 {
-                  type: "checkbox",
-                  role: "switch",
-                  "data-nwm-side-control": "aggregate",
                   checked: aggregateEnabled,
-                  disabled: !auto || aggregateBusy || !sessionId,
-                  onChange: (event) => void toggleAggregate(event.target.checked),
-                  "aria-label": "\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93\uFF08\u4EC5\u672C\u4F1A\u8BDD\uFF09"
+                  onChange: (next) => void toggleAggregate(next),
+                  label: "\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93\uFF08\u4EC5\u672C\u4F1A\u8BDD\uFF09",
+                  disabled: !auto || aggregateBusy || !sessionId
                 }
               ),
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: aggregateBusy ? "\u4FDD\u5B58\u4E2D\u2026" : "\u5F52\u96C6\u5230\u77E5\u8BC6\u5E93\uFF08\u672C\u4F1A\u8BDD\uFF09" })
@@ -4090,7 +6154,7 @@ function MemorySummary({
                     ] }) : null,
                     source.rel ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nwm-side__footnote", children: source.rel }) : null,
                     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nwm-side__restore-row", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                      import_dsh_client_ui_primitives3.Button,
+                      Button,
                       {
                         variant: "outline",
                         size: "sm",
@@ -4197,7 +6261,7 @@ function MemorySummary({
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nwm-side__actions", children: [
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-              import_dsh_client_ui_primitives3.Button,
+              Button,
               {
                 variant: "primary",
                 size: "sm",
@@ -4212,7 +6276,7 @@ function MemorySummary({
               }
             ),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-              import_dsh_client_ui_primitives3.Button,
+              Button,
               {
                 variant: "outline",
                 size: "sm",
@@ -4225,7 +6289,7 @@ function MemorySummary({
               }
             ),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-              import_dsh_client_ui_primitives3.Button,
+              Button,
               {
                 variant: "ghost",
                 size: "sm",
@@ -4351,9 +6415,8 @@ function MemoryInputToggle({ sessionId }) {
   const titleUnconfigured = "\u8BB0\u5FC6\u5C1A\u672A\u8FDE\u63A5\u6570\u636E\u6839\uFF1A\u8BF7\u5148\u5728\u300C\u8BB0\u5FC6\u300D\u9762\u677F\u5B8C\u6210\u8FDE\u63A5\u540E\u518D\u4F7F\u7528\u81EA\u52A8\u8BB0\u5FC6\u5F00\u5173\u3002";
   if (knownUnconfigured) {
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-      "button",
+      Pressable,
       {
-        type: "button",
         className: "nwm-input__toggle is-disabled wb-ui",
         "data-workbench-memory-toggle": "",
         "data-nwm-action": "toggle-pause",
@@ -4368,9 +6431,8 @@ function MemoryInputToggle({ sessionId }) {
   }
   if (loadError && !overview) {
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-      "button",
+      Pressable,
       {
-        type: "button",
         className: "nwm-input__toggle is-error wb-ui",
         "data-workbench-memory-toggle": "",
         "data-nwm-action": "toggle-pause",
@@ -4391,9 +6453,8 @@ function MemoryInputToggle({ sessionId }) {
   const ariaLabel = paused ? "\u8BB0\u5FC6\uFF1A\u5DF2\u6682\u505C\uFF08\u672C\u6B21\u4E0D\u7528\uFF09\uFF0C\u70B9\u51FB\u6062\u590D\u672C\u8F6E\u81EA\u52A8\u8BB0\u5FC6" : autoRecallOff ? "\u8BB0\u5FC6\uFF1A\u81EA\u52A8\u53EC\u56DE\u957F\u671F\u5173\u95ED" : "\u8BB0\u5FC6\uFF1A\u5F00\u542F\uFF0C\u70B9\u51FB\u6682\u505C\u672C\u6B21\u4E0E\u4E0B\u4E00\u8F6E\u81EA\u52A8\u8BB0\u5FC6";
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nwm-input wb-ui", "data-nwm-auto-state": state, children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-      "button",
+      Pressable,
       {
-        type: "button",
         className: `nwm-input__toggle ${paused ? "is-paused" : ""} ${autoRecallOff ? "is-off" : ""}`,
         "data-workbench-memory-toggle": "",
         "data-nwm-action": "toggle-pause",

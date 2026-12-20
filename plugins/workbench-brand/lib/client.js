@@ -35,7 +35,7 @@ var tokens_default = "/* No996 Design Kit \u2014 Light & Dark semantic tokens an
 var button_default = "/* Unified No996 Design Kit button & glass panel styles (Light & Dark only). */\n\n.no996-kit-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  border-radius: 999px;\n  border: 1px solid transparent;\n  font-family: var(--no996-font-sans, inherit);\n  font-size: 13px;\n  font-weight: 500;\n  line-height: 1;\n  white-space: nowrap;\n  cursor: pointer;\n  user-select: none;\n  outline: none;\n  transition:\n    background-color 140ms var(--shell-ease, ease),\n    border-color 140ms var(--shell-ease, ease),\n    box-shadow 140ms var(--shell-ease, ease),\n    color 140ms var(--shell-ease, ease),\n    transform 110ms var(--shell-ease, ease);\n}\n\n.no996-kit-btn:active:not(:disabled) {\n  transform: scale(0.98) translateY(0.5px);\n}\n\n.no996-kit-btn:focus-visible {\n  outline: 2px solid var(--no996-ring, rgba(255, 100, 0, 0.45));\n  outline-offset: 2px;\n}\n\n.no996-kit-btn:disabled {\n  opacity: 0.48;\n  cursor: not-allowed;\n  pointer-events: none;\n}\n\n/* Sizes */\n.no996-kit-btn--xs { height: 24px; padding: 0 10px; font-size: 12px; gap: 4px; }\n.no996-kit-btn--sm { height: 28px; padding: 0 12px; font-size: 12.5px; gap: 5px; }\n.no996-kit-btn--default { height: 32px; padding: 0 14px; font-size: 13px; }\n.no996-kit-btn--lg { height: 36px; padding: 0 18px; font-size: 13.5px; }\n.no996-kit-btn--action { height: 42px; padding: 0 24px; font-size: 14px; font-weight: 600; gap: 8px; }\n.no996-kit-btn--icon { width: 32px; height: 32px; padding: 0; }\n.no996-kit-btn--icon-sm { width: 28px; height: 28px; padding: 0; }\n\n/* Variants */\n.no996-kit-btn--default {\n  border-color: color-mix(in srgb, var(--no996-primary) 28%, rgba(255, 255, 255, 0.35));\n  background: color-mix(in srgb, var(--no996-primary) 12%, var(--glass-fill));\n  color: var(--no996-primary);\n  font-weight: 600;\n  box-shadow: inset 0 1px 0 0 var(--glass-inner-top), 0 3px 10px -3px color-mix(in srgb, var(--no996-primary) 22%, transparent);\n}\n.no996-kit-btn--default:hover:not(:disabled) {\n  background: color-mix(in srgb, var(--no996-primary) 20%, var(--glass-fill));\n  box-shadow: inset 0 1px 0 0 var(--glass-inner-top), 0 5px 14px -3px color-mix(in srgb, var(--no996-primary) 30%, transparent);\n}\n\n.no996-kit-btn--primary,\n.no996-kit-btn--generate {\n  border-color: color-mix(in srgb, var(--no996-primary) 75%, transparent);\n  background: linear-gradient(180deg, color-mix(in srgb, var(--no996-primary) 92%, #fff) 0%, var(--no996-primary) 100%);\n  color: var(--no996-primary-fg);\n  font-weight: 600;\n  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.28), 0 4px 14px -4px color-mix(in srgb, var(--no996-primary) 46%, transparent);\n}\n.no996-kit-btn--primary:hover:not(:disabled),\n.no996-kit-btn--generate:hover:not(:disabled) {\n  background: linear-gradient(180deg, color-mix(in srgb, var(--no996-primary-hover) 95%, #fff) 0%, var(--no996-primary-hover) 100%);\n}\n\n.no996-kit-btn--secondary {\n  border-color: var(--fg-10);\n  background: color-mix(in oklab, var(--no996-bg) 45%, var(--glass-fill));\n  color: var(--no996-secondary-fg);\n  box-shadow: inset 0 1px 0 0 var(--glass-inner-top), 0 2px 8px -2px var(--glass-shadow);\n}\n.no996-kit-btn--secondary:hover:not(:disabled) {\n  border-color: var(--fg-18);\n  background: color-mix(in oklab, var(--no996-bg) 70%, var(--glass-fill));\n}\n\n.no996-kit-btn--outline {\n  border-color: var(--no996-border-strong);\n  background: color-mix(in oklab, var(--no996-bg) 24%, transparent);\n  color: var(--no996-fg);\n}\n.no996-kit-btn--outline:hover:not(:disabled) {\n  border-color: var(--fg-22);\n  background: var(--fg-5);\n}\n\n.no996-kit-btn--ghost {\n  border-color: transparent;\n  background: transparent;\n  color: var(--no996-ink-soft);\n}\n.no996-kit-btn--ghost:hover:not(:disabled) {\n  background: var(--fg-8);\n  color: var(--no996-fg);\n}\n\n.no996-kit-btn--toolbar {\n  border-radius: 9px;\n  border-color: var(--no996-border);\n  background: var(--glass-fill);\n  color: var(--no996-fg);\n}\n.no996-kit-btn--toolbar:hover:not(:disabled) {\n  background: var(--fg-8);\n  border-color: var(--no996-border-strong);\n}\n\n.no996-kit-btn--glass {\n  border-color: var(--panel-edge-top);\n  background: var(--glass-fill);\n  color: var(--no996-fg);\n  backdrop-filter: var(--shell-glass-filter);\n  box-shadow: inset 0 1px 0 0 var(--glass-inner-top), inset 0 -1px 0 0 var(--glass-inner-bot), 0 4px 16px -4px var(--glass-shadow);\n}\n.no996-kit-btn--glass:hover:not(:disabled) {\n  box-shadow: inset 0 1px 0 0 var(--glass-inner-top), 0 6px 20px -4px var(--glass-shadow);\n}\n\n.no996-kit-btn--destructive {\n  border-color: color-mix(in srgb, var(--no996-destructive) 30%, rgba(255, 255, 255, 0.25));\n  background: color-mix(in srgb, var(--no996-destructive) 12%, var(--glass-fill));\n  color: var(--no996-destructive);\n  font-weight: 600;\n}\n.no996-kit-btn--destructive:hover:not(:disabled) {\n  background: color-mix(in srgb, var(--no996-destructive) 20%, var(--glass-fill));\n}\n\n/* Liquid Glass panel container */\n.no996-glass-panel {\n  border-radius: 16px;\n  border: 1px solid var(--no996-border);\n  background: var(--glass-fill);\n  box-shadow: inset 0 1px 0 0 var(--glass-inner-top), 0 10px 28px -18px var(--glass-shadow);\n}\n\n.no996-glass-panel.has-glow {\n  border-color: var(--panel-edge-top);\n  box-shadow:\n    inset 0 1px 0 0 var(--panel-glow),\n    inset 0 -1px 0 0 var(--glass-inner-bot),\n    0 14px 36px -18px var(--glass-shadow);\n}\n\n@supports (backdrop-filter: blur(1px)) {\n  .no996-kit-btn--default,\n  .no996-kit-btn--secondary,\n  .no996-kit-btn--destructive,\n  .no996-glass-panel {\n    backdrop-filter: blur(14px) saturate(140%);\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-kit-btn {\n    transition-duration: .01ms !important;\n  }\n  .no996-kit-btn:active:not(:disabled) {\n    transform: none;\n  }\n}\n";
 
 // plugins/workbench-brand/src/client/brand.css
-var brand_default = "/* Brand shell layer \u2014 scoped to plugin-owned selectors only.\n   Original company artwork is rendered by shell/brand-logo.tsx; colors and\n   surfaces follow official --dsw-* aliases in light and dark themes. */\n\n:where(.no996-wb, .no996-brand-mark, .no996-brand-symbol, .no996-brand-name,\n  .no996-wb__composerBtn, .no996-nav-settings, .no996-nav-editor) {\n  --no996-accent: #C44812;\n  --no996-accent-hover: #A63A0D;\n  --no996-accent-soft: color-mix(in srgb, #E96228 11%, transparent);\n  --no996-border: var(--dsw-alias-border-l1);\n  --no996-border-strong: var(--dsw-alias-border-l2);\n  --no996-ink: var(--dsw-alias-label-primary);\n  --no996-ink-soft: var(--dsw-alias-label-secondary);\n  --no996-ink-quiet: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));\n}\n\nbody[data-ds-dark-theme] :where(.no996-wb, .no996-brand-mark, .no996-brand-symbol, .no996-brand-name,\n  .no996-wb__composerBtn, .no996-nav-settings, .no996-nav-editor) {\n  --no996-accent: #FF8A4C;\n  --no996-accent-hover: #FFA66E;\n  --no996-accent-soft: color-mix(in srgb, #FF8A4C 14%, transparent);\n}\n\n/* Sidebar brand pair: original horizontal lockup expanded, original symbol in\n   the collapsed rail. `data-sidebar-collapsed` belongs to the official frame. */\n.no996-brand-mark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: flex-start;\n  min-width: 0;\n  line-height: 0;\n  vertical-align: middle;\n}\n.no996-brand-mark__lockup,\n.no996-brand-mark__symbol {\n  display: inline-flex;\n  align-items: center;\n  min-width: 0;\n}\n.no996-brand-mark__symbol { display: none; }\n.no996-brand-lockup-art,\n.no996-brand-symbol-art {\n  display: block;\n  flex: none;\n  max-width: 100%;\n}\n.no996-brand-lockup-art--dark,\n.no996-brand-symbol-art--dark { display: none; }\n\nbody[data-ds-dark-theme] .no996-brand-lockup-art--light,\nbody[data-ds-dark-theme] .no996-brand-symbol-art--light { display: none; }\nbody[data-ds-dark-theme] .no996-brand-lockup-art--dark,\nbody[data-ds-dark-theme] .no996-brand-symbol-art--dark { display: block; }\n\n[data-sidebar-collapsed] .no996-brand-mark__lockup { display: none; }\n[data-sidebar-collapsed] .no996-brand-mark__symbol { display: inline-flex; }\n\n.no996-brand-name[hidden] { display: none; }\n.no996-brand-symbol { display: inline-flex; align-items: center; justify-content: center; line-height: 0; }\n\n/* Main-chat empty-state hero brand mark and headline replacement.\n   Scoped strictly to the sibling adjacent to our plugin-owned hero mark so\n   disabling the plugin restores the official logo, headline, and badge. */\ncanvas[data-home-whale] {\n  display: none !important;\n  pointer-events: none !important;\n}\n\n/* Custom CHASE fade-in / fade-out hero background animation */\n.no996-chase-layer {\n  display: contents;\n}\n\n.no996-chase-bg {\n  position: absolute;\n  inset: 0;\n  z-index: -1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding-bottom: 12vh;\n  overflow: hidden;\n  pointer-events: none;\n  user-select: none;\n}\n\n.no996-chase-word {\n  display: inline-flex;\n  align-items: baseline;\n  justify-content: center;\n  gap: 0.14em;\n  font-family: \"Alibaba PuHuiTi\", var(--dsw-font-family), sans-serif;\n  font-size: clamp(72px, 14vw, 184px);\n  font-weight: 800;\n  line-height: 1;\n  letter-spacing: 0.12em;\n  color: var(--dsw-alias-label-primary);\n}\n\n.no996-chase-letter {\n  display: inline-block;\n  color: transparent;\n  background-image: radial-gradient(var(--dsw-alias-label-primary) 1.15px, transparent 1.55px);\n  background-size: 4.5px 4.5px;\n  -webkit-background-clip: text;\n  background-clip: text;\n  opacity: 0;\n  will-change: transform, opacity, filter;\n  animation: no996-chase-rise-fade 2.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;\n}\n\n[data-ds-dark-theme] .no996-chase-letter,\n.dark .no996-chase-letter {\n  background-image: radial-gradient(rgba(255, 255, 255, 0.9) 1.15px, transparent 1.55px);\n}\n\n@keyframes no996-chase-rise-fade {\n  0% {\n    opacity: 0;\n    transform: translateY(24px) scale(0.95);\n    filter: blur(8px);\n  }\n  24% {\n    opacity: 0.24;\n    transform: translateY(0) scale(1);\n    filter: blur(0);\n  }\n  62% {\n    opacity: 0.2;\n    transform: translateY(-2px) scale(1);\n    filter: blur(0);\n  }\n  100% {\n    opacity: 0;\n    transform: translateY(-22px) scale(1.03);\n    filter: blur(6px);\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-chase-letter {\n    animation: none;\n    opacity: 0.08;\n    filter: none;\n    transform: none;\n  }\n}\n\n.no996-hero-mark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  line-height: 0;\n}\n[data-conversation-content] span:has([data-no996-hero-mark]) + span {\n  font-size: 0;\n  line-height: 0;\n}\n[data-conversation-content] span:has([data-no996-hero-mark]) + span > * {\n  display: none;\n}\n[data-conversation-content] span:has([data-no996-hero-mark]) + span::before {\n  content: '\u4ECA\u5929\u4E0D\u52A0\u73ED AI';\n  font-size: 26px;\n  font-weight: 600;\n  line-height: 32px;\n  color: var(--dsw-alias-label-primary);\n  letter-spacing: 0.01em;\n  white-space: nowrap;\n}\n\n/* Composer shortcut (lives inside the native composer row). */\n.no996-wb__composerBtn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  border: 0;\n  border-radius: var(--dsw-radius-m, 10px);\n  background: transparent;\n  cursor: pointer;\n  transition: background-color 140ms ease, transform 140ms ease;\n}\n.no996-wb__composerBtn:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.no996-wb__composerBtn:active { transform: scale(0.94); }\n.no996-wb__composerBtn:focus-visible {\n  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #C44812));\n  outline-offset: 2px;\n}\n\n/* Alibaba PuHuiTi 3.0 \u2014 served locally by @no996/workbench-brand Host route */\n@font-face {\n  font-family: 'Alibaba PuHuiTi';\n  font-style: normal;\n  font-weight: 400;\n  font-display: swap;\n  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-55-Regular.woff2') format('woff2');\n}\n\n@font-face {\n  font-family: 'Alibaba PuHuiTi';\n  font-style: normal;\n  font-weight: 500;\n  font-display: swap;\n  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-65-Medium.woff2') format('woff2');\n}\n\n@font-face {\n  font-family: 'Alibaba PuHuiTi';\n  font-style: normal;\n  font-weight: 600;\n  font-display: swap;\n  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-75-SemiBold.woff2') format('woff2');\n}\n\n@font-face {\n  font-family: 'Alibaba PuHuiTi';\n  font-style: normal;\n  font-weight: 700;\n  font-display: swap;\n  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-85-Bold.woff2') format('woff2');\n}\n\n/* Workbench main panel: fills the official mainPanel flex column. The\n   immersive inner layout and scrolling are owned by Stage3Home/stage3.css. */\n.no996-wb {\n  box-sizing: border-box;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  flex: 1 1 auto;\n  overflow-x: hidden;\n  overflow-y: auto;\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font-family: var(--dsw-font-family);\n}\n\n/* Studio pages host: fills official mainPanel and scrolls vertically so bottom\n   content is never clipped by AppFrame centerCol overflow: hidden. */\n.no996-studio-host {\n  box-sizing: border-box;\n  flex: 1 1 auto;\n  min-width: 0;\n  min-height: 0;\n  width: 100%;\n  height: 100%;\n  overflow-y: auto;\n  overflow-x: hidden;\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font-family: var(--dsw-font-family);\n}\n\n.no996-wb *,\n.no996-wb *::before,\n.no996-wb *::after,\n.no996-nav-settings *,\n.no996-nav-settings *::before,\n.no996-nav-settings *::after { box-sizing: border-box; }\n\n/* Global No996 Input Focus Policy: never draw harsh orange/yellow focus boxes\n   around text inputs, textareas, or selects \u2014 keep them caret-only with calm borders. */\n:where(input:not([type='radio']):not([type='checkbox']), textarea, select):focus,\n:where(input:not([type='radio']):not([type='checkbox']), textarea, select):focus-visible {\n  outline: none !important;\n  box-shadow: none;\n}\n\n/* Unified Kit button surface polish for existing plugin-owned buttons so all\n   panels and studios match the No996 Design Kit Light/Dark pill aesthetic. */\n:where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button:not(.no996-kit-btn):not(.no996-ls__row):not(.no996-ls__groupHead):not(.no996-ls__brand):not(.no996-ls__toggle) {\n  border-radius: 999px;\n  font-family: var(--no996-font-sans, var(--dsw-font-family));\n  transition:\n    background-color 140ms var(--shell-ease, ease),\n    border-color 140ms var(--shell-ease, ease),\n    box-shadow 140ms var(--shell-ease, ease),\n    transform 110ms var(--shell-ease, ease);\n}\n:where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button:not(.no996-kit-btn):active:not(:disabled) {\n  transform: scale(0.985);\n}\n\n/* Footer \u5173\u4E8E\u6211\u4EEC trigger & modal (rendered via sidebar.footer.action). */\n.no996-about-trigger {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 30px;\n  padding: 0 8px;\n  border: 0;\n  border-radius: 999px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: var(--no996-font-sans, inherit);\n  font-size: 12.5px;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: background-color 120ms ease, color 120ms ease;\n}\n.no996-about-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }\n.no996-about__backdrop {\n  position: fixed;\n  inset: 0;\n  z-index: 1200;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 16px;\n  background: color-mix(in srgb, #000 38%, transparent);\n}\n.no996-about__dialog {\n  width: min(380px, 100%);\n  padding: 18px 20px;\n  border-radius: 16px;\n  border: 1px solid var(--panel-edge-top, var(--dsw-alias-border-l2));\n  background: var(--no996-popover, var(--dsw-alias-bg-elevated, var(--dsw-alias-bg-base)));\n  color: var(--no996-fg, var(--dsw-alias-label-primary));\n  box-shadow: inset 0 1px 0 0 var(--glass-inner-top, transparent), 0 18px 48px var(--glass-shadow, rgba(0, 0, 0, 0.22));\n}\n.no996-about__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }\n.no996-about__brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }\n.no996-about__close { width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 18px; line-height: 1; cursor: pointer; }\n.no996-about__close:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }\n.no996-about__desc { margin: 0 0 14px; font-size: 13px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }\n.no996-about__meta { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; font-size: 12.5px; border-top: 1px solid var(--dsw-alias-border-l1); }\n.no996-about__meta span:first-child { color: var(--dsw-alias-label-secondary); }\n.no996-about__actions { display: flex; justify-content: flex-end; margin-top: 14px; }\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-wb__composerBtn,\n  :where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button {\n    transition-duration: .01ms !important;\n  }\n}\n\n/* No996 Sky (themes-variants.css) and original dark shell. Keep these tokens\n   local: the official composer and message surfaces own their own palette. */\n.no996-ls, .no996-s3 {\n  --wb-base: #f3f8fe;\n  --wb-glow-a: #cfe4fb;\n  --wb-glow-b: #b8e0f2;\n  --wb-glow-c: #ffe0c2;\n  --wb-ink: #16346b;\n  --wb-secondary: #2b4a7d;\n  --wb-muted: #526580;\n  --wb-edge: rgb(22 52 107 / 10%);\n  --wb-sheen: rgb(255 255 255 / 74%);\n  --wb-pane: rgb(255 255 255 / 78%);\n  --wb-frost: color-mix(in srgb, var(--wb-glow-a) 22%, color-mix(in srgb, var(--wb-glow-b) 12%, rgb(255 255 255 / 62%)));\n  --wb-shadow: inset 0 1px var(--wb-sheen), 0 6px 18px -14px rgb(22 52 107 / 50%);\n  --wb-blur: blur(30px) saturate(180%);\n}\nbody[data-ds-dark-theme] :is(.no996-ls, .no996-s3) {\n  --wb-base: #08090a;\n  --wb-glow-a: #2a1f4e;\n  --wb-glow-b: #0c3a45;\n  --wb-glow-c: #3a1d10;\n  --wb-ink: var(--dsw-alias-label-primary);\n  --wb-secondary: var(--dsw-alias-label-primary);\n  --wb-muted: var(--dsw-alias-label-secondary);\n  --wb-edge: rgb(255 255 255 / 13%);\n  --wb-sheen: rgb(255 255 255 / 10%);\n  --wb-pane: rgb(29 33 44 / 82%);\n  --wb-frost: rgb(8 9 10 / 60%);\n  --wb-shadow: inset 0 1px var(--wb-sheen), 0 6px 18px -14px rgb(0 0 0 / 85%);\n}\n\n/* Blur the light behind the sidebar, not the sidebar itself: its fixed\n   dialogs must still use the viewport as their containing block. */\naside.no996-ls {\n  position: relative;\n  isolation: isolate;\n  background: radial-gradient(ellipse 135% 50% at 0 48%, var(--wb-glow-b), transparent),\n    linear-gradient(164deg, var(--wb-glow-a), var(--wb-base) 73%, var(--wb-glow-c));\n  border-right-color: var(--wb-edge);\n  color: var(--wb-ink);\n}\naside.no996-ls::before {\n  content: '';\n  position: absolute;\n  inset: 0;\n  pointer-events: none;\n  z-index: -1;\n  background: color-mix(in srgb, var(--wb-frost) 78%, transparent);\n  backdrop-filter: var(--wb-blur);\n  box-shadow: inset -1px 0 var(--wb-sheen);\n}\n.no996-ls .no996-ls__row { color: var(--wb-secondary); }\n.no996-ls .no996-ls__row:hover { background: color-mix(in srgb, var(--wb-pane) 60%, transparent); }\n.no996-ls .no996-ls__row.is-active {\n  background: var(--wb-pane);\n  color: var(--wb-ink);\n  box-shadow: var(--wb-shadow);\n}\n.no996-ls .no996-ls__divider { background: var(--wb-edge); }\n\n.no996-s3[data-stage3-root] {\n  --s3-ink: var(--wb-ink);\n  --s3-ink-2: var(--wb-muted);\n  --s3-border: var(--wb-edge);\n  --s3-shadow: var(--wb-shadow);\n  background-color: var(--wb-base);\n  background-image:\n    radial-gradient(circle at 1px 1px, var(--wb-edge) 1px, transparent 1.25px),\n    radial-gradient(ellipse 64% 76% at 0 42%, color-mix(in srgb, var(--wb-glow-b) 55%, transparent), transparent),\n    radial-gradient(ellipse 50% 55% at 92% 0, color-mix(in srgb, var(--wb-glow-c) 42%, transparent), transparent),\n    linear-gradient(168deg, color-mix(in srgb, var(--wb-glow-a) 42%, transparent), transparent 52%, color-mix(in srgb, var(--wb-glow-b) 38%, transparent));\n  background-size: 20px 20px, auto, auto, auto;\n}\n.no996-s3 :is(.no996-s3__archTrigger, .no996-s3__views, .no996-s3__hudPill, .no996-s3-plane__tools, .no996-s3-node) {\n  background-color: var(--wb-pane);\n  backdrop-filter: var(--wb-blur);\n}\n.no996-s3 .no996-s3-node:not(.is-selected) { box-shadow: var(--wb-shadow); }\n@media (prefers-reduced-transparency: reduce), (forced-colors: active) {\n  .no996-ls, .no996-s3 {\n    --wb-blur: none;\n    --wb-pane: var(--dsw-alias-bg-layer-1, var(--wb-base));\n  }\n  aside.no996-ls::before { background: var(--wb-base); }\n}\n";
+var brand_default = "/* Brand shell layer \u2014 scoped to plugin-owned selectors only.\n   Original company artwork is rendered by shell/brand-logo.tsx; colors and\n   surfaces follow official --dsw-* aliases in light and dark themes. */\n\n:where(.no996-wb, .no996-brand-mark, .no996-brand-symbol, .no996-brand-name,\n  .no996-wb__composerBtn, .no996-nav-settings, .no996-nav-editor) {\n  --no996-accent: #C44812;\n  --no996-accent-hover: #A63A0D;\n  --no996-accent-soft: color-mix(in srgb, #E96228 11%, transparent);\n  --no996-border: var(--dsw-alias-border-l1);\n  --no996-border-strong: var(--dsw-alias-border-l2);\n  --no996-ink: var(--dsw-alias-label-primary);\n  --no996-ink-soft: var(--dsw-alias-label-secondary);\n  --no996-ink-quiet: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));\n}\n\nbody[data-ds-dark-theme] :where(.no996-wb, .no996-brand-mark, .no996-brand-symbol, .no996-brand-name,\n  .no996-wb__composerBtn, .no996-nav-settings, .no996-nav-editor) {\n  --no996-accent: #FF8A4C;\n  --no996-accent-hover: #FFA66E;\n  --no996-accent-soft: color-mix(in srgb, #FF8A4C 14%, transparent);\n}\n\n/* Sidebar brand pair: original horizontal lockup expanded, original symbol in\n   the collapsed rail. `data-sidebar-collapsed` belongs to the official frame. */\n.no996-brand-mark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: flex-start;\n  min-width: 0;\n  line-height: 0;\n  vertical-align: middle;\n}\n.no996-brand-mark__lockup,\n.no996-brand-mark__symbol {\n  display: inline-flex;\n  align-items: center;\n  min-width: 0;\n}\n.no996-brand-mark__symbol { display: none; }\n.no996-brand-lockup-art,\n.no996-brand-symbol-art {\n  display: block;\n  flex: none;\n  max-width: 100%;\n}\n.no996-brand-lockup-art--dark,\n.no996-brand-symbol-art--dark { display: none; }\n\nbody[data-ds-dark-theme] .no996-brand-lockup-art--light,\nbody[data-ds-dark-theme] .no996-brand-symbol-art--light { display: none; }\nbody[data-ds-dark-theme] .no996-brand-lockup-art--dark,\nbody[data-ds-dark-theme] .no996-brand-symbol-art--dark { display: block; }\n\n[data-sidebar-collapsed] .no996-brand-mark__lockup { display: none; }\n[data-sidebar-collapsed] .no996-brand-mark__symbol { display: inline-flex; }\n\n.no996-brand-name[hidden] { display: none; }\n.no996-brand-symbol { display: inline-flex; align-items: center; justify-content: center; line-height: 0; }\n\n/* Main-chat empty-state hero brand mark and headline replacement.\n   Scoped strictly to the sibling adjacent to our plugin-owned hero mark so\n   disabling the plugin restores the official logo, headline, and badge. */\ncanvas[data-home-whale] {\n  display: none !important;\n  pointer-events: none !important;\n}\n\n/* Custom CHASE fade-in / fade-out hero background animation */\n.no996-chase-layer {\n  display: contents;\n}\n\n.no996-chase-bg {\n  position: absolute;\n  inset: 0;\n  z-index: -1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding-bottom: 12vh;\n  overflow: hidden;\n  pointer-events: none;\n  user-select: none;\n}\n\n.no996-chase-word {\n  display: inline-flex;\n  align-items: baseline;\n  justify-content: center;\n  gap: 0.14em;\n  font-family: \"Alibaba PuHuiTi\", var(--dsw-font-family), sans-serif;\n  font-size: clamp(72px, 14vw, 184px);\n  font-weight: 800;\n  line-height: 1;\n  letter-spacing: 0.12em;\n  color: var(--dsw-alias-label-primary);\n}\n\n.no996-chase-letter {\n  display: inline-block;\n  color: transparent;\n  background-image: radial-gradient(var(--dsw-alias-label-primary) 1.15px, transparent 1.55px);\n  background-size: 4.5px 4.5px;\n  -webkit-background-clip: text;\n  background-clip: text;\n  opacity: 0;\n  will-change: transform, opacity, filter;\n  animation: no996-chase-rise-fade 2.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;\n}\n\n[data-ds-dark-theme] .no996-chase-letter,\n.dark .no996-chase-letter {\n  background-image: radial-gradient(rgba(255, 255, 255, 0.9) 1.15px, transparent 1.55px);\n}\n\n@keyframes no996-chase-rise-fade {\n  0% {\n    opacity: 0;\n    transform: translateY(24px) scale(0.95);\n    filter: blur(8px);\n  }\n  24% {\n    opacity: 0.24;\n    transform: translateY(0) scale(1);\n    filter: blur(0);\n  }\n  62% {\n    opacity: 0.2;\n    transform: translateY(-2px) scale(1);\n    filter: blur(0);\n  }\n  100% {\n    opacity: 0;\n    transform: translateY(-22px) scale(1.03);\n    filter: blur(6px);\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-chase-letter {\n    animation: none;\n    opacity: 0.08;\n    filter: none;\n    transform: none;\n  }\n}\n\n.no996-hero-mark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  line-height: 0;\n}\n[data-conversation-content] span:has([data-no996-hero-mark]) + span {\n  font-size: 0;\n  line-height: 0;\n}\n[data-conversation-content] span:has([data-no996-hero-mark]) + span > * {\n  display: none;\n}\n[data-conversation-content] span:has([data-no996-hero-mark]) + span::before {\n  content: '\u4ECA\u5929\u4E0D\u52A0\u73ED AI';\n  font-size: 26px;\n  font-weight: 600;\n  line-height: 32px;\n  color: var(--dsw-alias-label-primary);\n  letter-spacing: 0.01em;\n  white-space: nowrap;\n}\n\n/* Composer shortcut (lives inside the native composer row). */\n.no996-wb__composerBtn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  border: 0;\n  border-radius: var(--dsw-radius-m, 10px);\n  background: transparent;\n  cursor: pointer;\n  transition: background-color 140ms ease, transform 140ms ease;\n}\n.no996-wb__composerBtn:hover { background: var(--dsw-alias-interactive-bg-hover); }\n.no996-wb__composerBtn:active { transform: scale(0.94); }\n.no996-wb__composerBtn:focus-visible {\n  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #C44812));\n  outline-offset: 2px;\n}\n\n/* Alibaba PuHuiTi 3.0 \u2014 served locally by @no996/workbench-brand Host route */\n@font-face {\n  font-family: 'Alibaba PuHuiTi';\n  font-style: normal;\n  font-weight: 400;\n  font-display: swap;\n  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-55-Regular.woff2') format('woff2');\n}\n\n@font-face {\n  font-family: 'Alibaba PuHuiTi';\n  font-style: normal;\n  font-weight: 500;\n  font-display: swap;\n  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-65-Medium.woff2') format('woff2');\n}\n\n@font-face {\n  font-family: 'Alibaba PuHuiTi';\n  font-style: normal;\n  font-weight: 600;\n  font-display: swap;\n  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-75-SemiBold.woff2') format('woff2');\n}\n\n@font-face {\n  font-family: 'Alibaba PuHuiTi';\n  font-style: normal;\n  font-weight: 700;\n  font-display: swap;\n  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-85-Bold.woff2') format('woff2');\n}\n\n/* Workbench main panel: fills the official mainPanel flex column. The\n   immersive inner layout and scrolling are owned by Stage3Home/stage3.css. */\n.no996-wb {\n  box-sizing: border-box;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  flex: 1 1 auto;\n  overflow-x: hidden;\n  overflow-y: auto;\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font-family: var(--dsw-font-family);\n}\n\n/* Studio pages host: fills official mainPanel and scrolls vertically so bottom\n   content is never clipped by AppFrame centerCol overflow: hidden. */\n.no996-studio-host {\n  box-sizing: border-box;\n  flex: 1 1 auto;\n  min-width: 0;\n  min-height: 0;\n  width: 100%;\n  height: 100%;\n  overflow-y: auto;\n  overflow-x: hidden;\n  background: var(--dsw-alias-bg-base);\n  color: var(--dsw-alias-label-primary);\n  font-family: var(--dsw-font-family);\n}\n\n.no996-wb *,\n.no996-wb *::before,\n.no996-wb *::after,\n.no996-nav-settings *,\n.no996-nav-settings *::before,\n.no996-nav-settings *::after { box-sizing: border-box; }\n\n/* Global No996 Input Focus Policy: never draw harsh orange/yellow focus boxes\n   around text inputs, textareas, or selects \u2014 keep them caret-only with calm borders. */\n:where(input:not([type='radio']):not([type='checkbox']), textarea, select):focus,\n:where(input:not([type='radio']):not([type='checkbox']), textarea, select):focus-visible {\n  outline: none !important;\n  box-shadow: none;\n}\n\n/* Unified Kit button surface polish for existing plugin-owned buttons so all\n   panels and studios match the No996 Design Kit Light/Dark pill aesthetic. */\n:where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button:not(.no996-kit-btn):not(.no996-ls__row):not(.no996-ls__groupHead):not(.no996-ls__brand):not(.no996-ls__toggle) {\n  border-radius: 999px;\n  font-family: var(--no996-font-sans, var(--dsw-font-family));\n  transition:\n    background-color 140ms var(--shell-ease, ease),\n    border-color 140ms var(--shell-ease, ease),\n    box-shadow 140ms var(--shell-ease, ease),\n    transform 110ms var(--shell-ease, ease);\n}\n:where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button:not(.no996-kit-btn):active:not(:disabled) {\n  transform: scale(0.985);\n}\n\n/* Footer \u5173\u4E8E\u6211\u4EEC trigger & modal (rendered via sidebar.footer.action). */\n.no996-about-trigger {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 30px;\n  padding: 0 8px;\n  border: 0;\n  border-radius: 999px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: var(--no996-font-sans, inherit);\n  font-size: 12.5px;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: background-color 120ms ease, color 120ms ease;\n}\n.no996-about-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }\n.no996-about__backdrop {\n  position: fixed;\n  inset: 0;\n  z-index: 1200;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 16px;\n  background: color-mix(in srgb, #000 38%, transparent);\n}\n.no996-about__dialog {\n  width: min(380px, 100%);\n  padding: 18px 20px;\n  border-radius: 16px;\n  border: 1px solid var(--panel-edge-top, var(--dsw-alias-border-l2));\n  background: var(--no996-popover, var(--dsw-alias-bg-elevated, var(--dsw-alias-bg-base)));\n  color: var(--no996-fg, var(--dsw-alias-label-primary));\n  box-shadow: inset 0 1px 0 0 var(--glass-inner-top, transparent), 0 18px 48px var(--glass-shadow, rgba(0, 0, 0, 0.22));\n}\n.no996-about__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }\n.no996-about__brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }\n.no996-about__close { width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 18px; line-height: 1; cursor: pointer; }\n.no996-about__close:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }\n.no996-about__desc { margin: 0 0 14px; font-size: 13px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }\n.no996-about__meta { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; font-size: 12.5px; border-top: 1px solid var(--dsw-alias-border-l1); }\n.no996-about__meta span:first-child { color: var(--dsw-alias-label-secondary); }\n.no996-about__actions { display: flex; justify-content: flex-end; margin-top: 14px; }\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-wb__composerBtn,\n  :where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button {\n    transition-duration: .01ms !important;\n  }\n}\n\n/* No996 Sky (themes-variants.css) and original dark shell. Keep these tokens\n   local: the official composer and message surfaces own their own palette. */\n.no996-ls, .no996-s3 {\n  --wb-base: #f3f8fe;\n  --wb-glow-a: #cfe4fb;\n  --wb-glow-b: #b8e0f2;\n  --wb-glow-c: #ffe0c2;\n  --wb-ink: #16346b;\n  --wb-secondary: #2b4a7d;\n  --wb-muted: #526580;\n  --wb-edge: rgb(22 52 107 / 10%);\n  --wb-sheen: rgb(255 255 255 / 74%);\n  --wb-pane: rgb(255 255 255 / 78%);\n  --wb-frost: color-mix(in srgb, var(--wb-glow-a) 22%, color-mix(in srgb, var(--wb-glow-b) 12%, rgb(255 255 255 / 62%)));\n  --wb-shadow: inset 0 1px var(--wb-sheen), 0 6px 18px -14px rgb(22 52 107 / 50%);\n  --wb-blur: blur(30px) saturate(180%);\n}\nbody[data-ds-dark-theme] :is(.no996-ls, .no996-s3) {\n  --wb-base: #08090a;\n  --wb-glow-a: #2a1f4e;\n  --wb-glow-b: #0c3a45;\n  --wb-glow-c: #3a1d10;\n  --wb-ink: var(--dsw-alias-label-primary);\n  --wb-secondary: var(--dsw-alias-label-primary);\n  --wb-muted: var(--dsw-alias-label-secondary);\n  --wb-edge: rgb(255 255 255 / 13%);\n  --wb-sheen: rgb(255 255 255 / 10%);\n  --wb-pane: rgb(29 33 44 / 82%);\n  --wb-frost: rgb(8 9 10 / 60%);\n  --wb-shadow: inset 0 1px var(--wb-sheen), 0 6px 18px -14px rgb(0 0 0 / 85%);\n}\n\n/* Blur the light behind the sidebar, not the sidebar itself: its fixed\n   dialogs must still use the viewport as their containing block. */\naside.no996-ls {\n  position: relative;\n  isolation: isolate;\n  background: radial-gradient(ellipse 135% 50% at 0 48%, var(--wb-glow-b), transparent),\n    linear-gradient(164deg, var(--wb-glow-a), var(--wb-base) 73%, var(--wb-glow-c));\n  border-right-color: var(--wb-edge);\n  color: var(--wb-ink);\n}\naside.no996-ls::before {\n  content: '';\n  position: absolute;\n  inset: 0;\n  pointer-events: none;\n  z-index: -1;\n  background: color-mix(in srgb, var(--wb-frost) 78%, transparent);\n  backdrop-filter: var(--wb-blur);\n  box-shadow: inset -1px 0 var(--wb-sheen);\n}\n.no996-ls .no996-ls__row { color: var(--wb-secondary); }\n.no996-ls .no996-ls__row:hover { background: color-mix(in srgb, var(--wb-pane) 60%, transparent); }\n.no996-ls .no996-ls__row.is-active {\n  background: var(--wb-pane);\n  color: var(--wb-ink);\n  box-shadow: var(--wb-shadow);\n}\n.no996-ls .no996-ls__divider { background: var(--wb-edge); }\n\n.no996-s3[data-stage3-root] {\n  --s3-ink: var(--wb-ink);\n  --s3-ink-2: var(--wb-muted);\n  --s3-border: var(--wb-edge);\n  --s3-shadow: var(--wb-shadow);\n  background-color: var(--wb-base);\n  background-image:\n    radial-gradient(circle at 1px 1px, var(--wb-edge) 1px, transparent 1.25px),\n    radial-gradient(ellipse 64% 76% at 0 42%, color-mix(in srgb, var(--wb-glow-b) 55%, transparent), transparent),\n    radial-gradient(ellipse 50% 55% at 92% 0, color-mix(in srgb, var(--wb-glow-c) 42%, transparent), transparent),\n    linear-gradient(168deg, color-mix(in srgb, var(--wb-glow-a) 42%, transparent), transparent 52%, color-mix(in srgb, var(--wb-glow-b) 38%, transparent));\n  background-size: 20px 20px, auto, auto, auto;\n}\n.no996-s3 :is(.no996-s3__archTrigger, .no996-s3__views, .no996-s3__hudPill, .no996-s3-plane__tools, .no996-s3-node) {\n  background-color: var(--wb-pane);\n  backdrop-filter: var(--wb-blur);\n}\n.no996-s3 .no996-s3-node:not(.is-selected) { box-shadow: var(--wb-shadow); }\n@media (prefers-reduced-transparency: reduce), (forced-colors: active) {\n  .no996-ls, .no996-s3 {\n    --wb-blur: none;\n    --wb-pane: var(--dsw-alias-bg-layer-1, var(--wb-base));\n  }\n  aside.no996-ls::before { background: var(--wb-base); }\n}\n\n/* Global studio split-chat button (always loaded on first frame) */\n.no996-studio-topAction {\n  display: flex;\n  justify-content: flex-end;\n  padding: 10px 18px 0;\n  box-sizing: border-box;\n  width: 100%;\n}\n\n.no996-studio-splitBtn {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 28px;\n  padding: 0 10px;\n  border-radius: 8px;\n  border: 1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.1));\n  background: var(--dsw-alias-bg-layer-1, #ffffff);\n  color: var(--dsw-alias-label-primary, #111827);\n  font-family: 'Alibaba PuHuiTi', var(--dsw-font-family, sans-serif);\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1;\n  cursor: pointer;\n  transition: background-color 140ms ease, border-color 140ms ease;\n}\n\n.no996-studio-splitBtn:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.05));\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 40%, var(--dsw-alias-border-l1, transparent));\n}\n";
 
 // plugins/workbench-brand/src/client/stage3/stage3.css
 var stage3_default = `/* Stage 3 immersive command surface: base shell, floating controls, detail sheet,
@@ -2104,7 +2104,7 @@ function platformIconForPanelId(id, size = 16) {
 
 // plugins/workbench-brand/src/client/tokens.ts
 var PANEL_ID = "no996.workbench";
-var BRAND_TITLE = "\u4E0D\u52A0\u73ED AI \u5DE5\u4F5C\u53F0";
+var BRAND_TITLE = "\u4ECA\u5929\u4E0D\u52A0\u73ED";
 var THEME_SOURCE = "no996-workbench-brand";
 var ALIBABA_PUHUITI_STACK = "'Alibaba PuHuiTi', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif";
 var TOKEN_OVERRIDES = {
@@ -5234,8 +5234,39 @@ var __iconData10 = {
 __iconData10.node;
 var CircleCheck = createLucideIcon(__iconData10);
 
-// node_modules/lucide-react/dist/esm/icons/copy.mjs
+// node_modules/lucide-react/dist/esm/icons/columns-2.mjs
 var __iconData11 = {
+  name: "columns-2",
+  size: 24,
+  node: [
+    ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+    ["path", { d: "M12 3v18", key: "108xh3" }]
+  ],
+  aliases: ["columns"]
+};
+__iconData11.node;
+var Columns2 = createLucideIcon(__iconData11);
+
+// node_modules/lucide-react/dist/esm/icons/compass.mjs
+var __iconData12 = {
+  name: "compass",
+  size: 24,
+  node: [
+    ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+    [
+      "path",
+      {
+        d: "m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z",
+        key: "9ktpf1"
+      }
+    ]
+  ]
+};
+__iconData12.node;
+var Compass = createLucideIcon(__iconData12);
+
+// node_modules/lucide-react/dist/esm/icons/copy.mjs
+var __iconData13 = {
   name: "copy",
   size: 24,
   node: [
@@ -5243,11 +5274,11 @@ var __iconData11 = {
     ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
   ]
 };
-__iconData11.node;
-var Copy = createLucideIcon(__iconData11);
+__iconData13.node;
+var Copy = createLucideIcon(__iconData13);
 
 // node_modules/lucide-react/dist/esm/icons/ellipsis.mjs
-var __iconData12 = {
+var __iconData14 = {
   name: "ellipsis",
   size: 24,
   node: [
@@ -5257,11 +5288,11 @@ var __iconData12 = {
   ],
   aliases: ["more-horizontal"]
 };
-__iconData12.node;
-var Ellipsis = createLucideIcon(__iconData12);
+__iconData14.node;
+var Ellipsis = createLucideIcon(__iconData14);
 
 // node_modules/lucide-react/dist/esm/icons/file-text.mjs
-var __iconData13 = {
+var __iconData15 = {
   name: "file-text",
   size: 24,
   node: [
@@ -5278,11 +5309,11 @@ var __iconData13 = {
     ["path", { d: "M16 17H8", key: "z1uh3a" }]
   ]
 };
-__iconData13.node;
-var FileText = createLucideIcon(__iconData13);
+__iconData15.node;
+var FileText = createLucideIcon(__iconData15);
 
 // node_modules/lucide-react/dist/esm/icons/image.mjs
-var __iconData14 = {
+var __iconData16 = {
   name: "image",
   size: 24,
   node: [
@@ -5291,11 +5322,11 @@ var __iconData14 = {
     ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
   ]
 };
-__iconData14.node;
-var Image = createLucideIcon(__iconData14);
+__iconData16.node;
+var Image = createLucideIcon(__iconData16);
 
 // node_modules/lucide-react/dist/esm/icons/layers.mjs
-var __iconData15 = {
+var __iconData17 = {
   name: "layers",
   size: 24,
   node: [
@@ -5323,21 +5354,35 @@ var __iconData15 = {
   ],
   aliases: ["layers-3"]
 };
-__iconData15.node;
-var Layers = createLucideIcon(__iconData15);
+__iconData17.node;
+var Layers = createLucideIcon(__iconData17);
+
+// node_modules/lucide-react/dist/esm/icons/layout-grid.mjs
+var __iconData18 = {
+  name: "layout-grid",
+  size: 24,
+  node: [
+    ["rect", { width: "7", height: "7", x: "3", y: "3", rx: "1", key: "1g98yp" }],
+    ["rect", { width: "7", height: "7", x: "14", y: "3", rx: "1", key: "6d4xhi" }],
+    ["rect", { width: "7", height: "7", x: "14", y: "14", rx: "1", key: "nxv5o0" }],
+    ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1", key: "1bb6yr" }]
+  ]
+};
+__iconData18.node;
+var LayoutGrid = createLucideIcon(__iconData18);
 
 // node_modules/lucide-react/dist/esm/icons/loader-circle.mjs
-var __iconData16 = {
+var __iconData19 = {
   name: "loader-circle",
   size: 24,
   node: [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]],
   aliases: ["loader-2"]
 };
-__iconData16.node;
-var LoaderCircle = createLucideIcon(__iconData16);
+__iconData19.node;
+var LoaderCircle = createLucideIcon(__iconData19);
 
 // node_modules/lucide-react/dist/esm/icons/maximize-2.mjs
-var __iconData17 = {
+var __iconData20 = {
   name: "maximize-2",
   size: 24,
   node: [
@@ -5347,11 +5392,28 @@ var __iconData17 = {
     ["path", { d: "M9 21H3v-6", key: "wtvkvv" }]
   ]
 };
-__iconData17.node;
-var Maximize2 = createLucideIcon(__iconData17);
+__iconData20.node;
+var Maximize2 = createLucideIcon(__iconData20);
+
+// node_modules/lucide-react/dist/esm/icons/message-square.mjs
+var __iconData21 = {
+  name: "message-square",
+  size: 24,
+  node: [
+    [
+      "path",
+      {
+        d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
+        key: "18887p"
+      }
+    ]
+  ]
+};
+__iconData21.node;
+var MessageSquare = createLucideIcon(__iconData21);
 
 // node_modules/lucide-react/dist/esm/icons/messages-square.mjs
-var __iconData18 = {
+var __iconData22 = {
   name: "messages-square",
   size: 24,
   node: [
@@ -5371,11 +5433,11 @@ var __iconData18 = {
     ]
   ]
 };
-__iconData18.node;
-var MessagesSquare = createLucideIcon(__iconData18);
+__iconData22.node;
+var MessagesSquare = createLucideIcon(__iconData22);
 
 // node_modules/lucide-react/dist/esm/icons/network.mjs
-var __iconData19 = {
+var __iconData23 = {
   name: "network",
   size: 24,
   node: [
@@ -5386,11 +5448,24 @@ var __iconData19 = {
     ["path", { d: "M12 12V8", key: "2874zd" }]
   ]
 };
-__iconData19.node;
-var Network = createLucideIcon(__iconData19);
+__iconData23.node;
+var Network = createLucideIcon(__iconData23);
+
+// node_modules/lucide-react/dist/esm/icons/panel-right-close.mjs
+var __iconData24 = {
+  name: "panel-right-close",
+  size: 24,
+  node: [
+    ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
+    ["path", { d: "M15 3v18", key: "14nvp0" }],
+    ["path", { d: "m8 9 3 3-3 3", key: "12hl5m" }]
+  ]
+};
+__iconData24.node;
+var PanelRightClose = createLucideIcon(__iconData24);
 
 // node_modules/lucide-react/dist/esm/icons/panel-right-open.mjs
-var __iconData20 = {
+var __iconData25 = {
   name: "panel-right-open",
   size: 24,
   node: [
@@ -5399,11 +5474,11 @@ var __iconData20 = {
     ["path", { d: "m10 15-3-3 3-3", key: "1pgupc" }]
   ]
 };
-__iconData20.node;
-var PanelRightOpen = createLucideIcon(__iconData20);
+__iconData25.node;
+var PanelRightOpen = createLucideIcon(__iconData25);
 
 // node_modules/lucide-react/dist/esm/icons/paperclip.mjs
-var __iconData21 = {
+var __iconData26 = {
   name: "paperclip",
   size: 24,
   node: [
@@ -5416,11 +5491,11 @@ var __iconData21 = {
     ]
   ]
 };
-__iconData21.node;
-var Paperclip = createLucideIcon(__iconData21);
+__iconData26.node;
+var Paperclip = createLucideIcon(__iconData26);
 
 // node_modules/lucide-react/dist/esm/icons/pencil.mjs
-var __iconData22 = {
+var __iconData27 = {
   name: "pencil",
   size: 24,
   node: [
@@ -5434,11 +5509,11 @@ var __iconData22 = {
     ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
   ]
 };
-__iconData22.node;
-var Pencil = createLucideIcon(__iconData22);
+__iconData27.node;
+var Pencil = createLucideIcon(__iconData27);
 
 // node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData23 = {
+var __iconData28 = {
   name: "plus",
   size: 24,
   node: [
@@ -5446,11 +5521,11 @@ var __iconData23 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData23.node;
-var Plus = createLucideIcon(__iconData23);
+__iconData28.node;
+var Plus = createLucideIcon(__iconData28);
 
 // node_modules/lucide-react/dist/esm/icons/rotate-ccw.mjs
-var __iconData24 = {
+var __iconData29 = {
   name: "rotate-ccw",
   size: 24,
   node: [
@@ -5458,11 +5533,11 @@ var __iconData24 = {
     ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
   ]
 };
-__iconData24.node;
-var RotateCcw = createLucideIcon(__iconData24);
+__iconData29.node;
+var RotateCcw = createLucideIcon(__iconData29);
 
 // node_modules/lucide-react/dist/esm/icons/shield-check.mjs
-var __iconData25 = {
+var __iconData30 = {
   name: "shield-check",
   size: 24,
   node: [
@@ -5476,11 +5551,11 @@ var __iconData25 = {
     ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
   ]
 };
-__iconData25.node;
-var ShieldCheck = createLucideIcon(__iconData25);
+__iconData30.node;
+var ShieldCheck = createLucideIcon(__iconData30);
 
 // node_modules/lucide-react/dist/esm/icons/sparkles.mjs
-var __iconData26 = {
+var __iconData31 = {
   name: "sparkles",
   size: 24,
   node: [
@@ -5497,11 +5572,11 @@ var __iconData26 = {
   ],
   aliases: ["stars"]
 };
-__iconData26.node;
-var Sparkles = createLucideIcon(__iconData26);
+__iconData31.node;
+var Sparkles = createLucideIcon(__iconData31);
 
 // node_modules/lucide-react/dist/esm/icons/trash.mjs
-var __iconData27 = {
+var __iconData32 = {
   name: "trash",
   size: 24,
   node: [
@@ -5513,11 +5588,11 @@ var __iconData27 = {
   ],
   aliases: ["trash-2"]
 };
-__iconData27.node;
-var Trash = createLucideIcon(__iconData27);
+__iconData32.node;
+var Trash = createLucideIcon(__iconData32);
 
 // node_modules/lucide-react/dist/esm/icons/trending-up.mjs
-var __iconData28 = {
+var __iconData33 = {
   name: "trending-up",
   size: 24,
   node: [
@@ -5525,11 +5600,11 @@ var __iconData28 = {
     ["path", { d: "m22 7-8.5 8.5-5-5L2 17", key: "1t1m79" }]
   ]
 };
-__iconData28.node;
-var TrendingUp = createLucideIcon(__iconData28);
+__iconData33.node;
+var TrendingUp = createLucideIcon(__iconData33);
 
 // node_modules/lucide-react/dist/esm/icons/users.mjs
-var __iconData29 = {
+var __iconData34 = {
   name: "users",
   size: 24,
   node: [
@@ -5539,11 +5614,11 @@ var __iconData29 = {
     ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
   ]
 };
-__iconData29.node;
-var Users = createLucideIcon(__iconData29);
+__iconData34.node;
+var Users = createLucideIcon(__iconData34);
 
 // node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData30 = {
+var __iconData35 = {
   name: "x",
   size: 24,
   node: [
@@ -5551,11 +5626,11 @@ var __iconData30 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData30.node;
-var X = createLucideIcon(__iconData30);
+__iconData35.node;
+var X = createLucideIcon(__iconData35);
 
 // node_modules/lucide-react/dist/esm/icons/zap.mjs
-var __iconData31 = {
+var __iconData36 = {
   name: "zap",
   size: 24,
   node: [
@@ -5568,8 +5643,8 @@ var __iconData31 = {
     ]
   ]
 };
-__iconData31.node;
-var Zap = createLucideIcon(__iconData31);
+__iconData36.node;
+var Zap = createLucideIcon(__iconData36);
 
 // plugins/workbench-brand/src/client/stage3/island/seating.ts
 var ISLAND_SEATS = [
@@ -39138,6 +39213,16 @@ function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, o
   const [modeMenuOpen, setModeMenuOpen] = (0, import_react16.useState)(false);
   const [promptText, setPromptText] = (0, import_react16.useState)("");
   const [openStyle, setOpenStyle] = (0, import_react16.useState)("float");
+  const [chatDockOpen, setChatDockOpen] = (0, import_react16.useState)(() => (chatDock?.getSnapshot().mode ?? "closed") !== "closed");
+  (0, import_react16.useEffect)(() => {
+    if (!chatDock) {
+      setChatDockOpen(false);
+      return void 0;
+    }
+    const sync = () => setChatDockOpen(chatDock.getSnapshot().mode !== "closed");
+    sync();
+    return chatDock.subscribe?.(sync);
+  }, [chatDock]);
   const [availableModels, setAvailableModels] = (0, import_react16.useState)([]);
   const [selectedModelKey, setSelectedModelKey] = (0, import_react16.useState)(() => {
     try {
@@ -39828,7 +39913,7 @@ function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, o
             projection.agentPreset === TEAM_LEAD_PRESET ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "no996-s3__link", onClick: () => void start(), children: "\u5F00\u542F\u56E2\u961F" }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("button", { className: "no996-s3__link", onClick: openMain, children: "\u524D\u5F80\u539F\u4F1A\u8BDD\u8BBE\u7F6E" })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("footer", { className: "no996-s3__hud", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+        !chatDockOpen ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("footer", { className: "no996-s3__hud", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
           "form",
           {
             className: `no996-s3__composer${composerExpanded ? " is-expanded" : ""}${dragOver ? " is-dragover" : ""}`,
@@ -40088,7 +40173,7 @@ function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, o
               ] })
             ]
           }
-        ) })
+        ) }) : null
       ] })
     }
   );
@@ -40282,6 +40367,12 @@ function createChatDockState(options = {}) {
     mainActive: options.mainActive === true
   };
 }
+function chatTargetKey(target2) {
+  if (target2.kind === "subagent") {
+    return `subagent:${target2.parentSessionId}:${target2.childSessionId}:${target2.subagentMode}`;
+  }
+  return `session:${target2.sessionId}`;
+}
 function nonEmptyLabel(label) {
   if (typeof label !== "string") return void 0;
   const trimmed = label.trim();
@@ -40319,184 +40410,1724 @@ function normalizeChatDockTarget(input) {
   if (sessionId === void 0) return void 0;
   return { kind: "session", sessionId, ...label === void 0 ? {} : { label } };
 }
-
-// plugins/workbench-brand/src/client/chat/register.ts
-var SUBAGENT_CHAT_PREFIX = "dsh-resource://subagentchat/session/";
-function subagentAddressOf(value) {
-  if (typeof value !== "object" || value === null) return void 0;
-  const record = value;
-  if (typeof record.parentSessionId !== "string" || record.parentSessionId.length === 0 || typeof record.childSessionId !== "string" || record.childSessionId.length === 0 || typeof record.mode !== "string" || record.mode.length === 0) {
-    return void 0;
+function openChatDock(state, options = {}) {
+  const presentation = options.presentation ?? (state.mode === "closed" ? state.lastPresentation : state.mode);
+  const target2 = options.target ?? state.target;
+  return {
+    ...state,
+    mode: presentation,
+    lastPresentation: presentation,
+    target: target2
+  };
+}
+function closeChatDock(state) {
+  if (state.mode === "closed") return state;
+  return { ...state, mode: "closed" };
+}
+function setChatDockPresentation(state, presentation) {
+  if (presentation !== "dock" && presentation !== "float") return state;
+  if (state.lastPresentation === presentation && (state.mode === "closed" || state.mode === presentation)) {
+    return state;
   }
+  return {
+    ...state,
+    lastPresentation: presentation,
+    mode: state.mode === "closed" ? "closed" : presentation
+  };
+}
+function moveChatFloat(state, x, y) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return state;
+  const next = clampFloatRect({ ...state.float, x, y }, state.viewport);
+  if (next.x === state.float.x && next.y === state.float.y) return state;
+  return { ...state, float: next };
+}
+function moveChatFloatBy(state, dx, dy) {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return state;
+  return moveChatFloat(state, state.float.x + dx, state.float.y + dy);
+}
+function setChatDockViewport(state, width, height) {
+  const viewport = normalizeViewport(width, height);
+  if (viewport.width === state.viewport.width && viewport.height === state.viewport.height) return state;
+  const preferred = preferredFloatRect(viewport);
+  const float = clampFloatRect({
+    x: state.float.x,
+    y: state.float.y,
+    width: preferred.width,
+    height: preferred.height
+  }, viewport);
+  const dockWidth = preferredDockWidth(viewport);
+  const narrow = isChatNarrow(viewport);
+  return { ...state, viewport, float, dockWidth, narrow };
+}
+function settleChatDockForMain(state, mainActive) {
+  if (!mainActive) {
+    if (!state.mainActive) return state;
+    return { ...state, mainActive: false };
+  }
+  if (state.mainActive && state.mode === "closed" && state.target === void 0) return state;
+  return {
+    ...state,
+    mainActive: true,
+    mode: "closed",
+    target: void 0
+  };
+}
+function chatPanelGeometry(state) {
+  const presentation = state.mode === "closed" ? state.lastPresentation : state.mode;
+  if (state.narrow) {
+    return {
+      presentation,
+      fullscreen: true,
+      width: state.viewport.width,
+      height: state.viewport.height,
+      x: 0,
+      y: 0
+    };
+  }
+  if (presentation === "dock") {
+    return {
+      presentation,
+      fullscreen: false,
+      width: state.dockWidth,
+      height: state.viewport.height,
+      x: Math.max(0, state.viewport.width - state.dockWidth),
+      y: 0
+    };
+  }
+  return {
+    presentation,
+    fullscreen: false,
+    width: state.float.width,
+    height: state.float.height,
+    x: state.float.x,
+    y: state.float.y
+  };
+}
+function decideChatEscape(input) {
+  if (input.key !== "Escape") return "ignore";
+  if (input.defaultPrevented === true || input.isComposing === true) return "ignore";
+  if (input.insideOfficialConversation === true) return "ignore";
+  return "close";
+}
+
+// plugins/workbench-brand/src/client/chat/controller.ts
+function isElementLike(value) {
+  return value !== null && typeof value === "object" && typeof value.focus === "function";
+}
+function subagentAddressOf(value) {
+  if (value === null || typeof value !== "object") return void 0;
+  const record = value;
+  if (typeof record.parentSessionId !== "string" || typeof record.childSessionId !== "string") return void 0;
+  if (record.parentSessionId.length === 0 || record.childSessionId.length === 0) return void 0;
+  const mode = record.mode === "one-shot" || record.mode === "continuable" ? record.mode : "unknown";
   return {
     parentSessionId: record.parentSessionId,
     childSessionId: record.childSessionId,
-    mode: record.mode
+    subagentMode: mode
   };
 }
-function officialTarget(target2, lookup) {
-  if (target2.kind === "subagent") return {
-    parentSessionId: target2.parentSessionId,
-    childSessionId: target2.childSessionId,
-    mode: target2.subagentMode
-  };
-  return subagentAddressOf(lookup?.(target2.sessionId)) ?? target2.sessionId;
-}
-function buildSidebarChatAddress(target2, subagentAddress) {
-  const addressed = officialTarget(target2, subagentAddress);
-  if (typeof addressed !== "string") {
-    const query = new URLSearchParams({
-      parent: addressed.parentSessionId,
-      mode: addressed.mode
-    });
-    return `${SUBAGENT_CHAT_PREFIX}${encodeURIComponent(addressed.childSessionId)}?${query}`;
+function toOfficialSessionTarget(target2) {
+  if (target2.kind === "subagent") {
+    return {
+      parentSessionId: target2.parentSessionId,
+      childSessionId: target2.childSessionId,
+      mode: target2.subagentMode
+    };
   }
-  return `${SUBAGENT_CHAT_PREFIX}${encodeURIComponent(addressed)}`;
+  return target2.sessionId;
 }
-function resolveCurrentMainTarget(sessions) {
+function errorText(error2) {
+  if (error2 instanceof Error) return error2.message;
+  return String(error2 ?? "\u672A\u77E5\u9519\u8BEF");
+}
+function readChatViewport() {
+  if (typeof window === "undefined") return normalizeViewport(1440, 900);
+  return normalizeViewport(window.innerWidth, window.innerHeight);
+}
+var NativeChatDockController = class {
+  state;
+  listeners = /* @__PURE__ */ new Set();
+  deps;
+  detachLayout;
+  opener = null;
+  disposed = false;
+  constructor(deps) {
+    this.deps = deps;
+    let mainActive = false;
+    try {
+      mainActive = deps.layout.panelInfo.getSnapshot().activePanelId === null;
+    } catch {
+      mainActive = false;
+    }
+    this.state = createChatDockState({
+      viewport: deps.initialViewport ?? readChatViewport(),
+      mainActive
+    });
+  }
+  open = (options = {}) => {
+    if (this.disposed) return;
+    this.syncMainState();
+    const state = this.state;
+    if (state.mainActive) {
+      return;
+    }
+    const explicit = options.target === void 0 ? void 0 : normalizeChatDockTarget(options.target);
+    if (options.target !== void 0 && explicit === void 0) {
+      return;
+    }
+    let target2;
+    if (explicit === void 0) {
+      target2 = this.resolveMainTarget();
+    } else {
+      const label = explicit.label ?? (typeof options.label === "string" && options.label.trim().length > 0 ? options.label.trim().slice(0, 120) : void 0);
+      target2 = label === void 0 ? explicit : { ...explicit, label };
+    }
+    if (explicit === void 0 && target2 === void 0) {
+      if (state.mode !== "closed" || state.target !== void 0) {
+        this.setState({ ...state, mode: "closed", target: void 0 });
+      }
+      this.deps.layout.selectPanel(null);
+      return;
+    }
+    if (target2 === void 0) return;
+    if (state.mode === "closed") {
+      const candidate = isElementLike(options.opener) ? options.opener : this.activeElement();
+      if (isElementLike(candidate)) this.opener = candidate;
+    } else if (isElementLike(options.opener)) {
+      this.opener = options.opener;
+    }
+    const next = openChatDock(state, {
+      ...options.presentation === void 0 ? {} : { presentation: options.presentation },
+      target: target2
+    });
+    this.setState(next);
+  };
+  close = () => {
+    if (this.disposed) return;
+    this.setState(closeChatDock(this.state));
+  };
+  toggle = (options = {}) => {
+    if (this.disposed) return;
+    if (this.state.mode === "closed") this.open(options);
+    else this.close();
+  };
+  setPresentation = (presentation) => {
+    if (this.disposed) return;
+    if (presentation !== "dock" && presentation !== "float") return;
+    this.setState(setChatDockPresentation(this.state, presentation));
+  };
+  restoreMain = () => {
+    if (this.disposed) return;
+    const saved = this.state;
+    const target2 = saved.target ?? this.resolveMainTarget();
+    this.setState(settleChatDockForMain(saved, true));
+    try {
+      if (target2 !== void 0) this.deps.uiWorkspace.openSession(toOfficialSessionTarget(target2));
+      else this.deps.layout.selectPanel(null);
+    } catch (error2) {
+      this.setState(saved);
+      throw error2;
+    }
+  };
+  getSnapshot = () => this.state;
+  subscribe = (listener) => {
+    if (this.disposed) return () => {
+    };
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+  dispose = () => {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.detachLayout?.();
+    this.detachLayout = void 0;
+    this.listeners.clear();
+    this.opener = null;
+  };
+  // ---- internal face for the registered overlay component ----
+  /** Subscribe to the official layout; returns a disposer. Idempotent. */
+  attach = () => {
+    if (this.detachLayout !== void 0) return this.detachLayout;
+    if (this.disposed) return () => {
+    };
+    try {
+      this.syncMainState();
+      const unsubscribe = this.deps.layout.panelInfo.subscribe(() => {
+        this.syncMainState();
+      });
+      const detach = () => {
+        if (this.detachLayout !== detach) return;
+        this.detachLayout = void 0;
+        try {
+          unsubscribe();
+        } catch {
+        }
+      };
+      this.detachLayout = detach;
+      return detach;
+    } catch {
+      return () => {
+      };
+    }
+  };
+  /** Keep viewport geometry in sync with the browser window. */
+  syncViewport = (width, height) => {
+    if (this.disposed) return;
+    this.setState(setChatDockViewport(this.state, width, height));
+  };
+  /** Move the floating window by a delta; bounds clamp inside the viewport. */
+  moveFloatBy = (dx, dy) => {
+    if (this.disposed) return;
+    this.setState(moveChatFloatBy(this.state, dx, dy));
+  };
+  /** Move the floating window to an absolute viewport position. */
+  moveFloatTo = (x, y) => {
+    if (this.disposed) return;
+    this.setState(moveChatFloat(this.state, x, y));
+  };
+  /** Retain the target Session through the official Controller; overlay releases it. */
+  retainTarget = (target2) => {
+    return this.deps.sessions.retain(toOfficialSessionTarget(target2), {
+      source: "no996ChatDock",
+      facets: { conversation: true }
+    });
+  };
+  /** The element that opened the container, captured for focus restoration. */
+  getOpener = () => this.opener;
+  // ---- internals ----
+  activeElement() {
+    try {
+      const value = this.deps.getActiveElement?.();
+      if (isElementLike(value)) return value;
+    } catch {
+    }
+    if (typeof document !== "undefined" && isElementLike(document.activeElement)) {
+      return document.activeElement;
+    }
+    return null;
+  }
+  resolveMainTarget() {
+    try {
+      const byId = this.deps.sessions.list.getSnapshot().byId;
+      const main = Object.values(byId).find((row) => (row.retainedBy?.mainView ?? 0) > 0);
+      if (main === void 0) return void 0;
+      let address;
+      if (typeof this.deps.sessions.subagentAddress === "function") {
+        try {
+          address = this.deps.sessions.subagentAddress(main.id);
+        } catch {
+          address = void 0;
+        }
+      }
+      const parsed = subagentAddressOf(address);
+      if (parsed !== void 0) {
+        return {
+          kind: "subagent",
+          parentSessionId: parsed.parentSessionId,
+          childSessionId: parsed.childSessionId,
+          subagentMode: parsed.subagentMode
+        };
+      }
+      return { kind: "session", sessionId: main.id };
+    } catch {
+      return void 0;
+    }
+  }
+  syncMainState() {
+    if (this.disposed) return;
+    let active;
+    try {
+      active = this.deps.layout.panelInfo.getSnapshot().activePanelId === null;
+    } catch {
+      return;
+    }
+    const next = settleChatDockForMain(this.state, active);
+    if (next !== this.state) this.setState(next);
+  }
+  setState(next) {
+    if (this.disposed || next === this.state) return;
+    this.state = next;
+    for (const listener of [...this.listeners]) {
+      try {
+        listener();
+      } catch (error2) {
+        console.error("[no996-chat] state listener failed:", errorText(error2));
+      }
+    }
+  }
+};
+
+// plugins/workbench-brand/src/client/chat/chat-dock.css
+var chat_dock_default = `/* Outer chrome and bounded geometry for the official Conversation occurrence.
+   This file only styles the workbench-owned container (layer, header, drag
+   handle, actions, focus rings). It never styles messages, composer, tool
+   cards, attachments, or approvals: those keep the official DSH styles. */
+
+.no996-chat-layer {
+  position: fixed;
+  inset: 0;
+  /* Below global topbar menus (z=160) and above main canvas so embedded dock aligns cleanly. */
+  z-index: 60;
+  pointer-events: none;
+}
+
+.no996-chat-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: auto;
+  color: var(--dsw-alias-label-primary, #1c1b19);
+  background: var(--dsw-alias-bg-base, #fbfbfc);
+  border: 1px solid var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.08));
+  box-shadow: var(--dsw-elevation-prominent, 0 18px 48px rgba(0, 0, 0, 0.16));
+}
+
+.no996-chat-panel[hidden] {
+  display: none;
+}
+
+.no996-chat-panel[data-presentation="dock"]:not([data-fullscreen="true"]) {
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 1px solid var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.08));
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--dsw-alias-bg-base, #fbfbfc);
+}
+
+.no996-chat-resize {
+  position: absolute;
+  top: 0;
+  left: -3px;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 5;
+}
+
+.no996-chat-resize::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 36px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 45%, transparent);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.no996-chat-resize:hover::after,
+.no996-chat-panel[data-resizing="true"] .no996-chat-resize::after {
+  opacity: 1;
+}
+
+.no996-chat-panel[data-presentation="float"]:not([data-fullscreen="true"]) {
+  border-radius: var(--dsw-radius-md, 12px);
+}
+
+.no996-chat-panel[data-fullscreen="true"] {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.no996-chat-chrome {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 10px 0 14px;
+  background: var(--dsw-alias-bg-base, #fbfbfc);
+  border-bottom: 1px solid var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.06));
+}
+
+.no996-chat-heading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.no996-chat-title {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--dsw-alias-label-primary, #1c1b19);
+}
+
+.no996-chat-target {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 1px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary, #5c5852);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--dsw-alias-bg-base, #ffffff);
+  border: 1px solid var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.08));
+  border-radius: 999px;
+}
+
+.no996-chat-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.no996-chat-btn {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--dsw-alias-label-secondary, #5c5852);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--dsw-radius-s, 6px);
+}
+
+.no996-chat-btn:hover {
+  color: var(--dsw-alias-label-primary, #1c1b19);
+  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.05));
+}
+
+.no996-chat-btn--close {
+  color: var(--dsw-alias-label-primary, #1c1b19);
+}
+
+.no996-chat-drag {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 26px;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--dsw-alias-label-tertiary, #8a8580);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  background: transparent;
+  border-radius: var(--dsw-radius-s, 6px);
+}
+
+.no996-chat-drag:hover {
+  color: var(--dsw-alias-label-primary, #1c1b19);
+  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.05));
+}
+
+.no996-chat-panel[data-dragging="true"] .no996-chat-drag {
+  cursor: grabbing;
+}
+
+.no996-chat-panel:focus-visible,
+.no996-chat-btn:focus-visible,
+.no996-chat-drag:focus-visible {
+  outline: none;
+}
+
+.no996-chat-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-base, #faf9f7);
+}
+
+.no996-chat-body > *:not(.no996-chat-error):not(.no996-chat-loading) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.no996-chat-error {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: auto 24px;
+  padding: 18px 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--dsw-alias-label-primary, #1c1b19);
+  background: var(--dsw-alias-bg-layer-1, #ffffff);
+  border: 1px solid color-mix(in srgb, #dc2626 24%, var(--dsw-alias-border-l1, transparent));
+  border-radius: 14px;
+}
+
+.no996-chat-error__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.no996-chat-loading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary, #5c5852);
+}
+
+:is(html.dark, body[data-ds-dark-theme]) .no996-chat-panel {
+  box-shadow: var(--dsw-elevation-prominent, 0 18px 48px rgba(0, 0, 0, 0.45));
+}
+
+:is(html.dark, body[data-ds-dark-theme]) .no996-chat-panel[data-presentation="dock"]:not([data-fullscreen="true"]) {
+  box-shadow: none;
+}
+
+/* Narrow screens always present the container as a full-screen layer. The JS
+   geometry already switches at the same 768px breakpoint; this rule keeps the
+   very first frame of a narrow viewport from flashing a wide inline rect. */
+@media (max-width: 767px) {
+  .no996-chat-panel {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .no996-chat-drag {
+    display: none !important;
+  }
+
+  .no996-chat-btn {
+    min-height: 36px;
+    padding: 7px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .no996-chat-panel,
+  .no996-chat-chrome,
+  .no996-chat-btn,
+  .no996-chat-drag {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.no996-chat-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  padding: 24px;
+  color: var(--dsw-alias-label-secondary, #6b7280);
+  font-size: 13px;
+}
+
+.no996-chat-loading__dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 20%, transparent);
+  border-top-color: var(--dsw-alias-brand-primary, #ff6a00);
+  animation: no996ChatSpin 0.8s linear infinite;
+}
+
+@keyframes no996ChatSpin {
+  to { transform: rotate(360deg); }
+}
+
+.no996-chat-error__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Native rightbar tab-strip & GuideBody replica tokens (matches dsh-client-ui-sidebar-right) */
+.no996-chat-tablist {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.no996-chat-tablist::-webkit-scrollbar {
+  display: none;
+}
+
+.no996-chat-tab {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 150px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #63666e);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.no996-chat-tab span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.no996-chat-tab:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(5, 29, 67, 0.05));
+  color: var(--dsw-alias-label-primary, #0a0b0d);
+}
+
+.no996-chat-tab.is-active {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(5, 29, 67, 0.06));
+  color: var(--dsw-alias-label-primary, #0a0b0d);
+  font-weight: 600;
+}
+
+.no996-chat-iconBtn {
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #63666e);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.no996-chat-iconBtn:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(5, 29, 67, 0.05));
+  color: var(--dsw-alias-label-primary, #0a0b0d);
+}
+
+.no996-chat-guide {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  justify-content: safe center;
+  box-sizing: border-box;
+  padding: 14px 24px;
+  overflow-y: auto;
+}
+
+.no996-chat-guide::after {
+  content: '';
+  flex: 0 1 10%;
+}
+
+.no996-chat-guideHero {
+  display: flex;
+  margin-bottom: 12px;
+  color: var(--dsw-specific-guide-hero, rgba(10, 11, 13, 0.14));
+}
+
+.no996-chat-guideEntry {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 380px;
+  max-width: 100%;
+  min-height: 56px;
+  padding: 14px 20px;
+  color: var(--dsw-alias-label-primary, #0a0b0d);
+  font: inherit;
+  text-align: left;
+  background: var(--dsw-alias-bg-layer-1, #ffffff);
+  border: 0.5px solid var(--dsw-alias-border-l3, rgba(9, 9, 11, 0.16));
+  border-radius: var(--dsw-radius-xl, 16px);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.no996-chat-guideEntry:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(5, 29, 67, 0.05));
+}
+
+.no996-chat-guideIcon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  color: var(--dsw-alias-label-secondary, #63666e);
+}
+
+.no996-chat-guideText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.no996-chat-guideTitle {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.no996-chat-guideDesc {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--dsw-alias-label-secondary, #63666e);
+}
+
+/* Official dockkit-backed 8-direction floating window resize handles */
+.no996-chat-floatEdge {
+  position: absolute;
+  z-index: 8;
+  touch-action: none;
+}
+
+.no996-chat-floatEdge--n { top: -4px; left: 10px; right: 10px; height: 8px; cursor: ns-resize; }
+.no996-chat-floatEdge--s { bottom: -4px; left: 10px; right: 10px; height: 8px; cursor: ns-resize; }
+.no996-chat-floatEdge--e { right: -4px; top: 10px; bottom: 10px; width: 8px; cursor: ew-resize; }
+.no996-chat-floatEdge--w { left: -4px; top: 10px; bottom: 10px; width: 8px; cursor: ew-resize; }
+.no996-chat-floatEdge--ne { top: -4px; right: -4px; width: 14px; height: 14px; cursor: nesw-resize; }
+.no996-chat-floatEdge--nw { top: -4px; left: -4px; width: 14px; height: 14px; cursor: nwse-resize; }
+.no996-chat-floatEdge--se { bottom: -4px; right: -4px; width: 14px; height: 14px; cursor: nwse-resize; }
+.no996-chat-floatEdge--sw { bottom: -4px; left: -4px; width: 14px; height: 14px; cursor: nesw-resize; }
+`;
+
+// plugins/workbench-brand/src/client/chat/ConversationHost.tsx
+var import_jsx_runtime21 = require("react/jsx-runtime");
+function FixedChatConversationView(props) {
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_jsx_runtime21.Fragment, { children: props.renderSlot("conversation.session", { view: "chat" }) });
+}
+function ChatConversationHost(props) {
+  const {
+    sessionId,
+    useSession,
+    useConversation,
+    useSessions,
+    renderFactorySlot,
+    openWorkspace
+  } = props;
+  const session = useSession((value) => value);
+  const conversation = useConversation((value) => value);
+  const active = conversation.activeTargets.size > 0 || !session.blank && !session.awaitingFirstTurn || session.running;
+  const shellPhase = active ? "active" : session.promptAttempted ? "engaging" : "blank";
+  const summaryBlank = useSessions((state) => state.byId[sessionId]?.blank);
+  const settling = shellPhase === "blank" && session.openState === "loading" && summaryBlank !== true;
+  const hero = shellPhase === "blank" && (session.openState === "open" || summaryBlank === true);
+  const phase = settling ? "settling" : hero ? "hero" : "active";
+  return renderFactorySlot("conversation.content", {
+    variant: "embedded",
+    phase,
+    hero,
+    onWorkspaceSelected: openWorkspace
+  }, {
+    slots: { views: FixedChatConversationView }
+  });
+}
+
+// plugins/workbench-brand/src/client/chat/NativeChatDock.tsx
+var import_react19 = require("react");
+var import_react_dom2 = require("react-dom");
+var import_client = require("@deepseek-ai/dsh-client-ui-dockkit/client");
+var import_jsx_runtime22 = require("react/jsx-runtime");
+var useClientLayoutEffect = typeof window === "undefined" ? import_react19.useEffect : import_react19.useLayoutEffect;
+function errorText2(error2) {
+  if (error2 instanceof Error) return error2.message;
+  return String(error2 ?? "\u672A\u77E5\u9519\u8BEF");
+}
+function isFocusableElement(value) {
+  return value !== null && typeof value === "object" && typeof value.focus === "function" && typeof value.isConnected === "boolean";
+}
+function insideOfficialConversation(target2) {
+  if (target2 === null || typeof target2 !== "object") return false;
+  const candidate = target2;
+  if (typeof candidate.closest !== "function") return false;
   try {
-    const byId = sessions?.list?.getSnapshot?.()?.byId ?? {};
-    for (const entry of Object.values(byId)) {
-      if (typeof entry?.id === "string" && entry.id.length > 0 && (entry.retainedBy?.mainView ?? 0) > 0) {
-        return { kind: "session", sessionId: entry.id };
+    return candidate.closest("[data-conversation-content]") !== null;
+  } catch {
+    return false;
+  }
+}
+var FLOAT_RECT_STORAGE_KEY = "no996.chat.floatRect.v1";
+var FLOAT_COMFORT_MIN = {
+  width: Math.max(380, import_client.FLOAT_MIN_SIZE.width),
+  height: Math.max(420, import_client.FLOAT_MIN_SIZE.height)
+};
+var FLOAT_RESIZE_HANDLES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
+function readSavedFloatRect() {
+  try {
+    const raw = localStorage.getItem(FLOAT_RECT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed.x === "number" && typeof parsed.y === "number" && typeof parsed.width === "number" && typeof parsed.height === "number" && parsed.width >= FLOAT_COMFORT_MIN.width && parsed.height >= FLOAT_COMFORT_MIN.height) {
+      return { x: parsed.x, y: parsed.y, width: parsed.width, height: parsed.height };
+    }
+  } catch {
+  }
+  return null;
+}
+function saveFloatRect(rect) {
+  try {
+    localStorage.setItem(FLOAT_RECT_STORAGE_KEY, JSON.stringify(rect));
+  } catch {
+  }
+}
+var IDLE_PENDING = { phase: "idle", presentation: "dock", message: "" };
+function ChatDockOverlay({
+  controller,
+  SessionProvider,
+  renderSlot,
+  getPending,
+  subscribePending,
+  dismissPending,
+  retryPending,
+  openMainFallback
+}) {
+  const state = (0, import_react19.useSyncExternalStore)(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  const pending = (0, import_react19.useSyncExternalStore)(
+    subscribePending ?? (() => () => {
+    }),
+    getPending ?? (() => IDLE_PENDING),
+    getPending ?? (() => IDLE_PENDING)
+  );
+  const panelRef = (0, import_react19.useRef)(null);
+  const openerRef = (0, import_react19.useRef)(null);
+  const lastFocusedInsideRef = (0, import_react19.useRef)(null);
+  const focusKeyRef = (0, import_react19.useRef)("");
+  const draggedRef = (0, import_react19.useRef)(null);
+  const [dragging, setDragging] = (0, import_react19.useState)(false);
+  const [resizing, setResizing] = (0, import_react19.useState)(false);
+  const [activeTab, setActiveTab] = (0, import_react19.useState)("chat");
+  const [customDockWidth, setCustomDockWidth] = (0, import_react19.useState)(null);
+  const [savedFloat, setSavedFloat] = (0, import_react19.useState)(() => readSavedFloatRect());
+  const floatResizeRef = (0, import_react19.useRef)(null);
+  const resizeStartRef = (0, import_react19.useRef)(null);
+  const [retained, setRetained] = (0, import_react19.useState)(null);
+  const [retainError, setRetainError] = (0, import_react19.useState)(null);
+  const visibleTarget = state.mainActive ? void 0 : state.target;
+  const targetKey = visibleTarget === void 0 ? "" : chatTargetKey(visibleTarget);
+  const targetRef = (0, import_react19.useRef)(visibleTarget);
+  targetRef.current = visibleTarget;
+  const pendingOpen = !state.mainActive && pending.phase !== "idle";
+  const open = state.mode !== "closed" && targetKey !== "" || pendingOpen;
+  useClientLayoutEffect(() => {
+    const sync = () => {
+      controller.syncViewport(window.innerWidth, window.innerHeight);
+    };
+    sync();
+    window.addEventListener("resize", sync);
+    return () => {
+      window.removeEventListener("resize", sync);
+    };
+  }, [controller]);
+  useClientLayoutEffect(() => {
+    if (targetKey === "") {
+      setRetained((current) => current === null ? current : null);
+      setRetainError((current) => current === null ? current : null);
+      draggedRef.current = null;
+      if (dragging) setDragging(false);
+      return void 0;
+    }
+    const target2 = targetRef.current;
+    if (target2 === void 0) return void 0;
+    let reference;
+    try {
+      reference = controller.retainTarget(target2);
+    } catch (error2) {
+      setRetained((current) => current === null ? current : null);
+      setRetainError((current) => current === errorText2(error2) ? current : errorText2(error2));
+      return void 0;
+    }
+    let cancelled = false;
+    setRetainError((current) => current === null ? current : null);
+    setRetained((current) => current?.key === targetKey && current.reference === reference ? current : { key: targetKey, reference });
+    Promise.resolve(reference.ready).catch((error2) => {
+      if (cancelled) return;
+      setRetainError(errorText2(error2));
+    });
+    return () => {
+      cancelled = true;
+      setRetained((current) => current?.reference === reference ? null : current);
+      try {
+        reference.release();
+      } catch (error2) {
+        console.error("[no996-chat] release Session reference failed:", errorText2(error2));
+      }
+    };
+  }, [controller, targetKey]);
+  useClientLayoutEffect(() => {
+    const currentKey = open ? targetKey : "";
+    if (currentKey !== "" && focusKeyRef.current !== currentKey) {
+      focusKeyRef.current = currentKey;
+      const panel = panelRef.current;
+      if (panel !== null) {
+        const stored = controller.getOpener();
+        if (isFocusableElement(stored) && !panel.contains(stored)) openerRef.current = stored;
+        else if (typeof document !== "undefined") {
+          const active = document.activeElement;
+          if (isFocusableElement(active) && !panel.contains(active)) openerRef.current = active;
+        }
+        const previous = lastFocusedInsideRef.current;
+        if (isFocusableElement(previous) && previous.isConnected && panel.contains(previous)) {
+          previous.focus({ preventScroll: true });
+        } else {
+          panel.focus({ preventScroll: true });
+        }
+      }
+    } else if (currentKey === "") {
+      const wasFocused = focusKeyRef.current !== "";
+      focusKeyRef.current = "";
+      if (!wasFocused) return;
+      if (state.mainActive || state.target === void 0) return;
+      const panel = panelRef.current;
+      const active = typeof document === "undefined" ? null : document.activeElement;
+      const focusLeft = active === null || active === document.body || panel !== null && panel.contains(active);
+      if (!focusLeft) return;
+      const opener = openerRef.current;
+      if (isFocusableElement(opener) && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
+    }
+  }, [controller, open, state.mainActive, state.target, targetKey]);
+  (0, import_react19.useEffect)(() => {
+    if (state.mode !== "float" || state.narrow) {
+      draggedRef.current = null;
+      if (dragging) setDragging(false);
+    }
+  }, [state.mode, state.narrow, dragging]);
+  (0, import_react19.useEffect)(() => () => {
+    draggedRef.current = null;
+  }, []);
+  const effectivePresentation = pendingOpen ? pending.presentation : state.mode === "float" ? "float" : "dock";
+  const geometry = chatPanelGeometry({
+    ...state,
+    mode: effectivePresentation,
+    lastPresentation: effectivePresentation
+  });
+  const fullscreen = geometry.fullscreen;
+  const effectiveDockWidth = customDockWidth ?? geometry.width;
+  const dockActive = open && !fullscreen && !state.mainActive && geometry.presentation === "dock";
+  useClientLayoutEffect(() => {
+    if (typeof document === "undefined") return void 0;
+    const root2 = document.documentElement;
+    root2.style.setProperty("--no996-split-width", dockActive ? `${effectiveDockWidth}px` : "0px");
+    if (dockActive) root2.dataset.no996SplitOpen = "true";
+    else delete root2.dataset.no996SplitOpen;
+    return () => {
+      root2.style.setProperty("--no996-split-width", "0px");
+      delete root2.dataset.no996SplitOpen;
+    };
+  }, [dockActive, effectiveDockWidth]);
+  if (visibleTarget === void 0 && !pendingOpen) return null;
+  const vw = typeof window === "undefined" ? 1280 : window.innerWidth;
+  const vh = typeof window === "undefined" ? 800 : window.innerHeight;
+  const floatRect = savedFloat ? {
+    width: Math.min(Math.max(FLOAT_COMFORT_MIN.width, savedFloat.width), Math.max(FLOAT_COMFORT_MIN.width, vw - 24)),
+    height: Math.min(Math.max(FLOAT_COMFORT_MIN.height, savedFloat.height), Math.max(FLOAT_COMFORT_MIN.height, vh - 56)),
+    x: Math.max(8, Math.min(savedFloat.x, Math.max(8, vw - Math.min(savedFloat.width, vw - 24) - 8))),
+    y: Math.max(42, Math.min(savedFloat.y, Math.max(42, vh - Math.min(savedFloat.height, vh - 56) - 8)))
+  } : {
+    width: Math.min(Math.max(460, geometry.width), Math.max(FLOAT_COMFORT_MIN.width, vw - 48)),
+    height: Math.min(Math.max(580, geometry.height), Math.max(FLOAT_COMFORT_MIN.height, vh - 96)),
+    x: Math.max(12, Math.min(geometry.x, Math.max(12, vw - Math.max(460, geometry.width) - 16))),
+    y: Math.max(48, Math.min(geometry.y, Math.max(48, vh - Math.max(580, geometry.height) - 16)))
+  };
+  const panelStyle = fullscreen ? void 0 : geometry.presentation === "dock" ? {
+    position: "fixed",
+    top: 38,
+    right: 0,
+    bottom: 0,
+    width: `${effectiveDockWidth}px`
+  } : {
+    position: "fixed",
+    left: `${floatRect.x}px`,
+    top: `${floatRect.y}px`,
+    width: `${floatRect.width}px`,
+    height: `${floatRect.height}px`
+  };
+  const presentation = geometry.presentation;
+  const targetLabel = visibleTarget?.label;
+  const hiddenProps = open ? {} : { hidden: true, inert: "inert", "aria-hidden": "true" };
+  const onKeyDown2 = (event) => {
+    const decision = decideChatEscape({
+      key: event.key,
+      defaultPrevented: event.defaultPrevented,
+      isComposing: event.nativeEvent.isComposing === true,
+      insideOfficialConversation: insideOfficialConversation(event.target)
+    });
+    if (decision !== "close") return;
+    event.preventDefault();
+    event.stopPropagation();
+    controller.close();
+  };
+  const onFocusCapture = (event) => {
+    const target2 = event.target;
+    if (!insideOfficialConversation(target2)) return;
+    if (isFocusableElement(target2)) lastFocusedInsideRef.current = target2;
+  };
+  const endDrag = (event) => {
+    const drag = draggedRef.current;
+    if (drag === null) return;
+    if (event !== void 0 && event.pointerId !== drag.pointerId) return;
+    draggedRef.current = null;
+    setDragging(false);
+    const current = event?.currentTarget;
+    if (current !== void 0 && typeof current.hasPointerCapture === "function") {
+      try {
+        if (current.hasPointerCapture(drag.pointerId)) current.releasePointerCapture(drag.pointerId);
+      } catch {
+      }
+    }
+  };
+  const onDragPointerDown = (event) => {
+    if (state.mode !== "float" || state.narrow || event.button !== 0) return;
+    event.preventDefault();
+    const current = event.currentTarget;
+    try {
+      current.setPointerCapture(event.pointerId);
+    } catch {
+    }
+    draggedRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: floatRect.x,
+      originY: floatRect.y
+    };
+    setDragging(true);
+  };
+  const onDragPointerMove = (event) => {
+    const drag = draggedRef.current;
+    if (drag === null || drag.pointerId !== event.pointerId) return;
+    const nextX = Math.max(8, Math.min(drag.originX + (event.clientX - drag.startX), Math.max(8, window.innerWidth - floatRect.width - 8)));
+    const nextY = Math.max(42, Math.min(drag.originY + (event.clientY - drag.startY), Math.max(42, window.innerHeight - floatRect.height - 8)));
+    const next = { ...floatRect, x: nextX, y: nextY };
+    setSavedFloat(next);
+    saveFloatRect(next);
+    controller.moveFloatTo(nextX, nextY);
+  };
+  const onDragKeyDown = (event) => {
+    if (state.mode !== "float" || state.narrow) return;
+    const step = event.shiftKey ? 48 : 16;
+    let dx = 0;
+    let dy = 0;
+    if (event.key === "ArrowLeft") dx = -step;
+    else if (event.key === "ArrowRight") dx = step;
+    else if (event.key === "ArrowUp") dy = -step;
+    else if (event.key === "ArrowDown") dy = step;
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+    controller.moveFloatBy(dx, dy);
+  };
+  const content = /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+    "div",
+    {
+      className: "no996-chat-layer",
+      "data-no996-chat-root": "",
+      "data-no996-chat-mode": state.mode,
+      children: /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
+        "section",
+        {
+          ref: panelRef,
+          className: "no996-chat-panel",
+          "data-no996-chat-panel": "",
+          "data-no996-chat-mode": state.mode,
+          "data-presentation": presentation,
+          "data-fullscreen": fullscreen ? "true" : "false",
+          "data-dragging": dragging ? "true" : void 0,
+          "data-resizing": resizing ? "true" : void 0,
+          role: "complementary",
+          "aria-label": "AI \u5BF9\u8BDD",
+          tabIndex: -1,
+          style: panelStyle,
+          onKeyDown: onKeyDown2,
+          onFocusCapture,
+          ...hiddenProps,
+          children: [
+            presentation === "float" && !fullscreen ? FLOAT_RESIZE_HANDLES.map((edge) => /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+              "div",
+              {
+                className: `no996-chat-floatEdge no996-chat-floatEdge--${edge}`,
+                "aria-hidden": "true",
+                onPointerDown: (event) => {
+                  if (event.button !== 0) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  floatResizeRef.current = {
+                    pointerId: event.pointerId,
+                    edge,
+                    startX: event.clientX,
+                    startY: event.clientY,
+                    origin: { ...floatRect }
+                  };
+                  setResizing(true);
+                },
+                onPointerMove: (event) => {
+                  const start = floatResizeRef.current;
+                  if (!start || start.pointerId !== event.pointerId) return;
+                  const next = (0, import_client.resizedRect)(
+                    start.origin,
+                    start.edge,
+                    event.clientX - start.startX,
+                    event.clientY - start.startY,
+                    { width: window.innerWidth, height: window.innerHeight },
+                    FLOAT_COMFORT_MIN
+                  );
+                  const clamped = {
+                    x: Math.max(8, next.x),
+                    y: Math.max(42, next.y),
+                    width: Math.max(FLOAT_COMFORT_MIN.width, Math.min(next.width, window.innerWidth - 16)),
+                    height: Math.max(FLOAT_COMFORT_MIN.height, Math.min(next.height, window.innerHeight - 50))
+                  };
+                  setSavedFloat(clamped);
+                  saveFloatRect(clamped);
+                },
+                onPointerUp: (event) => {
+                  const start = floatResizeRef.current;
+                  if (!start || start.pointerId !== event.pointerId) return;
+                  floatResizeRef.current = null;
+                  setResizing(false);
+                  try {
+                    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+                  } catch {
+                  }
+                },
+                onPointerCancel: () => {
+                  floatResizeRef.current = null;
+                  setResizing(false);
+                }
+              },
+              edge
+            )) : null,
+            presentation === "dock" && !fullscreen ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+              "div",
+              {
+                className: "no996-chat-resize",
+                role: "separator",
+                "aria-orientation": "vertical",
+                "aria-label": "\u8C03\u6574\u53F3\u4FA7\u5BF9\u8BDD\u5BBD\u5EA6",
+                onPointerDown: (event) => {
+                  if (event.button !== 0) return;
+                  event.preventDefault();
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  resizeStartRef.current = { pointerId: event.pointerId, startX: event.clientX, startWidth: effectiveDockWidth };
+                  setResizing(true);
+                },
+                onPointerMove: (event) => {
+                  const start = resizeStartRef.current;
+                  if (!start || start.pointerId !== event.pointerId) return;
+                  const next = Math.max(300, Math.min(Math.round(window.innerWidth * 0.65), start.startWidth + (start.startX - event.clientX)));
+                  setCustomDockWidth(next);
+                },
+                onPointerUp: (event) => {
+                  const start = resizeStartRef.current;
+                  if (!start || start.pointerId !== event.pointerId) return;
+                  resizeStartRef.current = null;
+                  setResizing(false);
+                  try {
+                    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+                  } catch {
+                  }
+                },
+                onPointerCancel: () => {
+                  resizeStartRef.current = null;
+                  setResizing(false);
+                }
+              }
+            ) : null,
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("header", { className: "no996-chat-chrome", "data-no996-chat-chrome": "", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "no996-chat-tablist", role: "tablist", "aria-label": "\u53F3\u4FA7\u9762\u677F\u9875\u7B7E", children: [
+                presentation === "float" && !state.narrow ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+                  "div",
+                  {
+                    className: "no996-chat-drag",
+                    "data-no996-chat-drag": "",
+                    role: "button",
+                    tabIndex: 0,
+                    "aria-label": "\u62D6\u52A8\u6D6E\u7A97\uFF08\u65B9\u5411\u952E\u79FB\u52A8\uFF0CShift \u52A0\u901F\uFF09",
+                    title: "\u62D6\u52A8\u6D6E\u7A97",
+                    onPointerDown: onDragPointerDown,
+                    onPointerMove: onDragPointerMove,
+                    onPointerUp: endDrag,
+                    onPointerCancel: endDrag,
+                    onLostPointerCapture: (event) => {
+                      endDrag(event);
+                    },
+                    onKeyDown: onDragKeyDown,
+                    children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { "aria-hidden": "true", children: "\u283F" })
+                  }
+                ) : null,
+                /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
+                  "button",
+                  {
+                    type: "button",
+                    role: "tab",
+                    "aria-selected": activeTab === "guide",
+                    className: `no996-chat-tab${activeTab === "guide" ? " is-active" : ""}`,
+                    onClick: () => setActiveTab("guide"),
+                    children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Compass, { size: 13, strokeWidth: 1.8, "aria-hidden": "true" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { children: "\u5F00\u59CB" })
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
+                  "button",
+                  {
+                    type: "button",
+                    role: "tab",
+                    "aria-selected": activeTab === "chat",
+                    className: `no996-chat-tab${activeTab === "chat" ? " is-active" : ""}`,
+                    onClick: () => setActiveTab("chat"),
+                    children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(MessageSquare, { size: 13, strokeWidth: 1.8, "aria-hidden": "true" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { children: targetLabel ?? "AI \u5BF9\u8BDD" })
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "no996-chat-iconBtn",
+                    "aria-label": "\u65B0\u5EFA\u5BF9\u8BDD\u9875\u7B7E",
+                    title: "\u65B0\u5EFA\u5BF9\u8BDD",
+                    onClick: () => {
+                      setActiveTab("chat");
+                      retryPending?.();
+                    },
+                    children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Plus, { size: 14, strokeWidth: 1.8, "aria-hidden": "true" })
+                  }
+                )
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "no996-chat-actions", children: [
+                !state.narrow ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "no996-chat-iconBtn",
+                    "data-no996-chat-action": "toggle-presentation",
+                    "aria-label": presentation === "float" ? "\u8D34\u56DE\u53F3\u680F" : "\u5207\u6362\u4E3A\u60AC\u6D6E\u7A97",
+                    title: presentation === "float" ? "\u8D34\u56DE\u53F3\u680F" : "\u5207\u6362\u4E3A\u60AC\u6D6E\u7A97",
+                    onClick: () => {
+                      controller.setPresentation(presentation === "float" ? "dock" : "float");
+                    },
+                    children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Columns2, { size: 14, strokeWidth: 1.75, "aria-hidden": "true" })
+                  }
+                ) : null,
+                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "no996-chat-iconBtn",
+                    "data-no996-chat-action": "restore-main",
+                    "aria-label": "\u5728\u4E3B\u5BF9\u8BDD\u4E2D\u6253\u5F00",
+                    title: "\u5728\u4E3B\u5BF9\u8BDD\u4E2D\u6253\u5F00",
+                    onClick: () => {
+                      controller.restoreMain();
+                    },
+                    children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Maximize2, { size: 13, strokeWidth: 1.75, "aria-hidden": "true" })
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "no996-chat-iconBtn",
+                    "data-no996-chat-action": "close",
+                    "aria-label": "\u6536\u8D77\u53F3\u680F",
+                    title: "\u6536\u8D77\u53F3\u680F",
+                    onClick: () => {
+                      if (pendingOpen) dismissPending?.();
+                      else controller.close();
+                    },
+                    children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(PanelRightClose, { size: 14, strokeWidth: 1.75, "aria-hidden": "true" })
+                  }
+                )
+              ] })
+            ] }),
+            retainError !== null ? /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "no996-chat-error", role: "alert", "data-no996-chat-error": "", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("span", { className: "no996-chat-error__text", children: [
+                "\u4F1A\u8BDD\u6682\u65F6\u65E0\u6CD5\u6253\u5F00\uFF1A",
+                retainError
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
+                "button",
+                {
+                  type: "button",
+                  className: "no996-chat-btn",
+                  onClick: () => {
+                    controller.restoreMain();
+                  },
+                  children: "\u6253\u5F00\u5B98\u65B9\u4E3B\u5BF9\u8BDD"
+                }
+              )
+            ] }) : null,
+            /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "no996-chat-body", "data-no996-chat-body": "", children: activeTab === "guide" ? /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "no996-chat-guide", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("div", { className: "no996-chat-guideHero", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Compass, { size: 52, strokeWidth: 1.35 }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
+                "button",
+                {
+                  type: "button",
+                  className: "no996-chat-guideEntry",
+                  onClick: () => {
+                    setActiveTab("chat");
+                    retryPending?.();
+                  },
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "no996-chat-guideIcon", style: { color: "var(--dsw-alias-brand-primary, #ff6400)" }, children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(MessageSquare, { size: 22, strokeWidth: 1.7, "aria-hidden": "true" }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("span", { className: "no996-chat-guideText", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "no996-chat-guideTitle", children: "\u65B0\u5EFA\u5BF9\u8BDD" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "no996-chat-guideDesc", children: "\u5728\u5F53\u524D\u53F3\u680F\u5F00\u542F\u65B0\u7684\u5B98\u65B9 AI \u4F1A\u8BDD" })
+                    ] })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)(
+                "button",
+                {
+                  type: "button",
+                  className: "no996-chat-guideEntry",
+                  onClick: () => setActiveTab("chat"),
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "no996-chat-guideIcon", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(LayoutGrid, { size: 20, strokeWidth: 1.7, "aria-hidden": "true" }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("span", { className: "no996-chat-guideText", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "no996-chat-guideTitle", children: "\u56DE\u5230\u5F53\u524D\u5BF9\u8BDD" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "no996-chat-guideDesc", children: "\u7EE7\u7EED\u4F7F\u7528\u672C\u680F\u5DF2\u6302\u8F7D\u7684\u5B98\u65B9\u5BF9\u8BDD" })
+                    ] })
+                  ]
+                }
+              )
+            ] }) : pendingOpen ? pending.phase === "error" ? /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "no996-chat-error", role: "alert", "data-no996-chat-error": "", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "no996-chat-error__text", children: pending.message || "\u672A\u80FD\u521B\u5EFA\u5B98\u65B9\u4F1A\u8BDD" }),
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "no996-chat-error__actions", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("button", { type: "button", className: "no996-chat-btn", onClick: () => retryPending?.(), children: "\u91CD\u8BD5" }),
+                /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("button", { type: "button", className: "no996-chat-btn", onClick: () => openMainFallback?.(), children: "\u524D\u5F80\u4E3B\u5BF9\u8BDD" })
+              ] })
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "no996-chat-loading", role: "status", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "no996-chat-loading__dot", "aria-hidden": "true" }),
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { children: pending.message || "\u6B63\u5728\u51C6\u5907\u5B98\u65B9\u5BF9\u8BDD\u4F1A\u8BDD\u2026" })
+            ] }) : retained !== null && retained.key === targetKey ? /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(SessionProvider, { session: retained.reference, children: renderSlot("no996.chat.host", {}) }) : retainError === null ? /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "no996-chat-loading", role: "status", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "no996-chat-loading__dot", "aria-hidden": "true" }),
+              /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { children: "\u6B63\u5728\u8FDE\u63A5\u5B98\u65B9\u4F1A\u8BDD\u2026" })
+            ] }) : null })
+          ]
+        }
+      )
+    }
+  );
+  if (typeof document === "undefined" || document.body === null) return content;
+  return (0, import_react_dom2.createPortal)(content, document.body);
+}
+
+// plugins/workbench-brand/src/client/chat/register.ts
+var CHAT_HOST_SLOT = "no996.chat.host";
+var OVERLAY_ID = "no996-native-chat-dock";
+var SUBAGENT_CHAT_PREFIX = "dsh-resource://subagentchat/session/";
+var SPLIT_CHAT_EVENT = "no996:split-chat";
+function resolveBestSessionId(ctx) {
+  const activePanelId = ctx?.layout?.panelInfo?.getSnapshot?.()?.activePanelId ?? null;
+  const byId = ctx?.sessions?.list?.getSnapshot?.()?.byId ?? {};
+  const entries = Object.values(byId);
+  const exists = (id) => typeof id === "string" && id.length > 0 && id in byId ? id : void 0;
+  if (typeof activePanelId === "string" && activePanelId.length > 0) {
+    try {
+      const direct = exists(localStorage.getItem(`no996:studio:session:${activePanelId}`));
+      if (direct) return direct;
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith("no996:studio:session:") && key.endsWith(`:${activePanelId}`)) {
+          const found = exists(localStorage.getItem(key));
+          if (found) return found;
+        }
+      }
+    } catch {
+    }
+  }
+  const main = entries.find((e) => typeof e?.id === "string" && e.id.length > 0 && (e.retainedBy?.mainView ?? 0) > 0);
+  if (main?.id) return main.id;
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith("no996:team:root:")) {
+        const found = exists(localStorage.getItem(key));
+        if (found) return found;
       }
     }
   } catch {
   }
-  return void 0;
+  return entries.find((e) => typeof e?.id === "string" && e.id.length > 0)?.id;
+}
+async function createOfficialSession() {
+  try {
+    const rpcId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `rpc-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const res = await fetch("/api/session/create", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: JSON.stringify({
+        type: "client-request",
+        rpcId,
+        method: "session/create",
+        payload: { args: { request: {} } }
+      })
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      return { error: `\u521B\u5EFA\u4F1A\u8BDD\u5931\u8D25\uFF08HTTP ${res.status}\uFF09` };
+    }
+    if (body?.result?.ok !== true) {
+      const msg = body?.result?.error?.message;
+      return { error: typeof msg === "string" && msg.trim() ? msg.trim() : "\u5B98\u65B9\u4F1A\u8BDD\u670D\u52A1\u62D2\u7EDD\u4E86\u521B\u5EFA\u8BF7\u6C42" };
+    }
+    const sessionId = body?.result?.value?.sessionId;
+    if (typeof sessionId === "string" && sessionId.length > 0) return { sessionId };
+    return { error: "\u5B98\u65B9\u4F1A\u8BDD\u670D\u52A1\u672A\u8FD4\u56DE\u6709\u6548\u7684 sessionId" };
+  } catch (error2) {
+    return { error: error2 instanceof Error ? error2.message : "\u7F51\u7EDC\u5F02\u5E38\uFF0C\u672A\u80FD\u521B\u5EFA\u4F1A\u8BDD" };
+  }
 }
 function registerNativeChat(ctx) {
-  const listeners = /* @__PURE__ */ new Set();
-  let lastTarget;
-  let lastPresentation = "float";
-  let disposed = false;
-  const emit = () => {
-    for (const listener of listeners) {
+  const controller = new NativeChatDockController({
+    sessions: ctx.sessions,
+    layout: ctx.layout,
+    uiWorkspace: ctx.uiWorkspace,
+    ...typeof window === "undefined" ? {} : {
+      initialViewport: { width: window.innerWidth, height: window.innerHeight }
+    },
+    ...typeof document === "undefined" ? {} : {
+      getActiveElement: () => document.activeElement
+    }
+  });
+  let pending = { phase: "idle", presentation: "dock", message: "" };
+  const pendingListeners = /* @__PURE__ */ new Set();
+  const setPending = (next) => {
+    pending = next;
+    for (const listener of pendingListeners) {
       try {
         listener();
       } catch {
       }
     }
   };
-  const getSidebarRight = () => (typeof ctx?.get === "function" ? ctx.get("sidebarRight") : void 0) ?? ctx?.sidebarRight;
-  const getSnapshot = () => {
-    const sr = getSidebarRight();
-    let expanded = false;
-    try {
-      expanded = Boolean(sr?.isExpanded?.());
-    } catch {
-      expanded = false;
-    }
-    const activePanelId = ctx?.layout?.panelInfo?.getSnapshot?.()?.activePanelId ?? null;
-    const base = createChatDockState({
-      mainActive: activePanelId === null
-    });
-    return {
-      ...base,
-      mode: expanded ? lastPresentation : "closed",
-      lastPresentation,
-      ...lastTarget ? { target: lastTarget } : {}
+  const dismissPending = () => setPending({ phase: "idle", presentation: pending.presentation, message: "" });
+  ctx.effect(() => {
+    if (typeof document === "undefined") return void 0;
+    const style = document.createElement("style");
+    style.dataset.no996ChatDock = "";
+    style.textContent = chat_dock_default;
+    document.head.appendChild(style);
+    return () => {
+      style.remove();
     };
+  }, "no996-workbench-brand: chat dock styles");
+  const getSidebarRight = () => (typeof ctx?.get === "function" ? ctx.get("sidebarRight") : void 0) ?? ctx?.sidebarRight;
+  const isMainActive = () => (ctx?.layout?.panelInfo?.getSnapshot?.()?.activePanelId ?? null) === null;
+  const createAndOpen = (presentation) => {
+    setPending({ phase: "creating", presentation, message: "\u6B63\u5728\u51C6\u5907\u5B98\u65B9\u5BF9\u8BDD\u4F1A\u8BDD\u2026" });
+    void createOfficialSession().then(({ sessionId, error: error2 }) => {
+      if (sessionId) {
+        setPending({ phase: "idle", presentation, message: "" });
+        controller.open({ target: sessionId, presentation });
+        return;
+      }
+      setPending({ phase: "error", presentation, message: error2 ?? "\u672A\u80FD\u521B\u5EFA\u5B98\u65B9\u4F1A\u8BDD" });
+    });
   };
-  const openTarget = (options = {}) => {
-    if (disposed) return;
-    const explicit = options.target === void 0 ? void 0 : normalizeChatDockTarget(options.target);
-    if (options.target !== void 0 && explicit === void 0) return;
-    const target2 = explicit ?? resolveCurrentMainTarget(ctx?.sessions);
-    if (!target2) {
-      lastTarget = void 0;
-      emit();
-      return;
-    }
-    lastTarget = target2;
-    const presentation = options.presentation === "dock" ? "dock" : "float";
-    lastPresentation = presentation;
-    const sr = getSidebarRight();
-    if (typeof sr?.openResource === "function" && (!sr.mounted || sr.mounted.getSnapshot() !== void 0)) {
-      const address = buildSidebarChatAddress(target2, (id) => ctx.sessions?.subagentAddress?.(id));
-      sr.openResource(address, {
-        kind: "subagentchat",
-        destination: presentation === "float" ? "float" : "sidebar"
-      });
-      emit();
-      return;
-    }
-    if (typeof ctx?.uiWorkspace?.openSession === "function") {
-      ctx.uiWorkspace.openSession(officialTarget(target2, (id) => ctx.sessions?.subagentAddress?.(id)));
-      emit();
-      return;
-    }
-    ctx?.layout?.selectPanel?.(null);
-    emit();
-  };
-  const close = () => {
-    if (disposed) return;
-    const sr = getSidebarRight();
-    try {
-      if (sr?.isExpanded?.()) sr.toggleExpanded?.();
-    } catch {
-    }
-    emit();
-  };
-  const toggle = (options = {}) => {
-    if (disposed) return;
-    const sr = getSidebarRight();
+  const openViaBestHost = (options = {}) => {
     const presentation = options.presentation === "float" ? "float" : "dock";
-    if (presentation === "dock" && !options.target && sr?.isExpanded?.()) {
-      close();
+    if (isMainActive()) {
+      const sr = getSidebarRight();
+      const targetId = typeof options.target === "string" ? options.target : options.target && typeof options.target === "object" && "sessionId" in options.target ? String(options.target.sessionId) : resolveBestSessionId(ctx);
+      if (targetId && typeof sr?.openResource === "function" && sr.mounted?.getSnapshot?.() !== void 0) {
+        sr.openResource(`${SUBAGENT_CHAT_PREFIX}${encodeURIComponent(targetId)}`, {
+          kind: "subagentchat",
+          destination: presentation === "float" ? "float" : "sidebar"
+        });
+        return;
+      }
+    }
+    const fallbackTarget = options.target ?? resolveBestSessionId(ctx);
+    if (!fallbackTarget) {
+      createAndOpen(presentation);
       return;
     }
-    openTarget(options);
+    setPending({ phase: "idle", presentation, message: "" });
+    controller.open({ target: fallbackTarget, presentation });
   };
-  const setPresentation = (presentation) => {
-    if (disposed) return;
-    if (presentation !== "dock" && presentation !== "float") return;
-    lastPresentation = presentation;
-    if (lastTarget) openTarget({ target: lastTarget, presentation });
-    else emit();
-  };
-  const restoreMain = () => {
-    if (disposed) return;
-    const target2 = lastTarget ?? resolveCurrentMainTarget(ctx?.sessions);
-    if (target2 && typeof ctx?.uiWorkspace?.openSession === "function") {
-      ctx.uiWorkspace.openSession(officialTarget(target2, (id) => ctx.sessions?.subagentAddress?.(id)));
-    } else {
-      ctx?.layout?.selectPanel?.(null);
+  const toggleViaBestHost = (presentation = "dock") => {
+    if (isMainActive()) {
+      const sr = getSidebarRight();
+      if (sr && sr.mounted?.getSnapshot?.() !== void 0) {
+        if (sr.isExpanded?.()) sr.toggleExpanded?.();
+        else openViaBestHost({ presentation });
+        return;
+      }
     }
-    emit();
+    if (pending.phase !== "idle") {
+      dismissPending();
+      return;
+    }
+    if (controller.getSnapshot().mode !== "closed") {
+      controller.close();
+      return;
+    }
+    openViaBestHost({ presentation });
   };
-  const handle = {
-    open: openTarget,
-    close,
-    toggle,
-    setPresentation,
-    restoreMain,
-    getSnapshot,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
+  ctx.effect(() => ctx.slots.inject("shell.overlay", function* () {
+    yield ctx.slots.register({
+      name: "shell.overlay",
+      id: OVERLAY_ID,
+      order: 60,
+      children: {
+        [CHAT_HOST_SLOT]: {
+          kind: "single",
+          scope: "session",
+          inject: {
+            openWorkspace: (workspaceId) => ctx.uiWorkspace?.openWorkspace?.(workspaceId)
+          }
+        }
+      },
+      inject: () => ({
+        controller,
+        getPending: () => pending,
+        subscribePending: (listener) => {
+          pendingListeners.add(listener);
+          return () => {
+            pendingListeners.delete(listener);
+          };
+        },
+        dismissPending,
+        retryPending: () => createAndOpen(pending.presentation),
+        openMainFallback: () => {
+          dismissPending();
+          ctx?.layout?.selectPanel?.(null);
+        }
+      })
+    }, ChatDockOverlay);
+    yield ctx.slots.inject(CHAT_HOST_SLOT, () => ctx.slots.register({
+      name: CHAT_HOST_SLOT
+    }, ChatConversationHost));
+  }), "no996-workbench-brand: native chat dock overlay");
+  ctx.effect(() => {
+    const sub = ctx?.layout?.panelInfo?.subscribe?.(() => {
+      if (isMainActive()) {
+        dismissPending();
+        if (controller.getSnapshot().mode !== "closed") controller.close();
+      }
+    });
+    return () => {
+      if (typeof sub === "function") sub();
+    };
+  }, "no996-workbench-brand: collapse dock on main conversation");
+  ctx.effect(() => {
+    if (typeof window === "undefined") return void 0;
+    const onSplitChat = (event) => {
+      const detail = event.detail;
+      const action = detail?.action ?? "toggle";
+      if (action === "toggle") {
+        toggleViaBestHost("dock");
+        return;
+      }
+      if (action === "new") {
+        createAndOpen("dock");
+        return;
+      }
+      openViaBestHost({ presentation: action === "float" ? "float" : "dock" });
+    };
+    window.addEventListener(SPLIT_CHAT_EVENT, onSplitChat);
+    return () => {
+      window.removeEventListener(SPLIT_CHAT_EVENT, onSplitChat);
+    };
+  }, "no996-workbench-brand: global split chat listener");
+  return {
+    open: (options) => openViaBestHost(options),
+    close: () => {
+      dismissPending();
+      controller.close();
     },
-    dispose() {
-      disposed = true;
-      listeners.clear();
+    toggle: (options) => toggleViaBestHost(options?.presentation ?? "dock"),
+    setPresentation: (presentation) => controller.setPresentation(presentation),
+    restoreMain: () => {
+      dismissPending();
+      controller.restoreMain();
+    },
+    getSnapshot: () => controller.getSnapshot(),
+    subscribe: (listener) => controller.subscribe(listener),
+    dispose: () => {
+      dismissPending();
+      controller.dispose();
     }
   };
-  ctx.effect(() => () => handle.dispose(), "no996-workbench-brand: official sidebarRight chat handle");
-  return handle;
 }
 
 // plugins/workbench-brand/src/client/chat/useNativeChatDock.ts
-var import_react19 = require("react");
-
-// plugins/workbench-brand/src/client/chat/ConversationHost.tsx
-var import_jsx_runtime21 = require("react/jsx-runtime");
-
-// plugins/workbench-brand/src/client/chat/NativeChatDock.tsx
 var import_react20 = require("react");
-var import_react_dom2 = require("react-dom");
-var import_jsx_runtime22 = require("react/jsx-runtime");
 
 // plugins/workbench-brand/src/client/studios/presets.ts
 var CONTENT_CREATION_PRESET = {
@@ -40967,7 +42598,7 @@ async function copyTextToClipboard(text3, deps) {
 var import_react21 = require("react");
 
 // plugins/workbench-brand/src/client/studios/studios.css
-var studios_default = '/* \u521B\u4F5C\u5DE5\u5177\u9875\u9762\u6A21\u5757\uFF1A\u6240\u6709\u9009\u62E9\u5668\u9650\u5B9A\u5728 .no996-studio \u6839\u4E0B\uFF0C\u7531 StudioFrame/Host \u6309\u9700\u6CE8\u5165\u4E0E\u5378\u8F7D\u3002 */\n\n.no996-studio-host {\n  box-sizing: border-box;\n  flex: 1 1 auto;\n  min-width: 0;\n  min-height: 0;\n  width: 100%;\n  height: 100%;\n  overflow-y: auto;\n  overflow-x: hidden;\n  background: var(--dsw-alias-bg-base);\n}\n\n.no996-studio {\n  --st-card: var(--dsw-alias-bg-layer-1, #fffdfb);\n  --st-card-soft: var(--dsw-alias-bg-layer-2, #f7f3ef);\n  --st-input: var(--dsw-alias-bg-layer-1, #fffefd);\n  --st-border: var(--dsw-alias-border-l1, #e6ddd5);\n  --st-border-strong: color-mix(in srgb, var(--st-border) 62%, var(--dsw-alias-label-primary, #241f1b) 38%);\n  --st-text: var(--dsw-alias-label-primary, #241f1b);\n  --st-muted: var(--dsw-alias-label-secondary, #615a53);\n  --st-faint: var(--dsw-alias-label-tertiary, #847b72);\n  --st-accent: var(--dsw-alias-brand-primary, #c44812);\n  --st-accent-hover: var(--dsw-alias-button-primary-hover, #a63a0d);\n  --st-accent-ink: #fff;\n  --st-accent-soft: color-mix(in srgb, var(--st-accent) 10%, transparent);\n  --st-ok-bg: #edf7f0;\n  --st-ok-border: #b9dfc5;\n  --st-ok-text: #1b6542;\n  --st-warn-bg: #fff5e6;\n  --st-warn-border: #f0d29b;\n  --st-warn-text: #7a4a00;\n  --st-danger-bg: #fff1ef;\n  --st-danger-border: #f1c0b6;\n  --st-danger-text: #9c2f1c;\n  --st-focus: var(--dsw-alias-brand-primary, #c44812);\n  width: 100%;\n  max-width: 1180px;\n  margin: 0 auto;\n  padding: 20px 22px 28px;\n  box-sizing: border-box;\n  color: var(--st-text);\n  font-size: 13.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n  text-align: left;\n}\n\n.no996-studio *,\n.no996-studio *::before,\n.no996-studio *::after {\n  box-sizing: border-box;\n}\n\n.no996-studio button {\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n}\n\n.no996-studio button:disabled {\n  cursor: not-allowed;\n  opacity: .55;\n}\n\n.no996-studio button:focus-visible,\n.no996-studio [tabindex]:focus-visible {\n  outline: none;\n  box-shadow: 0 0 0 1.5px var(--dsw-alias-border-l2, rgba(9, 9, 11, 0.2));\n}\n\n.no996-studio input:focus,\n.no996-studio input:focus-visible,\n.no996-studio textarea:focus,\n.no996-studio textarea:focus-visible,\n.no996-studio select:focus,\n.no996-studio select:focus-visible {\n  outline: none;\n  box-shadow: none;\n  border-color: var(--st-border-strong);\n}\n\n/* ---------- Header ---------- */\n.no996-studio__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px 18px;\n  flex-wrap: wrap;\n  margin-bottom: 14px;\n}\n\n.no996-studio__headMain {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  min-width: 0;\n  flex: 1 1 280px;\n}\n\n.no996-studio__icon {\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 42px;\n  height: 42px;\n  border-radius: 13px;\n  border: 1px solid var(--st-border);\n  background: linear-gradient(145deg, var(--st-accent-soft), transparent 75%), var(--st-card);\n  color: var(--st-accent);\n}\n\n.no996-studio__glyph {\n  display: block;\n}\n\n.no996-studio__eyebrow {\n  display: block;\n  margin-bottom: 2px;\n  font-size: 11px;\n  font-weight: 700;\n  letter-spacing: .05em;\n  color: var(--st-accent);\n}\n\n.no996-studio__title {\n  margin: 0 0 4px;\n  font-size: clamp(20px, 2.1vw, 25px);\n  line-height: 1.2;\n  letter-spacing: -.015em;\n  color: var(--st-text);\n}\n\n.no996-studio__sub {\n  margin: 0;\n  max-width: 760px;\n  font-size: 12.5px;\n  line-height: 1.6;\n  color: var(--st-muted);\n}\n\n.no996-studio__headSide {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: none;\n}\n\n.no996-studio__project {\n  display: inline-flex;\n  align-items: center;\n  max-width: 240px;\n  padding: 4px 9px;\n  border-radius: 999px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 11.5px;\n  line-height: 1.45;\n}\n\n.no996-studio__back {\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-card);\n  color: var(--st-text);\n  padding: 5px 11px;\n  font-size: 12px;\n  font-weight: 600;\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\n.no996-studio__back:hover {\n  border-color: var(--st-accent);\n}\n\n/* ---------- Connection banner ---------- */\n.no996-studio__conn {\n  display: flex;\n  align-items: flex-start;\n  gap: 9px;\n  padding: 9px 12px;\n  margin-bottom: 14px;\n  border-radius: 11px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  font-size: 12px;\n}\n\n.no996-studio__conn.is-connected {\n  border-color: var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n}\n\n.no996-studio__conn.is-disconnected {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__connDot {\n  flex: none;\n  width: 8px;\n  height: 8px;\n  margin-top: 6px;\n  border-radius: 50%;\n  background: currentColor;\n}\n\n.no996-studio__connText {\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n}\n\n.no996-studio__connTitle {\n  font-size: 12.5px;\n  font-weight: 700;\n}\n\n.no996-studio__connDetail {\n  font-size: 11.5px;\n  line-height: 1.55;\n  opacity: .92;\n}\n\n/* ---------- Layout + cards ---------- */\n.no996-studio__layout {\n  display: grid;\n  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);\n  gap: 16px;\n  align-items: start;\n}\n\n.no996-studio__card {\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 15px;\n  background: var(--st-card);\n  padding: 15px 15px 16px;\n  box-shadow: 0 5px 18px rgba(58, 38, 20, .04);\n}\n\n.no996-studio__cardHead {\n  margin-bottom: 11px;\n}\n\n.no996-studio__cardHead h2 {\n  margin: 0 0 3px;\n  font-size: 15px;\n  line-height: 1.3;\n  color: var(--st-text);\n}\n\n.no996-studio__cardHead p {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n/* ---------- Form ---------- */\n.no996-studio__form {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.no996-studio__field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.no996-studio__labelRow {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__label {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  font-weight: 700;\n  color: var(--st-text);\n}\n\n.no996-studio__req {\n  display: inline-flex;\n  align-items: center;\n  padding: 0 5px;\n  border-radius: 5px;\n  background: var(--st-accent-soft);\n  color: var(--st-accent);\n  font-size: 10px;\n  font-weight: 700;\n  line-height: 1.6;\n}\n\n.no996-studio__optional {\n  font-size: 10.5px;\n  font-weight: 500;\n  color: var(--st-faint);\n}\n\n.no996-studio__input,\n.no996-studio__textarea,\n.no996-studio__select {\n  width: 100%;\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-input);\n  color: var(--st-text);\n  padding: 8px 10px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 1.5;\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\n.no996-studio__textarea {\n  resize: vertical;\n  min-height: 68px;\n}\n\n.no996-studio__input::placeholder,\n.no996-studio__textarea::placeholder {\n  color: var(--st-faint);\n  opacity: .9;\n}\n\n.no996-studio__input:hover,\n.no996-studio__textarea:hover,\n.no996-studio__select:hover {\n  border-color: var(--st-border-strong);\n}\n\n.no996-studio__input[aria-invalid="true"],\n.no996-studio__textarea[aria-invalid="true"],\n.no996-studio__select[aria-invalid="true"] {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n}\n\n.no996-studio__hint {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n.no996-studio__fieldError {\n  margin: 0;\n  font-size: 11.5px;\n  font-weight: 600;\n  line-height: 1.5;\n  color: var(--st-danger-text);\n}\n\n.no996-studio__refChip {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n  padding: 5px 8px;\n  border-radius: 8px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  font-size: 11.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__chipBtn {\n  flex: none;\n  border: 1px solid var(--st-border);\n  border-radius: 7px;\n  background: var(--st-card);\n  padding: 2px 7px;\n  font-size: 11px;\n  color: var(--st-text);\n  transition: border-color .15s ease;\n}\n\n.no996-studio__chipBtn:hover {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__refSelect {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.no996-studio__secondary {\n  border-top: 1px dashed var(--st-border);\n  padding-top: 9px;\n  margin-top: 1px;\n}\n\n.no996-studio__disclosure {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-card-soft);\n  padding: 7px 10px;\n  font-size: 12px;\n  font-weight: 650;\n  text-align: left;\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\n.no996-studio__disclosure:hover {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__disclosureText {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.no996-studio__disclosureText small {\n  font-size: 10.5px;\n  font-weight: 500;\n  color: var(--st-faint);\n}\n\n.no996-studio__chev {\n  flex: none;\n  display: inline-grid;\n  place-items: center;\n  width: 16px;\n  height: 16px;\n  border-radius: 5px;\n  background: var(--st-card);\n  border: 1px solid var(--st-border);\n  font-size: 12px;\n  line-height: 1;\n  color: var(--st-muted);\n}\n\n.no996-studio__params {\n  display: flex;\n  flex-direction: column;\n  gap: 9px;\n  padding-top: 9px;\n}\n\n.no996-studio__params[hidden] {\n  display: none;\n}\n\n.no996-studio__paramGrid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n  gap: 9px;\n}\n\n.no996-studio__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  margin-top: 3px;\n}\n\n.no996-studio__btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  min-height: 36px;\n  padding: 7px 14px;\n  border-radius: 10px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card);\n  color: var(--st-text);\n  font-size: 12.5px;\n  font-weight: 650;\n  line-height: 1.3;\n  transition: border-color .15s ease, background-color .15s ease, color .15s ease;\n}\n\n.no996-studio__btn:hover:not(:disabled) {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__btn--primary {\n  border-color: var(--st-accent);\n  background: var(--st-accent);\n  color: var(--st-accent-ink);\n}\n\n.no996-studio__btn--primary:hover:not(:disabled) {\n  border-color: var(--st-accent-hover);\n  background: var(--st-accent-hover);\n}\n\n.no996-studio__btn--ghost {\n  background: transparent;\n}\n\n.no996-studio__btn--danger {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__btn--small {\n  min-height: 28px;\n  padding: 4px 9px;\n  font-size: 11.5px;\n  border-radius: 8px;\n}\n\n.no996-studio__spinner {\n  display: inline-block;\n  width: 12px;\n  height: 12px;\n  border-radius: 50%;\n  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);\n  border-top-color: currentColor;\n  animation: no996-studio-spin .8s linear infinite;\n}\n\n@keyframes no996-studio-spin {\n  to { transform: rotate(360deg); }\n}\n\n.no996-studio__alert {\n  margin: 2px 0 0;\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n  font-size: 11.5px;\n  font-weight: 600;\n  line-height: 1.55;\n}\n\n.no996-studio__statusLine {\n  min-height: 0;\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n.no996-studio__statusLine.is-done {\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n  font-weight: 600;\n}\n\n.no996-studio__statusLine.is-error {\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n  font-weight: 600;\n}\n\n.no996-studio__actionHint {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n/* ---------- Workspace ---------- */\n.no996-studio__workspace {\n  display: flex;\n  flex-direction: column;\n  gap: 11px;\n}\n\n.no996-studio__workspaceHead {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__chips {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__chip {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 7px;\n  border-radius: 6px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 10.5px;\n  line-height: 1.55;\n  white-space: nowrap;\n}\n\n.no996-studio__chip--warn {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__state {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 8px 11px;\n  border-radius: 10px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.no996-studio__state .no996-studio__spinner {\n  flex: none;\n  margin-top: 3px;\n}\n\n.no996-studio__state.is-disconnected {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__state.is-submitting {\n  border-color: color-mix(in srgb, var(--st-accent) 40%, var(--st-border));\n  background: var(--st-accent-soft);\n  color: var(--st-text);\n}\n\n.no996-studio__state.is-completed {\n  border-color: var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n}\n\n.no996-studio__state.is-failed,\n.no996-studio__state.is-timeout,\n.no996-studio__state.is-unavailable {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__state.is-accepted,\n.no996-studio__state.is-processing {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__notice {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 10px;\n  flex-wrap: wrap;\n  margin: 0;\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-text);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.no996-studio__noticeBtn {\n  flex: none;\n  border: 0;\n  background: transparent;\n  padding: 0 2px;\n  color: var(--st-accent);\n  font-size: 11px;\n  font-weight: 650;\n  text-decoration: underline;\n}\n\n.no996-studio__empty {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  padding: 16px 14px;\n  border-radius: 11px;\n  border: 1px dashed var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 12px;\n  line-height: 1.6;\n}\n\n.no996-studio__empty strong {\n  color: var(--st-text);\n  font-size: 12.5px;\n}\n\n.no996-studio__empty p {\n  margin: 0;\n}\n\n.no996-studio__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 9px;\n}\n\n.no996-studio__item {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  min-width: 0;\n  padding: 9px 10px 10px;\n  border-radius: 11px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n}\n\n.no996-studio__itemHead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__itemTitle {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  min-width: 0;\n  font-size: 11.5px;\n  font-weight: 700;\n  color: var(--st-text);\n}\n\n.no996-studio__origin {\n  display: inline-flex;\n  align-items: center;\n  padding: 0 5px;\n  border-radius: 5px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card);\n  color: var(--st-muted);\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.6;\n}\n\n.no996-studio__origin.is-execution {\n  border-color: color-mix(in srgb, var(--st-accent) 35%, var(--st-border));\n  color: var(--st-accent);\n}\n\n.no996-studio__itemActions {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__linkBtn {\n  border: 1px solid var(--st-border);\n  border-radius: 7px;\n  background: var(--st-card);\n  color: var(--st-text);\n  padding: 3px 8px;\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1.5;\n  transition: border-color .15s ease, background-color .15s ease, color .15s ease;\n}\n\n.no996-studio__linkBtn:hover:not(:disabled) {\n  border-color: var(--st-accent);\n  color: var(--st-accent);\n}\n\n.no996-studio__linkBtn--danger:hover:not(:disabled) {\n  border-color: var(--st-danger-border);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__itemText {\n  width: 100%;\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-input);\n  color: var(--st-text);\n  padding: 7px 9px;\n  font: inherit;\n  font-size: 12.5px;\n  line-height: 1.6;\n  resize: vertical;\n}\n\n.no996-studio__rewriteStrip {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.5;\n  color: var(--st-muted);\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__rewrite {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 10px 11px;\n  border-radius: 11px;\n  border: 1px solid color-mix(in srgb, var(--st-accent) 38%, var(--st-border));\n  background: var(--st-accent-soft);\n}\n\n.no996-studio__rewrite.is-error {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__rewriteHead {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__rewriteHead strong {\n  font-size: 12px;\n}\n\n.no996-studio__rewriteHead span {\n  font-size: 10.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__rewrite p {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.6;\n}\n\n.no996-studio__compare {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n  gap: 8px;\n}\n\n.no996-studio__compareCol {\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-card);\n  padding: 7px 9px;\n}\n\n.no996-studio__compareCol > span {\n  display: block;\n  margin-bottom: 3px;\n  font-size: 10px;\n  font-weight: 700;\n  letter-spacing: .04em;\n  color: var(--st-faint);\n}\n\n.no996-studio__compareText {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.no996-studio__rewriteActions {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__add {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  padding-top: 10px;\n  border-top: 1px dashed var(--st-border);\n}\n\n.no996-studio__addRow {\n  display: flex;\n  align-items: flex-end;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__addRow .no996-studio__field {\n  flex: 1 1 200px;\n}\n\n.no996-studio__addRow .no996-studio__btn {\n  flex: none;\n}\n\n.no996-studio__versions {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding-top: 10px;\n  border-top: 1px dashed var(--st-border);\n}\n\n.no996-studio__versionsHead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 7px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__versionsHeadText {\n  display: flex;\n  align-items: baseline;\n  gap: 6px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.no996-studio__versionsHeadText strong {\n  font-size: 12px;\n}\n\n.no996-studio__versionsHeadText span {\n  font-size: 10.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__versionList {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.no996-studio__version {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 7px 9px;\n  border-radius: 9px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n}\n\n.no996-studio__versionRow {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__versionMeta {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 0;\n}\n\n.no996-studio__versionMeta strong {\n  font-size: 12px;\n}\n\n.no996-studio__versionMeta span {\n  font-size: 10.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__versionActions {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__confirm {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px 9px;\n  border-radius: 9px;\n  border: 1px solid var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__confirm p {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  font-weight: 600;\n}\n\n.no996-studio__confirmActions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__copyFeedback {\n  margin: 0;\n  padding: 6px 9px;\n  border-radius: 8px;\n  border: 1px solid var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.no996-studio__copyFeedback.is-error {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n/* ---------- Placeholder ---------- */\n.no996-studio__placeholder {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 22px 20px;\n  border-radius: 15px;\n  border: 1px dashed var(--st-border);\n  background: var(--st-card);\n}\n\n.no996-studio__placeholderBadge {\n  display: inline-flex;\n  align-items: center;\n  padding: 3px 8px;\n  border-radius: 7px;\n  border: 1px solid var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n  font-size: 11px;\n  font-weight: 700;\n}\n\n.no996-studio__placeholder h2 {\n  margin: 0;\n  font-size: 17px;\n  line-height: 1.35;\n}\n\n.no996-studio__placeholder p {\n  margin: 0;\n  max-width: 680px;\n  font-size: 12.5px;\n  line-height: 1.65;\n  color: var(--st-muted);\n}\n\n/* ---------- Directory + missing ---------- */\n.no996-studio__directory {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n\n.no996-studio__group {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n}\n\n.no996-studio__groupTitle {\n  margin: 0;\n  font-size: 12px;\n  font-weight: 700;\n  letter-spacing: .03em;\n  color: var(--st-muted);\n}\n\n.no996-studio__pageList {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));\n  gap: 8px;\n}\n\n.no996-studio__pageEntry {\n  display: flex;\n  align-items: flex-start;\n  gap: 9px;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 12px;\n  background: var(--st-card);\n  padding: 9px 10px;\n  text-align: left;\n  color: var(--st-text);\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\nbutton.no996-studio__pageEntry:hover {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__pageEntryIcon {\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 30px;\n  height: 30px;\n  border-radius: 9px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-accent);\n}\n\n.no996-studio__pageEntryText {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n\n.no996-studio__pageEntryTitle {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  font-size: 12.5px;\n  font-weight: 700;\n}\n\n.no996-studio__pageEntrySummary {\n  font-size: 11px;\n  line-height: 1.5;\n  color: var(--st-muted);\n}\n\n.no996-studio__entryBadge {\n  flex: none;\n  align-self: flex-start;\n  display: inline-flex;\n  align-items: center;\n  padding: 1px 6px;\n  border-radius: 6px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 10px;\n  font-weight: 650;\n  line-height: 1.6;\n}\n\n.no996-studio__entryBadge.is-ready {\n  border-color: var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n}\n\n.no996-studio__entryBadge.is-planned {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__directoryFoot {\n  margin: 2px 0 0;\n  padding: 8px 11px;\n  border-radius: 10px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 11.5px;\n  line-height: 1.6;\n}\n\n.no996-studio__missing {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 18px;\n  border-radius: 14px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card);\n}\n\n.no996-studio__missing p {\n  margin: 0;\n  font-size: 12.5px;\n  color: var(--st-muted);\n}\n\n/* ---------- Screen-reader only ---------- */\n.no996-studio__srOnly {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n/* ---------- Dark theme explicit fallbacks ---------- */\nbody[data-ds-dark-theme] .no996-studio {\n  --st-card: #23262a;\n  --st-card-soft: #2b2f34;\n  --st-input: #1c1f23;\n  --st-border: #3d4248;\n  --st-text: #f0ede9;\n  --st-muted: #b9b2aa;\n  --st-faint: #948d85;\n  --st-accent: var(--dsw-alias-brand-primary, #ff8a4c);\n  --st-accent-hover: var(--dsw-alias-button-primary-hover, #ffa66e);\n  --st-accent-ink: #23140c;\n  --st-ok-bg: #173a2a;\n  --st-ok-border: #2c6047;\n  --st-ok-text: #b4efd0;\n  --st-warn-bg: #3b3120;\n  --st-warn-border: #67512a;\n  --st-warn-text: #f0d49a;\n  --st-danger-bg: #45211b;\n  --st-danger-border: #70372c;\n  --st-danger-text: #ffc2b5;\n  --st-focus: var(--dsw-alias-brand-primary, #ff8a4c);\n}\n\nbody[data-ds-dark-theme] .no996-studio__card,\nbody[data-ds-dark-theme] .no996-studio__placeholder,\nbody[data-ds-dark-theme] .no996-studio__missing,\nbody[data-ds-dark-theme] .no996-studio__pageEntry {\n  box-shadow: none;\n}\n\n/* ---------- Responsive ---------- */\n@media (max-width: 860px) {\n  .no996-studio {\n    padding: 16px 13px 22px;\n  }\n  .no996-studio__layout {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__compare {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__pageList {\n    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));\n  }\n}\n\n@media (max-width: 560px) {\n  .no996-studio {\n    padding: 12px 10px 18px;\n    font-size: 13px;\n  }\n  .no996-studio__title {\n    font-size: 19px;\n  }\n  .no996-studio__headSide {\n    width: 100%;\n    justify-content: space-between;\n  }\n  .no996-studio__project {\n    max-width: 100%;\n  }\n  .no996-studio__paramGrid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__actions {\n    align-items: stretch;\n    flex-direction: column;\n  }\n  .no996-studio__actions .no996-studio__btn {\n    width: 100%;\n  }\n  .no996-studio__addRow {\n    align-items: stretch;\n    flex-direction: column;\n  }\n  .no996-studio__addRow .no996-studio__btn {\n    width: 100%;\n  }\n  .no996-studio__pageList {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__itemActions {\n    width: 100%;\n  }\n  .no996-studio__chip {\n    white-space: normal;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-studio *,\n  .no996-studio *::before,\n  .no996-studio *::after {\n    transition-duration: .01ms !important;\n    animation-duration: .01ms !important;\n    animation-iteration-count: 1 !important;\n    scroll-behavior: auto !important;\n  }\n  .no996-studio__spinner {\n    animation: none;\n  }\n}\n\n/* Unified live execution status bar across all 17 studio pages */\n.no996-runBar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  margin: 10px 16px 0;\n  padding: 9px 12px;\n  border-radius: 12px;\n  border: 1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.08));\n  background: var(--dsw-alias-bg-overlay, #ffffff);\n  color: var(--dsw-alias-label-primary, #111827);\n  font-size: 12.5px;\n  box-shadow: 0 4px 16px -6px rgba(9, 9, 11, 0.1);\n}\n\n.no996-runBar.is-running {\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 35%, var(--dsw-alias-border-l1, transparent));\n  background: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 6%, var(--dsw-alias-bg-overlay, #ffffff));\n}\n\n.no996-runBar.is-completed {\n  border-color: color-mix(in srgb, #16a34a 32%, var(--dsw-alias-border-l1, transparent));\n  background: color-mix(in srgb, #16a34a 6%, var(--dsw-alias-bg-overlay, #ffffff));\n}\n\n.no996-runBar.is-failed {\n  border-color: color-mix(in srgb, #dc2626 32%, var(--dsw-alias-border-l1, transparent));\n  background: color-mix(in srgb, #dc2626 6%, var(--dsw-alias-bg-overlay, #ffffff));\n}\n\n.no996-runBar__main {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n\n.no996-runBar__icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: 0 0 auto;\n  color: var(--dsw-alias-brand-primary, #ff6a00);\n}\n\n.no996-runBar.is-completed .no996-runBar__icon { color: #16a34a; }\n.no996-runBar.is-failed .no996-runBar__icon { color: #dc2626; }\n\n@keyframes no996RunSpin {\n  to { transform: rotate(360deg); }\n}\n\n.no996-runBar__spin {\n  animation: no996RunSpin 0.9s linear infinite;\n}\n\n.no996-runBar__text {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-weight: 500;\n}\n\n.no996-runBar__meta {\n  flex: 0 0 auto;\n  font-variant-numeric: tabular-nums;\n  font-size: 11.5px;\n  color: var(--dsw-alias-label-secondary, #6b7280);\n}\n\n.no996-runBar__actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: 0 0 auto;\n}\n\n.no996-runBar__btn {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 26px;\n  padding: 0 9px;\n  border-radius: 8px;\n  border: 1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.1));\n  background: var(--dsw-alias-bg-base, #fbfbfc);\n  color: var(--dsw-alias-label-primary, #111827);\n  font-size: 11.5px;\n  font-weight: 500;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.no996-runBar__btn:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.05));\n}\n\n.no996-runBar__cancel {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  border: 0;\n  border-radius: 7px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, #6b7280);\n  cursor: pointer;\n}\n\n.no996-runBar__cancel:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.06));\n  color: var(--dsw-alias-label-primary, #111827);\n}\n';
+var studios_default = '/* \u521B\u4F5C\u5DE5\u5177\u9875\u9762\u6A21\u5757\uFF1A\u6240\u6709\u9009\u62E9\u5668\u9650\u5B9A\u5728 .no996-studio \u6839\u4E0B\uFF0C\u7531 StudioFrame/Host \u6309\u9700\u6CE8\u5165\u4E0E\u5378\u8F7D\u3002 */\n\n.no996-studio-host {\n  box-sizing: border-box;\n  flex: 1 1 auto;\n  min-width: 0;\n  min-height: 0;\n  width: 100%;\n  height: 100%;\n  overflow-y: auto;\n  overflow-x: hidden;\n  background: var(--dsw-alias-bg-base);\n}\n\n.no996-studio {\n  --st-card: var(--dsw-alias-bg-layer-1, #fffdfb);\n  --st-card-soft: var(--dsw-alias-bg-layer-2, #f7f3ef);\n  --st-input: var(--dsw-alias-bg-layer-1, #fffefd);\n  --st-border: var(--dsw-alias-border-l1, #e6ddd5);\n  --st-border-strong: color-mix(in srgb, var(--st-border) 62%, var(--dsw-alias-label-primary, #241f1b) 38%);\n  --st-text: var(--dsw-alias-label-primary, #241f1b);\n  --st-muted: var(--dsw-alias-label-secondary, #615a53);\n  --st-faint: var(--dsw-alias-label-tertiary, #847b72);\n  --st-accent: var(--dsw-alias-brand-primary, #c44812);\n  --st-accent-hover: var(--dsw-alias-button-primary-hover, #a63a0d);\n  --st-accent-ink: #fff;\n  --st-accent-soft: color-mix(in srgb, var(--st-accent) 10%, transparent);\n  --st-ok-bg: #edf7f0;\n  --st-ok-border: #b9dfc5;\n  --st-ok-text: #1b6542;\n  --st-warn-bg: #fff5e6;\n  --st-warn-border: #f0d29b;\n  --st-warn-text: #7a4a00;\n  --st-danger-bg: #fff1ef;\n  --st-danger-border: #f1c0b6;\n  --st-danger-text: #9c2f1c;\n  --st-focus: var(--dsw-alias-brand-primary, #c44812);\n  width: 100%;\n  max-width: 1180px;\n  margin: 0 auto;\n  padding: 20px 22px 28px;\n  box-sizing: border-box;\n  color: var(--st-text);\n  font-size: 13.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n  text-align: left;\n}\n\n.no996-studio *,\n.no996-studio *::before,\n.no996-studio *::after {\n  box-sizing: border-box;\n}\n\n.no996-studio button {\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n}\n\n.no996-studio button:disabled {\n  cursor: not-allowed;\n  opacity: .55;\n}\n\n.no996-studio button:focus-visible,\n.no996-studio [tabindex]:focus-visible {\n  outline: none;\n  box-shadow: 0 0 0 1.5px var(--dsw-alias-border-l2, rgba(9, 9, 11, 0.2));\n}\n\n.no996-studio input:focus,\n.no996-studio input:focus-visible,\n.no996-studio textarea:focus,\n.no996-studio textarea:focus-visible,\n.no996-studio select:focus,\n.no996-studio select:focus-visible {\n  outline: none;\n  box-shadow: none;\n  border-color: var(--st-border-strong);\n}\n\n/* ---------- Header ---------- */\n.no996-studio__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px 18px;\n  flex-wrap: wrap;\n  margin-bottom: 14px;\n}\n\n.no996-studio__headMain {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  min-width: 0;\n  flex: 1 1 280px;\n}\n\n.no996-studio__icon {\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 42px;\n  height: 42px;\n  border-radius: 13px;\n  border: 1px solid var(--st-border);\n  background: linear-gradient(145deg, var(--st-accent-soft), transparent 75%), var(--st-card);\n  color: var(--st-accent);\n}\n\n.no996-studio__glyph {\n  display: block;\n}\n\n.no996-studio__eyebrow {\n  display: block;\n  margin-bottom: 2px;\n  font-size: 11px;\n  font-weight: 700;\n  letter-spacing: .05em;\n  color: var(--st-accent);\n}\n\n.no996-studio__title {\n  margin: 0 0 4px;\n  font-size: clamp(20px, 2.1vw, 25px);\n  line-height: 1.2;\n  letter-spacing: -.015em;\n  color: var(--st-text);\n}\n\n.no996-studio__sub {\n  margin: 0;\n  max-width: 760px;\n  font-size: 12.5px;\n  line-height: 1.6;\n  color: var(--st-muted);\n}\n\n.no996-studio__headSide {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: none;\n}\n\n.no996-studio__project {\n  display: inline-flex;\n  align-items: center;\n  max-width: 240px;\n  padding: 4px 9px;\n  border-radius: 999px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 11.5px;\n  line-height: 1.45;\n}\n\n.no996-studio__back {\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-card);\n  color: var(--st-text);\n  padding: 5px 11px;\n  font-size: 12px;\n  font-weight: 600;\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\n.no996-studio__back:hover {\n  border-color: var(--st-accent);\n}\n\n/* ---------- Connection banner ---------- */\n.no996-studio__conn {\n  display: flex;\n  align-items: flex-start;\n  gap: 9px;\n  padding: 9px 12px;\n  margin-bottom: 14px;\n  border-radius: 11px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  font-size: 12px;\n}\n\n.no996-studio__conn.is-connected {\n  border-color: var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n}\n\n.no996-studio__conn.is-disconnected {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__connDot {\n  flex: none;\n  width: 8px;\n  height: 8px;\n  margin-top: 6px;\n  border-radius: 50%;\n  background: currentColor;\n}\n\n.no996-studio__connText {\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n}\n\n.no996-studio__connTitle {\n  font-size: 12.5px;\n  font-weight: 700;\n}\n\n.no996-studio__connDetail {\n  font-size: 11.5px;\n  line-height: 1.55;\n  opacity: .92;\n}\n\n/* ---------- Layout + cards ---------- */\n.no996-studio__layout {\n  display: grid;\n  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);\n  gap: 16px;\n  align-items: start;\n}\n\n.no996-studio__card {\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 15px;\n  background: var(--st-card);\n  padding: 15px 15px 16px;\n  box-shadow: 0 5px 18px rgba(58, 38, 20, .04);\n}\n\n.no996-studio__cardHead {\n  margin-bottom: 11px;\n}\n\n.no996-studio__cardHead h2 {\n  margin: 0 0 3px;\n  font-size: 15px;\n  line-height: 1.3;\n  color: var(--st-text);\n}\n\n.no996-studio__cardHead p {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n/* ---------- Form ---------- */\n.no996-studio__form {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.no996-studio__field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.no996-studio__labelRow {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__label {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 12px;\n  font-weight: 700;\n  color: var(--st-text);\n}\n\n.no996-studio__req {\n  display: inline-flex;\n  align-items: center;\n  padding: 0 5px;\n  border-radius: 5px;\n  background: var(--st-accent-soft);\n  color: var(--st-accent);\n  font-size: 10px;\n  font-weight: 700;\n  line-height: 1.6;\n}\n\n.no996-studio__optional {\n  font-size: 10.5px;\n  font-weight: 500;\n  color: var(--st-faint);\n}\n\n.no996-studio__input,\n.no996-studio__textarea,\n.no996-studio__select {\n  width: 100%;\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-input);\n  color: var(--st-text);\n  padding: 8px 10px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 1.5;\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\n.no996-studio__textarea {\n  resize: vertical;\n  min-height: 68px;\n}\n\n.no996-studio__input::placeholder,\n.no996-studio__textarea::placeholder {\n  color: var(--st-faint);\n  opacity: .9;\n}\n\n.no996-studio__input:hover,\n.no996-studio__textarea:hover,\n.no996-studio__select:hover {\n  border-color: var(--st-border-strong);\n}\n\n.no996-studio__input[aria-invalid="true"],\n.no996-studio__textarea[aria-invalid="true"],\n.no996-studio__select[aria-invalid="true"] {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n}\n\n.no996-studio__hint {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n.no996-studio__fieldError {\n  margin: 0;\n  font-size: 11.5px;\n  font-weight: 600;\n  line-height: 1.5;\n  color: var(--st-danger-text);\n}\n\n.no996-studio__refChip {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n  padding: 5px 8px;\n  border-radius: 8px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  font-size: 11.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__chipBtn {\n  flex: none;\n  border: 1px solid var(--st-border);\n  border-radius: 7px;\n  background: var(--st-card);\n  padding: 2px 7px;\n  font-size: 11px;\n  color: var(--st-text);\n  transition: border-color .15s ease;\n}\n\n.no996-studio__chipBtn:hover {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__refSelect {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.no996-studio__secondary {\n  border-top: 1px dashed var(--st-border);\n  padding-top: 9px;\n  margin-top: 1px;\n}\n\n.no996-studio__disclosure {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-card-soft);\n  padding: 7px 10px;\n  font-size: 12px;\n  font-weight: 650;\n  text-align: left;\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\n.no996-studio__disclosure:hover {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__disclosureText {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.no996-studio__disclosureText small {\n  font-size: 10.5px;\n  font-weight: 500;\n  color: var(--st-faint);\n}\n\n.no996-studio__chev {\n  flex: none;\n  display: inline-grid;\n  place-items: center;\n  width: 16px;\n  height: 16px;\n  border-radius: 5px;\n  background: var(--st-card);\n  border: 1px solid var(--st-border);\n  font-size: 12px;\n  line-height: 1;\n  color: var(--st-muted);\n}\n\n.no996-studio__params {\n  display: flex;\n  flex-direction: column;\n  gap: 9px;\n  padding-top: 9px;\n}\n\n.no996-studio__params[hidden] {\n  display: none;\n}\n\n.no996-studio__paramGrid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n  gap: 9px;\n}\n\n.no996-studio__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  margin-top: 3px;\n}\n\n.no996-studio__btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  min-height: 36px;\n  padding: 7px 14px;\n  border-radius: 10px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card);\n  color: var(--st-text);\n  font-size: 12.5px;\n  font-weight: 650;\n  line-height: 1.3;\n  transition: border-color .15s ease, background-color .15s ease, color .15s ease;\n}\n\n.no996-studio__btn:hover:not(:disabled) {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__btn--primary {\n  border-color: var(--st-accent);\n  background: var(--st-accent);\n  color: var(--st-accent-ink);\n}\n\n.no996-studio__btn--primary:hover:not(:disabled) {\n  border-color: var(--st-accent-hover);\n  background: var(--st-accent-hover);\n}\n\n.no996-studio__btn--ghost {\n  background: transparent;\n}\n\n.no996-studio__btn--danger {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__btn--small {\n  min-height: 28px;\n  padding: 4px 9px;\n  font-size: 11.5px;\n  border-radius: 8px;\n}\n\n.no996-studio__spinner {\n  display: inline-block;\n  width: 12px;\n  height: 12px;\n  border-radius: 50%;\n  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);\n  border-top-color: currentColor;\n  animation: no996-studio-spin .8s linear infinite;\n}\n\n@keyframes no996-studio-spin {\n  to { transform: rotate(360deg); }\n}\n\n.no996-studio__alert {\n  margin: 2px 0 0;\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n  font-size: 11.5px;\n  font-weight: 600;\n  line-height: 1.55;\n}\n\n.no996-studio__statusLine {\n  min-height: 0;\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n.no996-studio__statusLine.is-done {\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n  font-weight: 600;\n}\n\n.no996-studio__statusLine.is-error {\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n  font-weight: 600;\n}\n\n.no996-studio__actionHint {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.55;\n  color: var(--st-muted);\n}\n\n/* ---------- Workspace ---------- */\n.no996-studio__workspace {\n  display: flex;\n  flex-direction: column;\n  gap: 11px;\n}\n\n.no996-studio__workspaceHead {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__chips {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__chip {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 7px;\n  border-radius: 6px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 10.5px;\n  line-height: 1.55;\n  white-space: nowrap;\n}\n\n.no996-studio__chip--warn {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__state {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 8px 11px;\n  border-radius: 10px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.no996-studio__state .no996-studio__spinner {\n  flex: none;\n  margin-top: 3px;\n}\n\n.no996-studio__state.is-disconnected {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__state.is-submitting {\n  border-color: color-mix(in srgb, var(--st-accent) 40%, var(--st-border));\n  background: var(--st-accent-soft);\n  color: var(--st-text);\n}\n\n.no996-studio__state.is-completed {\n  border-color: var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n}\n\n.no996-studio__state.is-failed,\n.no996-studio__state.is-timeout,\n.no996-studio__state.is-unavailable {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__state.is-accepted,\n.no996-studio__state.is-processing {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__notice {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 10px;\n  flex-wrap: wrap;\n  margin: 0;\n  padding: 7px 10px;\n  border-radius: 9px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-text);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.no996-studio__noticeBtn {\n  flex: none;\n  border: 0;\n  background: transparent;\n  padding: 0 2px;\n  color: var(--st-accent);\n  font-size: 11px;\n  font-weight: 650;\n  text-decoration: underline;\n}\n\n.no996-studio__empty {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  padding: 16px 14px;\n  border-radius: 11px;\n  border: 1px dashed var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 12px;\n  line-height: 1.6;\n}\n\n.no996-studio__empty strong {\n  color: var(--st-text);\n  font-size: 12.5px;\n}\n\n.no996-studio__empty p {\n  margin: 0;\n}\n\n.no996-studio__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 9px;\n}\n\n.no996-studio__item {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  min-width: 0;\n  padding: 9px 10px 10px;\n  border-radius: 11px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n}\n\n.no996-studio__itemHead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__itemTitle {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  min-width: 0;\n  font-size: 11.5px;\n  font-weight: 700;\n  color: var(--st-text);\n}\n\n.no996-studio__origin {\n  display: inline-flex;\n  align-items: center;\n  padding: 0 5px;\n  border-radius: 5px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card);\n  color: var(--st-muted);\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.6;\n}\n\n.no996-studio__origin.is-execution {\n  border-color: color-mix(in srgb, var(--st-accent) 35%, var(--st-border));\n  color: var(--st-accent);\n}\n\n.no996-studio__itemActions {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__linkBtn {\n  border: 1px solid var(--st-border);\n  border-radius: 7px;\n  background: var(--st-card);\n  color: var(--st-text);\n  padding: 3px 8px;\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1.5;\n  transition: border-color .15s ease, background-color .15s ease, color .15s ease;\n}\n\n.no996-studio__linkBtn:hover:not(:disabled) {\n  border-color: var(--st-accent);\n  color: var(--st-accent);\n}\n\n.no996-studio__linkBtn--danger:hover:not(:disabled) {\n  border-color: var(--st-danger-border);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__itemText {\n  width: 100%;\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-input);\n  color: var(--st-text);\n  padding: 7px 9px;\n  font: inherit;\n  font-size: 12.5px;\n  line-height: 1.6;\n  resize: vertical;\n}\n\n.no996-studio__rewriteStrip {\n  margin: 0;\n  font-size: 11px;\n  line-height: 1.5;\n  color: var(--st-muted);\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__rewrite {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 10px 11px;\n  border-radius: 11px;\n  border: 1px solid color-mix(in srgb, var(--st-accent) 38%, var(--st-border));\n  background: var(--st-accent-soft);\n}\n\n.no996-studio__rewrite.is-error {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n.no996-studio__rewriteHead {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__rewriteHead strong {\n  font-size: 12px;\n}\n\n.no996-studio__rewriteHead span {\n  font-size: 10.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__rewrite p {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.6;\n}\n\n.no996-studio__compare {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n  gap: 8px;\n}\n\n.no996-studio__compareCol {\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 9px;\n  background: var(--st-card);\n  padding: 7px 9px;\n}\n\n.no996-studio__compareCol > span {\n  display: block;\n  margin-bottom: 3px;\n  font-size: 10px;\n  font-weight: 700;\n  letter-spacing: .04em;\n  color: var(--st-faint);\n}\n\n.no996-studio__compareText {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.no996-studio__rewriteActions {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__add {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  padding-top: 10px;\n  border-top: 1px dashed var(--st-border);\n}\n\n.no996-studio__addRow {\n  display: flex;\n  align-items: flex-end;\n  gap: 7px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__addRow .no996-studio__field {\n  flex: 1 1 200px;\n}\n\n.no996-studio__addRow .no996-studio__btn {\n  flex: none;\n}\n\n.no996-studio__versions {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding-top: 10px;\n  border-top: 1px dashed var(--st-border);\n}\n\n.no996-studio__versionsHead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 7px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__versionsHeadText {\n  display: flex;\n  align-items: baseline;\n  gap: 6px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.no996-studio__versionsHeadText strong {\n  font-size: 12px;\n}\n\n.no996-studio__versionsHeadText span {\n  font-size: 10.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__versionList {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.no996-studio__version {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 7px 9px;\n  border-radius: 9px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n}\n\n.no996-studio__versionRow {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__versionMeta {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 0;\n}\n\n.no996-studio__versionMeta strong {\n  font-size: 12px;\n}\n\n.no996-studio__versionMeta span {\n  font-size: 10.5px;\n  color: var(--st-muted);\n}\n\n.no996-studio__versionActions {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__confirm {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px 9px;\n  border-radius: 9px;\n  border: 1px solid var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__confirm p {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.55;\n  font-weight: 600;\n}\n\n.no996-studio__confirmActions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.no996-studio__copyFeedback {\n  margin: 0;\n  padding: 6px 9px;\n  border-radius: 8px;\n  border: 1px solid var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.no996-studio__copyFeedback.is-error {\n  border-color: var(--st-danger-border);\n  background: var(--st-danger-bg);\n  color: var(--st-danger-text);\n}\n\n/* ---------- Placeholder ---------- */\n.no996-studio__placeholder {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 22px 20px;\n  border-radius: 15px;\n  border: 1px dashed var(--st-border);\n  background: var(--st-card);\n}\n\n.no996-studio__placeholderBadge {\n  display: inline-flex;\n  align-items: center;\n  padding: 3px 8px;\n  border-radius: 7px;\n  border: 1px solid var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n  font-size: 11px;\n  font-weight: 700;\n}\n\n.no996-studio__placeholder h2 {\n  margin: 0;\n  font-size: 17px;\n  line-height: 1.35;\n}\n\n.no996-studio__placeholder p {\n  margin: 0;\n  max-width: 680px;\n  font-size: 12.5px;\n  line-height: 1.65;\n  color: var(--st-muted);\n}\n\n/* ---------- Directory + missing ---------- */\n.no996-studio__directory {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n\n.no996-studio__group {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n}\n\n.no996-studio__groupTitle {\n  margin: 0;\n  font-size: 12px;\n  font-weight: 700;\n  letter-spacing: .03em;\n  color: var(--st-muted);\n}\n\n.no996-studio__pageList {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));\n  gap: 8px;\n}\n\n.no996-studio__pageEntry {\n  display: flex;\n  align-items: flex-start;\n  gap: 9px;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  border: 1px solid var(--st-border);\n  border-radius: 12px;\n  background: var(--st-card);\n  padding: 9px 10px;\n  text-align: left;\n  color: var(--st-text);\n  transition: border-color .15s ease, background-color .15s ease;\n}\n\nbutton.no996-studio__pageEntry:hover {\n  border-color: var(--st-accent);\n}\n\n.no996-studio__pageEntryIcon {\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 30px;\n  height: 30px;\n  border-radius: 9px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-accent);\n}\n\n.no996-studio__pageEntryText {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n\n.no996-studio__pageEntryTitle {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  font-size: 12.5px;\n  font-weight: 700;\n}\n\n.no996-studio__pageEntrySummary {\n  font-size: 11px;\n  line-height: 1.5;\n  color: var(--st-muted);\n}\n\n.no996-studio__entryBadge {\n  flex: none;\n  align-self: flex-start;\n  display: inline-flex;\n  align-items: center;\n  padding: 1px 6px;\n  border-radius: 6px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 10px;\n  font-weight: 650;\n  line-height: 1.6;\n}\n\n.no996-studio__entryBadge.is-ready {\n  border-color: var(--st-ok-border);\n  background: var(--st-ok-bg);\n  color: var(--st-ok-text);\n}\n\n.no996-studio__entryBadge.is-planned {\n  border-color: var(--st-warn-border);\n  background: var(--st-warn-bg);\n  color: var(--st-warn-text);\n}\n\n.no996-studio__directoryFoot {\n  margin: 2px 0 0;\n  padding: 8px 11px;\n  border-radius: 10px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card-soft);\n  color: var(--st-muted);\n  font-size: 11.5px;\n  line-height: 1.6;\n}\n\n.no996-studio__missing {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 18px;\n  border-radius: 14px;\n  border: 1px solid var(--st-border);\n  background: var(--st-card);\n}\n\n.no996-studio__missing p {\n  margin: 0;\n  font-size: 12.5px;\n  color: var(--st-muted);\n}\n\n/* ---------- Screen-reader only ---------- */\n.no996-studio__srOnly {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n/* ---------- Dark theme explicit fallbacks ---------- */\nbody[data-ds-dark-theme] .no996-studio {\n  --st-card: #23262a;\n  --st-card-soft: #2b2f34;\n  --st-input: #1c1f23;\n  --st-border: #3d4248;\n  --st-text: #f0ede9;\n  --st-muted: #b9b2aa;\n  --st-faint: #948d85;\n  --st-accent: var(--dsw-alias-brand-primary, #ff8a4c);\n  --st-accent-hover: var(--dsw-alias-button-primary-hover, #ffa66e);\n  --st-accent-ink: #23140c;\n  --st-ok-bg: #173a2a;\n  --st-ok-border: #2c6047;\n  --st-ok-text: #b4efd0;\n  --st-warn-bg: #3b3120;\n  --st-warn-border: #67512a;\n  --st-warn-text: #f0d49a;\n  --st-danger-bg: #45211b;\n  --st-danger-border: #70372c;\n  --st-danger-text: #ffc2b5;\n  --st-focus: var(--dsw-alias-brand-primary, #ff8a4c);\n}\n\nbody[data-ds-dark-theme] .no996-studio__card,\nbody[data-ds-dark-theme] .no996-studio__placeholder,\nbody[data-ds-dark-theme] .no996-studio__missing,\nbody[data-ds-dark-theme] .no996-studio__pageEntry {\n  box-shadow: none;\n}\n\n/* ---------- Responsive ---------- */\n@media (max-width: 860px) {\n  .no996-studio {\n    padding: 16px 13px 22px;\n  }\n  .no996-studio__layout {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__compare {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__pageList {\n    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));\n  }\n}\n\n@media (max-width: 560px) {\n  .no996-studio {\n    padding: 12px 10px 18px;\n    font-size: 13px;\n  }\n  .no996-studio__title {\n    font-size: 19px;\n  }\n  .no996-studio__headSide {\n    width: 100%;\n    justify-content: space-between;\n  }\n  .no996-studio__project {\n    max-width: 100%;\n  }\n  .no996-studio__paramGrid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__actions {\n    align-items: stretch;\n    flex-direction: column;\n  }\n  .no996-studio__actions .no996-studio__btn {\n    width: 100%;\n  }\n  .no996-studio__addRow {\n    align-items: stretch;\n    flex-direction: column;\n  }\n  .no996-studio__addRow .no996-studio__btn {\n    width: 100%;\n  }\n  .no996-studio__pageList {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-studio__itemActions {\n    width: 100%;\n  }\n  .no996-studio__chip {\n    white-space: normal;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-studio *,\n  .no996-studio *::before,\n  .no996-studio *::after {\n    transition-duration: .01ms !important;\n    animation-duration: .01ms !important;\n    animation-iteration-count: 1 !important;\n    scroll-behavior: auto !important;\n  }\n  .no996-studio__spinner {\n    animation: none;\n  }\n}\n\n/* Unified live execution status bar across all 17 studio pages */\n.no996-runBar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  margin: 10px 16px 0;\n  padding: 9px 12px;\n  border-radius: 12px;\n  border: 1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.08));\n  background: var(--dsw-alias-bg-overlay, #ffffff);\n  color: var(--dsw-alias-label-primary, #111827);\n  font-size: 12.5px;\n  box-shadow: 0 4px 16px -6px rgba(9, 9, 11, 0.1);\n}\n\n.no996-runBar.is-running {\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 35%, var(--dsw-alias-border-l1, transparent));\n  background: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 6%, var(--dsw-alias-bg-overlay, #ffffff));\n}\n\n.no996-runBar.is-completed {\n  border-color: color-mix(in srgb, #16a34a 32%, var(--dsw-alias-border-l1, transparent));\n  background: color-mix(in srgb, #16a34a 6%, var(--dsw-alias-bg-overlay, #ffffff));\n}\n\n.no996-runBar.is-failed {\n  border-color: color-mix(in srgb, #dc2626 32%, var(--dsw-alias-border-l1, transparent));\n  background: color-mix(in srgb, #dc2626 6%, var(--dsw-alias-bg-overlay, #ffffff));\n}\n\n.no996-runBar__main {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n\n.no996-runBar__icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: 0 0 auto;\n  color: var(--dsw-alias-brand-primary, #ff6a00);\n}\n\n.no996-runBar.is-completed .no996-runBar__icon { color: #16a34a; }\n.no996-runBar.is-failed .no996-runBar__icon { color: #dc2626; }\n\n@keyframes no996RunSpin {\n  to { transform: rotate(360deg); }\n}\n\n.no996-runBar__spin {\n  animation: no996RunSpin 0.9s linear infinite;\n}\n\n.no996-runBar__text {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-weight: 500;\n}\n\n.no996-runBar__meta {\n  flex: 0 0 auto;\n  font-variant-numeric: tabular-nums;\n  font-size: 11.5px;\n  color: var(--dsw-alias-label-secondary, #6b7280);\n}\n\n.no996-runBar__actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: 0 0 auto;\n}\n\n.no996-runBar__btn {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 26px;\n  padding: 0 9px;\n  border-radius: 8px;\n  border: 1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.1));\n  background: var(--dsw-alias-bg-base, #fbfbfc);\n  color: var(--dsw-alias-label-primary, #111827);\n  font-size: 11.5px;\n  font-weight: 500;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.no996-runBar__btn:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.05));\n}\n\n.no996-runBar__cancel {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  border: 0;\n  border-radius: 7px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, #6b7280);\n  cursor: pointer;\n}\n\n.no996-runBar__cancel:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.06));\n  color: var(--dsw-alias-label-primary, #111827);\n}\n\n.no996-studio-topAction {\n  display: flex;\n  justify-content: flex-end;\n  padding: 10px 16px 0;\n}\n\n.no996-studio-splitBtn {\n  appearance: none;\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 28px;\n  padding: 0 10px;\n  border-radius: 8px;\n  border: 1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.1));\n  background: var(--dsw-alias-bg-overlay, #ffffff);\n  color: var(--dsw-alias-label-primary, #111827);\n  font-size: 12px;\n  font-weight: 500;\n  cursor: pointer;\n  transition: background-color 140ms ease, border-color 140ms ease;\n}\n\n.no996-studio-splitBtn:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.05));\n  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 40%, var(--dsw-alias-border-l1, transparent));\n}\n';
 
 // plugins/workbench-brand/src/client/studios/useStudioStyle.ts
 var STUDIOS_CSS = studios_default;
@@ -67015,6 +68646,50 @@ ${nav_default}`;
   } catch (error2) {
     console.warn("[no996-workbench-brand] \u539F\u751F AI \u5BF9\u8BDD\u5BB9\u5668\u6682\u4E0D\u53EF\u7528\uFF0C\u4F7F\u7528\u5B98\u65B9\u4E3B\u5BF9\u8BDD\u5165\u53E3", error2);
   }
+  ctx.effect(() => {
+    if (typeof document === "undefined") return void 0;
+    const previousTitle = document.title;
+    const previousIconHref = document.querySelector('link[rel~="icon"]')?.href ?? null;
+    const faviconSvg = [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 884 836" fill="none">',
+      '<path d="M 201 216 L 201 280 L 202 281 L 372 281 L 373 283 L 352 312 L 336 332 L 282 392 L 280 393 L 261 414 L 259 415 L 226 449 L 185 488 L 147 522 L 249 522 L 276 500 L 303 475 L 336 442 L 376 399 L 377 400 L 377 610 L 378 611 L 448 611 L 448 394 L 449 393 L 477 419 L 535 478 L 583 534 L 586 533 L 621 504 L 645 486 L 584 421 L 528 367 L 527 365 L 501 341 L 496 338 L 439 337 L 438 336 L 430 336 L 429 335 L 469 281 L 635 281 L 635 215 L 202 215 Z M 492 9 L 485 9 L 484 8 L 470 7 L 469 6 L 458 6 L 457 5 L 415 4 L 414 5 L 393 5 L 392 6 L 372 7 L 371 8 L 359 9 L 358 10 L 353 10 L 352 11 L 347 11 L 346 12 L 332 14 L 331 15 L 308 20 L 301 23 L 298 23 L 280 29 L 277 31 L 272 32 L 252 41 L 250 41 L 216 58 L 209 63 L 199 68 L 177 83 L 148 106 L 114 139 L 88 170 L 64 205 L 54 224 L 52 226 L 40 250 L 40 252 L 32 269 L 19 308 L 19 311 L 14 328 L 11 347 L 10 348 L 8 368 L 7 369 L 7 377 L 6 378 L 6 388 L 5 389 L 5 405 L 4 406 L 4 432 L 5 433 L 4 435 L 5 436 L 5 453 L 6 454 L 7 475 L 8 476 L 8 482 L 9 483 L 9 489 L 10 490 L 12 505 L 14 510 L 16 522 L 20 533 L 20 536 L 27 557 L 36 577 L 36 579 L 48 603 L 75 646 L 99 677 L 127 707 L 155 732 L 197 762 L 235 783 L 237 783 L 246 788 L 248 788 L 255 792 L 257 792 L 270 798 L 304 809 L 311 810 L 323 814 L 342 817 L 343 818 L 355 819 L 362 821 L 377 822 L 339 791 L 320 773 L 262 712 L 241 701 L 213 682 L 189 662 L 162 634 L 139 605 L 118 571 L 99 529 L 96 518 L 94 515 L 94 512 L 92 508 L 92 505 L 90 501 L 90 498 L 86 485 L 84 470 L 83 469 L 83 464 L 82 463 L 81 446 L 80 445 L 80 432 L 79 431 L 80 390 L 81 389 L 81 381 L 82 380 L 83 367 L 84 366 L 86 352 L 88 347 L 88 343 L 90 339 L 91 332 L 100 304 L 108 287 L 108 285 L 122 257 L 136 234 L 151 213 L 165 196 L 194 167 L 226 142 L 257 123 L 299 104 L 313 100 L 316 98 L 319 98 L 326 95 L 329 95 L 333 93 L 336 93 L 349 89 L 364 87 L 365 86 L 370 86 L 371 85 L 376 85 L 377 84 L 394 83 L 395 82 L 435 81 L 436 82 L 453 82 L 454 83 L 463 83 L 464 84 L 478 85 L 479 86 L 484 86 L 485 87 L 489 87 L 490 88 L 494 88 L 495 89 L 499 89 L 500 90 L 515 93 L 543 102 L 546 104 L 563 110 L 605 132 L 616 140 L 622 143 L 642 158 L 657 171 L 682 196 L 694 210 L 714 238 L 723 253 L 726 260 L 728 262 L 736 278 L 736 280 L 740 287 L 740 289 L 746 302 L 747 307 L 749 310 L 749 313 L 758 340 L 758 343 L 762 356 L 762 360 L 794 350 L 797 348 L 800 348 L 824 339 L 830 338 L 836 335 L 835 334 L 835 330 L 834 329 L 831 314 L 827 303 L 827 300 L 817 271 L 808 251 L 808 249 L 788 210 L 778 195 L 777 192 L 774 189 L 773 186 L 751 157 L 738 142 L 711 115 L 695 101 L 669 81 L 640 62 L 600 41 L 598 41 L 576 31 L 568 29 L 565 27 L 553 23 L 550 23 L 546 21 L 543 21 L 539 19 L 536 19 L 523 15 L 519 15 L 518 14 L 514 14 L 513 13 L 509 13 L 503 11 L 498 11 Z" fill="#051D43" fill-rule="evenodd"/>',
+      '<path d="M 879 384 L 877 382 L 873 384 L 869 384 L 856 388 L 843 390 L 839 392 L 835 392 L 822 396 L 818 396 L 814 398 L 809 398 L 805 400 L 792 402 L 788 404 L 784 404 L 772 408 L 767 408 L 763 410 L 750 412 L 746 414 L 733 416 L 729 418 L 725 418 L 724 419 L 693 426 L 692 427 L 693 430 L 706 437 L 711 441 L 716 443 L 721 447 L 726 449 L 731 453 L 736 455 L 741 459 L 735 464 L 732 468 L 715 482 L 708 490 L 693 502 L 688 508 L 681 513 L 671 522 L 668 526 L 662 530 L 661 532 L 651 540 L 648 544 L 611 576 L 606 582 L 591 594 L 586 600 L 569 614 L 566 618 L 547 634 L 544 638 L 505 672 L 502 676 L 494 682 L 483 692 L 478 698 L 470 704 L 450 723 L 445 720 L 442 716 L 423 700 L 422 698 L 401 680 L 396 674 L 377 658 L 376 656 L 358 640 L 353 643 L 345 650 L 342 654 L 327 666 L 324 670 L 309 682 L 309 683 L 303 688 L 304 691 L 378 761 L 395 779 L 442 823 L 449 831 L 451 831 L 458 825 L 459 823 L 476 809 L 479 805 L 514 775 L 517 771 L 532 759 L 535 755 L 570 725 L 573 721 L 580 716 L 609 689 L 626 675 L 629 671 L 644 659 L 644 658 L 656 647 L 664 641 L 667 637 L 674 632 L 684 623 L 685 621 L 693 615 L 703 605 L 738 575 L 741 571 L 774 543 L 779 537 L 785 533 L 804 515 L 823 540 L 825 544 L 829 548 L 831 552 L 835 556 L 837 560 L 840 563 L 842 563 L 844 558 L 844 552 L 846 547 L 846 542 L 848 537 L 848 532 L 850 527 L 850 522 L 852 517 L 852 512 L 854 507 L 856 492 L 858 488 L 858 483 L 860 478 L 862 464 L 864 459 L 864 454 L 866 449 L 866 444 L 868 439 L 868 434 L 870 429 L 870 424 L 872 419 L 872 414 L 874 410 L 874 405 L 876 400 L 876 396 L 877 395 L 877 391 Z" fill="#FF6400" fill-rule="evenodd"/>',
+      "</svg>"
+    ].join("");
+    const faviconUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(faviconSvg)}`;
+    const applyBrandHead = () => {
+      if (document.title !== BRAND_TITLE) document.title = BRAND_TITLE;
+      const links = Array.from(document.querySelectorAll('link[rel~="icon"]'));
+      if (links.length === 0 && document.head) {
+        const icon = document.createElement("link");
+        icon.rel = "icon";
+        icon.type = "image/svg+xml";
+        icon.href = faviconUrl;
+        icon.dataset.no996Favicon = "";
+        document.head.appendChild(icon);
+      } else {
+        for (const link of links) {
+          if (link.href !== faviconUrl) {
+            link.type = "image/svg+xml";
+            link.href = faviconUrl;
+          }
+        }
+      }
+    };
+    applyBrandHead();
+    const observer = typeof MutationObserver === "undefined" ? void 0 : new MutationObserver(applyBrandHead);
+    observer?.observe(document.head ?? document.documentElement, { childList: true, subtree: true, characterData: true });
+    return () => {
+      observer?.disconnect();
+      if (document.title === BRAND_TITLE) document.title = previousTitle;
+      const injected = document.querySelector("link[data-no996-favicon]");
+      if (injected) injected.remove();
+      else if (previousIconHref) {
+        const first = document.querySelector('link[rel~="icon"]');
+        if (first) first.href = previousIconHref;
+      }
+    };
+  }, "no996-workbench-brand: global title and favicon");
   ctx.effect(
     () => ctx.slots.inject("sidebar.brand.mark", () => ctx.slots.register({ name: "sidebar.brand.mark", priority: -10 }, BrandMark)),
     "no996-workbench-brand: sidebar brand mark"
@@ -67197,15 +68872,20 @@ lucide-react/dist/esm/icons/chevron-left.mjs:
 lucide-react/dist/esm/icons/chevron-right.mjs:
 lucide-react/dist/esm/icons/circle-alert.mjs:
 lucide-react/dist/esm/icons/circle-check.mjs:
+lucide-react/dist/esm/icons/columns-2.mjs:
+lucide-react/dist/esm/icons/compass.mjs:
 lucide-react/dist/esm/icons/copy.mjs:
 lucide-react/dist/esm/icons/ellipsis.mjs:
 lucide-react/dist/esm/icons/file-text.mjs:
 lucide-react/dist/esm/icons/image.mjs:
 lucide-react/dist/esm/icons/layers.mjs:
+lucide-react/dist/esm/icons/layout-grid.mjs:
 lucide-react/dist/esm/icons/loader-circle.mjs:
 lucide-react/dist/esm/icons/maximize-2.mjs:
+lucide-react/dist/esm/icons/message-square.mjs:
 lucide-react/dist/esm/icons/messages-square.mjs:
 lucide-react/dist/esm/icons/network.mjs:
+lucide-react/dist/esm/icons/panel-right-close.mjs:
 lucide-react/dist/esm/icons/panel-right-open.mjs:
 lucide-react/dist/esm/icons/paperclip.mjs:
 lucide-react/dist/esm/icons/pencil.mjs:

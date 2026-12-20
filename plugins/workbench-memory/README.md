@@ -91,6 +91,7 @@
 - `main`：`key: 'no996.workbench-memory'`（与侧栏入口同一个 key），挂载 `MemoryPanel`。
 - `conversation.session.panel.section`：`id: 'no996.memory.summary'`，`order: 50`，`label: '记忆'`，挂载原生会话右栏摘要 `MemorySummary`。它直接接收宿主的 session 作用域 props：`sessionId`（标准会话 prop，由宿主注入）、`presentation`（`docked` / `overlay`）、`dismissOverlay`；不替换 `conversation.chat.aside`，不清空其他节。
 - `conversation.input.right`：`id: 'no996.memory.toggle'`，`order: 80`，session 作用域小按钮「记忆：开启 / 已暂停」，点击暂停本次/下一轮（`POST /auto/pause`）；不替换输入框、不拦截原生发送、不加第二个发送器。
+- 界面 v3（记忆与知识库共用 `shared/workbench-ui/client/`）：所有页面与加载/错误/未配置状态统一 `PageShell` + 64px `PageHeader`（标题 + 同排下划线页签「概览 / 条目 / 待确认 / 自动记忆 / 设置」+ 右侧操作；≤960px 自动折两行）+ `PageBody` 满版铺开，无居中窄框、无底部页脚/版本条。新建与编辑统一用右侧 `SideSheet` 抽屉；按钮、下拉、搜索、输入、多行输入、分段、菜单、弹窗、开关外壳均为共享自绘控件（`Select` 为 portal 自定义 listbox，支持键盘与外部点击，无原生 `<select>`；官方 `@deepseek-ai/dsh-client-ui-primitives` 仅用于图标、Tooltip、Checkbox、Switch）。视觉令牌全部来自 `--wb-*` / `--dsw-alias-*`（不写死颜色），列表/详情为细线扁平布局，选中项暖底 + 左强调条；概览为数字条 + 分类行；宽屏自动选中第一条、窄屏列表↔详情；请求与错误文案继续统一走共享 `createApiClient` / `describeWorkbenchError`。
 - 样式在 `apply(ctx)` 中通过带 `data-plugin="no996-workbench-memory"` 的 `<style>` 注入，`ctx.effect` 释放时移除；四个槽注册同样经 `ctx.effect` + `ctx.slots.inject`，插件停用/卸载后入口、面板、摘要、输入区开关、定时器与监听与样式一并释放。
 - 同一页面不加载 iframe、不依赖 Sweet/旧壳、不打包第二份 React。
 - 全部用户可见名称统一为「记忆」。

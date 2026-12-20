@@ -21,6 +21,8 @@ import {
   type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { Columns2, Compass, LayoutGrid, Maximize2, MessageSquare, PanelRightClose, Plus } from 'lucide-react'
+import { FLOAT_MIN_SIZE, resizedRect } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ChatDockOverlayProps } from './contract.ts'
 import {
@@ -66,14 +68,65 @@ function insideOfficialConversation(target: EventTarget | null): boolean {
   }
 }
 
-export function ChatDockOverlay({ controller, SessionProvider, renderSlot }: ChatDockOverlayProps) {
+const FLOAT_RECT_STORAGE_KEY = 'no996.chat.floatRect.v1'
+const FLOAT_COMFORT_MIN = {
+  width: Math.max(380, FLOAT_MIN_SIZE.width),
+  height: Math.max(420, FLOAT_MIN_SIZE.height),
+} as const
+const FLOAT_RESIZE_HANDLES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as const
+type FloatResizeEdge = typeof FLOAT_RESIZE_HANDLES[number]
+interface SavedFloatRect { x: number; y: number; width: number; height: number }
+
+function readSavedFloatRect(): SavedFloatRect | null {
+  try {
+    const raw = localStorage.getItem(FLOAT_RECT_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<SavedFloatRect>
+    if (
+      typeof parsed.x === 'number' && typeof parsed.y === 'number'
+      && typeof parsed.width === 'number' && typeof parsed.height === 'number'
+      && parsed.width >= FLOAT_COMFORT_MIN.width && parsed.height >= FLOAT_COMFORT_MIN.height
+    ) {
+      return { x: parsed.x, y: parsed.y, width: parsed.width, height: parsed.height }
+    }
+  } catch { /* ignore storage errors */ }
+  return null
+}
+
+function saveFloatRect(rect: SavedFloatRect): void {
+  try { localStorage.setItem(FLOAT_RECT_STORAGE_KEY, JSON.stringify(rect)) } catch { /* ignore */ }
+}
+
+const IDLE_PENDING = { phase: 'idle', presentation: 'dock', message: '' } as const
+
+export function ChatDockOverlay({
+  controller,
+  SessionProvider,
+  renderSlot,
+  getPending,
+  subscribePending,
+  dismissPending,
+  retryPending,
+  openMainFallback,
+}: ChatDockOverlayProps) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot)
+  const pending = useSyncExternalStore(
+    subscribePending ?? (() => () => {}),
+    getPending ?? (() => IDLE_PENDING),
+    getPending ?? (() => IDLE_PENDING),
+  )
   const panelRef = useRef<HTMLElement | null>(null)
   const openerRef = useRef<HTMLElement | null>(null)
   const lastFocusedInsideRef = useRef<HTMLElement | null>(null)
   const focusKeyRef = useRef('')
   const draggedRef = useRef<DragSession | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [resizing, setResizing] = useState(false)
+  const [activeTab, setActiveTab] = useState<'chat' | 'guide'>('chat')
+  const [customDockWidth, setCustomDockWidth] = useState<number | null>(null)
+  const [savedFloat, setSavedFloat] = useState<SavedFloatRect | null>(() => readSavedFloatRect())
+  const floatResizeRef = useRef<{ pointerId: number; edge: FloatResizeEdge; startX: number; startY: number; origin: SavedFloatRect } | null>(null)
+  const resizeStartRef = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null)
   const [retained, setRetained] = useState<RetainedSession | null>(null)
   const [retainError, setRetainError] = useState<string | null>(null)
 
@@ -81,7 +134,8 @@ export function ChatDockOverlay({ controller, SessionProvider, renderSlot }: Cha
   const targetKey = visibleTarget === undefined ? '' : chatTargetKey(visibleTarget)
   const targetRef = useRef<ChatDockTarget | undefined>(visibleTarget)
   targetRef.current = visibleTarget
-  const open = state.mode !== 'closed' && targetKey !== ''
+  const pendingOpen = !state.mainActive && pending.phase !== 'idle'
+  const open = (state.mode !== 'closed' && targetKey !== '') || pendingOpen
 
   // Keep bounded geometry current with the browser viewport.
   useClientLayoutEffect(() => {
@@ -183,29 +237,67 @@ export function ChatDockOverlay({ controller, SessionProvider, renderSlot }: Cha
     draggedRef.current = null
   }, [])
 
-  if (visibleTarget === undefined || targetKey === '') return null
-
-  const geometry = chatPanelGeometry(state)
+  const effectivePresentation = pendingOpen ? pending.presentation : state.mode === 'float' ? 'float' : 'dock'
+  const geometry = chatPanelGeometry({
+    ...state,
+    mode: effectivePresentation,
+    lastPresentation: effectivePresentation,
+  })
   const fullscreen = geometry.fullscreen
+  const effectiveDockWidth = customDockWidth ?? geometry.width
+  const dockActive = open && !fullscreen && !state.mainActive && geometry.presentation === 'dock'
+
+  // Push the main business column left below the 38px global topbar instead of overlapping it.
+  // Must stay BEFORE any early return to satisfy React's Rules of Hooks!
+  useClientLayoutEffect(() => {
+    if (typeof document === 'undefined') return undefined
+    const root = document.documentElement
+    root.style.setProperty('--no996-split-width', dockActive ? `${effectiveDockWidth}px` : '0px')
+    if (dockActive) root.dataset.no996SplitOpen = 'true'
+    else delete root.dataset.no996SplitOpen
+    return () => {
+      root.style.setProperty('--no996-split-width', '0px')
+      delete root.dataset.no996SplitOpen
+    }
+  }, [dockActive, effectiveDockWidth])
+
+  if (visibleTarget === undefined && !pendingOpen) return null
+
+  const vw = typeof window === 'undefined' ? 1280 : window.innerWidth
+  const vh = typeof window === 'undefined' ? 800 : window.innerHeight
+  const floatRect: SavedFloatRect = savedFloat
+    ? {
+      width: Math.min(Math.max(FLOAT_COMFORT_MIN.width, savedFloat.width), Math.max(FLOAT_COMFORT_MIN.width, vw - 24)),
+      height: Math.min(Math.max(FLOAT_COMFORT_MIN.height, savedFloat.height), Math.max(FLOAT_COMFORT_MIN.height, vh - 56)),
+      x: Math.max(8, Math.min(savedFloat.x, Math.max(8, vw - Math.min(savedFloat.width, vw - 24) - 8))),
+      y: Math.max(42, Math.min(savedFloat.y, Math.max(42, vh - Math.min(savedFloat.height, vh - 56) - 8))),
+    }
+    : {
+      width: Math.min(Math.max(460, geometry.width), Math.max(FLOAT_COMFORT_MIN.width, vw - 48)),
+      height: Math.min(Math.max(580, geometry.height), Math.max(FLOAT_COMFORT_MIN.height, vh - 96)),
+      x: Math.max(12, Math.min(geometry.x, Math.max(12, vw - Math.max(460, geometry.width) - 16))),
+      y: Math.max(48, Math.min(geometry.y, Math.max(48, vh - Math.max(580, geometry.height) - 16))),
+    }
+
   const panelStyle: CSSProperties | undefined = fullscreen
     ? undefined
     : geometry.presentation === 'dock'
       ? {
         position: 'fixed',
-        top: 0,
+        top: 38,
         right: 0,
         bottom: 0,
-        width: `${geometry.width}px`,
+        width: `${effectiveDockWidth}px`,
       }
       : {
         position: 'fixed',
-        left: `${geometry.x}px`,
-        top: `${geometry.y}px`,
-        width: `${geometry.width}px`,
-        height: `${geometry.height}px`,
+        left: `${floatRect.x}px`,
+        top: `${floatRect.y}px`,
+        width: `${floatRect.width}px`,
+        height: `${floatRect.height}px`,
       }
   const presentation = geometry.presentation
-  const targetLabel = visibleTarget.label
+  const targetLabel = visibleTarget?.label
   const hiddenProps: Record<string, unknown> = open
     ? {}
     : { hidden: true, inert: 'inert', 'aria-hidden': 'true' }
@@ -258,8 +350,8 @@ export function ChatDockOverlay({ controller, SessionProvider, renderSlot }: Cha
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      originX: state.float.x,
-      originY: state.float.y,
+      originX: floatRect.x,
+      originY: floatRect.y,
     }
     setDragging(true)
   }
@@ -267,10 +359,12 @@ export function ChatDockOverlay({ controller, SessionProvider, renderSlot }: Cha
   const onDragPointerMove = (event: ReactPointerEvent<HTMLDivElement>): void => {
     const drag = draggedRef.current
     if (drag === null || drag.pointerId !== event.pointerId) return
-    controller.moveFloatTo(
-      drag.originX + (event.clientX - drag.startX),
-      drag.originY + (event.clientY - drag.startY),
-    )
+    const nextX = Math.max(8, Math.min(drag.originX + (event.clientX - drag.startX), Math.max(8, window.innerWidth - floatRect.width - 8)))
+    const nextY = Math.max(42, Math.min(drag.originY + (event.clientY - drag.startY), Math.max(42, window.innerHeight - floatRect.height - 8)))
+    const next: SavedFloatRect = { ...floatRect, x: nextX, y: nextY }
+    setSavedFloat(next)
+    saveFloatRect(next)
+    controller.moveFloatTo(nextX, nextY)
   }
 
   const onDragKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
@@ -302,6 +396,7 @@ export function ChatDockOverlay({ controller, SessionProvider, renderSlot }: Cha
         data-presentation={presentation}
         data-fullscreen={fullscreen ? 'true' : 'false'}
         data-dragging={dragging ? 'true' : undefined}
+        data-resizing={resizing ? 'true' : undefined}
         role="complementary"
         aria-label="AI 对话"
         tabIndex={-1}
@@ -310,65 +405,175 @@ export function ChatDockOverlay({ controller, SessionProvider, renderSlot }: Cha
         onFocusCapture={onFocusCapture}
         {...hiddenProps}
       >
+        {presentation === 'float' && !fullscreen ? FLOAT_RESIZE_HANDLES.map((edge) => (
+          <div
+            key={edge}
+            className={`no996-chat-floatEdge no996-chat-floatEdge--${edge}`}
+            aria-hidden="true"
+            onPointerDown={(event) => {
+              if (event.button !== 0) return
+              event.preventDefault()
+              event.stopPropagation()
+              event.currentTarget.setPointerCapture(event.pointerId)
+              floatResizeRef.current = {
+                pointerId: event.pointerId,
+                edge,
+                startX: event.clientX,
+                startY: event.clientY,
+                origin: { ...floatRect },
+              }
+              setResizing(true)
+            }}
+            onPointerMove={(event) => {
+              const start = floatResizeRef.current
+              if (!start || start.pointerId !== event.pointerId) return
+              const next = resizedRect(
+                start.origin,
+                start.edge,
+                event.clientX - start.startX,
+                event.clientY - start.startY,
+                { width: window.innerWidth, height: window.innerHeight },
+                FLOAT_COMFORT_MIN,
+              )
+              const clamped: SavedFloatRect = {
+                x: Math.max(8, next.x),
+                y: Math.max(42, next.y),
+                width: Math.max(FLOAT_COMFORT_MIN.width, Math.min(next.width, window.innerWidth - 16)),
+                height: Math.max(FLOAT_COMFORT_MIN.height, Math.min(next.height, window.innerHeight - 50)),
+              }
+              setSavedFloat(clamped)
+              saveFloatRect(clamped)
+            }}
+            onPointerUp={(event) => {
+              const start = floatResizeRef.current
+              if (!start || start.pointerId !== event.pointerId) return
+              floatResizeRef.current = null
+              setResizing(false)
+              try { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId) } catch { /* ignore */ }
+            }}
+            onPointerCancel={() => {
+              floatResizeRef.current = null
+              setResizing(false)
+            }}
+          />
+        )) : null}
+        {presentation === 'dock' && !fullscreen ? (
+          <div
+            className="no996-chat-resize"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="调整右侧对话宽度"
+            onPointerDown={(event) => {
+              if (event.button !== 0) return
+              event.preventDefault()
+              event.currentTarget.setPointerCapture(event.pointerId)
+              resizeStartRef.current = { pointerId: event.pointerId, startX: event.clientX, startWidth: effectiveDockWidth }
+              setResizing(true)
+            }}
+            onPointerMove={(event) => {
+              const start = resizeStartRef.current
+              if (!start || start.pointerId !== event.pointerId) return
+              const next = Math.max(300, Math.min(Math.round(window.innerWidth * 0.65), start.startWidth + (start.startX - event.clientX)))
+              setCustomDockWidth(next)
+            }}
+            onPointerUp={(event) => {
+              const start = resizeStartRef.current
+              if (!start || start.pointerId !== event.pointerId) return
+              resizeStartRef.current = null
+              setResizing(false)
+              try { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId) } catch { /* ignore */ }
+            }}
+            onPointerCancel={() => {
+              resizeStartRef.current = null
+              setResizing(false)
+            }}
+          />
+        ) : null}
         <header className="no996-chat-chrome" data-no996-chat-chrome="">
-          {presentation === 'float' && !state.narrow ? (
-            <div
-              className="no996-chat-drag"
-              data-no996-chat-drag=""
-              role="button"
-              tabIndex={0}
-              aria-label="拖动 AI 对话浮窗（方向键移动，Shift 加速）"
-              title="拖动浮窗"
-              onPointerDown={onDragPointerDown}
-              onPointerMove={onDragPointerMove}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-              onLostPointerCapture={(event) => { endDrag(event) }}
-              onKeyDown={onDragKeyDown}
-            >
-              <span aria-hidden="true">⠿</span>
-            </div>
-          ) : null}
-          <div className="no996-chat-heading">
-            <span className="no996-chat-title">AI 对话</span>
-            {targetLabel !== undefined ? (
-              <span className="no996-chat-target" data-no996-chat-target="" title={targetLabel}>
-                {targetLabel}
-              </span>
+          <div className="no996-chat-tablist" role="tablist" aria-label="右侧面板页签">
+            {presentation === 'float' && !state.narrow ? (
+              <div
+                className="no996-chat-drag"
+                data-no996-chat-drag=""
+                role="button"
+                tabIndex={0}
+                aria-label="拖动浮窗（方向键移动，Shift 加速）"
+                title="拖动浮窗"
+                onPointerDown={onDragPointerDown}
+                onPointerMove={onDragPointerMove}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                onLostPointerCapture={(event) => { endDrag(event) }}
+                onKeyDown={onDragKeyDown}
+              >
+                <span aria-hidden="true">⠿</span>
+              </div>
             ) : null}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'guide'}
+              className={`no996-chat-tab${activeTab === 'guide' ? ' is-active' : ''}`}
+              onClick={() => setActiveTab('guide')}
+            >
+              <Compass size={13} strokeWidth={1.8} aria-hidden="true" />
+              <span>开始</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'chat'}
+              className={`no996-chat-tab${activeTab === 'chat' ? ' is-active' : ''}`}
+              onClick={() => setActiveTab('chat')}
+            >
+              <MessageSquare size={13} strokeWidth={1.8} aria-hidden="true" />
+              <span>{targetLabel ?? 'AI 对话'}</span>
+            </button>
+            <button
+              type="button"
+              className="no996-chat-iconBtn"
+              aria-label="新建对话页签"
+              title="新建对话"
+              onClick={() => { setActiveTab('chat'); retryPending?.() }}
+            >
+              <Plus size={14} strokeWidth={1.8} aria-hidden="true" />
+            </button>
           </div>
           <div className="no996-chat-actions">
             {!state.narrow ? (
               <button
                 type="button"
-                className="no996-chat-btn"
+                className="no996-chat-iconBtn"
                 data-no996-chat-action="toggle-presentation"
-                aria-label={presentation === 'float' ? '贴回右栏' : '切换到浮窗'}
-                title={presentation === 'float' ? '贴回右栏' : '切换到浮窗'}
+                aria-label={presentation === 'float' ? '贴回右栏' : '切换为悬浮窗'}
+                title={presentation === 'float' ? '贴回右栏' : '切换为悬浮窗'}
                 onClick={() => { controller.setPresentation(presentation === 'float' ? 'dock' : 'float') }}
               >
-                {presentation === 'float' ? '贴回右栏' : '浮窗'}
+                <Columns2 size={14} strokeWidth={1.75} aria-hidden="true" />
               </button>
             ) : null}
             <button
               type="button"
-              className="no996-chat-btn"
+              className="no996-chat-iconBtn"
               data-no996-chat-action="restore-main"
-              aria-label="转入官方完整主对话"
-              title="转入官方完整主对话"
+              aria-label="在主对话中打开"
+              title="在主对话中打开"
               onClick={() => { controller.restoreMain() }}
             >
-              完整对话
+              <Maximize2 size={13} strokeWidth={1.75} aria-hidden="true" />
             </button>
             <button
               type="button"
-              className="no996-chat-btn no996-chat-btn--close"
+              className="no996-chat-iconBtn"
               data-no996-chat-action="close"
-              aria-label="收起 AI 对话"
-              title="收起（不停止生成）"
-              onClick={() => { controller.close() }}
+              aria-label="收起右栏"
+              title="收起右栏"
+              onClick={() => {
+                if (pendingOpen) dismissPending?.()
+                else controller.close()
+              }}
             >
-              收起
+              <PanelRightClose size={14} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         </header>
@@ -385,12 +590,62 @@ export function ChatDockOverlay({ controller, SessionProvider, renderSlot }: Cha
           </div>
         ) : null}
         <div className="no996-chat-body" data-no996-chat-body="">
-          {retained !== null && retained.key === targetKey ? (
+          {activeTab === 'guide' ? (
+            <div className="no996-chat-guide">
+              <div className="no996-chat-guideHero" aria-hidden="true">
+                <Compass size={52} strokeWidth={1.35} />
+              </div>
+              <button
+                type="button"
+                className="no996-chat-guideEntry"
+                onClick={() => { setActiveTab('chat'); retryPending?.() }}
+              >
+                <span className="no996-chat-guideIcon" style={{ color: 'var(--dsw-alias-brand-primary, #ff6400)' }}>
+                  <MessageSquare size={22} strokeWidth={1.7} aria-hidden="true" />
+                </span>
+                <span className="no996-chat-guideText">
+                  <span className="no996-chat-guideTitle">新建对话</span>
+                  <span className="no996-chat-guideDesc">在当前右栏开启新的官方 AI 会话</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                className="no996-chat-guideEntry"
+                onClick={() => setActiveTab('chat')}
+              >
+                <span className="no996-chat-guideIcon">
+                  <LayoutGrid size={20} strokeWidth={1.7} aria-hidden="true" />
+                </span>
+                <span className="no996-chat-guideText">
+                  <span className="no996-chat-guideTitle">回到当前对话</span>
+                  <span className="no996-chat-guideDesc">继续使用本栏已挂载的官方对话</span>
+                </span>
+              </button>
+            </div>
+          ) : pendingOpen ? (
+            pending.phase === 'error' ? (
+              <div className="no996-chat-error" role="alert" data-no996-chat-error="">
+                <span className="no996-chat-error__text">{pending.message || '未能创建官方会话'}</span>
+                <div className="no996-chat-error__actions">
+                  <button type="button" className="no996-chat-btn" onClick={() => retryPending?.()}>重试</button>
+                  <button type="button" className="no996-chat-btn" onClick={() => openMainFallback?.()}>前往主对话</button>
+                </div>
+              </div>
+            ) : (
+              <div className="no996-chat-loading" role="status">
+                <span className="no996-chat-loading__dot" aria-hidden="true" />
+                <span>{pending.message || '正在准备官方对话会话…'}</span>
+              </div>
+            )
+          ) : retained !== null && retained.key === targetKey ? (
             <SessionProvider session={retained.reference}>
               {renderSlot('no996.chat.host', {})}
             </SessionProvider>
           ) : retainError === null ? (
-            <div className="no996-chat-loading" role="status">正在连接官方会话…</div>
+            <div className="no996-chat-loading" role="status">
+              <span className="no996-chat-loading__dot" aria-hidden="true" />
+              <span>正在连接官方会话…</span>
+            </div>
           ) : null}
         </div>
       </section>

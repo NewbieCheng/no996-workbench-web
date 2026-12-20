@@ -32,14 +32,2436 @@ var import_dsh_client_ui_primitives3 = require("@deepseek-ai/dsh-client-ui-primi
 
 // shared/workbench-ui/client/ui.tsx
 var import_react = require("react");
+var import_react_dom = require("react-dom");
 var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // shared/workbench-ui/client/tokens.css
-var tokens_default = '/* No996 Workbench shared UI layer \u2014 \u8BB0\u5FC6 / \u77E5\u8BC6\u5E93 plugin-owned surfaces.\n * All values come from DSH semantic tokens so light/dark and brand overrides\n * follow the host. Never target :root or host-owned selectors.\n * Plain CSS on purpose: both plugin bundles import this file as text and inject\n * it inside their own `<style data-plugin="...">` element. */\n\n.wb-ui {\n  --wb-bg: var(--dsw-alias-bg-base, #f7f8fa);\n  --wb-surface: var(--dsw-alias-bg-layer-1, #ffffff);\n  --wb-surface-2: var(--dsw-alias-bg-layer-2, #f2f4f7);\n  --wb-fg: var(--dsw-alias-label-primary, #1f2329);\n  --wb-fg-2: var(--dsw-alias-label-secondary, #5c6470);\n  --wb-muted: var(--dsw-alias-label-tertiary, #8a919c);\n  --wb-border: var(--dsw-alias-border-l2, rgba(15, 23, 42, 0.1));\n  --wb-border-strong: var(--dsw-alias-border-l3, rgba(15, 23, 42, 0.16));\n  --wb-hover: var(--dsw-alias-interactive-bg-hover, rgba(15, 23, 42, 0.05));\n  --wb-active: var(--dsw-alias-interactive-bg-active, rgba(15, 23, 42, 0.08));\n  --wb-accent: var(--dsw-alias-brand-primary, #c44812);\n  --wb-accent-soft: color-mix(in srgb, var(--wb-accent) 10%, transparent);\n  --wb-on-accent: var(--dsw-alias-label-on-color, #ffffff);\n  --wb-ok: var(--dsw-alias-state-success-primary, #188a5a);\n  --wb-ok-soft: color-mix(in srgb, var(--wb-ok) 12%, transparent);\n  --wb-warn: var(--dsw-alias-state-warn-label, #a76a00);\n  --wb-warn-soft: color-mix(in srgb, var(--wb-warn) 13%, transparent);\n  --wb-danger: var(--dsw-alias-state-error-primary, #c93b3b);\n  --wb-danger-soft: color-mix(in srgb, var(--wb-danger) 11%, transparent);\n  --wb-focus: var(--dsw-focus-ring-color, var(--wb-accent));\n  --wb-elevation: var(--dsw-elevation-panel, 0 8px 28px rgba(15, 23, 42, 0.14));\n  --wb-radius-sm: var(--dsw-radius-sm, 6px);\n  --wb-radius-md: var(--dsw-radius-md, 8px);\n  --wb-radius-lg: var(--dsw-radius-lg, 12px);\n  --wb-control-h: 32px;\n  --wb-control-h-sm: 28px;\n  --wb-fs-xs: 11px;\n  --wb-fs-sm: 12px;\n  --wb-fs-base: 13px;\n  --wb-fs-md: 14px;\n  --wb-fs-lg: 16px;\n  --wb-fs-xl: 20px;\n  --wb-line: 1.55;\n  --wb-weight-strong: 600;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  line-height: var(--wb-line);\n}\n\n.wb-ui *,\n.wb-ui *::before,\n.wb-ui *::after {\n  box-sizing: border-box;\n}\n\n.wb-ui :where(button, input, select, textarea) {\n  font: inherit;\n  color: inherit;\n}\n\n.wb-ui :where(button, a, summary, [tabindex]):focus-visible {\n  outline: 2px solid var(--wb-focus);\n  outline-offset: 1px;\n}\n\n.wb-ui :where(input, select, textarea):focus-visible {\n  outline: 2px solid var(--wb-focus);\n  outline-offset: -1px;\n}\n\n/* ------------------------------- header -------------------------------- */\n\n.wb-header {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.wb-header__row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px 14px;\n  flex-wrap: wrap;\n  min-height: 36px;\n  min-width: 0;\n}\n\n.wb-header__left {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n\n.wb-header__title {\n  margin: 0;\n  font-size: var(--wb-fs-xl);\n  font-weight: var(--wb-weight-strong);\n  line-height: 28px;\n  letter-spacing: 0.01em;\n  white-space: nowrap;\n}\n\n.wb-header__subtitle {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.wb-header__actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.wb-header__rule {\n  height: 1px;\n  background: var(--wb-border);\n  margin-top: 10px;\n  border: 0;\n  flex: none;\n}\n\n.wb-back {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  height: var(--wb-control-h-sm);\n  padding: 0 8px 0 4px;\n  border: 0;\n  border-radius: var(--wb-radius-md);\n  background: transparent;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-base);\n  cursor: pointer;\n  flex: none;\n}\n\n.wb-back:hover {\n  background: var(--wb-hover);\n  color: var(--wb-fg);\n}\n\n/* --------------------------- underline tabs ---------------------------- */\n\n.wb-header__tabs {\n  display: flex;\n  align-items: stretch;\n  gap: 18px;\n  min-width: 0;\n  flex: 1 1 auto;\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n\n.wb-header__tabs::-webkit-scrollbar {\n  display: none;\n}\n\n.wb-tabs {\n  display: flex;\n  align-items: stretch;\n  gap: 18px;\n  min-width: 0;\n  margin-top: 8px;\n  border-bottom: 1px solid var(--wb-border);\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n\n.wb-tabs::-webkit-scrollbar {\n  display: none;\n}\n\n.wb-tab {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 36px;\n  padding: 0 1px;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  white-space: nowrap;\n  cursor: pointer;\n  flex: none;\n}\n\n.wb-tab:hover {\n  color: var(--wb-fg);\n}\n\n.wb-tab.is-active,\n.wb-tab[aria-selected="true"] {\n  color: var(--wb-fg);\n  font-weight: var(--wb-weight-strong);\n}\n\n.wb-tab.is-active::after,\n.wb-tab[aria-selected="true"]::after {\n  content: "";\n  position: absolute;\n  left: 0;\n  right: 0;\n  bottom: -1px;\n  height: 2px;\n  border-radius: 2px 2px 0 0;\n  background: var(--wb-accent);\n}\n\n.wb-tab__count {\n  display: inline-flex;\n  align-items: center;\n  min-width: 16px;\n  height: 16px;\n  padding: 0 4px;\n  border-radius: 4px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-xs);\n  font-weight: 500;\n  font-variant-numeric: tabular-nums;\n  line-height: 16px;\n  justify-content: center;\n}\n\n.wb-tab__count.is-hot,\n.wb-tab__count.is-accent {\n  background: var(--wb-accent-soft);\n  color: var(--wb-accent);\n}\n\n/* ------------------------------- toolbar ------------------------------- */\n\n.wb-toolbar {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.wb-search {\n  flex: 1 1 240px;\n  min-width: 160px;\n  max-width: 520px;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  height: var(--wb-control-h);\n  padding: 0 10px;\n  border: 1px solid var(--wb-border-strong);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-muted);\n}\n\n.wb-search:focus-within {\n  border-color: var(--wb-accent);\n  outline: 2px solid color-mix(in srgb, var(--wb-focus) 45%, transparent);\n  outline-offset: -1px;\n}\n\n.wb-search input {\n  flex: 1 1 auto;\n  min-width: 0;\n  height: 100%;\n  padding: 0;\n  border: 0;\n  outline: none;\n  background: transparent;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n}\n\n.wb-search input::placeholder {\n  color: var(--wb-muted);\n}\n\n.wb-search input:focus-visible {\n  outline: none;\n}\n\n.wb-filters {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.wb-select {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: var(--wb-control-h);\n  padding: 0 4px 0 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  min-width: 0;\n}\n\n.wb-select:hover {\n  border-color: var(--wb-border-strong);\n}\n\n.wb-select:focus-within {\n  border-color: var(--wb-accent);\n  outline: 2px solid color-mix(in srgb, var(--wb-focus) 45%, transparent);\n  outline-offset: -1px;\n}\n\n.wb-select__label {\n  flex: none;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  white-space: nowrap;\n}\n\n.wb-select select {\n  appearance: none;\n  -webkit-appearance: none;\n  min-width: 0;\n  max-width: 132px;\n  height: 100%;\n  padding: 0 20px 0 0;\n  border: 0;\n  outline: none;\n  background: transparent;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  text-overflow: ellipsis;\n  cursor: pointer;\n}\n\n.wb-select select:focus-visible {\n  outline: none;\n}\n\n.wb-select__chevron {\n  position: absolute;\n  right: 7px;\n  top: 50%;\n  transform: translateY(-50%);\n  color: var(--wb-muted);\n  pointer-events: none;\n}\n\n.wb-select.is-disabled {\n  opacity: 0.55;\n}\n\n.wb-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 22px;\n  padding: 0 7px;\n  border-radius: 5px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-xs);\n  font-weight: 500;\n  white-space: nowrap;\n}\n\n.wb-chip--accent {\n  background: var(--wb-accent-soft);\n  color: var(--wb-accent);\n}\n\n.wb-chip--ok {\n  background: var(--wb-ok-soft);\n  color: var(--wb-ok);\n}\n\n.wb-chip--warn {\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n}\n\n.wb-chip--danger {\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n}\n\n.wb-icon-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: var(--wb-control-h);\n  height: var(--wb-control-h);\n  padding: 0;\n  border: 0;\n  border-radius: var(--wb-radius-md);\n  background: transparent;\n  color: var(--wb-fg-2);\n  cursor: pointer;\n  flex: none;\n}\n\n.wb-icon-btn:hover {\n  background: var(--wb-hover);\n  color: var(--wb-fg);\n}\n\n.wb-icon-btn[aria-pressed="true"],\n.wb-icon-btn[aria-expanded="true"] {\n  background: var(--wb-active);\n  color: var(--wb-fg);\n}\n\n.wb-link {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--wb-accent);\n  font-size: inherit;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.wb-link:hover {\n  text-decoration: underline;\n  text-underline-offset: 2px;\n}\n\n/* ------------------------------- banners ------------------------------- */\n\n.wb-banner {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 8px 12px;\n  border: 1px solid transparent;\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.wb-banner__icon {\n  flex: none;\n  margin-top: 1px;\n}\n\n.wb-banner__text {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.wb-banner__action {\n  flex: none;\n}\n\n.wb-banner--error {\n  border-color: color-mix(in srgb, var(--wb-danger) 34%, transparent);\n  background: var(--wb-danger-soft);\n}\n\n.wb-banner--error .wb-banner__icon {\n  color: var(--wb-danger);\n}\n\n.wb-banner--warn {\n  border-color: color-mix(in srgb, var(--wb-warn) 34%, transparent);\n  background: var(--wb-warn-soft);\n}\n\n.wb-banner--warn .wb-banner__icon {\n  color: var(--wb-warn);\n}\n\n.wb-banner--ok {\n  border-color: color-mix(in srgb, var(--wb-ok) 30%, transparent);\n  background: var(--wb-ok-soft);\n}\n\n.wb-banner--ok .wb-banner__icon {\n  color: var(--wb-ok);\n}\n\n.wb-banner--info {\n  border-color: var(--wb-border);\n  background: var(--wb-surface-2);\n}\n\n.wb-banner--info .wb-banner__icon {\n  color: var(--wb-fg-2);\n}\n\n/* -------------------------------- empty -------------------------------- */\n\n.wb-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  padding: 40px 20px;\n  text-align: center;\n  color: var(--wb-fg-2);\n}\n\n.wb-empty--compact {\n  padding: 24px 16px;\n}\n\n.wb-empty__icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 32px;\n  height: 32px;\n  margin-bottom: 4px;\n  color: var(--wb-muted);\n}\n\n.wb-empty__title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: var(--wb-weight-strong);\n}\n\n.wb-empty__hint {\n  margin: 0;\n  max-width: 46ch;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.wb-empty__action {\n  margin-top: 10px;\n}\n\n/* ------------------------------- surfaces ------------------------------ */\n\n.wb-surface {\n  background: var(--wb-surface);\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-lg);\n  min-width: 0;\n}\n\n.wb-section-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: var(--wb-weight-strong);\n  line-height: 1.4;\n}\n\n.wb-muted {\n  color: var(--wb-muted);\n}\n\n.wb-skeleton {\n  border-radius: var(--wb-radius-sm);\n  background: linear-gradient(90deg, var(--wb-surface-2) 25%, var(--wb-surface) 50%, var(--wb-surface-2) 75%);\n  background-size: 200% 100%;\n  animation: wb-shimmer 1.4s ease-in-out infinite;\n}\n\n.wb-skeleton-row {\n  height: 14px;\n  margin: 10px 0;\n}\n\n@keyframes wb-shimmer {\n  from {\n    background-position: 200% 0;\n  }\n  to {\n    background-position: -200% 0;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .wb-skeleton {\n    animation: none;\n  }\n}\n\n/* ------------------------------ info help ------------------------------ */\n\n.wb-help {\n  position: relative;\n  display: inline-flex;\n}\n\n.wb-help > summary {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  border-radius: 50%;\n  color: var(--wb-muted);\n  cursor: pointer;\n  list-style: none;\n}\n\n.wb-help > summary::-webkit-details-marker {\n  display: none;\n}\n\n.wb-help > summary:hover,\n.wb-help[open] > summary {\n  background: var(--wb-hover);\n  color: var(--wb-fg);\n}\n\n.wb-help__panel {\n  position: absolute;\n  z-index: 20;\n  top: calc(100% + 6px);\n  right: 0;\n  width: min(320px, calc(100vw - 32px));\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--wb-surface);\n  box-shadow: var(--wb-elevation);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n}\n\n.wb-help__panel p {\n  margin: 0 0 6px;\n}\n\n.wb-help__panel p:last-child {\n  margin-bottom: 0;\n}\n\n.wb-help__row {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  margin: 0 0 6px;\n}\n\n.wb-help__row:last-child {\n  margin-bottom: 0;\n}\n\n/* ------------------------------ tabs/filters --------------------------- */\n\n.wb-list-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-height: 32px;\n  padding: 0 2px;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.wb-list-head__meta {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.wb-count {\n  font-variant-numeric: tabular-nums;\n}\n\n/* ------------------------------ page frame ----------------------------- */\n\n.wb-frame {\n  width: 100%;\n  max-width: 1200px;\n  margin: 0 auto;\n  padding: 18px clamp(12px, 2.2vw, 28px) 28px;\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n}\n\n@media (max-width: 640px) {\n  .wb-frame {\n    padding: 14px 12px 22px;\n    gap: 12px;\n  }\n\n  .wb-header__title {\n    font-size: 18px;\n  }\n\n  .wb-search {\n    flex-basis: 100%;\n    max-width: none;\n  }\n}\n';
+var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 / \u77E5\u8BC6\u5E93 plugin-owned surfaces.
+ * Semantic tokens follow the host theme and the \u4ECA\u5929\u4E0D\u52A0\u73ED brand override
+ * (--dsw-alias-*). Never target :root, body or host-owned selectors.
+ * Both plugin bundles import this file as text and inject it inside their own
+ * <style data-plugin="..."> element. */
+
+.wb-ui {
+  --wb-bg: var(--dsw-alias-bg-base, #fbfbfc);
+  --wb-surface: var(--dsw-alias-bg-layer-1, #ffffff);
+  --wb-surface-2: var(--dsw-alias-bg-layer-2, #f7f8fa);
+  --wb-surface-3: var(--dsw-alias-bg-layer-3, #f1f3f5);
+  --wb-fg: var(--dsw-alias-label-primary, #0a0b0d);
+  --wb-fg-2: var(--dsw-alias-label-secondary, #63666e);
+  --wb-muted: var(--dsw-alias-label-tertiary, #81858c);
+  --wb-border: var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.07));
+  --wb-border-strong: var(--dsw-alias-border-l2, rgba(9, 9, 11, 0.13));
+  --wb-border-stronger: var(--dsw-alias-border-l3, rgba(9, 9, 11, 0.16));
+  --wb-hover: var(--dsw-alias-interactive-bg-hover, rgba(5, 29, 67, 0.05));
+  --wb-active: var(--dsw-alias-interactive-bg-active, rgba(255, 100, 0, 0.1));
+  --wb-accent: var(--dsw-alias-brand-primary, #ff6400);
+  --wb-accent-hover: var(--dsw-alias-button-primary-hover, color-mix(in srgb, var(--wb-accent) 88%, #000));
+  --wb-accent-soft: color-mix(in srgb, var(--wb-accent) 9%, transparent);
+  --wb-on-accent: var(--dsw-alias-label-primary-foreground, var(--wb-bg));
+  --wb-ok: var(--dsw-alias-state-success-primary, #188a5a);
+  --wb-ok-soft: color-mix(in srgb, var(--wb-ok) 12%, transparent);
+  --wb-warn: var(--dsw-alias-state-warn-primary, #a76a00);
+  --wb-warn-soft: color-mix(in srgb, var(--wb-warn) 13%, transparent);
+  --wb-danger: var(--dsw-alias-state-error-primary, #c93b3b);
+  --wb-danger-soft: color-mix(in srgb, var(--wb-danger) 11%, transparent);
+  --wb-focus: var(--dsw-focus-ring-color, var(--wb-accent));
+  --wb-elevation: var(--dsw-elevation-panel, 0 14px 36px -14px rgba(9, 11, 17, 0.22), 0 3px 10px -6px rgba(9, 11, 17, 0.1));
+  --wb-font: var(--dsw-font-family, 'Alibaba PuHuiTi', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  --wb-radius-sm: 6px;
+  --wb-radius-md: 10px;
+  --wb-radius-lg: 12px;
+  --wb-control-h: 36px;
+  --wb-control-h-sm: 30px;
+  --wb-fs-xs: 11.5px;
+  --wb-fs-sm: 12.5px;
+  --wb-fs-base: 13.5px;
+  --wb-fs-md: 15px;
+  --wb-fs-lg: 18px;
+  --wb-fs-xl: 20px;
+  --wb-line: 1.55;
+  --wb-weight-strong: 600;
+  --wb-gutter: clamp(16px, 1.7vw, 24px);
+  --wb-topbar-h: 64px;
+  --wb-z-popover: 1300;
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+}
+
+.wb-ui *,
+.wb-ui *::before,
+.wb-ui *::after {
+  box-sizing: border-box;
+}
+
+.wb-ui :where(button, input, textarea) {
+  font: inherit;
+  color: inherit;
+}
+
+.wb-ui :where(button, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--wb-focus);
+  outline-offset: 2px;
+}
+
+.wb-ui :where(input, textarea):focus-visible {
+  outline: none;
+}
+
+.wb-ui ::selection {
+  background: var(--wb-accent-soft);
+}
+
+/* ----------------------------- page shell ----------------------------- */
+
+.wb-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--wb-bg);
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+}
+
+.wb-page__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: 20px var(--wb-gutter) 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.wb-page__body--fill {
+  overflow: hidden;
+  padding: 16px var(--wb-gutter) 16px;
+  gap: 12px;
+}
+
+/* ------------------------------- topbar ------------------------------- */
+
+.wb-topbar {
+  flex: none;
+  min-width: 0;
+  padding: 0 var(--wb-gutter);
+  border-bottom: 1px solid var(--wb-border);
+  background: var(--wb-bg);
+  color: var(--wb-fg);
+}
+
+.wb-topbar__row {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: calc(var(--wb-topbar-h) - 1px);
+  min-height: calc(var(--wb-topbar-h) - 1px);
+  min-width: 0;
+}
+
+.wb-topbar__title {
+  margin: 0;
+  align-self: center;
+  flex: none;
+  color: var(--wb-fg);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.wb-topbar__back {
+  align-self: center;
+  margin: 0 6px 0 -8px;
+}
+
+.wb-topbar__tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 22px;
+  margin-left: 22px;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.wb-topbar__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.wb-topbar__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 1px;
+  border: 0;
+  background: transparent;
+  color: var(--wb-fg-2);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+  transition: color 0.14s ease;
+}
+
+.wb-topbar__tab:hover {
+  color: var(--wb-fg);
+}
+
+.wb-topbar__tab.is-active,
+.wb-topbar__tab[aria-selected="true"] {
+  color: var(--wb-fg);
+  font-weight: 600;
+}
+
+.wb-topbar__tab.is-active::after,
+.wb-topbar__tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--wb-accent);
+}
+
+.wb-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--wb-surface-2);
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 17px;
+}
+
+.wb-tab__count.is-hot,
+.wb-tab__count.is-accent {
+  background: var(--wb-accent-soft);
+  color: var(--wb-accent);
+}
+
+.wb-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  padding-left: 16px;
+  min-width: 0;
+}
+
+.wb-topbar__actions .wb-btn {
+  height: 36px;
+}
+
+/* ------------------------------- buttons ------------------------------ */
+
+.wb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--wb-control-h);
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--wb-radius-md);
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  flex: none;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, transform 0.1s ease;
+}
+
+.wb-btn:hover:not(:disabled) {
+  background: var(--wb-hover);
+}
+
+.wb-btn:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.wb-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wb-btn--sm {
+  height: var(--wb-control-h-sm);
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: var(--wb-fs-sm);
+  gap: 5px;
+}
+
+.wb-btn--lg {
+  height: 40px;
+  padding: 0 18px;
+}
+
+.wb-btn--icon {
+  width: var(--wb-control-h);
+  padding: 0;
+}
+
+.wb-btn--sm.wb-btn--icon,
+.wb-btn--icon.wb-btn--sm {
+  width: var(--wb-control-h-sm);
+}
+
+.wb-btn__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.wb-btn--primary {
+  background: var(--wb-accent);
+  border-color: var(--wb-accent);
+  color: var(--wb-on-accent);
+  font-weight: 600;
+}
+
+.wb-btn--primary:hover:not(:disabled) {
+  background: var(--wb-accent-hover);
+  border-color: var(--wb-accent-hover);
+  color: var(--wb-on-accent);
+}
+
+.wb-btn--outline {
+  background: var(--wb-surface);
+  border-color: var(--wb-border-strong);
+  color: var(--wb-fg);
+}
+
+.wb-btn--outline:hover:not(:disabled) {
+  background: var(--wb-surface-2);
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--wb-fg-2);
+}
+
+.wb-btn--ghost:hover:not(:disabled) {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.wb-btn--danger {
+  background: var(--wb-danger);
+  border-color: var(--wb-danger);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.wb-btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--wb-danger) 88%, #000);
+  border-color: color-mix(in srgb, var(--wb-danger) 88%, #000);
+}
+
+.wb-btn--danger-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--wb-danger);
+}
+
+.wb-btn--danger-ghost:hover:not(:disabled) {
+  background: var(--wb-danger-soft);
+  color: var(--wb-danger);
+}
+
+.wb-spinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: wb-spin 0.7s linear infinite;
+}
+
+@keyframes wb-spin {
+  to { transform: rotate(360deg); }
+}
+
+.wb-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wb-radius-md);
+  background: transparent;
+  color: var(--wb-fg-2);
+  cursor: pointer;
+  flex: none;
+}
+
+.wb-icon-btn:hover {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.wb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--wb-accent);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wb-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.wb-pressable {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-pressable:disabled {
+  cursor: not-allowed;
+}
+
+/* ------------------------------ segmented ----------------------------- */
+
+.wb-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--wb-control-h);
+  padding: 3px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-2);
+  flex: none;
+}
+
+.wb-seg__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--wb-fg-2);
+  font-family: inherit;
+  font-size: var(--wb-fs-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wb-seg__item:hover:not(:disabled) {
+  color: var(--wb-fg);
+}
+
+.wb-seg__item.is-active,
+.wb-seg__item[aria-selected="true"] {
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(9, 11, 17, 0.08);
+}
+
+.wb-seg__item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wb-seg--sm {
+  height: var(--wb-control-h-sm);
+  padding: 2px;
+  border-radius: 8px;
+}
+
+.wb-seg--sm .wb-seg__item {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+/* ------------------------------- toolbar ------------------------------ */
+
+.wb-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.wb-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.wb-toolbar__spacer {
+  flex: 1 1 auto;
+}
+
+.wb-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 260px;
+  min-width: 160px;
+  max-width: 560px;
+  height: var(--wb-control-h);
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  color: var(--wb-muted);
+  transition: border-color 0.14s ease;
+}
+
+.wb-search:hover {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-search:focus-within {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-search--sm {
+  height: var(--wb-control-h-sm);
+  border-radius: 8px;
+  padding: 0 8px 0 10px;
+}
+
+.wb-search--full {
+  max-width: none;
+  width: 100%;
+}
+
+.wb-search__icon {
+  flex: none;
+  color: var(--wb-muted);
+}
+
+.wb-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+}
+
+.wb-search__input::placeholder {
+  color: var(--wb-muted);
+}
+
+.wb-search__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--wb-muted);
+  cursor: pointer;
+  flex: none;
+}
+
+.wb-search__clear:hover {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+/* ------------------------------- fields ------------------------------- */
+
+.wb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wb-field__label {
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.wb-field__hint {
+  margin: 0;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+}
+
+.wb-field__error {
+  margin: 0;
+  color: var(--wb-danger);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+}
+
+.wb-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: var(--wb-control-h);
+  padding: 0 12px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  color: var(--wb-muted);
+  transition: border-color 0.14s ease;
+}
+
+.wb-input:hover {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-input:focus-within {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-input--sm {
+  height: var(--wb-control-h-sm);
+  border-radius: 8px;
+  padding: 0 10px;
+}
+
+.wb-input__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--wb-muted);
+}
+
+.wb-input__el {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+}
+
+.wb-input__el::placeholder {
+  color: var(--wb-muted);
+}
+
+.wb-field.has-error .wb-input,
+.wb-field.has-error .wb-textarea {
+  border-color: var(--wb-danger);
+}
+
+.wb-textarea {
+  display: flex;
+  min-width: 0;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  transition: border-color 0.14s ease;
+}
+
+.wb-textarea:focus-within,
+.wb-textarea:hover {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-textarea textarea {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 120px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  line-height: 1.65;
+}
+
+.wb-textarea textarea::placeholder {
+  color: var(--wb-muted);
+}
+
+.wb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+  min-width: 0;
+}
+
+.wb-form--wide {
+  max-width: none;
+}
+
+.wb-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wb-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wb-setting-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--wb-border);
+  min-width: 0;
+}
+
+.wb-setting-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.wb-setting-row__title {
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-base);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.wb-setting-row__hint {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+}
+
+/* ------------------------------- select ------------------------------- */
+
+.wb-select-wrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wb-select-wrap--field {
+  display: flex;
+  width: 100%;
+}
+
+.wb-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  height: var(--wb-control-h);
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.wb-select:hover:not(:disabled) {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-select[aria-expanded="true"] {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.wb-select--sm {
+  height: var(--wb-control-h-sm);
+  border-radius: 8px;
+  padding: 0 8px 0 10px;
+  font-size: var(--wb-fs-sm);
+}
+
+.wb-select--field {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.wb-select__label {
+  flex: none;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  font-weight: 400;
+}
+
+.wb-select__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--wb-fg);
+  font-weight: 500;
+}
+
+.wb-select--placeholder .wb-select__value {
+  color: var(--wb-muted);
+  font-weight: 400;
+}
+
+.wb-select__chevron {
+  flex: none;
+  color: var(--wb-fg-2);
+  transition: transform 0.14s ease;
+}
+
+.wb-select[aria-expanded="true"] .wb-select__chevron {
+  transform: rotate(180deg);
+}
+
+.wb-select__menu {
+  position: fixed;
+  z-index: var(--wb-z-popover, 1000);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  box-shadow: var(--wb-elevation);
+  box-sizing: border-box;
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: 1.45;
+  animation: wb-pop-in 0.12s ease-out;
+}
+
+.wb-select__menu:focus {
+  outline: none;
+}
+
+.wb-select__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-select__option.is-active {
+  background: var(--wb-hover);
+}
+
+.wb-select__option.is-selected {
+  color: var(--wb-accent);
+  font-weight: 600;
+}
+
+.wb-select__option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wb-select__option-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wb-select__option-check {
+  flex: none;
+  color: var(--wb-accent);
+}
+
+@keyframes wb-pop-in {
+  from { opacity: 0; transform: translateY(-3px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ------------------------------- menus -------------------------------- */
+
+.wb-menu {
+  position: fixed;
+  z-index: var(--wb-z-popover, 1000);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  box-shadow: var(--wb-elevation);
+  box-sizing: border-box;
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: 1.45;
+  animation: wb-pop-in 0.12s ease-out;
+}
+
+.wb-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-menu__item:hover:not(:disabled),
+.wb-menu__item:focus-visible {
+  background: var(--wb-hover);
+  outline: none;
+}
+
+.wb-menu__item.danger {
+  color: var(--wb-danger);
+}
+
+.wb-menu__item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wb-menu__item-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--wb-fg-2);
+}
+
+.wb-menu__item.danger .wb-menu__item-icon {
+  color: var(--wb-danger);
+}
+
+.wb-menu__item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wb-menu__sep {
+  height: 1px;
+  margin: 4px;
+  background: var(--wb-border);
+  flex: none;
+}
+
+/* ------------------------------- chips -------------------------------- */
+
+.wb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--wb-surface-2);
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-xs);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-chip--accent {
+  background: var(--wb-accent-soft);
+  color: var(--wb-accent);
+}
+
+.wb-chip--ok {
+  background: var(--wb-ok-soft);
+  color: var(--wb-ok);
+}
+
+.wb-chip--warn {
+  background: var(--wb-warn-soft);
+  color: var(--wb-warn);
+}
+
+.wb-chip--danger {
+  background: var(--wb-danger-soft);
+  color: var(--wb-danger);
+}
+
+/* ------------------------------- banners ------------------------------ */
+
+.wb-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-2);
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.55;
+  min-width: 0;
+}
+
+.wb-banner__icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.wb-banner__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wb-banner__action {
+  flex: none;
+}
+
+.wb-banner--error {
+  border-color: color-mix(in srgb, var(--wb-danger) 30%, transparent);
+  background: var(--wb-danger-soft);
+}
+
+.wb-banner--error .wb-banner__icon {
+  color: var(--wb-danger);
+}
+
+.wb-banner--warn {
+  border-color: color-mix(in srgb, var(--wb-warn) 30%, transparent);
+  background: var(--wb-warn-soft);
+}
+
+.wb-banner--warn .wb-banner__icon {
+  color: var(--wb-warn);
+}
+
+.wb-banner--ok {
+  border-color: color-mix(in srgb, var(--wb-ok) 28%, transparent);
+  background: var(--wb-ok-soft);
+}
+
+.wb-banner--ok .wb-banner__icon {
+  color: var(--wb-ok);
+}
+
+.wb-banner--info {
+  border-color: var(--wb-border);
+  background: var(--wb-surface-2);
+}
+
+.wb-banner--info .wb-banner__icon {
+  color: var(--wb-fg-2);
+}
+
+/* ------------------------------- empty -------------------------------- */
+
+.wb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--wb-fg-2);
+  min-width: 0;
+}
+
+.wb-empty--compact {
+  padding: 24px 16px;
+}
+
+.wb-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 4px;
+  border: 1px solid var(--wb-border);
+  border-radius: 10px;
+  background: var(--wb-surface);
+  color: var(--wb-muted);
+}
+
+.wb-empty__title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-md);
+  font-weight: 600;
+}
+
+.wb-empty__hint {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.6;
+}
+
+.wb-empty__action {
+  margin-top: 10px;
+}
+
+/* ------------------------------- surfaces ----------------------------- */
+
+.wb-panel {
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  min-width: 0;
+}
+
+.wb-surface {
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  min-width: 0;
+}
+
+.wb-section-title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.wb-muted {
+  color: var(--wb-muted);
+}
+
+.wb-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 12px;
+}
+
+/* ------------------------------- stats -------------------------------- */
+
+.wb-stats {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  border-top: 1px solid var(--wb-border);
+  border-bottom: 1px solid var(--wb-border);
+}
+
+.wb-stat {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 18px 24px;
+  border: 0;
+  border-left: 1px solid var(--wb-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  transition: background 0.14s ease;
+}
+
+.wb-stat:first-child {
+  border-left: 0;
+  padding-left: 2px;
+}
+
+button.wb-stat {
+  cursor: pointer;
+}
+
+button.wb-stat:hover {
+  background: color-mix(in srgb, var(--wb-hover) 65%, transparent);
+}
+
+.wb-stat__value {
+  color: var(--wb-fg);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-stat__label {
+  color: var(--wb-fg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.wb-stat__hint {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.45;
+}
+
+/* ----------------------------- nav rows ------------------------------- */
+
+.wb-navlist {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wb-navrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 66px;
+  padding: 12px 6px;
+  border: 0;
+  border-top: 1px solid var(--wb-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.wb-navrow:last-child {
+  border-bottom: 1px solid var(--wb-border);
+}
+
+.wb-navrow:hover {
+  background: color-mix(in srgb, var(--wb-hover) 60%, transparent);
+}
+
+.wb-navrow__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 1px solid var(--wb-border);
+  border-radius: 10px;
+  background: var(--wb-surface);
+  color: var(--wb-fg-2);
+}
+
+.wb-navrow__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wb-navrow__title {
+  color: var(--wb-fg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-navrow__hint {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-navrow__count {
+  flex: none;
+  min-width: 24px;
+  text-align: right;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-base);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-navrow__chevron {
+  flex: none;
+  display: inline-flex;
+  color: var(--wb-muted);
+}
+
+/* ------------------------------- skeleton ----------------------------- */
+
+.wb-skeleton {
+  display: block;
+  border-radius: var(--wb-radius-sm);
+  background: linear-gradient(90deg, var(--wb-surface-2) 25%, var(--wb-surface) 50%, var(--wb-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: wb-shimmer 1.4s ease-in-out infinite;
+}
+
+.wb-skeleton-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.wb-skeleton-row {
+  height: 14px;
+  width: 100%;
+}
+
+@keyframes wb-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-skeleton { animation: none; }
+  .wb-select__menu,
+  .wb-menu { animation: none; }
+}
+
+/* ------------------------------ info help ----------------------------- */
+
+.wb-help {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.wb-help > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--wb-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.wb-help > summary::-webkit-details-marker {
+  display: none;
+}
+
+.wb-help > summary:hover,
+.wb-help[open] > summary {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.wb-help__panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(320px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+  box-shadow: var(--wb-elevation);
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.65;
+}
+
+.wb-help__panel p {
+  margin: 0 0 6px;
+}
+
+.wb-help__panel p:last-child {
+  margin-bottom: 0;
+}
+
+.wb-help__row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+.wb-help__row:last-child {
+  margin-bottom: 0;
+}
+
+/* ------------------------------- list head ---------------------------- */
+
+.wb-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  min-height: 32px;
+  padding: 0 2px;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+}
+
+.wb-list-head__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.wb-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-section-label {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* ------------------------------- dialog ------------------------------- */
+
+.wb-dialog.wb-dialog--sm { width: min(400px, 100%); }
+.wb-dialog.wb-dialog--md { width: min(480px, 100%); }
+.wb-dialog.wb-dialog--lg { width: min(640px, 100%); }
+.wb-dialog.wb-dialog--xl { width: min(820px, 100%); }
+
+.wb-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+}
+
+.wb-dialog__message {
+  margin: 0;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-base);
+  line-height: 1.65;
+}
+
+.wb-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* ------------------------------- side sheet --------------------------- */
+
+.wb-sheet-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wb-sheet__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 9, 11, 0.32);
+  animation: wb-fade-in 0.16s ease-out;
+}
+
+.wb-sheet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: var(--wb-sheet-width, 520px);
+  max-width: 100vw;
+  height: 100%;
+  min-height: 0;
+  background: var(--wb-surface);
+  border-left: 1px solid var(--wb-border);
+  box-shadow: -16px 0 44px -18px rgba(9, 11, 17, 0.28);
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+  outline: none;
+  animation: wb-sheet-in 0.18s ease-out;
+}
+
+.wb-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--wb-border);
+}
+
+.wb-sheet__title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.wb-sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.wb-sheet__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+  padding: 12px 20px;
+  border-top: 1px solid var(--wb-border);
+  background: var(--wb-bg);
+}
+
+@keyframes wb-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes wb-sheet-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-sheet,
+  .wb-sheet__scrim { animation: none; }
+}
+
+/* ------------------------------ responsive ---------------------------- */
+
+@media (max-width: 960px) {
+  .wb-topbar__row {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 0;
+    padding: 6px 0 0;
+    gap: 0 12px;
+    align-items: center;
+  }
+
+  .wb-topbar__back {
+    order: 1;
+    margin: 0;
+  }
+
+  .wb-topbar__title {
+    order: 1;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  .wb-topbar__actions {
+    order: 2;
+    height: 44px;
+    margin-left: auto;
+    padding-left: 0;
+    gap: 6px;
+  }
+
+  .wb-topbar__tabs {
+    order: 3;
+    flex: 1 1 100%;
+    height: 40px;
+    margin-left: 0;
+    gap: 18px;
+  }
+
+  .wb-topbar__tab {
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 700px) {
+  .wb-page__body {
+    padding: 16px 12px 24px;
+    gap: 14px;
+  }
+
+  .wb-page__body--fill {
+    padding: 12px 12px 12px;
+  }
+
+  .wb-topbar {
+    padding: 0 12px;
+  }
+
+  .wb-stats {
+    flex-direction: column;
+  }
+
+  .wb-stat {
+    border-left: 0;
+    border-top: 1px solid var(--wb-border);
+    padding: 12px 2px;
+  }
+
+  .wb-stat:first-child {
+    border-top: 0;
+  }
+
+  .wb-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wb-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .wb-navrow {
+    min-height: 60px;
+    gap: 10px;
+    padding: 10px 2px;
+  }
+
+  .wb-navrow__hint {
+    white-space: normal;
+  }
+
+  .wb-sheet {
+    width: 100vw;
+  }
+}
+`;
 
 // shared/workbench-ui/client/ui.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
 var SHARED_CSS = tokens_default;
+function PageShell({
+  fill = false,
+  className = "",
+  children,
+  ...rest
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-page wb-ui ${fill ? "wb-page--fill" : ""} ${className}`.trim(), ...rest, children });
+}
+function PageHeader({
+  title,
+  titleId,
+  tabs,
+  activeTab,
+  onTabChange,
+  tabsLabel = "\u9875\u9762\u5BFC\u822A",
+  actions,
+  back,
+  className = "",
+  data
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("header", { className: `wb-topbar ${className}`.trim(), ...data, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "wb-topbar__row", children: [
+    back ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      IconButton,
+      {
+        label: back.label,
+        icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconChevronLeftOutlineRegular, { size: 18 }),
+        className: "wb-topbar__back wb-btn--sm",
+        onClick: back.onClick,
+        ...back.data ?? {}
+      }
+    ) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", { className: "wb-topbar__title", id: titleId, children: title }),
+    tabs && tabs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-topbar__tabs", role: "tablist", "aria-label": tabsLabel, children: tabs.map((tab) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+      "button",
+      {
+        type: "button",
+        role: "tab",
+        "aria-selected": tab.key === activeTab,
+        tabIndex: tab.key === activeTab ? 0 : -1,
+        className: `wb-topbar__tab ${tab.key === activeTab ? "is-active" : ""}`.trim(),
+        onClick: () => {
+          if (tab.key !== activeTab) onTabChange?.(tab.key);
+        },
+        ...tab.data ?? {},
+        children: [
+          tab.label,
+          tab.count !== void 0 && tab.count !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: `wb-tab__count ${tab.hot ? "is-hot" : ""}`.trim(), children: tab.count }) : null
+        ]
+      },
+      tab.key
+    )) }) : null,
+    actions ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-topbar__actions", children: actions }) : null
+  ] }) });
+}
+function PageBody({
+  fill = false,
+  className = "",
+  children,
+  ...rest
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-page__body ${fill ? "wb-page__body--fill" : ""} ${className}`.trim(), ...rest, children });
+}
+var Button = (0, import_react.forwardRef)(function Button2({
+  variant = "ghost",
+  size = "md",
+  icon,
+  loading = false,
+  className = "",
+  children,
+  disabled,
+  ...rest
+}, ref) {
+  const iconOnly = (children === void 0 || children === null) && icon !== void 0;
+  const classes = [
+    "wb-btn",
+    `wb-btn--${variant}`,
+    size === "md" ? "" : `wb-btn--${size}`,
+    iconOnly ? "wb-btn--icon" : "",
+    className
+  ].filter(Boolean).join(" ");
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { ref, type: "button", className: classes, disabled: disabled || loading, ...rest, children: [
+    loading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-spinner", "aria-hidden": "true" }) : icon ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-btn__icon", "aria-hidden": "true", children: icon }) : null,
+    children !== void 0 && children !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-btn__label", children }) : null
+  ] });
+});
+var IconButton = (0, import_react.forwardRef)(function IconButton2({
+  label,
+  icon,
+  variant = "ghost",
+  size = "md",
+  className = "",
+  tooltipSide = "bottom",
+  ...rest
+}, ref) {
+  const button = /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+    Button,
+    {
+      ref,
+      variant,
+      size,
+      icon,
+      "aria-label": label,
+      className: `wb-icon-btn ${className}`.trim(),
+      ...rest
+    }
+  );
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.Tooltip, { label, side: tooltipSide, portal: true, children: button });
+});
+var Pressable = (0, import_react.forwardRef)(function Pressable2({
+  className = "",
+  type = "button",
+  ...rest
+}, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { ref, type, className: `wb-pressable ${className}`.trim(), ...rest });
+});
+function Segmented({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  size = "md",
+  disabled = false,
+  className = ""
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-seg ${size === "sm" ? "wb-seg--sm" : ""} ${className}`.trim(), role: "tablist", "aria-label": ariaLabel, children: options.map((option) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+    "button",
+    {
+      type: "button",
+      role: "tab",
+      "aria-selected": option.value === value,
+      disabled: disabled || option.disabled,
+      title: option.title,
+      className: `wb-seg__item ${option.value === value ? "is-active" : ""}`.trim(),
+      onClick: () => {
+        if (option.value !== value) onChange(option.value);
+      },
+      ...option.data ?? {},
+      children: option.label
+    },
+    option.value
+  )) });
+}
+function useFieldId(id) {
+  const auto = (0, import_react.useId)();
+  return id ?? auto;
+}
+var SearchField = (0, import_react.forwardRef)(function SearchField2({
+  value,
+  onChange,
+  placeholder,
+  ariaLabel,
+  inputData,
+  className = "",
+  inputClassName = "",
+  disabled = false,
+  onSubmit,
+  allowClear = true,
+  clearLabel = "\u6E05\u9664\u641C\u7D22",
+  autoFocus = false,
+  size = "md",
+  fullWidth = false
+}, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `wb-search ${size === "sm" ? "wb-search--sm" : ""} ${fullWidth ? "wb-search--full" : ""} ${className}`.trim(), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconSearchOutlineRegular, { size: 16, className: "wb-search__icon", "aria-hidden": "true" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+      "input",
+      {
+        ref,
+        className: `wb-search__input ${inputClassName}`.trim(),
+        value,
+        onChange: (event) => onChange(event.target.value),
+        onKeyDown: (event) => {
+          if (event.key === "Enter" && onSubmit) {
+            event.preventDefault();
+            onSubmit();
+          }
+        },
+        placeholder,
+        "aria-label": ariaLabel,
+        disabled,
+        autoFocus,
+        spellCheck: false,
+        ...inputData ?? {}
+      }
+    ),
+    allowClear && value ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "wb-search__clear", "aria-label": clearLabel, onClick: () => onChange(""), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconCloseOutlineRegular, { size: 13, "aria-hidden": "true" }) }) : null
+  ] });
+});
+var Input = (0, import_react.forwardRef)(function Input2({
+  label,
+  hint,
+  error,
+  icon,
+  id,
+  className = "",
+  containerClassName = "",
+  ...rest
+}, ref) {
+  const inputId = useFieldId(id);
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${containerClassName}`.trim(), children: [
+    label ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { className: "wb-field__label", htmlFor: inputId, children: label }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `wb-input ${className}`.trim(), children: [
+      icon ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-input__icon", "aria-hidden": "true", children: icon }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { ref, id: inputId, className: "wb-input__el", ...rest })
+    ] }),
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-field__hint", children: hint }) : null,
+    error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-field__error", role: "alert", children: error }) : null
+  ] });
+});
+var TextArea = (0, import_react.forwardRef)(function TextArea2({
+  label,
+  hint,
+  error,
+  id,
+  className = "",
+  containerClassName = "",
+  textareaClassName = "",
+  ...rest
+}, ref) {
+  const inputId = useFieldId(id);
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${containerClassName}`.trim(), children: [
+    label ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { className: "wb-field__label", htmlFor: inputId, children: label }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-textarea ${className}`.trim(), children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", { ref, id: inputId, className: textareaClassName || void 0, ...rest }) }),
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-field__hint", children: hint }) : null,
+    error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-field__error", role: "alert", children: error }) : null
+  ] });
+});
+function popupPosition(trigger, width, align, matchWidth, minWidth) {
+  const rect = trigger.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const resolvedWidth = Math.min(Math.max(matchWidth ? rect.width : Math.max(rect.width, minWidth), minWidth), vw - 16);
+  let left = align === "end" ? rect.right - resolvedWidth : rect.left;
+  left = Math.max(8, Math.min(left, Math.max(8, vw - resolvedWidth - 8)));
+  const spaceBelow = vh - rect.bottom - 8;
+  const spaceAbove = rect.top - 8;
+  const openUp = spaceBelow < 200 && spaceAbove > spaceBelow;
+  const maxHeight = Math.max(120, Math.min(300, openUp ? spaceAbove : spaceBelow));
+  return openUp ? { left, width: resolvedWidth, maxHeight, top: "auto", bottom: vh - rect.top + 6 } : { left, width: resolvedWidth, maxHeight, top: rect.bottom + 6, bottom: "auto" };
+}
+function Select({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  label,
+  placeholder = "\u8BF7\u9009\u62E9",
+  disabled = false,
+  variant = "toolbar",
+  size = "md",
+  align = "start",
+  hint,
+  error,
+  className = "",
+  triggerClassName = "",
+  triggerData,
+  menuData,
+  optionData,
+  minMenuWidth = 176,
+  id
+}) {
+  const autoId = (0, import_react.useId)();
+  const uid = id ?? autoId;
+  const labelId = `${uid}-label`;
+  const menuId = `${uid}-listbox`;
+  const triggerRef = (0, import_react.useRef)(null);
+  const menuRef = (0, import_react.useRef)(null);
+  const [open, setOpen] = (0, import_react.useState)(false);
+  const [menuStyle, setMenuStyle] = (0, import_react.useState)({});
+  const optionsList = (0, import_react.useMemo)(() => options, [options]);
+  const selectedIndex = optionsList.findIndex((option) => option.value === value);
+  const selected = selectedIndex >= 0 ? optionsList[selectedIndex] : null;
+  const [activeIndex, setActiveIndex] = (0, import_react.useState)(-1);
+  const enabledIndexes = (0, import_react.useMemo)(
+    () => optionsList.map((option, index) => option.disabled ? -1 : index).filter((index) => index >= 0),
+    [optionsList]
+  );
+  const typeaheadRef = (0, import_react.useRef)("");
+  const typeaheadTimer = (0, import_react.useRef)(null);
+  const reposition = (0, import_react.useCallback)(() => {
+    const trigger2 = triggerRef.current;
+    if (!trigger2) return;
+    setMenuStyle(popupPosition(trigger2, trigger2.getBoundingClientRect().width, align, true, minMenuWidth));
+  }, [align, minMenuWidth]);
+  const close = (0, import_react.useCallback)((focusTrigger = false) => {
+    setOpen(false);
+    if (focusTrigger) triggerRef.current?.focus();
+  }, []);
+  (0, import_react.useEffect)(() => {
+    if (!open) return void 0;
+    reposition();
+    const onPointerDown = (event) => {
+      const target = event.target;
+      if (target && (triggerRef.current?.contains(target) || menuRef.current?.contains(target))) return;
+      setOpen(false);
+    };
+    const onUpdate = () => reposition();
+    document.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("resize", onUpdate);
+    window.addEventListener("scroll", onUpdate, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("resize", onUpdate);
+      window.removeEventListener("scroll", onUpdate, true);
+    };
+  }, [open, reposition]);
+  (0, import_react.useEffect)(() => {
+    if (disabled && open) setOpen(false);
+  }, [disabled, open]);
+  (0, import_react.useEffect)(() => {
+    if (!open || activeIndex < 0) return;
+    const node = menuRef.current?.querySelector(`[data-index="${activeIndex}"]`);
+    node?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex]);
+  const initialActive = () => {
+    if (selectedIndex >= 0 && !optionsList[selectedIndex]?.disabled) return selectedIndex;
+    return enabledIndexes[0] ?? -1;
+  };
+  const openMenu = () => {
+    if (disabled) return;
+    setActiveIndex(initialActive());
+    reposition();
+    setOpen(true);
+  };
+  const moveActive = (step) => {
+    if (enabledIndexes.length === 0) return;
+    const currentPos = enabledIndexes.indexOf(activeIndex);
+    const nextPos = currentPos < 0 ? step > 0 ? 0 : enabledIndexes.length - 1 : (currentPos + step + enabledIndexes.length) % enabledIndexes.length;
+    setActiveIndex(enabledIndexes[nextPos] ?? -1);
+  };
+  const choose = (index) => {
+    const option = optionsList[index];
+    if (!option || option.disabled) return;
+    if (option.value !== value) onChange(option.value);
+    close(true);
+  };
+  const onTriggerKeyDown = (event) => {
+    if (disabled) return;
+    const { key } = event;
+    if (key === "ArrowDown" || key === "ArrowUp") {
+      event.preventDefault();
+      if (!open) openMenu();
+      else moveActive(key === "ArrowDown" ? 1 : -1);
+      return;
+    }
+    if (key === "Home" || key === "End") {
+      if (!open) return;
+      event.preventDefault();
+      const next = key === "Home" ? enabledIndexes[0] : enabledIndexes[enabledIndexes.length - 1];
+      if (next !== void 0) setActiveIndex(next);
+      return;
+    }
+    if (key === "Enter" || key === " ") {
+      event.preventDefault();
+      if (!open) openMenu();
+      else if (activeIndex >= 0) choose(activeIndex);
+      return;
+    }
+    if (key === "Escape") {
+      if (open) {
+        event.preventDefault();
+        event.stopPropagation();
+        close(true);
+      }
+      return;
+    }
+    if (key === "Tab") {
+      if (open) setOpen(false);
+      return;
+    }
+    if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      typeaheadRef.current += key.toLowerCase();
+      if (typeaheadTimer.current) clearTimeout(typeaheadTimer.current);
+      typeaheadTimer.current = setTimeout(() => {
+        typeaheadRef.current = "";
+      }, 600);
+      const match = enabledIndexes.find((index) => optionsList[index].label.toLowerCase().startsWith(typeaheadRef.current));
+      if (match !== void 0) {
+        if (!open) {
+          setActiveIndex(match);
+          reposition();
+          setOpen(true);
+        } else {
+          setActiveIndex(match);
+        }
+      }
+    }
+  };
+  const trigger = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+    "button",
+    {
+      ref: triggerRef,
+      id: uid,
+      type: "button",
+      role: "combobox",
+      "aria-haspopup": "listbox",
+      "aria-expanded": open,
+      "aria-controls": open ? menuId : void 0,
+      "aria-activedescendant": open && activeIndex >= 0 ? `${uid}-opt-${activeIndex}` : void 0,
+      "aria-label": variant === "field" && label ? void 0 : ariaLabel,
+      "aria-labelledby": variant === "field" && label ? labelId : void 0,
+      className: [
+        "wb-select",
+        variant === "field" ? "wb-select--field" : "",
+        size === "sm" ? "wb-select--sm" : "",
+        selected ? "" : "wb-select--placeholder",
+        triggerClassName
+      ].filter(Boolean).join(" "),
+      disabled,
+      onClick: () => {
+        if (open) close(true);
+        else openMenu();
+      },
+      onKeyDown: onTriggerKeyDown,
+      ...triggerData ?? {},
+      children: [
+        variant !== "field" && label ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-select__label", children: label }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-select__value", children: selected ? selected.label : placeholder }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconChevronDownOutlineRegular, { size: 14, className: "wb-select__chevron", "aria-hidden": "true" })
+      ]
+    }
+  );
+  const field = variant === "field" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${className}`.trim(), children: [
+    label ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-field__label", id: labelId, children: label }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-select-wrap wb-select-wrap--field", children: trigger }),
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-field__hint", children: hint }) : null,
+    error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-field__error", role: "alert", children: error }) : null
+  ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-select-wrap ${className}`.trim(), children: trigger });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+    field,
+    open ? (0, import_react_dom.createPortal)(
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        "div",
+        {
+          ref: menuRef,
+          id: menuId,
+          role: "listbox",
+          "aria-label": ariaLabel,
+          className: "wb-ui wb-select__menu",
+          style: menuStyle,
+          ...menuData ?? {},
+          children: optionsList.map((option, index) => {
+            const isSelected = option.value === value;
+            const isActive = index === activeIndex;
+            return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+              "button",
+              {
+                id: `${uid}-opt-${index}`,
+                type: "button",
+                role: "option",
+                "aria-selected": isSelected,
+                disabled: option.disabled,
+                "data-index": index,
+                "data-wb-option": option.value,
+                className: `wb-select__option ${isActive ? "is-active" : ""} ${isSelected ? "is-selected" : ""}`.trim(),
+                onMouseDown: (event) => event.preventDefault(),
+                onMouseEnter: () => {
+                  if (!option.disabled) setActiveIndex(index);
+                },
+                onClick: () => choose(index),
+                ...optionData ? optionData(option, index) : {},
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-select__option-label", children: option.label }),
+                  isSelected ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconCheckOutlineRegular, { size: 14, className: "wb-select__option-check", "aria-hidden": "true" }) : null
+                ]
+              },
+              option.value
+            );
+          })
+        }
+      ),
+      document.body
+    ) : null
+  ] });
+}
+function MenuButton({
+  items,
+  icon,
+  label,
+  variant = "ghost",
+  size = "md",
+  tooltip,
+  triggerData,
+  menuData,
+  align = "end",
+  menuWidth = 208,
+  className = ""
+}) {
+  const [open, setOpen] = (0, import_react.useState)(false);
+  const [style, setStyle] = (0, import_react.useState)({});
+  const triggerRef = (0, import_react.useRef)(null);
+  const menuRef = (0, import_react.useRef)(null);
+  const menuId = (0, import_react.useId)();
+  const reposition = (0, import_react.useCallback)(() => {
+    const trigger2 = triggerRef.current;
+    if (!trigger2) return;
+    const rect = trigger2.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(menuWidth, vw - 16);
+    let left = align === "end" ? rect.right - width : rect.left;
+    left = Math.max(8, Math.min(left, Math.max(8, vw - width - 8)));
+    const spaceBelow = vh - rect.bottom - 8;
+    const spaceAbove = rect.top - 8;
+    const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(120, Math.min(300, openUp ? spaceAbove : spaceBelow));
+    setStyle(openUp ? { left, width, maxHeight, top: "auto", bottom: vh - rect.top + 6 } : { left, width, maxHeight, top: rect.bottom + 6, bottom: "auto" });
+  }, [align, menuWidth]);
+  const close = (0, import_react.useCallback)((focusTrigger = false) => {
+    setOpen(false);
+    if (focusTrigger) triggerRef.current?.focus();
+  }, []);
+  (0, import_react.useEffect)(() => {
+    if (!open) return void 0;
+    reposition();
+    const onUpdate = () => reposition();
+    const onPointerDown = (event) => {
+      const target = event.target;
+      if (target && (triggerRef.current?.contains(target) || menuRef.current?.contains(target))) return;
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("resize", onUpdate);
+    window.addEventListener("scroll", onUpdate, true);
+    const focusTimer = setTimeout(() => {
+      const first = menuRef.current?.querySelector('[role="menuitem"]:not(:disabled)');
+      first?.focus();
+    }, 0);
+    return () => {
+      clearTimeout(focusTimer);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("resize", onUpdate);
+      window.removeEventListener("scroll", onUpdate, true);
+    };
+  }, [open, reposition]);
+  (0, import_react.useEffect)(() => {
+    if (!open) return void 0;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        close(true);
+        return;
+      }
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
+      const nodes = Array.from(menuRef.current?.querySelectorAll('[role="menuitem"]:not(:disabled)') ?? []);
+      if (nodes.length === 0) return;
+      event.preventDefault();
+      const current = nodes.indexOf(document.activeElement);
+      let next = 0;
+      if (event.key === "ArrowDown") next = current < 0 ? 0 : (current + 1) % nodes.length;
+      else if (event.key === "ArrowUp") next = current < 0 ? nodes.length - 1 : (current - 1 + nodes.length) % nodes.length;
+      else if (event.key === "Home") next = 0;
+      else next = nodes.length - 1;
+      nodes[next]?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, close]);
+  const toggle = () => {
+    if (open) {
+      close(true);
+      return;
+    }
+    setOpen(true);
+  };
+  const trigger = /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+    Button,
+    {
+      ref: triggerRef,
+      variant,
+      size,
+      icon,
+      className: `${label === void 0 || label === null ? "" : ""} ${className}`.trim(),
+      "aria-haspopup": "menu",
+      "aria-expanded": open,
+      "aria-controls": open ? menuId : void 0,
+      "aria-label": label === void 0 || label === null ? tooltip ?? "\u66F4\u591A\u64CD\u4F5C" : void 0,
+      onClick: toggle,
+      ...triggerData ?? {},
+      children: label
+    }
+  );
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+    label === void 0 || label === null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: tooltip ?? "\u66F4\u591A\u64CD\u4F5C", side: "bottom", portal: true, children: trigger }) : trigger,
+    open ? (0, import_react_dom.createPortal)(
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+        "div",
+        {
+          ref: menuRef,
+          id: menuId,
+          role: "menu",
+          "aria-label": tooltip ?? "\u64CD\u4F5C\u83DC\u5355",
+          className: "wb-ui wb-menu",
+          style,
+          ...menuData ?? {},
+          children: items.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+            "button",
+            {
+              type: "button",
+              role: "menuitem",
+              disabled: item.disabled,
+              className: `wb-menu__item ${item.danger ? "danger" : ""}`.trim(),
+              onClick: () => {
+                setOpen(false);
+                item.onSelect();
+              },
+              ...item.data ?? {},
+              children: [
+                item.icon ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-menu__item-icon", "aria-hidden": "true", children: item.icon }) : null,
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-menu__item-label", children: item.label })
+              ]
+            },
+            item.key
+          ))
+        }
+      ),
+      document.body
+    ) : null
+  ] });
+}
+function StatsStrip({ items, className = "" }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-stats ${className}`.trim(), children: items.map((item) => {
+    const content = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-stat__value", children: item.value }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-stat__label", children: item.label }),
+      item.hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-stat__hint", children: item.hint }) : null
+    ] });
+    return item.onClick ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "wb-stat", onClick: item.onClick, ...item.data ?? {}, children: content }, item.key) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-stat", ...item.data ?? {}, children: content }, item.key);
+  }) });
+}
+function NavRow({
+  icon,
+  title,
+  hint,
+  count,
+  onClick,
+  data,
+  className = ""
+}) {
+  const content = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__icon", "aria-hidden": "true", children: icon }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "wb-navrow__main", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__title", children: title }),
+      hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__hint", children: hint }) : null
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__count", children: count !== void 0 && count !== null ? count : "" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__chevron", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconChevronRightOutlineRegular, { size: 16 }) })
+  ] });
+  return onClick ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: `wb-navrow ${className}`.trim(), onClick, ...data ?? {}, children: content }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-navrow ${className}`.trim(), ...data ?? {}, children: content });
+}
+function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  size = "md",
+  closeLabel = "\u5173\u95ED",
+  className = "",
+  bodyClassName = ""
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+    import_dsh_client_ui_primitives.Modal,
+    {
+      open,
+      onClose,
+      title,
+      description,
+      closeLabel,
+      className: `wb-dialog wb-dialog--${size} ${className}`.trim(),
+      footer: footer ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-ui wb-dialog__footer", children: footer }) : void 0,
+      children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-ui wb-dialog__body ${bodyClassName}`.trim(), children })
+    }
+  );
+}
+function ConfirmDialog({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  message,
+  children,
+  confirmLabel = "\u786E\u5B9A",
+  cancelLabel = "\u53D6\u6D88",
+  tone = "default",
+  busy = false,
+  confirmData,
+  cancelData
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+    Dialog,
+    {
+      open,
+      onClose: () => {
+        if (!busy) onClose();
+      },
+      title,
+      size: "sm",
+      footer: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, { variant: "outline", onClick: onClose, disabled: busy, ...cancelData ?? {}, children: cancelLabel }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button, { variant: tone === "danger" ? "danger" : "primary", onClick: onConfirm, loading: busy, ...confirmData ?? {}, children: confirmLabel })
+      ] }),
+      children: [
+        typeof message === "string" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-dialog__message", children: message }) : message,
+        children
+      ]
+    }
+  );
+}
 function Chip({
   tone = "neutral",
   children,
@@ -80,8 +2502,25 @@ function EmptyState({
     action ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-empty__action", children: action }) : null
   ] });
 }
-function SkeletonRows({ rows = 3, label = "\u6B63\u5728\u52A0\u8F7D\u2026" }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { role: "status", "aria-live": "polite", "aria-label": label, className: "wb-skeleton-rows", children: Array.from({ length: rows }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-skeleton wb-skeleton-row", style: { width: `${88 - index * 12}%` } }, index)) });
+function Skeleton({
+  width,
+  height = 14,
+  radius,
+  className = ""
+}) {
+  const style = {};
+  if (width !== void 0) style.width = typeof width === "number" ? `${width}px` : width;
+  if (height !== void 0) style.height = typeof height === "number" ? `${height}px` : height;
+  if (radius !== void 0) style.borderRadius = typeof radius === "number" ? `${radius}px` : radius;
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-skeleton ${className}`.trim(), style, "aria-hidden": "true" });
+}
+function SkeletonRows({
+  rows = 3,
+  label = "\u6B63\u5728\u52A0\u8F7D\u2026",
+  widths,
+  className = ""
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { role: "status", "aria-live": "polite", "aria-label": label, className: `wb-skeleton-rows ${className}`.trim(), children: Array.from({ length: rows }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-skeleton wb-skeleton-row", style: { width: `${widths?.[index] ?? Math.max(40, 88 - index * 12)}%` } }, index)) });
 }
 
 // shared/workbench-ui/client/api.ts
@@ -231,7 +2670,7 @@ function errorCodeOf(error) {
 }
 
 // plugins/workbench-knowledge/src/client/styles.css
-var styles_default = '/* \u77E5\u8BC6\u5E93\u63D2\u4EF6\uFF1A\u5BBF\u4E3B\u8BED\u4E49\u4EE4\u724C + \u5171\u4EAB .wb-ui \u53D8\u91CF\u4F5C\u7528\u57DF\u3002\n * \u6240\u6709\u9009\u62E9\u5668\u9650\u5B9A\u5728\u81EA\u6709 .nkb-* / .wb-* \u7C7B\u540D\u4E0B\uFF0C\u4E0D\u6CC4\u6F0F\u5168\u5C40\uFF0C\u4E0D\u4FEE\u6539 :root\u3002 */\n\n.nkb-root,\n.nkb-side,\n.nkb-reader-root {\n  --nkb-bg: var(--wb-bg);\n  --nkb-surface: var(--wb-surface);\n  --nkb-surface-2: var(--wb-surface-2);\n  --nkb-fg: var(--wb-fg);\n  --nkb-fg-2: var(--wb-fg-2);\n  --nkb-muted: var(--wb-muted);\n  --nkb-border: var(--wb-border);\n  --nkb-border-strong: var(--wb-border-strong);\n  --nkb-accent: var(--wb-accent);\n  --nkb-accent-soft: var(--wb-accent-soft);\n  --nkb-ok: var(--wb-ok);\n  --nkb-warn: var(--wb-warn);\n  --nkb-danger: var(--wb-danger);\n  --nkb-hover: var(--wb-hover);\n  --nkb-focus: var(--wb-focus);\n  --nkb-radius: 10px;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  line-height: 1.55;\n}\n\n.nkb-root {\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  overflow: auto;\n  background: var(--nkb-bg);\n}\n\n.nkb-root *,\n.nkb-side *,\n.nkb-reader-root * {\n  box-sizing: border-box;\n}\n\n.nkb-root :where(button, input, select, textarea),\n.nkb-side :where(button, input, select, textarea),\n.nkb-reader-root :where(button, input, select, textarea) {\n  font: inherit;\n  color: inherit;\n}\n\n/* ------------------------------- layout -------------------------------- */\n\n.nkb-frame {\n  width: 100%;\n  max-width: 1200px;\n  margin: 0 auto;\n  padding: 16px clamp(12px, 2.2vw, 28px) 28px;\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n}\n\n.nkb-frame--overview {\n  max-width: 1040px;\n}\n\n.nkb-frame--guide {\n  max-width: 1040px;\n}\n\n.nkb-banners {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-muted {\n  color: var(--nkb-muted);\n}\n\n.nkb-small {\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-mono {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;\n  font-size: 12px;\n  overflow-wrap: anywhere;\n}\n\n.nkb-label {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  min-width: 0;\n}\n\n.nkb-check {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  cursor: pointer;\n  min-width: 0;\n}\n\n.nkb-check input {\n  margin: 0;\n}\n\n/* -------------------------------- header ------------------------------- */\n\n.nkb-header {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-header__row {\n  display: flex;\n  align-items: stretch;\n  justify-content: space-between;\n  gap: 4px 16px;\n  flex-wrap: wrap;\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-header__left {\n  display: flex;\n  align-items: center;\n  gap: 2px 16px;\n  flex: 1 1 auto;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-header__back {\n  align-self: center;\n  margin-left: -6px;\n}\n\n.nkb-header__title {\n  margin: 0;\n  align-self: center;\n  color: var(--nkb-fg);\n  font-size: 17px;\n  font-weight: 600;\n  line-height: 36px;\n  letter-spacing: 0.01em;\n  white-space: nowrap;\n}\n\n.nkb-header__tabs {\n  display: flex;\n  align-items: stretch;\n  gap: 16px;\n  max-width: 100%;\n  min-width: 0;\n  overflow-x: auto;\n  scrollbar-width: none;\n}\n\n.nkb-header__tabs::-webkit-scrollbar {\n  display: none;\n}\n\n.nkb-header__actions {\n  display: flex;\n  align-items: center;\n  align-self: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  padding-bottom: 4px;\n}\n\n.nkb-status {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 24px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  white-space: nowrap;\n}\n\n.nkb-status::before {\n  content: "";\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--nkb-muted);\n  flex: none;\n}\n\n.nkb-status--ok {\n  color: var(--nkb-fg-2);\n}\n\n.nkb-status--ok::before {\n  background: var(--nkb-ok);\n}\n\n.nkb-status--warn {\n  color: var(--nkb-warn);\n}\n\n.nkb-status--warn::before {\n  background: var(--nkb-warn);\n}\n\n.nkb-status--danger {\n  color: var(--nkb-danger);\n}\n\n.nkb-status--danger::before {\n  background: var(--nkb-danger);\n}\n\n/* ------------------------------ controls ------------------------------- */\n\n.nkb-input {\n  width: 100%;\n  min-width: 0;\n  height: var(--wb-control-h);\n  padding: 0 10px;\n  border: 1px solid var(--nkb-border-strong);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface);\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n}\n\n.nkb-input::placeholder {\n  color: var(--nkb-muted);\n}\n\n.nkb-input:hover:not(:disabled) {\n  border-color: var(--nkb-border-strong);\n}\n\n.nkb-input:focus-visible {\n  border-color: var(--nkb-accent);\n  outline: 2px solid color-mix(in srgb, var(--nkb-focus) 45%, transparent);\n  outline-offset: -1px;\n}\n\n.nkb-input:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n\n.nkb-select {\n  padding-right: 6px;\n  cursor: pointer;\n}\n\n.nkb-textarea {\n  width: 100%;\n  min-height: 420px;\n  padding: 12px 14px;\n  border: 1px solid var(--nkb-border-strong);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface);\n  color: var(--nkb-fg);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;\n  font-size: 13px;\n  line-height: 1.7;\n  resize: vertical;\n  tab-size: 2;\n}\n\n.nkb-textarea:focus-visible {\n  border-color: var(--nkb-accent);\n  outline: 2px solid color-mix(in srgb, var(--nkb-focus) 45%, transparent);\n  outline-offset: -1px;\n}\n\n/* ------------------------------- overview ------------------------------ */\n\n.nkb-overview {\n  container-type: inline-size;\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  width: 100%;\n  min-width: 0;\n}\n\n.nkb-ov-actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nkb-ov-stats {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  border-top: 1px solid var(--nkb-border);\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-ov-stat {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2px;\n  min-width: 0;\n  padding: 14px 16px;\n  border: 0;\n  border-right: 1px solid var(--nkb-border);\n  background: transparent;\n  color: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n\n.nkb-ov-stat:last-child {\n  border-right: 0;\n}\n\n.nkb-ov-stat:hover:not(:disabled) {\n  background: var(--nkb-hover);\n}\n\n.nkb-ov-stat:disabled {\n  cursor: default;\n  opacity: 0.65;\n}\n\n.nkb-ov-stat__value {\n  color: var(--nkb-fg);\n  font-size: 24px;\n  font-weight: 500;\n  line-height: 1.2;\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-ov-stat__label {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  line-height: 1.4;\n}\n\n.nkb-ov-stat__hint {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n}\n\n.nkb-ov-empty-hint {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nkb-ov-rows {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-ov-row {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 60px;\n  padding: 10px 4px;\n  border: 0;\n  border-bottom: 1px solid var(--nkb-border);\n  background: transparent;\n  color: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n\n.nkb-ov-row:hover {\n  background: var(--nkb-hover);\n}\n\n.nkb-ov-row__icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 26px;\n  height: 26px;\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-ov-row__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.nkb-ov-row__name {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 500;\n  line-height: 1.4;\n}\n\n.nkb-ov-row__desc {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n}\n\n.nkb-ov-row__meta {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-ov-row__count {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-base);\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-ov-more {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-ov-more > summary {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  min-height: 26px;\n  color: var(--nkb-muted);\n  cursor: pointer;\n  border-radius: var(--wb-radius-sm);\n}\n\n.nkb-ov-more > summary:hover {\n  color: var(--nkb-fg);\n}\n\n.nkb-ov-more__body {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding-top: 6px;\n}\n\n.nkb-ov-more__hint {\n  flex: 1 1 260px;\n  min-width: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n@container (max-width: 620px) {\n  .nkb-ov-stats {\n    grid-template-columns: 1fr;\n  }\n\n  .nkb-ov-stat {\n    border-right: 0;\n    border-bottom: 1px solid var(--nkb-border);\n    padding: 12px 2px;\n  }\n\n  .nkb-ov-stat:last-child {\n    border-bottom: 0;\n  }\n\n  .nkb-ov-row {\n    gap: 10px;\n    min-height: 60px;\n  }\n\n  .nkb-ov-row__desc {\n    display: none;\n  }\n}\n\n/* ----------------------------- setup / guide --------------------------- */\n\n.nkb-setup {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nkb-setup__panel {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 18px 20px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--nkb-radius);\n  background: var(--nkb-surface);\n  min-width: 0;\n}\n\n.nkb-setup__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 14px;\n  flex-wrap: wrap;\n}\n\n.nkb-setup__headcopy {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n  flex: 1 1 260px;\n}\n\n.nkb-setup__title {\n  margin: 0;\n  font-size: 15px;\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nkb-setup__lead {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n}\n\n.nkb-setup__form {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nkb-setup__input {\n  flex: 1 1 280px;\n  min-width: 0;\n  width: auto;\n}\n\n.nkb-setup__hint {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nkb-setup__confirm {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  padding-top: 2px;\n}\n\n.nkb-preview {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding-top: 12px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-preview__summary {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nkb-preview__counts {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.nkb-preview__hint {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nkb-dir-list {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  border-top: 1px solid var(--nkb-border);\n}\n\n.nkb-dir {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px 12px;\n  min-height: 42px;\n  padding: 7px 0;\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-dir--conflict .nkb-dir__name {\n  color: var(--nkb-danger);\n}\n\n.nkb-dir__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 0;\n}\n\n.nkb-dir__name {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  line-height: 1.4;\n}\n\n.nkb-dir__desc {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n}\n\n.nkb-guide {\n  width: 100%;\n  max-width: 640px;\n  margin: 12px auto 0;\n  container-type: inline-size;\n}\n\n.nkb-guide__panel {\n  display: flex;\n  flex-direction: column;\n  gap: 20px;\n  padding: 24px 26px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--nkb-radius);\n  background: var(--nkb-surface);\n  min-width: 0;\n}\n\n.nkb-guide__head {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n\n.nkb-guide__title {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: 20px;\n  font-weight: 600;\n  line-height: 1.3;\n  letter-spacing: 0.01em;\n}\n\n.nkb-guide__lead {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-md);\n  line-height: 1.65;\n}\n\n.nkb-guide__steps {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n\n.nkb-guide__step {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nkb-guide__num {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  margin-top: 1px;\n  border: 1px solid var(--nkb-border-strong);\n  border-radius: 50%;\n  color: var(--nkb-muted);\n  font-size: 11px;\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-guide__step-body {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.nkb-guide__label {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-guide__path-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-guide__path {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;\n  font-size: 12.5px;\n  color: var(--nkb-fg);\n  overflow-wrap: anywhere;\n  min-width: 0;\n}\n\n.nkb-guide__path.is-empty {\n  color: var(--nkb-muted);\n  font-family: inherit;\n  font-size: var(--wb-fs-base);\n}\n\n.nkb-guide__dirs {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n}\n\n.nkb-guide__dirs > summary {\n  cursor: pointer;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  line-height: 1.5;\n  width: fit-content;\n  border-radius: var(--wb-radius-sm);\n}\n\n.nkb-guide__dirs > summary:hover {\n  color: var(--nkb-accent);\n}\n\n.nkb-guide__dirs ul {\n  list-style: none;\n  margin: 8px 0 0;\n  padding: 0;\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 4px 14px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nkb-guide__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nkb-guide__hint {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n@container (max-width: 460px) {\n  .nkb-guide__panel {\n    padding: 18px 16px;\n    gap: 16px;\n  }\n\n  .nkb-guide__title {\n    font-size: 18px;\n  }\n\n  .nkb-guide__dirs ul {\n    grid-template-columns: 1fr;\n  }\n}\n\n.nkb-sub-head {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-sub-head__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.nkb-sub-head__copy h1 {\n  margin: 0;\n  font-size: 15px;\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nkb-sub-head__copy p {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-state-panel {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  align-items: flex-start;\n  padding: 20px 22px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--nkb-radius);\n  background: var(--nkb-surface);\n  min-width: 0;\n}\n\n.nkb-state-panel__title {\n  margin: 0;\n  font-size: 15px;\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nkb-state-panel__text {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nkb-loading .wb-skeleton-rows {\n  width: 100%;\n}\n\n/* -------------------------- panels / cards ----------------------------- */\n\n.nkb-panel {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 16px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--nkb-radius);\n  background: var(--nkb-surface);\n  min-width: 0;\n}\n\n.nkb-panel--target {\n  border-color: var(--nkb-accent);\n  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nkb-accent) 30%, transparent);\n}\n\n.nkb-panel__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-panel__head h2 {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nkb-panel__note {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nkb-card {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 12px 14px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--nkb-radius);\n  background: var(--nkb-surface);\n  min-width: 0;\n}\n\n.nkb-card__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-card__title {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n  min-width: 0;\n}\n\n.nkb-fields {\n  display: grid;\n  gap: 6px;\n  margin: 0;\n  min-width: 0;\n}\n\n.nkb-field {\n  display: grid;\n  grid-template-columns: 72px minmax(0, 1fr);\n  gap: 8px;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  min-width: 0;\n}\n\n.nkb-field dt {\n  color: var(--nkb-muted);\n}\n\n.nkb-field dd {\n  margin: 0;\n  color: var(--nkb-fg);\n  overflow-wrap: anywhere;\n  min-width: 0;\n}\n\n.nkb-field-label {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  flex: none;\n}\n\n.nkb-delivery-none {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-drafts {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px 10px;\n  border: 1px dashed var(--nkb-border-strong);\n  border-radius: var(--wb-radius-md);\n  min-width: 0;\n}\n\n.nkb-drafts__title {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-draft-link {\n  font-size: var(--wb-fs-sm);\n  text-align: left;\n  overflow-wrap: anywhere;\n}\n\n.nkb-grid {\n  display: grid;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nkb-grid--two {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n}\n\n.nkb-stat-row {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--nkb-radius);\n  background: var(--nkb-surface);\n  min-width: 0;\n  overflow: hidden;\n}\n\n.nkb-stat {\n  padding: 12px 14px;\n  border-right: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-stat:last-child {\n  border-right: 0;\n}\n\n.nkb-stat__label {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.4;\n}\n\n.nkb-stat__value {\n  margin-top: 4px;\n  color: var(--nkb-fg);\n  font-size: 20px;\n  font-weight: 500;\n  line-height: 1.25;\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-stat__value--text {\n  font-size: var(--wb-fs-md);\n  line-height: 1.6;\n}\n\n.nkb-board-grid {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-board {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2px;\n  padding: 10px 12px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: transparent;\n  color: inherit;\n  text-align: left;\n  cursor: pointer;\n  min-width: 0;\n}\n\n.nkb-board:hover {\n  border-color: var(--nkb-border-strong);\n  background: var(--nkb-hover);\n}\n\n.nkb-board__name {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  line-height: 1.4;\n}\n\n.nkb-board__desc {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n}\n\n.nkb-footer {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 14px;\n  flex-wrap: wrap;\n  padding-top: 6px;\n  border-top: 1px solid var(--nkb-border);\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.6;\n}\n\n/* -------------------------------- library ------------------------------ */\n\n.nkb-toolbar-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-tabpanel {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nkb-search-panel {\n  padding: 12px 14px;\n}\n\n.nkb-toolbar-row .wb-search {\n  flex: 1 1 260px;\n}\n\n.nkb-search__hint {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-category-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  padding: 8px 12px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  min-width: 0;\n}\n\n.nkb-category-bar__hint {\n  color: var(--nkb-muted);\n}\n\n.nkb-new-doc {\n  padding: 12px 14px;\n}\n\n.nkb-new-doc__row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-new-doc__row .nkb-label {\n  min-width: 0;\n}\n\n.nkb-new-doc__name {\n  flex: 1 1 200px;\n}\n\n.nkb-new-doc__name .nkb-input {\n  flex: 1 1 auto;\n  width: auto;\n}\n\n.nkb-results {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  border-top: 1px solid var(--nkb-border);\n}\n\n.nkb-result {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 3px;\n  width: 100%;\n  padding: 10px 4px;\n  border: 0;\n  border-bottom: 1px solid var(--nkb-border);\n  background: transparent;\n  color: inherit;\n  text-align: left;\n  cursor: pointer;\n  min-width: 0;\n}\n\n.nkb-result:hover {\n  background: var(--nkb-hover);\n}\n\n.nkb-result__title {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n.nkb-result__rel {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  font-weight: 400;\n  overflow-wrap: anywhere;\n}\n\n.nkb-result__excerpt {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nkb-layout {\n  display: grid;\n  grid-template-columns: 260px minmax(0, 1fr);\n  gap: 14px;\n  align-items: start;\n  min-width: 0;\n}\n\n.nkb-layout--projects {\n  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);\n}\n\n.nkb-layout__detail {\n  min-width: 0;\n}\n\n.nkb-tree {\n  display: flex;\n  flex-direction: column;\n  max-height: calc(100vh - 220px);\n  padding: 6px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--nkb-radius);\n  background: var(--nkb-surface);\n  overflow: auto;\n  min-width: 0;\n  position: sticky;\n  top: 8px;\n}\n\n.nkb-tree__group {\n  min-width: 0;\n}\n\n.nkb-tree__row,\n.nkb-tree__file {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  min-height: 28px;\n  padding: 3px 6px;\n  border: 0;\n  border-radius: var(--wb-radius-sm);\n  background: transparent;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  text-align: left;\n  cursor: pointer;\n  min-width: 0;\n}\n\n.nkb-tree__row:hover,\n.nkb-tree__file:hover {\n  background: var(--nkb-hover);\n  color: var(--nkb-fg);\n}\n\n.nkb-tree__file {\n  padding-left: 24px;\n}\n\n.nkb-tree__file[aria-current="true"] {\n  background: var(--nkb-accent-soft);\n  color: var(--nkb-accent);\n}\n\n.nkb-tree__chevron,\n.nkb-tree__folder {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-tree__name {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-tree__count {\n  flex: none;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-tree__children {\n  display: flex;\n  flex-direction: column;\n  margin-left: 11px;\n  padding-left: 5px;\n  border-left: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-tree__filemark {\n  display: inline-block;\n  flex: none;\n  width: 5px;\n  height: 5px;\n  margin: 0 4px 0 6px;\n  border-radius: 50%;\n  background: var(--nkb-border-strong);\n}\n\n.nkb-tree__filelabel {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n/* -------------------------------- editor ------------------------------- */\n\n.nkb-editor-empty {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 220px;\n  border: 1px dashed var(--nkb-border);\n  border-radius: var(--nkb-radius);\n  background: var(--nkb-surface);\n}\n\n.nkb-editor {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 14px 16px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--nkb-radius);\n  background: var(--nkb-surface);\n  min-width: 0;\n}\n\n.nkb-editor__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-editor__title {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  flex: 1 1 240px;\n  min-width: 0;\n}\n\n.nkb-editor__back {\n  display: none;\n  flex: none;\n}\n\n.nkb-editor__heading {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n  flex: 1 1 auto;\n}\n\n.nkb-crumb {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 2px 4px;\n  margin: 0;\n  font-size: var(--wb-fs-base);\n  line-height: 1.45;\n  min-width: 0;\n}\n\n.nkb-crumb__part {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-crumb__sep {\n  color: var(--nkb-muted);\n}\n\n.nkb-crumb__dir {\n  color: var(--nkb-fg-2);\n  overflow-wrap: anywhere;\n}\n\n.nkb-crumb__leaf {\n  color: var(--nkb-fg);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nkb-editor__meta {\n  display: flex;\n  align-items: center;\n  gap: 4px 10px;\n  flex-wrap: wrap;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  min-width: 0;\n}\n\n.nkb-editor__metaitem {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  color: var(--nkb-muted);\n  overflow-wrap: anywhere;\n}\n\n.nkb-editor__actions {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-editor__reading,\n.nkb-editor__reader {\n  min-width: 0;\n}\n\n.nkb-editor__loading {\n  padding: 8px 0;\n  min-width: 0;\n}\n\n.nkb-editor__foot {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  padding-top: 2px;\n  min-width: 0;\n}\n\n.nkb-editor__hint {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  flex: 1 1 260px;\n  min-width: 0;\n}\n\n.nkb-editor__footactions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.nkb-editor__textarea {\n  min-height: 420px;\n}\n\n.nkb-move {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 10px 12px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  min-width: 0;\n}\n\n.nkb-move__row {\n  display: flex;\n  align-items: flex-end;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-move__label {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  flex: 1 1 180px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  min-width: 0;\n}\n\n.nkb-move__hint {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-menu {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n}\n\n.nkb-menu > summary {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border-radius: var(--wb-radius-md);\n  color: var(--nkb-fg-2);\n  cursor: pointer;\n  list-style: none;\n}\n\n.nkb-menu > summary::-webkit-details-marker {\n  display: none;\n}\n\n.nkb-menu > summary:hover,\n.nkb-menu[open] > summary {\n  background: var(--nkb-hover);\n  color: var(--nkb-fg);\n}\n\n.nkb-menu__panel {\n  position: absolute;\n  top: calc(100% + 4px);\n  right: 0;\n  z-index: 30;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 148px;\n  padding: 5px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--nkb-radius);\n  background: var(--nkb-surface);\n  box-shadow: var(--wb-elevation);\n}\n\n.nkb-menu__item {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 30px;\n  padding: 0 8px;\n  border: 0;\n  border-radius: var(--wb-radius-sm);\n  background: transparent;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  text-align: left;\n  white-space: nowrap;\n  cursor: pointer;\n}\n\n.nkb-menu__item:hover:not(:disabled) {\n  background: var(--nkb-hover);\n}\n\n.nkb-menu__item:disabled {\n  opacity: 0.45;\n  cursor: default;\n}\n\n.nkb-menu__item--danger {\n  color: var(--nkb-danger);\n}\n\n/* --------------------------- markdown reader --------------------------- */\n\n.nkb-reader {\n  container-type: inline-size;\n  min-width: 0;\n}\n\n.nkb-reader__body {\n  max-width: 780px;\n  margin: 0 auto;\n  padding: 4px 2px 18px;\n  color: var(--nkb-fg);\n  font-size: 14px;\n  line-height: 1.75;\n  overflow-wrap: anywhere;\n}\n\n.nkb-reader__body img {\n  max-width: 100%;\n  height: auto;\n  border-radius: 6px;\n}\n\n.nkb-reader__body :where(pre, table) {\n  max-width: 100%;\n  overflow-x: auto;\n}\n\n.nkb-reader__body :where(a, button) {\n  color: var(--nkb-accent);\n}\n\n@container (max-width: 520px) {\n  .nkb-reader__body {\n    padding: 2px 0 12px;\n    font-size: 13px;\n    line-height: 1.7;\n  }\n}\n\n/* --------------------------- right sidebar ----------------------------- */\n\n.nkb-reader-root {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  background: var(--nkb-bg);\n  color: var(--nkb-fg);\n}\n\n.nkb-reader-root__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 6px 10px;\n  border-bottom: 1px solid var(--nkb-border);\n  background: var(--nkb-bg);\n  position: sticky;\n  top: 0;\n  z-index: 2;\n}\n\n.nkb-reader-root__path {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-reader-root__body {\n  padding: 12px 14px 24px;\n  min-width: 0;\n}\n\n.nkb-reader-title {\n  display: inline-block;\n  max-width: 100%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  vertical-align: bottom;\n}\n\n/* --------------------------- project form ------------------------------ */\n\n.nkb-form-stack {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-projects {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nkb-project-form {\n  min-width: 0;\n}\n\n.nkb-project-card {\n  min-width: 0;\n}\n\n.nkb-project__heading {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.nkb-project__meta {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n.nkb-project__delivery {\n  gap: 8px;\n}\n\n.nkb-delivery-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-delivery-select {\n  flex: 1 1 180px;\n  width: auto;\n  min-width: 0;\n}\n\n.nkb-details {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-details > summary {\n  cursor: pointer;\n  width: fit-content;\n  color: var(--nkb-muted);\n  line-height: 1.6;\n  border-radius: var(--wb-radius-sm);\n}\n\n.nkb-details > summary:hover {\n  color: var(--nkb-fg);\n}\n\n.nkb-plain-list {\n  margin: 6px 0 0;\n  padding-left: 18px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.7;\n}\n\n/* -------------------------------- skills ------------------------------- */\n\n.nkb-skill {\n  gap: 10px;\n}\n\n.nkb-skill__name {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  color: var(--nkb-fg-2);\n}\n\n.nkb-skill__name h2 {\n  overflow-wrap: anywhere;\n}\n\n.nkb-skill__desc {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------- recent -------------------------------- */\n\n.nkb-recent__heading {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  flex: 1 1 260px;\n}\n\n.nkb-sync-grid {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 10px 14px;\n  padding: 10px 0;\n  border-top: 1px solid var(--nkb-border);\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-sync-item {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-sync-label {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.nkb-changes {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  border-top: 1px solid var(--nkb-border);\n}\n\n.nkb-change {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 36px;\n  padding: 5px 2px;\n  border-bottom: 1px solid var(--nkb-border);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  min-width: 0;\n}\n\n.nkb-change__type {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  padding: 1px 6px;\n  border-radius: 5px;\n  background: var(--nkb-surface-2);\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-xs);\n}\n\n.nkb-change__type--added {\n  background: color-mix(in srgb, var(--nkb-ok) 12%, transparent);\n  color: var(--nkb-ok);\n}\n\n.nkb-change__type--updated {\n  background: var(--nkb-accent-soft);\n  color: var(--nkb-accent);\n}\n\n.nkb-change__type--removed {\n  background: color-mix(in srgb, var(--nkb-danger) 11%, transparent);\n  color: var(--nkb-danger);\n}\n\n.nkb-change__rel {\n  flex: 1 1 auto;\n  min-width: 0;\n  color: var(--nkb-fg-2);\n  text-align: left;\n  overflow-wrap: anywhere;\n  white-space: normal;\n}\n\n.nkb-change__rev,\n.nkb-change__time {\n  flex: none;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n/* ----------------------------- conversation ---------------------------- */\n\n.nkb-side {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 12px 14px;\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-side--overlay {\n  padding: 14px;\n}\n\n.nkb-side__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-side__title {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nkb-side__meta {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-side__note {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__loading {\n  padding: 2px 0;\n}\n\n.nkb-side__empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  min-width: 0;\n}\n\n.nkb-side__field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-side__label {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n}\n\n.nkb-side__select {\n  width: 100%;\n}\n\n.nkb-side__project {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  padding: 8px 10px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface);\n  min-width: 0;\n}\n\n.nkb-side__project-name {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__row {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  min-width: 0;\n}\n\n.nkb-side__rowlabel {\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-side__value {\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__link {\n  font-size: var(--wb-fs-sm);\n  white-space: normal;\n  text-align: left;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__muted {\n  color: var(--nkb-muted);\n}\n\n.nkb-side__hint {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__update {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--nkb-warn) 30%, transparent);\n  border-radius: var(--wb-radius-md);\n  background: color-mix(in srgb, var(--nkb-warn) 10%, transparent);\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-side__section-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-side__pins {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-side__pin {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-side__pin-link {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.nkb-side__picker {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  min-width: 0;\n}\n\n.nkb-side__filter {\n  width: 100%;\n}\n\n.nkb-side__filelist {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  max-height: 220px;\n  overflow: auto;\n  min-width: 0;\n}\n\n.nkb-side__filerow {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nkb-side__filename {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n}\n\n.nkb-side__quick {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  padding-top: 2px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-side__quicklink {\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-side__footer {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n/* ------------------------------ responsive ----------------------------- */\n\n@media (max-width: 960px) {\n  .nkb-stat-row {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n\n  .nkb-stat:nth-child(2) {\n    border-right: 0;\n  }\n\n  .nkb-stat:nth-child(-n + 2) {\n    border-bottom: 1px solid var(--nkb-border);\n  }\n\n  .nkb-sync-grid {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n}\n\n@media (max-width: 900px) {\n  .nkb-layout,\n  .nkb-layout--projects {\n    grid-template-columns: 1fr;\n  }\n\n  .nkb-tree {\n    position: static;\n    max-height: 320px;\n  }\n\n  .nkb-layout[data-nkb-view="list"] .nkb-layout__detail {\n    display: none;\n  }\n\n  .nkb-layout[data-nkb-view="detail"] .nkb-tree {\n    display: none;\n  }\n\n  .nkb-layout[data-nkb-view="detail"] .nkb-layout__detail {\n    display: block;\n  }\n\n  .nkb-editor__back {\n    display: inline-flex;\n  }\n\n  .nkb-editor__textarea {\n    min-height: 280px;\n  }\n\n  .nkb-grid--two {\n    grid-template-columns: 1fr;\n  }\n\n  .nkb-board-grid {\n    grid-template-columns: 1fr;\n  }\n}\n\n@media (max-width: 760px) {\n  .nkb-frame {\n    padding: 12px 12px 22px;\n    gap: 12px;\n  }\n\n  .nkb-header__title {\n    font-size: 16px;\n    line-height: 32px;\n  }\n\n  .nkb-header__left {\n    gap: 0 12px;\n  }\n\n  .nkb-header__actions {\n    padding-bottom: 6px;\n  }\n\n  .nkb-side__filelist {\n    max-height: 180px;\n  }\n\n  .nkb-change {\n    align-items: flex-start;\n    flex-wrap: wrap;\n  }\n\n  .nkb-change__rel {\n    flex-basis: 100%;\n    order: 3;\n  }\n}\n\n@media (max-width: 560px) {\n  .nkb-fields {\n    gap: 8px;\n  }\n\n  .nkb-field {\n    grid-template-columns: 1fr;\n    gap: 1px;\n  }\n\n  .nkb-stat-row {\n    grid-template-columns: 1fr;\n  }\n\n  .nkb-stat {\n    border-right: 0;\n    border-bottom: 1px solid var(--nkb-border);\n  }\n\n  .nkb-stat:last-child {\n    border-bottom: 0;\n  }\n\n  .nkb-sync-grid {\n    grid-template-columns: 1fr;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .nkb-root *,\n  .nkb-side *,\n  .nkb-reader-root * {\n    transition: none !important;\n    animation: none !important;\n    scroll-behavior: auto !important;\n  }\n}\n';
+var styles_default = '/* \u77E5\u8BC6\u5E93\u63D2\u4EF6 UI v3\uFF1A\u53EA\u4F7F\u7528\u5171\u4EAB .wb-ui \u8BED\u4E49\u4EE4\u724C\uFF0C\u6240\u6709\u9009\u62E9\u5668\u9650\u5B9A\u5728\u81EA\u6709 .nkb-* / .wb-* \u7C7B\u540D\u4E0B\u3002\n * \u4E0D\u5199\u6B7B\u989C\u8272\uFF0C\u4E0D\u4FEE\u6539 :root / body\uFF0C\u4E0D\u4FDD\u7559\u65E7\u9875\u5934\u4E0E\u9875\u811A\u6837\u5F0F\u3002 */\n\n.nkb-root,\n.nkb-side,\n.nkb-reader-root {\n  --nkb-bg: var(--wb-bg);\n  --nkb-surface: var(--wb-surface);\n  --nkb-surface-2: var(--wb-surface-2);\n  --nkb-fg: var(--wb-fg);\n  --nkb-fg-2: var(--wb-fg-2);\n  --nkb-muted: var(--wb-muted);\n  --nkb-border: var(--wb-border);\n  --nkb-border-strong: var(--wb-border-strong);\n  --nkb-border-stronger: var(--wb-border-stronger);\n  --nkb-accent: var(--wb-accent);\n  --nkb-accent-soft: var(--wb-accent-soft);\n  --nkb-ok: var(--wb-ok);\n  --nkb-ok-soft: var(--wb-ok-soft);\n  --nkb-warn: var(--wb-warn);\n  --nkb-warn-soft: var(--wb-warn-soft);\n  --nkb-danger: var(--wb-danger);\n  --nkb-danger-soft: var(--wb-danger-soft);\n  --nkb-hover: var(--wb-hover);\n  --nkb-focus: var(--wb-focus);\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  line-height: var(--wb-line);\n}\n\n.nkb-root *,\n.nkb-root *::before,\n.nkb-root *::after,\n.nkb-side *,\n.nkb-side *::before,\n.nkb-side *::after,\n.nkb-reader-root *,\n.nkb-reader-root *::before,\n.nkb-reader-root *::after {\n  box-sizing: border-box;\n}\n\n:where(.nkb-root, .nkb-side, .nkb-reader-root) :where(button, input, textarea) {\n  font: inherit;\n  color: inherit;\n}\n\n/* ------------------------------- shared bits ------------------------------ */\n\n.nkb-banners {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  flex: none;\n}\n\n.nkb-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-muted {\n  color: var(--nkb-muted);\n}\n\n.nkb-mono {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;\n  font-size: 12px;\n  overflow-wrap: anywhere;\n}\n\n.nkb-hint {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-label {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  min-width: 0;\n}\n\n.nkb-check {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  min-width: 0;\n}\n\n.nkb-status {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 20px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  white-space: nowrap;\n}\n\n.nkb-status::before {\n  content: "";\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--nkb-muted);\n  flex: none;\n}\n\n.nkb-status--ok {\n  color: var(--nkb-fg-2);\n}\n\n.nkb-status--ok::before {\n  background: var(--nkb-ok);\n}\n\n.nkb-status--warn {\n  color: var(--nkb-warn);\n}\n\n.nkb-status--warn::before {\n  background: var(--nkb-warn);\n}\n\n.nkb-status--danger {\n  color: var(--nkb-danger);\n}\n\n.nkb-status--danger::before {\n  background: var(--nkb-danger);\n}\n\n.nkb-status--header {\n  flex: none;\n}\n\n/* ------------------------------- surfaces -------------------------------- */\n\n.nkb-panel {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n  padding: 14px 16px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--nkb-surface);\n  color: var(--nkb-fg);\n}\n\n.nkb-panel--target {\n  border-color: var(--nkb-accent);\n}\n\n.nkb-panel__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-panel__head h2 {\n  margin: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-panel__note {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nkb-section-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-tabpanel {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.nkb-tabpanel--fill {\n  flex: 1 1 auto;\n  min-height: 0;\n}\n\n/* ------------------------------- overview -------------------------------- */\n\n.nkb-overview {\n  display: flex;\n  flex-direction: column;\n  gap: 20px;\n  width: 100%;\n  min-width: 0;\n}\n\n.nkb-ov-rows {\n  min-width: 0;\n}\n\n.nkb-overview-empty {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--nkb-surface);\n}\n\n.nkb-ov-more {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-ov-more > summary {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  min-height: 26px;\n  color: var(--nkb-muted);\n  cursor: pointer;\n  border-radius: var(--wb-radius-sm);\n}\n\n.nkb-ov-more > summary:hover {\n  color: var(--nkb-fg);\n}\n\n.nkb-ov-more__body {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding-top: 6px;\n}\n\n.nkb-ov-more__hint {\n  flex: 1 1 260px;\n  min-width: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n/* --------------------------------- guide --------------------------------- */\n\n.nkb-guide {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-guide__panel {\n  max-width: 920px;\n  padding: 20px 22px;\n  gap: 16px;\n}\n\n.nkb-guide__head {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-guide__title {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-lg);\n  font-weight: 600;\n  line-height: 1.35;\n}\n\n.nkb-guide__lead {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  max-width: 72ch;\n}\n\n.nkb-guide__steps {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.nkb-guide__step {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  padding: 12px 0;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-guide__num {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  flex: none;\n  border: 1px solid var(--nkb-border-strong);\n  border-radius: 50%;\n  background: var(--nkb-surface);\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-xs);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-guide__step-body {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.nkb-guide__label {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  line-height: 1.45;\n}\n\n.nkb-guide__path-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-guide__path {\n  flex: 1 1 240px;\n  min-width: 0;\n  padding: 6px 10px;\n  border: 1px solid var(--nkb-border);\n  border-radius: 8px;\n  background: var(--nkb-surface-2);\n  color: var(--nkb-fg);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;\n  font-size: 12px;\n  overflow-wrap: anywhere;\n}\n\n.nkb-guide__path.is-empty {\n  color: var(--nkb-muted);\n  font-family: inherit;\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-guide__dirs {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-guide__dirs > summary {\n  cursor: pointer;\n  width: fit-content;\n  color: var(--nkb-fg-2);\n  line-height: 1.6;\n  border-radius: var(--wb-radius-sm);\n}\n\n.nkb-guide__dirs > summary:hover {\n  color: var(--nkb-fg);\n}\n\n.nkb-guide__dirs ul {\n  margin: 6px 0 0;\n  padding-left: 18px;\n  columns: 2;\n  column-gap: 24px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.7;\n}\n\n.nkb-guide__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nkb-guide__hint {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n/* --------------------------------- setup --------------------------------- */\n\n.nkb-setup {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-setup__panel {\n  max-width: 960px;\n  padding: 18px 20px;\n  gap: 14px;\n}\n\n.nkb-setup__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 14px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-setup__headcopy {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  flex: 1 1 320px;\n  min-width: 0;\n}\n\n.nkb-setup__title {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-lg);\n  font-weight: 600;\n  line-height: 1.35;\n}\n\n.nkb-setup__lead {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n  max-width: 72ch;\n}\n\n.nkb-setup__form {\n  display: flex;\n  align-items: flex-end;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-setup__inputwrap {\n  flex: 1 1 420px;\n  min-width: 0;\n}\n\n.nkb-setup__hint {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nkb-setup__confirm {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-preview {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding-top: 12px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-preview__summary {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  overflow-wrap: anywhere;\n}\n\n.nkb-preview__counts {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nkb-preview__hint {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nkb-dir-list {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-dir {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 2px;\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-dir__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 0;\n}\n\n.nkb-dir__name {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n.nkb-dir--conflict .nkb-dir__name {\n  color: var(--nkb-danger);\n}\n\n.nkb-dir__desc {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------ loading/error ----------------------------- */\n\n.nkb-loading {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.nkb-loading__stats {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  border-top: 1px solid var(--nkb-border);\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-loading__stat {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 18px 24px;\n  border-left: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-loading__stat:first-child {\n  border-left: 0;\n  padding-left: 2px;\n}\n\n.nkb-loading__text {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-error {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-error__panel {\n  max-width: 720px;\n  padding: 8px;\n}\n\n/* ------------------------------ home content ------------------------------ */\n\n.nkb-home-section,\n.nkb-home-projects,\n.nkb-home-boards {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.nkb-home-doc {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  padding: 10px 12px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  min-width: 0;\n}\n\n.nkb-home-doc__path {\n  min-width: 0;\n  color: var(--nkb-fg-2);\n}\n\n.nkb-grid--two {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 12px;\n  min-width: 0;\n}\n\n.nkb-card {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  padding: 14px 16px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--nkb-surface);\n  color: var(--nkb-fg);\n}\n\n.nkb-card__head {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-card__title {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-fields {\n  margin: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nkb-field {\n  display: grid;\n  grid-template-columns: 70px minmax(0, 1fr);\n  gap: 10px;\n  align-items: baseline;\n  min-width: 0;\n}\n\n.nkb-field dt {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-field dd {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n  min-width: 0;\n}\n\n.nkb-fields--skills {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 6px 24px;\n}\n\n.nkb-fields--skills .nkb-field {\n  grid-template-columns: 92px minmax(0, 1fr);\n}\n\n.nkb-field-label {\n  flex: none;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-delivery-none {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-drafts {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  padding: 8px 10px;\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  min-width: 0;\n}\n\n.nkb-drafts__title {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-draft-link {\n  font-size: var(--wb-fs-sm);\n  white-space: normal;\n  text-align: left;\n  overflow-wrap: anywhere;\n}\n\n.nkb-board-grid {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 10px;\n  min-width: 0;\n}\n\n.nkb-board {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 3px;\n  min-width: 0;\n  padding: 11px 13px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface);\n  color: var(--nkb-fg);\n  cursor: pointer;\n  transition: background 0.14s ease, border-color 0.14s ease;\n}\n\n.nkb-board:hover {\n  background: var(--nkb-surface-2);\n  border-color: var(--nkb-border-strong);\n}\n\n.nkb-board__name {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-board__desc {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n/* -------------------------------- library -------------------------------- */\n\n.nkb-library {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n}\n\n.nkb-category-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  padding: 8px 12px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  flex: none;\n  min-width: 0;\n}\n\n.nkb-category-bar__text {\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-category-bar__hint {\n  color: var(--nkb-muted);\n}\n\n.nkb-library__split {\n  display: grid;\n  grid-template-columns: 256px minmax(0, 1fr);\n  gap: 12px;\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n}\n\n.nkb-library__side,\n.nkb-library__main {\n  padding: 0;\n  gap: 0;\n  overflow: hidden;\n  min-height: 0;\n}\n\n.nkb-library__side {\n  display: flex;\n  flex-direction: column;\n  background: var(--nkb-surface);\n}\n\n.nkb-library__main {\n  display: flex;\n  flex-direction: column;\n  background: var(--nkb-surface);\n}\n\n.nkb-library__sidehead {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: none;\n  padding: 10px 10px 8px;\n  min-width: 0;\n}\n\n.nkb-library__sidehead .wb-search {\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.nkb-library__tools {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: none;\n  padding: 0 10px 8px;\n  min-width: 0;\n}\n\n.nkb-library__tools .wb-check,\n.nkb-library__tools .nkb-check {\n  margin-right: auto;\n}\n\n.nkb-search__hint {\n  margin: 0;\n  padding: 0 10px 8px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n  flex: none;\n}\n\n.nkb-library__tree {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  padding: 6px 6px 10px;\n  border-top: 1px solid var(--nkb-border);\n}\n\n.nkb-library__resultshead {\n  padding: 6px 6px 4px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nkb-tree {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-tree__group {\n  min-width: 0;\n}\n\n.nkb-tree__row,\n.nkb-tree__file {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  min-height: 30px;\n  padding: 4px 8px;\n  border-radius: 7px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  transition: background 0.14s ease, color 0.14s ease;\n}\n\n.nkb-tree__row:hover,\n.nkb-tree__file:hover {\n  background: var(--nkb-hover);\n  color: var(--nkb-fg);\n}\n\n.nkb-tree__file {\n  padding-left: 28px;\n  position: relative;\n}\n\n.nkb-tree__file[aria-current="true"] {\n  background: var(--nkb-accent-soft);\n  color: var(--nkb-fg);\n  font-weight: 500;\n  box-shadow: inset 3px 0 0 var(--nkb-accent);\n}\n\n.nkb-tree__chevron {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 14px;\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-tree__folder {\n  display: inline-flex;\n  align-items: center;\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-tree__name {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-tree__count {\n  flex: none;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-tree__children {\n  margin-left: 14px;\n  padding-left: 2px;\n  border-left: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-tree__filemark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-tree__file[aria-current="true"] .nkb-tree__filemark {\n  color: var(--nkb-accent);\n}\n\n.nkb-tree__filelabel {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-results {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.nkb-result {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2px;\n  width: 100%;\n  padding: 8px;\n  border-radius: 8px;\n  min-width: 0;\n  transition: background 0.14s ease;\n}\n\n.nkb-result:hover {\n  background: var(--nkb-hover);\n}\n\n.nkb-result__title {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  font-weight: 500;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n.nkb-result__rel {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-weight: 400;\n  overflow-wrap: anywhere;\n}\n\n.nkb-result__excerpt {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n/* -------------------------------- editor --------------------------------- */\n\n.nkb-editor-empty {\n  flex: 1 1 auto;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 0;\n  padding: 24px;\n}\n\n.nkb-editor {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  gap: 8px;\n  min-height: 0;\n  min-width: 0;\n  padding: 12px 20px 16px;\n  overflow: hidden;\n}\n\n.nkb-editor__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  flex: none;\n  min-width: 0;\n}\n\n.nkb-editor__title {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  flex: 1 1 220px;\n  min-width: 0;\n}\n\n.nkb-crumb {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  overflow: hidden;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  white-space: nowrap;\n}\n\n.nkb-crumb__part {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n  flex: none;\n}\n\n.nkb-crumb__part:last-child {\n  flex: 0 1 auto;\n}\n\n.nkb-crumb__sep {\n  color: var(--nkb-muted);\n}\n\n.nkb-crumb__dir {\n  color: var(--nkb-muted);\n}\n\n.nkb-crumb__leaf {\n  color: var(--nkb-fg);\n  font-weight: 500;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.nkb-editor__actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n  flex: none;\n}\n\n.nkb-editor__statusline {\n  display: flex;\n  align-items: center;\n  gap: 4px 10px;\n  flex-wrap: wrap;\n  flex: none;\n  padding: 0 2px 6px;\n  min-width: 0;\n}\n\n.nkb-editor__metaitem {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  white-space: nowrap;\n}\n\n.nkb-editor__loading {\n  padding: 10px 0;\n  flex: none;\n}\n\n.nkb-editor__notice {\n  padding: 8px 0;\n  flex: none;\n}\n\n.nkb-editor__read {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 4px 2px 24px;\n}\n\n.nkb-editor__read .nkb-reader {\n  width: 100%;\n  max-width: 780px;\n}\n\n.nkb-editor__field {\n  flex: 1 1 auto;\n  min-height: 0;\n  gap: 0;\n}\n\n.nkb-editor__field .wb-textarea {\n  flex: 1 1 auto;\n  min-height: 0;\n  border-radius: var(--wb-radius-md);\n}\n\n.nkb-editor__textarea textarea {\n  height: 100%;\n  min-height: 240px;\n  padding: 12px 14px;\n  resize: none;\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;\n  font-size: 13px;\n  line-height: 1.7;\n  tab-size: 2;\n}\n\n.nkb-editor__foot {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  flex: none;\n  padding-top: 10px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-editor__hint {\n  flex: 1 1 280px;\n  min-width: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-editor__footactions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: none;\n}\n\n/* -------------------------------- projects ------------------------------- */\n\n.nkb-projects-wrap {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n}\n\n.nkb-tab-head {\n  display: flex;\n  align-items: flex-end;\n  justify-content: space-between;\n  gap: 10px 16px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-tab-head__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  flex: 1 1 360px;\n  min-width: 0;\n}\n\n.nkb-tab-title {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-lg);\n  font-weight: 600;\n  line-height: 1.35;\n}\n\n.nkb-tab-lead {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  max-width: 72ch;\n}\n\n.nkb-projects {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nkb-project {\n  gap: 12px;\n  padding: 16px 18px;\n}\n\n.nkb-project__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-project__heading {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.nkb-project__name {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-project__meta {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n.nkb-project__delivery {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding-top: 10px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-delivery-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-details {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-details > summary {\n  cursor: pointer;\n  width: fit-content;\n  color: var(--nkb-muted);\n  line-height: 1.6;\n  border-radius: var(--wb-radius-sm);\n}\n\n.nkb-details > summary:hover {\n  color: var(--nkb-fg);\n}\n\n.nkb-plain-list {\n  margin: 6px 0 0;\n  padding-left: 18px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.7;\n}\n\n/* --------------------------------- skills -------------------------------- */\n\n.nkb-skill-list {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.nkb-skill {\n  gap: 10px;\n}\n\n.nkb-skill__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-skill__name {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  color: var(--nkb-fg-2);\n}\n\n.nkb-skill__name h2 {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-skill__desc {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-base);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n/* --------------------------------- recent -------------------------------- */\n\n.nkb-recent__heading {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  flex: 1 1 260px;\n  min-width: 0;\n}\n\n.nkb-sync-grid {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  padding: 10px 0;\n  border-top: 1px solid var(--nkb-border);\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-sync-item {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  padding: 2px 12px;\n  border-left: 1px solid var(--nkb-border);\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-sync-item:first-child {\n  border-left: 0;\n  padding-left: 2px;\n}\n\n.nkb-sync-label {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.nkb-changes {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  border-top: 1px solid var(--nkb-border);\n}\n\n.nkb-change {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 36px;\n  padding: 6px 2px;\n  border-bottom: 1px solid var(--nkb-border);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  min-width: 0;\n}\n\n.nkb-change__rel {\n  flex: 1 1 auto;\n  min-width: 0;\n  color: var(--nkb-fg-2);\n  text-align: left;\n  overflow-wrap: anywhere;\n  white-space: normal;\n}\n\n.nkb-change__rev,\n.nkb-change__time {\n  flex: none;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n/* ------------------------------ conversation ----------------------------- */\n\n.nkb-side {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 12px 14px;\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-side--overlay {\n  padding: 14px;\n}\n\n.nkb-side__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-side__title {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nkb-side__meta {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-side__note {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__loading {\n  padding: 2px 0;\n}\n\n.nkb-side__empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  min-width: 0;\n}\n\n.nkb-side__field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-side__label {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n}\n\n.nkb-side__selectwrap {\n  display: flex;\n  width: 100%;\n  min-width: 0;\n}\n\n.nkb-side__select {\n  width: 100%;\n  justify-content: space-between;\n  height: var(--wb-control-h-sm);\n  border-radius: 8px;\n  padding: 0 8px 0 10px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-side__project {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  padding: 8px 10px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface);\n  min-width: 0;\n}\n\n.nkb-side__project-name {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__row {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  min-width: 0;\n}\n\n.nkb-side__rowlabel {\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-side__value {\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__link {\n  font-size: var(--wb-fs-sm);\n  white-space: normal;\n  text-align: left;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__muted {\n  color: var(--nkb-muted);\n}\n\n.nkb-side__hint {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__update {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--nkb-warn) 30%, transparent);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-warn-soft);\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-side__section-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-side__pins {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-side__pin {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-side__pin-link {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.nkb-side__picker {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  min-width: 0;\n}\n\n.nkb-side__filelist {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  max-height: 220px;\n  overflow: auto;\n  min-width: 0;\n}\n\n.nkb-side__filerow {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nkb-side__filename {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n}\n\n.nkb-side__quick {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  padding-top: 6px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-side__quicklink {\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-side__footer {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n/* ------------------------------ right reader ----------------------------- */\n\n.nkb-reader-root {\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  min-height: 0;\n  min-width: 0;\n  background: var(--nkb-bg);\n}\n\n.nkb-reader-root__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex: none;\n  padding: 10px 12px;\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-reader-root__path {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-reader-root__body {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  padding: 14px 16px 24px;\n  min-width: 0;\n}\n\n.nkb-reader-root__body .nkb-reader {\n  width: 100%;\n  min-width: 0;\n}\n\n.nkb-reader-root__body .wb-banner,\n.nkb-reader-root__body .wb-empty {\n  margin-top: 4px;\n}\n\n.nkb-reader-title {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n/* ------------------------------- responsive ------------------------------ */\n\n@media (max-width: 1080px) {\n  .nkb-board-grid {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n}\n\n@media (max-width: 960px) {\n  .nkb-status--header .nkb-status__text {\n    display: none;\n  }\n\n  .nkb-status--header {\n    gap: 0;\n  }\n\n  .nkb-sync-btn.wb-btn {\n    width: 36px;\n    padding: 0;\n  }\n\n  .nkb-sync-btn .wb-btn__icon {\n    margin: 0;\n  }\n\n  .nkb-sync-btn__label {\n    display: none;\n  }\n\n  .nkb-sync-grid {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 10px 0;\n  }\n\n  .nkb-sync-item:nth-child(3) {\n    border-left: 0;\n    padding-left: 2px;\n  }\n\n  .nkb-sync-item {\n    padding: 2px 12px;\n  }\n\n  .nkb-fields--skills {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n\n@media (max-width: 900px) {\n  .nkb-library__split {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-library[data-nkb-view="list"] .nkb-library__main {\n    display: none;\n  }\n\n  .nkb-library[data-nkb-view="detail"] .nkb-library__side {\n    display: none;\n  }\n\n  .nkb-library__side,\n  .nkb-library__main {\n    min-height: 0;\n    height: 100%;\n  }\n\n  .nkb-grid--two {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-board-grid {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n}\n\n@media (max-width: 700px) {\n  .nkb-loading__stats {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-loading__stat {\n    border-left: 0;\n    border-top: 1px solid var(--nkb-border);\n    padding: 12px 2px;\n  }\n\n  .nkb-loading__stat:first-child {\n    border-top: 0;\n  }\n\n  .nkb-field {\n    grid-template-columns: minmax(0, 1fr);\n    gap: 1px;\n  }\n\n  .nkb-fields--skills .nkb-field {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-board-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-sync-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-sync-item,\n  .nkb-sync-item:nth-child(3) {\n    border-left: 0;\n    padding-left: 2px;\n  }\n\n  .nkb-editor {\n    padding: 10px 12px 12px;\n  }\n\n  .nkb-guide__dirs ul {\n    columns: 1;\n  }\n\n  .nkb-side__filelist {\n    max-height: 180px;\n  }\n\n  .nkb-change {\n    align-items: flex-start;\n    flex-wrap: wrap;\n  }\n\n  .nkb-change__rel {\n    flex-basis: 100%;\n    order: 3;\n  }\n}\n\n@media (max-width: 560px) {\n  .nkb-board-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .nkb-root *,\n  .nkb-side *,\n  .nkb-reader-root * {\n    transition: none !important;\n    animation: none !important;\n    scroll-behavior: auto !important;\n  }\n}\n';
 
 // plugins/workbench-knowledge/src/client/overview.tsx
 var import_dsh_client_ui_primitives2 = require("@deepseek-ai/dsh-client-ui-primitives");
@@ -362,11 +2801,11 @@ var DEFAULT_TOP_DIRS = [
   "10-\u5386\u53F2\u5F52\u6863"
 ];
 function entryIcon(key) {
-  if (key === "all") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconLayersOutlineRegular, { size: 16 });
-  if (key === "corpus") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconGoalOutlineRegular, { size: 16 });
-  if (key === "styles") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconEditOutlineRegular, { size: 16 });
-  if (key === "projects") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconFolderOpenRegular, { size: 16 });
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconRefreshOutlineRegular, { size: 16 });
+  if (key === "all") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconLayersOutlineRegular, { size: 18 });
+  if (key === "corpus") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconGoalOutlineRegular, { size: 18 });
+  if (key === "styles") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconEditOutlineRegular, { size: 18 });
+  if (key === "projects") return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconFolderOpenRegular, { size: 18 });
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconRefreshOutlineRegular, { size: 18 });
 }
 function formatCount(value, pending = false) {
   if (value !== null) return String(value);
@@ -376,136 +2815,124 @@ function KnowledgeOverview({
   model,
   banner,
   empty = false,
-  readOnly: readOnly2 = false,
-  offline: offline2 = false,
+  readOnly = false,
+  offline = false,
   onAddMaterial,
   onSearch,
   onOpenEntry,
   onOpenHome,
   onOpenSkills
 }) {
-  const addDisabled = readOnly2 || offline2;
-  const addHint = readOnly2 ? "\u5F53\u524D\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF0C\u4E0D\u80FD\u6DFB\u52A0\u8D44\u6599" : offline2 ? "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55\u79BB\u7EBF\uFF0C\u6062\u590D\u540E\u624D\u80FD\u6DFB\u52A0\u8D44\u6599" : "\u65B0\u5EFA\u4E00\u4EFD\u8D44\u6599\u6587\u6863";
   const recentPending = model.recent.pending;
-  const recentTop = model.categoryCounts.recent;
-  const recentValue = formatCount(recentTop, recentPending);
+  const recentValue = formatCount(model.categoryCounts.recent, recentPending);
   const recentHint = model.recent.available ? `\u8FD1 ${model.recent.windowDays} \u5929 \xB7 \u57FA\u4E8E\u4FDD\u7559\u7684 ${model.recent.trackedCount ?? 0} \u6761\u53D8\u66F4\u8BB0\u5F55` : recentPending ? "\u6B63\u5728\u8BFB\u53D6\u53D8\u66F4\u8BB0\u5F55\u2026" : "\u53D8\u66F4\u8BB0\u5F55\u6682\u4E0D\u53EF\u7528";
+  const actionDisabled = readOnly || offline;
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "nkb-overview", "data-nkb-overview": "", "aria-label": "\u77E5\u8BC6\u5E93\u6982\u89C8", children: [
     banner ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nkb-banners", children: banner }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-ov-actions", role: "group", "aria-label": "\u8D44\u6599\u64CD\u4F5C", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-        import_dsh_client_ui_primitives2.Button,
-        {
-          variant: "primary",
-          icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconPlusOutlineRegular, { size: 15 }),
-          "data-nkb-action": "add-material",
-          onClick: onAddMaterial,
-          disabled: addDisabled,
-          title: addHint,
-          children: "\u6DFB\u52A0\u8D44\u6599"
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-        import_dsh_client_ui_primitives2.Button,
-        {
-          variant: "outline",
-          icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconSearchOutlineRegular, { size: 15 }),
-          "data-nkb-action": "search-material",
-          onClick: onSearch,
-          children: "\u641C\u7D22\u8D44\u6599"
-        }
-      )
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-ov-stats", "data-nkb-ov-stats": "", role: "group", "aria-label": "\u77E5\u8BC6\u5E93\u6570\u91CF\u6982\u89C8", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-        "button",
-        {
-          type: "button",
-          className: "nkb-ov-stat",
-          "data-nkb-stat": "docs",
-          onClick: () => onOpenEntry("all"),
-          disabled: model.docsCount === null,
-          "aria-label": model.docsCount === null ? "\u5168\u90E8\u8D44\u6599\u6682\u4E0D\u53EF\u7528" : `\u5168\u90E8\u8D44\u6599 ${model.docsCount} \u4EFD\uFF0C\u67E5\u770B\u5168\u90E8\u8D44\u6599`,
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-ov-stat__value", "data-nkb-stat-value": "docs", children: formatCount(model.docsCount) }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-ov-stat__label", children: "\u5168\u90E8\u8D44\u6599" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-ov-stat__hint", children: "\u6765\u81EA\u77E5\u8BC6\u5E93\u5168\u91CF\u8BA1\u6570" })
-          ]
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-        "button",
-        {
-          type: "button",
-          className: "nkb-ov-stat",
-          "data-nkb-stat": "projects",
-          onClick: () => onOpenEntry("projects"),
-          disabled: model.projectsCount === null,
-          "aria-label": model.projectsCount === null ? "\u4E1A\u52A1\u9879\u76EE\u6682\u4E0D\u53EF\u7528" : `\u4E1A\u52A1\u9879\u76EE ${model.projectsCount} \u4E2A\uFF0C\u67E5\u770B\u9879\u76EE`,
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-ov-stat__value", "data-nkb-stat-value": "projects", children: formatCount(model.projectsCount) }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-ov-stat__label", children: "\u4E1A\u52A1\u9879\u76EE" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-ov-stat__hint", children: "\u77E5\u8BC6\u5E93\u5185\u5DF2\u521B\u5EFA\u7684\u9879\u76EE" })
-          ]
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-        "button",
-        {
-          type: "button",
-          className: "nkb-ov-stat",
-          "data-nkb-stat": "recent",
-          onClick: () => onOpenEntry("recent"),
-          "aria-label": `\u8FD1 ${model.recent.windowDays} \u5929\u66F4\u65B0 ${model.recent.available ? model.recent.count ?? 0 : "\u6682\u4E0D\u53EF\u7528"}\uFF0C\u67E5\u770B\u6700\u8FD1\u66F4\u65B0`,
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-ov-stat__value", "data-nkb-stat-value": "recent", children: recentValue }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "nkb-ov-stat__label", children: [
-              "\u8FD1 ",
-              model.recent.windowDays,
-              " \u5929\u66F4\u65B0"
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-ov-stat__hint", children: recentHint })
-          ]
-        }
-      )
-    ] }),
-    empty ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "nkb-ov-empty-hint", role: "status", "data-nkb-overview-empty": "", children: "\u77E5\u8BC6\u5E93\u8FD8\u662F\u7A7A\u7684\u3002\u70B9\u51FB\u300C\u6DFB\u52A0\u8D44\u6599\u300D\u65B0\u5EFA\u7B2C\u4E00\u4EFD\u6587\u6863\uFF0C\u6216\u5728\u672C\u5730\u628A Markdown \u653E\u8FDB\u5BF9\u5E94\u76EE\u5F55\uFF0C\u63D2\u4EF6\u4F1A\u81EA\u52A8\u7D22\u5F15\u3002" }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("ul", { className: "nkb-ov-rows", "aria-label": "\u77E5\u8BC6\u5E93\u5E38\u7528\u5206\u7C7B", children: KNOWLEDGE_ENTRIES.map((entry) => {
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      StatsStrip,
+      {
+        items: [
+          {
+            key: "docs",
+            value: formatCount(model.docsCount),
+            label: "\u5168\u90E8\u8D44\u6599",
+            hint: "\u6765\u81EA\u77E5\u8BC6\u5E93\u5168\u91CF\u8BA1\u6570",
+            ...model.docsCount !== null ? { onClick: () => onOpenEntry("all") } : {},
+            data: { "data-nkb-stat": "docs" }
+          },
+          {
+            key: "projects",
+            value: formatCount(model.projectsCount),
+            label: "\u4E1A\u52A1\u9879\u76EE",
+            hint: "\u77E5\u8BC6\u5E93\u5185\u5DF2\u521B\u5EFA\u7684\u9879\u76EE",
+            ...model.projectsCount !== null ? { onClick: () => onOpenEntry("projects") } : {},
+            data: { "data-nkb-stat": "projects" }
+          },
+          {
+            key: "recent",
+            value: recentValue,
+            label: `\u8FD1 ${model.recent.windowDays} \u5929\u66F4\u65B0`,
+            hint: recentHint,
+            onClick: () => onOpenEntry("recent"),
+            data: { "data-nkb-stat": "recent" }
+          }
+        ]
+      }
+    ),
+    empty ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nkb-overview-empty", "data-nkb-overview-empty": "", "data-nkb-home-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      EmptyState,
+      {
+        compact: true,
+        icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconLayersOutlineRegular, { size: 18 }),
+        title: "\u77E5\u8BC6\u5E93\u8FD8\u662F\u7A7A\u7684",
+        hint: "\u76EE\u5F55\u5DF2\u5C31\u7EEA\uFF0C\u4F46\u8FD8\u6CA1\u6709\u4EFB\u4F55\u8D44\u6599\u3002\u70B9\u51FB\u300C\u6DFB\u52A0\u8D44\u6599\u300D\u65B0\u5EFA\u7B2C\u4E00\u4EFD\u6587\u6863\uFF0C\u6216\u5728\u672C\u5730\u628A Markdown \u653E\u8FDB\u5BF9\u5E94\u76EE\u5F55\uFF0C\u63D2\u4EF6\u4F1A\u81EA\u52A8\u7D22\u5F15\u3002",
+        action: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+            Button,
+            {
+              variant: "primary",
+              size: "sm",
+              icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconLayersOutlineRegular, { size: 15 }),
+              onClick: onAddMaterial,
+              disabled: actionDisabled,
+              "data-nkb-overview-empty-action": "",
+              "data-nkb-empty-new-doc": "",
+              children: "\u65B0\u5EFA\u7B2C\u4E00\u4EFD\u6587\u6863"
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+            Button,
+            {
+              variant: "outline",
+              size: "sm",
+              onClick: () => onOpenEntry("projects"),
+              "data-nkb-empty-new-project": "",
+              children: "\u521B\u5EFA\u7B2C\u4E00\u4E2A\u9879\u76EE"
+            }
+          )
+        ] })
+      }
+    ) }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "wb-navlist nkb-ov-rows", role: "list", "aria-label": "\u77E5\u8BC6\u5E93\u5E38\u7528\u5206\u7C7B", children: KNOWLEDGE_ENTRIES.map((entry) => {
       const isRecent = entry.key === "recent";
       const count = model.categoryCounts[entry.key];
       const pending = isRecent && recentPending;
       const countLabel = formatCount(count, pending);
       const countText = count === null && !pending ? "\u6682\u4E0D\u53EF\u7528" : `${countLabel}${isRecent && model.recent.available ? `\uFF08\u8FD1 ${model.recent.windowDays} \u5929\uFF09` : ""}`;
-      return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
-        "button",
+      return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        NavRow,
         {
-          type: "button",
-          className: "nkb-ov-row",
-          "data-nkb-entry": entry.key,
+          icon: entryIcon(entry.key),
+          title: entry.label,
+          hint: entry.summary,
+          count: countLabel,
           onClick: () => onOpenEntry(entry.key),
-          "aria-label": `${entry.label} ${countText}\uFF0C\u67E5\u770B`,
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-ov-row__icon", "aria-hidden": "true", children: entryIcon(entry.key) }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "nkb-ov-row__copy", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-ov-row__name", children: entry.label }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-ov-row__desc", children: entry.summary })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "nkb-ov-row__meta", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-ov-row__count", children: countLabel }),
-              /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconChevronRightOutlineRegular, { size: 15 })
-            ] })
-          ]
-        }
-      ) }, entry.key);
+          data: { "data-nkb-entry": entry.key, "aria-label": `${entry.label} ${countText}\uFF0C\u67E5\u770B` },
+          className: "nkb-ov-row"
+        },
+        entry.key
+      );
     }) }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("details", { className: "nkb-ov-more", "data-nkb-more": "", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("summary", { children: "\u66F4\u591A\u5165\u53E3\uFF08\u603B\u63A7\u53F0 \xB7 \u6280\u80FD\u5E93\uFF09" }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-ov-more__body", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.Button, { variant: "ghost", size: "sm", onClick: onOpenHome, "data-nkb-more-home": "", children: "\u603B\u63A7\u53F0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_dsh_client_ui_primitives2.Button, { variant: "ghost", size: "sm", onClick: onOpenSkills, "data-nkb-more-skills": "", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Button, { variant: "ghost", size: "sm", onClick: onOpenHome, "data-nkb-more-home": "", children: "\u603B\u63A7\u53F0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(Button, { variant: "ghost", size: "sm", onClick: onOpenSkills, "data-nkb-more-skills": "", children: [
           "\u6280\u80FD\u5E93",
           model.skillsCount !== null ? `\uFF08${model.skillsCount} \u9879\u672C\u5730\u6536\u5F55\uFF09` : ""
         ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          Button,
+          {
+            variant: "ghost",
+            size: "sm",
+            icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconSearchOutlineRegular, { size: 14 }),
+            onClick: onSearch,
+            "data-nkb-action": "search-material",
+            children: "\u641C\u7D22\u8D44\u6599"
+          }
+        ),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-ov-more__hint", children: "\u6280\u80FD\u5E93\u53EA\u767B\u8BB0\u672C\u5730 SKILL.md \u4E0E\u7248\u672C\uFF0C\u4E0D\u6267\u884C\u811A\u672C\u3001\u4E0D\u5B89\u88C5\u3001\u4E0D\u542F\u7528\uFF1B\u6587\u4EF6\u672C\u8EAB\u4E0D\u7B49\u4E8E\u5DF2\u6388\u6743\u6280\u80FD\u3002" })
       ] })
     ] })
@@ -522,9 +2949,9 @@ function KnowledgeUnconfiguredView({
 }) {
   const dirs = Array.isArray(dirNames) && dirNames.length > 0 ? dirNames : DEFAULT_TOP_DIRS;
   const hasRoot = Boolean(root);
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("section", { className: "nkb-guide", "data-nkb-overview-unconfigured": mode, "aria-label": "\u5F00\u59CB\u4F7F\u7528\u77E5\u8BC6\u5E93", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-guide__panel", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("section", { className: "nkb-guide", "data-nkb-overview-unconfigured": mode, "aria-label": "\u5F00\u59CB\u4F7F\u7528\u77E5\u8BC6\u5E93", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-panel nkb-guide__panel", children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { className: "nkb-guide__head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "nkb-guide__title", children: "\u5F00\u59CB\u4F7F\u7528\u77E5\u8BC6\u5E93" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "nkb-guide__title", children: mode === "uninitialized" ? "\u521D\u59CB\u5316\u77E5\u8BC6\u5E93" : "\u9009\u62E9\u77E5\u8BC6\u5E93\u4F4D\u7F6E" }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "nkb-guide__lead", children: "\u6574\u7406 Markdown \u8D44\u6599\u3002\u521D\u59CB\u5316\u53EA\u8865\u9F50\u7F3A\u5931\u76EE\u5F55\uFF0C\u4E0D\u4F1A\u6539\u52A8\u5DF2\u6709\u6587\u4EF6\u3002" })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("ol", { className: "nkb-guide__steps", children: [
@@ -535,13 +2962,14 @@ function KnowledgeUnconfiguredView({
           /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-guide__path-row", children: [
             /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `nkb-guide__path ${hasRoot ? "" : "is-empty"}`, "data-nkb-guide-root": "", children: hasRoot ? root : "\u5C1A\u672A\u9009\u62E9\u77E5\u8BC6\u5E93\u4F4D\u7F6E" }),
             /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
-              import_dsh_client_ui_primitives2.Button,
+              Button,
               {
                 variant: "ghost",
                 size: "sm",
                 onClick: onChangeRoot,
                 disabled: rootLocked,
                 title: rootLocked ? "\u5F53\u524D\u5E93\u4F4D\u7F6E\u5DF2\u7531\u5DE5\u4F5C\u53F0\u542F\u52A8\u914D\u7F6E\u9501\u5B9A" : void 0,
+                "data-nkb-guide-change-root": "",
                 children: hasRoot ? "\u66F4\u6539" : "\u9009\u62E9\u77E5\u8BC6\u5E93\u4F4D\u7F6E"
               }
             )
@@ -567,8 +2995,8 @@ function KnowledgeUnconfiguredView({
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-guide__num", "aria-hidden": "true", children: "3" }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-guide__step-body", children: [
           /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-guide__actions", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.Button, { variant: "primary", "data-nkb-action": "setup-root", onClick: onInit, children: "\u521D\u59CB\u5316\u77E5\u8BC6\u5E93" }),
-            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.Button, { variant: "outline", onClick: onConnect, children: "\u8FDE\u63A5\u5DF2\u6709\u77E5\u8BC6\u5E93" })
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Button, { variant: "primary", "data-nkb-action": "setup-root", onClick: onInit, children: "\u521D\u59CB\u5316\u77E5\u8BC6\u5E93" }),
+            /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Button, { variant: "outline", onClick: onConnect, "data-nkb-connect-root": "", children: "\u8FDE\u63A5\u5DF2\u6709\u77E5\u8BC6\u5E93" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "nkb-guide__hint", children: "\u7EE7\u7EED\u524D\u4F1A\u5148\u53EA\u8BFB\u68C0\u67E5\u76EE\u5F55\u5E76\u5C55\u793A\u5F71\u54CD\uFF0C\u786E\u8BA4\u540E\u624D\u4F1A\u5199\u5165\u3002" })
         ] })
@@ -576,40 +3004,30 @@ function KnowledgeUnconfiguredView({
     ] })
   ] }) });
 }
-function KnowledgeSubHeader({
-  title,
-  subtitle,
-  onBack,
-  backLabel = "\u8FD4\u56DE",
-  backAttr = "data-nkb-back"
-}) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("header", { className: "nkb-sub-head", "data-nkb-sub-head": "", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("button", { type: "button", className: "wb-back", onClick: onBack, "aria-label": backLabel, ...{ [backAttr]: "" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconChevronLeftOutlineRegular, { size: 15 }),
-      " ",
-      backLabel
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-sub-head__copy", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h1", { children: title }),
-      subtitle ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { children: subtitle }) : null
-    ] })
-  ] });
-}
 function KnowledgeLoadingView() {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("section", { className: "nkb-overview nkb-loading", "data-nkb-overview-loading": "", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-state-panel", role: "status", "aria-live": "polite", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-loading", "data-nkb-overview-loading": "", role: "status", "aria-live": "polite", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nkb-loading__stats", "aria-hidden": "true", children: [0, 1, 2].map((index) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-loading__stat", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 48, height: 30, radius: 6 }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: 96, height: 14, radius: 4 }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Skeleton, { width: "72%", height: 11, radius: 4 })
+    ] }, index)) }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(SkeletonRows, { rows: 5, label: "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7A7A\u95F4\u7684\u77E5\u8BC6\u5E93\u72B6\u6001\u2026" }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "nkb-state-panel__text", children: "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7A7A\u95F4\u7684\u77E5\u8BC6\u5E93\u72B6\u6001\u2026" })
-  ] }) });
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "nkb-loading__text", children: "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7A7A\u95F4\u7684\u77E5\u8BC6\u5E93\u72B6\u6001\u2026" })
+  ] });
 }
 function KnowledgeErrorView({
   message,
   onRetry
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("section", { className: "nkb-overview", "data-nkb-overview-error-state": "", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "nkb-state-panel", role: "alert", "data-nkb-load-error": "", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("h2", { className: "nkb-state-panel__title", children: "\u77E5\u8BC6\u5E93\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528" }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "nkb-state-panel__text", children: message }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.Button, { variant: "primary", onClick: onRetry, "data-nkb-retry": "", children: "\u91CD\u8BD5\u8FDE\u63A5" })
-  ] }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nkb-error", "data-nkb-overview-error-state": "", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "nkb-panel nkb-error__panel", role: "alert", "data-nkb-load-error": "", children: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    EmptyState,
+    {
+      icon: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(import_dsh_client_ui_primitives2.IconWarningOutlineRegular, { size: 18 }),
+      title: "\u77E5\u8BC6\u5E93\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528",
+      hint: message,
+      action: /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Button, { variant: "primary", onClick: onRetry, "data-nkb-retry": "", children: "\u91CD\u8BD5\u8FDE\u63A5" })
+    }
+  ) }) });
 }
 
 // plugins/workbench-knowledge/src/client/index.tsx
@@ -1029,7 +3447,7 @@ function KnowledgeGlyph({ size = 18 }) {
     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M9 7.5h6.5M9 11h4.5" })
   ] });
 }
-function SetupView({ meta, mode = "setup", onDone, onCancel }) {
+function SetupView({ meta, mode = "setup", onDone, onCancel, onBack }) {
   const initialRoot = meta?.configured && meta?.root ? String(meta.root) : "";
   const rootLocked = Boolean(meta?.configured && (meta?.settingsEditable === false || meta?.rootSource === "config" || String(meta?.rootSource || "").startsWith("env")));
   const [rootInput, setRootInput] = (0, import_react2.useState)(initialRoot);
@@ -1154,20 +3572,33 @@ function SetupView({ meta, mode = "setup", onDone, onCancel }) {
     templateCount += fallback.length;
   }
   const rootErrorText = explainRootError(meta?.rootError);
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-setup", "data-nkb-setup": mode, "data-nkb-setup-mode": mode, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nkb-setup__panel", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-setup", "data-nkb-setup": mode, "data-nkb-setup-mode": mode, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nkb-panel nkb-setup__panel", children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-setup__head", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-setup__headcopy", children: [
+        onBack ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          Button,
+          {
+            variant: "ghost",
+            size: "sm",
+            icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconChevronLeftOutlineRegular, { size: 15 }),
+            onClick: onBack,
+            disabled: busy !== null,
+            "data-nkb-setup-back": "",
+            children: "\u8FD4\u56DE"
+          }
+        ) }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "nkb-setup__title", children: mode === "reconfigure" ? "\u91CD\u65B0\u914D\u7F6E\u77E5\u8BC6\u5E93\u4F4D\u7F6E" : meta?.configured ? "\u521D\u59CB\u5316\u77E5\u8BC6\u5E93" : "\u9009\u62E9\u77E5\u8BC6\u5E93\u4F4D\u7F6E" }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-setup__lead", children: "\u77E5\u8BC6\u5E93\u662F\u4FDD\u5B58\u5728\u4F60\u7535\u8111\u4E0A\u7684 Markdown \u6587\u4EF6\u5939\uFF0C\u9075\u5FAA 11 \u5927\u76EE\u5F55\u6846\u67B6\u3002\u8BF7\u9009\u62E9\u4E00\u4E2A\u53EF\u5199\u7684\u7EDD\u5BF9\u76EE\u5F55\uFF1B\u63D2\u4EF6\u4E0D\u4F1A\u626B\u63CF\u5176\u4ED6\u76EE\u5F55\uFF0C\u4E5F\u4E0D\u4F1A\u8986\u76D6\u5DF2\u6709\u5185\u5BB9\u3002\u786E\u8BA4\u524D\u4F1A\u5148\u53EA\u8BFB\u68C0\u67E5\u76EE\u5F55\uFF0C\u53EA\u6709\u786E\u8BA4\u540E\u624D\u4F1A\u5199\u5165\u7F3A\u5931\u76EE\u5F55\u3002" })
       ] }),
-      onCancel ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: onCancel, disabled: busy !== null, "data-nkb-setup-cancel": true, children: "\u53D6\u6D88" }) : null
+      onCancel ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: onCancel, disabled: busy !== null, "data-nkb-setup-cancel": "", children: "\u53D6\u6D88" }) : null
     ] }),
-    rootErrorText ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "warn", role: "alert", "data-nkb-root-error": true, children: rootErrorText }) : null,
+    rootErrorText ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "warn", role: "alert", "data-nkb-root-error": "", children: rootErrorText }) : null,
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-setup__form", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        "input",
+        Input,
         {
-          className: "nkb-input nkb-setup__input",
+          className: "nkb-setup__input",
+          containerClassName: "nkb-setup__inputwrap",
           value: rootInput,
           onChange: (e) => {
             setRootInput(e.target.value);
@@ -1188,7 +3619,7 @@ function SetupView({ meta, mode = "setup", onDone, onCancel }) {
         }
       ),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        import_dsh_client_ui_primitives3.Button,
+        Button,
         {
           variant: "outline",
           onClick: () => void runPreview(),
@@ -1205,7 +3636,7 @@ function SetupView({ meta, mode = "setup", onDone, onCancel }) {
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-mono", children: meta.root }),
       "\uFF0C\u4E0D\u80FD\u5728\u9762\u677F\u4E2D\u4FEE\u6539\uFF1B\u4ECD\u53EF\u53EA\u8BFB\u68C0\u67E5\u5F53\u524D\u76EE\u5F55\u3002"
     ] }) : null,
-    error ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "error", role: "alert", "data-nkb-setup-error": true, children: error }) : null,
+    error ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "error", role: "alert", "data-nkb-setup-error": "", children: error }) : null,
     saved ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "ok", role: "status", children: saved }) : null,
     preview ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-preview", "data-nkb-preview": "", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nkb-preview__summary", "data-nkb-preview-summary": "", children: [
@@ -1215,18 +3646,18 @@ function SetupView({ meta, mode = "setup", onDone, onCancel }) {
       ] }),
       preview.rootExists && preview.rootIsDir === false ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "error", role: "alert", children: "\u8BE5\u8DEF\u5F84\u5DF2\u5B58\u5728\u540C\u540D\u6587\u4EF6\u800C\u4E0D\u662F\u76EE\u5F55\uFF0C\u65E0\u6CD5\u4F5C\u4E3A\u77E5\u8BC6\u5E93\u6839\u3002" }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-preview__counts", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "wb-chip", "data-nkb-count-missing": "", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nkb-count-missing": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Chip, { children: [
           "\u5C06\u521B\u5EFA ",
           counts.missing
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "wb-chip wb-chip--ok", "data-nkb-count-existing": "", children: [
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nkb-count-existing": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Chip, { tone: "ok", children: [
           "\u5DF2\u5B58\u5728 \xB7 \u4FDD\u7559 ",
           counts.existing
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: `wb-chip ${counts.conflict > 0 ? "wb-chip--danger" : ""}`, "data-nkb-count-conflict": "", children: [
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "data-nkb-count-conflict": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Chip, { tone: counts.conflict > 0 ? "danger" : "neutral", children: [
           "\u51B2\u7A81 ",
           counts.conflict
-        ] })
+        ] }) })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-dir-list", role: "list", "aria-label": "\u5C06\u68C0\u67E5\u7684 11 \u4E2A\u4E00\u7EA7\u76EE\u5F55", children: dirs.map((d) => {
         const status = d?.status === "existing" || d?.status === "conflict" ? d.status : "missing";
@@ -1235,7 +3666,7 @@ function SetupView({ meta, mode = "setup", onDone, onCancel }) {
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-dir__name", children: d.name }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-dir__desc", children: d.desc })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `wb-chip ${status === "conflict" ? "wb-chip--danger" : status === "existing" ? "wb-chip--ok" : ""}`, children: status === "conflict" ? "\u540C\u540D\u6587\u4EF6\u51B2\u7A81" : status === "existing" ? "\u5DF2\u5B58\u5728 \xB7 \u4FDD\u7559" : "\u5C06\u521B\u5EFA" })
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chip, { tone: status === "conflict" ? "danger" : status === "existing" ? "ok" : "neutral", children: status === "conflict" ? "\u540C\u540D\u6587\u4EF6\u51B2\u7A81" : status === "existing" ? "\u5DF2\u5B58\u5728 \xB7 \u4FDD\u7559" : "\u5C06\u521B\u5EFA" })
         ] }, d.name);
       }) }),
       counts.conflict > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "warn", role: "note", "data-nkb-conflict-note": "", children: [
@@ -1243,18 +3674,24 @@ function SetupView({ meta, mode = "setup", onDone, onCancel }) {
         counts.conflict,
         " \u4E2A\u8DEF\u5F84\u88AB\u540C\u540D\u6587\u4EF6\u5360\u7528\uFF1A\u786E\u8BA4\u540E\u4F1A\u8DF3\u8FC7\u8FD9\u4E9B\u8DEF\u5F84\uFF0C\u7EDD\u4E0D\u8986\u76D6\u6216\u5220\u9664\u5DF2\u6709\u6587\u4EF6\uFF1B\u5982\u9700\u81EA\u52A8\u521B\u5EFA\uFF0C\u8BF7\u5148\u624B\u52A8\u79FB\u8D70\u540C\u540D\u6587\u4EF6\u3002"
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nkb-check", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { type: "checkbox", checked: includeTemplates, onChange: (e) => setIncludeTemplates(e.target.checked), "data-nkb-include-templates": "", disabled: busy !== null }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u540C\u65F6\u521B\u5EFA\u6307\u5357\u4E2D\u7684\u4E8C\u7EA7\u76EE\u5F55\u6A21\u677F\uFF08\u53EF\u9009\uFF0C\u9ED8\u8BA4\u8DF3\u8FC7\uFF09" })
-      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-check", "data-nkb-include-templates": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        import_dsh_client_ui_primitives3.Checkbox,
+        {
+          checked: includeTemplates,
+          onChange: (next) => setIncludeTemplates(next),
+          label: "\u540C\u65F6\u521B\u5EFA\u6307\u5357\u4E2D\u7684\u4E8C\u7EA7\u76EE\u5F55\u6A21\u677F\uFF08\u53EF\u9009\uFF0C\u9ED8\u8BA4\u8DF3\u8FC7\uFF09",
+          disabled: busy !== null
+        }
+      ) }),
       includeTemplates ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-preview__hint", "data-nkb-template-hint": "", children: templateCount > 0 ? `\u5C06\u989D\u5916\u8865\u5145 ${templateCount} \u4E2A\u4E8C\u7EA7\u76EE\u5F55\uFF0C\u540C\u6837\u53EA\u521B\u5EFA\u7F3A\u5931\u76EE\u5F55\uFF0C\u4E0D\u6539\u52A8\u5DF2\u6709\u6587\u4EF6\u3002` : "\u5C06\u4E3A\u5404\u4E00\u7EA7\u76EE\u5F55\u8865\u5145\u6307\u5357\u4E2D\u7684\u4E8C\u7EA7\u76EE\u5F55\uFF08\u53EA\u521B\u5EFA\u7F3A\u5931\u76EE\u5F55\uFF09\u3002" }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-setup__confirm", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          import_dsh_client_ui_primitives3.Button,
+          Button,
           {
             variant: "primary",
             onClick: () => void confirm(),
             disabled: busy !== null,
+            loading: busy === "confirm",
             "data-nkb-confirm-btn": "",
             icon: busy === "confirm" ? void 0 : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconCheckOutlineRegular, { size: 15 }),
             children: busy === "confirm" ? "\u5904\u7406\u4E2D\u2026" : mode === "reconfigure" ? preview.rootExists ? "\u5207\u6362\u5230\u6B64\u76EE\u5F55" : "\u5207\u6362\u5E76\u8FDB\u5165\u521D\u59CB\u5316" : preview.rootExists ? "\u786E\u8BA4\u5E76\u8FDE\u63A5\u6B64\u76EE\u5F55" : "\u786E\u8BA4\u5E76\u521D\u59CB\u5316\u77E5\u8BC6\u5E93"
@@ -1270,16 +3707,15 @@ function TreeBranch({ node, depth, currentRel, onOpenFile }) {
   const files = countFiles(node);
   if (node.type === "file") {
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-      "button",
+      Pressable,
       {
-        type: "button",
         className: "nkb-tree__file",
         "aria-current": currentRel === node.rel ? "true" : void 0,
         onClick: () => onOpenFile(node.rel),
         title: node.rel,
         "data-nkb-tree-file": node.rel,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-tree__filemark", "aria-hidden": "true" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-tree__filemark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconListPenOutlineRegular, { size: 14 }) }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-tree__filelabel", children: node.name })
         ]
       }
@@ -1287,9 +3723,8 @@ function TreeBranch({ node, depth, currentRel, onOpenFile }) {
   }
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-tree__group", children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-      "button",
+      Pressable,
       {
-        type: "button",
         className: "nkb-tree__row",
         "aria-expanded": open,
         "aria-label": `${node.name} \u76EE\u5F55\uFF0C${open ? "\u5DF2\u5C55\u5F00" : "\u5DF2\u6536\u8D77"}`,
@@ -1307,12 +3742,13 @@ function TreeBranch({ node, depth, currentRel, onOpenFile }) {
     open && node.children && node.children.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-tree__children", children: node.children.map((child) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(TreeBranch, { node: child, depth: depth + 1, currentRel, onOpenFile }, child.rel)) }) : null
   ] });
 }
-function EditorPane({ editor, saving, busy, readOnly: readOnly2, saveError, notice, projectOf, allDirs, knownFiles, openInSidebar, onOpenFile, onChange, onSave, onReload, onDiscard, onDelete, onMove, onSetDelivery, onBack }) {
+function EditorPane({ editor, saving, busy, readOnly, saveError, notice, projectOf, allDirs, knownFiles, openInSidebar, onOpenFile, onChange, onSave, onReload, onDiscard, onDelete, onMove, onSetDelivery, onBack }) {
   const [editorView, setEditorView] = (0, import_react2.useState)("read");
   const [moveOpen, setMoveOpen] = (0, import_react2.useState)(false);
   const [moveDir, setMoveDir] = (0, import_react2.useState)("");
   const [moveName, setMoveName] = (0, import_react2.useState)("");
   const [moving, setMoving] = (0, import_react2.useState)(false);
+  const [deleteOpen, setDeleteOpen] = (0, import_react2.useState)(false);
   const [splitError, setSplitError] = (0, import_react2.useState)(null);
   const [splitBusy, setSplitBusy] = (0, import_react2.useState)(false);
   const [copyState, setCopyState] = (0, import_react2.useState)("idle");
@@ -1321,6 +3757,7 @@ function EditorPane({ editor, saving, busy, readOnly: readOnly2, saveError, noti
     setEditorView("read");
     setMoveOpen(false);
     setMoving(false);
+    setDeleteOpen(false);
     setSplitError(null);
     setSplitBusy(false);
     setCopyState("idle");
@@ -1336,30 +3773,26 @@ function EditorPane({ editor, saving, busy, readOnly: readOnly2, saveError, noti
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-editor-empty", "data-nkb-editor-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
       EmptyState,
       {
+        icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconBrowseOutlineRegular, { size: 18 }),
         title: "\u9009\u62E9\u5DE6\u4FA7\u6587\u6863\u5F00\u59CB\u9605\u8BFB\u6216\u7F16\u8F91",
         hint: "\u4E5F\u53EF\u4EE5\u76F4\u63A5\u5728\u672C\u5730\u7528\u4EFB\u610F\u7F16\u8F91\u5668\u4FEE\u6539\u6587\u4EF6\uFF0C\u8FD9\u91CC\u4F1A\u81EA\u52A8\u66F4\u65B0\u3002"
       }
     ) });
   }
   const originalDir = editor.rel.includes("/") ? editor.rel.slice(0, editor.rel.lastIndexOf("/")) : "";
-  const mode = editor.loading ? "loading" : editor.binary ? "binary" : editor.tooLarge ? "too-large" : !editor.editable ? "unsupported" : readOnly2 ? "locked" : "editable";
+  const mode = editor.loading ? "loading" : editor.binary ? "binary" : editor.tooLarge ? "too-large" : !editor.editable ? "unsupported" : readOnly ? "locked" : "editable";
   const canMove = mode === "editable" && !editor.dirty;
   const effectiveView = mode === "editable" && editorView === "edit" ? "edit" : "read";
   const updatedAt = editor.updatedAt ?? null;
   const sizeText = typeof editor.size === "number" && Number.isFinite(editor.size) ? (0, import_dsh_client_ui_primitives3.fileSizeText)(editor.size) : null;
   const relParts = editor.rel.split("/");
-  const copyLabel = copyState === "copied" ? "\u5DF2\u590D\u5236" : copyState === "failed" ? "\u590D\u5236\u5931\u8D25" : "\u590D\u5236\u8DEF\u5F84";
-  const closeMenu = (event) => {
-    const details = event?.currentTarget?.closest?.("details");
-    if (details) details.open = false;
-  };
+  const copyLabel = copyState === "copied" ? "\u8DEF\u5F84\u5DF2\u590D\u5236" : copyState === "failed" ? "\u590D\u5236\u5931\u8D25" : "\u590D\u5236\u8DEF\u5F84";
   const openMove = () => {
     setMoveDir(originalDir);
     setMoveName(editor.rel.split("/").pop() || "");
-    setMoveOpen((v) => !v);
+    setMoveOpen(true);
   };
-  const submitMove = async (e) => {
-    if (e?.preventDefault) e.preventDefault();
+  const submitMove = async () => {
     if (moving) return;
     setMoving(true);
     try {
@@ -1396,139 +3829,128 @@ function EditorPane({ editor, saving, busy, readOnly: readOnly2, saveError, noti
       setSplitBusy(false);
     }
   };
+  const moveDirOptions = (() => {
+    const options = [{ value: "", label: "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55" }, ...allDirs.map((d) => ({ value: String(d.rel), label: String(d.rel) }))];
+    if (moveDir && !allDirs.some((d) => d.rel === moveDir)) options.push({ value: moveDir, label: moveDir });
+    return options;
+  })();
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-editor", "data-nkb-editor": editor.rel, "data-nkb-editor-mode": mode, "data-nkb-editor-view": effectiveView, children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-editor__head", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-editor__title", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          import_dsh_client_ui_primitives3.Button,
+          IconButton,
           {
-            className: "nkb-editor__back",
-            variant: "ghost",
+            label: "\u8FD4\u56DE\u8D44\u6599\u5217\u8868",
+            icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconChevronLeftOutlineRegular, { size: 18 }),
             size: "sm",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconChevronLeftOutlineRegular, { size: 15 }),
             onClick: onBack,
-            "aria-label": "\u8FD4\u56DE\u8D44\u6599\u5217\u8868",
-            "data-nkb-back": "",
-            children: "\u8FD4\u56DE\u5217\u8868"
+            "data-nkb-back": ""
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-editor__heading", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("nav", { className: "nkb-crumb", "data-nkb-editor-path": "", "aria-label": "\u6587\u6863\u8DEF\u5F84", title: editor.rel, children: relParts.map((part, index) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nkb-crumb__part", children: [
-            index > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-crumb__sep", "aria-hidden": "true", children: "/" }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: index === relParts.length - 1 ? "nkb-crumb__leaf" : "nkb-crumb__dir", children: part })
-          ] }, `${part}-${index}`)) }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-editor__meta", children: [
-            editor.loading ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-status", children: "\u8F7D\u5165\u4E2D\u2026" }) : editor.dirty ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-dirty": "", children: "\u6709\u672A\u4FDD\u5B58\u66F4\u6539" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-status nkb-status--ok", "data-nkb-saved": "", children: "\u5DF2\u4FDD\u5B58" }),
-            updatedAt ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nkb-editor__metaitem", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconClockOutlineRegular, { size: 12 }),
-              " ",
-              formatTime(updatedAt)
-            ] }) : null,
-            sizeText ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-editor__metaitem", children: sizeText }) : null,
-            projectOf ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nkb-editor__metaitem", children: [
-              "\u5C5E\u4E8E\u9879\u76EE\uFF1A",
-              projectOf.name
-            ] }) : null
-          ] })
-        ] })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("nav", { className: "nkb-crumb", "data-nkb-editor-path": "", "aria-label": "\u6587\u6863\u8DEF\u5F84", title: editor.rel, children: relParts.map((part, index) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nkb-crumb__part", children: [
+          index > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-crumb__sep", "aria-hidden": "true", children: "/" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: index === relParts.length - 1 ? "nkb-crumb__leaf" : "nkb-crumb__dir", children: part })
+        ] }, `${part}-${index}`)) })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-editor__actions", children: [
         projectOf && onSetDelivery ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          import_dsh_client_ui_primitives3.Button,
+          Button,
           {
             variant: "outline",
             size: "sm",
             onClick: onSetDelivery,
-            disabled: busy || readOnly2 || editor.loading || editor.dirty,
+            disabled: busy || readOnly || editor.loading || editor.dirty,
             title: editor.dirty ? "\u8BF7\u5148\u4FDD\u5B58\u8349\u7A3F" : "\u8BBE\u4E3A\u8BE5\u9879\u76EE\u7684\u6700\u65B0\u4EA4\u4ED8",
             "data-nkb-set-delivery": "",
             children: "\u8BBE\u4E3A\u6700\u65B0\u4EA4\u4ED8"
           }
         ) : null,
-        mode === "editable" ? effectiveView === "edit" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          import_dsh_client_ui_primitives3.Button,
+        mode === "editable" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          Segmented,
           {
-            variant: "ghost",
             size: "sm",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconEyeOutlineRegular, { size: 15 }),
-            onClick: () => setEditorView("read"),
-            "data-nkb-edit-toggle": "read",
-            children: "\u9605\u8BFB"
-          }
-        ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          import_dsh_client_ui_primitives3.Button,
-          {
-            variant: "ghost",
-            size: "sm",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconEditOutlineRegular, { size: 15 }),
-            onClick: () => setEditorView("edit"),
-            "data-nkb-edit-toggle": "edit",
-            children: "\u7F16\u8F91"
+            ariaLabel: "\u9605\u8BFB\u6216\u7F16\u8F91",
+            value: effectiveView,
+            onChange: (value) => setEditorView(value),
+            options: [
+              { value: "read", label: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconEyeOutlineRegular, { size: 14 }),
+                "\u9605\u8BFB"
+              ] }), data: { "data-nkb-edit-toggle": "read" } },
+              { value: "edit", label: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconEditOutlineRegular, { size: 14 }),
+                "\u7F16\u8F91"
+              ] }), data: { "data-nkb-edit-toggle": "edit" } }
+            ]
           }
         ) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Tooltip, { label: copyLabel, side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          import_dsh_client_ui_primitives3.Button,
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          IconButton,
           {
-            variant: "ghost",
-            size: "sm",
+            label: copyLabel,
             icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconCopyOutlineRegular, { size: 15 }),
+            size: "sm",
             onClick: () => void copyPath(),
-            "aria-label": "\u590D\u5236\u6587\u6863\u8DEF\u5F84",
             "data-nkb-copy-path": "",
             "data-copy-state": copyState
           }
-        ) }),
-        openInSidebar ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Tooltip, { label: "\u5728\u5BF9\u8BDD\u53F3\u4FA7\u5206\u5C4F\u9605\u8BFB", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          import_dsh_client_ui_primitives3.Button,
+        ),
+        openInSidebar ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          Button,
           {
-            variant: "ghost",
+            variant: "outline",
             size: "sm",
             icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconCompareSplitOutlineRegular, { size: 15 }),
             onClick: () => void handleSplit(),
             disabled: splitBusy || editor.loading,
             "aria-label": "\u5728\u5BF9\u8BDD\u53F3\u4FA7\u5206\u5C4F\u9605\u8BFB",
-            "data-nkb-split": ""
+            "data-nkb-split": "",
+            children: "\u5206\u5C4F\u9605\u8BFB"
           }
-        ) }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { className: "nkb-menu", "data-nkb-more-menu": "", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { "aria-label": "\u66F4\u591A\u64CD\u4F5C", title: "\u66F4\u591A", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconEllipsisOutlineRegular, { size: 16 }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-menu__panel", role: "menu", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-              "button",
+        ) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          MenuButton,
+          {
+            tooltip: "\u66F4\u591A\u64CD\u4F5C",
+            icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconEllipsisOutlineRegular, { size: 16 }),
+            size: "sm",
+            menuData: { "data-nkb-more-menu": "" },
+            triggerData: { "data-nkb-more": "" },
+            items: [
               {
-                type: "button",
-                role: "menuitem",
-                className: "nkb-menu__item",
-                onClick: (e) => {
-                  closeMenu(e);
-                  openMove();
-                },
+                key: "move",
+                label: "\u79FB\u52A8\u2026",
+                icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconFolderOpenRegular, { size: 15 }),
                 disabled: !canMove || busy || moving,
-                title: editor.dirty ? "\u8BF7\u5148\u4FDD\u5B58\u6216\u653E\u5F03\u8349\u7A3F" : void 0,
-                "data-nkb-open-move": "",
-                "aria-expanded": moveOpen,
-                children: "\u79FB\u52A8\u2026"
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-              "button",
+                onSelect: openMove,
+                data: { "data-nkb-open-move": "" }
+              },
               {
-                type: "button",
-                role: "menuitem",
-                className: "nkb-menu__item nkb-menu__item--danger",
-                onClick: (e) => {
-                  closeMenu(e);
-                  onDelete();
-                },
-                disabled: !editor.editable || busy || editor.loading || readOnly2,
-                "data-nkb-delete": "",
-                "aria-label": `\u5220\u9664 ${editor.rel}`,
-                children: "\u5220\u9664\u2026"
+                key: "delete",
+                label: "\u5220\u9664\u2026",
+                icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconTrashOutlineRegular, { size: 15 }),
+                danger: true,
+                disabled: !editor.editable || busy || editor.loading || readOnly,
+                onSelect: () => setDeleteOpen(true),
+                data: { "data-nkb-delete": "" }
               }
-            )
-          ] })
-        ] })
+            ]
+          }
+        )
       ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-editor__statusline", children: [
+      editor.loading ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-status", children: "\u8F7D\u5165\u4E2D\u2026" }) : editor.dirty ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-dirty": "", children: "\u6709\u672A\u4FDD\u5B58\u66F4\u6539" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-status nkb-status--ok", "data-nkb-saved": "", children: "\u5DF2\u4FDD\u5B58" }),
+      updatedAt ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nkb-editor__metaitem", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconClockOutlineRegular, { size: 12 }),
+        " ",
+        formatTime(updatedAt)
+      ] }) : null,
+      sizeText ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-editor__metaitem", children: sizeText }) : null,
+      projectOf ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nkb-editor__metaitem", children: [
+        "\u5C5E\u4E8E\u9879\u76EE\uFF1A",
+        projectOf.name
+      ] }) : null
     ] }),
     splitError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
       Banner,
@@ -1536,7 +3958,7 @@ function EditorPane({ editor, saving, busy, readOnly: readOnly2, saveError, noti
         tone: "error",
         role: "alert",
         "data-nkb-split-error": "",
-        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => setSplitError(null), "data-nkb-dismiss-split-error": "", children: "\u5173\u95ED" }),
+        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: () => setSplitError(null), "data-nkb-dismiss-split-error": "", children: "\u5173\u95ED" }),
         children: splitError
       }
     ) : null,
@@ -1548,33 +3970,14 @@ function EditorPane({ editor, saving, busy, readOnly: readOnly2, saveError, noti
         tone: "warn",
         role: "alert",
         "data-nkb-conflict": "",
-        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: onReload, "data-nkb-reload-disk": "", children: "\u91CD\u65B0\u8F7D\u5165\u78C1\u76D8\u7248\u672C\uFF08\u653E\u5F03\u8349\u7A3F\uFF09" }),
+        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", onClick: onReload, "data-nkb-reload-disk": "", children: "\u91CD\u65B0\u8F7D\u5165\u78C1\u76D8\u7248\u672C\uFF08\u653E\u5F03\u8349\u7A3F\uFF09" }),
         children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "\u4FDD\u5B58\u51B2\u7A81\uFF08409\uFF09\uFF1A" }),
           "\u6587\u4EF6\u5DF2\u88AB\u5916\u90E8\u4FEE\u6539\uFF0C\u4F60\u7684\u8349\u7A3F\u4ECD\u4FDD\u7559\u5728\u8FD9\u91CC\uFF0C\u672A\u8986\u76D6\u78C1\u76D8\u7248\u672C\u3002"
         ]
       }
     ) : null,
-    moveOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("form", { className: "nkb-move", onSubmit: (e) => void submitMove(e), "data-nkb-move-form": "", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-move__row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nkb-move__label", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u76EE\u6807\u76EE\u5F55" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { className: "nkb-input nkb-select", value: moveDir, onChange: (e) => setMoveDir(e.target.value), "aria-label": "\u79FB\u52A8\u76EE\u6807\u76EE\u5F55", "data-nkb-move-dir": "", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55" }),
-            allDirs.map((d) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: d.rel, children: d.rel }, d.rel)),
-            moveDir && !allDirs.some((d) => d.rel === moveDir) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: moveDir, children: moveDir }) : null
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nkb-move__label", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6587\u4EF6\u540D" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { className: "nkb-input", value: moveName, onChange: (e) => setMoveName(e.target.value), "aria-label": "\u79FB\u52A8\u540E\u7684\u6587\u4EF6\u540D", "data-nkb-move-name": "" })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { type: "submit", variant: "primary", size: "sm", disabled: moving || busy || !moveDir, "data-nkb-move-confirm": "", children: moving ? "\u79FB\u52A8\u4E2D\u2026" : "\u786E\u8BA4\u79FB\u52A8" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => setMoveOpen(false), disabled: moving, children: "\u53D6\u6D88" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-move__hint", children: "\u79FB\u52A8\u524D\u4F1A\u518D\u6B21\u786E\u8BA4\uFF1B\u6587\u6863 ID \u4E0E\u5F15\u7528\u4FDD\u6301\u4E0D\u53D8\u3002" })
-    ] }) : null,
-    mode === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-editor__loading", role: "status", "aria-live": "polite", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SkeletonRows, { rows: 6, label: "\u6B63\u5728\u8F7D\u5165\u6587\u6863\u2026" }) }) : mode === "binary" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-nkb-editor-notice-binary": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { compact: true, title: "\u4E8C\u8FDB\u5236\u6216\u975E\u6587\u672C\u6587\u4EF6", hint: "\u5DF2\u5728\u77E5\u8BC6\u5E93\u4E2D\u767B\u8BB0\uFF0C\u5F53\u524D\u53EA\u8BFB\u5C55\u793A\uFF1B\u8BF7\u7528\u672C\u5730\u5E94\u7528\u6253\u5F00\u539F\u6587\u4EF6\u3002" }) }) : mode === "too-large" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-nkb-editor-notice-too-large": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { compact: true, title: "\u6587\u6863\u8D85\u8FC7 1 MiB", hint: "\u4E3A\u907F\u514D\u5361\u987F\u6682\u4E0D\u5728\u9762\u677F\u5185\u5C55\u793A\uFF0C\u53EF\u76F4\u63A5\u7528\u672C\u5730\u7F16\u8F91\u5668\u6253\u5F00\u3002" }) }) : effectiveView === "read" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+    mode === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-editor__loading", role: "status", "aria-live": "polite", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SkeletonRows, { rows: 6, label: "\u6B63\u5728\u8F7D\u5165\u6587\u6863\u2026" }) }) : mode === "binary" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-editor__notice", "data-nkb-editor-notice-binary": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { compact: true, title: "\u4E8C\u8FDB\u5236\u6216\u975E\u6587\u672C\u6587\u4EF6", hint: "\u5DF2\u5728\u77E5\u8BC6\u5E93\u4E2D\u767B\u8BB0\uFF0C\u5F53\u524D\u53EA\u8BFB\u5C55\u793A\uFF1B\u8BF7\u7528\u672C\u5730\u5E94\u7528\u6253\u5F00\u539F\u6587\u4EF6\u3002" }) }) : mode === "too-large" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-editor__notice", "data-nkb-editor-notice-too-large": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { compact: true, title: "\u6587\u6863\u8D85\u8FC7 1 MiB", hint: "\u4E3A\u907F\u514D\u5361\u987F\u6682\u4E0D\u5728\u9762\u677F\u5185\u5C55\u793A\uFF0C\u53EF\u76F4\u63A5\u7528\u672C\u5730\u7F16\u8F91\u5668\u6253\u5F00\u3002" }) }) : effectiveView === "read" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_jsx_runtime3.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-editor__read", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
         MarkdownReader,
         {
@@ -1587,11 +3990,12 @@ function EditorPane({ editor, saving, busy, readOnly: readOnly2, saveError, noti
       ),
       mode === "unsupported" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "info", role: "status", "data-nkb-editor-notice-unsupported": "", children: "\u6B64\u7C7B\u578B\u4EC5\u652F\u6301\u53EA\u8BFB\u9884\u89C8\uFF0C\u4E0D\u80FD\u5728\u9762\u677F\u5185\u7F16\u8F91\u3002" }) : null,
       mode === "locked" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "warn", role: "status", "data-nkb-editor-notice-locked": "", children: "\u5F53\u524D\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF08\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u6B63\u5728\u5199\u5165\u6B64\u76EE\u5F55\uFF09\uFF0C\u53EF\u4EE5\u67E5\u770B\u4F46\u4E0D\u80FD\u4FDD\u5B58\u4FEE\u6539\u3002" }) : null
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+    ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        "textarea",
+        TextArea,
         {
-          className: "nkb-textarea nkb-editor__textarea",
+          containerClassName: "nkb-editor__field",
+          className: "nkb-editor__textarea",
           value: editor.content,
           onChange: (e) => onChange(e.target.value),
           onKeyDown: (e) => {
@@ -1608,11 +4012,79 @@ function EditorPane({ editor, saving, busy, readOnly: readOnly2, saveError, noti
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-editor__foot", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-editor__hint", children: "\u652F\u6301 Markdown / YAML Frontmatter\uFF1B\u4FDD\u5B58\u524D\u4F1A\u6821\u9A8C\u6587\u4EF6\u54C8\u5E0C\uFF0C\u5916\u90E8\u4FEE\u6539\u4F1A\u4EA7\u751F 409 \u51B2\u7A81\u800C\u4E0D\u4F1A\u8986\u76D6\u3002Ctrl/\u2318+S \u4FDD\u5B58\u3002" }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-editor__footactions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: onDiscard, disabled: saving || busy || !editor.dirty, "data-nkb-discard": "", children: "\u653E\u5F03\u66F4\u6539" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "primary", size: "sm", onClick: onSave, disabled: saving || busy || !editor.dirty, "data-nkb-save": "", children: saving ? "\u4FDD\u5B58\u4E2D\u2026" : "\u4FDD\u5B58\u6587\u6863" })
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: onDiscard, disabled: saving || busy || !editor.dirty, "data-nkb-discard": "", children: "\u653E\u5F03\u66F4\u6539" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "primary", size: "sm", onClick: onSave, disabled: saving || busy || !editor.dirty, "data-nkb-save": "", children: saving ? "\u4FDD\u5B58\u4E2D\u2026" : "\u4FDD\u5B58\u6587\u6863" })
         ] })
       ] })
-    ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      Dialog,
+      {
+        open: moveOpen,
+        onClose: () => {
+          if (!moving) setMoveOpen(false);
+        },
+        title: "\u79FB\u52A8\u6587\u6863",
+        description: "\u79FB\u52A8\u524D\u4F1A\u518D\u6B21\u786E\u8BA4\uFF1B\u6587\u6863 ID \u4E0E\u5F15\u7528\u4FDD\u6301\u4E0D\u53D8\u3002",
+        size: "md",
+        footer: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", onClick: () => setMoveOpen(false), disabled: moving, "data-nkb-move-cancel": "", children: "\u53D6\u6D88" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            Button,
+            {
+              variant: "primary",
+              onClick: () => void submitMove(),
+              loading: moving,
+              disabled: moving || busy || !moveDir,
+              "data-nkb-move-confirm": "",
+              children: moving ? "\u79FB\u52A8\u4E2D\u2026" : "\u786E\u8BA4\u79FB\u52A8"
+            }
+          )
+        ] }),
+        children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-form wb-form--wide", "data-nkb-move-form": "", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            Select,
+            {
+              variant: "field",
+              label: "\u76EE\u6807\u76EE\u5F55",
+              ariaLabel: "\u79FB\u52A8\u76EE\u6807\u76EE\u5F55",
+              value: moveDir,
+              onChange: setMoveDir,
+              options: moveDirOptions,
+              triggerData: { "data-nkb-move-dir": "" }
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            Input,
+            {
+              label: "\u6587\u4EF6\u540D",
+              "aria-label": "\u79FB\u52A8\u540E\u7684\u6587\u4EF6\u540D",
+              "data-nkb-move-name": "",
+              value: moveName,
+              onChange: (e) => setMoveName(e.target.value)
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-hint", children: "\u79FB\u52A8\u524D\u4F1A\u518D\u6B21\u786E\u8BA4\uFF1B\u6587\u6863 ID \u4E0E\u5F15\u7528\u4FDD\u6301\u4E0D\u53D8\u3002" })
+        ] })
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      ConfirmDialog,
+      {
+        open: deleteOpen,
+        onClose: () => setDeleteOpen(false),
+        onConfirm: () => {
+          setDeleteOpen(false);
+          onDelete();
+        },
+        title: "\u5220\u9664\u6587\u6863",
+        message: `\u786E\u5B9A\u5220\u9664\u300C${editor.rel}\u300D\u5417\uFF1F\u6587\u4EF6\u4F1A\u79FB\u5165\u77E5\u8BC6\u5E93\u56DE\u6536\u7AD9\uFF08.no996/trash\uFF09\uFF0C\u4E0D\u4F1A\u7ACB\u5373\u6C38\u4E45\u5220\u9664\u3002`,
+        confirmLabel: "\u79FB\u5165\u56DE\u6536\u7AD9",
+        cancelLabel: "\u53D6\u6D88",
+        tone: "danger",
+        confirmData: { "data-nkb-confirm-btn": "" }
+      }
+    )
   ] });
 }
 function KnowledgePanel({ layout, openInSidebar }) {
@@ -1623,7 +4095,6 @@ function KnowledgePanel({ layout, openInSidebar }) {
   const [loading, setLoading] = (0, import_react2.useState)(true);
   const [loadError, setLoadError] = (0, import_react2.useState)(null);
   const [tab, setTab] = (0, import_react2.useState)("home");
-  const [view, setView] = (0, import_react2.useState)("overview");
   const [categoryFilter, setCategoryFilter] = (0, import_react2.useState)("all");
   const [showSetup, setShowSetup] = (0, import_react2.useState)(false);
   const [notice, setNotice] = (0, import_react2.useState)(null);
@@ -1641,6 +4112,7 @@ function KnowledgePanel({ layout, openInSidebar }) {
   const [newDocName, setNewDocName] = (0, import_react2.useState)("");
   const [showNewDoc, setShowNewDoc] = (0, import_react2.useState)(false);
   const [newProject, setNewProject] = (0, import_react2.useState)({ name: "", category: "", owner: "", goal: "", next: "" });
+  const [showNewProject, setShowNewProject] = (0, import_react2.useState)(false);
   const [deliveryPick, setDeliveryPick] = (0, import_react2.useState)({});
   const [expanding, setExpanding] = (0, import_react2.useState)(false);
   const [reconfiguring, setReconfiguring] = (0, import_react2.useState)(false);
@@ -1655,9 +4127,6 @@ function KnowledgePanel({ layout, openInSidebar }) {
   const [splitNotice, setSplitNotice] = (0, import_react2.useState)(() => takePendingSplitFeedback());
   const [splitAvailable, setSplitAvailable] = (0, import_react2.useState)(() => Boolean(sidebarRuntime.service));
   const metaRef = (0, import_react2.useRef)(null);
-  const rootRef = (0, import_react2.useRef)(null);
-  const returnFocusRef = (0, import_react2.useRef)(null);
-  const pendingFocusRef = (0, import_react2.useRef)(null);
   const revRef = (0, import_react2.useRef)(-1);
   const keyRef = (0, import_react2.useRef)(null);
   const genRef = (0, import_react2.useRef)(0);
@@ -1755,7 +4224,6 @@ function KnowledgePanel({ layout, openInSidebar }) {
     setChangeLog([]);
     setChangeLogReset(false);
     setChangeLogState("idle");
-    setView("overview");
     setCategoryFilter("all");
     setShowSetup(false);
     setError(null);
@@ -1765,6 +4233,7 @@ function KnowledgePanel({ layout, openInSidebar }) {
     setSyncError(null);
     setReconfiguring(false);
     setShowNewDoc(false);
+    setShowNewProject(false);
     setSearching(false);
     setBusy(false);
     setSaving(false);
@@ -1974,7 +4443,6 @@ function KnowledgePanel({ layout, openInSidebar }) {
           setChangeLog([]);
           setChangeLogReset(false);
           setChangeLogState("idle");
-          setView("overview");
           setCategoryFilter("all");
           setShowSetup(false);
         }
@@ -2008,10 +4476,10 @@ function KnowledgePanel({ layout, openInSidebar }) {
       cancelled = true;
     };
   }, [applyMeta]);
-  const ready2 = Boolean(meta && meta.configured && meta.initialized);
-  const readyKey = ready2 && meta ? libKeyOf(meta) : "none";
+  const ready = Boolean(meta && meta.configured && meta.initialized);
+  const readyKey = ready && meta ? libKeyOf(meta) : "none";
   (0, import_react2.useEffect)(() => {
-    if (!ready2) return;
+    if (!ready) return;
     let cancelled = false;
     let longController = null;
     let metaTimer = null;
@@ -2127,7 +4595,7 @@ function KnowledgePanel({ layout, openInSidebar }) {
       }
       if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [ready2, readyKey, reloadAll, applyMeta, mergeChanges, mergeStatus]);
+  }, [ready, readyKey, reloadAll, applyMeta, mergeChanges, mergeStatus]);
   const openDoc = (0, import_react2.useCallback)(async (rel) => {
     if (!rel) return;
     const cur = editorRef.current;
@@ -2329,7 +4797,6 @@ function KnowledgePanel({ layout, openInSidebar }) {
       setError("\u76EE\u6807\u4F4D\u7F6E\u4E0E\u5F53\u524D\u4F4D\u7F6E\u76F8\u540C\u3002");
       return false;
     }
-    if (typeof window !== "undefined" && !window.confirm(`\u786E\u5B9A\u5C06\u300C${rel}\u300D\u79FB\u52A8\u5230\u300C${target}\u300D\u5417\uFF1F`)) return false;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -2353,8 +4820,6 @@ function KnowledgePanel({ layout, openInSidebar }) {
       setError("\u5F53\u524D\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF0C\u65E0\u6CD5\u5220\u9664\u6587\u6863\u3002");
       return;
     }
-    if (typeof window !== "undefined" && !window.confirm(`\u786E\u5B9A\u5220\u9664\u300C${rel}\u300D\u5417\uFF1F
-\u6587\u4EF6\u4F1A\u79FB\u5165\u77E5\u8BC6\u5E93\u56DE\u6536\u7AD9\uFF08.no996/trash\uFF09\uFF0C\u4E0D\u4F1A\u7ACB\u5373\u6C38\u4E45\u5220\u9664\u3002`)) return;
     if (busyRef.current) return;
     setBusy(true);
     setError(null);
@@ -2396,6 +4861,7 @@ function KnowledgePanel({ layout, openInSidebar }) {
       const res = await api("/project/create", { method: "POST", body: { name: name2, category: np.category.trim(), owner: np.owner.trim(), goal: np.goal.trim(), next: np.next.trim() } });
       if (!aliveRef.current || gen !== genRef.current) return;
       setNewProject({ name: "", category: "", owner: "", goal: "", next: "" });
+      setShowNewProject(false);
       await reloadAll("project-create");
       setTab("projects");
       setMobileDetail(false);
@@ -2510,7 +4976,7 @@ function KnowledgePanel({ layout, openInSidebar }) {
     const conflicts = Array.isArray(result?.conflicts) ? result.conflicts.length : 0;
     setReconfiguring(false);
     setShowSetup(false);
-    setView("overview");
+    setTab("home");
     setCategoryFilter("all");
     await reloadAll("bootstrap");
     if (result && result.created === void 0) {
@@ -2544,7 +5010,6 @@ function KnowledgePanel({ layout, openInSidebar }) {
     pendingIntent = null;
     setReconfiguring(false);
     setShowSetup(false);
-    setView("secondary");
     setCategoryFilter("all");
     if (intent.projectId) setFocusProjectId(intent.projectId);
     if (intent.tab) {
@@ -2579,8 +5044,8 @@ function KnowledgePanel({ layout, openInSidebar }) {
   const allFileRels = (0, import_react2.useMemo)(() => new Set(allFiles.map((f) => String(f.rel))), [allFiles]);
   const homeDoc = (0, import_react2.useMemo)(() => allFiles.find((f) => f.rel === "00-\u603B\u63A7\u53F0/README.md") ?? allFiles.find((f) => f.rel.startsWith("00-\u603B\u63A7\u53F0/") && f.kind === "document") ?? null, [allFiles]);
   const projectOf = editor ? projects.find((p) => editor.rel.startsWith(`${p.rel}/`)) ?? null : null;
-  const offline2 = Boolean(meta && meta.configured && meta.initialized && meta.missingRoot);
-  const readOnly2 = Boolean(meta?.readOnly || meta?.lockConflict);
+  const offline = Boolean(meta && meta.configured && meta.initialized && meta.missingRoot);
+  const readOnly = Boolean(meta?.readOnly || meta?.lockConflict);
   const emptyLibrary = Boolean(
     meta && meta.configured && meta.initialized && (typeof meta.docsCount === "number" && Number.isFinite(meta.docsCount) ? meta.docsCount === 0 : tree.length === 0)
   );
@@ -2596,7 +5061,6 @@ function KnowledgePanel({ layout, openInSidebar }) {
     return results.filter((item) => knowledgeCategoryOfRel(item?.rel) === categoryFilter);
   }, [results, categoryFilter]);
   const panelState = loading && !meta ? "loading" : !meta ? "error" : !meta.configured ? "unconfigured" : !meta.initialized ? "uninitialized" : "ready";
-  const tabKeys = ["home", "library", "projects", "skills", "recent"];
   const tabDefs = [
     { id: "home", label: "\u603B\u63A7\u53F0" },
     { id: "library", label: "\u8D44\u6599\u5E93" },
@@ -2604,35 +5068,8 @@ function KnowledgePanel({ layout, openInSidebar }) {
     { id: "skills", label: "\u6280\u80FD\u5E93" },
     { id: "recent", label: "\u6700\u8FD1\u66F4\u65B0" }
   ];
-  const onTabKeyDown = (event, current) => {
-    const idx = tabKeys.indexOf(current);
-    let nextIdx = -1;
-    if (event.key === "ArrowRight") nextIdx = (idx + 1) % tabKeys.length;
-    else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + tabKeys.length) % tabKeys.length;
-    else if (event.key === "Home") nextIdx = 0;
-    else if (event.key === "End") nextIdx = tabKeys.length - 1;
-    if (nextIdx < 0) return;
-    event.preventDefault();
-    const next = tabKeys[nextIdx];
-    if (switchTab(next) && typeof document !== "undefined") {
-      const el = document.getElementById(`nkb-tab-${next}`);
-      if (el) {
-        try {
-          el.focus();
-        } catch {
-        }
-      }
-    }
-  };
-  const reconfigureAllowed = canReconfigureRoot(meta) && !readOnly2;
-  const backToOverview = (0, import_react2.useCallback)(() => {
-    if (editorRef.current?.dirty && typeof window !== "undefined" && !window.confirm("\u5F53\u524D\u6587\u6863\u6709\u672A\u4FDD\u5B58\u66F4\u6539\uFF0C\u8FD4\u56DE\u6982\u89C8\u4F1A\u4FDD\u7559\u8349\u7A3F\u4F46\u4E0D\u4F1A\u81EA\u52A8\u4FDD\u5B58\u3002\u7EE7\u7EED\u5417\uFF1F")) return false;
-    setShowSetup(false);
-    setReconfiguring(false);
-    setMobileDetail(false);
-    setView("overview");
-    return true;
-  }, []);
+  const reconfigureAllowed = canReconfigureRoot(meta) && !readOnly;
+  const panelRoot = () => typeof document === "undefined" ? null : document.querySelector("[data-workbench-knowledge-panel]");
   const clearLibrarySearch = () => {
     searchSeqRef.current += 1;
     setQuery("");
@@ -2643,7 +5080,6 @@ function KnowledgePanel({ layout, openInSidebar }) {
     setError(null);
     setNotice(null);
     clearLibrarySearch();
-    returnFocusRef.current = `[data-nkb-entry="${key}"]`;
     setMobileDetail(false);
     setReconfiguring(false);
     if (key === "all" || key === "corpus" || key === "styles") {
@@ -2656,19 +5092,16 @@ function KnowledgePanel({ layout, openInSidebar }) {
       setCategoryFilter("all");
       setTab("recent");
     }
-    setView("secondary");
   };
   const openAddMaterial = () => {
-    if (readOnly2 || offline2) return;
+    if (readOnly || offline) return;
     setError(null);
     setNotice(null);
     clearLibrarySearch();
     setCategoryFilter("all");
     setTab("library");
-    setView("secondary");
     setMobileDetail(false);
     setShowNewDoc(true);
-    pendingFocusRef.current = "new-doc";
   };
   const openSearchMaterial = () => {
     setError(null);
@@ -2676,34 +5109,38 @@ function KnowledgePanel({ layout, openInSidebar }) {
     clearLibrarySearch();
     setCategoryFilter("all");
     setTab("library");
-    setView("secondary");
     setMobileDetail(false);
-    pendingFocusRef.current = "search";
+    setTimeout(() => {
+      const root = panelRoot();
+      const target = root?.querySelector("[data-nkb-search-input]");
+      if (target) {
+        try {
+          target.focus({ preventScroll: true });
+        } catch {
+        }
+      }
+    }, 0);
   };
   const openHome = () => {
     setError(null);
     setNotice(null);
     setCategoryFilter("all");
     setTab("home");
-    setView("secondary");
     setMobileDetail(false);
-    returnFocusRef.current = "[data-nkb-more-home]";
   };
   const openSkills = () => {
     setError(null);
     setNotice(null);
     setCategoryFilter("all");
     setTab("skills");
-    setView("secondary");
     setMobileDetail(false);
-    returnFocusRef.current = "[data-nkb-more-skills]";
   };
   const closeSetupLanding = () => {
     setShowSetup(false);
     setTimeout(() => {
-      const root = rootRef.current;
+      const root = panelRoot();
       if (!root) return;
-      const target = root.querySelector('[data-nkb-action="setup-root"]');
+      const target = root.querySelector('[data-nkb-action="setup-root"]') ?? root.querySelector("[data-nkb-reconfigure]");
       if (target) {
         try {
           target.focus({ preventScroll: true });
@@ -2714,12 +5151,14 @@ function KnowledgePanel({ layout, openInSidebar }) {
   };
   const handleRootKeyDown = (event) => {
     if (event.key !== "Escape" || event.defaultPrevented) return;
+    const target = event.target;
+    if (target && typeof target.closest === "function" && target.closest('.wb-menu, .wb-select__menu, [role="dialog"]')) return;
     if (showSetup) {
       event.preventDefault();
       closeSetupLanding();
       return;
     }
-    if (panelState !== "ready" || view !== "secondary") return;
+    if (panelState !== "ready") return;
     if (editorRef.current) {
       if (editorRef.current.dirty) return;
       event.preventDefault();
@@ -2728,43 +5167,15 @@ function KnowledgePanel({ layout, openInSidebar }) {
       setEditorNotice(null);
       return;
     }
-    event.preventDefault();
-    backToOverview();
+    if (tabRef.current !== "home") {
+      event.preventDefault();
+      switchTab("home");
+    }
   };
-  (0, import_react2.useEffect)(() => {
-    if (panelState !== "ready" || showSetup) return;
-    const root = rootRef.current;
-    if (!root) return;
-    if (view === "secondary") {
-      const pending = pendingFocusRef.current;
-      pendingFocusRef.current = null;
-      const timer = setTimeout(() => {
-        const selector2 = pending === "search" ? "[data-nkb-search-input]" : pending === "new-doc" ? "[data-nkb-new-doc-name]" : null;
-        const target2 = (selector2 ? root.querySelector(selector2) : null) ?? root.querySelector("[data-nkb-back-overview]");
-        if (target2) {
-          try {
-            target2.focus({ preventScroll: true });
-          } catch {
-          }
-        }
-      }, 0);
-      return () => clearTimeout(timer);
-    }
-    const selector = returnFocusRef.current;
-    if (!selector) return;
-    returnFocusRef.current = null;
-    const target = root.querySelector(selector);
-    if (target) {
-      try {
-        target.focus({ preventScroll: true });
-      } catch {
-      }
-    }
-  }, [view, panelState, showSetup]);
   (0, import_react2.useEffect)(() => {
     if (!showSetup) return;
     const timer = setTimeout(() => {
-      const root = rootRef.current;
+      const root = panelRoot();
       if (!root) return;
       const target = root.querySelector("[data-nkb-root-input]") ?? root.querySelector("[data-nkb-setup-cancel]");
       if (target) {
@@ -2779,89 +5190,87 @@ function KnowledgePanel({ layout, openInSidebar }) {
   const rootAttrs = {
     "data-workbench-knowledge-panel": "",
     "data-nkb-state": panelState,
-    "data-nkb-offline": offline2 ? "true" : "false",
-    "data-nkb-readonly": readOnly2 ? "true" : "false",
+    "data-nkb-offline": offline ? "true" : "false",
+    "data-nkb-readonly": readOnly ? "true" : "false",
     "data-nkb-empty": emptyLibrary ? "true" : "false",
     "data-nkb-revision": meta && typeof meta.revision === "number" ? String(meta.revision) : "",
     "data-nkb-reconfiguring": reconfiguring ? "true" : "false",
-    "data-nkb-screen": panelState === "ready" ? view === "overview" ? "overview" : "workspace" : panelState,
+    "data-nkb-screen": panelState === "ready" ? "workspace" : panelState,
     "data-nkb-category": categoryFilter,
     onKeyDown: handleRootKeyDown
   };
   const watcherLabel = meta?.missingRoot ? "\u6839\u76EE\u5F55\u79BB\u7EBF" : meta?.watcher === "fs.watch" ? "\u81EA\u52A8\u540C\u6B65 \xB7 \u6587\u4EF6\u76D1\u542C" : meta?.watcher === "poll" ? "\u81EA\u52A8\u540C\u6B65 \xB7 \u8F6E\u8BE2" : "\u81EA\u52A8\u540C\u6B65\u5DF2\u505C\u6B62";
   const watcherTone = meta?.missingRoot ? "nkb-status--warn" : meta?.watcher && meta.watcher !== "off" ? "nkb-status--ok" : "nkb-status--warn";
-  const showTabs = panelState === "ready" && !showSetup;
-  const header = /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("header", { className: "nkb-header", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-header__row", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-header__left", children: [
-      panelState === "ready" && view === "secondary" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Tooltip, { label: "\u8FD4\u56DE\u77E5\u8BC6\u5E93\u6982\u89C8", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        "button",
-        {
-          type: "button",
-          className: "wb-icon-btn nkb-header__back",
-          onClick: () => backToOverview(),
-          "data-nkb-back-overview": "",
-          "aria-label": "\u8FD4\u56DE\u77E5\u8BC6\u5E93\u6982\u89C8",
-          children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconChevronLeftOutlineRegular, { size: 17 })
-        }
-      ) }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h1", { className: "nkb-header__title", children: "\u77E5\u8BC6\u5E93" }),
-      showTabs ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-header__tabs", role: "tablist", "aria-label": "\u77E5\u8BC6\u5E93\u5BFC\u822A", children: tabDefs.map((t) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        "button",
-        {
-          id: `nkb-tab-${t.id}`,
-          type: "button",
-          role: "tab",
-          "aria-selected": view === "secondary" && tab === t.id,
-          "aria-controls": `nkb-panel-${t.id}`,
-          tabIndex: view === "secondary" && tab === t.id ? 0 : -1,
-          className: `wb-tab ${view === "secondary" && tab === t.id ? "is-active" : ""}`,
-          "data-nkb-tab": t.id,
-          onClick: () => {
-            if (switchTab(t.id)) {
-              setShowSetup(false);
-              setReconfiguring(false);
-              setView("secondary");
-            }
-          },
-          onKeyDown: (e) => onTabKeyDown(e, t.id),
-          children: t.label
+  const showTabs = panelState === "ready" && !showSetup && !reconfiguring;
+  const headerTabs = tabDefs.map((t) => ({
+    key: t.id,
+    label: t.label,
+    data: {
+      "data-nkb-tab": t.id,
+      id: `nkb-tab-${t.id}`,
+      "aria-controls": `nkb-panel-${t.id}`
+    }
+  }));
+  const headerActions = panelState === "ready" && !showSetup && !reconfiguring ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `nkb-status nkb-status--header ${watcherTone}`.trim(), "data-nkb-watcher": meta.watcher || "off", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-status__text", children: watcherLabel }) }),
+    readOnly ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chip, { tone: "warn", children: "\u53EA\u8BFB\u6A21\u5F0F" }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      Button,
+      {
+        variant: "outline",
+        className: "nkb-sync-btn",
+        icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconRefreshOutlineRegular, { size: 15 }),
+        onClick: () => void syncNow(),
+        disabled: busy,
+        "aria-label": "\u7ACB\u5373\u540C\u6B65\u77E5\u8BC6\u5E93",
+        "data-nkb-sync": "",
+        children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-sync-btn__label", children: busy ? "\u540C\u6B65\u4E2D\u2026" : "\u7ACB\u5373\u540C\u6B65" })
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      Button,
+      {
+        variant: "primary",
+        icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 15 }),
+        onClick: openAddMaterial,
+        disabled: readOnly || offline,
+        "data-nkb-action": "add-material",
+        children: "\u6DFB\u52A0\u8D44\u6599"
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      IconButton,
+      {
+        label: "\u6570\u636E\u6839\u4E0E\u8BBE\u7F6E",
+        icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconSettingsOutlineRegular, { size: 18 }),
+        onClick: () => {
+          if (editorRef.current?.dirty && typeof window !== "undefined" && !window.confirm("\u5F53\u524D\u6587\u6863\u6709\u672A\u4FDD\u5B58\u66F4\u6539\uFF0C\u91CD\u65B0\u914D\u7F6E\u77E5\u8BC6\u5E93\u4F4D\u7F6E\u5C06\u79BB\u5F00\u5F53\u524D\u6587\u6863\u3002\u7EE7\u7EED\u5417\uFF1F")) return;
+          setReconfiguring(true);
+          setNotice(null);
+          setError(null);
         },
-        t.id
-      )) }) : null
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-header__actions", children: panelState === "ready" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `nkb-status ${watcherTone}`, "data-nkb-watcher": meta.watcher || "off", children: watcherLabel }),
-      readOnly2 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chip, { tone: "warn", children: "\u53EA\u8BFB\u6A21\u5F0F" }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        import_dsh_client_ui_primitives3.Button,
-        {
-          variant: "ghost",
-          size: "sm",
-          icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconRefreshOutlineRegular, { size: 15 }),
-          onClick: () => void syncNow(),
-          disabled: busy,
-          "aria-label": "\u7ACB\u5373\u540C\u6B65\u77E5\u8BC6\u5E93",
-          "data-nkb-sync": "",
-          children: busy ? "\u540C\u6B65\u4E2D\u2026" : "\u7ACB\u5373\u540C\u6B65"
+        disabled: !reconfigureAllowed,
+        ...reconfigureAllowed ? { "data-nkb-reconfigure": "" } : { "data-nkb-reconfigure": "", "data-nkb-reconfigure-locked": "" }
+      }
+    )
+  ] }) : null;
+  const pageHeader = /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+    PageHeader,
+    {
+      title: "\u77E5\u8BC6\u5E93",
+      tabs: showTabs ? headerTabs : void 0,
+      activeTab: tab,
+      onTabChange: (next) => {
+        if (switchTab(next)) {
+          setShowSetup(false);
+          setReconfiguring(false);
+          setMobileDetail(false);
         }
-      ),
-      reconfigureAllowed ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        import_dsh_client_ui_primitives3.Button,
-        {
-          variant: "ghost",
-          size: "sm",
-          onClick: () => {
-            if (editorRef.current?.dirty && typeof window !== "undefined" && !window.confirm("\u5F53\u524D\u6587\u6863\u6709\u672A\u4FDD\u5B58\u66F4\u6539\uFF0C\u91CD\u65B0\u914D\u7F6E\u77E5\u8BC6\u5E93\u4F4D\u7F6E\u5C06\u79BB\u5F00\u5F53\u524D\u6587\u6863\u3002\u7EE7\u7EED\u5417\uFF1F")) return;
-            setReconfiguring(true);
-            setNotice(null);
-            setError(null);
-          },
-          "data-nkb-reconfigure": "",
-          children: "\u91CD\u65B0\u914D\u7F6E\u4F4D\u7F6E"
-        }
-      ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", disabled: true, title: "\u5F53\u524D\u5E93\u6839\u7531\u5DE5\u4F5C\u53F0\u542F\u52A8\u53C2\u6570\u6216\u73AF\u5883\u53D8\u91CF\u9501\u5B9A\uFF0C\u4E0D\u80FD\u5728\u9762\u677F\u5185\u4FEE\u6539", "data-nkb-reconfigure-locked": "", children: "\u4F4D\u7F6E\u5DF2\u9501\u5B9A" })
-    ] }) : null })
-  ] }) });
+      },
+      tabsLabel: "\u77E5\u8BC6\u5E93\u5BFC\u822A",
+      actions: headerActions
+    }
+  );
   const banners = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-banners", children: [
     loadError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
       Banner,
@@ -2869,16 +5278,16 @@ function KnowledgePanel({ layout, openInSidebar }) {
         tone: "error",
         role: "alert",
         "data-nkb-banner": "load-error",
-        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => void reloadAll("retry"), "data-nkb-retry": "", children: "\u91CD\u8BD5" }),
+        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: () => void reloadAll("retry"), "data-nkb-retry": "", children: "\u91CD\u8BD5" }),
         children: loadError
       }
     ) : null,
-    offline2 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "warn", role: "status", "data-nkb-banner": "offline", children: [
+    offline ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "warn", role: "status", "data-nkb-banner": "offline", children: [
       "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55\u6682\u65F6\u79BB\u7EBF\uFF08",
       meta.root,
       "\uFF09\u3002\u672C\u5730\u89C6\u56FE\u4FDD\u7559\u3001\u4E0D\u4F1A\u5220\u9664\u4EFB\u4F55\u8D44\u6599\uFF1B\u6062\u590D\u540E\u4F1A\u81EA\u52A8\u8865\u9F50\u7D22\u5F15\u3002"
     ] }) : null,
-    readOnly2 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "warn", role: "status", "data-nkb-banner": "readonly", children: [
+    readOnly ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "warn", role: "status", "data-nkb-banner": "readonly", children: [
       "\u53EA\u8BFB\u6A21\u5F0F\uFF1A\u53E6\u4E00\u4E2A\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u6B63\u5728\u5199\u5165\u6B64\u76EE\u5F55",
       meta?.lockConflict?.pid ? `\uFF08PID ${meta.lockConflict.pid}\uFF09` : "",
       "\uFF0C\u4FDD\u5B58 / \u65B0\u5EFA / \u79FB\u52A8 / \u5220\u9664 / \u9879\u76EE\u521B\u5EFA / \u4EA4\u4ED8\u8BBE\u7F6E / \u4F1A\u8BDD\u7ED1\u5B9A\u4FEE\u6539\u5DF2\u505C\u7528\u3002"
@@ -2888,13 +5297,13 @@ function KnowledgePanel({ layout, openInSidebar }) {
       scanError,
       "\u3002\u53EF\u5230\u300C\u6700\u8FD1\u66F4\u65B0\u300D\u67E5\u770B\u5E76\u91CD\u8BD5\u3002"
     ] }) : null,
-    error ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+    error && !showNewProject ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
       Banner,
       {
         tone: "error",
         role: "alert",
         "data-nkb-banner": "error",
-        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => setError(null), "aria-label": "\u5173\u95ED\u9519\u8BEF\u63D0\u793A", "data-nkb-dismiss-error": "", children: "\u5173\u95ED" }),
+        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: () => setError(null), "aria-label": "\u5173\u95ED\u9519\u8BEF\u63D0\u793A", "data-nkb-dismiss-error": "", children: "\u5173\u95ED" }),
         children: error
       }
     ) : null,
@@ -2905,128 +5314,48 @@ function KnowledgePanel({ layout, openInSidebar }) {
         tone: "warn",
         role: "status",
         "data-nkb-banner": "split",
-        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => setSplitNotice(null), "data-nkb-dismiss-split": "", children: "\u5173\u95ED" }),
+        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: () => setSplitNotice(null), "data-nkb-dismiss-split": "", children: "\u5173\u95ED" }),
         children: splitNotice
       }
     ) : null
   ] });
-  const shellClass = "nkb-root wb-ui";
-  if (panelState === "loading") {
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { ref: rootRef, className: shellClass, ...rootAttrs, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-frame nkb-frame--overview", children: [
-      header,
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(KnowledgeLoadingView, {})
-    ] }) });
-  }
-  if (panelState === "error") {
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { ref: rootRef, className: shellClass, ...rootAttrs, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-frame nkb-frame--overview", children: [
-      header,
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        KnowledgeErrorView,
-        {
-          message: loadError || "\u77E5\u8BC6\u5E93\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528\u3002",
-          onRetry: () => void reloadAll("retry")
-        }
-      )
-    ] }) });
-  }
-  if (panelState === "unconfigured" || panelState === "uninitialized") {
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { ref: rootRef, className: shellClass, ...rootAttrs, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-frame nkb-frame--overview nkb-frame--guide", children: [
-      header,
-      showSetup ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          KnowledgeSubHeader,
-          {
-            title: panelState === "uninitialized" ? "\u521D\u59CB\u5316\u77E5\u8BC6\u5E93" : "\u9009\u62E9\u77E5\u8BC6\u5E93\u4F4D\u7F6E",
-            subtitle: "\u5148\u53EA\u8BFB\u68C0\u67E5\u76EE\u5F55\u5E76\u5C55\u793A\u5F71\u54CD\uFF0C\u786E\u8BA4\u540E\u624D\u4F1A\u521B\u5EFA\u7F3A\u5931\u76EE\u5F55\u3002",
-            onBack: closeSetupLanding,
-            backLabel: "\u8FD4\u56DE\u6982\u89C8"
-          }
-        ),
-        banners,
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SetupView, { meta, mode: "setup", onDone: handleSetupDone, onCancel: closeSetupLanding })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-        banners,
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          KnowledgeUnconfiguredView,
-          {
-            mode: panelState,
-            root: typeof meta?.root === "string" ? meta.root : "",
-            rootLocked: Boolean(meta?.configured && (meta?.settingsEditable === false || meta?.rootSource === "config" || String(meta?.rootSource || "").startsWith("env"))),
-            dirNames: Array.isArray(meta?.template) && meta.template.length > 0 ? meta.template.map((d) => String(d?.name ?? "")).filter(Boolean) : void 0,
-            onInit: () => {
-              setError(null);
-              setShowSetup(true);
-            },
-            onConnect: () => {
-              setError(null);
-              setShowSetup(true);
-            },
-            onChangeRoot: () => {
-              setError(null);
-              setShowSetup(true);
-            }
-          }
-        )
-      ] })
-    ] }) });
-  }
+  const shellClass = "nkb-root";
   const renderHome = () => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-stat-row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-stat", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-stat__label", children: "\u8D44\u6599\u6587\u4EF6" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-stat__value", "data-nkb-stat": "docs", children: overviewModel.docsCount ?? "\u2014" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-stat", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-stat__label", children: "\u4E1A\u52A1\u9879\u76EE" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-stat__value", "data-nkb-stat": "projects", children: overviewModel.projectsCount ?? "\u2014" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-stat", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-stat__label", children: "\u672C\u5730 Skill" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-stat__value", "data-nkb-stat": "skills", children: overviewModel.skillsCount ?? "\u2014" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-stat", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-stat__label", children: "\u81EA\u52A8\u66F4\u65B0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-stat__value nkb-stat__value--text", "data-nkb-stat": "watcher", children: meta.missingRoot ? "\u79BB\u7EBF" : meta.watcher === "fs.watch" ? "\u76D1\u542C\u4E2D" : meta.watcher === "poll" ? "\u8F6E\u8BE2\u4E2D" : "\u5DF2\u505C\u6B62" })
-      ] })
-    ] }),
-    emptyLibrary ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-nkb-home-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-      EmptyState,
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      KnowledgeOverview,
       {
-        title: "\u77E5\u8BC6\u5E93\u4E3A\u7A7A",
-        hint: "\u76EE\u5F55\u5DF2\u5C31\u7EEA\uFF0C\u4F46\u8FD8\u6CA1\u6709\u4EFB\u4F55\u8D44\u6599\u3002\u53EF\u4EE5\u65B0\u5EFA\u7B2C\u4E00\u4EFD\u6587\u6863\uFF0C\u6216\u5230\u672C\u5730\u628A Markdown \u653E\u8FDB\u5BF9\u5E94\u677F\u5757\u3002",
-        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "primary", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 15 }), onClick: () => {
-            setTab("library");
-            setMobileDetail(false);
-            setShowNewDoc(true);
-          }, disabled: readOnly2, "data-nkb-empty-new-doc": "", children: "\u65B0\u5EFA\u7B2C\u4E00\u4EFD\u6587\u6863" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: () => {
-            setTab("projects");
-            setMobileDetail(false);
-          }, "data-nkb-empty-new-project": "", children: "\u521B\u5EFA\u7B2C\u4E00\u4E2A\u9879\u76EE" })
-        ] })
+        model: overviewModel,
+        banner: null,
+        empty: emptyLibrary,
+        readOnly,
+        offline,
+        onAddMaterial: openAddMaterial,
+        onSearch: openSearchMaterial,
+        onOpenEntry: openEntry,
+        onOpenHome: openHome,
+        onOpenSkills: openSkills
       }
-    ) }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nkb-panel", children: [
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nkb-panel nkb-home-section", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-panel__head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: "\u603B\u63A7\u53F0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "wb-section-title", children: "\u603B\u63A7\u53F0\u8BF4\u660E" }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-status nkb-status--ok", children: "\u6570\u636E\u6765\u81EA\u672C\u5730\u7D22\u5F15" })
       ] }),
-      homeDoc ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-card__title", children: homeDoc.rel }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-row", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: () => void openDoc(homeDoc.rel), "data-nkb-open-home-doc": "", children: "\u6253\u5F00\u603B\u63A7\u53F0\u8BF4\u660E" }) })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-card", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-card__title", children: "\u8FD8\u6CA1\u6709\u603B\u63A7\u53F0\u8BF4\u660E" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-row", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          import_dsh_client_ui_primitives3.Button,
+      homeDoc ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-home-doc", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-mono nkb-home-doc__path", title: homeDoc.rel, children: homeDoc.rel }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", onClick: () => void openDoc(homeDoc.rel), "data-nkb-open-home-doc": "", children: "\u6253\u5F00\u603B\u63A7\u53F0\u8BF4\u660E" })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-home-doc", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-muted", children: "\u8FD8\u6CA1\u6709\u603B\u63A7\u53F0\u8BF4\u660E" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          Button,
           {
             variant: "primary",
             size: "sm",
             icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 15 }),
-            disabled: readOnly2 || busy,
+            disabled: readOnly || busy,
             "data-nkb-create-home": "",
             onClick: async () => {
-              if (readOnly2) return;
+              if (readOnly) return;
               setError(null);
               try {
                 const content = ["---", "title: \u603B\u63A7\u53F0", "---", "", "# \u603B\u63A7\u53F0", "", "## \u76EE\u6807", "", "\u5F85\u8865\u5145", "", "## \u8D1F\u8D23\u4EBA", "", "\u5F85\u8865\u5145", "", "## \u4E0B\u4E00\u6B65", "", "\u5F85\u8865\u5145", ""].join("\n");
@@ -3039,7 +5368,7 @@ function KnowledgePanel({ layout, openInSidebar }) {
             },
             children: "\u521B\u5EFA\u603B\u63A7\u53F0\u8BF4\u660E"
           }
-        ) })
+        )
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nkb-panel__note", children: [
         "\u6700\u8FD1\u540C\u6B65\uFF1A",
@@ -3049,12 +5378,12 @@ function KnowledgePanel({ layout, openInSidebar }) {
         " \xB7 \u672C\u5730\u81EA\u52A8\u5237\u65B0\uFF08\u957F\u8F6E\u8BE2 + 2.5 \u79D2\u515C\u5E95\uFF09"
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nkb-panel", "data-nkb-home-projects": "", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-panel__head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: "\u9879\u76EE\u76EE\u6807\u4E0E\u6700\u65B0\u4EA4\u4ED8" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => switchTab("projects"), "data-nkb-go-projects": "", children: "\u7BA1\u7406\u9879\u76EE" })
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nkb-home-projects", "data-nkb-home-projects": "", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-section-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "wb-section-title", children: "\u9879\u76EE\u76EE\u6807\u4E0E\u6700\u65B0\u4EA4\u4ED8" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: () => switchTab("projects"), "data-nkb-go-projects": "", children: "\u7BA1\u7406\u9879\u76EE" })
       ] }),
-      projects.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { compact: true, title: "\u8FD8\u6CA1\u6709\u9879\u76EE", hint: "\u5230\u300C\u9879\u76EE\u300D\u91CC\u7528\u6A21\u677F\u521B\u5EFA\u7B2C\u4E00\u4E2A\u9879\u76EE\uFF0C\u4F1A\u81EA\u52A8\u751F\u6210 8 \u4E2A\u6807\u51C6\u5B50\u76EE\u5F55\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-grid nkb-grid--two", children: projects.map((p) => {
+      projects.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-panel", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { compact: true, title: "\u8FD8\u6CA1\u6709\u9879\u76EE", hint: "\u5230\u300C\u9879\u76EE\u300D\u91CC\u7528\u6A21\u677F\u521B\u5EFA\u7B2C\u4E00\u4E2A\u9879\u76EE\uFF0C\u4F1A\u81EA\u52A8\u751F\u6210 8 \u4E2A\u6807\u51C6\u5B50\u76EE\u5F55\u3002" }) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-grid nkb-grid--two", children: projects.map((p) => {
         const drafts = Array.isArray(p.drafts) ? p.drafts : [];
         return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("article", { className: "nkb-card nkb-project-card", "data-nkb-project-card": p.id, children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-card__head", children: [
@@ -3077,7 +5406,7 @@ function KnowledgePanel({ layout, openInSidebar }) {
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", "data-nkb-field": "delivery", children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6700\u65B0\u4EA4\u4ED8" }),
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: p.delivery && p.delivery.exists ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                import_dsh_client_ui_primitives3.Button,
+                Button,
                 {
                   variant: "outline",
                   size: "sm",
@@ -3096,213 +5425,284 @@ function KnowledgePanel({ layout, openInSidebar }) {
               drafts.length,
               " \u4E2A\uFF08\u4EC5\u63D0\u793A\uFF0C\u4E0D\u66FF\u6362\u6B63\u5F0F\u4EA4\u4ED8\uFF09"
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-row", children: drafts.slice(0, 10).map((d) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "wb-link nkb-draft-link", onClick: () => void openDoc(d.rel), "data-nkb-draft": d.rel, title: d.rel, children: d.name || String(d.rel).split("/").pop() }, d.rel)) })
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-row", children: drafts.slice(0, 10).map((d) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pressable, { className: "wb-link nkb-draft-link", onClick: () => void openDoc(d.rel), "data-nkb-draft": d.rel, title: d.rel, children: d.name || String(d.rel).split("/").pop() }, d.rel)) })
           ] }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-row", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => void openDoc(`${p.rel}/00-\u9879\u76EE\u8BF4\u660E/README.md`), "data-nkb-open-project-doc": p.id, children: "\u6253\u5F00\u9879\u76EE\u8BF4\u660E" }) })
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-row", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: () => void openDoc(`${p.rel}/00-\u9879\u76EE\u8BF4\u660E/README.md`), "data-nkb-open-project-doc": p.id, children: "\u6253\u5F00\u9879\u76EE\u8BF4\u660E" }) })
         ] }, p.id);
       }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nkb-panel", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-panel__head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: "11 \u5927\u77E5\u8BC6\u677F\u5757" }),
-        !readOnly2 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => void expandSubdirs(), disabled: expanding || busy, "data-nkb-expand-templates": "", children: expanding ? "\u8865\u5145\u4E2D\u2026" : "\u8865\u5145\u4E8C\u7EA7\u76EE\u5F55\u6A21\u677F" }) : null
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nkb-home-boards", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-section-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "wb-section-title", children: "11 \u5927\u77E5\u8BC6\u677F\u5757" }),
+        !readOnly ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: () => void expandSubdirs(), disabled: expanding || busy, "data-nkb-expand-templates": "", children: expanding ? "\u8865\u5145\u4E2D\u2026" : "\u8865\u5145\u4E8C\u7EA7\u76EE\u5F55\u6A21\u677F" }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-board-grid", children: (meta.template ?? []).map((d) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { type: "button", className: "nkb-board", onClick: () => {
-        setNewDocDir(d.name);
-        setTab("library");
-        setMobileDetail(false);
-        setShowNewDoc(true);
-      }, "data-nkb-board": d.name, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-board__name", children: d.name }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-board__desc", children: d.desc })
-      ] }, d.name)) })
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-board-grid", children: (meta.template ?? []).map((d) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        Pressable,
+        {
+          className: "nkb-board",
+          onClick: () => {
+            setNewDocDir(d.name);
+            setTab("library");
+            setMobileDetail(false);
+            setShowNewDoc(true);
+          },
+          "data-nkb-board": d.name,
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-board__name", children: d.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-board__desc", children: d.desc })
+          ]
+        },
+        d.name
+      )) })
     ] })
   ] });
+  const newDocDirOptions = (() => {
+    const options = [{ value: "", label: "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55" }, ...allDirs.map((d) => ({ value: String(d.rel), label: String(d.rel) }))];
+    if (newDocDir && !allDirs.some((d) => d.rel === newDocDir)) options.push({ value: newDocDir, label: newDocDir });
+    return options;
+  })();
   const renderLibrary = () => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-panel nkb-search-panel", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-toolbar-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "wb-search", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconSearchOutlineRegular, { size: 15 }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-            "input",
-            {
-              value: query,
-              placeholder: "\u641C\u7D22\u6587\u6863\u6807\u9898\u6216\u6B63\u6587\uFF08\u9ED8\u8BA4\u6392\u9664 10-\u5386\u53F2\u5F52\u6863\uFF09\u2026",
-              "aria-label": "\u641C\u7D22\u77E5\u8BC6\u5E93",
-              "data-nkb-search-input": "",
-              onChange: (e) => setQuery(e.target.value),
-              onKeyDown: (e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  void runSearch();
-                }
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: `nkb-library nkb-tabpanel--fill ${mobileDetail ? "nkb-library--detail" : ""}`.trim(), "data-nkb-view": mobileDetail ? "detail" : "list", children: [
+      categoryFilter !== "all" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-category-bar", "data-nkb-category-bar": categoryFilter, role: "status", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nkb-category-bar__text", children: [
+          "\u6B63\u5728\u67E5\u770B\u300C",
+          knowledgeCategoryLabel(categoryFilter),
+          "\u300D\uFF1A\u6309\u77E5\u8BC6\u5E93\u4E00\u7EA7\u76EE\u5F55\u5F52\u7C7B",
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-category-bar__hint", children: "\uFF0C\u672A\u5339\u914D\u6B64\u5206\u7C7B\u7684\u8D44\u6599\u4FDD\u7559\u5728\u5168\u90E8\u8D44\u6599" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", onClick: () => setCategoryFilter("all"), "data-nkb-clear-category": "", children: "\u67E5\u770B\u5168\u90E8\u8D44\u6599" })
+      ] }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-library__split", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("aside", { className: "nkb-panel nkb-library__side", "aria-label": "\u77E5\u8BC6\u5E93\u76EE\u5F55", "data-nkb-tree": "", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-library__sidehead", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              SearchField,
+              {
+                value: query,
+                onChange: (value) => setQuery(value),
+                onSubmit: () => void runSearch(),
+                placeholder: "\u641C\u7D22\u6587\u6863\u6216\u6587\u4EF6\u5939",
+                ariaLabel: "\u641C\u7D22\u77E5\u8BC6\u5E93",
+                size: "sm",
+                fullWidth: true,
+                inputData: { "data-nkb-search-input": "" }
               }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              IconButton,
+              {
+                label: showNewDoc ? "\u5173\u95ED\u65B0\u5EFA\u6587\u6863" : "\u65B0\u5EFA\u6587\u6863",
+                icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 16 }),
+                variant: "outline",
+                size: "sm",
+                onClick: () => setShowNewDoc((v) => !v),
+                disabled: readOnly,
+                "aria-expanded": showNewDoc,
+                "data-nkb-toggle-new-doc": ""
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-library__tools", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              Button,
+              {
+                variant: "outline",
+                size: "sm",
+                icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconSearchOutlineRegular, { size: 14 }),
+                onClick: () => void runSearch(),
+                disabled: searching || !query.trim(),
+                "data-nkb-search-btn": "",
+                children: searching ? "\u641C\u7D22\u4E2D\u2026" : "\u641C\u7D22"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-check", "data-nkb-search-include-archive": "", "data-nkb-include-archive": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              import_dsh_client_ui_primitives3.Checkbox,
+              {
+                checked: includeArchive,
+                onChange: (next) => {
+                  setIncludeArchive(next);
+                  if (queryRef.current.trim() && results !== null) void runSearch(next);
+                },
+                label: "\u5305\u542B\u5F52\u6863"
+              }
+            ) }),
+            results !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: () => clearLibrarySearch(), "data-nkb-search-clear": "", children: "\u6E05\u9664" }) : null
+          ] }),
+          includeArchive ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-search__hint", "data-nkb-archive-hint": "", children: "\u5DF2\u663E\u5F0F\u5305\u542B\u300C10-\u5386\u53F2\u5F52\u6863\u300D\uFF1B\u65E5\u5E38\u68C0\u7D22\u9ED8\u8BA4\u4E0D\u547D\u4E2D\u5F52\u6863\u8D44\u6599\u3002" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-library__tree", children: results !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-search-results", "data-nkb-search-results": "", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-library__resultshead", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
+              "\u641C\u7D22\u7ED3\u679C \xB7 ",
+              (visibleResults ?? results).length,
+              categoryFilter !== "all" ? `\uFF08\u5F53\u524D\u5206\u7C7B\uFF1A${knowledgeCategoryLabel(categoryFilter)}\uFF09` : "",
+              includeArchive ? "\uFF08\u542B\u5386\u53F2\u5F52\u6863\uFF09" : ""
+            ] }) }),
+            (visibleResults ?? results).length === 0 ? categoryFilter !== "all" && results.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-nkb-category-search-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              EmptyState,
+              {
+                compact: true,
+                title: `\u300C${knowledgeCategoryLabel(categoryFilter)}\u300D\u5206\u7C7B\u5185\u6CA1\u6709\u5339\u914D\u7684\u6587\u6863`,
+                hint: `\u5176\u4ED6\u5206\u7C7B\u6709 ${results.length} \u6761\u7ED3\u679C\u3002`,
+                action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", onClick: () => setCategoryFilter("all"), "data-nkb-search-all-categories": "", children: "\u5728\u5168\u90E8\u8D44\u6599\u4E2D\u67E5\u770B" })
+              }
+            ) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { compact: true, title: "\u6CA1\u6709\u5339\u914D\u7684\u6587\u6863", hint: "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u8C03\u6574\u300C\u5305\u542B\u5F52\u6863\u300D\u540E\u518D\u8BD5\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-results", children: (visibleResults ?? results).map((r) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Pressable, { className: "nkb-result", onClick: () => void openDoc(r.rel), "data-nkb-search-result": r.rel, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nkb-result__title", children: [
+                r.title,
+                " ",
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-result__rel", children: r.rel })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-result__excerpt", children: r.excerpt })
+            ] }, r.rel)) })
+          ] }) : filteredTree.length === 0 ? tree.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { compact: true, title: "\u77E5\u8BC6\u5E93\u4E3A\u7A7A", hint: "\u53EF\u65B0\u5EFA\u6587\u6863\u6216\u5230\u672C\u5730\u653E\u5165\u6587\u4EF6\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-nkb-category-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            EmptyState,
+            {
+              compact: true,
+              title: `\u300C${knowledgeCategoryLabel(categoryFilter)}\u300D\u5206\u7C7B\u4E0B\u6682\u65E0\u8D44\u6599`,
+              action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", onClick: () => setCategoryFilter("all"), "data-nkb-clear-category-empty": "", children: "\u67E5\u770B\u5168\u90E8\u8D44\u6599" })
+            }
+          ) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-tree", role: "tree", "aria-label": "\u76EE\u5F55\u6811", children: filteredTree.map((node) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            TreeBranch,
+            {
+              node,
+              depth: 0,
+              currentRel: editor?.rel ?? null,
+              onOpenFile: (rel) => void openDoc(rel)
+            },
+            node.rel || node.name
+          )) }) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("section", { className: "nkb-panel nkb-library__main", "data-nkb-detail": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          EditorPane,
+          {
+            editor,
+            saving,
+            busy,
+            readOnly,
+            saveError,
+            notice: editorNotice,
+            projectOf,
+            allDirs,
+            knownFiles: allFileRels,
+            openInSidebar: splitAvailable ? openInSidebar : void 0,
+            onOpenFile: (rel) => {
+              void openDoc(rel);
+            },
+            onChange: (value) => setEditor((cur) => cur ? { ...cur, content: value, dirty: value !== cur.saved } : cur),
+            onSave: () => void saveDoc(),
+            onReload: () => void reloadDoc(),
+            onDiscard: () => {
+              const cur = editorRef.current;
+              if (!cur) return;
+              if (cur.dirty && typeof window !== "undefined" && !window.confirm("\u653E\u5F03\u672A\u4FDD\u5B58\u7684\u66F4\u6539\u5E76\u91CD\u65B0\u8F7D\u5165\u78C1\u76D8\u7248\u672C\uFF1F")) return;
+              void reloadDoc();
+            },
+            onDelete: () => {
+              if (editor) void deleteDoc(editor.rel);
+            },
+            onMove: (toDir, newName) => editor ? moveDoc(editor.rel, toDir, newName) : Promise.resolve(false),
+            onSetDelivery: projectOf ? () => {
+              if (editor) void setDelivery(projectOf.id, editor.rel);
+            } : void 0,
+            onBack: () => setMobileDetail(false)
+          }
+        ) })
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      Dialog,
+      {
+        open: showNewDoc && !readOnly,
+        onClose: () => {
+          if (!busy) setShowNewDoc(false);
+        },
+        title: "\u65B0\u5EFA\u6587\u6863",
+        description: "\u5728\u77E5\u8BC6\u5E93\u5185\u65B0\u5EFA\u4E00\u4EFD Markdown \u6587\u6863\uFF0C\u521B\u5EFA\u540E\u7ACB\u5373\u6253\u5F00\u3002",
+        size: "md",
+        footer: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", onClick: () => setShowNewDoc(false), disabled: busy, "data-nkb-new-doc-cancel": "", children: "\u53D6\u6D88" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            Button,
+            {
+              variant: "primary",
+              onClick: () => void createDoc(),
+              disabled: busy || !newDocName.trim(),
+              loading: busy,
+              icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 15 }),
+              "data-nkb-new-doc-create": "",
+              children: "\u521B\u5EFA\u5E76\u6253\u5F00"
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", onClick: () => void runSearch(), disabled: searching || !query.trim(), "data-nkb-search-btn": "", children: searching ? "\u641C\u7D22\u4E2D\u2026" : "\u641C\u7D22" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nkb-check", children: [
+        children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-form wb-form--wide", "data-nkb-new-doc": "", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-            "input",
+            Select,
             {
-              type: "checkbox",
-              checked: includeArchive,
-              "data-nkb-search-include-archive": "",
-              onChange: (e) => {
-                const next = e.target.checked;
-                setIncludeArchive(next);
-                if (queryRef.current.trim() && results !== null) void runSearch(next);
-              }
+              variant: "field",
+              label: "\u4F4D\u7F6E",
+              ariaLabel: "\u65B0\u6587\u6863\u4F4D\u7F6E",
+              value: newDocDir,
+              onChange: setNewDocDir,
+              options: newDocDirOptions,
+              triggerData: { "data-nkb-new-doc-dir": "" },
+              disabled: busy
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u5305\u542B\u5386\u53F2\u5F52\u6863" })
-        ] }),
-        results !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => clearLibrarySearch(), "data-nkb-search-clear": "", children: "\u6E05\u9664" }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          import_dsh_client_ui_primitives3.Button,
-          {
-            variant: "ghost",
-            size: "sm",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 15 }),
-            onClick: () => setShowNewDoc((v) => !v),
-            disabled: readOnly2,
-            "data-nkb-toggle-new-doc": "",
-            "aria-expanded": showNewDoc,
-            children: "\u65B0\u5EFA\u6587\u6863"
-          }
-        )
-      ] }),
-      includeArchive ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-search__hint", "data-nkb-archive-hint": "", children: "\u5DF2\u663E\u5F0F\u5305\u542B\u300C10-\u5386\u53F2\u5F52\u6863\u300D\uFF1B\u65E5\u5E38\u68C0\u7D22\u9ED8\u8BA4\u4E0D\u547D\u4E2D\u5F52\u6863\u8D44\u6599\u3002" }) : null
-    ] }),
-    categoryFilter !== "all" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-category-bar", "data-nkb-category-bar": categoryFilter, role: "status", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-        "\u6B63\u5728\u67E5\u770B\u300C",
-        knowledgeCategoryLabel(categoryFilter),
-        "\u300D\uFF1A\u6309\u77E5\u8BC6\u5E93\u4E00\u7EA7\u76EE\u5F55\u5F52\u7C7B",
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-category-bar__hint", children: "\uFF0C\u672A\u5339\u914D\u6B64\u5206\u7C7B\u7684\u8D44\u6599\u4FDD\u7559\u5728\u5168\u90E8\u8D44\u6599" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => setCategoryFilter("all"), "data-nkb-clear-category": "", children: "\u67E5\u770B\u5168\u90E8\u8D44\u6599" })
-    ] }) : null,
-    showNewDoc && !readOnly2 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-panel nkb-new-doc", "data-nkb-new-doc": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-new-doc__row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nkb-label", children: [
-        "\u4F4D\u7F6E",
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("select", { className: "nkb-input nkb-select", value: newDocDir, onChange: (e) => setNewDocDir(e.target.value), "aria-label": "\u65B0\u6587\u6863\u4F4D\u7F6E", "data-nkb-new-doc-dir": "", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55" }),
-          allDirs.map((d) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: d.rel, children: d.rel }, d.rel)),
-          newDocDir && !allDirs.some((d) => d.rel === newDocDir) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: newDocDir, children: newDocDir }) : null
-        ] })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nkb-label nkb-new-doc__name", children: [
-        "\u6587\u4EF6\u540D",
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-          "input",
-          {
-            className: "nkb-input",
-            value: newDocName,
-            placeholder: "\u6587\u4EF6\u540D\uFF0C\u4F8B\u5982 \u90E8\u7F72\u51B3\u7B56.md",
-            "aria-label": "\u65B0\u6587\u6863\u6587\u4EF6\u540D",
-            "data-nkb-new-doc-name": "",
-            onChange: (e) => setNewDocName(e.target.value),
-            onKeyDown: (e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                void createDoc();
-              }
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            Input,
+            {
+              label: "\u6587\u4EF6\u540D",
+              placeholder: "\u6587\u4EF6\u540D\uFF0C\u4F8B\u5982 \u90E8\u7F72\u51B3\u7B56.md",
+              "aria-label": "\u65B0\u6587\u6863\u6587\u4EF6\u540D",
+              "data-nkb-new-doc-name": "",
+              value: newDocName,
+              onChange: (e) => setNewDocName(e.target.value),
+              onKeyDown: (e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void createDoc();
+                }
+              },
+              disabled: busy,
+              autoComplete: "off",
+              spellCheck: false
             }
-          }
-        )
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "primary", onClick: () => void createDoc(), disabled: busy || !newDocName.trim(), "data-nkb-new-doc-create": "", icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 15 }), children: "\u521B\u5EFA\u5E76\u6253\u5F00" }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", onClick: () => setShowNewDoc(false), children: "\u53D6\u6D88" })
-    ] }) }) : null,
-    results !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-panel", "data-nkb-search-results": "", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-panel__head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h2", { children: [
-        "\u641C\u7D22\u7ED3\u679C \xB7 ",
-        (visibleResults ?? results).length,
-        categoryFilter !== "all" ? `\uFF08\u5F53\u524D\u5206\u7C7B\uFF1A${knowledgeCategoryLabel(categoryFilter)}\uFF09` : "",
-        includeArchive ? "\uFF08\u542B\u5386\u53F2\u5F52\u6863\uFF09" : ""
-      ] }) }),
-      (visibleResults ?? results).length === 0 ? categoryFilter !== "all" && results.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-nkb-category-search-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        EmptyState,
-        {
-          compact: true,
-          title: `\u300C${knowledgeCategoryLabel(categoryFilter)}\u300D\u5206\u7C7B\u5185\u6CA1\u6709\u5339\u914D\u7684\u6587\u6863`,
-          hint: `\u5176\u4ED6\u5206\u7C7B\u6709 ${results.length} \u6761\u7ED3\u679C\u3002`,
-          action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: () => setCategoryFilter("all"), "data-nkb-search-all-categories": "", children: "\u5728\u5168\u90E8\u8D44\u6599\u4E2D\u67E5\u770B" })
-        }
-      ) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { compact: true, title: "\u6CA1\u6709\u5339\u914D\u7684\u6587\u6863", hint: "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u8C03\u6574\u300C\u5305\u542B\u5386\u53F2\u5F52\u6863\u300D\u540E\u518D\u8BD5\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-results", children: (visibleResults ?? results).map((r) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { type: "button", className: "nkb-result", onClick: () => void openDoc(r.rel), "data-nkb-search-result": r.rel, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nkb-result__title", children: [
-          r.title,
-          " ",
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-result__rel", children: r.rel })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-result__excerpt", children: r.excerpt })
-      ] }, r.rel)) })
-    ] }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: `nkb-layout ${mobileDetail ? "nkb-layout--detail" : ""}`, "data-nkb-view": mobileDetail ? "detail" : "list", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("aside", { className: "nkb-tree", "aria-label": "\u77E5\u8BC6\u5E93\u76EE\u5F55", "data-nkb-tree": "", children: filteredTree.length === 0 ? tree.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { compact: true, title: "\u77E5\u8BC6\u5E93\u4E3A\u7A7A", hint: "\u53EF\u65B0\u5EFA\u6587\u6863\u6216\u5230\u672C\u5730\u653E\u5165\u6587\u4EF6\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-nkb-category-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        EmptyState,
-        {
-          compact: true,
-          title: `\u300C${knowledgeCategoryLabel(categoryFilter)}\u300D\u5206\u7C7B\u4E0B\u6682\u65E0\u8D44\u6599`,
-          action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: () => setCategoryFilter("all"), "data-nkb-clear-category-empty": "", children: "\u67E5\u770B\u5168\u90E8\u8D44\u6599" })
-        }
-      ) }) : filteredTree.map((node) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(TreeBranch, { node, depth: 0, currentRel: editor?.rel ?? null, onOpenFile: (rel) => void openDoc(rel) }, node.rel || node.name)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-layout__detail", "data-nkb-detail": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        EditorPane,
-        {
-          editor,
-          saving,
-          busy,
-          readOnly: readOnly2,
-          saveError,
-          notice: editorNotice,
-          projectOf,
-          allDirs,
-          knownFiles: allFileRels,
-          openInSidebar: splitAvailable ? openInSidebar : void 0,
-          onOpenFile: (rel) => {
-            void openDoc(rel);
-          },
-          onChange: (value) => setEditor((cur) => cur ? { ...cur, content: value, dirty: value !== cur.saved } : cur),
-          onSave: () => void saveDoc(),
-          onReload: () => void reloadDoc(),
-          onDiscard: () => {
-            const cur = editorRef.current;
-            if (!cur) return;
-            if (cur.dirty && typeof window !== "undefined" && !window.confirm("\u653E\u5F03\u672A\u4FDD\u5B58\u7684\u66F4\u6539\u5E76\u91CD\u65B0\u8F7D\u5165\u78C1\u76D8\u7248\u672C\uFF1F")) return;
-            void reloadDoc();
-          },
-          onDelete: () => {
-            if (editor) void deleteDoc(editor.rel);
-          },
-          onMove: (toDir, newName) => editor ? moveDoc(editor.rel, toDir, newName) : Promise.resolve(false),
-          onSetDelivery: projectOf ? () => {
-            if (editor) void setDelivery(projectOf.id, editor.rel);
-          } : void 0,
-          onBack: () => setMobileDetail(false)
-        }
-      ) })
-    ] })
-  ] });
-  const renderProjects = () => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-layout nkb-layout--projects", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nkb-panel nkb-project-form", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-panel__head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: "\u65B0\u5EFA\u9879\u76EE" }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-form-stack", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { className: "nkb-input", placeholder: "\u9879\u76EE\u540D\u79F0\uFF08\u5FC5\u586B\uFF09", "aria-label": "\u9879\u76EE\u540D\u79F0", "data-nkb-project-name": "", value: newProject.name, onChange: (e) => setNewProject({ ...newProject, name: e.target.value }), disabled: readOnly2 }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { className: "nkb-input", placeholder: "\u4E1A\u52A1\u5206\u7C7B\uFF0C\u4F8B\u5982 06-\u6280\u672F\u4E0E\u7814\u53D1\uFF08\u53EF\u7A7A\uFF09", "aria-label": "\u4E1A\u52A1\u5206\u7C7B", "data-nkb-project-category": "", value: newProject.category, onChange: (e) => setNewProject({ ...newProject, category: e.target.value }), disabled: readOnly2 }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { className: "nkb-input", placeholder: "\u8D1F\u8D23\u4EBA\uFF08\u53EF\u7A7A\uFF09", "aria-label": "\u8D1F\u8D23\u4EBA", "data-nkb-project-owner": "", value: newProject.owner, onChange: (e) => setNewProject({ ...newProject, owner: e.target.value }), disabled: readOnly2 }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { className: "nkb-input", placeholder: "\u76EE\u6807\uFF08\u53EF\u7A7A\uFF09", "aria-label": "\u9879\u76EE\u76EE\u6807", "data-nkb-project-goal": "", value: newProject.goal, onChange: (e) => setNewProject({ ...newProject, goal: e.target.value }), disabled: readOnly2 }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { className: "nkb-input", placeholder: "\u4E0B\u4E00\u6B65\uFF08\u53EF\u7A7A\uFF09", "aria-label": "\u4E0B\u4E00\u6B65", "data-nkb-project-next": "", value: newProject.next, onChange: (e) => setNewProject({ ...newProject, next: e.target.value }), disabled: readOnly2 }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "primary", disabled: busy || readOnly2 || !newProject.name.trim(), onClick: () => void createProject(), "data-nkb-project-create": "", icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 15 }), children: "\u521B\u5EFA\u9879\u76EE\uFF088 \u4E2A\u5B50\u76EE\u5F55\uFF09" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-panel__note", children: "\u9879\u76EE\u4F1A\u521B\u5EFA\u5728 04-\u4E1A\u52A1\u9879\u76EE \u4E0B\uFF0C\u540C\u6B65\u751F\u6210 8 \u4E2A\u6807\u51C6\u5B50\u76EE\u5F55\uFF0C\u5E76\u5728 00-\u603B\u63A7\u53F0/05-\u9879\u76EE\u7BA1\u7406/\u9879\u76EE\u7D22\u5F15.md \u767B\u8BB0\u3002" }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { className: "nkb-details", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { children: "\u67E5\u770B 8 \u4E2A\u9879\u76EE\u5B50\u76EE\u5F55" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nkb-plain-list", children: (meta.projectSubdirs ?? []).map((name2) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: name2 }, name2)) })
+          )
         ] })
-      ] })
+      }
+    )
+  ] });
+  const renderProjects = () => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-projects-wrap", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-tab-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-tab-head__copy", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "nkb-tab-title", children: "\u4E1A\u52A1\u9879\u76EE" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-tab-lead", children: "\u9879\u76EE\u4F1A\u521B\u5EFA\u5728 04-\u4E1A\u52A1\u9879\u76EE \u4E0B\uFF0C\u540C\u6B65\u751F\u6210 8 \u4E2A\u6807\u51C6\u5B50\u76EE\u5F55\uFF0C\u5E76\u5728 00-\u603B\u63A7\u53F0/05-\u9879\u76EE\u7BA1\u7406/\u9879\u76EE\u7D22\u5F15.md \u767B\u8BB0\u3002" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        Button,
+        {
+          variant: "primary",
+          icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 15 }),
+          onClick: () => {
+            setError(null);
+            setShowNewProject(true);
+          },
+          disabled: readOnly,
+          "data-nkb-project-new": "",
+          children: "\u65B0\u5EFA\u9879\u76EE"
+        }
+      )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-projects", "data-nkb-projects": "", children: projects.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-nkb-projects-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { title: "\u8FD8\u6CA1\u6709\u4E1A\u52A1\u9879\u76EE", hint: "\u4ECE\u5DE6\u4FA7\u7528\u6A21\u677F\u521B\u5EFA\u7B2C\u4E00\u4E2A\u9879\u76EE\u3002" }) }) : projects.map((p) => {
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-projects", "data-nkb-projects": "", children: projects.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-panel", "data-nkb-projects-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      EmptyState,
+      {
+        icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconFolderOpenRegular, { size: 18 }),
+        title: "\u8FD8\u6CA1\u6709\u4E1A\u52A1\u9879\u76EE",
+        hint: "\u7528\u6A21\u677F\u521B\u5EFA\u7B2C\u4E00\u4E2A\u9879\u76EE\uFF0C\u4F1A\u81EA\u52A8\u751F\u6210 8 \u4E2A\u6807\u51C6\u5B50\u76EE\u5F55\u5E76\u767B\u8BB0\u9879\u76EE\u7D22\u5F15\u3002",
+        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "primary", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 15 }), onClick: () => {
+          setError(null);
+          setShowNewProject(true);
+        }, disabled: readOnly, "data-nkb-projects-empty-create": "", children: "\u65B0\u5EFA\u9879\u76EE" })
+      }
+    ) }) : projects.map((p) => {
       const projectDocs = allFiles.filter((f) => f.rel.startsWith(`${p.rel}/`) && f.kind === "document");
       const picked = deliveryPick[p.id] ?? "";
       const drafts = Array.isArray(p.drafts) ? p.drafts : [];
@@ -3310,20 +5710,20 @@ function KnowledgePanel({ layout, openInSidebar }) {
       return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
         "section",
         {
-          className: `nkb-panel nkb-project ${isTarget ? "nkb-panel--target" : ""}`,
+          className: `nkb-panel nkb-project ${isTarget ? "nkb-panel--target" : ""}`.trim(),
           "data-nkb-project-id": p.id,
           "data-nkb-target": isTarget ? "true" : void 0,
           tabIndex: -1,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-panel__head", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-project__head", children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-project__heading", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: p.name }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "nkb-project__name", children: p.name }),
                 /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-project__meta", children: [
                   p.category ? `${p.category} \xB7 ` : "",
                   p.rel
                 ] })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: () => void openDoc(`${p.rel}/00-\u9879\u76EE\u8BF4\u660E/README.md`), "data-nkb-edit-project-doc": p.id, children: "\u7F16\u8F91\u9879\u76EE\u8BF4\u660E" })
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", onClick: () => void openDoc(`${p.rel}/00-\u9879\u76EE\u8BF4\u660E/README.md`), "data-nkb-edit-project-doc": p.id, children: "\u7F16\u8F91\u9879\u76EE\u8BF4\u660E" })
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dl", { className: "nkb-fields", children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", "data-nkb-field": "goal", children: [
@@ -3339,28 +5739,47 @@ function KnowledgePanel({ layout, openInSidebar }) {
                 /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: p.next || "\u5F85\u8865\u5145" })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-card nkb-project__delivery", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-project__delivery", children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-delivery-row", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-field-label", children: "\u6700\u65B0\u4EA4\u4ED8" }),
-                p.delivery && p.delivery.exists ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconLayersOutlineRegular, { size: 14 }), onClick: () => void openDoc(p.delivery.rel), "data-nkb-project-delivery": p.id, "data-nkb-open-delivery": p.delivery.rel, children: p.delivery.name || p.delivery.rel.split("/").pop() }) : p.delivery ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-delivery-missing": "", children: "\u539F\u4EA4\u4ED8\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-delivery-none": "", children: "\u672A\u6307\u5B9A" })
+                p.delivery && p.delivery.exists ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  Button,
+                  {
+                    variant: "outline",
+                    size: "sm",
+                    icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconLayersOutlineRegular, { size: 14 }),
+                    onClick: () => void openDoc(p.delivery.rel),
+                    "data-nkb-project-delivery": p.id,
+                    "data-nkb-open-delivery": p.delivery.rel,
+                    children: p.delivery.name || p.delivery.rel.split("/").pop()
+                  }
+                ) : p.delivery ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-delivery-missing": "", children: "\u539F\u4EA4\u4ED8\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-delivery-none": "", children: "\u672A\u6307\u5B9A" })
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-delivery-row", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-                  "select",
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  Select,
                   {
-                    className: "nkb-input nkb-select nkb-delivery-select",
+                    ariaLabel: `\u4E3A ${p.name} \u9009\u62E9\u4EA4\u4ED8\u6587\u4EF6`,
                     value: picked,
-                    onChange: (e) => setDeliveryPick({ ...deliveryPick, [p.id]: e.target.value }),
-                    "aria-label": `\u4E3A ${p.name} \u9009\u62E9\u4EA4\u4ED8\u6587\u4EF6`,
-                    "data-nkb-delivery-select": p.id,
-                    disabled: readOnly2 || projectDocs.length === 0,
-                    children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: projectDocs.length === 0 ? "\u9879\u76EE\u5185\u6682\u65E0\u53EF\u9009\u6587\u6863" : "\u9009\u62E9\u9879\u76EE\u5185\u6587\u4EF6\u2026" }),
-                      projectDocs.map((d) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: d.rel, children: d.rel.slice(p.rel.length + 1) }, d.rel))
-                    ]
+                    onChange: (value) => setDeliveryPick({ ...deliveryPick, [p.id]: value }),
+                    options: projectDocs.map((d) => ({ value: String(d.rel), label: String(d.rel).slice(p.rel.length + 1) })),
+                    placeholder: projectDocs.length === 0 ? "\u9879\u76EE\u5185\u6682\u65E0\u53EF\u9009\u6587\u6863" : "\u9009\u62E9\u9879\u76EE\u5185\u6587\u4EF6\u2026",
+                    triggerData: { "data-nkb-delivery-select": p.id },
+                    disabled: readOnly || projectDocs.length === 0,
+                    size: "sm"
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", disabled: busy || readOnly2 || !picked, onClick: () => void setDelivery(p.id, picked), "data-nkb-set-delivery": p.id, children: "\u8BBE\u4E3A\u6700\u65B0\u4EA4\u4ED8" })
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  Button,
+                  {
+                    variant: "outline",
+                    size: "sm",
+                    disabled: busy || readOnly || !picked,
+                    onClick: () => void setDelivery(p.id, picked),
+                    "data-nkb-set-delivery": p.id,
+                    children: "\u8BBE\u4E3A\u6700\u65B0\u4EA4\u4ED8"
+                  }
+                )
               ] }),
               drafts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-drafts", "data-nkb-drafts": p.id, role: "note", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-drafts__title", children: [
@@ -3368,7 +5787,7 @@ function KnowledgePanel({ layout, openInSidebar }) {
                   drafts.length,
                   " \u4E2A\uFF08\u4EC5\u63D0\u793A\uFF0C\u4E0D\u81EA\u52A8\u66FF\u6362\u6700\u65B0\u4EA4\u4ED8\uFF09"
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-row", children: drafts.slice(0, 10).map((d) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { type: "button", className: "wb-link nkb-draft-link", onClick: () => void openDoc(d.rel), "data-nkb-draft": d.rel, title: d.rel, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-row", children: drafts.slice(0, 10).map((d) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Pressable, { className: "wb-link nkb-draft-link", onClick: () => void openDoc(d.rel), "data-nkb-draft": d.rel, title: d.rel, children: [
                   d.name || String(d.rel).split("/").pop(),
                   " \xB7 ",
                   formatTime(d.updatedAt)
@@ -3379,7 +5798,108 @@ function KnowledgePanel({ layout, openInSidebar }) {
         },
         p.id
       );
-    }) })
+    }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      Dialog,
+      {
+        open: showNewProject && !readOnly,
+        onClose: () => {
+          if (!busy) setShowNewProject(false);
+        },
+        title: "\u65B0\u5EFA\u9879\u76EE",
+        description: "\u521B\u5EFA\u5728 04-\u4E1A\u52A1\u9879\u76EE \u4E0B\uFF0C\u81EA\u52A8\u751F\u6210 8 \u4E2A\u6807\u51C6\u5B50\u76EE\u5F55\u5E76\u767B\u8BB0\u5230\u9879\u76EE\u7D22\u5F15\u3002",
+        size: "lg",
+        footer: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", onClick: () => setShowNewProject(false), disabled: busy, "data-nkb-project-cancel": "", children: "\u53D6\u6D88" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            Button,
+            {
+              variant: "primary",
+              onClick: () => void createProject(),
+              disabled: busy || readOnly || !newProject.name.trim(),
+              loading: busy,
+              icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconPlusOutlineRegular, { size: 15 }),
+              "data-nkb-project-create": "",
+              children: "\u521B\u5EFA\u9879\u76EE\uFF088 \u4E2A\u5B50\u76EE\u5F55\uFF09"
+            }
+          )
+        ] }),
+        children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-form wb-form--wide", "data-nkb-new-project": "", children: [
+          error ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "error", role: "alert", "data-nkb-project-error": "", children: error }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            Input,
+            {
+              label: "\u9879\u76EE\u540D\u79F0\uFF08\u5FC5\u586B\uFF09",
+              placeholder: "\u9879\u76EE\u540D\u79F0",
+              "aria-label": "\u9879\u76EE\u540D\u79F0",
+              "data-nkb-project-name": "",
+              value: newProject.name,
+              onChange: (e) => setNewProject({ ...newProject, name: e.target.value }),
+              disabled: readOnly,
+              autoComplete: "off"
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "wb-form-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              Input,
+              {
+                label: "\u4E1A\u52A1\u5206\u7C7B",
+                placeholder: "\u4E1A\u52A1\u5206\u7C7B\uFF0C\u4F8B\u5982 06-\u6280\u672F\u4E0E\u7814\u53D1\uFF08\u53EF\u7A7A\uFF09",
+                "aria-label": "\u4E1A\u52A1\u5206\u7C7B",
+                "data-nkb-project-category": "",
+                value: newProject.category,
+                onChange: (e) => setNewProject({ ...newProject, category: e.target.value }),
+                disabled: readOnly,
+                autoComplete: "off"
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              Input,
+              {
+                label: "\u8D1F\u8D23\u4EBA",
+                placeholder: "\u8D1F\u8D23\u4EBA\uFF08\u53EF\u7A7A\uFF09",
+                "aria-label": "\u8D1F\u8D23\u4EBA",
+                "data-nkb-project-owner": "",
+                value: newProject.owner,
+                onChange: (e) => setNewProject({ ...newProject, owner: e.target.value }),
+                disabled: readOnly,
+                autoComplete: "off"
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            Input,
+            {
+              label: "\u76EE\u6807",
+              placeholder: "\u76EE\u6807\uFF08\u53EF\u7A7A\uFF09",
+              "aria-label": "\u9879\u76EE\u76EE\u6807",
+              "data-nkb-project-goal": "",
+              value: newProject.goal,
+              onChange: (e) => setNewProject({ ...newProject, goal: e.target.value }),
+              disabled: readOnly,
+              autoComplete: "off"
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            Input,
+            {
+              label: "\u4E0B\u4E00\u6B65",
+              placeholder: "\u4E0B\u4E00\u6B65\uFF08\u53EF\u7A7A\uFF09",
+              "aria-label": "\u4E0B\u4E00\u6B65",
+              "data-nkb-project-next": "",
+              value: newProject.next,
+              onChange: (e) => setNewProject({ ...newProject, next: e.target.value }),
+              disabled: readOnly,
+              autoComplete: "off"
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("details", { className: "nkb-details", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("summary", { children: "\u67E5\u770B 8 \u4E2A\u9879\u76EE\u5B50\u76EE\u5F55" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nkb-plain-list", children: (meta.projectSubdirs ?? []).map((name2) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("li", { children: name2 }, name2)) })
+          ] })
+        ] })
+      }
+    )
   ] });
   const renderSkills = () => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-nkb-skills-notice": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "info", children: [
@@ -3390,69 +5910,80 @@ function KnowledgePanel({ layout, openInSidebar }) {
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "\u7EDD\u4E0D\u6267\u884C\u811A\u672C\u3001\u4E0D\u8054\u7F51\u3001\u4E0D\u5B89\u88C5\u3001\u4E0D\u542F\u7528\u3001\u4E0D\u6CE8\u5165\u6307\u4EE4" }),
       "\uFF1B\u5BBF\u4E3B\u751F\u6548\u7248\u672C\u672A\u77E5\u3002"
     ] }) }),
-    skills.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-nkb-skills-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+    skills.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-panel", "data-nkb-skills-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
       EmptyState,
       {
+        icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconSkillOutlineRegular, { size: 18 }),
         title: "\u8FD8\u6CA1\u6709\u6536\u5F55 Skill",
         hint: "\u5728\u672C\u5730\u8FDB\u5165 08-AI\u5DE5\u5177\u4E0E\u5DE5\u4F5C\u6D41/01-Skills\u6280\u80FD\u5E93/\uFF0C\u65B0\u5EFA\u4E00\u4E2A\u6280\u80FD\u76EE\u5F55\u5E76\u653E\u5165\u5E26 name\u3001description \u7684 SKILL.md\uFF0C\u6216\u76F4\u63A5\u590D\u5236\u6280\u80FD\u6587\u4EF6\u5939\u5230\u8FD9\u91CC\uFF1B\u63D2\u4EF6\u4F1A\u81EA\u52A8\u8BC6\u522B\u6574\u5305\u5185\u5BB9\u4E0E\u4FEE\u8BA2\u3002"
       }
-    ) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-grid nkb-grid--two", "data-nkb-skills": "", children: skills.map((s, index) => {
+    ) }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-skill-list", "data-nkb-skills": "", children: skills.map((s, index) => {
       const valid = s.valid !== false && s.status !== "invalid";
       const hash = s.hash || s.packageHash || "";
       const sourceText = typeof s.source === "string" ? s.source : s.source?.kind === "local" ? `\u672C\u5730 \xB7 ${s.source.rel || s.rel}` : s.source?.kind || "\u672C\u5730";
       const files = Array.isArray(s.files) ? s.files : [];
-      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nkb-panel nkb-skill", "data-nkb-skill": s.rel || s.name, "data-skill-status": valid ? "valid" : "invalid", "data-skill-valid": valid ? "true" : "false", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-panel__head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-skill__name", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconSkillOutlineRegular, { size: 16 }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: s.name || s.rel })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chip, { tone: valid ? "ok" : "danger", children: valid ? "\u6709\u6548" : "\u9519\u8BEF" })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-skill__desc", children: s.description || "\uFF08\u7F3A\u5C11 description\uFF09" }),
-        !valid || s.error ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-skill-error": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", children: [
-          s.error || "SKILL.md \u683C\u5F0F\u65E0\u6548",
-          s.updatedAt ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nkb-muted", children: [
-            " \xB7 \u4FDD\u7559\u4E0A\u6B21\u6709\u6548\u8BB0\u5F55\uFF08",
-            formatTime(s.updatedAt),
-            "\uFF09"
-          ] }) : null
-        ] }) }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dl", { className: "nkb-fields", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6765\u6E90" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { "data-skill-source": "", children: sourceText })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u58F0\u660E\u7248\u672C" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { "data-skill-version": "", children: s.version || `\u672C\u5730\u4FEE\u8BA2 r${s.revision ?? 0}` })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u672C\u5730\u4FEE\u8BA2" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dd", { "data-skill-revision": "", children: [
-              "r",
-              s.revision ?? 0
-            ] })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6574\u5305 Hash" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { className: "nkb-mono", title: hash, "data-skill-hash": hash, children: hash ? shortHash(hash) : "\u2014" })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6700\u8FD1\u53D8\u66F4" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: formatTime(s.updatedAt || s.detectedAt) })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u5305\u5185\u6587\u4EF6" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: files.length > 0 ? `${files.length} \u4E2A\uFF1A${files.join("\u3001")}` : "\u2014" })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "DSH \u751F\u6548\u7248\u672C" }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { "data-skill-host-effective": "", children: !s.hostEffective || s.hostEffective.status === "unknown" ? "\u672A\u77E5\uFF08\u63D2\u4EF6\u4E0D\u5B89\u88C5\u3001\u4E0D\u542F\u7528\uFF09" : `${s.hostEffective.status}${s.hostEffective.version ? ` \xB7 ${s.hostEffective.version}` : ""}` })
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-row", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => void openDoc(`${s.rel}/SKILL.md`), "data-nkb-open-skill": s.rel, children: "\u67E5\u770B SKILL.md" }) })
-      ] }, s.rel || s.name || index);
+      return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        "article",
+        {
+          className: "nkb-panel nkb-skill",
+          "data-nkb-skill": s.rel || s.name,
+          "data-skill-status": valid ? "valid" : "invalid",
+          "data-skill-valid": valid ? "true" : "false",
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-skill__head", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-skill__name", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconSkillOutlineRegular, { size: 16 }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: s.name || s.rel })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chip, { tone: valid ? "ok" : "danger", children: valid ? "\u6709\u6548" : "\u9519\u8BEF" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-skill__desc", children: s.description || "\uFF08\u7F3A\u5C11 description\uFF09" }),
+            !valid || s.error ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { "data-skill-error": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Banner, { tone: "error", role: "alert", children: [
+              s.error || "SKILL.md \u683C\u5F0F\u65E0\u6548",
+              s.updatedAt ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nkb-muted", children: [
+                " \xB7 \u4FDD\u7559\u4E0A\u6B21\u6709\u6548\u8BB0\u5F55\uFF08",
+                formatTime(s.updatedAt),
+                "\uFF09"
+              ] }) : null
+            ] }) }) : null,
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dl", { className: "nkb-fields nkb-fields--skills", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6765\u6E90" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { "data-skill-source": "", children: sourceText })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u58F0\u660E\u7248\u672C" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { "data-skill-version": "", children: s.version || `\u672C\u5730\u4FEE\u8BA2 r${s.revision ?? 0}` })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u672C\u5730\u4FEE\u8BA2" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dd", { "data-skill-revision": "", children: [
+                  "r",
+                  s.revision ?? 0
+                ] })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6574\u5305 Hash" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { className: "nkb-mono", title: hash, "data-skill-hash": hash, children: hash ? shortHash(hash) : "\u2014" })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u6700\u8FD1\u53D8\u66F4" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: formatTime(s.updatedAt || s.detectedAt) })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "\u5305\u5185\u6587\u4EF6" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { children: files.length > 0 ? `${files.length} \u4E2A\uFF1A${files.join("\u3001")}` : "\u2014" })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dt", { children: "DSH \u751F\u6548\u7248\u672C" }),
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("dd", { "data-skill-host-effective": "", children: !s.hostEffective || s.hostEffective.status === "unknown" ? "\u672A\u77E5\uFF08\u63D2\u4EF6\u4E0D\u5B89\u88C5\u3001\u4E0D\u542F\u7528\uFF09" : `${s.hostEffective.status}${s.hostEffective.version ? ` \xB7 ${s.hostEffective.version}` : ""}` })
+              ] })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-row", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: () => void openDoc(`${s.rel}/SKILL.md`), "data-nkb-open-skill": s.rel, children: "\u67E5\u770B SKILL.md" }) })
+          ]
+        },
+        s.rel || s.name || index
+      );
     }) })
   ] });
   const renderRecent = () => {
@@ -3465,10 +5996,10 @@ function KnowledgePanel({ layout, openInSidebar }) {
     const failedReason = error || syncError || meta.lastScanError || null;
     const lastSuccess = meta.lastScanAt || lastRefreshOkAt;
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-panel", "data-nkb-recent": "", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nkb-panel", "data-nkb-recent": "", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-panel__head", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-recent__heading", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { children: "\u6700\u8FD1\u66F4\u65B0 \xB7 \u6765\u81EA\u672C\u5730\u81EA\u52A8\u7D22\u5F15" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h2", { className: "wb-section-title", children: "\u6700\u8FD1\u66F4\u65B0 \xB7 \u6765\u81EA\u672C\u5730\u81EA\u52A8\u7D22\u5F15" }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nkb-panel__note", children: [
               "\u6982\u89C8\u4E2D\u7684\u300C\u8FD1 ",
               overviewModel.recent.windowDays,
@@ -3476,7 +6007,7 @@ function KnowledgePanel({ layout, openInSidebar }) {
             ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-            import_dsh_client_ui_primitives3.Button,
+            Button,
             {
               variant: "outline",
               size: "sm",
@@ -3513,7 +6044,7 @@ function KnowledgePanel({ layout, openInSidebar }) {
         ] }) : null,
         pendingDrafts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-drafts", "data-nkb-pending-drafts": "", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-drafts__title", children: "\u5F85\u786E\u8BA4\u7684\u65B0\u6587\u4EF6\uFF08\u4EC5\u63D0\u793A\uFF0C\u4E0D\u9876\u66FF\u6B63\u5F0F\u4EA4\u4ED8\uFF09" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-row", children: pendingDrafts.map((d) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { type: "button", className: "wb-link nkb-draft-link", onClick: () => void openDoc(d.rel), "data-nkb-draft": d.rel, title: d.rel, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-row", children: pendingDrafts.map((d) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Pressable, { className: "wb-link nkb-draft-link", onClick: () => void openDoc(d.rel), "data-nkb-draft": d.rel, title: d.rel, children: [
             d.projectName,
             " \xB7 ",
             d.name || String(d.rel).split("/").pop(),
@@ -3527,7 +6058,7 @@ function KnowledgePanel({ layout, openInSidebar }) {
             tone: "warn",
             role: "status",
             "data-nkb-invalid-skills": "",
-            action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => switchTab("skills"), "data-nkb-goto-skills": "", children: "\u67E5\u770B\u6280\u80FD\u5E93" }),
+            action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: () => switchTab("skills"), "data-nkb-goto-skills": "", children: "\u67E5\u770B\u6280\u80FD\u5E93" }),
             children: [
               "\u5F85\u4FEE\u590D\u7684\u6280\u80FD\u8BF4\u660E\uFF1A",
               invalidSkills.map((s) => s.name).join("\u3001")
@@ -3535,8 +6066,8 @@ function KnowledgePanel({ layout, openInSidebar }) {
           }
         ) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-panel", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-panel__head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h2", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("section", { className: "nkb-panel", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-panel__head", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h2", { className: "wb-section-title", children: [
           "\u53D8\u66F4\u8BB0\u5F55\uFF08",
           changeLog.length,
           "\uFF09"
@@ -3556,63 +6087,96 @@ function KnowledgePanel({ layout, openInSidebar }) {
             const skillMain = `${c.rel}/SKILL.md`;
             if (allFiles.some((f) => f.rel === skillMain)) clickable = skillMain;
           }
+          const tone = changeTypeTone(c.type) === "added" ? "ok" : changeTypeTone(c.type) === "removed" ? "danger" : "accent";
           return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-change", role: "listitem", "data-nkb-change": c.rel, "data-change-type": c.type, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `nkb-change__type nkb-change__type--${changeTypeTone(c.type)}`, children: changeTypeLabel(c.type) }),
-            clickable ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "wb-link nkb-change__rel", onClick: () => void openDoc(clickable), children: c.rel }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-change__rel", children: c.rel }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Chip, { tone, children: changeTypeLabel(c.type) }),
+            clickable ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pressable, { className: "wb-link nkb-change__rel", onClick: () => void openDoc(clickable), children: c.rel }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-change__rel", children: c.rel }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-change__rev", children: typeof c.revision === "number" ? `r${c.revision}` : "" }),
             /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-change__time", children: formatTime(c.at) })
           ] }, `${c.revision ?? ""}|${c.type}|${c.rel}|${c.at ?? ""}`);
         }) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "nkb-panel__note", children: [
-        "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55\uFF1A",
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-mono", children: meta.root }),
-        " \xB7 \u7D22\u5F15\u662F\u6D3E\u751F\u7684\uFF0CMarkdown \u539F\u4EF6\u4ECD\u662F\u552F\u4E00\u771F\u6E90\u3002"
       ] })
     ] });
   };
-  const body = reconfiguring && reconfigureAllowed ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SetupView, { meta, mode: "reconfigure", onCancel: () => setReconfiguring(false), onDone: handleSetupDone }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-    tab === "home" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { role: "tabpanel", id: "nkb-panel-home", "aria-labelledby": "nkb-tab-home", className: "nkb-tabpanel", "data-nkb-panel": "home", children: renderHome() }) : null,
-    tab === "library" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { role: "tabpanel", id: "nkb-panel-library", "aria-labelledby": "nkb-tab-library", className: "nkb-tabpanel", "data-nkb-panel": "library", children: renderLibrary() }) : null,
-    tab === "projects" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { role: "tabpanel", id: "nkb-panel-projects", "aria-labelledby": "nkb-tab-projects", className: "nkb-tabpanel", "data-nkb-panel": "projects", children: renderProjects() }) : null,
-    tab === "skills" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { role: "tabpanel", id: "nkb-panel-skills", "aria-labelledby": "nkb-tab-skills", className: "nkb-tabpanel", "data-nkb-panel": "skills", children: renderSkills() }) : null,
-    tab === "recent" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { role: "tabpanel", id: "nkb-panel-recent", "aria-labelledby": "nkb-tab-recent", className: "nkb-tabpanel", "data-nkb-panel": "recent", children: renderRecent() }) : null
-  ] });
-  if (view === "overview") {
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { ref: rootRef, className: shellClass, ...rootAttrs, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-frame nkb-frame--overview", children: [
-      header,
-      banners,
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        KnowledgeOverview,
-        {
-          model: overviewModel,
-          banner: null,
-          empty: emptyLibrary,
-          readOnly: readOnly2,
-          offline: offline2,
-          onAddMaterial: openAddMaterial,
-          onSearch: openSearchMaterial,
-          onOpenEntry: openEntry,
-          onOpenHome: openHome,
-          onOpenSkills: openSkills
-        }
-      )
-    ] }) });
+  if (panelState === "loading") {
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(PageShell, { className: shellClass, ...rootAttrs, children: [
+      pageHeader,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PageBody, { className: "nkb-body", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(KnowledgeLoadingView, {}) })
+    ] });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { ref: rootRef, className: shellClass, ...rootAttrs, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-frame", children: [
-    header,
-    banners,
-    body,
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("footer", { className: "nkb-footer", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { children: [
-        "\u63D2\u4EF6 no996-workbench-knowledge v",
-        meta.plugin?.version ?? "0.1.0",
-        " \xB7 \u5B98\u65B9 DSH Web Host / Client \xB7 \u6570\u636E\u6839 ",
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-mono", children: meta.root })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u505C\u7528\u6216\u5378\u8F7D\u63D2\u4EF6\u4E0D\u4F1A\u5220\u9664\u77E5\u8BC6\u5E93\u6587\u4EF6\uFF1B\u7D22\u5F15\u4EC5\u5B58\u4E8E\u5E93\u5185 .no996/\uFF0C\u53EF\u91CD\u5EFA\u3002" })
+  if (panelState === "error") {
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(PageShell, { className: shellClass, ...rootAttrs, children: [
+      pageHeader,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PageBody, { className: "nkb-body", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        KnowledgeErrorView,
+        {
+          message: loadError || "\u77E5\u8BC6\u5E93\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528\u3002",
+          onRetry: () => void reloadAll("retry")
+        }
+      ) })
+    ] });
+  }
+  if (panelState === "unconfigured" || panelState === "uninitialized") {
+    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(PageShell, { className: shellClass, ...rootAttrs, children: [
+      pageHeader,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(PageBody, { className: "nkb-body", children: [
+        banners,
+        showSetup ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          SetupView,
+          {
+            meta,
+            mode: "setup",
+            onDone: handleSetupDone,
+            onCancel: closeSetupLanding,
+            onBack: closeSetupLanding
+          }
+        ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          KnowledgeUnconfiguredView,
+          {
+            mode: panelState,
+            root: typeof meta?.root === "string" ? meta.root : "",
+            rootLocked: Boolean(meta?.configured && (meta?.settingsEditable === false || meta?.rootSource === "config" || String(meta?.rootSource || "").startsWith("env"))),
+            dirNames: Array.isArray(meta?.template) && meta.template.length > 0 ? meta.template.map((d) => String(d?.name ?? "")).filter(Boolean) : void 0,
+            onInit: () => {
+              setError(null);
+              setShowSetup(true);
+            },
+            onConnect: () => {
+              setError(null);
+              setShowSetup(true);
+            },
+            onChangeRoot: () => {
+              setError(null);
+              setShowSetup(true);
+            }
+          }
+        )
+      ] })
+    ] });
+  }
+  const isLibraryTab = tab === "library" && !(reconfiguring && reconfigureAllowed);
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(PageShell, { className: shellClass, ...rootAttrs, children: [
+    pageHeader,
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(PageBody, { fill: isLibraryTab, className: "nkb-body", children: [
+      banners,
+      reconfiguring && reconfigureAllowed ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        SetupView,
+        {
+          meta,
+          mode: "reconfigure",
+          onDone: handleSetupDone,
+          onCancel: () => setReconfiguring(false),
+          onBack: () => setReconfiguring(false)
+        }
+      ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+        tab === "home" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { role: "tabpanel", id: "nkb-panel-home", "aria-labelledby": "nkb-tab-home", className: "nkb-tabpanel", "data-nkb-panel": "home", children: renderHome() }) : null,
+        tab === "library" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { role: "tabpanel", id: "nkb-panel-library", "aria-labelledby": "nkb-tab-library", className: "nkb-tabpanel nkb-tabpanel--fill", "data-nkb-panel": "library", children: renderLibrary() }) : null,
+        tab === "projects" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { role: "tabpanel", id: "nkb-panel-projects", "aria-labelledby": "nkb-tab-projects", className: "nkb-tabpanel", "data-nkb-panel": "projects", children: renderProjects() }) : null,
+        tab === "skills" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { role: "tabpanel", id: "nkb-panel-skills", "aria-labelledby": "nkb-tab-skills", className: "nkb-tabpanel", "data-nkb-panel": "skills", children: renderSkills() }) : null,
+        tab === "recent" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { role: "tabpanel", id: "nkb-panel-recent", "aria-labelledby": "nkb-tab-recent", className: "nkb-tabpanel", "data-nkb-panel": "recent", children: renderRecent() }) : null
+      ] })
     ] })
-  ] }) });
+  ] });
 }
 function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }) {
   const sid = typeof sessionId === "string" ? sessionId : "";
@@ -3911,10 +6475,43 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }) {
     setPickerOpen(true);
     if (filesLoadedForRef.current !== libKeyRef.current || files.length === 0) void loadFiles();
   };
+  const binding = bindingRes?.binding ?? null;
+  const boundProjectId = binding?.projectId ?? null;
+  const boundProject = boundProjectId ? bindingRes?.project ?? projects.find((p) => p.id === boundProjectId) ?? null : null;
+  const pinned = Array.isArray(binding?.pinned) ? binding.pinned : [];
+  const pinnedSet = new Set(pinned);
+  const readOnly = Boolean(meta?.readOnly || meta?.lockConflict);
+  const offline = Boolean(meta && meta.configured && meta.initialized && meta.missingRoot);
+  const ready = Boolean(meta && meta.configured && meta.initialized);
+  const currentRevision = typeof meta?.revision === "number" ? meta.revision : null;
+  const showUpdate = Boolean(ready && currentRevision !== null && seenRevision !== null && currentRevision > seenRevision);
+  const writeDisabled = busy || readOnly || offline;
+  let sideState;
+  if (!sid) sideState = "no-session";
+  else if (failed && !meta) sideState = "error";
+  else if (!meta) sideState = "loading";
+  else if (!meta.configured || !meta.initialized) sideState = "uninitialized";
+  else if (meta.missingRoot) sideState = "offline";
+  else if (bindingError && !bindingRes) sideState = "binding-error";
+  else if (!bindingRes) sideState = "loading";
+  else if (boundProjectId && !boundProject) sideState = "project-missing";
+  else if (boundProjectId) sideState = "bound";
+  else sideState = "unbound";
+  const filterText = pickerQuery.trim().toLowerCase();
+  const filteredFiles = filterText ? files.filter((f) => String(f.rel).toLowerCase().includes(filterText)) : files;
+  const draftsOfBound = boundProject && Array.isArray(boundProject.drafts) ? boundProject.drafts : [];
+  const sideProjectOptions = [
+    { value: "", label: "\u672A\u7ED1\u5B9A\u9879\u76EE" },
+    ...projects.map((p) => ({ value: String(p.id), label: String(p.name) }))
+  ];
+  if (boundProjectId && !projects.some((p) => p.id === boundProjectId)) {
+    sideProjectOptions.push({ value: boundProjectId, label: boundProject ? String(boundProject.name) : "\uFF08\u7ED1\u5B9A\u9879\u76EE\u5DF2\u4E0D\u5B58\u5728\uFF09" });
+  }
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
     "div",
     {
       className: `nkb-side wb-ui ${presentation === "overlay" ? "nkb-side--overlay" : ""}`.trim(),
+      "data-workbench-knowledge-summary": "",
       "data-nkb-sidebar-summary": "",
       "data-nkb-side-state": sideState,
       "data-nkb-side-session": sid,
@@ -3933,7 +6530,7 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }) {
             tone: "warn",
             role: "status",
             "data-nkb-side-service-error": "",
-            action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => triggerRef.current(), "data-nkb-side-retry": "", children: "\u91CD\u8BD5" }),
+            action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: () => triggerRef.current(), "data-nkb-side-retry": "", children: "\u91CD\u8BD5" }),
             children: [
               "\u77E5\u8BC6\u5E93\u670D\u52A1\u6682\u4E0D\u53EF\u7528\uFF1A",
               failed
@@ -3948,13 +6545,13 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }) {
             tone: "error",
             role: "alert",
             "data-nkb-side-error": "",
-            action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => triggerRef.current(), "data-nkb-side-retry": "", children: "\u91CD\u8BD5" }),
+            action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: () => triggerRef.current(), "data-nkb-side-retry": "", children: "\u91CD\u8BD5" }),
             children: "\u77E5\u8BC6\u5E93\u670D\u52A1\u6682\u4E0D\u53EF\u7528\u3002"
           }
         ) : null,
         sid && meta && (!meta.configured || !meta.initialized) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-side__empty", "data-nkb-side-uninitialized": "", children: [
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { children: meta.configured ? "\u77E5\u8BC6\u5E93\u5C1A\u672A\u521D\u59CB\u5316\uFF0C\u8BF7\u5148\u5B8C\u6210\u76EE\u5F55\u786E\u8BA4\u3002" : "\u5C1A\u672A\u914D\u7F6E\u77E5\u8BC6\u5E93\u3002" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: () => openWithIntent({}), "data-nkb-side-setup": "", children: "\u53BB\u8BBE\u7F6E\u77E5\u8BC6\u5E93" })
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", onClick: () => openWithIntent({}), "data-nkb-side-setup": "", children: "\u53BB\u8BBE\u7F6E\u77E5\u8BC6\u5E93" })
         ] }) : null,
         sid && ready ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
           offline ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "warn", role: "status", "data-nkb-side-offline": "", children: "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55\u79BB\u7EBF\uFF0C\u5DF2\u4FDD\u7559\u672C\u5730\u89C6\u56FE\uFF1B\u6062\u590D\u540E\u81EA\u52A8\u8865\u9F50\u3002" }) : null,
@@ -3965,7 +6562,7 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }) {
               tone: "error",
               role: "alert",
               "data-nkb-side-binding-error": "",
-              action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: () => triggerRef.current(), "data-nkb-side-retry": "", children: "\u91CD\u8BD5" }),
+              action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: () => triggerRef.current(), "data-nkb-side-retry": "", children: "\u91CD\u8BD5" }),
               children: [
                 "\u8BFB\u53D6\u4F1A\u8BDD\u7ED1\u5B9A\u5931\u8D25\uFF1A",
                 bindingError
@@ -3974,25 +6571,21 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }) {
           ) : null,
           !bindingRes && !bindingError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-side__loading", "data-nkb-side-loading": "", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SkeletonRows, { rows: 2, label: "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u4F1A\u8BDD\u7ED1\u5B9A\u2026" }) }) : null,
           bindingRes ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "nkb-side__field", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-side__field", children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-side__label", children: "\u7ED1\u5B9A\u9879\u76EE" }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-                "select",
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                Select,
                 {
-                  className: "nkb-input nkb-select nkb-side__select",
+                  ariaLabel: "\u4E3A\u5F53\u524D\u4F1A\u8BDD\u9009\u62E9\u7ED1\u5B9A\u9879\u76EE",
                   value: boundProjectId ?? "",
-                  onChange: (e) => {
-                    const value = e.target.value;
+                  onChange: (value) => {
                     void mutateBinding({ projectId: value || null }, value ? "\u5DF2\u7ED1\u5B9A\u9879\u76EE\u3002" : "\u5DF2\u53D6\u6D88\u9879\u76EE\u7ED1\u5B9A\u3002");
                   },
+                  options: sideProjectOptions,
                   disabled: writeDisabled,
-                  "aria-label": "\u4E3A\u5F53\u524D\u4F1A\u8BDD\u9009\u62E9\u7ED1\u5B9A\u9879\u76EE",
-                  "data-nkb-side-project-select": "",
-                  children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "", children: "\u672A\u7ED1\u5B9A\u9879\u76EE" }),
-                    projects.map((p) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: p.id, children: p.name }, p.id)),
-                    boundProjectId && !projects.some((p) => p.id === boundProjectId) ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: boundProjectId, children: boundProject ? boundProject.name : "\uFF08\u7ED1\u5B9A\u9879\u76EE\u5DF2\u4E0D\u5B58\u5728\uFF09" }) : null
-                  ]
+                  triggerData: { "data-nkb-side-project-select": "" },
+                  triggerClassName: "nkb-side__select",
+                  className: "nkb-side__selectwrap"
                 }
               )
             ] }),
@@ -4005,9 +6598,8 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }) {
               /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-side__row", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-side__rowlabel", children: "\u6700\u65B0\u4EA4\u4ED8" }),
                 /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-side__value", children: boundProject.delivery && boundProject.delivery.exists ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                  "button",
+                  Pressable,
                   {
-                    type: "button",
                     className: "wb-link nkb-side__link",
                     onClick: () => openWithIntent({ projectId: boundProject.id, docRel: boundProject.delivery.rel }),
                     "data-nkb-side-open-delivery": boundProject.delivery.rel,
@@ -4030,7 +6622,7 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }) {
                 currentRevision,
                 "\uFF09\u3002"
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "ghost", size: "sm", onClick: markSeen, "data-nkb-side-mark-seen": "", "aria-label": "\u5C06\u77E5\u8BC6\u5E93\u66F4\u65B0\u6807\u8BB0\u4E3A\u5DF2\u8BFB", children: "\u77E5\u9053\u4E86" })
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "ghost", size: "sm", onClick: markSeen, "data-nkb-side-mark-seen": "", "aria-label": "\u5C06\u77E5\u8BC6\u5E93\u66F4\u65B0\u6807\u8BB0\u4E3A\u5DF2\u8BFB", children: "\u77E5\u9053\u4E86" })
             ] }) : null,
             /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-side__section-head", children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "nkb-side__label", children: [
@@ -4039,7 +6631,7 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }) {
                 "\uFF09"
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                import_dsh_client_ui_primitives3.Button,
+                Button,
                 {
                   variant: "ghost",
                   size: "sm",
@@ -4053,9 +6645,8 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }) {
             ] }),
             pinned.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-side__note", "data-nkb-side-pinned-empty": "", children: "\u5C1A\u672A\u9009\u53D6\u8D44\u6599" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nkb-side__pins", "data-nkb-side-pinned": "", children: pinned.map((rel) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { className: "nkb-side__pin", "data-nkb-side-pinned-item": rel, children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                "button",
+                Pressable,
                 {
-                  type: "button",
                   className: "wb-link nkb-side__pin-link",
                   onClick: () => openWithIntent({ projectId: boundProjectId, docRel: rel }),
                   title: rel,
@@ -4064,7 +6655,7 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }) {
                 }
               ),
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                import_dsh_client_ui_primitives3.Button,
+                Button,
                 {
                   variant: "ghost",
                   size: "sm",
@@ -4078,21 +6669,23 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }) {
             ] }, rel)) }),
             pickerOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-side__picker", "data-nkb-side-picker": "", children: [
               /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                "input",
+                SearchField,
                 {
-                  className: "nkb-input nkb-side__filter",
                   value: pickerQuery,
-                  onChange: (e) => setPickerQuery(e.target.value),
+                  onChange: (value) => setPickerQuery(value),
                   placeholder: "\u7B5B\u9009\u5E93\u5185\u6587\u4EF6\u2026",
-                  "aria-label": "\u7B5B\u9009\u5E93\u5185\u6587\u4EF6",
-                  "data-nkb-side-filter": ""
+                  ariaLabel: "\u7B5B\u9009\u5E93\u5185\u6587\u4EF6",
+                  size: "sm",
+                  fullWidth: true,
+                  inputData: { "data-nkb-side-filter": "" },
+                  clearLabel: "\u6E05\u9664\u7B5B\u9009"
                 }
               ),
               filesLoading ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-side__note", children: "\u6B63\u5728\u8BFB\u53D6\u5E93\u5185\u6587\u4EF6\u2026" }) : files.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-side__note", children: "\u77E5\u8BC6\u5E93\u6682\u65E0\u53EF\u9009\u53D6\u6587\u4EF6\u3002" }) : filteredFiles.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "nkb-side__note", children: "\u6CA1\u6709\u5339\u914D\u7684\u6587\u4EF6\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("ul", { className: "nkb-side__filelist", children: filteredFiles.slice(0, 60).map((f) => {
                 const isPinned = pinnedSet.has(f.rel);
                 return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("li", { className: "nkb-side__filerow", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-                    import_dsh_client_ui_primitives3.Button,
+                    Button,
                     {
                       variant: isPinned ? "outline" : "ghost",
                       size: "sm",
@@ -4114,12 +6707,12 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }) {
         opError ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "error", role: "alert", "data-nkb-side-error-message": "", children: opError }) : null,
         notice ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Banner, { tone: "ok", role: "status", "aria-live": "polite", "data-nkb-side-notice": "", children: notice }) : null,
         ready ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-side__quick", "data-nkb-side-quick": "", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "wb-link nkb-side__quicklink", "data-nkb-side-open-tab": "home", onClick: () => openTab("home"), children: "\u603B\u63A7\u53F0" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "wb-link nkb-side__quicklink", "data-nkb-side-open-tab": "projects", onClick: () => openTab("projects"), children: "\u9879\u76EE" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "wb-link nkb-side__quicklink", "data-nkb-side-open-tab": "skills", onClick: () => openTab("skills"), children: "\u6280\u80FD\u5E93" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "wb-link nkb-side__quicklink", "data-nkb-side-open-tab": "recent", onClick: () => openTab("recent"), children: "\u6700\u8FD1\u66F4\u65B0" })
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pressable, { className: "wb-link nkb-side__quicklink", "data-nkb-side-open-tab": "home", onClick: () => openTab("home"), children: "\u603B\u63A7\u53F0" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pressable, { className: "wb-link nkb-side__quicklink", "data-nkb-side-open-tab": "projects", onClick: () => openTab("projects"), children: "\u9879\u76EE" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pressable, { className: "wb-link nkb-side__quicklink", "data-nkb-side-open-tab": "skills", onClick: () => openTab("skills"), children: "\u6280\u80FD\u5E93" }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pressable, { className: "wb-link nkb-side__quicklink", "data-nkb-side-open-tab": "recent", onClick: () => openTab("recent"), children: "\u6700\u8FD1\u66F4\u65B0" })
         ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-side__footer", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: () => openWithIntent(), "data-nkb-side-open": "", children: "\u6253\u5F00\u77E5\u8BC6\u5E93" }) })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-side__footer", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", onClick: () => openWithIntent(), "data-nkb-side-open": "", children: "\u6253\u5F00\u77E5\u8BC6\u5E93" }) })
       ]
     }
   );
@@ -4170,21 +6763,31 @@ function ReaderTab(props) {
     };
   }, [rel, reloadTick]);
   const currentRel = typeof doc?.rel === "string" ? doc.rel : rel;
+  const openRelated = (next) => {
+    const service = sidebarRuntime.service;
+    try {
+      if (service && typeof service.openContent === "function" && service.mounted?.getSnapshot?.()) {
+        service.openContent(READER_KIND, { rel: next }, { key: READER_CONTENT_KEY });
+        return;
+      }
+    } catch {
+    }
+    setRel(next);
+  };
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "nkb-reader-root wb-ui", "data-nkb-sidebar-reader": rel, children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("header", { className: "nkb-reader-root__head", children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "nkb-reader-root__path", title: currentRel || rel, children: currentRel || "\u77E5\u8BC6\u5E93" }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Tooltip, { label: "\u91CD\u65B0\u8F7D\u5165", side: "bottom", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-        import_dsh_client_ui_primitives3.Button,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        IconButton,
         {
-          variant: "ghost",
-          size: "sm",
+          label: "\u91CD\u65B0\u8F7D\u5165",
           icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconRefreshOutlineRegular, { size: 15 }),
+          size: "sm",
           onClick: () => setReloadTick((t) => t + 1),
           disabled: loading || !rel,
-          "aria-label": "\u91CD\u65B0\u8F7D\u5165\u6587\u6863",
           "data-nkb-reader-refresh": ""
         }
-      ) })
+      )
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "nkb-reader-root__body", children: !rel ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { compact: true, title: "\u672A\u6307\u5B9A\u6587\u6863", hint: "\u4ECE\u77E5\u8BC6\u5E93\u9762\u677F\u9009\u62E9\u6587\u6863\u540E\u4F7F\u7528\u5206\u5C4F\u9605\u8BFB\u3002" }) : loading ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(SkeletonRows, { rows: 5, label: "\u6B63\u5728\u8F7D\u5165\u6587\u6863\u2026" }) : error ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
       Banner,
@@ -4192,7 +6795,7 @@ function ReaderTab(props) {
         tone: "error",
         role: "alert",
         "data-nkb-reader-error": "",
-        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.Button, { variant: "outline", size: "sm", onClick: () => setReloadTick((t) => t + 1), children: "\u91CD\u8BD5" }),
+        action: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { variant: "outline", size: "sm", onClick: () => setReloadTick((t) => t + 1), children: "\u91CD\u8BD5" }),
         children: error
       }
     ) : doc?.binary ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { compact: true, title: "\u4E8C\u8FDB\u5236\u6216\u975E\u6587\u672C\u6587\u4EF6", hint: "\u8BE5\u6587\u4EF6\u65E0\u6CD5\u5728\u4FA7\u680F\u9884\u89C8\uFF0C\u8BF7\u7528\u672C\u5730\u5E94\u7528\u6253\u5F00\u539F\u6587\u4EF6\u3002" }) : doc?.tooLarge ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(EmptyState, { compact: true, title: "\u6587\u6863\u8D85\u8FC7 1 MiB", hint: "\u4E3A\u907F\u514D\u5361\u987F\u6682\u4E0D\u5728\u4FA7\u680F\u5C55\u793A\uFF0C\u53EF\u76F4\u63A5\u7528\u672C\u5730\u7F16\u8F91\u5668\u6253\u5F00\u3002" }) : doc ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
@@ -4200,7 +6803,7 @@ function ReaderTab(props) {
       {
         rel: typeof doc.rel === "string" ? doc.rel : rel,
         content: typeof doc.content === "string" ? doc.content : "",
-        onOpenFile: (next) => setRel(next),
+        onOpenFile: openRelated,
         emptyHint: "\u8BE5\u6587\u6863\u6682\u65E0\u5185\u5BB9\u3002"
       }
     ) : null })

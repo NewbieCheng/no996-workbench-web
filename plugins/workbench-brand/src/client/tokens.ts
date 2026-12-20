@@ -1,8 +1,8 @@
 /** Stable identity shared by the sidebar entry and the main panel. */
 export const PANEL_ID = 'no996.workbench'
 
-/** Document title maintained while the workbench panel is mounted. */
-export const BRAND_TITLE = '不加班 AI 工作台'
+/** Document title maintained globally while the brand plugin is enabled. */
+export const BRAND_TITLE = '今天不加班'
 
 /** Theme override layer source id (owned and disposed by this plugin). */
 export const THEME_SOURCE = 'no996-workbench-brand'

@@ -157,27 +157,40 @@ export function apply(ctx: any): void {
   }
 
   const openSplitChat = (destination: 'sidebar' | 'float'): void => {
+    const activePanelId = ctx.layout.panelInfo?.getSnapshot?.()?.activePanelId ?? null
+    if (activePanelId !== null && typeof window !== 'undefined') {
+      // Business panels (`总控台`, 17 studios, `记忆`, `知识库`, `自动化任务`):
+      // delegate to workbench-brand's embedded official Conversation dock!
+      window.dispatchEvent(new CustomEvent('no996:split-chat', {
+        detail: { action: destination === 'float' ? 'float' : 'dock' },
+      }))
+      return
+    }
     const sr = ctx.get?.('sidebarRight')
     const sessionId = resolveBestSplitSessionId()
-    if (sessionId && typeof sr?.openResource === 'function') {
+    if (sessionId && typeof sr?.openResource === 'function' && sr.mounted?.getSnapshot?.() !== undefined) {
       sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(sessionId)}`, {
         kind: 'subagentchat',
         destination,
       })
       return
     }
-    // Never kick the user off the current page when no session exists yet.
     try {
-      if (sr && typeof sr.isExpanded === 'function' && !sr.isExpanded()) {
+      if (sr && sr.mounted?.getSnapshot?.() !== undefined && typeof sr.isExpanded === 'function' && !sr.isExpanded()) {
         sr.toggleExpanded?.()
       }
     } catch { /* ignore */ }
   }
 
   const toggleSplitChat = (): void => {
+    const activePanelId = ctx.layout.panelInfo?.getSnapshot?.()?.activePanelId ?? null
+    if (activePanelId !== null && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('no996:split-chat', { detail: { action: 'toggle' } }))
+      return
+    }
     const sr = ctx.get?.('sidebarRight')
     try {
-      if (sr && typeof sr.isExpanded === 'function' && sr.isExpanded()) {
+      if (sr && sr.mounted?.getSnapshot?.() !== undefined && typeof sr.isExpanded === 'function' && sr.isExpanded()) {
         sr.toggleExpanded?.()
         return
       }
@@ -186,6 +199,11 @@ export function apply(ctx: any): void {
   }
 
   const createAndOpenSplitChat = async (): Promise<void> => {
+    const activePanelId = ctx.layout.panelInfo?.getSnapshot?.()?.activePanelId ?? null
+    if (activePanelId !== null && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('no996:split-chat', { detail: { action: 'new' } }))
+      return
+    }
     const sr = ctx.get?.('sidebarRight')
     try {
       const rpcId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -199,7 +217,7 @@ export function apply(ctx: any): void {
       })
       const body = await res.json().catch(() => null)
       const sessionId = body?.result?.ok === true ? body?.result?.value?.sessionId : undefined
-      if (typeof sessionId === 'string' && sessionId.length > 0 && typeof sr?.openResource === 'function') {
+      if (typeof sessionId === 'string' && sessionId.length > 0 && typeof sr?.openResource === 'function' && sr.mounted?.getSnapshot?.() !== undefined) {
         sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(sessionId)}`, {
           kind: 'subagentchat',
           destination: 'sidebar',

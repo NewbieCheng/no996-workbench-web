@@ -1092,6 +1092,12 @@ div:has(> [data-rightbar-col]) > [data-side="sidebar"][data-dragging]::after {
   background: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6400) 55%, transparent);
 }
 
+/* Embedded split chat clearance on business panels (sits strictly below 38px global topbar) */
+html[data-no996-split-open="true"] div:has(> [data-rightbar-col]) > div:has(+ [data-rightbar-col]) {
+  margin-right: var(--no996-split-width, 0px) !important;
+  transition: margin-right 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .no996-l4-topbar__settingsWrap {
   position: relative;
 }

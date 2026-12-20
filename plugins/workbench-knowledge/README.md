@@ -15,9 +15,10 @@
 | `sidebar.panellist` | `id: no996.workbench-knowledge`，`order: 45`，label「知识库」 | 左侧常规功能入口，与 `main` 同 key；不替换、不自动选中面板 |
 | `main` | `key: no996.workbench-knowledge` | 原生主面板：总控台 / 资料库 / 项目 / 技能库 / 最近更新 |
 | `conversation.session.panel.section` | `id: no996.knowledge.summary`，`order: 60`，label「知识库」 | 官方会话右栏（`conversation.chat.aside` 的原生 Section）的一节；追加而非替换，不搬运 DOM、不嵌入 iframe |
+| `sidebar.right.pane.tab` / `sidebar.right.pane.tab.title` | `key: no996.workbench-knowledge/reader`（仅当官方右侧栏服务可用时注册） | 文档分屏阅读标签页（kind `no996-knowledge-reader`，`keepMounted: true`）；标签条、分屏/浮动/全屏与折叠由官方右侧栏提供 |
 
-- Client 声明 `inject = ['slots', 'layout']`，清单声明 `dsh.client.inject: ['@deepseek-ai/dsh-client-ui-conversation', '@deepseek-ai/dsh-client-ui-layout']`。
-- 所有样式经 `ctx.effect` 注入的 `<style data-plugin="no996-workbench-knowledge">`，颜色使用 `--dsw-alias-*` 等官方语义令牌并限域在 `.nkb-*` 自有类；停用/卸载时槽位、样式、定时器、长轮询与监听全部释放。
+- Client 声明 `inject = ['slots', 'layout']`，清单声明 `dsh.client.inject: ['@deepseek-ai/dsh-client-ui-conversation', '@deepseek-ai/dsh-client-ui-layout', '@deepseek-ai/dsh-client-ui-sidebar-right']`；右侧栏通过 `ctx.inject(['sidebarRight', 'sidebarRightTabs'], …)` 可选接入，服务缺失时知识库其余功能照常、分屏按钮不显示。
+- 所有样式经 `ctx.effect` 注入的 `<style data-plugin="no996-workbench-knowledge">`（共享层 `shared/workbench-ui/client/tokens.css` 在前、`styles.css` 在后），颜色使用 `--dsw-alias-*` 等官方语义令牌并限域在 `.nkb-*` / `.wb-*` 自有类；停用/卸载时槽位、样式、定时器、长轮询、监听与**仅属于本插件 kind 的右侧栏阅读标签**全部释放（`openTabs` + `closeIn`，不触碰其他标签）。
 - 不修改 DSH 核心、官方 bundle 或第三方产物；不建第二个页面入口。
 
 ## 11 大目录与模板
@@ -45,6 +46,9 @@
 
 ## 真实能力
 
+- **阅读与图片**：资料库选中文档默认进入阅读视图（阅读/编辑由共享 `Segmented` 切换，显式动作），正文由 DSH 官方 `MarkdownText` + `MarkdownDelegateProvider` 渲染（标题、列表、表格、代码、引用、KaTeX；图片灯箱复用 `ImageLightbox`）；编辑沿用原 textarea 与 CAS 保存逻辑。文档内相对图片按当前文档目录解析为库根内路径后走 `GET /api/workbench-knowledge/raw?rel=<库内相对路径>`（owner 鉴权；拒绝绝对路径/越界/符号链接逃逸/`.no996`；按扩展名 + 文件头校验 PNG/JPEG/GIF/WebP/AVIF/BMP/SVG；SVG 带沙箱 CSP；单图上限 8 MiB；`ETag` + 304 重验证，替换图片后立即生效）。库外路径、`file://`、`data:` 不渲染；远程 http(s) 图片沿用官方渲染器行为。文本内相对 `.md/.txt` 链接与行内文件提及在当前阅读器打开。
+- **原生右侧栏分屏阅读**：文档阅读页右上角的「分屏阅读」按钮通过官方 `ctx.sidebarRight.openContent(kind, { rel }, { key: 'knowledge-reader' })` 在对话右侧打开/更新同一个阅读标签（复用主面板的 `MarkdownReader` 组件，不在右侧栏嵌套分屏按钮）。当前在知识库主面板时先 `layout.selectPanel(null)` 回到对话，等 `sidebarRight.mounted` 给出会话后再打开；没有可用会话时提示「请先新建或选择一个会话，再使用分屏阅读」并留在主面板。`openTabs`/`closeIn` 只清理本插件 kind 的标签。
+- **统一界面基础层（界面 v3）**：记忆与知识库共用 `shared/workbench-ui/client/`（`tokens.css` 的 `--wb-*` 语义令牌与版式类；`ui.tsx` 的 `PageShell`/`PageHeader`/`PageBody`、`Button`/`IconButton`/`Pressable`、自绘 `Select`/`SearchField`/`Input`/`TextArea`/`Segmented`/`MenuButton`/`Dialog`/`ConfirmDialog`/`SideSheet`/`StatsStrip`/`NavRow`/`Chip`/`Banner`/`EmptyState`/`Skeleton`/`InfoHelp`；`api.ts` 的 `createApiClient`/`ApiError`/`describeWorkbenchError`）。页面统一 64px `PageHeader`（标题 + 同排下划线页签「总控台 / 资料库 / 项目 / 技能库 / 最近更新」+ 状态点/同步/添加资料/数据根设置；≤960px 折两行）与满版 `PageBody`，已移除底部版本/数据根页脚；下拉为 portal 自定义 listbox（无原生 `<select>`），官方 primitives 仅用于图标、Tooltip、Checkbox、Switch、MarkdownText、ImageLightbox；颜色只用 `--wb-*` / `--dsw-alias-*`，不写死颜色。
 - **目录树与文档读写**：浏览、搜索（标题/正文，默认排除 `10-历史归档`，支持 `includeArchive` 显式包含）、新建、编辑/保存（`expectedHash` CAS，冲突 `409 HASH_CONFLICT`）、移动、软删除到 `.no996/trash/`（需 `confirm: true`）。文本类 `.md/.markdown/.txt/.json/.jsonl/.yaml/.yml/.csv` 可编辑；二进制只标识、不解析。
 - **本地自动更新**：Host 独占 `fs.watch(root, { recursive: true })` 与 2.5 秒兜底轮询（`NO996_KNOWLEDGE_POLL_MS` 可调）。文件新增/修改/移动/删除后按内容哈希增量对账，递增 `libraryRevision` 并记录 `changes`；内容哈希不变（包括自己保存触发的监听回声）不增加修订。监听失败自动降级 `watcher: 'poll'` 并在面板显示。
 - **跨面板一致**：Client 以 `GET /changes?since=<revision>&wait=20000` 长轮询 + 2.5 秒 `/meta` 兜底；修订变化或 `reset` 时重新拉取 `tree/projects/skills/meta`。总控台、项目卡片（含 `drafts` 只提示、不替换正式交付）、已展开搜索结果与会话右栏都无需手动刷新；写操作成功后立即刷新。
