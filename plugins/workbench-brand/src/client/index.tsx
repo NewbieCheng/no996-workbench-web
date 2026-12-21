@@ -52,6 +52,8 @@ import { Stage3ComposerHost } from './stage3/Stage3ComposerHost.tsx'
 import { Stage3NativeDockEntry } from './stage3/Stage3NativeDockEntry.tsx'
 import { registerNativeChat, type NativeChatDockHandle } from './chat/index.ts'
 import { setSessionPanelHostRefs } from './chat/sessionPanelBridge.ts'
+import { Briefcase, ShieldCheck } from 'lucide-react'
+import { DepartmentSkillStudio } from './studios/restored/DepartmentSkillStudio.tsx'
 import { STUDIO_PAGES, StudioIcon, findStudioPage, type StudioPageId } from './studios/index.ts'
 import { platformIconForPanelId } from './design-kit/index.ts'
 import { StudioPanel } from './studio-main.tsx'
@@ -84,6 +86,8 @@ const NAV_ICON_COMPONENTS: Record<Exclude<NavIconKey, 'studio'>, (props: { size?
   team: AgentsIcon,
   projects: ProjectsIcon,
   panels: ToolsIcon,
+  legal: ({ size = 18 }) => <ShieldCheck size={size} strokeWidth={1.8} aria-hidden="true" />,
+  business: ({ size = 18 }) => <Briefcase size={size} strokeWidth={1.8} aria-hidden="true" />,
 }
 
 function StudioNavIcon({ pageId, size = 18 }: { pageId: StudioPageId; size?: number }) {
@@ -494,6 +498,24 @@ export function apply(ctx: any): void {
         writeDraft: writeConversationDraft,
       }),
     }, StudioPanel)), `no996-workbench-brand: studio ${page.pageId}`)
+  }
+
+  for (const dept of [
+    { key: 'no996.dept.legal-review', kind: 'legal-review' as const },
+    { key: 'no996.dept.business-brief', kind: 'business-brief' as const },
+  ]) {
+    ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
+      name: 'main',
+      key: dept.key,
+      inject: () => ({
+        kind: dept.kind,
+        spaceId: nav.getSnapshot().spaceId,
+        chatDock,
+        writeDraft: writeConversationDraft,
+        openWorkbench,
+        openConversation,
+      }),
+    }, DepartmentSkillStudio)), `no996-workbench-brand: dept panel ${dept.key}`)
   }
 
   ctx.effect(() => {

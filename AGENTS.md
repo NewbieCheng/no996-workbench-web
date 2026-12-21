@@ -5,8 +5,9 @@
 | 改什么 | 从哪里开始（相对仓库根） |
 |---|---|
 | 导航、顶栏、主题、设置弹窗 | `plugins/workbench-sidebar/src/client/` 管容器；`plugins/workbench-brand/src/client/sidebar/` 管业务入口与偏好 |
-| 总控台、分屏对话、创作页 | `plugins/workbench-brand/src/client/` 下的 `stage3/`、`chat/`、`studios/`；先看 [UI 设计规范](docs/UI-DESIGN-SPEC.md) |
-| 团队、交付、预设、批量计划 | `shared/team-{presets,architectures}.ts`、`plugins/workbench-business/`；改生成器 `scripts/generate-team-presets.mjs`，**禁止手改预设包** |
+| 总控台、分屏对话、创作页、商务/审核页 | `plugins/workbench-brand/src/client/` 下的 `stage3/`（含 `panorama/`）、`chat/`、`studios/`（含 `DepartmentSkillStudio.tsx`）；先看 [UI 设计规范](docs/UI-DESIGN-SPEC.md) |
+| 团队、交付、预设、部门 Skill | `shared/team-{presets,architectures}.ts`、`shared/department-skills.ts`、`shared/task-routing-rules.ts`、`plugins/workbench-business/`；改生成器 `scripts/generate-team-presets.mjs`，**禁止手改预设包** |
+| 任务完成通知与跳转 | `shared/studio-delivery.ts`、`shared/workbench-delivery-store.ts`、`plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx`、`stage3/AgentDeliveries.tsx` |
 | 记忆、知识库 | `plugins/workbench-{memory,knowledge}/` 各自的 README；正式写入只走 MyBrain，复用 `server/memory-engine/` |
 | 启动、切区、预装插件登记 | `server/workbench-app/`、`shared/space-contract.ts`；接口与排查见 [DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md) |
 
@@ -14,7 +15,7 @@
 
 - **只定制外壳和业务**。主会话、右侧分屏、成员与工作群都挂载官方对话组件；**演示模式与正式模式共用唯一官方悬浮输入框**。禁止重画聊天、增加第二发送器或调度器、恢复旧 SDK 链、改 `node_modules`/Runtime/安装包。
 - **空间与接口隔离**。每空间独占官方 Web Host 和可写 `DSH_HOME`。原生 `/api`、WebSocket 保留同源与权限校验；`/local/v1` 仅做业务与空间管理。私有数据默认隔离，跨空间记忆只限本人明确授权范围。
-- **模型与插件职责**。工作台不代管模型接入与密钥；默认预装 `dsh-codex-subscription@3.4.0`（保留用户自装新版不降级）、记忆、知识库、`@newbiecheng/dsh-no996-editor@0.31.0`、团队预设，`dsh-opencode-go` 为可选未预装。图片用 `codex_image_generate` 并按 `shared/codex-image-receipt.ts` 核验回执和附件。浏览器不持密钥、不直调模型。
+- **模型与插件职责**。工作台不代管模型接入与密钥；默认预装 `dsh-codex-subscription@3.4.0`（保留用户自装新版不降级）、记忆、知识库（`0.3.0`）、`@newbiecheng/dsh-no996-editor@0.31.0`、团队预设（`2.1.0`，含商务/法务 2 个内置部门 Skill），`dsh-opencode-go` 为可选未预装。图片用 `codex_image_generate` 并按 `shared/codex-image-receipt.ts` 核验回执和附件。浏览器不持密钥、不直调模型。
 - **预览边界**。`src/features/` 仅离线预览，不接真实服务、持久化或支付。预览不启动 AI，模拟结果不算交付。3D 沿用[首版小岛](MIGRATION_PROVENANCE.md)。
 
 ## 遇到 Bug / 异常时的硬性规定

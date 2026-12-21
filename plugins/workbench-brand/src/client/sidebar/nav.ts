@@ -14,7 +14,7 @@ export const NAV_STORAGE_PREFIX = 'no996.nav.v1:'
 import { STUDIO_PAGES } from '../studios/pages.ts'
 import type { StudioPageId } from '../studios/types.ts'
 
-export type NavIconKey = 'control' | 'team' | 'projects' | 'panels' | 'studio'
+export type NavIconKey = 'control' | 'team' | 'projects' | 'panels' | 'studio' | 'legal' | 'business'
 
 export interface NavEntryDef {
   readonly id: string
@@ -48,7 +48,7 @@ const STUDIO_GROUP_MAP: Record<string, string> = {
   materials: 'extensions',
 }
 
-export const DEFAULT_COLLAPSED_GROUPS: readonly string[] = ['audio-video', 'extensions']
+export const DEFAULT_COLLAPSED_GROUPS: readonly string[] = []
 
 export const NAV_CATALOG: NavCatalog = {
   groups: [
@@ -56,6 +56,7 @@ export const NAV_CATALOG: NavCatalog = {
     { id: 'panels', label: '我的面板', order: 20 },
     { id: 'content', label: '内容创作', order: 30 },
     { id: 'audio-video', label: '音视频', order: 40 },
+    { id: 'biz-review', label: '商务与审核', order: 45 },
     { id: 'extensions', label: '插件拓展', order: 50 },
   ],
   entries: [
@@ -101,6 +102,22 @@ export const NAV_CATALOG: NavCatalog = {
       studioPageId: page.pageId,
       optional: page.pageId === 'copy' ? true : undefined,
     })),
+    {
+      id: 'no996.dept.legal-review',
+      label: '合规审核',
+      description: '广告法禁用词、证据依据与素材授权独立复核（创作与历史）',
+      defaultGroup: 'biz-review',
+      defaultOrder: 210,
+      icon: 'legal',
+    },
+    {
+      id: 'no996.dept.business-brief',
+      label: '商务提案',
+      description: '合作渠道策略、客户简报与权益话术（创作与历史）',
+      defaultGroup: 'biz-review',
+      defaultOrder: 220,
+      icon: 'business',
+    },
   ],
 }
 

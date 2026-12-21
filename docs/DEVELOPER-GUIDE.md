@@ -43,11 +43,11 @@ npm start (scripts/start-workbench.mjs)
 | 包 / 目录 | 角色 | 构建产物（已跟踪入库） |
 |---|---|---|
 | `plugins/workbench-sidebar/` | **L4 独立侧栏**：替代官方 `ui-sidebar`，管顶栏、搜索、主题、折叠、拖排、「插件拓展」分组、打开设置弹窗 | `lib/client.js` |
-| `plugins/workbench-brand/` | **核心业务前端**：总控台（平面/3D/工作群/团队）、右侧原生分屏对话（`chat/`）、17 个创作页（`studios/`）、「预装与扩展插件」设置页 | `lib/client.js` |
-| `plugins/workbench-business/` | **业务 Host 插件**：挂载 `/local/v1`（团队初始化、批量编排、面板存储、交付复核、Stage3 模板与绑定） | `index.js` |
-| `plugins/workbench-team-presets/` | **原生协作预设包**：由 `scripts/generate-team-presets.mjs` 生成，**禁止手改** | `index.js` |
-| `plugins/workbench-memory/` | **我的记忆**（MyBrain 唯一正式库、自动召回、待确认提案） | `lib/host.js`、`lib/client.js` |
-| `plugins/workbench-knowledge/` | **知识库**（本地资料检索、只读引用、授权归集） | `lib/host.js`、`lib/client.js` |
+| `plugins/workbench-brand/` | **核心业务前端**：总控台（全景/平面/3D/工作群/团队）、右侧原生分屏对话（`chat/`）、17 个创作页 + 商务/审核双页（`studios/`）、「预装与扩展插件」设置页 | `lib/client.js` |
+| `plugins/workbench-business/` | **业务 Host 插件**：挂载 `/local/v1`（团队初始化、批量编排、面板存储、交付复核、Stage3 模板与绑定、创作交付台账 `studio-delivery.js`） | `index.js` |
+| `plugins/workbench-team-presets/` | **原生协作预设 + 内置部门 Skill 包（`2.1.0`）**：由 `scripts/generate-team-presets.mjs` 生成（含 `skills/no996-dept-*` 与 `department-skills.json`），**禁止手改** | `index.js` |
+| `plugins/workbench-memory/` | **我的记忆**（MyBrain 唯一正式库、自动召回、待确认提案，`0.2.1`） | `lib/host.js`、`lib/client.js` |
+| `plugins/workbench-knowledge/` | **知识库 V2.0**（多库登记、权限扫描、安全复制/只读使用、会话级开关与回答来源，`0.3.0`） | `lib/host.js`、`lib/client.js` |
 | `plugins/workbench-views/` | **离线预览包**（仅开发显式挂载 `src/features/`，不进默认生产启动） | `lib/client.js` |
 | `shared/` | 前后端共享契约（`team-presets.ts`、`team-architectures.ts`、`space-contract.ts`、`codex-image-receipt.ts`） | — |
 
@@ -111,7 +111,8 @@ npm start (scripts/start-workbench.mjs)
 | `/local/v1/stage3/bindings` / `bindings/resolve` | GET / POST | 读取与解析角色↔真实成员绑定 | `server/business/stage3.ts` |
 | `/local/v1/stage3/initialize` | POST | 按架构（`quick/parallel/delivery/multimedia`）创建真实团队与任务 | `plugins/workbench-business/src/initialize-team.js` |
 | `/local/v1/stage3/batch/preview` / `confirm` | POST | 多行批量 Skill 计划预览与一次确认（一个主管根 + 一张共享板） | `plugins/workbench-business/src/studio-batch.js` |
-| `/local/v1/collaboration/state` / `deliveries` / `reviews` | GET / POST | 交付物、独立审核与退回返工（禁止自审 409） | `server/business/collaboration.ts` |
+| `/local/v1/collaboration/state` / `deliveries` / `reviews` | GET / POST | 交付物、独立审核与退回返工（禁止自审 409；按需拉取，不随对话每轮调用） | `server/business/collaboration.ts` |
+| `/local/v1/studio-deliveries/*` | POST | 任务完成通知与跨包交付台账（未读角标、点击自动切到对应创作页 `历史` 页签） | `plugins/workbench-business/src/studio-delivery.js` |
 | `/local/v1/capabilities/catalog` / `system/overview` / `space/context` | GET | 能力目录、只读系统概览、当前空间上下文 | `server/business/` |
 | `/local/v1/brain/*` / `/local/v1/memory/*` | GET / POST | MyBrain 唯一正式记忆库与自动召回 | `plugins/workbench-memory/` |
 | `/api/workbench-knowledge/*` | GET / POST | 本地知识库资料、项目与归档 | `plugins/workbench-knowledge/` |
@@ -173,6 +174,16 @@ npm start (scripts/start-workbench.mjs)
 - 统一解析器：`shared/codex-image-receipt.ts`（校验真实回执与附件，不伪造成功）。
 - 无额度离线自检：`node scripts/verify-codex-image-live.mjs --dry-run`
 - 额度恢复后实测：`node scripts/verify-codex-image-live.mjs --live --url http://127.0.0.1:<port>`
+
+### 4.6 任务完成通知与跳转方案（Studio Delivery）
+- **单一台账 + 跨包同步**：Host 侧 `plugins/workbench-business/src/studio-delivery.js` 持久化完成通知记录；浏览器侧 `shared/workbench-delivery-store.ts` 挂在 `Symbol.for('no996.workbench.delivery-store.v1')` 上，让独立打包的 `sidebar`、`brand`、`stage3` 订阅同一份状态。
+- **展示入口**：左侧栏 `StudioDeliveryOverlay.tsx` 显示未读数/角标，总控台岗位详情 `AgentDeliveries.tsx` 显示智能体已完成成果摘要。
+- **点击跳转链路**：调用 `requestOpenDelivery(delivery)` → 触发 `STUDIO_DELIVERY_OPEN_EVENT` 切换至目标创作页 → 触发 `STUDIO_DELIVERY_FOCUS_EVENT`（由 `useStudioDeliveryHistoryFocus` 监听）自动切到该页 **`历史`** 页签定位真实持久化记录，并调用 `announceDeliveryViewed` 消未读，不复制正文或造假聊天。
+
+### 4.7 部门与真实 Skill 单一事实源
+- 维护位置：`shared/department-skills.ts`（6 部门 → 真实预设 + `studio-skills/` 既有 37 个 + 团队预设内置 `no996-dept-business-brief` / `no996-dept-legal-compliance`）。
+- 生成校验：`node --experimental-strip-types scripts/generate-team-presets.mjs --check` 与 `node --experimental-strip-types scripts/studio-skills.mjs --check`；单测强制校验每个部门至少绑定 ≥ 1 个真实 Skill。
+- 左侧栏默认分组：**核心入口 / 内容创作 / 音视频 / 商务与审核（合规审核、商务提案）/ 插件拓展** 全部默认展开（`DEFAULT_COLLAPSED_GROUPS = []`、`audio-video.defaultCollapsed = false`）。
 
 ---
 

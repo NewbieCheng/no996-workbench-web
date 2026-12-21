@@ -543,7 +543,27 @@ export function PanoramaCanvas({
         title={activeDeptSkills ? `${activeDeptSkills.name} · 绑定 Skill` : '绑定 Skill'}
         description={activeDeptSkills ? `原生预设：${activeDeptSkills.presetId}` : undefined}
         size="md"
-        footer={<KitButton variant="primary" size="sm" onClick={() => setActiveDeptSkills(null)}>关闭</KitButton>}
+        footer={(
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {activeDeptSkills && onOpenPanel && (activeDeptSkills.id === 'dept-legal' || activeDeptSkills.id === 'dept-biz') ? (
+              <KitButton
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const targetPanel = activeDeptSkills.id === 'dept-legal'
+                    ? 'no996.dept.legal-review'
+                    : 'no996.dept.business-brief'
+                  setActiveDeptSkills(null)
+                  onOpenPanel(targetPanel)
+                }}
+              >
+                {activeDeptSkills.id === 'dept-legal' ? '打开合规审核' : '打开商务提案'}
+                <ExternalLink size={12} />
+              </KitButton>
+            ) : null}
+            <KitButton variant="primary" size="sm" onClick={() => setActiveDeptSkills(null)}>关闭</KitButton>
+          </div>
+        )}
       >
         {activeDeptSkills ? (
           <div className="no996-pano__sourceList">

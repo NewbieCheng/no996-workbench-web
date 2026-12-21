@@ -142,7 +142,7 @@ export function latestUnreadDeliveryForPage(
   return latest
 }
 
-export type SidebarBucketId = 'core' | 'content' | 'audio-video' | 'extensions'
+export type SidebarBucketId = 'core' | 'content' | 'audio-video' | 'biz-review' | 'extensions'
 
 export interface SidebarBucketDef {
   readonly id: SidebarBucketId
@@ -154,7 +154,8 @@ export interface SidebarBucketDef {
 export const SIDEBAR_BUCKETS: readonly SidebarBucketDef[] = [
   { id: 'core', label: '核心入口', collapsible: false, defaultCollapsed: false },
   { id: 'content', label: '内容创作', collapsible: true, defaultCollapsed: false },
-  { id: 'audio-video', label: '音视频', collapsible: true, defaultCollapsed: true },
+  { id: 'audio-video', label: '音视频', collapsible: true, defaultCollapsed: false },
+  { id: 'biz-review', label: '商务与审核', collapsible: true, defaultCollapsed: false },
   { id: 'extensions', label: '插件拓展', collapsible: true, defaultCollapsed: false },
 ]
 
@@ -210,6 +211,11 @@ const DEFAULT_AV_RANK = new Map<string, number>([
   ['数字人', 320],
 ])
 
+const DEFAULT_BIZ_REVIEW_RANK = new Map<string, number>([
+  ['合规审核', 360],
+  ['商务提案', 370],
+])
+
 export function isDynamicExtensionPanel(entry: SidebarPanelEntry): boolean {
   if (entry.id === 'plugins' || entry.label === '插件' || entry.label === '采集与素材') return false
   return defaultBucketForEntry(entry).bucket === 'extensions'
@@ -222,6 +228,8 @@ export function defaultBucketForEntry(entry: SidebarPanelEntry): { bucket: Sideb
   if (contentRank !== undefined) return { bucket: 'content', rank: contentRank }
   const avRank = DEFAULT_AV_RANK.get(entry.label)
   if (avRank !== undefined) return { bucket: 'audio-video', rank: avRank }
+  const bizReviewRank = DEFAULT_BIZ_REVIEW_RANK.get(entry.label)
+  if (bizReviewRank !== undefined) return { bucket: 'biz-review', rank: bizReviewRank }
   if (entry.label === '采集与素材') return { bucket: 'extensions', rank: 510 }
   if (entry.id === 'plugins' || entry.label === '插件') return { bucket: 'extensions', rank: 520 }
   return { bucket: 'extensions', rank: 400 + entry.order }
@@ -234,9 +242,10 @@ export function createEmptyLayout(): SidebarLayoutState {
       core: [],
       content: [],
       'audio-video': [],
+      'biz-review': [],
       extensions: [],
     },
-    collapsedBuckets: ['audio-video'],
+    collapsedBuckets: [],
     customized: false,
   }
 }
@@ -252,6 +261,7 @@ export function resolveGroupedPanels(
     core: [],
     content: [],
     'audio-video': [],
+    'biz-review': [],
     extensions: [],
   }
 
@@ -299,6 +309,7 @@ export function movePanelItem(
     core: grouped.core.map((e) => e.id).filter((id) => id !== sourceId),
     content: grouped.content.map((e) => e.id).filter((id) => id !== sourceId),
     'audio-video': grouped['audio-video'].map((e) => e.id).filter((id) => id !== sourceId),
+    'biz-review': grouped['biz-review'].map((e) => e.id).filter((id) => id !== sourceId),
     extensions: grouped.extensions.map((e) => e.id).filter((id) => id !== sourceId),
   }
 
@@ -349,6 +360,7 @@ export function parseSidebarLayout(raw: unknown): SidebarLayoutState | null {
     core: [],
     content: [],
     'audio-video': [],
+    'biz-review': [],
     extensions: [],
   }
   for (const bucket of SIDEBAR_BUCKETS) {
@@ -368,7 +380,7 @@ export function parseSidebarLayout(raw: unknown): SidebarLayoutState | null {
   const validIds = new Set<string>(SIDEBAR_BUCKETS.map((b) => b.id))
   const collapsedBuckets = Array.isArray(record.collapsedBuckets)
     ? record.collapsedBuckets.filter((id): id is SidebarBucketId => typeof id === 'string' && validIds.has(id))
-    : ['audio-video']
+    : []
   return {
     version: SIDEBAR_LAYOUT_VERSION,
     bucketItems,

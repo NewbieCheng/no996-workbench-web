@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom'
 import {
   AlertCircle,
   Blocks,
+  Briefcase,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -28,6 +29,7 @@ import {
   PanelsTopLeft,
   PenLine,
   Plus,
+  ShieldCheck,
   RotateCcw,
   UsersRound,
   X,
@@ -57,6 +59,7 @@ const GROUP_GLYPHS: Record<string, GlyphComponent> = {
   panels: PanelsTopLeft,
   content: PenLine,
   'audio-video': Clapperboard,
+  'biz-review': ShieldCheck,
   extensions: Blocks,
 }
 
@@ -66,6 +69,8 @@ const ENTRY_GLYPHS: Record<NavEntryDef['icon'], GlyphComponent> = {
   projects: FolderKanban,
   panels: PanelsTopLeft,
   studio: PenLine,
+  legal: ShieldCheck,
+  business: Briefcase,
 }
 
 function GroupGlyph({ id, size = 15 }: { id: string; size?: number }) {

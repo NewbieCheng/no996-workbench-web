@@ -29,6 +29,10 @@
 
 ## 3. 总控台（Stage3）组件规范
 
+- **全景协作 (`panorama/PanoramaCanvas`)**：
+  - 可选视图之一（顶栏「展示形式」可随时在「全景协作 / 平面指挥 / 3D 空间 / 工作群」间切换并星标设默认）；严格自上而下三层：**老板（真实 `Crown` SVG + 唯一环绕边框流光 + 纯图标数字微标）→ 单一真实「共享任务板」→ 6 部门卡片**。
+  - **反 AI 模板约束**：禁止堆叠冗余大标题/演示徽标/`暂停动效`按钮、禁止 KPI 卡片头顶炫光条与部门卡片左侧炫光条；直接复用 `design-kit` 的 `GlassPanel` / `KitButton` 与 `shared/workbench-ui`（`acquireSharedStyle`、`Chip`、`Segmented`、`Dialog`、`SideSheet`、`EmptyState`、`SkeletonRows`）。
+  - **可收缩极简布局**：KPI 与 `MyBrain / 知识库` 条带均支持「展开 ↔ 圆点 ↔ 隐藏」（按空间持久化）；布局使用 CSS Container Queries，部门卡 Skill 微标点击复用共享 `Dialog` 查看真实 Skill 列表（不再弹挤压画布的右侧 `RoleDetail` 抽屉）。
 - **平面指挥 (`BoardCanvas`)**：
   - 严格保持三层并行扇出结构：**Tier 0 团队主管 → Tier 1 共享任务板 → Tier 2 下方并行成员行**（成员换行时第 2 行起走左右外侧正交母线，严禁把多节点串成一列直线）。
   - `metricsForWidth` 宽屏 `wrap` 为 `6`/`4`/`3`/`2`，底部保留 `128–148px` 安全区，避免被官方悬浮输入框遮挡。
