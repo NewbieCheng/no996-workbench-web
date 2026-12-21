@@ -80,7 +80,7 @@ export async function startWorkbenchService(options: StartWorkbenchOptions): Pro
     },
   })
   // 保守默认：控制面持有 active/retained 窗口租约，实例不会被闲置回收；显式停止/解除挂载由活动探针保护。
-  // 官方运行时的任务/审批计数尚未接入时为 0（见 docs/04-spaces.md 未验项）。
+  // 官方运行时的任务/审批计数尚未接入时为 0（见 docs/DEVELOPER-GUIDE.md 空间隔离边界）。
   const activityProbe: SpaceActivityProbe = options.activityProbe ?? (async () => ({ activeTasks: 0, pendingApprovals: 0 }))
   const manager = createSpaceManager({
     rootDir: dataRoot,

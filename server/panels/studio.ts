@@ -98,7 +98,23 @@ function linkStudioResult(entry:StudioScopeState, scope:StudioScope, runId?:stri
     source.runId===runId && source.sessionId===run.sessionId && source.seq===run.seq && source.turn===run.turn
   const draft=entry.draft
   const linkedDraft=draft && matches(draft.source) ? draft : null
-  const detail={actionId:action.actionId,skill:skill.name,version:skill.version}
+  const modelInfo = run.model && typeof run.model === 'object' && !Array.isArray(run.model)
+    && typeof (run.model as JsonRecord).provider === 'string' && typeof (run.model as JsonRecord).model === 'string'
+    ? { provider: String((run.model as JsonRecord).provider), model: String((run.model as JsonRecord).model) }
+    : undefined
+  const detail={
+    actionId:action.actionId,
+    skill:skill.name,
+    version:skill.version,
+    contentHash:skill.contentHash,
+    presetId:route.presetId,
+    ...(modelInfo ? { model: modelInfo } : {}),
+    invocation: {
+      sourceKind: invocation.sourceKind,
+      seq: invocation.seq,
+      ...(typeof invocation.turn === 'number' ? { turn: invocation.turn } : {}),
+    },
+  }
   if (linkedDraft?.source) {
     const explicit=action.adoption.mode==='target' || action.output==='visual-plan' ||
       ['persona','product-hub','position'].includes(action.pageId)

@@ -90,21 +90,27 @@ const KINDS: ReadonlySet<string> = new Set(['deliver', 'review', 'report', 'retu
 
 /** Responsive metrics. Narrow containers flip to a top-to-bottom flow. */
 export function metricsForWidth(width: number): { orientation: BoardOrientation; metrics: BoardMetrics } {
+  if (width >= 1180) {
+    return {
+      orientation: 'vertical',
+      metrics: { nodeW: 198, nodeH: 114, colGap: 28, rowGap: 48, wrap: 6 },
+    }
+  }
   if (width >= 940) {
     return {
-      orientation: 'horizontal',
-      metrics: { nodeW: 198, nodeH: 114, colGap: 46, rowGap: 38, wrap: 1 },
+      orientation: 'vertical',
+      metrics: { nodeW: 198, nodeH: 114, colGap: 28, rowGap: 48, wrap: 4 },
     }
   }
   if (width >= 560) {
     return {
       orientation: 'vertical',
-      metrics: { nodeW: 214, nodeH: 108, colGap: 34, rowGap: 32, wrap: 2 },
+      metrics: { nodeW: 206, nodeH: 108, colGap: 22, rowGap: 40, wrap: 3 },
     }
   }
   return {
     orientation: 'vertical',
-    metrics: { nodeW: 228, nodeH: 104, colGap: 26, rowGap: 26, wrap: 1 },
+    metrics: { nodeW: 186, nodeH: 104, colGap: 18, rowGap: 34, wrap: 2 },
   }
 }
 
@@ -484,43 +490,68 @@ export function buildBoardLayout(template: Stage3Template | null, options: Board
   const busOrigin = { x: hubRect.x + hubRect.w / 2, y: hubRect.y + hubRect.h }
   const firstRowTop = memberStartY
   const busY = busOrigin.y + Math.max(16, (firstRowTop - busOrigin.y) / 2)
+  const leftSpineX = Math.max(12, padding.left - 14)
+  const rightSpineX = Math.min(width - 12, width - padding.right + 14)
 
-  for (const role of members) {
-    const rect = nodes[role.id]
-    if (!rect) continue
-    const target = { x: rect.x + rect.w / 2, y: rect.y }
-    const dx = target.x - busOrigin.x
-    const r = Math.min(12, Math.abs(dx) / 2, Math.max(4, Math.abs(busY - busOrigin.y) / 2))
-    let path: string
-    if (Math.abs(dx) < 2) {
-      path = `M${busOrigin.x} ${busOrigin.y}L${target.x} ${target.y}`
-    } else {
-      const dir = dx > 0 ? 1 : -1
-      const yMid = target.y < busY ? (busOrigin.y + target.y) / 2 : busY
-      path = [
-        `M${busOrigin.x} ${busOrigin.y}`,
-        `L${busOrigin.x} ${yMid - r}`,
-        `Q${busOrigin.x} ${yMid} ${busOrigin.x + dir * r} ${yMid}`,
-        `L${target.x - dir * r} ${yMid}`,
-        `Q${target.x} ${yMid} ${target.x} ${yMid + r}`,
-        `L${target.x} ${target.y}`,
-      ].join(' ')
+  memberRows.forEach((row, rowIndex) => {
+    for (const role of row) {
+      const rect = nodes[role.id]
+      if (!rect) continue
+      const target = { x: rect.x + rect.w / 2, y: rect.y }
+      const dx = target.x - busOrigin.x
+      const r = Math.min(12, Math.abs(dx) / 2, Math.max(4, Math.abs(busY - busOrigin.y) / 2))
+      let path: string
+      if (rowIndex === 0) {
+        if (Math.abs(dx) < 2) {
+          path = `M${busOrigin.x} ${busOrigin.y}L${target.x} ${target.y}`
+        } else {
+          const dir = dx > 0 ? 1 : -1
+          const yMid = target.y < busY ? (busOrigin.y + target.y) / 2 : busY
+          path = [
+            `M${busOrigin.x} ${busOrigin.y}`,
+            `L${busOrigin.x} ${yMid - r}`,
+            `Q${busOrigin.x} ${yMid} ${busOrigin.x + dir * r} ${yMid}`,
+            `L${target.x - dir * r} ${yMid}`,
+            `Q${target.x} ${yMid} ${target.x} ${yMid + r}`,
+            `L${target.x} ${target.y}`,
+          ].join(' ')
+        }
+      } else {
+        const useLeft = target.x <= busOrigin.x
+        const spineX = useLeft ? leftSpineX : rightSpineX
+        const rowBusY = rect.y - Math.max(12, subRowGap / 2)
+        const sr = 8
+        const hDir = spineX > busOrigin.x ? 1 : -1
+        const tDir = target.x > spineX ? 1 : -1
+        path = [
+          `M${busOrigin.x} ${busOrigin.y}`,
+          `L${busOrigin.x} ${busY - sr}`,
+          `Q${busOrigin.x} ${busY} ${busOrigin.x + hDir * sr} ${busY}`,
+          `L${spineX - hDir * sr} ${busY}`,
+          `Q${spineX} ${busY} ${spineX} ${busY + sr}`,
+          `L${spineX} ${rowBusY - sr}`,
+          `Q${spineX} ${rowBusY} ${spineX + tDir * sr} ${rowBusY}`,
+          `L${target.x - tDir * sr} ${rowBusY}`,
+          `Q${target.x} ${rowBusY} ${target.x} ${rowBusY + sr}`,
+          `L${target.x} ${target.y}`,
+        ].join(' ')
+      }
+      const kind: BoardEdgeKind = role.reviewer ? 'review' : 'deliver'
+      edges.push({
+        key: `${kind}:${TASK_BOARD_NODE_ID}->${role.id}`,
+        from: TASK_BOARD_NODE_ID,
+        to: role.id,
+        kind,
+        label: '',
+        path,
+        fromPoint: busOrigin,
+        toPoint: target,
+        route: 'forward',
+        lane: rowIndex,
+        span: Math.hypot(dx, target.y - busOrigin.y),
+      })
     }
-    const kind: BoardEdgeKind = role.reviewer ? 'review' : 'deliver'
-    edges.push({
-      key: `${kind}:${TASK_BOARD_NODE_ID}->${role.id}`,
-      from: TASK_BOARD_NODE_ID,
-      to: role.id,
-      kind,
-      label: '',
-      path,
-      fromPoint: busOrigin,
-      toPoint: target,
-      route: 'forward',
-      lane: 0,
-      span: Math.hypot(dx, target.y - busOrigin.y),
-    })
-  }
+  })
 
   return { orientation, width, height, nodes, order, columns, edges, padding, metrics }
 }

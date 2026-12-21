@@ -29,6 +29,8 @@ import {
   type StudioHistoryEntry,
   type StudioViewMode,
 } from './shared/history.tsx'
+import { StudioAssetMenu } from './shared/StudioAssetMenu.tsx'
+import { StudioModalOverlay, StudioToastStack } from './shared/StudioToast.tsx'
 import {
   MAX_SELLING_POINTS,
   PRODUCT_LIMITS,
@@ -1027,6 +1029,12 @@ export function RestoredProductHubStudio({ context, actions }: StudioPageProps) 
               <span className={`rv-statusDot ${connected ? 'is-live' : 'is-idle'}`} aria-hidden="true" />
               <span>{connected ? '已连接 AI 执行' : '未连接'}</span>
             </RestoredTopbarStatus>
+            <StudioAssetMenu
+              knowledgeDoc={knowledgeDoc}
+              knowledgeMessage={knowledgeMessage}
+              onArchiveCreate={() => openArchiveDialog('create')}
+              onArchiveUpdate={knowledgeDoc ? () => openArchiveDialog('update') : undefined}
+            />
             <RestoredTopbarButton onClick={() => selectSource('', null)}>
               + 新建产品
             </RestoredTopbarButton>
@@ -1035,6 +1043,19 @@ export function RestoredProductHubStudio({ context, actions }: StudioPageProps) 
         onBack={actions?.onBack}
       />
       <RestoredBody>
+        <StudioToastStack
+          items={context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? [{
+            id: 'product-hub-persist-error',
+            tone: 'error',
+            text: `草稿保存状态：${history.conflict
+              ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先把修改保存为历史版本或重试读取。'
+              : history.error}`,
+            ...(history.status === 'error' ? {
+              actionLabel: '重试读取',
+              onAction: () => void history.reload(),
+            } : {}),
+          }] : []}
+        />
         <div
           className="rv-wrap"
           onCompositionStart={() => setComposing(true)}
@@ -1103,14 +1124,6 @@ export function RestoredProductHubStudio({ context, actions }: StudioPageProps) 
                     <h2 className="rv-cardTitle">{state.sourceId ? '编辑产品草稿' : '新建产品草稿'}</h2>
                     <span className="rv-cardMeta">版本 v{state.versions[currentKey] ?? 0}</span>
                   </div>
-
-                  {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
-                    <p className="rv-notice" role="alert">
-                      草稿保存状态：{history.conflict
-                        ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先把修改保存为历史版本或重试读取。'
-                        : history.error}
-                    </p>
-                  ) : null}
 
                   <div className="rv-field">
                     <div className="rv-label">
@@ -1394,196 +1407,102 @@ export function RestoredProductHubStudio({ context, actions }: StudioPageProps) 
                       </button>
                     ) : null}
                   </div>
-                  <section
-                    aria-label="知识库归档"
-                    data-knowledge-actions
-                    style={{
-                      marginTop: 12,
-                      paddingTop: 12,
-                      borderTop: '1px solid var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.08))',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 10,
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <strong style={{ fontSize: 13 }}>知识库归档</strong>
-                      {knowledgeDoc ? (
-                        <>
-                          <button
-                            type="button"
-                            className="rv-primaryBtn"
-                            data-knowledge-action="update"
-                            onClick={() => openArchiveDialog('update')}
-                          >
-                            更新知识库原件
-                          </button>
-                          <button
-                            type="button"
-                            className="rv-btn"
-                            data-knowledge-action="create-new"
-                            onClick={() => openArchiveDialog('create')}
-                          >
-                            另存为新的知识库文档…
-                          </button>
-                        </>
+                  {archiveOpen ? (
+                    <StudioModalOverlay
+                      label={archiveMode === 'update' ? '更新知识库原件确认' : '保存到知识库确认'}
+                      dataAttr={{ 'data-knowledge-dialog': archiveMode }}
+                      onClose={cancelArchiveDialog}
+                    >
+                      <h3 style={{ margin: 0, fontSize: 15 }}>
+                        {archiveMode === 'update' ? '更新知识库原件' : '保存到知识库'}
+                      </h3>
+                      {archiveMode === 'update' && knowledgeDoc ? (
+                        <div style={{ fontSize: 12.5, lineHeight: 1.6 }}>
+                          <p style={{ margin: 0 }}>将使用已保存的已验证回执更新同一原件，不会静默覆盖：</p>
+                          <p style={{ margin: '4px 0 0' }}>位置：<code>{knowledgeDoc.rel}</code></p>
+                          <p style={{ margin: '2px 0 0' }}>
+                            expectedHash：<code title={knowledgeDoc.hash}>{knowledgeDoc.hash.slice(0, 16)}…</code>
+                            {' '}· 修订 {knowledgeDoc.revision} · 知识库 {knowledgeDoc.libraryId}
+                          </p>
+                          <p style={{ margin: '4px 0 0' }}>
+                            若原件已被外部修改，服务会返回 HASH_CONFLICT 并保留当前表单。
+                          </p>
+                        </div>
                       ) : (
+                        <>
+                          <div className="rv-field">
+                            <div className="rv-label"><span>目标目录（相对当前空间知识库）</span></div>
+                            <input
+                              type="text"
+                              className="rv-input"
+                              data-knowledge-dir
+                              aria-label="知识库目标目录"
+                              value={archiveDir}
+                              placeholder="02-项目资料"
+                              onChange={(e) => setArchiveDir(e.currentTarget.value)}
+                            />
+                            <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
+                              推荐：02-项目资料；可改成你确认的目标目录。
+                            </p>
+                          </div>
+                          <div className="rv-field">
+                            <div className="rv-label"><span>文件名</span></div>
+                            <input
+                              type="text"
+                              className="rv-input"
+                              data-knowledge-name
+                              aria-label="知识库文件名"
+                              value={archiveName}
+                              placeholder="产品资料.md"
+                              onChange={(e) => setArchiveName(e.currentTarget.value)}
+                            />
+                          </div>
+                        </>
+                      )}
+                      <div>
+                        <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 4 }}>内容预览</div>
+                        <pre
+                          className="rv-outputPre"
+                          data-knowledge-preview
+                          style={{ maxHeight: 200, overflow: 'auto', margin: 0, whiteSpace: 'pre-wrap' }}
+                        >
+                          {archiveContent}
+                        </pre>
+                      </div>
+                      <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
+                        确认后才会调用当前空间知识库写入并回读验证；不调用模型，不自动写入 MyBrain 或长期记忆。
+                      </p>
+                      {knowledgeError ? (
+                        <p role="alert" data-knowledge-error style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: '#b42318' }}>
+                          {knowledgeError}
+                        </p>
+                      ) : null}
+                      <div className="rv-actions" style={{ marginTop: 0, justifyContent: 'flex-end' }}>
                         <button
                           type="button"
                           className="rv-btn"
-                          data-knowledge-action="create"
-                          onClick={() => openArchiveDialog('create')}
+                          data-knowledge-cancel
+                          disabled={archiveBusy}
+                          onClick={cancelArchiveDialog}
                         >
-                          保存到知识库…
+                          取消
                         </button>
-                      )}
-                      <span style={{ fontSize: 12, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
-                        仅在你确认后写入当前空间知识库；不调用模型。
-                      </span>
-                    </div>
-                    {knowledgeDoc ? (
-                      <section
-                        aria-label="知识库回执"
-                        data-knowledge-receipt="verified"
-                        style={{
-                          padding: '8px 10px',
-                          borderRadius: 10,
-                          border: '1px solid var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.08))',
-                          fontSize: 12,
-                          lineHeight: 1.6,
-                        }}
-                      >
-                        <strong>已验证知识库原件</strong>
-                        <dl style={{ margin: '4px 0 0', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '2px 10px' }}>
-                          <dt>位置</dt>
-                          <dd style={{ margin: 0 }} data-knowledge-rel>{knowledgeDoc.rel}</dd>
-                          <dt>哈希</dt>
-                          <dd style={{ margin: 0 }} data-knowledge-hash title={knowledgeDoc.hash}>{knowledgeDoc.hash.slice(0, 12)}…</dd>
-                          <dt>修订</dt>
-                          <dd style={{ margin: 0 }} data-knowledge-revision>修订 {knowledgeDoc.revision}</dd>
-                          <dt>知识库</dt>
-                          <dd style={{ margin: 0 }} data-knowledge-library>{knowledgeDoc.libraryId}</dd>
-                        </dl>
-                      </section>
-                    ) : (
-                      <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
-                        尚未保存到知识库；当前只在本页创作草稿与历史中。知识库归档不会自动发生，也不会写入 MyBrain 或长期记忆。
-                      </p>
-                    )}
-                    {knowledgeMessage ? (
-                      <p role="status" aria-live="polite" data-knowledge-message="ok" style={{ margin: 0, fontSize: 12.5, lineHeight: 1.6, color: 'var(--dsw-alias-label-secondary, #52525b)' }}>
-                        {knowledgeMessage}
-                      </p>
-                    ) : null}
-                    {archiveOpen ? (
-                      <section
-                        role="dialog"
-                        aria-label={archiveMode === 'update' ? '更新知识库原件确认' : '保存到知识库确认'}
-                        data-knowledge-dialog={archiveMode}
-                        style={{
-                          padding: '12px',
-                          borderRadius: 12,
-                          border: '1px solid var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.12))',
-                          background: 'var(--dsw-alias-bg-layer-2, rgba(248, 250, 252, 0.6))',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 10,
-                        }}
-                      >
-                        <h3 style={{ margin: 0, fontSize: 14 }}>
-                          {archiveMode === 'update' ? '更新知识库原件' : '保存到知识库'}
-                        </h3>
-                        {archiveMode === 'update' && knowledgeDoc ? (
-                          <div style={{ fontSize: 12.5, lineHeight: 1.6 }}>
-                            <p style={{ margin: 0 }}>将使用已保存的已验证回执更新同一原件，不会静默覆盖：</p>
-                            <p style={{ margin: '4px 0 0' }}>位置：<code>{knowledgeDoc.rel}</code></p>
-                            <p style={{ margin: '2px 0 0' }}>
-                              expectedHash：<code title={knowledgeDoc.hash}>{knowledgeDoc.hash.slice(0, 16)}…</code>
-                              {' '}· 修订 {knowledgeDoc.revision} · 知识库 {knowledgeDoc.libraryId}
-                            </p>
-                            <p style={{ margin: '4px 0 0' }}>
-                              若原件已被外部修改，服务会返回 HASH_CONFLICT 并保留当前表单。
-                            </p>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="rv-field">
-                              <div className="rv-label"><span>目标目录（相对当前空间知识库）</span></div>
-                              <input
-                                type="text"
-                                className="rv-input"
-                                data-knowledge-dir
-                                aria-label="知识库目标目录"
-                                value={archiveDir}
-                                placeholder="02-项目资料"
-                                onChange={(e) => setArchiveDir(e.currentTarget.value)}
-                              />
-                              <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
-                                推荐：02-项目资料；可改成你确认的目标目录。
-                              </p>
-                            </div>
-                            <div className="rv-field">
-                              <div className="rv-label"><span>文件名</span></div>
-                              <input
-                                type="text"
-                                className="rv-input"
-                                data-knowledge-name
-                                aria-label="知识库文件名"
-                                value={archiveName}
-                                placeholder="产品资料.md"
-                                onChange={(e) => setArchiveName(e.currentTarget.value)}
-                              />
-                            </div>
-                          </>
-                        )}
-                        <div>
-                          <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 4 }}>内容预览</div>
-                          <pre
-                            className="rv-outputPre"
-                            data-knowledge-preview
-                            style={{ maxHeight: 180, overflow: 'auto', margin: 0, whiteSpace: 'pre-wrap' }}
-                          >
-                            {archiveContent}
-                          </pre>
-                        </div>
-                        <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
-                          确认后才会调用当前空间知识库写入并回读验证；不调用模型，不自动写入 MyBrain 或长期记忆。
-                        </p>
-                        {knowledgeError ? (
-                          <p role="alert" data-knowledge-error style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: '#b42318' }}>
-                            {knowledgeError}
-                          </p>
-                        ) : null}
-                        <div className="rv-actions" style={{ marginTop: 0 }}>
-                          <button
-                            type="button"
-                            className="rv-btn"
-                            data-knowledge-cancel
-                            disabled={archiveBusy}
-                            onClick={cancelArchiveDialog}
-                          >
-                            取消
-                          </button>
-                          <button
-                            type="button"
-                            className="rv-primaryBtn"
-                            data-knowledge-confirm
-                            disabled={archiveBusy}
-                            onClick={() => void confirmArchive()}
-                          >
-                            {archiveBusy
-                              ? '正在保存到知识库…'
-                              : archiveMode === 'update'
-                                ? '确认更新知识库原件'
-                                : '确认保存到知识库'}
-                          </button>
-                        </div>
-                      </section>
-                    ) : null}
-                  </section>
-                  <p style={{ margin: '8px 0 0', fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
-                    「保存为历史版本」只写入当前空间的创作草稿与历史；知识库归档需单独点击「保存到知识库…」并确认。不会写入 MyBrain；AI 结果需手动采用后才写入表单。
-                  </p>
+                        <button
+                          type="button"
+                          className="rv-primaryBtn"
+                          data-knowledge-confirm
+                          disabled={archiveBusy}
+                          onClick={() => void confirmArchive()}
+                        >
+                          {archiveBusy
+                            ? '正在保存到知识库…'
+                            : archiveMode === 'update'
+                              ? '确认更新知识库原件'
+                              : '确认保存到知识库'}
+                        </button>
+                      </div>
+                    </StudioModalOverlay>
+                  ) : null}
                 </div>
               </div>
             </div>

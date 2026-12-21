@@ -522,7 +522,23 @@ export function StudioHistoryView<T>({
                   <span style={{ fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
                     来源会话：{entry.source.sessionId}
                     {typeof entry.source.turn === 'number' ? ` · 第 ${entry.source.turn} 轮` : ''}
-                    {entry.source.execution && <><br />{entry.source.execution.skill} · v{entry.source.execution.version} · {{candidate:'候选版本',filled:'已回填草稿',adopted:'已采用'}[entry.source.execution.adoption]}{entry.source.kind==='manual'?' · 含人工编辑':''}</>}
+                    {entry.source.execution ? (
+                      <>
+                        <br />
+                        {entry.source.execution.actionId} · {entry.source.execution.skill}@{entry.source.execution.version}
+                        {entry.source.execution.contentHash ? ` · #${entry.source.execution.contentHash.slice(0, 8)}` : ''}
+                        {entry.source.execution.presetId ? ` · 预设 ${entry.source.execution.presetId}` : ''}
+                        {entry.source.execution.model ? ` · ${entry.source.execution.model.provider}/${entry.source.execution.model.model}` : ''}
+                        {' · '}{{candidate:'候选版本',filled:'已回填草稿',adopted:'已采用'}[entry.source.execution.adoption]}
+                        {entry.source.kind==='manual'?' · 含人工编辑':''}
+                      </>
+                    ) : null}
+                    {entry.source.batch ? (
+                      <>
+                        <br />
+                        批量任务：{entry.source.batch.taskId} · 成员 {entry.source.batch.memberId}（行 {entry.source.batch.rowId}）
+                      </>
+                    ) : null}
                   </span>
                 ) : entry.source?.kind === 'manual' ? (
                   <span style={{ fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>本人手写 · 无模型会话</span>

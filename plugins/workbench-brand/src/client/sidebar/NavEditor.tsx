@@ -8,7 +8,30 @@
  * their own registrations.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { DragEvent } from 'react'
+import type { DragEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { createPortal } from 'react-dom'
+import {
+  AlertCircle,
+  Blocks,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clapperboard,
+  Eye,
+  EyeOff,
+  FolderKanban,
+  GripVertical,
+  LayoutDashboard,
+  Layers,
+  PanelLeft,
+  PanelsTopLeft,
+  PenLine,
+  Plus,
+  RotateCcw,
+  UsersRound,
+  X,
+} from 'lucide-react'
 import {
   addNavEntry,
   cloneNavPrefs,
@@ -22,9 +45,38 @@ import {
   setNavHidden,
   type NavCatalog,
   type NavEntryDef,
+  type NavGroupDef,
   type NavPrefs,
 } from './nav.ts'
 import type { NavController, NavSnapshot } from './nav-controller.ts'
+
+type GlyphComponent = typeof LayoutDashboard
+
+const GROUP_GLYPHS: Record<string, GlyphComponent> = {
+  core: LayoutDashboard,
+  panels: PanelsTopLeft,
+  content: PenLine,
+  'audio-video': Clapperboard,
+  extensions: Blocks,
+}
+
+const ENTRY_GLYPHS: Record<NavEntryDef['icon'], GlyphComponent> = {
+  control: LayoutDashboard,
+  team: UsersRound,
+  projects: FolderKanban,
+  panels: PanelsTopLeft,
+  studio: PenLine,
+}
+
+function GroupGlyph({ id, size = 15 }: { id: string; size?: number }) {
+  const Icon = GROUP_GLYPHS[id] ?? Layers
+  return <Icon size={size} strokeWidth={1.8} aria-hidden="true" />
+}
+
+function EntryGlyph({ entry, size = 15 }: { entry: NavEntryDef; size?: number }) {
+  const Icon = ENTRY_GLYPHS[entry.icon] ?? Layers
+  return <Icon size={size} strokeWidth={1.8} aria-hidden="true" />
+}
 
 export function useNavSnapshot(nav: NavController): NavSnapshot {
   const [snapshot, setSnapshot] = useState<NavSnapshot>(() => nav.getSnapshot())
@@ -45,6 +97,145 @@ function editorDisplayIds(prefs: NavPrefs, catalog: NavCatalog): string[] {
     out.push(id)
   }
   return out
+}
+
+interface GroupPickerProps {
+  readonly entryId: string
+  readonly entryLabel: string
+  readonly value: string
+  readonly groups: readonly NavGroupDef[]
+  readonly onSelect: (groupId: string) => void
+}
+
+/** Custom accessible dropdown; native selects are intentionally not shown. */
+function GroupPicker({ entryId, entryLabel, value, groups, onSelect }: GroupPickerProps) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const menuRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const listId = useId()
+  const selected = groups.find((group) => group.id === value)
+
+  useEffect(() => {
+    if (!open) return
+    const frame = requestAnimationFrame(() => {
+      const target = menuRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')
+        ?? menuRef.current?.querySelector<HTMLElement>('[role="option"]')
+      target?.focus()
+    })
+    const onPointerDown = (event: Event) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setOpen(false)
+      triggerRef.current?.focus()
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  const choose = (groupId: string) => {
+    onSelect(groupId)
+    setOpen(false)
+    triggerRef.current?.focus()
+  }
+
+  const moveOptionFocus = (direction: 1 | -1) => {
+    const options = [...(menuRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])]
+    if (options.length === 0) return
+    const index = options.indexOf(document.activeElement as HTMLElement)
+    options[(index + direction + options.length) % options.length]?.focus()
+  }
+
+  return (
+    <div
+      ref={rootRef}
+      className="no996-nav-editor__groupPick"
+      onBlur={(event) => {
+        if (!rootRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false)
+      }}
+    >
+      <button
+        ref={triggerRef}
+        type="button"
+        className="no996-nav-editor__pickBtn"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-label={`「${entryLabel}」移到分组`}
+        data-no996-nav-group-pick={entryId}
+        onClick={() => setOpen((previous) => !previous)}
+        onKeyDown={(event: ReactKeyboardEvent<HTMLButtonElement>) => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault()
+            setOpen(true)
+          }
+        }}
+      >
+        <GroupGlyph id={value} size={13} />
+        <span className="no996-nav-editor__pickText">{selected?.label ?? value}</span>
+        <ChevronDown
+          size={13}
+          strokeWidth={1.9}
+          className={`no996-nav-editor__pickChevron${open ? ' is-open' : ''}`}
+          aria-hidden="true"
+        />
+      </button>
+      {open ? (
+        <div
+          ref={menuRef}
+          id={listId}
+          role="listbox"
+          className="no996-nav-editor__groupMenu"
+          aria-label={`选择「${entryLabel}」的分组`}
+          data-no996-nav-group-menu={entryId}
+        >
+          {groups.map((group) => {
+            const active = group.id === value
+            return (
+              <button
+                key={group.id}
+                type="button"
+                role="option"
+                aria-selected={active}
+                tabIndex={-1}
+                className={`no996-nav-editor__groupOption${active ? ' is-selected' : ''}`}
+                onClick={() => choose(group.id)}
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowDown') {
+                    event.preventDefault()
+                    moveOptionFocus(1)
+                  } else if (event.key === 'ArrowUp') {
+                    event.preventDefault()
+                    moveOptionFocus(-1)
+                  } else if (event.key === 'Home') {
+                    event.preventDefault()
+                    menuRef.current?.querySelector<HTMLElement>('[role="option"]')?.focus()
+                  } else if (event.key === 'End') {
+                    event.preventDefault()
+                    const options = menuRef.current?.querySelectorAll<HTMLElement>('[role="option"]')
+                    options?.[options.length - 1]?.focus()
+                  }
+                }}
+              >
+                <span className="no996-nav-editor__groupOptionIcon"><GroupGlyph id={group.id} size={14} /></span>
+                <span className="no996-nav-editor__groupOptionText">{group.label}</span>
+                {active ? <Check size={14} strokeWidth={2.2} aria-hidden="true" /> : null}
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+    </div>
+  )
 }
 
 export interface NavEditorProps {
@@ -81,6 +272,12 @@ export function NavEditor({ nav, mode, titleId }: NavEditorProps) {
     () => catalog.entries.filter((entry) => entry.optional === true && !mergedDraft.shortcuts.includes(entry.id)),
     [catalog, mergedDraft.shortcuts],
   )
+  const collapsedSet = useMemo(() => new Set(mergedDraft.collapsedIds), [mergedDraft.collapsedIds])
+  const visibleCount = orderedEntries.filter((entry) => {
+    if (mergedDraft.hiddenBusinessIds.includes(entry.id)) return false
+    const groupId = mergedDraft.groupById[entry.id] ?? ''
+    return !collapsedSet.has(groupId)
+  }).length
 
   const updateDraft = useCallback((updater: (previous: NavPrefs) => NavPrefs) => {
     setDirty(true)
@@ -89,8 +286,8 @@ export function NavEditor({ nav, mode, titleId }: NavEditorProps) {
     setDraft((previous) => updater(previous))
   }, [])
 
-  const handleToggleHidden = (id: string, visible: boolean) => {
-    updateDraft((previous) => setNavHidden(previous, id, !visible, catalog))
+  const handleSetHidden = (id: string, hidden: boolean) => {
+    updateDraft((previous) => setNavHidden(previous, id, hidden, catalog))
   }
 
   const handleMove = (id: string, direction: -1 | 1) => {
@@ -202,80 +399,151 @@ export function NavEditor({ nav, mode, titleId }: NavEditorProps) {
   return (
     <div className="no996-nav-editor" data-no996-nav-editor={mode}>
       <header className="no996-nav-editor__head">
-        <h2 id={headingId} className="no996-nav-editor__title">自定义侧栏</h2>
-        <p className="no996-nav-editor__lead">
-          调整左侧业务入口的显隐、顺序与分组。这里只管理已装配的业务入口；原生对话、插件管理、自动化、设置与相邻插件入口保持可达。隐藏入口不会停用插件或删除项目。
-        </p>
+        <div className="no996-nav-editor__headMain">
+          <span className="no996-nav-editor__mark" aria-hidden="true">
+            <PanelLeft size={19} strokeWidth={1.8} />
+          </span>
+          <div className="no996-nav-editor__headText">
+            <div className="no996-nav-editor__titleRow">
+              <h2 id={headingId} className="no996-nav-editor__title">自定义侧栏</h2>
+              {dirty ? <span className="no996-nav-editor__dirty" data-no996-nav-dirty="">未保存</span> : null}
+            </div>
+            <p className="no996-nav-editor__lead">
+              调整左侧业务入口的显隐、顺序与分组。这里只管理已装配的业务入口；原生对话、插件管理、自动化、设置与相邻插件入口保持可达。隐藏入口不会停用插件或删除项目。
+            </p>
+          </div>
+        </div>
+        <div className="no996-nav-editor__headMeta">
+          <span className="no996-nav-editor__summary" title="当前会出现在左侧栏的业务入口">
+            <Eye size={14} strokeWidth={1.85} aria-hidden="true" />
+            <span><strong>{visibleCount}</strong> 项显示中</span>
+          </span>
+          {mode === 'modal' ? (
+            <button
+              type="button"
+              className="no996-nav-editor__closeBtn"
+              aria-label="关闭自定义侧栏"
+              title="关闭"
+              data-no996-nav-close=""
+              onClick={() => nav.closeEditor()}
+            >
+              <X size={16} strokeWidth={1.9} aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
       </header>
 
       {spaceStatus === 'loading' ? (
-        <p className="no996-nav-editor__status" role="status" data-no996-nav-space-status="loading">正在读取当前空间标识…</p>
+        <p className="no996-nav-editor__status" role="status" data-no996-nav-space-status="loading">
+          <span className="no996-nav-editor__spinner" aria-hidden="true" />
+          <span>正在读取当前空间标识…</span>
+        </p>
       ) : null}
       {spaceStatus === 'error' && snapshot.spaceError !== null ? (
         <div className="no996-nav-editor__alert" role="alert" data-no996-nav-space-error="">
-          <span>读取当前空间标识失败：{snapshot.spaceError}。未取得稳定空间 ID 前不会读取或写入其他空间的偏好。</span>
+          <AlertCircle size={16} strokeWidth={1.85} className="no996-nav-editor__alertIcon" aria-hidden="true" />
+          <span className="no996-nav-editor__alertCopy">
+            读取当前空间标识失败：{snapshot.spaceError}。未取得稳定空间 ID 前不会读取或写入其他空间的偏好。
+          </span>
           <button type="button" className="no996-nav-editor__btn no996-nav-editor__btn--small" onClick={() => { void nav.refreshSpace() }}>
-            重试读取空间信息
+            <RotateCcw size={13} strokeWidth={1.9} aria-hidden="true" />
+            <span>重试读取空间信息</span>
           </button>
         </div>
       ) : null}
       {readHint !== null && spaceStatus === 'ready' ? (
-        <p className="no996-nav-editor__status" role="status" data-no996-nav-read-hint="">{readHint}</p>
+        <p className="no996-nav-editor__status no996-nav-editor__status--warn" role="status" data-no996-nav-read-hint="">
+          <AlertCircle size={14} strokeWidth={1.85} aria-hidden="true" />
+          <span>{readHint}</span>
+        </p>
       ) : null}
       {saveError !== null ? (
         <div className="no996-nav-editor__alert" role="alert" id={errorId} data-no996-nav-save-error="">
-          <span>{saveError}。草稿与当前生效布局均已保留。</span>
+          <AlertCircle size={16} strokeWidth={1.85} className="no996-nav-editor__alertIcon" aria-hidden="true" />
+          <span className="no996-nav-editor__alertCopy">{saveError}。草稿与当前生效布局均已保留。</span>
           <button type="button" className="no996-nav-editor__btn no996-nav-editor__btn--small" onClick={handleCommit}>
-            重试保存
+            <RotateCcw size={13} strokeWidth={1.9} aria-hidden="true" />
+            <span>重试保存</span>
           </button>
         </div>
       ) : null}
       {notice !== null ? (
-        <p className="no996-nav-editor__status no996-nav-editor__status--ok" role="status" id={noticeId} data-no996-nav-notice="">{notice}</p>
+        <p className="no996-nav-editor__notice" role="status" id={noticeId} data-no996-nav-notice="">
+          <CheckCircle2 size={14} strokeWidth={1.9} aria-hidden="true" />
+          <span>{notice}</span>
+        </p>
       ) : null}
 
-      <fieldset className="no996-nav-editor__groups">
-        <legend>分组</legend>
+      <section className="no996-nav-editor__section no996-nav-editor__section--groups" aria-labelledby={`${generatedId}-groups`}>
+        <div className="no996-nav-editor__sectionHead">
+          <div className="no996-nav-editor__sectionHeading">
+            <h3 id={`${generatedId}-groups`} className="no996-nav-editor__sectionTitle">分组</h3>
+            <p className="no996-nav-editor__sectionDesc">收起后，该组入口会从左栏暂时隐藏，展开即恢复。</p>
+          </div>
+          <span className="no996-nav-editor__countPill">{groups.length} 个分组</span>
+        </div>
         <div className="no996-nav-editor__groupList">
           {groups.map((group) => {
             const members = orderedEntries.filter((entry) => mergedDraft.groupById[entry.id] === group.id)
-            const collapsed = mergedDraft.collapsedIds.includes(group.id)
+            const collapsed = collapsedSet.has(group.id)
             return (
-              <label key={group.id} className="no996-nav-editor__check" data-no996-nav-group={group.id}>
-                <input
-                  type="checkbox"
-                  checked={collapsed}
-                  onChange={(event) => handleToggleCollapsed(group.id, event.target.checked)}
+              <div
+                key={group.id}
+                className={`no996-nav-editor__groupCard${collapsed ? ' is-collapsed' : ''}`}
+                data-no996-nav-group={group.id}
+              >
+                <span className="no996-nav-editor__groupGlyph" aria-hidden="true">
+                  <GroupGlyph id={group.id} size={16} />
+                </span>
+                <span className="no996-nav-editor__groupCopy">
+                  <strong>{group.label}</strong>
+                  <small>{members.length} 项 · {collapsed ? '已收起' : '显示中'}</small>
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={collapsed}
                   aria-label={`收起分组「${group.label}」`}
-                />
-                <span>收起「{group.label}」</span>
-                <small>{members.length} 项</small>
-              </label>
+                  title={collapsed ? '展开分组' : '收起分组'}
+                  className="no996-nav-editor__switch"
+                  onClick={() => handleToggleCollapsed(group.id, !collapsed)}
+                >
+                  <span className="no996-nav-editor__switchTrack" aria-hidden="true">
+                    <span className="no996-nav-editor__switchThumb" />
+                  </span>
+                </button>
+              </div>
             )
           })}
         </div>
         <p className="no996-nav-editor__hint">
           官方侧栏当前为平面入口列表：收起分组时，组内入口会从左侧栏隐藏，展开后恢复；可在任意一项的「分组」中移动到其他分组。
         </p>
-      </fieldset>
+      </section>
 
-      <fieldset className="no996-nav-editor__list">
-        <legend>侧栏入口</legend>
+      <section className="no996-nav-editor__section no996-nav-editor__section--entries" aria-labelledby={`${generatedId}-entries`}>
+        <div className="no996-nav-editor__sectionHead">
+          <div className="no996-nav-editor__sectionHeading">
+            <h3 id={`${generatedId}-entries`} className="no996-nav-editor__sectionTitle">侧栏入口</h3>
+            <p className="no996-nav-editor__sectionDesc">拖动左侧手柄，或用上下按钮调整显示顺序。</p>
+          </div>
+          <span className="no996-nav-editor__countPill">{orderedEntries.length} 项</span>
+        </div>
         {orderedEntries.length === 0 ? (
-          <p className="no996-nav-editor__hint">当前没有可管理的入口。</p>
+          <p className="no996-nav-editor__emptyState">当前没有可管理的入口。</p>
         ) : (
           <ol className="no996-nav-editor__items">
             {orderedEntries.map((entry, index) => {
               const hidden = mergedDraft.hiddenBusinessIds.includes(entry.id)
               const groupId = mergedDraft.groupById[entry.id] ?? ''
-              const groupCollapsed = mergedDraft.collapsedIds.includes(groupId)
-              const stateLabel = hidden ? '已隐藏' : groupCollapsed ? '所属分组已收起' : null
-              const groupLabel = navGroupById(groupId, catalog)?.label ?? groupId
+              const groupCollapsed = collapsedSet.has(groupId)
+              const stateLabel = hidden ? '已隐藏' : groupCollapsed ? '分组已收起' : null
               return (
                 <li
                   key={entry.id}
                   className={`no996-nav-editor__item${draggingId === entry.id ? ' is-dragging' : ''}${stateLabel !== null ? ' is-hidden' : ''}`}
                   data-no996-nav-item={entry.id}
+                  data-no996-nav-entry-group={groupId}
                   onDragOver={handleDragOver}
                   onDrop={(event) => handleDrop(event, entry.id)}
                 >
@@ -284,33 +552,53 @@ export function NavEditor({ nav, mode, titleId }: NavEditorProps) {
                     draggable
                     aria-hidden="true"
                     title="拖动排序"
+                    data-no996-nav-drag={entry.id}
                     onDragStart={(event) => handleDragStart(event, entry.id)}
                     onDragEnd={() => setDraggingId(null)}
-                  >⋮⋮</span>
-                  <label className="no996-nav-editor__show">
-                    <input
-                      type="checkbox"
-                      checked={!hidden}
-                      onChange={(event) => handleToggleHidden(entry.id, event.target.checked)}
+                  >
+                    <GripVertical size={16} strokeWidth={1.8} />
+                  </span>
+                  <span className="no996-nav-editor__entryGlyph" aria-hidden="true">
+                    <EntryGlyph entry={entry} size={15} />
+                  </span>
+                  <div className="no996-nav-editor__entryBody">
+                    <div className="no996-nav-editor__entryTitleRow">
+                      <strong className="no996-nav-editor__entryName">{entry.label}</strong>
+                      {stateLabel !== null ? (
+                        <span className={`no996-nav-editor__stateTag${hidden ? ' is-off' : ' is-folded'}`}>
+                          {hidden
+                            ? <EyeOff size={11} strokeWidth={1.9} aria-hidden="true" />
+                            : <ChevronUp size={11} strokeWidth={2} aria-hidden="true" />}
+                          <span>{stateLabel}</span>
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="no996-nav-editor__entryDesc">{entry.description}</p>
+                    <div className="no996-nav-editor__entryTools">
+                      <GroupPicker
+                        entryId={entry.id}
+                        entryLabel={entry.label}
+                        value={groupId}
+                        groups={groups}
+                        onSelect={(nextGroup) => handleGroupChange(entry.id, nextGroup)}
+                      />
+                    </div>
+                  </div>
+                  <div className="no996-nav-editor__entryActions">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={!hidden}
                       aria-label={`在侧栏显示「${entry.label}」`}
-                    />
-                    <span className="no996-nav-editor__itemText">
-                      <strong>{entry.label}</strong>
-                      <small>{entry.description}{groupCollapsed && !hidden ? ' · 所属分组已收起' : ''}{hidden ? ' · 已隐藏' : ''}</small>
-                    </span>
-                  </label>
-                  <label className="no996-nav-editor__groupPick">
-                    <span>分组</span>
-                    <select
-                      value={groupId}
-                      onChange={(event) => handleGroupChange(entry.id, event.target.value)}
-                      aria-label={`「${entry.label}」移到分组`}
+                      className="no996-nav-editor__visibilityBtn"
+                      title={hidden ? '在侧栏显示' : '从侧栏隐藏'}
+                      onClick={() => handleSetHidden(entry.id, !hidden)}
                     >
-                      {groups.map((group) => <option key={group.id} value={group.id}>{group.label}</option>)}
-                    </select>
-                  </label>
-                  <span className="no996-nav-editor__secondLine">
-                    <small className="no996-nav-editor__state">{stateLabel ?? `当前分组：${groupLabel}`}</small>
+                      <span className="no996-nav-editor__visibilityText">{hidden ? '隐藏' : '显示'}</span>
+                      <span className="no996-nav-editor__switchTrack" aria-hidden="true">
+                        <span className="no996-nav-editor__switchThumb" />
+                      </span>
+                    </button>
                     <span className="no996-nav-editor__move">
                       <button
                         type="button"
@@ -319,7 +607,9 @@ export function NavEditor({ nav, mode, titleId }: NavEditorProps) {
                         disabled={index === 0}
                         aria-label={`上移「${entry.label}」`}
                         title="上移"
-                      >↑</button>
+                      >
+                        <ChevronUp size={15} strokeWidth={1.9} aria-hidden="true" />
+                      </button>
                       <button
                         type="button"
                         className="no996-nav-editor__iconBtn"
@@ -327,60 +617,91 @@ export function NavEditor({ nav, mode, titleId }: NavEditorProps) {
                         disabled={index === orderedEntries.length - 1}
                         aria-label={`下移「${entry.label}」`}
                         title="下移"
-                      >↓</button>
+                      >
+                        <ChevronDown size={15} strokeWidth={1.9} aria-hidden="true" />
+                      </button>
                     </span>
-                  </span>
+                  </div>
                 </li>
               )
             })}
           </ol>
         )}
-      </fieldset>
+      </section>
 
-      <fieldset className="no996-nav-editor__add">
-        <legend>添加入口</legend>
+      <section className="no996-nav-editor__section no996-nav-editor__section--add" aria-labelledby={`${generatedId}-add`}>
+        <div className="no996-nav-editor__sectionHead">
+          <div className="no996-nav-editor__sectionHeading">
+            <h3 id={`${generatedId}-add`} className="no996-nav-editor__sectionTitle">添加入口</h3>
+            <p className="no996-nav-editor__sectionDesc">把已装配但尚未显示的入口加回侧栏。</p>
+          </div>
+          {addableEntries.length > 0 ? (
+            <span className="no996-nav-editor__countPill">{addableEntries.length} 项可添加</span>
+          ) : null}
+        </div>
         {addableEntries.length === 0 ? (
-          <p className="no996-nav-editor__hint">
+          <p className="no996-nav-editor__hint no996-nav-editor__hint--boxed">
             当前空间没有额外可添加的已授权业务入口。这里只接受已装配且可用的业务页、插件面板、项目快捷方式与收藏面板的稳定 ID，不接受自由脚本、网址或路径，也不复制已有条目。
           </p>
         ) : (
           <ul className="no996-nav-editor__addList">
             {addableEntries.map((entry) => (
-              <li key={entry.id}>
-                <span><strong>{entry.label}</strong><small>{entry.description}</small></span>
+              <li key={entry.id} className="no996-nav-editor__addItem">
+                <span className="no996-nav-editor__addGlyph" aria-hidden="true">
+                  <EntryGlyph entry={entry} size={15} />
+                </span>
+                <span className="no996-nav-editor__addCopy">
+                  <strong>{entry.label}</strong>
+                  <small>{entry.description}</small>
+                </span>
                 <button
                   type="button"
-                  className="no996-nav-editor__btn no996-nav-editor__btn--small"
+                  className="no996-nav-editor__btn no996-nav-editor__btn--small no996-nav-editor__btn--add"
                   data-no996-nav-add={entry.id}
                   onClick={() => handleAdd(entry.id)}
-                >添加</button>
+                >
+                  <Plus size={13} strokeWidth={2} aria-hidden="true" />
+                  <span>添加</span>
+                </button>
               </li>
             ))}
           </ul>
         )}
-      </fieldset>
+      </section>
 
       <footer className="no996-nav-editor__footer">
         <button
           type="button"
-          className="no996-nav-editor__btn"
+          className="no996-nav-editor__btn no996-nav-editor__btn--ghost"
           onClick={handleReset}
           data-no996-nav-action="reset"
-        >恢复默认</button>
+        >
+          <RotateCcw size={14} strokeWidth={1.85} aria-hidden="true" />
+          <span>恢复默认</span>
+        </button>
         <span className="no996-nav-editor__footerEnd">
           <button
             type="button"
             className="no996-nav-editor__btn"
             onClick={handleCancel}
             data-no996-nav-action="cancel"
-          >取消</button>
+          >
+            <X size={14} strokeWidth={1.9} aria-hidden="true" />
+            <span>取消</span>
+          </button>
           <button
             type="button"
             className="no996-nav-editor__btn no996-nav-editor__btn--primary"
             onClick={handleCommit}
             data-no996-nav-action="done"
-            aria-describedby={saveError !== null ? errorId : undefined}
-          >完成</button>
+            aria-describedby={[
+              saveError !== null ? errorId : null,
+              notice !== null ? noticeId : null,
+            ].filter(Boolean).join(' ') || undefined}
+          >
+            <Check size={15} strokeWidth={2.1} aria-hidden="true" />
+            <span>完成</span>
+          </button>
         </span>
       </footer>
     </div>
@@ -400,6 +721,7 @@ export function NavEditorModal({ nav }: { nav: NavController }) {
     dialogRef.current?.focus()
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (dialogRef.current?.querySelector('[data-no996-nav-group-menu]')) return
         event.preventDefault()
         event.stopPropagation()
         nav.closeEditor()
@@ -409,7 +731,7 @@ export function NavEditorModal({ nav }: { nav: NavController }) {
       const dialog = dialogRef.current
       if (dialog === null) return
       const focusable = [...dialog.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), select:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+        'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), select:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
       )].filter((element) => !element.hasAttribute('hidden') && element.getAttribute('aria-hidden') !== 'true')
       if (focusable.length === 0) {
         event.preventDefault()
@@ -434,7 +756,7 @@ export function NavEditorModal({ nav }: { nav: NavController }) {
     }
   }, [nav])
 
-  return (
+  const modal = (
     <div className="no996-nav-modal" role="presentation" data-no996-nav-modal="">
       <div className="no996-nav-modal__mask" aria-hidden="true" onClick={() => nav.closeEditor()} />
       <div
@@ -450,6 +772,9 @@ export function NavEditorModal({ nav }: { nav: NavController }) {
       </div>
     </div>
   )
+  // Portal to body so the dialog always clears the shell's sidebar stacking
+  // context (especially the compact mobile drawer and floating side panels).
+  return typeof document === 'undefined' ? null : createPortal(modal, document.body)
 }
 
 /** `shell.overlay` occupant: renders the modal only while the nav store says it is open. */

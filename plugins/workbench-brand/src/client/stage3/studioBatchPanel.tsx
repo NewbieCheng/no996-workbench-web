@@ -228,10 +228,12 @@ export interface StudioBatchPanelProps {
   readonly onOpenSession?: (rootSessionId: string, memberId?: string) => void
   readonly onRootAccepted?: (rootSessionId: string) => void
   readonly onAdopted?: (pageId: string, result: { versionId: string | null; revision: number; title: string; kind: string }) => void
+  /** Official active session ids from the current space for distinguishing model_running vs task_active. */
+  readonly runningSessionIds?: readonly string[]
 }
 
 export function StudioBatchPanel({
-  open, onClose, leadSessionId, spaceId, onOpenSession, onRootAccepted, onAdopted,
+  open, onClose, leadSessionId, spaceId, onOpenSession, onRootAccepted, onAdopted, runningSessionIds = [],
 }: StudioBatchPanelProps) {
   const [drafts, setDrafts] = useState<DraftRow[]>(() => [freshDraft()])
   const [templateTopic, setTemplateTopic] = useState('')
@@ -585,14 +587,24 @@ export function StudioBatchPanel({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {status.rows.map((row) => {
                     const adoptState = adoption[row.rowId]
-                    const tone = row.status === 'candidate' ? '#14603f' : row.status === 'failed' ? '#9c2f1c' : '#8a5a00'
-                    const background = row.status === 'candidate' ? '#e9f8f0' : row.status === 'failed' ? '#fff1ef' : '#fff7e6'
+                    const isModelRunning = Boolean(row.memberId && runningSessionIds.includes(row.memberId))
+                    const tone = row.status === 'candidate' ? '#14603f' : row.status === 'failed' ? '#9c2f1c' : isModelRunning ? '#c2410c' : '#8a5a00'
+                    const background = row.status === 'candidate' ? '#e9f8f0' : row.status === 'failed' ? '#fff1ef' : isModelRunning ? '#ffedd5' : '#fff7e6'
+                    const statusBadgeLabel = isModelRunning
+                      ? '模型运行中'
+                      : row.status === 'candidate'
+                        ? '候选 · 已校验'
+                        : row.status === 'failed'
+                          ? '失败 · 未生成候选'
+                          : row.runtimeState === 'task_active' || row.status === 'in_progress'
+                            ? '任务进行中'
+                            : '待办'
                     return (
-                      <article key={row.rowId} data-batch-row-status={row.rowId} data-batch-row-state={row.status} style={{ border: '1px solid var(--s3-border)', borderRadius: 12, padding: 10, display: 'flex', flexDirection: 'column', gap: 7 }}>
+                      <article key={row.rowId} data-batch-row-status={row.rowId} data-batch-row-state={row.status} data-batch-row-runtime={isModelRunning ? 'model_running' : (row.runtimeState ?? row.status)} style={{ border: '1px solid var(--s3-border)', borderRadius: 12, padding: 10, display: 'flex', flexDirection: 'column', gap: 7 }}>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, alignItems: 'center' }}>
                           <strong style={{ fontSize: 13 }}>{row.label} <span style={MUTED}>（{row.rowId} · {row.actionId}）</span></strong>
                           <span style={{ ...PILL, color: tone, borderColor: tone, background }} data-batch-row-status-label="">
-                            {row.status === 'candidate' ? '候选 · 已校验' : row.status === 'failed' ? '失败 · 未生成候选' : row.status === 'in_progress' ? '进行中' : '等待'}
+                            {statusBadgeLabel}
                           </span>
                           <span style={PILL}>Skill {row.skill.name} v{row.skill.version}</span>
                           <span style={PILL}>预设 {row.presetId}</span>

@@ -720,3 +720,48 @@ test('real official CLI: policy disable deselects a freshly registered bundle an
     ])
   })
 })
+
+test('preserves user-installed npm registry bundle version without overwriting and still adds missing managed bundles', async () => {
+  await withTempRoot('no996-bundle-npm-preserve-', async (root) => {
+    const codexLocalDir = await createFixturePlugin(root, 'dsh-codex-subscription')
+    const videoDir = await createFixturePlugin(root, '@newbiecheng/dsh-no996-editor')
+    const dshHome = join(root, 'space-home')
+    const profileDir = profileDirOf(dshHome)
+    mkdirSync(join(profileDir, 'node_modules', 'dsh-codex-subscription'), { recursive: true })
+    writeFileSync(
+      join(profileDir, 'node_modules', 'dsh-codex-subscription', 'package.json'),
+      JSON.stringify({ name: 'dsh-codex-subscription', version: '3.5.1' }, null, 2),
+      'utf8',
+    )
+    writeFileSync(
+      join(profileDir, 'package.json'),
+      JSON.stringify({
+        name: 'dsh-profile-web',
+        private: true,
+        dependencies: { 'dsh-codex-subscription': '3.5.1' },
+        dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'dsh-codex-subscription'] } },
+      }, null, 2),
+      'utf8',
+    )
+    const cli = createStubCli()
+    const outcomes = outcomeMap(await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries: [
+        { id: 'no996-codex-subscription', packageName: 'dsh-codex-subscription', pluginDir: codexLocalDir },
+        { id: 'no996-video-editor', packageName: '@newbiecheng/dsh-no996-editor', pluginDir: videoDir },
+      ],
+      disabledIds: [],
+      disableAll: false,
+      runAdd: cli.runAdd,
+    }))
+    // Only the missing video editor should be passed to the CLI; existing npm codex 3.5.1 stays untouched!
+    assert.equal(cli.calls.length, 1)
+    assert.deepEqual(cli.calls[0], [videoDir])
+    assert.equal(outcomes.get('no996-codex-subscription')?.action, 'none')
+    assert.equal(outcomes.get('no996-codex-subscription')?.enabled, true)
+    assert.equal(readDependencies(dshHome)['dsh-codex-subscription'], '3.5.1')
+    assert.equal(outcomes.get('no996-video-editor')?.action, 'added')
+    assert.equal(outcomes.get('no996-video-editor')?.enabled, true)
+  })
+})

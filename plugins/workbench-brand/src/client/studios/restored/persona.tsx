@@ -24,6 +24,8 @@ import {
   useStudioHistory,
   type StudioHistoryEntry,
 } from './shared/history.tsx'
+import { StudioAssetMenu } from './shared/StudioAssetMenu.tsx'
+import { StudioModalOverlay, StudioToastStack } from './shared/StudioToast.tsx'
 import { studioBinding, submitStudioAction } from '../studio-action.ts'
 import {
   StudioMemoryError,
@@ -4464,12 +4466,22 @@ export function RestoredPersonaStudio(props: StudioPageProps) {
               onClick={() => setInjectOn((value) => !value)}
             >
               <span className="persona-inject__label">
-                {injectOn ? `附带本页人设草稿${refLabel ? `：${refLabel}` : ''}` : '不附带人设草稿'}
+                {injectOn ? `附带草稿${refLabel ? `：${refLabel}` : ''}` : '不附带草稿'}
               </span>
               <span className="persona-inject__switch" aria-hidden="true">
                 <span className="persona-inject__knob" />
               </span>
             </RestoredTopbarBind>
+            <StudioAssetMenu
+              knowledgeDoc={knowledgeDoc}
+              knowledgeMessage={knowledgeMessage}
+              onArchiveCreate={() => openArchiveDialog('create')}
+              onArchiveUpdate={knowledgeDoc ? () => openArchiveDialog('update') : undefined}
+              memory={{
+                receipt: memoryReceipt ? { proposalId: memoryReceipt.proposalId, status: memoryReceipt.status } : null,
+                onOpen: openMemoryPanel,
+              }}
+            />
             <RestoredTopbarButton
               className="persona-btn persona-btn--outline persona-btn--sm"
               disabled={savingVersion || history.status !== 'ready'}
@@ -4480,7 +4492,7 @@ export function RestoredPersonaStudio(props: StudioPageProps) {
               }
               onClick={() => void saveCurrentVersion()}
             >
-              {savingVersion ? '正在保存…' : '保存为创作草稿'}
+              {savingVersion ? '保存中…' : '保存草稿'}
             </RestoredTopbarButton>
             <RestoredTopbarButton
               className="persona-btn persona-btn--outline persona-btn--sm"
@@ -4488,369 +4500,178 @@ export function RestoredPersonaStudio(props: StudioPageProps) {
               disabled={phase === 'select'}
               aria-pressed={previewCollapsed}
             >
-              {previewCollapsed ? '展开人设卡' : '收起人设卡'}
+              {previewCollapsed ? '展开预览' : '收起预览'}
             </RestoredTopbarButton>
             <RestoredTopbarButton
               className="persona-btn persona-btn--outline persona-btn--sm"
               onClick={createNewDraft}
             >
               <IconPlus size={14} />
-              <span>新建人设</span>
+              <span>新建</span>
             </RestoredTopbarButton>
           </>
         }
       />
 
       <RestoredBody defaultWidth={1040} minWidth={640}>
-      {alert ? (
-        <div className="persona-notice persona-notice--error" role="alert">
-          <span>{alert}</span>
-          <button type="button" className="persona-notice__close" aria-label="关闭提示" onClick={() => setAlert('')}>
-            ×
-          </button>
-        </div>
-      ) : null}
-      {saveMessage ? (
-        <div
-          className={`persona-notice ${saveState === 'error' ? 'persona-notice--error' : 'persona-notice--info'}`}
-          role={saveState === 'error' ? 'alert' : 'status'}
-          data-persona-save-state={saveState === 'idle' ? 'saving' : saveState}
-        >
-          <span>{saveMessage}</span>
-          <button
-            type="button"
-            className="persona-notice__close"
-            aria-label="关闭保存提示"
-            onClick={() => {
+      <StudioToastStack
+        items={[
+          ...(alert ? [{
+            id: 'persona-alert',
+            tone: 'error' as const,
+            text: alert,
+            onClose: () => setAlert(''),
+          }] : []),
+          ...(saveMessage ? [{
+            id: 'persona-save',
+            tone: saveState === 'error' ? 'error' as const : 'info' as const,
+            text: saveMessage,
+            dataAttr: { 'data-persona-save-state': saveState === 'idle' ? 'saving' : saveState },
+            onClose: () => {
               setSaveMessage('')
               setSaveState('idle')
-            }}
-          >
-            ×
-          </button>
-        </div>
-      ) : null}
-      {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
-        <div className="persona-notice persona-notice--error" role="alert" data-persona-persist-error="">
-          <span>
-            草稿保存状态：{history.conflict
+            },
+          }] : []),
+          ...(memoryMessage ? [{
+            id: 'persona-memory-msg',
+            tone: 'info' as const,
+            text: memoryMessage,
+            dataAttr: { 'data-memory-message': '' },
+          }] : []),
+          ...(context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? [{
+            id: 'persona-persist-error',
+            tone: 'error' as const,
+            text: `草稿保存状态：${history.conflict
               ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请把当前修改保存为历史版本或重试读取。'
-              : history.error}
-          </span>
-          {history.status === 'error' ? (
-            <button
-              type="button"
-              className="persona-btn persona-btn--outline persona-btn--sm"
-              onClick={() => void history.reload()}
-            >
-              重试读取
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-      <section
-        aria-label="知识库归档"
-        data-knowledge-actions
-        style={{
-          marginBottom: 14,
-          padding: '12px 14px',
-          borderRadius: 14,
-          border: '1px solid var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.1))',
-          background: 'var(--dsw-alias-bg-layer-1, #ffffff)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 10,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <strong style={{ fontSize: 13 }}>知识库归档</strong>
-          {knowledgeDoc ? (
-            <>
-              <button
-                type="button"
-                className="persona-btn persona-btn--primary persona-btn--sm"
-                data-knowledge-action="update"
-                onClick={() => openArchiveDialog('update')}
-              >
-                更新知识库原件
-              </button>
-              <button
-                type="button"
-                className="persona-btn persona-btn--outline persona-btn--sm"
-                data-knowledge-action="create-new"
-                onClick={() => openArchiveDialog('create')}
-              >
-                另存为新的知识库文档…
-              </button>
-            </>
+              : history.error}`,
+            dataAttr: { 'data-persona-persist-error': '' },
+            ...(history.status === 'error' ? {
+              actionLabel: '重试读取',
+              onAction: () => void history.reload(),
+            } : {}),
+          }] : []),
+        ]}
+      />
+      {archiveOpen ? (
+        <StudioModalOverlay
+          label={archiveMode === 'update' ? '更新知识库原件确认' : '保存到知识库确认'}
+          dataAttr={{ 'data-knowledge-dialog': archiveMode }}
+          onClose={cancelArchiveDialog}
+        >
+          <h3 style={{ margin: 0, fontSize: 15 }}>
+            {archiveMode === 'update' ? '更新知识库原件' : '保存到知识库'}
+          </h3>
+          {archiveMode === 'update' && knowledgeDoc ? (
+            <div style={{ fontSize: 12.5, lineHeight: 1.6 }}>
+              <p style={{ margin: 0 }}>将使用已保存的已验证回执更新同一原件，不会静默覆盖：</p>
+              <p style={{ margin: '4px 0 0' }}>位置：<code>{knowledgeDoc.rel}</code></p>
+              <p style={{ margin: '2px 0 0' }}>
+                expectedHash：<code title={knowledgeDoc.hash}>{knowledgeDoc.hash.slice(0, 16)}…</code>
+                {' '}· 修订 {knowledgeDoc.revision} · 知识库 {knowledgeDoc.libraryId}
+              </p>
+              <p style={{ margin: '4px 0 0' }}>
+                若原件已被外部修改，服务会返回 HASH_CONFLICT 并保留当前表单。
+              </p>
+            </div>
           ) : (
-            <button
-              type="button"
-              className="persona-btn persona-btn--outline persona-btn--sm"
-              data-knowledge-action="create"
-              onClick={() => openArchiveDialog('create')}
-            >
-              保存到知识库…
-            </button>
-          )}
-          <span style={{ fontSize: 12, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
-            仅在你确认后写入当前空间知识库；与「保存为创作草稿」不同，不调用模型。
-          </span>
-        </div>
-        {knowledgeDoc ? (
-          <section
-            aria-label="知识库回执"
-            data-knowledge-receipt="verified"
-            style={{
-              padding: '8px 10px',
-              borderRadius: 10,
-              border: '1px solid var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.08))',
-              fontSize: 12,
-              lineHeight: 1.6,
-            }}
-          >
-            <strong>已验证知识库原件</strong>
-            <dl style={{ margin: '4px 0 0', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '2px 10px' }}>
-              <dt>位置</dt>
-              <dd style={{ margin: 0 }} data-knowledge-rel>{knowledgeDoc.rel}</dd>
-              <dt>哈希</dt>
-              <dd style={{ margin: 0 }} data-knowledge-hash title={knowledgeDoc.hash}>{knowledgeDoc.hash.slice(0, 12)}…</dd>
-              <dt>修订</dt>
-              <dd style={{ margin: 0 }} data-knowledge-revision>修订 {knowledgeDoc.revision}</dd>
-              <dt>知识库</dt>
-              <dd style={{ margin: 0 }} data-knowledge-library>{knowledgeDoc.libraryId}</dd>
-            </dl>
-          </section>
-        ) : (
-          <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
-            尚未保存到知识库；当前只在本页创作草稿与历史中。知识库归档不会自动发生，也不会写入 MyBrain 或长期记忆。
-          </p>
-        )}
-        {knowledgeMessage ? (
-          <p
-            role="status"
-            aria-live="polite"
-            data-knowledge-message="ok"
-            style={{ margin: 0, fontSize: 12.5, lineHeight: 1.6, color: 'var(--dsw-alias-label-secondary, #52525b)' }}
-          >
-            {knowledgeMessage}
-          </p>
-        ) : null}
-        {archiveOpen ? (
-          <section
-            role="dialog"
-            aria-label={archiveMode === 'update' ? '更新知识库原件确认' : '保存到知识库确认'}
-            data-knowledge-dialog={archiveMode}
-            style={{
-              padding: '12px',
-              borderRadius: 12,
-              border: '1px solid var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.12))',
-              background: 'var(--dsw-alias-bg-layer-2, rgba(248, 250, 252, 0.6))',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-            }}
-          >
-            <h3 style={{ margin: 0, fontSize: 14 }}>
-              {archiveMode === 'update' ? '更新知识库原件' : '保存到知识库'}
-            </h3>
-            {archiveMode === 'update' && knowledgeDoc ? (
-              <div style={{ fontSize: 12.5, lineHeight: 1.6 }}>
-                <p style={{ margin: 0 }}>将使用已保存的已验证回执更新同一原件，不会静默覆盖：</p>
-                <p style={{ margin: '4px 0 0' }}>位置：<code>{knowledgeDoc.rel}</code></p>
-                <p style={{ margin: '2px 0 0' }}>
-                  expectedHash：<code title={knowledgeDoc.hash}>{knowledgeDoc.hash.slice(0, 16)}…</code>
-                  {' '}· 修订 {knowledgeDoc.revision} · 知识库 {knowledgeDoc.libraryId}
-                </p>
-                <p style={{ margin: '4px 0 0' }}>
-                  若原件已被外部修改，服务会返回 HASH_CONFLICT 并保留当前表单。
+            <>
+              <div>
+                <label htmlFor={`${uid}-knowledge-dir`} style={{ display: 'block', fontSize: 12.5, marginBottom: 4 }}>
+                  目标目录（相对当前空间知识库）
+                </label>
+                <input
+                  id={`${uid}-knowledge-dir`}
+                  type="text"
+                  className="persona-input"
+                  data-knowledge-dir
+                  aria-label="知识库目标目录"
+                  value={archiveDir}
+                  placeholder="01-关于我/01-个人档案"
+                  onChange={(event) => setArchiveDir(event.currentTarget.value)}
+                />
+                <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
+                  推荐：01-关于我/01-个人档案；可改成你确认的目标目录。
                 </p>
               </div>
-            ) : (
-              <>
-                <div>
-                  <label htmlFor={`${uid}-knowledge-dir`} style={{ display: 'block', fontSize: 12.5, marginBottom: 4 }}>
-                    目标目录（相对当前空间知识库）
-                  </label>
-                  <input
-                    id={`${uid}-knowledge-dir`}
-                    type="text"
-                    className="persona-input"
-                    data-knowledge-dir
-                    aria-label="知识库目标目录"
-                    value={archiveDir}
-                    placeholder="01-关于我/01-个人档案"
-                    onChange={(event) => setArchiveDir(event.currentTarget.value)}
-                  />
-                  <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
-                    推荐：01-关于我/01-个人档案；可改成你确认的目标目录。
-                  </p>
-                </div>
-                <div>
-                  <label htmlFor={`${uid}-knowledge-name`} style={{ display: 'block', fontSize: 12.5, marginBottom: 4 }}>
-                    文件名
-                  </label>
-                  <input
-                    id={`${uid}-knowledge-name`}
-                    type="text"
-                    className="persona-input"
-                    data-knowledge-name
-                    aria-label="知识库文件名"
-                    value={archiveName}
-                    placeholder="人设账号卡草稿.md"
-                    onChange={(event) => setArchiveName(event.currentTarget.value)}
-                  />
-                </div>
-              </>
-            )}
-            <div>
-              <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 4 }}>内容预览</div>
-              <pre
-                data-knowledge-preview
-                style={{
-                  margin: 0,
-                  maxHeight: 180,
-                  overflow: 'auto',
-                  whiteSpace: 'pre-wrap',
-                  fontSize: 12,
-                  lineHeight: 1.55,
-                  padding: 10,
-                  borderRadius: 8,
-                  background: 'var(--dsw-alias-bg-layer-1, #ffffff)',
-                  border: '1px solid var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.08))',
-                }}
-              >
-                {archiveContent}
-              </pre>
-            </div>
-            <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
-              确认后才会调用当前空间知识库写入并回读验证；不调用模型，不自动写入 MyBrain 或长期记忆。
-            </p>
-            {knowledgeError ? (
-              <p role="alert" data-knowledge-error style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: '#b42318' }}>
-                {knowledgeError}
-              </p>
-            ) : null}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="persona-btn persona-btn--outline persona-btn--sm"
-                data-knowledge-cancel
-                disabled={archiveBusy}
-                onClick={cancelArchiveDialog}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="persona-btn persona-btn--primary persona-btn--sm"
-                data-knowledge-confirm
-                disabled={archiveBusy}
-                onClick={() => void confirmPersonaArchive()}
-              >
-                {archiveBusy
-                  ? '正在保存到知识库…'
-                  : archiveMode === 'update'
-                    ? '确认更新知识库原件'
-                    : '确认保存到知识库'}
-              </button>
-            </div>
-          </section>
-        ) : null}
-      </section>
-      <section
-        aria-label="MyBrain 记忆提案"
-        data-memory-proposal-section
-        style={{
-          marginBottom: 14,
-          padding: '12px 14px',
-          borderRadius: 14,
-          border: '1px dashed var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.16))',
-          background: 'var(--dsw-alias-bg-layer-1, #ffffff)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 10,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <strong style={{ fontSize: 13 }}>MyBrain 记忆提案</strong>
-          <button
-            type="button"
-            className="persona-btn persona-btn--outline persona-btn--sm"
-            data-memory-open
-            onClick={openMemoryPanel}
-          >
-            生成记忆提案（待本人确认）…
-          </button>
-          <span style={{ fontSize: 12, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
-            只创建待本人确认的提案；不会自动审核、写入正式记忆或注入，独立于知识库归档与创作草稿保存。
-          </span>
-        </div>
-        {memoryReceipt ? (
-          <section
-            aria-label="最近一次记忆提案回执"
-            data-memory-proposal-receipt={memoryReceipt.status}
-            style={{
-              padding: '8px 10px',
-              borderRadius: 10,
-              border: '1px solid var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.08))',
-              fontSize: 12,
-              lineHeight: 1.6,
-            }}
-          >
-            <strong>
-              {memoryReceipt.status === 'pending'
-                ? '待本人确认，尚未写入正式记忆'
-                : `服务端返回提案状态：${memoryReceipt.status}`}
-            </strong>
-            <dl style={{ margin: '4px 0 0', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '2px 10px' }}>
-              <dt>提案 ID</dt>
-              <dd style={{ margin: 0 }} data-memory-proposal-id>{memoryReceipt.proposalId}</dd>
-              <dt>状态</dt>
-              <dd style={{ margin: 0 }}>
-                <span data-memory-proposal-status>{memoryReceipt.status}</span>
-                {memoryReceipt.status === 'pending'
-                  ? '（待本人确认，尚未写入正式记忆）'
-                  : '（本页未调用审核；请到记忆页核对）'}
-              </dd>
-              <dt>标题</dt>
-              <dd style={{ margin: 0 }} data-memory-proposal-title>{memoryReceipt.title}</dd>
-              <dt>绑定人设实体</dt>
-              <dd style={{ margin: 0 }}>
-                {memoryReceipt.entityName || '（未知名称）'}
-                {memoryReceipt.entityId ? `（${memoryReceipt.entityId}）` : ''}
-              </dd>
-              {memoryReceipt.createdAt ? (
-                <>
-                  <dt>提交时间</dt>
-                  <dd style={{ margin: 0 }}>{memoryReceipt.createdAt}</dd>
-                </>
-              ) : null}
-            </dl>
-            <p style={{ margin: '6px 0 0', color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
-              这是最近一次提交回执，不代表已批准、已生效或已注入；实际审核结果以记忆页为准，本页不会自动审核或注入。
-            </p>
-          </section>
-        ) : (
+              <div>
+                <label htmlFor={`${uid}-knowledge-name`} style={{ display: 'block', fontSize: 12.5, marginBottom: 4 }}>
+                  文件名
+                </label>
+                <input
+                  id={`${uid}-knowledge-name`}
+                  type="text"
+                  className="persona-input"
+                  data-knowledge-name
+                  aria-label="知识库文件名"
+                  value={archiveName}
+                  placeholder="人设账号卡草稿.md"
+                  onChange={(event) => setArchiveName(event.currentTarget.value)}
+                />
+              </div>
+            </>
+          )}
+          <div>
+            <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 4 }}>内容预览</div>
+            <pre
+              data-knowledge-preview
+              style={{
+                margin: 0,
+                maxHeight: 200,
+                overflow: 'auto',
+                whiteSpace: 'pre-wrap',
+                fontSize: 12,
+                lineHeight: 1.55,
+                padding: 10,
+                borderRadius: 8,
+                background: 'var(--dsw-alias-bg-layer-1, #ffffff)',
+                border: '1px solid var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.08))',
+              }}
+            >
+              {archiveContent}
+            </pre>
+          </div>
           <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
-            尚未提交记忆提案。需要逐步确认：读取记忆库 → 选择或显式创建人设实体 → 确认提交；不会自动写入正式记忆。
+            确认后才会调用当前空间知识库写入并回读验证；不调用模型，不自动写入 MyBrain 或长期记忆。
           </p>
-        )}
-        {memoryMessage ? (
-          <p
-            role="status"
-            aria-live="polite"
-            data-memory-message
-            style={{ margin: 0, fontSize: 12.5, lineHeight: 1.6, color: 'var(--dsw-alias-label-secondary, #52525b)' }}
-          >
-            {memoryMessage}
-          </p>
-        ) : null}
-        {memoryPanelOpen ? (
+          {knowledgeError ? (
+            <p role="alert" data-knowledge-error style={{ margin: 0, fontSize: 12.5, lineHeight: 1.5, color: '#b42318' }}>
+              {knowledgeError}
+            </p>
+          ) : null}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="persona-btn persona-btn--outline persona-btn--sm"
+              data-knowledge-cancel
+              disabled={archiveBusy}
+              onClick={cancelArchiveDialog}
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              className="persona-btn persona-btn--primary persona-btn--sm"
+              data-knowledge-confirm
+              disabled={archiveBusy}
+              onClick={() => void confirmPersonaArchive()}
+            >
+              {archiveBusy
+                ? '正在保存到知识库…'
+                : archiveMode === 'update'
+                  ? '确认更新知识库原件'
+                  : '确认保存到知识库'}
+            </button>
+          </div>
+        </StudioModalOverlay>
+      ) : null}
+      {memoryPanelOpen ? (
+        <StudioModalOverlay
+          label="生成记忆提案（待本人确认）"
+          dataAttr={{ 'data-memory-panel': '' }}
+          onClose={closeMemoryPanel}
+        >
           <section
-            role="dialog"
             aria-label="生成记忆提案（待本人确认）"
-            data-memory-panel
             style={{
               padding: '12px',
               borderRadius: 12,
@@ -5040,8 +4861,8 @@ export function RestoredPersonaStudio(props: StudioPageProps) {
               </div>
             </div>
           </section>
-        ) : null}
-      </section>
+        </StudioModalOverlay>
+      ) : null}
 
       {pageView === 'work' ? (
         <>

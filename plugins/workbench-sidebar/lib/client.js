@@ -2718,6 +2718,7 @@ function SidebarRoot({
   animating = false,
   toggleSidebar,
   selectPanel,
+  openNativeSettings,
   openPluginsPanel,
   setThemePreference,
   openSplitChat,
@@ -2826,14 +2827,22 @@ function SidebarRoot({
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [viewMenuOpen, settingsMenuOpen, splitMenuOpen, spaceMenuOpen, searchOpen]);
-  const openNativeSettings = (0, import_react4.useCallback)(() => {
-    const trigger = document.querySelector(".no996-l4-sidebar__settingsSlot button");
-    if (trigger) {
-      trigger.click();
+  const handleOpenNativeSettings = (0, import_react4.useCallback)(() => {
+    if (openNativeSettings) {
+      openNativeSettings();
       return;
     }
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: ",", ctrlKey: true, bubbles: true }));
-  }, []);
+    const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform);
+    window.dispatchEvent(new KeyboardEvent("keydown", {
+      key: ",",
+      code: "Comma",
+      ctrlKey: !isMac,
+      metaKey: isMac,
+      altKey: true,
+      bubbles: true,
+      cancelable: true
+    }));
+  }, [openNativeSettings]);
   (0, import_react4.useEffect)(() => {
     writeSidebarLayout(layout);
   }, [layout]);
@@ -3554,7 +3563,7 @@ function SidebarRoot({
                       className: "no996-l4-topbar__menuItem",
                       onClick: () => {
                         setSettingsMenuOpen(false);
-                        openNativeSettings();
+                        handleOpenNativeSettings();
                       },
                       children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6253\u5F00\u5B8C\u6574\u8BBE\u7F6E" })
                     }
@@ -3626,7 +3635,18 @@ function apply(ctx) {
   }, "no996-workbench-sidebar: stylesheet");
   const panels = (0, import_dsh_client_store.createSnapshotStore)([]);
   const installedBundles = (0, import_dsh_client_store.createSnapshotStore)([]);
-  const colorScheme = (0, import_dsh_client_store.createSnapshotStore)(ctx.theme.getTheme().active.colorScheme);
+  const initialScheme = ctx.theme.getTheme().active.colorScheme === "dark" ? "dark" : "light";
+  const colorScheme = (0, import_dsh_client_store.createSnapshotStore)(initialScheme);
+  let explicitScheme = null;
+  const applyDomScheme = (scheme) => {
+    if (typeof document === "undefined") return;
+    const isDark = scheme === "dark";
+    document.documentElement.classList.toggle("dark", isDark);
+    if (document.body) {
+      document.body.toggleAttribute("data-ds-dark-theme", isDark);
+    }
+  };
+  applyDomScheme(initialScheme);
   const SYSTEM_BUNDLE_PREFIXES = ["@deepseek-ai/", "no996-workbench-", "@no996/workbench-"];
   const BUNDLE_LABELS = /* @__PURE__ */ new Map([
     ["dsh-codex-subscription", "Codex \u8BA2\u9605"],
@@ -3668,8 +3688,16 @@ function apply(ctx) {
     }
   };
   ctx.effect(() => {
+    applyDomScheme(colorScheme.getSnapshot());
     const off = ctx.on("theme/change", (snapshot) => {
-      colorScheme.set(snapshot.active.colorScheme);
+      const nextScheme = snapshot?.active?.colorScheme === "dark" ? "dark" : "light";
+      if (explicitScheme && nextScheme !== explicitScheme) {
+        applyDomScheme(explicitScheme);
+        return;
+      }
+      explicitScheme = null;
+      colorScheme.set(nextScheme);
+      applyDomScheme(nextScheme);
     });
     return () => {
       if (typeof off === "function") off();
@@ -3827,11 +3855,54 @@ function apply(ctx) {
     }
     openSplitChat("sidebar");
   };
+  const openNativeSettings = () => {
+    const entry = ctx.shortcuts?.catalog?.getSnapshot?.()?.find((row) => row?.id === "settings.open");
+    const binding = entry?.binding;
+    const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform);
+    const code = typeof binding?.code === "string" && binding.code.length > 0 ? binding.code : "Comma";
+    const modifiers = Array.isArray(binding?.modifiers) ? binding.modifiers : [isMac ? "meta" : "control", "alt"];
+    const dispatch = () => {
+      if (typeof window === "undefined" || typeof document === "undefined") return;
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active !== document.body) {
+        active.blur();
+      }
+      window.dispatchEvent(new KeyboardEvent("keydown", {
+        key: code === "Comma" ? "," : code,
+        code,
+        ctrlKey: modifiers.includes("control"),
+        altKey: modifiers.includes("alt"),
+        shiftKey: modifiers.includes("shift"),
+        metaKey: modifiers.includes("meta"),
+        bubbles: true,
+        cancelable: true
+      }));
+      window.setTimeout(() => {
+        if (document.querySelector('[role="dialog"]')) return;
+        const directTrigger = document.querySelector('.no996-l4-sidebar__settingsSlot button[aria-haspopup="dialog"]');
+        directTrigger?.click();
+      }, 60);
+    };
+    if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(() => dispatch());
+    } else {
+      setTimeout(dispatch, 0);
+    }
+  };
   const injectProps = () => ({
     startSession: (workspaceId) => ctx.get("uiWorkspace")?.startSession?.(workspaceId),
     toggleSidebar: () => ctx.layout.toggleSidebar(),
     selectPanel: (id) => ctx.layout.selectPanel(id),
-    setThemePreference: (mode) => ctx.theme.setTheme(mode),
+    openNativeSettings,
+    setThemePreference: (mode) => {
+      explicitScheme = mode;
+      colorScheme.set(mode);
+      applyDomScheme(mode);
+      try {
+        ctx.theme.setTheme(mode);
+      } catch {
+      }
+    },
     openSplitChat,
     toggleSplitChat,
     createAndOpenSplitChat,

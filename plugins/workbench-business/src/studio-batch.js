@@ -1138,9 +1138,19 @@ export function createStudioBatchHandler(ctx, options = {}) {
         validation: 'passed',
         adoption: 'candidate',
       }
+      const runtimeState = analysis.ok
+        ? 'completed'
+        : base.task?.status === 'in_progress'
+          ? 'task_active'
+          : base.task?.status === 'pending'
+            ? 'task_pending'
+            : base.task?.status === 'completed'
+              ? 'completed'
+              : 'unknown'
       rows.push({
         ...base,
         status: 'candidate',
+        runtimeState,
         validation: 'passed',
         seq: analysis.seq,
         turn: analysis.turn,

@@ -30,6 +30,7 @@ import {
   shortDuty,
   type RoleCategory,
 } from './boardEntries.ts'
+import { resolveRuntimeStatus } from './runtimeStatus.ts'
 
 export interface BoardCanvasProps {
   template: Stage3Template | null
@@ -56,9 +57,9 @@ const MIN_ZOOM = 0.32
 const MAX_ZOOM = 2.2
 
 function paddingFor(width: number): BoardPadding {
-  if (width < 560) return { top: 62, right: 12, bottom: 116, left: 12 }
-  if (width < 900) return { top: 64, right: 18, bottom: 100, left: 18 }
-  return { top: 68, right: 26, bottom: 96, left: 26 }
+  if (width < 560) return { top: 62, right: 16, bottom: 128, left: 16 }
+  if (width < 900) return { top: 64, right: 20, bottom: 136, left: 20 }
+  return { top: 68, right: 28, bottom: 148, left: 28 }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -534,8 +535,14 @@ export function BoardCanvas({
           const member = boundMembers?.[role.id]
           const selected = selectedRoleId === role.id
           const entries = nodeEntries(role, member)
+          const memberTasks = member ? tasks.filter((t) => t.ownerId === member.id) : []
           const activeTasks = member ? taskCountByMember.get(member.id) ?? 0 : 0
-          const working = activeTasks > 0 || Boolean(member && runningSessionIds?.includes(member.id))
+          const runtime = resolveRuntimeStatus({
+            sessionId: member?.id,
+            runningSessionIds,
+            tasks: memberTasks,
+          })
+          const working = runtime.isModelRunning || activeTasks > 0
           const style: CSSProperties = { left: rect.x, top: rect.y, width: rect.w, height: rect.h }
           return (
             <div
@@ -546,13 +553,14 @@ export function BoardCanvas({
               data-stage3-selected={selected ? 'true' : 'false'}
               data-stage3-node-column={layout.columns.findIndex((column) => column.includes(role.id))}
               data-stage3-member={member?.id ?? ''}
+              data-stage3-runtime-state={runtime.kind}
               data-stage3-working={working ? 'true' : undefined}
             >
               <div
                 className={`no996-s3-node${selected ? ' is-selected' : ''}${member ? ' has-member' : ''}`}
-                title={`${role.name} · ${member ? `已绑定成员 ${member.label || member.name || ''} · ` : ''}双击直接对话`}
+                title={`${role.name} · ${runtime.label}${member ? ` · 已绑定成员 ${member.label || member.name || ''}` : ''} · 双击直接对话`}
               >
-                {working && (
+                {runtime.isModelRunning && (
                   <svg className="no996-s3-node__flow" aria-hidden="true" focusable="false">
                     <rect x="1" y="1" width={rect.w - 2} height={rect.h - 2} rx="12" pathLength="100" />
                   </svg>

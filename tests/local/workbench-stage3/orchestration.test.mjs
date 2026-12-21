@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  applyDemoDirective,
   createDemoState,
   decideDemoReview,
   projectDemoSnapshot,
@@ -90,4 +91,19 @@ test('buildLiveOrchestrationSnapshot maps real tasks and openfilm node cleanly',
   const videoAgent = snapshot.agents.find((a) => a.roleId === 'video')
   assert.equal(videoAgent?.panelId, 'no996-openfilm')
   assert.equal(videoAgent?.status, 'running')
+})
+
+test('applyDemoDirective injects user directive and restarts demo at stage 0', () => {
+  let state = createDemoState(DEMO_SCENARIO_CAMPAIGN)
+  state = stepDemoForward(state, true)
+  state = stepDemoForward(state, true)
+  assert.equal(state.stageIndex, 2)
+
+  const updated = applyDemoDirective(state, '为秋季新品策划全渠道首发方案')
+  assert.equal(updated.stageIndex, 0)
+  const snap = projectDemoSnapshot(updated)
+  assert.ok(snap.scenarioSubtitle.includes('为秋季新品策划全渠道首发方案'))
+  assert.equal(snap.groupMessages[0]?.senderName, '老板')
+  assert.equal(snap.groupMessages[0]?.text, '为秋季新品策划全渠道首发方案')
+  assert.ok(snap.events.some((ev) => ev.label.includes('为秋季新品策划全渠道首发方案')))
 })

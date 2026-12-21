@@ -15,6 +15,7 @@ import type { NativeChatDockHandle } from './chat/index.ts'
 import type { StudioExecutionAdapter, StudioReference, StudioStorage } from './studios/types.ts'
 import { createStudioKnowledgeClient, type StudioKnowledgeClient } from './studio-knowledge.ts'
 import { StudioKnowledgePicker } from './studio-knowledge-picker.tsx'
+import { StudioTopbarExtrasProvider } from './studios/restored/shared/StudioTopbarExtras.tsx'
 import { guardStudioExecutionWithKnowledge } from './studio-knowledge-guard.ts'
 import {
   getKnowledgeSessionBuckets,
@@ -199,25 +200,36 @@ export function StudioPanel({
     studioStorage: storage,
   }), [spaceId, storage, executionAdapter, knowledgeBuckets])
 
+  const topbarExtras = (
+    <StudioKnowledgePicker
+      key={knowledgeKey}
+      client={resolvedKnowledgeClient}
+      onApply={handleKnowledgeApply}
+      onClearLoaded={handleKnowledgeClear}
+      loadedCount={knowledgeLoadedCount}
+      compact
+    />
+  )
+
   return (
     <div className="no996-studio-host" data-no996-studio-host="" data-studio-current-page={pageId ?? 'directory'}>
-      <StudioKnowledgePicker
-        key={knowledgeKey}
-        client={resolvedKnowledgeClient}
-        onApply={handleKnowledgeApply}
-        onClearLoaded={handleKnowledgeClear}
-        loadedCount={knowledgeLoadedCount}
-      />
-      {pageId ? (
-        <StudioRunStatusBar
-          key={`${storage.id}:${spaceId ?? ''}:${pageId ?? ''}`}
-          bridge={bridge}
-          storage={storage}
-          pageId={pageId}
-          projectId={null}
-        />
+      {!pageId ? (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '10px 18px 0' }}>
+          {topbarExtras}
+        </div>
       ) : null}
-      <StudioHost pageId={pageId} context={context} actions={actions} />
+      <StudioTopbarExtrasProvider extras={pageId ? topbarExtras : null}>
+        {pageId ? (
+          <StudioRunStatusBar
+            key={`${storage.id}:${spaceId ?? ''}:${pageId ?? ''}`}
+            bridge={bridge}
+            storage={storage}
+            pageId={pageId}
+            projectId={null}
+          />
+        ) : null}
+        <StudioHost pageId={pageId} context={context} actions={actions} />
+      </StudioTopbarExtrasProvider>
     </div>
   )
 }

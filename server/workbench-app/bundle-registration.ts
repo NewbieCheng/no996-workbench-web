@@ -160,10 +160,16 @@ export function inspectProfileBundle(profileDir: string, entry: ManagedBundleEnt
     if (existsSync(manifestPath)) {
       linkTarget = realpathSync(moduleDir)
       const installedManifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
-      const expected = realpathSync(entry.pluginDir)
-      linkValid = samePath(linkTarget, expected)
-        && isRecord(installedManifest)
-        && installedManifest.name === entry.packageName
+      const nameMatches = isRecord(installedManifest) && installedManifest.name === entry.packageName
+      // Respect user-installed npm registry versions (e.g. dsh-codex-subscription 3.5.1)
+      // instead of downgrading or overwriting them with a local link spec.
+      const isLocalSpec = dependencySpec !== null && /^(link|file):/i.test(dependencySpec)
+      if (!isLocalSpec && dependencySpec !== null) {
+        linkValid = nameMatches
+      } else {
+        const expected = realpathSync(entry.pluginDir)
+        linkValid = samePath(linkTarget, expected) && nameMatches
+      }
     }
   } catch {
     linkValid = false

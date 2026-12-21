@@ -24,7 +24,7 @@
 
 **旧派发不可用**：未注入 `submitTurn`，`POST team/send` 返回 `503 RUNTIME_FAILED`，不写消息；`POST team/plan/confirm` 返回 `503 STORAGE_UNAVAILABLE`，保留草案、不写回执。
 
-**[原生团队初始化](src/initialize-team.js)**：`POST stage3/initialize` 传 `sessionId`、`architecture`（`quick`、`parallel` 或 `delivery`）、`instruction`，可选 `quickKind`（`text` 或 `image`）。要求空白 `no996-team-lead` 根会话、已启用团队并选定模型，检查深度与容量。依赖 `sessionController`、`agentTeams` 和支持续聊的 `spawn`。非法参数 400，非主管或子会话 403，重复、并发或启动不明 409，缺服务 503。此接口自身返回 `{ ok: true, data }` 或 `{ ok: false, error: { message } }`。成员和任务 ID 只证明启动；状态不明先核对[官方工作群](../../docs/native-team.md)，不自动重试。
+**[原生团队初始化](src/initialize-team.js)**：`POST stage3/initialize` 传 `sessionId`、`architecture`（`quick`、`parallel`、`delivery` 或 `multimedia`）、`instruction`，可选 `quickKind`（`text` 或 `image`）。要求空白 `no996-team-lead` 根会话、已启用团队并选定模型，检查深度与容量。依赖 `sessionController`、`agentTeams` 和支持续聊的 `spawn`。非法参数 400，非主管或子会话 403，重复、并发或启动不明 409，缺服务 503。此接口自身返回 `{ ok: true, data }` 或 `{ ok: false, error: { message } }`。成员和任务 ID 只证明启动；状态不明先核对[开发总指南](../../docs/DEVELOPER-GUIDE.md)，不自动重试。
 
 ## 构建、验证与回退
 

@@ -42,6 +42,44 @@ interface ProjectionView {
   members: NativeMember[]
 }
 
+const ACTIVE_CAPABILITY_PRESETS = [
+  {
+    id: 'no996-team-lead',
+    name: '团队主管',
+    role: '编排与派工',
+    summary: '创建共享任务板、分派子成员并汇总最终交付。',
+    badge: '主控',
+  },
+  {
+    id: 'no996-text',
+    name: '文本创作',
+    role: '文案 / 标题 / 脚本',
+    summary: '执行 37 个创作工坊文本 Skill 并输出结构化候选稿。',
+    badge: '文本',
+  },
+  {
+    id: 'no996-image',
+    name: '视觉生图',
+    role: 'Codex 生图与修图',
+    summary: '通过 dsh-codex-subscription 调用 codex_image_generate 出图并核验附件回执。',
+    badge: '生图',
+  },
+  {
+    id: 'no996-review',
+    name: '独立审核',
+    role: '合规与验收复核',
+    summary: '对文案、脚本与交付物执行独立事实核查与风险退回。',
+    badge: '审核',
+  },
+  {
+    id: 'openfilm-video-editing',
+    name: '视频剪辑',
+    role: '视频创作台联动',
+    summary: '来自 @newbiecheng/dsh-no996-editor 预设，联动「视频创作台」面板制作成片。',
+    badge: '视频',
+  },
+] as const
+
 /**
  * Additive, read-only "智能体" panel. Reuses the stage-3 same-origin APIs and
  * official Agent Teams projections; never creates a team, member, task, or
@@ -264,49 +302,26 @@ export function AgentsPanel({ openWorkbench, openConversation, sessions, uiWorks
             )}
           </section>
 
-          <section className="no996-side-card" aria-labelledby="no996-side-templates-title" data-no996-side-templates={templates.length}>
+          <section className="no996-side-card" aria-labelledby="no996-side-templates-title" data-no996-side-templates={ACTIVE_CAPABILITY_PRESETS.length}>
             <div className="no996-side-cardHead">
-              <h2 id="no996-side-templates-title" className="no996-side-cardTitle">组织模板与岗位预设</h2>
-              <span className="no996-side-tag">只读模板</span>
+              <h2 id="no996-side-templates-title" className="no996-side-cardTitle">当前生效能力预设</h2>
+              <span className="no996-side-tag">5 项预设</span>
             </div>
-            {bootLoading && templates.length === 0 ? (
-              <p className="no996-side-muted">正在读取组织模板…</p>
-            ) : bootError ? (
-              <p className="no996-side-muted">暂时无法读取模板列表；重试后可在此查看各套模板的岗位预设。</p>
-            ) : templates.length === 0 ? (
-              <p className="no996-side-emptyText" data-no996-side-templates-empty="">当前空间没有返回组织模板。</p>
-            ) : (
-              <>
-                <p className="no996-side-cardText">
-                  共 {templates.length} 套组织模板、{roleTotal} 个岗位预设。这里只展示模板结构；真实成员、任务与审批由官方 Agent Teams 提供，三视图入口在首页。
-                </p>
-                <ul className="no996-side-list">
-                  {templates.map((template) => {
-                    const isAdopted = adopted?.adoptedTemplateId === template.id
-                    return (
-                      <li key={template.id} className="no996-side-item" data-no996-side-template={template.id} data-no996-side-template-adopted={isAdopted ? 'true' : 'false'}>
-                        <div className="no996-side-itemHead">
-                          <strong>{template.name}</strong>
-                          <span className="no996-side-tag no996-side-tag--quiet">{template.roles.length} 个岗位{isAdopted ? ' · 已采用' : ''}</span>
-                        </div>
-                        {template.tagline ? <p className="no996-side-itemText">{template.tagline}</p> : null}
-                        {template.roles.length > 0 ? (
-                          <ul className="no996-side-chips" aria-label={`${template.name} 的岗位预设`}>
-                            {template.roles.map((role) => (
-                              <li key={role.id} className="no996-side-chip" data-no996-side-role={role.id} data-no996-side-role-preset={role.presetId ?? ''}>
-                                {role.name}{role.lead ? ' · 牵头' : ''}{role.reviewer ? ' · 独立审核' : ''}
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="no996-side-muted">该模板未返回岗位列表。</p>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </>
-            )}
+            <p className="no996-side-cardText">
+              工作台已统一收口为 5 个原生能力预设；真实成员、任务与审批由官方 Agent Teams 提供，总控台三视图共享同一份状态。
+            </p>
+            <ul className="no996-side-list">
+              {ACTIVE_CAPABILITY_PRESETS.map((preset) => (
+                <li key={preset.id} className="no996-side-item" data-no996-side-preset={preset.id}>
+                  <div className="no996-side-itemHead">
+                    <strong>{preset.name}</strong>
+                    <span className="no996-side-tag no996-side-tag--quiet">{preset.badge} · {preset.role}</span>
+                  </div>
+                  <p className="no996-side-itemText">{preset.summary}</p>
+                  <code className="no996-side-code">{preset.id}</code>
+                </li>
+              ))}
+            </ul>
           </section>
         </div>
 
@@ -384,7 +399,7 @@ export function AgentsPanel({ openWorkbench, openConversation, sessions, uiWorks
                           : member.agentPreset
                             ? `未映射到当前岗位预设（${member.agentPreset}）`
                             : '官方投影未提供岗位预设标识（agentPreset 缺失）'
-                        return (
+                return (
                           <li key={member.id} className="no996-side-item no996-side-item--row" data-no996-side-member={member.id} data-no996-side-member-preset={member.agentPreset ?? ''}>
                             <div className="no996-side-itemGrow">
                               <strong>{memberDisplayName(member)}</strong>

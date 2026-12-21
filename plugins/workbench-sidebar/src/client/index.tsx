@@ -71,7 +71,19 @@ export function apply(ctx: any): void {
 
   const panels = createSnapshotStore<SidebarPanelEntry[]>([])
   const installedBundles = createSnapshotStore<Array<{ name: string; label: string; enabled: boolean }>>([])
-  const colorScheme = createSnapshotStore<'light' | 'dark'>(ctx.theme.getTheme().active.colorScheme)
+  const initialScheme: 'light' | 'dark' = ctx.theme.getTheme().active.colorScheme === 'dark' ? 'dark' : 'light'
+  const colorScheme = createSnapshotStore<'light' | 'dark'>(initialScheme)
+  let explicitScheme: 'light' | 'dark' | null = null
+
+  const applyDomScheme = (scheme: 'light' | 'dark'): void => {
+    if (typeof document === 'undefined') return
+    const isDark = scheme === 'dark'
+    document.documentElement.classList.toggle('dark', isDark)
+    if (document.body) {
+      document.body.toggleAttribute('data-ds-dark-theme', isDark)
+    }
+  }
+  applyDomScheme(initialScheme)
 
   const SYSTEM_BUNDLE_PREFIXES = ['@deepseek-ai/', 'no996-workbench-', '@no996/workbench-']
   const BUNDLE_LABELS = new Map<string, string>([
@@ -119,8 +131,17 @@ export function apply(ctx: any): void {
   }
 
   ctx.effect(() => {
+    applyDomScheme(colorScheme.getSnapshot())
     const off = ctx.on('theme/change', (snapshot: any) => {
-      colorScheme.set(snapshot.active.colorScheme)
+      const nextScheme: 'light' | 'dark' = snapshot?.active?.colorScheme === 'dark' ? 'dark' : 'light'
+      if (explicitScheme && nextScheme !== explicitScheme) {
+        // Ignore transient rollback during reconnect if user explicitly picked a scheme.
+        applyDomScheme(explicitScheme)
+        return
+      }
+      explicitScheme = null
+      colorScheme.set(nextScheme)
+      applyDomScheme(nextScheme)
     })
     return () => {
       if (typeof off === 'function') off()
@@ -298,11 +319,58 @@ export function apply(ctx: any): void {
     openSplitChat('sidebar')
   }
 
+  const openNativeSettings = (): void => {
+    const entry = ctx.shortcuts?.catalog?.getSnapshot?.()?.find((row: any) => row?.id === 'settings.open')
+    const binding = entry?.binding
+    const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
+    const code: string = typeof binding?.code === 'string' && binding.code.length > 0 ? binding.code : 'Comma'
+    const modifiers: string[] = Array.isArray(binding?.modifiers)
+      ? binding.modifiers
+      : [isMac ? 'meta' : 'control', 'alt']
+    const dispatch = (): void => {
+      if (typeof window === 'undefined' || typeof document === 'undefined') return
+      const active = document.activeElement
+      if (active instanceof HTMLElement && active !== document.body) {
+        active.blur()
+      }
+      window.dispatchEvent(new KeyboardEvent('keydown', {
+        key: code === 'Comma' ? ',' : code,
+        code,
+        ctrlKey: modifiers.includes('control'),
+        altKey: modifiers.includes('alt'),
+        shiftKey: modifiers.includes('shift'),
+        metaKey: modifiers.includes('meta'),
+        bubbles: true,
+        cancelable: true,
+      }))
+      window.setTimeout(() => {
+        if (document.querySelector('[role="dialog"]')) return
+        const directTrigger = document.querySelector<HTMLElement>('.no996-l4-sidebar__settingsSlot button[aria-haspopup="dialog"]')
+        directTrigger?.click()
+      }, 60)
+    }
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => dispatch())
+    } else {
+      setTimeout(dispatch, 0)
+    }
+  }
+
   const injectProps = () => ({
     startSession: (workspaceId?: string) => ctx.get('uiWorkspace')?.startSession?.(workspaceId),
     toggleSidebar: () => ctx.layout.toggleSidebar(),
     selectPanel: (id: string | null) => ctx.layout.selectPanel(id),
-    setThemePreference: (mode: 'light' | 'dark') => ctx.theme.setTheme(mode),
+    openNativeSettings,
+    setThemePreference: (mode: 'light' | 'dark') => {
+      explicitScheme = mode
+      colorScheme.set(mode)
+      applyDomScheme(mode)
+      try {
+        ctx.theme.setTheme(mode)
+      } catch {
+        // Keep DOM + snapshot updated even if host theme API rejects momentarily.
+      }
+    },
     openSplitChat,
     toggleSplitChat,
     createAndOpenSplitChat,

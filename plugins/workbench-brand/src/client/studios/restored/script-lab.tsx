@@ -41,6 +41,7 @@ import {
 import restoredCss from './shared/restored.css'
 import scriptLabCss from './script-lab.css'
 import { studioBinding, submitStudioAction } from '../studio-action.ts'
+import { StudioToastStack } from './shared/StudioToast.tsx'
 
 const RESTORED_PAGE_CSS = `${restoredCss}\n${scriptLabCss}`
 
@@ -3271,9 +3272,13 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
             onCompositionEnd={() => setComposing(false)}
           >
             {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
-              <p className="slr-note slr-note--warn" role="alert">
-                草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
-              </p>
+              <StudioToastStack
+                items={[{
+                  id: 'video-draft-error',
+                  tone: 'error',
+                  text: `草稿保存状态：${history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}`,
+                }]}
+              />
             ) : null}
             <ScriptInputForm
               mode="video"
@@ -3815,9 +3820,13 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
               onCompositionEnd={() => setComposing(false)}
             >
               {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
-                <p className="slr-note slr-note--warn" role="alert">
-                  草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
-                </p>
+                <StudioToastStack
+                  items={[{
+                    id: 'live-draft-error',
+                    tone: 'error',
+                    text: `草稿保存状态：${history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}`,
+                  }]}
+                />
               ) : null}
               <ScriptInputForm
                 mode="live"

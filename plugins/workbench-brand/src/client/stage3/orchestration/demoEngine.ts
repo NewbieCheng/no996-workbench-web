@@ -73,6 +73,50 @@ export function decideDemoReview(
   }
 }
 
+export function applyDemoDirective(
+  state: DemoEngineState,
+  directive: string,
+): DemoEngineState {
+  const text = directive.trim()
+  if (!text) return state
+  const { scenario } = state
+  const firstStage = scenario.stages[0]
+  if (!firstStage) return state
+  const shortLabel = text.length > 28 ? `${text.slice(0, 28)}…` : text
+  const directiveMessage = {
+    channelRoleId: 'all' as const,
+    senderRoleId: 'boss',
+    senderName: '老板',
+    senderDept: '指挥中枢',
+    kind: 'directive' as const,
+    text,
+  }
+  const restMessages = firstStage.messages.filter((m, idx) => !(idx === 0 && m.kind === 'directive'))
+  const directiveEvent = {
+    kind: 'dispatch' as const,
+    label: `老板下达指令：${shortLabel}`,
+    actorName: '老板',
+  }
+  const restEvents = firstStage.events.filter((e, idx) => !(idx === 0 && e.actorName === '老板'))
+  const updatedFirstStage = {
+    ...firstStage,
+    summary: `当前指令：${shortLabel}`,
+    messages: [directiveMessage, ...restMessages],
+    events: [directiveEvent, ...restEvents],
+  }
+  const updatedScenario: OrchestrationScenario = {
+    ...scenario,
+    subtitle: `当前指令：${shortLabel}`,
+    stages: [updatedFirstStage, ...scenario.stages.slice(1)],
+  }
+  return {
+    scenario: updatedScenario,
+    stageIndex: 0,
+    seq: state.seq + 1,
+    reviewDecisions: {},
+  }
+}
+
 function fakeClock(stageIdx: number, offset: number): string {
   const totalSec = 22 * 3600 + 38 * 60 + 10 + stageIdx * 45 + offset * 6
   const hh = String(Math.floor(totalSec / 3600) % 24).padStart(2, '0')

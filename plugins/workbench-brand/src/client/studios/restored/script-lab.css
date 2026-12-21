@@ -308,7 +308,8 @@ html.dark .no996-restored.slr-root--live {
   color: #047857;
 }
 
-.no996-restored.slr-root--live .slr-notice--ok,
+body[data-ds-dark-theme] .no996-restored.slr-root--live .slr-notice--ok,
+html.dark .no996-restored.slr-root--live .slr-notice--ok,
 body[data-ds-dark-theme] .no996-restored .slr-notice--ok,
 html.dark .no996-restored .slr-notice--ok {
   color: #5eead4;
@@ -322,7 +323,8 @@ html.dark .no996-restored .slr-notice--ok {
   color: #b45309;
 }
 
-.no996-restored.slr-root--live .slr-notice--warning,
+body[data-ds-dark-theme] .no996-restored.slr-root--live .slr-notice--warning,
+html.dark .no996-restored.slr-root--live .slr-notice--warning,
 body[data-ds-dark-theme] .no996-restored .slr-notice--warning,
 html.dark .no996-restored .slr-notice--warning {
   color: #ffd166;
@@ -336,7 +338,8 @@ html.dark .no996-restored .slr-notice--warning {
   color: #b91c1c;
 }
 
-.no996-restored.slr-root--live .slr-notice--error,
+body[data-ds-dark-theme] .no996-restored.slr-root--live .slr-notice--error,
+html.dark .no996-restored.slr-root--live .slr-notice--error,
 body[data-ds-dark-theme] .no996-restored .slr-notice--error,
 html.dark .no996-restored .slr-notice--error {
   color: #ff8a99;
@@ -368,6 +371,13 @@ html.dark .no996-restored .slr-notice--error {
 }
 
 .no996-restored.slr-root--live .slr-inputCard {
+  background: var(--slr-surface, #ffffff);
+  border-color: color-mix(in srgb, var(--slr-acc, #0d9488) 28%, var(--slr-line, rgba(15, 23, 42, 0.12)));
+  box-shadow: var(--wb-surface-shadow, 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 18px 40px -22px rgba(9, 9, 11, 0.14));
+}
+
+body[data-ds-dark-theme] .no996-restored.slr-root--live .slr-inputCard,
+html.dark .no996-restored.slr-root--live .slr-inputCard {
   background: rgba(13, 23, 48, 0.76);
   border-color: rgba(45, 212, 191, 0.22);
   box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.06) inset, 0 22px 44px -26px rgba(0, 0, 0, 0.85);
@@ -389,6 +399,13 @@ html.dark .no996-restored .slr-notice--error {
 }
 
 .no996-restored.slr-root--live .slr-box {
+  border-color: var(--slr-acc, #0d9488);
+  background: var(--slr-surface, #ffffff);
+  box-shadow: 0 0 0 4px var(--slr-glow, rgba(13, 148, 136, 0.14));
+}
+
+body[data-ds-dark-theme] .no996-restored.slr-root--live .slr-box,
+html.dark .no996-restored.slr-root--live .slr-box {
   border-color: var(--slr-acc, #2dd4bf);
   background: rgba(9, 17, 36, 0.72);
   box-shadow: 0 0 0 4px var(--slr-glow, rgba(45, 212, 191, 0.16));
@@ -471,6 +488,13 @@ html.dark .no996-restored .slr-notice--error {
 }
 
 .no996-restored.slr-root--live .slr-box__go {
+  color: #ffffff;
+  background: linear-gradient(90deg, #0d9488, #0f766e);
+  font-weight: 800;
+}
+
+body[data-ds-dark-theme] .no996-restored.slr-root--live .slr-box__go,
+html.dark .no996-restored.slr-root--live .slr-box__go {
   color: #04211f;
   background: linear-gradient(90deg, #2dd4bf, #6e5cf0);
   font-weight: 800;
@@ -504,7 +528,8 @@ html.dark .no996-restored .slr-notice--error {
   color: #b45309;
 }
 
-.no996-restored.slr-root--live .slr-note--warn,
+body[data-ds-dark-theme] .no996-restored.slr-root--live .slr-note--warn,
+html.dark .no996-restored.slr-root--live .slr-note--warn,
 body[data-ds-dark-theme] .no996-restored.slr-root--video .slr-note--warn,
 html.dark .no996-restored.slr-root--video .slr-note--warn {
   color: #ffd166;
@@ -567,6 +592,13 @@ html.dark .no996-restored.slr-root--video .slr-note--warn {
 }
 
 .no996-restored.slr-root--live .slr-chip[aria-pressed='true'] {
+  border-color: var(--slr-acc, #0d9488);
+  background: var(--slr-acc, #0d9488);
+  color: #ffffff;
+}
+
+body[data-ds-dark-theme] .no996-restored.slr-root--live .slr-chip[aria-pressed='true'],
+html.dark .no996-restored.slr-root--live .slr-chip[aria-pressed='true'] {
   border-color: var(--slr-acc, #2dd4bf);
   background: var(--slr-acc, #2dd4bf);
   color: #04211f;
@@ -977,7 +1009,8 @@ html.dark .no996-restored.slr-root--video .slr-note--warn {
   color: #b45309;
 }
 
-.no996-restored.slr-root--live .slr-badge--warn,
+body[data-ds-dark-theme] .no996-restored.slr-root--live .slr-badge--warn,
+html.dark .no996-restored.slr-root--live .slr-badge--warn,
 body[data-ds-dark-theme] .no996-restored .slr-badge--warn,
 html.dark .no996-restored .slr-badge--warn {
   border-color: #e8a100;
@@ -1393,20 +1426,20 @@ html.dark .no996-restored .slr-badge--warn {
   gap: 8px;
   align-content: start;
   padding: 16px 14px;
-  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border: 1px dashed var(--slr-line, rgba(15, 23, 42, 0.16));
   border-radius: 8px;
-  background: rgba(17, 28, 56, 0.55);
+  background: var(--slr-surface, #ffffff);
 }
 
 .no996-restored .slr-tl__empty h3 {
   margin: 0;
-  color: var(--slr-ink, #e8edf7);
+  color: var(--slr-ink, var(--foreground));
   font-size: 14px;
 }
 
 .no996-restored .slr-tl__empty p {
   margin: 0;
-  color: var(--slr-mute, #8b96b5);
+  color: var(--slr-mute, var(--muted-foreground));
   font-size: 12px;
   line-height: 1.65;
 }
@@ -1419,10 +1452,10 @@ html.dark .no996-restored .slr-badge--warn {
   margin: 0 0 0 8px;
   padding: 10px 12px;
   border: 0;
-  border-left: 3px solid var(--slr-line, rgba(255, 255, 255, 0.1));
+  border-left: 3px solid var(--slr-line, rgba(15, 23, 42, 0.14));
   border-radius: 0 8px 8px 0;
-  background: rgba(255, 255, 255, 0.045);
-  color: var(--slr-ink, #e8edf7);
+  background: color-mix(in srgb, var(--slr-surface, #ffffff) 92%, var(--slr-line, rgba(15, 23, 42, 0.06)));
+  color: var(--slr-ink, var(--foreground));
   text-align: left;
   cursor: pointer;
   overflow: hidden;
@@ -1436,9 +1469,9 @@ html.dark .no996-restored .slr-badge--warn {
   left: -8px;
   width: 11px;
   height: 11px;
-  border: 2px solid var(--slr-line, rgba(255, 255, 255, 0.1));
+  border: 2px solid var(--slr-line, rgba(15, 23, 42, 0.18));
   border-radius: 50%;
-  background: var(--slr-panel, #0b1429);
+  background: var(--slr-panel, #fbfbfc);
 }
 
 .no996-restored .slr-tl__block[data-sel] {
@@ -1485,10 +1518,10 @@ html.dark .no996-restored .slr-badge--warn {
   min-height: 380px;
   height: 100%;
   padding: 22px 24px;
-  border: 1px solid var(--slr-line, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--slr-line, rgba(15, 23, 42, 0.12));
   border-radius: 10px;
-  background: rgba(17, 28, 56, 0.58);
-  color: var(--slr-ink, #e8edf7);
+  background: var(--slr-surface, #ffffff);
+  color: var(--slr-ink, var(--foreground));
 }
 
 .no996-restored .slr-pm__empty {
@@ -1604,9 +1637,9 @@ html.dark .no996-restored .slr-badge--warn {
   min-height: 0;
   width: 100%;
   padding: 16px;
-  border: 1px solid var(--slr-line, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--slr-line, rgba(15, 23, 42, 0.12));
   border-radius: 10px;
-  background: rgba(17, 28, 56, 0.58);
+  background: var(--slr-surface, #ffffff);
 }
 
 .no996-restored .slr-ck h5 {

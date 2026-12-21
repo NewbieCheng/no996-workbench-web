@@ -1,24 +1,24 @@
 # 不加班 AI 工作台
 
-基于官方 DSH Web `0.3.0-rc.4` 的本地工作台。一个浏览器入口，多个隔离空间。当前从源码运行，不依赖桌面版。
+基于官方 DSH Web `0.3.0-rc.4` 的本地工作台：一个浏览器入口，多个隔离空间。当前从源码运行，不依赖桌面版。
 
-[AI 开工规则](AGENTS.md) · [进度与下一步](docs/super-workbench-plan.md#roadmap) · [来源与许可](MIGRATION_PROVENANCE.md)
+**[AI 开工规则](AGENTS.md) · [开发、API 索引与排错总指南](docs/DEVELOPER-GUIDE.md) · [UI 设计规范](docs/UI-DESIGN-SPEC.md) · [来源与许可](MIGRATION_PROVENANCE.md)**
 
-## 启动
+## 快速启动
 
-推荐 Node 24.22.3，兼容范围见 [package.json](package.json)。在仓库根目录执行：
+推荐 Node `24.22.3`，兼容范围见 [package.json](package.json)。在仓库根目录执行：
 
 ```sh
 npm install
 npm start
 ```
 
-打开 `http://127.0.0.1:40986/`，默认进入总控台。启动会先构建插件，`Ctrl+C` 停止。数据根：Windows `%LOCALAPPDATA%\No996Workbench`，其他平台 `~/.no996-workbench`。
+打开 `http://127.0.0.1:40986/`，默认进入总控台。启动会先构建自有插件，`Ctrl+C` 停止。数据根：Windows `%LOCALAPPDATA%\No996Workbench`，其他平台 `~/.no996-workbench`。
 
 | 用途 | 命令 |
 |---|---|
 | 进入空间管理页 | `npm start -- --no-auto-enter` |
-| 隔离运行，入口写入数据根的 `open-url.txt`（勿分享） | `npm start -- --home <专用目录> --port 0 --no-open` |
+| 隔离运行（入口写入数据根 `open-url.txt`，勿分享） | `npm start -- --home <专用目录> --port 0 --no-open` |
 | 排查单个插件 | `npm start -- --disable-plugin no996-workbench-brand` |
 | 停机后备份记忆 | `npm run memory:backup -- --create --to <备份目录> --root <数据根>/spaces/<空间>/workbench` |
 
@@ -28,15 +28,12 @@ npm start
 
 | 模块 | 职责 |
 |---|---|
-| [侧栏](plugins/workbench-sidebar/) · [品牌](plugins/workbench-brand/) | 导航、主题、总控台、原生对话容器和[创作页](plugins/workbench-brand/src/client/studios/README.md) |
-| [业务](plugins/workbench-business/) · [岗位预设](plugins/workbench-team-presets/) | 团队、项目、面板、交付与复核；数据合同在 [shared](shared/) |
-| [记忆](plugins/workbench-memory/README.md) · [知识库](plugins/workbench-knowledge/README.md) | MyBrain、自动召回、本地资料检索与授权归集 |
-| [预览包](plugins/workbench-views/README.md) | 仅开发时显式加载 [离线参考页](src/features/)，不在以上六个默认插件中 |
+| [侧栏](plugins/workbench-sidebar/) · [品牌](plugins/workbench-brand/) | L4 侧栏、顶栏、主题、总控台（平面/3D/工作群/团队）、右侧原生分屏对话与[创作页](plugins/workbench-brand/src/client/studios/README.md) |
+| [业务](plugins/workbench-business/) · [岗位预设](plugins/workbench-team-presets/) | `/local/v1` 团队初始化、批量计划、交付与复核；共享契约在 [shared](shared/) |
+| [记忆](plugins/workbench-memory/README.md) · [知识库](plugins/workbench-knowledge/README.md) | MyBrain 唯一正式库、自动召回、本地资料检索与授权归集 |
+| [预览包](plugins/workbench-views/README.md) | 仅开发时显式加载 [离线参考页](src/features/)，不在默认预装插件中 |
 
-## 提交前
+## 协作与提交前
 
-用 `git status --short` 核对改动。保留锁文件、全部自有插件（含预览包）及已跟踪的构建产物。依赖缓存、核验截图、部署配置、数据和交付包留在本机，见[忽略规则](.gitignore)。自定义 `--home` 和备份目录请放在仓库外，勿分享一次性入口。
-
-## 按需查阅
-
-[界面修改](docs/ui-guidelines.md) · [空间隔离](docs/04-spaces.md) · [升级与分发](docs/06-upgrades.md) · [补丁与撤销](docs/08-reuse-patches.md) · [本地验证用例](tests/local/)
+- 协作者与 AI 请先读 [AGENTS.md](AGENTS.md) 和 [DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md)；遇到异常按指南第 6 章提交 Issue，勿强改底座或直接合并 `main`。
+- 提交前用 `git status --short` 核对改动：保留锁文件、全部自有插件（含 `workbench-views`）及已跟踪构建产物，不提交 `.local/`、`dist/`、`.verify/`、数据目录或 `open-url.txt`。

@@ -16,6 +16,7 @@ import {
 } from 'react'
 import type { StudioActions, StudioHandoff, StudioPageId, StudioPageProps } from '../../types.ts'
 import { RestoredTopbarButton } from './controls.tsx'
+import { useStudioTopbarExtras } from './StudioTopbarExtras.tsx'
 
 export {
   RestoredSelect,
@@ -574,6 +575,7 @@ export function RestoredHeader({
   onBack,
   titleId,
 }: RestoredHeaderProps) {
+  const topbarExtras = useStudioTopbarExtras()
   return (
     <header className="no996-restored__pageHead">
       <div className="no996-restored__pageHeadRow">
@@ -583,7 +585,12 @@ export function RestoredHeader({
         {leading ? <div className="no996-restored__topbarLead">{leading}</div> : null}
         {compact ? <div className="no996-restored__topbarCompact">{compact}</div> : null}
         <div className="no996-restored__topbarSide">
-          {actions ? <div className="no996-restored__topbarActions">{actions}</div> : null}
+          {actions || topbarExtras ? (
+            <div className="no996-restored__topbarActions">
+              {topbarExtras}
+              {actions}
+            </div>
+          ) : null}
           {onBack ? (
             <RestoredTopbarButton className="no996-restored__backBtn" onClick={onBack}>
               返回总控台

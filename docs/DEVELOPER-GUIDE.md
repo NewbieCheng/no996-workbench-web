@@ -1,0 +1,252 @@
+# 不加班 AI 工作台｜开发、API 索引与排错总指南
+
+> 本指南整合了项目架构、DSH 原生接口大表、二次开发标准步骤、高频 Bug 排查表与异常提 Issue 流程。**无论人类协作者还是 AI 编程助手，动手改代码前必须先查本指南。**
+
+---
+
+## 1. 协作者 & AI 必读顺序（防踩坑铁律）
+
+1. **[AGENTS.md](../AGENTS.md)**：红线边界、任务→文件定位表、分支规则。
+2. **本文件 `docs/DEVELOPER-GUIDE.md`**：搞清系统怎么跑、有哪些现成 DSH API / `/local/v1` 接口可复用、如何正确扩展。
+3. **[UI-DESIGN-SPEC.md](UI-DESIGN-SPEC.md)**：只要改界面、CSS、弹窗、侧栏、总控台或创作页，必读。
+4. **按需读**：改记忆/知识库再读 [workbench-memory/README.md](../plugins/workbench-memory/README.md) 或 [workbench-knowledge/README.md](../plugins/workbench-knowledge/README.md)。
+
+**三条绝对铁律（AI 看到必守）：**
+- **查不到接口就停下来问或提 Issue**，严禁猜 API 名、严禁造假后端/假聊天/假数据糊弄。
+- **严禁修改 `node_modules/`、DSH Runtime 或官方安装包**；所有定制只放在 `plugins/workbench-*`、`server/`、`shared/`、`config/`。
+- **遇阻不要强改底座或直接合并 `main`**，按本指南第 6 章提交 GitHub Issue。
+
+---
+
+## 2. 项目架构与核心组件
+
+### 2.1 运行时数据流
+
+```text
+npm start (scripts/start-workbench.mjs)
+  └─ 控制面 server/control/（固定入口 http://127.0.0.1:40986/）
+       │  只管空间选择、窗口租约、302 跳转；绝不代理聊天、WS 或 /api
+       └─ 空间管理器 server/spaces/（并发锁、租约、进程回收）
+            └─ 装配器 server/workbench-app/adapter.ts
+                 ├─ 叠加配置 config/workbench-web.patch.yml
+                 ├─ 官方 CLI profile 登记（预装/用户插件）
+                 └─ 每个空间独占一个官方 DSH Web Host（基线 0.3.0-rc.4）
+                      ├─ 独占可写 DSH_HOME 与动态端口（127.0.0.1:<port>）
+                      ├─ 官方 /api/* 与 WebSocket（对话、模型、工具、审批、Team）
+                      └─ 本仓库业务路由 /local/v1/*（auth: required）
+```
+
+> **空间隔离边界**：同一回环主机不同端口不共享认证 Cookie；每空间独占 `DSH_HOME`、业务根与 Host 进程。控制面默认活动探针返回 0（待接入真实任务/审批计数），有任务或待审批时不得自动回收。
+
+### 2.2 自有插件与目录职责
+
+| 包 / 目录 | 角色 | 构建产物（已跟踪入库） |
+|---|---|---|
+| `plugins/workbench-sidebar/` | **L4 独立侧栏**：替代官方 `ui-sidebar`，管顶栏、搜索、主题、折叠、拖排、「插件拓展」分组、打开设置弹窗 | `lib/client.js` |
+| `plugins/workbench-brand/` | **核心业务前端**：总控台（平面/3D/工作群/团队）、右侧原生分屏对话（`chat/`）、17 个创作页（`studios/`）、「预装与扩展插件」设置页 | `lib/client.js` |
+| `plugins/workbench-business/` | **业务 Host 插件**：挂载 `/local/v1`（团队初始化、批量编排、面板存储、交付复核、Stage3 模板与绑定） | `index.js` |
+| `plugins/workbench-team-presets/` | **原生协作预设包**：由 `scripts/generate-team-presets.mjs` 生成，**禁止手改** | `index.js` |
+| `plugins/workbench-memory/` | **我的记忆**（MyBrain 唯一正式库、自动召回、待确认提案） | `lib/host.js`、`lib/client.js` |
+| `plugins/workbench-knowledge/` | **知识库**（本地资料检索、只读引用、授权归集） | `lib/host.js`、`lib/client.js` |
+| `plugins/workbench-views/` | **离线预览包**（仅开发显式挂载 `src/features/`，不进默认生产启动） | `lib/client.js` |
+| `shared/` | 前后端共享契约（`team-presets.ts`、`team-architectures.ts`、`space-contract.ts`、`codex-image-receipt.ts`） | — |
+
+### 2.3 L0–L4 适配与补丁登记表
+
+<a id="patch-registry"></a>
+
+| 等级 | 当前实现 | 撤销 / 回退方式 |
+|---|---|---|
+| **L0 配置** | `config/workbench-web.patch.yml`：`credentialOnboarding: false`、`welcomeNoticeVersion` | 移除对应覆盖并复验原版提示 |
+| **L1 主题 / L2 插槽** | `workbench-brand`：品牌、业务入口、总控台、设置页扩展 | `--disable-plugin no996-workbench-brand` |
+| **L3 插件** | `adapter.ts` 通过 overlay 加载 `sidebar/brand/business`；通过官方 CLI 登记 `memory/knowledge/team-presets/codex/video-editor` | 按插件 `--disable-plugin <id>` 并重启空间 |
+| **L4 `PATCH-01`** | `workbench-sidebar` 替代 `@deepseek-ai/dsh-client-ui-sidebar`（配置禁用 `ui-sidebar`，独占 `sidebar` 及子槽） | **同时**停用 `no996-workbench-sidebar` 并撤销禁用 `ui-sidebar`；勿只停其一 |
+
+**升级 DSH 时必检的 3 项公开契约**（零修改 `node_modules`）：
+1. `conversation.content` Component Factory（`variant: 'embedded'`）仍接收 `{ phase, hero, onWorkspaceSelected }`。
+2. `@deepseek-ai/dsh-client-ui-dockkit/client` 的 `FLOAT_MIN_SIZE`、`resizedRect` 导出名未变。
+3. 会话 RPC 信封（`session/create`、`state`、`prompt`、`wait`、`cancel`）与固定入口 `http://127.0.0.1:40986/` `302` 跳转正常。
+
+---
+
+## 3. DSH 原生 API、插槽与 `/local/v1` 总索引表
+
+> **能复用绝不造轮子！** 动手写任何 `fetch`、RPC 或组件前，先查下面 4 张表。
+
+### 3.1 官方 DSH Host RPC（同源 `POST /api/<method>`）与客户端服务
+
+| 方法 / 服务 | 用途 | 仓库调用位置 | 关键注意事项 |
+|---|---|---|---|
+| `session/create` | 创建空白官方会话（可指定 `agentPreset`） | `chat/register.ts`、`studio-execution-bridge.ts`、`stage3/api.ts` | 浏览器直接调同源 `/api`，不要经控制面代理 |
+| `session/selectModel` | 为会话选定模型 | `studio-execution-bridge.ts` | 不静默替用户换模型 |
+| `session/state` | 只读查询会话当前状态（运行中/等待输入/空闲） | `studio-execution-bridge.ts` | 刷新恢复用只读核对，不自动重发 |
+| `session/prompt` | 向官方会话提交本轮用户/Skill 指令 | `studio-execution-bridge.ts` | 聊天页用户输入走官方输入框，禁止自造第二发送器 |
+| `session/wait` / `session/cancel` | 等待本轮结束 / 取消运行 | `studio-execution-bridge.ts` | 取消只发给精确 `sessionId` |
+| `session/events` | 读取会话事件回执（如 `codex_image_generate`） | `studio-execution-bridge.ts` | 图片必须核验回执与附件 |
+| `session/projections` | 读取真实团队成员、共享任务板与运行态投影 | `stage3/api.ts` | 四视图共用的真实状态源 |
+| `agentTeams/setEnabled` | 为空白 `no996-team-lead` 根会话开启团队模式 | `stage3/api.ts`、`sidebar/index.tsx` | 建团队前必须先开启 |
+| `subagents/prompt` | 向可续聊子成员发送定向续聊消息 | `stage3/api.ts` | 按精确子会话 ID 定向，不回退到主管根 |
+| `remote.pluginManager.listBundles()` | 列出当前空间已安装/已启用 DSH 插件 | `workbench-sidebar/src/client/index.tsx`、`ExtensionsSettingsSection.tsx` | 感知纯能力外部插件（如 Codex） |
+| `ctx.shortcuts.catalog` | 读取已注册全局快捷键（含 `settings.open`） | `workbench-sidebar/src/client/index.tsx` | Web 端 `settings.open` 默认是 **`Ctrl+Alt+,`**（macOS `Cmd+Alt+,`），**不是 `Ctrl+,`** |
+| `ctx.theme.setTheme()` / `theme/change` | 读写官方深浅主题 | `workbench-sidebar/src/client/index.tsx` | 同步 `html.dark` 和 `body[data-ds-dark-theme]` |
+| `ctx.sidebarRight.openResource()` | 主对话页打开官方右侧分屏 | `workbench-sidebar/src/client/index.tsx` | **仅在 `activePanelId === null`（主对话页）有效**；业务页 `mounted` 为 `undefined`，需走 `chatDock` |
+
+### 3.2 官方 DSH Client 插槽与挂载点
+
+| 插槽 / 锚点 | 归属 / 用途 | 注意事项 |
+|---|---|---|
+| `sidebar` | `workbench-sidebar` 独占（L4 `PATCH-01`） | 保留全部 8 个标准子槽，防止 `SlotOwnershipError` |
+| `sidebar.panellist` / `main` | 各业务插件与外部插件注册入口和主面板 | 外部带 UI 插件会自动进入左侧「插件拓展」分组 |
+| `conversation.content` | 官方对话渲染工厂（`variant: 'embedded'`） | 业务页右侧 `NativeChatDock` 与 `ConversationHost` 挂载它 |
+| `no996.stage3.composer` | 总控台底部官方悬浮输入框 | **演示模式与正式模式共用同一个真实输入框** |
+| `settings.section` / `settings.section.icon` | 官方设置弹窗新增侧栏标签 | 「预装与扩展插件」和「自定义侧栏」注册在此 |
+| `settings.launcher` | **已被 `@deepseek-ai/dsh-client-ui-settings-account` 占用** | 它渲染的是左下角「… 更多」菜单，**不是**设置弹窗按钮！打开设置请用 `openNativeSettings()` |
+
+### 3.3 本仓库业务后端 `/local/v1/*` 接口
+
+| 前缀 / 路由 | 方法 | 作用 | 实现位置 |
+|---|---|---|---|
+| `/local/v1/stage3/templates` | GET | 读取可用组织模板 | `server/business/stage3.ts` |
+| `/local/v1/stage3/state` / `adopt` | GET / POST | 当前架构状态与采用 | `server/business/stage3.ts` |
+| `/local/v1/stage3/bindings` / `bindings/resolve` | GET / POST | 读取与解析角色↔真实成员绑定 | `server/business/stage3.ts` |
+| `/local/v1/stage3/initialize` | POST | 按架构（`quick/parallel/delivery/multimedia`）创建真实团队与任务 | `plugins/workbench-business/src/initialize-team.js` |
+| `/local/v1/stage3/batch/preview` / `confirm` | POST | 多行批量 Skill 计划预览与一次确认（一个主管根 + 一张共享板） | `plugins/workbench-business/src/studio-batch.js` |
+| `/local/v1/collaboration/state` / `deliveries` / `reviews` | GET / POST | 交付物、独立审核与退回返工（禁止自审 409） | `server/business/collaboration.ts` |
+| `/local/v1/capabilities/catalog` / `system/overview` / `space/context` | GET | 能力目录、只读系统概览、当前空间上下文 | `server/business/` |
+| `/local/v1/brain/*` / `/local/v1/memory/*` | GET / POST | MyBrain 唯一正式记忆库与自动召回 | `plugins/workbench-memory/` |
+| `/api/workbench-knowledge/*` | GET / POST | 本地知识库资料、项目与归档 | `plugins/workbench-knowledge/` |
+| `server/panels/studio.ts` | 内部存储 | 创作页草稿、版本与运行证据 `source`（含 `sessionId/runId/turn/seq/contentHash/presetId/model`） | `server/panels/studio.ts` |
+| `/local/v1/control/session` / `reenter` / `spaces*` / `windows*` / `health` | GET / POST | 控制面空间管理、窗口租约与健康检查 | `server/control/server.ts` |
+
+### 3.4 默认预装与可选插件清单
+
+| 插件 ID | 包名 / 路径 | 默认预装 | 说明 |
+|---|---|---|---|
+| `no996-codex-subscription` | `dsh-codex-subscription@3.4.0` | 是 | ChatGPT / Codex 订阅与 `codex_image_generate` 出图 |
+| `no996-workbench-memory` | `plugins/workbench-memory` | 是 | 我的记忆（MyBrain） |
+| `no996-workbench-knowledge` | `plugins/workbench-knowledge` | 是 | 知识库 |
+| `no996-video-editor` | `@newbiecheng/dsh-no996-editor@0.31.0` | 是 | 视频创作台（`no996-openfilm` 面板 + `openfilm-video-editing` 预设） |
+| `no996-workbench-team-presets` | `plugins/workbench-team-presets` | 是 | 原生协作预设（主管、文本、图片、独立审核） |
+| — | `dsh-opencode-go` | **否（可选）** | 可选文本/识图模型插件，由用户自行安装配置 |
+
+> **版本保护**：`server/workbench-app/bundle-registration.ts` 的 `inspectProfileBundle` 会识别用户自行通过 npm 安装的更高版本（非 `link:/file:`），重启时**不会降级覆盖**（如用户本地已装 `dsh-codex-subscription@3.5.1`）。
+
+---
+
+## 4. 常见二次开发实战手册
+
+### 4.1 新增一个业务面板 / 创作页
+1. 在 `plugins/workbench-brand/src/client/studios/` 新增页面组件，复用共享壳：
+   - 顶栏：`RestoredHeader` + `StudioTopbarExtras` + `StudioAssetMenu`（知识库/归档/记忆提案全收进顶栏二级菜单，禁止堆在正文顶部）
+   - 报错提示：统一走右下角 `StudioToastStack`（禁止顶部挂红横幅）
+2. 在 `plugins/workbench-brand/src/client/index.tsx` 注册 `sidebar.panellist` 和 `main`。
+3. 如需 AI 生成：通过 `studio-execution-bridge.ts` + `studio-action.ts` 创建精确官方会话并调用 `chatDock.open(sessionId)` 打开右侧分屏；保存版本时把 `source` 证据写入 `server/panels/studio.ts`。**禁止自写聊天窗口或第二发送器。**
+
+### 4.2 新增一个内置 npm DSH 插件（2 步）
+1. 在根 `package.json` 的 `dependencies` 添加包并 `npm install`。
+2. 在以下 3 处各加一行：
+   - `server/workbench-app/adapter.ts` → `DEFAULT_WORKBENCH_PLUGINS`（`{ id, packageName }`）
+   - `server/workbench-app/bundle-registration.ts` → `WORKBENCH_BUNDLE_PLUGIN_IDS`
+   - `shared/space-contract.ts` → `WORKBENCH_PLUGIN_POLICY_IDS` 与 `WORKBENCH_PLUGIN_POLICY_ALIASES`
+- 带 UI 的插件会自动进入左侧 **「插件拓展」**（默认展开、带 `NEW` 徽标、接入 `Ctrl+K` 搜索与 64px 窄栏）；纯能力插件在分组底部显示配置行，点击直达官方「插件」管理页。
+
+### 4.3 新建或修改协作团队 / 架构 / 预设
+1. **预设定义**：编辑 `shared/team-presets.ts`（自有 4 预设 + 引用外部 `openfilm-video-editing`）。
+2. **架构定义**：编辑 `shared/team-architectures.ts`（`quick` / `parallel` / `delivery` / `multimedia`）。
+3. **重新生成 presets 包**（**严禁手改 `plugins/workbench-team-presets/`**）：
+   ```sh
+   node scripts/generate-team-presets.mjs
+   node scripts/generate-team-presets.mjs --check
+   ```
+4. **实际运行逻辑**：
+   - 前端 `Stage3Home.tsx` → `POST /local/v1/stage3/initialize`（固定架构派工）或 `batch/preview|confirm`（批量计划）→ 后端直接调用官方 `agentTeams` / `subagents` 工具。
+   - 平面指挥（`BoardCanvas`）、3D 空间（`Stage3Island`）、工作群（`GroupWork`）共用同一份 `OrchestrationSnapshot` 与 `runtimeStatus.ts` **7 态状态模型**（严格区分「模型此刻在跑」与「有待办任务」）。
+   - **演示模式**：点击总控台左下角「演示模式」开启，可切换剧本或「替换剧本 JSON」（存 `localStorage`）。未来不需要演示模式时：删除 `orchestration/demoScenarios.ts` 与 `demoEngine.ts`，移除 `Stage3Home.tsx` 中 `demoEnabled` 分支即可，正式能力 100% 保留。
+
+### 4.4 修改侧边栏、顶栏、设置页与主题
+- 容器、顶栏、搜索、主题切换、打开设置弹窗在 `plugins/workbench-sidebar/src/client/`。
+- 业务入口、总控台、「预装与扩展插件」设置页在 `plugins/workbench-brand/src/client/`。
+- **深色模式**：必须同时维护 `html.dark` 和 `body[data-ds-dark-theme]`，并在 CSS 里用双选择器覆盖深色变量。
+- **打开官方设置弹窗**：调用注入的 `openNativeSettings()`（动态派发 `settings.open` 快捷键 `Ctrl+Alt+,`），不要点击 `.no996-l4-sidebar__settingsSlot button`。
+
+### 4.5 图片生成与 Codex 回执核验
+- 统一解析器：`shared/codex-image-receipt.ts`（校验真实回执与附件，不伪造成功）。
+- 无额度离线自检：`node scripts/verify-codex-image-live.mjs --dry-run`
+- 额度恢复后实测：`node scripts/verify-codex-image-live.mjs --live --url http://127.0.0.1:<port>`
+
+---
+
+## 5. 构建、隔离验证与高频 Bug 排查大表
+
+### 5.1 常用命令
+
+```sh
+# 1. 全量构建自有插件（含已跟踪的 lib/client.js 与 index.js）
+npm run build
+
+# 2. 类型检查
+npm run typecheck
+
+# 3. 隔离启动（务必用仓库外的临时目录，绝不碰个人 %LOCALAPPDATA%\No996Workbench）
+npm start -- --home <临时目录> --port 0 --no-open
+
+# 4. 排查单个插件冲突
+npm start -- --disable-plugin no996-workbench-brand
+
+# 5. 核心单元测试
+node --experimental-strip-types --test \
+  tests/local/rework/studio-team-dispatch.test.mjs \
+  tests/local/workbench-stage3/orchestration.test.mjs \
+  tests/local/rework/sidebar-extensions.test.mjs \
+  tests/local/workbench-app/bundle-registration.test.ts \
+  tests/local/rework/codex-image-receipt.test.mjs
+```
+
+### 5.2 高频故障排查大表
+
+| 现象 | 根因 | 排查文件 | 正确解法 |
+|---|---|---|---|
+| 改了客户端代码刷新浏览器没变化 | Client 是静态构建产物 | 对应插件 `lib/client.js` | 先 `npm run build`，再重启对应 Host 并用新入口刷新 |
+| 业务页点右侧分屏没反应 | `ctx.sidebarRight` 只在主对话挂载 | `chat/register.ts`、`NativeChatDock.tsx` | 业务页统一走 `chatDock` / `no996:split-chat` 事件 |
+| 平面指挥卡片竖排成一列直线 | `metricsForWidth` 返回了 `wrap: 1` | `stage3/boardLayout.ts` | 宽屏 `wrap` 保持 `6` / `4` / `3` / `2`，绝不设为 `1` |
+| 浅色模式下某创作页卡片/文字发黑 | CSS 未把深色样式限定在深色选择器下 | `studios/restored/*.css`（参考 `script-lab.css`） | 浅色走 `var(--slr-surface, #fff)`，深色加 `body[data-ds-dark-theme]` 与 `html.dark` |
+| 切换深色模式闪烁或局部不生效 | 只改了 `body[data-ds-dark-theme]` 漏了 `html.dark` | `workbench-sidebar/src/client/index.tsx` | 同步双标记并保留 `explicitScheme` 防重连回闪 |
+| 顶栏点「打开完整设置」没弹窗 | `settingsSlot` 里挂的是「… 更多」菜单 | `workbench-sidebar/src/client/index.tsx` | 派发 `ctx.shortcuts` 的 `settings.open`（Web 为 `Ctrl+Alt+,`） |
+| 重启把用户自装 Codex 新版覆盖了 | `inspectProfileBundle` 误判非 `link:` 依赖 | `server/workbench-app/bundle-registration.ts` | 保留 npm 包版本匹配放行逻辑，只补缺失插件 |
+| 同时启用记忆+知识库后列表行挤在一起 | 重复拼接 `SHARED_CSS` 覆盖了插件内边距 | `shared/workbench-ui/client/` | 必须通过 `acquireSharedStyle()` 单例注入 |
+| `/api/*` 返回 401/403 或串空间 | 走了控制面或跨端口 Cookie 混用 | `server/control/server.ts` | 直连当前空间 Host 端口并保留同源 Cookie |
+
+---
+
+## 6. 发现 Bug 或异常怎么处理（提 Issue，禁止强改或直接合并）
+
+遇到第 5.2 表无法解决的异常、DSH 接口不兼容、或需要越过 `AGENTS.md` 边界时：
+
+1. **禁止行为**：禁止改 `node_modules/` / Runtime；禁止写假聊天/假数据/假接口绕过；禁止直接向 `main` 合并、强推或提交未经验证的补丁。
+2. **定位动作**：用临时 `--home` 与 `--disable-plugin <id>` 缩小复现范围，确认是哪个插件/页面/接口的问题。
+3. **提交 GitHub Issue**（直接复制下方模板，**严禁粘贴真实 Key、Cookie、`open-url.txt`、个人账号或本机绝对路径**）：
+
+```markdown
+### 问题标题
+[模块名] 一句话描述异常现象
+
+### 环境与分支
+- 分支 / Commit：`feat/desktop-plugin` / `<git rev-parse --short HEAD>`
+- 系统与 Node：Windows / macOS，Node `24.x`
+- 是否使用临时 `--home` 复现：是 / 否
+
+### 复现步骤
+1. ...
+2. ...
+
+### 预期行为 vs 实际行为
+- 预期：...
+- 实际：...
+
+### 脱敏报错 / 截图 / AI 定位
+- 控制台报错（`pageerror` / `console.error`，已脱敏）：
+- AI 已排查的文件与行号：
+- 怀疑根因与是否涉及 DSH 底座边界：
+```
+
+4. **分支协同规则**：日常开发只用 `feat/desktop-plugin` 和 `collab/desktop-plugin`（推送时显式指定两个分支名，严禁 `git push --all` / `--mirror`）；未经维护者授权绝不动 `main`。

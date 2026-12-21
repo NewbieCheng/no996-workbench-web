@@ -82,6 +82,7 @@ export interface SidebarRootProps {
   startSession?: (workspaceId?: string) => void
   toggleSidebar?: () => void
   selectPanel?: (id: string | null) => void
+  openNativeSettings?: () => void
   openPluginsPanel?: () => void
   setThemePreference?: (mode: 'light' | 'dark') => void
   openSplitChat?: (destination: 'sidebar' | 'float') => void
@@ -145,6 +146,7 @@ export function SidebarRoot({
   animating = false,
   toggleSidebar,
   selectPanel,
+  openNativeSettings,
   openPluginsPanel,
   setThemePreference,
   openSplitChat,
@@ -259,15 +261,22 @@ export function SidebarRoot({
     }
   }, [viewMenuOpen, settingsMenuOpen, splitMenuOpen, spaceMenuOpen, searchOpen])
 
-  const openNativeSettings = useCallback(() => {
-    // Dispatch Ctrl+, / click official settings trigger if present.
-    const trigger = document.querySelector<HTMLElement>('.no996-l4-sidebar__settingsSlot button')
-    if (trigger) {
-      trigger.click()
+  const handleOpenNativeSettings = useCallback(() => {
+    if (openNativeSettings) {
+      openNativeSettings()
       return
     }
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: ',', ctrlKey: true, bubbles: true }))
-  }, [])
+    const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
+    window.dispatchEvent(new KeyboardEvent('keydown', {
+      key: ',',
+      code: 'Comma',
+      ctrlKey: !isMac,
+      metaKey: isMac,
+      altKey: true,
+      bubbles: true,
+      cancelable: true,
+    }))
+  }, [openNativeSettings])
 
   useEffect(() => {
     writeSidebarLayout(layout)
@@ -1012,7 +1021,7 @@ export function SidebarRoot({
                         type="button"
                         role="menuitem"
                         className="no996-l4-topbar__menuItem"
-                        onClick={() => { setSettingsMenuOpen(false); openNativeSettings() }}
+                        onClick={() => { setSettingsMenuOpen(false); handleOpenNativeSettings() }}
                       >
                         <span>打开完整设置</span>
                       </button>

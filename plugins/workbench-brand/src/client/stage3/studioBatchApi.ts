@@ -136,6 +136,7 @@ export interface BatchStatusRow {
     readonly blockedBy: readonly string[]
   } | null
   readonly status: 'pending' | 'in_progress' | 'candidate' | 'failed'
+  readonly runtimeState?: 'task_pending' | 'task_active' | 'completed' | 'failed' | 'unknown'
   readonly validation: 'pending' | 'passed' | 'failed'
   readonly error?: { readonly code: string; readonly message: string }
   readonly evidence?: BatchEvidence

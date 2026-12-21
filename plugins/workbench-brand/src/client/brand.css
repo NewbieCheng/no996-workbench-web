@@ -410,21 +410,23 @@ aside.no996-ls::before {
 .no996-ls .no996-ls__divider { background: var(--wb-edge); }
 
 .no996-s3[data-stage3-root] {
-  --s3-ink: var(--wb-ink);
-  --s3-ink-2: var(--wb-muted);
-  --s3-border: var(--wb-edge);
-  --s3-shadow: var(--wb-shadow);
-  background-color: var(--wb-base);
-  background-image:
-    radial-gradient(circle at 1px 1px, var(--wb-edge) 1px, transparent 1.25px),
-    radial-gradient(ellipse 64% 76% at 0 42%, color-mix(in srgb, var(--wb-glow-b) 55%, transparent), transparent),
-    radial-gradient(ellipse 50% 55% at 92% 0, color-mix(in srgb, var(--wb-glow-c) 42%, transparent), transparent),
-    linear-gradient(168deg, color-mix(in srgb, var(--wb-glow-a) 42%, transparent), transparent 52%, color-mix(in srgb, var(--wb-glow-b) 38%, transparent));
-  background-size: 20px 20px, auto, auto, auto;
+  --s3-ink: var(--dsw-alias-label-primary, #1f2329);
+  --s3-ink-2: var(--dsw-alias-label-secondary, #5c6268);
+  --s3-border: var(--dsw-alias-border-l1, #e5e7eb);
+  --s3-surface: var(--dsw-alias-bg-layer-1, #ffffff);
+  --s3-shadow: 0 12px 28px -20px color-mix(in srgb, #1f2329 28%, transparent);
+  background-color: var(--dsw-alias-bg-base, #ffffff);
+  background-image: none;
+}
+:is(html.dark, html[data-ds-dark-theme], body[data-ds-dark-theme], html[data-theme="dark"]) .no996-s3[data-stage3-root] {
+  --s3-surface: var(--dsw-alias-bg-layer-1, #25272a);
+  --s3-border: var(--dsw-alias-border-l1, #3c4045);
+  background-color: var(--dsw-alias-bg-base, #1b1c1e);
+  background-image: none;
 }
 .no996-s3 :is(.no996-s3__archTrigger, .no996-s3__views, .no996-s3__hudPill, .no996-s3-plane__tools, .no996-s3-node) {
-  background-color: var(--wb-pane);
-  backdrop-filter: var(--wb-blur);
+  background-color: var(--s3-surface);
+  backdrop-filter: none;
 }
 .no996-s3 .no996-s3-node:not(.is-selected) { box-shadow: var(--wb-shadow); }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {

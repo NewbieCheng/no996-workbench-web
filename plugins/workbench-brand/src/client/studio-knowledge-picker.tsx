@@ -32,6 +32,8 @@ export interface StudioKnowledgePickerProps {
   readonly loadedCount?: number
   /** Test/SSR hook only; opening normally happens on the explicit button click. */
   readonly defaultOpen?: boolean
+  /** Compact topbar trigger mode with floating dropdown panel (never pushes page body down). */
+  readonly compact?: boolean
 }
 
 interface LoadedReceiptItem {
@@ -54,6 +56,7 @@ export function StudioKnowledgePicker({
   onClearLoaded,
   loadedCount = 0,
   defaultOpen = false,
+  compact = false,
 }: StudioKnowledgePickerProps) {
   const uid = useId()
   const panelId = `${uid}-knowledge-panel`
@@ -206,43 +209,53 @@ export function StudioKnowledgePicker({
 
   return (
     <section
-      className="no996-studio"
-      style={{ paddingBottom: 0 }}
+      className={compact ? undefined : 'no996-studio'}
+      style={compact ? { position: 'relative', display: 'inline-flex', alignItems: 'center' } : { paddingBottom: 0 }}
       data-studio-knowledge-shell=""
       onKeyDown={handleKeyDown}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: compact ? 'nowrap' : 'wrap' }}>
         <button
           ref={triggerRef}
           type="button"
-          className="no996-studio__btn no996-studio__btn--small"
+          className={compact ? 'no996-restored__topbarBtn' : 'no996-studio__btn no996-studio__btn--small'}
           data-studio-knowledge-trigger=""
           aria-expanded={open ? 'true' : 'false'}
           aria-controls={panelId}
+          title="按需选择知识库文档，仅载入所选原文；不会自动读取整库或写入正式记忆。"
           onClick={handleTriggerClick}
         >
-          知识库资料
+          <span>{loadedCount > 0 && compact ? `知识库资料 (${loadedCount})` : '知识库资料'}</span>
         </button>
         {loadedCount > 0 ? (
-          <>
+          compact ? (
             <span
-              className="no996-studio__hint"
               data-studio-knowledge-loaded-count={String(loadedCount)}
+              style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }}
             >
               已载入 {loadedCount} 篇资料（仅当前创作会话）
             </span>
-            {onClearLoaded ? (
-              <button
-                type="button"
-                className="no996-studio__btn no996-studio__btn--ghost no996-studio__btn--small"
-                data-studio-knowledge-clear-loaded=""
-                onClick={handleClearLoaded}
+          ) : (
+            <>
+              <span
+                className="no996-studio__hint"
+                data-studio-knowledge-loaded-count={String(loadedCount)}
               >
-                清除已载入资料
-              </button>
-            ) : null}
-          </>
-        ) : (
+                已载入 {loadedCount} 篇资料（仅当前创作会话）
+              </span>
+              {onClearLoaded ? (
+                <button
+                  type="button"
+                  className="no996-studio__btn no996-studio__btn--ghost no996-studio__btn--small"
+                  data-studio-knowledge-clear-loaded=""
+                  onClick={handleClearLoaded}
+                >
+                  清除已载入资料
+                </button>
+              ) : null}
+            </>
+          )
+        ) : compact ? null : (
           <span className="no996-studio__hint" data-studio-knowledge-hint="">
             按需选择知识库文档，仅载入所选原文；不会自动读取整库或写入正式记忆。
           </span>
@@ -259,7 +272,20 @@ export function StudioKnowledgePicker({
           aria-label="知识库资料选择"
           tabIndex={-1}
           data-studio-knowledge-panel=""
-          style={{ marginTop: 10, padding: 14 }}
+          style={compact ? {
+            position: 'absolute',
+            right: 0,
+            top: 'calc(100% + 6px)',
+            zIndex: 90,
+            width: 'min(480px, calc(100vw - 32px))',
+            maxHeight: 'min(72vh, 560px)',
+            overflow: 'auto',
+            padding: 14,
+            borderRadius: 14,
+            border: '1px solid var(--dsw-alias-border-l1, #e5e7eb)',
+            background: 'var(--dsw-alias-bg-overlay, #ffffff)',
+            boxShadow: '0 18px 44px -14px rgba(15, 23, 42, 0.24)',
+          } : { marginTop: 10, padding: 14 }}
         >
           <div
             style={{
