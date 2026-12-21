@@ -2,6 +2,7 @@ import { useMemo, type RefObject } from 'react'
 import type { NativeMember, NativeTask, Stage3Role } from './api.ts'
 import type { OrchestrationAgentNode } from './orchestration/types.ts'
 import { relatedPagesForRole } from './boardEntries.ts'
+import { AgentDeliveries } from './AgentDeliveries.tsx'
 
 export interface RoleDetailProps {
   role: Stage3Role
@@ -126,6 +127,12 @@ export function RoleDetail({
           </button>
         )}
       </div>
+
+      {member?.id ? (
+        <div className="no996-s3-detail__section" data-stage3-detail-deliveries="">
+          <AgentDeliveries memberId={member.id} />
+        </div>
+      ) : null}
 
       {agentNode ? (
         <div className="no996-s3-detail__section" data-stage3-detail-inspector="">

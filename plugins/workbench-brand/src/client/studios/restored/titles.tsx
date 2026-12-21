@@ -42,6 +42,7 @@ import {
   StudioViewCompactSelect,
   StudioViewSwitch,
   useStudioHistory,
+  useStudioDeliveryHistoryFocus,
   type StudioHistoryEntry,
 } from './shared/history.tsx'
 import type { StudioContext, StudioExecutionInput, StudioPageProps, StudioReference } from '../types.ts'
@@ -291,6 +292,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
 
   const [resultView, setResultView] = useState<'list' | 'chart'>('list')
   const [pageView, setPageView] = useState<'work' | 'history'>('work')
+  useStudioDeliveryHistoryFocus('titles', () => setPageView('history'))
   const [items, setItems] = useState<ManualTitleItem[]>([])
   const [newTitle, setNewTitle] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)

@@ -2115,7 +2115,6 @@ body[data-ds-dark-theme] .no996-s3__composer {
 .no996-s3__nativeComposer {
   position: relative;
   width: min(688px, calc(100% - 24px));
-  max-height: 156px;
   overflow: visible;
   pointer-events: auto;
   display: flex;
@@ -2128,7 +2127,6 @@ body[data-ds-dark-theme] .no996-s3__composer {
   min-width: 0;
   min-height: 0;
   height: auto !important;
-  max-height: 156px;
   background: transparent !important;
   overflow: visible !important;
 }
@@ -2143,12 +2141,26 @@ body[data-ds-dark-theme] .no996-s3__composer {
   margin: 0 !important;
 }
 
+/* Expandable compact official transcript preview anchored inside the same
+   conversation.content occurrence above the composer (no second sender). */
+.no996-s3__nativeComposer[data-stage3-compact-preview="true"] [data-conversation-scroll] {
+  max-height: min(30vh, 240px) !important;
+  overflow-y: auto !important;
+  margin-bottom: 8px !important;
+  padding: 10px 12px !important;
+  border-radius: var(--dsw-radius-lg, 14px);
+  border: 0.5px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.1));
+  background: var(--dsw-specific-menu, rgba(255, 255, 255, 0.96)) !important;
+  backdrop-filter: var(--dsw-menu-backdrop-filter, blur(14px));
+  -webkit-backdrop-filter: var(--dsw-menu-backdrop-filter, blur(14px));
+  box-shadow: var(--dsw-elevation-panel, 0 8px 24px -10px rgba(15, 23, 42, 0.2));
+}
+
 .no996-s3__nativeComposer [data-composer-seat] {
   position: static !important;
   padding: 0 !important;
   margin: 0 !important;
   background: transparent !important;
-  max-height: 156px;
   overflow: visible !important;
 }
 
@@ -2178,12 +2190,7 @@ body[data-ds-dark-theme] .no996-s3__composer {
   color: var(--dsw-alias-label-primary, #0a0b0d);
 }
 
-/* Hide official "1 轮 1 步" context meter dock in compact Stage3 bottom composer. */
-.no996-s3__nativeComposer [data-composer-dock] {
-  display: none !important;
-}
-
-/* ---------- Third-state collapsed execution capsule & @mention bar ---------- */
+/* ---------- Native conversation.input.dock entry (matches official TodoPanel) ---------- */
 .no996-s3__hudMeta {
   display: flex;
   flex-direction: column;
@@ -2194,138 +2201,132 @@ body[data-ds-dark-theme] .no996-s3__composer {
   pointer-events: auto;
 }
 
-.no996-s3__runStrip {
+.no996-s3-nativeDock {
   box-sizing: border-box;
-  width: 100%;
-  min-height: 36px;
+  width: calc(100% - var(--dsh-composer-side-clearance, 0px) - var(--dsh-composer-side-clearance, 0px) - var(--dsh-composer-dock-inset, 0px) * 4);
+  max-width: calc(var(--dsh-composer-card-max-width, 688px) - var(--dsh-composer-dock-inset, 0px) * 4);
+  margin: 0 auto;
   padding: 5px 8px 5px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.08));
-  background: var(--dsw-alias-bg-overlay, rgba(255, 255, 255, 0.94));
+  border-radius: var(--dsw-radius-lg, 14px);
+  border: 0.5px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.1));
+  background: var(--dsw-specific-menu, rgba(255, 255, 255, 0.94));
+  backdrop-filter: var(--dsw-menu-backdrop-filter, blur(14px));
+  -webkit-backdrop-filter: var(--dsw-menu-backdrop-filter, blur(14px));
+  box-shadow: var(--dsw-elevation-panel, 0 8px 24px -10px rgba(15, 23, 42, 0.18));
   color: var(--dsw-alias-label-primary, #0a0b0d);
-  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.16);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.no996-s3-nativeDock__toggle {
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
-  line-height: 1.4;
 }
 
-.no996-s3__runStrip.is-running {
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6400) 34%, var(--dsw-alias-border-l1, transparent));
+.no996-s3-nativeDock__lead {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dsw-alias-label-tertiary, #81858c);
 }
 
-.no996-s3__runStrip.is-done {
-  border-color: color-mix(in srgb, #16a34a 36%, var(--dsw-alias-border-l1, transparent));
+.no996-s3-nativeDock__spin {
+  animation: no996-s3-dock-spin 0.9s linear infinite;
 }
 
-.no996-s3__runStrip.is-error {
-  border-color: color-mix(in srgb, #dc2626 38%, var(--dsw-alias-border-l1, transparent));
+@keyframes no996-s3-dock-spin {
+  to { transform: rotate(360deg); }
 }
 
-.no996-s3__runDot {
-  width: 8px;
-  height: 8px;
+.no996-s3-nativeDock__dot {
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
-  flex: 0 0 8px;
-  background: var(--dsw-alias-brand-primary, #ff6400);
+  background: var(--dsw-alias-label-tertiary, #81858c);
 }
 
-.no996-s3__runStrip.is-running .no996-s3__runDot {
-  animation: no996-s3-pulse 1.35s ease-in-out infinite;
+.no996-s3-nativeDock__dot.is-done {
+  background: var(--dsw-alias-state-success-primary, #16a34a);
 }
 
-.no996-s3__runStrip.is-done .no996-s3__runDot {
-  background: #16a34a;
+.no996-s3-nativeDock__dot.is-error {
+  background: var(--dsw-alias-state-error-primary, #dc2626);
 }
 
-.no996-s3__runStrip.is-error .no996-s3__runDot {
-  background: #dc2626;
-}
-
-@keyframes no996-s3-pulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.28); opacity: 0.55; }
-}
-
-.no996-s3__runText {
+.no996-s3-nativeDock__text {
   flex: 1 1 auto;
   min-width: 0;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 500;
-}
-
-.no996-s3__runElapsed {
-  flex: 0 0 auto;
-  font-size: 11.5px;
-  color: var(--dsw-alias-label-tertiary, #81858c);
-  font-variant-numeric: tabular-nums;
-}
-
-.no996-s3__runActions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: 0 0 auto;
-}
-
-.no996-s3__runBtn {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
-  border: 1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.1));
-  background: var(--dsw-alias-bg-layer-1, #ffffff);
-  color: var(--dsw-alias-label-secondary, #52525b);
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
   white-space: nowrap;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
-}
-
-.no996-s3__runBtn:hover {
-  background: var(--dsw-alias-interactive-bg-hover, rgba(5, 29, 67, 0.06));
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--dsw-alias-label-primary, #0a0b0d);
 }
 
-.no996-s3__runBtn--primary {
-  background: var(--dsw-alias-brand-primary, #ff6400);
-  border-color: var(--dsw-alias-brand-primary, #ff6400);
-  color: #ffffff;
+.no996-s3-nativeDock__meta {
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-tertiary, #81858c);
 }
 
-.no996-s3__runBtn--primary:hover {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6400) 88%, #000);
-  color: #ffffff;
+.no996-s3-nativeDock__chevron {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--dsw-alias-label-tertiary, #81858c);
 }
 
-.no996-s3__runClose {
+.no996-s3-nativeDock__actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.no996-s3-nativeDock__iconBtn {
   appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--dsw-radius-sm, 6px);
   background: transparent;
   color: var(--dsw-alias-label-tertiary, #81858c);
   cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
-.no996-s3__runClose:hover {
+.no996-s3-nativeDock__iconBtn:hover {
   background: var(--dsw-alias-interactive-bg-hover, rgba(5, 29, 67, 0.08));
   color: var(--dsw-alias-label-primary, #0a0b0d);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .no996-s3-nativeDock__spin {
+    animation: none;
+  }
 }
 
 .no996-s3__mentionBar {

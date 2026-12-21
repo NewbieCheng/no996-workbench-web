@@ -2,8 +2,20 @@
 
 本地知识库插件：可独立安装进官方 DSH Web（`0.3.0-rc.4`）任一 profile，也可由工作台默认装配；不依赖记忆插件或启动器。提供 11 大目录、项目模板、本地文档读写与搜索、自动更新、本地 Skill 识别、右侧栏分屏阅读与会话右栏摘要。
 
-- 包名 `no996-workbench-knowledge` `0.2.1`；`engines.dsh: >=0.3.0-rc.4 <0.4.0-0`
+- 包名 `no996-workbench-knowledge` `0.3.0`（V2.0 最小可用第一版）；`engines.dsh: >=0.3.0-rc.4 <0.4.0-0`
 - Host `lib/host.js`（`src/host.js` 打包，仅 Node 内置模块）；Client `lib/client.js`（`window.__ModuleLoader__.load`，React 走官方共享模块表）；元数据 `locale/zh.json`、`locale/en.json`、`icon.svg`
+
+## V2.0 最小可用升级（本轮）
+
+- **导入与权限**：`POST /bootstrap/inspect` 只读扫描目标目录并用临时文件真实探测可写性（自动清理）；返回 `permission`（readwrite/readonly/locked/denied/missing）、文件统计、`kind`（native-complete/native-partial/markdown/mixed/other-kb/empty/unsupported）、`plan` 与建议 `copyTarget`。`POST /library/copy-import {source,target}` 安全复制（目标必须不存在，禁止相同/嵌套/覆盖，跳过 `.git`、`node_modules`、`.no996/host.lock`、`.no996/trash`，失败清理半成品）。只读使用：状态与锁放在 `<settingsDir>/library-state/<libraryId>/`，原目录零写入；文档修改被拒绝（403 `READ_ONLY`），检索/阅读/会话绑定仍可用。
+- **已有目录初始化**：`POST /bootstrap/run {dataRoot,mode:'standard'|'index',readOnly?,includeTemplates?,subdirs?}` 启动后台任务，`GET /bootstrap/job?id=` 轮询真实阶段（permission→config→index→verify）、processed/total 与日志。`standard` 创建 11 大目录与规则；`index` 保留原有目录结构，只写 `.no996/knowledge-state.json` 并建立索引。初始化成功前不写设置/registry，失败保留旧库；瞬时 IO 错误自动重试一次。
+- **多库登记与会话级选择**：`<settingsDir>/libraries.json` 记录已连接知识库（id = `kb_<sha256(root) 前 16 位>`）和各会话选择。`/libraries`、`/libraries/activate|rename|remove` 管理活动库（remove 只注销，不删除文件）；`/session/selection/get|set` 为每个会话独立保存启用状态与库。默认会话选择活动库并启用；禁用返回 `SESSION_DISABLED`，不会进入检索。工作台启动器建议的未初始化默认目录不展示为可用库。
+- **对话入口与面板**：`conversation.input.right` 注册 `no996.knowledge.toggle`（order 81，紧邻记忆按钮 80）书本图标，显示启用/关闭/未初始化/异常并使用 Tooltip 展示当前库；点击优先打开原生右侧栏标签 `no996-knowledge-panel`；无已挂载原生右栏会话时回退到共享 `SideSheet` 抽屉。侧边面板可搜索、提示状态、切换当前库、启停当前会话、重命名/设为活动库；“添加知识库/连接已有知识库/管理知识库”入口齐全。`conversation.session.panel.section` 的旧摘要替换为紧凑摘要（当前库、开关、选择面板入口）。
+- **回答来源**：`conversation.chat.turnTail` 注册 `no996.knowledge.sources`，`POST /session/sources {sessionId,turn}` 返回该轮检索命中的知识条目（标题、知识库名、摘要）。界面明确说明“检索命中不代表每条都被引用”。命中记录在 Host 内存中按 `${sessionId}:${turn}` 去重，重启后清空。
+- **记忆联动**：`prepareClaim` 读取知识库会话选择（`enabled/libraryId/reason`），启用时把 `libraryId/sessionId/turn` 随 knowledge scope 传递；禁用时 `knowledgeSkipReason=SESSION_DISABLED`。`shared/knowledge-bridge-contract.ts` 的 scope/result schema 仅新增可选字段，旧调用兼容。**限制**：记忆自动召回暂停（paused）时本轮不会单独召回知识库；独立于大脑暂停的“知识库单独召回”留待后续。
+- **欢迎→确认→进度→完成**：首次进入知识库为居中欢迎页（书本图标、标题说明、初始化/连接已有两个真实分流入口、库位置/权限底栏）；选择目录后只读扫描并展示权限提示（复制并导入/重新选择/只读使用）。确认页展示真实统计、识别类型、标准库/保留原结构、将创建项、排除规则（折叠）、不修改已有文件声明；进度页轮询真实任务阶段和计数（total>0 才显示百分比）可看日志、失败重试；完成页展示库名/已索引数/状态并提供“进入知识库/在对话中启用”。复用 `shared/workbench-ui` 控件与语义令牌，深浅色由工作台主题决定。
+- **选文件夹与紧凑布局（体验优化）**：选位置页提供一个可编辑的文件夹字段、官方原生 `uiWorkspace.pickDirectory()` 系统文件夹选择按钮（选好后自动只读检查）和「检查并继续」按钮，也可直接输入或粘贴路径后按回车。确认页与受限页使用同一条紧凑位置栏：完整路径、复制、更换/重新选择都在同一行/块内；确认页宽容器下左右两栏（左：位置/权限/统计/文件类型，右：初始化方式/预计变更/安全说明/主按钮），窄容器自动单列；返回按钮固定在页头右上角；欢迎/完成页保持居中，普通工作流顶部与侧边间距收紧。普通 Markdown 或混合文件夹会在识别类型处明确提示“无需整理成标准目录，保留原有文件夹结构即可”，默认选「保留原有结构」建索引。
+- **本轮明确不做（后续）**：全文倒排/向量索引、Office/PDF 解析、跨库联合检索、基于历史答案的“实际引用”判定、思考中的多确认步骤队列、测试/记忆 paused 下的独立知识库召回。`offerCollection` 仍走 active 库。
 
 ## 原生落座点
 

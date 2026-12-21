@@ -39,6 +39,7 @@ import {
   StudioHistoryView,
   StudioViewSwitch,
   useStudioHistory,
+  useStudioDeliveryHistoryFocus,
   type StudioHistoryEntry,
   type StudioViewMode,
 } from './shared/history.tsx'
@@ -906,6 +907,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
   const [prepCollapsed, setPrepCollapsed] = useState(false)
   const [handoffState, setHandoffState] = useState<HandoffState>('idle')
   const [pageView, setPageView] = useState<StudioViewMode>('work')
+  useStudioDeliveryHistoryFocus('xiaohongshu', () => setPageView('history'))
   const [composing, setComposing] = useState(false)
   const [runState, setRunState] = useState<'idle' | 'running' | 'pending' | 'cancelled' | 'error' | 'done'>('idle')
   const [runMessage, setRunMessage] = useState('')

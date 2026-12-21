@@ -30,6 +30,7 @@ import {
   StudioViewCompactSelect,
   StudioViewSwitch,
   useStudioHistory,
+  useStudioDeliveryHistoryFocus,
   type StudioHistoryController,
   type StudioHistoryEntry,
   type StudioViewMode,
@@ -1308,15 +1309,6 @@ function useVisualHistoryActions<T extends object>(params: {
   return { restoreEntry, adoptEntry, handleContinue, handleReference, handleDelete, handleClear }
 }
 
-function StatusPill({ connected, reason }: { connected: boolean; reason?: string }) {
-  return (
-    <RestoredTopbarStatus title={connected ? '已连接官方 AI 执行' : (reason || '未连接 AI 执行')}>
-      <span className={`rv-statusDot ${connected ? 'is-live' : 'is-idle'}`} aria-hidden="true" />
-      <span>{connected ? '已连接 AI 执行' : '未连接'}</span>
-    </RestoredTopbarStatus>
-  )
-}
-
 function copyText(text: string): Promise<boolean> {
   if (!text || typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return Promise.resolve(false)
   return navigator.clipboard.writeText(text).then(() => true).catch(() => false)
@@ -1704,15 +1696,14 @@ function VisualShell({
       <RestoredHeader
         title={title}
         titleId={titleId}
+        aiStatus={connected ? 'ready' : 'unavailable'}
+        aiStatusTitle={connected ? '已连接 AI 执行' : (reason || '未连接 AI 执行')}
         leading={leading}
         compact={compact}
         actions={
-          <>
-            <StatusPill connected={connected} reason={reason} />
-            <RestoredTopbarButton onClick={onSaveDraft} disabled={saving} aria-busy={saving || undefined}>
-              {saving ? '正在保存…' : '保存草稿'}
-            </RestoredTopbarButton>
-          </>
+          <RestoredTopbarButton onClick={onSaveDraft} disabled={saving} aria-busy={saving || undefined}>
+            {saving ? '正在保存…' : '保存草稿'}
+          </RestoredTopbarButton>
         }
         onBack={onBack}
       />
@@ -1760,6 +1751,7 @@ function VisualHistoryView<T extends object>({
 /* -------------------------------------------------------------------------- */
 export function RestoredProductImagesStudio({ context, actions }: StudioPageProps) {
   const [view, setView] = useState<StudioViewMode>('work')
+  useStudioDeliveryHistoryFocus('product-images', () => setView('history'))
   const [notice, setNotice] = useState('')
   const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
   const draft = useVisualDraftState<ProductImagesDraft>(
@@ -2084,6 +2076,7 @@ export function RestoredProductImagesStudio({ context, actions }: StudioPageProp
 /* -------------------------------------------------------------------------- */
 export function RestoredPostersStudio({ context, actions }: StudioPageProps) {
   const [view, setView] = useState<StudioViewMode>('work')
+  useStudioDeliveryHistoryFocus('posters', () => setView('history'))
   const [notice, setNotice] = useState('')
   const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
   const draft = useVisualDraftState<PostersDraft>(
@@ -2449,6 +2442,7 @@ export function RestoredPostersStudio({ context, actions }: StudioPageProps) {
 /* -------------------------------------------------------------------------- */
 export function RestoredPosterRemakeStudio({ context, actions }: StudioPageProps) {
   const [view, setView] = useState<StudioViewMode>('work')
+  useStudioDeliveryHistoryFocus('poster-remake', () => setView('history'))
   const [notice, setNotice] = useState('')
   const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
   const draft = useVisualDraftState<PosterRemakeDraft>(
@@ -2764,6 +2758,7 @@ export function RestoredPosterRemakeStudio({ context, actions }: StudioPageProps
 /* -------------------------------------------------------------------------- */
 export function RestoredDetailPageStudio({ context, actions }: StudioPageProps) {
   const [view, setView] = useState<StudioViewMode>('work')
+  useStudioDeliveryHistoryFocus('detail-page', () => setView('history'))
   const [notice, setNotice] = useState('')
   const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
   const draft = useVisualDraftState<DetailDraft>(

@@ -6,7 +6,9 @@
  * current host through `actions.bringToConversation`; nothing is auto-sent.
  */
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -27,6 +29,21 @@ export {
 } from './controls.tsx'
 
 let uidCounter = 0
+
+/**
+ * Lets a full-width work surface (the history reader) fit the available page
+ * width while mounted. The existing side handles can still take over and drag
+ * the column inward; leaving history restores its normal width behaviour.
+ */
+const RestoredBodyFitContext = createContext<(active: boolean) => void>(() => {})
+
+export function useRestoredBodyFit(active = true): void {
+  const setFitted = useContext(RestoredBodyFitContext)
+  useEffect(() => {
+    setFitted(active)
+    return () => setFitted(false)
+  }, [active, setFitted])
+}
 
 function nextStyleId(pageId: string): string {
   uidCounter += 1
@@ -192,6 +209,7 @@ export function RestoredBody({
   const metricsRef = useRef({ available: defaultWidth })
   const [pref, setPref] = useState(defaultWidth)
   const [available, setAvailable] = useState(defaultWidth)
+  const [fillMode, setFillMode] = useState(false)
 
   useEffect(() => {
     const body = bodyRef.current
@@ -225,43 +243,47 @@ export function RestoredBody({
     },
     [minWidth],
   )
-  const resolved = clamp(pref)
+  const resolved = fillMode ? Math.max(minWidth, available) : clamp(pref)
   const request = useCallback(
     (requested: number) => {
       const next = clamp(requested)
+      setFillMode(false)
       setPref(next)
       return next
     },
     [clamp],
   )
   const reset = useCallback(() => {
+    setFillMode(false)
     setPref(clamp(defaultWidth))
   }, [clamp, defaultWidth])
 
   const style = { '--restored-content-width': `${resolved}px` } as CSSProperties
 
   return (
-    <div ref={bodyRef} className={`no996-restored__body ${className}`.trim()} style={style}>
-      <div className={`no996-restored__bodyInner ${innerClassName}`.trim()}>
-        {children}
-        <RestoredWidthHandle
-          side="left"
-          value={resolved}
-          min={minWidth}
-          max={Math.max(minWidth, available)}
-          onRequest={request}
-          onReset={reset}
-        />
-        <RestoredWidthHandle
-          side="right"
-          value={resolved}
-          min={minWidth}
-          max={Math.max(minWidth, available)}
-          onRequest={request}
-          onReset={reset}
-        />
+    <RestoredBodyFitContext.Provider value={setFillMode}>
+      <div ref={bodyRef} className={`no996-restored__body ${className}`.trim()} style={style}>
+        <div className={`no996-restored__bodyInner ${innerClassName}`.trim()}>
+          {children}
+          <RestoredWidthHandle
+            side="left"
+            value={resolved}
+            min={minWidth}
+            max={Math.max(minWidth, available)}
+            onRequest={request}
+            onReset={reset}
+          />
+          <RestoredWidthHandle
+            side="right"
+            value={resolved}
+            min={minWidth}
+            max={Math.max(minWidth, available)}
+            onRequest={request}
+            onReset={reset}
+          />
+        </div>
       </div>
-    </div>
+    </RestoredBodyFitContext.Provider>
   )
 }
 
@@ -551,6 +573,10 @@ export interface RestoredHeaderProps {
   readonly title: string
   /** Kept for API compatibility; the restored topbar intentionally shows no icon. */
   readonly icon?: ReactNode
+  /** Compact AI execution availability dot shown directly before the page title. */
+  readonly aiStatus?: 'ready' | 'unavailable'
+  /** Tooltip / accessible label describing the AI execution status dot. */
+  readonly aiStatusTitle?: string
   /** Controls placed inline immediately after the page title (tabs / mode). */
   readonly leading?: ReactNode
   /** Compact fallback controls (e.g. selects) for narrow topbars. */
@@ -563,40 +589,49 @@ export interface RestoredHeaderProps {
 }
 
 /**
- * Compact main-branch style header: title on the left, page status / back on
- * the right. Sits inside the restored root; the real DSH panel chrome stays
- * untouched.
+ * Compact main-branch style header: title on the left (with optional green/red
+ * AI execution dot), concise controls on the right. The real DSH panel chrome
+ * stays untouched.
  */
 export function RestoredHeader({
   title,
+  aiStatus,
+  aiStatusTitle,
   leading,
   compact,
   actions,
-  onBack,
   titleId,
 }: RestoredHeaderProps) {
   const topbarExtras = useStudioTopbarExtras()
+  const dotLabel = aiStatusTitle
+    || (aiStatus === 'ready' ? '已连接 AI 执行' : '未连接 AI 执行')
   return (
     <header className="no996-restored__pageHead">
       <div className="no996-restored__pageHeadRow">
-        <h1 className="no996-restored__pageTitle" id={titleId}>
-          {title}
-        </h1>
+        <div className="no996-restored__titleGroup">
+          {aiStatus ? (
+            <button
+              type="button"
+              className={`no996-restored__aiDot is-${aiStatus}`}
+              data-studio-ai-status={aiStatus}
+              title={dotLabel}
+              aria-label={dotLabel}
+            />
+          ) : null}
+          <h1 className="no996-restored__pageTitle" id={titleId}>
+            {title}
+          </h1>
+        </div>
         {leading ? <div className="no996-restored__topbarLead">{leading}</div> : null}
         {compact ? <div className="no996-restored__topbarCompact">{compact}</div> : null}
-        <div className="no996-restored__topbarSide">
-          {actions || topbarExtras ? (
+        {actions || topbarExtras ? (
+          <div className="no996-restored__topbarSide">
             <div className="no996-restored__topbarActions">
               {topbarExtras}
               {actions}
             </div>
-          ) : null}
-          {onBack ? (
-            <RestoredTopbarButton className="no996-restored__backBtn" onClick={onBack}>
-              返回总控台
-            </RestoredTopbarButton>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
     </header>
   )

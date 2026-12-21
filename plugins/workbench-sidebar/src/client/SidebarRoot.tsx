@@ -11,7 +11,7 @@
  *   - 64px collapsed icon rail + seamless Light & Dark official theme sync
  */
 import { createPortal } from 'react-dom'
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent } from 'react'
 import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import {
   Bell,
@@ -34,17 +34,30 @@ import {
   createEmptyLayout,
   isDynamicExtensionPanel,
   isSidebarPanelHidden,
+  latestUnreadDeliveryForPage,
   markExtensionSeen,
   movePanelItem,
   readSeenExtensionIds,
   readSidebarLayout,
   resolveGroupedPanels,
+  studioPageIdForPanel,
   toggleBucketCollapsed,
+  totalUnreadForEntries,
+  unreadCountForPanel,
   writeSidebarLayout,
   type SidebarBucketId,
   type SidebarLayoutState,
   type SidebarPanelEntry,
 } from './model.ts'
+import { StudioDeliveryOverlay } from './StudioDeliveryOverlay.tsx'
+import {
+  getDeliveryState,
+  refreshDeliveries,
+  requestOpenDelivery,
+  startDeliveryPolling,
+  subscribeDeliveries,
+} from '../../../../shared/workbench-delivery-store.ts'
+import { STUDIO_DELIVERY_EVENT } from '../../../../shared/studio-delivery.ts'
 
 export type SidebarTabId = 'workbench' | 'workspaces'
 
@@ -165,6 +178,8 @@ export function SidebarRoot({
   const useBundles = useInstalledBundles ?? (<T,>(selector: (bundles: readonly InstalledExtensionBundle[]) => T) => selector([]))
   const installedBundles = useBundles((snapshot) => snapshot)
   const activePanelId = usePanelInfo((info) => info.activePanelId)
+  const deliveryState = useSyncExternalStore(subscribeDeliveries, getDeliveryState, getDeliveryState)
+  const unreadByPage = deliveryState.unreadByPage
 
   const [activeTab, setActiveTab] = useState<SidebarTabId>(() => readActiveTab())
   const [layout, setLayout] = useState<SidebarLayoutState>(() => readSidebarLayout())
@@ -189,6 +204,22 @@ export function SidebarRoot({
   const searchWrapRef = useRef<HTMLDivElement | null>(null)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
+
+  // One read-only poll for this mounted sidebar. Its disposer is returned to
+  // React so no timer/listener outlives the shell.
+  useEffect(() => {
+    const stopDeliveryPolling = startDeliveryPolling()
+    return stopDeliveryPolling
+  }, [])
+
+  // The brand bundle owns its own store copy; when it records a viewed /
+  // adopted delivery it announces the change. Refresh this copy immediately
+  // instead of waiting for the next poll tick.
+  useEffect(() => {
+    const onDeliveryChange = () => { void refreshDeliveries() }
+    window.addEventListener(STUDIO_DELIVERY_EVENT, onDeliveryChange)
+    return () => window.removeEventListener(STUDIO_DELIVERY_EVENT, onDeliveryChange)
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -320,6 +351,22 @@ export function SidebarRoot({
     selectPanel?.(id)
   }, [panels, selectPanel])
 
+  // A creative page with unread deliveries opens its latest unread history
+  // entry directly through the existing delivery navigation seam; pages
+  // without unread count keep the ordinary selectPanel behaviour.
+  const openPanelEntry = useCallback((entry: Pick<SidebarPanelEntry, 'id' | 'label'>) => {
+    const pageId = studioPageIdForPanel(entry)
+    const unread = unreadCountForPanel(entry, unreadByPage)
+    if (pageId && unread > 0) {
+      const latest = latestUnreadDeliveryForPage(deliveryState.deliveries, pageId)
+      if (latest) {
+        requestOpenDelivery(latest)
+        return
+      }
+    }
+    handleSelectPanel(entry.id)
+  }, [deliveryState.deliveries, unreadByPage, handleSelectPanel])
+
   const openWorkbench = useCallback(() => {
     setActiveTab('workbench')
     selectPanel?.('no996.workbench')
@@ -416,6 +463,8 @@ export function SidebarRoot({
     const badge = ROW_BADGES.get(entry.label) ?? (unseenExtSet.has(entry.id) ? 'new' : undefined)
     const isDynamic = isDynamicExtensionPanel(entry)
     const unifiedIcon = isDynamic ? null : renderUnifiedPanelIcon(entry.label, wide ? 16 : 18)
+    const studioPageId = studioPageIdForPanel(entry)
+    const unread = unreadCountForPanel(entry, unreadByPage)
 
     return (
       <div
@@ -432,18 +481,37 @@ export function SidebarRoot({
             type="button"
             className={`no996-l4-row${indented ? ' is-indented' : ''}${active ? ' is-active' : ''}`}
             data-no996-panel-id={entry.id}
+            data-delivery-page-id={studioPageId ?? undefined}
             aria-current={active ? 'page' : undefined}
-            aria-label={entry.label}
-            onClick={() => handleSelectPanel(entry.id)}
+            aria-label={unread > 0 ? `${entry.label}，${unread} 项未读` : entry.label}
+            onClick={() => openPanelEntry(entry)}
             onKeyDown={(event) => handleRowKeyDown(event, bucket, entry.id)}
           >
             <span className="no996-l4-row__icon" aria-hidden="true">
               {unifiedIcon
                 ?? renderFactorySlot('sidebar.panel.icon', { id: entry.id, size: wide ? 16 : 18, active })
                 ?? <Puzzle size={wide ? 16 : 18} strokeWidth={1.75} aria-hidden="true" />}
+              {!wide && unread > 0 ? (
+                <span
+                  className="no996-l4-row__unreadDot"
+                  data-delivery-unread-dot={unread}
+                  data-delivery-page-id={studioPageId ?? undefined}
+                  aria-hidden="true"
+                />
+              ) : null}
             </span>
             {wide ? <span className="no996-l4-row__label">{entry.label}</span> : null}
-            {wide && badge ? (
+            {wide && unread > 0 ? (
+              <span
+                className="no996-l4-unread no996-l4-row__unread"
+                data-delivery-unread={unread}
+                data-delivery-page-id={studioPageId ?? undefined}
+                aria-label={`${unread} 项未读`}
+                title={`${unread} 项未读`}
+              >
+                {unread}
+              </span>
+            ) : wide && badge ? (
               <span className={`no996-l4-badge no996-l4-badge--${badge}`}>
                 {badge === 'new' ? 'NEW' : 'BETA'}
               </span>
@@ -458,7 +526,14 @@ export function SidebarRoot({
 
   const searchResults = useMemo(() => {
     const bucketLabels = new Map<SidebarBucketId, string>(SIDEBAR_BUCKETS.map((b) => [b.id, b.label]))
-    const flat: Array<{ id: string; label: string; group: string; badge?: 'new' | 'beta' }> = []
+    const flat: Array<{
+      id: string
+      label: string
+      group: string
+      badge?: 'new' | 'beta'
+      unread: number
+      studioPageId: string | null
+    }> = []
     for (const bucket of SIDEBAR_BUCKETS) {
       for (const entry of grouped[bucket.id]) {
         if (!normalizedQuery || entry.label.toLowerCase().includes(normalizedQuery) || (bucketLabels.get(bucket.id) ?? '').toLowerCase().includes(normalizedQuery)) {
@@ -467,6 +542,8 @@ export function SidebarRoot({
             label: entry.label,
             group: bucketLabels.get(bucket.id) ?? '',
             badge: ROW_BADGES.get(entry.label) ?? (unseenExtSet.has(entry.id) ? 'new' : undefined),
+            unread: unreadCountForPanel(entry, unreadByPage),
+            studioPageId: studioPageIdForPanel(entry),
           })
         }
       }
@@ -477,19 +554,21 @@ export function SidebarRoot({
           id: 'plugins',
           label: `${bundle.label}（配置）`,
           group: '插件拓展',
+          unread: 0,
+          studioPageId: null,
         })
       }
     }
     return flat
-  }, [grouped, normalizedQuery, unseenExtSet, configOnlyBundles])
+  }, [grouped, normalizedQuery, unseenExtSet, configOnlyBundles, unreadByPage])
 
-  const selectSearchResult = useCallback((id: string) => {
-    handleSelectPanel(id)
+  const selectSearchResult = useCallback((result: { id: string; label: string }) => {
+    openPanelEntry({ id: result.id, label: result.label })
     setSearchOpen(false)
     setSearchQuery('')
     setSearchIndex(0)
     searchInputRef.current?.blur()
-  }, [handleSelectPanel])
+  }, [openPanelEntry])
 
   const renderCollapsibleBucket = (bucketId: SidebarBucketId, label: string) => {
     const items = grouped[bucketId]
@@ -498,6 +577,7 @@ export function SidebarRoot({
     const open = !collapsedSet.has(bucketId)
     const isDropTarget = draggingId !== null && dropIndicator?.bucket === bucketId && dropIndicator.targetId === null
     const extCount = isExt ? dynamicExtPanels.length + configOnlyBundles.length : 0
+    const unreadTotal = totalUnreadForEntries(items, unreadByPage)
 
     return (
       <section
@@ -520,11 +600,24 @@ export function SidebarRoot({
                 <UnifiedGroupIcon id={bucketId} size={16} />
               </span>
               <span className="no996-l4-bucket__title">{label}</span>
+            </span>
+            <span className="no996-l4-bucket__meta">
+              {unreadTotal > 0 ? (
+                <span
+                  className="no996-l4-unread no996-l4-bucket__unread"
+                  data-bucket-unread={unreadTotal}
+                  data-delivery-unread={unreadTotal}
+                  aria-label={`${unreadTotal} 项未读`}
+                  title={`${label}共 ${unreadTotal} 项未读`}
+                >
+                  {unreadTotal}
+                </span>
+              ) : null}
               {isExt && extCount > 0 ? (
                 <span className="no996-l4-extCount" aria-label={`已安装 ${extCount} 个插件`}>{extCount}</span>
               ) : null}
+              <ChevronIcon open={open} />
             </span>
-            <ChevronIcon open={open} />
           </button>
           {isExt ? (
             <Tooltip label="管理或安装插件" side="right" portal>
@@ -851,7 +944,7 @@ export function SidebarRoot({
                           setSearchIndex((i) => (searchResults.length ? (i - 1 + searchResults.length) % searchResults.length : 0))
                         } else if (event.key === 'Enter' && searchResults[searchIndex]) {
                           event.preventDefault()
-                          selectSearchResult(searchResults[searchIndex].id)
+                          selectSearchResult(searchResults[searchIndex])
                         } else if (event.key === 'Escape') {
                           setSearchOpen(false)
                           setSearchQuery('')
@@ -891,15 +984,26 @@ export function SidebarRoot({
                               type="button"
                               role="option"
                               aria-selected={idx === searchIndex}
+                              aria-label={item.unread > 0 ? `${item.label}，${item.unread} 项未读` : item.label}
                               className={`no996-l4-cmd__item${idx === searchIndex ? ' is-active' : ''}`}
+                              data-delivery-page-id={item.studioPageId ?? undefined}
                               onMouseEnter={() => setSearchIndex(idx)}
-                              onClick={() => selectSearchResult(item.id)}
+                              onClick={() => selectSearchResult(item)}
                             >
                               <span className="no996-l4-cmd__itemIcon" aria-hidden="true">
                                 {renderUnifiedPanelIcon(item.label, 15) ?? renderFactorySlot('sidebar.panel.icon', { id: item.id, size: 15, active: idx === searchIndex })}
                               </span>
                               <span className="no996-l4-cmd__itemLabel">{item.label}</span>
-                              {item.badge ? (
+                              {item.unread > 0 ? (
+                                <span
+                                  className="no996-l4-unread no996-l4-cmd__unread"
+                                  data-delivery-unread={item.unread}
+                                  data-delivery-page-id={item.studioPageId ?? undefined}
+                                  aria-label={`${item.unread} 项未读`}
+                                >
+                                  {item.unread}
+                                </span>
+                              ) : item.badge ? (
                                 <span className={`no996-l4-badge no996-l4-badge--${item.badge}`}>
                                   {item.badge === 'new' ? 'NEW' : 'BETA'}
                                 </span>
@@ -1033,6 +1137,10 @@ export function SidebarRoot({
             document.body,
           )
         : null}
+
+      {/* Fixed bottom-right task completion notice, portaled to body. It only
+          projects store state and never renders a chat composer. */}
+      <StudioDeliveryOverlay deliveries={deliveryState.deliveries} />
     </aside>
   )
 }

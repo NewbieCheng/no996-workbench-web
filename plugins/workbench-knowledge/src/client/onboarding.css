@@ -1,0 +1,1514 @@
+/* 知识库入门 / 初始化流程（KB v2）— 只使用共享 .wb-ui 语义令牌。
+ * 所有选择器限定在 .nkb-ob* 前缀下；不修改 :root / body / 宿主选择器。
+ * 由入口统一注入，本文件本身不创建 <style>。 */
+
+/* The onboarding view is the whole page body. Previously the shared PageBody
+ * padding stacked on top of .nkb-ob__scroll, pushing the title far below the
+ * header and doubling the side gutters. Let the onboarding surface own its
+ * spacing; banners keep a small inset of their own. */
+.wb-page__body.nkb-onboarding-body {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.nkb-onboarding-body > .wb-banner {
+  flex: none;
+  margin: 10px clamp(14px, 1.8vw, 24px) 0;
+}
+
+.nkb-onboarding-body > .nkb-ob {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+
+.nkb-ob {
+  --nkb-ob-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  container-name: nkb-ob;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--wb-bg);
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+  -webkit-font-smoothing: antialiased;
+}
+
+.nkb-ob *,
+.nkb-ob *::before,
+.nkb-ob *::after {
+  box-sizing: border-box;
+}
+
+.nkb-ob__scroll {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 100%;
+  padding: 10px clamp(14px, 1.8vw, 24px) 24px;
+}
+
+/* Only the first-run welcome and completion screens stay vertically centered.
+ * Workflow screens start at the top so tall confirmations do not leave a
+ * large dead band above the title or beside a narrow centered column. */
+.nkb-ob--center .nkb-ob__scroll {
+  justify-content: center;
+  padding-top: 24px;
+  padding-bottom: 32px;
+}
+
+.nkb-ob__inner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1080px;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+.nkb-ob__inner--center {
+  max-width: 640px;
+  align-items: center;
+}
+
+/* ------------------------------ shared atoms ----------------------------- */
+
+.nkb-ob-topbar {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  margin: 0 0 4px -6px;
+}
+
+.nkb-ob-headrow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 20px;
+  min-width: 0;
+}
+
+.nkb-ob-headrow .nkb-ob-head {
+  flex: 1 1 auto;
+}
+
+.nkb-ob .nkb-ob-back {
+  flex: none;
+  margin-top: -4px;
+  margin-right: -6px;
+  color: var(--wb-fg-2);
+}
+
+.nkb-ob .nkb-ob-back:hover:not(:disabled) {
+  color: var(--wb-fg);
+}
+
+.nkb-ob-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nkb-ob-title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.005em;
+  overflow-wrap: anywhere;
+}
+
+.nkb-ob-lead {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-base);
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+}
+
+.nkb-ob-hint {
+  margin: 0;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.nkb-ob-muted {
+  color: var(--wb-muted);
+}
+
+.nkb-ob-mono {
+  font-family: var(--nkb-ob-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.nkb-ob-path {
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--wb-border);
+  border-radius: 7px;
+  background: var(--wb-surface-2);
+  color: var(--wb-fg);
+  font-family: var(--nkb-ob-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.nkb-ob-path.is-empty {
+  color: var(--wb-muted);
+  font-family: inherit;
+  font-size: var(--wb-fs-sm);
+}
+
+.nkb-ob-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.nkb-ob-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.nkb-ob-chips--tight {
+  gap: 5px;
+}
+
+.nkb-ob-chip-mono {
+  font-family: var(--nkb-ob-mono);
+  font-size: 11.5px;
+  max-width: 100%;
+}
+
+.nkb-ob-loc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.nkb-ob-loc__label {
+  flex: none;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+}
+
+.nkb-ob-loc .nkb-ob-path {
+  flex: 1 1 260px;
+}
+
+/* ------------------------------- welcome -------------------------------- */
+
+.nkb-ob-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 8px 0;
+  text-align: center;
+}
+
+.nkb-ob-welcome__glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 18px;
+  border: 1px solid color-mix(in srgb, var(--wb-accent) 20%, transparent);
+  border-radius: 20px;
+  background: var(--wb-accent-soft);
+  color: var(--wb-accent);
+}
+
+.nkb-ob-welcome__title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+.nkb-ob-welcome__lead {
+  margin: 12px 0 0;
+  max-width: 42ch;
+  color: var(--wb-fg-2);
+  font-size: 14.5px;
+  line-height: 1.72;
+}
+
+.nkb-ob-welcome__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 26px;
+}
+
+.nkb-ob-welcome__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 580px;
+  margin-top: 34px;
+  padding: 13px 15px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+  text-align: left;
+}
+
+.nkb-ob-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.nkb-ob-meta-label {
+  flex: none;
+  width: 60px;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+}
+
+.nkb-ob-meta-row .nkb-ob-path {
+  flex: 1 1 200px;
+}
+
+.nkb-ob-meta-hint {
+  min-width: 0;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.nkb-ob-meta-change {
+  margin-left: auto;
+}
+
+.nkb-ob .nkb-ob-copybtn {
+  flex: none;
+  height: 26px;
+  padding: 0 7px;
+  color: var(--wb-fg-2);
+}
+
+.nkb-ob .nkb-ob-copybtn:hover:not(:disabled) {
+  color: var(--wb-fg);
+}
+
+/* -------------------------------- choose -------------------------------- */
+
+.nkb-ob-choose,
+.nkb-ob-scanning,
+.nkb-ob-restricted,
+.nkb-ob-confirm,
+.nkb-ob-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+.nkb-ob-confirm {
+  gap: 12px;
+}
+
+.nkb-ob-choose,
+.nkb-ob-scanning,
+.nkb-ob-restricted,
+.nkb-ob-progress {
+  max-width: 920px;
+  margin-inline: auto;
+}
+
+/* Confirmation: findings on the left, decisions and consequences on the
+ * right when the surface is wide enough (container query, not viewport). */
+.nkb-ob-confirm__grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.nkb-ob-confirm__col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.nkb-ob-confirm__col > .nkb-ob-section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+@container nkb-ob (min-width: 880px) {
+  .nkb-ob-confirm__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    align-items: start;
+    gap: 10px 32px;
+  }
+
+  .nkb-ob-confirm__col {
+    gap: 14px;
+  }
+
+  .nkb-ob-confirm__col > .nkb-ob-section {
+    gap: 9px;
+  }
+}
+
+.nkb-ob-choose__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Location picker: the editable folder field, native-picker trigger and the
+ * inspect action sit on one line on wide surfaces and wrap cleanly when the
+ * onboarding container is narrow (side sheet, split view, mobile). */
+.nkb-ob-picker {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nkb-ob .nkb-ob-picker__input {
+  flex: 1 1 380px;
+  min-width: 0;
+}
+
+.nkb-ob-picker__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding-top: 24px;
+}
+
+.nkb-ob-picker__hint {
+  max-width: 78ch;
+}
+
+@container nkb-ob (max-width: 660px) {
+  .nkb-ob .nkb-ob-picker__input {
+    flex-basis: 100%;
+  }
+
+  .nkb-ob-picker__actions {
+    width: 100%;
+    padding-top: 0;
+  }
+
+  .nkb-ob-picker__actions .wb-btn {
+    flex: 1 1 auto;
+  }
+}
+
+.nkb-ob-choose__pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.nkb-ob-choose__manual {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nkb-ob-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.4;
+}
+
+.nkb-ob-divider::before,
+.nkb-ob-divider::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--wb-border);
+}
+
+/* ------------------------------- scanning ------------------------------- */
+
+.nkb-ob-scanning__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nkb-ob-spinner {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 5px;
+  border-width: 2px;
+  color: var(--wb-accent);
+}
+
+/* ------------------------------ sections -------------------------------- */
+
+.nkb-ob-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--wb-border);
+}
+
+.nkb-ob .wb-stats + .nkb-ob-section {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.nkb-ob-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.nkb-ob-section-title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* ------------------------------ restricted ------------------------------ */
+
+.nkb-ob-copy {
+  padding: 14px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+}
+
+.nkb-ob-suggest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--wb-warn) 28%, transparent);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-warn-soft);
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+  min-width: 0;
+}
+
+.nkb-ob-suggest__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* -------------------------------- facts --------------------------------- */
+
+.nkb-ob-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+
+.nkb-ob-fact {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nkb-ob-fact dt {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.6;
+}
+
+.nkb-ob-fact dd {
+  display: flex;
+  align-items: center;
+  gap: 6px 8px;
+  flex-wrap: wrap;
+  margin: 0;
+  min-width: 0;
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-base);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.nkb-ob-fact dd > .nkb-ob-path {
+  flex: 0 1 auto;
+}
+
+.nkb-ob-fact__hint {
+  min-width: 0;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+}
+
+.nkb-ob-fact__path {
+  align-items: center;
+}
+
+.nkb-ob-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.nkb-ob-facts--plan .nkb-ob-fact {
+  align-items: start;
+}
+
+.nkb-ob-facts--plan .nkb-ob-fact dd {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+/* Compact location bar: the caption sits above one bordered row that holds
+ * the full path plus its copy and change actions. */
+.nkb-ob .nkb-ob-confirm .nkb-ob-fact--location,
+.nkb-ob .nkb-ob-done .nkb-ob-facts--done .nkb-ob-fact--location {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  align-items: start;
+}
+
+.nkb-ob-confirm .nkb-ob-fact--location dd,
+.nkb-ob-done .nkb-ob-fact--location dd {
+  display: block;
+  min-width: 0;
+}
+
+.nkb-ob-location {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 5px 4px 7px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-2);
+  transition: border-color 0.14s ease;
+}
+
+.nkb-ob-location:hover {
+  border-color: var(--wb-border-stronger);
+}
+
+.nkb-ob .nkb-ob-location__main {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 5px 4px 5px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--wb-fg);
+  cursor: pointer;
+  text-align: left;
+}
+
+.nkb-ob .nkb-ob-location__main:disabled {
+  cursor: default;
+}
+
+.nkb-ob .nkb-ob-location__main:hover:not(:disabled) .nkb-ob-location__path {
+  color: var(--wb-accent);
+}
+
+.nkb-ob-location__icon {
+  display: inline-flex;
+  flex: none;
+  margin-top: 1px;
+  color: var(--wb-muted);
+}
+
+.nkb-ob-location__path {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--wb-fg-2);
+  font-family: var(--nkb-ob-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  transition: color 0.14s ease;
+}
+
+.nkb-ob-location__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.nkb-ob .nkb-ob-location .nkb-ob-copybtn {
+  height: 28px;
+  padding: 0 6px;
+  gap: 4px;
+  color: var(--wb-fg-2);
+}
+
+.nkb-ob .nkb-ob-location .wb-btn {
+  height: 28px;
+}
+
+/* -------------------------------- modes --------------------------------- */
+
+.nkb-ob-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nkb-ob .nkb-ob-mode {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  text-align: left;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.nkb-ob .nkb-ob-mode:hover:not(:disabled) {
+  border-color: var(--wb-border-stronger);
+  background: var(--wb-surface-2);
+}
+
+.nkb-ob .nkb-ob-mode.is-active {
+  border-color: var(--wb-accent);
+  background: color-mix(in srgb, var(--wb-accent) 6%, var(--wb-surface));
+}
+
+.nkb-ob .nkb-ob-mode:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.nkb-ob-mode__radio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1px solid var(--wb-border-stronger);
+  border-radius: 50%;
+  background: var(--wb-surface);
+  color: var(--wb-on-accent);
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.nkb-ob-mode.is-active .nkb-ob-mode__radio {
+  border-color: var(--wb-accent);
+  background: var(--wb-accent);
+  color: var(--wb-on-accent);
+}
+
+.nkb-ob-mode__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.nkb-ob-mode__title {
+  display: block;
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-base);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.nkb-ob-mode__desc {
+  display: block;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------- details -------------------------------- */
+
+.nkb-ob-details {
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.55;
+  min-width: 0;
+}
+
+.nkb-ob-details > summary {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 24px;
+  color: var(--wb-fg-2);
+  cursor: pointer;
+  border-radius: var(--wb-radius-sm);
+  list-style-position: inside;
+}
+
+.nkb-ob-details > summary:hover {
+  color: var(--wb-fg);
+}
+
+.nkb-ob-details[open] > summary {
+  margin-bottom: 6px;
+}
+
+.nkb-ob-details--rules {
+  padding-top: 4px;
+}
+
+.nkb-ob-rulelist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nkb-ob-rule {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.nkb-ob-rule__main {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.nkb-ob-rule__reason {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+}
+
+.nkb-ob-rule__count {
+  flex: none;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------- banner -------------------------------- */
+
+.nkb-ob-safety {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-2);
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.55;
+  min-width: 0;
+}
+
+.nkb-ob-safety__line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--wb-fg);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.nkb-ob-safety__line svg {
+  flex: none;
+  color: var(--wb-fg-2);
+}
+
+.nkb-ob-safety__sub {
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.55;
+}
+
+.nkb-ob-confirm__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+  min-width: 0;
+}
+
+/* ------------------------------- progress ------------------------------- */
+
+.nkb-ob-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.nkb-ob-step {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.4;
+}
+
+.nkb-ob-step__dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: 50%;
+  background: var(--wb-surface);
+  color: var(--wb-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nkb-ob-step__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nkb-ob-step.is-done {
+  color: var(--wb-fg-2);
+}
+
+.nkb-ob-step.is-done .nkb-ob-step__dot {
+  border-color: color-mix(in srgb, var(--wb-ok) 40%, transparent);
+  background: var(--wb-ok-soft);
+  color: var(--wb-ok);
+}
+
+.nkb-ob-step.is-active {
+  color: var(--wb-fg);
+  font-weight: 600;
+}
+
+.nkb-ob-step.is-active .nkb-ob-step__dot {
+  border-color: var(--wb-accent);
+  background: var(--wb-accent-soft);
+  color: var(--wb-accent);
+}
+
+.nkb-ob-step.is-error {
+  color: var(--wb-danger);
+  font-weight: 600;
+}
+
+.nkb-ob-step.is-error .nkb-ob-step__dot {
+  border-color: color-mix(in srgb, var(--wb-danger) 45%, transparent);
+  background: var(--wb-danger-soft);
+  color: var(--wb-danger);
+}
+
+.nkb-ob-progress__meter {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.nkb-ob-progress__bar {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid var(--wb-border);
+  border-radius: 999px;
+  background: var(--wb-surface-2);
+}
+
+.nkb-ob-progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--wb-accent);
+  transition: width 0.25s ease;
+}
+
+.nkb-ob-progress__bar.is-indeterminate .nkb-ob-progress__fill {
+  width: 36%;
+  animation: nkb-ob-indeterminate 1.35s ease-in-out infinite;
+}
+
+@keyframes nkb-ob-indeterminate {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(310%); }
+}
+
+.nkb-ob-progress__count {
+  margin: 0;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.nkb-ob-errorline {
+  display: block;
+  color: var(--wb-fg);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.nkb-ob-errorsub {
+  display: block;
+  margin-top: 3px;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.nkb-ob-logs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nkb-ob-logs__head {
+  display: flex;
+  align-items: center;
+  margin-left: -8px;
+}
+
+.nkb-ob-logs__chev {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s ease;
+}
+
+.nkb-ob-logs__chev.is-open {
+  transform: rotate(180deg);
+}
+
+.nkb-ob-logs__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-2);
+  min-width: 0;
+}
+
+.nkb-ob-log {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  color: var(--wb-fg-2);
+  font-family: var(--nkb-ob-mono);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.nkb-ob-log__meta {
+  flex: none;
+  color: var(--wb-muted);
+}
+
+.nkb-ob-log__msg {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nkb-ob-log--warn .nkb-ob-log__msg {
+  color: var(--wb-warn);
+}
+
+.nkb-ob-log--error .nkb-ob-log__msg {
+  color: var(--wb-danger);
+}
+
+/* --------------------------------- done --------------------------------- */
+
+.nkb-ob-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  text-align: center;
+}
+
+.nkb-ob-done__glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--wb-ok-soft);
+  color: var(--wb-ok);
+}
+
+.nkb-ob-done__title {
+  margin: 2px 0 0;
+  color: var(--wb-fg);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.nkb-ob-done__lead {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-base);
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+}
+
+.nkb-ob-facts--done {
+  width: 100%;
+  max-width: 540px;
+  margin-top: 8px;
+  text-align: left;
+  padding: 13px 15px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+}
+
+.nkb-ob-facts--done .nkb-ob-fact {
+  grid-template-columns: 88px minmax(0, 1fr);
+}
+
+.nkb-ob-done__note,
+.nkb-ob-done .wb-banner {
+  width: 100%;
+  max-width: 540px;
+  text-align: left;
+}
+
+.nkb-ob-done__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+/* ------------------------------- responsive ----------------------------- */
+
+@media (max-width: 700px) {
+  .nkb-ob__scroll {
+    padding: 10px 12px 20px;
+  }
+
+  .nkb-ob-welcome__glyph {
+    width: 60px;
+    height: 60px;
+    margin-bottom: 14px;
+    border-radius: 16px;
+  }
+
+  .nkb-ob-welcome__title {
+    font-size: 23px;
+  }
+
+  .nkb-ob-welcome__lead {
+    font-size: var(--wb-fs-base);
+  }
+
+  .nkb-ob-welcome__actions {
+    width: 100%;
+    margin-top: 20px;
+  }
+
+  .nkb-ob-welcome__actions .wb-btn {
+    flex: 1 1 180px;
+  }
+
+  .nkb-ob-welcome__meta {
+    margin-top: 22px;
+  }
+
+  .nkb-ob-title {
+    font-size: 20px;
+  }
+
+  .nkb-ob-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+  }
+
+  .nkb-ob-fact,
+  .nkb-ob-facts--done .nkb-ob-fact {
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .nkb-ob-done__title {
+    font-size: 21px;
+  }
+
+  .nkb-ob-confirm__actions .wb-btn,
+  .nkb-ob-done__actions .wb-btn {
+    flex: 1 1 auto;
+  }
+
+  .nkb-ob-copy {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .nkb-ob-meta-label {
+    width: auto;
+    flex: 1 1 100%;
+  }
+
+  .nkb-ob-meta-change {
+    margin-left: 0;
+  }
+
+  .nkb-ob-fact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+  }
+}
+
+/* -------------------------------- compact ------------------------------- */
+
+.nkb-ob--compact {
+  background: transparent;
+}
+
+.nkb-ob--compact .nkb-ob__scroll {
+  justify-content: flex-start;
+  padding: 8px 12px 16px;
+}
+
+.nkb-ob--compact .nkb-ob__inner {
+  max-width: none;
+}
+
+.nkb-ob--compact .nkb-ob-welcome {
+  padding: 4px 0;
+}
+
+.nkb-ob--compact .nkb-ob-welcome__glyph {
+  width: 50px;
+  height: 50px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+}
+
+.nkb-ob--compact .nkb-ob-welcome__glyph svg {
+  width: 24px;
+  height: 24px;
+}
+
+.nkb-ob--compact .nkb-ob-welcome__title {
+  font-size: 21px;
+}
+
+.nkb-ob--compact .nkb-ob-welcome__lead {
+  margin-top: 8px;
+  font-size: var(--wb-fs-base);
+  line-height: 1.65;
+}
+
+.nkb-ob--compact .nkb-ob-welcome__actions {
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.nkb-ob--compact .nkb-ob-welcome__actions .wb-btn {
+  width: 100%;
+  flex: none;
+}
+
+.nkb-ob--compact .nkb-ob-welcome__meta {
+  max-width: none;
+  margin-top: 18px;
+  padding: 10px 11px;
+}
+
+.nkb-ob--compact .nkb-ob-meta-label {
+  width: 54px;
+}
+
+.nkb-ob--compact .nkb-ob-title {
+  font-size: 19px;
+}
+
+.nkb-ob--compact .nkb-ob-lead {
+  font-size: var(--wb-fs-sm);
+  line-height: 1.6;
+}
+
+.nkb-ob--compact .nkb-ob-choose,
+.nkb-ob--compact .nkb-ob-scanning,
+.nkb-ob--compact .nkb-ob-restricted,
+.nkb-ob--compact .nkb-ob-confirm,
+.nkb-ob--compact .nkb-ob-progress {
+  gap: 12px;
+}
+
+.nkb-ob--compact .nkb-ob-confirm__grid {
+  gap: 10px;
+}
+
+.nkb-ob--compact .nkb-ob-confirm__col {
+  gap: 12px;
+}
+
+.nkb-ob--compact .nkb-ob-section {
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.nkb-ob--compact .nkb-ob-section-title {
+  font-size: 13.5px;
+}
+
+.nkb-ob--compact .nkb-ob-choose__pick {
+  align-items: stretch;
+}
+
+.nkb-ob--compact .nkb-ob-choose__pick .wb-btn {
+  width: 100%;
+}
+
+.nkb-ob--compact .nkb-ob-actions {
+  gap: 6px;
+}
+
+.nkb-ob--compact .nkb-ob-actions .wb-btn {
+  flex: 1 1 auto;
+}
+
+.nkb-ob--compact .nkb-ob-copy {
+  padding: 11px;
+  gap: 8px;
+}
+
+.nkb-ob--compact .wb-stats {
+  flex-direction: column;
+}
+
+.nkb-ob--compact .wb-stat {
+  padding: 9px 2px;
+  border-left: 0;
+  border-top: 1px solid var(--wb-border);
+}
+
+.nkb-ob--compact .wb-stat:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.nkb-ob--compact .wb-stat__value {
+  font-size: 22px;
+}
+
+.nkb-ob--compact .wb-stat__label {
+  font-size: 13px;
+}
+
+.nkb-ob--compact .nkb-ob-fact,
+.nkb-ob--compact .nkb-ob-facts--done .nkb-ob-fact {
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.nkb-ob--compact .nkb-ob-steps {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 8px;
+}
+
+.nkb-ob--compact .nkb-ob-step {
+  font-size: var(--wb-fs-xs);
+  gap: 5px;
+}
+
+.nkb-ob--compact .nkb-ob-step__dot {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+
+.nkb-ob--compact .nkb-ob-mode {
+  padding: 9px 10px;
+  gap: 8px;
+}
+
+.nkb-ob--compact .nkb-ob-facts--done {
+  max-width: none;
+  margin-top: 4px;
+  padding: 10px 11px;
+}
+
+.nkb-ob--compact .nkb-ob-done {
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.nkb-ob--compact .nkb-ob-done__glyph {
+  width: 50px;
+  height: 50px;
+}
+
+.nkb-ob--compact .nkb-ob-done__glyph svg {
+  width: 26px;
+  height: 26px;
+}
+
+.nkb-ob--compact .nkb-ob-done__title {
+  font-size: 20px;
+}
+
+.nkb-ob--compact .nkb-ob-done__lead {
+  font-size: var(--wb-fs-base);
+}
+
+.nkb-ob--compact .nkb-ob-done__actions {
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  gap: 8px;
+}
+
+.nkb-ob--compact .nkb-ob-done__actions .wb-btn {
+  width: 100%;
+}
+
+.nkb-ob--compact .nkb-ob-confirm__actions {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.nkb-ob--compact .nkb-ob-confirm__actions .wb-btn {
+  width: 100%;
+}
+
+.nkb-ob--compact .nkb-ob-logs__list {
+  max-height: 170px;
+}
+
+/* --------------------------- reduced motion ----------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .nkb-ob *,
+  .nkb-ob *::before,
+  .nkb-ob *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .nkb-ob-progress__bar.is-indeterminate .nkb-ob-progress__fill {
+    width: 100%;
+    opacity: 0.45;
+    transform: none;
+  }
+}

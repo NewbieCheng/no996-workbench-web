@@ -173,6 +173,25 @@ export interface StudioVersionRecord<T = unknown> {
       readonly batch?: {
         mutationId:string;rowId:string;rootSessionId:string;taskId:string;memberId:string
       }
+      /** Host-verified automatic delivery projected from a real team task. */
+      readonly delivery?: {
+        readonly id: string
+        readonly pageLabel?: string
+        readonly content: string
+        readonly createdAt: number
+        readonly rootSessionId: string
+        readonly memberId: string
+        readonly memberName?: string
+        readonly taskId: string
+        readonly actionId: string
+        readonly skillName: string
+        readonly skillVersion: string
+        readonly contentHash: string
+        readonly seq: number
+        readonly turn?: number
+        readonly status?: 'unread' | 'viewed'
+        readonly adoptedAt?: number
+      }
   }
 }
 

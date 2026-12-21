@@ -97,6 +97,10 @@ export const KnowledgeSearchScopeSchema = z.union([
       productId: KnowledgeScopeIdSchema.optional(),
       productIds: KnowledgeScopeIdListSchema.optional(),
       includeInbox: z.boolean().optional(),
+      /** Optional session-scoped library selection carried through the recall bridge. */
+      libraryId: KnowledgeScopeIdSchema.optional(),
+      sessionId: z.string().trim().min(1).max(300).optional(),
+      turn: z.union([z.number().int().nonnegative(), z.string().trim().min(1).max(200)]).optional(),
     })
     .strict(),
 ])
@@ -126,6 +130,9 @@ export const KnowledgeSearchItemSchema = z
     excerpt: z.string(),
     hash: z.string().regex(/^[0-9a-f]{64}$/),
     revision: z.number().int().nonnegative(),
+    /** Optional routing metadata added for session-selected library hits. */
+    libraryId: z.string().nullable().optional(),
+    libraryName: z.string().nullable().optional(),
   })
   .strict()
 export type KnowledgeSearchItem = z.infer<typeof KnowledgeSearchItemSchema>
@@ -135,6 +142,7 @@ export const KnowledgeSearchResultSchema = z
     available: z.boolean(),
     items: z.array(KnowledgeSearchItemSchema),
     libraryId: z.string().nullable().optional(),
+    libraryName: z.string().nullable().optional(),
     revision: z.number().int().nonnegative().optional(),
     reason: z.string().optional(),
   })
@@ -167,6 +175,7 @@ export const KnowledgeResolveResultSchema = z
     hash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
     revision: z.number().int().nonnegative().optional(),
     libraryId: z.string().nullable().optional(),
+    libraryName: z.string().nullable().optional(),
     reason: z.string().optional(),
   })
   .strict()

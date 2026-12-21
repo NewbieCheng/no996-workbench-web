@@ -1,13 +1,13 @@
-// src/host.js
+// plugins/workbench-knowledge/src/host.js
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, unlinkSync, watch, writeFileSync } from "node:fs";
-import { lstat, mkdir, readFile, readdir, realpath, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { access, copyFile, lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, extname, isAbsolute, join, parse as parsePath, relative, resolve, sep } from "node:path";
+import { basename, dirname, extname, isAbsolute, join, parse as parsePath, relative, resolve, sep } from "node:path";
 var name = "no996-workbench-knowledge";
 var inject = ["webServer", "connection"];
 var PLUGIN_ID = "no996-workbench-knowledge";
-var PLUGIN_VERSION = "0.2.0";
+var PLUGIN_VERSION = "0.3.0";
 var API_PREFIX = "/api/workbench-knowledge";
 var DATA_ROOT_ENV = "WORKBENCH_KNOWLEDGE_DATA_ROOT";
 var WORKBENCH_DATA_ENV = "NO996_WORKBENCH_DATA_ROOT";
@@ -61,6 +61,10 @@ var IMAGE_MIME = /* @__PURE__ */ new Map([
 var SKIP_DIRS = /* @__PURE__ */ new Set([META_DIR, ".git", "node_modules"]);
 var SKIP_DIRS_LOWER = new Set([...SKIP_DIRS].map((entry) => entry.toLowerCase()));
 var RESERVED_OBJECT_KEYS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
+var MARKDOWN_EXT = /* @__PURE__ */ new Set([".md", ".markdown"]);
+var MAX_BOOTSTRAP_JOBS = 30;
+var MAX_TURN_SOURCES = 500;
+var MAX_TURN_SOURCE_ITEMS = 100;
 var TOP_DIRS = [
   { name: "00-\u603B\u63A7\u53F0", desc: "\u6211\u8981\u53BB\u54EA\u91CC\uFF1F\u76EE\u6807\u3001\u8D1F\u8D23\u4EBA\u3001\u4E0B\u4E00\u6B65\u3001\u6700\u65B0\u4EA4\u4ED8\u5165\u53E3", children: ["01-\u6218\u7565\u4E0E\u65B9\u5411", "02-\u5E74\u5EA6\u76EE\u6807", "03-\u5B63\u5EA6\u4E0E\u6708\u5EA6\u8BA1\u5212", "04-\u4EFB\u52A1\u4E0E\u5F85\u529E", "05-\u9879\u76EE\u7BA1\u7406", "06-\u91CD\u8981\u51B3\u7B56", "07-\u7ECF\u8425\u6570\u636E", "08-\u7CFB\u7EDF\u7BA1\u7406\u89C4\u5219"] },
   { name: "01-\u5173\u4E8E\u6211", desc: "\u6211\u662F\u8C01\uFF1F\u957F\u671F\u4E8B\u5B9E\u3001\u539F\u5219\u3001\u5199\u4F5C\u4E0E\u534F\u4F5C\u504F\u597D", children: ["01-\u4E2A\u4EBA\u6863\u6848", "02-\u4EBA\u751F\u7ECF\u5386", "03-\u804C\u4E1A\u4E0E\u9879\u76EE\u7ECF\u5386", "04-\u4EF7\u503C\u89C2\u4E0E\u539F\u5219", "05-\u601D\u7EF4\u4E0E\u5224\u65AD\u65B9\u5F0F", "06-\u80FD\u529B\u4E0E\u8D44\u6E90", "07-\u8868\u8FBE\u4E0E\u5199\u4F5C\u98CE\u683C", "08-\u5DE5\u4F5C\u4E60\u60EF\u4E0E\u504F\u597D", "09-\u4EBA\u8109\u4E0E\u793E\u4F1A\u5173\u7CFB"] },
@@ -450,12 +454,24 @@ var KnowledgeError = class extends Error {
     this.code = code;
   }
 };
+function normalizeSessionIdValue(raw) {
+  if (typeof raw !== "string") throw new KnowledgeError(400, "INVALID_SESSION_ID", "sessionId \u65E0\u6548");
+  const id = raw.trim();
+  if (!id || id.length > 128 || /[\x00-\x1f\x7f]/.test(id) || RESERVED_OBJECT_KEYS.has(id)) {
+    throw new KnowledgeError(400, "INVALID_SESSION_ID", "sessionId \u5FC5\u987B\u4E3A\u975E\u7A7A\u4E14\u4E0D\u8D85\u8FC7 128 \u4E2A\u5B57\u7B26");
+  }
+  return id;
+}
+function libraryIdFor(root) {
+  return `kb_${sha256(resolve(root)).slice(0, 16)}`;
+}
 function emptyState() {
   return {
     version: 1,
     libraryId: null,
     createdAt: null,
     initialized: false,
+    structure: null,
     revision: 0,
     docs: {},
     skills: {},
@@ -471,9 +487,12 @@ var KnowledgeLibrary = class {
     this.root = resolve(root);
     this.env = env;
     this.options = options;
-    this.stateDir = join(this.root, META_DIR);
+    this.externalState = typeof options.stateDir === "string" && options.stateDir.trim() ? resolve(options.stateDir) : null;
+    this.stateDir = this.externalState || join(this.root, META_DIR);
     this.stateFile = join(this.stateDir, STATE_FILE);
     this.lockFile = join(this.stateDir, LOCK_FILE);
+    this.name = typeof options.name === "string" && options.name.trim() ? options.name.trim() : basename(this.root) || "\u77E5\u8BC6\u5E93";
+    this.forcedReadOnly = options.readonly === true || options.readOnly === true || options.mode === "readonly";
     this.instanceId = typeof options.instanceId === "string" && options.instanceId ? options.instanceId : randomUUID();
     this.state = emptyState();
     this.loaded = false;
@@ -489,7 +508,7 @@ var KnowledgeLibrary = class {
     this.lastReason = null;
     this.watcherMode = "off";
     this.missingRoot = !existsSync(this.root);
-    this.readOnly = false;
+    this.readOnly = this.forcedReadOnly;
     this.lockConflict = null;
     this.lockHeld = false;
     this.waiters = /* @__PURE__ */ new Set();
@@ -520,9 +539,10 @@ var KnowledgeLibrary = class {
       } catch {
       }
     }
-    if (!this.state.libraryId) {
-      this.state.libraryId = `kb_${sha256(resolve(this.root)).slice(0, 16)}`;
-      this.state.createdAt = nowIso();
+    const expectedLibraryId = libraryIdFor(this.root);
+    if (!this.state.libraryId || this.state.libraryId !== expectedLibraryId) {
+      this.state.libraryId = expectedLibraryId;
+      if (!this.state.createdAt) this.state.createdAt = nowIso();
     }
     if (!this.missingRoot && !this.disposed) {
       const rootStat = await stat(this.root).catch(() => null);
@@ -535,7 +555,9 @@ var KnowledgeLibrary = class {
   }
   async persist() {
     if (!this.state.initialized || this.disposed) return false;
-    if (this.readOnly || !this.lockHeld) return false;
+    if (this.forcedReadOnly) {
+      if (!this.externalState || !this.lockHeld || this.lockConflict) return false;
+    } else if (this.readOnly || !this.lockHeld) return false;
     if (!existsSync(this.root)) return false;
     try {
       await mkdir(this.stateDir, { recursive: true });
@@ -575,7 +597,7 @@ var KnowledgeLibrary = class {
         try {
           writeFileSync(this.lockFile, payload, { encoding: "utf8", flag: "wx" });
           this.lockHeld = true;
-          this.readOnly = false;
+          this.readOnly = this.forcedReadOnly;
           this.lockConflict = null;
           return true;
         } catch (error) {
@@ -586,7 +608,7 @@ var KnowledgeLibrary = class {
           const existing = readLockFile(this.lockFile);
           if (existing && existing.instanceId === this.instanceId && isProcessAlive(existing.pid)) {
             this.lockHeld = true;
-            this.readOnly = false;
+            this.readOnly = this.forcedReadOnly;
             this.lockConflict = null;
             return true;
           }
@@ -624,9 +646,22 @@ var KnowledgeLibrary = class {
       throw new KnowledgeError(409, "ROOT_MISSING", "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55\u5F53\u524D\u4E0D\u53EF\u7528");
     }
     if (!this.lockHeld) this.tryAcquireLock();
-    if (!this.lockHeld || this.readOnly) {
+    if (!this.lockHeld || this.lockConflict || this.readOnly && !this.forcedReadOnly) {
       throw new KnowledgeError(423, "LIBRARY_LOCKED", "\u77E5\u8BC6\u5E93\u6B63\u88AB\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u5199\u5165\uFF0C\u5F53\u524D\u5B9E\u4F8B\u4E3A\u53EA\u8BFB\uFF1B\u8BF7\u5173\u95ED\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u540E\u91CD\u8BD5");
     }
+    if (this.forcedReadOnly) throw new KnowledgeError(403, "READ_ONLY", "\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF0C\u4E0D\u80FD\u4FEE\u6539\u6587\u6863");
+  }
+  async assertStateWritable() {
+    if (this.disposed) throw new KnowledgeError(503, "LIBRARY_DISPOSED", "\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u5DF2\u505C\u7528");
+    if (!existsSync(this.root)) {
+      this.missingRoot = true;
+      throw new KnowledgeError(409, "ROOT_MISSING", "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55\u5F53\u524D\u4E0D\u53EF\u7528");
+    }
+    if (!this.lockHeld) this.tryAcquireLock();
+    if (!this.lockHeld || this.lockConflict || this.readOnly && !this.forcedReadOnly) {
+      throw new KnowledgeError(423, "LIBRARY_LOCKED", "\u77E5\u8BC6\u5E93\u6B63\u88AB\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u5199\u5165\uFF0C\u5F53\u524D\u5B9E\u4F8B\u4E3A\u53EA\u8BFB\uFF1B\u8BF7\u5173\u95ED\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u540E\u91CD\u8BD5");
+    }
+    if (this.forcedReadOnly && !this.externalState) throw new KnowledgeError(403, "READ_ONLY", "\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F");
   }
   /* ------------------------------- paths --------------------------------- */
   async _detectInitializedFs() {
@@ -711,10 +746,10 @@ var KnowledgeLibrary = class {
       return null;
     }
   }
-  async reconcile(reason = "scan") {
-    return this.serialize(() => this._reconcile(reason));
+  async reconcile(reason = "scan", progress = null) {
+    return this.serialize(() => this._reconcile(reason, progress));
   }
-  async _reconcile(reason = "scan") {
+  async _reconcile(reason = "scan", progress = null) {
     if (this.disposed) return;
     if (!existsSync(this.root)) {
       this.missingRoot = true;
@@ -749,6 +784,15 @@ var KnowledgeLibrary = class {
     const prevDocs = isPlainObject(this.state.docs) ? this.state.docs : {};
     const changes = [];
     const at = nowIso();
+    const progressTotal = collected.files.filter((file) => isTextPath(file.rel)).length;
+    let progressDone = 0;
+    const reportProgress = () => {
+      if (typeof progress !== "function") return;
+      try {
+        progress(progressDone, progressTotal);
+      } catch {
+      }
+    };
     for (const file of collected.files) {
       const rel = file.rel;
       let s;
@@ -764,10 +808,18 @@ var KnowledgeLibrary = class {
       if (!hash) continue;
       if (prev && prev.hash === hash) {
         nextDocs[rel] = { ...prev, size: s.size, mtimeMs: s.mtimeMs };
+        if (isTextPath(rel)) {
+          progressDone += 1;
+          reportProgress();
+        }
         continue;
       }
       nextDocs[rel] = { hash, size: s.size, mtimeMs: s.mtimeMs, kind: isTextPath(rel) ? "document" : "file", updatedAt: at };
       changes.push({ type: prev ? "updated" : "added", rel, at });
+      if (isTextPath(rel)) {
+        progressDone += 1;
+        reportProgress();
+      }
     }
     for (const rel of Object.keys(prevDocs)) {
       if (!nextDocs[rel]) changes.push({ type: "removed", rel, at });
@@ -1039,9 +1091,43 @@ var KnowledgeLibrary = class {
       }
       if (!this.state.initialized) this.state.createdAt = this.state.createdAt || nowIso();
       this.state.initialized = true;
+      if (this.state.structure !== "custom") this.state.structure = "standard";
       const persisted = await this.persist();
       if (!persisted) throw new KnowledgeError(500, "STATE_WRITE_FAILED", "\u65E0\u6CD5\u5199\u5165\u77E5\u8BC6\u5E93\u5143\u6570\u636E");
       return { initialized: true, created, existing, conflicts };
+    });
+  }
+  /**
+   * Index an existing folder without creating the 11 standard directories or
+   * any guide document. Used for `mode: "index"` and for readonly libraries
+   * whose metadata lives in an external state directory.
+   */
+  async initIndexOnly() {
+    return this.serialize(async () => {
+      await this.load();
+      if (this.disposed) throw new KnowledgeError(503, "LIBRARY_DISPOSED", "\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u5DF2\u505C\u7528");
+      if (existsSync(this.root)) {
+        const st = await stat(this.root).catch(() => null);
+        if (!st || !st.isDirectory()) throw new KnowledgeError(409, "BOOTSTRAP_CONFLICT", "\u77E5\u8BC6\u5E93\u6839\u8DEF\u5F84\u5DF2\u5B58\u5728\u4F46\u4E0D\u662F\u76EE\u5F55");
+      } else {
+        if (this.forcedReadOnly) throw new KnowledgeError(409, "ROOT_MISSING", "\u53EA\u8BFB\u6A21\u5F0F\u9700\u8981\u5DF2\u5B58\u5728\u7684\u77E5\u8BC6\u5E93\u76EE\u5F55");
+        try {
+          await mkdir(this.root, { recursive: true });
+        } catch {
+          throw new KnowledgeError(403, "ACCESS_DENIED", "\u65E0\u6CD5\u521B\u5EFA\u77E5\u8BC6\u5E93\u76EE\u5F55");
+        }
+        this.missingRoot = false;
+      }
+      if (!this.tryAcquireLock()) {
+        throw new KnowledgeError(423, "LIBRARY_LOCKED", "\u77E5\u8BC6\u5E93\u6B63\u88AB\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u5199\u5165\uFF0C\u5F53\u524D\u5B9E\u4F8B\u4E3A\u53EA\u8BFB\uFF1B\u8BF7\u5173\u95ED\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u540E\u91CD\u8BD5");
+      }
+      this.missingRoot = false;
+      this.state.structure = "custom";
+      if (!this.state.initialized) this.state.createdAt = this.state.createdAt || nowIso();
+      this.state.initialized = true;
+      const persisted = await this.persist();
+      if (!persisted) throw new KnowledgeError(500, "STATE_WRITE_FAILED", "\u65E0\u6CD5\u5199\u5165\u77E5\u8BC6\u5E93\u5143\u6570\u636E");
+      return { initialized: true, created: [], existing: [], conflicts: [], mode: "index", structure: "custom" };
     });
   }
   /* -------------------------------- tree --------------------------------- */
@@ -1535,10 +1621,7 @@ ${rel}`.toLowerCase();
       }
       this.missingRoot = false;
       if (!this.state.initialized) throw new KnowledgeError(409, "NOT_INITIALIZED", "\u77E5\u8BC6\u5E93\u5C1A\u672A\u521D\u59CB\u5316");
-      if (!this.lockHeld) this.tryAcquireLock();
-      if (!this.lockHeld || this.readOnly) {
-        throw new KnowledgeError(423, "LIBRARY_LOCKED", "\u77E5\u8BC6\u5E93\u6B63\u88AB\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u5199\u5165\uFF0C\u5F53\u524D\u5B9E\u4F8B\u4E3A\u53EA\u8BFB");
-      }
+      await this.assertWritable();
       if (!isPlainObject(this.state.offers)) this.state.offers = {};
       if (own(this.state.offers, dedupeKey) && isPlainObject(this.state.offers[dedupeKey]) && typeof this.state.offers[dedupeKey].rel === "string") {
         const existing = this.state.offers[dedupeKey];
@@ -1635,12 +1718,7 @@ ${rel}`.toLowerCase();
   }
   /* ---------------------------- session binding -------------------------- */
   normalizeSessionId(raw) {
-    if (typeof raw !== "string") throw new KnowledgeError(400, "INVALID_SESSION_ID", "sessionId \u65E0\u6548");
-    const id = raw.trim();
-    if (!id || id.length > 128 || /[\x00-\x1f\x7f]/.test(id) || RESERVED_OBJECT_KEYS.has(id)) {
-      throw new KnowledgeError(400, "INVALID_SESSION_ID", "sessionId \u5FC5\u987B\u4E3A\u975E\u7A7A\u4E14\u4E0D\u8D85\u8FC7 128 \u4E2A\u5B57\u7B26");
-    }
-    return id;
+    return normalizeSessionIdValue(raw);
   }
   async getBinding(rawSessionId) {
     const sessionId = this.normalizeSessionId(rawSessionId);
@@ -1659,7 +1737,7 @@ ${rel}`.toLowerCase();
     const sessionId = this.normalizeSessionId(input?.sessionId);
     return this.serialize(async () => {
       await this.load();
-      await this.assertWritable();
+      await this.assertStateWritable();
       if (!this.state.initialized) throw new KnowledgeError(409, "NOT_INITIALIZED", "\u77E5\u8BC6\u5E93\u5C1A\u672A\u521D\u59CB\u5316");
       if (input.expectedRevision !== void 0 && input.expectedRevision !== null) {
         if (!Number.isInteger(input.expectedRevision) || input.expectedRevision < 0) {
@@ -1721,10 +1799,21 @@ ${rel}`.toLowerCase();
   }
   /* --------------------------------- meta -------------------------------- */
   meta() {
+    const forcedReadOnly = !!this.forcedReadOnly;
+    const mode = forcedReadOnly ? "readonly" : "readwrite";
+    const readOnly = !!this.readOnly || forcedReadOnly;
+    const structure = this.state.structure === "custom" ? "custom" : "standard";
+    let permissionSummary = "\u53EF\u8BFB\u5199";
+    if (this.missingRoot) permissionSummary = "\u76EE\u5F55\u4E0D\u5B58\u5728";
+    else if (this.lockConflict) permissionSummary = "\u53EF\u8BFB\u53D6\uFF0C\u6B63\u88AB\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u4F7F\u7528";
+    else if (forcedReadOnly) permissionSummary = "\u53EA\u8BFB\u6A21\u5F0F\uFF0C\u6587\u6863\u4E0D\u53EF\u4FEE\u6539";
     return {
       plugin: { id: PLUGIN_ID, version: PLUGIN_VERSION, name: PLUGIN_ID },
       configured: true,
       root: this.root,
+      name: this.name,
+      structure,
+      mode,
       initialized: !!this.state.initialized,
       libraryId: this.state.libraryId,
       revision: this.state.revision,
@@ -1736,8 +1825,10 @@ ${rel}`.toLowerCase();
       lastChangeAt: this.state.lastChangeAt || null,
       watcher: this.watcherMode,
       missingRoot: !!this.missingRoot,
-      readOnly: !!this.readOnly,
+      readOnly,
       lockConflict: this.lockConflict || null,
+      permissionSummary,
+      hasLibraryState: existsSync(this.stateFile),
       template: TOP_DIRS,
       projectSubdirs: PROJECT_SUBDIRS
     };
@@ -2112,6 +2203,20 @@ function parseBridgeScope(raw) {
       addScopeId(out.productIds, raw[key]);
     }
   }
+  if (own(raw, "libraryId") && raw.libraryId !== void 0 && raw.libraryId !== null) {
+    if (typeof raw.libraryId !== "string" || !raw.libraryId.trim()) out.invalid = true;
+    else out.libraryId = raw.libraryId.trim();
+  }
+  if (own(raw, "sessionId") && raw.sessionId !== void 0 && raw.sessionId !== null) {
+    if (typeof raw.sessionId !== "string" || !raw.sessionId.trim()) out.invalid = true;
+    else out.sessionId = raw.sessionId.trim();
+  }
+  if (own(raw, "turn") && raw.turn !== void 0 && raw.turn !== null) {
+    const value = raw.turn;
+    if (typeof value === "number" && Number.isFinite(value) && value >= 0) out.turn = value;
+    else if (typeof value === "string" && value.trim()) out.turn = value.trim();
+    else out.invalid = true;
+  }
   out.prefixes = [...new Set(out.prefixes)];
   out.projectIds = [...new Set(out.projectIds)];
   out.rels = [...new Set(out.rels)];
@@ -2269,10 +2374,19 @@ function createKnowledgeBridge(getLibrary, options = {}) {
   const isServiceDisposed = typeof opts.isDisposed === "function" ? opts.isDisposed : () => false;
   const rootReason = typeof opts.rootReason === "function" ? opts.rootReason : () => "DATA_ROOT_UNCONFIGURED";
   const listeners = /* @__PURE__ */ new Set();
-  async function loadState() {
+  const turnSources = /* @__PURE__ */ new Map();
+  function normalizeTurnValue(turn) {
+    if (isPlainObject(turn) && own(turn, "turn")) turn = turn.turn;
+    if (typeof turn === "number" && Number.isFinite(turn)) return turn;
+    if (typeof turn === "string" && turn.trim()) return turn.trim();
+    return null;
+  }
+  function normalizeSessionValue(value) {
+    return typeof value === "string" && value.trim() ? value.trim() : null;
+  }
+  async function prepareLibrary(lib) {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       if (isServiceDisposed()) return { lib: null, reason: "LIBRARY_DISPOSED" };
-      const lib = readLibrary();
       if (!lib) {
         const reason = rootReason();
         return { lib: null, reason: typeof reason === "string" && reason ? reason : "DATA_ROOT_UNCONFIGURED" };
@@ -2285,29 +2399,107 @@ function createKnowledgeBridge(getLibrary, options = {}) {
         }
         continue;
       }
-      if (lib.disposed || readLibrary() !== lib) continue;
+      if (lib.disposed) return { lib: null, reason: "LIBRARY_DISPOSED" };
       if (lib.missingRoot || !existsSync(lib.root)) return { lib: null, reason: "ROOT_MISSING" };
       if (!lib.state || !lib.state.initialized) return { lib: null, reason: "NOT_INITIALIZED" };
-      if (lib.readOnly || !lib.lockHeld) return { lib: null, reason: "LIBRARY_LOCKED" };
+      const readonlyAllowed = lib.forcedReadOnly && lib.externalState && lib.lockHeld && !lib.lockConflict;
+      if (!readonlyAllowed && (lib.readOnly || !lib.lockHeld || lib.lockConflict)) return { lib: null, reason: "LIBRARY_LOCKED" };
+      if (lib.lockConflict || !lib.lockHeld) return { lib: null, reason: "LIBRARY_LOCKED" };
       return { lib, reason: null };
     }
     return { lib: null, reason: "LIBRARY_UNAVAILABLE" };
   }
+  async function loadState() {
+    return prepareLibrary(readLibrary());
+  }
+  async function resolveTarget(optionsInput, scope) {
+    if (isServiceDisposed()) return { reason: "LIBRARY_DISPOSED" };
+    const sessionId = normalizeSessionValue(optionsInput.sessionId) || (scope ? normalizeSessionValue(scope.sessionId) : null);
+    let libraryId = typeof optionsInput.libraryId === "string" && optionsInput.libraryId.trim() ? optionsInput.libraryId.trim() : null;
+    if (!libraryId && scope && typeof scope.libraryId === "string" && scope.libraryId.trim()) libraryId = scope.libraryId.trim();
+    const rawTurn = optionsInput.turn !== void 0 ? optionsInput.turn : scope ? scope.turn : void 0;
+    const turn = normalizeTurnValue(rawTurn);
+    if (sessionId && typeof opts.resolveSession === "function") {
+      const resolved = await opts.resolveSession(sessionId, libraryId);
+      if (resolved && resolved.disabled) return { sessionId, turn, libraryId, disabled: true, reason: "SESSION_DISABLED" };
+      if (resolved && resolved.lib) return { sessionId, turn, libraryId, lib: resolved.lib, libraryName: resolved.libraryName || resolved.lib.name || null };
+      return { sessionId, turn, libraryId, reason: resolved?.reason || "LIBRARY_UNAVAILABLE" };
+    }
+    if (libraryId && typeof opts.resolveLibraryById === "function") {
+      const lib = await opts.resolveLibraryById(libraryId);
+      if (!lib) return { sessionId, turn, libraryId, reason: "LIBRARY_UNAVAILABLE" };
+      return { sessionId, turn, libraryId, lib, libraryName: lib.name || null };
+    }
+    return { sessionId, turn, libraryId, lib: readLibrary() };
+  }
+  function recordTurnSources(sessionId, turn, libraryId, libraryName, items) {
+    if (!sessionId || turn === null || turn === void 0) return;
+    const key = `${sessionId}:${String(turn)}`;
+    let entry = turnSources.get(key);
+    if (!entry) {
+      if (turnSources.size >= MAX_TURN_SOURCES) {
+        const oldest = turnSources.keys().next().value;
+        if (oldest !== void 0) turnSources.delete(oldest);
+      }
+      entry = { sessionId, turn, at: nowIso(), libraryId: libraryId || null, libraryName: libraryName || null, items: [] };
+    }
+    entry.at = nowIso();
+    entry.libraryId = libraryId || entry.libraryId || null;
+    entry.libraryName = libraryName || entry.libraryName || null;
+    const merged = /* @__PURE__ */ new Map();
+    for (const item of entry.items) {
+      if (!item) continue;
+      merged.set(`${item.libraryId || ""}:${item.id || item.rel}`, item);
+    }
+    for (const item of items) {
+      if (!item || !item.rel) continue;
+      const record = {
+        id: item.id,
+        rel: item.rel,
+        title: item.title,
+        libraryId: item.libraryId || libraryId || null,
+        libraryName: item.libraryName || libraryName || null,
+        hash: item.hash,
+        excerpt: item.excerpt
+      };
+      merged.set(`${record.libraryId || ""}:${record.id || record.rel}`, record);
+    }
+    entry.items = [...merged.values()].slice(0, MAX_TURN_SOURCE_ITEMS);
+    turnSources.set(key, entry);
+  }
+  function getTurnSources(sessionId, turn) {
+    const sid = typeof sessionId === "string" ? sessionId.trim() : String(sessionId ?? "");
+    const normalizedTurn = normalizeTurnValue(turn);
+    const entry = normalizedTurn === null ? null : turnSources.get(`${sid}:${String(normalizedTurn)}`);
+    if (!entry) return { sessionId: sid, turn: normalizedTurn, at: null, libraryId: null, libraryName: null, items: [] };
+    return {
+      sessionId: entry.sessionId,
+      turn: entry.turn,
+      at: entry.at,
+      libraryId: entry.libraryId || null,
+      libraryName: entry.libraryName || null,
+      items: entry.items.map((item) => ({ ...item }))
+    };
+  }
   async function searchAuthorized(query, searchOptions = {}) {
     try {
-      const state = await loadState();
-      if (!state.lib) return { available: false, items: [], libraryId: null, reason: state.reason };
+      const optionsInput = isPlainObject(searchOptions) ? searchOptions : {};
+      const scope = parseBridgeScope(optionsInput.scope);
+      const route = await resolveTarget(optionsInput, scope);
+      if (route.disabled) return { available: false, items: [], libraryId: null, libraryName: null, reason: "SESSION_DISABLED" };
+      if (!route.lib) return { available: false, items: [], libraryId: null, libraryName: null, reason: route.reason || "DATA_ROOT_UNCONFIGURED" };
+      const state = await prepareLibrary(route.lib);
+      if (!state.lib) return { available: false, items: [], libraryId: null, libraryName: null, reason: state.reason };
       const lib = state.lib;
       const libraryId = lib.state.libraryId || null;
+      const libraryName = lib.name || route.libraryName || null;
       const revision = Number.isInteger(lib.state.revision) ? lib.state.revision : 0;
-      const empty = (extra = {}) => ({ available: true, items: [], libraryId, revision, ...extra });
-      const optionsInput = isPlainObject(searchOptions) ? searchOptions : {};
+      const empty = (extra = {}) => ({ available: true, items: [], libraryId, libraryName, revision, ...extra });
       let limit = Number(optionsInput.limit);
       limit = Number.isFinite(limit) ? Math.min(Math.max(Math.floor(limit), 1), BRIDGE_MAX_LIMIT) : BRIDGE_DEFAULT_LIMIT;
       if (typeof query !== "string") return empty();
       const q = query.trim().toLowerCase().slice(0, BRIDGE_MAX_QUERY_CHARS);
       if (!q) return empty();
-      const scope = parseBridgeScope(optionsInput.scope);
       if (scope.invalid) return empty({ reason: "INVALID_SCOPE" });
       const projects = isPlainObject(lib.state.projects) ? lib.state.projects : {};
       const projectPrefixes = scopeProjectPrefixes(scope, projects);
@@ -2353,25 +2545,36 @@ function createKnowledgeBridge(getLibrary, options = {}) {
         if (candidates.length >= BRIDGE_MAX_CANDIDATES) break;
       }
       candidates.sort((a, b) => b.score - a.score || a.item.rel.localeCompare(b.item.rel));
-      return { available: true, items: candidates.slice(0, limit).map((entry) => entry.item), libraryId, revision };
+      const routed = Boolean(route.sessionId || route.libraryId);
+      const items = candidates.slice(0, limit).map((entry) => {
+        const item = { ...entry.item };
+        if (routed) {
+          item.libraryId = libraryId;
+          item.libraryName = libraryName;
+        }
+        return item;
+      });
+      if (route.sessionId && route.turn !== null) recordTurnSources(route.sessionId, route.turn, libraryId, libraryName, items);
+      return { available: true, items, libraryId, libraryName, revision };
     } catch {
       return { available: false, items: [], libraryId: null, reason: "SEARCH_FAILED" };
     }
   }
   async function resolveAuthorized(refOrRel, options2 = {}) {
     try {
-      const state = await loadState();
+      const optionsInput = isPlainObject(options2) ? options2 : {};
+      const scope = optionsInput.scope !== void 0 && optionsInput.scope !== null ? parseBridgeScope(optionsInput.scope) : null;
+      const route = await resolveTarget(optionsInput, scope);
+      if (route.disabled) return { available: false, reason: "SESSION_DISABLED" };
+      if (!route.lib) return { available: false, reason: route.reason || "DATA_ROOT_UNCONFIGURED" };
+      const state = await prepareLibrary(route.lib);
       if (!state.lib) return { available: false, reason: state.reason };
       const lib = state.lib;
-      const optionsInput = isPlainObject(options2) ? options2 : {};
-      let scope = null;
-      if (optionsInput.scope !== void 0 && optionsInput.scope !== null) {
-        scope = parseBridgeScope(optionsInput.scope);
-        if (scope.invalid) return { available: false, reason: "INVALID_SCOPE" };
-      }
+      if (scope && scope.invalid) return { available: false, reason: "INVALID_SCOPE" };
       const extracted = extractBridgeRef(refOrRel);
       if (!extracted.ok) return { available: false, reason: extracted.reason };
       const libraryId = lib.state.libraryId || null;
+      const libraryName = lib.name || route.libraryName || null;
       if (extracted.expectedLibraryId && extracted.expectedLibraryId !== libraryId) {
         return { available: false, reason: "LIBRARY_CHANGED" };
       }
@@ -2416,7 +2619,8 @@ function createKnowledgeBridge(getLibrary, options = {}) {
         title: bridgeTitleFromRel(clean),
         hash: sha256(bytes),
         revision: Number.isInteger(lib.state.revision) ? lib.state.revision : 0,
-        libraryId
+        libraryId,
+        libraryName
       };
     } catch {
       return { available: false, reason: "RESOLVE_FAILED" };
@@ -2505,18 +2709,71 @@ function createKnowledgeBridge(getLibrary, options = {}) {
   }
   function clearListeners() {
     listeners.clear();
+    turnSources.clear();
   }
   async function getSessionBinding(sessionId) {
     try {
       if (typeof sessionId !== "string" || !sessionId.trim()) {
         return { projectId: null, pinned: [], available: false, reason: "INVALID_SESSION" };
       }
-      const state = await loadState();
-      if (!state.lib) return { projectId: null, pinned: [], available: false, reason: state.reason || "LIBRARY_UNAVAILABLE" };
-      const result = await state.lib.getBinding(sessionId.trim());
+      const sid = sessionId.trim();
+      if (isServiceDisposed()) return { projectId: null, pinned: [], available: false, reason: "LIBRARY_DISPOSED" };
+      let selection = null;
+      if (typeof opts.getSessionSelection === "function") {
+        try {
+          selection = await opts.getSessionSelection(sid);
+        } catch {
+          selection = null;
+        }
+      }
+      if (selection && selection.enabled === false) {
+        return {
+          projectId: null,
+          pinned: [],
+          available: true,
+          enabled: false,
+          libraryId: selection.libraryId ?? null,
+          libraryName: selection.libraryName ?? null,
+          reason: selection.reason || "SESSION_DISABLED"
+        };
+      }
+      let targetLib = selection && selection.lib ? selection.lib : null;
+      if (!targetLib && typeof opts.resolveSession === "function") {
+        const resolved = await opts.resolveSession(sid);
+        if (resolved && resolved.disabled) {
+          return {
+            projectId: null,
+            pinned: [],
+            available: true,
+            enabled: false,
+            libraryId: selection?.libraryId ?? null,
+            libraryName: selection?.libraryName ?? resolved.libraryName ?? null,
+            reason: "SESSION_DISABLED"
+          };
+        }
+        if (resolved && resolved.lib) targetLib = resolved.lib;
+      }
+      if (!targetLib) targetLib = readLibrary();
+      const state = await prepareLibrary(targetLib);
+      if (!state.lib) {
+        return {
+          projectId: null,
+          pinned: [],
+          available: false,
+          enabled: selection?.enabled !== false,
+          libraryId: selection?.libraryId ?? targetLib?.state?.libraryId ?? null,
+          libraryName: targetLib?.name ?? selection?.libraryName ?? null,
+          reason: state.reason || "LIBRARY_UNAVAILABLE"
+        };
+      }
+      const result = await state.lib.getBinding(sid);
       return {
         projectId: result?.binding?.projectId ?? null,
-        pinned: Array.isArray(result?.binding?.pinned) ? [...result.binding.pinned] : []
+        pinned: Array.isArray(result?.binding?.pinned) ? [...result.binding.pinned] : [],
+        available: true,
+        enabled: true,
+        libraryId: state.lib.state.libraryId || null,
+        libraryName: state.lib.name || null
       };
     } catch {
       return { projectId: null, pinned: [], available: false, reason: "BINDING_UNAVAILABLE" };
@@ -2530,7 +2787,8 @@ function createKnowledgeBridge(getLibrary, options = {}) {
     onChange,
     search: searchAuthorized,
     resolve: resolveAuthorized,
-    getSessionBinding
+    getSessionBinding,
+    getTurnSources
   };
   Object.defineProperties(service, {
     _emitFromLibrary: { value: emitFromLibrary, enumerable: false },
@@ -2548,71 +2806,805 @@ async function readSettings(file) {
     return {};
   }
 }
+function sleep(ms) {
+  return new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
+}
+function nearestExistingDirectory(target) {
+  let current = resolve(target);
+  for (let i = 0; i < 200; i += 1) {
+    try {
+      const info = statSync(current);
+      return info.isDirectory() ? current : null;
+    } catch {
+    }
+    const parent = dirname(current);
+    if (parent === current) return null;
+    current = parent;
+  }
+  return null;
+}
+function probeWritableDir(target) {
+  try {
+    const resolved = resolve(target);
+    let dir = null;
+    if (existsSync(resolved)) {
+      const info = statSync(resolved);
+      if (!info.isDirectory()) return false;
+      dir = resolved;
+    } else {
+      dir = nearestExistingDirectory(resolved);
+    }
+    if (!dir) return false;
+    const probe = join(dir, `.no996-write-probe-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.tmp`);
+    try {
+      writeFileSync(probe, "probe", { encoding: "utf8", flag: "wx" });
+    } catch {
+      return false;
+    }
+    try {
+      unlinkSync(probe);
+    } catch {
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function countFilesRecursive(dir) {
+  let count = 0;
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  for (const entry of entries) {
+    if (entry.isSymbolicLink()) continue;
+    const abs = join(dir, entry.name);
+    if (entry.isDirectory()) count += await countFilesRecursive(abs);
+    else if (entry.isFile()) count += 1;
+  }
+  return count;
+}
+var KIND_LABELS = {
+  "native-complete": "\u6807\u51C6\u77E5\u8BC6\u5E93",
+  "native-partial": "\u90E8\u5206\u521D\u59CB\u5316\u7684\u77E5\u8BC6\u5E93",
+  markdown: "\u666E\u901A Markdown \u6587\u4EF6\u5939",
+  mixed: "\u6DF7\u5408\u6587\u6863\u6587\u4EF6\u5939",
+  "other-kb": "\u5176\u4ED6\u77E5\u8BC6\u5E93\u6587\u4EF6\u5939",
+  empty: "\u7A7A\u6587\u4EF6\u5939",
+  unsupported: "\u4E0D\u652F\u6301\u7684\u6587\u4EF6\u5939"
+};
+function suggestCopyTarget(root, env) {
+  try {
+    const workbench = envValue(env, WORKBENCH_DATA_ENV) || envValue(env, FALLBACK_WORKBENCH_DATA_ENV);
+    const base = workbench && isAbsolute(workbench) ? resolve(workbench) : settingsDir(env);
+    const kbDir = join(base, "\u77E5\u8BC6\u5E93");
+    const name2 = basename(root) || "\u77E5\u8BC6\u5E93";
+    const conflicts = (candidate) => existsSync(candidate) || samePath(candidate, root) || isWithin(root, candidate) || isWithin(candidate, root);
+    let target = join(kbDir, name2);
+    let suffix = 0;
+    while (conflicts(target)) {
+      suffix += 1;
+      target = join(kbDir, suffix === 1 ? `${name2}-\u526F\u672C` : `${name2}-\u526F\u672C${suffix}`);
+      if (suffix > 999) return null;
+    }
+    if (!probeWritableDir(kbDir)) return null;
+    return target;
+  } catch {
+    return null;
+  }
+}
+async function inspectDirectory(root, env = process.env, options = {}) {
+  const knownLockIds = options.knownLockInstanceIds instanceof Set ? options.knownLockInstanceIds : /* @__PURE__ */ new Set();
+  const resolved = resolve(root);
+  const exists = existsSync(resolved);
+  let isDirectory = false;
+  let info = null;
+  if (exists) {
+    try {
+      info = statSync(resolved);
+      isDirectory = info.isDirectory();
+    } catch {
+      isDirectory = false;
+    }
+  }
+  let readable = false;
+  if (exists) {
+    if (isDirectory) {
+      try {
+        await readdir(resolved);
+        readable = true;
+      } catch {
+        readable = false;
+      }
+    } else {
+      readable = true;
+    }
+  }
+  const writable = isDirectory ? probeWritableDir(resolved) : exists ? false : probeWritableDir(resolved);
+  let stateWritable = false;
+  if (isDirectory) {
+    const metaPath = join(resolved, META_DIR);
+    if (existsSync(metaPath)) {
+      try {
+        stateWritable = statSync(metaPath).isDirectory() ? probeWritableDir(metaPath) : false;
+      } catch {
+        stateWritable = false;
+      }
+    } else {
+      stateWritable = writable;
+    }
+  } else if (!exists) {
+    stateWritable = writable;
+  }
+  let lockConflict = false;
+  let lockInfo = null;
+  if (isDirectory) {
+    const lock = readLockFile(join(resolved, META_DIR, LOCK_FILE));
+    if (lock && isProcessAlive(lock.pid)) {
+      const ownInstance = typeof lock.instanceId === "string" && knownLockIds.has(lock.instanceId);
+      if (!ownInstance) {
+        lockConflict = true;
+        lockInfo = lock;
+      }
+    }
+  }
+  const stats = { totalFiles: 0, indexable: 0, markdown: 0, text: 0, otherText: 0, images: 0, binary: 0, excluded: 0, tooLarge: 0, unreadable: 0 };
+  const extCounts = /* @__PURE__ */ new Map();
+  let excludedDirFiles = 0;
+  let tmpFiles = 0;
+  const presentDirs = [];
+  if (isDirectory) {
+    for (const dir of TOP_DIRS) {
+      try {
+        const st = await lstat(join(resolved, dir.name));
+        if (!st.isSymbolicLink() && st.isDirectory()) presentDirs.push(dir.name);
+      } catch {
+      }
+    }
+  }
+  const walkInspect = async (absDir, relDir) => {
+    let entries;
+    try {
+      entries = await readdir(absDir, { withFileTypes: true });
+    } catch {
+      stats.unreadable += 1;
+      return;
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
+    for (const entry of entries) {
+      if (entry.isSymbolicLink()) continue;
+      const abs = join(absDir, entry.name);
+      const rel = relDir ? `${relDir}/${entry.name}` : entry.name;
+      let st;
+      try {
+        st = await lstat(abs);
+      } catch {
+        stats.unreadable += 1;
+        continue;
+      }
+      if (st.isSymbolicLink()) continue;
+      if (st.isDirectory()) {
+        const lower = entry.name.toLowerCase();
+        if (lower === ".git" || lower === "node_modules" || lower === META_DIR) {
+          const count = await countFilesRecursive(abs);
+          excludedDirFiles += count;
+          stats.excluded += count;
+          stats.totalFiles += count;
+          continue;
+        }
+        await walkInspect(abs, rel);
+      } else if (st.isFile()) {
+        stats.totalFiles += 1;
+        if (entry.name.endsWith(".tmp")) {
+          tmpFiles += 1;
+          stats.excluded += 1;
+          continue;
+        }
+        const ext = pathExt(entry.name);
+        const typeKey = ext || "(none)";
+        extCounts.set(typeKey, (extCounts.get(typeKey) || 0) + 1);
+        if (IMAGE_MIME.has(ext)) {
+          stats.images += 1;
+          continue;
+        }
+        if (!TEXT_EXT.has(ext)) {
+          stats.binary += 1;
+          continue;
+        }
+        if (st.size > MAX_TEXT_BYTES) {
+          stats.tooLarge += 1;
+          continue;
+        }
+        try {
+          await access(abs);
+        } catch {
+          stats.unreadable += 1;
+          continue;
+        }
+        stats.indexable += 1;
+        stats.text += 1;
+        if (MARKDOWN_EXT.has(ext)) stats.markdown += 1;
+        else stats.otherText += 1;
+      }
+    }
+  };
+  if (isDirectory && readable) await walkInspect(resolved, "");
+  let hasState = false;
+  let hasIndex = false;
+  if (isDirectory) {
+    const statePath = join(resolved, META_DIR, STATE_FILE);
+    if (existsSync(statePath)) {
+      hasState = true;
+      try {
+        const parsed = JSON.parse(await readFile(statePath, "utf8"));
+        hasIndex = Boolean(parsed && (parsed.initialized === true || isPlainObject(parsed.docs) && Object.keys(parsed.docs).length > 0));
+      } catch {
+        hasIndex = false;
+      }
+    }
+  }
+  const otherKb = isDirectory && [".obsidian", ".logseq", ".siyuan", ".roam"].some((name2) => existsSync(join(resolved, name2)));
+  let kind;
+  if (!exists) kind = "empty";
+  else if (!isDirectory) kind = "unsupported";
+  else if (otherKb) kind = "other-kb";
+  else if (hasState && presentDirs.length >= TOP_DIRS.length) kind = "native-complete";
+  else if (hasState || presentDirs.length > 0) kind = "native-partial";
+  else if (stats.indexable > 0) {
+    kind = stats.markdown > 0 && stats.otherText === 0 ? "markdown" : "mixed";
+  } else if (stats.totalFiles === 0) kind = "empty";
+  else kind = "unsupported";
+  let permission;
+  if (!exists) permission = "missing";
+  else if (!readable) permission = "denied";
+  else if (lockConflict) permission = "locked";
+  else if (isDirectory && writable) permission = "readwrite";
+  else permission = "readonly";
+  const permissionSummaries = {
+    missing: "\u76EE\u5F55\u4E0D\u5B58\u5728\uFF0C\u53EF\u521B\u5EFA",
+    denied: "\u65E0\u6CD5\u8BFB\u53D6\u8BE5\u76EE\u5F55",
+    locked: "\u53EF\u8BFB\u53D6\uFF0C\u4F46\u6B63\u88AB\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u4F7F\u7528",
+    readwrite: "\u53EF\u8BFB\u5199",
+    readonly: "\u53EF\u8BFB\u53D6\uFF0C\u6682\u65F6\u65E0\u6CD5\u5199\u5165"
+  };
+  const permissions = {
+    readable,
+    writable,
+    stateWritable,
+    lockConflict,
+    summary: permissionSummaries[permission] || "\u76EE\u5F55\u4E0D\u53EF\u7528"
+  };
+  let recommendedMode;
+  if (!exists) recommendedMode = "standard";
+  else if (!isDirectory) recommendedMode = "choose";
+  else if (lockConflict) recommendedMode = "readonly";
+  else if (kind === "native-complete") recommendedMode = writable ? "attach" : "readonly";
+  else if (kind === "native-partial") recommendedMode = writable ? "standard" : "readonly";
+  else if (kind === "other-kb") recommendedMode = writable ? "copy" : "readonly";
+  else if (kind === "empty") recommendedMode = writable ? "standard" : "choose";
+  else if (kind === "markdown" || kind === "mixed") recommendedMode = writable ? "index" : "readonly";
+  else recommendedMode = "choose";
+  const planMode = recommendedMode === "standard" || recommendedMode === "attach" ? "standard" : "index";
+  const createDirs = planMode === "standard" && isDirectory || planMode === "standard" && !exists ? TOP_DIRS.map((dir) => dir.name).filter((name2) => !presentDirs.includes(name2)) : [];
+  const createConfig = hasState ? [] : [".no996/knowledge-state.json"];
+  const plan = {
+    mode: planMode,
+    createDirs,
+    createConfig,
+    modifiesExisting: false,
+    willIndex: stats.indexable
+  };
+  const fileTypes = [...extCounts.entries()].map(([ext, count]) => ({ ext, count, indexable: TEXT_EXT.has(ext) })).sort((a, b) => b.count - a.count || a.ext.localeCompare(b.ext));
+  const excludedRules = [
+    { rule: "node_modules\u3001.git\u3001.no996", count: excludedDirFiles, reason: "\u7CFB\u7EDF\u4E0E\u4F9D\u8D56\u76EE\u5F55" }
+  ];
+  if (tmpFiles > 0) excludedRules.push({ rule: "*.tmp", count: tmpFiles, reason: "\u4E34\u65F6\u6587\u4EF6" });
+  return {
+    root: resolved,
+    exists,
+    isDirectory,
+    permission,
+    permissions,
+    kind,
+    kindLabel: KIND_LABELS[kind] || "\u6587\u4EF6\u5939",
+    recommendedMode,
+    stats,
+    fileTypes,
+    excludedRules,
+    existing: { dirs: presentDirs, config: hasState, index: hasIndex },
+    plan,
+    copyTarget: suggestCopyTarget(resolved, env),
+    lock: lockInfo ? { pid: lockInfo.pid ?? null, instanceId: lockInfo.instanceId ?? null, at: lockInfo.at ?? null } : null
+  };
+}
+async function copyImportDirectory(sourceRaw, targetRaw) {
+  if (typeof sourceRaw !== "string" || !sourceRaw.trim() || typeof targetRaw !== "string" || !targetRaw.trim()) {
+    throw new KnowledgeError(400, "INVALID_INPUT", "\u9700\u8981\u63D0\u4F9B\u6E90\u76EE\u5F55\u4E0E\u76EE\u6807\u76EE\u5F55");
+  }
+  const source = resolve(sourceRaw.trim());
+  const target = resolve(targetRaw.trim());
+  if (samePath(source, target)) throw new KnowledgeError(400, "TARGET_IS_SOURCE", "\u76EE\u6807\u76EE\u5F55\u4E0D\u80FD\u4E0E\u6E90\u76EE\u5F55\u76F8\u540C");
+  if (isWithin(source, target) || isWithin(target, source)) {
+    throw new KnowledgeError(400, "TARGET_NESTED", "\u76EE\u6807\u76EE\u5F55\u4E0D\u80FD\u4E0E\u6E90\u76EE\u5F55\u4E92\u76F8\u5D4C\u5957");
+  }
+  let srcInfo;
+  try {
+    srcInfo = await stat(source);
+  } catch {
+    throw new KnowledgeError(404, "SOURCE_MISSING", "\u6E90\u76EE\u5F55\u4E0D\u5B58\u5728");
+  }
+  if (!srcInfo.isDirectory()) throw new KnowledgeError(400, "SOURCE_MISSING", "\u6E90\u8DEF\u5F84\u4E0D\u662F\u6587\u4EF6\u5939");
+  if (existsSync(target)) {
+    const error = new KnowledgeError(409, "TARGET_EXISTS", "\u76EE\u6807\u76EE\u5F55\u5DF2\u5B58\u5728");
+    error.suggestedTarget = suggestCopyTarget(source, process.env);
+    throw error;
+  }
+  let copiedFiles = 0;
+  let bytes = 0;
+  try {
+    await mkdir(target, { recursive: true });
+    const copyDir = async (srcDir, dstDir, relDir) => {
+      const entries = await readdir(srcDir, { withFileTypes: true });
+      for (const entry of entries) {
+        const rel = relDir ? `${relDir}/${entry.name}` : entry.name;
+        const lower = entry.name.toLowerCase();
+        if (lower === ".git" || lower === "node_modules") continue;
+        if (rel === `${META_DIR}/${LOCK_FILE}` || rel === `${META_DIR}/trash` || rel.startsWith(`${META_DIR}/trash/`)) continue;
+        const src = join(srcDir, entry.name);
+        const dst = join(dstDir, entry.name);
+        let info;
+        try {
+          info = await lstat(src);
+        } catch {
+          continue;
+        }
+        if (info.isSymbolicLink()) continue;
+        if (info.isDirectory()) {
+          await mkdir(dst, { recursive: true });
+          await copyDir(src, dst, rel);
+        } else if (info.isFile()) {
+          await copyFile(src, dst);
+          copiedFiles += 1;
+          bytes += info.size;
+        }
+      }
+    };
+    await copyDir(source, target, "");
+  } catch (error) {
+    await rm(target, { recursive: true, force: true }).catch(() => {
+    });
+    if (error instanceof KnowledgeError) throw error;
+    if (error?.code === "EEXIST") throw new KnowledgeError(409, "TARGET_EXISTS", "\u76EE\u6807\u76EE\u5F55\u5DF2\u5B58\u5728");
+    throw new KnowledgeError(500, "COPY_FAILED", "\u590D\u5236\u6587\u4EF6\u5939\u5931\u8D25");
+  }
+  return { ok: true, target, copiedFiles, bytes };
+}
 function createKnowledgeController({ config = {}, env = process.env, admit, settingsFile: explicitSettingsFile = null, watchEnabled = true }) {
-  const settingsFile = explicitSettingsFile || join(settingsDir(env), "no996-workbench-knowledge.json");
+  const settingsDirPath = explicitSettingsFile ? dirname(resolve(explicitSettingsFile)) : settingsDir(env);
+  const settingsFile = explicitSettingsFile || join(settingsDirPath, "no996-workbench-knowledge.json");
+  const registryFile = join(settingsDirPath, "libraries.json");
   let library = null;
   let activeRoot = null;
   let activeSource = null;
   let activeError = null;
   let bindingToken = 0;
   let disposed = false;
-  const bridge = createKnowledgeBridge(() => library, {
-    isDisposed: () => disposed,
-    rootReason: () => activeError || "DATA_ROOT_UNCONFIGURED"
-  });
+  let lastRebind = null;
+  let registry = null;
+  let registryLoaded = false;
+  const instances = /* @__PURE__ */ new Map();
+  const jobs = /* @__PURE__ */ new Map();
+  const indexingIds = /* @__PURE__ */ new Set();
   function rootLocked() {
     return Boolean(typeof config?.dataRoot === "string" && config.dataRoot.trim() || envValue(env, DATA_ROOT_ENV));
   }
-  async function rebind() {
+  function knownLockInstanceIds() {
+    const ids = /* @__PURE__ */ new Set();
+    for (const entry of instances.values()) {
+      if (entry?.lib?.instanceId) ids.add(entry.lib.instanceId);
+    }
+    return ids;
+  }
+  function computeSource(root) {
+    if (typeof config?.dataRoot === "string" && config.dataRoot.trim()) {
+      const cfg = validateRoot(config.dataRoot, env);
+      if (cfg.ok && samePath(cfg.root, root)) return "config";
+    }
+    const envRaw = envValue(env, DATA_ROOT_ENV);
+    if (envRaw) {
+      const ev = validateRoot(envRaw, env);
+      if (ev.ok && samePath(ev.root, root)) return `env:${DATA_ROOT_ENV}`;
+    }
+    return "settings";
+  }
+  function rootSourceFor(recordRoot, resolution, persisted) {
+    if (typeof config?.dataRoot === "string" && config.dataRoot.trim()) {
+      const cfg = validateRoot(config.dataRoot, env);
+      if (cfg.ok && samePath(cfg.root, recordRoot)) return "config";
+    }
+    const envRaw = envValue(env, DATA_ROOT_ENV);
+    if (envRaw) {
+      const ev = validateRoot(envRaw, env);
+      if (ev.ok && samePath(ev.root, recordRoot)) return `env:${DATA_ROOT_ENV}`;
+    }
+    if (typeof persisted?.dataRoot === "string" && persisted.dataRoot.trim()) {
+      const pv = validateRoot(persisted.dataRoot, env);
+      if (pv.ok && samePath(pv.root, recordRoot)) return "settings";
+    }
+    if (resolution?.ok && resolution.root && samePath(resolution.root, recordRoot)) return resolution.source;
+    return "settings";
+  }
+  function normalizeRegistry(parsed) {
+    const out = { version: 1, activeId: null, libraries: [], sessions: {} };
+    if (!isPlainObject(parsed)) return out;
+    if (Array.isArray(parsed.libraries)) {
+      for (const raw of parsed.libraries) {
+        if (!isPlainObject(raw) || typeof raw.root !== "string" || !raw.root.trim() || !isAbsolute(raw.root)) continue;
+        const root = resolve(raw.root);
+        const id = libraryIdFor(root);
+        if (out.libraries.some((entry) => entry.id === id)) continue;
+        out.libraries.push({
+          id,
+          name: typeof raw.name === "string" && raw.name.trim() ? raw.name.trim().slice(0, 120) : basename(root) || "\u77E5\u8BC6\u5E93",
+          root,
+          mode: raw.mode === "readonly" ? "readonly" : "readwrite",
+          structure: raw.structure === "custom" ? "custom" : "standard",
+          createdAt: typeof raw.createdAt === "string" && raw.createdAt ? raw.createdAt : nowIso()
+        });
+      }
+    }
+    if (typeof parsed.activeId === "string" && out.libraries.some((entry) => entry.id === parsed.activeId)) {
+      out.activeId = parsed.activeId;
+    }
+    if (isPlainObject(parsed.sessions)) {
+      for (const [sessionId, value] of Object.entries(parsed.sessions)) {
+        if (!isPlainObject(value) || RESERVED_OBJECT_KEYS.has(sessionId)) continue;
+        out.sessions[sessionId] = {
+          libraryId: typeof value.libraryId === "string" && value.libraryId.trim() ? value.libraryId.trim() : null,
+          enabled: value.enabled !== false
+        };
+      }
+    }
+    return out;
+  }
+  async function ensureRegistryLoaded() {
+    if (registryLoaded && registry) return registry;
+    let parsed = null;
+    try {
+      parsed = JSON.parse(await readFile(registryFile, "utf8"));
+    } catch {
+      parsed = null;
+    }
+    registry = normalizeRegistry(parsed);
+    registryLoaded = true;
+    return registry;
+  }
+  async function persistRegistry() {
+    if (!registry) return false;
+    try {
+      await mkdir(dirname(registryFile), { recursive: true });
+      const persisted = { ...registry, libraries: registry.libraries.filter((entry) => !entry.suggested) };
+      await atomicWrite(registryFile, `${JSON.stringify(persisted, null, 2)}
+`);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function makeRecordFor(root, name2) {
+    return {
+      id: libraryIdFor(root),
+      name: name2 || basename(root) || "\u77E5\u8BC6\u5E93",
+      root: resolve(root),
+      mode: "readwrite",
+      structure: "standard",
+      createdAt: nowIso()
+    };
+  }
+  function ensureRecordForRoot(root, extra = {}) {
+    const id = libraryIdFor(root);
+    let record = registry.libraries.find((entry) => entry.id === id);
+    if (!record) {
+      record = makeRecordFor(root, extra.name);
+      if (extra.mode) record.mode = extra.mode;
+      if (extra.structure) record.structure = extra.structure;
+      registry.libraries.push(record);
+    }
+    return record;
+  }
+  function disposeEntry(entry) {
+    if (!entry) return;
+    try {
+      entry.lib?.dispose();
+    } catch {
+    }
+    if (instances.get(entry.record.id) === entry) instances.delete(entry.record.id);
+  }
+  async function ensureInstance(record) {
+    const existing = instances.get(record.id);
+    const desiredExternal = record.mode === "readonly";
+    if (existing && existing.lib && !existing.lib.disposed && samePath(existing.record.root, record.root) && existing.external === desiredExternal) {
+      existing.record = { ...record };
+      existing.lib.name = record.name;
+      await existing.ready;
+      return existing;
+    }
+    if (existing) disposeEntry(existing);
+    const external = desiredExternal;
+    const stateDir = external ? join(settingsDirPath, "library-state", record.id) : void 0;
+    const lib = new KnowledgeLibrary(record.root, env, {
+      name: record.name,
+      stateDir,
+      readonly: external,
+      onDocsChanged: (event) => bridge._emitFromLibrary(lib, event)
+    });
+    const entry = { record: { ...record }, lib, mode: record.mode, external, root: record.root, watching: false, ready: null };
+    instances.set(record.id, entry);
+    entry.ready = (async () => {
+      try {
+        await lib.load();
+      } catch {
+      }
+      if (disposed || lib.disposed) return;
+      if (lib.state.initialized) {
+        try {
+          await lib.reconcile("startup");
+        } catch {
+        }
+      }
+      if (disposed || lib.disposed) return;
+      if (watchEnabled && !entry.watching) {
+        entry.watching = true;
+        try {
+          lib.startWatching();
+        } catch {
+        }
+      }
+    })();
+    await entry.ready;
+    return entry;
+  }
+  async function loadAllInstances() {
+    await ensureRegistryLoaded();
+    for (const record of [...registry.libraries]) {
+      try {
+        await ensureInstance(record);
+      } catch {
+      }
+    }
+  }
+  function recordStatus(record) {
+    const entry = instances.get(record.id);
+    const lib = entry?.lib || (library && samePath(library.root, record.root) ? library : null);
+    const meta = lib ? lib.meta() : null;
+    return {
+      initialized: Boolean(lib?.state?.initialized),
+      docsCount: lib ? Object.keys(lib.state.docs || {}).length : 0,
+      readOnly: Boolean(meta?.readOnly),
+      missingRoot: lib ? Boolean(lib.missingRoot) : true,
+      lastScanError: lib?.lastScanError || null,
+      indexing: indexingIds.has(record.id)
+    };
+  }
+  function recordPublic(record) {
+    return {
+      id: record.id,
+      name: record.name,
+      root: record.root,
+      mode: record.mode,
+      structure: record.structure,
+      active: registry?.activeId === record.id,
+      status: recordStatus(record)
+    };
+  }
+  function isVisibleRecord(record) {
+    if (!record) return false;
+    if (!record.suggested) return true;
+    return Boolean(instances.get(record.id)?.lib?.state?.initialized);
+  }
+  function visibleRecords() {
+    if (!registry || !Array.isArray(registry.libraries)) return [];
+    return registry.libraries.filter(isVisibleRecord);
+  }
+  async function listLibrariesInternal() {
+    await loadAllInstances();
+    return visibleRecords().map(recordPublic);
+  }
+  function defaultSelection() {
+    const activeId = registry?.activeId || null;
+    if (!activeId) return { libraryId: null, enabled: false };
+    const record = visibleRecords().find((entry2) => entry2.id === activeId);
+    if (!record) return { libraryId: activeId, enabled: false };
+    const entry = instances.get(activeId);
+    const lib = entry?.lib || (library && samePath(library.root, record.root) ? library : null);
+    return { libraryId: activeId, enabled: Boolean(lib?.state?.initialized) };
+  }
+  function getSelectionSync(sessionId) {
+    const stored = registry?.sessions && own(registry.sessions, sessionId) ? registry.sessions[sessionId] : null;
+    if (stored) {
+      let libraryId = stored.libraryId ?? null;
+      if (libraryId && !visibleRecords().some((entry) => entry.id === libraryId)) libraryId = null;
+      let enabled = stored.enabled !== false;
+      if (!libraryId && enabled) {
+        const fallback = defaultSelection();
+        libraryId = fallback.libraryId;
+        if (!libraryId) enabled = false;
+      }
+      return { libraryId, enabled };
+    }
+    return defaultSelection();
+  }
+  async function selectionView(sessionId) {
+    await loadAllInstances();
+    const selection = getSelectionSync(sessionId);
+    const records = visibleRecords();
+    const record = selection.libraryId ? records.find((entry) => entry.id === selection.libraryId) : null;
+    const libraries = records.map(recordPublic);
+    let libraryView = null;
+    if (record) {
+      const pub = recordPublic(record);
+      libraryView = { id: pub.id, name: pub.name, root: pub.root, mode: pub.mode, structure: pub.structure, status: pub.status };
+    }
+    return { sessionId, enabled: selection.enabled, libraryId: selection.libraryId, library: libraryView, libraries };
+  }
+  async function resolveSessionLibrary(sessionId) {
+    await ensureRegistryLoaded();
+    const selection = getSelectionSync(sessionId);
+    let record = selection.libraryId ? visibleRecords().find((entry) => entry.id === selection.libraryId) : null;
+    if (!record && registry.activeId) record = visibleRecords().find((entry) => entry.id === registry.activeId) || null;
+    let lib = null;
+    if (record) {
+      try {
+        lib = (await ensureInstance(record)).lib;
+      } catch {
+        lib = null;
+      }
+    }
+    if (!lib) lib = library;
+    return { selection, record, lib };
+  }
+  const bridge = createKnowledgeBridge(() => library, {
+    isDisposed: () => disposed,
+    rootReason: () => activeError || "DATA_ROOT_UNCONFIGURED",
+    resolveSession: async (sessionId, libraryIdOverride) => {
+      if (disposed) return { reason: "LIBRARY_DISPOSED" };
+      await ensureRegistryLoaded();
+      const selection = getSelectionSync(sessionId);
+      if (!selection.enabled) return { disabled: true, reason: "SESSION_DISABLED" };
+      const targetId = libraryIdOverride || selection.libraryId || registry.activeId || null;
+      const record = targetId ? visibleRecords().find((entry) => entry.id === targetId) : null;
+      if (!record) return { reason: libraryIdOverride ? "LIBRARY_UNAVAILABLE" : activeError || "LIBRARY_UNAVAILABLE" };
+      try {
+        const entry = await ensureInstance(record);
+        return { lib: entry.lib, libraryName: entry.record.name || entry.lib.name };
+      } catch {
+        return { reason: "LIBRARY_UNAVAILABLE" };
+      }
+    },
+    resolveLibraryById: async (libraryId) => {
+      if (disposed) return null;
+      await ensureRegistryLoaded();
+      const record = visibleRecords().find((entry) => entry.id === libraryId);
+      if (!record) return null;
+      try {
+        return (await ensureInstance(record)).lib;
+      } catch {
+        return null;
+      }
+    },
+    getSessionSelection: async (sessionId) => {
+      if (disposed) return { enabled: false, libraryId: null, libraryName: null, reason: "LIBRARY_DISPOSED" };
+      await ensureRegistryLoaded();
+      const selection = getSelectionSync(sessionId);
+      const record = selection.libraryId ? visibleRecords().find((entry) => entry.id === selection.libraryId) : null;
+      if (selection.enabled && record) {
+        try {
+          const entry = await ensureInstance(record);
+          return { ...selection, lib: entry.lib, libraryName: entry.record.name || entry.lib.name };
+        } catch {
+        }
+      }
+      return { ...selection, libraryName: record?.name ?? null };
+    }
+  });
+  async function rebindInternal() {
     const my = ++bindingToken;
     let persisted = {};
     if (!rootLocked()) {
       persisted = await readSettings(settingsFile);
       if (my !== bindingToken) return;
     }
-    const resolution = resolveConfiguredRoot(config, env, persisted);
+    await ensureRegistryLoaded();
     if (my !== bindingToken) return;
-    const previous = library;
-    library = null;
-    try {
-      previous?.dispose();
-    } catch {
+    const resolution = resolveConfiguredRoot(config, env, persisted);
+    let activeRecord = null;
+    let source = resolution.ok ? resolution.source : null;
+    let errorCode = resolution.ok ? null : resolution.code;
+    let persistNeeded = false;
+    if (rootLocked()) {
+      if (resolution.ok) {
+        const id = libraryIdFor(resolution.root);
+        activeRecord = registry.libraries.find((entry2) => entry2.id === id) || null;
+        if (!activeRecord) {
+          activeRecord = makeRecordFor(resolution.root);
+          registry.libraries.push(activeRecord);
+          persistNeeded = true;
+        }
+        if (registry.activeId !== id) {
+          registry.activeId = id;
+          persistNeeded = true;
+        }
+        source = resolution.source;
+      } else {
+        activeRecord = null;
+        errorCode = resolution.code;
+      }
+    } else {
+      const existingActive = registry.activeId ? registry.libraries.find((entry2) => entry2.id === registry.activeId) : null;
+      if (existingActive) {
+        activeRecord = existingActive;
+        source = rootSourceFor(activeRecord.root, resolution, persisted);
+      } else if (resolution.ok) {
+        const id = libraryIdFor(resolution.root);
+        activeRecord = registry.libraries.find((entry2) => entry2.id === id) || null;
+        if (!activeRecord) {
+          activeRecord = makeRecordFor(resolution.root);
+          if (resolution.source === "workbench") activeRecord.suggested = true;
+          registry.libraries.push(activeRecord);
+        }
+        registry.activeId = id;
+        if (resolution.source !== "workbench") persistNeeded = true;
+        source = resolution.source;
+      }
     }
-    activeRoot = resolution.root || null;
-    activeSource = resolution.source || null;
-    activeError = resolution.ok ? null : resolution.code;
-    if (disposed) return;
-    if (!resolution.ok) {
+    if (persistNeeded) await persistRegistry().catch(() => {
+    });
+    if (my !== bindingToken) return;
+    if (!activeRecord) {
+      activeRoot = null;
+      activeSource = null;
+      activeError = errorCode || "DATA_ROOT_UNCONFIGURED";
+      library = null;
+      if (disposed) return;
       bridge._notifyControllerEvent({ type: "library-rebound", libraryId: null, revision: 0, reason: activeError, at: nowIso() });
       return;
     }
-    const lib = new KnowledgeLibrary(resolution.root, env, {
-      onDocsChanged: (event) => bridge._emitFromLibrary(lib, event)
-    });
-    library = lib;
-    await lib.load();
-    if (my !== bindingToken || disposed) {
-      try {
-        lib.dispose();
-      } catch {
-      }
-      if (library === lib) library = null;
+    let entry = null;
+    try {
+      entry = await ensureInstance(activeRecord);
+    } catch {
+      entry = null;
+    }
+    if (my !== bindingToken || disposed) return;
+    if (!entry) {
+      activeRoot = activeRecord.root;
+      activeSource = source || "settings";
+      activeError = "LIBRARY_UNAVAILABLE";
+      library = null;
       return;
     }
-    if (lib.state.initialized) {
-      await lib.reconcile("startup").catch(() => {
-      });
-      if (my !== bindingToken || disposed) return;
-    }
-    if (watchEnabled) lib.startWatching();
+    activeRoot = activeRecord.root;
+    activeSource = source || "settings";
     activeError = null;
+    library = entry.lib;
     bridge._notifyControllerEvent({
       type: "library-rebound",
-      libraryId: lib.state.libraryId || null,
-      revision: Number.isInteger(lib.state.revision) ? lib.state.revision : 0,
+      libraryId: library.state.libraryId || activeRecord.id,
+      revision: Number.isInteger(library.state.revision) ? library.state.revision : 0,
       reason: "bound",
       at: nowIso()
     });
+  }
+  function rebind() {
+    const run = rebindInternal();
+    lastRebind = run;
+    run.catch(() => {
+    }).finally(() => {
+      if (lastRebind === run) lastRebind = null;
+    });
+    return run;
   }
   function publicMeta() {
     const settingsEditable = !rootLocked();
@@ -2625,6 +3617,9 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
       settingsEditable,
       initialized: false,
       libraryId: null,
+      name: null,
+      structure: null,
+      mode: "readwrite",
       revision: 0,
       docsCount: 0,
       skillsCount: 0,
@@ -2636,6 +3631,8 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
       missingRoot: false,
       readOnly: false,
       lockConflict: null,
+      permissionSummary: "\u5C1A\u672A\u914D\u7F6E\u77E5\u8BC6\u5E93\u76EE\u5F55",
+      hasLibraryState: false,
       template: TOP_DIRS,
       projectSubdirs: PROJECT_SUBDIRS
     };
@@ -2646,6 +3643,315 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
   function unconfiguredChanges(since, all) {
     const reset = all ? false : typeof since !== "number" || !Number.isFinite(since) || since < 0 || since > 0;
     return { revision: 0, libraryId: null, reset, changes: [], lastScanAt: null, initialized: false, missingRoot: false, watcher: "off", lastChangeAt: null };
+  }
+  function trimJobs() {
+    while (jobs.size > MAX_BOOTSTRAP_JOBS) {
+      let victim = null;
+      for (const [key, job] of jobs) {
+        if (job.state !== "running") {
+          victim = key;
+          break;
+        }
+      }
+      if (!victim) victim = jobs.keys().next().value;
+      if (victim === void 0) break;
+      jobs.delete(victim);
+    }
+  }
+  function publicJob(job) {
+    return {
+      id: job.id,
+      state: job.state,
+      stage: job.stage,
+      label: job.label,
+      processed: job.processed,
+      total: job.total,
+      logs: job.logs.map((entry) => ({ ...entry })),
+      error: job.error ? { ...job.error } : null,
+      result: job.result
+    };
+  }
+  function jobLog(job, stage, message, level = "info") {
+    job.logs.push({ at: nowIso(), stage, message, level });
+    if (job.logs.length > 400) job.logs.splice(0, job.logs.length - 400);
+  }
+  function jobStage(job, stage, label) {
+    job.stage = stage;
+    job.label = label;
+  }
+  async function countIndexableFiles(lib) {
+    const collected = { dirs: [], files: [] };
+    try {
+      await lib.walk(lib.root, "", collected);
+    } catch {
+      return 0;
+    }
+    return collected.files.filter((file) => isTextPath(file.rel)).length;
+  }
+  function isRetryableError(error) {
+    if (error instanceof KnowledgeError) return false;
+    const code = error?.code;
+    if (["EACCES", "EPERM", "ENOENT", "ENOTDIR", "EISDIR", "EEXIST", "EROFS"].includes(code)) return false;
+    return true;
+  }
+  function startBootstrapJob(body) {
+    const validation = validateRoot(body.dataRoot, env);
+    if (!validation.ok) throw new KnowledgeError(400, validation.code, rootMessage(validation.code));
+    const root = validation.root;
+    if (rootLocked() && (!activeRoot || !samePath(root, activeRoot))) {
+      throw new KnowledgeError(403, "ROOT_LOCKED", "\u5F53\u524D Host \u7684\u6570\u636E\u6839\u7531\u542F\u52A8\u914D\u7F6E\u56FA\u5B9A\uFF0C\u4E0D\u80FD\u66F4\u6539");
+    }
+    const mode = body.mode === void 0 || body.mode === null || body.mode === "" ? "standard" : body.mode;
+    if (mode !== "standard" && mode !== "index") throw new KnowledgeError(400, "INVALID_MODE", "mode \u53EA\u80FD\u662F standard \u6216 index");
+    if (body.readOnly !== void 0 && typeof body.readOnly !== "boolean") throw new KnowledgeError(400, "INVALID_INPUT", "readOnly \u5FC5\u987B\u662F\u5E03\u5C14\u503C");
+    const subdirs = normalizeSubdirRequests(body.subdirs);
+    const includeTemplates = body.includeTemplates === true || body.fullSubdirs === true;
+    const job = {
+      id: `job_${randomUUID()}`,
+      state: "running",
+      stage: "permission",
+      label: "\u68C0\u67E5\u76EE\u5F55\u6743\u9650",
+      processed: 0,
+      total: 0,
+      logs: [],
+      error: null,
+      result: null,
+      _root: root,
+      _mode: mode,
+      _subdirs: subdirs,
+      _includeTemplates: includeTemplates,
+      _readOnly: body.readOnly === true,
+      _createdAt: Date.now()
+    };
+    jobs.set(job.id, job);
+    trimJobs();
+    void runBootstrapJob(job);
+    return job.id;
+  }
+  async function runBootstrapJob(job) {
+    const root = job._root;
+    const libraryId = libraryIdFor(root);
+    let createdEntry = null;
+    let replacedEntry = null;
+    let existingEntry = null;
+    let lib = null;
+    const rollback = async () => {
+      if (createdEntry) {
+        try {
+          createdEntry.lib.dispose();
+        } catch {
+        }
+        if (instances.get(libraryId) === createdEntry) instances.delete(libraryId);
+      }
+      if (replacedEntry) {
+        try {
+          const restored = await ensureInstance(replacedEntry.record);
+          if (registry && registry.activeId === replacedEntry.record.id) {
+            library = restored.lib;
+            activeRoot = replacedEntry.record.root;
+            activeError = null;
+          }
+        } catch {
+        }
+      } else if (existingEntry && !existingEntry.lib.disposed && instances.get(libraryId) === existingEntry) {
+        if (registry && registry.activeId === libraryId) {
+          library = existingEntry.lib;
+          activeRoot = existingEntry.record.root;
+          activeError = null;
+        }
+      }
+    };
+    try {
+      jobStage(job, "permission", "\u68C0\u67E5\u76EE\u5F55\u6743\u9650");
+      jobLog(job, "permission", "\u6B63\u5728\u68C0\u67E5\u76EE\u6807\u76EE\u5F55\u6743\u9650");
+      const rootStat = await stat(root).catch(() => null);
+      if (rootStat && !rootStat.isDirectory()) throw new KnowledgeError(409, "BOOTSTRAP_CONFLICT", "\u76EE\u6807\u8DEF\u5F84\u5DF2\u5B58\u5728\u4F46\u4E0D\u662F\u6587\u4EF6\u5939");
+      const rootExists = Boolean(rootStat);
+      if (job._readOnly && !rootExists) throw new KnowledgeError(409, "ROOT_MISSING", "\u53EA\u8BFB\u6A21\u5F0F\u9700\u8981\u5DF2\u5B58\u5728\u7684\u77E5\u8BC6\u5E93\u76EE\u5F55");
+      const writable = probeWritableDir(root);
+      const effectiveReadOnly = job._readOnly === true || !writable;
+      if (!writable && !job._readOnly) jobLog(job, "permission", "\u76EE\u5F55\u4E0D\u53EF\u5199\uFF0C\u5C06\u4EE5\u53EA\u8BFB\u6A21\u5F0F\u5EFA\u7ACB\u5916\u90E8\u7D22\u5F15", "warn");
+      else if (job._readOnly) jobLog(job, "permission", "\u6309\u8BF7\u6C42\u4F7F\u7528\u53EA\u8BFB\u6A21\u5F0F", "info");
+      else jobLog(job, "permission", "\u76EE\u5F55\u53EF\u8BFB\u5199");
+      jobStage(job, "config", "\u51C6\u5907\u77E5\u8BC6\u5E93\u914D\u7F6E");
+      jobLog(job, "config", "\u6B63\u5728\u51C6\u5907\u77E5\u8BC6\u5E93\u72B6\u6001\u4E0E\u914D\u7F6E");
+      if (!rootExists) {
+        try {
+          await mkdir(root, { recursive: true });
+        } catch {
+          throw new KnowledgeError(403, "PERMISSION_DENIED", "\u65E0\u6CD5\u521B\u5EFA\u77E5\u8BC6\u5E93\u76EE\u5F55");
+        }
+      }
+      await ensureRegistryLoaded();
+      const existingRecord = registry.libraries.find((entry2) => entry2.id === libraryId) || null;
+      const recordName = existingRecord?.name || basename(root) || "\u77E5\u8BC6\u5E93";
+      const desiredMode = effectiveReadOnly ? "readonly" : "readwrite";
+      existingEntry = instances.get(libraryId) || null;
+      if (existingEntry && !existingEntry.lib.disposed && samePath(existingEntry.record.root, root) && existingEntry.external === effectiveReadOnly) {
+        lib = existingEntry.lib;
+      } else {
+        if (existingEntry) {
+          replacedEntry = existingEntry;
+          try {
+            existingEntry.lib.dispose();
+          } catch {
+          }
+          instances.delete(libraryId);
+        }
+        const stateDir = effectiveReadOnly ? join(settingsDirPath, "library-state", libraryId) : void 0;
+        const createdLib = new KnowledgeLibrary(root, env, {
+          name: recordName,
+          stateDir,
+          readonly: effectiveReadOnly,
+          onDocsChanged: (event) => bridge._emitFromLibrary(createdLib, event)
+        });
+        lib = createdLib;
+        createdEntry = {
+          record: existingRecord ? { ...existingRecord } : makeRecordFor(root, recordName),
+          lib: createdLib,
+          mode: desiredMode,
+          external: effectiveReadOnly,
+          root,
+          watching: false,
+          ready: Promise.resolve()
+        };
+        instances.set(libraryId, createdEntry);
+      }
+      indexingIds.add(libraryId);
+      let initTry = 0;
+      for (; ; ) {
+        initTry += 1;
+        try {
+          await lib.load();
+          if (effectiveReadOnly || job._mode === "index") await lib.initIndexOnly();
+          else await lib.initLibrary({ includeTemplates: job._includeTemplates, fullSubdirs: job._includeTemplates, subdirs: job._subdirs });
+          break;
+        } catch (error) {
+          if (initTry < 2 && isRetryableError(error)) {
+            jobLog(job, "config", `\u521D\u59CB\u5316\u9047\u5230\u4E34\u65F6\u9519\u8BEF\uFF0C\u6B63\u5728\u91CD\u8BD5\uFF08${initTry}/2\uFF09`, "warn");
+            await sleep(120);
+            continue;
+          }
+          throw error;
+        }
+      }
+      if (effectiveReadOnly && job._mode === "standard") {
+        jobLog(job, "config", "\u53EA\u8BFB\u6A21\u5F0F\u4E0D\u521B\u5EFA 11 \u4E2A\u76EE\u5F55\uFF0C\u5DF2\u6309\u4FDD\u7559\u7ED3\u6784\u65B9\u5F0F\u5EFA\u7ACB\u7D22\u5F15", "warn");
+      }
+      jobLog(job, "config", `\u77E5\u8BC6\u5E93\u914D\u7F6E\u5DF2\u51C6\u5907\uFF08${effectiveReadOnly ? "\u53EA\u8BFB\u5916\u90E8\u72B6\u6001" : job._mode === "index" ? "\u4FDD\u7559\u76EE\u5F55\u7ED3\u6784" : "\u6807\u51C6 11 \u76EE\u5F55"}\uFF09`);
+      jobStage(job, "index", "\u6B63\u5728\u5EFA\u7ACB\u7D22\u5F15");
+      jobLog(job, "index", "\u5F00\u59CB\u626B\u63CF\u5E76\u7D22\u5F15\u6587\u6863");
+      job.processed = 0;
+      job.total = await countIndexableFiles(lib);
+      let reconcileTry = 0;
+      for (; ; ) {
+        reconcileTry += 1;
+        try {
+          await lib.reconcile("bootstrap-run", (processed, total) => {
+            job.processed = processed;
+            if (Number.isFinite(total)) job.total = total;
+          });
+          break;
+        } catch (error) {
+          if (reconcileTry < 2 && isRetryableError(error)) {
+            jobLog(job, "index", `\u7D22\u5F15\u9047\u5230\u4E34\u65F6\u9519\u8BEF\uFF0C\u6B63\u5728\u91CD\u8BD5\uFF08${reconcileTry}/2\uFF09`, "warn");
+            await sleep(120);
+            continue;
+          }
+          throw error;
+        }
+      }
+      if (job.processed === 0 && job.total === 0) jobLog(job, "index", "\u76EE\u5F55\u4E2D\u6CA1\u6709\u53EF\u7D22\u5F15\u7684\u6587\u672C\u6587\u4EF6");
+      else jobLog(job, "index", `\u5DF2\u5904\u7406 ${job.processed}/${job.total} \u4E2A\u6587\u672C\u6587\u4EF6`);
+      jobStage(job, "verify", "\u6821\u9A8C\u7D22\u5F15\u7ED3\u679C");
+      jobLog(job, "verify", "\u6B63\u5728\u6821\u9A8C\u7D22\u5F15\u7ED3\u679C");
+      await lib.load();
+      if (!lib.state.initialized) throw new KnowledgeError(500, "VERIFY_FAILED", "\u77E5\u8BC6\u5E93\u521D\u59CB\u5316\u6821\u9A8C\u5931\u8D25");
+      if (!existsSync(lib.stateFile)) throw new KnowledgeError(500, "VERIFY_FAILED", "\u77E5\u8BC6\u5E93\u72B6\u6001\u6587\u4EF6\u7F3A\u5931");
+      const docsCount = Object.keys(lib.state.docs || {}).length;
+      jobLog(job, "verify", `\u5DF2\u7D22\u5F15 ${docsCount} \u4E2A\u6587\u4EF6\uFF0C\u4FEE\u8BA2 ${lib.state.revision || 0}`);
+      if (disposed) throw new KnowledgeError(503, "LIBRARY_DISPOSED", "\u77E5\u8BC6\u5E93\u670D\u52A1\u5DF2\u505C\u7528");
+      const record = existingRecord || makeRecordFor(root, recordName);
+      record.root = root;
+      record.name = record.name || recordName;
+      record.mode = desiredMode;
+      record.structure = lib.state.structure === "custom" ? "custom" : "standard";
+      if (record.suggested) delete record.suggested;
+      if (!existingRecord) registry.libraries.push(record);
+      registry.activeId = record.id;
+      if (!rootLocked()) {
+        try {
+          await mkdir(dirname(settingsFile), { recursive: true });
+          await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: root }, null, 2)}
+`);
+        } catch {
+          throw new KnowledgeError(500, "SETTINGS_WRITE_FAILED", rootMessage("SETTINGS_WRITE_FAILED"));
+        }
+      }
+      await persistRegistry();
+      let entry = instances.get(record.id);
+      if (!entry) {
+        entry = { record: { ...record }, lib, mode: desiredMode, external: effectiveReadOnly, root, watching: false, ready: Promise.resolve() };
+        instances.set(record.id, entry);
+      } else {
+        entry.record = { ...record };
+        entry.mode = desiredMode;
+        entry.external = effectiveReadOnly;
+        entry.root = root;
+      }
+      lib.name = record.name;
+      library = lib;
+      activeRoot = root;
+      activeSource = computeSource(root);
+      activeError = null;
+      if (watchEnabled && !entry.watching) {
+        entry.watching = true;
+        try {
+          lib.startWatching();
+        } catch {
+        }
+      }
+      bridge._notifyControllerEvent({
+        type: "library-rebound",
+        libraryId: lib.state.libraryId || record.id,
+        revision: Number.isInteger(lib.state.revision) ? lib.state.revision : 0,
+        reason: "bootstrap",
+        at: nowIso()
+      });
+      job.processed = job.total;
+      job.state = "done";
+      job.stage = "done";
+      job.label = "\u5B8C\u6210";
+      job.result = publicMeta();
+    } catch (error) {
+      try {
+        await rollback();
+      } catch {
+      }
+      job.state = "error";
+      job.stage = "error";
+      job.label = "\u5931\u8D25";
+      let code = "BOOTSTRAP_FAILED";
+      let message = "\u77E5\u8BC6\u5E93\u521D\u59CB\u5316\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5";
+      let action = "retry";
+      if (error instanceof KnowledgeError) {
+        code = error.code;
+        message = error.message;
+        action = error.status === 403 ? "chooseDirectory" : "none";
+      } else if (error?.code === "EACCES" || error?.code === "EPERM") {
+        code = "PERMISSION_DENIED";
+        message = "\u6CA1\u6709\u6743\u9650\u8BBF\u95EE\u76EE\u6807\u76EE\u5F55";
+        action = "chooseDirectory";
+      } else if (error?.code === "ENOSPC") {
+        code = "NO_SPACE";
+        message = "\u78C1\u76D8\u7A7A\u95F4\u4E0D\u8DB3";
+        action = "retry";
+      }
+      job.error = { code, message, action };
+      jobLog(job, "error", `${code}: ${message}`, "error");
+    } finally {
+      indexingIds.delete(libraryId);
+    }
   }
   async function handler(request, response, peer) {
     try {
@@ -2668,6 +3974,8 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
         sendError(response, 403, "FORBIDDEN", "\u4EC5\u5DF2\u8BA4\u8BC1\u7684 owner \u53EF\u4EE5\u8BBF\u95EE\u77E5\u8BC6\u5E93");
         return;
       }
+      if (lastRebind) await lastRebind.catch(() => {
+      });
       const url = new URL(request.url ?? "/", "http://dsh.invalid");
       const pathname = url.pathname;
       let sub = pathname.startsWith(`${API_PREFIX}/`) ? pathname.slice(API_PREFIX.length + 1) : pathname === API_PREFIX ? "" : null;
@@ -2715,6 +4023,9 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
           sendError(response, 400, validation.code, rootMessage(validation.code));
           return;
         }
+        await ensureRegistryLoaded();
+        const record = ensureRecordForRoot(validation.root, { mode: "readwrite" });
+        registry.activeId = record.id;
         try {
           await mkdir(settingsDir(env), { recursive: true });
           await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: validation.root }, null, 2)}
@@ -2723,24 +4034,36 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
           sendError(response, 500, "SETTINGS_WRITE_FAILED", rootMessage("SETTINGS_WRITE_FAILED"));
           return;
         }
+        await persistRegistry().catch(() => {
+        });
         await rebind();
         sendJson(response, 200, publicMeta());
         return;
       }
+      if (sub === "bootstrap/inspect" && method === "POST") {
+        let candidate;
+        if (body.dataRoot !== void 0 && body.dataRoot !== null && body.dataRoot !== "") candidate = validateRoot(body.dataRoot, env);
+        else if (activeRoot) candidate = validateRoot(activeRoot, env);
+        else candidate = { ok: false, code: activeError || "DATA_ROOT_UNCONFIGURED" };
+        if (!candidate.ok) {
+          sendError(response, 400, candidate.code || "DATA_ROOT_UNCONFIGURED", rootMessage(candidate.code));
+          return;
+        }
+        const analysis = await inspectDirectory(candidate.root, env, { knownLockInstanceIds: knownLockInstanceIds() });
+        sendJson(response, 200, analysis);
+        return;
+      }
       if (sub === "bootstrap/preview" && method === "POST") {
         let candidate;
-        if (body.dataRoot !== void 0 && body.dataRoot !== null && body.dataRoot !== "") {
-          candidate = validateRoot(body.dataRoot, env);
-        } else if (activeRoot) {
-          candidate = validateRoot(activeRoot, env);
-        } else {
-          candidate = { ok: false, code: activeError || "DATA_ROOT_UNCONFIGURED" };
-        }
+        if (body.dataRoot !== void 0 && body.dataRoot !== null && body.dataRoot !== "") candidate = validateRoot(body.dataRoot, env);
+        else if (activeRoot) candidate = validateRoot(activeRoot, env);
+        else candidate = { ok: false, code: activeError || "DATA_ROOT_UNCONFIGURED" };
         if (!candidate.ok) {
           sendError(response, 400, candidate.code || "DATA_ROOT_UNCONFIGURED", rootMessage(candidate.code));
           return;
         }
         const root = candidate.root;
+        const analysis = await inspectDirectory(root, env, { knownLockInstanceIds: knownLockInstanceIds() });
         let rootExists = false;
         let rootIsDir = false;
         let rootConflict = false;
@@ -2768,7 +4091,254 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
           }
           dirs.push({ name: dir.name, desc: dir.desc, status, children: [...dir.children] });
         }
-        sendJson(response, 200, { root, rootExists, rootIsDir, rootConflict, dirs, template: TOP_DIRS });
+        sendJson(response, 200, { ...analysis, root, rootExists, rootIsDir, rootConflict, dirs, template: TOP_DIRS });
+        return;
+      }
+      if (sub === "bootstrap/run" && method === "POST") {
+        const jobId = startBootstrapJob(body);
+        sendJson(response, 200, { jobId });
+        return;
+      }
+      if (sub === "bootstrap/job" && method === "GET") {
+        const id = url.searchParams.get("id");
+        const job = id ? jobs.get(id) : null;
+        if (!job) {
+          sendError(response, 404, "JOB_NOT_FOUND", "\u521D\u59CB\u5316\u4EFB\u52A1\u4E0D\u5B58\u5728\u6216\u5DF2\u8FC7\u671F");
+          return;
+        }
+        sendJson(response, 200, publicJob(job));
+        return;
+      }
+      if (sub === "library/copy-import" && method === "POST") {
+        const result = await copyImportDirectory(body.source, body.target);
+        sendJson(response, 200, result);
+        return;
+      }
+      if (sub === "libraries" && method === "GET") {
+        await ensureRegistryLoaded();
+        const libraries = await listLibrariesInternal();
+        sendJson(response, 200, { activeId: registry.activeId || null, libraries });
+        return;
+      }
+      if (sub === "libraries/activate" && method === "POST") {
+        await ensureRegistryLoaded();
+        const id = typeof body.id === "string" ? body.id.trim() : "";
+        if (!id) {
+          sendError(response, 400, "INVALID_INPUT", "\u7F3A\u5C11\u77E5\u8BC6\u5E93 id");
+          return;
+        }
+        const record = registry.libraries.find((entry2) => entry2.id === id);
+        if (!record) {
+          sendError(response, 404, "LIBRARY_NOT_FOUND", "\u77E5\u8BC6\u5E93\u4E0D\u5B58\u5728");
+          return;
+        }
+        if (rootLocked() && (!activeRoot || !samePath(record.root, activeRoot))) {
+          sendError(response, 403, "ROOT_LOCKED", "\u5F53\u524D Host \u7684\u6570\u636E\u6839\u7531\u542F\u52A8\u914D\u7F6E\u56FA\u5B9A\uFF0C\u4E0D\u80FD\u5207\u6362\u77E5\u8BC6\u5E93");
+          return;
+        }
+        const entry = await ensureInstance(record);
+        registry.activeId = id;
+        if (!rootLocked()) {
+          try {
+            await mkdir(dirname(settingsFile), { recursive: true });
+            await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: record.root }, null, 2)}
+`);
+          } catch {
+            sendError(response, 500, "SETTINGS_WRITE_FAILED", rootMessage("SETTINGS_WRITE_FAILED"));
+            return;
+          }
+        }
+        await persistRegistry();
+        library = entry.lib;
+        activeRoot = record.root;
+        activeSource = computeSource(record.root);
+        activeError = null;
+        bridge._notifyControllerEvent({
+          type: "library-rebound",
+          libraryId: entry.lib.state.libraryId || record.id,
+          revision: Number.isInteger(entry.lib.state.revision) ? entry.lib.state.revision : 0,
+          reason: "activate",
+          at: nowIso()
+        });
+        sendJson(response, 200, publicMeta());
+        return;
+      }
+      if (sub === "libraries/rename" && method === "POST") {
+        await ensureRegistryLoaded();
+        const id = typeof body.id === "string" ? body.id.trim() : "";
+        const record = id ? registry.libraries.find((entry2) => entry2.id === id) : null;
+        if (!record) {
+          sendError(response, 404, "LIBRARY_NOT_FOUND", "\u77E5\u8BC6\u5E93\u4E0D\u5B58\u5728");
+          return;
+        }
+        const newName = typeof body.name === "string" ? body.name.trim() : "";
+        if (!newName || newName.length > 120 || /[\x00-\x1f\x7f]/.test(newName)) {
+          sendError(response, 400, "INVALID_NAME", "\u77E5\u8BC6\u5E93\u540D\u79F0\u65E0\u6548");
+          return;
+        }
+        record.name = newName;
+        const entry = instances.get(id);
+        if (entry?.lib) entry.lib.name = newName;
+        await persistRegistry();
+        sendJson(response, 200, { ok: true });
+        return;
+      }
+      if (sub === "libraries/remove" && method === "POST") {
+        await ensureRegistryLoaded();
+        const id = typeof body.id === "string" ? body.id.trim() : "";
+        const index = id ? registry.libraries.findIndex((entry2) => entry2.id === id) : -1;
+        if (index < 0) {
+          sendError(response, 404, "LIBRARY_NOT_FOUND", "\u77E5\u8BC6\u5E93\u4E0D\u5B58\u5728");
+          return;
+        }
+        const record = registry.libraries[index];
+        if (rootLocked() && activeRoot && samePath(record.root, activeRoot)) {
+          sendError(response, 403, "ROOT_LOCKED", "\u5F53\u524D Host \u7684\u6570\u636E\u6839\u7531\u542F\u52A8\u914D\u7F6E\u56FA\u5B9A\uFF0C\u4E0D\u80FD\u79FB\u9664");
+          return;
+        }
+        registry.libraries.splice(index, 1);
+        for (const [sessionId, selection] of Object.entries(registry.sessions)) {
+          if (selection && selection.libraryId === id) delete registry.sessions[sessionId];
+        }
+        const wasActive = registry.activeId === id;
+        const entry = instances.get(id);
+        if (entry) {
+          try {
+            entry.lib.dispose();
+          } catch {
+          }
+          instances.delete(id);
+        }
+        if (wasActive) {
+          let next = registry.libraries.find((candidate) => instances.get(candidate.id)?.lib?.state?.initialized) || registry.libraries[0] || null;
+          if (next) {
+            let nextEntry = null;
+            try {
+              nextEntry = await ensureInstance(next);
+            } catch {
+              nextEntry = null;
+            }
+            if (nextEntry) {
+              registry.activeId = next.id;
+              library = nextEntry.lib;
+              activeRoot = next.root;
+              activeSource = computeSource(next.root);
+              activeError = null;
+              if (!rootLocked()) {
+                try {
+                  await mkdir(dirname(settingsFile), { recursive: true });
+                  await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: next.root }, null, 2)}
+`);
+                } catch {
+                }
+              }
+              bridge._notifyControllerEvent({
+                type: "library-rebound",
+                libraryId: nextEntry.lib.state.libraryId || next.id,
+                revision: Number.isInteger(nextEntry.lib.state.revision) ? nextEntry.lib.state.revision : 0,
+                reason: "remove",
+                at: nowIso()
+              });
+            }
+          } else {
+            registry.activeId = null;
+            library = null;
+            activeRoot = null;
+            activeSource = null;
+            activeError = "DATA_ROOT_UNCONFIGURED";
+            bridge._notifyControllerEvent({ type: "library-rebound", libraryId: null, revision: 0, reason: "remove", at: nowIso() });
+          }
+        }
+        await persistRegistry();
+        sendJson(response, 200, { ok: true });
+        return;
+      }
+      if (sub === "session/selection/get" && method === "POST") {
+        const sessionId = normalizeSessionIdValue(body.sessionId);
+        sendJson(response, 200, await selectionView(sessionId));
+        return;
+      }
+      if (sub === "session/selection/set" && method === "POST") {
+        const sessionId = normalizeSessionIdValue(body.sessionId);
+        await loadAllInstances();
+        const current = getSelectionSync(sessionId);
+        let enabled = current.enabled;
+        if (own(body, "enabled") && body.enabled !== void 0) {
+          if (typeof body.enabled !== "boolean") {
+            sendError(response, 400, "INVALID_INPUT", "enabled \u5FC5\u987B\u662F\u5E03\u5C14\u503C");
+            return;
+          }
+          enabled = body.enabled;
+        }
+        let libraryId = current.libraryId;
+        if (own(body, "libraryId") && body.libraryId !== void 0) {
+          if (body.libraryId === null) libraryId = null;
+          else if (typeof body.libraryId !== "string" || !body.libraryId.trim()) {
+            sendError(response, 400, "INVALID_INPUT", "libraryId \u65E0\u6548");
+            return;
+          } else {
+            const id = body.libraryId.trim();
+            const record = registry.libraries.find((entry2) => entry2.id === id);
+            if (!record) {
+              sendError(response, 404, "LIBRARY_NOT_FOUND", "\u77E5\u8BC6\u5E93\u4E0D\u5B58\u5728");
+              return;
+            }
+            const entry = await ensureInstance(record);
+            if (!entry.lib.state.initialized) {
+              sendError(response, 409, "LIBRARY_NOT_INITIALIZED", "\u77E5\u8BC6\u5E93\u5C1A\u672A\u521D\u59CB\u5316");
+              return;
+            }
+            libraryId = id;
+          }
+        }
+        registry.sessions[sessionId] = { libraryId: libraryId ?? null, enabled };
+        if (!await persistRegistry()) {
+          sendError(response, 500, "SETTINGS_WRITE_FAILED", rootMessage("SETTINGS_WRITE_FAILED"));
+          return;
+        }
+        sendJson(response, 200, await selectionView(sessionId));
+        return;
+      }
+      if (sub === "session/sources" && method === "POST") {
+        const sessionId = normalizeSessionIdValue(body.sessionId);
+        const turn = isPlainObject(body.turn) && own(body.turn, "turn") ? body.turn.turn : body.turn;
+        if (!(typeof turn === "number" && Number.isFinite(turn)) && !(typeof turn === "string" && turn.trim())) {
+          sendError(response, 400, "INVALID_TURN", "turn \u65E0\u6548");
+          return;
+        }
+        sendJson(response, 200, bridge.getTurnSources(sessionId, turn));
+        return;
+      }
+      if (sub === "session/binding/get" && method === "POST") {
+        const sessionId = normalizeSessionIdValue(body.sessionId);
+        const { selection, record, lib } = await resolveSessionLibrary(sessionId);
+        if (!lib) {
+          sendError(response, 503, activeError || "DATA_ROOT_UNCONFIGURED", rootMessage(activeError || "DATA_ROOT_UNCONFIGURED"));
+          return;
+        }
+        const result = await lib.getBinding(sessionId);
+        sendJson(response, 200, {
+          ...result,
+          enabled: selection.enabled,
+          libraryId: lib.state.libraryId || record?.id || null,
+          libraryName: record?.name || lib.name || null
+        });
+        return;
+      }
+      if (sub === "session/binding/set" && method === "POST") {
+        const sessionId = normalizeSessionIdValue(body.sessionId);
+        const { selection, record, lib } = await resolveSessionLibrary(sessionId);
+        if (!lib) {
+          sendError(response, 503, activeError || "DATA_ROOT_UNCONFIGURED", rootMessage(activeError || "DATA_ROOT_UNCONFIGURED"));
+          return;
+        }
+        const result = await lib.setBinding(body);
+        sendJson(response, 200, {
+          ...result,
+          enabled: selection.enabled,
+          libraryId: lib.state.libraryId || record?.id || null,
+          libraryName: record?.name || lib.name || null
+        });
         return;
       }
       if (sub === "bootstrap/confirm" && method === "POST") {
@@ -2786,6 +4356,9 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
               return;
             }
           } else if (!activeRoot || !samePath(validation.root, activeRoot)) {
+            await ensureRegistryLoaded();
+            const record = ensureRecordForRoot(validation.root, { mode: "readwrite" });
+            registry.activeId = record.id;
             try {
               await mkdir(settingsDir(env), { recursive: true });
               await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: validation.root }, null, 2)}
@@ -2794,6 +4367,8 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
               sendError(response, 500, "SETTINGS_WRITE_FAILED", rootMessage("SETTINGS_WRITE_FAILED"));
               return;
             }
+            await persistRegistry().catch(() => {
+            });
             await rebind();
           }
         }
@@ -2804,7 +4379,29 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
         const includeTemplates = body.includeTemplates === true || body.fullSubdirs === true;
         const result = await library.initLibrary({ includeTemplates, fullSubdirs: body.fullSubdirs === true, subdirs: body.subdirs });
         await library.reconcile("bootstrap");
-        if (watchEnabled) library.startWatching();
+        if (watchEnabled) {
+          const entry = [...instances.values()].find((item) => item.lib === library);
+          if (entry) entry.watching = true;
+          library.startWatching();
+        }
+        await ensureRegistryLoaded();
+        const activeRecord = registry.libraries.find((entry) => entry.id === registry.activeId);
+        if (activeRecord) {
+          activeRecord.mode = library.forcedReadOnly ? "readonly" : "readwrite";
+          activeRecord.structure = library.state.structure === "custom" ? "custom" : "standard";
+          activeRecord.name = activeRecord.name || library.name;
+          if (!rootLocked() && activeSource === "workbench") {
+            try {
+              await mkdir(dirname(settingsFile), { recursive: true });
+              await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: activeRecord.root }, null, 2)}
+`);
+              activeSource = "settings";
+            } catch {
+            }
+          }
+          await persistRegistry().catch(() => {
+          });
+        }
         sendJson(response, 200, { ...result, ...publicMeta(), revision: library.state.revision });
         return;
       }
@@ -2929,12 +4526,6 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
         case "POST inbox/offer":
           sendJson(response, 200, await activeLibrary.offerInbox(body));
           return;
-        case "POST session/binding/get":
-          sendJson(response, 200, await activeLibrary.getBinding(body.sessionId));
-          return;
-        case "POST session/binding/set":
-          sendJson(response, 200, await activeLibrary.setBinding(body));
-          return;
         default:
           sendError(response, 404, "NOT_FOUND", "\u63A5\u53E3\u4E0D\u5B58\u5728\u6216\u65B9\u6CD5\u4E0D\u53D7\u652F\u6301");
           return;
@@ -2942,8 +4533,13 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
     } catch (error) {
       if (response.writableEnded || response.destroyed) return;
       if (!response.headersSent) {
-        if (error instanceof KnowledgeError) sendError(response, error.status, error.code, error.message);
-        else if (error?.code === "ENOENT") sendError(response, 404, "NOT_FOUND", "\u76EE\u6807\u4E0D\u5B58\u5728");
+        if (error instanceof KnowledgeError) {
+          if (error.suggestedTarget !== void 0) {
+            sendJson(response, error.status, { error: { code: error.code, message: error.message, action: "chooseTarget", suggestedTarget: error.suggestedTarget } });
+          } else {
+            sendError(response, error.status, error.code, error.message);
+          }
+        } else if (error?.code === "ENOENT") sendError(response, 404, "NOT_FOUND", "\u76EE\u6807\u4E0D\u5B58\u5728");
         else if (error?.code === "EACCES" || error?.code === "EPERM") sendError(response, 403, "ACCESS_DENIED", "\u6CA1\u6709\u8BBF\u95EE\u8BE5\u8DEF\u5F84\u7684\u6743\u9650");
         else if (error?.code === "ENOTDIR" || error?.code === "EISDIR") sendError(response, 400, "INVALID_PATH", "\u8D44\u6E90\u8DEF\u5F84\u65E0\u6548");
         else if (error?.code === "EEXIST") sendError(response, 409, "ALREADY_EXISTS", "\u76EE\u6807\u5DF2\u5B58\u5728");
@@ -2964,10 +4560,13 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
     library = null;
     const previousLibraryId = previous?.state?.libraryId ?? null;
     const previousRevision = Number.isInteger(previous?.state?.revision) ? previous.state.revision : 0;
-    try {
-      previous?.dispose();
-    } catch {
+    for (const entry of [...instances.values()]) {
+      try {
+        entry.lib?.dispose();
+      } catch {
+      }
     }
+    instances.clear();
     bridge._notifyControllerEvent({
       type: "library-disposed",
       libraryId: previousLibraryId,
@@ -2993,6 +4592,9 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
     },
     get settingsFile() {
       return settingsFile;
+    },
+    get registryFile() {
+      return registryFile;
     }
   };
 }

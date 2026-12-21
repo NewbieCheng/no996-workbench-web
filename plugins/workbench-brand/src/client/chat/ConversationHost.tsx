@@ -14,14 +14,19 @@ import type { ConversationSnapshot } from '@deepseek-ai/dsh-client-ui-conversati
 import type { SessionListState, SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ChatConversationHostProps } from './contract.ts'
 
-/** Keep the sidebar chat on the official Chat view (no trajectory/tab chrome). */
-function FixedChatConversationView(props: ConversationViewsProps) {
+/** Keep the sidebar chat on the requested official view (`chat` or `trajectory`). */
+function ChatConversationView(props: ConversationViewsProps) {
   return <>{props.renderSlot('conversation.session', { view: 'chat' })}</>
+}
+
+function TrajectoryConversationView(props: ConversationViewsProps) {
+  return <>{props.renderSlot('conversation.session', { view: 'trajectory' })}</>
 }
 
 export function ChatConversationHost(props: ChatConversationHostProps) {
   const {
     sessionId, useSession, useConversation, useSessions, renderFactorySlot, openWorkspace,
+    view = 'chat',
   } = props
   const session = useSession((value: SessionSnapshot) => value)
   const conversation = useConversation((value: ConversationSnapshot) => value)
@@ -39,6 +44,6 @@ export function ChatConversationHost(props: ChatConversationHostProps) {
     hero,
     onWorkspaceSelected: openWorkspace,
   }, {
-    slots: { views: FixedChatConversationView },
+    slots: { views: view === 'trajectory' ? TrajectoryConversationView : ChatConversationView },
   })
 }

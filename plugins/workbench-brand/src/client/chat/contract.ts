@@ -19,7 +19,11 @@ import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/c
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /** Session-bound host that renders the official Conversation Factory for one dock occurrence. */
-    'no996.chat.host': { kind: 'single'; scope: 'session' }
+    'no996.chat.host': {
+      kind: 'single'
+      scope: 'session'
+      owner: { readonly view?: 'chat' | 'trajectory' }
+    }
   }
 }
 
@@ -34,7 +38,7 @@ export interface ChatDockOverlayProps {
   readonly controller: NativeChatDockController
   /** Official framework-wired Session provider supplied by the slot runtime. */
   readonly SessionProvider: ComponentType<{ readonly session?: SessionReference; readonly children?: ReactNode }>
-  readonly renderSlot: (key: 'no996.chat.host', owner: Record<string, never>) => ReactNode
+  readonly renderSlot: (key: 'no996.chat.host', owner: { readonly view?: 'chat' | 'trajectory' }) => ReactNode
   readonly getPending?: () => ChatDockPendingState
   readonly subscribePending?: (listener: () => void) => () => void
   readonly dismissPending?: () => void

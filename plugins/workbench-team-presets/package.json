@@ -1,20 +1,24 @@
 {
   "name": "no996-workbench-team-presets",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
-  "description": "提供团队主管、文本创作、图片生成与独立审核四个预设，复用原生团队共享任务和成员通信。",
+  "description": "提供团队主管、文本创作、图片生成与独立审核四个预设，并附带商务部与法务审核部专属 Skill 与部门映射清单。",
   "license": "UNLICENSED",
   "type": "module",
   "main": "index.js",
   "exports": {
     ".": "./index.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
+    "./department-skills.json": "./department-skills.json",
     "./locale/*.json": "./locale/*.json",
+    "./skills/*": "./skills/*",
     "./package.json": "./package.json"
   },
   "files": [
     "index.js",
     "cordis.patch.yml",
+    "department-skills.json",
+    "skills",
     "README.md",
     "locale"
   ],

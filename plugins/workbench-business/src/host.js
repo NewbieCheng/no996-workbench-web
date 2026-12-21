@@ -35,6 +35,8 @@ import { createDeliverableService, handleDeliverableRoute } from '../../../serve
 import { createBusinessRouteHandler } from '../../../server/business/routes.ts'
 import { createTeamInitializer } from './initialize-team.js'
 import { createStudioBatchHandler, STUDIO_BATCH_ROUTES } from './studio-batch.js'
+import { createStudioDeliveryService } from './studio-delivery.js'
+import { STUDIO_DELIVERY_API, STUDIO_DELIVERY_ACTIONS } from '../../../shared/studio-delivery.ts'
 import { checkStudioSkill } from './studio-skills.js'
 import { buildCapabilityCatalog } from '../../../server/business/capability-catalog.ts'
 import { readSystemOverview } from '../../../server/business/system-overview.ts'
@@ -68,6 +70,7 @@ export const ROUTE_REGISTRATIONS = Object.freeze([
   Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/system` }),
   Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/stage3` }),
   Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/collaboration` }),
+  Object.freeze({ kind: 'prefix', path: STUDIO_DELIVERY_API }),
 ])
 
 function safeHomedir() {
@@ -239,6 +242,7 @@ export function createBusinessRuntime(options = {}) {
   const resolution = resolveDataRoot(options.config ?? {}, env, platform)
   let initializeTeam = null
   let studioBatch = null
+  let studioDelivery = null
   const lifetime = new AbortController()
 
   let closed = false
@@ -259,6 +263,7 @@ export function createBusinessRuntime(options = {}) {
     const panelService = createPanelService({ rootDir, principalId: PRINCIPAL_ID })
     const studioService = createStudioService({ rootDir })
     studioBatch = createStudioBatchHandler(options.ctx, { rootDir, studioService })
+    studioDelivery = createStudioDeliveryService({ rootDir, studioService, ctx: options.ctx ?? null })
     initializeTeam = createTeamInitializer(studioBatch)
     const deliverableService = createDeliverableService({ rootDir, principalId: PRINCIPAL_ID })
     const stage3Service = createStage3Service({ rootDir })
@@ -382,7 +387,18 @@ export function createBusinessRuntime(options = {}) {
       // 3) Reuse the existing domain router/handlers: bounded 64 KiB JSON,
       //    strict schema validation, CAS/idempotency and shared error bodies.
       const method = String(request.method ?? '').toUpperCase()
-      const dispatch = url.pathname === `${API_PREFIX}/panels/studio/skill`
+      const deliverySuffix = url.pathname.startsWith(`${STUDIO_DELIVERY_API}/`)
+        ? url.pathname.slice(`${STUDIO_DELIVERY_API}/`.length)
+        : null
+      const isDeliveryRoute = deliverySuffix !== null &&
+        Object.values(STUDIO_DELIVERY_ACTIONS).includes(deliverySuffix)
+      const dispatch = isDeliveryRoute
+        ? createBusinessRouteHandler({ backend: {
+          deliveryRoute: action => studioDelivery.handle(
+            action, AbortSignal.any([lifetime.signal, admittedPeer.signal]),
+          ),
+        } })
+        : url.pathname === `${API_PREFIX}/panels/studio/skill`
         ? createBusinessRouteHandler({ backend: {
           panelRoute: action => checkStudioSkill(options.ctx, action, AbortSignal.any([lifetime.signal, admittedPeer.signal])),
         } }) : url.pathname === `${API_PREFIX}/stage3/initialize`
@@ -421,6 +437,8 @@ export function createBusinessRuntime(options = {}) {
     if (closed) return
     closed = true
     lifetime.abort()
+    try { studioDelivery?.dispose() } catch { /* already closed */ }
+    studioDelivery = null
     routeHandler = null
     services = null
   }
@@ -429,6 +447,7 @@ export function createBusinessRuntime(options = {}) {
     resolution,
     handler,
     close,
+    watchDelivery: () => studioDelivery?.watch?.() ?? (() => {}),
     get closed() {
       return closed
     },
@@ -448,6 +467,7 @@ export function install(ctx, config = {}, env = process.env, platform = process.
       if (skills && typeof __STUDIO_SKILL_ASSETS__ !== 'undefined') {
         for (const definition of __STUDIO_SKILL_ASSETS__) disposers.push(skills.register(definition))
       }
+      disposers.push(runtime.watchDelivery())
       for (const registration of ROUTE_REGISTRATIONS) {
         const dispose = ctx.webServer.register({
           kind: registration.kind,

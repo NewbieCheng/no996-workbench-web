@@ -7,10 +7,12 @@ import type {
   OrchestrationEventItem,
   OrchestrationFlowEdge,
   OrchestrationGroupMessage,
+  OrchestrationLogEntry,
   OrchestrationReviewItem,
   OrchestrationScenario,
   OrchestrationSnapshot,
   OrchestrationStepLog,
+  WorkspaceTelemetrySnapshot,
 } from './types.ts'
 
 export interface DemoEngineState {
@@ -240,6 +242,103 @@ export function projectDemoSnapshot(state: DemoEngineState): OrchestrationSnapsh
   const runningCount = agents.filter((a) => a.status === 'running' || a.status === 'review').length
   const completedCount = agents.filter((a) => a.status === 'done').length
 
+  const activityLogs: OrchestrationLogEntry[] = []
+  for (const ev of events) {
+    activityLogs.push({
+      id: `demo-ev-${ev.id}`,
+      category: ev.kind === 'review' ? 'review' : ev.kind === 'delivered' ? 'delivery' : ev.kind === 'handoff' ? 'agent' : 'agent',
+      title: ev.label,
+      summary: ev.targetName ? `${ev.actorName} → ${ev.targetName}` : ev.actorName,
+      actor: ev.actorName,
+      status: ev.kind === 'running' ? 'running' : ev.kind === 'review' ? 'warn' : 'ok',
+      timestamp: ev.timestamp,
+      target: ev.roleId ? { kind: 'role', id: ev.roleId } : undefined,
+    })
+  }
+  for (const agent of agents) {
+    for (const step of agent.steps) {
+      if (step.status === 'pending') continue
+      activityLogs.push({
+        id: `demo-tool-${agent.roleId}-${step.id}`,
+        category: step.tool?.startsWith('knowledge') ? 'knowledge' : step.tool ? 'tool' : 'agent',
+        title: step.label,
+        summary: step.detail || `${agent.name} · ${step.tool ?? '执行步骤'}`,
+        detail: step.tool ? `调用工具：${step.tool}（演示剧本模拟）` : undefined,
+        actor: agent.name,
+        toolName: step.tool,
+        status: step.status === 'running' ? 'running' : 'ok',
+        timestamp: step.at ?? fakeClock(clampedIndex, 1),
+        target: { kind: 'role', id: agent.roleId },
+      })
+    }
+  }
+  activityLogs.push({
+    id: `demo-mem-turn-${clampedIndex}`,
+    category: 'memory',
+    title: '原生每轮自动记忆注入（演示）',
+    summary: `检索 ${4 + clampedIndex} → 组装 ${3 + Math.min(2, clampedIndex)} → 携带 ${2 + Math.min(2, clampedIndex)} → 引用 ${1 + Math.min(2, clampedIndex)}`,
+    detail: '演示模式下展示 MyBrain 长期偏好与知识库授权引用的 4 阶段链路。',
+    actor: 'MyBrain 记忆引擎',
+    status: 'ok',
+    timestamp: fakeClock(clampedIndex, 2),
+    target: { kind: 'panel', id: 'no996.workbench-memory' },
+  })
+  activityLogs.push({
+    id: `demo-kb-hit-${clampedIndex}`,
+    category: 'knowledge',
+    title: '知识库命中品牌资产与历史案例（演示）',
+    summary: `已索引 ${scenario.knowledgeAssets} 项 · 命中 3 条相关资料`,
+    detail: '示例来源：04-业务项目/新品发布、07-内容资产/爆款案例（仅前端演示数据）。',
+    actor: '知识库检索桥',
+    status: 'ok',
+    timestamp: fakeClock(clampedIndex, 3),
+    target: { kind: 'panel', id: 'no996.workbench-knowledge' },
+  })
+
+  const demoTelemetry: WorkspaceTelemetrySnapshot = {
+    memory: {
+      state: 'connected',
+      nativeOnline: true,
+      paused: false,
+      autoRecall: true,
+      documentCount: 18,
+      pendingProposals: Math.max(0, 2 - Math.min(1, Object.keys(reviewDecisions).length)),
+      shortNotesCount: Math.min(5, clampedIndex + 1),
+      receiptsCount: clampedIndex >= 2 ? 2 : 0,
+      deliveredReceiptsCount: clampedIndex >= 2 ? 2 : 0,
+      lastTurnStatus: runningCount > 0 ? 'running' : 'completed',
+      lastTurnStages: {
+        retrieved: 4 + clampedIndex,
+        assembled: 3 + Math.min(2, clampedIndex),
+        carried: 2 + Math.min(2, clampedIndex),
+        referenced: 1 + Math.min(2, clampedIndex),
+      },
+    },
+    knowledge: {
+      state: 'connected',
+      libraryName: '品牌知识库（演示）',
+      documentCount: scenario.knowledgeAssets,
+      projectCount: 4,
+      skillCount: 6,
+      readOnly: false,
+      recentChanges: [
+        { id: 'demo-kb-c1', label: '04-业务项目/新品首发卖点清单.md', type: 'update', at: fakeClock(clampedIndex, 0) },
+        { id: 'demo-kb-c2', label: '07-内容资产/主视觉规范.md', type: 'create', at: fakeClock(Math.max(0, clampedIndex - 1), 4) },
+      ],
+    },
+    collaborationDeliveries: agents.reduce((sum, a) => sum + a.deliverables.length, 0),
+    collaborationApproved: Object.values(reviewDecisions).filter((v) => v === 'approved').length,
+    collaborationReturned: Object.values(reviewDecisions).filter((v) => v === 'rejected').length,
+    studioUnreadCount: Math.min(3, clampedIndex),
+    sources: [
+      { id: 'src-team', name: '团队主会话', connected: true, detail: '演示剧本已驱动 6 部门' },
+      { id: 'src-memory', name: 'MyBrain 记忆库', connected: true, detail: '自动召回 · 演示在线', panelId: 'no996.workbench-memory' },
+      { id: 'src-kb', name: '本地知识库', connected: true, detail: `${scenario.knowledgeAssets} 项已索引 · 演示`, panelId: 'no996.workbench-knowledge' },
+      { id: 'src-collab', name: '交付与审核台账', connected: true, detail: `${pendingReviews} 项待拍板` },
+      { id: 'src-video', name: '视频创作台', connected: scenario.connectedSources >= 5, detail: scenario.connectedSources >= 5 ? '已就绪' : '按需接入', panelId: 'no996-openfilm' },
+    ],
+  }
+
   return {
     source: 'demo',
     scenarioId: scenario.id,
@@ -282,6 +381,8 @@ export function projectDemoSnapshot(state: DemoEngineState): OrchestrationSnapsh
     finalReport: reportReady
       ? { ready: true, ...scenario.finalReport }
       : undefined,
+    telemetry: demoTelemetry,
+    activityLogs: activityLogs.slice(0, 32),
   }
 }
 

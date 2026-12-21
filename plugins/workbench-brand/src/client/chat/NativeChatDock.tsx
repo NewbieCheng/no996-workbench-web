@@ -25,7 +25,7 @@ import { Columns2, Compass, LayoutGrid, Maximize2, MessageSquare, PanelRightClos
 import { FLOAT_MIN_SIZE, resizedRect } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ChatDockOverlayProps } from './contract.ts'
-import { getStage3Team, subscribeStage3Team } from '../stage3/teamBridge.ts'
+import { SessionMetaBar, type EmbeddedConversationView } from './SessionMetaBar.tsx'
 import {
   chatPanelGeometry, chatTargetKey, decideChatEscape,
   type ChatDockTarget,
@@ -156,7 +156,6 @@ export function ChatDockOverlay({
     getPending ?? (() => IDLE_PENDING),
     getPending ?? (() => IDLE_PENDING),
   )
-  const team = useSyncExternalStore(subscribeStage3Team, getStage3Team, getStage3Team)
   const panelRef = useRef<HTMLElement | null>(null)
   const openerRef = useRef<HTMLElement | null>(null)
   const lastFocusedInsideRef = useRef<HTMLElement | null>(null)
@@ -165,6 +164,7 @@ export function ChatDockOverlay({
   const [dragging, setDragging] = useState(false)
   const [resizing, setResizing] = useState(false)
   const [activeTab, setActiveTab] = useState<'chat' | 'guide'>('chat')
+  const [convView, setConvView] = useState<EmbeddedConversationView>('chat')
   const [customDockWidth, setCustomDockWidth] = useState<number | null>(null)
   const [savedFloat, setSavedFloat] = useState<SavedFloatRect | null>(() => readSavedFloatRect())
   const floatResizeRef = useRef<{ pointerId: number; edge: FloatResizeEdge; startX: number; startY: number; origin: SavedFloatRect } | null>(null)
@@ -174,10 +174,20 @@ export function ChatDockOverlay({
 
   const visibleTarget = state.mainActive ? undefined : state.target
   const targetKey = visibleTarget === undefined ? '' : chatTargetKey(visibleTarget)
+  const activeSessionId = visibleTarget === undefined
+    ? undefined
+    : visibleTarget.kind === 'subagent'
+      ? visibleTarget.childSessionId
+      : visibleTarget.sessionId
   const targetRef = useRef<ChatDockTarget | undefined>(visibleTarget)
   targetRef.current = visibleTarget
   const pendingOpen = !state.mainActive && pending.phase !== 'idle'
   const open = (state.mode !== 'closed' && targetKey !== '') || pendingOpen
+
+  // Reset to Chat view when opening a different session.
+  useEffect(() => {
+    setConvView('chat')
+  }, [targetKey])
 
   // Keep bounded geometry current with the browser viewport.
   useClientLayoutEffect(() => {
@@ -582,9 +592,9 @@ export function ChatDockOverlay({
             <button
               type="button"
               className="no996-chat-iconBtn"
-              aria-label="新建对话页签"
-              title="新建对话"
-              onClick={() => { setActiveTab('chat'); retryPending?.() }}
+              aria-label="新建独立对话"
+              title="新建独立对话（不影响当前会话与后台任务）"
+              onClick={() => { setActiveTab('chat'); setConvView('chat'); retryPending?.() }}
             >
               <Plus size={14} strokeWidth={1.8} aria-hidden="true" />
             </button>
@@ -627,27 +637,14 @@ export function ChatDockOverlay({
             </button>
           </div>
         </header>
-        {activeTab === 'chat' && team.items.length > 0 ? (
-          <div className="no996-chat-agents" role="group" aria-label="切换协作智能体">
-            {team.items.map((item) => {
-              const currentTargetId = state.target?.kind === 'subagent'
-                ? state.target.childSessionId
-                : state.target?.sessionId
-              const isActive = currentTargetId === item.agentId
-              return (
-                <button
-                  key={item.agentId}
-                  type="button"
-                  className={`no996-chat-agentChip${isActive ? ' is-active' : ''}`}
-                  aria-pressed={isActive}
-                  onClick={() => controller.open({ target: item.sessionTarget, label: item.label })}
-                >
-                  {item.running ? <span className="no996-chat-agentDot" aria-hidden="true" /> : null}
-                  <span>{item.label}</span>
-                </button>
-              )
-            })}
-          </div>
+        {activeTab === 'chat' && !pendingOpen && activeSessionId ? (
+          <SessionMetaBar
+            sessionId={activeSessionId}
+            view={convView}
+            onViewChange={setConvView}
+            onOpenFullConversation={() => controller.restoreMain()}
+            compact
+          />
         ) : null}
         {retainError !== null ? (
           <div className="no996-chat-error" role="alert" data-no996-chat-error="">
@@ -710,8 +707,8 @@ export function ChatDockOverlay({
               </div>
             )
           ) : retained !== null && retained.key === targetKey ? (
-            <SessionProvider session={retained.reference}>
-              {renderSlot('no996.chat.host', {})}
+            <SessionProvider key={targetKey} session={retained.reference}>
+              {renderSlot('no996.chat.host', { view: convView })}
             </SessionProvider>
           ) : retainError === null ? (
             <div className="no996-chat-loading" role="status">

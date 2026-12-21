@@ -107,3 +107,66 @@ test('applyDemoDirective injects user directive and restarts demo at stage 0', (
   assert.equal(snap.groupMessages[0]?.text, '为秋季新品策划全渠道首发方案')
   assert.ok(snap.events.some((ev) => ev.label.includes('为秋季新品策划全渠道首发方案')))
 })
+
+test('demoEngine emits telemetry and categorized activityLogs for panorama view', () => {
+  let state = createDemoState(DEMO_SCENARIO_CAMPAIGN)
+  state = stepDemoForward(state, false)
+  state = stepDemoForward(state, false)
+  const snap = projectDemoSnapshot(state)
+  assert.ok(snap.telemetry, 'demo snapshot should include telemetry')
+  assert.equal(snap.telemetry.memory.state, 'connected')
+  assert.equal(snap.telemetry.knowledge.state, 'connected')
+  assert.ok(Array.isArray(snap.activityLogs) && snap.activityLogs.length > 0)
+  assert.ok(snap.activityLogs.some((l) => l.category === 'memory'))
+  assert.ok(snap.activityLogs.some((l) => l.category === 'knowledge'))
+})
+
+test('buildLiveOrchestrationSnapshot integrates real telemetry and extraLogs without fake data', () => {
+  const snapshot = buildLiveOrchestrationSnapshot({
+    template: null,
+    roles: [{ id: 'lead', name: '团队主管', lead: true, presetId: 'no996-team-lead' }],
+    boundMembers: { lead: { id: 'sess-root', name: 'lead' } },
+    tasks: [],
+    runningSessionIds: [],
+    rootSessionId: 'sess-root',
+    architectureName: '快速单任务',
+    telemetry: {
+      memory: {
+        state: 'connected',
+        nativeOnline: true,
+        paused: false,
+        autoRecall: true,
+        documentCount: 7,
+        pendingProposals: 2,
+        shortNotesCount: 1,
+        receiptsCount: 0,
+        deliveredReceiptsCount: 0,
+      },
+      knowledge: {
+        state: 'connected',
+        libraryName: '我的知识库',
+        documentCount: 15,
+        projectCount: 3,
+        skillCount: 2,
+        recentChanges: [],
+      },
+      collaborationDeliveries: 1,
+      collaborationApproved: 1,
+      collaborationReturned: 0,
+      studioUnreadCount: 0,
+      sources: [
+        { id: 's1', name: '团队主会话', connected: true, detail: '已绑定' },
+        { id: 's2', name: 'MyBrain', connected: true, detail: '7 条' },
+        { id: 's3', name: '知识库', connected: false, detail: '未连接' },
+      ],
+    },
+    extraLogs: [
+      { id: 'l1', category: 'memory', title: '自动召回', summary: '命中 2 条', actor: 'MyBrain', status: 'ok', timestamp: '22:10' },
+    ],
+  })
+  assert.equal(snapshot.kpi.knowledgeAssets, 22)
+  assert.equal(snapshot.kpi.pendingReviews, 2)
+  assert.equal(snapshot.kpi.connectedSources, 2)
+  assert.equal(snapshot.kpi.totalSources, 3)
+  assert.ok(snapshot.activityLogs?.some((l) => l.id === 'l1'))
+})

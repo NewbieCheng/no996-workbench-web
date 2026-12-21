@@ -24,6 +24,7 @@ import {
 import {
   StudioHistoryView,
   useStudioHistory,
+  useStudioDeliveryHistoryFocus,
   type StudioHistoryEntry,
 } from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
@@ -267,6 +268,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
   const nextSegmentIdRef = useRef(2)
 
   const [pageView, setPageView] = useState<PageView>('work')
+  useStudioDeliveryHistoryFocus('digital-human', () => setPageView('history'))
   const history = useStudioHistory<DigitalHumanDraft>(context, 'digital-human')
   const [previewTab, setPreviewTab] = useState<PreviewTab>('source')
   const [dubMode, setDubMode] = useState<DubSourceMode>('ai')

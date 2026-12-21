@@ -36,6 +36,7 @@ import {
 import {
   StudioHistoryView,
   useStudioHistory,
+  useStudioDeliveryHistoryFocus,
   type StudioHistoryEntry,
 } from './shared/history.tsx'
 import restoredCss from './shared/restored.css'
@@ -2866,6 +2867,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
   useRestoredStyle('video-script', injectStyle ? RESTORED_PAGE_CSS : '')
   const titleId = useId()
   const [view, setView] = useState<PageView>('work')
+  useStudioDeliveryHistoryFocus('video-script', () => setView('history'))
   const [config, setConfig] = useState<ScriptDraftConfig>(() => createInitialConfig('video', context))
   const [segments, setSegments] = useState<RestoredVideoSegment[]>(() =>
     (initialSegments ?? []).map((segment) => ({ ...segment })),
@@ -3390,6 +3392,7 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
   useRestoredStyle('live-script', injectStyle ? RESTORED_PAGE_CSS : '')
   const titleId = useId()
   const [view, setView] = useState<PageView>('work')
+  useStudioDeliveryHistoryFocus('live-script', () => setView('history'))
   const [config, setConfig] = useState<ScriptDraftConfig>(() => createInitialConfig('live', context))
   const [segments, setSegments] = useState<RestoredLiveSegment[]>(() =>
     (initialSegments ?? []).map((segment) => ({ ...segment })),

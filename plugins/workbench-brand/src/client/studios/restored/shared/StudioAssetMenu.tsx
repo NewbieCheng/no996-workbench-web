@@ -115,13 +115,14 @@ export function StudioAssetMenu({
             <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.5, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
               仅在你确认后写入当前空间知识库；不调用模型，不写入 MyBrain 正式记忆。
             </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {knowledgeDoc && onArchiveUpdate ? (
                 <>
                   <button
                     type="button"
                     role="menuitem"
                     className="no996-restored__topbarBtn no996-restored__topbarBtn--primary"
+                    style={{ width: '100%', justifyContent: 'center' }}
                     data-knowledge-action="update"
                     onClick={() => { setOpen(false); onArchiveUpdate() }}
                   >
@@ -131,10 +132,11 @@ export function StudioAssetMenu({
                     type="button"
                     role="menuitem"
                     className="no996-restored__topbarBtn"
+                    style={{ width: '100%', justifyContent: 'center' }}
                     data-knowledge-action="create-new"
                     onClick={() => { setOpen(false); onArchiveCreate() }}
                   >
-                    另存为新文档…
+                    另存为新文档
                   </button>
                 </>
               ) : (
@@ -142,10 +144,11 @@ export function StudioAssetMenu({
                   type="button"
                   role="menuitem"
                   className="no996-restored__topbarBtn"
+                  style={{ width: '100%', justifyContent: 'center' }}
                   data-knowledge-action="create"
                   onClick={() => { setOpen(false); onArchiveCreate() }}
                 >
-                  保存到知识库…
+                  保存到知识库
                 </button>
               )}
             </div>
@@ -193,10 +196,11 @@ export function StudioAssetMenu({
                   type="button"
                   role="menuitem"
                   className="no996-restored__topbarBtn"
+                  style={{ width: '100%', justifyContent: 'center' }}
                   data-memory-open=""
                   onClick={() => { setOpen(false); memory.onOpen() }}
                 >
-                  生成记忆提案（待本人确认）…
+                  生成记忆提案
                 </button>
                 {memory.receipt ? (
                   <div

@@ -64,6 +64,8 @@ export interface WorkbenchHomeProps extends Stage3HomeProps {
   /** Official framework slot renderer for the child `no996.stage3.composer` slot. */
   renderSlot?: (key: 'no996.stage3.composer', owner: {
     readonly showTranscript?: boolean
+    readonly previewOpen?: boolean
+    readonly view?: 'chat' | 'trajectory'
     readonly onPromptSubmitted?: (sessionId: string) => void
     readonly onRunStateChange?: (state: Stage3RunState) => void
   }) => ReactNode

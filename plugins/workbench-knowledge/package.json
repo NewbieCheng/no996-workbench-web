@@ -1,8 +1,8 @@
 {
   "name": "no996-workbench-knowledge",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
-  "description": "不加班 AI 工作台 · 知识库：官方 DSH 桌面与工作台可独立使用的本地知识库插件，内置 11 大目录、项目模板、本地自动更新与 Skill 识别。",
+  "description": "不加班 AI 工作台 · 知识库：任选本地文件夹（标准目录或普通 Markdown 笔记）建立可检索的本地知识库，支持只读导入、会话级启用与知识来源展示。",
   "license": "UNLICENSED",
   "type": "module",
   "main": "./lib/host.js",

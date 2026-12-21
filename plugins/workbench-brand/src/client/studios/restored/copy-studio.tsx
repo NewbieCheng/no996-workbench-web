@@ -28,6 +28,7 @@ import {
   StudioViewCompactSelect,
   StudioViewSwitch,
   useStudioHistory,
+  useStudioDeliveryHistoryFocus,
   type StudioHistoryEntry,
   type StudioViewMode,
 } from './shared/history.tsx'
@@ -180,6 +181,7 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
   const prefillParams = prefill?.params ?? {}
 
   const [view, setView] = useState<StudioViewMode>('work')
+  useStudioDeliveryHistoryFocus('copy', () => setView('history'))
   const [platform, setPlatform] = useState(() => resolvePlatform(prefill?.platform ?? prefillParams.platform))
   const [style, setStyle] = useState(() => resolveStyle(prefillParams.style))
   const [goal, setGoal] = useState(() => resolveGoal(prefill?.goal ?? prefillParams.goal))
@@ -701,6 +703,8 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
       <RestoredHeader
         title="爆款文案"
         titleId={titleId}
+        aiStatus={connected ? 'ready' : 'unavailable'}
+        aiStatusTitle={connected ? '已连接 AI 执行' : (adapterReason || '未连接 AI 执行')}
         leading={
           <>
             <StudioViewSwitch view={view} onChange={setView} historyCount={history.entries.length} ariaLabel="爆款文案视图" />
@@ -710,15 +714,9 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
         }
         compact={<StudioViewCompactSelect view={view} onChange={setView} historyCount={history.entries.length} ariaLabel="爆款文案视图" />}
         actions={
-          <>
-            <RestoredTopbarStatus title={connected ? '已连接官方 AI 执行' : adapterReason}>
-              <span className={`rv-statusDot ${connected ? 'is-live' : 'is-idle'}`} aria-hidden="true" />
-              <span>{connected ? '已连接 AI 执行' : '未连接 AI 执行'}</span>
-            </RestoredTopbarStatus>
-            <RestoredTopbarButton disabled={history.saving} onClick={() => void saveCurrentVersion()}>
-              {history.saving ? '正在保存…' : '保存版本'}
-            </RestoredTopbarButton>
-          </>
+          <RestoredTopbarButton disabled={history.saving} onClick={() => void saveCurrentVersion()}>
+            {history.saving ? '正在保存…' : '保存版本'}
+          </RestoredTopbarButton>
         }
         onBack={actions?.onBack}
       />

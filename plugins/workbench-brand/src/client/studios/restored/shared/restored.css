@@ -167,7 +167,7 @@ html.dark .no996-restored {
 .no996-restored__pageHeadRow {
   display: flex;
   align-items: center;
-  gap: 6px 16px;
+  gap: 8px 14px;
   min-height: 32px;
   width: 100%;
   min-width: 0;
@@ -180,11 +180,51 @@ html.dark .no996-restored {
   min-width: 0;
 }
 
+.no996-restored__titleGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.no996-restored__aiDot {
+  appearance: none;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  flex: 0 0 8px;
+  cursor: pointer;
+  background: #94a3b8;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.no996-restored__aiDot.is-ready {
+  background: #16a34a;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #16a34a 20%, transparent);
+}
+
+.no996-restored__aiDot.is-unavailable {
+  background: #dc2626;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #dc2626 20%, transparent);
+}
+
+.no996-restored__aiDot:hover {
+  transform: scale(1.18);
+}
+
+.no996-restored__pageTitle {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .no996-restored__topbarLead {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
 }
 
@@ -201,16 +241,18 @@ html.dark .no996-restored {
   justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
 .no996-restored__topbarActions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   min-width: 0;
+  max-width: 100%;
 }
 
 .no996-restored__topbarSelect {

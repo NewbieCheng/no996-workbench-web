@@ -12,9 +12,11 @@ import type {
   OrchestrationDepartment,
   OrchestrationEventItem,
   OrchestrationFlowEdge,
+  OrchestrationLogEntry,
   OrchestrationReviewItem,
   OrchestrationSnapshot,
   OrchestrationTransfer,
+  WorkspaceTelemetrySnapshot,
 } from './types.ts'
 
 export interface LiveOrchestrationInput {
@@ -29,6 +31,9 @@ export interface LiveOrchestrationInput {
   readonly knowledgeAssetCount?: number
   readonly connectedSources?: number
   readonly totalSources?: number
+  readonly telemetry?: WorkspaceTelemetrySnapshot | null
+  readonly extraLogs?: readonly OrchestrationLogEntry[]
+  readonly extraReviews?: readonly OrchestrationReviewItem[]
 }
 
 const DEPT_META: Record<string, { name: string; badgeChar: string; summary: string; accent: string }> = {
@@ -194,22 +199,25 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     }
   }
 
-  const reviews: OrchestrationReviewItem[] = tasks
-    .filter((t) => t.status === 'waiting' || (t.status === 'pending' && t.ownerId && memberToRole.get(t.ownerId)?.reviewer))
-    .map((t) => {
-      const ownerRole = t.ownerId ? memberToRole.get(t.ownerId) : undefined
-      const deptKey = ownerRole ? classifyDept(ownerRole) : 'review'
-      return {
-        id: t.id,
-        departmentId: `dept-${deptKey}`,
-        departmentName: DEPT_META[deptKey]?.name ?? '待审任务',
-        roleId: ownerRole?.id ?? 'lead',
-        title: t.subject || t.id,
-        subtitle: t.description || '来自实时共享任务板',
-        status: 'pending',
-        deliverableSummary: t.description || '请前往原会话或工作群核验并拍板。',
-      }
-    })
+  const reviews: OrchestrationReviewItem[] = [
+    ...tasks
+      .filter((t) => t.status === 'waiting' || (t.status === 'pending' && t.ownerId && memberToRole.get(t.ownerId)?.reviewer))
+      .map((t) => {
+        const ownerRole = t.ownerId ? memberToRole.get(t.ownerId) : undefined
+        const deptKey = ownerRole ? classifyDept(ownerRole) : 'review'
+        return {
+          id: t.id,
+          departmentId: `dept-${deptKey}`,
+          departmentName: DEPT_META[deptKey]?.name ?? '待审任务',
+          roleId: ownerRole?.id ?? 'lead',
+          title: t.subject || t.id,
+          subtitle: t.description || '来自实时共享任务板',
+          status: 'pending' as const,
+          deliverableSummary: t.description || '请前往原会话或工作群核验并拍板。',
+        }
+      }),
+    ...(input.extraReviews ?? []),
+  ]
 
   const events: OrchestrationEventItem[] = tasks.slice(0, 8).map((t) => {
     const ownerRole = t.ownerId ? memberToRole.get(t.ownerId) : undefined
@@ -222,6 +230,33 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
       roleId: ownerRole?.id,
     }
   })
+
+  const taskLogs: OrchestrationLogEntry[] = tasks.slice(0, 12).map((t) => {
+    const ownerRole = t.ownerId ? memberToRole.get(t.ownerId) : undefined
+    return {
+      id: `task-log-${t.id}`,
+      category: t.status === 'completed' ? 'delivery' : 'agent',
+      title: t.subject || t.id,
+      summary: t.description || `状态：${t.status === 'completed' ? '已完成' : t.status === 'in_progress' ? '执行中' : t.status === 'waiting' ? '待审阅' : '待办'}`,
+      actor: ownerRole?.name || t.ownerName || '未认领',
+      status: t.status === 'completed' ? 'ok' : t.status === 'in_progress' ? 'running' : t.status === 'blocked' ? 'error' : 'warn',
+      timestamp: typeof t.revision === 'number' ? `v${t.revision}` : '实时',
+      target: ownerRole?.id ? { kind: 'role', id: ownerRole.id } : undefined,
+    }
+  })
+
+  const telemetry = input.telemetry ?? undefined
+  const kbDocs = telemetry?.knowledge.state === 'connected' ? telemetry.knowledge.documentCount : 0
+  const memDocs = telemetry?.memory.state === 'connected' ? telemetry.memory.documentCount : 0
+  const knowledgeAssetTotal = input.knowledgeAssetCount ?? (telemetry ? kbDocs + memDocs : 0)
+  const pendingProposalCount = telemetry?.memory.state === 'connected' ? telemetry.memory.pendingProposals : 0
+  const connectedCount = input.connectedSources ?? (telemetry ? telemetry.sources.filter((s) => s.connected).length : rootSessionId ? 1 : 0)
+  const totalCount = input.totalSources ?? (telemetry ? telemetry.sources.length : 5)
+
+  const activityLogs: OrchestrationLogEntry[] = [
+    ...(input.extraLogs ?? []),
+    ...taskLogs,
+  ].slice(0, 32)
 
   const activeTransfer: OrchestrationTransfer | undefined = transfer
     ? { from: transfer.from, to: transfer.to, seq: transfer.seq, label: transfer.label }
@@ -246,12 +281,12 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     kpi: {
       departmentsCount: departments.length,
       rolesCount: roles.length,
-      knowledgeAssets: input.knowledgeAssetCount ?? 0,
-      pendingReviews: reviews.length,
+      knowledgeAssets: knowledgeAssetTotal,
+      pendingReviews: reviews.length + pendingProposalCount,
       runningCount: agents.filter((a) => a.status === 'running').length,
       completedCount: tasks.filter((t) => t.status === 'completed').length,
-      connectedSources: input.connectedSources ?? (rootSessionId ? 1 : 0),
-      totalSources: input.totalSources ?? 4,
+      connectedSources: connectedCount,
+      totalSources: totalCount,
     },
     departments,
     agents,
@@ -260,5 +295,7 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     events,
     groupMessages: [],
     activeTransfer,
+    telemetry,
+    activityLogs,
   }
 }

@@ -1,11 +1,13 @@
-import { useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { CheckSquare, Maximize2, MessageSquare, PanelRight, Search, Send, Users } from 'lucide-react'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ChatDockPresentation } from '../chat/state.ts'
+import { SessionMetaBar, type EmbeddedConversationView } from '../chat/SessionMetaBar.tsx'
 import type { NativeMember, NativeTask, Stage3Role, Stage3Template } from './api.ts'
 import type { Stage3RunState } from './Stage3ComposerHost.tsx'
 import type { OrchestrationSnapshot } from './orchestration/types.ts'
 import { resolveAgentEntry } from './agentRouting.ts'
+import { AgentDeliveries } from './AgentDeliveries.tsx'
 
 interface TeamViewProps {
   template: Stage3Template | null
@@ -39,9 +41,12 @@ export interface GroupWorkProps extends TeamViewProps {
   chatDockOpen?: boolean
   onCloseChatDock?: () => void
   retainedSession?: SessionReference | null
+  activeSessionKey?: string
+  retainError?: string | null
   SessionProvider?: ComponentType<{ readonly session?: SessionReference; readonly children?: ReactNode }>
   renderSlot?: (key: 'no996.stage3.composer', owner: {
     readonly showTranscript?: boolean
+    readonly view?: EmbeddedConversationView
     readonly onPromptSubmitted?: (sessionId: string) => void
     readonly onRunStateChange?: (state: Stage3RunState) => void
   }) => ReactNode
@@ -161,6 +166,8 @@ export function GroupWork(view: GroupWorkProps) {
     chatDockOpen = false,
     onCloseChatDock,
     retainedSession,
+    activeSessionKey = '',
+    retainError = null,
     SessionProvider,
     renderSlot,
     onRunStateChange,
@@ -169,7 +176,12 @@ export function GroupWork(view: GroupWorkProps) {
 
   const [query, setQuery] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [convView, setConvView] = useState<EmbeddedConversationView>('chat')
   const chatRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setConvView('chat')
+  }, [activeSessionKey])
 
   const routingOptions = useMemo(() => ({ visibleMemberIds: members.map(member => member.id) }), [members])
 
@@ -531,26 +543,50 @@ export function GroupWork(view: GroupWorkProps) {
           )}
         </div>
 
+        <SessionMetaBar
+          sessionId={activeContinuable && activeMember ? activeMember.id : boundSessionId || undefined}
+          knownPresetId={activeContinuable ? activeMember?.agentPreset : activeRole?.presetId}
+          knownTasks={activeContinuable ? ownedBy(tasks, activeMember) : tasks}
+          view={convView}
+          onViewChange={setConvView}
+          onOpenFullConversation={view.onOpenConversation}
+        />
+
         <div className="no996-s3-wx__body">
           <div className="no996-s3-wx__chat" ref={chatRef} data-stage3-group-activity="">
             {chatDockOpen ? (
-              <div className="no996-s3-wx__elsewhere">
-                <MessageSquare size={28} strokeWidth={1.5} aria-hidden="true" />
+              <div className="no996-s3-wx__elsewhere is-dockedNotice">
+                <MessageSquare size={26} strokeWidth={1.5} aria-hidden="true" />
                 <strong>当前会话已在右侧分屏 / 悬浮窗中打开</strong>
-                <p>为保持同一会话只有一个输入框，此处已自动暂停内嵌。</p>
+                <p>为保持同一会话只有一个输入框，此处已自动暂停内嵌。点击左侧任意成员或下方按钮即可切回此处内嵌查看。</p>
                 {onCloseChatDock ? (
                   <button type="button" className="no996-s3__btn no996-s3__btn--primary no996-s3__btn--small" onClick={onCloseChatDock}>
-                    切回工作群
+                    切回工作群内嵌
                   </button>
                 ) : null}
               </div>
             ) : retainedSession && SessionProvider && renderSlot ? (
-              <SessionProvider session={retainedSession}>
+              <SessionProvider key={activeSessionKey || boundSessionId || 'lead'} session={retainedSession}>
                 {renderSlot('no996.stage3.composer', {
                   showTranscript: true,
+                  view: convView,
                   onRunStateChange,
                 })}
               </SessionProvider>
+            ) : retainError ? (
+              <div className="no996-s3-wx__elsewhere" role="alert">
+                <MessageSquare size={26} strokeWidth={1.5} aria-hidden="true" />
+                <strong>无法加载该专属会话</strong>
+                <p>{retainError}</p>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <button type="button" className="no996-s3__btn no996-s3__btn--small" onClick={view.onRefreshProjection}>
+                    刷新团队状态
+                  </button>
+                  <button type="button" className="no996-s3__btn no996-s3__btn--primary no996-s3__btn--small" onClick={view.onOpenConversation}>
+                    在主对话中打开
+                  </button>
+                </div>
+              </div>
             ) : (
               <div className="no996-s3-wx__elsewhere">
                 <MessageSquare size={28} strokeWidth={1.5} aria-hidden="true" />
@@ -627,6 +663,7 @@ export function TeamWork(view: TeamWorkProps) {
                 {expanded && <div className="no996-s3-teamRole__body">
                   {role.brief && <p>{role.brief}</p>}
                   <TaskList view={view} tasks={owned} />
+                  <AgentDeliveries memberId={member.id} />
                   <div className="no996-s3-teamRole__actions"><MemberActions view={view} role={role} /></div>
                 </div>}
               </article>

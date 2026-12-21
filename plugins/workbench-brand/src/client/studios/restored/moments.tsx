@@ -51,6 +51,7 @@ import {
   StudioViewCompactSelect,
   StudioViewSwitch,
   useStudioHistory,
+  useStudioDeliveryHistoryFocus,
   type StudioHistoryEntry,
 } from './shared/history.tsx'
 import type { StudioContext, StudioExecutionInput, StudioPageProps, StudioReference } from '../types.ts'
@@ -687,6 +688,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
   const uid = useId()
 
   const [pageView, setPageView] = useState<'work' | 'history'>('work')
+  useStudioDeliveryHistoryFocus('moments', () => setPageView('history'))
   const history = useStudioHistory<MomentsDraft>(context, 'moments')
   const [anchorWeekStart, setAnchorWeekStart] = useState(() => weekRange(new Date()).weekStart)
   const [activeDate, setActiveDate] = useState(() => weekRange(new Date()).dates[0] ?? '')

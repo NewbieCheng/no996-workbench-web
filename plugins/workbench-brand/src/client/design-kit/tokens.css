@@ -71,7 +71,7 @@
   --no996-ink-quiet: var(--dsw-alias-label-tertiary, var(--no996-muted-fg));
 }
 
-body[data-ds-dark-theme] :where(
+:is(body[data-ds-dark-theme]:not([data-ds-dark-theme="false"]), html.dark, html[data-ds-dark-theme]:not([data-ds-dark-theme="false"]), html[data-theme="dark"]) :where(
   .no996-ls,
   .no996-wb,
   .no996-studio,

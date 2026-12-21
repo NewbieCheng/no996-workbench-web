@@ -757,6 +757,59 @@ body[data-ds-dark-theme] .no996-l4-badge--beta {
   color: #5eead4;
 }
 
+/* Unread count shares the NEW/BETA badge slot, size, radius and typography. */
+.no996-l4-unread {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 7px;
+  margin-left: auto;
+  border-radius: 999px;
+  background: color-mix(in srgb, #ff6400 13%, transparent);
+  color: #e05300;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+
+body[data-ds-dark-theme] .no996-l4-unread {
+  background: color-mix(in srgb, #ff7a24 18%, transparent);
+  color: #ff9c5c;
+}
+
+.no996-l4-bucket__unread {
+  margin-left: 0;
+}
+
+.no996-l4-bucket__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.no996-l4-row__icon {
+  position: relative;
+}
+
+.no996-l4-row__unreadDot {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--dsw-alias-brand-primary, #ff6400);
+  box-shadow: 0 0 0 2px var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-base, #ffffff));
+  pointer-events: none;
+}
+
 .no996-l4-bucket__chevron {
   flex: 0 0 auto;
   opacity: 0.72;
@@ -1661,9 +1714,9 @@ body[data-ds-dark-theme] .no996-l4-topbar__popover {
 `;
 
 // src/client/SidebarRoot.tsx
-var import_react_dom = require("react-dom");
-var import_react4 = require("react");
-var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
+var import_react_dom3 = require("react-dom");
+var import_react6 = require("react");
+var import_dsh_client_ui_primitives2 = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
 var import_react3 = require("react");
@@ -1972,8 +2025,30 @@ var __iconData6 = {
 __iconData6.node;
 var ChevronDown = createLucideIcon(__iconData6);
 
-// ../../node_modules/lucide-react/dist/esm/icons/clapperboard.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/chevron-right.mjs
 var __iconData7 = {
+  name: "chevron-right",
+  size: 24,
+  node: [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]]
+};
+__iconData7.node;
+var ChevronRight = createLucideIcon(__iconData7);
+
+// ../../node_modules/lucide-react/dist/esm/icons/circle-check.mjs
+var __iconData8 = {
+  name: "circle-check",
+  size: 24,
+  node: [
+    ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+    ["path", { d: "m16 9-5.5 5.5L8 12", key: "xofnsj" }]
+  ],
+  aliases: ["check-circle-2"]
+};
+__iconData8.node;
+var CircleCheck = createLucideIcon(__iconData8);
+
+// ../../node_modules/lucide-react/dist/esm/icons/clapperboard.mjs
+var __iconData9 = {
   name: "clapperboard",
   size: 24,
   node: [
@@ -1989,11 +2064,11 @@ var __iconData7 = {
     ["path", { d: "m6.18 5.276 3.1 3.899", key: "zjj9t3" }]
   ]
 };
-__iconData7.node;
-var Clapperboard = createLucideIcon(__iconData7);
+__iconData9.node;
+var Clapperboard = createLucideIcon(__iconData9);
 
 // ../../node_modules/lucide-react/dist/esm/icons/clock.mjs
-var __iconData8 = {
+var __iconData10 = {
   name: "clock",
   size: 24,
   node: [
@@ -2001,11 +2076,11 @@ var __iconData8 = {
     ["path", { d: "M12 6v6l4 2", key: "mmk7yg" }]
   ]
 };
-__iconData8.node;
-var Clock = createLucideIcon(__iconData8);
+__iconData10.node;
+var Clock = createLucideIcon(__iconData10);
 
 // ../../node_modules/lucide-react/dist/esm/icons/copy.mjs
-var __iconData9 = {
+var __iconData11 = {
   name: "copy",
   size: 24,
   node: [
@@ -2013,11 +2088,11 @@ var __iconData9 = {
     ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
   ]
 };
-__iconData9.node;
-var Copy = createLucideIcon(__iconData9);
+__iconData11.node;
+var Copy = createLucideIcon(__iconData11);
 
 // ../../node_modules/lucide-react/dist/esm/icons/download.mjs
-var __iconData10 = {
+var __iconData12 = {
   name: "download",
   size: 24,
   node: [
@@ -2026,11 +2101,11 @@ var __iconData10 = {
     ["path", { d: "m7 10 5 5 5-5", key: "brsn70" }]
   ]
 };
-__iconData10.node;
-var Download = createLucideIcon(__iconData10);
+__iconData12.node;
+var Download = createLucideIcon(__iconData12);
 
 // ../../node_modules/lucide-react/dist/esm/icons/folder-kanban.mjs
-var __iconData11 = {
+var __iconData13 = {
   name: "folder-kanban",
   size: 24,
   node: [
@@ -2046,11 +2121,11 @@ var __iconData11 = {
     ["path", { d: "M16 10v6", key: "1d6xys" }]
   ]
 };
-__iconData11.node;
-var FolderKanban = createLucideIcon(__iconData11);
+__iconData13.node;
+var FolderKanban = createLucideIcon(__iconData13);
 
 // ../../node_modules/lucide-react/dist/esm/icons/image.mjs
-var __iconData12 = {
+var __iconData14 = {
   name: "image",
   size: 24,
   node: [
@@ -2059,11 +2134,11 @@ var __iconData12 = {
     ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
   ]
 };
-__iconData12.node;
-var Image = createLucideIcon(__iconData12);
+__iconData14.node;
+var Image = createLucideIcon(__iconData14);
 
 // ../../node_modules/lucide-react/dist/esm/icons/layout-grid.mjs
-var __iconData13 = {
+var __iconData15 = {
   name: "layout-grid",
   size: 24,
   node: [
@@ -2073,11 +2148,11 @@ var __iconData13 = {
     ["rect", { width: "7", height: "7", x: "3", y: "14", rx: "1", key: "1bb6yr" }]
   ]
 };
-__iconData13.node;
-var LayoutGrid = createLucideIcon(__iconData13);
+__iconData15.node;
+var LayoutGrid = createLucideIcon(__iconData15);
 
 // ../../node_modules/lucide-react/dist/esm/icons/layout-template.mjs
-var __iconData14 = {
+var __iconData16 = {
   name: "layout-template",
   size: 24,
   node: [
@@ -2086,11 +2161,11 @@ var __iconData14 = {
     ["rect", { width: "5", height: "7", x: "16", y: "14", rx: "1", key: "q5h2i8" }]
   ]
 };
-__iconData14.node;
-var LayoutTemplate = createLucideIcon(__iconData14);
+__iconData16.node;
+var LayoutTemplate = createLucideIcon(__iconData16);
 
 // ../../node_modules/lucide-react/dist/esm/icons/library.mjs
-var __iconData15 = {
+var __iconData17 = {
   name: "library",
   size: 24,
   node: [
@@ -2100,11 +2175,26 @@ var __iconData15 = {
     ["path", { d: "M4 4v16", key: "6qkkli" }]
   ]
 };
-__iconData15.node;
-var Library = createLucideIcon(__iconData15);
+__iconData17.node;
+var Library = createLucideIcon(__iconData17);
+
+// ../../node_modules/lucide-react/dist/esm/icons/list-todo.mjs
+var __iconData18 = {
+  name: "list-todo",
+  size: 24,
+  node: [
+    ["path", { d: "M13 5h8", key: "a7qcls" }],
+    ["path", { d: "M13 12h8", key: "h98zly" }],
+    ["path", { d: "M13 19h8", key: "c3s6r1" }],
+    ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
+    ["rect", { x: "3", y: "4", width: "6", height: "6", rx: "1", key: "cif1o7" }]
+  ]
+};
+__iconData18.node;
+var ListTodo = createLucideIcon(__iconData18);
 
 // ../../node_modules/lucide-react/dist/esm/icons/message-square.mjs
-var __iconData16 = {
+var __iconData19 = {
   name: "message-square",
   size: 24,
   node: [
@@ -2117,11 +2207,11 @@ var __iconData16 = {
     ]
   ]
 };
-__iconData16.node;
-var MessageSquare = createLucideIcon(__iconData16);
+__iconData19.node;
+var MessageSquare = createLucideIcon(__iconData19);
 
 // ../../node_modules/lucide-react/dist/esm/icons/mic.mjs
-var __iconData17 = {
+var __iconData20 = {
   name: "mic",
   size: 24,
   node: [
@@ -2130,11 +2220,11 @@ var __iconData17 = {
     ["rect", { x: "9", y: "2", width: "6", height: "13", rx: "3", key: "s6n7sd" }]
   ]
 };
-__iconData17.node;
-var Mic = createLucideIcon(__iconData17);
+__iconData20.node;
+var Mic = createLucideIcon(__iconData20);
 
 // ../../node_modules/lucide-react/dist/esm/icons/package.mjs
-var __iconData18 = {
+var __iconData21 = {
   name: "package",
   size: 24,
   node: [
@@ -2150,11 +2240,11 @@ var __iconData18 = {
     ["path", { d: "m7.5 4.27 9 5.15", key: "1c824w" }]
   ]
 };
-__iconData18.node;
-var Package = createLucideIcon(__iconData18);
+__iconData21.node;
+var Package = createLucideIcon(__iconData21);
 
 // ../../node_modules/lucide-react/dist/esm/icons/panel-right.mjs
-var __iconData19 = {
+var __iconData22 = {
   name: "panel-right",
   size: 24,
   node: [
@@ -2162,11 +2252,11 @@ var __iconData19 = {
     ["path", { d: "M15 3v18", key: "14nvp0" }]
   ]
 };
-__iconData19.node;
-var PanelRight = createLucideIcon(__iconData19);
+__iconData22.node;
+var PanelRight = createLucideIcon(__iconData22);
 
 // ../../node_modules/lucide-react/dist/esm/icons/panels-top-left.mjs
-var __iconData20 = {
+var __iconData23 = {
   name: "panels-top-left",
   size: 24,
   node: [
@@ -2176,11 +2266,11 @@ var __iconData20 = {
   ],
   aliases: ["layout"]
 };
-__iconData20.node;
-var PanelsTopLeft = createLucideIcon(__iconData20);
+__iconData23.node;
+var PanelsTopLeft = createLucideIcon(__iconData23);
 
 // ../../node_modules/lucide-react/dist/esm/icons/pen-line.mjs
-var __iconData21 = {
+var __iconData24 = {
   name: "pen-line",
   size: 24,
   node: [
@@ -2195,11 +2285,11 @@ var __iconData21 = {
   ],
   aliases: ["edit-3"]
 };
-__iconData21.node;
-var PenLine = createLucideIcon(__iconData21);
+__iconData24.node;
+var PenLine = createLucideIcon(__iconData24);
 
 // ../../node_modules/lucide-react/dist/esm/icons/plus.mjs
-var __iconData22 = {
+var __iconData25 = {
   name: "plus",
   size: 24,
   node: [
@@ -2207,11 +2297,11 @@ var __iconData22 = {
     ["path", { d: "M12 5v14", key: "s699le" }]
   ]
 };
-__iconData22.node;
-var Plus = createLucideIcon(__iconData22);
+__iconData25.node;
+var Plus = createLucideIcon(__iconData25);
 
 // ../../node_modules/lucide-react/dist/esm/icons/puzzle.mjs
-var __iconData23 = {
+var __iconData26 = {
   name: "puzzle",
   size: 24,
   node: [
@@ -2224,11 +2314,11 @@ var __iconData23 = {
     ]
   ]
 };
-__iconData23.node;
-var Puzzle = createLucideIcon(__iconData23);
+__iconData26.node;
+var Puzzle = createLucideIcon(__iconData26);
 
 // ../../node_modules/lucide-react/dist/esm/icons/rotate-ccw.mjs
-var __iconData24 = {
+var __iconData27 = {
   name: "rotate-ccw",
   size: 24,
   node: [
@@ -2236,11 +2326,11 @@ var __iconData24 = {
     ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
   ]
 };
-__iconData24.node;
-var RotateCcw = createLucideIcon(__iconData24);
+__iconData27.node;
+var RotateCcw = createLucideIcon(__iconData27);
 
 // ../../node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData25 = {
+var __iconData28 = {
   name: "search",
   size: 24,
   node: [
@@ -2248,11 +2338,11 @@ var __iconData25 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData25.node;
-var Search = createLucideIcon(__iconData25);
+__iconData28.node;
+var Search = createLucideIcon(__iconData28);
 
 // ../../node_modules/lucide-react/dist/esm/icons/settings.mjs
-var __iconData26 = {
+var __iconData29 = {
   name: "settings",
   size: 24,
   node: [
@@ -2266,11 +2356,11 @@ var __iconData26 = {
     ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
   ]
 };
-__iconData26.node;
-var Settings = createLucideIcon(__iconData26);
+__iconData29.node;
+var Settings = createLucideIcon(__iconData29);
 
 // ../../node_modules/lucide-react/dist/esm/icons/shopping-bag.mjs
-var __iconData27 = {
+var __iconData30 = {
   name: "shopping-bag",
   size: 24,
   node: [
@@ -2285,11 +2375,11 @@ var __iconData27 = {
     ]
   ]
 };
-__iconData27.node;
-var ShoppingBag = createLucideIcon(__iconData27);
+__iconData30.node;
+var ShoppingBag = createLucideIcon(__iconData30);
 
 // ../../node_modules/lucide-react/dist/esm/icons/square-user-round.mjs
-var __iconData28 = {
+var __iconData31 = {
   name: "square-user-round",
   size: 24,
   node: [
@@ -2299,11 +2389,11 @@ var __iconData28 = {
   ],
   aliases: ["user-square-2"]
 };
-__iconData28.node;
-var SquareUserRound = createLucideIcon(__iconData28);
+__iconData31.node;
+var SquareUserRound = createLucideIcon(__iconData31);
 
 // ../../node_modules/lucide-react/dist/esm/icons/target.mjs
-var __iconData29 = {
+var __iconData32 = {
   name: "target",
   size: 24,
   node: [
@@ -2312,11 +2402,11 @@ var __iconData29 = {
     ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
   ]
 };
-__iconData29.node;
-var Target = createLucideIcon(__iconData29);
+__iconData32.node;
+var Target = createLucideIcon(__iconData32);
 
 // ../../node_modules/lucide-react/dist/esm/icons/type.mjs
-var __iconData30 = {
+var __iconData33 = {
   name: "type",
   size: 24,
   node: [
@@ -2325,11 +2415,11 @@ var __iconData30 = {
     ["path", { d: "M9 20h6", key: "s66wpe" }]
   ]
 };
-__iconData30.node;
-var Type = createLucideIcon(__iconData30);
+__iconData33.node;
+var Type = createLucideIcon(__iconData33);
 
 // ../../node_modules/lucide-react/dist/esm/icons/user-round.mjs
-var __iconData31 = {
+var __iconData34 = {
   name: "user-round",
   size: 24,
   node: [
@@ -2338,11 +2428,11 @@ var __iconData31 = {
   ],
   aliases: ["user-2"]
 };
-__iconData31.node;
-var UserRound = createLucideIcon(__iconData31);
+__iconData34.node;
+var UserRound = createLucideIcon(__iconData34);
 
 // ../../node_modules/lucide-react/dist/esm/icons/users.mjs
-var __iconData32 = {
+var __iconData35 = {
   name: "users",
   size: 24,
   node: [
@@ -2352,11 +2442,11 @@ var __iconData32 = {
     ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
   ]
 };
-__iconData32.node;
-var Users = createLucideIcon(__iconData32);
+__iconData35.node;
+var Users = createLucideIcon(__iconData35);
 
 // ../../node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData33 = {
+var __iconData36 = {
   name: "video",
   size: 24,
   node: [
@@ -2370,11 +2460,11 @@ var __iconData33 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData33.node;
-var Video = createLucideIcon(__iconData33);
+__iconData36.node;
+var Video = createLucideIcon(__iconData36);
 
 // ../../node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData34 = {
+var __iconData37 = {
   name: "x",
   size: 24,
   node: [
@@ -2382,8 +2472,8 @@ var __iconData34 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData34.node;
-var X = createLucideIcon(__iconData34);
+__iconData37.node;
+var X = createLucideIcon(__iconData37);
 
 // ../workbench-brand/src/client/design-kit/PlatformIcons.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
@@ -2449,10 +2539,128 @@ function UnifiedGroupIcon({ id, size = 16 }) {
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Puzzle, { size, strokeWidth: 1.75, "aria-hidden": "true" });
 }
 
+// ../../shared/studio-delivery.ts
+var STUDIO_DELIVERY_API = "/local/v1/studio-deliveries";
+var STUDIO_DELIVERY_ACTIONS = Object.freeze({
+  state: "state",
+  viewed: "viewed",
+  adopt: "adopted"
+});
+var STUDIO_DELIVERY_PAGE_LABELS = Object.freeze({
+  persona: "\u4EBA\u8BBE\u8D26\u53F7\u5361",
+  "product-hub": "\u4EA7\u54C1\u4E2D\u5FC3",
+  "product-images": "\u4EA7\u54C1\u7EC6\u8282\u56FE",
+  posters: "\u6A21\u677F\u6D77\u62A5",
+  "poster-remake": "\u6D77\u62A5\u590D\u523B",
+  "detail-page": "\u7535\u5546\u8BE6\u60C5\u9875",
+  position: "\u4EA7\u54C1\u5B9A\u4F4D",
+  titles: "\u7206\u6B3E\u6807\u9898",
+  "video-script": "\u89C6\u9891\u811A\u672C",
+  "live-script": "\u76F4\u64AD\u811A\u672C",
+  xiaohongshu: "\u5C0F\u7EA2\u4E66\u5DE5\u574A",
+  "wechat-article": "\u516C\u4F17\u53F7\u5DE5\u574A",
+  moments: "\u670B\u53CB\u5708\u8FD0\u8425",
+  copy: "\u901A\u7528\u6587\u6848",
+  voice: "\u914D\u97F3\u5DE5\u574A",
+  "digital-human": "\u6570\u5B57\u4EBA",
+  extension: "\u7D20\u6750\u6574\u7406"
+});
+function unreadCountsByPage(deliveries) {
+  const counts = {};
+  for (const delivery of deliveries) {
+    if (delivery.status !== "unread") continue;
+    counts[delivery.pageId] = (counts[delivery.pageId] ?? 0) + 1;
+  }
+  return counts;
+}
+var STUDIO_DELIVERY_EVENT = "no996:studio-delivery-change";
+var STUDIO_DELIVERY_OPEN_EVENT = "no996:studio-delivery-open";
+
 // src/client/model.ts
 var SIDEBAR_LAYOUT_VERSION = 1;
 var SIDEBAR_LAYOUT_STORAGE_KEY = "no996.l4.sidebar.layout.v1";
 var SEEN_EXTENSIONS_STORAGE_KEY = "no996.l4.sidebar.seenExtensions.v1";
+var STUDIO_PANEL_ID_PREFIX = "no996.studio.";
+var STUDIO_PAGE_ID_ALIASES = Object.freeze({
+  "template-posters": "posters",
+  "product-position": "position"
+});
+var STUDIO_PAGE_ID_BY_LABEL = new Map(
+  Object.entries(STUDIO_DELIVERY_PAGE_LABELS).map(([pageId, label]) => [label, pageId])
+);
+function normalizeStudioPageId(value) {
+  const raw = typeof value === "string" ? value.trim() : "";
+  if (!raw) return null;
+  const canonical = STUDIO_PAGE_ID_ALIASES[raw] ?? raw;
+  return Object.prototype.hasOwnProperty.call(STUDIO_DELIVERY_PAGE_LABELS, canonical) ? canonical : null;
+}
+function studioPageIdForPanel(entry) {
+  const id = typeof entry.id === "string" ? entry.id.trim() : "";
+  if (id.startsWith(STUDIO_PANEL_ID_PREFIX)) {
+    const fromId = normalizeStudioPageId(id.slice(STUDIO_PANEL_ID_PREFIX.length));
+    if (fromId) return fromId;
+  } else if (id && !id.includes(".")) {
+    const fromId = normalizeStudioPageId(id);
+    if (fromId) return fromId;
+  }
+  const label = typeof entry.label === "string" ? entry.label.trim() : "";
+  if (label) {
+    const fromLabel = STUDIO_PAGE_ID_BY_LABEL.get(label);
+    if (fromLabel) return fromLabel;
+  }
+  return null;
+}
+function positiveUnreadCount(value) {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+function unreadCountForPanel(entry, unreadByPage) {
+  if (!unreadByPage) return 0;
+  const pageId = studioPageIdForPanel(entry);
+  return pageId ? positiveUnreadCount(unreadByPage[pageId]) : 0;
+}
+function totalUnreadForEntries(entries, unreadByPage) {
+  if (!unreadByPage) return 0;
+  const seenPages = /* @__PURE__ */ new Set();
+  let total = 0;
+  for (const entry of entries) {
+    const pageId = studioPageIdForPanel(entry);
+    if (!pageId || seenPages.has(pageId)) continue;
+    seenPages.add(pageId);
+    total += positiveUnreadCount(unreadByPage[pageId]);
+  }
+  return total;
+}
+function groupPendingStudioDeliveries(deliveries, dismissedIds) {
+  const dismissed = new Set(dismissedIds);
+  const ordered = deliveries.filter((delivery) => delivery.status === "unread" && !dismissed.has(delivery.id)).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || (b.seq || 0) - (a.seq || 0));
+  const groups = /* @__PURE__ */ new Map();
+  for (const delivery of ordered) {
+    const existing = groups.get(delivery.pageId);
+    if (existing) {
+      groups.set(delivery.pageId, { ...existing, count: existing.count + 1 });
+      continue;
+    }
+    groups.set(delivery.pageId, {
+      pageId: delivery.pageId,
+      pageLabel: delivery.pageLabel || STUDIO_DELIVERY_PAGE_LABELS[delivery.pageId] || delivery.pageId,
+      count: 1,
+      latest: delivery
+    });
+  }
+  return [...groups.values()];
+}
+function latestUnreadDeliveryForPage(deliveries, pageId) {
+  if (!pageId) return null;
+  let latest = null;
+  for (const delivery of deliveries) {
+    if (delivery.status !== "unread" || delivery.pageId !== pageId) continue;
+    const newerTime = (delivery.createdAt || 0) > (latest?.createdAt || 0);
+    const sameTime = (delivery.createdAt || 0) === (latest?.createdAt || 0);
+    const newerSeq = (delivery.seq || 0) > (latest?.seq || 0);
+    if (!latest || newerTime || sameTime && newerSeq) latest = delivery;
+  }
+  return latest;
+}
 var SIDEBAR_BUCKETS = [
   { id: "core", label: "\u6838\u5FC3\u5165\u53E3", collapsible: false, defaultCollapsed: false },
   { id: "content", label: "\u5185\u5BB9\u521B\u4F5C", collapsible: true, defaultCollapsed: false },
@@ -2528,13 +2736,13 @@ function resolveGroupedPanels(entries, layout) {
     "audio-video": [],
     extensions: []
   };
-  for (const bucket of SIDEBAR_BUCKETS) {
-    const savedIds = layout.bucketItems[bucket.id] ?? [];
+  for (const bucket2 of SIDEBAR_BUCKETS) {
+    const savedIds = layout.bucketItems[bucket2.id] ?? [];
     for (const id of savedIds) {
       if (assigned.has(id)) continue;
       const entry = byId.get(id);
       if (!entry) continue;
-      out[bucket.id].push(entry);
+      out[bucket2.id].push(entry);
       assigned.add(id);
     }
   }
@@ -2596,10 +2804,10 @@ function parseSidebarLayout(raw) {
     "audio-video": [],
     extensions: []
   };
-  for (const bucket of SIDEBAR_BUCKETS) {
-    const arr = bucketMap[bucket.id];
+  for (const bucket2 of SIDEBAR_BUCKETS) {
+    const arr = bucketMap[bucket2.id];
     if (Array.isArray(arr)) {
-      bucketItems[bucket.id] = arr.filter((item) => typeof item === "string" && item.trim().length > 0);
+      bucketItems[bucket2.id] = arr.filter((item) => typeof item === "string" && item.trim().length > 0);
     }
   }
   if (Array.isArray(bucketMap.panels)) {
@@ -2662,8 +2870,2419 @@ function markExtensionSeen(currentIds, id) {
   return next;
 }
 
-// src/client/SidebarRoot.tsx
+// src/client/StudioDeliveryOverlay.tsx
+var import_react5 = require("react");
+var import_react_dom2 = require("react-dom");
+
+// ../../shared/workbench-ui/client/ui.tsx
+var import_react4 = require("react");
+var import_react_dom = require("react-dom");
+var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
+
+// ../../shared/workbench-ui/client/tokens.css
+var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 / \u77E5\u8BC6\u5E93 plugin-owned surfaces.
+ * Semantic tokens follow the host theme and the \u4ECA\u5929\u4E0D\u52A0\u73ED brand override
+ * (--dsw-alias-*). Never target :root, body or host-owned selectors.
+ * Both plugin bundles import this file as text and inject it inside their own
+ * <style data-plugin="..."> element. */
+
+.wb-ui {
+  --wb-bg: var(--dsw-alias-bg-base, #fbfbfc);
+  --wb-surface: var(--dsw-alias-bg-layer-1, #ffffff);
+  --wb-surface-2: var(--dsw-alias-bg-layer-2, #f7f8fa);
+  --wb-surface-3: var(--dsw-alias-bg-layer-3, #f1f3f5);
+  --wb-fg: var(--dsw-alias-label-primary, #0a0b0d);
+  --wb-fg-2: var(--dsw-alias-label-secondary, #63666e);
+  --wb-muted: var(--dsw-alias-label-tertiary, #81858c);
+  --wb-border: var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.07));
+  --wb-border-strong: var(--dsw-alias-border-l2, rgba(9, 9, 11, 0.13));
+  --wb-border-stronger: var(--dsw-alias-border-l3, rgba(9, 9, 11, 0.16));
+  --wb-hover: var(--dsw-alias-interactive-bg-hover, rgba(5, 29, 67, 0.05));
+  --wb-active: var(--dsw-alias-interactive-bg-active, rgba(255, 100, 0, 0.1));
+  --wb-accent: var(--dsw-alias-brand-primary, #ff6400);
+  --wb-accent-hover: var(--dsw-alias-button-primary-hover, color-mix(in srgb, var(--wb-accent) 88%, #000));
+  --wb-accent-soft: color-mix(in srgb, var(--wb-accent) 9%, transparent);
+  --wb-on-accent: var(--dsw-alias-label-primary-foreground, var(--wb-bg));
+  --wb-ok: var(--dsw-alias-state-success-primary, #188a5a);
+  --wb-ok-soft: color-mix(in srgb, var(--wb-ok) 12%, transparent);
+  --wb-warn: var(--dsw-alias-state-warn-primary, #a76a00);
+  --wb-warn-soft: color-mix(in srgb, var(--wb-warn) 13%, transparent);
+  --wb-danger: var(--dsw-alias-state-error-primary, #c93b3b);
+  --wb-danger-soft: color-mix(in srgb, var(--wb-danger) 11%, transparent);
+  --wb-focus: var(--dsw-focus-ring-color, var(--wb-accent));
+  --wb-elevation: var(--dsw-elevation-panel, 0 14px 36px -14px rgba(9, 11, 17, 0.22), 0 3px 10px -6px rgba(9, 11, 17, 0.1));
+  --wb-font: var(--dsw-font-family, 'Alibaba PuHuiTi', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif);
+  --wb-radius-sm: 6px;
+  --wb-radius-md: 10px;
+  --wb-radius-lg: 12px;
+  --wb-control-h: 36px;
+  --wb-control-h-sm: 30px;
+  --wb-fs-xs: 11.5px;
+  --wb-fs-sm: 12.5px;
+  --wb-fs-base: 13.5px;
+  --wb-fs-md: 15px;
+  --wb-fs-lg: 18px;
+  --wb-fs-xl: 20px;
+  --wb-line: 1.55;
+  --wb-weight-strong: 600;
+  --wb-gutter: clamp(16px, 1.7vw, 24px);
+  --wb-topbar-h: 64px;
+  --wb-z-popover: 1300;
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+}
+
+.wb-ui *,
+.wb-ui *::before,
+.wb-ui *::after {
+  box-sizing: border-box;
+}
+
+.wb-ui :where(button, input, textarea) {
+  font: inherit;
+  color: inherit;
+}
+
+.wb-ui :where(button, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--wb-focus);
+  outline-offset: 2px;
+}
+
+.wb-ui :where(input, textarea):focus-visible {
+  outline: none;
+}
+
+.wb-ui ::selection {
+  background: var(--wb-accent-soft);
+}
+
+/* ----------------------------- page shell ----------------------------- */
+
+.wb-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--wb-bg);
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+}
+
+.wb-page__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: 20px var(--wb-gutter) 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.wb-page__body--fill {
+  overflow: hidden;
+  padding: 16px var(--wb-gutter) 16px;
+  gap: 12px;
+}
+
+/* ------------------------------- topbar ------------------------------- */
+
+.wb-topbar {
+  flex: none;
+  min-width: 0;
+  padding: 0 var(--wb-gutter);
+  border-bottom: 1px solid var(--wb-border);
+  background: var(--wb-bg);
+  color: var(--wb-fg);
+}
+
+.wb-topbar__row {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: calc(var(--wb-topbar-h) - 1px);
+  min-height: calc(var(--wb-topbar-h) - 1px);
+  min-width: 0;
+}
+
+.wb-topbar__title {
+  margin: 0;
+  align-self: center;
+  flex: none;
+  color: var(--wb-fg);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.wb-topbar__back {
+  align-self: center;
+  margin: 0 6px 0 -8px;
+}
+
+.wb-topbar__tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 22px;
+  margin-left: 22px;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.wb-topbar__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.wb-topbar__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 1px;
+  border: 0;
+  background: transparent;
+  color: var(--wb-fg-2);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+  transition: color 0.14s ease;
+}
+
+.wb-topbar__tab:hover {
+  color: var(--wb-fg);
+}
+
+.wb-topbar__tab.is-active,
+.wb-topbar__tab[aria-selected="true"] {
+  color: var(--wb-fg);
+  font-weight: 600;
+}
+
+.wb-topbar__tab.is-active::after,
+.wb-topbar__tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--wb-accent);
+}
+
+.wb-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--wb-surface-2);
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 17px;
+}
+
+.wb-tab__count.is-hot,
+.wb-tab__count.is-accent {
+  background: var(--wb-accent-soft);
+  color: var(--wb-accent);
+}
+
+.wb-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  padding-left: 16px;
+  min-width: 0;
+}
+
+.wb-topbar__actions .wb-btn {
+  height: 36px;
+}
+
+/* ------------------------------- buttons ------------------------------ */
+
+.wb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--wb-control-h);
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--wb-radius-md);
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  flex: none;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, transform 0.1s ease;
+}
+
+.wb-btn:hover:not(:disabled) {
+  background: var(--wb-hover);
+}
+
+.wb-btn:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.wb-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wb-btn--sm {
+  height: var(--wb-control-h-sm);
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: var(--wb-fs-sm);
+  gap: 5px;
+}
+
+.wb-btn--lg {
+  height: 40px;
+  padding: 0 18px;
+}
+
+.wb-btn--icon {
+  width: var(--wb-control-h);
+  padding: 0;
+}
+
+.wb-btn--sm.wb-btn--icon,
+.wb-btn--icon.wb-btn--sm {
+  width: var(--wb-control-h-sm);
+}
+
+.wb-btn__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.wb-btn--primary {
+  background: var(--wb-accent);
+  border-color: var(--wb-accent);
+  color: var(--wb-on-accent);
+  font-weight: 600;
+}
+
+.wb-btn--primary:hover:not(:disabled) {
+  background: var(--wb-accent-hover);
+  border-color: var(--wb-accent-hover);
+  color: var(--wb-on-accent);
+}
+
+.wb-btn--outline {
+  background: var(--wb-surface);
+  border-color: var(--wb-border-strong);
+  color: var(--wb-fg);
+}
+
+.wb-btn--outline:hover:not(:disabled) {
+  background: var(--wb-surface-2);
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--wb-fg-2);
+}
+
+.wb-btn--ghost:hover:not(:disabled) {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.wb-btn--danger {
+  background: var(--wb-danger);
+  border-color: var(--wb-danger);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.wb-btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--wb-danger) 88%, #000);
+  border-color: color-mix(in srgb, var(--wb-danger) 88%, #000);
+}
+
+.wb-btn--danger-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--wb-danger);
+}
+
+.wb-btn--danger-ghost:hover:not(:disabled) {
+  background: var(--wb-danger-soft);
+  color: var(--wb-danger);
+}
+
+.wb-spinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: wb-spin 0.7s linear infinite;
+}
+
+@keyframes wb-spin {
+  to { transform: rotate(360deg); }
+}
+
+.wb-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wb-radius-md);
+  background: transparent;
+  color: var(--wb-fg-2);
+  cursor: pointer;
+  flex: none;
+}
+
+.wb-icon-btn:hover {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.wb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--wb-accent);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wb-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.wb-pressable {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-pressable:disabled {
+  cursor: not-allowed;
+}
+
+/* ------------------------------ segmented ----------------------------- */
+
+.wb-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--wb-control-h);
+  padding: 3px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-2);
+  flex: none;
+}
+
+.wb-seg__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--wb-fg-2);
+  font-family: inherit;
+  font-size: var(--wb-fs-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wb-seg__item:hover:not(:disabled) {
+  color: var(--wb-fg);
+}
+
+.wb-seg__item.is-active,
+.wb-seg__item[aria-selected="true"] {
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(9, 11, 17, 0.08);
+}
+
+.wb-seg__item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wb-seg--sm {
+  height: var(--wb-control-h-sm);
+  padding: 2px;
+  border-radius: 8px;
+}
+
+.wb-seg--sm .wb-seg__item {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+/* ------------------------------- toolbar ------------------------------ */
+
+.wb-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.wb-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.wb-toolbar__spacer {
+  flex: 1 1 auto;
+}
+
+.wb-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 260px;
+  min-width: 160px;
+  max-width: 560px;
+  height: var(--wb-control-h);
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  color: var(--wb-muted);
+  transition: border-color 0.14s ease;
+}
+
+.wb-search:hover {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-search:focus-within {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-search--sm {
+  height: var(--wb-control-h-sm);
+  border-radius: 8px;
+  padding: 0 8px 0 10px;
+}
+
+.wb-search--full {
+  max-width: none;
+  width: 100%;
+}
+
+.wb-search__icon {
+  flex: none;
+  color: var(--wb-muted);
+}
+
+.wb-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+}
+
+.wb-search__input::placeholder {
+  color: var(--wb-muted);
+}
+
+.wb-search__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--wb-muted);
+  cursor: pointer;
+  flex: none;
+}
+
+.wb-search__clear:hover {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+/* ------------------------------- fields ------------------------------- */
+
+.wb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wb-field__label {
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.wb-field__hint {
+  margin: 0;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+}
+
+.wb-field__error {
+  margin: 0;
+  color: var(--wb-danger);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+}
+
+.wb-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: var(--wb-control-h);
+  padding: 0 12px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  color: var(--wb-muted);
+  transition: border-color 0.14s ease;
+}
+
+.wb-input:hover {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-input:focus-within {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-input--sm {
+  height: var(--wb-control-h-sm);
+  border-radius: 8px;
+  padding: 0 10px;
+}
+
+.wb-input__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--wb-muted);
+}
+
+.wb-input__el {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+}
+
+.wb-input__el::placeholder {
+  color: var(--wb-muted);
+}
+
+.wb-field.has-error .wb-input,
+.wb-field.has-error .wb-textarea {
+  border-color: var(--wb-danger);
+}
+
+.wb-textarea {
+  display: flex;
+  min-width: 0;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  transition: border-color 0.14s ease;
+}
+
+.wb-textarea:focus-within,
+.wb-textarea:hover {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-textarea textarea {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 120px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  line-height: 1.65;
+}
+
+.wb-textarea textarea::placeholder {
+  color: var(--wb-muted);
+}
+
+.wb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+  min-width: 0;
+}
+
+.wb-form--wide {
+  max-width: none;
+}
+
+.wb-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wb-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wb-setting-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--wb-border);
+  min-width: 0;
+}
+
+.wb-setting-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.wb-setting-row__title {
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-base);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.wb-setting-row__hint {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+}
+
+/* ------------------------------- select ------------------------------- */
+
+.wb-select-wrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wb-select-wrap--field {
+  display: flex;
+  width: 100%;
+}
+
+.wb-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  height: var(--wb-control-h);
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.wb-select:hover:not(:disabled) {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-select[aria-expanded="true"] {
+  border-color: var(--wb-border-stronger);
+}
+
+.wb-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.wb-select--sm {
+  height: var(--wb-control-h-sm);
+  border-radius: 8px;
+  padding: 0 8px 0 10px;
+  font-size: var(--wb-fs-sm);
+}
+
+.wb-select--field {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.wb-select__label {
+  flex: none;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  font-weight: 400;
+}
+
+.wb-select__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--wb-fg);
+  font-weight: 500;
+}
+
+.wb-select--placeholder .wb-select__value {
+  color: var(--wb-muted);
+  font-weight: 400;
+}
+
+.wb-select__chevron {
+  flex: none;
+  color: var(--wb-fg-2);
+  transition: transform 0.14s ease;
+}
+
+.wb-select[aria-expanded="true"] .wb-select__chevron {
+  transform: rotate(180deg);
+}
+
+.wb-select__menu {
+  position: fixed;
+  z-index: var(--wb-z-popover, 1000);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  box-shadow: var(--wb-elevation);
+  box-sizing: border-box;
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: 1.45;
+  animation: wb-pop-in 0.12s ease-out;
+}
+
+.wb-select__menu:focus {
+  outline: none;
+}
+
+.wb-select__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-select__option.is-active {
+  background: var(--wb-hover);
+}
+
+.wb-select__option.is-selected {
+  color: var(--wb-accent);
+  font-weight: 600;
+}
+
+.wb-select__option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wb-select__option-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wb-select__option-check {
+  flex: none;
+  color: var(--wb-accent);
+}
+
+@keyframes wb-pop-in {
+  from { opacity: 0; transform: translateY(-3px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ------------------------------- menus -------------------------------- */
+
+.wb-menu {
+  position: fixed;
+  z-index: var(--wb-z-popover, 1000);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  box-shadow: var(--wb-elevation);
+  box-sizing: border-box;
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: 1.45;
+  animation: wb-pop-in 0.12s ease-out;
+}
+
+.wb-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-fg);
+  font-family: inherit;
+  font-size: var(--wb-fs-base);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wb-menu__item:hover:not(:disabled),
+.wb-menu__item:focus-visible {
+  background: var(--wb-hover);
+  outline: none;
+}
+
+.wb-menu__item.danger {
+  color: var(--wb-danger);
+}
+
+.wb-menu__item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wb-menu__item-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--wb-fg-2);
+}
+
+.wb-menu__item.danger .wb-menu__item-icon {
+  color: var(--wb-danger);
+}
+
+.wb-menu__item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wb-menu__sep {
+  height: 1px;
+  margin: 4px;
+  background: var(--wb-border);
+  flex: none;
+}
+
+/* ------------------------------- chips -------------------------------- */
+
+.wb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--wb-surface-2);
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-xs);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-chip--accent {
+  background: var(--wb-accent-soft);
+  color: var(--wb-accent);
+}
+
+.wb-chip--ok {
+  background: var(--wb-ok-soft);
+  color: var(--wb-ok);
+}
+
+.wb-chip--warn {
+  background: var(--wb-warn-soft);
+  color: var(--wb-warn);
+}
+
+.wb-chip--danger {
+  background: var(--wb-danger-soft);
+  color: var(--wb-danger);
+}
+
+/* ------------------------------- banners ------------------------------ */
+
+.wb-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--wb-radius-md);
+  background: var(--wb-surface-2);
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.55;
+  min-width: 0;
+}
+
+.wb-banner__icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.wb-banner__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wb-banner__action {
+  flex: none;
+}
+
+.wb-banner--error {
+  border-color: color-mix(in srgb, var(--wb-danger) 30%, transparent);
+  background: var(--wb-danger-soft);
+}
+
+.wb-banner--error .wb-banner__icon {
+  color: var(--wb-danger);
+}
+
+.wb-banner--warn {
+  border-color: color-mix(in srgb, var(--wb-warn) 30%, transparent);
+  background: var(--wb-warn-soft);
+}
+
+.wb-banner--warn .wb-banner__icon {
+  color: var(--wb-warn);
+}
+
+.wb-banner--ok {
+  border-color: color-mix(in srgb, var(--wb-ok) 28%, transparent);
+  background: var(--wb-ok-soft);
+}
+
+.wb-banner--ok .wb-banner__icon {
+  color: var(--wb-ok);
+}
+
+.wb-banner--info {
+  border-color: var(--wb-border);
+  background: var(--wb-surface-2);
+}
+
+.wb-banner--info .wb-banner__icon {
+  color: var(--wb-fg-2);
+}
+
+/* ------------------------------- empty -------------------------------- */
+
+.wb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--wb-fg-2);
+  min-width: 0;
+}
+
+.wb-empty--compact {
+  padding: 24px 16px;
+}
+
+.wb-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 4px;
+  border: 1px solid var(--wb-border);
+  border-radius: 10px;
+  background: var(--wb-surface);
+  color: var(--wb-muted);
+}
+
+.wb-empty__title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-md);
+  font-weight: 600;
+}
+
+.wb-empty__hint {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.6;
+}
+
+.wb-empty__action {
+  margin-top: 10px;
+}
+
+/* ------------------------------- surfaces ----------------------------- */
+
+.wb-panel {
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  min-width: 0;
+}
+
+.wb-surface {
+  background: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  min-width: 0;
+}
+
+.wb-section-title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.wb-muted {
+  color: var(--wb-muted);
+}
+
+.wb-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 12px;
+}
+
+/* ------------------------------- stats -------------------------------- */
+
+.wb-stats {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  border-top: 1px solid var(--wb-border);
+  border-bottom: 1px solid var(--wb-border);
+}
+
+.wb-stat {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 18px 24px;
+  border: 0;
+  border-left: 1px solid var(--wb-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  transition: background 0.14s ease;
+}
+
+.wb-stat:first-child {
+  border-left: 0;
+  padding-left: 2px;
+}
+
+button.wb-stat {
+  cursor: pointer;
+}
+
+button.wb-stat:hover {
+  background: color-mix(in srgb, var(--wb-hover) 65%, transparent);
+}
+
+.wb-stat__value {
+  color: var(--wb-fg);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-stat__label {
+  color: var(--wb-fg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.wb-stat__hint {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.45;
+}
+
+/* ----------------------------- nav rows ------------------------------- */
+
+.wb-navlist {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wb-navrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 66px;
+  padding: 12px 6px;
+  border: 0;
+  border-top: 1px solid var(--wb-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.wb-navrow:last-child {
+  border-bottom: 1px solid var(--wb-border);
+}
+
+.wb-navrow:hover {
+  background: color-mix(in srgb, var(--wb-hover) 60%, transparent);
+}
+
+.wb-navrow__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 1px solid var(--wb-border);
+  border-radius: 10px;
+  background: var(--wb-surface);
+  color: var(--wb-fg-2);
+}
+
+.wb-navrow__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wb-navrow__title {
+  color: var(--wb-fg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-navrow__hint {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-navrow__count {
+  flex: none;
+  min-width: 24px;
+  text-align: right;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-base);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-navrow__chevron {
+  flex: none;
+  display: inline-flex;
+  color: var(--wb-muted);
+}
+
+/* ------------------------------- skeleton ----------------------------- */
+
+.wb-skeleton {
+  display: block;
+  border-radius: var(--wb-radius-sm);
+  background: linear-gradient(90deg, var(--wb-surface-2) 25%, var(--wb-surface) 50%, var(--wb-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: wb-shimmer 1.4s ease-in-out infinite;
+}
+
+.wb-skeleton-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.wb-skeleton-row {
+  height: 14px;
+  width: 100%;
+}
+
+@keyframes wb-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-skeleton { animation: none; }
+  .wb-select__menu,
+  .wb-menu { animation: none; }
+}
+
+/* ------------------------------ info help ----------------------------- */
+
+.wb-help {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.wb-help > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--wb-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.wb-help > summary::-webkit-details-marker {
+  display: none;
+}
+
+.wb-help > summary:hover,
+.wb-help[open] > summary {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.wb-help__panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(320px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+  box-shadow: var(--wb-elevation);
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.65;
+}
+
+.wb-help__panel p {
+  margin: 0 0 6px;
+}
+
+.wb-help__panel p:last-child {
+  margin-bottom: 0;
+}
+
+.wb-help__row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+.wb-help__row:last-child {
+  margin-bottom: 0;
+}
+
+/* ------------------------------- list head ---------------------------- */
+
+.wb-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  min-height: 32px;
+  padding: 0 2px;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+}
+
+.wb-list-head__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.wb-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-section-label {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* ------------------------------- dialog ------------------------------- */
+
+.wb-dialog.wb-dialog--sm { width: min(400px, 100%); }
+.wb-dialog.wb-dialog--md { width: min(480px, 100%); }
+.wb-dialog.wb-dialog--lg { width: min(640px, 100%); }
+.wb-dialog.wb-dialog--xl { width: min(820px, 100%); }
+
+.wb-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+}
+
+.wb-dialog__message {
+  margin: 0;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-base);
+  line-height: 1.65;
+}
+
+.wb-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* ------------------------------- side sheet --------------------------- */
+
+.wb-sheet-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wb-sheet__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 9, 11, 0.32);
+  animation: wb-fade-in 0.16s ease-out;
+}
+
+.wb-sheet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: var(--wb-sheet-width, 520px);
+  max-width: 100vw;
+  height: 100%;
+  min-height: 0;
+  background: var(--wb-surface);
+  border-left: 1px solid var(--wb-border);
+  box-shadow: -16px 0 44px -18px rgba(9, 11, 17, 0.28);
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+  outline: none;
+  animation: wb-sheet-in 0.18s ease-out;
+}
+
+.wb-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--wb-border);
+}
+
+.wb-sheet__title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.wb-sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.wb-sheet__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+  padding: 12px 20px;
+  border-top: 1px solid var(--wb-border);
+  background: var(--wb-bg);
+}
+
+@keyframes wb-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes wb-sheet-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-sheet,
+  .wb-sheet__scrim { animation: none; }
+}
+
+/* ------------------------------ responsive ---------------------------- */
+
+@media (max-width: 960px) {
+  .wb-topbar__row {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 0;
+    padding: 6px 0 0;
+    gap: 0 12px;
+    align-items: center;
+  }
+
+  .wb-topbar__back {
+    order: 1;
+    margin: 0;
+  }
+
+  .wb-topbar__title {
+    order: 1;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  .wb-topbar__actions {
+    order: 2;
+    height: 44px;
+    margin-left: auto;
+    padding-left: 0;
+    gap: 6px;
+  }
+
+  .wb-topbar__tabs {
+    order: 3;
+    flex: 1 1 100%;
+    height: 40px;
+    margin-left: 0;
+    gap: 18px;
+  }
+
+  .wb-topbar__tab {
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 700px) {
+  .wb-page__body {
+    padding: 16px 12px 24px;
+    gap: 14px;
+  }
+
+  .wb-page__body--fill {
+    padding: 12px 12px 12px;
+  }
+
+  .wb-topbar {
+    padding: 0 12px;
+  }
+
+  .wb-stats {
+    flex-direction: column;
+  }
+
+  .wb-stat {
+    border-left: 0;
+    border-top: 1px solid var(--wb-border);
+    padding: 12px 2px;
+  }
+
+  .wb-stat:first-child {
+    border-top: 0;
+  }
+
+  .wb-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wb-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .wb-navrow {
+    min-height: 60px;
+    gap: 10px;
+    padding: 10px 2px;
+  }
+
+  .wb-navrow__hint {
+    white-space: normal;
+  }
+
+  .wb-sheet {
+    width: 100vw;
+  }
+}
+`;
+
+// ../../shared/workbench-ui/client/ui.tsx
 var import_jsx_runtime3 = require("react/jsx-runtime");
+function acquireSharedStyle() {
+  if (typeof document === "undefined") return () => {
+  };
+  const selector = "style[data-workbench-ui-shared]";
+  let style = document.querySelector(selector);
+  if (!style) {
+    style = document.createElement("style");
+    style.setAttribute("data-workbench-ui-shared", "");
+    style.setAttribute("data-plugin", "shared-workbench-ui");
+    style.textContent = tokens_default;
+    document.head.appendChild(style);
+  }
+  const refs = Number(style.getAttribute("data-refs") ?? "0") + 1;
+  style.setAttribute("data-refs", String(refs));
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const current = document.querySelector(selector);
+    if (!current) return;
+    const next = Math.max(0, Number(current.getAttribute("data-refs") ?? "1") - 1);
+    if (next <= 0) current.remove();
+    else current.setAttribute("data-refs", String(next));
+  };
+}
+var Button = (0, import_react4.forwardRef)(function Button2({
+  variant = "ghost",
+  size = "md",
+  icon,
+  loading = false,
+  className = "",
+  children,
+  disabled,
+  ...rest
+}, ref) {
+  const iconOnly = (children === void 0 || children === null) && icon !== void 0;
+  const classes = [
+    "wb-btn",
+    `wb-btn--${variant}`,
+    size === "md" ? "" : `wb-btn--${size}`,
+    iconOnly ? "wb-btn--icon" : "",
+    className
+  ].filter(Boolean).join(" ");
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { ref, type: "button", className: classes, disabled: disabled || loading, ...rest, children: [
+    loading ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-spinner", "aria-hidden": "true" }) : icon ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-btn__icon", "aria-hidden": "true", children: icon }) : null,
+    children !== void 0 && children !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-btn__label", children }) : null
+  ] });
+});
+var IconButton = (0, import_react4.forwardRef)(function IconButton2({
+  label,
+  icon,
+  variant = "ghost",
+  size = "md",
+  className = "",
+  tooltipSide = "bottom",
+  ...rest
+}, ref) {
+  const button = /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+    Button,
+    {
+      ref,
+      variant,
+      size,
+      icon,
+      "aria-label": label,
+      className: `wb-icon-btn ${className}`.trim(),
+      ...rest
+    }
+  );
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label, side: tooltipSide, portal: true, children: button });
+});
+var Pressable = (0, import_react4.forwardRef)(function Pressable2({
+  className = "",
+  type = "button",
+  ...rest
+}, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { ref, type, className: `wb-pressable ${className}`.trim(), ...rest });
+});
+function useFieldId(id) {
+  const auto = (0, import_react4.useId)();
+  return id ?? auto;
+}
+var SearchField = (0, import_react4.forwardRef)(function SearchField2({
+  value,
+  onChange,
+  placeholder,
+  ariaLabel,
+  inputData,
+  className = "",
+  inputClassName = "",
+  disabled = false,
+  onSubmit,
+  allowClear = true,
+  clearLabel = "\u6E05\u9664\u641C\u7D22",
+  autoFocus = false,
+  size = "md",
+  fullWidth = false
+}, ref) {
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: `wb-search ${size === "sm" ? "wb-search--sm" : ""} ${fullWidth ? "wb-search--full" : ""} ${className}`.trim(), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.IconSearchOutlineRegular, { size: 16, className: "wb-search__icon", "aria-hidden": "true" }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      "input",
+      {
+        ref,
+        className: `wb-search__input ${inputClassName}`.trim(),
+        value,
+        onChange: (event) => onChange(event.target.value),
+        onKeyDown: (event) => {
+          if (event.key === "Enter" && onSubmit) {
+            event.preventDefault();
+            onSubmit();
+          }
+        },
+        placeholder,
+        "aria-label": ariaLabel,
+        disabled,
+        autoFocus,
+        spellCheck: false,
+        ...inputData ?? {}
+      }
+    ),
+    allowClear && value ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", className: "wb-search__clear", "aria-label": clearLabel, onClick: () => onChange(""), children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.IconCloseOutlineRegular, { size: 13, "aria-hidden": "true" }) }) : null
+  ] });
+});
+var Input = (0, import_react4.forwardRef)(function Input2({
+  label,
+  hint,
+  error,
+  icon,
+  id,
+  className = "",
+  containerClassName = "",
+  ...rest
+}, ref) {
+  const inputId = useFieldId(id);
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${containerClassName}`.trim(), children: [
+    label ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("label", { className: "wb-field__label", htmlFor: inputId, children: label }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: `wb-input ${className}`.trim(), children: [
+      icon ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-input__icon", "aria-hidden": "true", children: icon }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { ref, id: inputId, className: "wb-input__el", ...rest })
+    ] }),
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "wb-field__hint", children: hint }) : null,
+    error ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "wb-field__error", role: "alert", children: error }) : null
+  ] });
+});
+var TextArea = (0, import_react4.forwardRef)(function TextArea2({
+  label,
+  hint,
+  error,
+  id,
+  className = "",
+  containerClassName = "",
+  textareaClassName = "",
+  ...rest
+}, ref) {
+  const inputId = useFieldId(id);
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${containerClassName}`.trim(), children: [
+    label ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("label", { className: "wb-field__label", htmlFor: inputId, children: label }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: `wb-textarea ${className}`.trim(), children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("textarea", { ref, id: inputId, className: textareaClassName || void 0, ...rest }) }),
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "wb-field__hint", children: hint }) : null,
+    error ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "wb-field__error", role: "alert", children: error }) : null
+  ] });
+});
+function Chip({
+  tone = "neutral",
+  children,
+  title,
+  className = ""
+}) {
+  const toneClass = tone === "neutral" ? "" : `wb-chip--${tone}`;
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `wb-chip ${toneClass} ${className}`.trim(), title, children });
+}
+
+// ../../shared/workbench-delivery-store.ts
+var EMPTY = Object.freeze({
+  revision: 0,
+  deliveries: Object.freeze([]),
+  unreadByPage: Object.freeze({})
+});
+var KEY = Symbol.for("no996.workbench.delivery-store.v1");
+var bucket = globalThis[KEY] ??= {
+  state: EMPTY,
+  loaded: false,
+  error: null,
+  generation: 0,
+  pollers: 0,
+  timer: null,
+  inFlight: null,
+  listeners: /* @__PURE__ */ new Set(),
+  focusHandler: null
+};
+function emit() {
+  for (const listener of Array.from(bucket.listeners)) {
+    try {
+      listener();
+    } catch {
+    }
+  }
+}
+function windowRef() {
+  return globalThis.window;
+}
+function dispatchWindow(name2, detail) {
+  const win = windowRef();
+  if (!win?.dispatchEvent || typeof globalThis.CustomEvent !== "function") return;
+  win.dispatchEvent(new globalThis.CustomEvent(name2, { detail }));
+}
+function normalize(raw) {
+  if (!raw || typeof raw !== "object") return EMPTY;
+  const value = raw;
+  if (!Array.isArray(value.deliveries)) return EMPTY;
+  const deliveries = value.deliveries.filter(
+    (item) => Boolean(item) && typeof item === "object" && typeof item.id === "string" && typeof item.pageId === "string" && typeof item.status === "string"
+  ).map((item) => ({ ...item, pageLabel: item.pageLabel || STUDIO_DELIVERY_PAGE_LABELS[item.pageId] || item.pageId }));
+  return {
+    revision: typeof value.revision === "number" ? value.revision : 0,
+    deliveries,
+    unreadByPage: unreadCountsByPage(deliveries),
+    ...Array.isArray(value.pending) ? { pending: value.pending } : {}
+  };
+}
+async function post(action, body, signal) {
+  const response = await globalThis.fetch(`${STUDIO_DELIVERY_API}/${action}`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { accept: "application/json", "content-type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+    signal
+  });
+  const text = await response.text().catch(() => "");
+  let parsed = null;
+  try {
+    parsed = text ? JSON.parse(text) : null;
+  } catch {
+    parsed = null;
+  }
+  if (!response.ok || parsed?.ok !== true) {
+    const message = typeof parsed?.error?.message === "string" ? parsed.error.message : `\u4EA4\u4ED8\u72B6\u6001\u8BFB\u53D6\u5931\u8D25\uFF08${response.status || "\u7F51\u7EDC"}\uFF09`;
+    throw Error(message);
+  }
+  return normalize(parsed.data);
+}
+function getDeliveryState() {
+  return bucket.state;
+}
+function subscribeDeliveries(listener) {
+  bucket.listeners.add(listener);
+  return () => {
+    bucket.listeners.delete(listener);
+  };
+}
+function refreshDeliveries() {
+  if (typeof globalThis.fetch !== "function") return Promise.resolve();
+  if (bucket.inFlight) return bucket.inFlight;
+  const mine = bucket.generation;
+  let next = null;
+  next = (async () => {
+    try {
+      const fresh = await post(STUDIO_DELIVERY_ACTIONS.state, {});
+      if (mine !== bucket.generation) return;
+      bucket.state = fresh;
+      bucket.loaded = true;
+      bucket.error = null;
+    } catch (cause) {
+      if (mine !== bucket.generation) return;
+      bucket.error = cause instanceof Error ? cause.message : "\u4EA4\u4ED8\u72B6\u6001\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6";
+    } finally {
+      emit();
+      if (bucket.inFlight === next) bucket.inFlight = null;
+    }
+  })();
+  bucket.inFlight = next;
+  return next;
+}
+function startDeliveryPolling(intervalMs = 5e3) {
+  bucket.pollers += 1;
+  const win = windowRef();
+  if (bucket.pollers === 1 && win) {
+    if (bucket.focusHandler) {
+      win.removeEventListener("focus", bucket.focusHandler);
+      win.removeEventListener("no996:delivery-refresh", bucket.focusHandler);
+    }
+    bucket.focusHandler = () => {
+      void refreshDeliveries();
+    };
+    void refreshDeliveries();
+    bucket.timer = setInterval(() => {
+      void refreshDeliveries();
+    }, intervalMs);
+    win.addEventListener("focus", bucket.focusHandler);
+    win.addEventListener("no996:delivery-refresh", bucket.focusHandler);
+  }
+  let stopped = false;
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    bucket.pollers = Math.max(0, bucket.pollers - 1);
+    if (bucket.pollers === 0 && win) {
+      if (bucket.timer) clearInterval(bucket.timer);
+      bucket.timer = null;
+      if (bucket.focusHandler) {
+        win.removeEventListener("focus", bucket.focusHandler);
+        win.removeEventListener("no996:delivery-refresh", bucket.focusHandler);
+        bucket.focusHandler = null;
+      }
+    }
+  };
+}
+function requestOpenDelivery(delivery) {
+  dispatchWindow(STUDIO_DELIVERY_OPEN_EVENT, {
+    id: delivery.id,
+    pageId: delivery.pageId,
+    historyId: delivery.historyId
+  });
+}
+
+// src/client/StudioDeliveryOverlay.tsx
+var import_jsx_runtime4 = require("react/jsx-runtime");
+var STUDIO_DELIVERY_NOTICE_STORAGE_KEY = "no996.studio.delivery.dismissed.v1";
+function readDismissedDeliveryIds() {
+  try {
+    if (typeof sessionStorage === "undefined") return [];
+    const raw = sessionStorage.getItem(STUDIO_DELIVERY_NOTICE_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((id) => typeof id === "string" && id.length > 0);
+  } catch {
+    return [];
+  }
+}
+function rememberDismissedDeliveryIds(ids) {
+  if (ids.length === 0) return;
+  try {
+    if (typeof sessionStorage === "undefined") return;
+    const next = [.../* @__PURE__ */ new Set([...readDismissedDeliveryIds(), ...ids])].slice(-500);
+    sessionStorage.setItem(STUDIO_DELIVERY_NOTICE_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+  }
+}
+function forgetDismissedDeliveryIds() {
+  try {
+    if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(STUDIO_DELIVERY_NOTICE_STORAGE_KEY);
+  } catch {
+  }
+}
+var DELIVERY_NOTICE_CSS = `
+.wb-ui.no996-deliveryNotice,
+.wb-ui.no996-deliveryLauncherWrap {
+  font-family: var(--wb-font, var(--dsw-font-family, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif));
+}
+.wb-ui.no996-deliveryNotice {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1400;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: 16px;
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  box-shadow: var(--wb-elevation);
+  text-align: left;
+  animation: no996DeliveryIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.wb-ui.no996-deliveryNotice *,
+.wb-ui.no996-deliveryNotice *::before,
+.wb-ui.no996-deliveryNotice *::after,
+.wb-ui.no996-deliveryLauncherWrap *,
+.wb-ui.no996-deliveryLauncherWrap *::before,
+.wb-ui.no996-deliveryLauncherWrap *::after { box-sizing: border-box; }
+@keyframes no996DeliveryIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.no996-deliveryNotice__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.no996-deliveryNotice__lead {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 10px;
+  color: var(--wb-accent);
+  background: var(--wb-accent-soft);
+}
+.no996-deliveryNotice__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 1px;
+}
+.no996-deliveryNotice__title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-base);
+  font-weight: var(--wb-weight-strong);
+  line-height: 1.4;
+}
+.no996-deliveryNotice__sub {
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-xs);
+  line-height: 1.5;
+}
+.no996-deliveryNotice .no996-deliveryNotice__close {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  padding: 0;
+  color: var(--wb-muted);
+}
+.no996-deliveryNotice .no996-deliveryNotice__close:hover:not(:disabled) {
+  color: var(--wb-fg);
+  background: var(--wb-hover);
+}
+.no996-deliveryNotice__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 12px -6px 0;
+  max-height: min(248px, 45vh);
+  overflow-y: auto;
+}
+.no996-deliveryNotice__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 8px 6px 10px;
+  border: 0;
+  border-radius: var(--wb-radius-md);
+  background: transparent;
+  color: var(--wb-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.no996-deliveryNotice__row:hover:not(:disabled) { background: var(--wb-hover); }
+.no996-deliveryNotice__pageName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-base);
+  font-weight: 550;
+  line-height: 1.4;
+}
+.no996-deliveryNotice__count.wb-chip {
+  min-width: 20px;
+  height: 19px;
+  padding: 0 7px;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.no996-deliveryNotice__chevron {
+  flex: 0 0 auto;
+  color: var(--wb-muted);
+}
+.no996-deliveryNotice__row:hover .no996-deliveryNotice__chevron { color: var(--wb-accent); }
+.no996-deliveryNotice__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 8px -4px -4px 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--wb-border);
+}
+.no996-deliveryNotice .no996-deliveryNotice__all {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--wb-accent);
+  font-size: var(--wb-fs-sm);
+  font-weight: var(--wb-weight-strong);
+}
+.no996-deliveryNotice .no996-deliveryNotice__all:hover:not(:disabled) {
+  color: var(--wb-accent);
+  background: var(--wb-accent-soft);
+}
+.no996-deliveryNotice__all .wb-btn__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.wb-ui.no996-deliveryLauncherWrap {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1400;
+  width: 48px;
+  height: 48px;
+}
+.no996-deliveryLauncherWrap .no996-deliveryLauncher {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 14px;
+  box-shadow: 0 10px 26px -10px color-mix(in srgb, var(--wb-accent) 62%, transparent), var(--wb-elevation);
+  animation: no996DeliveryLauncherIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.no996-deliveryLauncherWrap .no996-deliveryLauncher:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.no996-deliveryLauncher__count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--wb-surface);
+  border-radius: 999px;
+  background: var(--wb-fg);
+  color: var(--wb-surface);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}
+@keyframes no996DeliveryLauncherIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 520px) {
+  .wb-ui.no996-deliveryNotice,
+  .wb-ui.no996-deliveryLauncherWrap {
+    right: 16px;
+    bottom: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb-ui.no996-deliveryNotice,
+  .no996-deliveryLauncherWrap .no996-deliveryLauncher { animation: none; }
+  .no996-deliveryNotice__row,
+  .no996-deliveryNotice .no996-deliveryNotice__close,
+  .no996-deliveryNotice .no996-deliveryNotice__all,
+  .no996-deliveryLauncherWrap .no996-deliveryLauncher { transition-duration: 0.01ms !important; }
+}
+`;
+function StudioDeliveryOverlay({ deliveries }) {
+  const [collapsed, setCollapsed] = (0, import_react5.useState)(() => readDismissedDeliveryIds().length > 0);
+  (0, import_react5.useEffect)(() => acquireSharedStyle(), []);
+  const groups = (0, import_react5.useMemo)(() => groupPendingStudioDeliveries(deliveries, []), [deliveries]);
+  const unreadIds = (0, import_react5.useMemo)(
+    () => deliveries.filter((delivery) => delivery.status === "unread").map((delivery) => delivery.id),
+    [deliveries]
+  );
+  const collapseNotice = () => {
+    rememberDismissedDeliveryIds(unreadIds);
+    setCollapsed(true);
+  };
+  const expandNotice = () => {
+    forgetDismissedDeliveryIds();
+    setCollapsed(false);
+  };
+  const openNotice = (delivery) => {
+    requestOpenDelivery(delivery);
+  };
+  if (typeof document === "undefined") return null;
+  const stylePortal = (0, import_react_dom2.createPortal)(
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("style", { "data-no996-delivery-ui": "", children: DELIVERY_NOTICE_CSS }),
+    document.head
+  );
+  const total = groups.reduce((sum, group) => sum + group.count, 0);
+  if (total === 0 || groups.length === 0) return stylePortal;
+  if (collapsed) {
+    return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+      stylePortal,
+      (0, import_react_dom2.createPortal)(
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "wb-ui no996-deliveryLauncherWrap", "data-delivery-launcher-wrap": "", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+            Button,
+            {
+              variant: "primary",
+              className: "no996-deliveryLauncher",
+              "data-delivery-launcher": "",
+              "data-delivery-unread": total,
+              "aria-label": `\u6211\u7684\u4EFB\u52A1\uFF0C${total} \u9879\u672A\u8BFB\uFF0C\u5C55\u5F00\u5B8C\u6210\u63D0\u9192`,
+              title: `\u6211\u7684\u4EFB\u52A1 \xB7 ${total} \u9879\u672A\u8BFB`,
+              "aria-expanded": false,
+              onClick: expandNotice,
+              icon: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ListTodo, { size: 21, strokeWidth: 1.9, "aria-hidden": "true" })
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "no996-deliveryLauncher__count", "aria-hidden": "true", children: total > 99 ? "99+" : total })
+        ] }),
+        document.body
+      )
+    ] });
+  }
+  const latest = groups[0].latest;
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+    stylePortal,
+    (0, import_react_dom2.createPortal)(
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+        "section",
+        {
+          className: "wb-ui no996-deliveryNotice",
+          "data-studio-delivery-overlay": "",
+          "data-delivery-unread": total,
+          role: "region",
+          "aria-label": "\u6211\u7684\u4EFB\u52A1\u5B8C\u6210\u63D0\u9192",
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("header", { className: "no996-deliveryNotice__head", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "no996-deliveryNotice__lead", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(CircleCheck, { size: 17, strokeWidth: 1.9 }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "no996-deliveryNotice__heading", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("h2", { className: "no996-deliveryNotice__title", children: [
+                  "\u56E2\u961F\u5B8C\u6210\u4E86 ",
+                  total,
+                  " \u9879\u4EFB\u52A1"
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "no996-deliveryNotice__sub", children: "\u70B9\u5F00\u5BF9\u5E94\u9875\u9762\uFF0C\u67E5\u770B\u6700\u65B0\u4EA4\u4ED8\u6210\u679C" })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+                IconButton,
+                {
+                  label: "\u6536\u8D77\u5230\u6211\u7684\u4EFB\u52A1",
+                  icon: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(X, { size: 15, strokeWidth: 1.8, "aria-hidden": "true" }),
+                  size: "sm",
+                  className: "no996-deliveryNotice__close",
+                  "data-delivery-dismiss": "",
+                  "aria-expanded": true,
+                  onClick: collapseNotice
+                }
+              )
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "no996-deliveryNotice__list", children: groups.map((group) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+              Pressable,
+              {
+                className: "no996-deliveryNotice__row",
+                "data-delivery-page-id": group.pageId,
+                "data-delivery-count": group.count,
+                "aria-label": `${group.pageLabel}\uFF0C${group.count} \u9879\u672A\u8BFB\uFF0C\u67E5\u770B\u6700\u65B0\u4EA4\u4ED8`,
+                onClick: () => openNotice(group.latest),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "no996-deliveryNotice__pageName", children: group.pageLabel }),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Chip, { tone: "accent", className: "no996-deliveryNotice__count", title: `${group.count} \u9879\u672A\u8BFB`, children: group.count }),
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ChevronRight, { className: "no996-deliveryNotice__chevron", size: 15, strokeWidth: 1.8, "aria-hidden": "true" })
+                ]
+              },
+              group.pageId
+            )) }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("footer", { className: "no996-deliveryNotice__foot", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+              Button,
+              {
+                variant: "ghost",
+                size: "sm",
+                className: "no996-deliveryNotice__all",
+                "data-delivery-open-all": "",
+                title: "\u6253\u5F00\u6700\u65B0\u7684\u4E00\u9879\u4EA4\u4ED8",
+                onClick: () => openNotice(latest),
+                children: [
+                  "\u5168\u90E8\u67E5\u770B",
+                  /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ChevronRight, { size: 13, strokeWidth: 1.9, "aria-hidden": "true" })
+                ]
+              }
+            ) })
+          ]
+        }
+      ),
+      document.body
+    )
+  ] });
+}
+
+// src/client/SidebarRoot.tsx
+var import_jsx_runtime5 = require("react/jsx-runtime");
 var TAB_STORAGE_KEY = "no996.l4.sidebar.tab.v1";
 function readActiveTab() {
   try {
@@ -2688,13 +5307,13 @@ var ROW_BADGES = /* @__PURE__ */ new Map([
   ["\u91C7\u96C6\u4E0E\u7D20\u6750", "beta"]
 ]);
 function CollapseIcon({ size = 16 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("svg", { width: size, height: size, viewBox: "0 0 18 18", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("rect", { x: "2.2", y: "2.8", width: "13.6", height: "12.4", rx: "2.4" }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M6.8 2.8v12.4" })
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("svg", { width: size, height: size, viewBox: "0 0 18 18", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("rect", { x: "2.2", y: "2.8", width: "13.6", height: "12.4", rx: "2.4" }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("path", { d: "M6.8 2.8v12.4" })
   ] });
 }
 function ChevronIcon({ open }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
     "svg",
     {
       className: `no996-l4-bucket__chevron${open ? " is-open" : ""}`,
@@ -2707,7 +5326,7 @@ function ChevronIcon({ open }) {
       strokeLinecap: "round",
       strokeLinejoin: "round",
       "aria-hidden": "true",
-      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M4.2 6.2 8 10l3.8-3.8" })
+      children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("path", { d: "M4.2 6.2 8 10l3.8-3.8" })
     }
   );
 }
@@ -2737,30 +5356,43 @@ function SidebarRoot({
   const useBundles = useInstalledBundles ?? ((selector) => selector([]));
   const installedBundles = useBundles((snapshot) => snapshot);
   const activePanelId = usePanelInfo((info) => info.activePanelId);
-  const [activeTab, setActiveTab] = (0, import_react4.useState)(() => readActiveTab());
-  const [layout, setLayout] = (0, import_react4.useState)(() => readSidebarLayout());
-  const [seenExtIds, setSeenExtIds] = (0, import_react4.useState)(() => readSeenExtensionIds());
-  const [draggingId, setDraggingId] = (0, import_react4.useState)(null);
-  const [dropIndicator, setDropIndicator] = (0, import_react4.useState)(null);
-  const [noticeOpen, setNoticeOpen] = (0, import_react4.useState)(false);
-  const [viewMenuOpen, setViewMenuOpen] = (0, import_react4.useState)(false);
-  const [settingsMenuOpen, setSettingsMenuOpen] = (0, import_react4.useState)(false);
-  const [splitMenuOpen, setSplitMenuOpen] = (0, import_react4.useState)(false);
-  const [spaceMenuOpen, setSpaceMenuOpen] = (0, import_react4.useState)(false);
-  const [spaceInfo, setSpaceInfo] = (0, import_react4.useState)(null);
-  const [searchOpen, setSearchOpen] = (0, import_react4.useState)(false);
-  const [searchQuery, setSearchQuery] = (0, import_react4.useState)("");
-  const [searchIndex, setSearchIndex] = (0, import_react4.useState)(0);
+  const deliveryState = (0, import_react6.useSyncExternalStore)(subscribeDeliveries, getDeliveryState, getDeliveryState);
+  const unreadByPage = deliveryState.unreadByPage;
+  const [activeTab, setActiveTab] = (0, import_react6.useState)(() => readActiveTab());
+  const [layout, setLayout] = (0, import_react6.useState)(() => readSidebarLayout());
+  const [seenExtIds, setSeenExtIds] = (0, import_react6.useState)(() => readSeenExtensionIds());
+  const [draggingId, setDraggingId] = (0, import_react6.useState)(null);
+  const [dropIndicator, setDropIndicator] = (0, import_react6.useState)(null);
+  const [noticeOpen, setNoticeOpen] = (0, import_react6.useState)(false);
+  const [viewMenuOpen, setViewMenuOpen] = (0, import_react6.useState)(false);
+  const [settingsMenuOpen, setSettingsMenuOpen] = (0, import_react6.useState)(false);
+  const [splitMenuOpen, setSplitMenuOpen] = (0, import_react6.useState)(false);
+  const [spaceMenuOpen, setSpaceMenuOpen] = (0, import_react6.useState)(false);
+  const [spaceInfo, setSpaceInfo] = (0, import_react6.useState)(null);
+  const [searchOpen, setSearchOpen] = (0, import_react6.useState)(false);
+  const [searchQuery, setSearchQuery] = (0, import_react6.useState)("");
+  const [searchIndex, setSearchIndex] = (0, import_react6.useState)(0);
   const useScheme = useColorScheme ?? ((selector) => selector("light"));
   const themeMode = useScheme((scheme) => scheme);
-  const viewMenuRef = (0, import_react4.useRef)(null);
-  const settingsMenuRef = (0, import_react4.useRef)(null);
-  const splitMenuRef = (0, import_react4.useRef)(null);
-  const spaceMenuRef = (0, import_react4.useRef)(null);
-  const searchWrapRef = (0, import_react4.useRef)(null);
-  const scrollerRef = (0, import_react4.useRef)(null);
-  const searchInputRef = (0, import_react4.useRef)(null);
-  (0, import_react4.useEffect)(() => {
+  const viewMenuRef = (0, import_react6.useRef)(null);
+  const settingsMenuRef = (0, import_react6.useRef)(null);
+  const splitMenuRef = (0, import_react6.useRef)(null);
+  const spaceMenuRef = (0, import_react6.useRef)(null);
+  const searchWrapRef = (0, import_react6.useRef)(null);
+  const scrollerRef = (0, import_react6.useRef)(null);
+  const searchInputRef = (0, import_react6.useRef)(null);
+  (0, import_react6.useEffect)(() => {
+    const stopDeliveryPolling = startDeliveryPolling();
+    return stopDeliveryPolling;
+  }, []);
+  (0, import_react6.useEffect)(() => {
+    const onDeliveryChange = () => {
+      void refreshDeliveries();
+    };
+    window.addEventListener(STUDIO_DELIVERY_EVENT, onDeliveryChange);
+    return () => window.removeEventListener(STUDIO_DELIVERY_EVENT, onDeliveryChange);
+  }, []);
+  (0, import_react6.useEffect)(() => {
     let active = true;
     fetch("/local/v1/space/context", { credentials: "same-origin", cache: "no-store" }).then((res) => res.ok ? res.json() : null).then((data) => {
       if (!active || !data || data.ok !== true || !data.spaceId) return;
@@ -2775,7 +5407,7 @@ function SidebarRoot({
       active = false;
     };
   }, []);
-  (0, import_react4.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     const onGlobalKey = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !event.altKey && !event.shiftKey) {
         event.preventDefault();
@@ -2787,11 +5419,11 @@ function SidebarRoot({
     document.addEventListener("keydown", onGlobalKey);
     return () => document.removeEventListener("keydown", onGlobalKey);
   }, []);
-  const applyThemeMode = (0, import_react4.useCallback)((mode) => {
+  const applyThemeMode = (0, import_react6.useCallback)((mode) => {
     setThemePreference?.(mode);
     setSettingsMenuOpen(false);
   }, [setThemePreference]);
-  (0, import_react4.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     if (!viewMenuOpen && !settingsMenuOpen && !splitMenuOpen && !spaceMenuOpen && !searchOpen) return void 0;
     const onPointerDown = (event) => {
       const target = event.target;
@@ -2827,7 +5459,7 @@ function SidebarRoot({
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [viewMenuOpen, settingsMenuOpen, splitMenuOpen, spaceMenuOpen, searchOpen]);
-  const handleOpenNativeSettings = (0, import_react4.useCallback)(() => {
+  const handleOpenNativeSettings = (0, import_react6.useCallback)(() => {
     if (openNativeSettings) {
       openNativeSettings();
       return;
@@ -2843,59 +5475,71 @@ function SidebarRoot({
       cancelable: true
     }));
   }, [openNativeSettings]);
-  (0, import_react4.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     writeSidebarLayout(layout);
   }, [layout]);
-  (0, import_react4.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     writeActiveTab(activeTab);
   }, [activeTab]);
-  const grouped = (0, import_react4.useMemo)(() => resolveGroupedPanels(panels, layout), [panels, layout]);
-  const collapsedSet = (0, import_react4.useMemo)(() => new Set(layout.collapsedBuckets), [layout.collapsedBuckets]);
-  const dynamicExtPanels = (0, import_react4.useMemo)(
+  const grouped = (0, import_react6.useMemo)(() => resolveGroupedPanels(panels, layout), [panels, layout]);
+  const collapsedSet = (0, import_react6.useMemo)(() => new Set(layout.collapsedBuckets), [layout.collapsedBuckets]);
+  const dynamicExtPanels = (0, import_react6.useMemo)(
     () => panels.filter((entry) => !isSidebarPanelHidden(entry) && isDynamicExtensionPanel(entry)),
     [panels]
   );
-  const unseenExtSet = (0, import_react4.useMemo)(
+  const unseenExtSet = (0, import_react6.useMemo)(
     () => new Set(dynamicExtPanels.filter((entry) => !seenExtIds.includes(entry.id)).map((entry) => entry.id)),
     [dynamicExtPanels, seenExtIds]
   );
-  const configOnlyBundles = (0, import_react4.useMemo)(() => {
+  const configOnlyBundles = (0, import_react6.useMemo)(() => {
     const panelNames = new Set(panels.map((p) => p.label.toLowerCase()));
     return installedBundles.filter((bundle) => {
       if (bundle.name === "@newbiecheng/dsh-no996-editor" && panels.some((p) => p.id === "no996-openfilm")) return false;
       return !panelNames.has(bundle.label.toLowerCase());
     });
   }, [installedBundles, panels]);
-  (0, import_react4.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     if (unseenExtSet.size === 0) return;
     setLayout((prev) => {
       if (!prev.collapsedBuckets.includes("extensions")) return prev;
       return { ...prev, collapsedBuckets: prev.collapsedBuckets.filter((id) => id !== "extensions") };
     });
   }, [unseenExtSet]);
-  const handleSelectPanel = (0, import_react4.useCallback)((id) => {
+  const handleSelectPanel = (0, import_react6.useCallback)((id) => {
     if (isDynamicExtensionPanel({ id, order: 0, label: panels.find((p) => p.id === id)?.label ?? id })) {
       setSeenExtIds((prev) => markExtensionSeen(prev, id));
     }
     selectPanel?.(id);
   }, [panels, selectPanel]);
-  const openWorkbench = (0, import_react4.useCallback)(() => {
+  const openPanelEntry = (0, import_react6.useCallback)((entry) => {
+    const pageId = studioPageIdForPanel(entry);
+    const unread = unreadCountForPanel(entry, unreadByPage);
+    if (pageId && unread > 0) {
+      const latest = latestUnreadDeliveryForPage(deliveryState.deliveries, pageId);
+      if (latest) {
+        requestOpenDelivery(latest);
+        return;
+      }
+    }
+    handleSelectPanel(entry.id);
+  }, [deliveryState.deliveries, unreadByPage, handleSelectPanel]);
+  const openWorkbench = (0, import_react6.useCallback)(() => {
     setActiveTab("workbench");
     selectPanel?.("no996.workbench");
   }, [selectPanel]);
-  const handleToggleBucket = (0, import_react4.useCallback)((bucketId) => {
+  const handleToggleBucket = (0, import_react6.useCallback)((bucketId) => {
     setLayout((prev) => toggleBucketCollapsed(prev, bucketId));
   }, []);
-  const handleResetLayout = (0, import_react4.useCallback)(() => {
+  const handleResetLayout = (0, import_react6.useCallback)(() => {
     setLayout(createEmptyLayout());
   }, []);
-  const clearDrag = (0, import_react4.useCallback)(() => {
+  const clearDrag = (0, import_react6.useCallback)(() => {
     setDraggingId(null);
     setDropIndicator(null);
   }, []);
-  const commitMove = (0, import_react4.useCallback)(
-    (sourceId, bucket, targetId, position) => {
-      setLayout((prev) => movePanelItem(panels, prev, sourceId, bucket, targetId, position));
+  const commitMove = (0, import_react6.useCallback)(
+    (sourceId, bucket2, targetId, position) => {
+      setLayout((prev) => movePanelItem(panels, prev, sourceId, bucket2, targetId, position));
       clearDrag();
     },
     [panels, clearDrag]
@@ -2909,16 +5553,16 @@ function SidebarRoot({
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("text/plain", id);
   };
-  const handleRowDragOver = (event, bucket, targetId) => {
+  const handleRowDragOver = (event, bucket2, targetId) => {
     if (!draggingId || draggingId === targetId) return;
     event.preventDefault();
     event.stopPropagation();
     event.dataTransfer.dropEffect = "move";
     const rect = event.currentTarget.getBoundingClientRect();
     const position = event.clientY - rect.top < rect.height / 2 ? "before" : "after";
-    setDropIndicator({ bucket, targetId, position });
+    setDropIndicator({ bucket: bucket2, targetId, position });
   };
-  const handleRowDrop = (event, bucket, targetId) => {
+  const handleRowDrop = (event, bucket2, targetId) => {
     event.preventDefault();
     event.stopPropagation();
     const sourceId = draggingId || event.dataTransfer.getData("text/plain");
@@ -2928,65 +5572,89 @@ function SidebarRoot({
     }
     const rect = event.currentTarget.getBoundingClientRect();
     const position = event.clientY - rect.top < rect.height / 2 ? "before" : "after";
-    commitMove(sourceId, bucket, targetId, position);
+    commitMove(sourceId, bucket2, targetId, position);
   };
-  const handleBucketDragOver = (event, bucket) => {
+  const handleBucketDragOver = (event, bucket2) => {
     if (!draggingId) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
-    setDropIndicator({ bucket, targetId: null, position: "after" });
+    setDropIndicator({ bucket: bucket2, targetId: null, position: "after" });
   };
-  const handleBucketDrop = (event, bucket) => {
+  const handleBucketDrop = (event, bucket2) => {
     event.preventDefault();
     const sourceId = draggingId || event.dataTransfer.getData("text/plain");
     if (!sourceId) {
       clearDrag();
       return;
     }
-    commitMove(sourceId, bucket, null, "after");
+    commitMove(sourceId, bucket2, null, "after");
   };
-  const handleRowKeyDown = (event, bucket, id) => {
+  const handleRowKeyDown = (event, bucket2, id) => {
     if (!event.altKey || event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-    const items = grouped[bucket];
+    const items = grouped[bucket2];
     const idx = items.findIndex((item) => item.id === id);
     if (idx < 0) return;
     const targetIdx = event.key === "ArrowUp" ? idx - 1 : idx + 1;
     if (targetIdx < 0 || targetIdx >= items.length) return;
     event.preventDefault();
     const target = items[targetIdx];
-    commitMove(id, bucket, target.id, event.key === "ArrowUp" ? "before" : "after");
+    commitMove(id, bucket2, target.id, event.key === "ArrowUp" ? "before" : "after");
   };
-  const renderRow = (entry, bucket, indented = false) => {
+  const renderRow = (entry, bucket2, indented = false) => {
     const active = entry.id === activePanelId;
     const isDragging = draggingId === entry.id;
-    const isBefore = dropIndicator?.bucket === bucket && dropIndicator.targetId === entry.id && dropIndicator.position === "before";
-    const isAfter = dropIndicator?.bucket === bucket && dropIndicator.targetId === entry.id && dropIndicator.position === "after";
+    const isBefore = dropIndicator?.bucket === bucket2 && dropIndicator.targetId === entry.id && dropIndicator.position === "before";
+    const isAfter = dropIndicator?.bucket === bucket2 && dropIndicator.targetId === entry.id && dropIndicator.position === "after";
     const badge = ROW_BADGES.get(entry.label) ?? (unseenExtSet.has(entry.id) ? "new" : void 0);
     const isDynamic = isDynamicExtensionPanel(entry);
     const unifiedIcon = isDynamic ? null : renderUnifiedPanelIcon(entry.label, wide ? 16 : 18);
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+    const studioPageId = studioPageIdForPanel(entry);
+    const unread = unreadCountForPanel(entry, unreadByPage);
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
       "div",
       {
         draggable: wide,
         className: `no996-l4-rowWrap${isBefore ? " is-drop-before" : ""}${isAfter ? " is-drop-after" : ""}${isDragging ? " is-dragging" : ""}`,
         onDragStart: (event) => handleRowDragStart(event, entry.id),
         onDragEnd: clearDrag,
-        onDragOver: (event) => handleRowDragOver(event, bucket, entry.id),
-        onDrop: (event) => handleRowDrop(event, bucket, entry.id),
-        children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: entry.label, side: "right", portal: true, disabled: wide, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        onDragOver: (event) => handleRowDragOver(event, bucket2, entry.id),
+        onDrop: (event) => handleRowDrop(event, bucket2, entry.id),
+        children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_dsh_client_ui_primitives2.Tooltip, { label: entry.label, side: "right", portal: true, disabled: wide, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
           "button",
           {
             type: "button",
             className: `no996-l4-row${indented ? " is-indented" : ""}${active ? " is-active" : ""}`,
             "data-no996-panel-id": entry.id,
+            "data-delivery-page-id": studioPageId ?? void 0,
             "aria-current": active ? "page" : void 0,
-            "aria-label": entry.label,
-            onClick: () => handleSelectPanel(entry.id),
-            onKeyDown: (event) => handleRowKeyDown(event, bucket, entry.id),
+            "aria-label": unread > 0 ? `${entry.label}\uFF0C${unread} \u9879\u672A\u8BFB` : entry.label,
+            onClick: () => openPanelEntry(entry),
+            onKeyDown: (event) => handleRowKeyDown(event, bucket2, entry.id),
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-row__icon", "aria-hidden": "true", children: unifiedIcon ?? renderFactorySlot("sidebar.panel.icon", { id: entry.id, size: wide ? 16 : 18, active }) ?? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Puzzle, { size: wide ? 16 : 18, strokeWidth: 1.75, "aria-hidden": "true" }) }),
-              wide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-row__label", children: entry.label }) : null,
-              wide && badge ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `no996-l4-badge no996-l4-badge--${badge}`, children: badge === "new" ? "NEW" : "BETA" }) : null
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "no996-l4-row__icon", "aria-hidden": "true", children: [
+                unifiedIcon ?? renderFactorySlot("sidebar.panel.icon", { id: entry.id, size: wide ? 16 : 18, active }) ?? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Puzzle, { size: wide ? 16 : 18, strokeWidth: 1.75, "aria-hidden": "true" }),
+                !wide && unread > 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                  "span",
+                  {
+                    className: "no996-l4-row__unreadDot",
+                    "data-delivery-unread-dot": unread,
+                    "data-delivery-page-id": studioPageId ?? void 0,
+                    "aria-hidden": "true"
+                  }
+                ) : null
+              ] }),
+              wide ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-row__label", children: entry.label }) : null,
+              wide && unread > 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                "span",
+                {
+                  className: "no996-l4-unread no996-l4-row__unread",
+                  "data-delivery-unread": unread,
+                  "data-delivery-page-id": studioPageId ?? void 0,
+                  "aria-label": `${unread} \u9879\u672A\u8BFB`,
+                  title: `${unread} \u9879\u672A\u8BFB`,
+                  children: unread
+                }
+              ) : wide && badge ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: `no996-l4-badge no996-l4-badge--${badge}`, children: badge === "new" ? "NEW" : "BETA" }) : null
             ]
           }
         ) })
@@ -2995,17 +5663,19 @@ function SidebarRoot({
     );
   };
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const searchResults = (0, import_react4.useMemo)(() => {
+  const searchResults = (0, import_react6.useMemo)(() => {
     const bucketLabels = new Map(SIDEBAR_BUCKETS.map((b) => [b.id, b.label]));
     const flat = [];
-    for (const bucket of SIDEBAR_BUCKETS) {
-      for (const entry of grouped[bucket.id]) {
-        if (!normalizedQuery || entry.label.toLowerCase().includes(normalizedQuery) || (bucketLabels.get(bucket.id) ?? "").toLowerCase().includes(normalizedQuery)) {
+    for (const bucket2 of SIDEBAR_BUCKETS) {
+      for (const entry of grouped[bucket2.id]) {
+        if (!normalizedQuery || entry.label.toLowerCase().includes(normalizedQuery) || (bucketLabels.get(bucket2.id) ?? "").toLowerCase().includes(normalizedQuery)) {
           flat.push({
             id: entry.id,
             label: entry.label,
-            group: bucketLabels.get(bucket.id) ?? "",
-            badge: ROW_BADGES.get(entry.label) ?? (unseenExtSet.has(entry.id) ? "new" : void 0)
+            group: bucketLabels.get(bucket2.id) ?? "",
+            badge: ROW_BADGES.get(entry.label) ?? (unseenExtSet.has(entry.id) ? "new" : void 0),
+            unread: unreadCountForPanel(entry, unreadByPage),
+            studioPageId: studioPageIdForPanel(entry)
           });
         }
       }
@@ -3015,19 +5685,21 @@ function SidebarRoot({
         flat.push({
           id: "plugins",
           label: `${bundle.label}\uFF08\u914D\u7F6E\uFF09`,
-          group: "\u63D2\u4EF6\u62D3\u5C55"
+          group: "\u63D2\u4EF6\u62D3\u5C55",
+          unread: 0,
+          studioPageId: null
         });
       }
     }
     return flat;
-  }, [grouped, normalizedQuery, unseenExtSet, configOnlyBundles]);
-  const selectSearchResult = (0, import_react4.useCallback)((id) => {
-    handleSelectPanel(id);
+  }, [grouped, normalizedQuery, unseenExtSet, configOnlyBundles, unreadByPage]);
+  const selectSearchResult = (0, import_react6.useCallback)((result) => {
+    openPanelEntry({ id: result.id, label: result.label });
     setSearchOpen(false);
     setSearchQuery("");
     setSearchIndex(0);
     searchInputRef.current?.blur();
-  }, [handleSelectPanel]);
+  }, [openPanelEntry]);
   const renderCollapsibleBucket = (bucketId, label) => {
     const items = grouped[bucketId];
     const isExt = bucketId === "extensions";
@@ -3035,7 +5707,8 @@ function SidebarRoot({
     const open = !collapsedSet.has(bucketId);
     const isDropTarget = draggingId !== null && dropIndicator?.bucket === bucketId && dropIndicator.targetId === null;
     const extCount = isExt ? dynamicExtPanels.length + configOnlyBundles.length : 0;
-    return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+    const unreadTotal = totalUnreadForEntries(items, unreadByPage);
+    return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
       "section",
       {
         className: `no996-l4-bucket${isDropTarget ? " is-drop-target" : ""}`,
@@ -3044,8 +5717,8 @@ function SidebarRoot({
         onDragOver: (event) => handleBucketDragOver(event, bucketId),
         onDrop: (event) => handleBucketDrop(event, bucketId),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-bucket__headerRow", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-bucket__headerRow", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
               "button",
               {
                 type: "button",
@@ -3053,16 +5726,29 @@ function SidebarRoot({
                 "aria-expanded": open,
                 onClick: () => handleToggleBucket(bucketId),
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "no996-l4-bucket__headLeft", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-bucket__icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(UnifiedGroupIcon, { id: bucketId, size: 16 }) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-bucket__title", children: label }),
-                    isExt && extCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-extCount", "aria-label": `\u5DF2\u5B89\u88C5 ${extCount} \u4E2A\u63D2\u4EF6`, children: extCount }) : null
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "no996-l4-bucket__headLeft", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-bucket__icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(UnifiedGroupIcon, { id: bucketId, size: 16 }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-bucket__title", children: label })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ChevronIcon, { open })
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "no996-l4-bucket__meta", children: [
+                    unreadTotal > 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                      "span",
+                      {
+                        className: "no996-l4-unread no996-l4-bucket__unread",
+                        "data-bucket-unread": unreadTotal,
+                        "data-delivery-unread": unreadTotal,
+                        "aria-label": `${unreadTotal} \u9879\u672A\u8BFB`,
+                        title: `${label}\u5171 ${unreadTotal} \u9879\u672A\u8BFB`,
+                        children: unreadTotal
+                      }
+                    ) : null,
+                    isExt && extCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-extCount", "aria-label": `\u5DF2\u5B89\u88C5 ${extCount} \u4E2A\u63D2\u4EF6`, children: extCount }) : null,
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ChevronIcon, { open })
+                  ] })
                 ]
               }
             ),
-            isExt ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u7BA1\u7406\u6216\u5B89\u88C5\u63D2\u4EF6", side: "right", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            isExt ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_dsh_client_ui_primitives2.Tooltip, { label: "\u7BA1\u7406\u6216\u5B89\u88C5\u63D2\u4EF6", side: "right", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
               "button",
               {
                 type: "button",
@@ -3073,19 +5759,19 @@ function SidebarRoot({
                   if (openPluginsPanel) openPluginsPanel();
                   else selectPanel?.("plugins");
                 },
-                children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Plus, { size: 13.5, strokeWidth: 1.9, "aria-hidden": "true" })
+                children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Plus, { size: 13.5, strokeWidth: 1.9, "aria-hidden": "true" })
               }
             ) }) : null
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
             "div",
             {
               className: `no996-l4-bucket__collapse${open ? " is-open" : ""}`,
               "aria-hidden": !open,
               ...!open ? { inert: "" } : {},
-              children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-bucket__collapseInner", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-bucket__body", children: [
+              children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-bucket__collapseInner", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-bucket__body", children: [
                 items.map((entry) => renderRow(entry, bucketId, true)),
-                isExt && configOnlyBundles.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-extConfigList", role: "group", "aria-label": "\u5DF2\u542F\u7528\u7684\u6269\u5C55\u80FD\u529B", children: configOnlyBundles.map((bundle) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                isExt && configOnlyBundles.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-extConfigList", role: "group", "aria-label": "\u5DF2\u542F\u7528\u7684\u6269\u5C55\u80FD\u529B", children: configOnlyBundles.map((bundle) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                   "button",
                   {
                     type: "button",
@@ -3094,9 +5780,9 @@ function SidebarRoot({
                     onClick: () => openPluginsPanel ? openPluginsPanel() : selectPanel?.("plugins"),
                     title: `${bundle.name}\uFF08\u70B9\u51FB\u6253\u5F00\u63D2\u4EF6\u7BA1\u7406\uFF09`,
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-row__icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Puzzle, { size: 14, strokeWidth: 1.75 }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-row__label", children: bundle.label }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-extTag", children: "\u914D\u7F6E" })
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-row__icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Puzzle, { size: 14, strokeWidth: 1.75 }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-row__label", children: bundle.label }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-extTag", children: "\u914D\u7F6E" })
                     ]
                   },
                   bundle.name
@@ -3110,7 +5796,7 @@ function SidebarRoot({
     );
   };
   const coreDropTarget = draggingId !== null && dropIndicator?.bucket === "core" && dropIndicator.targetId === null;
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
     "aside",
     {
       className: `no996-l4-sidebar${wide ? " is-wide" : " is-rail"}${drawer ? " is-drawer" : ""}`,
@@ -3120,8 +5806,8 @@ function SidebarRoot({
       style: wide ? { width } : void 0,
       "aria-label": "\u5BFC\u822A",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-sidebar__header", "data-window-drag": "true", children: wide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u56DE\u5230\u603B\u63A7\u53F0", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-sidebar__header", "data-window-drag": "true", children: wide ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_dsh_client_ui_primitives2.Tooltip, { label: "\u56DE\u5230\u603B\u63A7\u53F0", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
             "button",
             {
               type: "button",
@@ -3134,8 +5820,8 @@ function SidebarRoot({
               ]
             }
           ) }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-headerActions", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { ref: viewMenuRef, className: "no996-l4-viewSelect", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-headerActions", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { ref: viewMenuRef, className: "no996-l4-viewSelect", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
               "button",
               {
                 type: "button",
@@ -3145,14 +5831,14 @@ function SidebarRoot({
                 "aria-label": "\u5207\u6362\u6A21\u5F0F",
                 onClick: () => setViewMenuOpen((v) => !v),
                 children: [
-                  activeTab === "workbench" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(LayoutGrid, { className: "no996-l4-viewSelect__leadIcon", size: 13, strokeWidth: 1.8, "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MessageSquare, { className: "no996-l4-viewSelect__leadIcon", size: 13, strokeWidth: 1.8, "aria-hidden": "true" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: activeTab === "workbench" ? "\u5DE5\u4F5C\u53F0" : "\u8D85\u7EA7\u5BF9\u8BDD" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ChevronDown, { className: "no996-l4-viewSelect__caret", size: 12.5, strokeWidth: 1.85, "aria-hidden": "true" })
+                  activeTab === "workbench" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(LayoutGrid, { className: "no996-l4-viewSelect__leadIcon", size: 13, strokeWidth: 1.8, "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MessageSquare, { className: "no996-l4-viewSelect__leadIcon", size: 13, strokeWidth: 1.8, "aria-hidden": "true" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: activeTab === "workbench" ? "\u5DE5\u4F5C\u53F0" : "\u8D85\u7EA7\u5BF9\u8BDD" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ChevronDown, { className: "no996-l4-viewSelect__caret", size: 12.5, strokeWidth: 1.85, "aria-hidden": "true" })
                 ]
               }
             ),
-            viewMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-viewSelect__menu", role: "menu", "aria-label": "\u5207\u6362\u6A21\u5F0F", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+            viewMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-viewSelect__menu", role: "menu", "aria-label": "\u5207\u6362\u6A21\u5F0F", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -3164,18 +5850,18 @@ function SidebarRoot({
                     setViewMenuOpen(false);
                   },
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "no996-l4-viewSelect__itemLeft", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemIcon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(LayoutGrid, { size: 14, strokeWidth: 1.8 }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "no996-l4-viewSelect__itemText", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemTitle", children: "\u5DE5\u4F5C\u53F0" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemSub", children: "\u603B\u63A7\u3001\u5DE5\u5177\u4E0E\u63D2\u4EF6" })
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "no996-l4-viewSelect__itemLeft", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-viewSelect__itemIcon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(LayoutGrid, { size: 14, strokeWidth: 1.8 }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "no996-l4-viewSelect__itemText", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-viewSelect__itemTitle", children: "\u5DE5\u4F5C\u53F0" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-viewSelect__itemSub", children: "\u603B\u63A7\u3001\u5DE5\u5177\u4E0E\u63D2\u4EF6" })
                       ] })
                     ] }),
-                    activeTab === "workbench" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Check, { className: "no996-l4-viewSelect__check", size: 14, strokeWidth: 2.1, "aria-hidden": "true" }) : null
+                    activeTab === "workbench" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Check, { className: "no996-l4-viewSelect__check", size: 14, strokeWidth: 2.1, "aria-hidden": "true" }) : null
                   ]
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                 "button",
                 {
                   type: "button",
@@ -3187,20 +5873,20 @@ function SidebarRoot({
                     setViewMenuOpen(false);
                   },
                   children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "no996-l4-viewSelect__itemLeft", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemIcon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(MessageSquare, { size: 14, strokeWidth: 1.8 }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "no996-l4-viewSelect__itemText", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemTitle", children: "\u8D85\u7EA7\u5BF9\u8BDD" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-viewSelect__itemSub", children: "\u5BF9\u8BDD\u3001\u76EE\u5F55\u4E0E\u5386\u53F2" })
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "no996-l4-viewSelect__itemLeft", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-viewSelect__itemIcon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(MessageSquare, { size: 14, strokeWidth: 1.8 }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "no996-l4-viewSelect__itemText", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-viewSelect__itemTitle", children: "\u8D85\u7EA7\u5BF9\u8BDD" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-viewSelect__itemSub", children: "\u5BF9\u8BDD\u3001\u76EE\u5F55\u4E0E\u5386\u53F2" })
                       ] })
                     ] }),
-                    activeTab === "workspaces" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Check, { className: "no996-l4-viewSelect__check", size: 14, strokeWidth: 2.1, "aria-hidden": "true" }) : null
+                    activeTab === "workspaces" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Check, { className: "no996-l4-viewSelect__check", size: 14, strokeWidth: 2.1, "aria-hidden": "true" }) : null
                   ]
                 }
               )
             ] }) : null
           ] }) })
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u5C55\u5F00\u4FA7\u8FB9\u680F", side: "right", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_dsh_client_ui_primitives2.Tooltip, { label: "\u5C55\u5F00\u4FA7\u8FB9\u680F", side: "right", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
           "button",
           {
             type: "button",
@@ -3209,13 +5895,13 @@ function SidebarRoot({
             "aria-label": "\u5C55\u5F00\u4FA7\u8FB9\u680F",
             onClick: () => toggleSidebar?.(),
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-sidebar__railMark", "aria-hidden": "true", children: renderSlot("sidebar.brand.mark", { size: 24 }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-sidebar__toggleGlyph", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CollapseIcon, { size: 17 }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-sidebar__railMark", "aria-hidden": "true", children: renderSlot("sidebar.brand.mark", { size: 24 }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-sidebar__toggleGlyph", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(CollapseIcon, { size: 17 }) }),
               renderSlot("sidebar.toggle.badge", {})
             ]
           }
         ) }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
           "div",
           {
             ref: scrollerRef,
@@ -3223,7 +5909,7 @@ function SidebarRoot({
             "data-sidebar-scrollport": wide ? "" : void 0,
             hidden: wide && activeTab !== "workbench",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                 "section",
                 {
                   className: `no996-l4-bucket${coreDropTarget ? " is-drop-target" : ""}`,
@@ -3234,12 +5920,12 @@ function SidebarRoot({
                   children: grouped.core.map((entry) => renderRow(entry, "core"))
                 }
               ),
-              wide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }) : dynamicExtPanels.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }) : null,
+              wide ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }) : dynamicExtPanels.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }) : null,
               wide ? SIDEBAR_BUCKETS.filter((b) => b.collapsible).map((b) => renderCollapsibleBucket(b.id, b.label)) : dynamicExtPanels.map((entry) => renderRow(entry, "extensions"))
             ]
           }
         ),
-        wide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+        wide ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
           "div",
           {
             className: "no996-l4-workspacesTab",
@@ -3247,8 +5933,8 @@ function SidebarRoot({
             "aria-label": "\u8D85\u7EA7\u5BF9\u8BDD",
             hidden: activeTab !== "workspaces",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { ref: spaceMenuRef, className: "no996-l4-spaceSwitch", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { ref: spaceMenuRef, className: "no996-l4-spaceSwitch", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                   "button",
                   {
                     type: "button",
@@ -3257,18 +5943,18 @@ function SidebarRoot({
                     "aria-expanded": spaceMenuOpen,
                     onClick: () => setSpaceMenuOpen((v) => !v),
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-spaceSwitch__dot", "aria-hidden": "true" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-spaceSwitch__label", children: spaceInfo?.label ?? "\u9ED8\u8BA4\u7A7A\u95F4" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ChevronDown, { className: `no996-l4-spaceSwitch__caret${spaceMenuOpen ? " is-open" : ""}`, size: 13, strokeWidth: 1.85, "aria-hidden": "true" })
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-spaceSwitch__dot", "aria-hidden": "true" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-spaceSwitch__label", children: spaceInfo?.label ?? "\u9ED8\u8BA4\u7A7A\u95F4" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ChevronDown, { className: `no996-l4-spaceSwitch__caret${spaceMenuOpen ? " is-open" : ""}`, size: 13, strokeWidth: 1.85, "aria-hidden": "true" })
                     ]
                   }
                 ),
-                spaceMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-spaceSwitch__menu", role: "menu", "aria-label": "\u5DE5\u4F5C\u7A7A\u95F4", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-spaceSwitch__meta", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: spaceInfo?.label ?? "\u9ED8\u8BA4\u7A7A\u95F4" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: spaceInfo?.spaceId ?? "space-main" })
+                spaceMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-spaceSwitch__menu", role: "menu", "aria-label": "\u5DE5\u4F5C\u7A7A\u95F4", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-spaceSwitch__meta", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("strong", { children: spaceInfo?.label ?? "\u9ED8\u8BA4\u7A7A\u95F4" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: spaceInfo?.spaceId ?? "space-main" })
                   ] }),
-                  spaceInfo?.controlOrigin ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  spaceInfo?.controlOrigin ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                     "button",
                     {
                       type: "button",
@@ -3280,10 +5966,10 @@ function SidebarRoot({
                       },
                       children: "\u5207\u6362 / \u7BA1\u7406\u7A7A\u95F4"
                     }
-                  ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-spaceSwitch__hint", children: "\u5F53\u524D\u4E3A\u5355\u7A7A\u95F4\u6A21\u5F0F" })
+                  ) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-spaceSwitch__hint", children: "\u5F53\u524D\u4E3A\u5355\u7A7A\u95F4\u6A21\u5F0F" })
                 ] }) : null
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-workspaces", children: renderSlot("sidebar.workspaces", {
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-workspaces", children: renderSlot("sidebar.workspaces", {
                 wide,
                 expandSidebar: () => {
                   if (collapsed) toggleSidebar?.();
@@ -3292,40 +5978,40 @@ function SidebarRoot({
             ]
           }
         ) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-sidebar__footer", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-sidebar__footerRow", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-sidebar__footerActions", children: renderSlot("sidebar.footer.action", { wide }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-sidebar__footerRight", children: [
-              wide && layout.customized ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u6062\u590D\u9ED8\u8BA4\u6392\u5E8F", side: "top", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-sidebar__footer", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-sidebar__footerRow", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-sidebar__footerActions", children: renderSlot("sidebar.footer.action", { wide }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-sidebar__footerRight", children: [
+              wide && layout.customized ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_dsh_client_ui_primitives2.Tooltip, { label: "\u6062\u590D\u9ED8\u8BA4\u6392\u5E8F", side: "top", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                 "button",
                 {
                   type: "button",
                   className: "no996-l4-resetIconBtn",
                   "aria-label": "\u6062\u590D\u9ED8\u8BA4\u6392\u5E8F",
                   onClick: handleResetLayout,
-                  children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(RotateCcw, { size: 14, strokeWidth: 1.75, "aria-hidden": "true" })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(RotateCcw, { size: 14, strokeWidth: 1.75, "aria-hidden": "true" })
                 }
               ) }) : null,
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-sidebar__settingsSlot", children: renderSlot("sidebar.settings", { wide }) })
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-sidebar__settingsSlot", children: renderSlot("sidebar.settings", { wide }) })
             ] })
           ] })
         ] }),
-        typeof document !== "undefined" ? (0, import_react_dom.createPortal)(
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("header", { className: "no996-l4-topbar", "data-no996-l4-topbar": "", "aria-label": "\u9876\u90E8\u5DE5\u5177\u680F", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-topbar__left", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: wide ? "\u6536\u8D77\u4FA7\u8FB9\u680F" : "\u5C55\u5F00\u4FA7\u8FB9\u680F", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        typeof document !== "undefined" ? (0, import_react_dom3.createPortal)(
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("header", { className: "no996-l4-topbar", "data-no996-l4-topbar": "", "aria-label": "\u9876\u90E8\u5DE5\u5177\u680F", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-topbar__left", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_dsh_client_ui_primitives2.Tooltip, { label: wide ? "\u6536\u8D77\u4FA7\u8FB9\u680F" : "\u5C55\u5F00\u4FA7\u8FB9\u680F", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                 "button",
                 {
                   type: "button",
                   className: "no996-l4-topbar__iconBtn",
                   "aria-label": wide ? "\u6536\u8D77\u4FA7\u8FB9\u680F" : "\u5C55\u5F00\u4FA7\u8FB9\u680F",
                   onClick: () => toggleSidebar?.(),
-                  children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(CollapseIcon, { size: 15 })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(CollapseIcon, { size: 15 })
                 }
               ) }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-topbar__noticeWrap", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-topbar__noticeWrap", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                   "button",
                   {
                     type: "button",
@@ -3333,24 +6019,24 @@ function SidebarRoot({
                     "aria-expanded": noticeOpen,
                     onClick: () => setNoticeOpen((v) => !v),
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Bell, { size: 14, strokeWidth: 1.75, "aria-hidden": "true" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u516C\u544A" })
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Bell, { size: 14, strokeWidth: 1.75, "aria-hidden": "true" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u516C\u544A" })
                     ]
                   }
                 ),
-                noticeOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-topbar__popover", role: "status", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: "\u5DE5\u4F5C\u53F0\u516C\u544A" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: "\u5F53\u524D\u4E3A\u300C\u4ECA\u5929\u4E0D\u52A0\u73ED AI\u300D\u684C\u9762\u7AEF L4 \u4FA7\u680F\u7248\u672C\uFF0C\u652F\u6301\u6D45/\u6DF1\u8272\u5207\u6362\u3001\u53CC\u6807\u7B7E\u9875\u5DE5\u4F5C\u533A\u4E0E\u62D6\u62FD\u6392\u5E8F\u3002" })
+                noticeOpen ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-topbar__popover", role: "status", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("strong", { children: "\u5DE5\u4F5C\u53F0\u516C\u544A" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: "\u5F53\u524D\u4E3A\u300C\u4ECA\u5929\u4E0D\u52A0\u73ED AI\u300D\u684C\u9762\u7AEF L4 \u4FA7\u680F\u7248\u672C\uFF0C\u652F\u6301\u6D45/\u6DF1\u8272\u5207\u6362\u3001\u53CC\u6807\u7B7E\u9875\u5DE5\u4F5C\u533A\u4E0E\u62D6\u62FD\u6392\u5E8F\u3002" })
                 ] }) : null
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-topbar__center", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { ref: searchWrapRef, className: `no996-l4-cmd${searchOpen ? " is-open" : ""}`, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-cmd__bar", onClick: () => {
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-topbar__center", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { ref: searchWrapRef, className: `no996-l4-cmd${searchOpen ? " is-open" : ""}`, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-cmd__bar", onClick: () => {
                 setSearchOpen(true);
                 searchInputRef.current?.focus();
               }, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Search, { className: "no996-l4-cmd__icon", size: 13.5, strokeWidth: 1.8, "aria-hidden": "true" }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Search, { className: "no996-l4-cmd__icon", size: 13.5, strokeWidth: 1.8, "aria-hidden": "true" }),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                   "input",
                   {
                     ref: searchInputRef,
@@ -3376,7 +6062,7 @@ function SidebarRoot({
                         setSearchIndex((i) => searchResults.length ? (i - 1 + searchResults.length) % searchResults.length : 0);
                       } else if (event.key === "Enter" && searchResults[searchIndex]) {
                         event.preventDefault();
-                        selectSearchResult(searchResults[searchIndex].id);
+                        selectSearchResult(searchResults[searchIndex]);
                       } else if (event.key === "Escape") {
                         setSearchOpen(false);
                         setSearchQuery("");
@@ -3385,7 +6071,7 @@ function SidebarRoot({
                     }
                   }
                 ),
-                searchQuery ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                searchQuery ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                   "button",
                   {
                     type: "button",
@@ -3397,52 +6083,63 @@ function SidebarRoot({
                       setSearchIndex(0);
                       searchInputRef.current?.focus();
                     },
-                    children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(X, { size: 12.5, strokeWidth: 1.9, "aria-hidden": "true" })
+                    children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(X, { size: 12.5, strokeWidth: 1.9, "aria-hidden": "true" })
                   }
-                ) : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("kbd", { className: "no996-l4-cmd__kbd", children: "Ctrl K" })
+                ) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("kbd", { className: "no996-l4-cmd__kbd", children: "Ctrl K" })
               ] }),
-              searchOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-cmd__panel", role: "listbox", "aria-label": "\u641C\u7D22\u7ED3\u679C", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-cmd__head", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: normalizedQuery ? `\u5339\u914D\u5230 ${searchResults.length} \u9879` : "\u5FEB\u901F\u8DF3\u8F6C" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-cmd__hint", children: "\u2191\u2193 \u9009\u62E9 \xB7 Enter \u6253\u5F00" })
+              searchOpen ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-cmd__panel", role: "listbox", "aria-label": "\u641C\u7D22\u7ED3\u679C", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-cmd__head", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: normalizedQuery ? `\u5339\u914D\u5230 ${searchResults.length} \u9879` : "\u5FEB\u901F\u8DF3\u8F6C" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-cmd__hint", children: "\u2191\u2193 \u9009\u62E9 \xB7 Enter \u6253\u5F00" })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-cmd__list", children: searchResults.length > 0 ? searchResults.map((item, idx) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-cmd__list", children: searchResults.length > 0 ? searchResults.map((item, idx) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                   "button",
                   {
                     type: "button",
                     role: "option",
                     "aria-selected": idx === searchIndex,
+                    "aria-label": item.unread > 0 ? `${item.label}\uFF0C${item.unread} \u9879\u672A\u8BFB` : item.label,
                     className: `no996-l4-cmd__item${idx === searchIndex ? " is-active" : ""}`,
+                    "data-delivery-page-id": item.studioPageId ?? void 0,
                     onMouseEnter: () => setSearchIndex(idx),
-                    onClick: () => selectSearchResult(item.id),
+                    onClick: () => selectSearchResult(item),
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-cmd__itemIcon", "aria-hidden": "true", children: renderUnifiedPanelIcon(item.label, 15) ?? renderFactorySlot("sidebar.panel.icon", { id: item.id, size: 15, active: idx === searchIndex }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-cmd__itemLabel", children: item.label }),
-                      item.badge ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `no996-l4-badge no996-l4-badge--${item.badge}`, children: item.badge === "new" ? "NEW" : "BETA" }) : null,
-                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-cmd__itemGroup", children: item.group })
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-cmd__itemIcon", "aria-hidden": "true", children: renderUnifiedPanelIcon(item.label, 15) ?? renderFactorySlot("sidebar.panel.icon", { id: item.id, size: 15, active: idx === searchIndex }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-cmd__itemLabel", children: item.label }),
+                      item.unread > 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                        "span",
+                        {
+                          className: "no996-l4-unread no996-l4-cmd__unread",
+                          "data-delivery-unread": item.unread,
+                          "data-delivery-page-id": item.studioPageId ?? void 0,
+                          "aria-label": `${item.unread} \u9879\u672A\u8BFB`,
+                          children: item.unread
+                        }
+                      ) : item.badge ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: `no996-l4-badge no996-l4-badge--${item.badge}`, children: item.badge === "new" ? "NEW" : "BETA" }) : null,
+                      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-cmd__itemGroup", children: item.group })
                     ]
                   },
                   item.id
-                )) : /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-cmd__empty", children: [
+                )) : /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-cmd__empty", children: [
                   "\u672A\u627E\u5230\u4E0E\u300C",
                   searchQuery,
                   "\u300D\u5339\u914D\u7684\u5DE5\u5177\u6216\u9875\u9762"
                 ] }) })
               ] }) : null
             ] }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-topbar__right", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { ref: splitMenuRef, className: "no996-l4-topbar__splitGroup", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u5C55\u5F00 / \u6536\u8D77\u53F3\u4FA7\u5206\u5C4F\u5BF9\u8BDD", side: "bottom", align: "end", portal: true, disabled: splitMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-topbar__right", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { ref: splitMenuRef, className: "no996-l4-topbar__splitGroup", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_dsh_client_ui_primitives2.Tooltip, { label: "\u5C55\u5F00 / \u6536\u8D77\u53F3\u4FA7\u5206\u5C4F\u5BF9\u8BDD", side: "bottom", align: "end", portal: true, disabled: splitMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                   "button",
                   {
                     type: "button",
                     className: "no996-l4-topbar__iconBtn no996-l4-topbar__splitMain",
                     "aria-label": "\u5C55\u5F00\u6216\u6536\u8D77\u53F3\u4FA7\u5206\u5C4F\u5BF9\u8BDD",
                     onClick: () => toggleSplitChat ? toggleSplitChat() : openSplitChat?.("sidebar"),
-                    children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(PanelRight, { size: 15, strokeWidth: 1.75, "aria-hidden": "true" })
+                    children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(PanelRight, { size: 15, strokeWidth: 1.75, "aria-hidden": "true" })
                   }
                 ) }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                   "button",
                   {
                     type: "button",
@@ -3451,15 +6148,15 @@ function SidebarRoot({
                     "aria-haspopup": "menu",
                     "aria-expanded": splitMenuOpen,
                     onClick: () => setSplitMenuOpen((v) => !v),
-                    children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ChevronDown, { size: 12, strokeWidth: 2, "aria-hidden": "true" })
+                    children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ChevronDown, { size: 12, strokeWidth: 2, "aria-hidden": "true" })
                   }
                 ),
-                splitMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-topbar__menu", role: "menu", "aria-label": "\u5BF9\u8BDD\u663E\u793A\u65B9\u5F0F", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-topbar__menuLabel", children: [
+                splitMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-topbar__menu", role: "menu", "aria-label": "\u5BF9\u8BDD\u663E\u793A\u65B9\u5F0F", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-topbar__menuLabel", children: [
                     "AI \u5206\u5C4F\u5BF9\u8BDD",
                     activePanelId ? ` \xB7 ${panels.find((p) => p.id === activePanelId)?.label ?? "\u5F53\u524D\u9875"}` : ""
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                     "button",
                     {
                       type: "button",
@@ -3469,10 +6166,10 @@ function SidebarRoot({
                         setSplitMenuOpen(false);
                         openSplitChat?.("sidebar");
                       },
-                      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u53F3\u4FA7\u5206\u5C4F\u505C\u9760" })
+                      children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u53F3\u4FA7\u5206\u5C4F\u505C\u9760" })
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                     "button",
                     {
                       type: "button",
@@ -3482,11 +6179,11 @@ function SidebarRoot({
                         setSplitMenuOpen(false);
                         openSplitChat?.("float");
                       },
-                      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u72EC\u7ACB\u60AC\u6D6E\u7A97" })
+                      children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u72EC\u7ACB\u60AC\u6D6E\u7A97" })
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-topbar__menuSep", role: "separator" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-topbar__menuSep", role: "separator" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                     "button",
                     {
                       type: "button",
@@ -3496,23 +6193,23 @@ function SidebarRoot({
                         setSplitMenuOpen(false);
                         void createAndOpenSplitChat?.();
                       },
-                      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u65B0\u5EFA\u5E76\u5206\u5C4F" })
+                      children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u65B0\u5EFA\u5E76\u5206\u5C4F" })
                     }
                   )
                 ] }) : null
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u56DE\u5230\u603B\u63A7\u53F0", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_dsh_client_ui_primitives2.Tooltip, { label: "\u56DE\u5230\u603B\u63A7\u53F0", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                 "button",
                 {
                   type: "button",
                   className: "no996-l4-topbar__iconBtn",
                   "aria-label": "\u56DE\u5230\u603B\u63A7\u53F0",
                   onClick: openWorkbench,
-                  children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(LayoutGrid, { size: 15, strokeWidth: 1.75, "aria-hidden": "true" })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(LayoutGrid, { size: 15, strokeWidth: 1.75, "aria-hidden": "true" })
                 }
               ) }),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { ref: settingsMenuRef, className: "no996-l4-topbar__settingsWrap", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u663E\u793A\u4E0E\u8BBE\u7F6E", side: "bottom", align: "end", portal: true, disabled: settingsMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { ref: settingsMenuRef, className: "no996-l4-topbar__settingsWrap", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(import_dsh_client_ui_primitives2.Tooltip, { label: "\u663E\u793A\u4E0E\u8BBE\u7F6E", side: "bottom", align: "end", portal: true, disabled: settingsMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                   "button",
                   {
                     type: "button",
@@ -3521,12 +6218,12 @@ function SidebarRoot({
                     "aria-haspopup": "menu",
                     "aria-expanded": settingsMenuOpen,
                     onClick: () => setSettingsMenuOpen((v) => !v),
-                    children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Settings, { size: 15, strokeWidth: 1.75, "aria-hidden": "true" })
+                    children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Settings, { size: 15, strokeWidth: 1.75, "aria-hidden": "true" })
                   }
                 ) }),
-                settingsMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-topbar__menu", role: "menu", "aria-label": "\u663E\u793A\u4E3B\u9898\u4E0E\u8BBE\u7F6E", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-topbar__menuLabel", children: "\u663E\u793A\u4E3B\u9898" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                settingsMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "no996-l4-topbar__menu", role: "menu", "aria-label": "\u663E\u793A\u4E3B\u9898\u4E0E\u8BBE\u7F6E", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-topbar__menuLabel", children: "\u663E\u793A\u4E3B\u9898" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                     "button",
                     {
                       type: "button",
@@ -3535,12 +6232,12 @@ function SidebarRoot({
                       className: `no996-l4-topbar__menuItem${themeMode === "light" ? " is-selected" : ""}`,
                       onClick: () => applyThemeMode("light"),
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6D45\u8272" }),
-                        themeMode === "light" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-topbar__check", children: "\u2713" }) : null
+                        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u6D45\u8272" }),
+                        themeMode === "light" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-topbar__check", children: "\u2713" }) : null
                       ]
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
                     "button",
                     {
                       type: "button",
@@ -3549,13 +6246,13 @@ function SidebarRoot({
                       className: `no996-l4-topbar__menuItem${themeMode === "dark" ? " is-selected" : ""}`,
                       onClick: () => applyThemeMode("dark"),
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6DF1\u8272" }),
-                        themeMode === "dark" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-topbar__check", children: "\u2713" }) : null
+                        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u6DF1\u8272" }),
+                        themeMode === "dark" ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "no996-l4-topbar__check", children: "\u2713" }) : null
                       ]
                     }
                   ),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-topbar__menuSep", role: "separator" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "no996-l4-topbar__menuSep", role: "separator" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                     "button",
                     {
                       type: "button",
@@ -3565,7 +6262,7 @@ function SidebarRoot({
                         setSettingsMenuOpen(false);
                         handleOpenNativeSettings();
                       },
-                      children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "\u6253\u5F00\u5B8C\u6574\u8BBE\u7F6E" })
+                      children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: "\u6253\u5F00\u5B8C\u6574\u8BBE\u7F6E" })
                     }
                   )
                 ] }) : null
@@ -3573,14 +6270,15 @@ function SidebarRoot({
             ] })
           ] }),
           document.body
-        ) : null
+        ) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(StudioDeliveryOverlay, { deliveries: deliveryState.deliveries })
       ]
     }
   );
 }
 
 // src/client/index.tsx
-var import_jsx_runtime4 = require("react/jsx-runtime");
+var import_jsx_runtime6 = require("react/jsx-runtime");
 var name = "no996-workbench-sidebar-client";
 var inject = ["slots", "layout", "uiWorkspace", "locale", "shortcuts", "theme", "remote.pluginManager"];
 var SIDEBAR_SECTION_INJECT = {
@@ -3595,7 +6293,7 @@ function PanelTrailing({ id, wide, active, renderSlot }) {
   return renderSlot("sidebar.panellist.trailing", { wide, active }, { only: id });
 }
 function HeaderLeadingControls({ toggleSidebar }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
     "button",
     {
       type: "button",
@@ -3614,9 +6312,9 @@ function HeaderLeadingControls({ toggleSidebar }) {
         color: "var(--dsw-alias-label-secondary)",
         cursor: "pointer"
       },
-      children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("svg", { width: "16", height: "16", viewBox: "0 0 18 18", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("rect", { x: "2.2", y: "2.8", width: "13.6", height: "12.4", rx: "2.4" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("path", { d: "M6.8 2.8v12.4" })
+      children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("svg", { width: "16", height: "16", viewBox: "0 0 18 18", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("rect", { x: "2.2", y: "2.8", width: "13.6", height: "12.4", rx: "2.4" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("path", { d: "M6.8 2.8v12.4" })
       ] })
     }
   );
@@ -3966,6 +6664,8 @@ lucide-react/dist/esm/icons/blocks.mjs:
 lucide-react/dist/esm/icons/brain.mjs:
 lucide-react/dist/esm/icons/check.mjs:
 lucide-react/dist/esm/icons/chevron-down.mjs:
+lucide-react/dist/esm/icons/chevron-right.mjs:
+lucide-react/dist/esm/icons/circle-check.mjs:
 lucide-react/dist/esm/icons/clapperboard.mjs:
 lucide-react/dist/esm/icons/clock.mjs:
 lucide-react/dist/esm/icons/copy.mjs:
@@ -3975,6 +6675,7 @@ lucide-react/dist/esm/icons/image.mjs:
 lucide-react/dist/esm/icons/layout-grid.mjs:
 lucide-react/dist/esm/icons/layout-template.mjs:
 lucide-react/dist/esm/icons/library.mjs:
+lucide-react/dist/esm/icons/list-todo.mjs:
 lucide-react/dist/esm/icons/message-square.mjs:
 lucide-react/dist/esm/icons/mic.mjs:
 lucide-react/dist/esm/icons/package.mjs:

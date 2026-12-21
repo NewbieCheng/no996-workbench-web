@@ -70,6 +70,15 @@ import {
   isApiError,
 } from '../../../../shared/workbench-ui/client/api'
 import css from './styles.css'
+import onboardingCss from './onboarding.css'
+import panelCss from './panel.css'
+import { KnowledgeOnboarding } from './onboarding'
+import {
+  KnowledgeComposerButton,
+  KnowledgePanelTab,
+  KnowledgeSourcesTail,
+  KnowledgeSummary,
+} from './panel'
 import {
   KnowledgeErrorView,
   KnowledgeLoadingView,
@@ -370,6 +379,9 @@ function MarkdownReader({ rel, content, knownFiles, onOpenFile, emptyHint, class
 const READER_TAB_ID = 'no996.workbench-knowledge/reader'
 const READER_KIND = 'no996-knowledge-reader'
 const READER_CONTENT_KEY = 'knowledge-reader'
+const PANEL_TAB_ID = 'no996.workbench-knowledge/panel'
+const PANEL_KIND = 'no996-knowledge-panel'
+const PANEL_CONTENT_KEY = 'knowledge-panel'
 const NO_SESSION_SPLIT_MESSAGE = '请先新建或选择一个会话，再使用分屏阅读'
 
 const sidebarRuntime: {
@@ -1118,7 +1130,7 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
               <Banner tone="info" role="status" data-nkb-editor-notice-unsupported="">此类型仅支持只读预览，不能在面板内编辑。</Banner>
             ) : null}
             {mode === 'locked' ? (
-              <Banner tone="warn" role="status" data-nkb-editor-notice-locked="">当前知识库为只读模式（另一个实例正在写入此目录），可以查看但不能保存修改。</Banner>
+              <Banner tone="warn" role="status" data-nkb-editor-notice-locked="">当前知识库为只读模式（{meta?.lockConflict ? '另一个实例正在写入此目录' : '按只读方式连接'}），可以查看但不能保存修改。</Banner>
             ) : null}
           </div>
         </>
@@ -1206,7 +1218,12 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
 
 /* ------------------------------- main panel ------------------------------ */
 
-function KnowledgePanel({ layout, openInSidebar }: { layout?: any; openInSidebar?: (rel: string) => Promise<void> }) {
+function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversationPanel }: {
+  layout?: any
+  openInSidebar?: (rel: string) => Promise<void>
+  pickDirectory?: () => Promise<string | null>
+  openConversationPanel?: () => void
+}) {
   const [meta, setMeta] = useState<any | null>(null)
   const [tree, setTree] = useState<TreeNode[]>([])
   const [projects, setProjects] = useState<any[]>([])
@@ -1216,6 +1233,10 @@ function KnowledgePanel({ layout, openInSidebar }: { layout?: any; openInSidebar
   const [tab, setTab] = useState<Tab>('home')
   const [categoryFilter, setCategoryFilter] = useState<KnowledgeCategory>('all')
   const [showSetup, setShowSetup] = useState(false)
+  // Once onboarding starts (or the panel opens unconfigured), keep it mounted
+  // through the in-progress and completion screens until the user enters the
+  // library, even if a live /meta poll reports `initialized` a moment earlier.
+  const [onboardingVisible, setOnboardingVisible] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -1768,7 +1789,7 @@ function KnowledgePanel({ layout, openInSidebar }: { layout?: any; openInSidebar
     const cur = editorRef.current
     if (!cur || !cur.dirty || savingRef.current) return
     if (metaRef.current?.readOnly || metaRef.current?.lockConflict) {
-      setSaveError('当前知识库为只读模式（另一个实例正在写入此目录），无法保存。')
+      setSaveError(`当前知识库为只读模式（${metaRef.current?.lockConflict ? '另一个实例正在写入此目录' : '按只读方式连接'}），无法保存。`)
       return
     }
     savingRef.current = true
@@ -2099,6 +2120,10 @@ function KnowledgePanel({ layout, openInSidebar }: { layout?: any; openInSidebar
         : !meta.initialized ? 'uninitialized'
           : 'ready'
 
+  useEffect(() => {
+    if (panelState === 'unconfigured' || panelState === 'uninitialized') setOnboardingVisible(true)
+  }, [panelState])
+
   const tabDefs: Array<{ id: Tab; label: string }> = [
     { id: 'home', label: '总控台' },
     { id: 'library', label: '资料库' },
@@ -2341,7 +2366,9 @@ function KnowledgePanel({ layout, openInSidebar }: { layout?: any; openInSidebar
       ) : null}
       {readOnly ? (
         <Banner tone="warn" role="status" data-nkb-banner="readonly">
-          只读模式：另一个知识库实例正在写入此目录{meta?.lockConflict?.pid ? `（PID ${meta.lockConflict.pid}）` : ''}，保存 / 新建 / 移动 / 删除 / 项目创建 / 交付设置 / 会话绑定修改已停用。
+          {meta?.lockConflict
+            ? `只读模式：另一个知识库实例正在写入此目录${meta.lockConflict.pid ? `（PID ${meta.lockConflict.pid}）` : ''}，保存 / 新建 / 移动 / 删除 / 项目创建 / 交付设置 / 会话绑定修改已停用。`
+            : '只读模式：当前知识库按只读方式连接，不会修改原目录中的文件；编辑 / 新建 / 移动 / 删除 / 项目创建 / 交付设置已停用，仍可阅读、搜索并在对话中调用。'}
         </Banner>
       ) : null}
       {scanError ? (
@@ -3109,31 +3136,18 @@ function KnowledgePanel({ layout, openInSidebar }: { layout?: any; openInSidebar
     )
   }
 
-  if (panelState === 'unconfigured' || panelState === 'uninitialized') {
+  if (panelState === 'unconfigured' || panelState === 'uninitialized' || onboardingVisible) {
     return (
       <PageShell className={shellClass} {...rootAttrs}>
         {pageHeader}
-        <PageBody className="nkb-body">
+        <PageBody className="nkb-body nkb-onboarding-body">
           {banners}
-          {showSetup ? (
-            <SetupView
-              meta={meta}
-              mode="setup"
-              onDone={handleSetupDone}
-              onCancel={closeSetupLanding}
-              onBack={closeSetupLanding}
-            />
-          ) : (
-            <KnowledgeUnconfiguredView
-              mode={panelState}
-              root={typeof meta?.root === 'string' ? meta.root : ''}
-              rootLocked={Boolean(meta?.configured && (meta?.settingsEditable === false || meta?.rootSource === 'config' || String(meta?.rootSource || '').startsWith('env')))}
-              dirNames={Array.isArray(meta?.template) && meta.template.length > 0 ? meta.template.map((d: any) => String(d?.name ?? '')).filter(Boolean) : undefined}
-              onInit={() => { setError(null); setShowSetup(true) }}
-              onConnect={() => { setError(null); setShowSetup(true) }}
-              onChangeRoot={() => { setError(null); setShowSetup(true) }}
-            />
-          )}
+          <KnowledgeOnboarding
+            meta={meta}
+            pickDirectory={pickDirectory}
+            onFinished={async () => { setOnboardingVisible(false); await reloadAll('onboarding') }}
+            onOpenConversation={() => { setOnboardingVisible(false); void reloadAll('onboarding'); openConversationPanel?.() }}
+          />
         </PageBody>
       </PageShell>
     )
@@ -3847,7 +3861,7 @@ export function apply(ctx: any) {
     const releaseShared = acquireSharedStyle()
     const style = document.createElement('style')
     style.setAttribute('data-plugin', 'no996-workbench-knowledge')
-    style.textContent = css
+    style.textContent = `${css}\n${onboardingCss}\n${panelCss}`
     document.head.appendChild(style)
     return () => { style.remove(); releaseShared() }
   }, 'workbench-knowledge: scoped styles')
@@ -3936,16 +3950,90 @@ export function apply(ctx: any) {
       () => scope.slots.inject('sidebar.right.pane.tab.title', () => scope.slots.register({ name: 'sidebar.right.pane.tab.title', key: READER_TAB_ID }, ReaderTabTitle)),
       'workbench-knowledge: right sidebar reader title',
     )
+    scope.effect(
+      () => scope.sidebarRightTabs.register({
+        id: PANEL_TAB_ID,
+        kind: PANEL_KIND,
+        title: () => '知识库',
+        keepMounted: false,
+      }),
+      'workbench-knowledge: right sidebar panel type',
+    )
+    scope.effect(
+      () => scope.slots.inject('sidebar.right.pane.tab', () => scope.slots.register({ name: 'sidebar.right.pane.tab', key: PANEL_TAB_ID }, PanelTab)),
+      'workbench-knowledge: right sidebar panel body',
+    )
   })
 
-  const Panel = () => <KnowledgePanel layout={ctx.layout} openInSidebar={openReaderInSidebar} />
+  const pickDirectory = async (): Promise<string | null> => {
+    try {
+      const ws = (typeof ctx.get === 'function' ? ctx.get('uiWorkspace') : null) ?? ctx.uiWorkspace ?? null
+      if (ws && typeof ws.pickDirectory === 'function') {
+        const picked = await ws.pickDirectory()
+        return typeof picked === 'string' && picked.trim() ? picked : null
+      }
+    } catch { /* fall back to manual path input */ }
+    return null
+  }
+
+  const openPanelInRightBar = (): boolean => {
+    const service = sidebarRuntime.service
+    try {
+      if (service && typeof service.openContent === 'function' && service.mounted?.getSnapshot?.()) {
+        service.openContent(PANEL_KIND, {}, { key: PANEL_CONTENT_KEY })
+        return true
+      }
+    } catch { /* retry after returning to the conversation below */ }
+    return false
+  }
+
+  const openConversationPanel = (): boolean => {
+    if (openPanelInRightBar()) return true
+    // No native right-sidebar session surface is mounted (for example on the
+    // workbench home). Callers such as the composer button fall back to a
+    // shared SideSheet drawer instead of jumping away from the conversation.
+    return false
+  }
+
+  const Panel = () => (
+    <KnowledgePanel
+      layout={ctx.layout}
+      openInSidebar={openReaderInSidebar}
+      pickDirectory={pickDirectory}
+      openConversationPanel={openConversationPanel}
+    />
+  )
   const Sidebar = (props: any) => (
-    <KnowledgeSidebar
+    <KnowledgeSummary
       key={String(props?.sessionId ?? 'none')}
       sessionId={props?.sessionId}
       presentation={props?.presentation}
-      dismissOverlay={props?.dismissOverlay}
+      openPanel={openConversationPanel}
       layout={ctx.layout}
+    />
+  )
+  const PanelTab = (props: any) => (
+    <KnowledgePanelTab
+      key={String(props?.sessionId ?? 'none')}
+      sessionId={props?.sessionId}
+      layout={ctx.layout}
+      pickDirectory={pickDirectory}
+    />
+  )
+  const ComposerButton = (props: any) => (
+    <KnowledgeComposerButton
+      key={String(props?.sessionId ?? 'none')}
+      sessionId={props?.sessionId}
+      openPanel={openConversationPanel}
+      pickDirectory={pickDirectory}
+      layout={ctx.layout}
+    />
+  )
+  const SourcesTail = (props: any) => (
+    <KnowledgeSourcesTail
+      key={String(props?.sessionId ?? 'none')}
+      sessionId={props?.sessionId}
+      turn={props?.turn}
     />
   )
 
@@ -3962,5 +4050,17 @@ export function apply(ctx: any) {
       ctx.slots.register({ name: 'conversation.session.panel.section', id: 'no996.knowledge.summary', order: 60, label: () => '知识库' }, Sidebar),
     ),
     'workbench-knowledge: conversation sidebar summary',
+  )
+  ctx.effect(
+    () => ctx.slots.inject('conversation.input.right', () =>
+      ctx.slots.register({ name: 'conversation.input.right', id: 'no996.knowledge.toggle', order: 81, label: () => '知识库' }, ComposerButton),
+    ),
+    'workbench-knowledge: composer knowledge toggle',
+  )
+  ctx.effect(
+    () => ctx.slots.inject('conversation.chat.turnTail', () =>
+      ctx.slots.register({ name: 'conversation.chat.turnTail', id: 'no996.knowledge.sources', order: 85, label: () => '知识来源' }, SourcesTail),
+    ),
+    'workbench-knowledge: turn knowledge sources',
   )
 }

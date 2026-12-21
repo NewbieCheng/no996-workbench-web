@@ -7,7 +7,16 @@
 - 图片生成（`no996-image`）：根据参考素材和画面要求制作或修改图片。
 - 独立审核（`no996-review`）：对照需求检查图文成果并给出返工意见。
 
-仅主管声明 `subagent`，白名单只含另外三个预设。共享任务随根会话开启 Team；工具和 Skill 取决于当前 Host 及授权，预设说明不授予权限。
+## 部门与真实 Skill 映射
+
+- **商务部**（预设 `no996-text`）：`no996-dept-business-brief`、`no996-studio-material-organize`
+- **内容部**（预设 `no996-text`）：`no996-studio-wechat-article-generate`、`no996-studio-xiaohongshu-generate`、`no996-studio-moments-plan`、`no996-studio-viral-titles`
+- **视觉设计部**（预设 `no996-image`）：`no996-studio-posters-plan`、`no996-studio-poster-remake-plan`、`no996-studio-product-images-plan`、`no996-studio-detail-page-plan`
+- **视频制作部**（预设 `openfilm-video-editing`）：`no996-studio-video-script`、`no996-studio-live-script`、`no996-studio-voice-rewrite`
+- **产品运营部**（预设 `no996-text`）：`no996-studio-product-positioning`、`no996-studio-product-selling-points`、`no996-studio-persona-positioning`
+- **法务审核部**（预设 `no996-review`）：`no996-dept-legal-compliance`、`no996-studio-review-draft`
+
+仅主管声明 `subagent`，白名单只含另外三个预设。共享任务随根会话开启 Team；内置部门 Skill 由本插件 `index.js` 在 `skills` 服务就绪时注册，工具和权限取决于当前 Host 及授权。
 
 **升级注意**：2.0 不注册旧 29 个岗位 ID，也不迁移历史。仍需续用旧预设的空间应保留 1.x；确认兼容和回退方案后再升级。
 

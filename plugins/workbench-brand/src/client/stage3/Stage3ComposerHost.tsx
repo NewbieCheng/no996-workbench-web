@@ -12,8 +12,10 @@
  */
 import { useEffect, useRef } from 'react'
 import type { SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { WorkspaceSelectedHandler } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { ConversationViewsProps, WorkspaceSelectedHandler } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+
+export type Stage3ConversationView = 'chat' | 'trajectory'
 
 export interface Stage3RunState {
   readonly phase: 'idle' | 'running' | 'done' | 'error'
@@ -31,6 +33,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
       scope: 'session'
       owner: {
         readonly showTranscript?: boolean
+        readonly previewOpen?: boolean
+        readonly view?: Stage3ConversationView
         readonly onPromptSubmitted?: (sessionId: string) => void
         readonly onRunStateChange?: (state: Stage3RunState) => void
       }
@@ -45,6 +49,14 @@ export type Stage3ComposerHostProps =
 
 function EmptyViews() {
   return null
+}
+
+function ChatConversationView(props: ConversationViewsProps) {
+  return <>{props.renderSlot('conversation.session', { view: 'chat' })}</>
+}
+
+function TrajectoryConversationView(props: ConversationViewsProps) {
+  return <>{props.renderSlot('conversation.session', { view: 'trajectory' })}</>
 }
 
 function formatError(session: SessionSnapshot | undefined): string | undefined {
@@ -62,6 +74,8 @@ export function Stage3ComposerHost({
   renderFactorySlot,
   openWorkspace,
   showTranscript = false,
+  previewOpen = false,
+  view = 'chat',
   onPromptSubmitted,
   onRunStateChange,
 }: Stage3ComposerHostProps) {
@@ -152,12 +166,25 @@ export function Stage3ComposerHost({
     onRunStateChange,
   ])
 
+  const wantTranscript = showTranscript || previewOpen
+  const active = !session?.blank && !session?.awaitingFirstTurn || Boolean(session?.running)
+  const shellPhase = active ? 'active' : session?.promptAttempted ? 'engaging' : 'blank'
+  const settling = wantTranscript && shellPhase === 'blank' && session?.openState === 'loading'
+  const hero = wantTranscript && shellPhase === 'blank' && session?.openState === 'open'
+  const phase = !wantTranscript ? 'active' : settling ? 'settling' : hero ? 'hero' : 'active'
+
   return renderFactorySlot('conversation.content', {
     variant: 'embedded',
-    phase: 'active',
-    hero: false,
+    phase,
+    hero,
     onWorkspaceSelected: openWorkspace,
-  }, showTranscript ? undefined : {
-    slots: { views: EmptyViews },
+  }, {
+    slots: {
+      views: !wantTranscript
+        ? EmptyViews
+        : view === 'trajectory'
+          ? TrajectoryConversationView
+          : ChatConversationView,
+    },
   })
 }

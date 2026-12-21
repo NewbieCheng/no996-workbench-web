@@ -136,7 +136,13 @@ export function registerNativeChat(ctx: any): NativeChatDockHandle {
       return
     }
     setPending({ phase: 'idle', presentation, message: '' })
-    controller.open({ target: fallbackTarget, presentation })
+    controller.open({
+      target: fallbackTarget,
+      presentation,
+      ...(typeof options.label === 'string' && options.label.trim().length > 0
+        ? { label: options.label.trim() }
+        : {}),
+    })
   }
 
   const toggleViaBestHost = (presentation: ChatDockPresentation = 'dock'): void => {

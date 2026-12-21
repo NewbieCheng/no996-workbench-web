@@ -67,7 +67,7 @@ const loaded = await import(pathToFileURL(outfile).href)
 if (loaded.name !== 'no996-workbench-business' || typeof loaded.apply !== 'function') {
   throw new Error('index.js does not expose the expected Host plugin exports')
 }
-if (!Array.isArray(loaded.ROUTE_REGISTRATIONS) || loaded.ROUTE_REGISTRATIONS.length !== 7) {
+if (!Array.isArray(loaded.ROUTE_REGISTRATIONS) || loaded.ROUTE_REGISTRATIONS.length !== 8) {
   throw new Error('index.js route table is incomplete')
 }
 process.stdout.write('index.js ready\n')

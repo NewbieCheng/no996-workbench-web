@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
-import { Boxes, Check, ChevronDown, Code2, Film, Layers, Maximize2, MessagesSquare, MoreHorizontal, Network, PanelRight, Pause, Play, RotateCcw, Send, ShieldCheck, SkipBack, SkipForward, Sparkles, Star, Users, X, Zap } from 'lucide-react'
+import { Boxes, Check, ChevronDown, Code2, Film, Layers, LayoutDashboard, Maximize2, MessagesSquare, MoreHorizontal, Network, PanelRight, Pause, Play, RotateCcw, Send, ShieldCheck, SkipBack, SkipForward, Sparkles, Star, Users, X, Zap } from 'lucide-react'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { NativeChatDockHandle } from '../chat/controller.ts'
 import type { ChatDockPresentation } from '../chat/state.ts'
@@ -11,10 +11,13 @@ import { Stage3Island } from './Stage3Island.tsx'
 import { BoardCanvas } from './boardCanvas.tsx'
 import { RoleDetail } from './boardDetail.tsx'
 import { GroupWork, TeamWork } from './groupWork.tsx'
+import { PanoramaCanvas } from './panorama/PanoramaCanvas.tsx'
 import { buildLiveOrchestrationSnapshot } from './orchestration/liveAdapter.ts'
+import { useWorkspaceTelemetry } from './orchestration/useWorkspaceTelemetry.ts'
 import { BUILTIN_DEMO_SCENARIOS } from './orchestration/demoScenarios.ts'
 import {
   createDemoState,
+  decideDemoReview,
   projectDemoSnapshot,
   stepDemoBackward,
   stepDemoForward,
@@ -32,13 +35,13 @@ import {
   type TeamDispatchContext,
   type TeamDispatchInput,
 } from './dispatchInstruction.ts'
-import { publishStage3Team } from './teamBridge.ts'
-import { StudioBatchPanel } from './studioBatchPanel.tsx'
+import { publishStage3ComposerDock } from './composerDockBridge.ts'
 import type { Stage3RunState } from './Stage3ComposerHost.tsx'
 import boardCss from './board.css'
 import groupCss from './group.css'
 
 const modes = [
+  ['panorama', '全景协作', LayoutDashboard],
   ['plane', '平面指挥', Network],
   ['island', '3D 空间', Boxes],
   ['group', '工作群', MessagesSquare],
@@ -49,7 +52,7 @@ export type Stage3Mode = typeof modes[number][0]
 function readDefaultMode(key: string): Stage3Mode {
   try {
     const id = localStorage.getItem(key)
-    if (id === 'plane' || id === 'island' || id === 'group' || id === 'team') return id
+    if (id === 'panorama' || id === 'plane' || id === 'island' || id === 'group' || id === 'team') return id
   } catch { /* Storage is optional for previews. */ }
   return 'plane'
 }
@@ -57,6 +60,7 @@ export type NativeChatDockLike = Pick<NativeChatDockHandle, 'open' | 'close' | '
   subscribe?: NativeChatDockHandle['subscribe']
 }
 const DISPLAY_MODES = [
+  ['panorama', '全景协作', LayoutDashboard, '指挥中枢、部门联动与记忆知识全景'],
   ['plane', '平面指挥', Network, '节点画布与分工连线'],
   ['island', '3D 空间', Boxes, '立体工位与协作动效'],
   ['group', '工作群', MessagesSquare, '消息流与任务进度'],
@@ -88,6 +92,8 @@ export interface Stage3HomeProps {
   SessionProvider?: ComponentType<{ readonly session?: SessionReference; readonly children?: ReactNode }>
   renderSlot?: (key: 'no996.stage3.composer', owner: {
     readonly showTranscript?: boolean
+    readonly previewOpen?: boolean
+    readonly view?: 'chat' | 'trajectory'
     readonly onPromptSubmitted?: (sessionId: string) => void
     readonly onRunStateChange?: (state: Stage3RunState) => void
   }) => ReactNode
@@ -321,17 +327,18 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     const initial = readDefaultMode(`${pin}:defaultMode`)
     return initial === 'team' ? 'plane' : initial
   })
-  const [openStyle] = useState<'float' | 'dock'>('float')
+  const [openStyle] = useState<'float' | 'dock'>('dock')
   const [chatDockOpen, setChatDockOpen] = useState(() => (chatDock?.getSnapshot().mode ?? 'closed') !== 'closed')
   const [retainedComposer, setRetainedComposer] = useState<SessionReference | null>(null)
+  const [retainComposerError, setRetainComposerError] = useState<string | null>(null)
   const autoEnsuredRootRef = useRef(false)
   const surfaceRef = useRef<HTMLDivElement>(null)
   const [runState, setRunState] = useState<Stage3RunState>({ phase: 'idle', sessionId: '' })
   const [elapsedSec, setElapsedSec] = useState(0)
+  const [composerPreviewOpen, setComposerPreviewOpen] = useState(false)
   const [groupRoleId, setGroupRoleId] = useState<string>('')
   const [activeComposerRoleId, setActiveComposerRoleId] = useState<string>('')
   const [dispatchOpen, setDispatchOpen] = useState(false)
-  const [batchOpen, setBatchOpen] = useState(false)
   const [dispatchInstruction, setDispatchInstruction] = useState('')
   const [dispatchDeliverables, setDispatchDeliverables] = useState('')
   const [dispatchAcceptance, setDispatchAcceptance] = useState('')
@@ -455,6 +462,10 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     if (typeof activeComposerTarget === 'string') return activeComposerTarget
     return `${activeComposerTarget.parentSessionId}:${activeComposerTarget.childSessionId}`
   }, [activeComposerTarget])
+  const activeComposerSessionId = useMemo(() => {
+    if (!activeComposerTarget) return ''
+    return typeof activeComposerTarget === 'string' ? activeComposerTarget : activeComposerTarget.childSessionId
+  }, [activeComposerTarget])
 
   // Explicit "按当前架构派工" form: compiled only from the user-confirmed fields
   // below plus optional verified context; recipient is always the current lead.
@@ -495,46 +506,30 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
   useEffect(() => {
     if (chatDockOpen || !activeComposerTarget || typeof sessions?.retain !== 'function' || !SessionProvider || !renderSlot) {
       setRetainedComposer(null)
+      setRetainComposerError(null)
       return undefined
     }
     let reference: SessionReference | null = null
+    let cancelled = false
+    setRetainComposerError(null)
     try {
       reference = sessions.retain(activeComposerTarget, { source: 'no996ChatDock', facets: { conversation: true } })
       setRetainedComposer(reference)
-    } catch {
+      Promise.resolve(reference.ready).catch((err: unknown) => {
+        if (cancelled) return
+        setRetainComposerError(describe(err))
+      })
+    } catch (err) {
       setRetainedComposer(null)
+      setRetainComposerError(describe(err))
       return undefined
     }
     return () => {
+      cancelled = true
       try { reference?.release() } catch { /* already released */ }
       setRetainedComposer(current => current === reference ? null : current)
     }
   }, [chatDockOpen, activeComposerKey, sessions, SessionProvider, renderSlot])
-
-  // Publish live team roster for the right collaboration panel (NativeChatDock).
-  useEffect(() => {
-    if (!root) {
-      publishStage3Team({ rootSessionId: '', architectureName: '', items: [] })
-      return
-    }
-    const items = roles
-      .map((item) => resolveAgentEntry(item.id, roles, boundMembers, root, routingOptions))
-      .filter((entry): entry is NonNullable<typeof entry> => entry !== null && entry.sessionTarget !== null && (entry.isLead || entry.isContinuable))
-      .map((entry) => ({
-        agentId: entry.agentId,
-        roleId: entry.role.id,
-        label: entry.displayLabel,
-        isLead: entry.isLead,
-        isContinuable: entry.isContinuable,
-        running: running.includes(entry.agentId),
-        sessionTarget: entry.sessionTarget!,
-      }))
-    publishStage3Team({
-      rootSessionId: root,
-      architectureName: TEAM_ARCHITECTURES[plan].name,
-      items,
-    })
-  }, [root, roles, boundMembers, running, plan, routingOptions])
 
   useLayoutEffect(() => {
     alive.current = true
@@ -768,6 +763,23 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     if (resolved) setNotice(resolved.unavailableReason ?? '该成员目前不可直接对话，请由主管处理')
   }, [chatDockOpen, chatDock, root, roles, boundMembers, routingOptions])
 
+  const selectGroupMemberInline = useCallback((roleId: string) => {
+    setGroupRoleId(roleId)
+    if (roleId) select(roleId)
+    // Scheme A: clicking a member (or the group chat) inside Work Group opens
+    // its official exclusive conversation directly inline, yielding any open
+    // floating/docked ChatDock so the pane is never blank or occluded.
+    if (chatDockOpen && chatDock) {
+      try { chatDock.close() } catch { /* ignore */ }
+    }
+    if (roleId && root) {
+      const resolved = resolveAgentEntry(roleId, roles, boundMembers, root, routingOptions)
+      if (resolved && !resolved.isLead && !resolved.isContinuable) {
+        setNotice(resolved.unavailableReason ?? '该成员目前不可直接对话，请由主管处理')
+      }
+    }
+  }, [chatDockOpen, chatDock, root, roles, boundMembers, routingOptions])
+
   const activateAgent = useCallback((roleId: string) => {
     const resolved = resolveAgentEntry(roleId, roles, boundMembers, root, routingOptions)
     select(roleId)
@@ -942,6 +954,66 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     openMain()
   }, [chatDock, runState.sessionId, root])
 
+  const activeRunLabel = useMemo(() => {
+    if (runState.phase === 'error') {
+      return `执行异常：${runState.errorText || '展开查看详情'}`
+    }
+    const activeTask = tasks.find((t) => t.status === 'in_progress')
+    if (runState.phase === 'done') {
+      return activeTask?.subject ? `已完成 · ${activeTask.subject}` : '本轮执行完成，点击展开记录'
+    }
+    if (runState.phase !== 'running') return ''
+    if (activeTask?.subject) {
+      const owner = activeTask.ownerName ? `${activeTask.ownerName} · ` : ''
+      return `正在执行 · ${owner}${activeTask.subject}`
+    }
+    const runningMember = members.find((m) => running.includes(m.id))
+    if (runningMember) {
+      return `正在执行 · ${runningMember.label || runningMember.name || '协作处理中…'}`
+    }
+    if (composerResolved?.isContinuable) {
+      return `正在执行 · ${composerResolved.displayLabel}`
+    }
+    return '正在执行 · 当前对话处理中…'
+  }, [runState.phase, runState.errorText, tasks, members, running, composerResolved])
+
+  useEffect(() => {
+    if (chatDockOpen || mode === 'group' || !activeComposerSessionId) {
+      publishStage3ComposerDock(null)
+      return undefined
+    }
+    publishStage3ComposerDock({
+      sessionId: activeComposerSessionId,
+      phase: runState.phase,
+      label: activeRunLabel,
+      elapsedSec,
+      previewOpen: composerPreviewOpen,
+      onTogglePreview: () => setComposerPreviewOpen((v) => !v),
+      onOpenDock: () => openDockWithPresentation('dock'),
+      onOpenFloat: () => openDockWithPresentation('float'),
+      onDismiss: () => {
+        setRunState({ phase: 'idle', sessionId: '' })
+        setComposerPreviewOpen(false)
+      },
+    })
+    return () => {
+      publishStage3ComposerDock(null)
+    }
+  }, [
+    chatDockOpen,
+    mode,
+    activeComposerSessionId,
+    runState.phase,
+    activeRunLabel,
+    elapsedSec,
+    composerPreviewOpen,
+    openDockWithPresentation,
+  ])
+
+  useEffect(() => {
+    setComposerPreviewOpen(false)
+  }, [activeComposerKey])
+
   function choosePlan(id: TeamArchitecture) {
     setPlan(id); setPanel(false); setDetail(false); select('lead'); setTargetId('')
     setFresh(occupied || (!!root && projection?.agentPreset !== TEAM_LEAD_PRESET))
@@ -956,6 +1028,11 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
   const acceptTransfer = useCallback(({ seq }: {seq: number}) => setTransfer(current => current?.seq === seq ? undefined : current), [])
   const demoSnapshot = useMemo(() => (demoEnabled ? projectDemoSnapshot(demoState) : null), [demoEnabled, demoState])
   const demoBoard = useMemo(() => (demoSnapshot ? buildDemoBoardData(demoSnapshot) : null), [demoSnapshot])
+  const workspaceTelemetry = useWorkspaceTelemetry({
+    enabled: !demoEnabled,
+    rootSessionId: root,
+    active: mode === 'panorama',
+  })
   const liveSnapshot = useMemo(() => buildLiveOrchestrationSnapshot({
     template,
     roles,
@@ -965,7 +1042,22 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     rootSessionId: root,
     architectureName: TEAM_ARCHITECTURES[plan].name,
     transfer,
-  }), [template, roles, boundMembers, tasks, activity.runningSessionIds, root, plan, transfer])
+    telemetry: workspaceTelemetry.telemetry,
+    extraLogs: workspaceTelemetry.extraLogs,
+    extraReviews: workspaceTelemetry.extraReviews,
+  }), [
+    template,
+    roles,
+    boundMembers,
+    tasks,
+    activity.runningSessionIds,
+    root,
+    plan,
+    transfer,
+    workspaceTelemetry.telemetry,
+    workspaceTelemetry.extraLogs,
+    workspaceTelemetry.extraReviews,
+  ])
   const orchestration = demoSnapshot ?? liveSnapshot
   const selectedAgentNode = useMemo(
     () => (selected ? orchestration.agents.find((a) => a.roleId === selected) : undefined)
@@ -1167,22 +1259,6 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
           <Send size={13} strokeWidth={1.9} aria-hidden="true" />
           <span>按当前架构派工</span>
         </button>
-        <button
-          type="button"
-          data-stage3-batch-open="top"
-          disabled={starting}
-          onClick={() => setBatchOpen(true)}
-          title="多行批量计划：预览真实 Skill、派生预设、依赖和缺口，再一次确认到一个官方主管根与共享任务板"
-          style={{
-            appearance: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px',
-            borderRadius: 999, border: '1px solid var(--s3-border)', background: 'var(--s3-surface)', color: 'var(--s3-ink)',
-            boxShadow: '0 4px 12px -8px rgba(15, 23, 42, 0.14)',
-            fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', cursor: starting ? 'not-allowed' : 'pointer', opacity: starting ? 0.6 : 1,
-          }}
-        >
-          <Users size={13} strokeWidth={1.9} aria-hidden="true" />
-          <span>批量计划</span>
-        </button>
         <div className="no996-s3__hudBar no996-s3__hudBar--top">
           <div className="no996-s3__moreWrap" ref={viewMenuRef}>
             <button
@@ -1358,16 +1434,15 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
               selectedMember={member}
               runningSessionIds={activity.runningSessionIds}
               activeGroupRoleId={groupRoleId}
-              onSelectGroupRole={(roleId) => {
-                setGroupRoleId(roleId)
-                if (roleId) syncSelectRole(roleId)
-              }}
+              onSelectGroupRole={selectGroupMemberInline}
               onOpenDispatch={openDispatch}
               dispatchBusy={starting}
               onOpenAgentChat={(roleId, presentation) => openAgentChat(roleId, presentation)}
               chatDockOpen={chatDockOpen}
               onCloseChatDock={() => chatDock?.close()}
               retainedSession={retainedComposer}
+              activeSessionKey={activeComposerKey}
+              retainError={retainComposerError}
               SessionProvider={SessionProvider}
               renderSlot={renderSlot}
               onRunStateChange={handleRunStateChange}
@@ -1375,6 +1450,26 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
             />
           ) : null}
           {mode === 'team' && <TeamWork {...lists} selectedRoleId={role?.id} onOpenArchitectures={() => setPanel(true)} />}
+          {mode === 'panorama' && (
+            <PanoramaCanvas
+              snapshot={orchestration}
+              selectedRoleId={demoEnabled ? selected : role?.id}
+              storageKey={`${pin}:pano`}
+              telemetryLoading={workspaceTelemetry.loading}
+              useReducedMotion={reduced}
+              onSelectRole={(id) => {
+                // Panorama mode omits the right-side RoleDetail drawer to keep the full cockpit crisp and unsqueezed.
+                select(id)
+              }}
+              onDecideReview={demoEnabled ? (reviewId, decision) => {
+                setDemoState((prev) => decideDemoReview(prev, reviewId, decision))
+              } : undefined}
+              onOpenPanel={openPanel}
+              onOpenTeam={() => { setMode('team'); setDetail(false) }}
+              onOpenCanvas={() => { setMode('plane'); setLastDisplayMode('plane'); setDetail(false) }}
+              onOpenTaskBoard={() => { setMode('group'); setLastDisplayMode('group'); setDetail(false) }}
+            />
+          )}
           {mode === 'plane' && (
             <BoardCanvas
               {...(demoEnabled && demoBoard ? {
@@ -1557,72 +1652,21 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
             </button>
           </div>
         ) : null}
-        {(runState.phase !== 'idle' || (composerResolved?.isContinuable && mode !== 'team')) ? (
+        {composerResolved?.isContinuable && mode !== 'team' ? (
           <div className="no996-s3__hudMeta">
-            {runState.phase !== 'idle' ? (
-              <div
-                className={`no996-s3__runStrip is-${runState.phase}`}
-                role="status"
-                aria-live="polite"
-                data-stage3-run-phase={runState.phase}
+            <div className="no996-s3__mentionBar" role="status" aria-label="当前直连智能体">
+              <span className="no996-s3__mentionChip" style={{ cursor: 'default' }}>
+                <span className="no996-s3__mentionDot" aria-hidden="true" />
+                <span>当前直连：{composerResolved.displayLabel}</span>
+              </span>
+              <button
+                type="button"
+                className="no996-s3__mentionChip"
+                onClick={() => setActiveComposerRoleId('')}
               >
-                <span className="no996-s3__runDot" aria-hidden="true" />
-                <span className="no996-s3__runText">
-                  {runState.phase === 'running'
-                    ? `正在执行 · 「${TEAM_ARCHITECTURES[plan].name}」协作处理中…`
-                    : runState.phase === 'done'
-                      ? '执行完成，点击展开查看结果'
-                      : `执行异常：${runState.errorText || '请展开查看详情'}`}
-                </span>
-                {runState.phase === 'running' && elapsedSec > 0 ? (
-                  <span className="no996-s3__runElapsed">{elapsedSec}s</span>
-                ) : null}
-                <div className="no996-s3__runActions">
-                  <button
-                    type="button"
-                    className="no996-s3__runBtn"
-                    onClick={() => openDockWithPresentation('dock')}
-                    title="在右侧协作面板展开"
-                  >
-                    <PanelRight size={12} strokeWidth={1.9} aria-hidden="true" />
-                    <span>侧栏</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="no996-s3__runBtn no996-s3__runBtn--primary"
-                    onClick={() => openDockWithPresentation('float')}
-                    title="在悬浮对话窗中展开"
-                  >
-                    <Maximize2 size={11} strokeWidth={2} aria-hidden="true" />
-                    <span>展开</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="no996-s3__runClose"
-                    aria-label="收起状态条"
-                    title="收起状态条"
-                    onClick={() => setRunState({ phase: 'idle', sessionId: '' })}
-                  >
-                    <X size={13} strokeWidth={2} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            ) : null}
-            {composerResolved?.isContinuable && mode !== 'team' ? (
-              <div className="no996-s3__mentionBar" role="status" aria-label="当前直连智能体">
-                <span className="no996-s3__mentionChip" style={{ cursor: 'default' }}>
-                  <span className="no996-s3__mentionDot" aria-hidden="true" />
-                  <span>当前直连：{composerResolved.displayLabel}</span>
-                </span>
-                <button
-                  type="button"
-                  className="no996-s3__mentionChip"
-                  onClick={() => setActiveComposerRoleId('')}
-                >
-                  切回团队主管
-                </button>
-              </div>
-            ) : null}
+                切回团队主管
+              </button>
+            </div>
           </div>
         ) : null}
         {starting ? (
@@ -1636,10 +1680,15 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
           </div>
         ) : null}
         {retainedComposer && SessionProvider && renderSlot ? (
-          <div className="no996-s3__nativeComposer" data-stage3-native-composer="">
-            <SessionProvider session={retainedComposer}>
+          <div
+            className="no996-s3__nativeComposer"
+            data-stage3-native-composer=""
+            data-stage3-compact-preview={composerPreviewOpen ? 'true' : undefined}
+          >
+            <SessionProvider key={activeComposerKey || root || 'lead'} session={retainedComposer}>
               {renderSlot('no996.stage3.composer', {
                 showTranscript: false,
+                previewOpen: composerPreviewOpen,
                 onPromptSubmitted: () => {
                   if (demoEnabled) setDemoPlaying(true)
                 },
@@ -1897,23 +1946,6 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
           </div>
         </div>
       ) : null}
-      <StudioBatchPanel
-        open={batchOpen}
-        onClose={() => setBatchOpen(false)}
-        leadSessionId={root && (!projection || projection.agentPreset === TEAM_LEAD_PRESET) ? root : undefined}
-        spaceId={spaceId}
-        onOpenSession={(rootId, memberId) => {
-          if (memberId) openChat(rootId, { id: memberId, mode: 'continuable', name: '批量成员' } as NativeMember)
-          else openChat(rootId)
-        }}
-        onRootAccepted={(rootId) => {
-          if (!rootId) return
-          if (rootId !== root) remember(rootId)
-          else void refresh()
-        }}
-        onAdopted={(_pageId, result) => setNotice(`已采用到目标页并保存版本：${result.title}（修订 ${result.revision}）`)}
-        runningSessionIds={activity.runningSessionIds}
-      />
     </div>
   </section>
 }

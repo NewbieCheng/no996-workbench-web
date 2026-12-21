@@ -1021,6 +1021,14 @@
   padding: 28px;
   text-align: center;
   color: var(--dsw-alias-label-secondary, #63666e);
+  background: var(--dsw-alias-bg-base, #ffffff);
+}
+
+.no996-s3-wx__elsewhere.is-dockedNotice {
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 28px 32px;
 }
 
 .no996-s3-wx__elsewhere strong {
@@ -1031,7 +1039,8 @@
 .no996-s3-wx__elsewhere p {
   margin: 0;
   font-size: 12.5px;
-  max-width: 340px;
+  max-width: 360px;
+  line-height: 1.55;
 }
 
 .no996-s3-wx__drawer {

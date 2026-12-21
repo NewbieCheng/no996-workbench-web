@@ -740,6 +740,11 @@ export function apply(ctx, config = {}) {
               typeof kbBinding?.reason === 'string' && kbBinding.reason.trim()
                 ? kbBinding.reason.trim().slice(0, 200)
                 : 'BINDING_UNAVAILABLE'
+          } else if (kbBinding.enabled === false) {
+            knowledgeSkipReason =
+              typeof kbBinding.reason === 'string' && kbBinding.reason.trim()
+                ? kbBinding.reason.trim().slice(0, 200)
+                : 'SESSION_DISABLED'
           } else {
             const kbProjectId =
               typeof kbBinding.projectId === 'string' && kbBinding.projectId.trim() ? kbBinding.projectId.trim() : null
@@ -756,6 +761,16 @@ export function apply(ctx, config = {}) {
               const nextKnowledgeScope = {}
               if (effectiveProjectId) nextKnowledgeScope.projectId = effectiveProjectId
               if (pinned.length > 0) nextKnowledgeScope.rels = pinned
+              const kbLibraryId =
+                typeof kbBinding.libraryId === 'string' && kbBinding.libraryId.trim()
+                  ? kbBinding.libraryId.trim()
+                  : null
+              if (kbLibraryId) {
+                nextKnowledgeScope.libraryId = kbLibraryId
+                nextKnowledgeScope.sessionId = sessionId
+                const turnNumber = typeof turn === 'number' ? turn : turn?.turn
+                if (typeof turnNumber === 'number') nextKnowledgeScope.turn = turnNumber
+              }
               if (Object.keys(nextKnowledgeScope).length > 0) knowledgeScope = nextKnowledgeScope
             }
           }

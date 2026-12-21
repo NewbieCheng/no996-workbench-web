@@ -9,6 +9,7 @@
  */
 import { TEAM_ARCHITECTURES, type TeamArchitecture } from '../../../../../shared/team-architectures.ts'
 import { TEAM_IMAGE_PRESET, TEAM_REVIEW_PRESET } from '../../../../../shared/team-presets.ts'
+import { matchTaskRoutingRules } from '../../../../../shared/task-routing-rules.ts'
 import { PAGE_TABS, normalizeBusinessPageId } from './boardEntries.ts'
 
 export const DISPATCH_LIMITS = Object.freeze({
@@ -255,10 +256,25 @@ function buildCompiled(input: TeamDispatchInput, strict: boolean): CompiledTeamD
   lines.push(`- 动作：${action || '未指定（以工作指令为准）'}`)
   if (template) lines.push(`- 模板参考：${template}（仅作背景，不改变收件人）`)
   if (role) lines.push(`- 岗位参考：${role}（仅作背景参考，不改变收件人；收件人始终是团队主管）`)
+  const matchedRules = matchTaskRoutingRules([instruction, action, page.label].filter(Boolean).join(' '))
   lines.push(
     '',
     '三、工作指令',
     instruction || (strict ? '' : '（尚未填写工作指令）'),
+  )
+  if (matchedRules.length) {
+    lines.push(
+      '',
+      '三点五、建议命中的预设与 Skill 路由（优先调用，禁止绕过）',
+      ...matchedRules.map((rule) => {
+        const tools = rule.requiredTools.length ? `；必需工具：${rule.requiredTools.join('、')}` : ''
+        const skills = rule.skills.length ? `；参考 Skill：${rule.skills.join('、')}` : ''
+        const stop = rule.stopRule ? `；止损：${rule.stopRule}` : ''
+        return `- ${rule.label} → 预设 \`${rule.presetId}\`${tools}${skills}${stop}`
+      }),
+    )
+  }
+  lines.push(
     '',
     '四、交付物',
     ...deliverables.map((item, index) => `${index + 1}. ${item}`),

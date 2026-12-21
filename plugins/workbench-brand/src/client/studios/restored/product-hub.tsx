@@ -26,6 +26,7 @@ import {
   StudioViewCompactSelect,
   StudioViewSwitch,
   useStudioHistory,
+  useStudioDeliveryHistoryFocus,
   type StudioHistoryEntry,
   type StudioViewMode,
 } from './shared/history.tsx'
@@ -317,6 +318,7 @@ export function RestoredProductHubStudio({ context, actions }: StudioPageProps) 
   )
   const [state, setState] = useState<ProductLocalState>(() => createInitialProductState(context, scopeKey))
   const [view, setView] = useState<StudioViewMode>('work')
+  useStudioDeliveryHistoryFocus('product-hub', () => setView('history'))
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
   const [runState, setRunState] = useState<ExtractState>('idle')
@@ -1008,27 +1010,14 @@ export function RestoredProductHubStudio({ context, actions }: StudioPageProps) 
       <RestoredHeader
         title="产品中心"
         titleId={titleId}
+        aiStatus={connected ? 'ready' : 'unavailable'}
+        aiStatusTitle={connected ? '已连接 AI 执行' : '未连接 AI 执行'}
         leading={
-          <>
-            <StudioViewSwitch view={view} onChange={setView} historyCount={history.entries.length} ariaLabel="产品中心视图" />
-            <input
-              type="search"
-              className="rv-input"
-              style={{ width: 200, height: 32, borderRadius: 999 }}
-              value={query}
-              onChange={(e) => setQuery(e.currentTarget.value)}
-              placeholder="搜索产品或草稿…"
-              aria-label="搜索产品"
-            />
-          </>
+          <StudioViewSwitch view={view} onChange={setView} historyCount={history.entries.length} ariaLabel="产品中心视图" />
         }
         compact={<StudioViewCompactSelect view={view} onChange={setView} historyCount={history.entries.length} ariaLabel="产品中心视图" />}
         actions={
           <>
-            <RestoredTopbarStatus title={connected ? '已连接官方 AI 执行' : '未连接 AI 执行'}>
-              <span className={`rv-statusDot ${connected ? 'is-live' : 'is-idle'}`} aria-hidden="true" />
-              <span>{connected ? '已连接 AI 执行' : '未连接'}</span>
-            </RestoredTopbarStatus>
             <StudioAssetMenu
               knowledgeDoc={knowledgeDoc}
               knowledgeMessage={knowledgeMessage}
@@ -1085,6 +1074,17 @@ export function RestoredProductHubStudio({ context, actions }: StudioPageProps) 
                   <div className="rv-cardHead">
                     <h2 className="rv-cardTitle">产品草稿</h2>
                     <span className="rv-cardMeta">{filteredProducts.length + 1} 项</span>
+                  </div>
+                  <div style={{ padding: '0 2px 8px' }}>
+                    <input
+                      type="search"
+                      className="rv-input"
+                      style={{ width: '100%', height: 32, borderRadius: 8, boxSizing: 'border-box' }}
+                      value={query}
+                      onChange={(e) => setQuery(e.currentTarget.value)}
+                      placeholder="搜索产品或草稿…"
+                      aria-label="搜索产品"
+                    />
                   </div>
                   <button
                     type="button"

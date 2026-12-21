@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path'
 import { PanelError } from './errors.ts'
 import { resolveStudioAction } from '../../shared/studio-actions.ts'
 import { STUDIO_SKILLS } from '../../shared/studio-skill-manifest.ts'
+import { studioDeliveryPageLabel } from '../../shared/studio-delivery.ts'
 
 export const STUDIO_API_SUFFIX = '/studio'
 export const STUDIO_STATE_FORMAT = 1 as const
@@ -45,6 +46,34 @@ type StudioSource = {
   }
   batch?: {
     mutationId:string;rowId:string;rootSessionId:string;taskId:string;memberId:string
+  }
+  /** Host-verified automatic Studio delivery projected onto its persisted history version. */
+  delivery?: {
+    id: string
+    deliveryId: string
+    pageId: string
+    pageLabel: string
+    title: string
+    summary: string
+    content: string
+    createdAt: number
+    status: 'unread' | 'viewed'
+    rootSessionId: string
+    memberId: string
+    memberName: string
+    taskId: string
+    taskRevision?: number
+    actionId: string
+    skillName: string
+    skillVersion: string
+    contentHash: string
+    seq: number
+    turn?: number
+    historyId?: string
+    presetId?: string
+    model?: { provider: string; model: string }
+    invocation?: Readonly<Record<string, unknown>>
+    validation?: 'structured' | 'evidence'
   }
 }
 type StudioVersion = {
@@ -404,6 +433,8 @@ export interface StudioService {
   saveRun(raw: unknown): Promise<StudioScopeState & { scope: StudioScope; available: true }>
   /** Host-only adoption of one batch candidate whose official Skill evidence was re-verified. */
   applyBatchCandidate(raw: unknown): Promise<StudioScopeState & { scope: StudioScope; available: true }>
+  /** Host-only atomic persistence of one verified task delivery into history (never touches the draft). */
+  recordDelivery(raw: unknown): Promise<StudioScopeState & { scope: StudioScope; available: true }>
 }
 
 function bodyRecord(raw: unknown): JsonRecord {
@@ -607,6 +638,135 @@ export function createStudioService(options: { rootDir: string }): StudioService
           ...(summary ? { summary } : {}), savedAt, updatedAt: savedAt, revision, data, source,
         })
         return undefined
+      })
+      return publicSnapshot(scope, snapshot)
+    },
+    async recordDelivery(raw) {
+      const record = bodyRecord(raw)
+      const scope = parseScope(record.scope)
+      const mutationId = requireMutationId(record.mutationId)
+      const title = cleanTitle(record.title)
+      const summary = optionalSummary(record.summary)
+      const data = parseData(record.data)
+      const delivery = bodyRecord(record.delivery)
+      const deliveryId = cleanText(delivery.id, 160, '交付标识', true)
+      const pageId = cleanText(delivery.pageId, 80, '目标页面', true)
+      if (pageId !== scope.pageId) throw new PanelError('INVALID_INPUT', '交付目标页面与存储作用域不一致')
+      const actionId = cleanText(delivery.actionId, 160, '动作标识', true)
+      const skillName = cleanText(delivery.skillName, 160, 'Skill 名称', true)
+      const skillVersion = cleanText(delivery.skillVersion, 80, 'Skill 版本', true)
+      const contentHash = cleanText(delivery.contentHash, 64, 'Skill 内容哈希', true)
+      const binding = resolveStudioAction(actionId, STUDIO_SKILLS)
+      if (binding.action.pageId !== scope.pageId || binding.skill.name !== skillName ||
+          binding.skill.version !== skillVersion || binding.skill.contentHash !== contentHash) {
+        throw new PanelError('INVALID_INPUT', '交付 Skill 绑定与当前合同不一致，未保存')
+      }
+      const rootSessionId = cleanText(delivery.rootSessionId, 160, '主管根标识', true)
+      const memberId = cleanText(delivery.memberId, 160, '成员标识', true)
+      const memberName = cleanText(delivery.memberName, 200, '成员名称', true)
+      const taskId = cleanText(delivery.taskId, 160, '任务标识', true)
+      const content = cleanText(delivery.content, 48000, '交付正文', true)
+      const pageLabel = studioDeliveryPageLabel(pageId)
+      if (typeof delivery.seq !== 'number' || !Number.isInteger(delivery.seq) || delivery.seq < 0) {
+        throw new PanelError('INVALID_INPUT', '交付事件序号无效')
+      }
+      const seq = delivery.seq
+      const turn = typeof delivery.turn === 'number' && Number.isInteger(delivery.turn) && delivery.turn >= 0
+        ? delivery.turn : undefined
+      const taskRevision = typeof delivery.taskRevision === 'number' && Number.isInteger(delivery.taskRevision) &&
+        delivery.taskRevision >= 0 ? delivery.taskRevision : undefined
+      const createdAt = typeof delivery.createdAt === 'number' && Number.isFinite(delivery.createdAt)
+        ? Math.floor(delivery.createdAt) : Date.now()
+      const presetId = cleanText(delivery.presetId, 160, '预设标识', true)
+      if (binding.route.presetId !== presetId) {
+        throw new PanelError('INVALID_INPUT', '交付预设与动作路由不一致，未保存')
+      }
+      const invocation = isRecord(delivery.invocation) ? delivery.invocation : null
+      if (!invocation || invocation.mode !== 'tool' || invocation.sourceKind !== 'tool/result') {
+        throw new PanelError('INVALID_INPUT', '缺少真实 Skill 工具调用证据，未保存交付')
+      }
+      const modelInfo = isRecord(delivery.model) &&
+        typeof delivery.model.provider === 'string' && typeof delivery.model.model === 'string'
+        ? { provider: delivery.model.provider.slice(0, 200), model: delivery.model.model.slice(0, 200) }
+        : undefined
+      const validation: 'evidence' | 'structured' = delivery.validation === 'evidence' ? 'evidence' : 'structured'
+      const existingId = typeof record.historyId === 'string' && record.historyId.trim()
+        ? cleanText(record.historyId, 160, '历史版本标识', true) : null
+      const execution = {
+        actionId,
+        skill: binding.skill.name,
+        version: binding.skill.version,
+        adoption: 'candidate' as const,
+        contentHash: binding.skill.contentHash,
+        presetId,
+        ...(modelInfo ? { model: modelInfo } : {}),
+        invocation,
+      }
+      const payload = {
+        scope, mutationId, title, summary, data, deliveryId, pageId, content, rootSessionId, memberId,
+        memberName, taskId, taskRevision, actionId, skillName, skillVersion, contentHash, seq: delivery.seq,
+        turn, createdAt, presetId, modelInfo, invocation, validation, existingId,
+      }
+      const { snapshot } = await store.mutate(scope, 'delivery.record', mutationId, payload, (entry) => {
+        const existingDelivery = entry.history.find((item) =>
+          item.source?.delivery?.id === deliveryId || item.source?.delivery?.deliveryId === deliveryId)
+        if (existingDelivery) return { created: false, historyId: existingDelivery.id }
+        const savedAt = Date.now()
+        const revision = entry.revision + 1
+        const target = existingId ? entry.history.find((item) => item.id === existingId) : undefined
+        if (existingId && !target) {
+          throw new PanelError('REQUEST_CONFLICT', '同证据历史版本已不存在，请稍后重新核对交付')
+        }
+        if (target) {
+          // Same root/task/member/answer evidence already came from a manual
+          // batch adoption. Project this delivery onto that version instead of
+          // saving a second history copy; the draft is never touched.
+          const source = target.source ?? {}
+          const same =
+            source.sessionId === memberId && source.seq === delivery.seq &&
+            source.execution?.actionId === actionId && source.execution?.skill === skillName &&
+            source.execution?.version === skillVersion &&
+            (!source.execution?.contentHash || source.execution.contentHash === contentHash) &&
+            (!source.batch || (source.batch.rootSessionId === rootSessionId &&
+              source.batch.taskId === taskId && source.batch.memberId === memberId))
+          if (!same) {
+            throw new PanelError('REQUEST_CONFLICT', '已有历史版本的证据不一致，未覆盖原版本')
+          }
+          const nextDelivery = {
+            id: deliveryId, deliveryId, pageId, pageLabel, title, summary: summary ?? '', content, createdAt,
+            status: 'unread' as const, rootSessionId, memberId, memberName, taskId,
+            ...(taskRevision !== undefined ? { taskRevision } : {}),
+            actionId, skillName, skillVersion, contentHash, seq,
+            ...(turn !== undefined ? { turn } : {}), historyId: target.id, presetId,
+            ...(modelInfo ? { model: modelInfo } : {}), invocation, validation,
+          }
+          target.source = { ...source, delivery: nextDelivery }
+          target.updatedAt = savedAt
+          return { created: false, historyId: target.id }
+        }
+        if (entry.history.length >= STUDIO_MAX_HISTORY) {
+          throw new PanelError('REQUEST_CONFLICT', `历史版本已达上限（${STUDIO_MAX_HISTORY}），请先删除不再需要的版本`)
+        }
+        const historyId = `sv-${savedAt.toString(36)}-${randomUUID().slice(0, 8)}`
+        const deliveryMeta = {
+          id: deliveryId, deliveryId, pageId, pageLabel, title, summary: summary ?? '', content, createdAt,
+          status: 'unread' as const, rootSessionId, memberId, memberName, taskId,
+          ...(taskRevision !== undefined ? { taskRevision } : {}),
+          actionId, skillName, skillVersion, contentHash, seq,
+          ...(turn !== undefined ? { turn } : {}), historyId, presetId,
+          ...(modelInfo ? { model: modelInfo } : {}), invocation, validation,
+        }
+        const source: StudioSource = {
+          kind: 'ai', sessionId: memberId, seq,
+          ...(turn !== undefined ? { turn } : {}),
+          execution,
+          delivery: deliveryMeta,
+        }
+        entry.history.unshift({
+          id: historyId, pageId: scope.pageId, projectId: scope.projectId, title,
+          ...(summary ? { summary } : {}), savedAt, updatedAt: savedAt, revision, data, source,
+        })
+        return { created: true, historyId }
       })
       return publicSnapshot(scope, snapshot)
     },

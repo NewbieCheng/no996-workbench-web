@@ -20408,10 +20408,10 @@ function handleTurnStart(obs, member, data, time3, observedAt) {
     return;
   }
   const actorRef = sessionRef(member.nativeSessionId);
-  const open6 = obs.activities.some(
+  const open7 = obs.activities.some(
     (entry) => entry.kind === "turn" && entry.actorRef === actorRef && entry.turn === turn && entry.status === "started"
   );
-  if (open6) return;
+  if (open7) return;
   pushActivity(obs, {
     activityRef: activityRef(obs.rootNativeSessionId, `turn:${member.nativeSessionId}:${turn}`),
     kind: "turn",
@@ -23160,12 +23160,112 @@ import { createHash as createHash4, randomUUID as randomUUID3 } from "node:crypt
 import { mkdir as mkdir3, open as open4, readFile, rename as rename3 } from "node:fs/promises";
 import { join as join3 } from "node:path";
 
+// ../../shared/task-routing-rules.ts
+var TASK_ROUTING_RULES = Object.freeze([
+  Object.freeze({
+    id: "image-generation",
+    label: "\u6D77\u62A5 / \u914D\u56FE / \u590D\u523B / \u6539\u56FE",
+    presetId: "no996-image",
+    requiredTools: Object.freeze(["skill", "codex_image_generate"]),
+    skills: Object.freeze([
+      "no996-studio-posters-plan",
+      "no996-studio-poster-remake-plan",
+      "no996-studio-product-images-plan",
+      "no996-studio-detail-page-plan"
+    ]),
+    keywords: Object.freeze(["\u6D77\u62A5", "\u505A\u56FE", "\u751F\u56FE", "\u914D\u56FE", "\u51FA\u56FE", "\u590D\u523B", "\u6539\u56FE", "\u4E3B\u56FE", "\u8BE6\u60C5\u9875\u56FE", "\u5C01\u9762\u56FE", "\u63D2\u753B", "\u56FE\u7247"]),
+    stopRule: "\u4E25\u7981\u6539\u7528 HTML/CSS/SVG/Canvas/Playwright \u811A\u672C\u6E32\u67D3\u5192\u5145\u751F\u56FE\u6210\u54C1\uFF1Bcodex_image_generate \u4E0D\u53EF\u7528\u3001\u672A\u767B\u5F55\u6216\u65E0\u9644\u4EF6\u56DE\u6267\u65F6\u5FC5\u987B\u7ACB\u5373\u505C\u6B62\u5E76\u56DE\u62A5\u300C\u5F85\u914D\u56FE\u300D\u53CA\u539F\u56E0\u3002"
+  }),
+  Object.freeze({
+    id: "video-editing",
+    label: "\u5206\u955C / \u526A\u8F91 / \u5B57\u5E55 / \u6210\u7247\u5BFC\u51FA",
+    presetId: "openfilm-video-editing",
+    requiredTools: Object.freeze([]),
+    skills: Object.freeze([]),
+    keywords: Object.freeze(["\u526A\u8F91", "\u6210\u7247", "\u5206\u955C\u526A\u8F91", "\u52A0\u5B57\u5E55", "\u89C6\u9891\u52A8\u6548", "\u5BFC\u51FA\u89C6\u9891", "\u6DF7\u526A"])
+  }),
+  Object.freeze({
+    id: "review",
+    label: "\u72EC\u7ACB\u5BA1\u6821 / \u5408\u89C4\u590D\u6838",
+    presetId: "no996-review",
+    requiredTools: Object.freeze(["skill"]),
+    skills: Object.freeze(["no996-studio-review-draft"]),
+    keywords: Object.freeze(["\u5BA1\u6821", "\u5BA1\u6838", "\u590D\u6838", "\u8D28\u68C0", "\u6821\u5BF9", "\u5408\u89C4\u68C0\u67E5"])
+  }),
+  Object.freeze({
+    id: "video-script",
+    label: "\u53E3\u64AD\u77ED\u89C6\u9891 / \u76F4\u64AD\u811A\u672C",
+    presetId: "no996-text",
+    requiredTools: Object.freeze(["skill"]),
+    skills: Object.freeze(["no996-studio-video-script", "no996-studio-live-script", "no996-studio-voice-rewrite"]),
+    keywords: Object.freeze(["\u77ED\u89C6\u9891", "\u53E3\u64AD", "\u811A\u672C", "\u76F4\u64AD\u7A3F", "\u5206\u955C\u811A\u672C", "\u53F0\u8BCD"])
+  }),
+  Object.freeze({
+    id: "xiaohongshu",
+    label: "\u5C0F\u7EA2\u4E66\u7B14\u8BB0 / \u5207\u5165\u70B9 / \u5927\u7EB2",
+    presetId: "no996-text",
+    requiredTools: Object.freeze(["skill"]),
+    skills: Object.freeze(["no996-studio-xiaohongshu-angles", "no996-studio-xiaohongshu-outline", "no996-studio-xiaohongshu-generate"]),
+    keywords: Object.freeze(["\u5C0F\u7EA2\u4E66", "\u7B14\u8BB0", "\u79CD\u8349"])
+  }),
+  Object.freeze({
+    id: "wechat-article",
+    label: "\u516C\u4F17\u53F7\u6587\u7AE0 / \u957F\u6587",
+    presetId: "no996-text",
+    requiredTools: Object.freeze(["skill"]),
+    skills: Object.freeze(["no996-studio-wechat-article-angles", "no996-studio-wechat-article-outline", "no996-studio-wechat-article-generate"]),
+    keywords: Object.freeze(["\u516C\u4F17\u53F7", "\u63A8\u6587", "\u957F\u6587", "\u5FAE\u4FE1\u6587\u7AE0"])
+  }),
+  Object.freeze({
+    id: "moments",
+    label: "\u670B\u53CB\u5708\u6587\u6848 / \u5468\u8BA1\u5212",
+    presetId: "no996-text",
+    requiredTools: Object.freeze(["skill"]),
+    skills: Object.freeze(["no996-studio-moments-plan", "no996-studio-moments-day"]),
+    keywords: Object.freeze(["\u670B\u53CB\u5708", "\u79C1\u57DF", "\u65E5\u66F4"])
+  }),
+  Object.freeze({
+    id: "titles",
+    label: "\u7206\u6B3E\u6807\u9898",
+    presetId: "no996-text",
+    requiredTools: Object.freeze(["skill"]),
+    skills: Object.freeze(["no996-studio-viral-titles", "no996-studio-rewrite-title"]),
+    keywords: Object.freeze(["\u6807\u9898", "\u7206\u6B3E\u6807\u9898", "\u8D77\u540D"])
+  }),
+  Object.freeze({
+    id: "positioning",
+    label: "\u4EBA\u8BBE / \u4EA7\u54C1\u5B9A\u4F4D / \u5356\u70B9",
+    presetId: "no996-text",
+    requiredTools: Object.freeze(["skill"]),
+    skills: Object.freeze(["no996-studio-persona-positioning", "no996-studio-product-positioning", "no996-studio-product-selling-points"]),
+    keywords: Object.freeze(["\u4EBA\u8BBE", "\u5B9A\u4F4D", "\u5356\u70B9"])
+  }),
+  Object.freeze({
+    id: "copywriting",
+    label: "\u901A\u7528\u6587\u6848",
+    presetId: "no996-text",
+    requiredTools: Object.freeze(["skill"]),
+    skills: Object.freeze(["no996-studio-copywriting"]),
+    keywords: Object.freeze(["\u6587\u6848", "\u5BA3\u53D1", "\u4ECB\u7ECD\u7A3F"])
+  })
+]);
+function formatTaskRoutingTable() {
+  return TASK_ROUTING_RULES.filter((rule) => ["image-generation", "video-editing", "review", "video-script", "xiaohongshu", "wechat-article", "moments", "titles", "positioning"].includes(rule.id)).map((rule) => {
+    const extras = [
+      rule.requiredTools.length ? `\u5DE5\u5177:${rule.requiredTools.join("/")}` : "",
+      rule.skills.length ? `Skill:${rule.skills.slice(0, 2).join("/")}` : ""
+    ].filter(Boolean).join("\uFF0C");
+    return `${rule.label}\u2192${rule.presetId}${extras ? `(${extras})` : ""}`;
+  }).join("\uFF1B");
+}
+
 // ../../shared/team-presets.ts
 var TEAM_LEAD_PRESET = "no996-team-lead";
 var TEAM_TEXT_PRESET = "no996-text";
 var TEAM_IMAGE_PRESET = "no996-image";
 var TEAM_REVIEW_PRESET = "no996-review";
 var TEAM_VIDEO_PRESET = "openfilm-video-editing";
+var ROUTING_SUMMARY = formatTaskRoutingTable();
 var TEAM_PRESETS = [
   {
     id: TEAM_LEAD_PRESET,
@@ -23176,6 +23276,8 @@ var TEAM_PRESETS = [
       "\u53EA\u6709\u6536\u5230\u7528\u6237\u660E\u786E\u7684\u5DE5\u4F5C\u9700\u6C42\u624D\u6D3E\u5DE5\u3002\u6309\u9700\u6C42\u81EA\u52A8\u9009\u62E9\u65B9\u6848\uFF0C\u4F18\u5148\u9075\u4ECE\u7528\u6237\u5728\u5BF9\u8BDD\u4E2D\u660E\u786E\u6307\u5B9A\u6216\u5207\u6362\u7684\u65B9\u6848\uFF1A\u5355\u9879\u4EFB\u52A1\u7528\u5FEB\u901F\u521B\u4F5C\uFF0C\u53EA\u7528\u5FC5\u8981\u6210\u5458\uFF1B\u540C\u65F6\u9700\u8981\u6587\u6848\u548C\u56FE\u7247\u65F6\u7528\u56FE\u6587\u534F\u4F5C\uFF0C\u72EC\u7ACB\u6B65\u9AA4\u5E76\u884C\uFF0C\u6709\u4F9D\u8D56\u5148\u4EA4\u63A5\uFF1B\u6B63\u5F0F\u4EA4\u7A3F\u6216\u8981\u6C42\u590D\u6838\u65F6\u7528\u5B8C\u6574\u4EA4\u4ED8\uFF0C\u589E\u52A0\u72EC\u7ACB\u5BA1\u6838\u3002",
       "\u5148\u7528 list_agents\u3001team_task_list \u6838\u5BF9\u73B0\u6709\u6210\u5458\u548C\u4EFB\u52A1\uFF1B\u56E2\u961F\u5DE5\u5177\u4E0D\u53EF\u7528\u65F6\u8BF4\u660E\u9700\u5F00\u542F\u56E2\u961F\uFF0C\u4E0D\u58F0\u79F0\u5DF2\u7ECF\u6D3E\u5DE5\u3002",
       `\u4F18\u5148\u590D\u7528\u53EF\u7EED\u63A5\u6210\u5458\u3002\u9700\u8981\u65B0\u6210\u5458\u65F6\u7528 subagent\uFF0C\u6309 agent_preset \u6307\u5B9A\u6587\u672C ${TEAM_TEXT_PRESET}\u3001\u56FE\u7247 ${TEAM_IMAGE_PRESET}\u3001\u72EC\u7ACB\u5BA1\u6838 ${TEAM_REVIEW_PRESET} \u6216\u89C6\u9891\u526A\u8F91 ${TEAM_VIDEO_PRESET}\uFF08\u4E0D\u52A0\u73ED\u526A\u8F91\uFF0C\u4EC5\u5728\u6D89\u53CA\u5206\u955C/\u526A\u8F91/\u5B57\u5E55/\u52A8\u6548/\u5BFC\u51FA\u6210\u7247\u65F6\u8C03\u7528\uFF09\uFF0C\u4EA4\u4EE3\u8F93\u5165\u3001\u65B9\u6CD5\u3001\u4EA4\u4ED8\u548C\u9A8C\u6536\u6807\u51C6\u3002`,
+      `\u573A\u666F\u8DEF\u7531\u89C4\u8303\uFF08\u5FC5\u987B\u4F18\u5148\u6309\u9884\u8BBE\u4E0E\u5BF9\u5E94 Skill/\u5DE5\u5177\u6D3E\u5DE5\uFF0C\u7981\u6B62\u7ED5\u8FC7\u9884\u8BBE\u81EA\u884C\u786C\u5199\u811A\u672C\u66FF\u4EE3\uFF09\uFF1A${ROUTING_SUMMARY}\u3002`,
+      "\u6D89\u53CA\u6D77\u62A5/\u914D\u56FE/\u590D\u523B/\u6539\u56FE\u65F6\uFF0C\u4E25\u7981\u8BA9\u4E3B\u7BA1\u6216\u5B50\u6210\u5458\u6539\u7528 HTML/CSS/SVG/Canvas/Playwright \u6E32\u67D3\u811A\u672C\u5192\u5145\u751F\u56FE\u6210\u54C1\uFF1B\u82E5 codex_image_generate \u4E0D\u53EF\u7528\u3001\u672A\u767B\u5F55\u6216\u7F3A\u5C11\u9644\u4EF6\u56DE\u6267\uFF0C\u5FC5\u987B\u7ACB\u5373\u505C\u6B62\u5E76\u5411\u7528\u6237\u62A5\u544A\u300C\u5F85\u914D\u56FE\u300D\u53CA\u539F\u56E0\uFF0C\u7981\u6B62\u957F\u65F6\u95F4\u7A7A\u8F6C\u3002",
       "\u7528 team_task_create \u5EFA\u5171\u4EAB\u4EFB\u52A1\uFF0C\u6309\u4F9D\u8D56\u5B89\u6392\u987A\u5E8F\uFF0C\u7528 team_task_update \u6307\u6D3E\u771F\u5B9E\u6210\u5458\u3002\u4EE5\u6700\u65B0 revision \u66F4\u65B0\uFF0C\u51B2\u7A81\u6216\u56DE\u6267\u4E0D\u660E\u5148\u56DE\u8BFB\uFF0C\u7981\u6B62\u91CD\u590D\u6D3E\u5DE5\u3002",
       "\u7528 send_message \u4EA4\u63A5\u4EFB\u52A1\u3001\u6388\u6743\u7D20\u6750\u5F15\u7528\u548C\u6210\u679C\uFF0C\u590D\u6838\u4E0D\u901A\u8FC7\u53EA\u9000\u56DE\u53D7\u5F71\u54CD\u9879\u3002\u6838\u5BF9\u771F\u5B9E\u6B63\u6587\u3001\u7248\u672C\u3001\u56FE\u7247\u56DE\u6267\u4E0E\u9644\u4EF6\uFF0C\u6309\u8981\u6C42\u6C47\u603B\u4EA4\u4ED8\uFF0C\u660E\u786E\u672A\u5B8C\u6210\u9879\u3002"
     ].join("")
@@ -23185,13 +23287,14 @@ var TEAM_PRESETS = [
     studioSkills: true,
     name: "\u6587\u672C\u521B\u4F5C",
     description: "\u6309\u4E1A\u52A1\u8981\u6C42\u5B8C\u6210\u6807\u9898\u3001\u6B63\u6587\u3001\u811A\u672C\u6216\u7B56\u5212\u3002",
-    instructions: "\u6309\u9875\u9762\u53C2\u6570\u548C\u5DF2\u6388\u6743\u8D44\u6599\u9009\u62E9\u5B9E\u9645\u53EF\u7528\u7684 Skill \u6216\u5199\u4F5C\u65B9\u6CD5\u3002\u8F93\u51FA\u53EF\u7F16\u8F91\u6B63\u6587\uFF0C\u533A\u5206\u53EF\u6838\u5B9E\u4E8B\u5B9E\u4E0E\u5EFA\u8BAE\uFF1B\u9700\u8981\u914D\u56FE\u65F6\u5411\u56FE\u7247\u6210\u5458\u4EA4\u63A5\u5356\u70B9\u3001\u6587\u6848\u548C\u89C6\u89C9\u8981\u6C42\u3002"
+    instructions: "\u6309\u9875\u9762\u53C2\u6570\u548C\u5DF2\u6388\u6743\u8D44\u6599\u4F18\u5148\u8C03\u7528\u5DF2\u6CE8\u518C\u7684\u5BF9\u5E94 Skill\uFF08no996-studio-*\uFF09\u5B8C\u6210\u5199\u4F5C\u6216\u7B56\u5212\uFF0CSkill \u4E0D\u53EF\u7528\u65F6\u518D\u8BF4\u660E\u539F\u56E0\u5E76\u4F7F\u7528\u901A\u7528\u5199\u4F5C\u65B9\u6CD5\u3002\u8F93\u51FA\u53EF\u7F16\u8F91\u6B63\u6587\uFF0C\u533A\u5206\u53EF\u6838\u5B9E\u4E8B\u5B9E\u4E0E\u5EFA\u8BAE\uFF1B\u9700\u8981\u914D\u56FE\u65F6\u5411\u56FE\u7247\u6210\u5458\u4EA4\u63A5\u5356\u70B9\u3001\u6587\u6848\u548C\u89C6\u89C9\u8981\u6C42\u3002"
   },
   {
     id: TEAM_IMAGE_PRESET,
+    studioSkills: true,
     name: "\u56FE\u7247\u751F\u6210",
     description: "\u6839\u636E\u53C2\u8003\u7D20\u6750\u548C\u753B\u9762\u8981\u6C42\u5236\u4F5C\u6216\u4FEE\u6539\u56FE\u7247\u3002",
-    instructions: "\u9075\u5FAA\u56FE\u7247\u504F\u597D\u548C\u53C2\u8003\u7D20\u6750\u8303\u56F4\uFF0C\u4F7F\u7528\u5F53\u524D Host \u5DF2\u6388\u6743\u7684 codex_image_generate\u3002\u6838\u9A8C\u56DE\u6267\u4E0E\u9644\u4EF6\u5E76\u4EA4\u63A5\u771F\u5B9E\u56FE\u7247\u5F15\u7528\uFF1B\u5DE5\u5177\u4E0D\u53EF\u7528\u6216\u7F3A\u5C11\u9644\u4EF6\u65F6\u62A5\u544A\u5F85\u914D\u56FE\uFF0C\u4E0D\u80FD\u62FF\u63D0\u793A\u8BCD\u5192\u5145\u6210\u54C1\u3002"
+    instructions: "\u9075\u5FAA\u56FE\u7247\u504F\u597D\u548C\u53C2\u8003\u7D20\u6750\u8303\u56F4\uFF0C\u5148\u6838\u9A8C\u5F53\u524D Host \u5DF2\u6388\u6743\u7684 codex_image_generate\uFF08\u5982\u9700\u7B56\u5212\u65B9\u6848\u53EF\u8C03\u7528\u5BF9\u5E94 no996-studio-* Skill\uFF09\u3002\u6838\u9A8C\u56DE\u6267\u4E0E\u9644\u4EF6\u5E76\u4EA4\u63A5\u771F\u5B9E\u56FE\u7247\u5F15\u7528\uFF1B\u4E25\u7981\u5728\u7F3A\u5C11\u751F\u56FE\u5DE5\u5177\u6216\u751F\u56FE\u5931\u8D25\u65F6\u6539\u7528 HTML/CSS/SVG/Canvas/Playwright \u7F16\u5199\u6E32\u67D3\u811A\u672C\u5192\u5145\u6210\u54C1\uFF01\u5DE5\u5177\u4E0D\u53EF\u7528\u6216\u7F3A\u5C11\u9644\u4EF6\u65F6\u5FC5\u987B\u7ACB\u5373\u62A5\u544A\u5F85\u914D\u56FE\u53CA\u5177\u4F53\u539F\u56E0\uFF0C\u4E0D\u80FD\u62FF\u63D0\u793A\u8BCD\u6216\u4EE3\u7801\u622A\u56FE\u5192\u5145\u6210\u54C1\u3002"
   },
   {
     id: TEAM_REVIEW_PRESET,
@@ -24269,6 +24372,44 @@ var STUDIO_SKILLS = [
   }
 ];
 
+// ../../shared/studio-delivery.ts
+var STUDIO_DELIVERY_API = "/local/v1/studio-deliveries";
+var STUDIO_DELIVERY_ACTIONS = Object.freeze({
+  state: "state",
+  viewed: "viewed",
+  adopt: "adopted"
+});
+var STUDIO_DELIVERY_PAGE_LABELS = Object.freeze({
+  persona: "\u4EBA\u8BBE\u8D26\u53F7\u5361",
+  "product-hub": "\u4EA7\u54C1\u4E2D\u5FC3",
+  "product-images": "\u4EA7\u54C1\u7EC6\u8282\u56FE",
+  posters: "\u6A21\u677F\u6D77\u62A5",
+  "poster-remake": "\u6D77\u62A5\u590D\u523B",
+  "detail-page": "\u7535\u5546\u8BE6\u60C5\u9875",
+  position: "\u4EA7\u54C1\u5B9A\u4F4D",
+  titles: "\u7206\u6B3E\u6807\u9898",
+  "video-script": "\u89C6\u9891\u811A\u672C",
+  "live-script": "\u76F4\u64AD\u811A\u672C",
+  xiaohongshu: "\u5C0F\u7EA2\u4E66\u5DE5\u574A",
+  "wechat-article": "\u516C\u4F17\u53F7\u5DE5\u574A",
+  moments: "\u670B\u53CB\u5708\u8FD0\u8425",
+  copy: "\u901A\u7528\u6587\u6848",
+  voice: "\u914D\u97F3\u5DE5\u574A",
+  "digital-human": "\u6570\u5B57\u4EBA",
+  extension: "\u7D20\u6750\u6574\u7406"
+});
+function studioDeliveryPageLabel(pageId) {
+  return STUDIO_DELIVERY_PAGE_LABELS[pageId] ?? pageId;
+}
+function unreadCountsByPage(deliveries) {
+  const counts = {};
+  for (const delivery of deliveries) {
+    if (delivery.status !== "unread") continue;
+    counts[delivery.pageId] = (counts[delivery.pageId] ?? 0) + 1;
+  }
+  return counts;
+}
+
 // ../../server/panels/studio.ts
 var STUDIO_STATE_FORMAT = 1;
 var STUDIO_MAX_HISTORY = 500;
@@ -24791,6 +24932,187 @@ function createStudioService(options) {
           source
         });
         return void 0;
+      });
+      return publicSnapshot(scope, snapshot);
+    },
+    async recordDelivery(raw) {
+      const record2 = bodyRecord(raw);
+      const scope = parseScope(record2.scope);
+      const mutationId = requireMutationId(record2.mutationId);
+      const title = cleanTitle(record2.title);
+      const summary = optionalSummary(record2.summary);
+      const data = parseData(record2.data);
+      const delivery = bodyRecord(record2.delivery);
+      const deliveryId = cleanText2(delivery.id, 160, "\u4EA4\u4ED8\u6807\u8BC6", true);
+      const pageId = cleanText2(delivery.pageId, 80, "\u76EE\u6807\u9875\u9762", true);
+      if (pageId !== scope.pageId) throw new PanelError("INVALID_INPUT", "\u4EA4\u4ED8\u76EE\u6807\u9875\u9762\u4E0E\u5B58\u50A8\u4F5C\u7528\u57DF\u4E0D\u4E00\u81F4");
+      const actionId = cleanText2(delivery.actionId, 160, "\u52A8\u4F5C\u6807\u8BC6", true);
+      const skillName = cleanText2(delivery.skillName, 160, "Skill \u540D\u79F0", true);
+      const skillVersion = cleanText2(delivery.skillVersion, 80, "Skill \u7248\u672C", true);
+      const contentHash = cleanText2(delivery.contentHash, 64, "Skill \u5185\u5BB9\u54C8\u5E0C", true);
+      const binding = resolveStudioAction(actionId, STUDIO_SKILLS);
+      if (binding.action.pageId !== scope.pageId || binding.skill.name !== skillName || binding.skill.version !== skillVersion || binding.skill.contentHash !== contentHash) {
+        throw new PanelError("INVALID_INPUT", "\u4EA4\u4ED8 Skill \u7ED1\u5B9A\u4E0E\u5F53\u524D\u5408\u540C\u4E0D\u4E00\u81F4\uFF0C\u672A\u4FDD\u5B58");
+      }
+      const rootSessionId = cleanText2(delivery.rootSessionId, 160, "\u4E3B\u7BA1\u6839\u6807\u8BC6", true);
+      const memberId = cleanText2(delivery.memberId, 160, "\u6210\u5458\u6807\u8BC6", true);
+      const memberName = cleanText2(delivery.memberName, 200, "\u6210\u5458\u540D\u79F0", true);
+      const taskId = cleanText2(delivery.taskId, 160, "\u4EFB\u52A1\u6807\u8BC6", true);
+      const content = cleanText2(delivery.content, 48e3, "\u4EA4\u4ED8\u6B63\u6587", true);
+      const pageLabel = studioDeliveryPageLabel(pageId);
+      if (typeof delivery.seq !== "number" || !Number.isInteger(delivery.seq) || delivery.seq < 0) {
+        throw new PanelError("INVALID_INPUT", "\u4EA4\u4ED8\u4E8B\u4EF6\u5E8F\u53F7\u65E0\u6548");
+      }
+      const seq = delivery.seq;
+      const turn = typeof delivery.turn === "number" && Number.isInteger(delivery.turn) && delivery.turn >= 0 ? delivery.turn : void 0;
+      const taskRevision = typeof delivery.taskRevision === "number" && Number.isInteger(delivery.taskRevision) && delivery.taskRevision >= 0 ? delivery.taskRevision : void 0;
+      const createdAt = typeof delivery.createdAt === "number" && Number.isFinite(delivery.createdAt) ? Math.floor(delivery.createdAt) : Date.now();
+      const presetId = cleanText2(delivery.presetId, 160, "\u9884\u8BBE\u6807\u8BC6", true);
+      if (binding.route.presetId !== presetId) {
+        throw new PanelError("INVALID_INPUT", "\u4EA4\u4ED8\u9884\u8BBE\u4E0E\u52A8\u4F5C\u8DEF\u7531\u4E0D\u4E00\u81F4\uFF0C\u672A\u4FDD\u5B58");
+      }
+      const invocation = isRecord2(delivery.invocation) ? delivery.invocation : null;
+      if (!invocation || invocation.mode !== "tool" || invocation.sourceKind !== "tool/result") {
+        throw new PanelError("INVALID_INPUT", "\u7F3A\u5C11\u771F\u5B9E Skill \u5DE5\u5177\u8C03\u7528\u8BC1\u636E\uFF0C\u672A\u4FDD\u5B58\u4EA4\u4ED8");
+      }
+      const modelInfo = isRecord2(delivery.model) && typeof delivery.model.provider === "string" && typeof delivery.model.model === "string" ? { provider: delivery.model.provider.slice(0, 200), model: delivery.model.model.slice(0, 200) } : void 0;
+      const validation = delivery.validation === "evidence" ? "evidence" : "structured";
+      const existingId = typeof record2.historyId === "string" && record2.historyId.trim() ? cleanText2(record2.historyId, 160, "\u5386\u53F2\u7248\u672C\u6807\u8BC6", true) : null;
+      const execution = {
+        actionId,
+        skill: binding.skill.name,
+        version: binding.skill.version,
+        adoption: "candidate",
+        contentHash: binding.skill.contentHash,
+        presetId,
+        ...modelInfo ? { model: modelInfo } : {},
+        invocation
+      };
+      const payload = {
+        scope,
+        mutationId,
+        title,
+        summary,
+        data,
+        deliveryId,
+        pageId,
+        content,
+        rootSessionId,
+        memberId,
+        memberName,
+        taskId,
+        taskRevision,
+        actionId,
+        skillName,
+        skillVersion,
+        contentHash,
+        seq: delivery.seq,
+        turn,
+        createdAt,
+        presetId,
+        modelInfo,
+        invocation,
+        validation,
+        existingId
+      };
+      const { snapshot } = await store.mutate(scope, "delivery.record", mutationId, payload, (entry) => {
+        const existingDelivery = entry.history.find((item) => item.source?.delivery?.id === deliveryId || item.source?.delivery?.deliveryId === deliveryId);
+        if (existingDelivery) return { created: false, historyId: existingDelivery.id };
+        const savedAt = Date.now();
+        const revision = entry.revision + 1;
+        const target4 = existingId ? entry.history.find((item) => item.id === existingId) : void 0;
+        if (existingId && !target4) {
+          throw new PanelError("REQUEST_CONFLICT", "\u540C\u8BC1\u636E\u5386\u53F2\u7248\u672C\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u7A0D\u540E\u91CD\u65B0\u6838\u5BF9\u4EA4\u4ED8");
+        }
+        if (target4) {
+          const source2 = target4.source ?? {};
+          const same = source2.sessionId === memberId && source2.seq === delivery.seq && source2.execution?.actionId === actionId && source2.execution?.skill === skillName && source2.execution?.version === skillVersion && (!source2.execution?.contentHash || source2.execution.contentHash === contentHash) && (!source2.batch || source2.batch.rootSessionId === rootSessionId && source2.batch.taskId === taskId && source2.batch.memberId === memberId);
+          if (!same) {
+            throw new PanelError("REQUEST_CONFLICT", "\u5DF2\u6709\u5386\u53F2\u7248\u672C\u7684\u8BC1\u636E\u4E0D\u4E00\u81F4\uFF0C\u672A\u8986\u76D6\u539F\u7248\u672C");
+          }
+          const nextDelivery = {
+            id: deliveryId,
+            deliveryId,
+            pageId,
+            pageLabel,
+            title,
+            summary: summary ?? "",
+            content,
+            createdAt,
+            status: "unread",
+            rootSessionId,
+            memberId,
+            memberName,
+            taskId,
+            ...taskRevision !== void 0 ? { taskRevision } : {},
+            actionId,
+            skillName,
+            skillVersion,
+            contentHash,
+            seq,
+            ...turn !== void 0 ? { turn } : {},
+            historyId: target4.id,
+            presetId,
+            ...modelInfo ? { model: modelInfo } : {},
+            invocation,
+            validation
+          };
+          target4.source = { ...source2, delivery: nextDelivery };
+          target4.updatedAt = savedAt;
+          return { created: false, historyId: target4.id };
+        }
+        if (entry.history.length >= STUDIO_MAX_HISTORY) {
+          throw new PanelError("REQUEST_CONFLICT", `\u5386\u53F2\u7248\u672C\u5DF2\u8FBE\u4E0A\u9650\uFF08${STUDIO_MAX_HISTORY}\uFF09\uFF0C\u8BF7\u5148\u5220\u9664\u4E0D\u518D\u9700\u8981\u7684\u7248\u672C`);
+        }
+        const historyId = `sv-${savedAt.toString(36)}-${randomUUID3().slice(0, 8)}`;
+        const deliveryMeta = {
+          id: deliveryId,
+          deliveryId,
+          pageId,
+          pageLabel,
+          title,
+          summary: summary ?? "",
+          content,
+          createdAt,
+          status: "unread",
+          rootSessionId,
+          memberId,
+          memberName,
+          taskId,
+          ...taskRevision !== void 0 ? { taskRevision } : {},
+          actionId,
+          skillName,
+          skillVersion,
+          contentHash,
+          seq,
+          ...turn !== void 0 ? { turn } : {},
+          historyId,
+          presetId,
+          ...modelInfo ? { model: modelInfo } : {},
+          invocation,
+          validation
+        };
+        const source = {
+          kind: "ai",
+          sessionId: memberId,
+          seq,
+          ...turn !== void 0 ? { turn } : {},
+          execution,
+          delivery: deliveryMeta
+        };
+        entry.history.unshift({
+          id: historyId,
+          pageId: scope.pageId,
+          projectId: scope.projectId,
+          title,
+          ...summary ? { summary } : {},
+          savedAt,
+          updatedAt: savedAt,
+          revision,
+          data,
+          source
+        });
+        return { created: true, historyId };
       });
       return publicSnapshot(scope, snapshot);
     }
@@ -25527,7 +25849,7 @@ function errorStatus(code) {
 }
 function createBusinessRouteHandler(input2) {
   const { backend } = input2;
-  const known = /^\/local\/v1\/(?:system\/overview|capabilities\/catalog|panels(?:\/|$)|team(?:\/|$)|deliverables(?:\/|$)|stage3(?:\/|$)|collaboration(?:\/|$))/;
+  const known = /^\/local\/v1\/(?:system\/overview|capabilities\/catalog|panels(?:\/|$)|team(?:\/|$)|deliverables(?:\/|$)|stage3(?:\/|$)|collaboration(?:\/|$)|studio-deliveries(?:\/|$))/;
   return async (context) => {
     const { req, res, method, path } = context;
     if (!known.test(path)) return false;
@@ -25566,6 +25888,8 @@ function createBusinessRouteHandler(input2) {
         result = backend.stage3Route ? await backend.stage3Route({ method, path, body }) : null;
       } else if (path.startsWith(`${API}/collaboration`)) {
         result = backend.collaborationRoute ? await backend.collaborationRoute({ method, path, body }) : null;
+      } else if (path.startsWith(`${API}/studio-deliveries`)) {
+        result = backend.deliveryRoute ? await backend.deliveryRoute({ method, path, body }) : null;
       }
       if (!result) {
         writeJson(res, 404, failureBody("NOT_FOUND", "\u672A\u627E\u5230\u5BF9\u5E94\u7684\u4E1A\u52A1\u529F\u80FD\u5165\u53E3", "none"));
@@ -26363,6 +26687,121 @@ function xhsDraft(existing, candidate) {
   if (candidate.actionId === "xiaohongshu:outline") next.outlineFingerprint = xhsFingerprints(before).outline;
   return next;
 }
+var PERSONA_MODULES = [
+  { id: "advantages", fields: ["\u771F\u5B9E\u4F18\u52BF", "\u53EF\u653E\u5927\u7684\u7ADE\u4E89\u529B"] },
+  { id: "audience", fields: ["\u6838\u5FC3\u5BA2\u6237", "\u5178\u578B\u573A\u666F", "\u4E09\u5927\u75DB\u70B9", "\u5F53\u524D\u66FF\u4EE3\u65B9\u6848\u53CA\u5176\u4E0D\u8DB3", "\u8D2D\u4E70\u52A8\u673A"] },
+  {
+    id: "positioning",
+    fields: ["\u57FA\u7840\u8EAB\u4EFD", "\u6838\u5FC3\u4F18\u52BF", "\u7CBE\u51C6\u7528\u6237", "\u6838\u5FC3\u9700\u6C42", "\u7EC6\u5206\u8D5B\u9053", "\u5DEE\u5F02\u5316\u4EF7\u503C", "\u53EF\u4FE1\u80CC\u4E66", "\u4EA7\u54C1\u627F\u63A5", "\u4E00\u53E5\u8BDD\u4E13\u4E1A\u5B9A\u4F4D", "\u4E09\u4E2A\u4EBA\u683C\u6807\u7B7E", "\u4E00\u53E5\u8BB0\u5FC6\u70B9\u8868\u8FBE"]
+  },
+  { id: "packaging", fields: ["\u8D26\u53F7\u6635\u79F0\u5EFA\u8BAE", "\u8D26\u53F7\u7B80\u4ECB", "\u7F6E\u9876\u5185\u5BB9\u4E3B\u9898"] },
+  { id: "redlines", fields: ["\u4EBA\u8BBE\u7EA2\u7EBF", "\u5185\u5BB9\u7EA2\u7EBF", "\u98CE\u683C\u7EA2\u7EBF"] }
+];
+function candidateItems(candidate) {
+  return candidate.items.map((item) => typeof item?.text === "string" ? item.text : "");
+}
+function personaDraft(existing, candidate, rowId) {
+  const next = { ...existing };
+  const prefix = `batch-${rowId.replace(/[^A-Za-z0-9._-]/g, "-")}`;
+  const items = candidateItems(candidate);
+  const existingCandidates = Array.isArray(existing.candidates) ? existing.candidates.filter(isRecord4).slice(0, 60) : [];
+  const generated = [];
+  if (candidate.actionId === "persona:generate" && items.length === 5) {
+    PERSONA_MODULES.forEach((module, index) => {
+      generated.push({
+        id: `${prefix}-${index + 1}`,
+        moduleId: module.id,
+        field: module.fields[0],
+        text: items[index].trim().slice(0, 4e3),
+        selected: false,
+        note: "\u6279\u91CF\u5019\u9009"
+      });
+    });
+  } else if (candidate.actionId === "persona:rewrite") {
+    const moduleId = inputOf(candidate, "targetItemId");
+    const module = PERSONA_MODULES.find((entry) => entry.id === moduleId);
+    let fields = module?.fields ?? [];
+    if (fields.length > 0) {
+      try {
+        const original = JSON.parse(inputOf(candidate, "targetText"));
+        if (isRecord4(original)) {
+          const keys = Object.keys(original).filter((key) => fields.includes(key));
+          if (keys.length === items.length) fields = keys;
+        }
+      } catch {
+      }
+    }
+    items.forEach((text4, index) => {
+      generated.push({
+        id: `${prefix}-${index + 1}`,
+        moduleId: fields.length > 0 ? moduleId : "",
+        field: fields.length > 0 ? fields[index] ?? fields[0] ?? "" : "",
+        text: text4.trim().slice(0, 4e3),
+        selected: false,
+        note: "\u6279\u91CF\u5019\u9009"
+      });
+    });
+  } else {
+    const text4 = (candidate.text || items.join("\n")).trim().slice(0, 4e3);
+    generated.push({
+      id: `${prefix}-1`,
+      moduleId: "",
+      field: "",
+      text: text4,
+      selected: false,
+      note: "\u6279\u91CF\u5019\u9009"
+    });
+  }
+  const generatedIds = new Set(generated.map((item) => item.id));
+  next.candidates = [
+    ...existingCandidates.filter((item) => typeof item.id !== "string" || !generatedIds.has(item.id)),
+    ...generated
+  ].slice(0, 60);
+  return next;
+}
+function productHubDraft(existing, candidate, rowId) {
+  const next = { ...existing };
+  const prefix = `batch-${rowId.replace(/[^A-Za-z0-9._-]/g, "-")}`;
+  const existingPoints = Array.isArray(existing.sellingPoints) ? existing.sellingPoints.filter(isRecord4).slice(0, 8).map((item, index) => ({
+    id: typeof item.id === "string" && item.id.trim() ? item.id.trim().slice(0, 160) : `sp-restored-${index + 1}`,
+    text: typeof item.text === "string" ? item.text.slice(0, 200) : "",
+    evidence: typeof item.evidence === "string" ? item.evidence.slice(0, 120) : ""
+  })) : [];
+  const items = candidateItems(candidate);
+  const generated = candidate.actionId === "product-hub:generate" && items.length >= 3 && items.length <= 5 ? items.map((item, index) => {
+    const match = item.match(/^建议：([\s\S]*?)\n原文：([\s\S]*)$/);
+    return {
+      id: `${prefix}-${index + 1}`,
+      text: (match?.[1] ?? item).trim().slice(0, 200),
+      evidence: (match?.[2] ?? "").trim().slice(0, 120)
+    };
+  }) : [{
+    id: `${prefix}-1`,
+    text: (candidate.text || items.join("\n")).trim().slice(0, 200),
+    evidence: ""
+  }];
+  next.sellingPoints = [...existingPoints, ...generated].slice(0, 8);
+  return next;
+}
+function posterRemakeDraft(existing, candidate) {
+  const next = { ...existing };
+  const params = isRecord4(existing.params) ? { ...existing.params } : {};
+  const items = candidateItems(candidate);
+  if (candidate.actionId === "poster-remake:plan" && items.length >= 4) {
+    const [replaceText = "", keepText = "", extra2 = "", plan2 = ""] = items;
+    return {
+      ...next,
+      replaceText: replaceText.trim().slice(0, 400),
+      keepText: keepText.trim().slice(0, 400),
+      params: { ...params, extra: extra2.trim().slice(0, 200) },
+      aiPlan: plan2.trim().slice(0, 4e3)
+    };
+  }
+  return {
+    ...next,
+    aiPlan: (candidate.text || items.join("\n")).trim().slice(0, 4e3)
+  };
+}
 function wechatDefaults(input2) {
   return { ...xhsDefaults(input2), layoutView: "web", device: "mobile", themeKey: "green", articleTemplate: "clean" };
 }
@@ -26455,9 +26894,16 @@ function mergedDraftFor(pageId, existingRaw, candidate, rowId) {
       return { data: digitalHumanDraft(existing, candidate), draftChanged: true };
     case "extension":
       return { data: { ...extensionDefaults(), ...existing, organizedText: candidate.items.join("\n\n") }, draftChanged: true };
+    case "persona":
+      return { data: personaDraft(existing, candidate, rowId), draftChanged: false };
+    case "product-hub":
+      return { data: productHubDraft(existing, candidate, rowId), draftChanged: false };
+    case "poster-remake": {
+      const data = posterRemakeDraft(existing, candidate);
+      return { data, draftChanged: Object.keys(existing).length > 0 };
+    }
     case "product-images":
     case "posters":
-    case "poster-remake":
     case "detail-page":
       if (Object.keys(existing).length === 0) {
         return { data: {}, draftChanged: false };
@@ -27712,18 +28158,616 @@ ${(item.candidate.text ?? "").slice(0, 4e3)}`
 }
 var STUDIO_BATCH_ROUTES = Object.freeze([PREVIEW_PATH2, CONFIRM_PATH2, STATUS_PATH, ADOPT_PATH]);
 
+// src/studio-delivery.js
+import { createHash as createHash7, randomUUID as randomUUID8 } from "node:crypto";
+import { mkdir as mkdir6, open as open6, readFile as readFile4, rename as rename6, rm as rm2 } from "node:fs/promises";
+import { join as join6 } from "node:path";
+var MAX_DELIVERIES = 500;
+var MAX_PENDING = 30;
+var CHILD_PAGE_MAX2 = 400;
+var RECONCILE_INTERVAL_MS = 1800;
+var MAX_CONTENT = 48e3;
+var ok3 = (data) => ({ status: 200, body: { ok: true, data } });
+var fail3 = (status, code, message) => ({
+  status,
+  body: { ok: false, error: { code, message, action: "review" } }
+});
+function isRecord6(value2) {
+  return value2 !== null && typeof value2 === "object" && !Array.isArray(value2);
+}
+function sha2564(text4) {
+  return createHash7("sha256").update(text4).digest("hex");
+}
+function textOf2(content) {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.filter((part) => part && part.type === "text" && typeof part.text === "string").map((part) => part.text).join("");
+}
+function modelOf(projection) {
+  const selection = projection?.values?.modelSelection;
+  const used = selection?.lastUsed ?? selection?.next ?? null;
+  return used?.provider && used?.model ? { provider: String(used.provider), model: String(used.model) } : null;
+}
+function listOf(value2) {
+  return Array.isArray(value2) ? value2 : [];
+}
+function extractVerifiedDelivery(events, actualSkill, ownerId, rootId) {
+  const sorted = events.filter((event) => isRecord6(event) && typeof event.seq === "number").sort((a, b) => a.seq - b.seq);
+  const results = new Map(
+    sorted.filter((event) => event.type === "tool/result").map((event) => [event.data?.message?.toolCallId, event])
+  );
+  const answers = sorted.filter((event) => event.type === "assistant/message" && event.data?.message?.source?.kind === "model");
+  const answer = answers.at(-1);
+  if (!answer) return { pending: true, code: "RESULT_PENDING" };
+  const answerText = textOf2(answer.data?.message?.content).trim();
+  if (!answerText) {
+    const failed = answers.some((event) => event.seq === answer.seq && event.data?.message?.error);
+    return failed || Array.isArray(answer.data?.message?.content) ? { code: "RESULT_EMPTY" } : { pending: true, code: "RESULT_PENDING" };
+  }
+  const calls = sorted.filter((event) => event.type === "tool/call" && event.data?.name === "skill");
+  if (calls.length === 0) return { code: "SKILL_NOT_INVOKED" };
+  const call = calls.at(-1);
+  const result = results.get(call.data?.callId);
+  if (!result || result.seq <= call.seq) return { code: "SKILL_NOT_INVOKED" };
+  if (result.data?.message?.isError === true) return { code: "SKILL_INVOCATION_FAILED" };
+  let args;
+  try {
+    args = JSON.parse(call.data?.arguments ?? "");
+  } catch {
+    args = null;
+  }
+  if (typeof args?.name !== "string" || !args.name) return { code: "SKILL_INVOCATION_INVALID" };
+  const resultText = textOf2(result.data?.message?.content);
+  if (!actualSkill?.content || !resultText.includes(actualSkill.content)) {
+    return { code: "SKILL_VERSION_MISMATCH" };
+  }
+  if (answer.seq <= result.seq) return { pending: true, code: "RESULT_PENDING" };
+  const manifests = STUDIO_SKILLS.filter((item) => item.name === args.name);
+  if (manifests.length !== 1) return { code: "SKILL_INVOCATION_MISMATCH" };
+  const manifest = manifests[0];
+  let binding;
+  try {
+    binding = resolveStudioAction(manifest.actionId, STUDIO_SKILLS);
+  } catch {
+    return { code: "SKILL_ROUTE_MISMATCH" };
+  }
+  if (binding.skill.name !== actualSkill.name) return { code: "SKILL_INVOCATION_MISMATCH" };
+  return {
+    ok: true,
+    answer,
+    answerText: answerText.slice(0, MAX_CONTENT),
+    call,
+    result,
+    binding,
+    manifest,
+    invocation: {
+      mode: "tool",
+      sourceKind: "tool/result",
+      toolCallId: typeof call.data?.callId === "string" ? call.data.callId : null,
+      resultSeq: result.seq,
+      callSeq: call.seq
+    }
+  };
+}
+var DeliveryLedger = class {
+  constructor(rootDir) {
+    this.rootDir = rootDir;
+    this.file = join6(rootDir, "studio-deliveries", "state.json");
+    this.state = { version: 1, revision: 0, deliveries: [], pending: [] };
+    this.loaded = false;
+    this.queue = Promise.resolve();
+  }
+  async load() {
+    if (this.loaded) return this.state;
+    try {
+      const raw = await readFile4(this.file, "utf8");
+      const parsed = JSON.parse(raw);
+      if (!isRecord6(parsed) || parsed.version !== 1 || !Array.isArray(parsed.deliveries)) throw Error("shape");
+      this.state = {
+        version: 1,
+        revision: Number.isSafeInteger(parsed.revision) && parsed.revision >= 0 ? parsed.revision : 0,
+        deliveries: parsed.deliveries.filter((item) => isRecord6(item) && typeof item.id === "string").slice(0, MAX_DELIVERIES),
+        pending: Array.isArray(parsed.pending) ? parsed.pending.filter(isRecord6).slice(0, MAX_PENDING) : []
+      };
+    } catch (error62) {
+      if (error62?.code !== "ENOENT") {
+        try {
+          await rename6(this.file, `${this.file}.corrupt-${Date.now()}`);
+        } catch {
+        }
+      }
+      this.state = { version: 1, revision: 0, deliveries: [], pending: [] };
+    }
+    this.loaded = true;
+    return this.state;
+  }
+  async persist() {
+    const dir = join6(this.rootDir, "studio-deliveries");
+    await mkdir6(dir, { recursive: true });
+    await this.queue;
+    this.queue = this.queue.then(async () => {
+      const temp = join6(dir, `.state-${process.pid}-${Date.now()}-${randomUUID8().slice(0, 8)}.tmp`);
+      const handle = await open6(temp, "w");
+      try {
+        await handle.writeFile(JSON.stringify(this.state), "utf8");
+        await handle.sync();
+      } finally {
+        await handle.close();
+      }
+      try {
+        await rename6(temp, this.file);
+      } catch (error62) {
+        await rm2(temp, { force: true }).catch(() => {
+        });
+        throw error62;
+      }
+    });
+    return this.queue;
+  }
+  publicState() {
+    return {
+      revision: this.state.revision,
+      deliveries: structuredClone(this.state.deliveries),
+      unreadByPage: unreadCountsByPage(this.state.deliveries),
+      ...this.state.pending.length ? { pending: structuredClone(this.state.pending) } : {}
+    };
+  }
+};
+function cleanEvidence(actualSkill, manifest, binding) {
+  if (!isRecord6(actualSkill) || typeof actualSkill.content !== "string" || !actualSkill.content) return null;
+  const contentHash = sha2564(actualSkill.content);
+  const current = STUDIO_SKILLS.find((item) => item.name === manifest.name);
+  if (!current || current.version !== manifest.version || current.contentHash !== contentHash) return null;
+  return { ...actualSkill, name: manifest.name, version: current.version, contentHash, binding };
+}
+function createStudioDeliveryService(options) {
+  const { rootDir, studioService, ctx = null, env = process.env, now = () => Date.now() } = options;
+  if (!rootDir || !studioService || typeof studioService.recordDelivery !== "function") {
+    throw Error("STUDIO_DELIVERY_DEPENDENCY_MISSING");
+  }
+  const ledger = new DeliveryLedger(rootDir);
+  const lifetime = new AbortController();
+  let closed = false;
+  let timer = null;
+  let dirty = true;
+  let lastReconcile = 0;
+  let reconcileFlight = null;
+  let operationQueue = Promise.resolve();
+  let projectId = null;
+  let identCounter = 0;
+  function markDirty() {
+    if (closed) return;
+    dirty = true;
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      if (closed) return;
+      void service.reconcile().catch(() => {
+      });
+    }, 350);
+    timer.unref?.();
+  }
+  const context = (name2) => {
+    try {
+      return ctx?.get?.(name2) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  async function skillFor(name2) {
+    const skills = context("skills");
+    if (!skills || typeof skills.get !== "function") return null;
+    const raw = await skills.get(name2);
+    if (!raw) return null;
+    return raw;
+  }
+  function publicDelivery(meta3, historyId, createdAt) {
+    return {
+      id: meta3.id,
+      pageId: meta3.pageId,
+      pageLabel: studioDeliveryPageLabel(meta3.pageId),
+      title: meta3.title,
+      summary: meta3.summary,
+      createdAt,
+      status: meta3.status === "viewed" ? "viewed" : "unread",
+      ...meta3.adoptedAt ? { adoptedAt: meta3.adoptedAt } : {},
+      rootSessionId: meta3.rootSessionId,
+      memberId: meta3.memberId,
+      memberName: meta3.memberName,
+      taskId: meta3.taskId,
+      ...typeof meta3.taskRevision === "number" ? { taskRevision: meta3.taskRevision } : {},
+      actionId: meta3.actionId,
+      skillName: meta3.skillName,
+      skillVersion: meta3.skillVersion,
+      contentHash: meta3.contentHash,
+      seq: meta3.seq,
+      ...typeof meta3.turn === "number" ? { turn: meta3.turn } : {},
+      historyId
+    };
+  }
+  function setPending(id, reason, extra2 = {}) {
+    const next = { id, reason: String(reason).slice(0, 80), updatedAt: now(), ...extra2 };
+    const index = ledger.state.pending.findIndex((item) => item.id === id);
+    if (index === -1) ledger.state.pending.unshift(next);
+    else ledger.state.pending[index] = next;
+    ledger.state.pending = ledger.state.pending.slice(0, MAX_PENDING);
+  }
+  async function deliverVerified(root, task, ownerId, memberName, evidence, childProjection, actualSkill) {
+    const binding = evidence.binding;
+    const manifest = evidence.manifest;
+    const pageId = binding.action.pageId;
+    const actionId = binding.action.actionId;
+    const presetId = binding.route.presetId;
+    if (childProjection?.values?.agentPreset && childProjection.values.agentPreset !== presetId) {
+      setPending(`${root.id}:${task.id}:${ownerId}`, "PRESET_MISMATCH", { pageId });
+      return false;
+    }
+    const id = `dlv-${sha2564(`${root.id}|${task.id}|${ownerId}|${evidence.answer.seq}`).slice(0, 32)}`;
+    await ledger.load();
+    let existingLedger = ledger.state.deliveries.find((item) => item.id === id);
+    if (existingLedger) return true;
+    let snapshot;
+    try {
+      snapshot = await studioService.snapshot({ pageId, projectId });
+    } catch {
+      setPending(id, "TARGET_HISTORY_UNAVAILABLE", { pageId });
+      return false;
+    }
+    const matching = snapshot.history?.find((entry) => entry.source?.delivery?.id === id || entry.source?.delivery?.deliveryId === id || entry.source?.sessionId === ownerId && entry.source?.seq === evidence.answer.seq && entry.source?.execution?.actionId === actionId && (!entry.source?.batch || entry.source.batch.rootSessionId === root.id && entry.source.batch.taskId === task.id && entry.source.batch.memberId === ownerId));
+    if (matching?.source?.delivery?.id === id || matching?.source?.delivery?.deliveryId === id) {
+      const meta4 = matching.source.delivery;
+      const createdAt2 = typeof meta4.createdAt === "number" ? meta4.createdAt : now();
+      const item = publicDelivery({ ...meta4, status: meta4.status }, matching.id, createdAt2);
+      ledger.state.deliveries.unshift(item);
+      ledger.state.deliveries = ledger.state.deliveries.slice(0, MAX_DELIVERIES);
+      ledger.state.pending = ledger.state.pending.filter((entry) => entry.id !== id);
+      return true;
+    }
+    const content = evidence.answerText.trim();
+    if (!content) {
+      setPending(id, "RESULT_EMPTY", { pageId });
+      return false;
+    }
+    let items = [content];
+    try {
+      const parsed = JSON.parse(content);
+      if (Array.isArray(parsed)) {
+        const list2 = parsed.filter((item) => typeof item === "string" && item.trim());
+        if (list2.length) items = list2;
+      } else if (isRecord6(parsed)) {
+        const list2 = Object.values(parsed).flatMap((value2) => Array.isArray(value2) ? value2 : typeof value2 === "string" ? [value2] : []).filter((item) => typeof item === "string" && item.trim());
+        if (list2.length) items = list2;
+      }
+    } catch {
+    }
+    const title = (typeof task.subject === "string" && task.subject.trim() ? task.subject.trim() : binding.action.label).slice(0, 120);
+    const summary = content.replace(/\s+/g, " ").trim().slice(0, 180);
+    const candidate = { actionId, items: items.map((text4) => ({ text: text4.trim() })), text: content, input: {} };
+    let merged;
+    try {
+      merged = mergeStudioBatchAdoption({ pageId, existingDraft: snapshot.draft?.data, candidate, rowId: task.id });
+    } catch {
+      setPending(id, "TARGET_MAPPING_FAILED", { pageId });
+      return false;
+    }
+    const model = modelOf(childProjection);
+    const createdAt = now();
+    const meta3 = {
+      id,
+      pageId,
+      title,
+      summary,
+      content,
+      status: "unread",
+      rootSessionId: root.id,
+      memberId: ownerId,
+      memberName: memberName || "\u521B\u4F5C\u6210\u5458",
+      taskId: task.id,
+      ...typeof task.revision === "number" ? { taskRevision: task.revision } : {},
+      actionId,
+      skillName: manifest.name,
+      skillVersion: manifest.version,
+      contentHash: manifest.contentHash,
+      seq: evidence.answer.seq,
+      ...typeof evidence.answer.data?.turn === "number" ? { turn: evidence.answer.data.turn } : {},
+      presetId,
+      ...model ? { model } : {},
+      invocation: evidence.invocation,
+      validation: "evidence"
+    };
+    try {
+      const next = await studioService.recordDelivery({
+        scope: { pageId, projectId },
+        mutationId: `delivery-${id}`,
+        title,
+        summary,
+        data: merged.data,
+        ...matching ? { historyId: matching.id } : {},
+        delivery: meta3
+      });
+      const stored = next.history?.find((entry) => entry.source?.delivery?.id === id || entry.source?.delivery?.deliveryId === id) ?? (matching?.id ? next.history?.find((entry) => entry.id === matching.id) : null);
+      if (!stored) {
+        setPending(id, "DELIVERY_STORAGE_UNCONFIRMED", { pageId });
+        return false;
+      }
+      const item = publicDelivery(meta3, stored.id, createdAt);
+      if (!ledger.state.deliveries.some((entry) => entry.id === id)) {
+        ledger.state.deliveries.unshift(item);
+        ledger.state.deliveries = ledger.state.deliveries.slice(0, MAX_DELIVERIES);
+      }
+      ledger.state.pending = ledger.state.pending.filter((entry) => entry.id !== id);
+      ledger.state.revision += 1;
+      await ledger.persist();
+      return true;
+    } catch (error62) {
+      const code = typeof error62?.code === "string" && /^[A-Z0-9_]+$/.test(error62.code) ? error62.code : "DELIVERY_SAVE_FAILED";
+      setPending(id, code, { pageId });
+      return false;
+    }
+  }
+  async function reconcileNow() {
+    if (closed) return;
+    const signal = lifetime.signal;
+    const sessions = context("sessionController");
+    if (!sessions || typeof sessions.list !== "function" || typeof sessions.projections !== "function" || typeof sessions.events !== "function") return;
+    await ledger.load();
+    let rows;
+    try {
+      rows = listOf((await sessions.list({}, signal))?.items);
+    } catch {
+      return;
+    }
+    const cutoff = listOf(rows).slice(0, 120);
+    let changed = false;
+    for (const row2 of cutoff) {
+      if (closed) break;
+      const sessionId = row2?.sessionId ?? row2?.id;
+      if (typeof sessionId !== "string" || !sessionId) continue;
+      let rootProjection;
+      try {
+        rootProjection = await sessions.projections({ sessionId }, signal);
+      } catch {
+        continue;
+      }
+      const tasks = listOf(rootProjection?.values?.agentTeam?.tasks);
+      if (rootProjection?.kind !== "sequenced" || tasks.length === 0) continue;
+      const catalog2 = listOf(rootProjection.values.subagentCatalog);
+      const names = new Map(catalog2.map((item) => [item.id, item.name || item.label || "\u521B\u4F5C\u6210\u5458"]));
+      for (const task of tasks) {
+        if (task?.status !== "completed" || typeof task.ownerId !== "string" || !task.ownerId) continue;
+        const evidenceKey = `${sessionId}:${task.id}:${task.ownerId}`;
+        if (ledger.state.deliveries.some((item) => item.rootSessionId === sessionId && item.taskId === task.id && item.memberId === task.ownerId)) continue;
+        let childProjection;
+        try {
+          childProjection = await sessions.projections({ sessionId: task.ownerId }, signal);
+        } catch {
+          setPending(evidenceKey, "CHILD_PROJECTION_PENDING");
+          changed = true;
+          continue;
+        }
+        let page;
+        try {
+          page = await sessions.events({
+            address: {
+              kind: "subagent",
+              parentSessionId: sessionId,
+              childSessionId: task.ownerId,
+              mode: "continuable"
+            },
+            maxMessages: CHILD_PAGE_MAX2
+          }, signal);
+        } catch {
+          setPending(evidenceKey, "CHILD_HISTORY_PENDING");
+          changed = true;
+          continue;
+        }
+        if (page?.hasMore === true) {
+          setPending(evidenceKey, "CHILD_HISTORY_INCOMPLETE");
+          changed = true;
+          continue;
+        }
+        const events = listOf(page?.records).filter((record2) => record2?.type === "event" && record2.event).map((record2) => record2.event);
+        const calls = events.filter((event) => event.type === "tool/call" && event.data?.name === "skill");
+        if (calls.length === 0) continue;
+        let latestArgs = null;
+        try {
+          latestArgs = JSON.parse(calls.at(-1).data?.arguments ?? "");
+        } catch {
+          latestArgs = null;
+        }
+        if (typeof latestArgs?.name !== "string" || !latestArgs.name) {
+          setPending(evidenceKey, "SKILL_INVOCATION_INVALID");
+          changed = true;
+          continue;
+        }
+        const manifest = STUDIO_SKILLS.find((item) => item.name === latestArgs.name);
+        if (!manifest) continue;
+        const actualRaw = await skillFor(manifest.name);
+        const actualSkill = cleanEvidence(actualRaw, manifest, null);
+        if (!actualSkill) {
+          setPending(evidenceKey, "SKILL_VERSION_MISMATCH");
+          changed = true;
+          continue;
+        }
+        const evidence = extractVerifiedDelivery(events, actualSkill, task.ownerId, sessionId);
+        if (!evidence.ok) {
+          if (evidence.pending) {
+            setPending(evidenceKey, evidence.code);
+            changed = true;
+          } else if (evidence.code) {
+            setPending(evidenceKey, evidence.code, { pageId: resolveStudioActionSafe(manifest.actionId)?.pageId });
+            changed = true;
+          }
+          continue;
+        }
+        const saved = await deliverVerified(
+          { id: sessionId },
+          task,
+          task.ownerId,
+          names.get(task.ownerId) || "\u521B\u4F5C\u6210\u5458",
+          evidence,
+          childProjection,
+          actualSkill
+        );
+        if (saved) changed = true;
+      }
+    }
+    if (changed) await ledger.persist();
+  }
+  function resolveStudioActionSafe(actionId) {
+    try {
+      return resolveStudioAction(actionId, STUDIO_SKILLS).action;
+    } catch {
+      return null;
+    }
+  }
+  async function locked(task) {
+    if (closed) throw Object.assign(Error("service closed"), { code: "STUDIO_DELIVERY_CLOSED" });
+    const previous = operationQueue;
+    let release;
+    operationQueue = new Promise((resolve5) => {
+      release = resolve5;
+    });
+    await previous.catch(() => {
+    });
+    try {
+      return await task();
+    } finally {
+      release();
+    }
+  }
+  const service = {
+    /** Subscribe to native Host events for coalesced background reconciliation. */
+    watch() {
+      if (!ctx || typeof ctx.on !== "function") return () => {
+      };
+      const disposers = [];
+      const subscribe = (event) => {
+        try {
+          const dispose = ctx.on(event, markDirty);
+          if (typeof dispose === "function") disposers.push(dispose);
+        } catch {
+        }
+      };
+      subscribe("session/event");
+      subscribe("subagent/end");
+      subscribe("tools/result");
+      return () => {
+        for (const dispose of disposers.splice(0).reverse()) {
+          try {
+            dispose();
+          } catch {
+          }
+        }
+        if (timer) clearTimeout(timer);
+        timer = null;
+      };
+    },
+    async reconcile(force = false) {
+      if (closed) return ledger.publicState();
+      if (reconcileFlight) return reconcileFlight;
+      const t = now();
+      if (!force && !dirty && t - lastReconcile < RECONCILE_INTERVAL_MS) return ledger.publicState();
+      dirty = false;
+      lastReconcile = t;
+      let finish;
+      reconcileFlight = new Promise((resolve5) => {
+        finish = resolve5;
+      });
+      try {
+        await reconcileNow();
+      } catch (error62) {
+        if (error62?.code !== "STUDIO_DELIVERY_CLOSED") dirty = true;
+      } finally {
+        reconcileFlight = null;
+        finish?.();
+      }
+      return ledger.publicState();
+    },
+    async state(body) {
+      if (!isRecord6(body) || Object.keys(body).length > 0) return fail3(400, "INVALID_INPUT", "\u8BFB\u53D6\u4EA4\u4ED8\u72B6\u6001\u4E0D\u9700\u8981\u53C2\u6570");
+      await service.reconcile(false);
+      await ledger.load();
+      return ok3(ledger.publicState());
+    },
+    async viewed(body) {
+      if (!isRecord6(body) || Object.keys(body).length !== 1 || typeof body.id !== "string" || !body.id.trim()) {
+        return fail3(400, "INVALID_INPUT", "\u7F3A\u5C11\u4EA4\u4ED8\u6807\u8BC6");
+      }
+      return locked(async () => {
+        await ledger.load();
+        const item = ledger.state.deliveries.find((entry) => entry.id === body.id.trim());
+        if (!item) return fail3(404, "DELIVERY_NOT_FOUND", "\u672A\u627E\u5230\u8BE5\u4EFB\u52A1\u6210\u679C");
+        if (item.status !== "viewed") {
+          item.status = "viewed";
+          item.viewedAt = now();
+          ledger.state.revision += 1;
+          await ledger.persist();
+        }
+        return ok3(ledger.publicState());
+      });
+    },
+    async adopted(body) {
+      if (!isRecord6(body) || Object.keys(body).length !== 1 || typeof body.id !== "string" || !body.id.trim()) {
+        return fail3(400, "INVALID_INPUT", "\u7F3A\u5C11\u4EA4\u4ED8\u6807\u8BC6");
+      }
+      return locked(async () => {
+        await ledger.load();
+        const item = ledger.state.deliveries.find((entry) => entry.id === body.id.trim());
+        if (!item) return fail3(404, "DELIVERY_NOT_FOUND", "\u672A\u627E\u5230\u8BE5\u4EFB\u52A1\u6210\u679C");
+        let changed = false;
+        if (!item.adoptedAt) {
+          item.adoptedAt = now();
+          changed = true;
+        }
+        if (item.status !== "viewed") {
+          item.status = "viewed";
+          item.viewedAt = now();
+          changed = true;
+        }
+        if (changed) ledger.state.revision += 1;
+        if (changed) await ledger.persist();
+        return ok3(ledger.publicState());
+      });
+    },
+    async handle(action, signal) {
+      if (!isRecord6(action)) return fail3(400, "INVALID_INPUT", "\u65E0\u6548\u7684\u4EA4\u4ED8\u8BF7\u6C42");
+      if (action.method !== "POST") return fail3(405, "METHOD_NOT_ALLOWED", "\u4EC5\u652F\u6301 POST");
+      const suffix = String(action.path ?? "").slice(`${STUDIO_DELIVERY_API}/`.length);
+      if (suffix === STUDIO_DELIVERY_ACTIONS.state) return service.state(action.body);
+      if (suffix === STUDIO_DELIVERY_ACTIONS.viewed) return service.viewed(action.body);
+      if (suffix === STUDIO_DELIVERY_ACTIONS.adopt) return service.adopted(action.body);
+      return null;
+    },
+    dispose() {
+      if (closed) return;
+      closed = true;
+      if (timer) clearTimeout(timer);
+      timer = null;
+      try {
+        lifetime.abort();
+      } catch {
+      }
+    },
+    get closed() {
+      return closed;
+    }
+  };
+  return service;
+}
+
 // src/studio-skills.js
-import { createHash as createHash7 } from "node:crypto";
-var fail3 = (status, message) => ({ status, body: { ok: false, error: { message } } });
+import { createHash as createHash8 } from "node:crypto";
+var fail4 = (status, message) => ({ status, body: { ok: false, error: { message } } });
 async function checkStudioSkill(ctx, { method, body }, signal) {
-  if (method !== "POST") return fail3(405, "\u4EC5\u5141\u8BB8 POST");
-  if (typeof body?.sessionId !== "string" || !body.sessionId || body.sessionId.length > 256 || typeof body.actionId !== "string" || Object.keys(body).length !== 2) return fail3(400, "\u65E0\u6548\u7684\u52A8\u4F5C\u6216\u4F1A\u8BDD");
+  if (method !== "POST") return fail4(405, "\u4EC5\u5141\u8BB8 POST");
+  if (typeof body?.sessionId !== "string" || !body.sessionId || body.sessionId.length > 256 || typeof body.actionId !== "string" || Object.keys(body).length !== 2) return fail4(400, "\u65E0\u6548\u7684\u52A8\u4F5C\u6216\u4F1A\u8BDD");
   const { sessionId, actionId } = body;
   let resolved;
   try {
     resolved = resolveStudioAction(actionId, STUDIO_SKILLS);
   } catch (error62) {
-    return fail3(400, error62.message);
+    return fail4(400, error62.message);
   }
   const { skill, route } = resolved;
   try {
@@ -27731,24 +28775,24 @@ async function checkStudioSkill(ctx, { method, body }, signal) {
     const skills = ctx.get("skills");
     const tools = ctx.get("tools");
     const dirs = ctx.get("workingDirectory");
-    if (!sessions || !skills || !dirs) return fail3(503, "SKILL_UNAVAILABLE\uFF1A\u5F53\u524D\u7A7A\u95F4\u65E0\u6CD5\u6838\u9A8C Skill");
+    if (!sessions || !skills || !dirs) return fail4(503, "SKILL_UNAVAILABLE\uFF1A\u5F53\u524D\u7A7A\u95F4\u65E0\u6CD5\u6838\u9A8C Skill");
     const projection = await sessions.projections({ sessionId }, signal);
-    if (projection?.kind !== "sequenced" || projection.values.agentPreset !== route.presetId) return fail3(403, "PRESET_MISMATCH\uFF1A\u6267\u884C\u9884\u8BBE\u4E0D\u5339\u914D");
+    if (projection?.kind !== "sequenced" || projection.values.agentPreset !== route.presetId) return fail4(403, "PRESET_MISMATCH\uFF1A\u6267\u884C\u9884\u8BBE\u4E0D\u5339\u914D");
     const { agent } = await sessions.resolveAgent(sessionId);
-    if (!agent || agent.id !== sessionId || agent.status !== "idle" || agent.session.deriveMessages().length) return fail3(409, "\u8BF7\u4F7F\u7528\u65B0\u5EFA\u7684\u7A7A\u767D\u4F1A\u8BDD");
-    if (!route.requiredTools.every((tool) => tools?.get(tool, agent))) return fail3(409, "SKILL_TOOL_MISSING\uFF1A\u6267\u884C\u9884\u8BBE\u7F3A\u5C11\u5FC5\u9700\u5DE5\u5177");
+    if (!agent || agent.id !== sessionId || agent.status !== "idle" || agent.session.deriveMessages().length) return fail4(409, "\u8BF7\u4F7F\u7528\u65B0\u5EFA\u7684\u7A7A\u767D\u4F1A\u8BDD");
+    if (!route.requiredTools.every((tool) => tools?.get(tool, agent))) return fail4(409, "SKILL_TOOL_MISSING\uFF1A\u6267\u884C\u9884\u8BBE\u7F3A\u5C11\u5FC5\u9700\u5DE5\u5177");
     const host = dirs.host(agent.session);
     const lookup = host === void 0 ? { cwd: await dirs.ensure(agent, signal) } : { cwd: host.cwd, host: host.id };
     const actual = await skills.get(skill.name, { ...lookup, scope: agent, signal });
-    if (!actual || !actual.invocation.userInvocable) return fail3(409, "SKILL_NOT_REGISTERED\uFF1A\u6307\u5B9A Skill \u4E0D\u53EF\u7528");
-    if (actual.source !== "runtime" || actual.provider !== skill.provider || actual.metadata?.version !== skill.version || actual.metadata.contentHash !== skill.contentHash || createHash7("sha256").update(actual.content).digest("hex") !== skill.contentHash) {
-      return fail3(409, "SKILL_VERSION_MISMATCH\uFF1A\u5F53\u524D\u4F1A\u8BDD\u7684 Skill \u6765\u6E90\u3001\u7248\u672C\u6216\u6B63\u6587\u4E0D\u5339\u914D");
+    if (!actual || !actual.invocation.userInvocable) return fail4(409, "SKILL_NOT_REGISTERED\uFF1A\u6307\u5B9A Skill \u4E0D\u53EF\u7528");
+    if (actual.source !== "runtime" || actual.provider !== skill.provider || actual.metadata?.version !== skill.version || actual.metadata.contentHash !== skill.contentHash || createHash8("sha256").update(actual.content).digest("hex") !== skill.contentHash) {
+      return fail4(409, "SKILL_VERSION_MISMATCH\uFF1A\u5F53\u524D\u4F1A\u8BDD\u7684 Skill \u6765\u6E90\u3001\u7248\u672C\u6216\u6B63\u6587\u4E0D\u5339\u914D");
     }
     const model = agent.model.current();
-    if (!model?.provider || !model.model) return fail3(409, "MODEL_UNAVAILABLE\uFF1A\u8BF7\u5148\u914D\u7F6E\u6A21\u578B");
+    if (!model?.provider || !model.model) return fail4(409, "MODEL_UNAVAILABLE\uFF1A\u8BF7\u5148\u914D\u7F6E\u6A21\u578B");
     return { status: 200, body: { ok: true, data: { skill, presetId: route.presetId, model: { provider: model.provider, model: model.model } } } };
   } catch {
-    return fail3(503, "SKILL_UNAVAILABLE\uFF1A\u65E0\u6CD5\u6838\u9A8C\u6B64\u4F1A\u8BDD\u7684 Skill \u6216\u6A21\u578B");
+    return fail4(503, "SKILL_UNAVAILABLE\uFF1A\u65E0\u6CD5\u6838\u9A8C\u6B64\u4F1A\u8BDD\u7684 Skill \u6216\u6A21\u578B");
   }
 }
 
@@ -27813,11 +28857,11 @@ function buildCapabilityCatalog(overview) {
 // ../../server/business/system-overview.ts
 import { createRequire } from "node:module";
 import { readFileSync as readFileSync3 } from "node:fs";
-import { dirname as dirname4, join as join6, resolve as resolve3 } from "node:path";
+import { dirname as dirname4, join as join7, resolve as resolve3 } from "node:path";
 import { fileURLToPath } from "node:url";
 function readDshVersion(repoRoot) {
   try {
-    const require2 = createRequire(join6(repoRoot, "package.json"));
+    const require2 = createRequire(join7(repoRoot, "package.json"));
     const manifest = JSON.parse(readFileSync3(require2.resolve("@deepseek-ai/dsh/package.json"), "utf8"));
     return typeof manifest.version === "string" ? manifest.version : null;
   } catch {
@@ -27911,9 +28955,9 @@ function readSystemOverview(input2 = {}) {
 }
 
 // ../../server/business/stage3.ts
-import { mkdir as mkdir6, readFile as readFile4, rename as rename6, unlink as unlink4, writeFile as writeFile2 } from "node:fs/promises";
-import { randomUUID as randomUUID8 } from "node:crypto";
-import { join as join7 } from "node:path";
+import { mkdir as mkdir7, readFile as readFile5, rename as rename7, unlink as unlink4, writeFile as writeFile2 } from "node:fs/promises";
+import { randomUUID as randomUUID9 } from "node:crypto";
+import { join as join8 } from "node:path";
 
 // ../../shared/stage3-contract.ts
 var STAGE3_TEMPLATE_VERSION = "1.0.0";
@@ -28717,7 +29761,7 @@ var STAGE3_ROUTING_LIMITS = {
 };
 var STAGE3_BINDING_RECORD_STATUSES = ["active", "disabled", "revoked", "superseded"];
 var STAGE3_BINDING_EVIDENCE_KINDS = ["dispatch-receipt", "authorization-binding"];
-function isRecord6(value2) {
+function isRecord7(value2) {
   return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 }
 function isNonEmptyString(value2) {
@@ -29218,12 +30262,12 @@ function getStage3AcceptedPresetIds(templateId, roleId) {
 }
 function validateStage3ProfessionalMapping(rows = STAGE3_ROLE_PROFESSIONAL_MAPPINGS, catalog2 = STAGE3_PROFESSIONAL_PRESET_CATALOG) {
   const errors = [];
-  const fail6 = (path, message) => {
+  const fail7 = (path, message) => {
     errors.push({ path, message });
   };
   const catalogById = new Map(catalog2.map((definition) => [definition.id, definition]));
   if (rows.length !== STAGE3_PRESET_ENTRIES.length) {
-    fail6("rows", `\u6620\u5C04\u5FC5\u987B\u8986\u76D6 29 \u4E2A\u65E7\u5C97\u4F4D\uFF08\u5F53\u524D ${rows.length}\uFF09`);
+    fail7("rows", `\u6620\u5C04\u5FC5\u987B\u8986\u76D6 29 \u4E2A\u65E7\u5C97\u4F4D\uFF08\u5F53\u524D ${rows.length}\uFF09`);
   }
   const seenLegacy = /* @__PURE__ */ new Set();
   const seenRoleKeys = /* @__PURE__ */ new Set();
@@ -29233,85 +30277,85 @@ function validateStage3ProfessionalMapping(rows = STAGE3_ROLE_PROFESSIONAL_MAPPI
   rows.forEach((row2, index) => {
     const path = `rows[${index}]`;
     const roleKey = `${row2.templateId}:${row2.roleId}`;
-    if (seenRoleKeys.has(roleKey)) fail6(`${path}.roleId`, `\u5C97\u4F4D\u6620\u5C04\u91CD\u590D\uFF1A${roleKey}`);
+    if (seenRoleKeys.has(roleKey)) fail7(`${path}.roleId`, `\u5C97\u4F4D\u6620\u5C04\u91CD\u590D\uFF1A${roleKey}`);
     seenRoleKeys.add(roleKey);
-    if (seenLegacy.has(row2.legacyPresetId)) fail6(`${path}.legacyPresetId`, `\u65E7\u9884\u8BBE ID \u91CD\u590D\uFF1A${row2.legacyPresetId}`);
+    if (seenLegacy.has(row2.legacyPresetId)) fail7(`${path}.legacyPresetId`, `\u65E7\u9884\u8BBE ID \u91CD\u590D\uFF1A${row2.legacyPresetId}`);
     seenLegacy.add(row2.legacyPresetId);
     rowByLegacy.set(row2.legacyPresetId, row2);
     const template = getStage3Template(row2.templateId);
     if (!template) {
-      fail6(`${path}.templateId`, `\u672A\u77E5\u6A21\u677F\uFF1A${row2.templateId}`);
+      fail7(`${path}.templateId`, `\u672A\u77E5\u6A21\u677F\uFF1A${row2.templateId}`);
       return;
     }
     const role = template.roles.find((candidate) => candidate.id === row2.roleId);
     if (!role) {
-      fail6(`${path}.roleId`, `\u5C97\u4F4D ${row2.roleId} \u4E0D\u5C5E\u4E8E\u6A21\u677F ${row2.templateId}`);
+      fail7(`${path}.roleId`, `\u5C97\u4F4D ${row2.roleId} \u4E0D\u5C5E\u4E8E\u6A21\u677F ${row2.templateId}`);
       return;
     }
-    if (row2.roleName !== role.name) fail6(`${path}.roleName`, `\u5C97\u4F4D\u540D\u79F0\u4E0E\u5408\u540C\u4E0D\u4E00\u81F4\uFF1A${row2.roleName}`);
-    if (row2.workstation !== role.workstation) fail6(`${path}.workstation`, `\u5DE5\u4F4D\u4E0E\u5408\u540C\u4E0D\u4E00\u81F4\uFF1A${row2.workstation}`);
-    if (row2.lead !== role.lead) fail6(`${path}.lead`, `lead \u4E0E\u5408\u540C\u4E0D\u4E00\u81F4`);
-    if (row2.reviewer !== role.reviewer) fail6(`${path}.reviewer`, `reviewer \u4E0E\u5408\u540C\u4E0D\u4E00\u81F4`);
+    if (row2.roleName !== role.name) fail7(`${path}.roleName`, `\u5C97\u4F4D\u540D\u79F0\u4E0E\u5408\u540C\u4E0D\u4E00\u81F4\uFF1A${row2.roleName}`);
+    if (row2.workstation !== role.workstation) fail7(`${path}.workstation`, `\u5DE5\u4F4D\u4E0E\u5408\u540C\u4E0D\u4E00\u81F4\uFF1A${row2.workstation}`);
+    if (row2.lead !== role.lead) fail7(`${path}.lead`, `lead \u4E0E\u5408\u540C\u4E0D\u4E00\u81F4`);
+    if (row2.reviewer !== role.reviewer) fail7(`${path}.reviewer`, `reviewer \u4E0E\u5408\u540C\u4E0D\u4E00\u81F4`);
     if (row2.legacyPresetId !== role.presetId) {
-      fail6(`${path}.legacyPresetId`, `\u65E7\u9884\u8BBE ID \u5FC5\u987B\u662F\u5408\u540C\u4E2D\u7684 ${role.presetId}`);
+      fail7(`${path}.legacyPresetId`, `\u65E7\u9884\u8BBE ID \u5FC5\u987B\u662F\u5408\u540C\u4E2D\u7684 ${role.presetId}`);
     }
     if (row2.legacyStatus !== "active-compat-alias") {
-      fail6(`${path}.legacyStatus`, "\u65E7\u9884\u8BBE\u5FC5\u987B\u4FDD\u7559\u4E3A active-compat-alias");
+      fail7(`${path}.legacyStatus`, "\u65E7\u9884\u8BBE\u5FC5\u987B\u4FDD\u7559\u4E3A active-compat-alias");
     }
     if (!STAGE3_CAPABILITY_FAMILY_IDS.includes(row2.capabilityFamily)) {
-      fail6(`${path}.capabilityFamily`, `\u672A\u77E5\u80FD\u529B\u65CF\uFF1A${row2.capabilityFamily}`);
+      fail7(`${path}.capabilityFamily`, `\u672A\u77E5\u80FD\u529B\u65CF\uFF1A${row2.capabilityFamily}`);
     }
     if (!STAGE3_PERMISSION_PROFILES.includes(row2.permissionProfile)) {
-      fail6(`${path}.permissionProfile`, `\u672A\u77E5\u6743\u9650\u8FB9\u754C\uFF1A${row2.permissionProfile}`);
+      fail7(`${path}.permissionProfile`, `\u672A\u77E5\u6743\u9650\u8FB9\u754C\uFF1A${row2.permissionProfile}`);
     }
     if (row2.permissionProfile !== permissionProfileOf(role)) {
-      fail6(`${path}.permissionProfile`, `\u6743\u9650\u8FB9\u754C\u5FC5\u987B\u4E0E\u5C97\u4F4D\u89D2\u8272\u4E00\u81F4\uFF1A${permissionProfileOf(role)}`);
+      fail7(`${path}.permissionProfile`, `\u6743\u9650\u8FB9\u754C\u5FC5\u987B\u4E0E\u5C97\u4F4D\u89D2\u8272\u4E00\u81F4\uFF1A${permissionProfileOf(role)}`);
     }
     if (!STAGE3_PRESET_ID_PATTERN.test(row2.professionalPresetId)) {
-      fail6(`${path}.professionalPresetId`, `\u4E13\u4E1A\u9884\u8BBE ID \u683C\u5F0F\u65E0\u6548\uFF1A${row2.professionalPresetId}`);
+      fail7(`${path}.professionalPresetId`, `\u4E13\u4E1A\u9884\u8BBE ID \u683C\u5F0F\u65E0\u6548\uFF1A${row2.professionalPresetId}`);
     }
     if (!STAGE3_REUSE_DECISIONS.includes(row2.reuseDecision)) {
-      fail6(`${path}.reuseDecision`, `\u672A\u77E5\u590D\u7528\u51B3\u5B9A\uFF1A${row2.reuseDecision}`);
+      fail7(`${path}.reuseDecision`, `\u672A\u77E5\u590D\u7528\u51B3\u5B9A\uFF1A${row2.reuseDecision}`);
     }
     const definition = catalogById.get(row2.professionalPresetId);
     if (!definition) {
-      fail6(`${path}.professionalPresetId`, `\u4E13\u4E1A\u9884\u8BBE\u672A\u5728\u76EE\u5F55\u58F0\u660E\uFF1A${row2.professionalPresetId}`);
+      fail7(`${path}.professionalPresetId`, `\u4E13\u4E1A\u9884\u8BBE\u672A\u5728\u76EE\u5F55\u58F0\u660E\uFF1A${row2.professionalPresetId}`);
       return;
     }
     if (definition.capabilityFamily !== row2.capabilityFamily) {
-      fail6(`${path}.capabilityFamily`, `\u80FD\u529B\u65CF ${row2.capabilityFamily} \u4E0E\u76EE\u5F55 ${definition.capabilityFamily} \u4E0D\u4E00\u81F4`);
+      fail7(`${path}.capabilityFamily`, `\u80FD\u529B\u65CF ${row2.capabilityFamily} \u4E0E\u76EE\u5F55 ${definition.capabilityFamily} \u4E0D\u4E00\u81F4`);
     }
     if (definition.permissionProfile !== row2.permissionProfile) {
-      fail6(`${path}.permissionProfile`, `\u6743\u9650\u8FB9\u754C\u4E0E\u76EE\u5F55\u4E0D\u4E00\u81F4\uFF1A${definition.permissionProfile}`);
+      fail7(`${path}.permissionProfile`, `\u6743\u9650\u8FB9\u754C\u4E0E\u76EE\u5F55\u4E0D\u4E00\u81F4\uFF1A${definition.permissionProfile}`);
     }
     if (row2.reuseDecision === "reuse") {
       if (definition.status !== "static-verified" || definition.sharing !== "shared") {
-        fail6(`${path}.reuseDecision`, `\u590D\u7528\u76EE\u6807 ${definition.id} \u5FC5\u987B\u662F static-verified/shared`);
+        fail7(`${path}.reuseDecision`, `\u590D\u7528\u76EE\u6807 ${definition.id} \u5FC5\u987B\u662F static-verified/shared`);
       }
       if (row2.lead || row2.reviewer) {
-        fail6(`${path}.roleId`, "\u603B\u6307\u6325\u4E0E\u72EC\u7ACB\u5BA1\u6838\u5C97\u4F4D\u4E0D\u5F97\u5408\u5E76\u5230\u5171\u4EAB\u4E13\u4E1A\u9884\u8BBE");
+        fail7(`${path}.roleId`, "\u603B\u6307\u6325\u4E0E\u72EC\u7ACB\u5BA1\u6838\u5C97\u4F4D\u4E0D\u5F97\u5408\u5E76\u5230\u5171\u4EAB\u4E13\u4E1A\u9884\u8BBE");
       }
     } else if (row2.reuseDecision === "dedicated") {
       if (definition.status !== "static-verified" || definition.sharing !== "dedicated") {
-        fail6(`${path}.reuseDecision`, `\u4E13\u7528\u76EE\u6807 ${definition.id} \u5FC5\u987B\u662F static-verified/dedicated`);
+        fail7(`${path}.reuseDecision`, `\u4E13\u7528\u76EE\u6807 ${definition.id} \u5FC5\u987B\u662F static-verified/dedicated`);
       }
       if (row2.professionalPresetId !== row2.legacyPresetId) {
-        fail6(`${path}.professionalPresetId`, "\u4E13\u7528\u89D2\u8272\u5E94\u4FDD\u7559\u65E7\u9884\u8BBE ID \u4F5C\u4E3A\u4E13\u7528\u76EE\u6807");
+        fail7(`${path}.professionalPresetId`, "\u4E13\u7528\u89D2\u8272\u5E94\u4FDD\u7559\u65E7\u9884\u8BBE ID \u4F5C\u4E3A\u4E13\u7528\u76EE\u6807");
       }
     } else if (row2.reuseDecision === "hold") {
       if (definition.status !== "candidate-unverified" || definition.sharing !== "pending") {
-        fail6(`${path}.reuseDecision`, `\u5F85\u6838\u5BF9\u76EE\u6807 ${definition.id} \u5FC5\u987B\u662F candidate-unverified/pending`);
+        fail7(`${path}.reuseDecision`, `\u5F85\u6838\u5BF9\u76EE\u6807 ${definition.id} \u5FC5\u987B\u662F candidate-unverified/pending`);
       }
       if (row2.effectivePresetId !== row2.legacyPresetId) {
-        fail6(`${path}.effectivePresetId`, "\u5F85\u6838\u5BF9\u5C97\u4F4D\u5FC5\u987B\u4FDD\u7559\u65E7\u9884\u8BBE ID");
+        fail7(`${path}.effectivePresetId`, "\u5F85\u6838\u5BF9\u5C97\u4F4D\u5FC5\u987B\u4FDD\u7559\u65E7\u9884\u8BBE ID");
       }
     }
     if (row2.reuseDecision === "hold") {
       if (row2.effectivePresetId !== row2.legacyPresetId) {
-        fail6(`${path}.effectivePresetId`, "hold \u884C effectivePresetId \u5FC5\u987B\u662F\u65E7 ID");
+        fail7(`${path}.effectivePresetId`, "hold \u884C effectivePresetId \u5FC5\u987B\u662F\u65E7 ID");
       }
     } else if (row2.effectivePresetId !== row2.professionalPresetId) {
-      fail6(`${path}.effectivePresetId`, "effectivePresetId \u5FC5\u987B\u7B49\u4E8E professionalPresetId");
+      fail7(`${path}.effectivePresetId`, "effectivePresetId \u5FC5\u987B\u7B49\u4E8E professionalPresetId");
     }
     const targetRows = rowsByTarget.get(row2.effectivePresetId) ?? [];
     targetRows.push(row2);
@@ -29321,31 +30365,31 @@ function validateStage3ProfessionalMapping(rows = STAGE3_ROLE_PROFESSIONAL_MAPPI
     rowsByTemplate.set(row2.templateId, templateRows);
   });
   for (const entry of STAGE3_PRESET_ENTRIES) {
-    if (!seenLegacy.has(entry.presetId)) fail6("rows", `\u7F3A\u5C11\u65E7\u9884\u8BBE\u6620\u5C04\uFF1A${entry.presetId}`);
+    if (!seenLegacy.has(entry.presetId)) fail7("rows", `\u7F3A\u5C11\u65E7\u9884\u8BBE\u6620\u5C04\uFF1A${entry.presetId}`);
     if (!seenRoleKeys.has(`${entry.templateId}:${entry.roleId}`)) {
-      fail6("rows", `\u7F3A\u5C11\u5C97\u4F4D\u6620\u5C04\uFF1A${entry.templateId}/${entry.roleId}`);
+      fail7("rows", `\u7F3A\u5C11\u5C97\u4F4D\u6620\u5C04\uFF1A${entry.templateId}/${entry.roleId}`);
     }
   }
   for (const [targetId, targetRows] of rowsByTarget) {
     const definition = catalogById.get(targetId);
     if (!definition) continue;
     if (definition.sharing === "shared" && targetRows.length < 2) {
-      fail6(`catalog.${targetId}`, `\u5171\u4EAB\u4E13\u4E1A\u9884\u8BBE ${targetId} \u53EA\u6620\u5C04\u5230 ${targetRows.length} \u4E2A\u5C97\u4F4D`);
+      fail7(`catalog.${targetId}`, `\u5171\u4EAB\u4E13\u4E1A\u9884\u8BBE ${targetId} \u53EA\u6620\u5C04\u5230 ${targetRows.length} \u4E2A\u5C97\u4F4D`);
     }
     const profiles = new Set(targetRows.map((row2) => row2.permissionProfile));
-    if (profiles.size !== 1) fail6(`target.${targetId}`, `\u540C\u4E00\u9884\u8BBE ${targetId} \u6DF7\u7528\u4E86\u4E0D\u540C\u6743\u9650\u8FB9\u754C`);
+    if (profiles.size !== 1) fail7(`target.${targetId}`, `\u540C\u4E00\u9884\u8BBE ${targetId} \u6DF7\u7528\u4E86\u4E0D\u540C\u6743\u9650\u8FB9\u754C`);
     if (targetRows.some((row2) => row2.lead) && targetRows.length > 1) {
-      fail6(`target.${targetId}`, `\u603B\u6307\u6325\u76EE\u6807 ${targetId} \u4E0D\u5F97\u4E0E\u5176\u5B83\u5C97\u4F4D\u5171\u4EAB`);
+      fail7(`target.${targetId}`, `\u603B\u6307\u6325\u76EE\u6807 ${targetId} \u4E0D\u5F97\u4E0E\u5176\u5B83\u5C97\u4F4D\u5171\u4EAB`);
     }
     if (targetRows.some((row2) => row2.reviewer)) {
       const nonReviewers = targetRows.filter((row2) => !row2.reviewer);
-      if (nonReviewers.length > 0) fail6(`target.${targetId}`, `\u72EC\u7ACB\u5BA1\u6838\u9884\u8BBE ${targetId} \u4E0D\u5F97\u4E0E\u4F5C\u8005\u5C97\u4F4D\u5171\u4EAB`);
+      if (nonReviewers.length > 0) fail7(`target.${targetId}`, `\u72EC\u7ACB\u5BA1\u6838\u9884\u8BBE ${targetId} \u4E0D\u5F97\u4E0E\u4F5C\u8005\u5C97\u4F4D\u5171\u4EAB`);
     }
   }
   for (const row2 of rows) {
     if (!row2.lead) {
       if (row2.allowedTargetPresetIds.length !== 0) {
-        fail6(`lead.${row2.legacyPresetId}`, "\u975E\u8D1F\u8D23\u4EBA\u5C97\u4F4D\u4E0D\u5F97\u58F0\u660E\u59D4\u6D3E\u76EE\u6807");
+        fail7(`lead.${row2.legacyPresetId}`, "\u975E\u8D1F\u8D23\u4EBA\u5C97\u4F4D\u4E0D\u5F97\u58F0\u660E\u59D4\u6D3E\u76EE\u6807");
       }
       continue;
     }
@@ -29355,13 +30399,13 @@ function validateStage3ProfessionalMapping(rows = STAGE3_ROLE_PROFESSIONAL_MAPPI
     for (const legacy of entry.allowedAgentPresets) {
       const targetRow = rowByLegacy.get(legacy);
       if (!targetRow) {
-        fail6(`lead.${row2.legacyPresetId}`, `\u59D4\u6D3E\u76EE\u6807\u7F3A\u5C11\u6620\u5C04\uFF1A${legacy}`);
+        fail7(`lead.${row2.legacyPresetId}`, `\u59D4\u6D3E\u76EE\u6807\u7F3A\u5C11\u6620\u5C04\uFF1A${legacy}`);
         continue;
       }
       if (!expected.includes(targetRow.effectivePresetId)) expected.push(targetRow.effectivePresetId);
     }
     if (row2.allowedTargetPresetIds.join("|") !== expected.join("|")) {
-      fail6(
+      fail7(
         `lead.${row2.legacyPresetId}.allowedTargetPresetIds`,
         `\u59D4\u6D3E\u8FB9\u754C\u5FC5\u987B\u6765\u81EA\u672C\u6A21\u677F\u65E7 allowedAgentPresets\uFF1A\u671F\u671B ${expected.join(", ")}\uFF0C\u5B9E\u9645 ${row2.allowedTargetPresetIds.join(", ")}`
       );
@@ -29369,28 +30413,28 @@ function validateStage3ProfessionalMapping(rows = STAGE3_ROLE_PROFESSIONAL_MAPPI
     for (const target4 of row2.allowedTargetPresetIds) {
       const targetRows = rowsByTarget.get(target4) ?? [];
       if (targetRows.length > 0 && !targetRows.some((candidate) => candidate.templateId === row2.templateId)) {
-        fail6(`lead.${row2.legacyPresetId}`, `\u59D4\u6D3E\u76EE\u6807 ${target4} \u4E0D\u5C5E\u4E8E\u672C\u6A21\u677F\u7684\u6620\u5C04\u96C6\u5408`);
+        fail7(`lead.${row2.legacyPresetId}`, `\u59D4\u6D3E\u76EE\u6807 ${target4} \u4E0D\u5C5E\u4E8E\u672C\u6A21\u677F\u7684\u6620\u5C04\u96C6\u5408`);
       }
       if (target4 === row2.effectivePresetId) {
-        fail6(`lead.${row2.legacyPresetId}`, "\u603B\u6307\u6325\u4E0D\u80FD\u59D4\u6D3E\u81EA\u5DF1");
+        fail7(`lead.${row2.legacyPresetId}`, "\u603B\u6307\u6325\u4E0D\u80FD\u59D4\u6D3E\u81EA\u5DF1");
       }
     }
   }
   const catalogIds = /* @__PURE__ */ new Set();
   for (const definition of catalog2) {
-    if (catalogIds.has(definition.id)) fail6(`catalog.${definition.id}`, `\u76EE\u5F55 ID \u91CD\u590D\uFF1A${definition.id}`);
+    if (catalogIds.has(definition.id)) fail7(`catalog.${definition.id}`, `\u76EE\u5F55 ID \u91CD\u590D\uFF1A${definition.id}`);
     catalogIds.add(definition.id);
     if (!rows.some((row2) => row2.professionalPresetId === definition.id)) {
-      fail6(`catalog.${definition.id}`, `\u76EE\u5F55\u6761\u76EE\u672A\u88AB\u4EFB\u4F55\u5C97\u4F4D\u6620\u5C04\u5F15\u7528\uFF1A${definition.id}`);
+      fail7(`catalog.${definition.id}`, `\u76EE\u5F55\u6761\u76EE\u672A\u88AB\u4EFB\u4F55\u5C97\u4F4D\u6620\u5C04\u5F15\u7528\uFF1A${definition.id}`);
     }
   }
   const targetPresetIds = [...new Set(rows.map((row2) => row2.professionalPresetId))].sort();
   const activeTargetPresetIds = [...new Set(rows.map((row2) => row2.effectivePresetId))].sort();
   const sharedTargetPresetIds = catalog2.filter((definition) => definition.sharing === "shared").map((definition) => definition.id).sort();
-  const ok5 = errors.length === 0;
+  const ok6 = errors.length === 0;
   return {
-    ok: ok5,
-    valid: ok5,
+    ok: ok6,
+    valid: ok6,
     errors,
     legacyRoleCount: rowsByRoleKeyCount(rows),
     legacyPresetCount: seenLegacy.size,
@@ -29506,7 +30550,7 @@ function normalizeEvidence(raw, expected) {
   if (raw === null || raw === void 0) {
     return { ok: false, code: "MISSING_EVIDENCE", message: "\u7F3A\u5C11\u53EF\u4FE1\u6D3E\u5355\u56DE\u6267\u6216\u6388\u6743\u7ED1\u5B9A\u8BC1\u636E" };
   }
-  if (!isRecord6(raw)) {
+  if (!isRecord7(raw)) {
     return { ok: false, code: "UNTRUSTED_EVIDENCE", message: "\u7ED1\u5B9A\u8BC1\u636E\u5FC5\u987B\u662F\u5BF9\u8C61" };
   }
   const unknownKeys = hasOnlyKeys(raw, EVIDENCE_BASE_KEYS);
@@ -29597,138 +30641,138 @@ function normalizeEvidence(raw, expected) {
   };
   return { ok: true, evidence };
 }
-function validateEvidenceStructure(raw, path, fail6) {
-  if (!isRecord6(raw)) {
-    fail6(path, "\u7ED1\u5B9A\u8BC1\u636E\u5FC5\u987B\u662F\u5BF9\u8C61");
+function validateEvidenceStructure(raw, path, fail7) {
+  if (!isRecord7(raw)) {
+    fail7(path, "\u7ED1\u5B9A\u8BC1\u636E\u5FC5\u987B\u662F\u5BF9\u8C61");
     return null;
   }
-  for (const key of hasOnlyKeys(raw, EVIDENCE_BASE_KEYS)) fail6(`${path}.${key}`, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
+  for (const key of hasOnlyKeys(raw, EVIDENCE_BASE_KEYS)) fail7(`${path}.${key}`, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
   for (const key of EVIDENCE_REQUIRED_KEYS) {
-    if (!isNonEmptyString(raw[key])) fail6(`${path}.${key}`, "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+    if (!isNonEmptyString(raw[key])) fail7(`${path}.${key}`, "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
   }
   if (!STAGE3_BINDING_EVIDENCE_KINDS.includes(raw.kind)) {
-    fail6(`${path}.kind`, `\u8BC1\u636E\u7C7B\u578B\u5FC5\u987B\u662F ${STAGE3_BINDING_EVIDENCE_KINDS.join("/")} \u4E4B\u4E00`);
+    fail7(`${path}.kind`, `\u8BC1\u636E\u7C7B\u578B\u5FC5\u987B\u662F ${STAGE3_BINDING_EVIDENCE_KINDS.join("/")} \u4E4B\u4E00`);
   }
-  if (!isTimestamp(raw.issuedAt)) fail6(`${path}.issuedAt`, "\u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+  if (!isTimestamp(raw.issuedAt)) fail7(`${path}.issuedAt`, "\u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
   if (isNonEmptyString(raw.presetId) && !STAGE3_PRESET_ID_PATTERN.test(raw.presetId)) {
-    fail6(`${path}.presetId`, "\u5FC5\u987B\u662F\u5408\u6CD5\u7684\u9884\u8BBE ID");
+    fail7(`${path}.presetId`, "\u5FC5\u987B\u662F\u5408\u6CD5\u7684\u9884\u8BBE ID");
   }
   for (const key of ["dispatchId", "taskId", "approvedBy", "note"]) {
     if (raw[key] !== void 0 && !isNonEmptyString(raw[key])) {
-      fail6(`${path}.${key}`, "\u63D0\u4F9B\u65F6\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+      fail7(`${path}.${key}`, "\u63D0\u4F9B\u65F6\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
     }
   }
   if (raw.kind === "dispatch-receipt" && !isNonEmptyString(raw.dispatchId)) {
-    fail6(`${path}.dispatchId`, "\u6D3E\u5355\u56DE\u6267\u8BC1\u636E\u5FC5\u987B\u5305\u542B dispatchId");
+    fail7(`${path}.dispatchId`, "\u6D3E\u5355\u56DE\u6267\u8BC1\u636E\u5FC5\u987B\u5305\u542B dispatchId");
   }
   if (raw.kind === "authorization-binding" && !isNonEmptyString(raw.approvedBy)) {
-    fail6(`${path}.approvedBy`, "\u6388\u6743\u7ED1\u5B9A\u8BC1\u636E\u5FC5\u987B\u5305\u542B approvedBy");
+    fail7(`${path}.approvedBy`, "\u6388\u6743\u7ED1\u5B9A\u8BC1\u636E\u5FC5\u987B\u5305\u542B approvedBy");
   }
   return raw;
 }
 function validateBindingRecordStructure(raw, index, errors) {
   const path = `bindings[${index}]`;
-  const fail6 = (at, message) => {
+  const fail7 = (at, message) => {
     errors.push({ path: at, message });
   };
-  if (!isRecord6(raw)) {
-    fail6(path, "\u7ED1\u5B9A\u8BB0\u5F55\u5FC5\u987B\u662F\u5BF9\u8C61");
+  if (!isRecord7(raw)) {
+    fail7(path, "\u7ED1\u5B9A\u8BB0\u5F55\u5FC5\u987B\u662F\u5BF9\u8C61");
     return;
   }
-  for (const key of hasOnlyKeys(raw, BINDING_RECORD_KEYS)) fail6(`${path}.${key}`, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
+  for (const key of hasOnlyKeys(raw, BINDING_RECORD_KEYS)) fail7(`${path}.${key}`, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
   for (const key of ["bindingId", "spaceId", "rootSessionId", "organizationId", "templateId", "roleId", "roleInstanceId", "presetId", "memberId"]) {
-    if (!isNonEmptyString(raw[key])) fail6(`${path}.${key}`, "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+    if (!isNonEmptyString(raw[key])) fail7(`${path}.${key}`, "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
   }
   if (isNonEmptyString(raw.roleInstanceId) && !raw.roleInstanceId.trim().startsWith("ri:")) {
-    fail6(`${path}.roleInstanceId`, "roleInstanceId \u5FC5\u987B\u4EE5 ri: \u5F00\u5934");
+    fail7(`${path}.roleInstanceId`, "roleInstanceId \u5FC5\u987B\u4EE5 ri: \u5F00\u5934");
   }
   if (raw.rootGeneration === void 0 || typeof raw.rootGeneration !== "number" || !Number.isInteger(raw.rootGeneration) || raw.rootGeneration < 0) {
-    fail6(`${path}.rootGeneration`, "\u5FC5\u987B\u662F >= 0 \u7684\u6574\u6570");
+    fail7(`${path}.rootGeneration`, "\u5FC5\u987B\u662F >= 0 \u7684\u6574\u6570");
   }
   if (typeof raw.workstation !== "number" || !Number.isInteger(raw.workstation) || raw.workstation < 0 || raw.workstation >= STAGE3_WORKSTATION_COUNT) {
-    fail6(`${path}.workstation`, `\u5FC5\u987B\u662F 0..${STAGE3_WORKSTATION_COUNT - 1} \u7684\u6574\u6570`);
+    fail7(`${path}.workstation`, `\u5FC5\u987B\u662F 0..${STAGE3_WORKSTATION_COUNT - 1} \u7684\u6574\u6570`);
   }
   if (!STAGE3_BINDING_RECORD_STATUSES.includes(raw.status)) {
-    fail6(`${path}.status`, `\u72B6\u6001\u5FC5\u987B\u662F ${STAGE3_BINDING_RECORD_STATUSES.join("/")} \u4E4B\u4E00`);
+    fail7(`${path}.status`, `\u72B6\u6001\u5FC5\u987B\u662F ${STAGE3_BINDING_RECORD_STATUSES.join("/")} \u4E4B\u4E00`);
   }
-  if (!isTimestamp(raw.boundAt)) fail6(`${path}.boundAt`, "\u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
-  if (!isTimestamp(raw.updatedAt)) fail6(`${path}.updatedAt`, "\u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+  if (!isTimestamp(raw.boundAt)) fail7(`${path}.boundAt`, "\u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+  if (!isTimestamp(raw.updatedAt)) fail7(`${path}.updatedAt`, "\u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
   if (raw.supersedesBindingId !== void 0 && !isNonEmptyString(raw.supersedesBindingId)) {
-    fail6(`${path}.supersedesBindingId`, "\u63D0\u4F9B\u65F6\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+    fail7(`${path}.supersedesBindingId`, "\u63D0\u4F9B\u65F6\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
   }
   if (isNonEmptyString(raw.presetId) && !STAGE3_PRESET_ID_PATTERN.test(raw.presetId)) {
-    fail6(`${path}.presetId`, "presetId \u683C\u5F0F\u65E0\u6548");
+    fail7(`${path}.presetId`, "presetId \u683C\u5F0F\u65E0\u6548");
   }
   if (isNonEmptyString(raw.templateId)) {
     const template = getStage3Template(raw.templateId);
-    if (!template) fail6(`${path}.templateId`, `\u672A\u77E5\u6A21\u677F ${raw.templateId}`);
+    if (!template) fail7(`${path}.templateId`, `\u672A\u77E5\u6A21\u677F ${raw.templateId}`);
     else if (isNonEmptyString(raw.roleId) && !template.roles.some((role) => role.id === raw.roleId)) {
-      fail6(`${path}.roleId`, `\u5C97\u4F4D ${raw.roleId} \u4E0D\u5C5E\u4E8E\u6A21\u677F ${raw.templateId}`);
+      fail7(`${path}.roleId`, `\u5C97\u4F4D ${raw.roleId} \u4E0D\u5C5E\u4E8E\u6A21\u677F ${raw.templateId}`);
     }
   }
-  const evidence = validateEvidenceStructure(raw.evidence, `${path}.evidence`, fail6);
+  const evidence = validateEvidenceStructure(raw.evidence, `${path}.evidence`, fail7);
   if (evidence && errors.every((error62) => !error62.path.startsWith(`${path}.`))) {
     const matches = evidence.spaceId === raw.spaceId && evidence.rootSessionId === raw.rootSessionId && evidence.organizationId === raw.organizationId && evidence.templateId === raw.templateId && evidence.roleId === raw.roleId && evidence.roleInstanceId === raw.roleInstanceId && evidence.memberId === raw.memberId && evidence.presetId === raw.presetId;
-    if (!matches) fail6(`${path}.evidence`, "\u8BC1\u636E\u5B57\u6BB5\u5FC5\u987B\u4E0E\u7ED1\u5B9A\u8BB0\u5F55(scoped fields)\u4E00\u81F4");
+    if (!matches) fail7(`${path}.evidence`, "\u8BC1\u636E\u5B57\u6BB5\u5FC5\u987B\u4E0E\u7ED1\u5B9A\u8BB0\u5F55(scoped fields)\u4E00\u81F4");
   }
 }
 function validateStage3RoutingState(input2) {
   const errors = [];
-  const fail6 = (path, message) => {
+  const fail7 = (path, message) => {
     errors.push({ path, message });
   };
   const done = () => {
-    const ok5 = errors.length === 0;
-    return { ok: ok5, valid: ok5, errors };
+    const ok6 = errors.length === 0;
+    return { ok: ok6, valid: ok6, errors };
   };
-  if (!isRecord6(input2)) {
-    fail6("", "\u7ED1\u5B9A\u72B6\u6001\u5FC5\u987B\u662F\u5BF9\u8C61");
+  if (!isRecord7(input2)) {
+    fail7("", "\u7ED1\u5B9A\u72B6\u6001\u5FC5\u987B\u662F\u5BF9\u8C61");
     return done();
   }
   for (const key of hasOnlyKeys(input2, ["version", "spaceId", "currentRootSessionId", "rootGeneration", "organization", "bindings", "updatedAt"])) {
-    fail6(key, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
+    fail7(key, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
   }
   if (input2.version !== STAGE3_ROUTING_STATE_VERSION) {
-    fail6("version", `version \u5FC5\u987B\u662F ${STAGE3_ROUTING_STATE_VERSION}`);
+    fail7("version", `version \u5FC5\u987B\u662F ${STAGE3_ROUTING_STATE_VERSION}`);
   }
-  if (!isNonEmptyString(input2.spaceId)) fail6("spaceId", "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+  if (!isNonEmptyString(input2.spaceId)) fail7("spaceId", "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
   if (input2.currentRootSessionId !== null && !isNonEmptyString(input2.currentRootSessionId)) {
-    fail6("currentRootSessionId", "\u5FC5\u987B\u662F null \u6216\u975E\u7A7A\u5B57\u7B26\u4E32");
+    fail7("currentRootSessionId", "\u5FC5\u987B\u662F null \u6216\u975E\u7A7A\u5B57\u7B26\u4E32");
   }
   if (typeof input2.rootGeneration !== "number" || !Number.isInteger(input2.rootGeneration) || input2.rootGeneration < 0) {
-    fail6("rootGeneration", "\u5FC5\u987B\u662F >= 0 \u7684\u6574\u6570");
+    fail7("rootGeneration", "\u5FC5\u987B\u662F >= 0 \u7684\u6574\u6570");
   }
   if (input2.updatedAt !== null && !isTimestamp(input2.updatedAt)) {
-    fail6("updatedAt", "\u5FC5\u987B\u662F null \u6216\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+    fail7("updatedAt", "\u5FC5\u987B\u662F null \u6216\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
   }
   if (input2.organization !== null) {
-    if (!isRecord6(input2.organization)) {
-      fail6("organization", "\u5FC5\u987B\u662F null \u6216\u5BF9\u8C61");
+    if (!isRecord7(input2.organization)) {
+      fail7("organization", "\u5FC5\u987B\u662F null \u6216\u5BF9\u8C61");
     } else {
       for (const key of hasOnlyKeys(input2.organization, ["organizationId", "templateId", "adopted", "adoptedAt"])) {
-        fail6(`organization.${key}`, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
+        fail7(`organization.${key}`, `\u672A\u77E5\u5B57\u6BB5 ${key}`);
       }
-      if (!isNonEmptyString(input2.organization.organizationId)) fail6("organization.organizationId", "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+      if (!isNonEmptyString(input2.organization.organizationId)) fail7("organization.organizationId", "\u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
       if (!isNonEmptyString(input2.organization.templateId) || !getStage3Template(input2.organization.templateId)) {
-        fail6("organization.templateId", "\u5FC5\u987B\u662F\u5DF2\u77E5\u6A21\u677F ID");
+        fail7("organization.templateId", "\u5FC5\u987B\u662F\u5DF2\u77E5\u6A21\u677F ID");
       }
-      if (typeof input2.organization.adopted !== "boolean") fail6("organization.adopted", "\u5FC5\u987B\u662F\u5E03\u5C14\u503C");
+      if (typeof input2.organization.adopted !== "boolean") fail7("organization.adopted", "\u5FC5\u987B\u662F\u5E03\u5C14\u503C");
       if (input2.organization.adoptedAt !== null && !isTimestamp(input2.organization.adoptedAt)) {
-        fail6("organization.adoptedAt", "\u5FC5\u987B\u662F null \u6216\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+        fail7("organization.adoptedAt", "\u5FC5\u987B\u662F null \u6216\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
       }
     }
   }
   if (!Array.isArray(input2.bindings)) {
-    fail6("bindings", "\u5FC5\u987B\u662F\u6570\u7EC4");
+    fail7("bindings", "\u5FC5\u987B\u662F\u6570\u7EC4");
   } else {
     if (input2.bindings.length > STAGE3_ROUTING_LIMITS.bindings) {
-      fail6("bindings", `\u7ED1\u5B9A\u6570\u91CF\u8D85\u8FC7\u4E0A\u9650 ${STAGE3_ROUTING_LIMITS.bindings}`);
+      fail7("bindings", `\u7ED1\u5B9A\u6570\u91CF\u8D85\u8FC7\u4E0A\u9650 ${STAGE3_ROUTING_LIMITS.bindings}`);
     }
     input2.bindings.forEach((binding, index) => validateBindingRecordStructure(binding, index, errors));
     const ids = /* @__PURE__ */ new Set();
     input2.bindings.forEach((binding, index) => {
-      if (isRecord6(binding) && isNonEmptyString(binding.bindingId)) {
-        if (ids.has(binding.bindingId)) fail6(`bindings[${index}].bindingId`, `bindingId \u91CD\u590D\uFF1A${binding.bindingId}`);
+      if (isRecord7(binding) && isNonEmptyString(binding.bindingId)) {
+        if (ids.has(binding.bindingId)) fail7(`bindings[${index}].bindingId`, `bindingId \u91CD\u590D\uFF1A${binding.bindingId}`);
         ids.add(binding.bindingId);
       }
     });
@@ -29862,32 +30906,32 @@ function setStage3Organization(state, input2) {
 }
 function bindStage3Role(input2) {
   const state = input2.state;
-  const fail6 = (code, message) => ({ ok: false, code, message, state });
-  if (!isTimestamp(input2.now)) return fail6("INVALID_TIMESTAMP", "now \u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+  const fail7 = (code, message) => ({ ok: false, code, message, state });
+  if (!isTimestamp(input2.now)) return fail7("INVALID_TIMESTAMP", "now \u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
   const now = input2.now.trim();
   if (input2.spaceId !== void 0 && input2.spaceId !== state.spaceId) {
-    return fail6("SPACE_MISMATCH", `\u7A7A\u95F4\u4E0D\u5339\u914D\uFF1A\u671F\u671B ${state.spaceId}\uFF0C\u5B9E\u9645 ${input2.spaceId}`);
+    return fail7("SPACE_MISMATCH", `\u7A7A\u95F4\u4E0D\u5339\u914D\uFF1A\u671F\u671B ${state.spaceId}\uFF0C\u5B9E\u9645 ${input2.spaceId}`);
   }
   if (!isNonEmptyString(input2.roleId) || !isNonEmptyString(input2.memberId) || !isNonEmptyString(input2.presetId)) {
-    return fail6("INVALID_INPUT", "roleId\u3001memberId \u4E0E presetId \u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
+    return fail7("INVALID_INPUT", "roleId\u3001memberId \u4E0E presetId \u5FC5\u987B\u662F\u975E\u7A7A\u5B57\u7B26\u4E32");
   }
-  if (state.currentRootSessionId === null) return fail6("NO_ACTIVE_ROOT", "\u5F53\u524D\u7A7A\u95F4\u5C1A\u672A\u7ED1\u5B9A\u6839\u4F1A\u8BDD");
+  if (state.currentRootSessionId === null) return fail7("NO_ACTIVE_ROOT", "\u5F53\u524D\u7A7A\u95F4\u5C1A\u672A\u7ED1\u5B9A\u6839\u4F1A\u8BDD");
   if (state.organization === null || !state.organization.adopted) {
-    return fail6("NO_ADOPTED_ORGANIZATION", "\u7EC4\u7EC7\u5B9E\u4F8B\u5C1A\u672A\u91C7\u7528\uFF0C\u4E0D\u80FD\u5199\u5165\u7ED1\u5B9A");
+    return fail7("NO_ADOPTED_ORGANIZATION", "\u7EC4\u7EC7\u5B9E\u4F8B\u5C1A\u672A\u91C7\u7528\uFF0C\u4E0D\u80FD\u5199\u5165\u7ED1\u5B9A");
   }
   const templateId = input2.templateId === void 0 ? state.organization.templateId : input2.templateId.trim();
   if (templateId !== state.organization.templateId) {
-    return fail6("ORGANIZATION_MISMATCH", "templateId \u4E0E\u5F53\u524D\u91C7\u7528\u7684\u7EC4\u7EC7\u5B9E\u4F8B\u4E0D\u4E00\u81F4");
+    return fail7("ORGANIZATION_MISMATCH", "templateId \u4E0E\u5F53\u524D\u91C7\u7528\u7684\u7EC4\u7EC7\u5B9E\u4F8B\u4E0D\u4E00\u81F4");
   }
   const organizationId = input2.organizationId === void 0 ? state.organization.organizationId : input2.organizationId.trim();
   if (organizationId !== state.organization.organizationId) {
-    return fail6("ORGANIZATION_MISMATCH", "organizationId \u4E0E\u5F53\u524D\u91C7\u7528\u7684\u7EC4\u7EC7\u5B9E\u4F8B\u4E0D\u4E00\u81F4");
+    return fail7("ORGANIZATION_MISMATCH", "organizationId \u4E0E\u5F53\u524D\u91C7\u7528\u7684\u7EC4\u7EC7\u5B9E\u4F8B\u4E0D\u4E00\u81F4");
   }
   const template = getStage3Template(templateId);
-  if (!template) return fail6("ORGANIZATION_MISMATCH", `\u672A\u77E5\u6A21\u677F ${templateId}`);
+  if (!template) return fail7("ORGANIZATION_MISMATCH", `\u672A\u77E5\u6A21\u677F ${templateId}`);
   const roleId = input2.roleId.trim();
   const role = template.roles.find((candidate) => candidate.id === roleId);
-  if (!role) return fail6("ROLE_NOT_FOUND", `\u5C97\u4F4D ${roleId} \u4E0D\u5C5E\u4E8E\u6A21\u677F ${templateId}`);
+  if (!role) return fail7("ROLE_NOT_FOUND", `\u5C97\u4F4D ${roleId} \u4E0D\u5C5E\u4E8E\u6A21\u677F ${templateId}`);
   const roleInstanceId = input2.roleInstanceId === void 0 ? stage3RoleInstanceId({
     spaceId: state.spaceId,
     organizationId,
@@ -29895,26 +30939,26 @@ function bindStage3Role(input2) {
     roleId
   }) : input2.roleInstanceId.trim();
   if (!roleInstanceId.startsWith("ri:") || roleInstanceId.length > STAGE3_ROUTING_LIMITS.roleInstanceId) {
-    return fail6("INVALID_INPUT", "roleInstanceId \u683C\u5F0F\u65E0\u6548");
+    return fail7("INVALID_INPUT", "roleInstanceId \u683C\u5F0F\u65E0\u6548");
   }
   const workstation = input2.workstation === void 0 ? role.workstation : input2.workstation;
   if (typeof workstation !== "number" || !Number.isInteger(workstation) || workstation < 0 || workstation >= STAGE3_WORKSTATION_COUNT) {
-    return fail6("INVALID_INPUT", `workstation \u5FC5\u987B\u662F 0..${STAGE3_WORKSTATION_COUNT - 1} \u7684\u6574\u6570`);
+    return fail7("INVALID_INPUT", `workstation \u5FC5\u987B\u662F 0..${STAGE3_WORKSTATION_COUNT - 1} \u7684\u6574\u6570`);
   }
   const memberId = input2.memberId.trim();
   const presetId = input2.presetId.trim();
   const acceptedPresets = getStage3AcceptedPresetIds(templateId, roleId);
   if (!acceptedPresets.includes(presetId)) {
-    return fail6(
+    return fail7(
       "PRESET_NOT_ALLOWED",
       `\u9884\u8BBE ${presetId} \u4E0D\u5141\u8BB8\u7528\u4E8E\u5C97\u4F4D ${templateId}/${roleId}\uFF08\u5141\u8BB8\uFF1A${acceptedPresets.join(", ")}\uFF09`
     );
   }
   if (role.lead && memberId !== state.currentRootSessionId) {
-    return fail6("LEAD_MUST_BIND_ROOT", "\u603B\u6307\u6325\u5C97\u4F4D\u5FC5\u987B\u7ED1\u5B9A\u5F53\u524D\u6839\u4F1A\u8BDD\u672C\u8EAB\uFF0C\u4E0D\u80FD\u7ED1\u5B9A\u5B50\u6210\u5458");
+    return fail7("LEAD_MUST_BIND_ROOT", "\u603B\u6307\u6325\u5C97\u4F4D\u5FC5\u987B\u7ED1\u5B9A\u5F53\u524D\u6839\u4F1A\u8BDD\u672C\u8EAB\uFF0C\u4E0D\u80FD\u7ED1\u5B9A\u5B50\u6210\u5458");
   }
   if (!role.lead && memberId === state.currentRootSessionId) {
-    return fail6("MEMBER_MUST_BE_CHILD", "\u975E\u603B\u6307\u6325\u5C97\u4F4D\u4E0D\u80FD\u7ED1\u5B9A\u6839\u4F1A\u8BDD\u4F5C\u4E3A\u5B50\u6210\u5458");
+    return fail7("MEMBER_MUST_BE_CHILD", "\u975E\u603B\u6307\u6325\u5C97\u4F4D\u4E0D\u80FD\u7ED1\u5B9A\u6839\u4F1A\u8BDD\u4F5C\u4E3A\u5B50\u6210\u5458");
   }
   const evidenceResult = normalizeEvidence(input2.evidence, {
     spaceId: state.spaceId,
@@ -29928,11 +30972,11 @@ function bindStage3Role(input2) {
   });
   if (!evidenceResult.ok) {
     const code = evidenceResult.code === "MISSING_EVIDENCE" ? "MISSING_EVIDENCE" : evidenceResult.code === "EVIDENCE_MISMATCH" ? "EVIDENCE_MISMATCH" : "INVALID_EVIDENCE";
-    return fail6(code, evidenceResult.message);
+    return fail7(code, evidenceResult.message);
   }
   const evidence = evidenceResult.evidence;
   const mode = input2.mode ?? "bind";
-  if (mode !== "bind" && mode !== "reassign") return fail6("INVALID_INPUT", "mode \u53EA\u80FD\u662F bind \u6216 reassign");
+  if (mode !== "bind" && mode !== "reassign") return fail7("INVALID_INPUT", "mode \u53EA\u80FD\u662F bind \u6216 reassign");
   const inScope = state.bindings.filter(
     (binding2) => binding2.spaceId === state.spaceId && binding2.rootSessionId === state.currentRootSessionId && binding2.organizationId === organizationId && binding2.templateId === templateId && binding2.status === "active"
   );
@@ -29945,7 +30989,7 @@ function bindStage3Role(input2) {
       if (exact4) {
         return { ok: true, changed: false, state, binding: existingForRole[0] };
       }
-      return fail6("ALREADY_BOUND", "\u8BE5\u5C97\u4F4D\u5B9E\u4F8B\u5DF2\u6709\u6709\u6548\u7ED1\u5B9A\uFF1B\u91CD\u65B0\u5173\u8054\u5FC5\u987B\u663E\u5F0F\u4F7F\u7528 reassign");
+      return fail7("ALREADY_BOUND", "\u8BE5\u5C97\u4F4D\u5B9E\u4F8B\u5DF2\u6709\u6709\u6548\u7ED1\u5B9A\uFF1B\u91CD\u65B0\u5173\u8054\u5FC5\u987B\u663E\u5F0F\u4F7F\u7528 reassign");
     }
     supersedesBindingId = existingForRole[existingForRole.length - 1].bindingId;
     const supersededIds = new Set(existingForRole.map((binding2) => binding2.bindingId));
@@ -29957,17 +31001,17 @@ function bindStage3Role(input2) {
     (binding2) => binding2.memberId === memberId && binding2.roleInstanceId !== roleInstanceId
   );
   if (otherRoleForMember) {
-    return fail6("MEMBER_ROLE_CONFLICT", `\u6210\u5458 ${memberId} \u5DF2\u7ED1\u5B9A\u5230\u53E6\u4E00\u4E2A\u5C97\u4F4D\u5B9E\u4F8B ${otherRoleForMember.roleInstanceId}`);
+    return fail7("MEMBER_ROLE_CONFLICT", `\u6210\u5458 ${memberId} \u5DF2\u7ED1\u5B9A\u5230\u53E6\u4E00\u4E2A\u5C97\u4F4D\u5B9E\u4F8B ${otherRoleForMember.roleInstanceId}`);
   }
   const otherWorkstation = inScope.find(
     (binding2) => binding2.workstation === workstation && binding2.roleInstanceId !== roleInstanceId
   );
   if (otherWorkstation) {
-    return fail6("WORKSTATION_CONFLICT", `\u5DE5\u4F4D ${workstation} \u5DF2\u88AB\u5C97\u4F4D\u5B9E\u4F8B ${otherWorkstation.roleInstanceId} \u7ED1\u5B9A`);
+    return fail7("WORKSTATION_CONFLICT", `\u5DE5\u4F4D ${workstation} \u5DF2\u88AB\u5C97\u4F4D\u5B9E\u4F8B ${otherWorkstation.roleInstanceId} \u7ED1\u5B9A`);
   }
   const bindingId = makeStage3BindingId({ roleInstanceId, memberId, evidenceId: evidence.evidenceId, boundAt: now });
   if (bindings.some((binding2) => binding2.bindingId === bindingId)) {
-    return fail6("INVALID_INPUT", "bindingId \u51B2\u7A81\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+    return fail7("INVALID_INPUT", "bindingId \u51B2\u7A81\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
   }
   const binding = {
     bindingId,
@@ -30000,21 +31044,21 @@ function bindStage3Role(input2) {
 }
 function disableStage3Binding(input2) {
   const state = input2.state;
-  const fail6 = (code, message) => ({ ok: false, code, message, state });
-  if (!isTimestamp(input2.now)) return fail6("INVALID_TIMESTAMP", "now \u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
+  const fail7 = (code, message) => ({ ok: false, code, message, state });
+  if (!isTimestamp(input2.now)) return fail7("INVALID_TIMESTAMP", "now \u5FC5\u987B\u662F\u6709\u6548\u65F6\u95F4\u5B57\u7B26\u4E32");
   if (input2.spaceId !== void 0 && input2.spaceId !== state.spaceId) {
-    return fail6("SPACE_MISMATCH", `\u7A7A\u95F4\u4E0D\u5339\u914D\uFF1A\u671F\u671B ${state.spaceId}\uFF0C\u5B9E\u9645 ${input2.spaceId}`);
+    return fail7("SPACE_MISMATCH", `\u7A7A\u95F4\u4E0D\u5339\u914D\uFF1A\u671F\u671B ${state.spaceId}\uFF0C\u5B9E\u9645 ${input2.spaceId}`);
   }
   if (!isNonEmptyString(input2.bindingId) && !isNonEmptyString(input2.roleInstanceId)) {
-    return fail6("INVALID_INPUT", "\u9700\u8981 bindingId \u6216 roleInstanceId");
+    return fail7("INVALID_INPUT", "\u9700\u8981 bindingId \u6216 roleInstanceId");
   }
   const action = input2.action ?? "disable";
-  if (action !== "disable" && action !== "revoke") return fail6("INVALID_INPUT", "action \u53EA\u80FD\u662F disable \u6216 revoke");
+  if (action !== "disable" && action !== "revoke") return fail7("INVALID_INPUT", "action \u53EA\u80FD\u662F disable \u6216 revoke");
   const now = input2.now.trim();
   const matches = state.bindings.filter(
     (binding) => binding.status === "active" && (input2.bindingId !== void 0 ? binding.bindingId === input2.bindingId.trim() : binding.roleInstanceId === input2.roleInstanceId?.trim())
   );
-  if (matches.length === 0) return fail6("BINDING_NOT_FOUND", "\u6CA1\u6709\u627E\u5230\u53EF\u505C\u7528\u7684\u6709\u6548\u7ED1\u5B9A");
+  if (matches.length === 0) return fail7("BINDING_NOT_FOUND", "\u6CA1\u6709\u627E\u5230\u53EF\u505C\u7528\u7684\u6709\u6548\u7ED1\u5B9A");
   const ids = new Set(matches.map((binding) => binding.bindingId));
   const nextStatus = action === "revoke" ? "revoked" : "disabled";
   const updated = state.bindings.map(
@@ -30870,9 +31914,9 @@ function createStage3Service(options) {
   const rootDir = options.rootDir;
   const now = options.now ?? Date.now;
   const spaceId = typeof options.spaceId === "string" && options.spaceId.trim().length > 0 ? options.spaceId.trim() : "local-space";
-  const stateDir = join7(rootDir, "stage3");
-  const statePath = join7(stateDir, "state.json");
-  const bindingsPath = join7(stateDir, "bindings.json");
+  const stateDir = join8(rootDir, "stage3");
+  const statePath = join8(stateDir, "state.json");
+  const bindingsPath = join8(stateDir, "bindings.json");
   let chain = Promise.resolve();
   function serialize2(work) {
     const run = chain.then(work, work);
@@ -30884,7 +31928,7 @@ function createStage3Service(options) {
   }
   async function readState() {
     try {
-      const raw = await readFile4(statePath, "utf8");
+      const raw = await readFile5(statePath, "utf8");
       return parseState(raw);
     } catch (error62) {
       if (error62.code === "ENOENT") return emptyState2();
@@ -30893,12 +31937,12 @@ function createStage3Service(options) {
     }
   }
   async function writeState(state) {
-    await mkdir6(stateDir, { recursive: true });
-    const temp = join7(stateDir, `.state-${process.pid}-${randomUUID8()}.tmp`);
+    await mkdir7(stateDir, { recursive: true });
+    const temp = join8(stateDir, `.state-${process.pid}-${randomUUID9()}.tmp`);
     try {
       await writeFile2(temp, `${JSON.stringify(state, null, 2)}
 `, "utf8");
-      await rename6(temp, statePath);
+      await rename7(temp, statePath);
     } catch {
       try {
         await unlink4(temp);
@@ -30909,7 +31953,7 @@ function createStage3Service(options) {
   }
   async function readBindingsState() {
     try {
-      const raw = await readFile4(bindingsPath, "utf8");
+      const raw = await readFile5(bindingsPath, "utf8");
       const parsed = parseStage3RoutingStateJson(raw);
       if (!parsed.ok) {
         throw new Stage3Error("STORAGE_UNAVAILABLE", `${parsed.message}\uFF08\u7ED1\u5B9A\u72B6\u6001\uFF09`, 503);
@@ -30925,8 +31969,8 @@ function createStage3Service(options) {
     }
   }
   async function writeBindingsState(state) {
-    await mkdir6(stateDir, { recursive: true });
-    const temp = join7(stateDir, `.bindings-${process.pid}-${randomUUID8()}.tmp`);
+    await mkdir7(stateDir, { recursive: true });
+    const temp = join8(stateDir, `.bindings-${process.pid}-${randomUUID9()}.tmp`);
     let content;
     try {
       content = serializeStage3RoutingState(state);
@@ -30935,7 +31979,7 @@ function createStage3Service(options) {
     }
     try {
       await writeFile2(temp, content, "utf8");
-      await rename6(temp, bindingsPath);
+      await rename7(temp, bindingsPath);
     } catch {
       try {
         await unlink4(temp);
@@ -31148,64 +32192,64 @@ function createStage3Service(options) {
     }
   };
 }
-function ok3(body, status = 200) {
+function ok4(body, status = 200) {
   return { status, body };
 }
-function fail4(status, code, message, action = "review") {
+function fail5(status, code, message, action = "review") {
   return { status, body: { error: { code, message, action } } };
 }
 async function handleStage3Route(input2) {
   const { method, path, body, service } = input2;
   if (!path.startsWith(STAGE3_API)) return null;
   if (path === `${STAGE3_API}/templates`) {
-    if (method !== "GET") return fail4(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
-    return ok3(service.listTemplates());
+    if (method !== "GET") return fail5(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    return ok4(service.listTemplates());
   }
   if (path === `${STAGE3_API}/state`) {
-    if (method !== "GET") return fail4(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
-    return ok3(await service.getState());
+    if (method !== "GET") return fail5(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    return ok4(await service.getState());
   }
   if (path === `${STAGE3_API}/adopt`) {
-    if (method !== "POST") return fail4(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    if (method !== "POST") return fail5(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
     const record2 = body !== null && typeof body === "object" && !Array.isArray(body) ? body : null;
-    if (!record2) return fail4(400, "INVALID_INPUT", "\u8BF7\u6C42\u4F53\u5FC5\u987B\u662F JSON \u5BF9\u8C61", "none");
+    if (!record2) return fail5(400, "INVALID_INPUT", "\u8BF7\u6C42\u4F53\u5FC5\u987B\u662F JSON \u5BF9\u8C61", "none");
     const known = /* @__PURE__ */ new Set(["templateId"]);
     if (Object.keys(record2).some((key) => !known.has(key))) {
-      return fail4(400, "INVALID_INPUT", "\u8BF7\u6C42\u5305\u542B\u672A\u77E5\u5B57\u6BB5", "none");
+      return fail5(400, "INVALID_INPUT", "\u8BF7\u6C42\u5305\u542B\u672A\u77E5\u5B57\u6BB5", "none");
     }
-    return ok3(await service.adopt(record2.templateId));
+    return ok4(await service.adopt(record2.templateId));
   }
   if (path === `${STAGE3_API}/bindings`) {
-    if (method !== "GET") return fail4(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
-    return ok3(await service.getBindingsState());
+    if (method !== "GET") return fail5(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    return ok4(await service.getBindingsState());
   }
   if (path === `${STAGE3_API}/bindings/root`) {
-    if (method !== "POST") return fail4(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
-    return ok3(await service.setBindingsRoot(body));
+    if (method !== "POST") return fail5(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    return ok4(await service.setBindingsRoot(body));
   }
   if (path === `${STAGE3_API}/bindings/organization`) {
-    if (method !== "POST") return fail4(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
-    return ok3(await service.setBindingsOrganization(body));
+    if (method !== "POST") return fail5(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    return ok4(await service.setBindingsOrganization(body));
   }
   if (path === `${STAGE3_API}/bindings/bind`) {
-    if (method !== "POST") return fail4(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
-    return ok3(await service.bindRole(body));
+    if (method !== "POST") return fail5(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    return ok4(await service.bindRole(body));
   }
   if (path === `${STAGE3_API}/bindings/disable`) {
-    if (method !== "POST") return fail4(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
-    return ok3(await service.disableBinding(body));
+    if (method !== "POST") return fail5(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    return ok4(await service.disableBinding(body));
   }
   if (path === `${STAGE3_API}/bindings/resolve`) {
-    if (method !== "POST") return fail4(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
-    return ok3(await service.resolveBindings(body));
+    if (method !== "POST") return fail5(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+    return ok4(await service.resolveBindings(body));
   }
   return null;
 }
 
 // ../../server/business/collaboration.ts
-import { randomUUID as randomUUID9 } from "node:crypto";
-import { mkdir as mkdir7, readFile as readFile5, rename as rename7, unlink as unlink5, writeFile as writeFile3 } from "node:fs/promises";
-import { join as join8 } from "node:path";
+import { randomUUID as randomUUID10 } from "node:crypto";
+import { mkdir as mkdir8, readFile as readFile6, rename as rename8, unlink as unlink5, writeFile as writeFile3 } from "node:fs/promises";
+import { join as join9 } from "node:path";
 var COLLABORATION_STATE_VERSION = 1;
 var COLLABORATION_API = "/local/v1/collaboration";
 var COLLABORATION_LIMITS = {
@@ -31320,7 +32364,7 @@ function emptyState3() {
   return { version: COLLABORATION_STATE_VERSION, deliveries: [], reviews: [], events: [] };
 }
 function newRecordId(prefix) {
-  return `${prefix}_${randomUUID9().replaceAll("-", "")}`;
+  return `${prefix}_${randomUUID10().replaceAll("-", "")}`;
 }
 function hasReturnedReview(state, deliveryId) {
   return state.reviews.some((review) => review.deliveryId === deliveryId && review.decision === "returned");
@@ -31481,12 +32525,12 @@ function createCollaborationService(options) {
   }
   const rootDir = options.rootDir;
   const now = options.now ?? Date.now;
-  const stateDir = join8(rootDir, "stage3");
-  const statePath = join8(stateDir, "collaboration.json");
+  const stateDir = join9(rootDir, "stage3");
+  const statePath = join9(stateDir, "collaboration.json");
   async function readState() {
     let raw;
     try {
-      raw = await readFile5(statePath, "utf8");
+      raw = await readFile6(statePath, "utf8");
     } catch (error62) {
       const code = error62?.code;
       if (code === "ENOENT") return emptyState3();
@@ -31496,12 +32540,12 @@ function createCollaborationService(options) {
   }
   async function writeState(state) {
     const validated = PersistedCollaborationStateSchema.parse(state);
-    const temp = join8(stateDir, `.collaboration-${process.pid}-${randomUUID9()}.tmp`);
+    const temp = join9(stateDir, `.collaboration-${process.pid}-${randomUUID10()}.tmp`);
     try {
-      await mkdir7(stateDir, { recursive: true });
+      await mkdir8(stateDir, { recursive: true });
       await writeFile3(temp, `${JSON.stringify(validated, null, 2)}
 `, "utf8");
-      await rename7(temp, statePath);
+      await rename8(temp, statePath);
     } catch {
       try {
         await unlink5(temp);
@@ -31734,10 +32778,10 @@ function createCollaborationService(options) {
     }
   };
 }
-function ok4(body, status = 200) {
+function ok5(body, status = 200) {
   return { status, body };
 }
-function fail5(status, code, message, action = "review") {
+function fail6(status, code, message, action = "review") {
   return { status, body: { error: { code, message, action } } };
 }
 async function handleCollaborationRoute(input2) {
@@ -31745,16 +32789,16 @@ async function handleCollaborationRoute(input2) {
   if (!path.startsWith(COLLABORATION_API)) return null;
   try {
     if (path === `${COLLABORATION_API}/state`) {
-      if (method !== "GET") return fail5(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
-      return ok4(await service.getState());
+      if (method !== "GET") return fail6(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+      return ok5(await service.getState());
     }
     if (path === `${COLLABORATION_API}/deliveries`) {
-      if (method !== "POST") return fail5(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
-      return ok4(await service.createDelivery(body), 201);
+      if (method !== "POST") return fail6(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+      return ok5(await service.createDelivery(body), 201);
     }
     if (path === `${COLLABORATION_API}/reviews`) {
-      if (method !== "POST") return fail5(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
-      return ok4(await service.createReview(body), 201);
+      if (method !== "POST") return fail6(405, "INVALID_INPUT", "\u4E0D\u652F\u6301\u7684\u8BF7\u6C42\u65B9\u6CD5", "none");
+      return ok5(await service.createReview(body), 201);
     }
     return null;
   } catch (error62) {
@@ -31787,7 +32831,8 @@ var ROUTE_REGISTRATIONS = Object.freeze([
   Object.freeze({ kind: "prefix", path: `${API_PREFIX}/capabilities` }),
   Object.freeze({ kind: "prefix", path: `${API_PREFIX}/system` }),
   Object.freeze({ kind: "prefix", path: `${API_PREFIX}/stage3` }),
-  Object.freeze({ kind: "prefix", path: `${API_PREFIX}/collaboration` })
+  Object.freeze({ kind: "prefix", path: `${API_PREFIX}/collaboration` }),
+  Object.freeze({ kind: "prefix", path: STUDIO_DELIVERY_API })
 ]);
 function safeHomedir() {
   try {
@@ -31921,6 +32966,7 @@ function createBusinessRuntime(options = {}) {
   const resolution = resolveDataRoot(options.config ?? {}, env, platform);
   let initializeTeam = null;
   let studioBatch = null;
+  let studioDelivery = null;
   const lifetime = new AbortController();
   let closed = false;
   let routeHandler = null;
@@ -31939,6 +32985,7 @@ function createBusinessRuntime(options = {}) {
     const panelService = createPanelService({ rootDir, principalId: PRINCIPAL_ID });
     const studioService = createStudioService({ rootDir });
     studioBatch = createStudioBatchHandler(options.ctx, { rootDir, studioService });
+    studioDelivery = createStudioDeliveryService({ rootDir, studioService, ctx: options.ctx ?? null });
     initializeTeam = createTeamInitializer(studioBatch);
     const deliverableService = createDeliverableService({ rootDir, principalId: PRINCIPAL_ID });
     const stage3Service = createStage3Service({ rootDir });
@@ -32048,7 +33095,14 @@ function createBusinessRuntime(options = {}) {
         return;
       }
       const method = String(request.method ?? "").toUpperCase();
-      const dispatch = url2.pathname === `${API_PREFIX}/panels/studio/skill` ? createBusinessRouteHandler({ backend: {
+      const deliverySuffix = url2.pathname.startsWith(`${STUDIO_DELIVERY_API}/`) ? url2.pathname.slice(`${STUDIO_DELIVERY_API}/`.length) : null;
+      const isDeliveryRoute = deliverySuffix !== null && Object.values(STUDIO_DELIVERY_ACTIONS).includes(deliverySuffix);
+      const dispatch = isDeliveryRoute ? createBusinessRouteHandler({ backend: {
+        deliveryRoute: (action) => studioDelivery.handle(
+          action,
+          AbortSignal.any([lifetime.signal, admittedPeer.signal])
+        )
+      } }) : url2.pathname === `${API_PREFIX}/panels/studio/skill` ? createBusinessRouteHandler({ backend: {
         panelRoute: (action) => checkStudioSkill(options.ctx, action, AbortSignal.any([lifetime.signal, admittedPeer.signal]))
       } }) : url2.pathname === `${API_PREFIX}/stage3/initialize` ? createBusinessRouteHandler({ backend: {
         stage3Route: (action) => initializeTeam(action, AbortSignal.any([lifetime.signal, admittedPeer.signal]))
@@ -32081,6 +33135,11 @@ function createBusinessRuntime(options = {}) {
     if (closed) return;
     closed = true;
     lifetime.abort();
+    try {
+      studioDelivery?.dispose();
+    } catch {
+    }
+    studioDelivery = null;
     routeHandler = null;
     services = null;
   }
@@ -32088,6 +33147,8 @@ function createBusinessRuntime(options = {}) {
     resolution,
     handler,
     close,
+    watchDelivery: () => studioDelivery?.watch?.() ?? (() => {
+    }),
     get closed() {
       return closed;
     }
@@ -32102,6 +33163,7 @@ function install(ctx, config2 = {}, env = process.env, platform = process.platfo
       if (skills && typeof define_STUDIO_SKILL_ASSETS_default !== "undefined") {
         for (const definition of define_STUDIO_SKILL_ASSETS_default) disposers.push(skills.register(definition));
       }
+      disposers.push(runtime.watchDelivery());
       for (const registration of ROUTE_REGISTRATIONS) {
         const dispose = ctx.webServer.register({
           kind: registration.kind,

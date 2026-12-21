@@ -15,10 +15,12 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import YAML from 'yaml'
 import { TEAM_PRESETS } from '../../../shared/team-presets.ts'
+import { BUNDLED_TEAM_SKILLS, DEPARTMENT_SKILLS } from '../../../shared/department-skills.ts'
 import {
   DEFAULT_OUT_DIR,
   PRESET_BUNDLE_FILES,
   PRESET_PACKAGE_NAME,
+  assertAllDepartmentsBackedByRealSkills,
   buildCordisPatch,
   buildPresetBundleFiles,
   buildPresetIndexJs,
@@ -32,7 +34,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..', '..')
 const BUNDLE_DIR = join(REPO_ROOT, 'plugins', 'workbench-team-presets')
 const GENERATOR = join(REPO_ROOT, 'scripts', 'generate-team-presets.mjs')
-const EXPECTED_FILES = ['README.md', 'cordis.patch.yml', 'index.js', 'locale', 'package.json']
+const EXPECTED_FILES = ['README.md', 'cordis.patch.yml', 'department-skills.json', 'index.js', 'locale', 'package.json', 'skills']
 
 function readBundleFile(name) {
   return readFileSync(join(BUNDLE_DIR, name), 'utf8')
@@ -59,19 +61,21 @@ test('package.json declares the official static bundle manifest for no996-workbe
   const pkg = JSON.parse(readBundleFile('package.json'))
   assert.equal(pkg.name, 'no996-workbench-team-presets')
   assert.equal(pkg.private, true)
-  assert.equal(pkg.version, '2.0.0')
+  assert.equal(pkg.version, '2.1.0')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.main, 'index.js')
   assert.deepEqual(pkg.exports, {
     '.': './index.js',
     './cordis.patch.yml': './cordis.patch.yml',
+    './department-skills.json': './department-skills.json',
     './locale/*.json': './locale/*.json',
+    './skills/*': './skills/*',
     './package.json': './package.json',
   })
   assert.equal(pkg.dsh.manifestVersion, 1)
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
   assert.equal(pkg.engines.dsh, '>=0.3.0-rc.4 <0.4.0-0')
-  assert.deepEqual(pkg.files, ['index.js', 'cordis.patch.yml', 'README.md', 'locale'])
+  assert.deepEqual(pkg.files, ['index.js', 'cordis.patch.yml', 'department-skills.json', 'skills', 'README.md', 'locale'])
   assert.deepEqual(Object.keys(pkg.dsh).sort(), ['bundle', 'manifestVersion'])
   assert.equal(pkg.dependencies, undefined)
   assert.equal(pkg.scripts, undefined)
@@ -80,17 +84,40 @@ test('package.json declares the official static bundle manifest for no996-workbe
   assert.equal(DEFAULT_OUT_DIR, BUNDLE_DIR)
 })
 
-test('index.js is an inert Host entry: exports name, empty apply(), no imports or side effects', async () => {
+test('index.js registers bundled department Skills safely when Host provides skills service', async () => {
   const source = readBundleFile('index.js')
   assert.match(source, /export const name = 'no996-workbench-team-presets'/)
-  assert.match(source, /export function apply\(\) \{\}/)
-  assert.doesNotMatch(source, /\bimport\b|\bexport\s+\{|\brequire\(|\bprocess\.|\bfetch\(|node:|\bconsole\./)
+  assert.match(source, /export function apply\(ctx\)/)
+  assert.doesNotMatch(source, /\bimport\b|\brequire\(|\bprocess\.|\bfetch\(|node:|\bconsole\./)
   assert.equal(source, buildPresetIndexJs())
   const loaded = await import(pathToFileURL(join(BUNDLE_DIR, 'index.js')).href)
   assert.equal(loaded.name, PRESET_PACKAGE_NAME)
   assert.equal(typeof loaded.apply, 'function')
+  // Safe no-op without Host context
   assert.equal(loaded.apply(), undefined)
-  assert.deepEqual(Object.keys(loaded).sort(), ['apply', 'name'])
+  // Registers every bundled department skill via ctx.inject(['skills'], ...)
+  const registered = []
+  let disposed = 0
+  loaded.apply({
+    inject(deps, fn) {
+      assert.deepEqual(deps, ['skills'])
+      const cleanup = fn({
+        skills: {
+          register(def) {
+            registered.push(def)
+            return () => { disposed += 1 }
+          },
+        },
+      })
+      cleanup()
+    },
+  })
+  assert.equal(registered.length, BUNDLED_TEAM_SKILLS.length)
+  assert.equal(disposed, BUNDLED_TEAM_SKILLS.length)
+  assert.doesNotThrow(() => assertAllDepartmentsBackedByRealSkills())
+  for (const dept of DEPARTMENT_SKILLS) {
+    assert.ok(dept.skills.length >= 1, `department ${dept.name} must bind at least one real skill`)
+  }
 })
 
 test('four native presets are stable, distinct and keep delegation exclusive to the lead', () => {
@@ -113,7 +140,7 @@ test('four native presets are stable, distinct and keep delegation exclusive to 
       id: 'tool-subagent', name: '@deepseek-ai/dsh-tool-subagent',
       config: { provider: 'spawn', toolName: 'subagent', allowedAgentPresets: [...ids.slice(1), 'openfilm-video-editing'] },
     })
-    if (['no996-text','no996-review'].includes(config.id)) expected.push({ id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' })
+    if (['no996-text','no996-image','no996-review'].includes(config.id)) expected.push({ id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' })
     assert.deepEqual(config.plugins, expected)
     assert.ok(config.plugins[0].config.prefix.startsWith(`你是不加班工作台的${config.name}。`))
   }
@@ -143,7 +170,7 @@ test('generated files match the generator byte-for-byte, are deterministic, and 
   const check = checkPresetBundle()
   assert.equal(check.ok, true)
   assert.deepEqual(check.mismatches, [])
-  assert.equal(check.files.length, 6)
+  assert.equal(check.files.length, PRESET_BUNDLE_FILES.length)
 
   const readme = readBundleFile('README.md')
   assert.ok(readme.includes('dsh plugin --profile web add ./plugins/workbench-team-presets'))
@@ -197,7 +224,7 @@ test('generator writes deterministic files to --out, is idempotent, and --check 
     // 1) First generation into a temp directory equals the committed bundle.
     const first = runGenerator(['--out', outDir])
     assert.equal(first.status, 0, first.stderr)
-    assert.match(first.stdout, /written: package\.json, index\.js, cordis\.patch\.yml, README\.md/)
+    assert.match(first.stdout, /written: package\.json, index\.js, cordis\.patch\.yml, department-skills\.json, README\.md/)
     assert.deepEqual(readdirSync(outDir).sort(), EXPECTED_FILES)
     const committed = buildPresetBundleFiles()
     for (const name of PRESET_BUNDLE_FILES) {
@@ -211,7 +238,7 @@ test('generator writes deterministic files to --out, is idempotent, and --check 
     const second = runGenerator(['--out', outDir])
     assert.equal(second.status, 0, second.stderr)
     assert.match(second.stdout, /written: \(none\)/)
-    assert.match(second.stdout, /unchanged: package\.json, index\.js, cordis\.patch\.yml, README\.md/)
+    assert.match(second.stdout, /unchanged: package\.json, index\.js, cordis\.patch\.yml, department-skills\.json, README\.md/)
     for (const name of PRESET_BUNDLE_FILES) {
       assert.equal(readFileSync(join(outDir, name), 'utf8'), before[name].content)
       assert.equal(statSync(join(outDir, name)).mtimeMs, before[name].mtimeMs, 'idempotent write must leave files untouched')

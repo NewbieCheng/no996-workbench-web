@@ -37,6 +37,7 @@ import {
   StudioHistoryView,
   StudioViewSwitch,
   useStudioHistory,
+  useStudioDeliveryHistoryFocus,
   type StudioHistoryEntry,
   type StudioViewMode,
 } from './shared/history.tsx'
@@ -719,6 +720,7 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
 
   const uid = useId()
   const [pageView, setPageView] = useState<StudioViewMode>('work')
+  useStudioDeliveryHistoryFocus('extension', () => setPageView('history'))
   const history = useStudioHistory<ExtensionDraft>(context, 'extension')
   const titleId = `${uid}-title`
   const settingsBodyId = `${uid}-settings`

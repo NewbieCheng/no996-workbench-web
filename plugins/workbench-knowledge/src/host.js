@@ -12,14 +12,14 @@
  */
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, unlinkSync, watch, writeFileSync } from 'node:fs'
-import { lstat, mkdir, readFile, readdir, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises'
+import { access, copyFile, lstat, mkdir, readFile, readdir, realpath, rename, rm, stat, unlink, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { dirname, extname, isAbsolute, join, parse as parsePath, relative, resolve, sep } from 'node:path'
+import { basename, dirname, extname, isAbsolute, join, parse as parsePath, relative, resolve, sep } from 'node:path'
 
 export const name = 'no996-workbench-knowledge'
 export const inject = ['webServer', 'connection']
 export const PLUGIN_ID = 'no996-workbench-knowledge'
-export const PLUGIN_VERSION = '0.2.0'
+export const PLUGIN_VERSION = '0.3.0'
 export const API_PREFIX = '/api/workbench-knowledge'
 export const DATA_ROOT_ENV = 'WORKBENCH_KNOWLEDGE_DATA_ROOT'
 export const WORKBENCH_DATA_ENV = 'NO996_WORKBENCH_DATA_ROOT'
@@ -74,6 +74,10 @@ const IMAGE_MIME = new Map([
 const SKIP_DIRS = new Set([META_DIR, '.git', 'node_modules'])
 const SKIP_DIRS_LOWER = new Set([...SKIP_DIRS].map((entry) => entry.toLowerCase()))
 const RESERVED_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+const MARKDOWN_EXT = new Set(['.md', '.markdown'])
+const MAX_BOOTSTRAP_JOBS = 30
+const MAX_TURN_SOURCES = 500
+const MAX_TURN_SOURCE_ITEMS = 100
 
 /** The boss' 11 top-level directories and optional second-level templates. */
 export const TOP_DIRS = [
@@ -516,12 +520,26 @@ class KnowledgeError extends Error {
   }
 }
 
+function normalizeSessionIdValue(raw) {
+  if (typeof raw !== 'string') throw new KnowledgeError(400, 'INVALID_SESSION_ID', 'sessionId 无效')
+  const id = raw.trim()
+  if (!id || id.length > 128 || /[\x00-\x1f\x7f]/.test(id) || RESERVED_OBJECT_KEYS.has(id)) {
+    throw new KnowledgeError(400, 'INVALID_SESSION_ID', 'sessionId 必须为非空且不超过 128 个字符')
+  }
+  return id
+}
+
+function libraryIdFor(root) {
+  return `kb_${sha256(resolve(root)).slice(0, 16)}`
+}
+
 function emptyState() {
   return {
     version: 1,
     libraryId: null,
     createdAt: null,
     initialized: false,
+    structure: null,
     revision: 0,
     docs: {},
     skills: {},
@@ -538,9 +556,12 @@ export class KnowledgeLibrary {
     this.root = resolve(root)
     this.env = env
     this.options = options
-    this.stateDir = join(this.root, META_DIR)
+    this.externalState = typeof options.stateDir === 'string' && options.stateDir.trim() ? resolve(options.stateDir) : null
+    this.stateDir = this.externalState || join(this.root, META_DIR)
     this.stateFile = join(this.stateDir, STATE_FILE)
     this.lockFile = join(this.stateDir, LOCK_FILE)
+    this.name = typeof options.name === 'string' && options.name.trim() ? options.name.trim() : (basename(this.root) || '知识库')
+    this.forcedReadOnly = options.readonly === true || options.readOnly === true || options.mode === 'readonly'
     this.instanceId = typeof options.instanceId === 'string' && options.instanceId ? options.instanceId : randomUUID()
     this.state = emptyState()
     this.loaded = false
@@ -556,7 +577,7 @@ export class KnowledgeLibrary {
     this.lastReason = null
     this.watcherMode = 'off'
     this.missingRoot = !existsSync(this.root)
-    this.readOnly = false
+    this.readOnly = this.forcedReadOnly
     this.lockConflict = null
     this.lockHeld = false
     this.waiters = new Set()
@@ -588,9 +609,10 @@ export class KnowledgeLibrary {
         // No state yet (or corrupt): rebuilt from Markdown below.
       }
     }
-    if (!this.state.libraryId) {
-      this.state.libraryId = `kb_${sha256(resolve(this.root)).slice(0, 16)}`
-      this.state.createdAt = nowIso()
+    const expectedLibraryId = libraryIdFor(this.root)
+    if (!this.state.libraryId || this.state.libraryId !== expectedLibraryId) {
+      this.state.libraryId = expectedLibraryId
+      if (!this.state.createdAt) this.state.createdAt = nowIso()
     }
     if (!this.missingRoot && !this.disposed) {
       const rootStat = await stat(this.root).catch(() => null)
@@ -604,7 +626,9 @@ export class KnowledgeLibrary {
 
   async persist() {
     if (!this.state.initialized || this.disposed) return false
-    if (this.readOnly || !this.lockHeld) return false
+    if (this.forcedReadOnly) {
+      if (!this.externalState || !this.lockHeld || this.lockConflict) return false
+    } else if (this.readOnly || !this.lockHeld) return false
     if (!existsSync(this.root)) return false
     try {
       await mkdir(this.stateDir, { recursive: true })
@@ -649,7 +673,7 @@ export class KnowledgeLibrary {
         try {
           writeFileSync(this.lockFile, payload, { encoding: 'utf8', flag: 'wx' })
           this.lockHeld = true
-          this.readOnly = false
+          this.readOnly = this.forcedReadOnly
           this.lockConflict = null
           return true
         } catch (error) {
@@ -660,7 +684,7 @@ export class KnowledgeLibrary {
           const existing = readLockFile(this.lockFile)
           if (existing && existing.instanceId === this.instanceId && isProcessAlive(existing.pid)) {
             this.lockHeld = true
-            this.readOnly = false
+            this.readOnly = this.forcedReadOnly
             this.lockConflict = null
             return true
           }
@@ -698,9 +722,23 @@ export class KnowledgeLibrary {
       throw new KnowledgeError(409, 'ROOT_MISSING', '知识库根目录当前不可用')
     }
     if (!this.lockHeld) this.tryAcquireLock()
-    if (!this.lockHeld || this.readOnly) {
+    if (!this.lockHeld || this.lockConflict || (this.readOnly && !this.forcedReadOnly)) {
       throw new KnowledgeError(423, 'LIBRARY_LOCKED', '知识库正被另一个实例写入，当前实例为只读；请关闭另一个实例后重试')
     }
+    if (this.forcedReadOnly) throw new KnowledgeError(403, 'READ_ONLY', '知识库为只读模式，不能修改文档')
+  }
+
+  async assertStateWritable() {
+    if (this.disposed) throw new KnowledgeError(503, 'LIBRARY_DISPOSED', '知识库实例已停用')
+    if (!existsSync(this.root)) {
+      this.missingRoot = true
+      throw new KnowledgeError(409, 'ROOT_MISSING', '知识库根目录当前不可用')
+    }
+    if (!this.lockHeld) this.tryAcquireLock()
+    if (!this.lockHeld || this.lockConflict || (this.readOnly && !this.forcedReadOnly)) {
+      throw new KnowledgeError(423, 'LIBRARY_LOCKED', '知识库正被另一个实例写入，当前实例为只读；请关闭另一个实例后重试')
+    }
+    if (this.forcedReadOnly && !this.externalState) throw new KnowledgeError(403, 'READ_ONLY', '知识库为只读模式')
   }
 
   /* ------------------------------- paths --------------------------------- */
@@ -791,11 +829,11 @@ export class KnowledgeLibrary {
     }
   }
 
-  async reconcile(reason = 'scan') {
-    return this.serialize(() => this._reconcile(reason))
+  async reconcile(reason = 'scan', progress = null) {
+    return this.serialize(() => this._reconcile(reason, progress))
   }
 
-  async _reconcile(reason = 'scan') {
+  async _reconcile(reason = 'scan', progress = null) {
     if (this.disposed) return
     if (!existsSync(this.root)) {
       this.missingRoot = true
@@ -830,6 +868,12 @@ export class KnowledgeLibrary {
     const prevDocs = isPlainObject(this.state.docs) ? this.state.docs : {}
     const changes = []
     const at = nowIso()
+    const progressTotal = collected.files.filter((file) => isTextPath(file.rel)).length
+    let progressDone = 0
+    const reportProgress = () => {
+      if (typeof progress !== 'function') return
+      try { progress(progressDone, progressTotal) } catch { /* progress listeners never break reconcile */ }
+    }
     for (const file of collected.files) {
       const rel = file.rel
       let s
@@ -845,10 +889,12 @@ export class KnowledgeLibrary {
       if (!hash) continue
       if (prev && prev.hash === hash) {
         nextDocs[rel] = { ...prev, size: s.size, mtimeMs: s.mtimeMs }
+        if (isTextPath(rel)) { progressDone += 1; reportProgress() }
         continue
       }
       nextDocs[rel] = { hash, size: s.size, mtimeMs: s.mtimeMs, kind: isTextPath(rel) ? 'document' : 'file', updatedAt: at }
       changes.push({ type: prev ? 'updated' : 'added', rel, at })
+      if (isTextPath(rel)) { progressDone += 1; reportProgress() }
     }
     for (const rel of Object.keys(prevDocs)) {
       if (!nextDocs[rel]) changes.push({ type: 'removed', rel, at })
@@ -1116,9 +1162,44 @@ export class KnowledgeLibrary {
       }
       if (!this.state.initialized) this.state.createdAt = this.state.createdAt || nowIso()
       this.state.initialized = true
+      if (this.state.structure !== 'custom') this.state.structure = 'standard'
       const persisted = await this.persist()
       if (!persisted) throw new KnowledgeError(500, 'STATE_WRITE_FAILED', '无法写入知识库元数据')
       return { initialized: true, created, existing, conflicts }
+    })
+  }
+
+  /**
+   * Index an existing folder without creating the 11 standard directories or
+   * any guide document. Used for `mode: "index"` and for readonly libraries
+   * whose metadata lives in an external state directory.
+   */
+  async initIndexOnly() {
+    return this.serialize(async () => {
+      await this.load()
+      if (this.disposed) throw new KnowledgeError(503, 'LIBRARY_DISPOSED', '知识库实例已停用')
+      if (existsSync(this.root)) {
+        const st = await stat(this.root).catch(() => null)
+        if (!st || !st.isDirectory()) throw new KnowledgeError(409, 'BOOTSTRAP_CONFLICT', '知识库根路径已存在但不是目录')
+      } else {
+        if (this.forcedReadOnly) throw new KnowledgeError(409, 'ROOT_MISSING', '只读模式需要已存在的知识库目录')
+        try {
+          await mkdir(this.root, { recursive: true })
+        } catch {
+          throw new KnowledgeError(403, 'ACCESS_DENIED', '无法创建知识库目录')
+        }
+        this.missingRoot = false
+      }
+      if (!this.tryAcquireLock()) {
+        throw new KnowledgeError(423, 'LIBRARY_LOCKED', '知识库正被另一个实例写入，当前实例为只读；请关闭另一个实例后重试')
+      }
+      this.missingRoot = false
+      this.state.structure = 'custom'
+      if (!this.state.initialized) this.state.createdAt = this.state.createdAt || nowIso()
+      this.state.initialized = true
+      const persisted = await this.persist()
+      if (!persisted) throw new KnowledgeError(500, 'STATE_WRITE_FAILED', '无法写入知识库元数据')
+      return { initialized: true, created: [], existing: [], conflicts: [], mode: 'index', structure: 'custom' }
     })
   }
 
@@ -1610,10 +1691,7 @@ export class KnowledgeLibrary {
       }
       this.missingRoot = false
       if (!this.state.initialized) throw new KnowledgeError(409, 'NOT_INITIALIZED', '知识库尚未初始化')
-      if (!this.lockHeld) this.tryAcquireLock()
-      if (!this.lockHeld || this.readOnly) {
-        throw new KnowledgeError(423, 'LIBRARY_LOCKED', '知识库正被另一个实例写入，当前实例为只读')
-      }
+      await this.assertWritable()
       if (!isPlainObject(this.state.offers)) this.state.offers = {}
       if (own(this.state.offers, dedupeKey) && isPlainObject(this.state.offers[dedupeKey]) && typeof this.state.offers[dedupeKey].rel === 'string') {
         const existing = this.state.offers[dedupeKey]
@@ -1714,12 +1792,7 @@ export class KnowledgeLibrary {
   /* ---------------------------- session binding -------------------------- */
 
   normalizeSessionId(raw) {
-    if (typeof raw !== 'string') throw new KnowledgeError(400, 'INVALID_SESSION_ID', 'sessionId 无效')
-    const id = raw.trim()
-    if (!id || id.length > 128 || /[\x00-\x1f\x7f]/.test(id) || RESERVED_OBJECT_KEYS.has(id)) {
-      throw new KnowledgeError(400, 'INVALID_SESSION_ID', 'sessionId 必须为非空且不超过 128 个字符')
-    }
-    return id
+    return normalizeSessionIdValue(raw)
   }
 
   async getBinding(rawSessionId) {
@@ -1742,7 +1815,7 @@ export class KnowledgeLibrary {
     const sessionId = this.normalizeSessionId(input?.sessionId)
     return this.serialize(async () => {
       await this.load()
-      await this.assertWritable()
+      await this.assertStateWritable()
       if (!this.state.initialized) throw new KnowledgeError(409, 'NOT_INITIALIZED', '知识库尚未初始化')
       if (input.expectedRevision !== undefined && input.expectedRevision !== null) {
         if (!Number.isInteger(input.expectedRevision) || input.expectedRevision < 0) {
@@ -1802,10 +1875,21 @@ export class KnowledgeLibrary {
   /* --------------------------------- meta -------------------------------- */
 
   meta() {
+    const forcedReadOnly = !!this.forcedReadOnly
+    const mode = forcedReadOnly ? 'readonly' : 'readwrite'
+    const readOnly = !!this.readOnly || forcedReadOnly
+    const structure = this.state.structure === 'custom' ? 'custom' : 'standard'
+    let permissionSummary = '可读写'
+    if (this.missingRoot) permissionSummary = '目录不存在'
+    else if (this.lockConflict) permissionSummary = '可读取，正被另一个实例使用'
+    else if (forcedReadOnly) permissionSummary = '只读模式，文档不可修改'
     return {
       plugin: { id: PLUGIN_ID, version: PLUGIN_VERSION, name: PLUGIN_ID },
       configured: true,
       root: this.root,
+      name: this.name,
+      structure,
+      mode,
       initialized: !!this.state.initialized,
       libraryId: this.state.libraryId,
       revision: this.state.revision,
@@ -1817,8 +1901,10 @@ export class KnowledgeLibrary {
       lastChangeAt: this.state.lastChangeAt || null,
       watcher: this.watcherMode,
       missingRoot: !!this.missingRoot,
-      readOnly: !!this.readOnly,
+      readOnly,
       lockConflict: this.lockConflict || null,
+      permissionSummary,
+      hasLibraryState: existsSync(this.stateFile),
       template: TOP_DIRS,
       projectSubdirs: PROJECT_SUBDIRS,
     }
@@ -2168,6 +2254,22 @@ function parseBridgeScope(raw) {
       addScopeId(out.productIds, raw[key])
     }
   }
+  // Optional session/library routing fields carried through the recall bridge.
+  // They never filter documents by themselves and must not invalidate a scope.
+  if (own(raw, 'libraryId') && raw.libraryId !== undefined && raw.libraryId !== null) {
+    if (typeof raw.libraryId !== 'string' || !raw.libraryId.trim()) out.invalid = true
+    else out.libraryId = raw.libraryId.trim()
+  }
+  if (own(raw, 'sessionId') && raw.sessionId !== undefined && raw.sessionId !== null) {
+    if (typeof raw.sessionId !== 'string' || !raw.sessionId.trim()) out.invalid = true
+    else out.sessionId = raw.sessionId.trim()
+  }
+  if (own(raw, 'turn') && raw.turn !== undefined && raw.turn !== null) {
+    const value = raw.turn
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) out.turn = value
+    else if (typeof value === 'string' && value.trim()) out.turn = value.trim()
+    else out.invalid = true
+  }
   out.prefixes = [...new Set(out.prefixes)]
   out.projectIds = [...new Set(out.projectIds)]
   out.rels = [...new Set(out.rels)]
@@ -2343,11 +2445,22 @@ export function createKnowledgeBridge(getLibrary, options = {}) {
   const isServiceDisposed = typeof opts.isDisposed === 'function' ? opts.isDisposed : () => false
   const rootReason = typeof opts.rootReason === 'function' ? opts.rootReason : () => 'DATA_ROOT_UNCONFIGURED'
   const listeners = new Set()
+  const turnSources = new Map()
 
-  async function loadState() {
+  function normalizeTurnValue(turn) {
+    if (isPlainObject(turn) && own(turn, 'turn')) turn = turn.turn
+    if (typeof turn === 'number' && Number.isFinite(turn)) return turn
+    if (typeof turn === 'string' && turn.trim()) return turn.trim()
+    return null
+  }
+
+  function normalizeSessionValue(value) {
+    return typeof value === 'string' && value.trim() ? value.trim() : null
+  }
+
+  async function prepareLibrary(lib) {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       if (isServiceDisposed()) return { lib: null, reason: 'LIBRARY_DISPOSED' }
-      const lib = readLibrary()
       if (!lib) {
         const reason = rootReason()
         return { lib: null, reason: typeof reason === 'string' && reason ? reason : 'DATA_ROOT_UNCONFIGURED' }
@@ -2357,30 +2470,112 @@ export function createKnowledgeBridge(getLibrary, options = {}) {
         try { await lib.load() } catch { /* re-evaluated on the next loop turn */ }
         continue
       }
-      if (lib.disposed || readLibrary() !== lib) continue
+      if (lib.disposed) return { lib: null, reason: 'LIBRARY_DISPOSED' }
       if (lib.missingRoot || !existsSync(lib.root)) return { lib: null, reason: 'ROOT_MISSING' }
       if (!lib.state || !lib.state.initialized) return { lib: null, reason: 'NOT_INITIALIZED' }
-      if (lib.readOnly || !lib.lockHeld) return { lib: null, reason: 'LIBRARY_LOCKED' }
+      const readonlyAllowed = lib.forcedReadOnly && lib.externalState && lib.lockHeld && !lib.lockConflict
+      if (!readonlyAllowed && (lib.readOnly || !lib.lockHeld || lib.lockConflict)) return { lib: null, reason: 'LIBRARY_LOCKED' }
+      if (lib.lockConflict || !lib.lockHeld) return { lib: null, reason: 'LIBRARY_LOCKED' }
       return { lib, reason: null }
     }
     return { lib: null, reason: 'LIBRARY_UNAVAILABLE' }
   }
 
+  async function loadState() {
+    return prepareLibrary(readLibrary())
+  }
+
+  async function resolveTarget(optionsInput, scope) {
+    if (isServiceDisposed()) return { reason: 'LIBRARY_DISPOSED' }
+    const sessionId = normalizeSessionValue(optionsInput.sessionId) || (scope ? normalizeSessionValue(scope.sessionId) : null)
+    let libraryId = typeof optionsInput.libraryId === 'string' && optionsInput.libraryId.trim() ? optionsInput.libraryId.trim() : null
+    if (!libraryId && scope && typeof scope.libraryId === 'string' && scope.libraryId.trim()) libraryId = scope.libraryId.trim()
+    const rawTurn = optionsInput.turn !== undefined ? optionsInput.turn : (scope ? scope.turn : undefined)
+    const turn = normalizeTurnValue(rawTurn)
+    if (sessionId && typeof opts.resolveSession === 'function') {
+      const resolved = await opts.resolveSession(sessionId, libraryId)
+      if (resolved && resolved.disabled) return { sessionId, turn, libraryId, disabled: true, reason: 'SESSION_DISABLED' }
+      if (resolved && resolved.lib) return { sessionId, turn, libraryId, lib: resolved.lib, libraryName: resolved.libraryName || resolved.lib.name || null }
+      return { sessionId, turn, libraryId, reason: resolved?.reason || 'LIBRARY_UNAVAILABLE' }
+    }
+    if (libraryId && typeof opts.resolveLibraryById === 'function') {
+      const lib = await opts.resolveLibraryById(libraryId)
+      if (!lib) return { sessionId, turn, libraryId, reason: 'LIBRARY_UNAVAILABLE' }
+      return { sessionId, turn, libraryId, lib, libraryName: lib.name || null }
+    }
+    return { sessionId, turn, libraryId, lib: readLibrary() }
+  }
+
+  function recordTurnSources(sessionId, turn, libraryId, libraryName, items) {
+    if (!sessionId || turn === null || turn === undefined) return
+    const key = `${sessionId}:${String(turn)}`
+    let entry = turnSources.get(key)
+    if (!entry) {
+      if (turnSources.size >= MAX_TURN_SOURCES) {
+        const oldest = turnSources.keys().next().value
+        if (oldest !== undefined) turnSources.delete(oldest)
+      }
+      entry = { sessionId, turn, at: nowIso(), libraryId: libraryId || null, libraryName: libraryName || null, items: [] }
+    }
+    entry.at = nowIso()
+    entry.libraryId = libraryId || entry.libraryId || null
+    entry.libraryName = libraryName || entry.libraryName || null
+    const merged = new Map()
+    for (const item of entry.items) {
+      if (!item) continue
+      merged.set(`${item.libraryId || ''}:${item.id || item.rel}`, item)
+    }
+    for (const item of items) {
+      if (!item || !item.rel) continue
+      const record = {
+        id: item.id,
+        rel: item.rel,
+        title: item.title,
+        libraryId: item.libraryId || libraryId || null,
+        libraryName: item.libraryName || libraryName || null,
+        hash: item.hash,
+        excerpt: item.excerpt,
+      }
+      merged.set(`${record.libraryId || ''}:${record.id || record.rel}`, record)
+    }
+    entry.items = [...merged.values()].slice(0, MAX_TURN_SOURCE_ITEMS)
+    turnSources.set(key, entry)
+  }
+
+  function getTurnSources(sessionId, turn) {
+    const sid = typeof sessionId === 'string' ? sessionId.trim() : String(sessionId ?? '')
+    const normalizedTurn = normalizeTurnValue(turn)
+    const entry = normalizedTurn === null ? null : turnSources.get(`${sid}:${String(normalizedTurn)}`)
+    if (!entry) return { sessionId: sid, turn: normalizedTurn, at: null, libraryId: null, libraryName: null, items: [] }
+    return {
+      sessionId: entry.sessionId,
+      turn: entry.turn,
+      at: entry.at,
+      libraryId: entry.libraryId || null,
+      libraryName: entry.libraryName || null,
+      items: entry.items.map((item) => ({ ...item })),
+    }
+  }
+
   async function searchAuthorized(query, searchOptions = {}) {
     try {
-      const state = await loadState()
-      if (!state.lib) return { available: false, items: [], libraryId: null, reason: state.reason }
+      const optionsInput = isPlainObject(searchOptions) ? searchOptions : {}
+      const scope = parseBridgeScope(optionsInput.scope)
+      const route = await resolveTarget(optionsInput, scope)
+      if (route.disabled) return { available: false, items: [], libraryId: null, libraryName: null, reason: 'SESSION_DISABLED' }
+      if (!route.lib) return { available: false, items: [], libraryId: null, libraryName: null, reason: route.reason || 'DATA_ROOT_UNCONFIGURED' }
+      const state = await prepareLibrary(route.lib)
+      if (!state.lib) return { available: false, items: [], libraryId: null, libraryName: null, reason: state.reason }
       const lib = state.lib
       const libraryId = lib.state.libraryId || null
+      const libraryName = lib.name || route.libraryName || null
       const revision = Number.isInteger(lib.state.revision) ? lib.state.revision : 0
-      const empty = (extra = {}) => ({ available: true, items: [], libraryId, revision, ...extra })
-      const optionsInput = isPlainObject(searchOptions) ? searchOptions : {}
+      const empty = (extra = {}) => ({ available: true, items: [], libraryId, libraryName, revision, ...extra })
       let limit = Number(optionsInput.limit)
       limit = Number.isFinite(limit) ? Math.min(Math.max(Math.floor(limit), 1), BRIDGE_MAX_LIMIT) : BRIDGE_DEFAULT_LIMIT
       if (typeof query !== 'string') return empty()
       const q = query.trim().toLowerCase().slice(0, BRIDGE_MAX_QUERY_CHARS)
       if (!q) return empty()
-      const scope = parseBridgeScope(optionsInput.scope)
       if (scope.invalid) return empty({ reason: 'INVALID_SCOPE' })
       const projects = isPlainObject(lib.state.projects) ? lib.state.projects : {}
       const projectPrefixes = scopeProjectPrefixes(scope, projects)
@@ -2428,7 +2623,17 @@ export function createKnowledgeBridge(getLibrary, options = {}) {
         if (candidates.length >= BRIDGE_MAX_CANDIDATES) break
       }
       candidates.sort((a, b) => b.score - a.score || a.item.rel.localeCompare(b.item.rel))
-      return { available: true, items: candidates.slice(0, limit).map((entry) => entry.item), libraryId, revision }
+      const routed = Boolean(route.sessionId || route.libraryId)
+      const items = candidates.slice(0, limit).map((entry) => {
+        const item = { ...entry.item }
+        if (routed) {
+          item.libraryId = libraryId
+          item.libraryName = libraryName
+        }
+        return item
+      })
+      if (route.sessionId && route.turn !== null) recordTurnSources(route.sessionId, route.turn, libraryId, libraryName, items)
+      return { available: true, items, libraryId, libraryName, revision }
     } catch {
       return { available: false, items: [], libraryId: null, reason: 'SEARCH_FAILED' }
     }
@@ -2436,18 +2641,19 @@ export function createKnowledgeBridge(getLibrary, options = {}) {
 
   async function resolveAuthorized(refOrRel, options = {}) {
     try {
-      const state = await loadState()
+      const optionsInput = isPlainObject(options) ? options : {}
+      const scope = optionsInput.scope !== undefined && optionsInput.scope !== null ? parseBridgeScope(optionsInput.scope) : null
+      const route = await resolveTarget(optionsInput, scope)
+      if (route.disabled) return { available: false, reason: 'SESSION_DISABLED' }
+      if (!route.lib) return { available: false, reason: route.reason || 'DATA_ROOT_UNCONFIGURED' }
+      const state = await prepareLibrary(route.lib)
       if (!state.lib) return { available: false, reason: state.reason }
       const lib = state.lib
-      const optionsInput = isPlainObject(options) ? options : {}
-      let scope = null
-      if (optionsInput.scope !== undefined && optionsInput.scope !== null) {
-        scope = parseBridgeScope(optionsInput.scope)
-        if (scope.invalid) return { available: false, reason: 'INVALID_SCOPE' }
-      }
+      if (scope && scope.invalid) return { available: false, reason: 'INVALID_SCOPE' }
       const extracted = extractBridgeRef(refOrRel)
       if (!extracted.ok) return { available: false, reason: extracted.reason }
       const libraryId = lib.state.libraryId || null
+      const libraryName = lib.name || route.libraryName || null
       if (extracted.expectedLibraryId && extracted.expectedLibraryId !== libraryId) {
         return { available: false, reason: 'LIBRARY_CHANGED' }
       }
@@ -2493,6 +2699,7 @@ export function createKnowledgeBridge(getLibrary, options = {}) {
         hash: sha256(bytes),
         revision: Number.isInteger(lib.state.revision) ? lib.state.revision : 0,
         libraryId,
+        libraryName,
       }
     } catch {
       return { available: false, reason: 'RESOLVE_FAILED' }
@@ -2587,6 +2794,7 @@ export function createKnowledgeBridge(getLibrary, options = {}) {
 
   function clearListeners() {
     listeners.clear()
+    turnSources.clear()
   }
 
   async function getSessionBinding(sessionId) {
@@ -2594,12 +2802,60 @@ export function createKnowledgeBridge(getLibrary, options = {}) {
       if (typeof sessionId !== 'string' || !sessionId.trim()) {
         return { projectId: null, pinned: [], available: false, reason: 'INVALID_SESSION' }
       }
-      const state = await loadState()
-      if (!state.lib) return { projectId: null, pinned: [], available: false, reason: state.reason || 'LIBRARY_UNAVAILABLE' }
-      const result = await state.lib.getBinding(sessionId.trim())
+      const sid = sessionId.trim()
+      if (isServiceDisposed()) return { projectId: null, pinned: [], available: false, reason: 'LIBRARY_DISPOSED' }
+      let selection = null
+      if (typeof opts.getSessionSelection === 'function') {
+        try { selection = await opts.getSessionSelection(sid) } catch { selection = null }
+      }
+      if (selection && selection.enabled === false) {
+        return {
+          projectId: null,
+          pinned: [],
+          available: true,
+          enabled: false,
+          libraryId: selection.libraryId ?? null,
+          libraryName: selection.libraryName ?? null,
+          reason: selection.reason || 'SESSION_DISABLED',
+        }
+      }
+      let targetLib = selection && selection.lib ? selection.lib : null
+      if (!targetLib && typeof opts.resolveSession === 'function') {
+        const resolved = await opts.resolveSession(sid)
+        if (resolved && resolved.disabled) {
+          return {
+            projectId: null,
+            pinned: [],
+            available: true,
+            enabled: false,
+            libraryId: selection?.libraryId ?? null,
+            libraryName: selection?.libraryName ?? resolved.libraryName ?? null,
+            reason: 'SESSION_DISABLED',
+          }
+        }
+        if (resolved && resolved.lib) targetLib = resolved.lib
+      }
+      if (!targetLib) targetLib = readLibrary()
+      const state = await prepareLibrary(targetLib)
+      if (!state.lib) {
+        return {
+          projectId: null,
+          pinned: [],
+          available: false,
+          enabled: selection?.enabled !== false,
+          libraryId: selection?.libraryId ?? targetLib?.state?.libraryId ?? null,
+          libraryName: targetLib?.name ?? selection?.libraryName ?? null,
+          reason: state.reason || 'LIBRARY_UNAVAILABLE',
+        }
+      }
+      const result = await state.lib.getBinding(sid)
       return {
         projectId: result?.binding?.projectId ?? null,
         pinned: Array.isArray(result?.binding?.pinned) ? [...result.binding.pinned] : [],
+        available: true,
+        enabled: true,
+        libraryId: state.lib.state.libraryId || null,
+        libraryName: state.lib.name || null,
       }
     } catch {
       return { projectId: null, pinned: [], available: false, reason: 'BINDING_UNAVAILABLE' }
@@ -2615,6 +2871,7 @@ export function createKnowledgeBridge(getLibrary, options = {}) {
     search: searchAuthorized,
     resolve: resolveAuthorized,
     getSessionBinding,
+    getTurnSources,
   }
   Object.defineProperties(service, {
     _emitFromLibrary: { value: emitFromLibrary, enumerable: false },
@@ -2636,9 +2893,367 @@ async function readSettings(file) {
   }
 }
 
+/* --------------------- v2 inspection / copy / job helpers ---------------- */
+
+function sleep(ms) {
+  return new Promise((resolveSleep) => setTimeout(resolveSleep, ms))
+}
+
+function nearestExistingDirectory(target) {
+  let current = resolve(target)
+  for (let i = 0; i < 200; i += 1) {
+    try {
+      const info = statSync(current)
+      return info.isDirectory() ? current : null
+    } catch {
+      // keep walking up
+    }
+    const parent = dirname(current)
+    if (parent === current) return null
+    current = parent
+  }
+  return null
+}
+
+/**
+ * Real write probe: create + write + unlink a temp file in `target` (or its
+ * nearest existing ancestor when `target` does not exist yet). Never creates
+ * directories and always removes the probe file when possible.
+ */
+function probeWritableDir(target) {
+  try {
+    const resolved = resolve(target)
+    let dir = null
+    if (existsSync(resolved)) {
+      const info = statSync(resolved)
+      if (!info.isDirectory()) return false
+      dir = resolved
+    } else {
+      dir = nearestExistingDirectory(resolved)
+    }
+    if (!dir) return false
+    const probe = join(dir, `.no996-write-probe-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.tmp`)
+    try {
+      writeFileSync(probe, 'probe', { encoding: 'utf8', flag: 'wx' })
+    } catch {
+      return false
+    }
+    try { unlinkSync(probe) } catch { /* best effort cleanup */ }
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function countFilesRecursive(dir) {
+  let count = 0
+  let entries
+  try { entries = await readdir(dir, { withFileTypes: true }) } catch { return 0 }
+  for (const entry of entries) {
+    if (entry.isSymbolicLink()) continue
+    const abs = join(dir, entry.name)
+    if (entry.isDirectory()) count += await countFilesRecursive(abs)
+    else if (entry.isFile()) count += 1
+  }
+  return count
+}
+
+const KIND_LABELS = {
+  'native-complete': '标准知识库',
+  'native-partial': '部分初始化的知识库',
+  markdown: '普通 Markdown 文件夹',
+  mixed: '混合文档文件夹',
+  'other-kb': '其他知识库文件夹',
+  empty: '空文件夹',
+  unsupported: '不支持的文件夹',
+}
+
+function suggestCopyTarget(root, env) {
+  try {
+    const workbench = envValue(env, WORKBENCH_DATA_ENV) || envValue(env, FALLBACK_WORKBENCH_DATA_ENV)
+    const base = workbench && isAbsolute(workbench) ? resolve(workbench) : settingsDir(env)
+    const kbDir = join(base, '知识库')
+    const name = basename(root) || '知识库'
+    const conflicts = (candidate) => existsSync(candidate) || samePath(candidate, root) || isWithin(root, candidate) || isWithin(candidate, root)
+    let target = join(kbDir, name)
+    let suffix = 0
+    while (conflicts(target)) {
+      suffix += 1
+      target = join(kbDir, suffix === 1 ? `${name}-副本` : `${name}-副本${suffix}`)
+      if (suffix > 999) return null
+    }
+    if (!probeWritableDir(kbDir)) return null
+    return target
+  } catch {
+    return null
+  }
+}
+
+async function inspectDirectory(root, env = process.env, options = {}) {
+  const knownLockIds = options.knownLockInstanceIds instanceof Set ? options.knownLockInstanceIds : new Set()
+  const resolved = resolve(root)
+  const exists = existsSync(resolved)
+  let isDirectory = false
+  let info = null
+  if (exists) {
+    try { info = statSync(resolved); isDirectory = info.isDirectory() } catch { isDirectory = false }
+  }
+  let readable = false
+  if (exists) {
+    if (isDirectory) {
+      try { await readdir(resolved); readable = true } catch { readable = false }
+    } else {
+      readable = true
+    }
+  }
+  const writable = isDirectory ? probeWritableDir(resolved) : (exists ? false : probeWritableDir(resolved))
+  let stateWritable = false
+  if (isDirectory) {
+    const metaPath = join(resolved, META_DIR)
+    if (existsSync(metaPath)) {
+      try { stateWritable = statSync(metaPath).isDirectory() ? probeWritableDir(metaPath) : false } catch { stateWritable = false }
+    } else {
+      stateWritable = writable
+    }
+  } else if (!exists) {
+    stateWritable = writable
+  }
+  let lockConflict = false
+  let lockInfo = null
+  if (isDirectory) {
+    const lock = readLockFile(join(resolved, META_DIR, LOCK_FILE))
+    if (lock && isProcessAlive(lock.pid)) {
+      const ownInstance = typeof lock.instanceId === 'string' && knownLockIds.has(lock.instanceId)
+      if (!ownInstance) {
+        lockConflict = true
+        lockInfo = lock
+      }
+    }
+  }
+  const stats = { totalFiles: 0, indexable: 0, markdown: 0, text: 0, otherText: 0, images: 0, binary: 0, excluded: 0, tooLarge: 0, unreadable: 0 }
+  const extCounts = new Map()
+  let excludedDirFiles = 0
+  let tmpFiles = 0
+  const presentDirs = []
+  if (isDirectory) {
+    for (const dir of TOP_DIRS) {
+      try {
+        const st = await lstat(join(resolved, dir.name))
+        if (!st.isSymbolicLink() && st.isDirectory()) presentDirs.push(dir.name)
+      } catch { /* missing */ }
+    }
+  }
+  const walkInspect = async (absDir, relDir) => {
+    let entries
+    try {
+      entries = await readdir(absDir, { withFileTypes: true })
+    } catch {
+      stats.unreadable += 1
+      return
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
+    for (const entry of entries) {
+      if (entry.isSymbolicLink()) continue
+      const abs = join(absDir, entry.name)
+      const rel = relDir ? `${relDir}/${entry.name}` : entry.name
+      let st
+      try { st = await lstat(abs) } catch { stats.unreadable += 1; continue }
+      if (st.isSymbolicLink()) continue
+      if (st.isDirectory()) {
+        const lower = entry.name.toLowerCase()
+        if (lower === '.git' || lower === 'node_modules' || lower === META_DIR) {
+          const count = await countFilesRecursive(abs)
+          excludedDirFiles += count
+          stats.excluded += count
+          stats.totalFiles += count
+          continue
+        }
+        await walkInspect(abs, rel)
+      } else if (st.isFile()) {
+        stats.totalFiles += 1
+        if (entry.name.endsWith('.tmp')) {
+          tmpFiles += 1
+          stats.excluded += 1
+          continue
+        }
+        const ext = pathExt(entry.name)
+        const typeKey = ext || '(none)'
+        extCounts.set(typeKey, (extCounts.get(typeKey) || 0) + 1)
+        if (IMAGE_MIME.has(ext)) { stats.images += 1; continue }
+        if (!TEXT_EXT.has(ext)) { stats.binary += 1; continue }
+        if (st.size > MAX_TEXT_BYTES) { stats.tooLarge += 1; continue }
+        try {
+          await access(abs)
+        } catch {
+          stats.unreadable += 1
+          continue
+        }
+        stats.indexable += 1
+        stats.text += 1
+        if (MARKDOWN_EXT.has(ext)) stats.markdown += 1
+        else stats.otherText += 1
+      }
+    }
+  }
+  if (isDirectory && readable) await walkInspect(resolved, '')
+  let hasState = false
+  let hasIndex = false
+  if (isDirectory) {
+    const statePath = join(resolved, META_DIR, STATE_FILE)
+    if (existsSync(statePath)) {
+      hasState = true
+      try {
+        const parsed = JSON.parse(await readFile(statePath, 'utf8'))
+        hasIndex = Boolean(parsed && (parsed.initialized === true || (isPlainObject(parsed.docs) && Object.keys(parsed.docs).length > 0)))
+      } catch {
+        hasIndex = false
+      }
+    }
+  }
+  const otherKb = isDirectory && ['.obsidian', '.logseq', '.siyuan', '.roam'].some((name) => existsSync(join(resolved, name)))
+  let kind
+  if (!exists) kind = 'empty'
+  else if (!isDirectory) kind = 'unsupported'
+  else if (otherKb) kind = 'other-kb'
+  else if (hasState && presentDirs.length >= TOP_DIRS.length) kind = 'native-complete'
+  else if (hasState || presentDirs.length > 0) kind = 'native-partial'
+  else if (stats.indexable > 0) {
+    kind = stats.markdown > 0 && stats.otherText === 0 ? 'markdown' : 'mixed'
+  } else if (stats.totalFiles === 0) kind = 'empty'
+  else kind = 'unsupported'
+
+  let permission
+  if (!exists) permission = 'missing'
+  else if (!readable) permission = 'denied'
+  else if (lockConflict) permission = 'locked'
+  else if (isDirectory && writable) permission = 'readwrite'
+  else permission = 'readonly'
+  const permissionSummaries = {
+    missing: '目录不存在，可创建',
+    denied: '无法读取该目录',
+    locked: '可读取，但正被另一个实例使用',
+    readwrite: '可读写',
+    readonly: '可读取，暂时无法写入',
+  }
+  const permissions = {
+    readable,
+    writable,
+    stateWritable,
+    lockConflict,
+    summary: permissionSummaries[permission] || '目录不可用',
+  }
+
+  let recommendedMode
+  if (!exists) recommendedMode = 'standard'
+  else if (!isDirectory) recommendedMode = 'choose'
+  else if (lockConflict) recommendedMode = 'readonly'
+  else if (kind === 'native-complete') recommendedMode = writable ? 'attach' : 'readonly'
+  else if (kind === 'native-partial') recommendedMode = writable ? 'standard' : 'readonly'
+  else if (kind === 'other-kb') recommendedMode = writable ? 'copy' : 'readonly'
+  else if (kind === 'empty') recommendedMode = writable ? 'standard' : 'choose'
+  else if (kind === 'markdown' || kind === 'mixed') recommendedMode = writable ? 'index' : 'readonly'
+  else recommendedMode = 'choose'
+
+  const planMode = recommendedMode === 'standard' || recommendedMode === 'attach' ? 'standard' : 'index'
+  const createDirs = planMode === 'standard' && isDirectory || planMode === 'standard' && !exists
+    ? TOP_DIRS.map((dir) => dir.name).filter((name) => !presentDirs.includes(name))
+    : []
+  const createConfig = hasState ? [] : ['.no996/knowledge-state.json']
+  const plan = {
+    mode: planMode,
+    createDirs,
+    createConfig,
+    modifiesExisting: false,
+    willIndex: stats.indexable,
+  }
+  const fileTypes = [...extCounts.entries()]
+    .map(([ext, count]) => ({ ext, count, indexable: TEXT_EXT.has(ext) }))
+    .sort((a, b) => b.count - a.count || a.ext.localeCompare(b.ext))
+  const excludedRules = [
+    { rule: 'node_modules、.git、.no996', count: excludedDirFiles, reason: '系统与依赖目录' },
+  ]
+  if (tmpFiles > 0) excludedRules.push({ rule: '*.tmp', count: tmpFiles, reason: '临时文件' })
+
+  return {
+    root: resolved,
+    exists,
+    isDirectory,
+    permission,
+    permissions,
+    kind,
+    kindLabel: KIND_LABELS[kind] || '文件夹',
+    recommendedMode,
+    stats,
+    fileTypes,
+    excludedRules,
+    existing: { dirs: presentDirs, config: hasState, index: hasIndex },
+    plan,
+    copyTarget: suggestCopyTarget(resolved, env),
+    lock: lockInfo ? { pid: lockInfo.pid ?? null, instanceId: lockInfo.instanceId ?? null, at: lockInfo.at ?? null } : null,
+  }
+}
+
+async function copyImportDirectory(sourceRaw, targetRaw) {
+  if (typeof sourceRaw !== 'string' || !sourceRaw.trim() || typeof targetRaw !== 'string' || !targetRaw.trim()) {
+    throw new KnowledgeError(400, 'INVALID_INPUT', '需要提供源目录与目标目录')
+  }
+  const source = resolve(sourceRaw.trim())
+  const target = resolve(targetRaw.trim())
+  if (samePath(source, target)) throw new KnowledgeError(400, 'TARGET_IS_SOURCE', '目标目录不能与源目录相同')
+  if (isWithin(source, target) || isWithin(target, source)) {
+    throw new KnowledgeError(400, 'TARGET_NESTED', '目标目录不能与源目录互相嵌套')
+  }
+  let srcInfo
+  try {
+    srcInfo = await stat(source)
+  } catch {
+    throw new KnowledgeError(404, 'SOURCE_MISSING', '源目录不存在')
+  }
+  if (!srcInfo.isDirectory()) throw new KnowledgeError(400, 'SOURCE_MISSING', '源路径不是文件夹')
+  if (existsSync(target)) {
+    const error = new KnowledgeError(409, 'TARGET_EXISTS', '目标目录已存在')
+    error.suggestedTarget = suggestCopyTarget(source, process.env)
+    throw error
+  }
+  let copiedFiles = 0
+  let bytes = 0
+  try {
+    await mkdir(target, { recursive: true })
+    const copyDir = async (srcDir, dstDir, relDir) => {
+      const entries = await readdir(srcDir, { withFileTypes: true })
+      for (const entry of entries) {
+        const rel = relDir ? `${relDir}/${entry.name}` : entry.name
+        const lower = entry.name.toLowerCase()
+        if (lower === '.git' || lower === 'node_modules') continue
+        if (rel === `${META_DIR}/${LOCK_FILE}` || rel === `${META_DIR}/trash` || rel.startsWith(`${META_DIR}/trash/`)) continue
+        const src = join(srcDir, entry.name)
+        const dst = join(dstDir, entry.name)
+        let info
+        try { info = await lstat(src) } catch { continue }
+        if (info.isSymbolicLink()) continue
+        if (info.isDirectory()) {
+          await mkdir(dst, { recursive: true })
+          await copyDir(src, dst, rel)
+        } else if (info.isFile()) {
+          await copyFile(src, dst)
+          copiedFiles += 1
+          bytes += info.size
+        }
+      }
+    }
+    await copyDir(source, target, '')
+  } catch (error) {
+    await rm(target, { recursive: true, force: true }).catch(() => {})
+    if (error instanceof KnowledgeError) throw error
+    if (error?.code === 'EEXIST') throw new KnowledgeError(409, 'TARGET_EXISTS', '目标目录已存在')
+    throw new KnowledgeError(500, 'COPY_FAILED', '复制文件夹失败')
+  }
+  return { ok: true, target, copiedFiles, bytes }
+}
+
 /* ------------------------------ host controller -------------------------- */
 
-function createKnowledgeController({ config = {}, env = process.env, admit, settingsFile: explicitSettingsFile = null, watchEnabled = true }) {
+function createKnowledgeControllerLegacy({ config = {}, env = process.env, admit, settingsFile: explicitSettingsFile = null, watchEnabled = true }) {
   const settingsFile = explicitSettingsFile || join(settingsDir(env), 'no996-workbench-knowledge.json')
   let library = null
   let activeRoot = null
@@ -2988,6 +3603,1264 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
     get service() { return bridge },
     get bridge() { return bridge },
     get settingsFile() { return settingsFile },
+  }
+}
+
+/* ------------------------- host controller v2 ---------------------------- */
+
+function createKnowledgeController({ config = {}, env = process.env, admit, settingsFile: explicitSettingsFile = null, watchEnabled = true }) {
+  const settingsDirPath = explicitSettingsFile ? dirname(resolve(explicitSettingsFile)) : settingsDir(env)
+  const settingsFile = explicitSettingsFile || join(settingsDirPath, 'no996-workbench-knowledge.json')
+  const registryFile = join(settingsDirPath, 'libraries.json')
+  let library = null
+  let activeRoot = null
+  let activeSource = null
+  let activeError = null
+  let bindingToken = 0
+  let disposed = false
+  let lastRebind = null
+  let registry = null
+  let registryLoaded = false
+  const instances = new Map()
+  const jobs = new Map()
+  const indexingIds = new Set()
+
+  function rootLocked() {
+    return Boolean((typeof config?.dataRoot === 'string' && config.dataRoot.trim()) || envValue(env, DATA_ROOT_ENV))
+  }
+
+  function knownLockInstanceIds() {
+    const ids = new Set()
+    for (const entry of instances.values()) {
+      if (entry?.lib?.instanceId) ids.add(entry.lib.instanceId)
+    }
+    return ids
+  }
+
+  function computeSource(root) {
+    if (typeof config?.dataRoot === 'string' && config.dataRoot.trim()) {
+      const cfg = validateRoot(config.dataRoot, env)
+      if (cfg.ok && samePath(cfg.root, root)) return 'config'
+    }
+    const envRaw = envValue(env, DATA_ROOT_ENV)
+    if (envRaw) {
+      const ev = validateRoot(envRaw, env)
+      if (ev.ok && samePath(ev.root, root)) return `env:${DATA_ROOT_ENV}`
+    }
+    return 'settings'
+  }
+
+  function rootSourceFor(recordRoot, resolution, persisted) {
+    if (typeof config?.dataRoot === 'string' && config.dataRoot.trim()) {
+      const cfg = validateRoot(config.dataRoot, env)
+      if (cfg.ok && samePath(cfg.root, recordRoot)) return 'config'
+    }
+    const envRaw = envValue(env, DATA_ROOT_ENV)
+    if (envRaw) {
+      const ev = validateRoot(envRaw, env)
+      if (ev.ok && samePath(ev.root, recordRoot)) return `env:${DATA_ROOT_ENV}`
+    }
+    if (typeof persisted?.dataRoot === 'string' && persisted.dataRoot.trim()) {
+      const pv = validateRoot(persisted.dataRoot, env)
+      if (pv.ok && samePath(pv.root, recordRoot)) return 'settings'
+    }
+    if (resolution?.ok && resolution.root && samePath(resolution.root, recordRoot)) return resolution.source
+    return 'settings'
+  }
+
+  function normalizeRegistry(parsed) {
+    const out = { version: 1, activeId: null, libraries: [], sessions: {} }
+    if (!isPlainObject(parsed)) return out
+    if (Array.isArray(parsed.libraries)) {
+      for (const raw of parsed.libraries) {
+        if (!isPlainObject(raw) || typeof raw.root !== 'string' || !raw.root.trim() || !isAbsolute(raw.root)) continue
+        const root = resolve(raw.root)
+        const id = libraryIdFor(root)
+        if (out.libraries.some((entry) => entry.id === id)) continue
+        out.libraries.push({
+          id,
+          name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 120) : (basename(root) || '知识库'),
+          root,
+          mode: raw.mode === 'readonly' ? 'readonly' : 'readwrite',
+          structure: raw.structure === 'custom' ? 'custom' : 'standard',
+          createdAt: typeof raw.createdAt === 'string' && raw.createdAt ? raw.createdAt : nowIso(),
+        })
+      }
+    }
+    if (typeof parsed.activeId === 'string' && out.libraries.some((entry) => entry.id === parsed.activeId)) {
+      out.activeId = parsed.activeId
+    }
+    if (isPlainObject(parsed.sessions)) {
+      for (const [sessionId, value] of Object.entries(parsed.sessions)) {
+        if (!isPlainObject(value) || RESERVED_OBJECT_KEYS.has(sessionId)) continue
+        out.sessions[sessionId] = {
+          libraryId: typeof value.libraryId === 'string' && value.libraryId.trim() ? value.libraryId.trim() : null,
+          enabled: value.enabled !== false,
+        }
+      }
+    }
+    return out
+  }
+
+  async function ensureRegistryLoaded() {
+    if (registryLoaded && registry) return registry
+    let parsed = null
+    try { parsed = JSON.parse(await readFile(registryFile, 'utf8')) } catch { parsed = null }
+    registry = normalizeRegistry(parsed)
+    registryLoaded = true
+    return registry
+  }
+
+  async function persistRegistry() {
+    if (!registry) return false
+    try {
+      await mkdir(dirname(registryFile), { recursive: true })
+      const persisted = { ...registry, libraries: registry.libraries.filter((entry) => !entry.suggested) }
+      await atomicWrite(registryFile, `${JSON.stringify(persisted, null, 2)}\n`)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  function makeRecordFor(root, name) {
+    return {
+      id: libraryIdFor(root),
+      name: name || basename(root) || '知识库',
+      root: resolve(root),
+      mode: 'readwrite',
+      structure: 'standard',
+      createdAt: nowIso(),
+    }
+  }
+
+  function ensureRecordForRoot(root, extra = {}) {
+    const id = libraryIdFor(root)
+    let record = registry.libraries.find((entry) => entry.id === id)
+    if (!record) {
+      record = makeRecordFor(root, extra.name)
+      if (extra.mode) record.mode = extra.mode
+      if (extra.structure) record.structure = extra.structure
+      registry.libraries.push(record)
+    }
+    return record
+  }
+
+  function disposeEntry(entry) {
+    if (!entry) return
+    try { entry.lib?.dispose() } catch { /* ignore */ }
+    if (instances.get(entry.record.id) === entry) instances.delete(entry.record.id)
+  }
+
+  async function ensureInstance(record) {
+    const existing = instances.get(record.id)
+    const desiredExternal = record.mode === 'readonly'
+    if (existing && existing.lib && !existing.lib.disposed && samePath(existing.record.root, record.root) && existing.external === desiredExternal) {
+      existing.record = { ...record }
+      existing.lib.name = record.name
+      await existing.ready
+      return existing
+    }
+    if (existing) disposeEntry(existing)
+    const external = desiredExternal
+    const stateDir = external ? join(settingsDirPath, 'library-state', record.id) : undefined
+    const lib = new KnowledgeLibrary(record.root, env, {
+      name: record.name,
+      stateDir,
+      readonly: external,
+      onDocsChanged: (event) => bridge._emitFromLibrary(lib, event),
+    })
+    const entry = { record: { ...record }, lib, mode: record.mode, external, root: record.root, watching: false, ready: null }
+    instances.set(record.id, entry)
+    entry.ready = (async () => {
+      try { await lib.load() } catch { /* load tolerates missing state */ }
+      if (disposed || lib.disposed) return
+      if (lib.state.initialized) {
+        try { await lib.reconcile('startup') } catch { /* reconcile keeps old state */ }
+      }
+      if (disposed || lib.disposed) return
+      if (watchEnabled && !entry.watching) {
+        entry.watching = true
+        try { lib.startWatching() } catch { /* polling fallback */ }
+      }
+    })()
+    await entry.ready
+    return entry
+  }
+
+  async function loadAllInstances() {
+    await ensureRegistryLoaded()
+    for (const record of [...registry.libraries]) {
+      try { await ensureInstance(record) } catch { /* keep listing */ }
+    }
+  }
+
+  function recordStatus(record) {
+    const entry = instances.get(record.id)
+    const lib = entry?.lib || (library && samePath(library.root, record.root) ? library : null)
+    const meta = lib ? lib.meta() : null
+    return {
+      initialized: Boolean(lib?.state?.initialized),
+      docsCount: lib ? Object.keys(lib.state.docs || {}).length : 0,
+      readOnly: Boolean(meta?.readOnly),
+      missingRoot: lib ? Boolean(lib.missingRoot) : true,
+      lastScanError: lib?.lastScanError || null,
+      indexing: indexingIds.has(record.id),
+    }
+  }
+
+  function recordPublic(record) {
+    return {
+      id: record.id,
+      name: record.name,
+      root: record.root,
+      mode: record.mode,
+      structure: record.structure,
+      active: registry?.activeId === record.id,
+      status: recordStatus(record),
+    }
+  }
+
+  // A launcher-suggested default root (resolution.source === 'workbench') is
+  // only a proposal; it must not appear as a usable library until the user
+  // actually initializes or connects it.
+  function isVisibleRecord(record) {
+    if (!record) return false
+    if (!record.suggested) return true
+    return Boolean(instances.get(record.id)?.lib?.state?.initialized)
+  }
+
+  function visibleRecords() {
+    if (!registry || !Array.isArray(registry.libraries)) return []
+    return registry.libraries.filter(isVisibleRecord)
+  }
+
+  async function listLibrariesInternal() {
+    await loadAllInstances()
+    return visibleRecords().map(recordPublic)
+  }
+
+  function defaultSelection() {
+    const activeId = registry?.activeId || null
+    if (!activeId) return { libraryId: null, enabled: false }
+    const record = visibleRecords().find((entry) => entry.id === activeId)
+    if (!record) return { libraryId: activeId, enabled: false }
+    const entry = instances.get(activeId)
+    const lib = entry?.lib || (library && samePath(library.root, record.root) ? library : null)
+    return { libraryId: activeId, enabled: Boolean(lib?.state?.initialized) }
+  }
+
+  function getSelectionSync(sessionId) {
+    const stored = registry?.sessions && own(registry.sessions, sessionId) ? registry.sessions[sessionId] : null
+    if (stored) {
+      let libraryId = stored.libraryId ?? null
+      if (libraryId && !visibleRecords().some((entry) => entry.id === libraryId)) libraryId = null
+      let enabled = stored.enabled !== false
+      if (!libraryId && enabled) {
+        const fallback = defaultSelection()
+        libraryId = fallback.libraryId
+        if (!libraryId) enabled = false
+      }
+      return { libraryId, enabled }
+    }
+    return defaultSelection()
+  }
+
+  async function selectionView(sessionId) {
+    await loadAllInstances()
+    const selection = getSelectionSync(sessionId)
+    const records = visibleRecords()
+    const record = selection.libraryId ? records.find((entry) => entry.id === selection.libraryId) : null
+    const libraries = records.map(recordPublic)
+    let libraryView = null
+    if (record) {
+      const pub = recordPublic(record)
+      libraryView = { id: pub.id, name: pub.name, root: pub.root, mode: pub.mode, structure: pub.structure, status: pub.status }
+    }
+    return { sessionId, enabled: selection.enabled, libraryId: selection.libraryId, library: libraryView, libraries }
+  }
+
+  async function resolveSessionLibrary(sessionId) {
+    await ensureRegistryLoaded()
+    const selection = getSelectionSync(sessionId)
+    let record = selection.libraryId ? visibleRecords().find((entry) => entry.id === selection.libraryId) : null
+    if (!record && registry.activeId) record = visibleRecords().find((entry) => entry.id === registry.activeId) || null
+    let lib = null
+    if (record) {
+      try { lib = (await ensureInstance(record)).lib } catch { lib = null }
+    }
+    if (!lib) lib = library
+    return { selection, record, lib }
+  }
+
+  const bridge = createKnowledgeBridge(() => library, {
+    isDisposed: () => disposed,
+    rootReason: () => activeError || 'DATA_ROOT_UNCONFIGURED',
+    resolveSession: async (sessionId, libraryIdOverride) => {
+      if (disposed) return { reason: 'LIBRARY_DISPOSED' }
+      await ensureRegistryLoaded()
+      const selection = getSelectionSync(sessionId)
+      if (!selection.enabled) return { disabled: true, reason: 'SESSION_DISABLED' }
+      const targetId = libraryIdOverride || selection.libraryId || registry.activeId || null
+      const record = targetId ? visibleRecords().find((entry) => entry.id === targetId) : null
+      if (!record) return { reason: libraryIdOverride ? 'LIBRARY_UNAVAILABLE' : (activeError || 'LIBRARY_UNAVAILABLE') }
+      try {
+        const entry = await ensureInstance(record)
+        return { lib: entry.lib, libraryName: entry.record.name || entry.lib.name }
+      } catch {
+        return { reason: 'LIBRARY_UNAVAILABLE' }
+      }
+    },
+    resolveLibraryById: async (libraryId) => {
+      if (disposed) return null
+      await ensureRegistryLoaded()
+      const record = visibleRecords().find((entry) => entry.id === libraryId)
+      if (!record) return null
+      try { return (await ensureInstance(record)).lib } catch { return null }
+    },
+    getSessionSelection: async (sessionId) => {
+      if (disposed) return { enabled: false, libraryId: null, libraryName: null, reason: 'LIBRARY_DISPOSED' }
+      await ensureRegistryLoaded()
+      const selection = getSelectionSync(sessionId)
+      const record = selection.libraryId ? visibleRecords().find((entry) => entry.id === selection.libraryId) : null
+      if (selection.enabled && record) {
+        try {
+          const entry = await ensureInstance(record)
+          return { ...selection, lib: entry.lib, libraryName: entry.record.name || entry.lib.name }
+        } catch { /* fall through */ }
+      }
+      return { ...selection, libraryName: record?.name ?? null }
+    },
+  })
+
+  async function rebindInternal() {
+    const my = ++bindingToken
+    let persisted = {}
+    if (!rootLocked()) {
+      persisted = await readSettings(settingsFile)
+      if (my !== bindingToken) return
+    }
+    await ensureRegistryLoaded()
+    if (my !== bindingToken) return
+    const resolution = resolveConfiguredRoot(config, env, persisted)
+    let activeRecord = null
+    let source = resolution.ok ? resolution.source : null
+    let errorCode = resolution.ok ? null : resolution.code
+    let persistNeeded = false
+    if (rootLocked()) {
+      if (resolution.ok) {
+        const id = libraryIdFor(resolution.root)
+        activeRecord = registry.libraries.find((entry) => entry.id === id) || null
+        if (!activeRecord) {
+          activeRecord = makeRecordFor(resolution.root)
+          registry.libraries.push(activeRecord)
+          persistNeeded = true
+        }
+        if (registry.activeId !== id) {
+          registry.activeId = id
+          persistNeeded = true
+        }
+        source = resolution.source
+      } else {
+        activeRecord = null
+        errorCode = resolution.code
+      }
+    } else {
+      const existingActive = registry.activeId ? registry.libraries.find((entry) => entry.id === registry.activeId) : null
+      if (existingActive) {
+        activeRecord = existingActive
+        source = rootSourceFor(activeRecord.root, resolution, persisted)
+      } else if (resolution.ok) {
+        const id = libraryIdFor(resolution.root)
+        activeRecord = registry.libraries.find((entry) => entry.id === id) || null
+        if (!activeRecord) {
+          activeRecord = makeRecordFor(resolution.root)
+          if (resolution.source === 'workbench') activeRecord.suggested = true
+          registry.libraries.push(activeRecord)
+        }
+        registry.activeId = id
+        if (resolution.source !== 'workbench') persistNeeded = true
+        source = resolution.source
+      }
+    }
+    if (persistNeeded) await persistRegistry().catch(() => {})
+    if (my !== bindingToken) return
+    if (!activeRecord) {
+      activeRoot = null
+      activeSource = null
+      activeError = errorCode || 'DATA_ROOT_UNCONFIGURED'
+      library = null
+      if (disposed) return
+      bridge._notifyControllerEvent({ type: 'library-rebound', libraryId: null, revision: 0, reason: activeError, at: nowIso() })
+      return
+    }
+    let entry = null
+    try { entry = await ensureInstance(activeRecord) } catch { entry = null }
+    if (my !== bindingToken || disposed) return
+    if (!entry) {
+      activeRoot = activeRecord.root
+      activeSource = source || 'settings'
+      activeError = 'LIBRARY_UNAVAILABLE'
+      library = null
+      return
+    }
+    activeRoot = activeRecord.root
+    activeSource = source || 'settings'
+    activeError = null
+    library = entry.lib
+    bridge._notifyControllerEvent({
+      type: 'library-rebound',
+      libraryId: library.state.libraryId || activeRecord.id,
+      revision: Number.isInteger(library.state.revision) ? library.state.revision : 0,
+      reason: 'bound',
+      at: nowIso(),
+    })
+  }
+
+  function rebind() {
+    const run = rebindInternal()
+    lastRebind = run
+    run.catch(() => {}).finally(() => { if (lastRebind === run) lastRebind = null })
+    return run
+  }
+
+  function publicMeta() {
+    const settingsEditable = !rootLocked()
+    const base = {
+      plugin: { id: PLUGIN_ID, version: PLUGIN_VERSION, name: PLUGIN_ID },
+      configured: false,
+      root: null,
+      rootSource: activeSource || null,
+      rootError: activeError || 'DATA_ROOT_UNCONFIGURED',
+      settingsEditable,
+      initialized: false,
+      libraryId: null,
+      name: null,
+      structure: null,
+      mode: 'readwrite',
+      revision: 0,
+      docsCount: 0,
+      skillsCount: 0,
+      projectsCount: 0,
+      lastScanAt: null,
+      lastScanError: null,
+      lastChangeAt: null,
+      watcher: 'off',
+      missingRoot: false,
+      readOnly: false,
+      lockConflict: null,
+      permissionSummary: '尚未配置知识库目录',
+      hasLibraryState: false,
+      template: TOP_DIRS,
+      projectSubdirs: PROJECT_SUBDIRS,
+    }
+    if (!activeRoot) return base
+    if (!library) return { ...base, root: activeRoot }
+    return { ...library.meta(), rootSource: activeSource, rootError: null, settingsEditable }
+  }
+
+  function unconfiguredChanges(since, all) {
+    const reset = all ? false : (typeof since !== 'number' || !Number.isFinite(since) || since < 0 || since > 0)
+    return { revision: 0, libraryId: null, reset, changes: [], lastScanAt: null, initialized: false, missingRoot: false, watcher: 'off', lastChangeAt: null }
+  }
+
+  function trimJobs() {
+    while (jobs.size > MAX_BOOTSTRAP_JOBS) {
+      let victim = null
+      for (const [key, job] of jobs) {
+        if (job.state !== 'running') { victim = key; break }
+      }
+      if (!victim) victim = jobs.keys().next().value
+      if (victim === undefined) break
+      jobs.delete(victim)
+    }
+  }
+
+  function publicJob(job) {
+    return {
+      id: job.id,
+      state: job.state,
+      stage: job.stage,
+      label: job.label,
+      processed: job.processed,
+      total: job.total,
+      logs: job.logs.map((entry) => ({ ...entry })),
+      error: job.error ? { ...job.error } : null,
+      result: job.result,
+    }
+  }
+
+  function jobLog(job, stage, message, level = 'info') {
+    job.logs.push({ at: nowIso(), stage, message, level })
+    if (job.logs.length > 400) job.logs.splice(0, job.logs.length - 400)
+  }
+
+  function jobStage(job, stage, label) {
+    job.stage = stage
+    job.label = label
+  }
+
+  async function countIndexableFiles(lib) {
+    const collected = { dirs: [], files: [] }
+    try { await lib.walk(lib.root, '', collected) } catch { return 0 }
+    return collected.files.filter((file) => isTextPath(file.rel)).length
+  }
+
+  function isRetryableError(error) {
+    if (error instanceof KnowledgeError) return false
+    const code = error?.code
+    if (['EACCES', 'EPERM', 'ENOENT', 'ENOTDIR', 'EISDIR', 'EEXIST', 'EROFS'].includes(code)) return false
+    return true
+  }
+
+  function startBootstrapJob(body) {
+    const validation = validateRoot(body.dataRoot, env)
+    if (!validation.ok) throw new KnowledgeError(400, validation.code, rootMessage(validation.code))
+    const root = validation.root
+    if (rootLocked() && (!activeRoot || !samePath(root, activeRoot))) {
+      throw new KnowledgeError(403, 'ROOT_LOCKED', '当前 Host 的数据根由启动配置固定，不能更改')
+    }
+    const mode = body.mode === undefined || body.mode === null || body.mode === '' ? 'standard' : body.mode
+    if (mode !== 'standard' && mode !== 'index') throw new KnowledgeError(400, 'INVALID_MODE', 'mode 只能是 standard 或 index')
+    if (body.readOnly !== undefined && typeof body.readOnly !== 'boolean') throw new KnowledgeError(400, 'INVALID_INPUT', 'readOnly 必须是布尔值')
+    const subdirs = normalizeSubdirRequests(body.subdirs)
+    const includeTemplates = body.includeTemplates === true || body.fullSubdirs === true
+    const job = {
+      id: `job_${randomUUID()}`,
+      state: 'running',
+      stage: 'permission',
+      label: '检查目录权限',
+      processed: 0,
+      total: 0,
+      logs: [],
+      error: null,
+      result: null,
+      _root: root,
+      _mode: mode,
+      _subdirs: subdirs,
+      _includeTemplates: includeTemplates,
+      _readOnly: body.readOnly === true,
+      _createdAt: Date.now(),
+    }
+    jobs.set(job.id, job)
+    trimJobs()
+    void runBootstrapJob(job)
+    return job.id
+  }
+
+  async function runBootstrapJob(job) {
+    const root = job._root
+    const libraryId = libraryIdFor(root)
+    let createdEntry = null
+    let replacedEntry = null
+    let existingEntry = null
+    let lib = null
+    const rollback = async () => {
+      if (createdEntry) {
+        try { createdEntry.lib.dispose() } catch { /* ignore */ }
+        if (instances.get(libraryId) === createdEntry) instances.delete(libraryId)
+      }
+      if (replacedEntry) {
+        try {
+          const restored = await ensureInstance(replacedEntry.record)
+          if (registry && registry.activeId === replacedEntry.record.id) {
+            library = restored.lib
+            activeRoot = replacedEntry.record.root
+            activeError = null
+          }
+        } catch { /* old library remains on disk */ }
+      } else if (existingEntry && !existingEntry.lib.disposed && instances.get(libraryId) === existingEntry) {
+        // Reused the existing instance; keep it active and usable.
+        if (registry && registry.activeId === libraryId) {
+          library = existingEntry.lib
+          activeRoot = existingEntry.record.root
+          activeError = null
+        }
+      }
+    }
+    try {
+      jobStage(job, 'permission', '检查目录权限')
+      jobLog(job, 'permission', '正在检查目标目录权限')
+      const rootStat = await stat(root).catch(() => null)
+      if (rootStat && !rootStat.isDirectory()) throw new KnowledgeError(409, 'BOOTSTRAP_CONFLICT', '目标路径已存在但不是文件夹')
+      const rootExists = Boolean(rootStat)
+      if (job._readOnly && !rootExists) throw new KnowledgeError(409, 'ROOT_MISSING', '只读模式需要已存在的知识库目录')
+      const writable = probeWritableDir(root)
+      const effectiveReadOnly = job._readOnly === true || !writable
+      if (!writable && !job._readOnly) jobLog(job, 'permission', '目录不可写，将以只读模式建立外部索引', 'warn')
+      else if (job._readOnly) jobLog(job, 'permission', '按请求使用只读模式', 'info')
+      else jobLog(job, 'permission', '目录可读写')
+
+      jobStage(job, 'config', '准备知识库配置')
+      jobLog(job, 'config', '正在准备知识库状态与配置')
+      if (!rootExists) {
+        try {
+          await mkdir(root, { recursive: true })
+        } catch {
+          throw new KnowledgeError(403, 'PERMISSION_DENIED', '无法创建知识库目录')
+        }
+      }
+      await ensureRegistryLoaded()
+      const existingRecord = registry.libraries.find((entry) => entry.id === libraryId) || null
+      const recordName = existingRecord?.name || basename(root) || '知识库'
+      const desiredMode = effectiveReadOnly ? 'readonly' : 'readwrite'
+      existingEntry = instances.get(libraryId) || null
+      if (existingEntry && !existingEntry.lib.disposed && samePath(existingEntry.record.root, root) && existingEntry.external === effectiveReadOnly) {
+        lib = existingEntry.lib
+      } else {
+        if (existingEntry) {
+          replacedEntry = existingEntry
+          try { existingEntry.lib.dispose() } catch { /* ignore */ }
+          instances.delete(libraryId)
+        }
+        const stateDir = effectiveReadOnly ? join(settingsDirPath, 'library-state', libraryId) : undefined
+        const createdLib = new KnowledgeLibrary(root, env, {
+          name: recordName,
+          stateDir,
+          readonly: effectiveReadOnly,
+          onDocsChanged: (event) => bridge._emitFromLibrary(createdLib, event),
+        })
+        lib = createdLib
+        createdEntry = {
+          record: existingRecord ? { ...existingRecord } : makeRecordFor(root, recordName),
+          lib: createdLib,
+          mode: desiredMode,
+          external: effectiveReadOnly,
+          root,
+          watching: false,
+          ready: Promise.resolve(),
+        }
+        instances.set(libraryId, createdEntry)
+      }
+      indexingIds.add(libraryId)
+      let initTry = 0
+      for (;;) {
+        initTry += 1
+        try {
+          await lib.load()
+          if (effectiveReadOnly || job._mode === 'index') await lib.initIndexOnly()
+          else await lib.initLibrary({ includeTemplates: job._includeTemplates, fullSubdirs: job._includeTemplates, subdirs: job._subdirs })
+          break
+        } catch (error) {
+          if (initTry < 2 && isRetryableError(error)) {
+            jobLog(job, 'config', `初始化遇到临时错误，正在重试（${initTry}/2）`, 'warn')
+            await sleep(120)
+            continue
+          }
+          throw error
+        }
+      }
+      if (effectiveReadOnly && job._mode === 'standard') {
+        jobLog(job, 'config', '只读模式不创建 11 个目录，已按保留结构方式建立索引', 'warn')
+      }
+      jobLog(job, 'config', `知识库配置已准备（${effectiveReadOnly ? '只读外部状态' : job._mode === 'index' ? '保留目录结构' : '标准 11 目录'}）`)
+
+      jobStage(job, 'index', '正在建立索引')
+      jobLog(job, 'index', '开始扫描并索引文档')
+      job.processed = 0
+      job.total = await countIndexableFiles(lib)
+      let reconcileTry = 0
+      for (;;) {
+        reconcileTry += 1
+        try {
+          await lib.reconcile('bootstrap-run', (processed, total) => {
+            job.processed = processed
+            if (Number.isFinite(total)) job.total = total
+          })
+          break
+        } catch (error) {
+          if (reconcileTry < 2 && isRetryableError(error)) {
+            jobLog(job, 'index', `索引遇到临时错误，正在重试（${reconcileTry}/2）`, 'warn')
+            await sleep(120)
+            continue
+          }
+          throw error
+        }
+      }
+      if (job.processed === 0 && job.total === 0) jobLog(job, 'index', '目录中没有可索引的文本文件')
+      else jobLog(job, 'index', `已处理 ${job.processed}/${job.total} 个文本文件`)
+
+      jobStage(job, 'verify', '校验索引结果')
+      jobLog(job, 'verify', '正在校验索引结果')
+      await lib.load()
+      if (!lib.state.initialized) throw new KnowledgeError(500, 'VERIFY_FAILED', '知识库初始化校验失败')
+      if (!existsSync(lib.stateFile)) throw new KnowledgeError(500, 'VERIFY_FAILED', '知识库状态文件缺失')
+      const docsCount = Object.keys(lib.state.docs || {}).length
+      jobLog(job, 'verify', `已索引 ${docsCount} 个文件，修订 ${lib.state.revision || 0}`)
+      if (disposed) throw new KnowledgeError(503, 'LIBRARY_DISPOSED', '知识库服务已停用')
+
+      const record = existingRecord || makeRecordFor(root, recordName)
+      record.root = root
+      record.name = record.name || recordName
+      record.mode = desiredMode
+      record.structure = lib.state.structure === 'custom' ? 'custom' : 'standard'
+      if (record.suggested) delete record.suggested
+      if (!existingRecord) registry.libraries.push(record)
+      registry.activeId = record.id
+      if (!rootLocked()) {
+        try {
+          await mkdir(dirname(settingsFile), { recursive: true })
+          await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: root }, null, 2)}\n`)
+        } catch {
+          throw new KnowledgeError(500, 'SETTINGS_WRITE_FAILED', rootMessage('SETTINGS_WRITE_FAILED'))
+        }
+      }
+      await persistRegistry()
+      let entry = instances.get(record.id)
+      if (!entry) {
+        entry = { record: { ...record }, lib, mode: desiredMode, external: effectiveReadOnly, root, watching: false, ready: Promise.resolve() }
+        instances.set(record.id, entry)
+      } else {
+        entry.record = { ...record }
+        entry.mode = desiredMode
+        entry.external = effectiveReadOnly
+        entry.root = root
+      }
+      lib.name = record.name
+      library = lib
+      activeRoot = root
+      activeSource = computeSource(root)
+      activeError = null
+      if (watchEnabled && !entry.watching) {
+        entry.watching = true
+        try { lib.startWatching() } catch { /* polling fallback */ }
+      }
+      bridge._notifyControllerEvent({
+        type: 'library-rebound',
+        libraryId: lib.state.libraryId || record.id,
+        revision: Number.isInteger(lib.state.revision) ? lib.state.revision : 0,
+        reason: 'bootstrap',
+        at: nowIso(),
+      })
+      job.processed = job.total
+      job.state = 'done'
+      job.stage = 'done'
+      job.label = '完成'
+      job.result = publicMeta()
+    } catch (error) {
+      try { await rollback() } catch { /* ignore */ }
+      job.state = 'error'
+      job.stage = 'error'
+      job.label = '失败'
+      let code = 'BOOTSTRAP_FAILED'
+      let message = '知识库初始化失败，请稍后重试'
+      let action = 'retry'
+      if (error instanceof KnowledgeError) {
+        code = error.code
+        message = error.message
+        action = error.status === 403 ? 'chooseDirectory' : 'none'
+      } else if (error?.code === 'EACCES' || error?.code === 'EPERM') {
+        code = 'PERMISSION_DENIED'
+        message = '没有权限访问目标目录'
+        action = 'chooseDirectory'
+      } else if (error?.code === 'ENOSPC') {
+        code = 'NO_SPACE'
+        message = '磁盘空间不足'
+        action = 'retry'
+      }
+      job.error = { code, message, action }
+      jobLog(job, 'error', `${code}: ${message}`, 'error')
+    } finally {
+      indexingIds.delete(libraryId)
+    }
+  }
+
+  async function handler(request, response, peer) {
+    try {
+      let admission
+      if (peer) admission = { peer }
+      else {
+        try { admission = await admit(request) } catch { admission = { rejection: 401 } }
+      }
+      if (!admission || 'rejection' in admission) {
+        const status = typeof admission?.rejection === 'number' ? admission.rejection : 401
+        sendError(response, status, status === 401 ? 'UNAUTHENTICATED' : 'FORBIDDEN', '未授权的请求')
+        return
+      }
+      const admitted = admission.peer
+      if (!admitted || admitted.principal?.kind !== 'owner' || admitted.signal?.aborted) {
+        sendError(response, 403, 'FORBIDDEN', '仅已认证的 owner 可以访问知识库')
+        return
+      }
+      if (lastRebind) await lastRebind.catch(() => {})
+      const url = new URL(request.url ?? '/', 'http://dsh.invalid')
+      const pathname = url.pathname
+      let sub = pathname.startsWith(`${API_PREFIX}/`) ? pathname.slice(API_PREFIX.length + 1) : pathname === API_PREFIX ? '' : null
+      if (sub === null) { sendError(response, 404, 'NOT_FOUND', '接口不存在'); return }
+      const method = String(request.method ?? 'GET').toUpperCase()
+      let body = {}
+      if (method !== 'GET' && method !== 'HEAD') {
+        let raw
+        try {
+          raw = await readBody(request)
+        } catch (error) {
+          if (error?.code === 'BODY_TOO_LARGE') { sendError(response, 413, 'BODY_TOO_LARGE', '请求体超过上限'); return }
+          sendError(response, 400, 'INVALID_INPUT', '无法读取请求体'); return
+        }
+        if (raw.length > 0) {
+          try {
+            const parsed = JSON.parse(raw.toString('utf8'))
+            if (!isPlainObject(parsed)) throw new Error('not object')
+            body = parsed
+          } catch {
+            sendError(response, 400, 'INVALID_INPUT', '请求体必须是合法 JSON 对象'); return
+          }
+        }
+      }
+      if (sub === '' || sub === '/') sub = 'meta'
+
+      if (sub === 'meta' && method === 'GET') { sendJson(response, 200, publicMeta()); return }
+
+      if (sub === 'config' && method === 'POST') {
+        if (rootLocked()) { sendError(response, 403, 'ROOT_LOCKED', '当前 Host 的数据根由启动配置固定，不能在面板中更改'); return }
+        const validation = validateRoot(body.dataRoot, env)
+        if (!validation.ok) { sendError(response, 400, validation.code, rootMessage(validation.code)); return }
+        await ensureRegistryLoaded()
+        const record = ensureRecordForRoot(validation.root, { mode: 'readwrite' })
+        registry.activeId = record.id
+        try {
+          await mkdir(settingsDir(env), { recursive: true })
+          await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: validation.root }, null, 2)}\n`)
+        } catch {
+          sendError(response, 500, 'SETTINGS_WRITE_FAILED', rootMessage('SETTINGS_WRITE_FAILED')); return
+        }
+        await persistRegistry().catch(() => {})
+        await rebind()
+        sendJson(response, 200, publicMeta()); return
+      }
+
+      if (sub === 'bootstrap/inspect' && method === 'POST') {
+        let candidate
+        if (body.dataRoot !== undefined && body.dataRoot !== null && body.dataRoot !== '') candidate = validateRoot(body.dataRoot, env)
+        else if (activeRoot) candidate = validateRoot(activeRoot, env)
+        else candidate = { ok: false, code: activeError || 'DATA_ROOT_UNCONFIGURED' }
+        if (!candidate.ok) { sendError(response, 400, candidate.code || 'DATA_ROOT_UNCONFIGURED', rootMessage(candidate.code)); return }
+        const analysis = await inspectDirectory(candidate.root, env, { knownLockInstanceIds: knownLockInstanceIds() })
+        sendJson(response, 200, analysis); return
+      }
+
+      if (sub === 'bootstrap/preview' && method === 'POST') {
+        let candidate
+        if (body.dataRoot !== undefined && body.dataRoot !== null && body.dataRoot !== '') candidate = validateRoot(body.dataRoot, env)
+        else if (activeRoot) candidate = validateRoot(activeRoot, env)
+        else candidate = { ok: false, code: activeError || 'DATA_ROOT_UNCONFIGURED' }
+        if (!candidate.ok) { sendError(response, 400, candidate.code || 'DATA_ROOT_UNCONFIGURED', rootMessage(candidate.code)); return }
+        const root = candidate.root
+        const analysis = await inspectDirectory(root, env, { knownLockInstanceIds: knownLockInstanceIds() })
+        let rootExists = false
+        let rootIsDir = false
+        let rootConflict = false
+        try {
+          const st = await stat(root)
+          rootExists = true
+          if (st.isDirectory()) rootIsDir = true
+          else rootConflict = true
+        } catch { /* root missing */ }
+        const dirs = []
+        for (const dir of TOP_DIRS) {
+          let status = 'missing'
+          if (rootExists) {
+            if (!rootIsDir) status = 'conflict'
+            else {
+              try {
+                const st = await lstat(join(root, dir.name))
+                if (st.isSymbolicLink() || !st.isDirectory()) status = 'conflict'
+                else status = 'existing'
+              } catch { status = 'missing' }
+            }
+          }
+          dirs.push({ name: dir.name, desc: dir.desc, status, children: [...dir.children] })
+        }
+        sendJson(response, 200, { ...analysis, root, rootExists, rootIsDir, rootConflict, dirs, template: TOP_DIRS }); return
+      }
+
+      if (sub === 'bootstrap/run' && method === 'POST') {
+        const jobId = startBootstrapJob(body)
+        sendJson(response, 200, { jobId }); return
+      }
+
+      if (sub === 'bootstrap/job' && method === 'GET') {
+        const id = url.searchParams.get('id')
+        const job = id ? jobs.get(id) : null
+        if (!job) { sendError(response, 404, 'JOB_NOT_FOUND', '初始化任务不存在或已过期'); return }
+        sendJson(response, 200, publicJob(job)); return
+      }
+
+      if (sub === 'library/copy-import' && method === 'POST') {
+        const result = await copyImportDirectory(body.source, body.target)
+        sendJson(response, 200, result); return
+      }
+
+      if (sub === 'libraries' && method === 'GET') {
+        await ensureRegistryLoaded()
+        const libraries = await listLibrariesInternal()
+        sendJson(response, 200, { activeId: registry.activeId || null, libraries }); return
+      }
+
+      if (sub === 'libraries/activate' && method === 'POST') {
+        await ensureRegistryLoaded()
+        const id = typeof body.id === 'string' ? body.id.trim() : ''
+        if (!id) { sendError(response, 400, 'INVALID_INPUT', '缺少知识库 id'); return }
+        const record = registry.libraries.find((entry) => entry.id === id)
+        if (!record) { sendError(response, 404, 'LIBRARY_NOT_FOUND', '知识库不存在'); return }
+        if (rootLocked() && (!activeRoot || !samePath(record.root, activeRoot))) {
+          sendError(response, 403, 'ROOT_LOCKED', '当前 Host 的数据根由启动配置固定，不能切换知识库'); return
+        }
+        const entry = await ensureInstance(record)
+        registry.activeId = id
+        if (!rootLocked()) {
+          try {
+            await mkdir(dirname(settingsFile), { recursive: true })
+            await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: record.root }, null, 2)}\n`)
+          } catch {
+            sendError(response, 500, 'SETTINGS_WRITE_FAILED', rootMessage('SETTINGS_WRITE_FAILED')); return
+          }
+        }
+        await persistRegistry()
+        library = entry.lib
+        activeRoot = record.root
+        activeSource = computeSource(record.root)
+        activeError = null
+        bridge._notifyControllerEvent({
+          type: 'library-rebound',
+          libraryId: entry.lib.state.libraryId || record.id,
+          revision: Number.isInteger(entry.lib.state.revision) ? entry.lib.state.revision : 0,
+          reason: 'activate',
+          at: nowIso(),
+        })
+        sendJson(response, 200, publicMeta()); return
+      }
+
+      if (sub === 'libraries/rename' && method === 'POST') {
+        await ensureRegistryLoaded()
+        const id = typeof body.id === 'string' ? body.id.trim() : ''
+        const record = id ? registry.libraries.find((entry) => entry.id === id) : null
+        if (!record) { sendError(response, 404, 'LIBRARY_NOT_FOUND', '知识库不存在'); return }
+        const newName = typeof body.name === 'string' ? body.name.trim() : ''
+        if (!newName || newName.length > 120 || /[\x00-\x1f\x7f]/.test(newName)) {
+          sendError(response, 400, 'INVALID_NAME', '知识库名称无效'); return
+        }
+        record.name = newName
+        const entry = instances.get(id)
+        if (entry?.lib) entry.lib.name = newName
+        await persistRegistry()
+        sendJson(response, 200, { ok: true }); return
+      }
+
+      if (sub === 'libraries/remove' && method === 'POST') {
+        await ensureRegistryLoaded()
+        const id = typeof body.id === 'string' ? body.id.trim() : ''
+        const index = id ? registry.libraries.findIndex((entry) => entry.id === id) : -1
+        if (index < 0) { sendError(response, 404, 'LIBRARY_NOT_FOUND', '知识库不存在'); return }
+        const record = registry.libraries[index]
+        if (rootLocked() && activeRoot && samePath(record.root, activeRoot)) {
+          sendError(response, 403, 'ROOT_LOCKED', '当前 Host 的数据根由启动配置固定，不能移除'); return
+        }
+        registry.libraries.splice(index, 1)
+        for (const [sessionId, selection] of Object.entries(registry.sessions)) {
+          if (selection && selection.libraryId === id) delete registry.sessions[sessionId]
+        }
+        const wasActive = registry.activeId === id
+        const entry = instances.get(id)
+        if (entry) {
+          try { entry.lib.dispose() } catch { /* ignore */ }
+          instances.delete(id)
+        }
+        if (wasActive) {
+          let next = registry.libraries.find((candidate) => instances.get(candidate.id)?.lib?.state?.initialized) || registry.libraries[0] || null
+          if (next) {
+            let nextEntry = null
+            try { nextEntry = await ensureInstance(next) } catch { nextEntry = null }
+            if (nextEntry) {
+              registry.activeId = next.id
+              library = nextEntry.lib
+              activeRoot = next.root
+              activeSource = computeSource(next.root)
+              activeError = null
+              if (!rootLocked()) {
+                try {
+                  await mkdir(dirname(settingsFile), { recursive: true })
+                  await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: next.root }, null, 2)}\n`)
+                } catch { /* keep registry */ }
+              }
+              bridge._notifyControllerEvent({
+                type: 'library-rebound',
+                libraryId: nextEntry.lib.state.libraryId || next.id,
+                revision: Number.isInteger(nextEntry.lib.state.revision) ? nextEntry.lib.state.revision : 0,
+                reason: 'remove',
+                at: nowIso(),
+              })
+            }
+          } else {
+            registry.activeId = null
+            library = null
+            activeRoot = null
+            activeSource = null
+            activeError = 'DATA_ROOT_UNCONFIGURED'
+            bridge._notifyControllerEvent({ type: 'library-rebound', libraryId: null, revision: 0, reason: 'remove', at: nowIso() })
+          }
+        }
+        await persistRegistry()
+        sendJson(response, 200, { ok: true }); return
+      }
+
+      if (sub === 'session/selection/get' && method === 'POST') {
+        const sessionId = normalizeSessionIdValue(body.sessionId)
+        sendJson(response, 200, await selectionView(sessionId)); return
+      }
+
+      if (sub === 'session/selection/set' && method === 'POST') {
+        const sessionId = normalizeSessionIdValue(body.sessionId)
+        await loadAllInstances()
+        const current = getSelectionSync(sessionId)
+        let enabled = current.enabled
+        if (own(body, 'enabled') && body.enabled !== undefined) {
+          if (typeof body.enabled !== 'boolean') { sendError(response, 400, 'INVALID_INPUT', 'enabled 必须是布尔值'); return }
+          enabled = body.enabled
+        }
+        let libraryId = current.libraryId
+        if (own(body, 'libraryId') && body.libraryId !== undefined) {
+          if (body.libraryId === null) libraryId = null
+          else if (typeof body.libraryId !== 'string' || !body.libraryId.trim()) {
+            sendError(response, 400, 'INVALID_INPUT', 'libraryId 无效'); return
+          } else {
+            const id = body.libraryId.trim()
+            const record = registry.libraries.find((entry) => entry.id === id)
+            if (!record) { sendError(response, 404, 'LIBRARY_NOT_FOUND', '知识库不存在'); return }
+            const entry = await ensureInstance(record)
+            if (!entry.lib.state.initialized) {
+              sendError(response, 409, 'LIBRARY_NOT_INITIALIZED', '知识库尚未初始化'); return
+            }
+            libraryId = id
+          }
+        }
+        registry.sessions[sessionId] = { libraryId: libraryId ?? null, enabled }
+        if (!(await persistRegistry())) {
+          sendError(response, 500, 'SETTINGS_WRITE_FAILED', rootMessage('SETTINGS_WRITE_FAILED')); return
+        }
+        sendJson(response, 200, await selectionView(sessionId)); return
+      }
+
+      if (sub === 'session/sources' && method === 'POST') {
+        const sessionId = normalizeSessionIdValue(body.sessionId)
+        const turn = isPlainObject(body.turn) && own(body.turn, 'turn') ? body.turn.turn : body.turn
+        if (!(typeof turn === 'number' && Number.isFinite(turn)) && !(typeof turn === 'string' && turn.trim())) {
+          sendError(response, 400, 'INVALID_TURN', 'turn 无效'); return
+        }
+        sendJson(response, 200, bridge.getTurnSources(sessionId, turn)); return
+      }
+
+      if (sub === 'session/binding/get' && method === 'POST') {
+        const sessionId = normalizeSessionIdValue(body.sessionId)
+        const { selection, record, lib } = await resolveSessionLibrary(sessionId)
+        if (!lib) { sendError(response, 503, activeError || 'DATA_ROOT_UNCONFIGURED', rootMessage(activeError || 'DATA_ROOT_UNCONFIGURED')); return }
+        const result = await lib.getBinding(sessionId)
+        sendJson(response, 200, {
+          ...result,
+          enabled: selection.enabled,
+          libraryId: lib.state.libraryId || record?.id || null,
+          libraryName: record?.name || lib.name || null,
+        }); return
+      }
+
+      if (sub === 'session/binding/set' && method === 'POST') {
+        const sessionId = normalizeSessionIdValue(body.sessionId)
+        const { selection, record, lib } = await resolveSessionLibrary(sessionId)
+        if (!lib) { sendError(response, 503, activeError || 'DATA_ROOT_UNCONFIGURED', rootMessage(activeError || 'DATA_ROOT_UNCONFIGURED')); return }
+        const result = await lib.setBinding(body)
+        sendJson(response, 200, {
+          ...result,
+          enabled: selection.enabled,
+          libraryId: lib.state.libraryId || record?.id || null,
+          libraryName: record?.name || lib.name || null,
+        }); return
+      }
+
+      if (sub === 'bootstrap/confirm' && method === 'POST') {
+        normalizeSubdirRequests(body.subdirs)
+        const locked = rootLocked()
+        if (body.dataRoot !== undefined && body.dataRoot !== null && body.dataRoot !== '') {
+          const validation = validateRoot(body.dataRoot, env)
+          if (!validation.ok) { sendError(response, 400, validation.code, rootMessage(validation.code)); return }
+          if (locked) {
+            if (!activeRoot || !samePath(validation.root, activeRoot)) {
+              sendError(response, 403, 'ROOT_LOCKED', '当前 Host 的数据根由启动配置固定，不能更改'); return
+            }
+          } else if (!activeRoot || !samePath(validation.root, activeRoot)) {
+            await ensureRegistryLoaded()
+            const record = ensureRecordForRoot(validation.root, { mode: 'readwrite' })
+            registry.activeId = record.id
+            try {
+              await mkdir(settingsDir(env), { recursive: true })
+              await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: validation.root }, null, 2)}\n`)
+            } catch {
+              sendError(response, 500, 'SETTINGS_WRITE_FAILED', rootMessage('SETTINGS_WRITE_FAILED')); return
+            }
+            await persistRegistry().catch(() => {})
+            await rebind()
+          }
+        }
+        if (!library) { sendError(response, 503, activeError || 'DATA_ROOT_UNCONFIGURED', rootMessage(activeError || 'DATA_ROOT_UNCONFIGURED')); return }
+        const includeTemplates = body.includeTemplates === true || body.fullSubdirs === true
+        const result = await library.initLibrary({ includeTemplates, fullSubdirs: body.fullSubdirs === true, subdirs: body.subdirs })
+        await library.reconcile('bootstrap')
+        if (watchEnabled) {
+          const entry = [...instances.values()].find((item) => item.lib === library)
+          if (entry) entry.watching = true
+          library.startWatching()
+        }
+        await ensureRegistryLoaded()
+        const activeRecord = registry.libraries.find((entry) => entry.id === registry.activeId)
+        if (activeRecord) {
+          activeRecord.mode = library.forcedReadOnly ? 'readonly' : 'readwrite'
+          activeRecord.structure = library.state.structure === 'custom' ? 'custom' : 'standard'
+          activeRecord.name = activeRecord.name || library.name
+          if (!rootLocked() && activeSource === 'workbench') {
+            try {
+              await mkdir(dirname(settingsFile), { recursive: true })
+              await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: activeRecord.root }, null, 2)}\n`)
+              activeSource = 'settings'
+            } catch { /* keep suggestion */ }
+          }
+          await persistRegistry().catch(() => {})
+        }
+        sendJson(response, 200, { ...result, ...publicMeta(), revision: library.state.revision }); return
+      }
+
+      if (sub === 'changes' && method === 'GET') {
+        const rawSince = url.searchParams.get('since')
+        const since = rawSince === null || rawSince === '' ? 0 : Number(rawSince)
+        const rawWait = Number(url.searchParams.get('wait') || 0)
+        const wait = Number.isFinite(rawWait) ? Math.min(Math.max(Math.floor(rawWait), 0), MAX_WAIT_MS) : 0
+        const all = url.searchParams.get('all') === '1' || url.searchParams.get('history') === '1'
+        if (!library) { sendJson(response, 200, unconfiguredChanges(since, all)); return }
+        let snapshot = library.changesSnapshot(since, { all })
+        if (!all && wait > 0 && snapshot.revision === since && !snapshot.reset) {
+          const controller = new AbortController()
+          const onClose = () => { if (!response.writableEnded) controller.abort() }
+          response.on('close', onClose)
+          request.on('aborted', onClose)
+          await library.waitForRevisionChange(since, wait, (cb) => {
+            if (controller.signal.aborted) { cb(); return () => {} }
+            controller.signal.addEventListener('abort', cb, { once: true })
+            return () => controller.signal.removeEventListener('abort', cb)
+          })
+          response.removeListener('close', onClose)
+          request.removeListener('aborted', onClose)
+          if (controller.signal.aborted || response.destroyed) return
+          snapshot = library.changesSnapshot(since, { all })
+        }
+        sendJson(response, 200, snapshot); return
+      }
+
+      const activeLibrary = library
+      if (!activeLibrary) {
+        sendError(response, 503, activeError || 'DATA_ROOT_UNCONFIGURED', rootMessage(activeError || 'DATA_ROOT_UNCONFIGURED'))
+        return
+      }
+
+      switch (`${method} ${sub}`) {
+        case 'GET tree': sendJson(response, 200, await activeLibrary.tree()); return
+        case 'GET skills': sendJson(response, 200, { skills: await activeLibrary.skills(), revision: activeLibrary.state.revision, lastScanAt: activeLibrary.lastScanAt }); return
+        case 'GET projects': sendJson(response, 200, { projects: await activeLibrary.listProjects(), revision: activeLibrary.state.revision }); return
+        case 'GET raw': {
+          const target = await activeLibrary.resolveSafe(url.searchParams.get('rel'))
+          const ext = pathExt(target.rel)
+          const mime = IMAGE_MIME.get(ext)
+          if (!mime) throw new KnowledgeError(415, 'UNSUPPORTED_MEDIA_TYPE', '仅支持读取图片文件')
+          let info
+          try { info = await stat(target.abs) } catch { throw new KnowledgeError(404, 'ASSET_NOT_FOUND', '图片不存在') }
+          if (!info.isFile()) throw new KnowledgeError(404, 'ASSET_NOT_FOUND', '图片不存在')
+          if (info.size > MAX_IMAGE_BYTES) throw new KnowledgeError(413, 'OVERSIZED_ASSET', '图片超过大小上限')
+          const buf = await readFile(target.abs)
+          if (buf.length > MAX_IMAGE_BYTES) throw new KnowledgeError(413, 'OVERSIZED_ASSET', '图片超过大小上限')
+          if (!looksLikeImage(ext, buf)) throw new KnowledgeError(415, 'UNSUPPORTED_MEDIA_TYPE', '文件内容不是受支持的图片')
+          const etag = `"${sha256(buf)}"`
+          const headers = {
+            'content-type': mime,
+            'cache-control': 'private, max-age=0, must-revalidate',
+            'x-content-type-options': 'nosniff',
+            etag,
+          }
+          if (mime === 'image/svg+xml') {
+            headers['content-security-policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+          }
+          if (request.headers['if-none-match'] === etag) {
+            response.writeHead(304, headers)
+            response.end()
+            return
+          }
+          response.writeHead(200, { ...headers, 'content-length': String(buf.length) })
+          response.end(buf)
+          return
+        }
+        case 'POST document/read': sendJson(response, 200, await activeLibrary.readDocument(body.rel)); return
+        case 'POST document/save': sendJson(response, 200, await activeLibrary.saveDocument(body.rel, body.content, body.expectedHash)); return
+        case 'POST document/create': sendJson(response, 200, await activeLibrary.createDocument(body)); return
+        case 'POST document/move': sendJson(response, 200, await activeLibrary.moveDocument(body)); return
+        case 'POST document/delete': {
+          if (body.confirm !== true) { sendError(response, 400, 'CONFIRM_REQUIRED', '删除需要明确确认'); return }
+          sendJson(response, 200, await activeLibrary.deleteDocument(body)); return
+        }
+        case 'POST search': sendJson(response, 200, { results: await activeLibrary.search(body) }); return
+        case 'POST project/create': sendJson(response, 200, await activeLibrary.createProject(body)); return
+        case 'POST delivery/set': sendJson(response, 200, await activeLibrary.setDelivery(body)); return
+        case 'POST sync': await activeLibrary.reconcile('manual'); sendJson(response, 200, { revision: activeLibrary.state.revision, lastScanAt: activeLibrary.lastScanAt }); return
+        case 'POST inbox/offer': sendJson(response, 200, await activeLibrary.offerInbox(body)); return
+        default: sendError(response, 404, 'NOT_FOUND', '接口不存在或方法不受支持'); return
+      }
+    } catch (error) {
+      if (response.writableEnded || response.destroyed) return
+      if (!response.headersSent) {
+        if (error instanceof KnowledgeError) {
+          if (error.suggestedTarget !== undefined) {
+            sendJson(response, error.status, { error: { code: error.code, message: error.message, action: 'chooseTarget', suggestedTarget: error.suggestedTarget } })
+          } else {
+            sendError(response, error.status, error.code, error.message)
+          }
+        } else if (error?.code === 'ENOENT') sendError(response, 404, 'NOT_FOUND', '目标不存在')
+        else if (error?.code === 'EACCES' || error?.code === 'EPERM') sendError(response, 403, 'ACCESS_DENIED', '没有访问该路径的权限')
+        else if (error?.code === 'ENOTDIR' || error?.code === 'EISDIR') sendError(response, 400, 'INVALID_PATH', '资源路径无效')
+        else if (error?.code === 'EEXIST') sendError(response, 409, 'ALREADY_EXISTS', '目标已存在')
+        else sendError(response, 500, 'INTERNAL_ERROR', '知识库处理请求失败，请稍后重试')
+      } else {
+        try { response.end() } catch { /* ignore */ }
+      }
+    }
+  }
+
+  function dispose() {
+    if (disposed) return
+    disposed = true
+    bindingToken += 1
+    const previous = library
+    library = null
+    const previousLibraryId = previous?.state?.libraryId ?? null
+    const previousRevision = Number.isInteger(previous?.state?.revision) ? previous.state.revision : 0
+    for (const entry of [...instances.values()]) {
+      try { entry.lib?.dispose() } catch { /* ignore */ }
+    }
+    instances.clear()
+    bridge._notifyControllerEvent({
+      type: 'library-disposed',
+      libraryId: previousLibraryId,
+      revision: previousRevision,
+      reason: 'disposed',
+      at: nowIso(),
+    })
+    bridge._clearListeners()
+  }
+
+  return {
+    handler,
+    rebind,
+    publicMeta,
+    dispose,
+    get library() { return library },
+    get service() { return bridge },
+    get bridge() { return bridge },
+    get settingsFile() { return settingsFile },
+    get registryFile() { return registryFile },
   }
 }
 

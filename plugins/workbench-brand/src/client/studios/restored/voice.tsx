@@ -31,6 +31,7 @@ import {
 import {
   StudioHistoryView,
   useStudioHistory,
+  useStudioDeliveryHistoryFocus,
   type StudioHistoryEntry,
 } from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
@@ -217,6 +218,7 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
 
   const uid = useId()
   const [pageView, setPageView] = useState<PageView>('work')
+  useStudioDeliveryHistoryFocus('voice', () => setPageView('history'))
   const history = useStudioHistory<VoiceDraft>(context, 'voice')
   const [dubMode, setDubMode] = useState<DubMode>('direct')
   const [manuscript, setManuscript] = useState('')

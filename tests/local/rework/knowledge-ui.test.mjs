@@ -139,16 +139,17 @@ test('overview model: full counts from /meta, explicit 7-day range, missing fiel
 })
 
 test('UI v3 source and built client: shared page shell, overview, library, retained hooks, honest states', async () => {
-  const [indexSrc, overviewSrc, modelSrc, css, built] = await Promise.all([
+  const [indexSrc, overviewSrc, modelSrc, css, built, onboardingSrc] = await Promise.all([
     read('src/client/index.tsx'),
     read('src/client/overview.tsx'),
     read('src/client/overview-model.ts'),
     read('src/client/styles.css'),
     read('lib/client.js'),
+    read('src/client/onboarding.tsx'),
   ])
   const decoded = decodeEscapes(built)
   const clientAttr = decoded.replace(/"(data-[a-z0-9-]+)":\s*/g, '$1=')
-  const combinedTsx = `${indexSrc}\n${overviewSrc}`
+  const combinedTsx = `${indexSrc}\n${overviewSrc}\n${onboardingSrc}`
   const combined = `${combinedTsx}\n${modelSrc}`
 
   // Shared UI v3 shell: PageShell + PageHeader + PageBody, no native controls.
@@ -177,11 +178,12 @@ test('UI v3 source and built client: shared page shell, overview, library, retai
   assert.ok(indexSrc.includes('data-nkb-sync') && indexSrc.includes('data-nkb-reconfigure'), 'sync and settings header actions kept')
   assert.ok(indexSrc.includes('自动同步 · 文件监听') && indexSrc.includes('立即同步') && indexSrc.includes('数据根与设置'), 'header status/sync/settings copy present')
   assert.ok(indexSrc.includes('data-nkb-overview-unconfigured') || overviewSrc.includes('data-nkb-overview-unconfigured'), 'unconfigured guide hook kept')
-  assert.ok(overviewSrc.includes('data-nkb-action="setup-root"'), 'setup guide action kept')
-  assert.ok(overviewSrc.includes('选择知识库位置'), 'root choose copy kept')
-  assert.ok(indexSrc.includes('data-nkb-root-input') && indexSrc.includes('data-nkb-preview-btn') && indexSrc.includes('data-nkb-confirm-btn'), 'setup form hooks kept')
+  assert.ok(overviewSrc.includes('data-nkb-action="setup-root"') || onboardingSrc.includes('data-nkb-action="setup-root"'), 'setup guide action kept')
+  assert.ok(overviewSrc.includes('选择知识库位置') || onboardingSrc.includes('初始化知识库'), 'root choose copy kept')
+  assert.ok(onboardingSrc.includes('data-nkb-root-input') && onboardingSrc.includes('data-nkb-preview-btn') && onboardingSrc.includes('data-nkb-confirm-btn'), 'onboarding scan/confirm hooks kept')
   assert.ok(indexSrc.includes('data-nkb-include-templates') && indexSrc.includes('data-nkb-count-missing') && indexSrc.includes('data-nkb-count-existing') && indexSrc.includes('data-nkb-count-conflict'), 'setup preview hooks kept')
-  assert.ok(indexSrc.includes('onDone={handleSetupDone}') && indexSrc.includes('onCancel={closeSetupLanding}') && indexSrc.includes('onBack={closeSetupLanding}'), 'setup uses the existing preview/confirm flow with cancel, back and focus return')
+  assert.ok(indexSrc.includes('<KnowledgeOnboarding') && onboardingSrc.includes('export function KnowledgeOnboarding'), 'V2 onboarding is mounted for first-run initialization')
+  assert.ok(indexSrc.includes('mode="reconfigure"') && indexSrc.includes('onDone={handleSetupDone}'), 'reconfigure keeps the existing preview/confirm flow')
 
   // Page header is the only header; no bottom footer / version / data-root strip.
   assert.equal(/nkb-footer/.test(combined), false, 'no nkb-footer JSX')
@@ -339,7 +341,7 @@ test('UI v3 source and built client: shared page shell, overview, library, retai
     'data-nkb-editor',
     'data-nkb-reader',
     'data-nkb-sidebar-reader',
-    'data-nkb-sidebar-summary',
+    'data-nkb-summary',
     'data-nkb-reconfigure',
     'data-nkb-sync',
     'wb-topbar',

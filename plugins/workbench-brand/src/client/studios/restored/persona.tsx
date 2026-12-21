@@ -22,8 +22,10 @@ import {
 import {
   StudioHistoryView,
   useStudioHistory,
+  useStudioDeliveryHistoryFocus,
   type StudioHistoryEntry,
 } from './shared/history.tsx'
+import { MoreHorizontal } from 'lucide-react'
 import { StudioAssetMenu } from './shared/StudioAssetMenu.tsx'
 import { StudioModalOverlay, StudioToastStack } from './shared/StudioToast.tsx'
 import { submitStudioAction } from '../studio-action.ts'
@@ -2194,12 +2196,33 @@ export function RestoredPersonaStudio(props: StudioPageProps) {
   const uid = useId()
 
   const [pageView, setPageView] = useState<PageView>('work')
+  useStudioDeliveryHistoryFocus('persona', () => setPageView('history'))
   const [mode, setMode] = useState<PersonaMode>('simple')
   const [phase, setPhase] = useState<PersonaPhase>('questionnaire')
   const [simpleStep, setSimpleStep] = useState(0)
   const [advancedStep, setAdvancedStep] = useState(0)
   const [injectOn, setInjectOn] = useState(false)
   const [previewCollapsed, setPreviewCollapsed] = useState(false)
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false)
+  const moreMenuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!moreMenuOpen) return undefined
+    const onDown = (event: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target as Node)) {
+        setMoreMenuOpen(false)
+      }
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMoreMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [moreMenuOpen])
 
   const [draft, setDraft] = useState<PersonaProfile>(() => initDraftFromContext(context))
   const [personaRefId, setPersonaRefId] = useState<string>(() => initPersonaRef(context))
@@ -4308,170 +4331,57 @@ export function RestoredPersonaStudio(props: StudioPageProps) {
       <RestoredHeader
         title="人设账号卡"
         titleId={`${uid}-title`}
-        onBack={actions?.onBack}
         leading={
-          <>
-            <div className="persona-mode-toggle no996-topbarSeg" role="tablist" aria-label="人设模式选择">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'simple'}
-                className={`persona-mode-toggle__item${mode === 'simple' ? ' persona-mode-toggle__item--active' : ''}`}
-                onClick={() => setMode('simple')}
-                onKeyDown={(event) =>
-                  handleTabKeys<PersonaMode>(event, ['simple', 'advanced'], mode, setMode)
-                }
-              >
-                简易版
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'advanced'}
-                className={`persona-mode-toggle__item persona-mode-toggle__item--advanced${
-                  mode === 'advanced' ? ' persona-mode-toggle__item--active' : ''
-                }`}
-                onClick={() => setMode('advanced')}
-                onKeyDown={(event) =>
-                  handleTabKeys<PersonaMode>(event, ['simple', 'advanced'], mode, setMode)
-                }
-              >
-                <IconPlus size={12} />
-                <span>高级版</span>
-              </button>
-            </div>
-            <div className="persona-tabs no996-topbarSeg" role="tablist" aria-label="人设账号卡页面视图">
-              <button
-                type="button"
-                role="tab"
-                id={`${uid}-tab-work`}
-                aria-selected={pageView === 'work'}
-                aria-controls={simplePanelId}
-                className={`persona-tabs__item${pageView === 'work' ? ' is-active' : ''}`}
-                onClick={() => setPageView('work')}
-                onKeyDown={(event) =>
-                  handleTabKeys<PageView>(event, ['work', 'history'], pageView, setPageView)
-                }
-              >
-                创作
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id={`${uid}-tab-history`}
-                aria-selected={pageView === 'history'}
-                aria-controls={historyPanelId}
-                className={`persona-tabs__item${pageView === 'history' ? ' is-active' : ''}`}
-                onClick={() => setPageView('history')}
-                onKeyDown={(event) =>
-                  handleTabKeys<PageView>(event, ['work', 'history'], pageView, setPageView)
-                }
-              >
-                历史
-                {history.entries.length > 0 ? (
-                  <span className="persona-tabs__badge" aria-hidden="true">
-                    {history.entries.length}
-                  </span>
-                ) : null}
-              </button>
-            </div>
-            {pageView === 'work' ? (
-              <div className="persona-phase-tabs no996-topbarSeg" role="tablist" aria-label="人设流程阶段（本地结构预览）">
-                {(
-                  [
-                    ['questionnaire', '问卷'],
-                    ['select', '选方案'],
-                    ['profile', '档案'],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="tab"
-                    aria-selected={phase === value}
-                    className={`persona-phase-tabs__item${phase === value ? ' is-active' : ''}`}
-                    onClick={() => {
-                      setPhase(value)
-                      setAlert('')
-                    }}
-                    onKeyDown={(event) =>
-                      handleTabKeys<PersonaPhase>(
-                        event,
-                        ['questionnaire', 'select', 'profile'],
-                        phase,
-                        (next) => {
-                          setPhase(next)
-                          setAlert('')
-                        },
-                      )
-                    }
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </>
+          <div className="persona-tabs no996-topbarSeg" role="tablist" aria-label="人设账号卡页面视图">
+            <button
+              type="button"
+              role="tab"
+              id={`${uid}-tab-work`}
+              aria-selected={pageView === 'work'}
+              aria-controls={simplePanelId}
+              className={`persona-tabs__item${pageView === 'work' ? ' is-active' : ''}`}
+              onClick={() => setPageView('work')}
+              onKeyDown={(event) =>
+                handleTabKeys<PageView>(event, ['work', 'history'], pageView, setPageView)
+              }
+            >
+              创作
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id={`${uid}-tab-history`}
+              aria-selected={pageView === 'history'}
+              aria-controls={historyPanelId}
+              className={`persona-tabs__item${pageView === 'history' ? ' is-active' : ''}`}
+              onClick={() => setPageView('history')}
+              onKeyDown={(event) =>
+                handleTabKeys<PageView>(event, ['work', 'history'], pageView, setPageView)
+              }
+            >
+              历史
+              {history.entries.length > 0 ? (
+                <span className="persona-tabs__badge" aria-hidden="true">
+                  {history.entries.length}
+                </span>
+              ) : null}
+            </button>
+          </div>
         }
         compact={
-          <>
-            <RestoredSelect
-              variant="topbar"
-              ariaLabel="人设账号卡页面视图"
-              value={pageView}
-              options={[
-                { value: 'work', label: '创作' },
-                { value: 'history', label: '历史' },
-              ]}
-              onChange={(value) => setPageView(value as PageView)}
-            />
-            {pageView === 'work' ? (
-              <>
-                <RestoredSelect
-                  variant="topbar"
-                  ariaLabel="人设模式"
-                  value={mode}
-                  options={[
-                    { value: 'simple', label: '简易版' },
-                    { value: 'advanced', label: '高级版' },
-                  ]}
-                  onChange={(value) => setMode(value as PersonaMode)}
-                />
-                <RestoredSelect
-                  variant="topbar"
-                  ariaLabel="人设流程阶段"
-                  value={phase}
-                  options={[
-                    { value: 'questionnaire', label: '问卷' },
-                    { value: 'select', label: '选方案' },
-                    { value: 'profile', label: '档案' },
-                  ]}
-                  onChange={(value) => {
-                    setPhase(value as PersonaPhase)
-                    setAlert('')
-                  }}
-                />
-              </>
-            ) : null}
-          </>
+          <RestoredSelect
+            variant="topbar"
+            ariaLabel="人设账号卡页面视图"
+            value={pageView}
+            options={[
+              { value: 'work', label: '创作' },
+              { value: 'history', label: '历史' },
+            ]}
+            onChange={(value) => setPageView(value as PageView)}
+          />
         }
         actions={
           <>
-            <RestoredTopbarBind
-              className="persona-inject"
-              active={injectOn}
-              ariaPressed={injectOn}
-              ariaLabel={injectOn ? '本次请求附带本页人设草稿，点击关闭' : '未附带本页人设草稿，点击开启'}
-              title="只决定是否把本页草稿作为本次请求的上下文；不是长期记忆或知识库注入"
-              onClick={() => setInjectOn((value) => !value)}
-            >
-              <span className="persona-inject__label">
-                {injectOn ? `附带草稿${refLabel ? `：${refLabel}` : ''}` : '不附带草稿'}
-              </span>
-              <span className="persona-inject__switch" aria-hidden="true">
-                <span className="persona-inject__knob" />
-              </span>
-            </RestoredTopbarBind>
             <StudioAssetMenu
               knowledgeDoc={knowledgeDoc}
               knowledgeMessage={knowledgeMessage}
@@ -4494,21 +4404,91 @@ export function RestoredPersonaStudio(props: StudioPageProps) {
             >
               {savingVersion ? '保存中…' : '保存草稿'}
             </RestoredTopbarButton>
-            <RestoredTopbarButton
-              className="persona-btn persona-btn--outline persona-btn--sm"
-              onClick={() => setPreviewCollapsed((value) => !value)}
-              disabled={phase === 'select'}
-              aria-pressed={previewCollapsed}
-            >
-              {previewCollapsed ? '展开预览' : '收起预览'}
-            </RestoredTopbarButton>
-            <RestoredTopbarButton
-              className="persona-btn persona-btn--outline persona-btn--sm"
-              onClick={createNewDraft}
-            >
-              <IconPlus size={14} />
-              <span>新建</span>
-            </RestoredTopbarButton>
+            <div ref={moreMenuRef} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+              <RestoredTopbarButton
+                className="no996-restored__topbarBtn"
+                aria-label="更多操作"
+                aria-haspopup="menu"
+                aria-expanded={moreMenuOpen}
+                title="更多操作（模式、草稿附带、预览、新建）"
+                onClick={() => setMoreMenuOpen((v) => !v)}
+              >
+                <MoreHorizontal size={15} strokeWidth={1.9} aria-hidden="true" />
+              </RestoredTopbarButton>
+              {moreMenuOpen ? (
+                <div
+                  role="menu"
+                  aria-label="人设账号卡更多操作"
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: 'calc(100% + 6px)',
+                    zIndex: 80,
+                    width: 240,
+                    padding: 8,
+                    borderRadius: 12,
+                    border: '1px solid var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.12))',
+                    background: 'var(--dsw-alias-bg-overlay, #ffffff)',
+                    color: 'var(--dsw-alias-label-primary, #1f2329)',
+                    boxShadow: '0 16px 40px -12px rgba(15, 23, 42, 0.24)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 4,
+                  }}
+                >
+                  <div style={{ padding: '4px 8px 2px', fontSize: 11, color: 'var(--dsw-alias-label-tertiary, #81858c)', fontWeight: 600 }}>
+                    问卷版本
+                  </div>
+                  <div style={{ display: 'flex', gap: 4, padding: '0 4px 4px' }}>
+                    {([['simple', '简易版'], ['advanced', '高级版']] as const).map(([val, lbl]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={mode === val}
+                        className={`persona-btn persona-btn--sm ${mode === val ? 'persona-btn--primary' : 'persona-btn--outline'}`}
+                        style={{ flex: 1 }}
+                        onClick={() => { setMode(val); setMoreMenuOpen(false) }}
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ height: 1, background: 'var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.08))', margin: '2px 4px' }} />
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={injectOn}
+                    className="persona-btn persona-btn--ghost persona-btn--sm"
+                    style={{ justifyContent: 'space-between', width: '100%' }}
+                    onClick={() => setInjectOn((value) => !value)}
+                  >
+                    <span>附带本页草稿</span>
+                    <span style={{ fontSize: 11, opacity: 0.78 }}>{injectOn ? '已开启' : '未开启'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="persona-btn persona-btn--ghost persona-btn--sm"
+                    style={{ justifyContent: 'flex-start', width: '100%' }}
+                    disabled={phase === 'select'}
+                    onClick={() => { setPreviewCollapsed((value) => !value); setMoreMenuOpen(false) }}
+                  >
+                    <span>{previewCollapsed ? '展开预览' : '收起预览'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="persona-btn persona-btn--ghost persona-btn--sm"
+                    style={{ justifyContent: 'flex-start', width: '100%' }}
+                    onClick={() => { createNewDraft(); setMoreMenuOpen(false) }}
+                  >
+                    <IconPlus size={14} />
+                    <span>新建草稿</span>
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </>
         }
       />
@@ -4866,6 +4846,55 @@ export function RestoredPersonaStudio(props: StudioPageProps) {
 
       {pageView === 'work' ? (
         <>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              flexWrap: 'wrap',
+              marginBottom: 12,
+            }}
+          >
+            <div className="persona-phase-tabs no996-topbarSeg" role="tablist" aria-label="人设流程阶段">
+              {(
+                [
+                  ['questionnaire', '问卷'],
+                  ['select', '选方案'],
+                  ['profile', '档案'],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={phase === value}
+                  className={`persona-phase-tabs__item${phase === value ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setPhase(value)
+                    setAlert('')
+                  }}
+                  onKeyDown={(event) =>
+                    handleTabKeys<PersonaPhase>(
+                      event,
+                      ['questionnaire', 'select', 'profile'],
+                      phase,
+                      (next) => {
+                        setPhase(next)
+                        setAlert('')
+                      },
+                    )
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span style={{ fontSize: 12, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
+              当前：{mode === 'simple' ? '简易版' : '高级版'}
+              {injectOn ? ' · 已开启附带草稿' : ''}
+            </span>
+          </div>
           {phase === 'questionnaire' ? (
             <div
               id={simplePanelId}

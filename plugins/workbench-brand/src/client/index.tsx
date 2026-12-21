@@ -49,11 +49,18 @@ import { BRAND_TITLE, PANEL_ID, THEME_SOURCE, TOKEN_OVERRIDES } from './tokens'
 import { BrandName, ComposerBrandButton, HeroBrandMark, WorkbenchHome } from './views.tsx'
 import { ChaseHeroFrame } from './ChaseHeroFrame.tsx'
 import { Stage3ComposerHost } from './stage3/Stage3ComposerHost.tsx'
+import { Stage3NativeDockEntry } from './stage3/Stage3NativeDockEntry.tsx'
 import { registerNativeChat, type NativeChatDockHandle } from './chat/index.ts'
+import { setSessionPanelHostRefs } from './chat/sessionPanelBridge.ts'
 import { STUDIO_PAGES, StudioIcon, findStudioPage, type StudioPageId } from './studios/index.ts'
 import { platformIconForPanelId } from './design-kit/index.ts'
 import { StudioPanel } from './studio-main.tsx'
 import { BUSINESS_PAGE_EVENT, normalizeBusinessPageId } from './stage3/boardEntries.ts'
+import {
+  STUDIO_DELIVERY_FOCUS_EVENT,
+  STUDIO_DELIVERY_OPEN_EVENT,
+  type StudioDeliveryFocusDetail,
+} from '../../../../shared/studio-delivery.ts'
 import {
   EMPTY_STUDIO_DISPATCH_MEMORY,
   applyStudioPanelChange,
@@ -303,6 +310,13 @@ export function apply(ctx: any): void {
   } catch (error) {
     console.warn('[no996-workbench-brand] 原生 AI 对话容器暂不可用，使用官方主对话入口', error)
   }
+  ctx.effect(() => {
+    setSessionPanelHostRefs({
+      getSlots: () => ctx?.slots,
+      getActivities: () => (typeof ctx?.get === 'function' ? ctx.get('sessionPanelActivities') : undefined) ?? ctx?.sessionPanelActivities,
+    })
+    return () => { setSessionPanelHostRefs(null) }
+  }, 'no996-workbench-brand: session panel host refs')
 
   // 2b. Maintain brand tab title & favicon globally across ALL pages (including 超级对话).
   ctx.effect(() => {
@@ -451,9 +465,12 @@ export function apply(ctx: any): void {
     }, WorkbenchHomeWithStudioDispatch)
     const disposeComposer = ctx.slots.inject('no996.stage3.composer', () =>
       ctx.slots.register({ name: 'no996.stage3.composer' }, Stage3ComposerHost))
+    const disposeNativeDock = ctx.slots.inject('conversation.input.dock', () =>
+      ctx.slots.register({ name: 'conversation.input.dock', id: 'no996-stage3-run-status', order: 5 }, Stage3NativeDockEntry))
     const stopLanding = landOnWorkbench(ctx)
     return () => {
       stopLanding()
+      disposeNativeDock?.()
       disposeComposer?.()
       dispose()
     }
@@ -495,6 +512,54 @@ export function apply(ctx: any): void {
     window.addEventListener(BUSINESS_PAGE_EVENT, openFromBoard)
     return () => window.removeEventListener(BUSINESS_PAGE_EVENT, openFromBoard)
   }, 'no996-workbench-brand: studio page entries')
+
+  // Delivery notifications reuse the exact same Studio navigation and history
+  // seam. No new route, chat pane or copied result is created here.
+  ctx.effect(() => {
+    if (typeof window === 'undefined') return () => {}
+    const timers = new Set<ReturnType<typeof setTimeout>>()
+    const openDelivery = (event: Event): void => {
+      const detail = (event as CustomEvent<Partial<StudioDeliveryFocusDetail>>).detail
+      if (!detail || typeof detail.pageId !== 'string' || typeof detail.historyId !== 'string' || !detail.historyId) return
+      if (!openStudio(detail.pageId as StudioPageId)) return
+      const focus: StudioDeliveryFocusDetail = {
+        id: typeof detail.id === 'string' ? detail.id : '',
+        pageId: detail.pageId,
+        historyId: detail.historyId,
+      }
+      ;(window as any).__no996DeliveryFocus = focus
+      let attempts = 0
+      const announce = (): void => {
+        attempts += 1
+        window.dispatchEvent(new CustomEvent(STUDIO_DELIVERY_FOCUS_EVENT, { detail: focus }))
+        let found = false
+        try {
+          // Wait for the history component's listener to actually commit the
+          // focused entry. Merely finding the entry DOM can happen one paint
+          // before React attaches its mount effect, which would lose focus.
+          found = Boolean(document.querySelector(
+            `[data-studio-history-entry="${CSS.escape(focus.historyId)}"][data-studio-history-focus="true"]`,
+          ))
+        } catch { found = false }
+        if (found || attempts >= 24) {
+          try { delete (window as any).__no996DeliveryFocus } catch { (window as any).__no996DeliveryFocus = null }
+          return
+        }
+        const timer = setTimeout(() => {
+          timers.delete(timer)
+          announce()
+        }, 150)
+        timers.add(timer)
+      }
+      announce()
+    }
+    window.addEventListener(STUDIO_DELIVERY_OPEN_EVENT, openDelivery)
+    return () => {
+      window.removeEventListener(STUDIO_DELIVERY_OPEN_EVENT, openDelivery)
+      for (const timer of timers) clearTimeout(timer)
+      timers.clear()
+    }
+  }, 'no996-workbench-brand: studio delivery navigation')
 
   // Capture direct Studio navigation (sidebar rows, in-page page switches)
   // through the official layout panel subscription used by chat/register too.

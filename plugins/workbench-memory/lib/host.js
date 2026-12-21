@@ -23657,7 +23657,11 @@ var KnowledgeSearchScopeSchema = external_exports.union([
     personaIds: KnowledgeScopeIdListSchema.optional(),
     productId: KnowledgeScopeIdSchema.optional(),
     productIds: KnowledgeScopeIdListSchema.optional(),
-    includeInbox: external_exports.boolean().optional()
+    includeInbox: external_exports.boolean().optional(),
+    /** Optional session-scoped library selection carried through the recall bridge. */
+    libraryId: KnowledgeScopeIdSchema.optional(),
+    sessionId: external_exports.string().trim().min(1).max(300).optional(),
+    turn: external_exports.union([external_exports.number().int().nonnegative(), external_exports.string().trim().min(1).max(200)]).optional()
   }).strict()
 ]);
 var KnowledgeSearchOptionsSchema = external_exports.object({
@@ -23674,12 +23678,16 @@ var KnowledgeSearchItemSchema = external_exports.object({
   title: external_exports.string().min(1),
   excerpt: external_exports.string(),
   hash: external_exports.string().regex(/^[0-9a-f]{64}$/),
-  revision: external_exports.number().int().nonnegative()
+  revision: external_exports.number().int().nonnegative(),
+  /** Optional routing metadata added for session-selected library hits. */
+  libraryId: external_exports.string().nullable().optional(),
+  libraryName: external_exports.string().nullable().optional()
 }).strict();
 var KnowledgeSearchResultSchema = external_exports.object({
   available: external_exports.boolean(),
   items: external_exports.array(KnowledgeSearchItemSchema),
   libraryId: external_exports.string().nullable().optional(),
+  libraryName: external_exports.string().nullable().optional(),
   revision: external_exports.number().int().nonnegative().optional(),
   reason: external_exports.string().optional()
 }).strict();
@@ -23700,6 +23708,7 @@ var KnowledgeResolveResultSchema = external_exports.object({
   hash: external_exports.string().regex(/^[0-9a-f]{64}$/).optional(),
   revision: external_exports.number().int().nonnegative().optional(),
   libraryId: external_exports.string().nullable().optional(),
+  libraryName: external_exports.string().nullable().optional(),
   reason: external_exports.string().optional()
 }).strict();
 var KnowledgeCollectionSourceSchema = external_exports.object({
@@ -27027,6 +27036,8 @@ function apply(ctx, config2 = {}) {
           }
           if (!kbBinding || kbBinding.available === false) {
             knowledgeSkipReason = typeof kbBinding?.reason === "string" && kbBinding.reason.trim() ? kbBinding.reason.trim().slice(0, 200) : "BINDING_UNAVAILABLE";
+          } else if (kbBinding.enabled === false) {
+            knowledgeSkipReason = typeof kbBinding.reason === "string" && kbBinding.reason.trim() ? kbBinding.reason.trim().slice(0, 200) : "SESSION_DISABLED";
           } else {
             const kbProjectId = typeof kbBinding.projectId === "string" && kbBinding.projectId.trim() ? kbBinding.projectId.trim() : null;
             const pinned = Array.isArray(kbBinding.pinned) ? [...new Set(kbBinding.pinned.filter((rel) => typeof rel === "string" && rel.trim()).map((rel) => rel.trim()))] : [];
@@ -27039,6 +27050,13 @@ function apply(ctx, config2 = {}) {
               const nextKnowledgeScope = {};
               if (effectiveProjectId) nextKnowledgeScope.projectId = effectiveProjectId;
               if (pinned.length > 0) nextKnowledgeScope.rels = pinned;
+              const kbLibraryId = typeof kbBinding.libraryId === "string" && kbBinding.libraryId.trim() ? kbBinding.libraryId.trim() : null;
+              if (kbLibraryId) {
+                nextKnowledgeScope.libraryId = kbLibraryId;
+                nextKnowledgeScope.sessionId = sessionId;
+                const turnNumber = typeof turn === "number" ? turn : turn?.turn;
+                if (typeof turnNumber === "number") nextKnowledgeScope.turn = turnNumber;
+              }
               if (Object.keys(nextKnowledgeScope).length > 0) knowledgeScope = nextKnowledgeScope;
             }
           }

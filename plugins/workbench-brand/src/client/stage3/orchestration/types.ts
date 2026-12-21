@@ -128,6 +128,81 @@ export interface OrchestrationFinalReport {
   readonly metrics: readonly { readonly label: string; readonly value: string }[]
 }
 
+export type OrchestrationLogCategory = 'agent' | 'tool' | 'memory' | 'knowledge' | 'review' | 'delivery'
+
+export interface OrchestrationLogEntry {
+  readonly id: string
+  readonly category: OrchestrationLogCategory
+  readonly title: string
+  readonly summary: string
+  readonly detail?: string
+  readonly actor: string
+  readonly toolName?: string
+  readonly status: 'ok' | 'running' | 'warn' | 'error'
+  readonly timestamp: string
+  readonly target?: {
+    readonly kind: 'role' | 'panel' | 'delivery' | 'session'
+    readonly id: string
+  }
+}
+
+export interface MemoryStageCounts {
+  readonly retrieved: number
+  readonly assembled: number
+  readonly carried: number
+  readonly referenced: number
+}
+
+export interface MemoryTelemetrySummary {
+  readonly state: 'connected' | 'unconfigured' | 'offline' | 'error'
+  readonly nativeOnline: boolean
+  readonly paused: boolean
+  readonly autoRecall: boolean
+  readonly documentCount: number
+  readonly pendingProposals: number
+  readonly shortNotesCount: number
+  readonly receiptsCount: number
+  readonly deliveredReceiptsCount: number
+  readonly lastTurnStatus?: string
+  readonly lastTurnStages?: MemoryStageCounts
+  readonly lastError?: string
+}
+
+export interface KnowledgeTelemetrySummary {
+  readonly state: 'connected' | 'unconfigured' | 'offline' | 'error'
+  readonly libraryName?: string
+  readonly documentCount: number
+  readonly projectCount: number
+  readonly skillCount: number
+  readonly readOnly?: boolean
+  readonly recentChanges: readonly {
+    readonly id: string
+    readonly label: string
+    readonly type: string
+    readonly at?: string
+  }[]
+  readonly lastError?: string
+}
+
+export interface SourceConnectionItem {
+  readonly id: string
+  readonly name: string
+  readonly connected: boolean
+  readonly detail: string
+  readonly panelId?: string
+}
+
+export interface WorkspaceTelemetrySnapshot {
+  readonly memory: MemoryTelemetrySummary
+  readonly knowledge: KnowledgeTelemetrySummary
+  readonly collaborationDeliveries: number
+  readonly collaborationApproved: number
+  readonly collaborationReturned: number
+  readonly studioUnreadCount: number
+  readonly sources: readonly SourceConnectionItem[]
+  readonly observedAt?: string
+}
+
 export interface OrchestrationSnapshot {
   readonly source: OrchestrationSourceMode
   readonly scenarioId?: string
@@ -149,6 +224,8 @@ export interface OrchestrationSnapshot {
   readonly groupMessages: readonly OrchestrationGroupMessage[]
   readonly activeTransfer?: OrchestrationTransfer
   readonly finalReport?: OrchestrationFinalReport
+  readonly telemetry?: WorkspaceTelemetrySnapshot
+  readonly activityLogs?: readonly OrchestrationLogEntry[]
 }
 
 /* -------------------------------------------------------------------------- */

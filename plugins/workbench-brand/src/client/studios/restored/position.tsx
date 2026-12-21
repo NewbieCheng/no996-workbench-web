@@ -45,6 +45,7 @@ import {
   StudioHistoryView,
   StudioViewSwitch,
   useStudioHistory,
+  useStudioDeliveryHistoryFocus,
   type StudioHistoryEntry,
   type StudioViewMode,
 } from './shared/history.tsx'
@@ -1784,6 +1785,7 @@ function PositionSession({ context, actions, injectStyle = true }: StudioPagePro
   const [alert, setAlert] = useState('')
   const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
   const [pageView, setPageView] = useState<StudioViewMode>('work')
+  useStudioDeliveryHistoryFocus('position', () => setPageView('history'))
   const [runState, setRunState] = useState<'idle' | 'running' | 'pending' | 'done' | 'error' | 'cancelled'>('idle')
   const [runMessage, setRunMessage] = useState('')
   const [composing, setComposing] = useState(false)
@@ -2456,6 +2458,8 @@ function PositionSession({ context, actions, injectStyle = true }: StudioPagePro
       <RestoredHeader
         title="产品定位"
         titleId={`${uid}-title`}
+        aiStatus={aiReady ? 'ready' : 'unavailable'}
+        aiStatusTitle={aiReady ? '已连接 AI 执行' : (aiReason || '未连接 AI 执行')}
         onBack={actions?.onBack}
         leading={
           <>
@@ -2516,9 +2520,6 @@ function PositionSession({ context, actions, injectStyle = true }: StudioPagePro
                 />
               </RestoredTopbarBind>
             ) : null}
-            <RestoredTopbarStatus className="pp-save-status" title={aiReady ? '已连接官方 AI 执行' : aiReason}>
-              {aiReady ? '已连接 AI 执行' : '未连接 AI 执行'}
-            </RestoredTopbarStatus>
             <RestoredTopbarStatus className="pp-save-status">
               草稿
             </RestoredTopbarStatus>
