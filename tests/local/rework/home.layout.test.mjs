@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { STAGE3_TEAM_TEMPLATES } from '../../../shared/stage3-contract.ts'
 import {
   buildBoardLayout,
+  TASK_BOARD_NODE_ID,
   centeredView,
   clampBoardScale,
   fitView,
@@ -52,19 +53,22 @@ function parsePathEnd(path) {
   return { x: Number(match[1]), y: Number(match[2]) }
 }
 
-test('all five templates produce complete, dynamic board geometry at every responsive width', () => {
+test('all five templates produce complete hub-and-spoke geometry at every responsive width', () => {
   assert.equal(STAGE3_TEAM_TEMPLATES.length, 5)
   const widths = [1440, 1100, 940, 939, 820, 760, 560, 559, 390]
   for (const template of STAGE3_TEAM_TEMPLATES) {
     for (const width of widths) {
       const layout = buildBoardLayout(template, { width })
-      const metrics = metricsForWidth(width)
-      assert.equal(layout.orientation, metrics.orientation, `${template.id}@${width} orientation`)
+      assert.equal(layout.orientation, 'vertical', `${template.id}@${width} orientation`)
       assert.ok(layout.width > 0 && layout.height > 0)
       assert.ok(layout.width >= layout.padding.left + layout.padding.right)
       assert.ok(layout.height >= layout.padding.top + layout.padding.bottom)
-      assert.deepEqual(Object.keys(layout.nodes).sort(), template.roles.map((role) => role.id).sort(), `${template.id}@${width} nodes`)
-      assert.equal(layout.edges.length, template.layout.handoffEdges.length, `${template.id}@${width} edges from selected organisation`)
+      assert.deepEqual(
+        Object.keys(layout.nodes).sort(),
+        [...template.roles.map((role) => role.id), TASK_BOARD_NODE_ID].sort(),
+        `${template.id}@${width} nodes`,
+      )
+      assert.equal(layout.edges.length, template.roles.length, `${template.id}@${width} hub edges`)
 
       const rects = Object.entries(layout.nodes)
       for (const [id, rect] of rects) {
@@ -86,58 +90,39 @@ test('all five templates produce complete, dynamic board geometry at every respo
 
       const lead = template.roles.find((role) => role.lead)
       const leadRect = layout.nodes[lead.id]
-      const leadColumn = layout.columns.findIndex((column) => column.includes(lead.id))
-      assert.equal(leadColumn, 0, `${template.id}@${width}: lead starts column 0`)
-      if (layout.orientation === 'horizontal') {
-        for (const rect of Object.values(layout.nodes)) {
-          assert.ok(leadRect.x <= rect.x + EPS, `${template.id}@${width}: lead is leftmost`)
-        }
-      } else {
-        for (const rect of Object.values(layout.nodes)) {
-          assert.ok(leadRect.y <= rect.y + EPS, `${template.id}@${width}: lead is topmost`)
-        }
+      const hub = layout.nodes[TASK_BOARD_NODE_ID]
+      for (const rect of Object.values(layout.nodes)) {
+        assert.ok(leadRect.y <= rect.y + EPS, `${template.id}@${width}: lead is topmost`)
+      }
+      assert.ok(leadRect.y + leadRect.h <= hub.y + EPS, `${template.id}@${width}: hub below lead`)
+      for (const role of template.roles.filter((item) => !item.lead)) {
+        assert.ok(hub.y + hub.h <= layout.nodes[role.id].y + EPS, `${template.id}@${width}: ${role.id} below hub`)
       }
 
       for (const edge of layout.edges) {
         const fromRect = layout.nodes[edge.from]
         const toRect = layout.nodes[edge.to]
         assert.ok(fromRect && toRect, `${template.id}@${width}: ${edge.key} has both cards`)
-        assert.ok(!Number.isNaN(edge.fromPoint.x) && !Number.isNaN(edge.fromPoint.y) && !Number.isNaN(edge.toPoint.x) && !Number.isNaN(edge.toPoint.y))
+        assert.equal(edge.route, 'forward', `${template.id}@${width}: ${edge.key} route`)
+        const expectedFrom = edge.from === lead.id
+          ? { x: leadRect.x + leadRect.w / 2, y: leadRect.y + leadRect.h }
+          : { x: hub.x + hub.w / 2, y: hub.y + hub.h }
+        const expectedTo = edge.to === TASK_BOARD_NODE_ID
+          ? { x: hub.x + hub.w / 2, y: hub.y }
+          : { x: toRect.x + toRect.w / 2, y: toRect.y }
+        assertPoint(edge.fromPoint, expectedFrom, `${edge.key} from anchor`)
+        assertPoint(edge.toPoint, expectedTo, `${edge.key} to anchor`)
         assertPoint(parsePathStart(edge.path), edge.fromPoint, `${edge.key} path start`)
         assertPoint(parsePathEnd(edge.path), edge.toPoint, `${edge.key} path end`)
-
-        if (layout.orientation === 'horizontal') {
-          if (edge.route === 'forward') {
-            assertOnCardEdge(edge.fromPoint, fromRect, 'right', `${edge.key} from`)
-            assertOnCardEdge(edge.toPoint, toRect, 'left', `${edge.key} to`)
-            assert.ok(toRect.x > fromRect.x, `${edge.key} flows left to right`)
-          } else if (edge.route === 'back-top' || edge.route === 'back-bottom') {
-            assertOnCardEdge(edge.fromPoint, fromRect, 'right', `${edge.key} from`)
-            assertOnCardEdge(edge.toPoint, toRect, 'left', `${edge.key} to`)
-          } else {
-            assert.fail(`unexpected route ${edge.route} in horizontal layout`)
-          }
-        } else if (edge.route === 'forward') {
-          assertOnCardEdge(edge.fromPoint, fromRect, 'bottom', `${edge.key} from`)
-          assertOnCardEdge(edge.toPoint, toRect, 'top', `${edge.key} to`)
-          assert.ok(toRect.y >= fromRect.y, `${edge.key} flows top to bottom`)
-        } else if (edge.route === 'back-right') {
-          assertOnCardEdge(edge.fromPoint, fromRect, 'right', `${edge.key} from`)
-          assertOnCardEdge(edge.toPoint, toRect, 'right', `${edge.key} to`)
-        } else {
-          assert.fail(`unexpected route ${edge.route} in vertical layout`)
-        }
         assert.ok(!/NaN|undefined/.test(edge.path), `${edge.key} path numeric`)
       }
-
-      // Every forward dependency stays ordered in the selected template.
-      for (const edge of template.layout.handoffEdges) {
-        if (edge.kind === 'return') continue
-        const to = template.roles.find((role) => role.id === edge.to)
-        if (to?.lead) continue
-        const fromCol = layout.columns.findIndex((column) => column.includes(edge.from))
-        const toCol = layout.columns.findIndex((column) => column.includes(edge.to))
-        assert.ok(fromCol < toCol, `${template.id}@${width}: ${edge.from}->${edge.to} respects dependency order (${fromCol}->${toCol})`)
+      assert.equal(layout.edges.filter((edge) => edge.from === lead.id && edge.to === TASK_BOARD_NODE_ID).length, 1)
+      for (const role of template.roles.filter((item) => !item.lead)) {
+        assert.equal(
+          layout.edges.filter((edge) => edge.from === TASK_BOARD_NODE_ID && edge.to === role.id).length,
+          1,
+          `${template.id}@${width}: ${role.id} connected to hub`,
+        )
       }
     }
   }
@@ -152,8 +137,10 @@ test('templates keep their own roles and topology instead of reusing one fixed s
   for (let i = 0; i < STAGE3_TEAM_TEMPLATES.length; i += 1) {
     const template = STAGE3_TEAM_TEMPLATES[i]
     const layout = layouts[i]
-    assert.equal(Object.keys(layout.nodes).length, template.roles.length)
-    assert.equal(layout.edges.length, template.layout.handoffEdges.length)
+    assert.equal(Object.keys(layout.nodes).length, template.roles.length + 1)
+    assert.equal(layout.edges.length, template.roles.length)
+    assert.ok(layout.nodes[TASK_BOARD_NODE_ID])
+    for (const role of template.roles) assert.ok(layout.nodes[role.id], `${template.id} contains ${role.id}`)
   }
 })
 
@@ -167,19 +154,21 @@ test('dragging nodes keeps every curve endpoint attached to the moved card edge'
   assert.equal(moved.width, base.width, 'world width stays stable while dragging')
   assert.equal(moved.height, base.height, 'world height stays stable while dragging')
   assert.ok(moved.nodes[target].x !== baseRect.x || moved.nodes[target].y !== baseRect.y, 'node moved')
+  const hub = moved.nodes[TASK_BOARD_NODE_ID]
   for (const edge of moved.edges) {
     const fromRect = moved.nodes[edge.from]
     const toRect = moved.nodes[edge.to]
-    if (edge.route === 'forward') {
-      assertOnCardEdge(edge.fromPoint, fromRect, 'right', `${edge.key} from after move`)
-      assertOnCardEdge(edge.toPoint, toRect, 'left', `${edge.key} to after move`)
-    } else if (edge.route === 'back-top' || edge.route === 'back-bottom') {
-      assertOnCardEdge(edge.fromPoint, fromRect, 'right', `${edge.key} from after move`)
-      assertOnCardEdge(edge.toPoint, toRect, 'left', `${edge.key} to after move`)
+    assert.equal(edge.route, 'forward')
+    if (edge.from === TASK_BOARD_NODE_ID) {
+      assertPoint(edge.fromPoint, { x: hub.x + hub.w / 2, y: hub.y + hub.h }, `${edge.key} from after move`)
+      assertPoint(edge.toPoint, { x: toRect.x + toRect.w / 2, y: toRect.y }, `${edge.key} to after move`)
+    } else {
+      assert.equal(edge.to, TASK_BOARD_NODE_ID, `${edge.key} leaves lead to hub`)
+      assertPoint(edge.fromPoint, { x: fromRect.x + fromRect.w / 2, y: fromRect.y + fromRect.h }, `${edge.key} from after move`)
+      assertPoint(edge.toPoint, { x: hub.x + hub.w / 2, y: hub.y }, `${edge.key} to after move`)
     }
     assertPoint(parsePathEnd(edge.path), edge.toPoint, `${edge.key} path end after move`)
   }
-  // Clamping keeps an extreme move inside the padded world.
   const clamped = buildBoardLayout(template, { width: 1200, moves: { [target]: { dx: 99999, dy: -99999 } } })
   const rect = clamped.nodes[target]
   assert.ok(rect.x + rect.w <= clamped.width - clamped.padding.right + EPS)

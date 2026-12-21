@@ -209,9 +209,11 @@ test('sidebar sources stay read-only, scoped, and honest about native panel acti
   assert.ok(all.includes('data-no996-side-retry'))
 
   const indexSource = read('plugins/workbench-brand/src/client/index.tsx')
-  for (const id of ["'no996.agents'", "'no996.tools'", "'no996.projects'"]) {
-    assert.ok(indexSource.includes(id), `missing sidebar entry ${id}`)
-  }
+  assert.ok(indexSource.includes("key: 'no996.agents'"), 'missing sidebar team overview entry')
+  // 我的面板/我的项目 were intentionally removed by user direction and are
+  // available from the workbench instead of duplicate sidebar entries.
+  assert.equal(indexSource.includes("key: 'no996.tools'"), false)
+  assert.equal(indexSource.includes("key: 'no996.projects'"), false)
   assert.ok(indexSource.includes("const KNOWLEDGE_PANEL_ID = 'no996.workbench-knowledge'"))
   assert.ok(indexSource.includes("import sidebarCss from './sidebar.css'"))
   assert.ok(indexSource.includes('${sidebarCss}'), 'sidebar.css is included in the injected plugin-owned style text')
