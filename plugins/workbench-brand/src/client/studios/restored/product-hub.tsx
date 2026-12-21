@@ -52,7 +52,7 @@ import {
   writeFoundationDraft,
 } from '../pages/foundation-store.ts'
 import { studioScopeKey } from '../draftStore.ts'
-import { studioBinding, submitStudioAction } from '../studio-action.ts'
+import { submitStudioAction } from '../studio-action.ts'
 import {
   StudioKnowledgeError,
   createStudioKnowledgeClient,
@@ -1358,7 +1358,6 @@ export function RestoredProductHubStudio({ context, actions }: StudioPageProps) 
                     </section>
                   ) : null}
 
-                  <small data-studio-binding="product-hub">提炼卖点：{studioBinding('product-hub:generate')}</small>
                   {runState !== 'idle' || runMessage ? (
                     <p
                       className="rv-notice"

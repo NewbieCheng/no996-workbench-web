@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Copy, Sparkles } from 'lucide-react'
-import { studioBinding, submitStudioAction } from '../studio-action.ts'
+import { submitStudioAction } from '../studio-action.ts'
 import restoredCss from './shared/restored.css'
 import visualCss from './visual-studios.css'
 import {
@@ -860,7 +860,6 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
                       {adapterReason}
                     </p>
                   ) : null}
-                  <small>{studioBinding('copy:generate')}</small>
                   {notice ? <p className="rv-notice" role="status" aria-live="polite">{notice}</p> : null}
                   {runState !== 'idle' && runMessage ? (
                     <p

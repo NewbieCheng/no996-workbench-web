@@ -20,7 +20,6 @@ test('script and moments pages bind all seven contracts and only use the thin st
   for (const name of ['script-lab', 'moments']) {
     const page = readFileSync(new URL(`../../../plugins/workbench-brand/src/client/studios/restored/${name}.tsx`, import.meta.url), 'utf8')
     assert.match(page, /submitStudioAction\(adapter, input/)
-    assert.match(page, /studioBinding\(/)
     assert.doesNotMatch(page, /adapter\.submit\(|presetId:|outputHint|parseMomentsOutcome|parseScriptSections/)
   }
 })

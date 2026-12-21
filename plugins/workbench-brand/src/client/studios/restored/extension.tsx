@@ -42,7 +42,7 @@ import {
 } from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
 import extensionCss from './extension.css'
-import { studioBinding, submitStudioAction } from '../studio-action.ts'
+import { submitStudioAction } from '../studio-action.ts'
 
 const EXTENSION_CSS = `${sharedCss}\n${extensionCss}`
 
@@ -1320,7 +1320,7 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
 
   const studioReady = context?.execution?.status().state === 'ready'
   const runStatusNote = () => {
-    if (runState === 'idle' || !runMessage) return <small>{studioBinding(actionId)}</small>
+    if (runState === 'idle' || !runMessage) return null
     const toneClass = runState === 'error' ? 'error' : runState === 'done' ? 'done' : 'sending'
     return (
       <p

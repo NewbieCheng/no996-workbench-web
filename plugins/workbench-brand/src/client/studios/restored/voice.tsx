@@ -35,7 +35,7 @@ import {
 } from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
 import voiceCss from './voice.css'
-import { studioBinding, submitStudioAction } from '../studio-action.ts'
+import { submitStudioAction } from '../studio-action.ts'
 
 const PAGE_ID = 'voice' as const
 const TTS_INPUT_MAX = 10000
@@ -1233,7 +1233,6 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
             </ol>
           </section>
 
-          <small>{studioBinding(actionId)} · 仅文本</small>
           {(runState !== 'idle' || !canHandoff || statusMessage) && (
             <div className="rv-foot">
               {runState !== 'idle' && runMessage ? (

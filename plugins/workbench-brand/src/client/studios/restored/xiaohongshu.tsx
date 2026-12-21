@@ -1390,10 +1390,10 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
           : ''
   const generate = xhsBinding('generate'), rewrite = xhsBinding('rewrite')
   const angles = xhsBinding('angles'), outline = xhsBinding('outline')
-  const statusText = activeTask ? `${runMessage} · ${xhsBinding(activeTask).label}` : runMessage || handoffMessage
+  const statusText = activeTask ? runMessage : runMessage || handoffMessage
   const actionHint = statusText || (!executionReady
     ? (executionReason || 'AI 执行未就绪；可手动编辑，或仅把草稿带到 AI 对话。')
-    : generate.label)
+    : '')
   const primaryLabel = activeTask === 'generate' && runState === 'running'
     ? (isArticle ? '正在生成长文成稿…' : '正在生成笔记成稿…')
     : executionReady
@@ -1619,7 +1619,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                     ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
                     : !state.topic.trim()
                       ? '请先填写主题或灵感'
-                      : generate.label
+                      : ''
                 }
                 onClick={() => void runXhsTask('generate')}
               >
@@ -1727,7 +1727,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                             ? (executionReason || '当前 AI 执行未就绪')
                             : !state.topic.trim()
                               ? '请先填写主题或灵感'
-                              : angles.label
+                              : undefined
                         }
                         onClick={() => void runXhsAux('angles')}
                       >
@@ -2155,7 +2155,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                             ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
                             : !state.topic.trim()
                               ? '请先填写主题或灵感'
-                              : generate.label
+                              : ''
                         }
                         onClick={() => void runXhsTask('generate')}
                       >
@@ -2197,7 +2197,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                               ? (executionReason || '当前 AI 执行未就绪')
                               : !state.content.trim()
                                 ? '请先填写正文或先生成初稿'
-                                : rewrite.label
+                                : undefined
                           }
                           onClick={() => void runXhsTask('rewrite')}
                         >
@@ -2219,7 +2219,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                             ? (executionReason || '当前 AI 执行未就绪')
                             : !(state.topic.trim() || state.title.trim() || state.content.trim())
                               ? '请先填写主题、标题或正文'
-                                : outline.label
+                                : undefined
                         }
                         onClick={() => void runXhsAux('outline')}
                       >

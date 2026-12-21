@@ -26,7 +26,7 @@ import {
 } from './shared/history.tsx'
 import { StudioAssetMenu } from './shared/StudioAssetMenu.tsx'
 import { StudioModalOverlay, StudioToastStack } from './shared/StudioToast.tsx'
-import { studioBinding, submitStudioAction } from '../studio-action.ts'
+import { submitStudioAction } from '../studio-action.ts'
 import {
   StudioMemoryError,
   StudioKnowledgeError,
@@ -5000,7 +5000,6 @@ export function RestoredPersonaStudio(props: StudioPageProps) {
               </div>
             </div>
           ) : null}
-          <small data-studio-binding="persona">分析：{studioBinding('persona:generate')} · 模块改写：{studioBinding('persona:rewrite')}</small>
           {renderAiPanel()}
         </>
       ) : null}

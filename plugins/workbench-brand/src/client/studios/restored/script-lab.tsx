@@ -40,7 +40,7 @@ import {
 } from './shared/history.tsx'
 import restoredCss from './shared/restored.css'
 import scriptLabCss from './script-lab.css'
-import { studioBinding, submitStudioAction } from '../studio-action.ts'
+import { submitStudioAction } from '../studio-action.ts'
 import { StudioToastStack } from './shared/StudioToast.tsx'
 
 const RESTORED_PAGE_CSS = `${restoredCss}\n${scriptLabCss}`
@@ -3236,7 +3236,6 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
       <RestoredBody defaultWidth={1240} minWidth={720}>
         <div className="slr-script">
         <NoticeBar notice={notice} />
-        <small>生成：{studioBinding('video-script:generate')} · 口播改写：{studioBinding('video-script:rewrite')}</small>
         {runState !== 'idle' && runMessage ? (
           <p
             className={`slr-notice slr-notice--${runState === 'done' ? 'ok' : runState === 'error' ? 'error' : runState === 'pending' ? 'warning' : 'info'}`}
@@ -3784,7 +3783,6 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
         <div className="slr-script">
           <div className="slr-page">
           <NoticeBar notice={notice} />
-          <small>生成：{studioBinding('live-script:generate')} · 口播改写：{studioBinding('live-script:rewrite')}</small>
           {runState !== 'idle' && runMessage ? (
             <p
               className={`slr-notice slr-notice--${runState === 'done' ? 'ok' : runState === 'error' ? 'error' : runState === 'pending' ? 'warning' : 'info'}`}

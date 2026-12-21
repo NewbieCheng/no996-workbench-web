@@ -72215,14 +72215,6 @@ ${titles_default}` : "");
                     ] })
                   ] }),
                   /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "tl-submitSection", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "tl-submitNote", "data-studio-skill": "titles", children: [
-                      "\u751F\u6210\uFF1A",
-                      studioBinding("titles:generate"),
-                      selectedId && /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { children: [
-                        "\u6539\u5199\uFF1A",
-                        studioBinding("titles:rewrite")
-                      ] })
-                    ] }),
                     /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)("div", { className: "tl-submitBar", children: [
                       /* @__PURE__ */ (0, import_jsx_runtime33.jsxs)(
                         "button",
@@ -73859,7 +73851,6 @@ ${parsed.plans.map((p) => `${p.date} ${p.topic}`).join("\n")}`)) {
     const busy = runState === "running";
     const directTitle = !studioReady ? context?.execution?.status().reason || "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B AI \u6267\u884C\u5165\u53E3" : disabled ? hint : "\u76F4\u63A5\u6267\u884C\u5B98\u65B9 AI \u6587\u672C\u4EFB\u52A1\u5E76\u56DE\u586B\u672C\u9875";
     return /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)("div", { className: "mm-runGroup", style: { display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime34.jsx)("small", { children: studioBinding(`moments:${runMode}`) }),
       /* @__PURE__ */ (0, import_jsx_runtime34.jsxs)(
         "button",
         {
@@ -77639,12 +77630,6 @@ ${generated.map((s) => s.name).join(" \u2192 ")}`)) {
     ),
     /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(RestoredBody, { defaultWidth: 1240, minWidth: 720, children: /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { className: "slr-script", children: [
       /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(NoticeBar, { notice }),
-      /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("small", { children: [
-        "\u751F\u6210\uFF1A",
-        studioBinding("video-script:generate"),
-        " \xB7 \u53E3\u64AD\u6539\u5199\uFF1A",
-        studioBinding("video-script:rewrite")
-      ] }),
       runState !== "idle" && runMessage ? /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(
         "p",
         {
@@ -78189,12 +78174,6 @@ ${generated.map((s) => s.name).join(" \u2192 ")}`)) {
     ),
     /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(RestoredBody, { defaultWidth: 1240, minWidth: 720, children: /* @__PURE__ */ (0, import_jsx_runtime36.jsx)("div", { className: "slr-script", children: /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("div", { className: "slr-page", children: [
       /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(NoticeBar, { notice }),
-      /* @__PURE__ */ (0, import_jsx_runtime36.jsxs)("small", { children: [
-        "\u751F\u6210\uFF1A",
-        studioBinding("live-script:generate"),
-        " \xB7 \u53E3\u64AD\u6539\u5199\uFF1A",
-        studioBinding("live-script:rewrite")
-      ] }),
       runState !== "idle" && runMessage ? /* @__PURE__ */ (0, import_jsx_runtime36.jsx)(
         "p",
         {
@@ -83301,12 +83280,6 @@ function RestoredPersonaStudio(props) {
                 ]
               }
             ) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime38.jsxs)("small", { "data-studio-binding": "persona", children: [
-              "\u5206\u6790\uFF1A",
-              studioBinding("persona:generate"),
-              " \xB7 \u6A21\u5757\u6539\u5199\uFF1A",
-              studioBinding("persona:rewrite")
-            ] }),
             renderAiPanel()
           ] }) : null,
           pageView === "history" ? /* @__PURE__ */ (0, import_jsx_runtime38.jsx)(
@@ -85466,12 +85439,6 @@ ${preview}`)) {
           }
         )
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("small", { "data-studio-binding": "position", children: [
-        "\u5B9A\u4F4D\uFF1A",
-        studioBinding("position:generate"),
-        " \xB7 \u7AE0\u8282\u6539\u5199\uFF1A",
-        studioBinding("position:rewrite")
-      ] }),
       !aiReady ? /* @__PURE__ */ (0, import_jsx_runtime39.jsxs)("div", { className: "pp-alert", role: "note", "data-position-adapter-reason": "", children: [
         /* @__PURE__ */ (0, import_jsx_runtime39.jsx)(IconShield, { size: 15 }),
         /* @__PURE__ */ (0, import_jsx_runtime39.jsx)("span", { children: aiReason })
@@ -86728,8 +86695,8 @@ ${rows.join("\n\n")}`)) {
   const handoffMessage = handoffState === "sending" ? "\u6B63\u5728\u4EC5\u628A\u8349\u7A3F\u5E26\u5165 AI \u5BF9\u8BDD\u2026" : handoffState === "done" ? "\u5DF2\u4EC5\u628A\u8349\u7A3F\u5E26\u5230\u5B98\u65B9 AI \u5BF9\u8BDD\uFF08\u672A\u81EA\u52A8\u53D1\u9001\uFF09\uFF0C\u8BF7\u5728\u5B98\u65B9\u8F93\u5165\u6846\u4E2D\u786E\u8BA4\u3002" : handoffState === "error" ? "\u672A\u80FD\u5E26\u5165 AI \u5BF9\u8BDD\uFF0C\u5F53\u524D\u8349\u7A3F\u5DF2\u4FDD\u7559\u3002" : "";
   const generate = xhsBinding("generate"), rewrite = xhsBinding("rewrite");
   const angles = xhsBinding("angles"), outline = xhsBinding("outline");
-  const statusText = activeTask ? `${runMessage} \xB7 ${xhsBinding(activeTask).label}` : runMessage || handoffMessage;
-  const actionHint = statusText || (!executionReady ? executionReason || "AI \u6267\u884C\u672A\u5C31\u7EEA\uFF1B\u53EF\u624B\u52A8\u7F16\u8F91\uFF0C\u6216\u4EC5\u628A\u8349\u7A3F\u5E26\u5230 AI \u5BF9\u8BDD\u3002" : generate.label);
+  const statusText = activeTask ? runMessage : runMessage || handoffMessage;
+  const actionHint = statusText || (!executionReady ? executionReason || "AI \u6267\u884C\u672A\u5C31\u7EEA\uFF1B\u53EF\u624B\u52A8\u7F16\u8F91\uFF0C\u6216\u4EC5\u628A\u8349\u7A3F\u5E26\u5230 AI \u5BF9\u8BDD\u3002" : "");
   const primaryLabel = activeTask === "generate" && runState === "running" ? isArticle ? "\u6B63\u5728\u751F\u6210\u957F\u6587\u6210\u7A3F\u2026" : "\u6B63\u5728\u751F\u6210\u7B14\u8BB0\u6210\u7A3F\u2026" : executionReady ? isArticle ? "\u751F\u6210\u957F\u6587\u6210\u7A3F" : "\u751F\u6210\u7B14\u8BB0\u6210\u7A3F" : "AI \u6267\u884C\u672A\u5C31\u7EEA";
   const rewriteLabel = activeTask === "rewrite" && runState === "running" ? "\u6B63\u5728\u6539\u5199\u6B63\u6587\u2026" : "\u667A\u80FD\u6539\u5199";
   const primaryDisabled = !generate.ready || !executionReady || runState === "running" || !state.topic.trim();
@@ -86952,7 +86919,7 @@ ${rows.join("\n\n")}`)) {
                     "data-studio-primary": "",
                     "data-studio-action": "generate",
                     disabled: primaryDisabled,
-                    title: !executionReady ? executionReason || "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u53EF\u7528\u7684 AI \u6267\u884C\u5165\u53E3" : !state.topic.trim() ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u6216\u7075\u611F" : generate.label,
+                    title: !executionReady ? executionReason || "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u53EF\u7528\u7684 AI \u6267\u884C\u5165\u53E3" : !state.topic.trim() ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u6216\u7075\u611F" : "",
                     onClick: () => void runXhsTask("generate"),
                     children: [
                       executionReady ? /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Glyph, { name: "sparkles", size: 12 }) : /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Glyph, { name: "lock", size: 12 }),
@@ -87060,7 +87027,7 @@ ${rows.join("\n\n")}`)) {
                       className: "ssc-btn ssc-btn--ai",
                       "data-studio-action": "angles",
                       disabled: anglesDisabled,
-                      title: !executionReady ? executionReason || "\u5F53\u524D AI \u6267\u884C\u672A\u5C31\u7EEA" : !state.topic.trim() ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u6216\u7075\u611F" : angles.label,
+                      title: !executionReady ? executionReason || "\u5F53\u524D AI \u6267\u884C\u672A\u5C31\u7EEA" : !state.topic.trim() ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u6216\u7075\u611F" : void 0,
                       onClick: () => void runXhsAux("angles"),
                       children: [
                         /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Glyph, { name: executionReady ? "wand" : "lock", size: 12 }),
@@ -87475,7 +87442,7 @@ ${rows.join("\n\n")}`)) {
                       "data-studio-primary": "",
                       "data-studio-action": "generate",
                       disabled: primaryDisabled,
-                      title: !executionReady ? executionReason || "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u53EF\u7528\u7684 AI \u6267\u884C\u5165\u53E3" : !state.topic.trim() ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u6216\u7075\u611F" : generate.label,
+                      title: !executionReady ? executionReason || "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u53EF\u7528\u7684 AI \u6267\u884C\u5165\u53E3" : !state.topic.trim() ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u6216\u7075\u611F" : "",
                       onClick: () => void runXhsTask("generate"),
                       children: activeTask === "generate" && runState === "running" ? /* @__PURE__ */ (0, import_jsx_runtime40.jsxs)(import_jsx_runtime40.Fragment, { children: [
                         /* @__PURE__ */ (0, import_jsx_runtime40.jsx)("span", { className: "ssc-spinner", "aria-hidden": "true" }),
@@ -87509,7 +87476,7 @@ ${rows.join("\n\n")}`)) {
                         className: "ssc-btn ssc-btn--secondary",
                         "data-studio-action": "rewrite",
                         disabled: rewriteDisabled,
-                        title: !executionReady ? executionReason || "\u5F53\u524D AI \u6267\u884C\u672A\u5C31\u7EEA" : !state.content.trim() ? "\u8BF7\u5148\u586B\u5199\u6B63\u6587\u6216\u5148\u751F\u6210\u521D\u7A3F" : rewrite.label,
+                        title: !executionReady ? executionReason || "\u5F53\u524D AI \u6267\u884C\u672A\u5C31\u7EEA" : !state.content.trim() ? "\u8BF7\u5148\u586B\u5199\u6B63\u6587\u6216\u5148\u751F\u6210\u521D\u7A3F" : void 0,
                         onClick: () => void runXhsTask("rewrite"),
                         children: [
                           /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Glyph, { name: "sparkles", size: 12 }),
@@ -87532,7 +87499,7 @@ ${rows.join("\n\n")}`)) {
                       className: "ssc-btn ssc-btn--secondary",
                       "data-studio-action": "outline",
                       disabled: outlineDisabled,
-                      title: !executionReady ? executionReason || "\u5F53\u524D AI \u6267\u884C\u672A\u5C31\u7EEA" : !(state.topic.trim() || state.title.trim() || state.content.trim()) ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u3001\u6807\u9898\u6216\u6B63\u6587" : outline.label,
+                      title: !executionReady ? executionReason || "\u5F53\u524D AI \u6267\u884C\u672A\u5C31\u7EEA" : !(state.topic.trim() || state.title.trim() || state.content.trim()) ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u3001\u6807\u9898\u6216\u6B63\u6587" : void 0,
                       onClick: () => void runXhsAux("outline"),
                       children: [
                         /* @__PURE__ */ (0, import_jsx_runtime40.jsx)(Glyph, { name: "image", size: 12 }),
@@ -88883,8 +88850,8 @@ ${rows.join("\n\n")}`)) {
   const handoffMessage = handoffState === "sending" ? "\u6B63\u5728\u4EC5\u628A\u8349\u7A3F\u5E26\u5165 AI \u5BF9\u8BDD\u2026" : handoffState === "done" ? "\u5DF2\u4EC5\u628A\u8349\u7A3F\u5E26\u5230\u5B98\u65B9 AI \u5BF9\u8BDD\uFF08\u672A\u81EA\u52A8\u53D1\u9001\uFF09\uFF0C\u8BF7\u5728\u5B98\u65B9\u8F93\u5165\u6846\u4E2D\u786E\u8BA4\u3002" : handoffState === "error" ? "\u672A\u80FD\u5E26\u5165 AI \u5BF9\u8BDD\uFF0C\u5F53\u524D\u8349\u7A3F\u5DF2\u4FDD\u7559\u3002" : "";
   const generate = wechatBinding("generate"), rewrite = wechatBinding("rewrite");
   const angles = wechatBinding("angles"), outline = wechatBinding("outline");
-  const statusText = activeTask ? `${runMessage} \xB7 ${wechatBinding(activeTask).label}` : runMessage || handoffMessage;
-  const actionHint = statusText || (!executionReady ? executionReason || "AI \u6267\u884C\u672A\u5C31\u7EEA\uFF1B\u53EF\u624B\u52A8\u7F16\u8F91\uFF0C\u6216\u4EC5\u628A\u8349\u7A3F\u5E26\u5230 AI \u5BF9\u8BDD\u3002" : generate.label);
+  const statusText = activeTask ? runMessage : runMessage || handoffMessage;
+  const actionHint = statusText || (!executionReady ? executionReason || "AI \u6267\u884C\u672A\u5C31\u7EEA\uFF1B\u53EF\u624B\u52A8\u7F16\u8F91\uFF0C\u6216\u4EC5\u628A\u8349\u7A3F\u5E26\u5230 AI \u5BF9\u8BDD\u3002" : "");
   const primaryLabel = activeTask === "generate" && runState === "running" ? isArticle ? "\u6B63\u5728\u751F\u6210\u516C\u4F17\u53F7\u6587\u7AE0\u2026" : "\u6B63\u5728\u751F\u6210\u8D34\u56FE\u6587\u6848\u2026" : executionReady ? isArticle ? "\u751F\u6210\u516C\u4F17\u53F7\u6587\u7AE0" : "\u751F\u6210\u8D34\u56FE\u6587\u6848" : "AI \u6267\u884C\u672A\u5C31\u7EEA";
   const rewriteLabel = activeTask === "rewrite" && runState === "running" ? "\u6B63\u5728\u6539\u5199\u6B63\u6587\u2026" : "\u667A\u80FD\u6539\u5199";
   const primaryDisabled = !generate.ready || !executionReady || runState === "running" || !state.topic.trim();
@@ -89108,7 +89075,7 @@ ${rows.join("\n\n")}`)) {
                     "data-studio-primary": "",
                     "data-studio-action": "generate",
                     disabled: primaryDisabled,
-                    title: !executionReady ? executionReason || "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u53EF\u7528\u7684 AI \u6267\u884C\u5165\u53E3" : !state.topic.trim() ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u6216\u7075\u611F" : generate.label,
+                    title: !executionReady ? executionReason || "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u53EF\u7528\u7684 AI \u6267\u884C\u5165\u53E3" : !state.topic.trim() ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u6216\u7075\u611F" : "",
                     onClick: () => void runWechatTask("generate"),
                     children: [
                       executionReady ? /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Glyph2, { name: "sparkles", size: 12 }) : /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Glyph2, { name: "lock", size: 12 }),
@@ -89288,7 +89255,7 @@ ${rows.join("\n\n")}`)) {
                         className: "ssc-btn ssc-btn--ai",
                         "data-studio-action": "angles",
                         disabled: anglesDisabled,
-                        title: !executionReady ? executionReason || "\u5F53\u524D AI \u6267\u884C\u672A\u5C31\u7EEA" : !state.topic.trim() ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u6216\u7075\u611F" : angles.label,
+                        title: !executionReady ? executionReason || "\u5F53\u524D AI \u6267\u884C\u672A\u5C31\u7EEA" : !state.topic.trim() ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u6216\u7075\u611F" : void 0,
                         onClick: () => void runWechatAux("angles"),
                         children: [
                           /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Glyph2, { name: executionReady ? "wand" : "lock", size: 12 }),
@@ -89739,7 +89706,7 @@ ${rows.join("\n\n")}`)) {
                         "data-studio-primary": "",
                         "data-studio-action": "generate",
                         disabled: primaryDisabled,
-                        title: !executionReady ? executionReason || "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u53EF\u7528\u7684 AI \u6267\u884C\u5165\u53E3" : !state.topic.trim() ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u6216\u7075\u611F" : generate.label,
+                        title: !executionReady ? executionReason || "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u53EF\u7528\u7684 AI \u6267\u884C\u5165\u53E3" : !state.topic.trim() ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u6216\u7075\u611F" : "",
                         onClick: () => void runWechatTask("generate"),
                         children: activeTask === "generate" && runState === "running" ? /* @__PURE__ */ (0, import_jsx_runtime41.jsxs)(import_jsx_runtime41.Fragment, { children: [
                           /* @__PURE__ */ (0, import_jsx_runtime41.jsx)("span", { className: "ssc-spinner", "aria-hidden": "true" }),
@@ -89773,7 +89740,7 @@ ${rows.join("\n\n")}`)) {
                           className: "ssc-btn ssc-btn--secondary",
                           "data-studio-action": "rewrite",
                           disabled: rewriteDisabled,
-                          title: !executionReady ? executionReason || "\u5F53\u524D AI \u6267\u884C\u672A\u5C31\u7EEA" : !state.content.trim() ? "\u8BF7\u5148\u586B\u5199\u6B63\u6587\u6216\u5148\u751F\u6210\u521D\u7A3F" : rewrite.label,
+                          title: !executionReady ? executionReason || "\u5F53\u524D AI \u6267\u884C\u672A\u5C31\u7EEA" : !state.content.trim() ? "\u8BF7\u5148\u586B\u5199\u6B63\u6587\u6216\u5148\u751F\u6210\u521D\u7A3F" : void 0,
                           onClick: () => void runWechatTask("rewrite"),
                           children: [
                             /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Glyph2, { name: "sparkles", size: 12 }),
@@ -89793,7 +89760,7 @@ ${rows.join("\n\n")}`)) {
                         className: "ssc-btn ssc-btn--secondary",
                         "data-studio-action": "outline",
                         disabled: outlineDisabled,
-                        title: !executionReady ? executionReason || "\u5F53\u524D AI \u6267\u884C\u672A\u5C31\u7EEA" : !(state.topic.trim() || state.title.trim() || state.content.trim()) ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u3001\u6807\u9898\u6216\u6B63\u6587" : outline.label,
+                        title: !executionReady ? executionReason || "\u5F53\u524D AI \u6267\u884C\u672A\u5C31\u7EEA" : !(state.topic.trim() || state.title.trim() || state.content.trim()) ? "\u8BF7\u5148\u586B\u5199\u4E3B\u9898\u3001\u6807\u9898\u6216\u6B63\u6587" : void 0,
                         onClick: () => void runWechatAux("outline"),
                         children: [
                           /* @__PURE__ */ (0, import_jsx_runtime41.jsx)(Glyph2, { name: "image", size: 12 }),
@@ -91080,10 +91047,6 @@ ${resultText}`)) {
                 },
                 stage.id
               )) })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("small", { children: [
-              studioBinding(actionId),
-              " \xB7 \u4EC5\u6587\u672C"
             ] }),
             (runState !== "idle" || !canHandoff || statusMessage) && /* @__PURE__ */ (0, import_jsx_runtime42.jsxs)("div", { className: "rv-foot", children: [
               runState !== "idle" && runMessage ? /* @__PURE__ */ (0, import_jsx_runtime42.jsx)(
@@ -92702,10 +92665,6 @@ ${resultText}`)) {
                 }) })
               ] }) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("small", { children: [
-              studioBinding("digital-human:rewrite"),
-              " \xB7 \u4EC5\u6587\u672C"
-            ] }),
             (runState !== "idle" || !canHandoff || statusMessage) && /* @__PURE__ */ (0, import_jsx_runtime43.jsxs)("div", { className: "rdh-foot", children: [
               runState !== "idle" && runMessage ? /* @__PURE__ */ (0, import_jsx_runtime43.jsx)(
                 "p",
@@ -93755,7 +93714,7 @@ ${resultText}`)) {
   };
   const studioReady = context?.execution?.status().state === "ready";
   const runStatusNote = () => {
-    if (runState === "idle" || !runMessage) return /* @__PURE__ */ (0, import_jsx_runtime44.jsx)("small", { children: studioBinding(actionId) });
+    if (runState === "idle" || !runMessage) return null;
     const toneClass = runState === "error" ? "error" : runState === "done" ? "done" : "sending";
     return /* @__PURE__ */ (0, import_jsx_runtime44.jsx)(
       "p",
@@ -96572,13 +96531,6 @@ function ReferenceListEditor({
     ] }, entry.id)) }) : null
   ] });
 }
-function bindingText(actionId) {
-  try {
-    return studioBinding(actionId);
-  } catch (error63) {
-    return error63 instanceof Error ? `\u4E0D\u53EF\u7528\uFF1A${error63.message}` : "Skill \u4E0D\u53EF\u7528";
-  }
-}
 function OutputPane({
   pageId,
   result: result2,
@@ -96611,17 +96563,6 @@ function OutputPane({
         ] }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("button", { type: "button", className: "rv-btn rv-btn--sm", onClick: onSaveDraft, disabled: saving, children: saving ? "\u6B63\u5728\u4FDD\u5B58\u2026" : "\u4FDD\u5B58\u8349\u7A3F" })
       ] })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { className: "rv-notice", style: { overflowWrap: "anywhere" }, "data-visual-skill-bindings": "", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { children: [
-        "\u65B9\u6848\uFF1A",
-        bindingText(`${pageId}:plan`)
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { children: [
-        "\u5C40\u90E8\u6539\u5199\uFF1A",
-        bindingText(`${pageId}:rewrite`)
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("div", { children: "\u4EC5\u5904\u7406\u6587\u5B57\u3002\u751F\u56FE\u4E0E\u6539\u56FE\u672A\u6388\u6743\uFF0C\u53C2\u8003\u8BB0\u5F55\u4E0D\u7B49\u4E8E\u5DF2\u4E0A\u4F20\u56FE\u7247\u3002" })
     ] }),
     result2.phase === "running" ? /* @__PURE__ */ (0, import_jsx_runtime45.jsxs)("div", { className: "rv-idleCanvas", role: "status", "aria-live": "polite", children: [
       /* @__PURE__ */ (0, import_jsx_runtime45.jsx)("span", { className: "rv-idleIcon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime45.jsx)(Sparkles, { size: 20 }) }),
@@ -99586,10 +99527,6 @@ ${formatSellingPoints(form.sellingPoints)}`,
                   /* @__PURE__ */ (0, import_jsx_runtime46.jsx)("button", { type: "button", className: "rv-btn", onClick: dismissCandidates, children: "\u653E\u5F03\u5019\u9009" })
                 ] })
               ] }) : null,
-              /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)("small", { "data-studio-binding": "product-hub", children: [
-                "\u63D0\u70BC\u5356\u70B9\uFF1A",
-                studioBinding("product-hub:generate")
-              ] }),
               runState !== "idle" || runMessage ? /* @__PURE__ */ (0, import_jsx_runtime46.jsxs)(
                 "p",
                 {
@@ -100451,7 +100388,6 @@ ${generated}`)) {
               )
             ] }),
             !connected ? /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("p", { className: "rv-notice", role: "note", "data-copy-adapter-reason": "", children: adapterReason }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("small", { children: studioBinding("copy:generate") }),
             notice ? /* @__PURE__ */ (0, import_jsx_runtime47.jsx)("p", { className: "rv-notice", role: "status", "aria-live": "polite", children: notice }) : null,
             runState !== "idle" && runMessage ? /* @__PURE__ */ (0, import_jsx_runtime47.jsx)(
               "p",

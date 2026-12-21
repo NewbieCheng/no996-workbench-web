@@ -28,7 +28,7 @@ import type {
 } from '../types.ts'
 import restoredCss from './shared/restored.css'
 import positionCss from './position.css'
-import { studioBinding, submitStudioAction } from '../studio-action.ts'
+import { submitStudioAction } from '../studio-action.ts'
 import {
   RestoredBody,
   RestoredHeader,
@@ -2650,7 +2650,6 @@ function PositionSession({ context, actions, injectStyle = true }: StudioPagePro
               </div>
             ) : null}
 
-            <small data-studio-binding="position">定位：{studioBinding('position:generate')} · 章节改写：{studioBinding('position:rewrite')}</small>
             {!aiReady ? (
               <div className="pp-alert" role="note" data-position-adapter-reason="">
                 <IconShield size={15} />

@@ -1,4 +1,4 @@
-import { studioBinding, submitStudioAction } from '../studio-action.ts'
+import { submitStudioAction } from '../studio-action.ts'
 import {
   useCallback,
   useEffect,
@@ -1236,10 +1236,6 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
           </div>
 
           <div className="tl-submitSection">
-            <div className="tl-submitNote" data-studio-skill="titles">
-              生成：{studioBinding('titles:generate')}
-              {selectedId && <div>改写：{studioBinding('titles:rewrite')}</div>}
-            </div>
             <div className="tl-submitBar">
               <button
                 type="submit"

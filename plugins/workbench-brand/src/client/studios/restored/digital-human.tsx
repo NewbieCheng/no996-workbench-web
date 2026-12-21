@@ -28,7 +28,7 @@ import {
 } from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
 import digitalHumanCss from './digital-human.css'
-import { studioBinding, submitStudioAction } from '../studio-action.ts'
+import { submitStudioAction } from '../studio-action.ts'
 
 const PAGE_ID = 'digital-human' as const
 const SCRIPT_MAX = 350
@@ -1610,7 +1610,6 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
             </section>
           </div>
 
-          <small>{studioBinding('digital-human:rewrite')} · 仅文本</small>
           {(runState !== 'idle' || !canHandoff || statusMessage) && (
             <div className="rdh-foot">
               {runState !== 'idle' && runMessage ? (

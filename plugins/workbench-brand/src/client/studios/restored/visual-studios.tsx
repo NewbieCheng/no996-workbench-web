@@ -83,7 +83,7 @@ import {
   type VisualPageId,
   type VisualRefEntry,
 } from '../pages/visual-model.ts'
-import { studioBinding, submitStudioAction } from '../studio-action.ts'
+import { submitStudioAction } from '../studio-action.ts'
 import { visualFields } from '../../../../../../shared/studio-domains/visual.ts'
 import type {
   StudioActions,
@@ -1451,11 +1451,6 @@ function ReferenceListEditor({
   )
 }
 
-function bindingText(actionId:string) {
-  try { return studioBinding(actionId) }
-  catch (error) { return error instanceof Error ? `不可用：${error.message}` : 'Skill 不可用' }
-}
-
 function OutputPane({
   pageId,
   result,
@@ -1516,11 +1511,6 @@ function OutputPane({
         </div>
       </div>
 
-      <div className="rv-notice" style={{overflowWrap:'anywhere'}} data-visual-skill-bindings="">
-        <div>方案：{bindingText(`${pageId}:plan`)}</div>
-        <div>局部改写：{bindingText(`${pageId}:rewrite`)}</div>
-        <div>仅处理文字。生图与改图未授权，参考记录不等于已上传图片。</div>
-      </div>
       {result.phase === 'running' ? (
         <div className="rv-idleCanvas" role="status" aria-live="polite">
           <span className="rv-idleIcon" aria-hidden="true"><Sparkles size={20} /></span>

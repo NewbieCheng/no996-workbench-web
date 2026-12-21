@@ -33,7 +33,7 @@ import {
 } from 'lucide-react'
 import restoredCss from './shared/restored.css'
 import momentsCss from './moments.css'
-import { studioBinding, submitStudioAction } from '../studio-action.ts'
+import { submitStudioAction } from '../studio-action.ts'
 import {
   RestoredBody,
   RestoredHeader,
@@ -1617,7 +1617,6 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
         : '直接执行官方 AI 文本任务并回填本页'
     return (
       <div className="mm-runGroup" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <small>{studioBinding(`moments:${runMode}`)}</small>
         <button
           type="button"
           className="mm-btn mm-btn--primary"
