@@ -1,0 +1,216 @@
+/**
+ * Unified 3-view team orchestration snapshot contract.
+ *
+ * One single contract drives BOTH:
+ * - Live mode: projected read-only from existing real backend APIs
+ *   (`/local/v1/stage3/*`, `/local/v1/deliverables/*`, `/local/v1/system/overview`,
+ *   official `/api/agentTeams/*`, and `sessionStatus`).
+ * - Demo mode: driven by pure frontend replaceable scenario JSON data with
+ *   zero real model calls or backend mutations.
+ */
+
+export type OrchestrationSourceMode = 'live' | 'demo'
+
+export type NodeRunStatus = 'idle' | 'queued' | 'running' | 'handoff' | 'review' | 'done' | 'blocked'
+
+export interface OrchestrationKpi {
+  readonly departmentsCount: number
+  readonly rolesCount: number
+  readonly knowledgeAssets: number
+  readonly pendingReviews: number
+  readonly runningCount: number
+  readonly completedCount: number
+  readonly connectedSources: number
+  readonly totalSources: number
+}
+
+export interface OrchestrationDepartment {
+  readonly id: string
+  readonly name: string
+  readonly badgeChar: string
+  readonly summary: string
+  readonly accent: string
+  readonly memberRoleIds: readonly string[]
+}
+
+export interface OrchestrationStepLog {
+  readonly id: string
+  readonly label: string
+  readonly tool?: string
+  readonly status: 'pending' | 'running' | 'done'
+  readonly detail?: string
+  readonly at?: string
+}
+
+export interface OrchestrationDeliverable {
+  readonly id: string
+  readonly title: string
+  readonly kind: 'doc' | 'image' | 'video' | 'brief'
+  readonly summary: string
+}
+
+export interface OrchestrationAgentNode {
+  readonly roleId: string
+  readonly departmentId: string
+  readonly name: string
+  readonly roleTitle: string
+  readonly presetId?: string
+  readonly panelId?: string
+  readonly workstation?: number
+  readonly status: NodeRunStatus
+  readonly currentAction: string
+  readonly progress?: number
+  readonly steps: readonly OrchestrationStepLog[]
+  readonly deliverables: readonly OrchestrationDeliverable[]
+  readonly reportSummary?: string
+  readonly handoffFrom?: readonly string[]
+  readonly handoffTo?: readonly string[]
+}
+
+export interface OrchestrationFlowEdge {
+  readonly id: string
+  readonly fromId: string
+  readonly toId: string
+  readonly direction: 'dispatch' | 'report' | 'handoff'
+  readonly active: boolean
+  readonly label?: string
+}
+
+export interface OrchestrationReviewItem {
+  readonly id: string
+  readonly departmentId: string
+  readonly departmentName: string
+  readonly roleId: string
+  readonly title: string
+  readonly subtitle: string
+  readonly status: 'pending' | 'approved' | 'rejected'
+  readonly deliverableSummary: string
+}
+
+export interface OrchestrationEventItem {
+  readonly id: string
+  readonly kind: 'dispatch' | 'running' | 'handoff' | 'review' | 'delivered' | 'report'
+  readonly label: string
+  readonly actorName: string
+  readonly targetName?: string
+  readonly timestamp: string
+  readonly roleId?: string
+}
+
+export interface OrchestrationGroupMessage {
+  readonly id: string
+  readonly channelRoleId: string | 'all'
+  readonly senderRoleId: string
+  readonly senderName: string
+  readonly senderDept: string
+  readonly kind: 'directive' | 'dispatch' | 'progress' | 'tool' | 'handoff' | 'deliverable' | 'report'
+  readonly text: string
+  readonly toolCall?: {
+    readonly name: string
+    readonly summary: string
+    readonly status: 'running' | 'done'
+  }
+  readonly handoffTo?: string
+  readonly timestamp: string
+}
+
+export interface OrchestrationTransfer {
+  readonly from: string
+  readonly to: string
+  readonly seq: number
+  readonly label: string
+}
+
+export interface OrchestrationFinalReport {
+  readonly ready: boolean
+  readonly headline: string
+  readonly highlights: readonly string[]
+  readonly metrics: readonly { readonly label: string; readonly value: string }[]
+}
+
+export interface OrchestrationSnapshot {
+  readonly source: OrchestrationSourceMode
+  readonly scenarioId?: string
+  readonly scenarioTitle: string
+  readonly scenarioSubtitle: string
+  readonly stepIndex?: number
+  readonly stepCount?: number
+  readonly stepTitle?: string
+  readonly ownerTitle: string
+  readonly ownerSubtitle: string
+  readonly advisor: { readonly name: string; readonly statusText: string; readonly active: boolean }
+  readonly dispatcher: { readonly name: string; readonly statusText: string; readonly active: boolean }
+  readonly kpi: OrchestrationKpi
+  readonly departments: readonly OrchestrationDepartment[]
+  readonly agents: readonly OrchestrationAgentNode[]
+  readonly edges: readonly OrchestrationFlowEdge[]
+  readonly reviews: readonly OrchestrationReviewItem[]
+  readonly events: readonly OrchestrationEventItem[]
+  readonly groupMessages: readonly OrchestrationGroupMessage[]
+  readonly activeTransfer?: OrchestrationTransfer
+  readonly finalReport?: OrchestrationFinalReport
+}
+
+/* -------------------------------------------------------------------------- */
+/* Replaceable Demo Scenario JSON Schema                                      */
+/* -------------------------------------------------------------------------- */
+
+export interface DemoScenarioRoleDef {
+  readonly roleId: string
+  readonly departmentId: string
+  readonly name: string
+  readonly roleTitle: string
+  readonly presetId?: string
+  readonly panelId?: string
+  readonly workstation?: number
+  readonly initialAction?: string
+  readonly defaultSteps?: readonly { readonly label: string; readonly tool?: string }[]
+}
+
+export interface DemoScenarioStage {
+  readonly id: string
+  readonly title: string
+  readonly durationMs: number
+  readonly activeEdges: readonly {
+    readonly fromId: string
+    readonly toId: string
+    readonly direction: 'dispatch' | 'report' | 'handoff'
+    readonly label?: string
+  }[]
+  readonly agentUpdates: readonly {
+    readonly roleId: string
+    readonly status: NodeRunStatus
+    readonly currentAction: string
+    readonly progress: number
+    readonly completeStepIndex?: number
+    readonly runStepIndex?: number
+    readonly stepDetail?: string
+    readonly deliverable?: OrchestrationDeliverable
+    readonly reportSummary?: string
+  }[]
+  readonly advisorStatus?: { readonly text: string; readonly active: boolean }
+  readonly dispatcherStatus?: { readonly text: string; readonly active: boolean }
+  readonly transfer?: { readonly from: string; readonly to: string; readonly label: string }
+  readonly events?: readonly Omit<OrchestrationEventItem, 'id' | 'timestamp'>[]
+  readonly messages?: readonly Omit<OrchestrationGroupMessage, 'id' | 'timestamp'>[]
+  readonly addReviews?: readonly Omit<OrchestrationReviewItem, 'status'>[]
+  readonly markReportReady?: boolean
+}
+
+export interface OrchestrationScenario {
+  readonly id: string
+  readonly version: 1
+  readonly title: string
+  readonly subtitle: string
+  readonly ownerTitle: string
+  readonly ownerSubtitle: string
+  readonly advisorName: string
+  readonly dispatcherName: string
+  readonly knowledgeAssets: number
+  readonly connectedSources: number
+  readonly totalSources: number
+  readonly departments: readonly OrchestrationDepartment[]
+  readonly roles: readonly DemoScenarioRoleDef[]
+  readonly stages: readonly DemoScenarioStage[]
+  readonly finalReport: Omit<OrchestrationFinalReport, 'ready'>
+}

@@ -76,6 +76,20 @@ test('StudioHost serves the restored components for all 11 restored pages', () =
   }
 })
 
+test('all 17 studios omit obsolete draft footers with and without AI handoff', () => {
+  const ids = new Set(studioUi.STUDIO_PAGE_IDS)
+  assert.equal(ids.size, 17)
+  const connected = { bringToConversation: () => assert.fail('render must not send') }
+  for (const pageId of ids) {
+    for (const actions of [undefined, connected]) {
+      const html = renderHost({ pageId, context: { spaceId: 'footer-test' }, actions })
+      assert.ok(html.includes(`data-studio-page="${pageId}"`), pageId)
+      assert.doesNotMatch(html, /本地草稿预览|本地草稿状态|未连接任何后端|不调用模型或后端|第一阶段仅界面复原|persona-footnote|pp-footnote|no996-restored__footnote|slr-note--foot/, pageId)
+      if (actions) assert.doesNotMatch(html, /已提供「带到 AI 对话」|本页仅保存本地草稿|AI 对话暂不可用/, pageId)
+    }
+  }
+})
+
 test('restored pages SSR honestly without a host handoff and stay local-only', () => {
   for (const [pageId, , label] of RESTORED_PAGES) {
     const html = renderHost({ pageId, context: { spaceId: 'test-space' } })

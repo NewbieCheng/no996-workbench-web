@@ -11,6 +11,7 @@
  * official conversation through `handoffDraft` after a user gesture.
  */
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -20,7 +21,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react'
-import type { StudioPageProps, StudioReference } from '../types.ts'
+import type { StudioExecutionInput, StudioPageProps, StudioReference } from '../types.ts'
 import {
   RestoredBody,
   RestoredHeader,
@@ -32,9 +33,16 @@ import {
   notify,
   useRestoredStyle,
 } from './shared/restored.tsx'
-import { StudioHistoryView, StudioViewSwitch, useStudioHistory, type StudioViewMode } from './shared/history.tsx'
+import {
+  StudioHistoryView,
+  StudioViewSwitch,
+  useStudioHistory,
+  type StudioHistoryEntry,
+  type StudioViewMode,
+} from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
 import extensionCss from './extension.css'
+import { studioBinding, submitStudioAction } from '../studio-action.ts'
 
 const EXTENSION_CSS = `${sharedCss}\n${extensionCss}`
 
@@ -384,6 +392,117 @@ const TUTORIAL_STEPS = [
 
 type TutorialStepId = (typeof TUTORIAL_STEPS)[number]['id']
 
+interface ExtensionDraft {
+  readonly tab: ExtensionTab
+  readonly tutorialStep: TutorialStepId
+  readonly captureMode: CaptureMode
+  readonly keyword: string
+  readonly platform: PlatformId
+  readonly limitInput: string
+  readonly strategy: string
+  readonly sortType: string
+  readonly publishTime: string
+  readonly minLikes: string
+  readonly minComments: string
+  readonly xhsNoteType: string
+  readonly xhsSearchRange: string
+  readonly douyinContentType: string
+  readonly douyinDuration: string
+  readonly bilibiliDuration: string
+  readonly urlInput: string
+  readonly query: string
+  readonly onlySelected: boolean
+  readonly viewMode: MaterialViewMode
+  readonly selectedKeys: readonly string[]
+  readonly activeKey: string | null
+  readonly organizedText: string
+}
+
+type ExtensionRunState = 'idle' | 'running' | 'pending' | 'cancelled' | 'error' | 'done'
+
+function pickOption(options: readonly SelectOption[], value: string, fallback: string): string {
+  return options.some((option) => option.value === value) ? value : fallback
+}
+
+function normalizeExtensionDraft(raw: unknown, validMaterialKeys: ReadonlySet<string>): ExtensionDraft {
+  const value = raw && typeof raw === 'object' ? (raw as Partial<ExtensionDraft>) : {}
+  const tab: ExtensionTab = value.tab === 'capture' || value.tab === 'materials' ? value.tab : 'install'
+  const tutorialStep: TutorialStepId = TUTORIAL_STEPS.some((step) => step.id === value.tutorialStep)
+    ? (value.tutorialStep as TutorialStepId)
+    : 'open'
+  const platform: PlatformId =
+    value.platform === 'douyin' || value.platform === 'bilibili' ? value.platform : 'xiaohongshu'
+  const sortOptions = sortOptionsFor(platform)
+  const timeOptions = timeOptionsFor(platform)
+  const rawKeys = Array.isArray(value.selectedKeys) ? value.selectedKeys : []
+  const selectedKeys = Array.from(
+    new Set(
+      rawKeys.filter(
+        (key): key is string => typeof key === 'string' && validMaterialKeys.has(key),
+      ),
+    ),
+  )
+    .sort()
+    .slice(0, 500)
+  const activeKey =
+    typeof value.activeKey === 'string' && validMaterialKeys.has(value.activeKey) ? value.activeKey : null
+  const limitDigits =
+    typeof value.limitInput === 'string' ? value.limitInput.replace(/[^\d]/g, '').slice(0, 2) : ''
+  return {
+    tab,
+    tutorialStep,
+    captureMode: value.captureMode === 'links' ? 'links' : 'keyword',
+    keyword: typeof value.keyword === 'string' ? value.keyword.slice(0, 80) : '',
+    platform,
+    limitInput: limitDigits || '5',
+    strategy: pickOption(STRATEGY_OPTIONS, typeof value.strategy === 'string' ? value.strategy : '', 'auto'),
+    sortType: pickOption(sortOptions, typeof value.sortType === 'string' ? value.sortType : '', defaultSortFor(platform)),
+    publishTime: pickOption(timeOptions, typeof value.publishTime === 'string' ? value.publishTime : '', 'all'),
+    minLikes: pickOption(MIN_LIKES_OPTIONS, typeof value.minLikes === 'string' ? value.minLikes : '', 'any'),
+    minComments: pickOption(MIN_COMMENTS_OPTIONS, typeof value.minComments === 'string' ? value.minComments : '', 'any'),
+    xhsNoteType: pickOption(XHS_NOTE_TYPE_OPTIONS, typeof value.xhsNoteType === 'string' ? value.xhsNoteType : '', 'all'),
+    xhsSearchRange: pickOption(
+      XHS_SEARCH_RANGE_OPTIONS,
+      typeof value.xhsSearchRange === 'string' ? value.xhsSearchRange : '',
+      'all',
+    ),
+    douyinContentType: pickOption(
+      DOUYIN_CONTENT_TYPE_OPTIONS,
+      typeof value.douyinContentType === 'string' ? value.douyinContentType : '',
+      'all',
+    ),
+    douyinDuration: pickOption(
+      DOUYIN_DURATION_OPTIONS,
+      typeof value.douyinDuration === 'string' ? value.douyinDuration : '',
+      'all',
+    ),
+    bilibiliDuration: pickOption(
+      BILIBILI_DURATION_OPTIONS,
+      typeof value.bilibiliDuration === 'string' ? value.bilibiliDuration : '',
+      'all',
+    ),
+    urlInput: typeof value.urlInput === 'string' ? value.urlInput.slice(0, 20000) : '',
+    query: typeof value.query === 'string' ? value.query.slice(0, 100) : '',
+    onlySelected: Boolean(value.onlySelected),
+    viewMode: value.viewMode === 'list' ? 'list' : 'grid',
+    selectedKeys,
+    activeKey,
+    organizedText: typeof value.organizedText === 'string' ? value.organizedText.slice(0, 20000) : '',
+  }
+}
+
+function extensionTitleOf(data: ExtensionDraft): string {
+  const keyword = data.keyword.trim()
+  if (keyword) return `采集与素材 · ${keyword.slice(0, 30)}`
+  if (data.selectedKeys.length > 0) return `素材整理 · ${data.selectedKeys.length} 条引用`
+  return '采集与素材草稿'
+}
+
+function extensionSummaryOf(data: ExtensionDraft): string {
+  const tabLabel = data.tab === 'capture' ? '爆款采集' : data.tab === 'materials' ? '素材库' : '安装与状态'
+  return `${tabLabel} · 已选 ${data.selectedKeys.length} 条素材引用`
+}
+
 /* ------------------------------------------------------------------ */
 /* Host material references (same sanitising rules as the current page) */
 /* ------------------------------------------------------------------ */
@@ -394,6 +513,7 @@ interface MaterialEntry {
   readonly label: string
   readonly version: string
   readonly hint: string
+  readonly ref: StudioReference
 }
 
 interface NormalizedMaterials {
@@ -432,7 +552,7 @@ function normalizeMaterials(input: readonly StudioReference[] | undefined): Norm
       continue
     }
     seen.add(key)
-    entries.push({ key, id, label, version, hint })
+    entries.push({ key, id, label, version, hint, ref: item })
   }
   return { entries, invalidCount, duplicateCount }
 }
@@ -443,6 +563,10 @@ function matchesQuery(entry: MaterialEntry, query: string): boolean {
   return [entry.label, entry.id, entry.version, entry.hint].some((text) =>
     text.toLowerCase().includes(needle),
   )
+}
+
+function materialTextOf(entry: MaterialEntry): string {
+  return `${entry.label}（ID：${entry.id}，版本：${entry.version || '未标注'}）${entry.hint ? `：${entry.hint}` : ''}`
 }
 
 function gradientClass(index: number): string {
@@ -594,6 +718,8 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
   useRestoredStyle('extension', injectStyle ? EXTENSION_CSS : '')
 
   const uid = useId()
+  const [pageView, setPageView] = useState<StudioViewMode>('work')
+  const history = useStudioHistory<ExtensionDraft>(context, 'extension')
   const titleId = `${uid}-title`
   const settingsBodyId = `${uid}-settings`
   const captureDisabledId = `${uid}-capture-disabled`
@@ -648,9 +774,20 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
   const [viewMode, setViewMode] = useState<MaterialViewMode>('grid')
   const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(() => new Set<string>())
   const [activeKey, setActiveKey] = useState<string | null>(null)
+  const [organizedText, setOrganizedText] = useState('')
   const [handoffState, setHandoffState] = useState<HandoffState>('idle')
   const [handoffMessage, setHandoffMessage] = useState('')
+  const [runState, setRunState] = useState<ExtensionRunState>('idle')
+  const [runMessage, setRunMessage] = useState('')
+  const [composing, setComposing] = useState(false)
   const handoffBusyRef = useRef(false)
+  const abortRef = useRef<AbortController | null>(null)
+  const hydratedRef = useRef(false)
+  const lastSavedJsonRef = useRef('')
+  const historyRef = useRef(history)
+  const savePendingRef = useRef(false)
+  const queuedSnapshotRef = useRef<{ json: string; data: ExtensionDraft } | null>(null)
+  historyRef.current = history
 
   // Host references can disappear between renders; prune stale local choices.
   useEffect(() => {
@@ -667,6 +804,154 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
     })
     setActiveKey((previous) => (previous && valid.has(previous) ? previous : null))
   }, [entries])
+
+  const snapshot = useMemo<ExtensionDraft>(() => ({
+    tab,
+    tutorialStep,
+    captureMode,
+    keyword,
+    platform,
+    limitInput,
+    strategy,
+    sortType,
+    publishTime,
+    minLikes,
+    minComments,
+    xhsNoteType,
+    xhsSearchRange,
+    douyinContentType,
+    douyinDuration,
+    bilibiliDuration,
+    urlInput,
+    query,
+    onlySelected,
+    viewMode,
+    selectedKeys: Array.from(selectedKeys).sort(),
+    activeKey,
+    organizedText,
+  }), [
+    tab,
+    tutorialStep,
+    captureMode,
+    keyword,
+    platform,
+    limitInput,
+    strategy,
+    sortType,
+    publishTime,
+    minLikes,
+    minComments,
+    xhsNoteType,
+    xhsSearchRange,
+    douyinContentType,
+    douyinDuration,
+    bilibiliDuration,
+    urlInput,
+    query,
+    onlySelected,
+    viewMode,
+    selectedKeys,
+    activeKey,
+    organizedText,
+  ])
+  const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot])
+  const latestDraft = useRef(snapshotJson)
+  latestDraft.current = snapshotJson
+  const actionId = organizedText.trim() ? 'extension:rewrite' : 'extension:generate'
+  const initialSnapshotJsonRef = useRef(snapshotJson)
+
+  const applyDraft = useCallback((raw: unknown): ExtensionDraft => {
+    const valid = new Set(entries.map((entry) => entry.key))
+    const next = normalizeExtensionDraft(raw, valid)
+    setTab(next.tab)
+    setTutorialStep(next.tutorialStep)
+    setCaptureMode(next.captureMode)
+    setKeyword(next.keyword)
+    setPlatform(next.platform)
+    setLimitInput(next.limitInput)
+    setStrategy(next.strategy)
+    setSortType(next.sortType)
+    setPublishTime(next.publishTime)
+    setMinLikes(next.minLikes)
+    setMinComments(next.minComments)
+    setXhsNoteType(next.xhsNoteType)
+    setXhsSearchRange(next.xhsSearchRange)
+    setDouyinContentType(next.douyinContentType)
+    setDouyinDuration(next.douyinDuration)
+    setBilibiliDuration(next.bilibiliDuration)
+    setUrlInput(next.urlInput)
+    setQuery(next.query)
+    setOnlySelected(next.onlySelected)
+    setViewMode(next.viewMode)
+    setSelectedKeys(new Set(next.selectedKeys))
+    setActiveKey(next.activeKey)
+    setOrganizedText(next.organizedText)
+    lastSavedJsonRef.current = JSON.stringify(next)
+    return next
+  }, [entries])
+
+  useEffect(() => {
+    if (hydratedRef.current || history.status !== 'ready') return
+    const remote = history.draft?.data
+    if (remote && snapshotJson === initialSnapshotJsonRef.current) {
+      applyDraft(remote)
+    } else if (remote) {
+      lastSavedJsonRef.current = ''
+    } else {
+      lastSavedJsonRef.current = snapshotJson
+    }
+    hydratedRef.current = true
+  }, [history.status, history.draft, snapshotJson, applyDraft])
+
+  const persistSnapshot = useCallback(async (
+    json: string,
+    data: ExtensionDraft,
+    source?: StudioHistoryEntry<ExtensionDraft>['source'],
+  ): Promise<boolean> => {
+    if (savePendingRef.current) {
+      queuedSnapshotRef.current = { json, data }
+      return false
+    }
+    savePendingRef.current = true
+    try {
+      let currentJson = json
+      let currentData = data
+      let allOk = true
+      for (;;) {
+        const controller = historyRef.current
+        if (controller.status !== 'ready' || controller.conflict) {
+          allOk = false
+          break
+        }
+        const ok = await controller.saveDraft(
+          'extension:current',
+          extensionTitleOf(currentData),
+          currentData,
+          extensionSummaryOf(currentData),
+          source,
+        )
+        if (ok) lastSavedJsonRef.current = currentJson
+        else allOk = false
+        const queued = queuedSnapshotRef.current
+        queuedSnapshotRef.current = null
+        if (!ok || !queued || queued.json === lastSavedJsonRef.current) break
+        currentJson = queued.json
+        currentData = queued.data
+      }
+      return allOk
+    } finally {
+      savePendingRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!context?.studioStorage || history.status !== 'ready' || !hydratedRef.current) return undefined
+    if (history.conflict || composing || snapshotJson === lastSavedJsonRef.current) return undefined
+    const timer = setTimeout(() => {
+      void persistSnapshot(snapshotJson, snapshot, { kind: 'manual' })
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [snapshotJson, snapshot, history.status, history.conflict, composing, context?.studioStorage, persistSnapshot])
 
   const selectedEntries = useMemo(
     () => entries.filter((entry) => selectedKeys.has(entry.key)),
@@ -712,7 +997,7 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
     const chosen = entries.filter((entry) => selectedKeys.has(entry.key))
     if (chosen.length === 0) {
       setHandoffState('error')
-      setHandoffMessage('请先勾选至少一条素材引用，再带到 AI 对话。')
+      setHandoffMessage('请先勾选至少一条素材引用，再仅带到 AI 对话。')
       return
     }
     handoffBusyRef.current = true
@@ -737,13 +1022,272 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
     if (ok) {
       setHandoffState('done')
       setHandoffMessage(
-        `已把 ${chosen.length} 条素材引用带到 AI 对话；不会自动发送，请在对话中确认后再提交。`,
+        `仅已把 ${chosen.length} 条素材引用带到 AI 对话；不会自动发送，请在对话中确认后再提交。`,
       )
-      notify(actions, `已把 ${chosen.length} 条素材引用带到 AI 对话。`, 'info')
+      notify(actions, `仅已把 ${chosen.length} 条素材引用带到 AI 对话。`, 'info')
     } else {
       setHandoffState('error')
       setHandoffMessage('宿主未提供或未接受对话交接入口；所选素材引用仍保留在本页，未发送任何内容。')
       notify(actions, '未能带到 AI 对话：宿主未提供交接入口。', 'error')
+    }
+  }
+
+  /* ---------------- 草稿持久化与历史操作 ---------------- */
+
+  const saveCurrentVersion = useCallback(async (): Promise<void> => {
+    const saved = await historyRef.current.save(
+      extensionTitleOf(snapshot),
+      snapshot,
+      extensionSummaryOf(snapshot),
+      { kind: 'manual' },
+    )
+    if (saved) {
+      const note = context?.studioStorage
+        ? '已保存当前草稿到业务历史。'
+        : '当前预览未连接业务存储，记录仅保留在本次会话内存中。'
+      notify(actions, note, context?.studioStorage ? 'ok' : 'warning')
+    } else {
+      notify(actions, '保存失败，当前内容仍保留，请稍后重试。', 'error')
+    }
+  }, [actions, context?.studioStorage, snapshot])
+
+  const restoreEntry = (entry: StudioHistoryEntry<ExtensionDraft>): void => {
+    if (
+      typeof window !== 'undefined' &&
+      snapshotJson !== lastSavedJsonRef.current &&
+      !window.confirm('当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？')
+    ) {
+      return
+    }
+    applyDraft(entry.data)
+    setPageView('work')
+    notify(actions, '已恢复为当前页面副本；原历史版本保持不变。', 'info')
+  }
+
+  const adoptEntry = async (entry: StudioHistoryEntry<ExtensionDraft>): Promise<void> => {
+    const valid = new Set(entries.map((item) => item.key))
+    const adopted = normalizeExtensionDraft(entry.data, valid)
+    applyDraft(adopted)
+    const ok = await historyRef.current.save(
+      extensionTitleOf(adopted),
+      adopted,
+      `${extensionSummaryOf(adopted)} · 采用历史版本为新版`,
+      { kind: 'restored', ...(entry.source?.sessionId ? { sessionId: entry.source.sessionId } : {}) },
+    )
+    setPageView('work')
+    notify(
+      actions,
+      ok ? '已采用为新的页面版本；旧版本仍保留。' : '采用版本保存失败，当前页面仍保留恢复内容。',
+      ok ? 'ok' : 'error',
+    )
+  }
+
+  const handleContinue = (entry: StudioHistoryEntry<ExtensionDraft>): void => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.openSession) {
+      notify(actions, '这条记录没有可打开的原会话；可恢复版本继续编辑。', 'warning')
+      return
+    }
+    const opened = actions.openSession(sessionId, '采集与素材 · 历史原会话')
+    notify(actions, opened ? '已打开该版本的原会话，未新增消息。' : '未能打开原会话，请确认它仍可用。', opened ? 'info' : 'error')
+  }
+
+  const handleReference = async (entry: StudioHistoryEntry<ExtensionDraft>): Promise<void> => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.referenceResult) {
+      notify(actions, '这条记录没有可引用的原会话，无法自动引用。', 'warning')
+      return
+    }
+    const valid = new Set(entries.map((item) => item.key))
+    const old = normalizeExtensionDraft(entry.data, valid)
+    const oldEntries = entries.filter((item) => old.selectedKeys.includes(item.key))
+    const text =
+      old.organizedText.trim() ||
+      (oldEntries.length > 0
+        ? oldEntries.map((item) => `- ${materialTextOf(item)}`).join('\n')
+        : old.keyword.trim() || old.urlInput.trim())
+    if (!text) {
+      notify(actions, '这条历史记录没有可引用的文本内容。', 'warning')
+      return
+    }
+    const result = await actions.referenceResult(sessionId, text)
+    notify(
+      actions,
+      result === 'referenced'
+        ? '已将所选内容放入原会话的官方输入框，尚未发送。'
+        : result === 'copied'
+          ? '已打开原会话并复制所选内容，请在官方输入框粘贴后由你发送。'
+          : '未能引用所选内容，可恢复版本后手动复制。',
+      result === 'failed' ? 'error' : 'info',
+    )
+  }
+
+  const handleDeleteEntry = async (id: string): Promise<void> => {
+    const ok = await historyRef.current.remove(id)
+    notify(actions, ok ? '已删除该历史记录；原会话和附件不受影响。' : '删除失败，原记录仍保留。', ok ? 'info' : 'error')
+  }
+
+  const handleClearHistory = async (): Promise<void> => {
+    if (typeof window !== 'undefined' && !window.confirm('清空本页的历史版本？当前草稿和原会话不会被删除。')) return
+    const ok = await historyRef.current.clear()
+    notify(actions, ok ? '已清空本页历史版本。' : '清空失败，原记录仍保留。', ok ? 'info' : 'error')
+  }
+
+  /* ---------------- 官方 AI 直接执行（仅文本整理素材，不采集/不上传） ---------------- */
+
+  const handleOrganize = async (): Promise<void> => {
+    if (runState === 'running') return
+    const chosen = entries.filter((entry) => selectedKeys.has(entry.key))
+    if (chosen.length === 0) {
+      notify(actions, '请先勾选至少一条素材引用，再让 AI 整理文本。', 'warning')
+      return
+    }
+    const adapter = context?.execution
+    if (!adapter) {
+      notify(actions, '当前宿主未提供 AI 执行入口，可先手选引用或仅带到对话。', 'warning')
+      return
+    }
+    if (adapter.status().state !== 'ready') {
+      notify(actions, adapter.status().reason || '当前空间尚未配置可用模型。', 'warning')
+      return
+    }
+    const controller = new AbortController()
+    abortRef.current = controller
+    setRunState('running')
+    setRunMessage('正在整理所选素材的文本说明…')
+    const platformName = PLATFORMS.find((item) => item.id === platform)?.name ?? platform
+    const selectedText = chosen.map((entry) => `- ${materialTextOf(entry).replace(/[\r\n]+/g,' ')}`).join('\n')
+    const previousText = organizedText.trim()
+    const params: Record<string, string> = {
+      captureMode,
+      platform: platformName,
+      keyword: keyword.trim(),
+      limit: String(clampLimit(limitInput)),
+      strategy,
+      sortType,
+      publishTime,
+      minLikes,
+      minComments,
+      links: urlInput.trim(),
+      selectedMaterials: selectedText,
+      query: query.trim(),
+      projectName: context?.projectName?.trim() ?? '',
+    }
+    const goalLabelText = '素材引用文本整理（仅文本）'
+    const form = {
+      topic: keyword.trim() || chosen.map((entry) => entry.label).join('、') || '素材整理',
+      productRefId: '',
+      productText: '',
+      personaRefId: '',
+      personaText: '',
+      goal: goalLabelText,
+      platform: platformName,
+      params,
+    }
+    const input: StudioExecutionInput = {
+      pageId: 'extension',
+      actionId,
+      methodId: 'extension',
+      mode: previousText ? 'rewrite' : 'generate',
+      form,
+      product: null,
+      persona: null,
+      ...(chosen.length > 0 ? { materials: chosen.map((entry) => entry.ref) } : {}),
+      goal: 'organize-materials',
+      goalLabel: goalLabelText,
+      platform: platformName,
+      params,
+      projectId: context?.projectId ?? null,
+      spaceId: context?.spaceId ?? null,
+      ...(previousText
+        ? { targetItemId: 'extension:organized', targetText: previousText }
+        : {}),
+    }
+    try {
+      const outcome = await submitStudioAction(adapter, input, {
+        signal: controller.signal,
+        timeoutMs: context?.executionTimeoutMs ?? 120_000,
+      })
+      if (controller.signal.aborted || outcome.status === 'cancelled') {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有文本保留。')
+        notify(actions, '已取消本次执行。', 'info')
+        return
+      }
+      if (outcome.status === 'accepted' || outcome.status === 'processing') {
+        setRunState('pending')
+        const pendingMessage = outcome.message || outcome.error || '官方执行尚未完成回填，请稍后查看。'
+        setRunMessage(pendingMessage)
+        notify(actions, pendingMessage, 'info')
+        return
+      }
+      if (outcome.status !== 'completed') {
+        const failure = outcome.error || outcome.message || '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${failure}。现有文本未改变。`)
+        notify(actions, `执行失败：${failure}`, 'error')
+        return
+      }
+      let resultText = typeof outcome.text === 'string' ? outcome.text.trim() : ''
+      if (!resultText && Array.isArray(outcome.items)) {
+        resultText = outcome.items
+          .map((item) => (item && typeof item.text === 'string' ? item.text.trim() : ''))
+          .filter(Boolean)
+          .join('\n\n')
+      }
+      if (!resultText) {
+        setRunState('error')
+        setRunMessage('官方会话已完成，但没有可回填的有效文本；现有文本未改变。')
+        notify(actions, '没有可回填的有效文本，现有文本未改变。', 'error')
+        return
+      }
+      if (latestDraft.current!==snapshotJson || (previousText && !window.confirm(`采用新整理结果？\n${resultText}`))) {
+        setRunState('cancelled')
+        setRunMessage('保留当前素材说明，可在本次官方会话查看候选。')
+        return
+      }
+      const bounded = resultText.slice(0, 20000)
+      setOrganizedText(bounded)
+      const nextSnapshot: ExtensionDraft = { ...snapshot, organizedText: bounded }
+      const source: StudioHistoryEntry<ExtensionDraft>['source'] = {
+        kind: 'ai',
+        ...(outcome.receiptId ? { runId: outcome.receiptId } : {}),
+        ...(outcome.sessionId ? { sessionId: outcome.sessionId } : {}),
+        ...(outcome.turn !== undefined ? { turn: outcome.turn } : {}),
+        ...(outcome.seq !== undefined ? { seq: outcome.seq } : {}),
+      }
+      const draftOk = await historyRef.current.saveDraft(
+        'extension:current',
+        extensionTitleOf(nextSnapshot),
+        nextSnapshot,
+        `${extensionSummaryOf(nextSnapshot)} · AI 文本整理`,
+        source,
+      )
+      if (draftOk) lastSavedJsonRef.current = JSON.stringify(nextSnapshot)
+      const saved = await historyRef.current.save(
+        extensionTitleOf(nextSnapshot),
+        nextSnapshot,
+        `${extensionSummaryOf(nextSnapshot)} · AI 文本整理`,
+        source,
+      )
+      const truncated = resultText.length > 20000 ? '（超出 20000 字的部分已截断）' : ''
+      const note = `已回填 AI 整理的文本${truncated}；未采集、未上传、未发布任何内容。`
+      const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
+      setRunState(saved ? 'done' : 'error')
+      setRunMessage(`${note}${savedNote}`)
+      notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有文本保留。')
+      } else {
+        const message = error instanceof Error ? error.message : '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${message}。现有文本未改变。`)
+        notify(actions, `执行失败：${message}`, 'error')
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null
     }
   }
 
@@ -774,6 +1318,22 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
     setTutorialStep(TUTORIAL_STEPS[nextIndex].id)
   }
 
+  const studioReady = context?.execution?.status().state === 'ready'
+  const runStatusNote = () => {
+    if (runState === 'idle' || !runMessage) return <small>{studioBinding(actionId)}</small>
+    const toneClass = runState === 'error' ? 'error' : runState === 'done' ? 'done' : 'sending'
+    return (
+      <p
+        className={`rext-handoffNote is-${toneClass}`}
+        role={runState === 'error' ? 'alert' : 'status'}
+        aria-live="polite"
+        data-rext-run-state={runState}
+      >
+        {runMessage}
+      </p>
+    )
+  }
+
   /* ------------------------------------------------------------------ */
   /* Render                                                              */
   /* ------------------------------------------------------------------ */
@@ -784,8 +1344,6 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
     { id: 'materials', label: '素材库', badge: String(entries.length) },
   ]
 
-  const [pageView, setPageView] = useState<StudioViewMode>('work')
-  const history = useStudioHistory<{ readonly query: string; readonly captureMode: CaptureMode; readonly tab: ExtensionTab }>(context?.spaceId, 'extension')
   return (
     <RestoredRoot
       pageId="extension"
@@ -884,23 +1442,32 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
           <StudioHistoryView
             pageLabel="采集与素材"
             entries={history.entries}
-            onSaveCurrent={() => {
-              history.save(materialQuery || '采集与素材快照', { query: materialQuery, captureMode, tab }, `${tab} · ${captureMode}`)
-              notify(actions, '已保存到本空间历史', 'success')
-            }}
-            onRestore={(entry) => {
-              setMaterialQuery(entry.data.query)
-              setCaptureMode(entry.data.captureMode)
-              setTab(entry.data.tab)
-              setPageView('work')
-              notify(actions, `已恢复「${entry.title}」`, 'success')
-            }}
-            onDelete={history.remove}
-            onClear={history.clear}
+            status={history.status}
+            error={history.error}
+            saving={history.saving}
+            conflict={history.conflict}
+            onSaveCurrent={() => void saveCurrentVersion()}
+            onRetry={() => void history.reload()}
+            onRestore={restoreEntry}
+            onAdopt={(entry) => void adoptEntry(entry)}
+            onContinue={handleContinue}
+            onReference={(entry) => void handleReference(entry)}
+            onDelete={(id) => void handleDeleteEntry(id)}
+            onClear={() => void handleClearHistory()}
           />
         ) : (
         <>
-      <div className="rext-shell" onKeyDown={handleShellKeyDown}>
+      <div
+        className="rext-shell"
+        onKeyDown={handleShellKeyDown}
+        onCompositionStart={() => setComposing(true)}
+        onCompositionEnd={() => setComposing(false)}
+      >
+        {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
+          <p role="alert" className="rext-inlineNote" data-rext-persist-error="">
+            草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
+          </p>
+        ) : null}
 
         {/* ================= Tab 1: 安装与状态 ================= */}
         {tab === 'install' ? (
@@ -1343,7 +1910,7 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
                         ) : null}
                       </div>
                       <p className="rext-settingsNote">
-                        以上条件仅保存在本页本地状态用于界面预览，不会提交或触发采集。
+                        调整条件不会触发采集。
                       </p>
                     </div>
                   ) : null}
@@ -1457,6 +2024,32 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
             aria-labelledby={`${uid}-tab-materials`}
             data-rext-panel="materials"
           >
+            <section className="rext-captureCard" aria-labelledby={`${uid}-organize-title`}>
+              <div className="rext-cardHeadRow">
+                <div>
+                  <h3 className="rext-cardTitle" id={`${uid}-organize-title`}>
+                    AI 素材整理（仅文本）
+                  </h3>
+                  <p className="rext-cardSub">
+                    仅把显式勾选的素材引用整理成可编辑文字；不采集平台内容、不上传素材、不发布任何作品。
+                  </p>
+                </div>
+                <span className="rext-pill">仅文本 · 可手动编辑</span>
+              </div>
+              <textarea
+                className="rext-textarea"
+                rows={4}
+                value={organizedText}
+                maxLength={20000}
+                placeholder="勾选素材后点击「AI 整理素材（仅文本）」，AI 只返回文字整理结果；也可以在这里手写整理笔记。"
+                aria-label="AI 素材整理文本"
+                data-rext-organized-text=""
+                onChange={(event) => setOrganizedText(event.target.value)}
+              />
+              <p className="rext-inlineNote">
+                这里的文字只保存在当前空间的草稿与历史版本中，不会触发抓取、上传或发布。
+              </p>
+            </section>
             {activeEntry ? (
               /* Main-branch detail stage: rail + preview stage */
               <div className="wb-material-detail-wrap" data-rext-material-detail={activeEntry.key}>
@@ -1588,22 +2181,43 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
                       <button
                         type="button"
                         className="rext-btn rext-btn--primary rext-btn--sm"
-                        disabled
-                        aria-describedby={materialsNoteId}
+                        data-rext-primary=""
+                        data-rext-run-state={runState}
+                        disabled={!studioReady || runState === 'running' || selectedEntries.length === 0}
+                        onClick={() => void handleOrganize()}
+                        title={
+                          !studioReady
+                            ? context?.execution?.status().reason || '当前宿主未提供 AI 执行入口'
+                            : selectedEntries.length === 0
+                              ? '请先勾选至少一条素材引用'
+                              : '直接执行官方 AI 文本整理；不采集、不上传、不发布'
+                        }
                       >
-                        带入当前业务页（待接入）
+                        {runState === 'running' ? '正在整理文本…' : 'AI 整理素材（仅文本）'}
                       </button>
+                      {runState === 'running' ? (
+                        <button
+                          type="button"
+                          className="rext-btn rext-btn--ghost rext-btn--sm"
+                          onClick={() => abortRef.current?.abort()}
+                        >
+                          取消执行
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         className="rext-btn rext-btn--outline rext-btn--sm"
-                        disabled={selectedEntries.length === 0 || handoffState === 'sending'}
+                        data-rext-handoff=""
+                        disabled={selectedEntries.length === 0 || handoffState === 'sending' || runState === 'running'}
                         onClick={() => void runHandoff()}
+                        title="仅把显式勾选的素材引用带到官方 AI 对话，不自动发送"
                       >
                         {handoffState === 'sending'
                           ? '正在交接…'
-                          : `带到 AI 对话${selectedEntries.length ? `（${selectedEntries.length}）` : ''}`}
+                          : `仅带到 AI 对话${selectedEntries.length ? `（${selectedEntries.length}）` : ''}`}
                       </button>
                     </div>
+                    {runStatusNote()}
                     {handoffMessage ? (
                       <p
                         className={`rext-handoffNote is-${handoffState}`}
@@ -1621,7 +2235,7 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
                 <p className="rext-memoryNote" id={materialsNoteId}>
                   <Glyph name="alert" size={13} />
                   <span>
-                    选择仅保存在本页内存（刷新或关闭后丢失），不写入正式数据，也不会自动交给模型；采集、导入与素材预览将在第二阶段接入。
+                    选择素材不会自动上传或发送。
                   </span>
                 </p>
 
@@ -1698,24 +2312,45 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
                     <button
                       type="button"
                       className="rext-btn rext-btn--primary rext-btn--sm"
-                      disabled
-                      aria-describedby={materialsNoteId}
+                      data-rext-primary=""
+                      data-rext-run-state={runState}
+                      disabled={!studioReady || runState === 'running' || selectedEntries.length === 0}
+                      onClick={() => void handleOrganize()}
+                      title={
+                        !studioReady
+                          ? context?.execution?.status().reason || '当前宿主未提供 AI 执行入口'
+                          : selectedEntries.length === 0
+                            ? '请先勾选至少一条素材引用'
+                            : '直接执行官方 AI 文本整理；不采集、不上传、不发布'
+                      }
                     >
-                      带入当前业务页（待接入）
+                      {runState === 'running' ? '正在整理文本…' : 'AI 整理素材（仅文本）'}
                     </button>
+                    {runState === 'running' ? (
+                      <button
+                        type="button"
+                        className="rext-btn rext-btn--ghost rext-btn--sm"
+                        onClick={() => abortRef.current?.abort()}
+                      >
+                        取消执行
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       className="rext-btn rext-btn--outline rext-btn--sm"
-                      disabled={selectedEntries.length === 0 || handoffState === 'sending'}
+                      data-rext-handoff=""
+                      disabled={selectedEntries.length === 0 || handoffState === 'sending' || runState === 'running'}
                       onClick={() => void runHandoff()}
+                      title="仅把显式勾选的素材引用带到官方 AI 对话，不自动发送"
                     >
                       {handoffState === 'sending'
                         ? '正在交接…'
-                        : `带到 AI 对话${selectedEntries.length ? `（${selectedEntries.length}）` : ''}`}
+                        : `仅带到 AI 对话${selectedEntries.length ? `（${selectedEntries.length}）` : ''}`}
                     </button>
                   </div>
                 </div>
 
+                {runStatusNote()}
                 {handoffMessage ? (
                   <p
                     className={`rext-handoffNote is-${handoffState}`}

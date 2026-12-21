@@ -7,6 +7,7 @@ import type {
 } from './island/runtime.ts'
 import type { IslandMember } from './island/seating.ts'
 import type { NativeMember, Stage3Role, Stage3Template } from './api.ts'
+import type { OrchestrationSnapshot } from './orchestration/types.ts'
 
 export interface Stage3IslandProps {
   template: Stage3Template | null
@@ -45,6 +46,8 @@ export interface Stage3IslandProps {
   activity?: IslandActivityInput | null
   /** Retry action for failed/stale work state; island never fabricates work. */
   onRetryWork?: () => void
+  /** Unified orchestration snapshot (used in demo mode to drive all 7 seats & flights). */
+  orchestration?: OrchestrationSnapshot
 }
 
 export interface Stage3Transfer {
@@ -125,7 +128,13 @@ export function Stage3Island({
   tasks,
   activity,
   onRetryWork,
+  orchestration,
 }: Stage3IslandProps) {
+  const isDemoMode = orchestration?.source === 'demo'
+  const [autoRotate, setAutoRotate] = useState(isDemoMode)
+  useEffect(() => {
+    setAutoRotate(isDemoMode)
+  }, [isDemoMode])
   const controlsRef = useRef<{ zoom(direction: number): void; reset(): void } | null>(null)
   const [dark, setDark] = useState(false)
   // Probe during the very first render: otherwise <Island> would mount for one
@@ -196,32 +205,53 @@ export function Stage3Island({
   const roleById = useMemo(() => new Map(effectiveRoles.map((role) => [role.id, role])), [effectiveRoles])
   const memberById = useMemo(() => new Map(members.map((member) => [member.id, member])), [members])
 
-  const islandMembers = useMemo<IslandMember[]>(() => visibility.seats.map((seat) => {
-    const role = roleById.get(seat.roleId)
-    const member = memberById.get(seat.memberId)
-    const displayName = memberDisplayName(member, role, seat.memberId, visibility.rootSessionId)
-    return {
-      id: seat.memberId,
-      label: displayName,
-      name: displayName,
-      role: role?.name ?? seat.roleName,
-      task: seat.taskIds.map(id => tasks?.find(task => task.id === id)?.subject || id).join('、') || undefined,
-      stationIndex: seat.seatIndex,
-      posesIndex: seat.seatIndex,
-      status: 'working',
-      selected: seat.roleId === selectedRoleId,
-      taskIds: seat.taskIds,
-      workReasons: seat.workReasons,
+  const islandMembers = useMemo<IslandMember[]>(() => {
+    if (isDemoMode && orchestration) {
+      return orchestration.agents.slice(0, 7).map((agent, idx) => ({
+        id: agent.roleId,
+        label: agent.name,
+        name: agent.name,
+        role: agent.roleTitle,
+        task: agent.currentAction,
+        stationIndex: typeof agent.workstation === 'number' ? agent.workstation : idx,
+        posesIndex: typeof agent.workstation === 'number' ? agent.workstation : idx,
+        status: 'working',
+        selected: agent.roleId === selectedRoleId,
+        taskIds: agent.steps.map((s) => s.id),
+      }))
     }
-  }), [visibility.seats, visibility.rootSessionId, roleById, memberById, selectedRoleId, tasks])
+    return visibility.seats.map((seat) => {
+      const role = roleById.get(seat.roleId)
+      const member = memberById.get(seat.memberId)
+      const displayName = memberDisplayName(member, role, seat.memberId, visibility.rootSessionId)
+      return {
+        id: seat.memberId,
+        label: displayName,
+        name: displayName,
+        role: role?.name ?? seat.roleName,
+        task: seat.taskIds.map(id => tasks?.find(task => task.id === id)?.subject || id).join('、') || undefined,
+        stationIndex: seat.seatIndex,
+        posesIndex: seat.seatIndex,
+        status: 'working',
+        selected: seat.roleId === selectedRoleId,
+        taskIds: seat.taskIds,
+        workReasons: seat.workReasons,
+      }
+    })
+  }, [isDemoMode, orchestration, visibility.seats, visibility.rootSessionId, roleById, memberById, selectedRoleId, tasks])
 
   const selectedIslandId = useMemo(() => {
     if (!selectedRoleId) return undefined
+    if (isDemoMode) return selectedRoleId
     return visibility.seats.find((seat) => seat.roleId === selectedRoleId)?.memberId
-  }, [visibility.seats, selectedRoleId])
+  }, [isDemoMode, visibility.seats, selectedRoleId])
 
   const lastClickRef = useRef<{ roleId: string; at: number } | null>(null)
   const onIslandSelect = (memberId: string) => {
+    if (isDemoMode) {
+      onSelectRole(memberId)
+      return
+    }
     const seat = visibility.seats.find((item) => item.memberId === memberId)
     if (!seat) return
     if (roleById.has(seat.roleId)) {
@@ -238,10 +268,14 @@ export function Stage3Island({
   }
 
   const description = stateDescription(visibility.state)
-  const hasVisibleMember = (memberId: string) => Object.prototype.hasOwnProperty.call(visibility.seatIndexByMemberId, memberId)
-  const canSend = (event: Stage3Transfer) => visibility.state === 'visible' && event.from !== event.to
+  const effectiveTransfer = isDemoMode ? orchestration?.activeTransfer : transfer
+  const hasVisibleMember = (memberId: string) =>
+    isDemoMode
+      ? islandMembers.some((m) => m.id === memberId)
+      : Object.prototype.hasOwnProperty.call(visibility.seatIndexByMemberId, memberId)
+  const canSend = (event: Stage3Transfer) => (isDemoMode || visibility.state === 'visible') && event.from !== event.to
     && hasVisibleMember(event.from) && hasVisibleMember(event.to)
-  const transferBlocked = Boolean(transfer && !canSend(transfer))
+  const transferBlocked = Boolean(effectiveTransfer && !canSend(effectiveTransfer))
 
   // The parent consumes a handoff on acceptance. Removing the prop at that
   // instant would cancel the first-version stage's 1450ms flight before paint.
@@ -334,12 +368,23 @@ export function Stage3Island({
     >
       <div className="no996-s3-island__bar">
         <div>
-          <span className="no996-s3__label">团队小岛 · 七工位</span>
+          <span className="no996-s3__label">团队小岛 · 七工位{isDemoMode ? '（演示环绕）' : ''}</span>
           <small>
-            {visibility.state === 'visible' ? `${visibility.seats.length} 人在岗` : description.headline}
+            {isDemoMode
+              ? `${orchestration?.stepTitle || `${islandMembers.length} 人在岗演示`}`
+              : visibility.state === 'visible' ? `${visibility.seats.length} 人在岗` : description.headline}
           </small>
         </div>
         <div className="no996-s3-island__controls">
+          <button
+            type="button"
+            className="no996-s3__btn no996-s3__btn--small"
+            data-stage3-island-autorotate=""
+            aria-pressed={autoRotate}
+            onClick={() => setAutoRotate((v) => !v)}
+          >
+            {autoRotate ? '停止旋转' : '环绕表演'}
+          </button>
           <button type="button" className="no996-s3__btn no996-s3__btn--small" data-stage3-island-zoom-in="" onClick={() => controlsRef.current?.zoom(1)} aria-label="放大 3D 场景">放大</button>
           <button type="button" className="no996-s3__btn no996-s3__btn--small" data-stage3-island-zoom-out="" onClick={() => controlsRef.current?.zoom(-1)} aria-label="缩小 3D 场景">缩小</button>
           <button type="button" className="no996-s3__btn no996-s3__btn--small" data-stage3-island-reset="" onClick={() => controlsRef.current?.reset()} aria-label="复位 3D 镜头">复位</button>
@@ -352,12 +397,13 @@ export function Stage3Island({
               members={islandMembers}
               selectedId={selectedIslandId}
               onSelectMember={onIslandSelect}
-              transfer={transferBlocked ? undefined : transfer ?? retained}
+              transfer={transferBlocked ? undefined : effectiveTransfer ?? retained}
               onTransfer={event => {
                 setFlight({ root: rootSessionId, event })
                 onTransfer?.(event)
               }}
               controls={controlsRef}
+              autoRotate={autoRotate}
               daylight={dark ? 'dark' : 'light'}
             />
           </IslandErrorBoundary>

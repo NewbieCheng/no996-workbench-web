@@ -1376,25 +1376,6 @@
   line-height: 1.55;
 }
 
-/* ------------------------------ footnote --------------------------------- */
-
-.no996-restored .pp-footnote {
-  margin: 18px 0 0;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
-  color: var(--muted-foreground);
-  font-size: 11px;
-  line-height: 1.6;
-}
-
-.no996-restored .pp-footnote p {
-  margin: 0 0 3px;
-}
-
-.no996-restored .pp-footnote__meta {
-  opacity: 0.86;
-}
-
 .no996-restored .pp-sr-only {
   position: absolute;
   width: 1px;

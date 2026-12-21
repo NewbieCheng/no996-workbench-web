@@ -6,6 +6,11 @@
  * `window.__no996OpenBusinessPage` hook); when nothing is registered the
  * caller shows a truthful "not connected yet" note and never pretends a page
  * opened. Entries never send a prompt, dispatch a member or write a task.
+ *
+ * Studio (the right-hand side of the boundary) only accepts canonical ids:
+ * `position` and `posters`. Legacy panel ids `product-position` and
+ * `template-posters` are normalized at this boundary before any event, hook
+ * call or recommendation leaves this module.
  */
 import type { Stage3Role } from './api.ts'
 
@@ -32,7 +37,7 @@ export const PAGE_TABS: Readonly<Record<string, string>> = Object.freeze({
   posters: '模板海报',
   'poster-remake': '海报复刻',
   'detail-page': '电商详情页',
-  'product-position': '产品定位',
+  position: '产品定位',
   titles: '爆款标题',
   'video-script': '视频脚本',
   'live-script': '直播脚本',
@@ -42,6 +47,23 @@ export const PAGE_TABS: Readonly<Record<string, string>> = Object.freeze({
   voice: '配音工坊',
   'digital-human': '数字人',
 })
+
+/** Legacy panel/route ids → canonical Studio page ids. */
+export const PAGE_ID_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  'product-position': 'position',
+  'template-posters': 'posters',
+})
+
+/** Normalize a legacy page id to the canonical Studio id; unknown ids pass through trimmed. */
+export function normalizeBusinessPageId(pageId: string): string {
+  const trimmed = typeof pageId === 'string' ? pageId.trim() : ''
+  return PAGE_ID_ALIASES[trimmed] ?? trimmed
+}
+
+/** Display label for a canonical or legacy page id. */
+export function businessPageLabel(pageId: string): string | undefined {
+  return PAGE_TABS[normalizeBusinessPageId(pageId)]
+}
 
 export const BUSINESS_PAGE_EVENT = 'no996:open-business-page'
 
@@ -56,8 +78,9 @@ function roleText(role: Stage3Role): string {
 export function roleCategory(role: Stage3Role): RoleCategory {
   if (role.lead) return 'lead'
   if (role.reviewer) return 'review'
+  if (role.presetId === 'openfilm-video-editing') return 'video'
   const name = roleNameText(role)
-  if (/视频|分镜|短视频/.test(name)) return 'video'
+  if (/视频|分镜|短视频|剪辑/.test(name)) return 'video'
   if (/详情|编排|组版/.test(name)) return 'writing'
   if (/摄影|海报|主视觉|设计|视觉|画面|图片生成/.test(name)) return 'visual'
   if (/文本创作/.test(name)) return 'writing'
@@ -74,11 +97,12 @@ export function roleCategory(role: Stage3Role): RoleCategory {
 
 function pushPages(target: RolePageEntry[], ids: readonly string[], seen: Set<string>): void {
   for (const id of ids) {
-    if (seen.has(id)) continue
-    const label = PAGE_TABS[id]
+    const canonical = normalizeBusinessPageId(id)
+    if (seen.has(canonical)) continue
+    const label = PAGE_TABS[canonical]
     if (!label) continue
-    seen.add(id)
-    target.push({ pageId: id, label })
+    seen.add(canonical)
+    target.push({ pageId: canonical, label })
   }
 }
 
@@ -113,9 +137,9 @@ export function relatedPagesForRole(role: Stage3Role): RolePageEntry[] {
     pushPages(pages, ['titles', /社媒|朋友圈/.test(text) ? 'moments' : 'wechat-article'], seen)
   } else if (category === 'plan') {
     if (/数据|反馈|复盘|运营/.test(name)) pushPages(pages, ['moments', 'wechat-article'], seen)
-    if (/渠道|投放|创意|验证/.test(name)) pushPages(pages, ['titles', 'product-position'], seen)
-    if (/产品|定位|策划|研究|卖点/.test(name)) pushPages(pages, ['product-hub', 'product-position'], seen)
-    pushPages(pages, ['product-position', 'product-hub'], seen)
+    if (/渠道|投放|创意|验证/.test(name)) pushPages(pages, ['titles', 'position'], seen)
+    if (/产品|定位|策划|研究|卖点/.test(name)) pushPages(pages, ['product-hub', 'position'], seen)
+    pushPages(pages, ['position', 'product-hub'], seen)
   } else {
     pushPages(pages, ['product-hub'], seen)
   }
@@ -134,7 +158,7 @@ export function shortDuty(role: Stage3Role, max = 42): string {
  * accepted it. The caller must show a truthful message when this is false.
  */
 export function openBusinessPage(pageId: string, context: BusinessPageContext): boolean {
-  const detail: BusinessPageDetail = { pageId, ...context }
+  const detail: BusinessPageDetail = { pageId: normalizeBusinessPageId(pageId), ...context }
   let handled = false
   const target = (globalThis as any).window
   if (target && typeof target.dispatchEvent === 'function' && typeof target.CustomEvent === 'function') {

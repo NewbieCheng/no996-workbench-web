@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { TEAM_LEAD_PRESET, TEAM_PRESETS } from '../shared/team-presets.ts'
+import { TEAM_LEAD_PRESET, TEAM_PRESETS, TEAM_VIDEO_PRESET } from '../shared/team-presets.ts'
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const PRESET_PACKAGE_NAME = 'no996-workbench-team-presets'
@@ -45,6 +45,9 @@ export function buildCordisPatch() {
       '            config:',
       '              interrupt: false',
     )
+    if ('studioSkills' in preset && preset.studioSkills) {
+      lines.push('          - id: "tool-skill"', '            name: "@deepseek-ai/dsh-tool-skill"')
+    }
     if (preset.id === TEAM_LEAD_PRESET) {
       lines.push(
         '          - id: "tool-subagent"',
@@ -54,6 +57,7 @@ export function buildCordisPatch() {
         '              toolName: "subagent"',
         '              allowedAgentPresets:',
         ...members.map(({ id }) => `                - "${id}"`),
+        `                - "${TEAM_VIDEO_PRESET}"`,
       )
     }
   }

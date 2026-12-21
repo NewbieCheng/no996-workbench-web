@@ -8,6 +8,7 @@
  */
 import type {
   StudioContext,
+  StudioActions,
   StudioExecutionAdapter,
   StudioExecutionInput,
   StudioExecutionOutcome,
@@ -15,6 +16,7 @@ import type {
   StudioHandoffMode,
 } from './types.ts'
 import { isStudioRecord, normalizeDraftText, normalizeStudioLine } from './model.ts'
+import { submitStudioAction } from './studio-action.ts'
 
 export const DEFAULT_EXECUTION_TIMEOUT_MS = 45_000
 export const DEFAULT_HANDOFF_TIMEOUT_MS = 10_000
@@ -247,7 +249,7 @@ export function runStudioExecution(
 
     let pending: Promise<StudioExecutionOutcome>
     try {
-      pending = Promise.resolve(adapter.submit(input, { signal: controller.signal, timeoutMs }))
+      pending = Promise.resolve(submitStudioAction(adapter, input, { signal: controller.signal, timeoutMs }))
     } catch (error) {
       finish(errorResult(error))
       return
@@ -287,7 +289,7 @@ function handoffErrorResult(error: unknown): StudioHandoffResult {
  * anything itself; it only reports whether the host accepted the handoff.
  */
 export function runStudioHandoff(
-  callback: ((handoff: StudioHandoff) => void | Promise<void>) | undefined,
+  callback: StudioActions['bringToConversation'],
   handoff: StudioHandoff,
   options?: { readonly timeoutMs?: number },
 ): Promise<StudioHandoffResult> {
@@ -317,7 +319,7 @@ export function runStudioHandoff(
       })
     }, timeoutMs)
 
-    let pending: Promise<void>
+    let pending: Promise<unknown>
     try {
       pending = Promise.resolve(callback(handoff))
     } catch (error) {

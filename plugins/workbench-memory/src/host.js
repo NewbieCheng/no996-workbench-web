@@ -405,15 +405,30 @@ export function apply(ctx, config = {}) {
   function searchTerms(query) {
     const text = String(query ?? '').slice(0, 2000)
     const words = new Set()
-    for (const match of text.matchAll(/[A-Za-z0-9][A-Za-z0-9._-]{1,30}/g)) words.add(match[0].toLowerCase())
-    for (const match of text.matchAll(/[\u3400-\u9fff]{2,}/g)) {
-      const run = match[0]
-      for (let i = 0; i < run.length - 1 && words.size < 16; i++) {
-        const pair = run.slice(i, i + 2)
-        if (!/什么|怎么|如何|哪些|哪个|我们|你们|应该|可以|需要|一下|这个|那个|是否|能否|请问|使用|要求|说明|根据|知识库|有什么|规范吗/.test(pair)) words.add(pair)
+    const clauses = text.split(/[，。？！；：、\n\r,?!;:]+/)
+    for (const clause of clauses) {
+      if (words.size >= 24) break
+      let latinAdded = 0
+      for (const match of clause.matchAll(/[A-Za-z0-9][A-Za-z0-9._-]{1,30}/g)) {
+        if (latinAdded >= 2) break
+        const word = match[0].toLowerCase()
+        if (words.has(word)) continue
+        words.add(word)
+        latinAdded += 1
+      }
+      let chineseAdded = 0
+      for (const match of clause.matchAll(/[\u3400-\u9fff]{2,}/g)) {
+        const run = match[0]
+        for (let i = 0; i < run.length - 1 && chineseAdded < 3 && words.size < 24; i++) {
+          const pair = run.slice(i, i + 2)
+          if (words.has(pair)) continue
+          if (/什么|怎么|如何|哪些|哪个|我们|你们|应该|可以|需要|一下|这个|那个|是否|能否|请问|使用|要求|说明|根据|知识库|有什么|规范吗|不要|猜测|编造/.test(pair)) continue
+          words.add(pair)
+          chineseAdded += 1
+        }
       }
     }
-    return [...words].slice(0, 8)
+    return [...words]
   }
   function knowledgeProvider() {
     try {
@@ -424,16 +439,18 @@ export function apply(ctx, config = {}) {
       wrappedKnowledge = {
         async search(query, options = {}) {
           const limit = Math.min(Math.max(Number(options?.limit) || 5, 1), 10)
-          const seen = new Map()
+          const rawScope = options?.scope
+          const searchOptions = rawScope !== undefined ? { limit, scope: rawScope } : { limit }
+          const ranked = new Map()
           let base = null
           let anyAvailable = false
           const run = typeof service.search === 'function' ? service.search.bind(service) : service.searchAuthorized.bind(service)
           const inputs = [String(query ?? '').slice(0, 200), ...searchTerms(query)]
           for (const term of inputs) {
-            if (!term || seen.size >= limit) continue
+            if (!term) continue
             let result = null
             try {
-              result = await run(term, { limit })
+              result = await run(term, searchOptions)
             } catch {
               result = null
             }
@@ -441,15 +458,33 @@ export function apply(ctx, config = {}) {
             base = base ?? result
             if (result.available) anyAvailable = true
             for (const item of result.items ?? []) {
-              if (item?.id && !seen.has(item.id)) seen.set(item.id, item)
-              if (seen.size >= limit) break
+              if (!item?.id) continue
+              const key = item.rel || item.id
+              const points = Number.isFinite(Number(item.score)) ? Number(item.score) : 1
+              const previous = ranked.get(key)
+              if (previous) {
+                previous.points += points
+                previous.hits += 1
+              } else {
+                ranked.set(key, { item, points, hits: 1 })
+              }
             }
           }
-          return { ...(base ?? { items: [] }), available: anyAvailable || Boolean(base?.available), items: [...seen.values()].slice(0, limit) }
+          const items = [...ranked.values()]
+            .sort((a, b) => b.hits - a.hits || b.points - a.points || String(a.item.rel ?? a.item.id).localeCompare(String(b.item.rel ?? b.item.id)))
+            .slice(0, limit)
+            .map((entry) => entry.item)
+          return { ...(base ?? { items: [] }), available: anyAvailable || Boolean(base?.available), items }
         },
-        resolve: (ref) => (typeof service.resolve === 'function' ? service.resolve(ref) : service.resolveAuthorized(ref)),
+        resolve: (ref, options) => {
+          const runResolve = typeof service.resolve === 'function' ? service.resolve.bind(service) : service.resolveAuthorized.bind(service)
+          return options && typeof options === 'object' && options.scope !== undefined ? runResolve(ref, options) : runResolve(ref)
+        },
         offerCollection: (input) => service.offerCollection(input),
-        getSessionBinding: (sessionId) => (typeof service.getSessionBinding === 'function' ? service.getSessionBinding(sessionId) : { projectId: null, pinned: [] }),
+        getSessionBinding: (sessionId) =>
+          typeof service.getSessionBinding === 'function'
+            ? service.getSessionBinding(sessionId)
+            : { projectId: null, pinned: [] },
       }
       return wrappedKnowledge
     } catch {
@@ -689,12 +724,44 @@ export function apply(ctx, config = {}) {
         binding = null
       }
       const scope = { ...(binding?.scope ?? {}) }
+      let knowledgeScope = null
+      let knowledgeSkipReason = null
       try {
         const kb = knowledgeProvider()
-        const kbBinding = await kb?.getSessionBinding?.(sessionId)
-        if (kbBinding?.projectId && !scope.projectId) scope.projectId = kbBinding.projectId
+        if (kb) {
+          let kbBinding = null
+          try {
+            kbBinding = await kb.getSessionBinding(sessionId)
+          } catch {
+            kbBinding = { projectId: null, pinned: [], available: false, reason: 'BINDING_UNAVAILABLE' }
+          }
+          if (!kbBinding || kbBinding.available === false) {
+            knowledgeSkipReason =
+              typeof kbBinding?.reason === 'string' && kbBinding.reason.trim()
+                ? kbBinding.reason.trim().slice(0, 200)
+                : 'BINDING_UNAVAILABLE'
+          } else {
+            const kbProjectId =
+              typeof kbBinding.projectId === 'string' && kbBinding.projectId.trim() ? kbBinding.projectId.trim() : null
+            const pinned = Array.isArray(kbBinding.pinned)
+              ? [...new Set(kbBinding.pinned.filter((rel) => typeof rel === 'string' && rel.trim()).map((rel) => rel.trim()))]
+              : []
+            const memoryProjectId =
+              typeof scope.projectId === 'string' && scope.projectId.trim() ? scope.projectId.trim() : null
+            if (memoryProjectId && kbProjectId && memoryProjectId !== kbProjectId) {
+              knowledgeSkipReason = 'SCOPE_MISMATCH'
+            } else {
+              if (kbProjectId && !memoryProjectId) scope.projectId = kbProjectId
+              const effectiveProjectId = memoryProjectId ?? kbProjectId
+              const nextKnowledgeScope = {}
+              if (effectiveProjectId) nextKnowledgeScope.projectId = effectiveProjectId
+              if (pinned.length > 0) nextKnowledgeScope.rels = pinned
+              if (Object.keys(nextKnowledgeScope).length > 0) knowledgeScope = nextKnowledgeScope
+            }
+          }
+        }
       } catch {
-        // Knowledge binding is optional; memory still works with its own scope.
+        knowledgeSkipReason = knowledgeSkipReason ?? 'BINDING_UNAVAILABLE'
       }
       const result = await runtime.auto.beginClaim({
         sessionId,
@@ -703,11 +770,18 @@ export function apply(ctx, config = {}) {
         spaceId: env.NO996_SPACE_ID || 'default',
         workspaceDir,
         binding: scope,
+        ...(knowledgeScope ? { knowledgeScope } : {}),
+        ...(knowledgeSkipReason ? { knowledgeSkipReason } : {}),
         text: userText,
         isSubagent: false,
         isReplay: false,
       })
-      return { ...result, binding: scope }
+      return {
+        ...result,
+        binding: scope,
+        ...(knowledgeScope ? { knowledgeScope } : {}),
+        ...(knowledgeSkipReason ? { knowledgeSkipReason } : {}),
+      }
     })
     const record = { sessionId, turn, userMessageId, userText, pending, admitted: false }
     claims.set(sessionId, record)

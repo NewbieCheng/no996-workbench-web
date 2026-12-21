@@ -2091,7 +2091,7 @@ export function buildContentExecutionInput(
 
   const input: StudioExecutionInput = {
     pageId: state.pageId as StudioPageId,
-    presetId: CONTENT_CREATION_PRESET_ID,
+    actionId: `${state.pageId}:${mode}`,
     methodId: state.pageId,
     mode,
     form: toStudioForm(state.form),

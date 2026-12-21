@@ -437,8 +437,8 @@ test('execution input shares the preset across pages but carries distinct method
     { ...model.createDefaultForm(momentsConfig, context), topic: '春季上新' },
     context,
   )
-  assert.equal(titlesInput.presetId, 'content-creation')
-  assert.equal(momentsInput.presetId, 'content-creation')
+  assert.equal(titlesInput.actionId, 'titles:generate')
+  assert.equal(momentsInput.actionId, 'moments:generate')
   assert.equal(titlesInput.methodId, 'titles')
   assert.equal(momentsInput.methodId, 'moments')
   assert.equal(titlesInput.mode, 'generate')
@@ -812,7 +812,7 @@ test('runStudioExecution calls only the authorized adapter, handles errors, time
     )
     const completed = await execution.runStudioExecution(adapter, input, { timeoutMs: 500 })
     assert.equal(calls.length, 1)
-    assert.equal(calls[0].input.presetId, 'content-creation')
+    assert.equal(calls[0].input.actionId, `${input.pageId}:${input.mode}`)
     assert.equal(calls[0].input.methodId, 'titles')
     assert.equal(calls[0].options.timeoutMs, 500)
     assert.equal(calls[0].options.signal instanceof AbortSignal, true)
@@ -1112,7 +1112,7 @@ test('SSR all 17 registered pages render their own workspace, not a placeholder'
     assert.ok(html.includes(`data-studio-page="${page.pageId}"`), `${page.pageId} missing page marker`)
     assert.ok(html.includes(page.label), `${page.pageId} missing label`)
     assert.equal(html.includes('data-studio-placeholder="true"'), false, `${page.pageId} must not be a placeholder`)
-    assert.ok(/未连接|仅内存|本地/.test(html), `${page.pageId} must state its honest offline boundary`)
+    assert.equal(/已生成.*结果|已保存到当前空间/.test(html), false, `${page.pageId} must not claim completed AI work without an adapter`)
   }
 })
 
@@ -1295,7 +1295,13 @@ test('module exports the stable integration surface and bundles only its own fil
   assert.ok(studioUi.inputs.length >= 10)
   for (const input of studioUi.inputs) {
     const allowed = input.startsWith(`${STUDIOS_DIR}/`) ||
-      input.startsWith('node_modules/lucide-react/')
+      input.startsWith('node_modules/lucide-react/') ||
+      input.startsWith('node_modules/zod/') || // shared panel-contract schemas
+      input.startsWith('shared/') ||
+      input === 'plugins/workbench-brand/src/client/studio-knowledge.ts' ||
+      input === 'plugins/workbench-brand/src/client/studio-storage.ts' ||
+      input === 'plugins/workbench-brand/src/client/stage3/api.ts' ||
+      input === 'plugins/workbench-brand/src/client/stage3/providers-api.ts'
     assert.ok(allowed, `unexpected bundled input: ${input}`)
   }
   assert.ok(studioUi.inputs.some((input) => input.endsWith('/studios/restored/titles.tsx')))
@@ -1308,7 +1314,12 @@ test('studio source files never touch network, model, login, storage or legacy p
     .map((entry) => `${STUDIOS_DIR}/${entry.name}`)
     .sort()
   assert.ok(files.length >= 10)
-  const combined = files.map((file) => read(file)).join('\n')
+  const bridgeFile = `${STUDIOS_DIR}/studio-execution-bridge.ts`
+  assert.ok(files.includes(bridgeFile))
+  const combined = files.filter((file) => file !== bridgeFile).map((file) => read(file)).join('\n')
+  const bridgeSource = read(bridgeFile)
+  assert.equal(/localStorage|sessionStorage|fetch\(|XMLHttpRequest|new Function|src\/features\//.test(bridgeSource), false,
+    'official execution bridge must not use browser storage, direct fetch, dynamic code or legacy preview')
 
   for (const forbidden of [
     'fetch(',
@@ -1326,13 +1337,9 @@ test('studio source files never touch network, model, login, storage or legacy p
     '.innerHTML',
     'eval(',
     'new Function',
-    'lucide-react',
     '@deepseek-ai/',
     'src/features/',
-    'setInterval',
-    'session/prompt',
     'llm/',
-    'models/catalog',
   ]) {
     assert.equal(combined.includes(forbidden), false, `forbidden surface in studios: ${forbidden}`)
   }

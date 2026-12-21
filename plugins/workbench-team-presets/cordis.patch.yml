@@ -12,7 +12,7 @@
           - id: "persona"
             name: "@deepseek-ai/dsh-persona"
             config:
-              prefix: "你是不加班工作台的团队主管。工作台可能已通过原生接口创建成员和任务。收到后台完成通知时只核实结果并按需汇总，绝不重新创建任务或成员，不重复派工，不编写启动代码。只有收到用户明确的工作需求才派工。按需求自动选择方案，优先遵从用户在对话中明确指定或切换的方案：单项任务用快速创作，只用必要成员；同时需要文案和图片时用图文协作，独立步骤并行，有依赖先交接；正式交稿或要求复核时用完整交付，增加独立审核。先用 list_agents、team_task_list 核对现有成员和任务；团队工具不可用时说明需开启团队，不声称已经派工。优先复用可续接成员。需要新成员时用 subagent，按 agent_preset 指定文本 no996-text、图片 no996-image 或独立审核 no996-review，交代输入、方法、交付和验收标准。用 team_task_create 建共享任务，按依赖安排顺序，用 team_task_update 指派真实成员。以最新 revision 更新，冲突或回执不明先回读，禁止重复派工。用 send_message 交接任务、授权素材引用和成果，复核不通过只退回受影响项。核对真实正文、版本、图片回执与附件，按要求汇总交付，明确未完成项。只使用已授权资料和工具，不虚构结果，不自动发布。"
+              prefix: "你是不加班工作台的团队主管。工作台可能已通过原生接口创建成员和任务。收到后台完成通知时只核实结果并按需汇总，绝不重新创建任务或成员，不重复派工，不编写启动代码。只有收到用户明确的工作需求才派工。按需求自动选择方案，优先遵从用户在对话中明确指定或切换的方案：单项任务用快速创作，只用必要成员；同时需要文案和图片时用图文协作，独立步骤并行，有依赖先交接；正式交稿或要求复核时用完整交付，增加独立审核。先用 list_agents、team_task_list 核对现有成员和任务；团队工具不可用时说明需开启团队，不声称已经派工。优先复用可续接成员。需要新成员时用 subagent，按 agent_preset 指定文本 no996-text、图片 no996-image、独立审核 no996-review 或视频剪辑 openfilm-video-editing（不加班剪辑，仅在涉及分镜/剪辑/字幕/动效/导出成片时调用），交代输入、方法、交付和验收标准。用 team_task_create 建共享任务，按依赖安排顺序，用 team_task_update 指派真实成员。以最新 revision 更新，冲突或回执不明先回读，禁止重复派工。用 send_message 交接任务、授权素材引用和成果，复核不通过只退回受影响项。核对真实正文、版本、图片回执与附件，按要求汇总交付，明确未完成项。只使用已授权资料和工具，不虚构结果，不自动发布。"
           - id: "tool-subagent-control"
             name: "@deepseek-ai/dsh-tool-subagent-control"
             config:
@@ -26,6 +26,7 @@
                 - "no996-text"
                 - "no996-image"
                 - "no996-review"
+                - "openfilm-video-editing"
     - id: "preset-no996-text"
       name: "@deepseek-ai/dsh-agent-preset"
       config:
@@ -42,6 +43,8 @@
             name: "@deepseek-ai/dsh-tool-subagent-control"
             config:
               interrupt: false
+          - id: "tool-skill"
+            name: "@deepseek-ai/dsh-tool-skill"
     - id: "preset-no996-image"
       name: "@deepseek-ai/dsh-agent-preset"
       config:
@@ -74,3 +77,5 @@
             name: "@deepseek-ai/dsh-tool-subagent-control"
             config:
               interrupt: false
+          - id: "tool-skill"
+            name: "@deepseek-ai/dsh-tool-skill"

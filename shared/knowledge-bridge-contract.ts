@@ -64,7 +64,20 @@ export type KnowledgeBridgeChangeEvent = z.infer<typeof KnowledgeBridgeChangeEve
 
 export type KnowledgeBridgeListener = (event: KnowledgeBridgeChangeEvent) => void | Promise<void>
 
-/** Authorized search scope: a rel prefix string, a list of prefixes, or a structured filter. */
+const KnowledgeScopeRelSchema = z.string().min(1).max(1024)
+const KnowledgeScopeRelListSchema = z.union([
+  KnowledgeScopeRelSchema,
+  z.array(KnowledgeScopeRelSchema).max(50),
+])
+const KnowledgeScopeIdSchema = z.string().trim().min(1).max(200)
+const KnowledgeScopeIdListSchema = z.array(KnowledgeScopeIdSchema).max(50)
+
+/**
+ * Authorized search scope: a rel prefix string, a list of prefixes, or a
+ * structured filter. Structured dimensions are intersected (AND): prefixes,
+ * exact selected rels, project, persona and product constraints must all
+ * match when present. Inside one dimension the listed values are alternatives.
+ */
 export const KnowledgeSearchScopeSchema = z.union([
   z.string().min(1).max(1024),
   z.array(z.string().min(1).max(1024)).max(50),
@@ -74,8 +87,15 @@ export const KnowledgeSearchScopeSchema = z.union([
       prefix: z.union([z.string().min(1).max(1024), z.array(z.string().min(1).max(1024)).max(50)]).optional(),
       relPrefixes: z.array(z.string().min(1).max(1024)).max(50).optional(),
       prefixes: z.array(z.string().min(1).max(1024)).max(50).optional(),
-      projectId: z.string().min(1).max(200).optional(),
-      projectIds: z.array(z.string().min(1).max(200)).max(50).optional(),
+      /** Exact selected library-relative document paths (no directory widening). */
+      rel: KnowledgeScopeRelListSchema.optional(),
+      rels: z.array(KnowledgeScopeRelSchema).max(50).optional(),
+      projectId: KnowledgeScopeIdSchema.optional(),
+      projectIds: KnowledgeScopeIdListSchema.optional(),
+      personaId: KnowledgeScopeIdSchema.optional(),
+      personaIds: KnowledgeScopeIdListSchema.optional(),
+      productId: KnowledgeScopeIdSchema.optional(),
+      productIds: KnowledgeScopeIdListSchema.optional(),
       includeInbox: z.boolean().optional(),
     })
     .strict(),
@@ -89,6 +109,14 @@ export const KnowledgeSearchOptionsSchema = z
   })
   .strict()
 export type KnowledgeSearchOptions = z.infer<typeof KnowledgeSearchOptionsSchema>
+
+export const KnowledgeResolveOptionsSchema = z
+  .object({
+    /** When provided, the resolved document must still satisfy this authorized scope. */
+    scope: KnowledgeSearchScopeSchema.optional(),
+  })
+  .strict()
+export type KnowledgeResolveOptions = z.infer<typeof KnowledgeResolveOptionsSchema>
 
 export const KnowledgeSearchItemSchema = z
   .object({
@@ -243,6 +271,7 @@ export const KNOWLEDGE_BRIDGE_REASON_CODES = [
   'SEARCH_FAILED',
   'RESOLVE_FAILED',
   'OFFER_FAILED',
+  'OUT_OF_SCOPE',
 ] as const
 export type KnowledgeBridgeReasonCode = (typeof KNOWLEDGE_BRIDGE_REASON_CODES)[number]
 
@@ -276,11 +305,21 @@ export type KnowledgeCollectionErrorCode = (typeof KNOWLEDGE_COLLECTION_ERROR_CO
 export interface KnowledgeBridgeService {
   readonly version: number
   searchAuthorized(query: string, options?: KnowledgeSearchOptions): Promise<KnowledgeSearchResult>
-  resolveAuthorized(refOrRel: unknown): Promise<KnowledgeResolveResult>
+  resolveAuthorized(refOrRel: unknown, options?: KnowledgeResolveOptions): Promise<KnowledgeResolveResult>
   offerCollection(input: KnowledgeOfferCollectionInput): Promise<KnowledgeOfferCollectionResult>
   onChange(listener: KnowledgeBridgeListener): () => void
   search(query: string, options?: KnowledgeSearchOptions): Promise<KnowledgeSearchResult>
-  resolve(refOrRel: unknown): Promise<KnowledgeResolveResult>
-  /** Read the current session's knowledge project binding for memory scope isolation. */
-  getSessionBinding(sessionId: string): Promise<{ projectId: string | null; pinned: string[] }>
+  resolve(refOrRel: unknown, options?: KnowledgeResolveOptions): Promise<KnowledgeResolveResult>
+  /**
+   * Read the current session's knowledge project binding for memory scope
+   * isolation. `available:false` (with a stable reason) means the binding
+   * could not be resolved and project-bound recall must fail closed instead of
+   * falling back to the whole library.
+   */
+  getSessionBinding(sessionId: string): Promise<{
+    projectId: string | null
+    pinned: string[]
+    available?: boolean
+    reason?: string
+  }>
 }

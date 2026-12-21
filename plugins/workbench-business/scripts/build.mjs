@@ -13,6 +13,7 @@
  * Usage: node scripts/build.mjs
  */
 import { build } from 'esbuild'
+import { studioSkillBuild } from '../../../scripts/studio-skills.mjs'
 import { readFileSync, rmSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -20,10 +21,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const pkgRoot = resolve(here, '..')
 const outfile = resolve(pkgRoot, 'index.js')
+const studioSkills = studioSkillBuild()
 rmSync(outfile, { force: true })
 
 await build({
   entryPoints: [resolve(pkgRoot, 'src/host.js')],
+  define: { __STUDIO_SKILL_ASSETS__: JSON.stringify(studioSkills) },
   bundle: true,
   format: 'esm',
   platform: 'node',
@@ -41,6 +44,8 @@ for (const marker of [
   'handleTeamRoute',
   'createPanelService',
   'handlePanelRoute',
+  'createStudioService',
+  'studio/snapshot',
   'createDeliverableService',
   'handleDeliverableRoute',
   'createBusinessRouteHandler',
@@ -48,6 +53,8 @@ for (const marker of [
   'readSystemOverview',
   'createStage3Service',
   'handleStage3Route',
+  'createStudioBatchHandler',
+  'studio-batch',
   'createCollaborationService',
   'handleCollaborationRoute',
 ]) {

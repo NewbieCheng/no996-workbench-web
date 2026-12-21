@@ -46,6 +46,8 @@ export interface IslandProps {
   /** Overrides `daylight` when defined (`true` = night, `false` = day). */
   isNight?: boolean
   className?: string
+  /** Gentle orbital showcase rotation; pauses automatically when user drags. */
+  autoRotate?: boolean
   /**
    * Legacy ordered-roster filling for members without a seat index. Default
    * false keeps unbound members out of seats and lists them in overflowIds.
@@ -74,6 +76,7 @@ export function Island({
   daylight,
   isNight,
   className,
+  autoRotate = false,
   sequential = false,
 }: IslandProps) {
   const root = useRef<HTMLDivElement>(null)
@@ -111,6 +114,7 @@ export function Island({
   useLayoutEffect(() => { stage.current?.setDaylight(lighting) }, [controls, lighting])
   useLayoutEffect(() => { stage.current?.setVisibleSeats(visibleIndexes) }, [controls, visibleIndexes])
   useLayoutEffect(() => { stage.current?.select(selected) }, [controls, selected, visibleIndexes])
+  useLayoutEffect(() => { stage.current?.setAutoRotate(autoRotate) }, [controls, autoRotate])
   useLayoutEffect(() => {
     if (transferVisible && !staticMode) stage.current?.send(from, to)
     else stage.current?.cancelTransfer()

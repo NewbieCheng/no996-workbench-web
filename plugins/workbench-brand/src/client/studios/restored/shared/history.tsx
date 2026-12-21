@@ -1,123 +1,241 @@
 /**
- * Unified `创作 | 历史` view switcher and space-isolated History panel shared
- * across all restored studio pages.
- *
- * Storage specification:
- *   - Location: browser `localStorage` (automatic fallback to in-memory Map).
- *   - Key format: `no996:studio:history:v1:${spaceId || 'default'}:${pageId}`
- *   - Isolation: strictly partitioned by `spaceId` and `pageId`.
- *   - Retention: max 30 entries per page (newest first, FIFO eviction).
+ * Unified `创作 | 历史` view switcher and history panel shared by the restored
+ * studio pages. Persistence is injected by StudioPanel through the Host-owned
+ * `studioStorage` adapter; this file only manages screen state and callbacks.
+ * Without an adapter (SSR/preview) entries stay in the current render's memory
+ * and the panel states that durable storage is not connected.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { History, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { RestoredSelect } from './controls.tsx'
+import type { StudioContext, StudioRecordScope, StudioStorage, StudioStorageSnapshot, StudioVersionRecord } from '../../types.ts'
 
-export const STUDIO_HISTORY_KEY_PREFIX = 'no996:studio:history:v1:'
-export const STUDIO_HISTORY_DEFAULT_MAX = 30
+export const STUDIO_HISTORY_DEFAULT_MAX = 500
 
 export type StudioViewMode = 'work' | 'history'
 
-export interface StudioHistoryEntry<T> {
-  readonly id: string
-  readonly pageId: string
-  readonly title: string
-  readonly summary?: string
-  readonly savedAt: number
-  readonly data: T
-}
+export type StudioHistoryEntry<T> = StudioVersionRecord<T>
+export type StudioHistoryStatus = 'loading' | 'ready' | 'unavailable' | 'error'
 
-const memoryFallback = new Map<string, string>()
-
-export function studioHistoryKey(spaceId: string | null | undefined, pageId: string): string {
+export function studioHistoryKey(spaceId: string | null | undefined, pageId: string, projectId: string | null = null): string {
   const safeSpace = (spaceId || 'default').replace(/[^A-Za-z0-9._-]/g, '_')
-  const safePage = (pageId || 'page').replace(/[^A-Za-z0-9._-]/g, '_')
-  return `${STUDIO_HISTORY_KEY_PREFIX}${safeSpace}:${safePage}`
+  const safeProject = (projectId || 'no-project').replace(/[^A-Za-z0-9._-]/g, '_')
+  return `studio:${safeSpace}:${safeProject}:${pageId}`
 }
 
-function readRawHistory<T>(key: string): StudioHistoryEntry<T>[] {
-  let raw: string | null = null
-  try {
-    raw = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null
-  } catch {
-    raw = null
-  }
-  if (raw === null) raw = memoryFallback.get(key) ?? null
-  if (!raw) return []
-  try {
-    const parsed = JSON.parse(raw) as unknown
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter((item): item is StudioHistoryEntry<T> =>
-      Boolean(item && typeof item === 'object' && typeof (item as { id?: unknown }).id === 'string' && typeof (item as { savedAt?: unknown }).savedAt === 'number'),
-    )
-  } catch {
-    return []
-  }
+function mutationId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  return `m-${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
-function writeRawHistory<T>(key: string, entries: readonly StudioHistoryEntry<T>[]): void {
-  const serialized = JSON.stringify(entries)
-  memoryFallback.set(key, serialized)
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(key, serialized)
-    }
-  } catch {
-    // Fallback already holds the snapshot in memory for this session.
-  }
+function messageOf(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback
+}
+
+function contextOf(
+  input: StudioContext | string | null | undefined,
+): Pick<StudioContext, 'studioStorage' | 'projectId' | 'spaceId'> {
+  if (input && typeof input === 'object') return input
+  return { spaceId: typeof input === 'string' ? input : undefined, projectId: null }
+}
+
+export interface StudioHistoryController<T> {
+  readonly key: string
+  readonly entries: StudioHistoryEntry<T>[]
+  readonly draft: StudioStorageSnapshot<T>['draft']
+  readonly runs: StudioStorageSnapshot['runs']
+  readonly revision: number
+  readonly status: StudioHistoryStatus
+  readonly error: string | null
+  readonly conflict: boolean
+  readonly saving: boolean
+  readonly save: (
+    title: string,
+    data: T,
+    summary?: string,
+    source?: StudioHistoryEntry<T>['source'],
+  ) => Promise<StudioHistoryEntry<T> | null>
+  readonly saveDraft: (
+    draftId: string,
+    title: string,
+    data: T,
+    summary?: string,
+    source?: StudioHistoryEntry<T>['source'],
+  ) => Promise<boolean>
+  readonly remove: (id: string) => Promise<boolean>
+  readonly clear: () => Promise<boolean>
+  readonly reload: () => Promise<void>
+}
+
+export interface StudioHistoryOptions {
+  readonly max?: number
+  /** Test/offline injection; production uses context.studioStorage. */
+  readonly storage?: StudioStorage | null
+  readonly projectId?: string | null
 }
 
 export function useStudioHistory<T>(
-  spaceId: string | null | undefined,
+  contextOrSpace: StudioContext | string | null | undefined,
   pageId: string,
-  max = STUDIO_HISTORY_DEFAULT_MAX,
-) {
-  const key = useMemo(() => studioHistoryKey(spaceId, pageId), [spaceId, pageId])
-  const [entries, setEntries] = useState<StudioHistoryEntry<T>[]>(() => readRawHistory<T>(key))
+  options: number | StudioHistoryOptions = {},
+): StudioHistoryController<T> {
+  const context = contextOf(contextOrSpace)
+  const opts: StudioHistoryOptions = typeof options === 'number' ? { max: options } : options
+  const storage = opts.storage ?? context.studioStorage ?? null
+  const projectId = opts.projectId !== undefined ? opts.projectId : (context.projectId ?? null)
+  const key = useMemo(() => studioHistoryKey(context.spaceId, pageId, projectId), [context.spaceId, pageId, projectId])
+  const scope = useMemo<StudioRecordScope>(() => ({ pageId: pageId as StudioRecordScope['pageId'], projectId }), [pageId, projectId])
+  const [entries, setEntries] = useState<StudioHistoryEntry<T>[]>([])
+  const [draft, setDraft] = useState<StudioStorageSnapshot<T>['draft']>(null)
+  const [runs, setRuns] = useState<StudioStorageSnapshot['runs']>([])
+  const [revision, setRevision] = useState(0)
+  const [status, setStatus] = useState<StudioHistoryStatus>(storage ? 'loading' : 'unavailable')
+  const [error, setError] = useState<string | null>(null)
+  const [conflict, setConflict] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const inFlight = useRef(0)
+  const mounted = useRef(true)
+
+  const applySnapshot = useCallback((snapshot: StudioStorageSnapshot) => {
+    if (!mounted.current) return
+    setEntries((snapshot.history ?? []) as StudioHistoryEntry<T>[])
+    setDraft((snapshot.draft ?? null) as StudioStorageSnapshot<T>['draft'])
+    setRuns(snapshot.runs ?? [])
+    setRevision(snapshot.revision ?? 0)
+    setStatus('ready')
+    setError(null)
+    setConflict(false)
+  }, [])
+
+  const reload = useCallback(async (): Promise<void> => {
+    if (!storage) {
+      if (mounted.current) setStatus('unavailable')
+      return
+    }
+    if (mounted.current) {
+      setStatus(current => (current === 'ready' ? current : 'loading'))
+      setError(null)
+    }
+    try {
+      const snapshot = await storage.snapshot<T>(scope)
+      applySnapshot(snapshot)
+    } catch (cause) {
+      if (!mounted.current) return
+      setStatus('error')
+      setError(messageOf(cause, '读取创作记录失败，请稍后重试'))
+    }
+  }, [storage, scope, applySnapshot])
 
   useEffect(() => {
-    setEntries(readRawHistory<T>(key))
-  }, [key])
+    mounted.current = true
+    void reload()
+    return () => { mounted.current = false }
+  }, [reload])
 
-  const save = useCallback(
-    (title: string, data: T, summary?: string) => {
-      const cleanTitle = title.trim() || '未命名草稿'
-      const cleanSummary = summary?.trim() ? summary.trim().slice(0, 140) : undefined
-      setEntries((prev) => {
-        const next: StudioHistoryEntry<T>[] = [
-          {
-            id: `sh-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-            pageId,
-            title: cleanTitle,
-            ...(cleanSummary ? { summary: cleanSummary } : {}),
-            savedAt: Date.now(),
-            data,
-          },
-          ...prev,
-        ].slice(0, Math.max(1, max))
-        writeRawHistory(key, next)
-        return next
-      })
-    },
-    [key, pageId, max],
-  )
+  const runMutation = useCallback(async (
+    operation: () => Promise<StudioStorageSnapshot>,
+    fallback: string,
+  ): Promise<{ ok: true; snapshot: StudioStorageSnapshot } | { ok: false }> => {
+    const token = ++inFlight.current
+    setSaving(true)
+    setError(null)
+    try {
+      const snapshot = await operation()
+      if (token === inFlight.current && mounted.current) {
+        applySnapshot(snapshot)
+        setSaving(false)
+      }
+      return { ok: true, snapshot }
+    } catch (cause) {
+      if (token === inFlight.current && mounted.current) {
+        const text = messageOf(cause, fallback)
+        setError(text)
+        if ((cause as { code?: unknown })?.code === 'REQUEST_CONFLICT') setConflict(true)
+        setSaving(false)
+      }
+      return { ok: false }
+    }
+  }, [applySnapshot])
 
-  const remove = useCallback(
-    (id: string) => {
-      setEntries((prev) => {
-        const next = prev.filter((item) => item.id !== id)
-        writeRawHistory(key, next)
-        return next
-      })
-    },
-    [key],
-  )
+  const save = useCallback(async (
+    title: string,
+    data: T,
+    summary?: string,
+    source?: StudioHistoryEntry<T>['source'],
+  ): Promise<StudioHistoryEntry<T> | null> => {
+    const cleanTitle = title.trim().slice(0, 200) || '未命名草稿'
+    const cleanSummary = summary?.trim() ? summary.trim().slice(0, 500) : undefined
+    if (!storage) {
+      const entry: StudioHistoryEntry<T> = {
+        id: `sh-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        pageId: pageId as StudioRecordScope['pageId'], projectId, title: cleanTitle,
+        ...(cleanSummary ? { summary: cleanSummary } : {}), savedAt: Date.now(), updatedAt: Date.now(),
+        revision: entries.length + 1, data, ...(source ? { source } : {}),
+      }
+      setEntries(previous => [entry, ...previous].slice(0, Math.max(1, opts.max ?? STUDIO_HISTORY_DEFAULT_MAX)))
+      return entry
+    }
+    const result = await runMutation(
+      () => storage.saveVersion<T>({
+        ...scope, mutationId: mutationId(), title: cleanTitle,
+        ...(cleanSummary ? { summary: cleanSummary } : {}), data,
+        ...(source ? { source } : {}),
+      }),
+      '保存版本失败，当前内容仍在页面',
+    )
+    if (!result.ok) return null
+    const savedId = result.snapshot.history[0]?.id
+    return (savedId ? result.snapshot.history.find((item) => item.id === savedId) : result.snapshot.history[0]) as StudioHistoryEntry<T> | undefined ?? null
+  }, [storage, pageId, projectId, scope, opts.max, entries.length, runMutation])
 
-  const clear = useCallback(() => {
-    writeRawHistory(key, [])
-    setEntries([])
-  }, [key])
+  const saveDraft = useCallback(async (
+    draftId: string,
+    title: string,
+    data: T,
+    summary?: string,
+    source?: StudioHistoryEntry<T>['source'],
+  ): Promise<boolean> => {
+    if (!storage) return false
+    const result = await runMutation(
+      () => storage.saveDraft<T>({
+        ...scope, draftId, mutationId: mutationId(), expectedRevision: revision,
+        title: title.trim().slice(0, 200) || '未命名草稿',
+        ...(summary?.trim() ? { summary: summary.trim().slice(0, 500) } : {}),
+        data, ...(source ? { source } : {}),
+      }),
+      '草稿暂存失败，当前内容尚未保存',
+    )
+    return result.ok
+  }, [storage, scope, revision, runMutation])
 
-  return { key, entries, save, remove, clear }
+  const remove = useCallback(async (id: string): Promise<boolean> => {
+    if (!storage) {
+      setEntries(previous => previous.filter((item) => item.id !== id))
+      return true
+    }
+    const result = await runMutation(
+      () => storage.deleteVersion({ ...scope, id, mutationId: mutationId() }),
+      '删除记录失败，原记录仍保留',
+    )
+    return result.ok
+  }, [storage, scope, runMutation])
+
+  const clear = useCallback(async (): Promise<boolean> => {
+    if (!storage) {
+      setEntries([])
+      return true
+    }
+    const result = await runMutation(
+      () => storage.clearHistory({ ...scope, mutationId: mutationId() }),
+      '清空记录失败，原记录仍保留',
+    )
+    return result.ok
+  }, [storage, scope, runMutation])
+
+  return {
+    key, entries, draft, runs, revision, status, error, conflict, saving,
+    save, saveDraft, remove, clear, reload,
+  }
 }
 
 /** Unified `[ 创作 | 历史 ]` segmented toggle matching `公众号工坊`. */
@@ -192,6 +310,14 @@ export function StudioHistoryView<T>({
   onRestore,
   onDelete,
   onClear,
+  status = 'unavailable',
+  error = null,
+  saving = false,
+  conflict = false,
+  onRetry,
+  onContinue,
+  onReference,
+  onAdopt,
 }: {
   readonly pageLabel: string
   readonly entries: readonly StudioHistoryEntry<T>[]
@@ -199,6 +325,14 @@ export function StudioHistoryView<T>({
   readonly onRestore: (entry: StudioHistoryEntry<T>) => void
   readonly onDelete: (id: string) => void
   readonly onClear?: () => void
+  readonly status?: StudioHistoryStatus
+  readonly error?: string | null
+  readonly saving?: boolean
+  readonly conflict?: boolean
+  readonly onRetry?: () => void
+  readonly onContinue?: (entry: StudioHistoryEntry<T>) => void
+  readonly onReference?: (entry: StudioHistoryEntry<T>) => void
+  readonly onAdopt?: (entry: StudioHistoryEntry<T>) => void
 }) {
   const [query, setQuery] = useState('')
   const filtered = useMemo(() => {
@@ -269,8 +403,22 @@ export function StudioHistoryView<T>({
               }}
             />
           </div>
-          <span style={{ fontSize: 12, color: 'var(--dsw-alias-label-tertiary, #81858c)', whiteSpace: 'nowrap' }}>
-            共 {entries.length} 条 · 本空间持久化
+          <span
+            role="status"
+            aria-live="polite"
+            style={{ fontSize: 12, color: 'var(--dsw-alias-label-tertiary, #81858c)', whiteSpace: 'nowrap' }}
+          >
+            {saving
+              ? '正在保存…'
+              : conflict
+                ? '保存冲突：当前草稿未覆盖，请保留或复制本页修改'
+                : status === 'loading'
+                  ? '正在读取…'
+                  : status === 'error'
+                    ? '读取失败'
+                    : status === 'unavailable'
+                      ? '未连接业务存储'
+                      : `共 ${entries.length} 条 · 已连接业务存储`}
           </span>
         </div>
 
@@ -282,7 +430,7 @@ export function StudioHistoryView<T>({
             style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 32, padding: '0 12px' }}
           >
             <Plus size={13} aria-hidden="true" />
-            <span>保存当前</span>
+            <span>{saving ? '正在保存…' : '保存当前'}</span>
           </button>
           {onClear && entries.length > 0 ? (
             <button
@@ -297,6 +445,19 @@ export function StudioHistoryView<T>({
         </div>
       </div>
 
+      {error ? (
+        <div
+          role="alert"
+          style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+            padding: '10px 12px', borderRadius: 10, border: '1px solid var(--dsw-alias-border-l1, rgba(15,23,42,.12))',
+            background: 'var(--dsw-alias-bg-layer-1, #ffffff)', fontSize: 12.5,
+          }}
+        >
+          <span>{error}。当前页面内容仍保留，不会显示为已保存。</span>
+          {onRetry ? <button type="button" className="no996-restored__topbarBtn" onClick={onRetry}>重试读取</button> : null}
+        </div>
+      ) : null}
       {filtered.length === 0 ? (
         <div
           style={{
@@ -315,10 +476,16 @@ export function StudioHistoryView<T>({
         >
           <History size={28} strokeWidth={1.5} aria-hidden="true" />
           <strong style={{ fontSize: 14, color: 'var(--dsw-alias-label-primary, #111827)' }}>
-            {entries.length === 0 ? `暂无${pageLabel}历史记录` : '没有匹配的历史记录'}
+            {status === 'loading'
+              ? '正在读取历史记录'
+              : entries.length === 0 ? `暂无${pageLabel}历史记录` : '没有匹配的历史记录'}
           </strong>
           <span style={{ fontSize: 12.5 }}>
-            {entries.length === 0 ? '点击右上角「保存当前」或在创作页生成结果后，记录会自动保存在当前空间。' : '换个关键词试试。'}
+            {status === 'loading'
+              ? '请稍候，正在从当前空间的业务存储读取。'
+              : status === 'unavailable'
+                ? '当前预览未连接业务存储；正式工作台会通过当前空间保存记录。'
+                : entries.length === 0 ? '点击右上角「保存当前」，保存后可在这里恢复。' : '换个关键词试试。'}
           </span>
         </div>
       ) : (
@@ -351,8 +518,32 @@ export function StudioHistoryView<T>({
                     {entry.summary}
                   </p>
                 ) : null}
+                {entry.source?.sessionId ? (
+                  <span style={{ fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>
+                    来源会话：{entry.source.sessionId}
+                    {typeof entry.source.turn === 'number' ? ` · 第 ${entry.source.turn} 轮` : ''}
+                    {entry.source.execution && <><br />{entry.source.execution.skill} · v{entry.source.execution.version} · {{candidate:'候选版本',filled:'已回填草稿',adopted:'已采用'}[entry.source.execution.adoption]}{entry.source.kind==='manual'?' · 含人工编辑':''}</>}
+                  </span>
+                ) : entry.source?.kind === 'manual' ? (
+                  <span style={{ fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary, #81858c)' }}>本人手写 · 无模型会话</span>
+                ) : null}
               </div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flex: 'none' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flex: 'none', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                {onContinue && entry.source?.sessionId ? (
+                  <button type="button" className="no996-restored__topbarBtn" onClick={() => onContinue(entry)}>
+                    继续对话
+                  </button>
+                ) : null}
+                {onReference ? (
+                  <button type="button" className="no996-restored__topbarBtn" onClick={() => onReference(entry)}>
+                    引用结果
+                  </button>
+                ) : null}
+                {onAdopt ? (
+                  <button type="button" className="no996-restored__topbarBtn" onClick={() => onAdopt(entry)}>
+                    采用为新版
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="no996-restored__topbarBtn"

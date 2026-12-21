@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import { BrandSymbol } from './shell/brand-logo.tsx'
 import type { NavController } from './sidebar/nav-controller.ts'
@@ -72,19 +72,37 @@ export interface WorkbenchHomeProps extends Stage3HomeProps {
 /** All four views follow the actual panel width and reset only on a space change. */
 export function WorkbenchHome({ nav, ...props }: WorkbenchHomeProps) {
   useBrandTitle()
-  const [spaceId, setSpaceId] = useState<string | null>(() => nav?.getSnapshot().spaceId ?? props.spaceId ?? null)
+  const initialSpace = nav?.getSnapshot().spaceId ?? props.spaceId ?? null
+  const [spaceId, setSpaceId] = useState<string | null>(initialSpace)
+  const [resetKey, setResetKey] = useState<string>(initialSpace ?? '')
+  const hydratedRef = useRef(initialSpace !== null)
+  const realSpaceRef = useRef<string | null>(initialSpace)
   useEffect(() => {
     if (!nav) {
       setSpaceId(props.spaceId ?? null)
       return undefined
     }
-    const sync = () => setSpaceId(nav.getSnapshot().spaceId ?? props.spaceId ?? null)
+    const sync = () => {
+      const next = nav.getSnapshot().spaceId ?? props.spaceId ?? null
+      if (!hydratedRef.current) {
+        // Initial null -> actual space hydration is not a user space switch;
+        // keep the current Stage3Home instance and an open dialog intact.
+        if (next !== null) {
+          hydratedRef.current = true
+          realSpaceRef.current = next
+        }
+      } else if (next !== null && next !== realSpaceRef.current) {
+        realSpaceRef.current = next
+        setResetKey(next)
+      }
+      setSpaceId(next)
+    }
     sync()
     return nav.subscribe(sync)
   }, [nav, props.spaceId])
   return (
     <div style={{ container: 'no996-stage / inline-size', height: '100%', minWidth: 0, width: '100%' }}>
-      <Stage3Home key={spaceId ?? ''} {...props} spaceId={spaceId} />
+      <Stage3Home key={resetKey} {...props} spaceId={spaceId} />
     </div>
   )
 }

@@ -1571,6 +1571,77 @@ body[data-ds-dark-theme] .no996-l4-topbar__popover {
   opacity: 0.78;
 }
 
+.no996-l4-bucket__headerRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.no996-l4-bucket__headerRow .no996-l4-bucket__header {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.no996-l4-extCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--no996-sb-primary) 12%, transparent);
+  color: var(--no996-sb-primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.no996-l4-extAddBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--no996-sb-muted);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.no996-l4-extAddBtn:hover {
+  background: var(--no996-sb-hover);
+  color: var(--no996-sb-fg);
+}
+
+.no996-l4-extConfigList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px dashed var(--no996-sb-border);
+}
+
+.no996-l4-row.is-ext-config {
+  opacity: 0.86;
+}
+
+.no996-l4-extTag {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--no996-sb-border);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--no996-sb-muted);
+  flex: 0 0 auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .no996-l4-sidebar,
   .no996-l4-row,
@@ -2127,8 +2198,20 @@ var __iconData21 = {
 __iconData21.node;
 var PenLine = createLucideIcon(__iconData21);
 
-// ../../node_modules/lucide-react/dist/esm/icons/puzzle.mjs
+// ../../node_modules/lucide-react/dist/esm/icons/plus.mjs
 var __iconData22 = {
+  name: "plus",
+  size: 24,
+  node: [
+    ["path", { d: "M5 12h14", key: "1ays0h" }],
+    ["path", { d: "M12 5v14", key: "s699le" }]
+  ]
+};
+__iconData22.node;
+var Plus = createLucideIcon(__iconData22);
+
+// ../../node_modules/lucide-react/dist/esm/icons/puzzle.mjs
+var __iconData23 = {
   name: "puzzle",
   size: 24,
   node: [
@@ -2141,11 +2224,11 @@ var __iconData22 = {
     ]
   ]
 };
-__iconData22.node;
-var Puzzle = createLucideIcon(__iconData22);
+__iconData23.node;
+var Puzzle = createLucideIcon(__iconData23);
 
 // ../../node_modules/lucide-react/dist/esm/icons/rotate-ccw.mjs
-var __iconData23 = {
+var __iconData24 = {
   name: "rotate-ccw",
   size: 24,
   node: [
@@ -2153,11 +2236,11 @@ var __iconData23 = {
     ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
   ]
 };
-__iconData23.node;
-var RotateCcw = createLucideIcon(__iconData23);
+__iconData24.node;
+var RotateCcw = createLucideIcon(__iconData24);
 
 // ../../node_modules/lucide-react/dist/esm/icons/search.mjs
-var __iconData24 = {
+var __iconData25 = {
   name: "search",
   size: 24,
   node: [
@@ -2165,11 +2248,11 @@ var __iconData24 = {
     ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
   ]
 };
-__iconData24.node;
-var Search = createLucideIcon(__iconData24);
+__iconData25.node;
+var Search = createLucideIcon(__iconData25);
 
 // ../../node_modules/lucide-react/dist/esm/icons/settings.mjs
-var __iconData25 = {
+var __iconData26 = {
   name: "settings",
   size: 24,
   node: [
@@ -2183,11 +2266,11 @@ var __iconData25 = {
     ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
   ]
 };
-__iconData25.node;
-var Settings = createLucideIcon(__iconData25);
+__iconData26.node;
+var Settings = createLucideIcon(__iconData26);
 
 // ../../node_modules/lucide-react/dist/esm/icons/shopping-bag.mjs
-var __iconData26 = {
+var __iconData27 = {
   name: "shopping-bag",
   size: 24,
   node: [
@@ -2202,11 +2285,11 @@ var __iconData26 = {
     ]
   ]
 };
-__iconData26.node;
-var ShoppingBag = createLucideIcon(__iconData26);
+__iconData27.node;
+var ShoppingBag = createLucideIcon(__iconData27);
 
 // ../../node_modules/lucide-react/dist/esm/icons/square-user-round.mjs
-var __iconData27 = {
+var __iconData28 = {
   name: "square-user-round",
   size: 24,
   node: [
@@ -2216,11 +2299,11 @@ var __iconData27 = {
   ],
   aliases: ["user-square-2"]
 };
-__iconData27.node;
-var SquareUserRound = createLucideIcon(__iconData27);
+__iconData28.node;
+var SquareUserRound = createLucideIcon(__iconData28);
 
 // ../../node_modules/lucide-react/dist/esm/icons/target.mjs
-var __iconData28 = {
+var __iconData29 = {
   name: "target",
   size: 24,
   node: [
@@ -2229,11 +2312,11 @@ var __iconData28 = {
     ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
   ]
 };
-__iconData28.node;
-var Target = createLucideIcon(__iconData28);
+__iconData29.node;
+var Target = createLucideIcon(__iconData29);
 
 // ../../node_modules/lucide-react/dist/esm/icons/type.mjs
-var __iconData29 = {
+var __iconData30 = {
   name: "type",
   size: 24,
   node: [
@@ -2242,11 +2325,11 @@ var __iconData29 = {
     ["path", { d: "M9 20h6", key: "s66wpe" }]
   ]
 };
-__iconData29.node;
-var Type = createLucideIcon(__iconData29);
+__iconData30.node;
+var Type = createLucideIcon(__iconData30);
 
 // ../../node_modules/lucide-react/dist/esm/icons/user-round.mjs
-var __iconData30 = {
+var __iconData31 = {
   name: "user-round",
   size: 24,
   node: [
@@ -2255,11 +2338,11 @@ var __iconData30 = {
   ],
   aliases: ["user-2"]
 };
-__iconData30.node;
-var UserRound = createLucideIcon(__iconData30);
+__iconData31.node;
+var UserRound = createLucideIcon(__iconData31);
 
 // ../../node_modules/lucide-react/dist/esm/icons/users.mjs
-var __iconData31 = {
+var __iconData32 = {
   name: "users",
   size: 24,
   node: [
@@ -2269,11 +2352,11 @@ var __iconData31 = {
     ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
   ]
 };
-__iconData31.node;
-var Users = createLucideIcon(__iconData31);
+__iconData32.node;
+var Users = createLucideIcon(__iconData32);
 
 // ../../node_modules/lucide-react/dist/esm/icons/video.mjs
-var __iconData32 = {
+var __iconData33 = {
   name: "video",
   size: 24,
   node: [
@@ -2287,11 +2370,11 @@ var __iconData32 = {
     ["rect", { x: "2", y: "6", width: "14", height: "12", rx: "2", key: "158x01" }]
   ]
 };
-__iconData32.node;
-var Video = createLucideIcon(__iconData32);
+__iconData33.node;
+var Video = createLucideIcon(__iconData33);
 
 // ../../node_modules/lucide-react/dist/esm/icons/x.mjs
-var __iconData33 = {
+var __iconData34 = {
   name: "x",
   size: 24,
   node: [
@@ -2299,8 +2382,8 @@ var __iconData33 = {
     ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
   ]
 };
-__iconData33.node;
-var X = createLucideIcon(__iconData33);
+__iconData34.node;
+var X = createLucideIcon(__iconData34);
 
 // ../workbench-brand/src/client/design-kit/PlatformIcons.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
@@ -2369,11 +2452,12 @@ function UnifiedGroupIcon({ id, size = 16 }) {
 // src/client/model.ts
 var SIDEBAR_LAYOUT_VERSION = 1;
 var SIDEBAR_LAYOUT_STORAGE_KEY = "no996.l4.sidebar.layout.v1";
+var SEEN_EXTENSIONS_STORAGE_KEY = "no996.l4.sidebar.seenExtensions.v1";
 var SIDEBAR_BUCKETS = [
   { id: "core", label: "\u6838\u5FC3\u5165\u53E3", collapsible: false, defaultCollapsed: false },
   { id: "content", label: "\u5185\u5BB9\u521B\u4F5C", collapsible: true, defaultCollapsed: false },
   { id: "audio-video", label: "\u97F3\u89C6\u9891", collapsible: true, defaultCollapsed: true },
-  { id: "extensions", label: "\u63D2\u4EF6\u62D3\u5C55", collapsible: true, defaultCollapsed: true }
+  { id: "extensions", label: "\u63D2\u4EF6\u62D3\u5C55", collapsible: true, defaultCollapsed: false }
 ];
 var DEFAULT_CORE_RANK = /* @__PURE__ */ new Map([
   ["\u603B\u63A7\u53F0", 10],
@@ -2406,6 +2490,10 @@ var DEFAULT_AV_RANK = /* @__PURE__ */ new Map([
   ["\u914D\u97F3\u5DE5\u574A", 310],
   ["\u6570\u5B57\u4EBA", 320]
 ]);
+function isDynamicExtensionPanel(entry) {
+  if (entry.id === "plugins" || entry.label === "\u63D2\u4EF6" || entry.label === "\u91C7\u96C6\u4E0E\u7D20\u6750") return false;
+  return defaultBucketForEntry(entry).bucket === "extensions";
+}
 function defaultBucketForEntry(entry) {
   const coreRank = DEFAULT_CORE_RANK.get(entry.label);
   if (coreRank !== void 0) return { bucket: "core", rank: coreRank };
@@ -2413,6 +2501,8 @@ function defaultBucketForEntry(entry) {
   if (contentRank !== void 0) return { bucket: "content", rank: contentRank };
   const avRank = DEFAULT_AV_RANK.get(entry.label);
   if (avRank !== void 0) return { bucket: "audio-video", rank: avRank };
+  if (entry.label === "\u91C7\u96C6\u4E0E\u7D20\u6750") return { bucket: "extensions", rank: 510 };
+  if (entry.id === "plugins" || entry.label === "\u63D2\u4EF6") return { bucket: "extensions", rank: 520 };
   return { bucket: "extensions", rank: 400 + entry.order };
 }
 function createEmptyLayout() {
@@ -2424,7 +2514,7 @@ function createEmptyLayout() {
       "audio-video": [],
       extensions: []
     },
-    collapsedBuckets: ["audio-video", "extensions"],
+    collapsedBuckets: ["audio-video"],
     customized: false
   };
 }
@@ -2520,7 +2610,7 @@ function parseSidebarLayout(raw) {
     }
   }
   const validIds = new Set(SIDEBAR_BUCKETS.map((b) => b.id));
-  const collapsedBuckets = Array.isArray(record.collapsedBuckets) ? record.collapsedBuckets.filter((id) => typeof id === "string" && validIds.has(id)) : ["audio-video", "extensions"];
+  const collapsedBuckets = Array.isArray(record.collapsedBuckets) ? record.collapsedBuckets.filter((id) => typeof id === "string" && validIds.has(id)) : ["audio-video"];
   return {
     version: SIDEBAR_LAYOUT_VERSION,
     bucketItems,
@@ -2545,6 +2635,31 @@ function writeSidebarLayout(state) {
     localStorage.setItem(SIDEBAR_LAYOUT_STORAGE_KEY, JSON.stringify(state));
   } catch {
   }
+}
+function readSeenExtensionIds() {
+  try {
+    if (typeof localStorage === "undefined") return [];
+    const raw = localStorage.getItem(SEEN_EXTENSIONS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item) => typeof item === "string" && item.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+function writeSeenExtensionIds(ids) {
+  try {
+    if (typeof localStorage === "undefined") return;
+    localStorage.setItem(SEEN_EXTENSIONS_STORAGE_KEY, JSON.stringify([...new Set(ids)]));
+  } catch {
+  }
+}
+function markExtensionSeen(currentIds, id) {
+  if (!id || currentIds.includes(id)) return [...currentIds];
+  const next = [...currentIds, id];
+  writeSeenExtensionIds(next);
+  return next;
 }
 
 // src/client/SidebarRoot.tsx
@@ -2603,11 +2718,13 @@ function SidebarRoot({
   animating = false,
   toggleSidebar,
   selectPanel,
+  openPluginsPanel,
   setThemePreference,
   openSplitChat,
   toggleSplitChat,
   createAndOpenSplitChat,
   usePanels,
+  useInstalledBundles,
   usePanelInfo,
   useColorScheme,
   renderSlot,
@@ -2616,9 +2733,12 @@ function SidebarRoot({
 }) {
   const wide = drawer || !collapsed;
   const panels = usePanels((snapshot) => snapshot);
+  const useBundles = useInstalledBundles ?? ((selector) => selector([]));
+  const installedBundles = useBundles((snapshot) => snapshot);
   const activePanelId = usePanelInfo((info) => info.activePanelId);
   const [activeTab, setActiveTab] = (0, import_react4.useState)(() => readActiveTab());
   const [layout, setLayout] = (0, import_react4.useState)(() => readSidebarLayout());
+  const [seenExtIds, setSeenExtIds] = (0, import_react4.useState)(() => readSeenExtensionIds());
   const [draggingId, setDraggingId] = (0, import_react4.useState)(null);
   const [dropIndicator, setDropIndicator] = (0, import_react4.useState)(null);
   const [noticeOpen, setNoticeOpen] = (0, import_react4.useState)(false);
@@ -2722,6 +2842,34 @@ function SidebarRoot({
   }, [activeTab]);
   const grouped = (0, import_react4.useMemo)(() => resolveGroupedPanels(panels, layout), [panels, layout]);
   const collapsedSet = (0, import_react4.useMemo)(() => new Set(layout.collapsedBuckets), [layout.collapsedBuckets]);
+  const dynamicExtPanels = (0, import_react4.useMemo)(
+    () => panels.filter((entry) => !isSidebarPanelHidden(entry) && isDynamicExtensionPanel(entry)),
+    [panels]
+  );
+  const unseenExtSet = (0, import_react4.useMemo)(
+    () => new Set(dynamicExtPanels.filter((entry) => !seenExtIds.includes(entry.id)).map((entry) => entry.id)),
+    [dynamicExtPanels, seenExtIds]
+  );
+  const configOnlyBundles = (0, import_react4.useMemo)(() => {
+    const panelNames = new Set(panels.map((p) => p.label.toLowerCase()));
+    return installedBundles.filter((bundle) => {
+      if (bundle.name === "@newbiecheng/dsh-no996-editor" && panels.some((p) => p.id === "no996-openfilm")) return false;
+      return !panelNames.has(bundle.label.toLowerCase());
+    });
+  }, [installedBundles, panels]);
+  (0, import_react4.useEffect)(() => {
+    if (unseenExtSet.size === 0) return;
+    setLayout((prev) => {
+      if (!prev.collapsedBuckets.includes("extensions")) return prev;
+      return { ...prev, collapsedBuckets: prev.collapsedBuckets.filter((id) => id !== "extensions") };
+    });
+  }, [unseenExtSet]);
+  const handleSelectPanel = (0, import_react4.useCallback)((id) => {
+    if (isDynamicExtensionPanel({ id, order: 0, label: panels.find((p) => p.id === id)?.label ?? id })) {
+      setSeenExtIds((prev) => markExtensionSeen(prev, id));
+    }
+    selectPanel?.(id);
+  }, [panels, selectPanel]);
   const openWorkbench = (0, import_react4.useCallback)(() => {
     setActiveTab("workbench");
     selectPanel?.("no996.workbench");
@@ -2804,8 +2952,9 @@ function SidebarRoot({
     const isDragging = draggingId === entry.id;
     const isBefore = dropIndicator?.bucket === bucket && dropIndicator.targetId === entry.id && dropIndicator.position === "before";
     const isAfter = dropIndicator?.bucket === bucket && dropIndicator.targetId === entry.id && dropIndicator.position === "after";
-    const badge = ROW_BADGES.get(entry.label);
-    const unifiedIcon = renderUnifiedPanelIcon(entry.label, wide ? 16 : 18);
+    const badge = ROW_BADGES.get(entry.label) ?? (unseenExtSet.has(entry.id) ? "new" : void 0);
+    const isDynamic = isDynamicExtensionPanel(entry);
+    const unifiedIcon = isDynamic ? null : renderUnifiedPanelIcon(entry.label, wide ? 16 : 18);
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
       "div",
       {
@@ -2823,10 +2972,10 @@ function SidebarRoot({
             "data-no996-panel-id": entry.id,
             "aria-current": active ? "page" : void 0,
             "aria-label": entry.label,
-            onClick: () => selectPanel?.(entry.id),
+            onClick: () => handleSelectPanel(entry.id),
             onKeyDown: (event) => handleRowKeyDown(event, bucket, entry.id),
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-row__icon", "aria-hidden": "true", children: unifiedIcon ?? renderFactorySlot("sidebar.panel.icon", { id: entry.id, size: wide ? 16 : 18, active }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-row__icon", "aria-hidden": "true", children: unifiedIcon ?? renderFactorySlot("sidebar.panel.icon", { id: entry.id, size: wide ? 16 : 18, active }) ?? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Puzzle, { size: wide ? 16 : 18, strokeWidth: 1.75, "aria-hidden": "true" }) }),
               wide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-row__label", children: entry.label }) : null,
               wide && badge ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `no996-l4-badge no996-l4-badge--${badge}`, children: badge === "new" ? "NEW" : "BETA" }) : null
             ]
@@ -2847,25 +2996,36 @@ function SidebarRoot({
             id: entry.id,
             label: entry.label,
             group: bucketLabels.get(bucket.id) ?? "",
-            badge: ROW_BADGES.get(entry.label)
+            badge: ROW_BADGES.get(entry.label) ?? (unseenExtSet.has(entry.id) ? "new" : void 0)
           });
         }
       }
     }
+    for (const bundle of configOnlyBundles) {
+      if (!normalizedQuery || bundle.label.toLowerCase().includes(normalizedQuery) || bundle.name.toLowerCase().includes(normalizedQuery) || "\u63D2\u4EF6\u62D3\u5C55".includes(normalizedQuery)) {
+        flat.push({
+          id: "plugins",
+          label: `${bundle.label}\uFF08\u914D\u7F6E\uFF09`,
+          group: "\u63D2\u4EF6\u62D3\u5C55"
+        });
+      }
+    }
     return flat;
-  }, [grouped, normalizedQuery]);
+  }, [grouped, normalizedQuery, unseenExtSet, configOnlyBundles]);
   const selectSearchResult = (0, import_react4.useCallback)((id) => {
-    selectPanel?.(id);
+    handleSelectPanel(id);
     setSearchOpen(false);
     setSearchQuery("");
     setSearchIndex(0);
     searchInputRef.current?.blur();
-  }, [selectPanel]);
+  }, [handleSelectPanel]);
   const renderCollapsibleBucket = (bucketId, label) => {
     const items = grouped[bucketId];
-    if (items.length === 0 && !draggingId) return null;
+    const isExt = bucketId === "extensions";
+    if (items.length === 0 && !draggingId && !(isExt && configOnlyBundles.length > 0)) return null;
     const open = !collapsedSet.has(bucketId);
     const isDropTarget = draggingId !== null && dropIndicator?.bucket === bucketId && dropIndicator.targetId === null;
+    const extCount = isExt ? dynamicExtPanels.length + configOnlyBundles.length : 0;
     return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
       "section",
       {
@@ -2875,29 +3035,64 @@ function SidebarRoot({
         onDragOver: (event) => handleBucketDragOver(event, bucketId),
         onDrop: (event) => handleBucketDrop(event, bucketId),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-            "button",
-            {
-              type: "button",
-              className: "no996-l4-bucket__header",
-              "aria-expanded": open,
-              onClick: () => handleToggleBucket(bucketId),
-              children: [
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "no996-l4-bucket__headLeft", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-bucket__icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(UnifiedGroupIcon, { id: bucketId, size: 16 }) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-bucket__title", children: label })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ChevronIcon, { open })
-              ]
-            }
-          ),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-bucket__headerRow", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+              "button",
+              {
+                type: "button",
+                className: "no996-l4-bucket__header",
+                "aria-expanded": open,
+                onClick: () => handleToggleBucket(bucketId),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("span", { className: "no996-l4-bucket__headLeft", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-bucket__icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(UnifiedGroupIcon, { id: bucketId, size: 16 }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-bucket__title", children: label }),
+                    isExt && extCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-extCount", "aria-label": `\u5DF2\u5B89\u88C5 ${extCount} \u4E2A\u63D2\u4EF6`, children: extCount }) : null
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ChevronIcon, { open })
+                ]
+              }
+            ),
+            isExt ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives.Tooltip, { label: "\u7BA1\u7406\u6216\u5B89\u88C5\u63D2\u4EF6", side: "right", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "no996-l4-extAddBtn",
+                "aria-label": "\u7BA1\u7406\u6216\u5B89\u88C5\u63D2\u4EF6",
+                onClick: (event) => {
+                  event.stopPropagation();
+                  if (openPluginsPanel) openPluginsPanel();
+                  else selectPanel?.("plugins");
+                },
+                children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Plus, { size: 13.5, strokeWidth: 1.9, "aria-hidden": "true" })
+              }
+            ) }) : null
+          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
             "div",
             {
               className: `no996-l4-bucket__collapse${open ? " is-open" : ""}`,
               "aria-hidden": !open,
               ...!open ? { inert: "" } : {},
-              children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-bucket__collapseInner", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-bucket__body", children: items.map((entry) => renderRow(entry, bucketId, true)) }) })
+              children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-bucket__collapseInner", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "no996-l4-bucket__body", children: [
+                items.map((entry) => renderRow(entry, bucketId, true)),
+                isExt && configOnlyBundles.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-extConfigList", role: "group", "aria-label": "\u5DF2\u542F\u7528\u7684\u6269\u5C55\u80FD\u529B", children: configOnlyBundles.map((bundle) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "no996-l4-row is-indented is-ext-config",
+                    "data-no996-bundle-name": bundle.name,
+                    onClick: () => openPluginsPanel ? openPluginsPanel() : selectPanel?.("plugins"),
+                    title: `${bundle.name}\uFF08\u70B9\u51FB\u6253\u5F00\u63D2\u4EF6\u7BA1\u7406\uFF09`,
+                    children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-row__icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Puzzle, { size: 14, strokeWidth: 1.75 }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-row__label", children: bundle.label }),
+                      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "no996-l4-extTag", children: "\u914D\u7F6E" })
+                    ]
+                  },
+                  bundle.name
+                )) }) : null
+              ] }) })
             }
           )
         ]
@@ -3030,8 +3225,8 @@ function SidebarRoot({
                   children: grouped.core.map((entry) => renderRow(entry, "core"))
                 }
               ),
-              wide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }) : null,
-              wide ? SIDEBAR_BUCKETS.filter((b) => b.collapsible).map((b) => renderCollapsibleBucket(b.id, b.label)) : null
+              wide ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }) : dynamicExtPanels.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }) : null,
+              wide ? SIDEBAR_BUCKETS.filter((b) => b.collapsible).map((b) => renderCollapsibleBucket(b.id, b.label)) : dynamicExtPanels.map((entry) => renderRow(entry, "extensions"))
             ]
           }
         ),
@@ -3378,7 +3573,7 @@ function SidebarRoot({
 // src/client/index.tsx
 var import_jsx_runtime4 = require("react/jsx-runtime");
 var name = "no996-workbench-sidebar-client";
-var inject = ["slots", "layout", "uiWorkspace", "locale", "shortcuts", "theme"];
+var inject = ["slots", "layout", "uiWorkspace", "locale", "shortcuts", "theme", "remote.pluginManager"];
 var SIDEBAR_SECTION_INJECT = {
   hooks: {
     sectionScroller: (_standard, context) => context?.useSectionScroller
@@ -3430,7 +3625,48 @@ function apply(ctx) {
     };
   }, "no996-workbench-sidebar: stylesheet");
   const panels = (0, import_dsh_client_store.createSnapshotStore)([]);
+  const installedBundles = (0, import_dsh_client_store.createSnapshotStore)([]);
   const colorScheme = (0, import_dsh_client_store.createSnapshotStore)(ctx.theme.getTheme().active.colorScheme);
+  const SYSTEM_BUNDLE_PREFIXES = ["@deepseek-ai/", "no996-workbench-", "@no996/workbench-"];
+  const BUNDLE_LABELS = /* @__PURE__ */ new Map([
+    ["dsh-codex-subscription", "Codex \u8BA2\u9605"],
+    ["@newbiecheng/dsh-no996-editor", "\u89C6\u9891\u521B\u4F5C\u53F0"],
+    ["dsh-opencode-go", "OpenCode Go"]
+  ]);
+  const friendlyBundleLabel = (name2) => {
+    const known = BUNDLE_LABELS.get(name2);
+    if (known) return known;
+    const parts = name2.split("/");
+    return parts[parts.length - 1].replace(/^dsh-/, "");
+  };
+  let syncingBundles = false;
+  const syncInstalledBundles = async () => {
+    if (syncingBundles) return;
+    const pm = ctx.get?.("remote.pluginManager");
+    if (!pm || typeof pm.listBundles !== "function") return;
+    syncingBundles = true;
+    try {
+      const result = await pm.listBundles({});
+      if (!result?.ok || !Array.isArray(result.value)) return;
+      const next = result.value.filter((bundle) => {
+        if (!bundle || typeof bundle.name !== "string") return false;
+        if (bundle.installed !== true || bundle.enabled !== true) return false;
+        return !SYSTEM_BUNDLE_PREFIXES.some((prefix) => bundle.name.startsWith(prefix));
+      }).map((bundle) => ({
+        name: String(bundle.name),
+        label: friendlyBundleLabel(String(bundle.name)),
+        enabled: true
+      }));
+      const prev = installedBundles.getSnapshot();
+      if (prev.length === next.length && prev.every((item, i) => item.name === next[i].name && item.enabled === next[i].enabled)) {
+        return;
+      }
+      installedBundles.set(next);
+    } catch {
+    } finally {
+      syncingBundles = false;
+    }
+  };
   ctx.effect(() => {
     const off = ctx.on("theme/change", (snapshot) => {
       colorScheme.set(snapshot.active.colorScheme);
@@ -3457,6 +3693,15 @@ function apply(ctx) {
   };
   ctx.effect(() => ctx.slots.subscribe("sidebar.panellist", syncPanels), "no996-workbench-sidebar: panels");
   ctx.effect(() => ctx.locale.subscribe(syncPanels), "no996-workbench-sidebar: locale");
+  ctx.effect(() => {
+    void syncInstalledBundles();
+    const timer = typeof window !== "undefined" ? window.setInterval(() => {
+      void syncInstalledBundles();
+    }, 15e3) : null;
+    return () => {
+      if (timer !== null) window.clearInterval(timer);
+    };
+  }, "no996-workbench-sidebar: installed bundles");
   const noopScroller = () => () => {
   };
   const sectionHookContext = {
@@ -3591,8 +3836,10 @@ function apply(ctx) {
     toggleSplitChat,
     createAndOpenSplitChat,
     sectionHookContext,
+    openPluginsPanel: () => ctx.layout.selectPanel("plugins"),
     hooks: {
       panels,
+      installedBundles,
       panelInfo: ctx.layout.panelInfo,
       colorScheme
     }
@@ -3663,6 +3910,7 @@ lucide-react/dist/esm/icons/package.mjs:
 lucide-react/dist/esm/icons/panel-right.mjs:
 lucide-react/dist/esm/icons/panels-top-left.mjs:
 lucide-react/dist/esm/icons/pen-line.mjs:
+lucide-react/dist/esm/icons/plus.mjs:
 lucide-react/dist/esm/icons/puzzle.mjs:
 lucide-react/dist/esm/icons/rotate-ccw.mjs:
 lucide-react/dist/esm/icons/search.mjs:

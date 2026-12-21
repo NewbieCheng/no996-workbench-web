@@ -268,6 +268,7 @@ export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: 
     if (dirty || now - previous >= 1000 / 30 - 1) {
       if (!motion.matches) time += Math.min(0.1, (now - previous) / 1000)
       previous = now
+      if (orbit?.autoRotate && !motion.matches) orbit.update()
       if (dirty || scene) project()
       dirty = false
       scene?.render(camera, time, selected, visibleSeats)
@@ -327,8 +328,13 @@ export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: 
       orbit.maxZoom = 3.2
       orbit.rotateSpeed = 0.58
       orbit.zoomSpeed = 0.75
+      orbit.autoRotateSpeed = 0.65
+      orbit.autoRotate = false
       orbit.update()
       orbit.addEventListener('change', invalidate)
+      orbit.addEventListener('start', () => {
+        if (orbit && orbit.autoRotate) orbit.autoRotate = false
+      })
       root.prepend(canvas)
       canvas.addEventListener('webglcontextlost', fallback)
     }
@@ -349,6 +355,11 @@ export function mountStage(root: HTMLDivElement, image: HTMLDivElement, packet: 
   return {
     reset, zoom,
     isStatic() { return staticNotified },
+    setAutoRotate(enabled: boolean) {
+      if (!orbit) return
+      orbit.autoRotate = Boolean(enabled)
+      invalidate()
+    },
     setVisibleSeats(next: readonly number[] | ReadonlySet<number>) {
       const normalized = new Set<number>()
       for (const value of next) {

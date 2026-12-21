@@ -30,3 +30,14 @@ export type { PanelErrorCode, PanelRouteFailure } from './errors.ts'
 export { PanelFileStore, createPanelFileStore, emptyPanelState, assertPanelStateIntegrity, PanelPersistedStateSchema } from './store.ts'
 export type { PanelPersistedState, PanelRequestRecord } from './store.ts'
 export { buildPanelProposalFromText } from './proposal.ts'
+export {
+  createStudioStore,
+  createStudioService,
+  STUDIO_API_SUFFIX,
+  STUDIO_ROUTE_PATHS,
+  STUDIO_MAX_HISTORY,
+  STUDIO_MAX_RUNS,
+  STUDIO_MAX_REQUESTS,
+  STUDIO_MAX_DATA_BYTES,
+} from './studio.ts'
+export type { StudioStore, StudioService } from './studio.ts'

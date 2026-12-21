@@ -1,12 +1,14 @@
 /**
- * 小红书工坊 — restored main-branch visual workspace (Phase 1).
+ * 小红书工坊 — restored main-branch visual workspace.
  *
- * Local-only: no model, network, storage or publish call. The left brief form,
- * centre editor and right phone preview all update from local state; the
- * primary action hands the current draft to the host conversation when that
- * bridge exists, otherwise it is disabled with「待接入 AI 对话」.
+ * The primary action executes through the host-owned `context.execution`
+ * adapter and only backfills verified completed results. Drafts and history
+ * are stored through the injected `studioStorage` controller; handing a draft
+ * to the official conversation remains an explicit secondary action. 配图 only
+ * offers an honest text-only outline label and never claims images were made.
  */
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -15,9 +17,14 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
-import type { StudioContext, StudioPageProps, StudioReference } from '../types.ts'
+import type {
+  StudioContext,
+  StudioExecutionInput,
+  StudioExecutionOutcome,
+  StudioPageProps,
+  StudioReference,
+} from '../types.ts'
 import {
-  RESTORED_SHARED_NOTE,
   RestoredBody,
   RestoredColumnDivider,
   RestoredHeader,
@@ -28,9 +35,16 @@ import {
   notify,
   useRestoredStyle,
 } from './shared/restored.tsx'
-import { StudioHistoryView, StudioViewSwitch, useStudioHistory, type StudioViewMode } from './shared/history.tsx'
+import {
+  StudioHistoryView,
+  StudioViewSwitch,
+  useStudioHistory,
+  type StudioHistoryEntry,
+  type StudioViewMode,
+} from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
 import xhsCss from './xiaohongshu.css'
+import { studioBinding, submitStudioAction } from '../studio-action.ts'
 
 const XHS_STYLE = `${sharedCss}\n${xhsCss}`
 
@@ -40,6 +54,12 @@ type VoiceTone = 'bestie' | 'professional' | 'humorous'
 type XhsContentMode = 'image_text' | 'article'
 type WorkMode = 'advanced' | 'wizard'
 type HandoffState = 'idle' | 'sending' | 'done' | 'error'
+type XhsTask = 'generate' | 'rewrite' | 'angles' | 'outline'
+
+function xhsBinding(task: XhsTask) {
+  try { return { ready: true, label: studioBinding(`xiaohongshu:${task}`) } }
+  catch (error) { return { ready: false, label: error instanceof Error ? error.message : 'Skill 不可用' } }
+}
 
 interface XhsState {
   workMode: WorkMode
@@ -67,6 +87,10 @@ interface XhsState {
   title: string
   content: string
   tags: string[]
+  angleCandidates: string[]
+  angleFingerprint: string
+  outlineBlocks: string[]
+  outlineFingerprint: string
 }
 
 type GlyphName =
@@ -240,6 +264,10 @@ function createInitialXhsState(context?: StudioContext): XhsState {
     title: '',
     content: '',
     tags: [],
+    angleCandidates: [],
+    angleFingerprint: '',
+    outlineBlocks: [],
+    outlineFingerprint: '',
   }
 }
 
@@ -256,7 +284,7 @@ function buildXhsDraftText(state: XhsState, context?: StudioContext): string {
   const persona = refLabel(context?.personas, state.personaRefId) || state.personaText.trim()
   const materials = state.materialRefIds.map((id) => refLabel(context?.materials, id)).filter(Boolean)
   const lines = [
-    '【小红书工坊 · 本地草稿】',
+    '【小红书工坊 · 草稿】',
     `内容模式：${state.mode === 'article' ? '长文章' : '图文笔记'}`,
     `创作模式：${state.workMode === 'wizard' ? '爆款复刻' : '灵感创作'}`,
     `主题：${state.topic.trim() || '（未填写）'}`,
@@ -280,6 +308,360 @@ function buildXhsDraftText(state: XhsState, context?: StudioContext): string {
     state.tags.length > 0 ? `话题标签：${state.tags.map((tag) => `#${tag}`).join(' ')}` : '',
   ].filter((line): line is string => Boolean(line))
   return lines.join('\n')
+}
+
+/* ------------------------------------------------------------------ */
+/* Draft normalization, result parsing and history persistence          */
+/* ------------------------------------------------------------------ */
+
+function normalizeGeneratedList(raw: unknown, maxItems: number, maxLength: number): string[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim().slice(0, maxLength))
+    .filter(Boolean)
+    .slice(0, maxItems)
+}
+
+function normalizeXhsState(raw: unknown, context?: StudioContext): XhsState {
+  const base = createInitialXhsState(undefined)
+  const value = raw && typeof raw === 'object' ? raw as Partial<XhsState> : {}
+  const text = (candidate: unknown, max: number): string => (typeof candidate === 'string' ? candidate.slice(0, max) : '')
+  const workMode: WorkMode = value.workMode === 'wizard' || value.workMode === 'advanced' ? value.workMode : base.workMode
+  const mode: XhsContentMode = value.mode === 'article' || value.mode === 'image_text' ? value.mode : base.mode
+  const expressionStyle: ExpressionStyle = value.expressionStyle === 'dry_goods'
+    || value.expressionStyle === 'seeding'
+    || value.expressionStyle === 'story'
+    || value.expressionStyle === 'review'
+    ? value.expressionStyle
+    : base.expressionStyle
+  const length: BriefLength = value.length === 'short' || value.length === 'standard' || value.length === 'long'
+    ? value.length
+    : base.length
+  const voiceTone: VoiceTone = value.voiceTone === 'bestie' || value.voiceTone === 'professional' || value.voiceTone === 'humorous'
+    ? value.voiceTone
+    : base.voiceTone
+  const rawImageCount = Number(value.imageCount)
+  const imageCount = Number.isFinite(rawImageCount) ? Math.min(9, Math.max(1, Math.round(rawImageCount))) : base.imageCount
+  const productRefId = pickRefId(context?.products, value.productRefId)
+  const personaRefId = pickRefId(context?.personas, value.personaRefId)
+  const rawMaterialIds = Array.isArray(value.materialRefIds) ? value.materialRefIds : []
+  const materialRefIds = Array.from(new Set(
+    rawMaterialIds.filter((id): id is string => typeof id === 'string' && Boolean(pickRefId(context?.materials, id))),
+  )).slice(0, 50)
+  const rawTags = Array.isArray(value.tags) ? value.tags : []
+  const tags: string[] = []
+  for (const rawTag of rawTags) {
+    if (typeof rawTag !== 'string') continue
+    const tag = rawTag.trim().replace(/^#+/, '').replace(/\s+/g, '').slice(0, XHS_TAG_LENGTH_MAX)
+    if (tag && !tags.includes(tag) && tags.length < XHS_TAG_MAX) tags.push(tag)
+  }
+  return {
+    workMode,
+    mode,
+    topic: text(value.topic, 1000),
+    audience: text(value.audience, 200),
+    goal: text(value.goal, 120),
+    expressionStyle,
+    length,
+    imageCount,
+    voiceTone,
+    creativeRequirements: text(value.creativeRequirements, 3000),
+    referenceText: text(value.referenceText, 12000),
+    summary: text(value.summary, 400),
+    autoTags: typeof value.autoTags === 'boolean' ? value.autoTags : base.autoTags,
+    hardCheck: typeof value.hardCheck === 'boolean' ? value.hardCheck : base.hardCheck,
+    authorized: typeof value.authorized === 'boolean' ? value.authorized : base.authorized,
+    extraParams: text(value.extraParams, 300),
+    productRefId,
+    productText: text(value.productText, 200),
+    personaRefId,
+    personaText: text(value.personaText, 200),
+    materialRefIds,
+    materialText: text(value.materialText, 1000),
+    title: text(value.title, mode === 'article' ? XHS_ARTICLE_TITLE_MAX : XHS_TITLE_MAX),
+    content: text(value.content, 50000),
+    tags,
+    angleCandidates: normalizeGeneratedList(value.angleCandidates, 3, 800),
+    angleFingerprint: text(value.angleFingerprint, 32),
+    outlineBlocks: normalizeGeneratedList(value.outlineBlocks, 5, 1000),
+    outlineFingerprint: text(value.outlineFingerprint, 32),
+  }
+}
+
+function stableFingerprint(value: unknown): string {
+  const text = JSON.stringify(value) ?? ''
+  let hash = 2166136261
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return (hash >>> 0).toString(16)
+}
+
+function xhsAngleFingerprint(data: XhsState): string {
+  return stableFingerprint({
+    topic: data.topic.trim(),
+    title: data.title.trim(),
+    content: data.content.trim(),
+    summary: data.summary.trim(),
+    audience: data.audience.trim(),
+    goal: data.goal.trim(),
+    workMode: data.workMode,
+    contentMode: data.mode,
+    expressionStyle: data.expressionStyle,
+    length: data.length,
+    voiceTone: data.voiceTone,
+    creativeRequirements: data.creativeRequirements.trim(),
+    referenceText: data.referenceText.trim(),
+    extraParams: data.extraParams.trim(),
+    productRefId: data.productRefId,
+    productText: data.productText.trim(),
+    personaRefId: data.personaRefId,
+    personaText: data.personaText.trim(),
+    materialRefIds: data.materialRefIds,
+    materialText: data.materialText.trim(),
+  })
+}
+
+function xhsOutlineFingerprint(data: XhsState): string {
+  return stableFingerprint({
+    topic: data.topic.trim(),
+    title: data.title.trim(),
+    summary: data.summary.trim(),
+    content: data.content.trim(),
+    workMode: data.workMode,
+    contentMode: data.mode,
+    audience: data.audience.trim(),
+    goal: data.goal.trim(),
+    expressionStyle: data.expressionStyle,
+    length: data.length,
+    imageCount: data.imageCount,
+    voiceTone: data.voiceTone,
+    creativeRequirements: data.creativeRequirements.trim(),
+    referenceText: data.referenceText.trim(),
+    productRefId: data.productRefId,
+    productText: data.productText.trim(),
+    personaRefId: data.personaRefId,
+    personaText: data.personaText.trim(),
+    materialRefIds: data.materialRefIds,
+    materialText: data.materialText.trim(),
+  })
+}
+
+function xhsDraftTitle(data: XhsState): string {
+  return data.title.trim() || data.topic.trim() || '小红书笔记草稿'
+}
+
+function xhsDraftSummary(data: XhsState): string {
+  return `${data.mode === 'article' ? '长文章' : '图文笔记'} · ${data.content.trim().length} 字`
+}
+
+function xhsReferenceText(data: XhsState): string {
+  const parts: string[] = []
+  if (data.title.trim()) parts.push(data.title.trim())
+  if (data.content.trim()) parts.push(data.content.trim())
+  if (data.tags.length > 0) parts.push(data.tags.map((tag) => `#${tag}`).join(' '))
+  return parts.join('\n\n').trim()
+}
+
+interface XhsPersistenceOptions {
+  readonly context?: StudioContext
+  readonly actions: StudioPageProps['actions']
+  readonly snapshot: XhsState
+  readonly snapshotJson: string
+  readonly composing: boolean
+  readonly normalize: (raw: unknown) => XhsState
+  readonly applyNormalized: (next: XhsState) => void
+  readonly onWork: () => void
+}
+
+function useXhsPersistence(options: XhsPersistenceOptions) {
+  const { context, actions, snapshot, snapshotJson, composing, normalize, applyNormalized, onWork } = options
+  const history = useStudioHistory<XhsState>(context, 'xiaohongshu')
+  const historyRef = useRef(history)
+  historyRef.current = history
+  const hydratedRef = useRef(false)
+  const lastSavedJsonRef = useRef('')
+  const initialSnapshotJsonRef = useRef(snapshotJson)
+  const savePendingRef = useRef(false)
+  const queuedSnapshotRef = useRef<{ readonly json: string; readonly data: XhsState } | null>(null)
+  const draftId = 'xiaohongshu:current'
+
+  useEffect(() => {
+    if (hydratedRef.current || history.status !== 'ready') return
+    const remote = history.draft?.data
+    if (remote !== undefined && remote !== null && snapshotJson === initialSnapshotJsonRef.current) {
+      const next = normalize(remote)
+      applyNormalized(next)
+      lastSavedJsonRef.current = JSON.stringify(next)
+    } else if (remote !== undefined && remote !== null) {
+      lastSavedJsonRef.current = ''
+    } else {
+      lastSavedJsonRef.current = snapshotJson
+    }
+    hydratedRef.current = true
+  }, [history.status, history.draft, snapshotJson, normalize, applyNormalized])
+
+  const persistSnapshot = useCallback(async (json: string, data: XhsState): Promise<boolean> => {
+    if (savePendingRef.current) {
+      queuedSnapshotRef.current = { json, data }
+      return false
+    }
+    savePendingRef.current = true
+    try {
+      let currentJson = json
+      let currentData = data
+      let allOk = true
+      for (;;) {
+        const controller = historyRef.current
+        if (controller.status !== 'ready' || controller.conflict) {
+          allOk = false
+          break
+        }
+        const ok = await controller.saveDraft(
+          draftId, xhsDraftTitle(currentData), currentData, xhsDraftSummary(currentData), { kind: 'manual' },
+        )
+        if (ok) lastSavedJsonRef.current = currentJson
+        else allOk = false
+        const queued = queuedSnapshotRef.current
+        queuedSnapshotRef.current = null
+        if (!ok || !queued || queued.json === lastSavedJsonRef.current) break
+        currentJson = queued.json
+        currentData = queued.data
+      }
+      return allOk
+    } finally {
+      savePendingRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!context?.studioStorage || history.status !== 'ready' || !hydratedRef.current) return undefined
+    if (history.conflict || composing || snapshotJson === lastSavedJsonRef.current) return undefined
+    const timer = setTimeout(() => {
+      void persistSnapshot(snapshotJson, snapshot)
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [snapshotJson, snapshot, history.status, history.conflict, composing, context?.studioStorage, persistSnapshot])
+
+  const saveCurrentVersion = useCallback(async (): Promise<void> => {
+    const saved = await historyRef.current.save(
+      xhsDraftTitle(snapshot), snapshot, xhsDraftSummary(snapshot), { kind: 'manual' },
+    )
+    notify(actions, saved ? '已保存到当前空间的业务存储。' : '保存失败，当前内容仍保留，请稍后重试。', saved ? 'ok' : 'error')
+  }, [actions, snapshot])
+
+  const restoreEntry = useCallback((entry: StudioHistoryEntry<XhsState>): void => {
+    if (typeof window !== 'undefined' && snapshotJson !== lastSavedJsonRef.current
+      && !window.confirm('当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？')) {
+      return
+    }
+    applyNormalized(normalize(entry.data))
+    onWork()
+    notify(actions, '已恢复为当前页面副本；原历史版本保持不变。', 'info')
+  }, [actions, applyNormalized, normalize, onWork, snapshotJson])
+
+  const adoptEntry = useCallback(async (entry: StudioHistoryEntry<XhsState>): Promise<void> => {
+    const adopted = normalize(entry.data)
+    applyNormalized(adopted)
+    const ok = await historyRef.current.save(
+      xhsDraftTitle(adopted),
+      adopted,
+      `${xhsDraftSummary(adopted)} · 采用历史版本为新版`,
+      { kind: 'restored', ...(entry.source?.sessionId ? { sessionId: entry.source.sessionId } : {}) },
+    )
+    onWork()
+    notify(actions, ok ? '已采用为新的页面版本；旧版本仍保留。' : '采用版本保存失败，当前页面仍保留恢复内容。', ok ? 'ok' : 'error')
+  }, [actions, applyNormalized, normalize, onWork])
+
+  const handleContinue = useCallback((entry: StudioHistoryEntry<XhsState>): void => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.openSession) {
+      notify(actions, '这条记录没有可打开的原会话；可恢复版本继续编辑。', 'warning')
+      return
+    }
+    const opened = actions.openSession(sessionId, '小红书工坊 · 历史原会话')
+    notify(actions, opened ? '已打开该版本的原会话，未新增消息。' : '未能打开原会话，请确认它仍可用。', opened ? 'info' : 'error')
+  }, [actions])
+
+  const handleReference = useCallback(async (entry: StudioHistoryEntry<XhsState>): Promise<void> => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.referenceResult) {
+      notify(actions, '这条记录没有可引用的原会话，无法自动引用。', 'warning')
+      return
+    }
+    const old = normalize(entry.data)
+    const text = xhsReferenceText(old)
+    if (!text) {
+      notify(actions, '这条历史记录没有可引用的笔记内容。', 'warning')
+      return
+    }
+    const result = await actions.referenceResult(sessionId, text)
+    notify(
+      actions,
+      result === 'referenced'
+        ? '已将结果放入原会话的官方输入框，尚未发送。'
+        : result === 'copied'
+          ? '已打开原会话并复制结果，请在官方输入框粘贴后由你发送。'
+          : '未能引用该结果，可恢复版本后手动复制。',
+      result === 'failed' ? 'error' : 'info',
+    )
+  }, [actions, normalize])
+
+  const handleDeleteEntry = useCallback(async (id: string): Promise<void> => {
+    const ok = await historyRef.current.remove(id)
+    notify(actions, ok ? '已删除该历史记录；原会话和附件不受影响。' : '删除失败，原记录仍保留。', ok ? 'info' : 'error')
+  }, [actions])
+
+  const handleClearHistory = useCallback(async (): Promise<void> => {
+    if (typeof window !== 'undefined' && !window.confirm('清空本页的历史版本？当前草稿和原会话不会被删除。')) return
+    const ok = await historyRef.current.clear()
+    notify(actions, ok ? '已清空本页历史版本。' : '清空失败，原记录仍保留。', ok ? 'info' : 'error')
+  }, [actions])
+
+  const persistCompletedVersion = useCallback(async (
+    data: XhsState,
+    source: StudioHistoryEntry<XhsState>['source'],
+    summarySuffix: string,
+  ): Promise<boolean> => {
+    const controller = historyRef.current
+    const title = xhsDraftTitle(data)
+    const summary = `${xhsDraftSummary(data)} · ${summarySuffix}`
+    const draftOk = await controller.saveDraft(draftId, title, data, summary, source)
+    if (draftOk) lastSavedJsonRef.current = JSON.stringify(data)
+    const saved = await controller.save(title, data, summary, source)
+    return saved !== null
+  }, [])
+
+  return {
+    history,
+    saveCurrentVersion,
+    restoreEntry,
+    adoptEntry,
+    handleContinue,
+    handleReference,
+    handleDeleteEntry,
+    handleClearHistory,
+    persistCompletedVersion,
+  }
+}
+
+function pendingOutcomeLabel(status: string | undefined): string {
+  if (status === 'accepted') return '已受理'
+  if (status === 'processing') return '处理中'
+  if (status === 'input-required') return '需要你补充确认'
+  return '等待官方返回'
+}
+
+function xhsAiSource(outcome: StudioExecutionOutcome): NonNullable<StudioHistoryEntry<XhsState>['source']> {
+  return {
+    kind: 'ai',
+    ...(outcome.receiptId ? { runId: outcome.receiptId } : {}),
+    ...(outcome.sessionId ? { sessionId: outcome.sessionId } : {}),
+    ...(outcome.turn !== undefined ? { turn: outcome.turn } : {}),
+    ...(outcome.seq !== undefined ? { seq: outcome.seq } : {}),
+  }
 }
 
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
@@ -378,6 +760,140 @@ function renderRichText(text: string, keyPrefix: string): ReactNode {
   return <>{blocks}</>
 }
 
+interface XhsAnglePanelProps {
+  candidates: string[]
+  stale: boolean
+  onEdit: (index: number, value: string) => void
+  onAdd: () => void
+  onRemove: (index: number) => void
+  onAdopt: (index: number) => void
+}
+
+function XhsAnglePanel({ candidates, stale, onEdit, onAdd, onRemove, onAdopt }: XhsAnglePanelProps) {
+  if (candidates.length === 0) return null
+  return (
+    <section
+      className="ssc-field"
+      aria-label="切入点候选"
+      data-studio-field="angleCandidates"
+      style={{ marginTop: 10, padding: 10, borderRadius: 10, border: '1px solid var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.12))', background: 'var(--dsw-alias-bg-l2, rgba(148, 163, 184, 0.06))' }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <span className="ssc-label" data-studio-count="angles">切入点候选（{candidates.length}/3）</span>
+        {candidates.length < 3 ? (
+          <button type="button" className="ssc-text-btn" onClick={onAdd}>
+            添加候选
+          </button>
+        ) : null}
+      </div>
+      {stale ? (
+        <p className="ssc-action-hint" role="status" data-stale="true">
+          上游内容已变化，当前切入点候选可能已过期，可重新策划。
+        </p>
+      ) : null}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+        {candidates.map((candidate, index) => (
+          <div key={index} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <textarea
+              className="ssc-textarea"
+              data-studio-field={`angle-candidate-${index + 1}`}
+              rows={2}
+              maxLength={800}
+              value={candidate}
+              aria-label={`切入点候选 ${index + 1}`}
+              placeholder={`切入点候选 ${index + 1}`}
+              onChange={(event) => onEdit(index, event.target.value)}
+            />
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+                data-studio-action="adopt-angle"
+                disabled={!candidate.trim()}
+                onClick={() => onAdopt(index)}
+              >
+                采用为笔记主题
+              </button>
+              <button
+                type="button"
+                className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+                aria-label={`删除切入点候选 ${index + 1}`}
+                onClick={() => onRemove(index)}
+              >
+                删除
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="ssc-hint">采用只填入笔记主题（标题为空时一并填入标题），不会清空或改写正文。</p>
+    </section>
+  )
+}
+
+interface XhsOutlinePanelProps {
+  blocks: string[]
+  stale: boolean
+  onEdit: (index: number, value: string) => void
+  onAdd: () => void
+  onRemove: (index: number) => void
+}
+
+function XhsOutlinePanel({ blocks, stale, onEdit, onAdd, onRemove }: XhsOutlinePanelProps) {
+  if (blocks.length === 0) return null
+  return (
+    <section
+      className="ssc-field"
+      aria-label="配图文字大纲"
+      data-studio-field="outlineBlocks"
+      style={{ marginTop: 12, padding: 10, borderRadius: 10, border: '1px solid var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.12))', background: 'var(--dsw-alias-bg-l2, rgba(148, 163, 184, 0.06))' }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <span className="ssc-label">配图文字大纲（仅文字，不生成图片）</span>
+        <span className="ssc-counter" data-studio-count="outline">{blocks.length}/5</span>
+      </div>
+      <p className="ssc-hint">仅文字大纲，不生成图片：这里只保存可编辑的文字大纲，不生成、不上传图片；可直接修改，也可重新生成替换。</p>
+      {stale ? (
+        <p className="ssc-action-hint" role="status" data-stale="true">
+          标题或正文已变化，当前配图文字大纲可能已过期，可重新生成替换。
+        </p>
+      ) : null}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+        {blocks.map((block, index) => (
+          <div key={index} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <textarea
+              className="ssc-textarea"
+              data-studio-field={`outline-block-${index + 1}`}
+              rows={2}
+              maxLength={1000}
+              value={block}
+              aria-label={`配图文字大纲第 ${index + 1} 块`}
+              placeholder={`画面/配图块 ${index + 1}（仅文字大纲）`}
+              onChange={(event) => onEdit(index, event.target.value)}
+            />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+              <span className="ssc-hint">第 {index + 1} 块</span>
+              <button
+                type="button"
+                className="ssc-text-btn"
+                aria-label={`删除配图文字大纲第 ${index + 1} 块`}
+                onClick={() => onRemove(index)}
+              >
+                删除该块
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      {blocks.length < 5 ? (
+        <button type="button" className="ssc-text-btn" onClick={onAdd}>
+          添加文字大纲块
+        </button>
+      ) : null}
+    </section>
+  )
+}
+
 export function RestoredXiaohongshuStudio(props: StudioPageProps) {
   const { context, actions, injectStyle = true } = props
   useRestoredStyle('xiaohongshu', injectStyle === false ? '' : XHS_STYLE)
@@ -389,14 +905,43 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [prepCollapsed, setPrepCollapsed] = useState(false)
   const [handoffState, setHandoffState] = useState<HandoffState>('idle')
+  const [pageView, setPageView] = useState<StudioViewMode>('work')
+  const [composing, setComposing] = useState(false)
+  const [runState, setRunState] = useState<'idle' | 'running' | 'pending' | 'cancelled' | 'error' | 'done'>('idle')
+  const [runMessage, setRunMessage] = useState('')
+  const [activeTask, setActiveTask] = useState<XhsTask | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  const stateRef = useRef(state)
+  stateRef.current = state
   const aliveRef = useRef(true)
 
   useEffect(() => {
     aliveRef.current = true
     return () => {
       aliveRef.current = false
+      abortRef.current?.abort()
     }
   }, [])
+
+  const applyNormalized = useCallback((next: XhsState): void => {
+    setState(next)
+    setTagInput('')
+    setTagError(null)
+  }, [])
+  const normalizeDraft = useCallback((raw: unknown): XhsState => normalizeXhsState(raw, context), [context])
+  const onWork = useCallback(() => setPageView('work'), [])
+  const snapshotJson = useMemo(() => JSON.stringify(state), [state])
+  const store = useXhsPersistence({
+    context,
+    actions,
+    snapshot: state,
+    snapshotJson,
+    composing,
+    normalize: normalizeDraft,
+    applyNormalized,
+    onWork,
+  })
+  const { history } = store
 
   const update = (patch: Partial<XhsState>): void => {
     setState((previous) => ({ ...previous, ...patch }))
@@ -414,6 +959,9 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
 
   const isArticle = state.mode === 'article'
   const canHandoff = Boolean(actions?.bringToConversation)
+  const executionStatus = context?.execution?.status()
+  const executionReady = executionStatus?.state === 'ready'
+  const executionReason = executionStatus?.reason
   const displayTitle = state.title.trim() || state.topic.trim() || (isArticle ? '长文章标题将显示在这里' : '笔记标题将显示在这里')
   const draftText = useMemo(() => buildXhsDraftText(state, context), [state, context])
   const handoffTitle = state.title.trim() || state.topic.trim() || '小红书工坊草稿'
@@ -458,7 +1006,9 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
   }
 
   const handleHandoff = async (): Promise<void> => {
-    if (!actions?.bringToConversation) return
+    if (!actions?.bringToConversation || handoffState === 'sending' || runState === 'running') return
+    setRunState('idle')
+    setRunMessage('')
     setHandoffState('sending')
     const ok = await handoffDraft(actions, {
       pageId: 'xiaohongshu',
@@ -471,34 +1021,405 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
     setHandoffState(ok ? 'done' : 'error')
     notify(
       actions,
-      ok ? '已将本地草稿交给宿主，请在官方对话中确认发送。' : '交接失败：宿主未能接收草稿，请稍后重试。',
+      ok ? '已仅把草稿带到官方 AI 对话（未自动发送，请在对话中确认）。' : '未能带入 AI 对话，当前草稿已保留。',
       ok ? 'info' : 'error',
     )
   }
 
-  const resetDraft = (): void => {
-    setState(createInitialXhsState(context))
-    setTagInput('')
-    setTagError(null)
-    setAdvancedOpen(false)
-    setHandoffState('idle')
-    notify(actions, '已清空本地草稿。', 'info')
+  const buildXhsInput = (task: XhsTask, targetText: string): StudioExecutionInput => {
+    const taskMode = task === 'rewrite' ? 'rewrite' : 'generate'
+    const platform = '小红书'
+    const goal = state.goal.trim()
+    const productDisplay = selectedProduct
+      ? `${selectedProduct.label}${selectedProduct.version ? `（${selectedProduct.version}）` : ''}`
+      : ''
+    const personaDisplay = selectedPersona
+      ? `${selectedPersona.label}${selectedPersona.version ? `（${selectedPersona.version}）` : ''}`
+      : ''
+    const productText = [productDisplay, state.productText.trim()].filter(Boolean).join('；')
+    const personaText = [personaDisplay, state.personaText.trim()].filter(Boolean).join('；')
+    const params: Record<string, string> = {
+      contentMode: state.mode,
+      audience: state.audience.trim(),
+      expressionStyle: state.expressionStyle,
+      length: state.length,
+      voiceTone: state.voiceTone,
+      creativeRequirements: state.creativeRequirements.trim(),
+      referenceText: state.referenceText.trim(),
+      autoTags: String(state.autoTags),
+      hardCheck: String(state.hardCheck),
+      extraParams: state.extraParams.trim(),
+      materialText: state.materialText.trim(),
+      summary: state.summary.trim(),
+      tags: state.tags.join(','),
+    }
+    if (task === 'outline' || task === 'rewrite') params.title = state.title.trim()
+    if (task === 'outline') {
+      params.imageCount = String(state.imageCount)
+      params.content = state.content.trim()
+    }
+    const form = {
+      topic: state.topic.trim() || (task === 'outline' ? state.title.trim() || state.content.trim().slice(0, 200) : ''),
+      productRefId: selectedProduct?.id ?? '',
+      productText,
+      personaRefId: selectedPersona?.id ?? '',
+      personaText,
+      goal,
+      platform,
+      params,
+    }
+    const base: StudioExecutionInput = {
+      pageId: 'xiaohongshu',
+      actionId: `xiaohongshu:${task}`,
+      methodId: 'xiaohongshu',
+      mode: taskMode,
+      form,
+      product: selectedProduct,
+      persona: selectedPersona,
+      ...(selectedMaterials.length > 0 ? { materials: selectedMaterials } : {}),
+      goal,
+      goalLabel: goal,
+      platform,
+      params,
+      projectId: context?.projectId ?? null,
+      spaceId: context?.spaceId ?? null,
+    }
+    if (task === 'rewrite') return { ...base, targetItemId: 'content', targetText }
+    return base
   }
 
-  const statusText =
-    handoffState === 'sending'
-      ? '正在把草稿交给宿主…'
-      : handoffState === 'done'
-        ? '已交给宿主，请在官方对话中确认发送；本页不会自动发送或发布。'
-        : handoffState === 'error'
-          ? '交接失败：宿主未能接收草稿，请稍后重试。'
-          : canHandoff
-            ? '本页仅保存本地草稿；主操作会把当前草稿交给官方对话，由你确认后再生成。'
-            : '当前宿主未提供「带到 AI 对话」入口，主操作显示为待接入 AI 对话。'
+  const runXhsTask = async (taskMode: 'generate' | 'rewrite'): Promise<void> => {
+    const adapter = context?.execution
+    if (!adapter) {
+      notify(actions, '当前宿主未提供 AI 执行入口；可手动编辑，或仅把草稿带到 AI 对话。', 'warning')
+      return
+    }
+    if (runState === 'running' || abortRef.current) return
+    if (taskMode === 'generate' && !state.topic.trim()) {
+      notify(actions, '请先填写主题或灵感。', 'warning')
+      return
+    }
+    if (taskMode === 'rewrite' && !state.content.trim()) {
+      notify(actions, '请先填写正文，或先生成初稿后再改写。', 'warning')
+      return
+    }
+    const fresh = adapter.status()
+    if (fresh.state !== 'ready') {
+      const reason = fresh.reason || '当前空间尚未配置可用模型。'
+      setRunState('error')
+      setRunMessage(`AI 执行未就绪：${reason}`)
+      notify(actions, reason, 'warning')
+      return
+    }
+    const controller = new AbortController()
+    abortRef.current = controller
+    setHandoffState('idle')
+    setActiveTask(taskMode)
+    setRunState('running')
+    setRunMessage(taskMode === 'rewrite'
+      ? '正在调用官方 AI 改写当前正文…'
+      : (state.mode === 'article' ? '正在调用官方 AI 生成长文成稿…' : '正在调用官方 AI 生成笔记成稿…'))
+    const input = buildXhsInput(taskMode, state.content.trim())
+    try {
+      const outcome = await submitStudioAction(adapter, input, {
+        signal: controller.signal,
+        timeoutMs: context?.executionTimeoutMs ?? 120_000,
+      })
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有草稿保留。')
+        notify(actions, '已取消本次执行，输入与现有草稿保留。', 'info')
+        return
+      }
+      const status = outcome.status
+      if (status === 'failed' || status === 'rejected') {
+        const reason = outcome.error || outcome.message || '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${reason}。现有草稿未改变。`)
+        notify(actions, `执行失败：${reason}`, 'error')
+        return
+      }
+      if (status === 'cancelled') {
+        const message = outcome.error || '已取消本次执行，输入与现有草稿保留。'
+        setRunState('cancelled')
+        setRunMessage(message)
+        notify(actions, message, 'info')
+        return
+      }
+      if (status !== 'completed') {
+        const message = outcome.message || outcome.error || '任务尚未完成，等待官方会话返回。'
+        setRunState('pending')
+        setRunMessage(`任务尚未完成（${pendingOutcomeLabel(status)}）：${message} 现有草稿未改变。`)
+        notify(actions, message, 'info')
+        return
+      }
+      const base = stateRef.current
+      const source = xhsAiSource(outcome)
+      if (!aliveRef.current || controller.signal.aborted) return
+      if (JSON.stringify(base) !== snapshotJson) throw Error('生成期间草稿已修改，请在官方会话查看候选')
+      const rows = outcome.items?.map(item => item.text?.trim() ?? '') ?? []
+      if (!rows.length || rows.some(row => !row)) throw Error('缺少经校验的候选内容')
+      if (taskMode === 'rewrite') {
+        if (rows.length !== 1 || !rows[0]) throw Error('缺少有效改写候选')
+        if (!window.confirm(`仅替换笔记正文，保留其他字段。采用此改写？\n\n${rows[0]}`)) {
+          setRunState('idle')
+          setRunMessage('未采用改写，原稿已保留。')
+          return
+        }
+        const next = { ...base, content: rows[0] }
+        applyNormalized(next)
+        const saved = await store.persistCompletedVersion(next, source, '智能改写')
+        const note = '已改写正文；标题、标签等其他内容保持原样。'
+        const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
+        setRunState(saved ? 'done' : 'error')
+        setRunMessage(`${note}${savedNote}`)
+        notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
+        return
+      }
+      const [title, content, summary, ...tags] = rows
+      if (!title || !content || !summary) throw Error('缺少有效笔记候选')
+      if ((base.title || base.content || base.summary || (base.autoTags && base.tags.length)) &&
+          !window.confirm(`采用新笔记并替换当前标题、摘要、正文${base.autoTags ? '及标签' : ''}？\n\n${rows.join('\n\n')}`)) {
+        setRunState('idle')
+        setRunMessage('未采用新笔记，原稿已保留。')
+        return
+      }
+      const next = { ...base, title, content, summary, tags: base.autoTags ? tags : base.tags }
+      const note = '笔记候选已回填，可继续编辑。'
+      applyNormalized(next)
+      const saved = await store.persistCompletedVersion(next, source, '官方 AI 生成')
+      const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
+      setRunState(saved ? 'done' : 'error')
+      setRunMessage(`${note}${savedNote}`)
+      notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有草稿保留。')
+        notify(actions, '已取消本次执行，输入与现有草稿保留。', 'info')
+      } else {
+        const message = error instanceof Error ? error.message : '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${message}。现有草稿未改变。`)
+        notify(actions, `执行失败：${message}`, 'error')
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null
+      setActiveTask(null)
+    }
+  }
 
-  const primaryLabel = handoffState === 'sending' ? '正在交给宿主…' : canHandoff ? '带到 AI 对话' : '待接入 AI 对话'
-  const [pageView, setPageView] = useState<StudioViewMode>('work')
-  const history = useStudioHistory<typeof state>(context?.spaceId, 'xiaohongshu')
+  const runXhsAux = async (task: 'angles' | 'outline'): Promise<void> => {
+    const adapter = context?.execution
+    if (!adapter) {
+      notify(actions, '当前宿主未提供 AI 执行入口；可手动编辑，或仅把草稿带到 AI 对话。', 'warning')
+      return
+    }
+    if (runState === 'running' || abortRef.current) return
+    const atClick = stateRef.current
+    if (task === 'angles' && !atClick.topic.trim()) {
+      notify(actions, '请先填写主题或灵感，再策划切入点。', 'warning')
+      return
+    }
+    if (task === 'outline' && !(atClick.topic.trim() || atClick.title.trim() || atClick.content.trim())) {
+      notify(actions, '请先填写主题、标题或正文，再生成配图文字大纲。', 'warning')
+      return
+    }
+    const fresh = adapter.status()
+    if (fresh.state !== 'ready') {
+      const reason = fresh.reason || '当前空间尚未配置可用模型。'
+      setRunState('error')
+      setRunMessage(`AI 执行未就绪：${reason}`)
+      notify(actions, reason, 'warning')
+      return
+    }
+    const controller = new AbortController()
+    abortRef.current = controller
+    setHandoffState('idle')
+    setActiveTask(task)
+    setRunState('running')
+    setRunMessage(task === 'angles'
+      ? '正在调用官方 AI 策划切入点候选…'
+      : '正在调用官方 AI 生成配图文字大纲（仅文字，不生成图片）…')
+    const input = buildXhsInput(task, '')
+    const savedAngleFingerprint = xhsAngleFingerprint(atClick)
+    const savedOutlineFingerprint = xhsOutlineFingerprint(atClick)
+    try {
+      const outcome = await submitStudioAction(adapter, input, {
+        signal: controller.signal,
+        timeoutMs: context?.executionTimeoutMs ?? 120_000,
+      })
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有草稿保留。')
+        notify(actions, '已取消本次执行，输入与现有草稿保留。', 'info')
+        return
+      }
+      const status = outcome.status
+      if (status === 'failed' || status === 'rejected') {
+        const reason = outcome.error || outcome.message || '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${reason}。现有草稿未改变。`)
+        notify(actions, `执行失败：${reason}`, 'error')
+        return
+      }
+      if (status === 'cancelled') {
+        const message = outcome.error || '已取消本次执行，输入与现有草稿保留。'
+        setRunState('cancelled')
+        setRunMessage(message)
+        notify(actions, message, 'info')
+        return
+      }
+      if (status !== 'completed') {
+        const message = outcome.message || outcome.error || '任务尚未完成，等待官方会话返回。'
+        setRunState('pending')
+        setRunMessage(`任务尚未完成（${pendingOutcomeLabel(status)}）：${message} 现有草稿未改变。`)
+        notify(actions, message, 'info')
+        return
+      }
+      const base = stateRef.current
+      const source = xhsAiSource(outcome)
+      if (!aliveRef.current || controller.signal.aborted) return
+      if (JSON.stringify(base) !== snapshotJson) throw Error('策划期间草稿已修改，请在官方会话查看候选')
+      const rows = outcome.items?.map(item => item.text?.trim() ?? '') ?? []
+      if (!rows.length || rows.some(row => !row)) throw Error('缺少经校验的候选内容')
+      const previous = task === 'angles' ? base.angleCandidates : base.outlineBlocks
+      if (previous.length && !window.confirm(`替换已有${task === 'angles' ? '切入点' : '文字大纲'}？\n\n${rows.join('\n\n')}`)) {
+        setRunState('idle')
+        setRunMessage('已保留原有候选。')
+        return
+      }
+      if (task === 'angles') {
+        const next = { ...base, angleCandidates: rows, angleFingerprint: savedAngleFingerprint }
+        setState(next)
+        const saved = await store.persistCompletedVersion(next, source, '切入点策划')
+        const count = next.angleCandidates.length
+        const note = `已回填 ${count} 个切入点候选；当前笔记尚未修改，请按需编辑或采用。`
+        const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
+        setRunState(saved ? 'done' : 'error')
+        setRunMessage(`${note}${savedNote}`)
+        notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
+        return
+      }
+      const next = { ...base, outlineBlocks: rows, outlineFingerprint: savedOutlineFingerprint }
+      setState(next)
+      const saved = await store.persistCompletedVersion(next, source, '配图文字大纲（仅文字）')
+      const count = next.outlineBlocks.length
+      const note = `已回填 ${count} 个配图文字大纲块（仅文字，未生成图片）。`
+      const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
+      setRunState(saved ? 'done' : 'error')
+      setRunMessage(`${note}${savedNote}`)
+      notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有草稿保留。')
+        notify(actions, '已取消本次执行，输入与现有草稿保留。', 'info')
+      } else {
+        const message = error instanceof Error ? error.message : '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${message}。现有草稿未改变。`)
+        notify(actions, `执行失败：${message}`, 'error')
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null
+      setActiveTask(null)
+    }
+  }
+
+  const editAngleCandidate = (index: number, value: string): void => {
+    update({
+      angleCandidates: state.angleCandidates.map((item, current) => current === index ? value.slice(0, 800) : item),
+    })
+  }
+
+  const addAngleCandidate = (): void => {
+    if (state.angleCandidates.length >= 3) return
+    update({ angleCandidates: [...state.angleCandidates, ''] })
+  }
+
+  const removeAngleCandidate = (index: number): void => {
+    update({ angleCandidates: state.angleCandidates.filter((_, current) => current !== index) })
+  }
+
+  const adoptAngleCandidate = (index: number): void => {
+    const candidate = (state.angleCandidates[index] ?? '').trim()
+    if (!candidate) return
+    const maxTitle = isArticle ? XHS_ARTICLE_TITLE_MAX : XHS_TITLE_MAX
+    const patch: Partial<XhsState> = { topic: candidate.slice(0, 1000) }
+    if (!state.title.trim()) patch.title = candidate.slice(0, maxTitle)
+    update(patch)
+    notify(actions, '已把所选切入点填入笔记主题；正文及其他已填内容保持原样。', 'info')
+  }
+
+  const editOutlineBlock = (index: number, value: string): void => {
+    update({
+      outlineBlocks: state.outlineBlocks.map((item, current) => current === index ? value.slice(0, 1000) : item),
+    })
+  }
+
+  const addOutlineBlock = (): void => {
+    if (state.outlineBlocks.length >= 5) return
+    update({ outlineBlocks: [...state.outlineBlocks, ''] })
+  }
+
+  const removeOutlineBlock = (index: number): void => {
+    update({ outlineBlocks: state.outlineBlocks.filter((_, current) => current !== index) })
+  }
+
+  const resetDraft = (): void => {
+    if (runState === 'running') {
+      notify(actions, '正在执行中，请先取消本次执行再清空草稿。', 'warning')
+      return
+    }
+    applyNormalized(createInitialXhsState(context))
+    setAdvancedOpen(false)
+    setHandoffState('idle')
+    setRunState('idle')
+    setRunMessage('')
+    notify(actions, '已清空当前草稿。', 'info')
+  }
+
+  const handoffMessage =
+    handoffState === 'sending'
+      ? '正在仅把草稿带入 AI 对话…'
+      : handoffState === 'done'
+        ? '已仅把草稿带到官方 AI 对话（未自动发送），请在官方输入框中确认。'
+        : handoffState === 'error'
+          ? '未能带入 AI 对话，当前草稿已保留。'
+          : ''
+  const generate = xhsBinding('generate'), rewrite = xhsBinding('rewrite')
+  const angles = xhsBinding('angles'), outline = xhsBinding('outline')
+  const statusText = activeTask ? `${runMessage} · ${xhsBinding(activeTask).label}` : runMessage || handoffMessage
+  const actionHint = statusText || (!executionReady
+    ? (executionReason || 'AI 执行未就绪；可手动编辑，或仅把草稿带到 AI 对话。')
+    : generate.label)
+  const primaryLabel = activeTask === 'generate' && runState === 'running'
+    ? (isArticle ? '正在生成长文成稿…' : '正在生成笔记成稿…')
+    : executionReady
+      ? (isArticle ? '生成长文成稿' : '生成笔记成稿')
+      : 'AI 执行未就绪'
+  const rewriteLabel = activeTask === 'rewrite' && runState === 'running' ? '正在改写正文…' : '智能改写'
+  const primaryDisabled = !generate.ready || !executionReady || runState === 'running' || !state.topic.trim()
+  const handoffDisabled = !canHandoff || handoffState === 'sending' || runState === 'running'
+  const rewriteDisabled = !rewrite.ready || !executionReady || runState === 'running' || !state.content.trim()
+  const currentAngleFingerprint = xhsAngleFingerprint(state)
+  const currentOutlineFingerprint = xhsOutlineFingerprint(state)
+  const anglesStale = state.angleCandidates.length > 0 && state.angleFingerprint !== currentAngleFingerprint
+  const outlineStale = state.outlineBlocks.length > 0 && state.outlineFingerprint !== currentOutlineFingerprint
+  const anglesRunning = activeTask === 'angles' && runState === 'running'
+  const outlineRunning = activeTask === 'outline' && runState === 'running'
+  const anglesDisabled = !angles.ready || !executionReady || runState === 'running' || !state.topic.trim()
+  const outlineDisabled = !outline.ready || !executionReady || runState === 'running' || !(state.topic.trim() || state.title.trim() || state.content.trim())
+  const persistNote = history.saving
+    ? '正在保存草稿…'
+    : history.conflict
+      ? '草稿冲突，当前修改未保存'
+      : history.status === 'ready'
+        ? '草稿自动保存到当前空间'
+        : history.status === 'loading'
+          ? '正在读取草稿…'
+          : '当前预览未连接业务存储'
 
   return (
     <RestoredRoot pageId="xiaohongshu" className="no996-restored--xhs">
@@ -580,7 +1501,14 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                 <span>展开创作准备</span>
               </RestoredTopbarButton>
             ) : null}
-            <RestoredTopbarButton className="no996-restored__headReset" onClick={resetDraft}>
+            <RestoredTopbarButton onClick={() => void store.saveCurrentVersion()}>
+              <span>保存版本</span>
+            </RestoredTopbarButton>
+            <RestoredTopbarButton
+              className="no996-restored__headReset"
+              disabled={runState === 'running'}
+              onClick={resetDraft}
+            >
               <Glyph name="reset" size={12} />
               <span>清空草稿</span>
             </RestoredTopbarButton>
@@ -593,26 +1521,37 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
           <StudioHistoryView
             pageLabel="小红书工坊"
             entries={history.entries}
-            onSaveCurrent={() => {
-              history.save(state.title || state.topic || '小红书笔记草稿', { ...state }, state.content || undefined)
-              notify(actions, '已保存到本空间历史', 'success')
-            }}
-            onRestore={(entry) => {
-              update(entry.data)
-              setPageView('work')
-              notify(actions, `已恢复「${entry.title}」`, 'success')
-            }}
-            onDelete={history.remove}
-            onClear={history.clear}
+            status={history.status}
+            error={history.error}
+            saving={history.saving}
+            conflict={history.conflict}
+            onSaveCurrent={() => void store.saveCurrentVersion()}
+            onRetry={() => void history.reload()}
+            onRestore={store.restoreEntry}
+            onAdopt={(entry) => void store.adoptEntry(entry)}
+            onContinue={store.handleContinue}
+            onReference={(entry) => void store.handleReference(entry)}
+            onDelete={(id) => void store.handleDeleteEntry(id)}
+            onClear={() => void store.handleClearHistory()}
           />
         ) : (
         <>
+      {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
+        <p role="alert" className="ssc-action-hint" style={{ padding: '10px 20px' }}>
+          草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
+        </p>
+      ) : null}
       {state.workMode === 'wizard' ? (
-        <div className="no996-benchmark" data-studio-benchmark="">
+        <div
+          className="no996-benchmark"
+          data-studio-benchmark=""
+          onCompositionStart={() => setComposing(true)}
+          onCompositionEnd={() => setComposing(false)}
+        >
           <div className="no996-benchmark__head">
             <div>
               <h2>爆款复刻向导</h2>
-              <p>对标爆款 → 拆解大纲 → 生成成稿。第一阶段只恢复向导外观与本地草稿，不接后台任务或模型。</p>
+              <p>对标爆款 → 拆解大纲 → 生成成稿</p>
             </div>
             <button type="button" className="ssc-btn ssc-btn--secondary ssc-btn--compact" onClick={() => update({ workMode: 'advanced' })}>
               回到灵感创作
@@ -624,7 +1563,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
               <div>
                 <strong>对标爆款</strong>
                 <p>粘贴对标笔记标题或链接，提取结构参考。</p>
-                <span className="ssc-badge ssc-badge--common">待接入 AI 对话</span>
+                <span className="ssc-badge ssc-badge--common">随成稿生成</span>
               </div>
             </li>
             <li>
@@ -632,7 +1571,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
               <div>
                 <strong>拆解大纲</strong>
                 <p>整理黄金钩子、分段小标题与配图计划。</p>
-                <span className="ssc-badge ssc-badge--common">待接入 AI 对话</span>
+                <span className="ssc-badge ssc-badge--common">随成稿生成</span>
               </div>
             </li>
             <li>
@@ -640,7 +1579,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
               <div>
                 <strong>生成成稿</strong>
                 <p>按大纲产出标题、正文与话题标签。</p>
-                <span className="ssc-badge ssc-badge--common">待接入 AI 对话</span>
+                <span className="ssc-badge ssc-badge--common">生成后回填</span>
               </div>
             </li>
           </ol>
@@ -653,20 +1592,54 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
               <button type="button" className="ssc-btn ssc-btn--secondary ssc-btn--compact" onClick={() => update({ workMode: 'advanced' })}>
                 返回灵感创作
               </button>
+              {runState === 'running' ? (
+                <button type="button" className="ssc-btn ssc-btn--secondary ssc-btn--compact" onClick={() => abortRef.current?.abort()}>
+                  取消执行
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+                data-studio-action="handoff"
+                disabled={handoffDisabled}
+                title={!canHandoff ? '当前宿主未提供 AI 对话交接入口' : '仅把当前草稿带到官方 AI 对话（不会自动发送）'}
+                onClick={() => void handleHandoff()}
+              >
+                <Glyph name="lock" size={12} />
+                <span>{handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}</span>
+              </button>
               <button
                 type="button"
                 className="ssc-btn ssc-btn--primary ssc-btn--compact"
-                disabled={!canHandoff || handoffState === 'sending'}
-                onClick={() => void handleHandoff()}
+                data-studio-primary=""
+                data-studio-action="generate"
+                disabled={primaryDisabled}
+                title={
+                  !executionReady
+                    ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
+                    : !state.topic.trim()
+                      ? '请先填写主题或灵感'
+                      : generate.label
+                }
+                onClick={() => void runXhsTask('generate')}
               >
-                {canHandoff ? <Glyph name="sparkles" size={12} /> : <Glyph name="lock" size={12} />}
+                {executionReady ? <Glyph name="sparkles" size={12} /> : <Glyph name="lock" size={12} />}
                 <span>{primaryLabel}</span>
               </button>
             </div>
+            {actionHint ? (
+              <p className="ssc-action-hint" role={runState === 'error' || handoffState === 'error' ? 'alert' : 'status'} aria-live="polite">
+                {actionHint}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : (
-        <div className={`social-studio social-studio--restored${prepCollapsed ? ' is-prep-collapsed' : ''}`}>
+        <div
+          className={`social-studio social-studio--restored${prepCollapsed ? ' is-prep-collapsed' : ''}`}
+          onCompositionStart={() => setComposing(true)}
+          onCompositionEnd={() => setComposing(false)}
+        >
             {!prepCollapsed ? (
               <aside className="social-studio__rail social-studio__rail--prep" aria-label="创作准备">
                 <div className="social-studio__rail-head social-studio__rail-head--prep">
@@ -744,11 +1717,32 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                           />
                         </div>
                       </div>
-                      <button type="button" className="ssc-btn ssc-btn--ai" disabled title="待接入 AI 对话">
-                        <Glyph name="wand" size={12} />
-                        <span>AI 现场策划 3 个高赞切入点</span>
-                        <span className="ssc-btn__pending">待接入 AI 对话</span>
+                      <button
+                        type="button"
+                        className="ssc-btn ssc-btn--ai"
+                        data-studio-action="angles"
+                        disabled={anglesDisabled}
+                        title={
+                          !executionReady
+                            ? (executionReason || '当前 AI 执行未就绪')
+                            : !state.topic.trim()
+                              ? '请先填写主题或灵感'
+                              : angles.label
+                        }
+                        onClick={() => void runXhsAux('angles')}
+                      >
+                        <Glyph name={executionReady ? 'wand' : 'lock'} size={12} />
+                        <span>{anglesRunning ? '正在调用官方 AI 策划切入点…' : 'AI 现场策划 3 个高赞切入点'}</span>
+                        {anglesRunning ? <span className="ssc-spinner" aria-hidden="true" /> : null}
                       </button>
+                      <XhsAnglePanel
+                        candidates={state.angleCandidates}
+                        stale={anglesStale}
+                        onEdit={editAngleCandidate}
+                        onAdd={addAngleCandidate}
+                        onRemove={removeAngleCandidate}
+                        onAdopt={adoptAngleCandidate}
+                      />
                     </section>
 
                     <section className="ssc-section ssc-section-divider" aria-label="引用资料">
@@ -1140,40 +2134,103 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                     </section>
 
                     <div className="ssc-actions" data-studio-actions="">
+                      {runState === 'running' ? (
+                        <button
+                          type="button"
+                          className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+                          onClick={() => abortRef.current?.abort()}
+                        >
+                          <Glyph name="close" size={12} />
+                          <span>取消执行</span>
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         className="ssc-btn ssc-btn--primary"
                         data-studio-primary=""
-                        data-studio-action="handoff"
-                        disabled={!canHandoff || handoffState === 'sending'}
-                        title={canHandoff ? undefined : '当前宿主未提供「带到 AI 对话」入口'}
-                        onClick={() => void handleHandoff()}
+                        data-studio-action="generate"
+                        disabled={primaryDisabled}
+                        title={
+                          !executionReady
+                            ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
+                            : !state.topic.trim()
+                              ? '请先填写主题或灵感'
+                              : generate.label
+                        }
+                        onClick={() => void runXhsTask('generate')}
                       >
-                        {handoffState === 'sending' ? (
+                        {activeTask === 'generate' && runState === 'running' ? (
                           <>
                             <span className="ssc-spinner" aria-hidden="true" />
-                            <span>正在交给宿主…</span>
+                            <span>{primaryLabel}</span>
                           </>
                         ) : (
                           <>
-                            {canHandoff ? <Glyph name="sparkles" size={13} /> : <Glyph name="lock" size={13} />}
+                            {executionReady ? <Glyph name="sparkles" size={13} /> : <Glyph name="lock" size={13} />}
                             <span>{primaryLabel}</span>
                           </>
                         )}
                       </button>
+                      <button
+                        type="button"
+                        className="ssc-btn ssc-btn--secondary"
+                        data-studio-action="handoff"
+                        disabled={handoffDisabled}
+                        title={
+                          !canHandoff
+                            ? '当前宿主未提供 AI 对话交接入口'
+                            : '仅把当前草稿带到官方 AI 对话（不会自动发送）'
+                        }
+                        onClick={() => void handleHandoff()}
+                      >
+                        <Glyph name="lock" size={12} />
+                        <span>{handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}</span>
+                      </button>
                       <div className="ssc-actions-row">
-                        <button type="button" className="ssc-btn ssc-btn--secondary" disabled title="待接入 AI 对话">
-                          <Glyph name={isArticle ? 'sparkles' : 'image'} size={12} />
-                          <span>{isArticle ? '智能改写' : '仅生成配图'} · 待接入 AI 对话</span>
+                        <button
+                          type="button"
+                          className="ssc-btn ssc-btn--secondary"
+                          data-studio-action="rewrite"
+                          disabled={rewriteDisabled}
+                          title={
+                            !executionReady
+                              ? (executionReason || '当前 AI 执行未就绪')
+                              : !state.content.trim()
+                                ? '请先填写正文或先生成初稿'
+                                : rewrite.label
+                          }
+                          onClick={() => void runXhsTask('rewrite')}
+                        >
+                          <Glyph name="sparkles" size={12} />
+                          <span>{rewriteLabel}</span>
                         </button>
                         <button type="button" className="ssc-btn ssc-btn--secondary" disabled title="发布能力待接入，本页不会登录或发布">
                           <Glyph name="send" size={12} />
                           <span>{isArticle ? '同步长文到小红书' : '同步草稿到小红书'} · 待接入</span>
                         </button>
                       </div>
-                      <p className="ssc-action-hint" role="status" aria-live="polite">
-                        {statusText}
-                      </p>
+                      <button
+                        type="button"
+                        className="ssc-btn ssc-btn--secondary"
+                        data-studio-action="outline"
+                        disabled={outlineDisabled}
+                        title={
+                          !executionReady
+                            ? (executionReason || '当前 AI 执行未就绪')
+                            : !(state.topic.trim() || state.title.trim() || state.content.trim())
+                              ? '请先填写主题、标题或正文'
+                                : outline.label
+                        }
+                        onClick={() => void runXhsAux('outline')}
+                      >
+                        <Glyph name="image" size={12} />
+                        <span>{outlineRunning ? '正在生成配图文字大纲（仅文字）…' : '配图文字大纲（仅文字，不生成图片）'}</span>
+                      </button>
+                      {actionHint ? (
+                        <p className="ssc-action-hint" role={runState === 'error' || handoffState === 'error' ? 'alert' : 'status'} aria-live="polite">
+                          {actionHint}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -1260,7 +2317,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                           />
                         </div>
                         <div className="no996-editor-foot">
-                          <span>本地草稿 · 未保存到正式数据</span>
+                          <span>{persistNote} · 未发布</span>
                           <span>{state.content.length} 字</span>
                         </div>
 
@@ -1325,6 +2382,13 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                             )}
                           </section>
                         ) : null}
+                        <XhsOutlinePanel
+                          blocks={state.outlineBlocks}
+                          stale={outlineStale}
+                          onEdit={editOutlineBlock}
+                          onAdd={addOutlineBlock}
+                          onRemove={removeOutlineBlock}
+                        />
                       </div>
                     </div>
                   </div>
@@ -1362,7 +2426,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                           </div>
                         ) : (
                           <p className="no996-preview-empty">
-                            正文会显示在这里。当前为本地草稿预览，不会调用模型生成内容。
+                            正文会显示在这里。
                           </p>
                         )}
                         {state.tags.length > 0 ? (
@@ -1385,7 +2449,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                           <span className="no996-xhs-author__avatar" aria-hidden="true" />
                           <div className="no996-xhs-author__text">
                             <strong>{selectedPersona?.label ?? '未绑定人设'}</strong>
-                            <small>作者 · 本地草稿预览</small>
+                            <small>作者 · 预览</small>
                           </div>
                         </div>
                       </div>
@@ -1397,7 +2461,6 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
           </div>
       )}
 
-        <p className="no996-restored__footnote">{RESTORED_SHARED_NOTE}</p>
         </>
         )}
       </RestoredBody>

@@ -815,3 +815,71 @@ test('corrupt state files fail closed through existing store contracts without o
     await team.close()
   }
 })
+
+test('owner HTTP studio drafts persist across restart with CAS and space isolation', async (t) => {
+  const root = await makeTempRoot('no996-studio-http-')
+  const otherRoot = await makeTempRoot('no996-studio-http-other-')
+  t.after(() => rm(root, { recursive: true, force: true }))
+  t.after(() => rm(otherRoot, { recursive: true, force: true }))
+  const scope = { pageId: 'titles', projectId: null }
+  let restarted
+  let other
+  try {
+    const harness = await createHarness({ root })
+    try {
+      const empty = await harness.request('/local/v1/panels/studio/snapshot', { method: 'POST', body: scope })
+      assert.equal(empty.status, 200)
+      assert.equal(empty.body.available, true)
+      assert.equal(empty.body.revision, 0)
+      assert.equal(empty.body.draft, null)
+      const saved = await harness.request('/local/v1/panels/studio/draft/save', {
+        method: 'POST',
+        body: {
+          ...scope, draftId: 'titles:current', mutationId: 'm1', expectedRevision: 0,
+          title: '通勤杯标题', data: { topic: '保温杯', count: '5', items: [{ id: '1', text: '标题一' }] },
+        },
+      })
+      assert.equal(saved.status, 200)
+      assert.equal(saved.body.revision, 1)
+      assert.equal(saved.body.draft.title, '通勤杯标题')
+      const replay = await harness.request('/local/v1/panels/studio/draft/save', {
+        method: 'POST',
+        body: {
+          ...scope, draftId: 'titles:current', mutationId: 'm1', expectedRevision: 0,
+          title: '通勤杯标题', data: { topic: '保温杯', count: '5', items: [{ id: '1', text: '标题一' }] },
+        },
+      })
+      assert.equal(replay.status, 200)
+      assert.equal(replay.body.revision, 1)
+      const conflict = await harness.request('/local/v1/panels/studio/draft/save', {
+        method: 'POST',
+        body: { ...scope, draftId: 'titles:current', mutationId: 'm2', expectedRevision: 0, title: '覆盖', data: {} },
+      })
+      assert.equal(conflict.status, 409)
+      assertErrorBody(conflict.body, 'REQUEST_CONFLICT')
+      const anonymous = await harness.request('/local/v1/panels/studio/snapshot', {
+        method: 'POST', body: scope, auth: 'none',
+      })
+      assert.equal(anonymous.status, 401)
+      const guest = await harness.request('/local/v1/panels/studio/snapshot', {
+        method: 'POST', body: scope, auth: 'guest',
+      })
+      assert.ok(guest.status === 401 || guest.status === 403)
+    } finally {
+      await harness.close()
+    }
+    restarted = await createHarness({ root })
+    const loaded = await restarted.request('/local/v1/panels/studio/snapshot', { method: 'POST', body: scope })
+    assert.equal(loaded.status, 200)
+    assert.equal(loaded.body.revision, 1)
+    assert.equal(loaded.body.draft.data.topic, '保温杯')
+    other = await createHarness({ root: otherRoot })
+    const isolated = await other.request('/local/v1/panels/studio/snapshot', { method: 'POST', body: scope })
+    assert.equal(isolated.status, 200)
+    assert.equal(isolated.body.revision, 0)
+    assert.equal(isolated.body.draft, null)
+  } finally {
+    if (restarted) await restarted.close()
+    if (other) await other.close()
+  }
+})

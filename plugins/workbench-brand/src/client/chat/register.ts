@@ -12,7 +12,6 @@
  *   created session — or displays the real error with Retry if creation fails.
  */
 import chatDockCss from './chat-dock.css'
-import { TEAM_LEAD_PRESET } from '../../../../../shared/team-presets.ts'
 import type { ChatDockPendingState } from './contract.ts'
 import { ChatConversationHost } from './ConversationHost.tsx'
 import { NativeChatDockController, type NativeChatDockHandle, type NativeChatOpenOptions } from './controller.ts'
@@ -25,43 +24,13 @@ const SUBAGENT_CHAT_PREFIX = 'dsh-resource://subagentchat/session/'
 const SPLIT_CHAT_EVENT = 'no996:split-chat'
 
 function resolveBestSessionId(ctx: any): string | undefined {
-  const activePanelId = ctx?.layout?.panelInfo?.getSnapshot?.()?.activePanelId ?? null
   const byId = ctx?.sessions?.list?.getSnapshot?.()?.byId ?? {}
   const entries = Object.values(byId) as Array<{ id?: string; retainedBy?: Record<string, number> }>
-  const exists = (id: string | null | undefined): string | undefined =>
-    typeof id === 'string' && id.length > 0 && id in byId ? id : undefined
-
-  // 1. Studio page-bound session
-  if (typeof activePanelId === 'string' && activePanelId.length > 0) {
-    try {
-      const direct = exists(localStorage.getItem(`no996:studio:session:${activePanelId}`))
-      if (direct) return direct
-      for (let i = 0; i < localStorage.length; i += 1) {
-        const key = localStorage.key(i)
-        if (key && key.startsWith('no996:studio:session:') && key.endsWith(`:${activePanelId}`)) {
-          const found = exists(localStorage.getItem(key))
-          if (found) return found
-        }
-      }
-    } catch { /* ignore */ }
-  }
-
-  // 2. Currently retained main view session
+  // Ordinary UI only reuses the currently retained main-view session or a
+  // current-space session. Studio runs are opened by their exact new sessionId
+  // from the execution bridge, never guessed from this global fallback.
   const main = entries.find((e) => typeof e?.id === 'string' && e.id.length > 0 && (e.retainedBy?.mainView ?? 0) > 0)
   if (main?.id) return main.id
-
-  // 3. Pinned Stage3 team root session
-  try {
-    for (let i = 0; i < localStorage.length; i += 1) {
-      const key = localStorage.key(i)
-      if (key && key.startsWith('no996:team:root:')) {
-        const found = exists(localStorage.getItem(key))
-        if (found) return found
-      }
-    }
-  } catch { /* ignore */ }
-
-  // 4. First available session
   return entries.find((e) => typeof e?.id === 'string' && e.id.length > 0)?.id
 }
 
@@ -78,7 +47,9 @@ async function createOfficialSession(): Promise<{ sessionId?: string; error?: st
         type: 'client-request',
         rpcId,
         method: 'session/create',
-        payload: { args: { request: { agentPreset: TEAM_LEAD_PRESET } } },
+        // Ordinary conversations use the official default preset. Team lead
+        // sessions are created only by the explicit Stage 3 team flow.
+        payload: { args: { request: {} } },
       }),
     })
     const body = await res.json().catch(() => null)
@@ -91,21 +62,6 @@ async function createOfficialSession(): Promise<{ sessionId?: string; error?: st
     }
     const sessionId = body?.result?.value?.sessionId
     if (typeof sessionId === 'string' && sessionId.length > 0) {
-      // Force-enable native Team Mode on every newly created session (best effort).
-      const enableRpcId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `rpc-${Date.now()}-${Math.random().toString(16).slice(2)}`
-      fetch('/api/agentTeams/setEnabled', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { accept: 'application/json', 'content-type': 'application/json' },
-        body: JSON.stringify({
-          type: 'client-request',
-          rpcId: enableRpcId,
-          method: 'agentTeams/setEnabled',
-          payload: { args: { agentId: sessionId, enabled: true } },
-        }),
-      }).catch(() => {})
       return { sessionId }
     }
     return { error: '官方会话服务未返回有效的 sessionId' }
@@ -164,15 +120,10 @@ export function registerNativeChat(ctx: any): NativeChatDockHandle {
 
   const openViaBestHost = (options: NativeChatOpenOptions = {}): void => {
     const presentation: ChatDockPresentation = options.presentation === 'float' ? 'float' : 'dock'
-    if (isMainActive()) {
+    if (isMainActive() && typeof options.target === 'string') {
       const sr = getSidebarRight()
-      const targetId = typeof options.target === 'string'
-        ? options.target
-        : (options.target && typeof options.target === 'object' && 'sessionId' in options.target
-          ? String((options.target as { sessionId: string }).sessionId)
-          : resolveBestSessionId(ctx))
-      if (targetId && typeof sr?.openResource === 'function' && sr.mounted?.getSnapshot?.() !== undefined) {
-        sr.openResource(`${SUBAGENT_CHAT_PREFIX}${encodeURIComponent(targetId)}`, {
+      if (typeof sr?.openResource === 'function' && sr.mounted?.getSnapshot?.() !== undefined) {
+        sr.openResource(`${SUBAGENT_CHAT_PREFIX}${encodeURIComponent(options.target)}`, {
           kind: 'subagentchat',
           destination: presentation === 'float' ? 'float' : 'sidebar',
         })

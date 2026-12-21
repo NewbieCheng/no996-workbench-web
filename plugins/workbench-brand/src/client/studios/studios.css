@@ -1362,7 +1362,7 @@ body[data-ds-dark-theme] .no996-studio__pageEntry {
 }
 
 /* Unified live execution status bar across all 17 studio pages */
-.no996-runBar {
+.no996-studio-host .no996-runBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1377,22 +1377,22 @@ body[data-ds-dark-theme] .no996-studio__pageEntry {
   box-shadow: 0 4px 16px -6px rgba(9, 9, 11, 0.1);
 }
 
-.no996-runBar.is-running {
+.no996-studio-host .no996-runBar.is-running {
   border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 35%, var(--dsw-alias-border-l1, transparent));
   background: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 6%, var(--dsw-alias-bg-overlay, #ffffff));
 }
 
-.no996-runBar.is-completed {
+.no996-studio-host .no996-runBar.is-completed {
   border-color: color-mix(in srgb, #16a34a 32%, var(--dsw-alias-border-l1, transparent));
   background: color-mix(in srgb, #16a34a 6%, var(--dsw-alias-bg-overlay, #ffffff));
 }
 
-.no996-runBar.is-failed {
+.no996-studio-host .no996-runBar.is-failed {
   border-color: color-mix(in srgb, #dc2626 32%, var(--dsw-alias-border-l1, transparent));
   background: color-mix(in srgb, #dc2626 6%, var(--dsw-alias-bg-overlay, #ffffff));
 }
 
-.no996-runBar__main {
+.no996-studio-host .no996-runBar__main {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1400,7 +1400,7 @@ body[data-ds-dark-theme] .no996-studio__pageEntry {
   flex: 1 1 auto;
 }
 
-.no996-runBar__icon {
+.no996-studio-host .no996-runBar__icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1408,18 +1408,18 @@ body[data-ds-dark-theme] .no996-studio__pageEntry {
   color: var(--dsw-alias-brand-primary, #ff6a00);
 }
 
-.no996-runBar.is-completed .no996-runBar__icon { color: #16a34a; }
-.no996-runBar.is-failed .no996-runBar__icon { color: #dc2626; }
+.no996-studio-host .no996-runBar.is-completed .no996-runBar__icon { color: #16a34a; }
+.no996-studio-host .no996-runBar.is-failed .no996-runBar__icon { color: #dc2626; }
 
 @keyframes no996RunSpin {
   to { transform: rotate(360deg); }
 }
 
-.no996-runBar__spin {
+.no996-studio-host .no996-runBar__spin {
   animation: no996RunSpin 0.9s linear infinite;
 }
 
-.no996-runBar__text {
+.no996-studio-host .no996-runBar__text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1427,21 +1427,21 @@ body[data-ds-dark-theme] .no996-studio__pageEntry {
   font-weight: 500;
 }
 
-.no996-runBar__meta {
+.no996-studio-host .no996-runBar__meta {
   flex: 0 0 auto;
   font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   color: var(--dsw-alias-label-secondary, #6b7280);
 }
 
-.no996-runBar__actions {
+.no996-studio-host .no996-runBar__actions {
   display: flex;
   align-items: center;
   gap: 6px;
   flex: 0 0 auto;
 }
 
-.no996-runBar__btn {
+.no996-studio-host .no996-runBar__btn {
   appearance: none;
   display: inline-flex;
   align-items: center;
@@ -1458,11 +1458,11 @@ body[data-ds-dark-theme] .no996-studio__pageEntry {
   white-space: nowrap;
 }
 
-.no996-runBar__btn:hover {
+.no996-studio-host .no996-runBar__btn:hover {
   background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.05));
 }
 
-.no996-runBar__cancel {
+.no996-studio-host .no996-runBar__cancel {
   appearance: none;
   display: inline-flex;
   align-items: center;
@@ -1476,7 +1476,7 @@ body[data-ds-dark-theme] .no996-studio__pageEntry {
   cursor: pointer;
 }
 
-.no996-runBar__cancel:hover {
+.no996-studio-host .no996-runBar__cancel:hover {
   background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.06));
   color: var(--dsw-alias-label-primary, #111827);
 }

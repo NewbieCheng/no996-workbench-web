@@ -65,7 +65,7 @@ window.__configure = (opts) => {
       submit: (input, options) => {
         calls.submits.push({
           pageId: input.pageId,
-          presetId: input.presetId,
+          actionId: input.actionId,
           methodId: input.methodId,
           mode: input.mode,
           topic: input.form.topic,
@@ -437,7 +437,7 @@ test('connected titles: duplicate-submit guard, cancel/Esc, completed append, fa
     assert.equal(await page.locator('[data-studio-origin="manual"]').count(), 1)
     assert.equal(await page.locator('[data-studio-origin="execution"]').count(), 1)
     assert.equal(await page.evaluate(() => window.__calls.submits[0].methodId), 'titles')
-    assert.equal(await page.evaluate(() => window.__calls.submits[0].presetId), 'content-creation')
+    assert.equal(await page.evaluate(() => window.__calls.submits[0].actionId), 'titles:generate')
     assert.equal(await page.evaluate(() => window.__calls.submits[0].mode), 'generate')
 
     // 4. Failure keeps input, shows honest error, fabricates nothing.
@@ -606,7 +606,7 @@ test('moments: rewrite selection only, comparison before replace, dismiss, stale
     const rewriteSubmit = await page.evaluate(() => window.__calls.submits[0])
     assert.equal(rewriteSubmit.mode, 'rewrite')
     assert.equal(rewriteSubmit.methodId, 'moments')
-    assert.equal(rewriteSubmit.presetId, 'content-creation')
+    assert.equal(rewriteSubmit.actionId, 'moments:rewrite')
     assert.equal(rewriteSubmit.targetText, '原始朋友圈B')
     assert.ok(rewriteSubmit.targetItemId)
     // Proposal shows original vs suggestion without changing either draft yet.

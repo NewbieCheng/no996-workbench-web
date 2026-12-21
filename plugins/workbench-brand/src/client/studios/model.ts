@@ -460,7 +460,7 @@ export function buildStudioExecutionInput(
   const persona = resolveStudioRef(context?.personas, form.personaRefId)
   const input: StudioExecutionInput = {
     pageId: config.pageId,
-    presetId: config.presetId,
+    actionId: `${config.pageId}:${mode}`,
     methodId: config.methodId,
     mode,
     form: cloneStudioForm(form),

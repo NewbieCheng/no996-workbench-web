@@ -1,5 +1,5 @@
 /** Static package checks that do not start DSH or touch the network. */
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
@@ -33,8 +33,23 @@ if (existsSync(join(root, 'lib/client.js'))) {
   check(client.includes('data-no996-brand-root'), 'client must render scoped root marker')
   check(client.includes('require("react")'), 'react must stay external/shared')
   check(client.includes('require("react/jsx-runtime")'), 'jsx-runtime must stay external/shared')
-  check(!client.includes('fetch('), 'client must not call fetch')
-  check(!client.includes('XMLHttpRequest'), 'client must not call XMLHttpRequest')
+  // The brand client may call the existing same-origin official /api and
+  // business /local/v1 endpoints. It must never call an absolute external URL,
+  // open a second transport, or bypass official Host authentication.
+  check(!/fetch\(\s*[`"'](?:https?:)?\/\//.test(client), 'client must not call an absolute/cross-origin fetch')
+  const ownSourceFiles = []
+  const walkOwn = (dir) => {
+    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${entry.name}`
+      if (entry.isDirectory()) walkOwn(rel)
+      else if (/\.(?:ts|tsx|js|jsx|mjs)$/.test(entry.name)) ownSourceFiles.push(rel)
+    }
+  }
+  walkOwn('src/client')
+  const ownSource = ownSourceFiles.map((file) => readFileSync(join(root, file), 'utf8')).join('\n')
+  check(!/new\s+(?:WebSocket|EventSource)\s*\(/.test(ownSource), 'own client source must not open a WebSocket or EventSource')
+  check(!ownSource.includes('XMLHttpRequest'), 'own client source must not call XMLHttpRequest')
+  check(!/fetch\(\s*[`"'](?:https?:)?\/\//.test(ownSource), 'own client source must not call an absolute/cross-origin fetch')
   check(!/name:\s*[`"']root[`"']/.test(client), 'client must not replace the root slot')
 }
 

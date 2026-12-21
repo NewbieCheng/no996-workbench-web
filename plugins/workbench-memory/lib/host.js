@@ -23612,6 +23612,133 @@ import { createHash as createHash2, randomUUID as randomUUID4 } from "node:crypt
 import { readFile as readFile3 } from "node:fs/promises";
 import { join as join4 } from "node:path";
 
+// ../../shared/knowledge-bridge-contract.ts
+var KNOWLEDGE_COLLECTION_DIR = "03-\u6536\u96C6\u7BB1/03-\u804A\u5929\u8BB0\u5F55";
+var KNOWLEDGE_MAX_SEARCH_LIMIT = 50;
+var KNOWLEDGE_MAX_COLLECTION_TURN_KEY = 200;
+var KNOWLEDGE_MAX_COLLECTION_CONTENT = 4e3;
+var KNOWLEDGE_MAX_COLLECTION_SOURCES = 20;
+var KNOWLEDGE_COLLECTION_REL_PREFIX = `${KNOWLEDGE_COLLECTION_DIR}/`;
+var KnowledgeBridgeChangeEntrySchema = external_exports.object({
+  revision: external_exports.number().int().nonnegative(),
+  type: external_exports.string().min(1),
+  rel: external_exports.string().min(1),
+  at: external_exports.string().min(1)
+}).strict();
+var KnowledgeBridgeChangeEventSchema = external_exports.object({
+  type: external_exports.enum(["docs-changed", "library-rebound", "library-disposed"]),
+  libraryId: external_exports.string().nullable(),
+  revision: external_exports.number().int().nonnegative(),
+  at: external_exports.string().min(1),
+  reason: external_exports.string().optional(),
+  changes: external_exports.array(KnowledgeBridgeChangeEntrySchema).optional()
+}).strict();
+var KnowledgeScopeRelSchema = external_exports.string().min(1).max(1024);
+var KnowledgeScopeRelListSchema = external_exports.union([
+  KnowledgeScopeRelSchema,
+  external_exports.array(KnowledgeScopeRelSchema).max(50)
+]);
+var KnowledgeScopeIdSchema = external_exports.string().trim().min(1).max(200);
+var KnowledgeScopeIdListSchema = external_exports.array(KnowledgeScopeIdSchema).max(50);
+var KnowledgeSearchScopeSchema = external_exports.union([
+  external_exports.string().min(1).max(1024),
+  external_exports.array(external_exports.string().min(1).max(1024)).max(50),
+  external_exports.object({
+    relPrefix: external_exports.union([external_exports.string().min(1).max(1024), external_exports.array(external_exports.string().min(1).max(1024)).max(50)]).optional(),
+    prefix: external_exports.union([external_exports.string().min(1).max(1024), external_exports.array(external_exports.string().min(1).max(1024)).max(50)]).optional(),
+    relPrefixes: external_exports.array(external_exports.string().min(1).max(1024)).max(50).optional(),
+    prefixes: external_exports.array(external_exports.string().min(1).max(1024)).max(50).optional(),
+    /** Exact selected library-relative document paths (no directory widening). */
+    rel: KnowledgeScopeRelListSchema.optional(),
+    rels: external_exports.array(KnowledgeScopeRelSchema).max(50).optional(),
+    projectId: KnowledgeScopeIdSchema.optional(),
+    projectIds: KnowledgeScopeIdListSchema.optional(),
+    personaId: KnowledgeScopeIdSchema.optional(),
+    personaIds: KnowledgeScopeIdListSchema.optional(),
+    productId: KnowledgeScopeIdSchema.optional(),
+    productIds: KnowledgeScopeIdListSchema.optional(),
+    includeInbox: external_exports.boolean().optional()
+  }).strict()
+]);
+var KnowledgeSearchOptionsSchema = external_exports.object({
+  limit: external_exports.number().int().min(1).max(KNOWLEDGE_MAX_SEARCH_LIMIT).optional(),
+  scope: KnowledgeSearchScopeSchema.optional()
+}).strict();
+var KnowledgeResolveOptionsSchema = external_exports.object({
+  /** When provided, the resolved document must still satisfy this authorized scope. */
+  scope: KnowledgeSearchScopeSchema.optional()
+}).strict();
+var KnowledgeSearchItemSchema = external_exports.object({
+  id: external_exports.string().regex(/^kb:.+$/),
+  rel: external_exports.string().min(1),
+  title: external_exports.string().min(1),
+  excerpt: external_exports.string(),
+  hash: external_exports.string().regex(/^[0-9a-f]{64}$/),
+  revision: external_exports.number().int().nonnegative()
+}).strict();
+var KnowledgeSearchResultSchema = external_exports.object({
+  available: external_exports.boolean(),
+  items: external_exports.array(KnowledgeSearchItemSchema),
+  libraryId: external_exports.string().nullable().optional(),
+  revision: external_exports.number().int().nonnegative().optional(),
+  reason: external_exports.string().optional()
+}).strict();
+var KnowledgeResolveRefSchema = external_exports.union([
+  external_exports.string(),
+  external_exports.object({
+    id: external_exports.string().optional(),
+    rel: external_exports.string().optional(),
+    ref: external_exports.string().optional(),
+    libraryId: external_exports.string().nullable().optional()
+  }).strict()
+]);
+var KnowledgeResolveResultSchema = external_exports.object({
+  available: external_exports.boolean(),
+  id: external_exports.string().regex(/^kb:.+$/).optional(),
+  rel: external_exports.string().min(1).optional(),
+  title: external_exports.string().min(1).optional(),
+  hash: external_exports.string().regex(/^[0-9a-f]{64}$/).optional(),
+  revision: external_exports.number().int().nonnegative().optional(),
+  libraryId: external_exports.string().nullable().optional(),
+  reason: external_exports.string().optional()
+}).strict();
+var KnowledgeCollectionSourceSchema = external_exports.object({
+  id: external_exports.string().min(1).max(200).optional(),
+  rel: external_exports.string().min(1).max(1024).optional(),
+  hash: external_exports.string().min(1).max(128).optional(),
+  title: external_exports.string().max(200).optional()
+}).strict().refine((value) => value.id !== void 0 || value.rel !== void 0, {
+  message: "source requires id or rel"
+});
+var KnowledgeOfferCollectionInputSchema = external_exports.object({
+  turnKey: external_exports.string().trim().min(1).max(KNOWLEDGE_MAX_COLLECTION_TURN_KEY).regex(/^[^\u0000-\u001f\u007f]+$/),
+  sessionId: external_exports.string().trim().min(1).max(200).regex(/^[^\u0000-\u001f\u007f]+$/),
+  title: external_exports.string().max(400).optional(),
+  content: external_exports.string().min(1).refine((value) => Array.from(value).length <= KNOWLEDGE_MAX_COLLECTION_CONTENT, {
+    message: "content is a short generated note only"
+  }),
+  sources: external_exports.array(KnowledgeCollectionSourceSchema).max(KNOWLEDGE_MAX_COLLECTION_SOURCES),
+  reason: external_exports.string().max(400).optional()
+}).strict();
+var KnowledgeOfferCollectionSuccessSchema = external_exports.object({
+  ok: external_exports.literal(true),
+  duplicate: external_exports.boolean(),
+  rel: external_exports.string().regex(/^03-收集箱\//),
+  revision: external_exports.number().int().nonnegative(),
+  status: external_exports.literal("pending"),
+  libraryId: external_exports.string().nullable().optional()
+}).strict();
+var KnowledgeOfferCollectionErrorSchema = external_exports.object({
+  ok: external_exports.literal(false),
+  duplicate: external_exports.literal(false),
+  status: external_exports.literal("rejected"),
+  error: external_exports.object({
+    code: external_exports.string().min(1),
+    message: external_exports.string().min(1),
+    status: external_exports.number().int().optional()
+  }).strict()
+}).strict();
+
 // ../../shared/memory-auto-contract.ts
 var MEMORY_AUTO_STATE_VERSION = 1;
 var MEMORY_AUTO_STATE_FILENAME = "auto-state.json";
@@ -23755,6 +23882,10 @@ var MemoryAutoTurnSchema = external_exports.object({
   userMessageId: external_exports.string().min(1).max(300),
   binding: MemoryAutoNormalizedBindingSchema,
   bindingKey: external_exports.string().min(1).max(128),
+  /** Optional knowledge scope attached to this turn (pinned rels/project from the knowledge binding). */
+  knowledgeScope: KnowledgeSearchScopeSchema.nullable().optional(),
+  /** Explicit fail-closed reason when knowledge scope conflicts or cannot be resolved. */
+  knowledgeSkipReason: external_exports.string().max(200).nullable().optional(),
   isSubagent: external_exports.boolean(),
   isReplay: external_exports.boolean(),
   paused: external_exports.boolean(),
@@ -23917,6 +24048,10 @@ var MemoryAutoClaimInputSchema = external_exports.object({
   spaceId: external_exports.string().trim().min(1).max(300),
   workspaceDir: external_exports.string().trim().min(1).max(2e3),
   binding: MemoryAutoBindingSchema.optional(),
+  /** Explicit knowledge recall scope (for example pinned rels from the knowledge session binding). */
+  knowledgeScope: KnowledgeSearchScopeSchema.optional(),
+  /** Set when memory/knowledge bindings conflict or cannot be resolved; knowledge recall fails closed. */
+  knowledgeSkipReason: external_exports.string().trim().min(1).max(200).optional(),
   text: external_exports.string().max(2e5),
   isSubagent: external_exports.boolean().optional(),
   isReplay: external_exports.boolean().optional(),
@@ -23931,13 +24066,15 @@ var MemoryAutoAssembleInputSchema = external_exports.object({
   turnKey: external_exports.string().min(1).max(120),
   sessionId: external_exports.string().trim().min(1).max(300),
   text: external_exports.string().max(2e5),
-  binding: MemoryAutoBindingSchema.optional()
+  binding: MemoryAutoBindingSchema.optional(),
+  knowledgeScope: KnowledgeSearchScopeSchema.optional()
 }).strict();
 var MemoryAutoPreviewRecallInputSchema = external_exports.object({
   turnKey: external_exports.string().min(1).max(120).optional(),
   sessionId: external_exports.string().trim().min(1).max(300),
   text: external_exports.string().max(2e5),
-  binding: MemoryAutoBindingSchema.optional()
+  binding: MemoryAutoBindingSchema.optional(),
+  knowledgeScope: KnowledgeSearchScopeSchema.optional()
 }).strict();
 var MemoryAutoAssembleResultSchema = external_exports.object({
   block: external_exports.string(),
@@ -24656,6 +24793,29 @@ function createMemoryAutomation(options) {
     if (cardTags.length > 0 && !(binding.cardKey !== null && cardTags.includes(binding.cardKey))) return false;
     return true;
   }
+  function mergeKnowledgeScope(binding, extra) {
+    let scope = {};
+    if (typeof extra === "string" || Array.isArray(extra)) scope = { prefix: extra };
+    else if (isRecord(extra)) scope = { ...extra };
+    const applyBinding = (key, plural2, value) => {
+      if (value === null) return false;
+      const existing = scope[key];
+      if (typeof existing === "string" && existing.trim()) {
+        if (existing.trim() !== value) return true;
+      } else if (Array.isArray(existing)) {
+        const values = existing.filter((entry) => typeof entry === "string").map((entry) => entry.trim());
+        if (values.length === 0 || !values.includes(value)) return true;
+      }
+      scope[key] = value;
+      delete scope[plural2];
+      return false;
+    };
+    if (applyBinding("projectId", "projectIds", binding.projectId)) return { scope: null, mismatch: "SCOPE_MISMATCH" };
+    if (applyBinding("personaId", "personaIds", binding.personaId)) return { scope: null, mismatch: "SCOPE_MISMATCH" };
+    if (applyBinding("productId", "productIds", binding.productId)) return { scope: null, mismatch: "SCOPE_MISMATCH" };
+    if (Object.keys(scope).length === 0) return { scope: null, mismatch: null };
+    return { scope, mismatch: null };
+  }
   function excludedByTerms(terms, text) {
     return terms.some((term) => term.length > 0 && text.includes(term));
   }
@@ -24728,6 +24888,9 @@ function createMemoryAutomation(options) {
     const tokens = queryTokens(text);
     const normalizedQuery = normalizeForDedupe(text);
     const candidates = [];
+    const mergedKnowledge = mergeKnowledgeScope(binding, params.knowledgeScope);
+    let knowledgeSkipReason = mergedKnowledge.mismatch ?? (nonEmptyString(params.knowledgeSkipReason) ? params.knowledgeSkipReason.trim().slice(0, 200) : null);
+    const knowledgeScope = knowledgeSkipReason ? null : mergedKnowledge.scope;
     let preview;
     try {
       const selection = {};
@@ -24741,7 +24904,7 @@ function createMemoryAutomation(options) {
         limit: 50
       });
     } catch {
-      return { candidates: [], degraded: true };
+      return { candidates: [], degraded: true, knowledgeSkipReason };
     }
     for (const entry of preview.items) {
       const doc = entry.document;
@@ -24803,6 +24966,25 @@ ${note.unfinished.join("\n")}`)) continue;
             sourcesValid = false;
             break;
           }
+          if (provider && (knowledgeSkipReason || knowledgeScope)) {
+            if (knowledgeSkipReason) {
+              sourcesValid = false;
+              break;
+            }
+            let sourceResolution = null;
+            try {
+              sourceResolution = await provider.resolve(
+                { id: source.id, rel: source.rel },
+                knowledgeScope ? { scope: knowledgeScope } : void 0
+              );
+            } catch {
+              sourceResolution = null;
+            }
+            if (!sourceResolution || sourceResolution.available !== true || nonEmptyString(sourceResolution.rel) && sourceResolution.rel.trim() !== source.rel) {
+              sourcesValid = false;
+              break;
+            }
+          }
         } else if (source.kind === "memory") {
           if (snapshotFailed || !snapshotDocs) {
             sourcesValid = false;
@@ -24847,12 +25029,18 @@ ${note.unfinished.join(" ")}`);
         candidates.push(candidate);
       }
     }
-    if (provider) {
+    if (provider && !knowledgeSkipReason) {
       let searchResult = null;
       try {
-        searchResult = await provider.search(text, { limit: 5 });
+        searchResult = await provider.search(text, {
+          limit: 5,
+          ...knowledgeScope ? { scope: knowledgeScope } : {}
+        });
       } catch {
         searchResult = null;
+      }
+      if (searchResult && searchResult.available === false && nonEmptyString(searchResult.reason) && /SCOPE/i.test(searchResult.reason)) {
+        knowledgeSkipReason = searchResult.reason.trim().slice(0, 200);
       }
       const rawItems = searchResult && searchResult.available !== false && Array.isArray(searchResult.items) ? searchResult.items : [];
       for (const raw of rawItems.slice(0, 5)) {
@@ -24876,7 +25064,10 @@ ${raw.excerpt}`)) continue;
         }
         let resolution = null;
         try {
-          resolution = await provider.resolve({ id: rawId, rel: rawRel });
+          resolution = await provider.resolve(
+            { id: rawId, rel: rawRel },
+            knowledgeScope ? { scope: knowledgeScope } : void 0
+          );
         } catch {
           resolution = null;
         }
@@ -24954,7 +25145,7 @@ ${raw.excerpt}`)) continue;
       if (Number.isFinite(updated) && updated !== 0) return updated;
       return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
     });
-    return { candidates, degraded: false };
+    return { candidates, degraded: false, knowledgeSkipReason };
   }
   async function status() {
     const st = await load();
@@ -25149,6 +25340,8 @@ ${raw.excerpt}`)) continue;
         userMessageId: value.userMessageId,
         binding,
         bindingKey: bKey,
+        ...value.knowledgeScope !== void 0 ? { knowledgeScope: value.knowledgeScope } : {},
+        ...value.knowledgeSkipReason !== void 0 ? { knowledgeSkipReason: value.knowledgeSkipReason } : {},
         isSubagent,
         isReplay,
         paused,
@@ -25186,12 +25379,16 @@ ${raw.excerpt}`)) continue;
       if (!st || corrupt) return { block: "", items: [], traceId, outcome: "degraded" };
       let binding;
       let text = value.text;
+      let knowledgeScope = value.knowledgeScope ?? null;
+      let knowledgeSkipReason = null;
       if (value.turnKey && st.turns[value.turnKey]) {
         const turn = st.turns[value.turnKey];
         if (turn.sessionId !== value.sessionId) return { block: "", items: [], traceId, outcome: "skipped" };
         if (turn.paused) return { block: "", items: [], traceId, outcome: "paused" };
         if (!turn.admitted || turn.isSubagent || turn.isReplay) return { block: "", items: [], traceId, outcome: "skipped" };
         binding = value.binding ? normalizeBinding(value.binding) : turn.binding;
+        knowledgeScope = value.knowledgeScope ?? turn.knowledgeScope ?? null;
+        knowledgeSkipReason = turn.knowledgeSkipReason ?? null;
         if (!text && turn.turn) text = value.text;
       } else {
         binding = normalizeBinding(value.binding);
@@ -25209,7 +25406,9 @@ ${raw.excerpt}`)) continue;
         nowMs,
         mutate: false,
         provider,
-        excludeTerms: st.settings.excludedTerms
+        excludeTerms: st.settings.excludedTerms,
+        knowledgeScope,
+        knowledgeSkipReason
       });
       if (gathered.degraded) return { block: "", items: [], traceId, outcome: "degraded" };
       const built = buildContextBlock(
@@ -25256,6 +25455,7 @@ ${raw.excerpt}`)) continue;
       const binding = input2.binding ? normalizeBinding(input2.binding) : turn.binding;
       turn.binding = binding;
       turn.bindingKey = memoryAutoBindingKey(binding);
+      if (input2.knowledgeScope !== void 0) turn.knowledgeScope = input2.knowledgeScope;
       if (!st.settings.autoRecall) {
         turn.recallOutcome = "disabled";
         turn.assembledAt = nowIso2;
@@ -25273,8 +25473,11 @@ ${raw.excerpt}`)) continue;
         nowMs,
         mutate: true,
         provider,
-        excludeTerms: st.settings.excludedTerms
+        excludeTerms: st.settings.excludedTerms,
+        knowledgeScope: input2.knowledgeScope ?? turn.knowledgeScope ?? null,
+        knowledgeSkipReason: turn.knowledgeSkipReason ?? null
       });
+      if (gathered.knowledgeSkipReason !== null) turn.knowledgeSkipReason = gathered.knowledgeSkipReason;
       if (gathered.degraded) {
         turn.recallOutcome = "degraded";
         turn.assembledAt = nowIso2;
@@ -26513,15 +26716,30 @@ function apply(ctx, config2 = {}) {
   function searchTerms(query) {
     const text = String(query ?? "").slice(0, 2e3);
     const words = /* @__PURE__ */ new Set();
-    for (const match of text.matchAll(/[A-Za-z0-9][A-Za-z0-9._-]{1,30}/g)) words.add(match[0].toLowerCase());
-    for (const match of text.matchAll(/[\u3400-\u9fff]{2,}/g)) {
-      const run = match[0];
-      for (let i = 0; i < run.length - 1 && words.size < 16; i++) {
-        const pair = run.slice(i, i + 2);
-        if (!/什么|怎么|如何|哪些|哪个|我们|你们|应该|可以|需要|一下|这个|那个|是否|能否|请问|使用|要求|说明|根据|知识库|有什么|规范吗/.test(pair)) words.add(pair);
+    const clauses = text.split(/[，。？！；：、\n\r,?!;:]+/);
+    for (const clause of clauses) {
+      if (words.size >= 24) break;
+      let latinAdded = 0;
+      for (const match of clause.matchAll(/[A-Za-z0-9][A-Za-z0-9._-]{1,30}/g)) {
+        if (latinAdded >= 2) break;
+        const word = match[0].toLowerCase();
+        if (words.has(word)) continue;
+        words.add(word);
+        latinAdded += 1;
+      }
+      let chineseAdded = 0;
+      for (const match of clause.matchAll(/[\u3400-\u9fff]{2,}/g)) {
+        const run = match[0];
+        for (let i = 0; i < run.length - 1 && chineseAdded < 3 && words.size < 24; i++) {
+          const pair = run.slice(i, i + 2);
+          if (words.has(pair)) continue;
+          if (/什么|怎么|如何|哪些|哪个|我们|你们|应该|可以|需要|一下|这个|那个|是否|能否|请问|使用|要求|说明|根据|知识库|有什么|规范吗|不要|猜测|编造/.test(pair)) continue;
+          words.add(pair);
+          chineseAdded += 1;
+        }
       }
     }
-    return [...words].slice(0, 8);
+    return [...words];
   }
   function knowledgeProvider() {
     try {
@@ -26532,16 +26750,18 @@ function apply(ctx, config2 = {}) {
       wrappedKnowledge = {
         async search(query, options = {}) {
           const limit = Math.min(Math.max(Number(options?.limit) || 5, 1), 10);
-          const seen = /* @__PURE__ */ new Map();
+          const rawScope = options?.scope;
+          const searchOptions = rawScope !== void 0 ? { limit, scope: rawScope } : { limit };
+          const ranked = /* @__PURE__ */ new Map();
           let base = null;
           let anyAvailable = false;
           const run = typeof service.search === "function" ? service.search.bind(service) : service.searchAuthorized.bind(service);
           const inputs = [String(query ?? "").slice(0, 200), ...searchTerms(query)];
           for (const term of inputs) {
-            if (!term || seen.size >= limit) continue;
+            if (!term) continue;
             let result = null;
             try {
-              result = await run(term, { limit });
+              result = await run(term, searchOptions);
             } catch {
               result = null;
             }
@@ -26549,13 +26769,25 @@ function apply(ctx, config2 = {}) {
             base = base ?? result;
             if (result.available) anyAvailable = true;
             for (const item of result.items ?? []) {
-              if (item?.id && !seen.has(item.id)) seen.set(item.id, item);
-              if (seen.size >= limit) break;
+              if (!item?.id) continue;
+              const key = item.rel || item.id;
+              const points = Number.isFinite(Number(item.score)) ? Number(item.score) : 1;
+              const previous = ranked.get(key);
+              if (previous) {
+                previous.points += points;
+                previous.hits += 1;
+              } else {
+                ranked.set(key, { item, points, hits: 1 });
+              }
             }
           }
-          return { ...base ?? { items: [] }, available: anyAvailable || Boolean(base?.available), items: [...seen.values()].slice(0, limit) };
+          const items = [...ranked.values()].sort((a, b) => b.hits - a.hits || b.points - a.points || String(a.item.rel ?? a.item.id).localeCompare(String(b.item.rel ?? b.item.id))).slice(0, limit).map((entry) => entry.item);
+          return { ...base ?? { items: [] }, available: anyAvailable || Boolean(base?.available), items };
         },
-        resolve: (ref) => typeof service.resolve === "function" ? service.resolve(ref) : service.resolveAuthorized(ref),
+        resolve: (ref, options) => {
+          const runResolve = typeof service.resolve === "function" ? service.resolve.bind(service) : service.resolveAuthorized.bind(service);
+          return options && typeof options === "object" && options.scope !== void 0 ? runResolve(ref, options) : runResolve(ref);
+        },
         offerCollection: (input2) => service.offerCollection(input2),
         getSessionBinding: (sessionId) => typeof service.getSessionBinding === "function" ? service.getSessionBinding(sessionId) : { projectId: null, pinned: [] }
       };
@@ -26782,11 +27014,37 @@ function apply(ctx, config2 = {}) {
         binding = null;
       }
       const scope = { ...binding?.scope ?? {} };
+      let knowledgeScope = null;
+      let knowledgeSkipReason = null;
       try {
         const kb = knowledgeProvider();
-        const kbBinding = await kb?.getSessionBinding?.(sessionId);
-        if (kbBinding?.projectId && !scope.projectId) scope.projectId = kbBinding.projectId;
+        if (kb) {
+          let kbBinding = null;
+          try {
+            kbBinding = await kb.getSessionBinding(sessionId);
+          } catch {
+            kbBinding = { projectId: null, pinned: [], available: false, reason: "BINDING_UNAVAILABLE" };
+          }
+          if (!kbBinding || kbBinding.available === false) {
+            knowledgeSkipReason = typeof kbBinding?.reason === "string" && kbBinding.reason.trim() ? kbBinding.reason.trim().slice(0, 200) : "BINDING_UNAVAILABLE";
+          } else {
+            const kbProjectId = typeof kbBinding.projectId === "string" && kbBinding.projectId.trim() ? kbBinding.projectId.trim() : null;
+            const pinned = Array.isArray(kbBinding.pinned) ? [...new Set(kbBinding.pinned.filter((rel) => typeof rel === "string" && rel.trim()).map((rel) => rel.trim()))] : [];
+            const memoryProjectId = typeof scope.projectId === "string" && scope.projectId.trim() ? scope.projectId.trim() : null;
+            if (memoryProjectId && kbProjectId && memoryProjectId !== kbProjectId) {
+              knowledgeSkipReason = "SCOPE_MISMATCH";
+            } else {
+              if (kbProjectId && !memoryProjectId) scope.projectId = kbProjectId;
+              const effectiveProjectId = memoryProjectId ?? kbProjectId;
+              const nextKnowledgeScope = {};
+              if (effectiveProjectId) nextKnowledgeScope.projectId = effectiveProjectId;
+              if (pinned.length > 0) nextKnowledgeScope.rels = pinned;
+              if (Object.keys(nextKnowledgeScope).length > 0) knowledgeScope = nextKnowledgeScope;
+            }
+          }
+        }
       } catch {
+        knowledgeSkipReason = knowledgeSkipReason ?? "BINDING_UNAVAILABLE";
       }
       const result = await runtime.auto.beginClaim({
         sessionId,
@@ -26795,11 +27053,18 @@ function apply(ctx, config2 = {}) {
         spaceId: env.NO996_SPACE_ID || "default",
         workspaceDir,
         binding: scope,
+        ...knowledgeScope ? { knowledgeScope } : {},
+        ...knowledgeSkipReason ? { knowledgeSkipReason } : {},
         text: userText,
         isSubagent: false,
         isReplay: false
       });
-      return { ...result, binding: scope };
+      return {
+        ...result,
+        binding: scope,
+        ...knowledgeScope ? { knowledgeScope } : {},
+        ...knowledgeSkipReason ? { knowledgeSkipReason } : {}
+      };
     });
     const record2 = { sessionId, turn, userMessageId, userText, pending, admitted: false };
     claims.set(sessionId, record2);

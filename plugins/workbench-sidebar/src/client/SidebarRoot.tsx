@@ -20,6 +20,8 @@ import {
   LayoutGrid,
   MessageSquare,
   PanelRight,
+  Plus,
+  Puzzle,
   RotateCcw,
   Search,
   Settings,
@@ -30,7 +32,11 @@ import {
 import {
   SIDEBAR_BUCKETS,
   createEmptyLayout,
+  isDynamicExtensionPanel,
+  isSidebarPanelHidden,
+  markExtensionSeen,
   movePanelItem,
+  readSeenExtensionIds,
   readSidebarLayout,
   resolveGroupedPanels,
   toggleBucketCollapsed,
@@ -62,6 +68,12 @@ function writeActiveTab(tab: SidebarTabId): void {
   }
 }
 
+export interface InstalledExtensionBundle {
+  readonly name: string
+  readonly label: string
+  readonly enabled: boolean
+}
+
 export interface SidebarRootProps {
   collapsed?: boolean
   width?: number
@@ -70,11 +82,13 @@ export interface SidebarRootProps {
   startSession?: (workspaceId?: string) => void
   toggleSidebar?: () => void
   selectPanel?: (id: string | null) => void
+  openPluginsPanel?: () => void
   setThemePreference?: (mode: 'light' | 'dark') => void
   openSplitChat?: (destination: 'sidebar' | 'float') => void
   toggleSplitChat?: () => void
   createAndOpenSplitChat?: () => void | Promise<void>
   usePanels: <T>(selector: (panels: readonly SidebarPanelEntry[]) => T) => T
+  useInstalledBundles?: <T>(selector: (bundles: readonly InstalledExtensionBundle[]) => T) => T
   usePanelInfo: <T>(selector: (info: { activePanelId: string | null }) => T) => T
   useColorScheme?: <T>(selector: (scheme: 'light' | 'dark') => T) => T
   renderSlot: (name: string, props?: Record<string, unknown>, options?: Record<string, unknown>) => any
@@ -131,11 +145,13 @@ export function SidebarRoot({
   animating = false,
   toggleSidebar,
   selectPanel,
+  openPluginsPanel,
   setThemePreference,
   openSplitChat,
   toggleSplitChat,
   createAndOpenSplitChat,
   usePanels,
+  useInstalledBundles,
   usePanelInfo,
   useColorScheme,
   renderSlot,
@@ -144,10 +160,13 @@ export function SidebarRoot({
 }: SidebarRootProps) {
   const wide = drawer || !collapsed
   const panels = usePanels((snapshot) => snapshot)
+  const useBundles = useInstalledBundles ?? (<T,>(selector: (bundles: readonly InstalledExtensionBundle[]) => T) => selector([]))
+  const installedBundles = useBundles((snapshot) => snapshot)
   const activePanelId = usePanelInfo((info) => info.activePanelId)
 
   const [activeTab, setActiveTab] = useState<SidebarTabId>(() => readActiveTab())
   const [layout, setLayout] = useState<SidebarLayoutState>(() => readSidebarLayout())
+  const [seenExtIds, setSeenExtIds] = useState<string[]>(() => readSeenExtensionIds())
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dropIndicator, setDropIndicator] = useState<DropIndicator | null>(null)
   const [noticeOpen, setNoticeOpen] = useState(false)
@@ -261,6 +280,37 @@ export function SidebarRoot({
   const grouped = useMemo(() => resolveGroupedPanels(panels, layout), [panels, layout])
   const collapsedSet = useMemo(() => new Set(layout.collapsedBuckets), [layout.collapsedBuckets])
 
+  const dynamicExtPanels = useMemo(
+    () => panels.filter((entry) => !isSidebarPanelHidden(entry) && isDynamicExtensionPanel(entry)),
+    [panels],
+  )
+  const unseenExtSet = useMemo(
+    () => new Set(dynamicExtPanels.filter((entry) => !seenExtIds.includes(entry.id)).map((entry) => entry.id)),
+    [dynamicExtPanels, seenExtIds],
+  )
+  const configOnlyBundles = useMemo(() => {
+    const panelNames = new Set(panels.map((p) => p.label.toLowerCase()))
+    return installedBundles.filter((bundle) => {
+      if (bundle.name === '@newbiecheng/dsh-no996-editor' && panels.some((p) => p.id === 'no996-openfilm')) return false
+      return !panelNames.has(bundle.label.toLowerCase())
+    })
+  }, [installedBundles, panels])
+
+  useEffect(() => {
+    if (unseenExtSet.size === 0) return
+    setLayout((prev) => {
+      if (!prev.collapsedBuckets.includes('extensions')) return prev
+      return { ...prev, collapsedBuckets: prev.collapsedBuckets.filter((id) => id !== 'extensions') }
+    })
+  }, [unseenExtSet])
+
+  const handleSelectPanel = useCallback((id: string) => {
+    if (isDynamicExtensionPanel({ id, order: 0, label: panels.find((p) => p.id === id)?.label ?? id })) {
+      setSeenExtIds((prev) => markExtensionSeen(prev, id))
+    }
+    selectPanel?.(id)
+  }, [panels, selectPanel])
+
   const openWorkbench = useCallback(() => {
     setActiveTab('workbench')
     selectPanel?.('no996.workbench')
@@ -354,8 +404,9 @@ export function SidebarRoot({
     const isDragging = draggingId === entry.id
     const isBefore = dropIndicator?.bucket === bucket && dropIndicator.targetId === entry.id && dropIndicator.position === 'before'
     const isAfter = dropIndicator?.bucket === bucket && dropIndicator.targetId === entry.id && dropIndicator.position === 'after'
-    const badge = ROW_BADGES.get(entry.label)
-    const unifiedIcon = renderUnifiedPanelIcon(entry.label, wide ? 16 : 18)
+    const badge = ROW_BADGES.get(entry.label) ?? (unseenExtSet.has(entry.id) ? 'new' : undefined)
+    const isDynamic = isDynamicExtensionPanel(entry)
+    const unifiedIcon = isDynamic ? null : renderUnifiedPanelIcon(entry.label, wide ? 16 : 18)
 
     return (
       <div
@@ -374,11 +425,13 @@ export function SidebarRoot({
             data-no996-panel-id={entry.id}
             aria-current={active ? 'page' : undefined}
             aria-label={entry.label}
-            onClick={() => selectPanel?.(entry.id)}
+            onClick={() => handleSelectPanel(entry.id)}
             onKeyDown={(event) => handleRowKeyDown(event, bucket, entry.id)}
           >
             <span className="no996-l4-row__icon" aria-hidden="true">
-              {unifiedIcon ?? renderFactorySlot('sidebar.panel.icon', { id: entry.id, size: wide ? 16 : 18, active })}
+              {unifiedIcon
+                ?? renderFactorySlot('sidebar.panel.icon', { id: entry.id, size: wide ? 16 : 18, active })
+                ?? <Puzzle size={wide ? 16 : 18} strokeWidth={1.75} aria-hidden="true" />}
             </span>
             {wide ? <span className="no996-l4-row__label">{entry.label}</span> : null}
             {wide && badge ? (
@@ -404,27 +457,38 @@ export function SidebarRoot({
             id: entry.id,
             label: entry.label,
             group: bucketLabels.get(bucket.id) ?? '',
-            badge: ROW_BADGES.get(entry.label),
+            badge: ROW_BADGES.get(entry.label) ?? (unseenExtSet.has(entry.id) ? 'new' : undefined),
           })
         }
       }
     }
+    for (const bundle of configOnlyBundles) {
+      if (!normalizedQuery || bundle.label.toLowerCase().includes(normalizedQuery) || bundle.name.toLowerCase().includes(normalizedQuery) || '插件拓展'.includes(normalizedQuery)) {
+        flat.push({
+          id: 'plugins',
+          label: `${bundle.label}（配置）`,
+          group: '插件拓展',
+        })
+      }
+    }
     return flat
-  }, [grouped, normalizedQuery])
+  }, [grouped, normalizedQuery, unseenExtSet, configOnlyBundles])
 
   const selectSearchResult = useCallback((id: string) => {
-    selectPanel?.(id)
+    handleSelectPanel(id)
     setSearchOpen(false)
     setSearchQuery('')
     setSearchIndex(0)
     searchInputRef.current?.blur()
-  }, [selectPanel])
+  }, [handleSelectPanel])
 
   const renderCollapsibleBucket = (bucketId: SidebarBucketId, label: string) => {
     const items = grouped[bucketId]
-    if (items.length === 0 && !draggingId) return null
+    const isExt = bucketId === 'extensions'
+    if (items.length === 0 && !draggingId && !(isExt && configOnlyBundles.length > 0)) return null
     const open = !collapsedSet.has(bucketId)
     const isDropTarget = draggingId !== null && dropIndicator?.bucket === bucketId && dropIndicator.targetId === null
+    const extCount = isExt ? dynamicExtPanels.length + configOnlyBundles.length : 0
 
     return (
       <section
@@ -435,20 +499,41 @@ export function SidebarRoot({
         onDragOver={(event) => handleBucketDragOver(event, bucketId)}
         onDrop={(event) => handleBucketDrop(event, bucketId)}
       >
-        <button
-          type="button"
-          className="no996-l4-bucket__header"
-          aria-expanded={open}
-          onClick={() => handleToggleBucket(bucketId)}
-        >
-          <span className="no996-l4-bucket__headLeft">
-            <span className="no996-l4-bucket__icon" aria-hidden="true">
-              <UnifiedGroupIcon id={bucketId} size={16} />
+        <div className="no996-l4-bucket__headerRow">
+          <button
+            type="button"
+            className="no996-l4-bucket__header"
+            aria-expanded={open}
+            onClick={() => handleToggleBucket(bucketId)}
+          >
+            <span className="no996-l4-bucket__headLeft">
+              <span className="no996-l4-bucket__icon" aria-hidden="true">
+                <UnifiedGroupIcon id={bucketId} size={16} />
+              </span>
+              <span className="no996-l4-bucket__title">{label}</span>
+              {isExt && extCount > 0 ? (
+                <span className="no996-l4-extCount" aria-label={`已安装 ${extCount} 个插件`}>{extCount}</span>
+              ) : null}
             </span>
-            <span className="no996-l4-bucket__title">{label}</span>
-          </span>
-          <ChevronIcon open={open} />
-        </button>
+            <ChevronIcon open={open} />
+          </button>
+          {isExt ? (
+            <Tooltip label="管理或安装插件" side="right" portal>
+              <button
+                type="button"
+                className="no996-l4-extAddBtn"
+                aria-label="管理或安装插件"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  if (openPluginsPanel) openPluginsPanel()
+                  else selectPanel?.('plugins')
+                }}
+              >
+                <Plus size={13.5} strokeWidth={1.9} aria-hidden="true" />
+              </button>
+            </Tooltip>
+          ) : null}
+        </div>
         <div
           className={`no996-l4-bucket__collapse${open ? ' is-open' : ''}`}
           aria-hidden={!open}
@@ -457,6 +542,26 @@ export function SidebarRoot({
           <div className="no996-l4-bucket__collapseInner">
             <div className="no996-l4-bucket__body">
               {items.map((entry) => renderRow(entry, bucketId, true))}
+              {isExt && configOnlyBundles.length > 0 ? (
+                <div className="no996-l4-extConfigList" role="group" aria-label="已启用的扩展能力">
+                  {configOnlyBundles.map((bundle) => (
+                    <button
+                      key={bundle.name}
+                      type="button"
+                      className="no996-l4-row is-indented is-ext-config"
+                      data-no996-bundle-name={bundle.name}
+                      onClick={() => (openPluginsPanel ? openPluginsPanel() : selectPanel?.('plugins'))}
+                      title={`${bundle.name}（点击打开插件管理）`}
+                    >
+                      <span className="no996-l4-row__icon" aria-hidden="true">
+                        <Puzzle size={14} strokeWidth={1.75} />
+                      </span>
+                      <span className="no996-l4-row__label">{bundle.label}</span>
+                      <span className="no996-l4-extTag">配置</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
@@ -587,11 +692,13 @@ export function SidebarRoot({
           {grouped.core.map((entry) => renderRow(entry, 'core'))}
         </section>
 
-        {wide ? <div className="no996-l4-sidebar__divider" role="separator" /> : null}
+        {wide ? <div className="no996-l4-sidebar__divider" role="separator" /> : (
+          dynamicExtPanels.length > 0 ? <div className="no996-l4-sidebar__divider" role="separator" /> : null
+        )}
 
         {wide
           ? SIDEBAR_BUCKETS.filter((b) => b.collapsible).map((b) => renderCollapsibleBucket(b.id, b.label))
-          : null}
+          : dynamicExtPanels.map((entry) => renderRow(entry, 'extensions'))}
       </div>
 
       {/* Tab 2: Full-height native DSH workspaces & space switcher */}

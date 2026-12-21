@@ -186,7 +186,10 @@ test('M2 dual-link: knowledge recall, aggregation gate, source stale/restore/del
     const sessionS = await createSession(ctx, dirs.workspaceDir)
     const inbox0 = await inboxFiles(dirs)
     checks.equal('03 inbox empty before any completed turn', inbox0.length, 0)
-    const r1 = await askTurn(ctx, { sessionId: sessionS, text: Q_KB, label: 'D1-recall', control: { reply: REPLY1, holdMs: 450 } })
+    // A long polite opener must not consume every recall term before the
+    // document-specific words later in the user question are searched.
+    const Q_KB_WITH_OPENER = `请仅根据当前已授权的知识库资料与记忆回答，不要猜测或编造：${Q_KB}`
+    const r1 = await askTurn(ctx, { sessionId: sessionS, text: Q_KB_WITH_OPENER, label: 'D1-recall', control: { reply: REPLY1, holdMs: 450 } })
     const row1 = r1.overviewRow
     checks.equal('R1 turn/end completed', r1.endReason?.kind, 'completed')
     checks.note('R1 observed statuses', r1.observedStatuses)

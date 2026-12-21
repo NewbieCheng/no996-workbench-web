@@ -19,6 +19,8 @@ import {
 import type { ErrorBody } from '../../shared/workbench-contract.ts'
 import { PanelError, formatZodMessage, panelErrorBody, panelErrorResponse } from './errors.ts'
 import type { PanelService } from './service.ts'
+import { STUDIO_ROUTE_PATHS } from './studio.ts'
+import type { StudioService } from './studio.ts'
 
 export interface PanelRouteContext {
   method: string
@@ -27,6 +29,8 @@ export interface PanelRouteContext {
   /** Parsed JSON body (undefined/null treated as `{}` for body-less reads). */
   body: unknown
   service: PanelService
+  /** Durable studio drafts/versions/runs, mounted under the same owned route prefix. */
+  studioService?: StudioService
 }
 
 export interface PanelRouteResult {
@@ -105,6 +109,45 @@ function ok(body: unknown): PanelRouteResult {
 export async function handlePanelRoute(ctx: PanelRouteContext): Promise<PanelRouteResult | null> {
   if (!ctx || typeof ctx.method !== 'string' || typeof ctx.path !== 'string') return null
   if (ctx.method.toUpperCase() !== 'POST') return null
+  const studioPrefix = `${PANEL_API_PREFIX}/`
+  if (ctx.path.startsWith(`${studioPrefix}studio/`)) {
+    if (!ctx.studioService) {
+      return { status: 503, body: panelErrorBody('STORAGE_UNAVAILABLE', '创作草稿存储未就绪') as ErrorBody }
+    }
+    const rawBody: unknown = ctx.body === undefined || ctx.body === null ? {} : ctx.body
+    if (rawBody === null || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+      return { status: 400, body: panelErrorBody('INVALID_INPUT', '请求体必须是 JSON 对象') as ErrorBody }
+    }
+    try {
+      const suffix = ctx.path.slice(studioPrefix.length)
+      let value: unknown
+      switch (suffix) {
+        case STUDIO_ROUTE_PATHS.snapshot:
+          value = await ctx.studioService.snapshot(rawBody)
+          break
+        case STUDIO_ROUTE_PATHS.saveDraft:
+          value = await ctx.studioService.saveDraft(rawBody)
+          break
+        case STUDIO_ROUTE_PATHS.saveVersion:
+          value = await ctx.studioService.saveVersion(rawBody)
+          break
+        case STUDIO_ROUTE_PATHS.deleteVersion:
+          value = await ctx.studioService.deleteVersion(rawBody)
+          break
+        case STUDIO_ROUTE_PATHS.clearHistory:
+          value = await ctx.studioService.clearHistory(rawBody)
+          break
+        case STUDIO_ROUTE_PATHS.saveRun:
+          value = await ctx.studioService.saveRun(rawBody)
+          break
+        default:
+          return null
+      }
+      return ok(value)
+    } catch (error) {
+      return panelErrorResponse(error)
+    }
+  }
   const name = ROUTE_BY_PATH.get(ctx.path)
   if (!name) return null
   if (!ctx.service) return panelErrorResponse(null)

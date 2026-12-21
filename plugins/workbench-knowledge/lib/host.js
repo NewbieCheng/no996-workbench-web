@@ -1434,6 +1434,7 @@ ${descText}`,
     await this.load();
     const q = String(query ?? "").trim().toLowerCase();
     if (!q) return [];
+    const terms = Array.from(new Set(q.split(/\s+/).filter(Boolean)));
     const results = [];
     for (const [rel, doc] of Object.entries(this.state.docs || {})) {
       if (doc.kind !== "document") continue;
@@ -1445,18 +1446,32 @@ ${descText}`,
         continue;
       }
       const title = rel.split("/").pop().replace(/\.[^.]+$/, "");
-      const nameHit = title.toLowerCase().includes(q) || rel.toLowerCase().includes(q);
-      const index = text.toLowerCase().indexOf(q);
-      if (!nameHit && index < 0) continue;
+      const titleLower = `${title}
+${rel}`.toLowerCase();
+      const bodyLower = text.toLowerCase();
+      let titleHits = 0;
+      let contentHits = 0;
+      let firstIndex = -1;
+      for (const term of terms) {
+        if (titleLower.includes(term)) titleHits += 1;
+        const at = bodyLower.indexOf(term);
+        if (at >= 0) {
+          contentHits += 1;
+          if (firstIndex < 0) firstIndex = at;
+        }
+      }
+      if (titleHits + contentHits < terms.length) continue;
+      const nameHit = titleHits > 0;
+      const index = firstIndex;
       const contentSnippet = index >= 0 ? text.slice(Math.max(0, index - 50), index + 110).replace(/\s+/g, " ").trim() : text.slice(0, 120).replace(/\s+/g, " ").trim();
       const excerpt = index >= 0 ? contentSnippet : `${rel} \xB7 ${contentSnippet}`.trim();
       results.push({
         rel,
         title,
         excerpt,
-        matchedIn: index >= 0 ? "content" : "name",
+        matchedIn: contentHits > 0 ? "content" : "name",
         updatedAt: doc.updatedAt || this.lastScanAt || nowIso(),
-        score: (nameHit ? 10 : 0) + (index >= 0 ? 1 : 0)
+        score: titleHits * 10 + contentHits
       });
       if (results.length >= 200) break;
     }
@@ -1954,7 +1969,21 @@ function extractBridgeRef(refOrRel) {
   return { ok: true, raw: value, expectedLibraryId };
 }
 function parseBridgeScope(raw) {
-  const out = { prefixes: [], projectIds: [], includeInbox: false, filtered: false, invalid: false };
+  const out = {
+    prefixes: [],
+    projectIds: [],
+    rels: [],
+    personaIds: [],
+    productIds: [],
+    includeInbox: false,
+    filtered: false,
+    invalid: false,
+    prefixConstraint: false,
+    projectConstraint: false,
+    relConstraint: false,
+    personaConstraint: false,
+    productConstraint: false
+  };
   if (raw === void 0 || raw === null || raw === "") return out;
   const addPrefix = (value) => {
     if (typeof value !== "string") {
@@ -1974,14 +2003,41 @@ function parseBridgeScope(raw) {
     if (isInboxRel(clean)) out.includeInbox = true;
     if (!isArchivedRel(clean)) out.prefixes.push(clean);
   };
+  const addExactRel = (value) => {
+    if (typeof value !== "string") {
+      out.invalid = true;
+      return;
+    }
+    const trimmed = value.trim();
+    if (!trimmed) {
+      out.invalid = true;
+      return;
+    }
+    const clean = safeRel(trimmed);
+    if (!clean) {
+      out.invalid = true;
+      return;
+    }
+    if (isInboxRel(clean)) out.includeInbox = true;
+    if (!isArchivedRel(clean)) out.rels.push(clean);
+  };
+  const addScopeId = (list, value) => {
+    if (typeof value !== "string" || !value.trim()) {
+      out.invalid = true;
+      return;
+    }
+    list.push(value.trim());
+  };
   if (typeof raw === "string") {
     out.filtered = true;
+    out.prefixConstraint = true;
     addPrefix(raw);
     out.prefixes = [...new Set(out.prefixes)];
     return out;
   }
   if (Array.isArray(raw)) {
     out.filtered = true;
+    out.prefixConstraint = true;
     for (const entry of raw) addPrefix(entry);
     out.prefixes = [...new Set(out.prefixes)];
     return out;
@@ -1997,11 +2053,23 @@ function parseBridgeScope(raw) {
   for (const key of ["relPrefix", "prefix", "relPrefixes", "prefixes"]) {
     if (!own(raw, key) || raw[key] === void 0 || raw[key] === null) continue;
     out.filtered = true;
+    out.prefixConstraint = true;
     const value = raw[key];
     if (Array.isArray(value)) {
       for (const entry of value) addPrefix(entry);
     } else {
       addPrefix(value);
+    }
+  }
+  for (const key of ["rel", "rels"]) {
+    if (!own(raw, key) || raw[key] === void 0 || raw[key] === null) continue;
+    out.filtered = true;
+    out.relConstraint = true;
+    const value = raw[key];
+    if (Array.isArray(value)) {
+      for (const entry of value) addExactRel(entry);
+    } else {
+      addExactRel(value);
     }
   }
   const addProject = (value) => {
@@ -2014,6 +2082,7 @@ function parseBridgeScope(raw) {
   for (const key of ["projectId", "projectIds"]) {
     if (!own(raw, key) || raw[key] === void 0 || raw[key] === null) continue;
     out.filtered = true;
+    out.projectConstraint = true;
     if (key === "projectIds") {
       if (!Array.isArray(raw[key])) out.invalid = true;
       else for (const entry of raw[key]) addProject(entry);
@@ -2021,9 +2090,106 @@ function parseBridgeScope(raw) {
       addProject(raw[key]);
     }
   }
+  for (const key of ["personaId", "personaIds"]) {
+    if (!own(raw, key) || raw[key] === void 0 || raw[key] === null) continue;
+    out.filtered = true;
+    out.personaConstraint = true;
+    if (key === "personaIds") {
+      if (!Array.isArray(raw[key])) out.invalid = true;
+      else for (const entry of raw[key]) addScopeId(out.personaIds, entry);
+    } else {
+      addScopeId(out.personaIds, raw[key]);
+    }
+  }
+  for (const key of ["productId", "productIds"]) {
+    if (!own(raw, key) || raw[key] === void 0 || raw[key] === null) continue;
+    out.filtered = true;
+    out.productConstraint = true;
+    if (key === "productIds") {
+      if (!Array.isArray(raw[key])) out.invalid = true;
+      else for (const entry of raw[key]) addScopeId(out.productIds, entry);
+    } else {
+      addScopeId(out.productIds, raw[key]);
+    }
+  }
   out.prefixes = [...new Set(out.prefixes)];
   out.projectIds = [...new Set(out.projectIds)];
+  out.rels = [...new Set(out.rels)];
+  out.personaIds = [...new Set(out.personaIds)];
+  out.productIds = [...new Set(out.productIds)];
   return out;
+}
+function scopeProjectPrefixes(scope, projects) {
+  const out = [];
+  if (!scope.projectConstraint) return out;
+  for (const projectId of scope.projectIds) {
+    if (!own(projects, projectId)) continue;
+    const project = projects[projectId];
+    if (!isPlainObject(project) || typeof project.rel !== "string") continue;
+    const cleanRel = safeRel(project.rel);
+    if (!cleanRel || isArchivedRel(cleanRel)) continue;
+    out.push(cleanRel);
+  }
+  return [...new Set(out)];
+}
+function scopeIdValues(value) {
+  if (typeof value !== "string") return [];
+  const out = [];
+  const cleaned = value.trim().replace(/^\[|\]$/g, "");
+  for (const part of cleaned.split(/[,\s]+/)) {
+    const id = part.trim().replace(/^["']|["']$/g, "");
+    if (id) out.push(id);
+  }
+  return out;
+}
+function documentScopeMetadata(text) {
+  let data = {};
+  try {
+    data = parseFrontmatter(text).data;
+  } catch {
+    data = {};
+  }
+  const personaIds = /* @__PURE__ */ new Set();
+  const productIds = /* @__PURE__ */ new Set();
+  for (const key of ["personaId", "persona", "personaIds"]) {
+    for (const id of scopeIdValues(data[key])) personaIds.add(id);
+  }
+  for (const key of ["productId", "product", "productIds"]) {
+    for (const id of scopeIdValues(data[key])) productIds.add(id);
+  }
+  return { personaIds, productIds };
+}
+function scopeAllowsMetadata(scope, meta) {
+  if (scope.personaConstraint) {
+    if (meta.personaIds.size === 0) return false;
+    if (![...meta.personaIds].some((id) => scope.personaIds.includes(id))) return false;
+  } else if (meta.personaIds.size > 0) {
+    return false;
+  }
+  if (scope.productConstraint) {
+    if (meta.productIds.size === 0) return false;
+    if (![...meta.productIds].some((id) => scope.productIds.includes(id))) return false;
+  } else if (meta.productIds.size > 0) {
+    return false;
+  }
+  return true;
+}
+function scopeAllowsRelStructure(scope, projects, rel) {
+  if (scope.prefixConstraint) {
+    if (scope.prefixes.length === 0) return false;
+    if (!scope.prefixes.some((prefix) => relMatchesPrefix(rel, prefix))) return false;
+  }
+  if (scope.projectConstraint) {
+    const projectPrefixes = scopeProjectPrefixes(scope, projects);
+    if (projectPrefixes.length === 0) return false;
+    if (!projectPrefixes.some((prefix) => relMatchesPrefix(rel, prefix))) return false;
+  }
+  if (scope.relConstraint) {
+    if (scope.rels.length === 0) return false;
+    if (!scope.rels.includes(rel)) return false;
+  }
+  if (!scope.includeInbox && isInboxRel(rel)) return false;
+  return true;
 }
 function validateBridgeCollectionInput(input) {
   const fail = (code, message) => ({ ok: false, code, message });
@@ -2143,18 +2309,14 @@ function createKnowledgeBridge(getLibrary, options = {}) {
       if (!q) return empty();
       const scope = parseBridgeScope(optionsInput.scope);
       if (scope.invalid) return empty({ reason: "INVALID_SCOPE" });
-      const allowedPrefixes = [...scope.prefixes];
       const projects = isPlainObject(lib.state.projects) ? lib.state.projects : {};
-      for (const projectId of scope.projectIds) {
-        if (!own(projects, projectId)) continue;
-        const project = projects[projectId];
-        if (!isPlainObject(project) || typeof project.rel !== "string") continue;
-        const cleanRel = safeRel(project.rel);
-        if (!cleanRel || isArchivedRel(cleanRel)) continue;
-        if (isInboxRel(cleanRel)) scope.includeInbox = true;
-        if (!allowedPrefixes.includes(cleanRel)) allowedPrefixes.push(cleanRel);
-      }
-      if (scope.filtered && allowedPrefixes.length === 0) return empty();
+      const projectPrefixes = scopeProjectPrefixes(scope, projects);
+      if (scope.projectConstraint && projectPrefixes.length === 0) return empty();
+      if (scope.prefixConstraint && scope.prefixes.length === 0) return empty();
+      if (scope.relConstraint && scope.rels.length === 0) return empty();
+      if (scope.personaConstraint && scope.personaIds.length === 0) return empty();
+      if (scope.productConstraint && scope.productIds.length === 0) return empty();
+      const exactRels = scope.relConstraint ? new Set(scope.rels) : null;
       const docs = isPlainObject(lib.state.docs) ? lib.state.docs : {};
       const candidates = [];
       for (const [rel, doc] of Object.entries(docs)) {
@@ -2162,7 +2324,9 @@ function createKnowledgeBridge(getLibrary, options = {}) {
         if (typeof rel !== "string" || !safeRel(rel)) continue;
         if (isArchivedRel(rel)) continue;
         if (!scope.includeInbox && isInboxRel(rel)) continue;
-        if (allowedPrefixes.length > 0 && !allowedPrefixes.some((prefix) => relMatchesPrefix(rel, prefix))) continue;
+        if (scope.prefixConstraint && !scope.prefixes.some((prefix) => relMatchesPrefix(rel, prefix))) continue;
+        if (scope.projectConstraint && !projectPrefixes.some((prefix) => relMatchesPrefix(rel, prefix))) continue;
+        if (exactRels && !exactRels.has(rel)) continue;
         if (Number(doc.size) > MAX_TEXT_BYTES) continue;
         let bytes;
         try {
@@ -2175,6 +2339,7 @@ function createKnowledgeBridge(getLibrary, options = {}) {
         }
         if (!bytes || bytes.length > MAX_TEXT_BYTES) continue;
         const text = bytes.toString("utf8");
+        if (!scopeAllowsMetadata(scope, documentScopeMetadata(text))) continue;
         const title = bridgeTitleFromRel(rel);
         const nameHit = title.toLowerCase().includes(q) || rel.toLowerCase().includes(q);
         const index = text.toLowerCase().indexOf(q);
@@ -2193,11 +2358,17 @@ function createKnowledgeBridge(getLibrary, options = {}) {
       return { available: false, items: [], libraryId: null, reason: "SEARCH_FAILED" };
     }
   }
-  async function resolveAuthorized(refOrRel) {
+  async function resolveAuthorized(refOrRel, options2 = {}) {
     try {
       const state = await loadState();
       if (!state.lib) return { available: false, reason: state.reason };
       const lib = state.lib;
+      const optionsInput = isPlainObject(options2) ? options2 : {};
+      let scope = null;
+      if (optionsInput.scope !== void 0 && optionsInput.scope !== null) {
+        scope = parseBridgeScope(optionsInput.scope);
+        if (scope.invalid) return { available: false, reason: "INVALID_SCOPE" };
+      }
       const extracted = extractBridgeRef(refOrRel);
       if (!extracted.ok) return { available: false, reason: extracted.reason };
       const libraryId = lib.state.libraryId || null;
@@ -2207,6 +2378,8 @@ function createKnowledgeBridge(getLibrary, options = {}) {
       const clean = safeRel(extracted.raw);
       if (!clean) return { available: false, reason: "INVALID_PATH" };
       if (isArchivedRel(clean)) return { available: false, reason: "ARCHIVED" };
+      const projects = isPlainObject(lib.state.projects) ? lib.state.projects : {};
+      if (scope && !scopeAllowsRelStructure(scope, projects, clean)) return { available: false, reason: "OUT_OF_SCOPE" };
       const docs = isPlainObject(lib.state.docs) ? lib.state.docs : {};
       const doc = own(docs, clean) ? docs[clean] : null;
       if (!doc) return { available: false, reason: "NOT_INDEXED" };
@@ -2233,6 +2406,9 @@ function createKnowledgeBridge(getLibrary, options = {}) {
         return { available: false, reason: error?.code === "ENOENT" ? "NOT_FOUND" : "UNREADABLE" };
       }
       if (bytes.length > BRIDGE_MAX_HASH_BYTES) return { available: false, reason: "FILE_TOO_LARGE" };
+      if (scope && !scopeAllowsMetadata(scope, documentScopeMetadata(bytes.toString("utf8")))) {
+        return { available: false, reason: "OUT_OF_SCOPE" };
+      }
       return {
         available: true,
         id: `${KNOWLEDGE_DOC_ID_PREFIX}${clean}`,
@@ -2332,16 +2508,18 @@ function createKnowledgeBridge(getLibrary, options = {}) {
   }
   async function getSessionBinding(sessionId) {
     try {
-      if (typeof sessionId !== "string" || !sessionId.trim()) return { projectId: null, pinned: [] };
+      if (typeof sessionId !== "string" || !sessionId.trim()) {
+        return { projectId: null, pinned: [], available: false, reason: "INVALID_SESSION" };
+      }
       const state = await loadState();
-      if (!state.lib) return { projectId: null, pinned: [] };
+      if (!state.lib) return { projectId: null, pinned: [], available: false, reason: state.reason || "LIBRARY_UNAVAILABLE" };
       const result = await state.lib.getBinding(sessionId.trim());
       return {
         projectId: result?.binding?.projectId ?? null,
         pinned: Array.isArray(result?.binding?.pinned) ? [...result.binding.pinned] : []
       };
     } catch {
-      return { projectId: null, pinned: [] };
+      return { projectId: null, pinned: [], available: false, reason: "BINDING_UNAVAILABLE" };
     }
   }
   const service = {

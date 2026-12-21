@@ -1,14 +1,27 @@
 /**
- * Restored main-branch UI for 视频脚本 / 直播脚本 (Phase 1).
+ * Restored main-branch UI for 视频脚本 / 直播脚本.
  *
- * Phase 1 is visual restoration only: no model, network, persistence or old
- * `/api` calls. Manual storyboard shots / live chapters / live products are
- * local in-memory state. The primary generate action only hands the current
- * draft to the official conversation through `actions.bringToConversation`;
- * when that host action is absent the button is disabled and says so.
+ * The primary action executes through the host-owned `context.execution`
+ * adapter and only backfills a completed result. Drafts are stored through the
+ * injected `studioStorage` history controller; handing a draft to the official
+ * conversation remains an explicit secondary action and never auto-sends.
  */
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import type { StudioPageProps } from '../types.ts'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
+import type {
+  StudioExecutionInput,
+  StudioExecutionOutcome,
+  StudioPageProps,
+  StudioReference,
+} from '../types.ts'
 import {
   RestoredBody,
   RestoredColumnDivider,
@@ -20,8 +33,14 @@ import {
   notify,
   useRestoredStyle,
 } from './shared/restored.tsx'
+import {
+  StudioHistoryView,
+  useStudioHistory,
+  type StudioHistoryEntry,
+} from './shared/history.tsx'
 import restoredCss from './shared/restored.css'
 import scriptLabCss from './script-lab.css'
+import { studioBinding, submitStudioAction } from '../studio-action.ts'
 
 const RESTORED_PAGE_CSS = `${restoredCss}\n${scriptLabCss}`
 
@@ -486,7 +505,7 @@ function buildVideoDraftText(config: ScriptDraftConfig, segments: readonly Resto
       ? `${structure.name}（${structure.segments.map((seg) => seg.name).join(' + ')}）`
       : '未指定'
   const lines = [
-    '【视频脚本草稿｜Phase 1 本地草稿，未调用模型】',
+    '【视频脚本草稿】',
     `产品/主题：${config.product.trim()}`,
     `时长：${durationLabelOf('video', config.durationSec)}（目标字数约 ${videoTargetChars(config.durationSec)} 字）`,
     `目标：${config.goal}`,
@@ -503,14 +522,14 @@ function buildVideoDraftText(config: ScriptDraftConfig, segments: readonly Resto
   if (config.refGood.trim()) lines.push(`参考脚本（自己）：${config.refGood.trim()}`)
   if (config.refCompetitor.trim()) lines.push(`对标脚本：${config.refCompetitor.trim()}`)
   if (segments.length) {
-    lines.push('', `本地手动分镜（${segments.length} 段，非模型生成）：`)
+    lines.push('', `当前分镜（${segments.length} 段）：`)
     segments.forEach((seg, index) => {
       lines.push(`${index + 1}. ${seg.name.trim() || '未命名分镜'}${seg.purpose.trim() ? `（${seg.purpose.trim()}）` : ''}`)
       lines.push(`   口播：${seg.spoken.trim() || '（未填写）'}`)
       if (seg.visual.trim()) lines.push(`   画面：${seg.visual.trim()}`)
     })
   } else {
-    lines.push('', '本地分镜：暂无。请按上面的配置生成可拍摄分镜与口播，不要虚构产品事实。')
+    lines.push('', '分镜：暂无。请按上面的配置生成可拍摄分镜与口播，不要虚构产品事实。')
   }
   return lines.join('\n')
 }
@@ -528,7 +547,7 @@ function buildLiveDraftText(
       ? `${structure.name}（${structure.segments.map((seg) => seg.name).join(' + ')}）`
       : '未指定'
   const lines = [
-    '【直播脚本草稿｜Phase 1 本地草稿，未调用模型】',
+    '【直播脚本草稿】',
     `产品/主题：${config.product.trim()}`,
     `时长：${durationLabelOf('live', config.durationSec)}`,
     `目标：${config.goal}`,
@@ -546,20 +565,20 @@ function buildLiveDraftText(
   if (config.bannedWords.trim()) lines.push(`避免出现：${config.bannedWords.trim()}`)
   const namedProducts = products.filter((item) => item.name.trim() || item.note.trim())
   if (namedProducts.length) {
-    lines.push('', `本场商品（本地清单，${namedProducts.length} 个）：`)
+    lines.push('', `本场商品（${namedProducts.length} 个）：`)
     namedProducts.forEach((item, index) => {
       lines.push(`${index + 1}. ${item.name.trim() || '未命名商品'}${item.note.trim() ? ` — ${item.note.trim()}` : ''}`)
     })
   }
   if (segments.length) {
-    lines.push('', `本地手动环节（${segments.length} 个，非模型生成）：`)
+    lines.push('', `当前环节（${segments.length} 个）：`)
     segments.forEach((seg, index) => {
       lines.push(`${index + 1}. ${seg.name.trim() || '未命名环节'}${seg.purpose.trim() ? `（${seg.purpose.trim()}）` : ''}`)
       lines.push(`   口播：${seg.spoken.trim() || '（未填写）'}`)
       lines.push(`   互动与动作：${seg.action.trim() || '（未填写）'}`)
     })
   } else {
-    lines.push('', '本地环节：暂无。请按上面的配置生成可开播的章节脚本、提词稿与控场清单。')
+    lines.push('', '环节：暂无。请按上面的配置生成可开播的章节脚本、提词稿与控场清单。')
   }
   return lines.join('\n')
 }
@@ -582,6 +601,432 @@ function buildLiveCopyText(segments: readonly RestoredLiveSegment[]): string {
       return `${head}${action}\n${seg.spoken.trim()}`
     })
     .join('\n\n')
+}
+
+/* ------------------------------------------------------------------ */
+/* Execution helpers, draft snapshots and history persistence          */
+/* ------------------------------------------------------------------ */
+
+function pickScriptRef(refs: readonly StudioReference[] | undefined, candidate: unknown): StudioReference | null {
+  if (typeof candidate !== 'string' || !candidate) return null
+  return refs?.find((ref) => ref.id === candidate) ?? null
+}
+
+function scriptRefDisplay(ref: StudioReference | null): string {
+  if (!ref) return ''
+  return ref.version ? `${ref.label}（${ref.version}）` : ref.label
+}
+
+function scriptItems(outcome: StudioExecutionOutcome) {
+  // EditableText commits only on blur; the current snapshot cannot see typing yet.
+  if (typeof document !== 'undefined' && document.activeElement?.matches('.slr-editable')) {
+    throw Error('正在编辑脚本，请在官方会话查看候选')
+  }
+  if (!outcome.items?.length || outcome.itemsTruncated) throw Error('缺少完整脚本候选')
+  return outcome.items.map(item => {
+    if (!item.text?.trim()) throw Error('脚本候选为空')
+    return item.text
+  })
+}
+
+function pendingStatusLabel(status: string | undefined): string {
+  if (status === 'accepted') return '已受理'
+  if (status === 'processing') return '处理中'
+  if (status === 'input-required') return '需要你补充确认'
+  return '等待官方返回'
+}
+
+type ScriptDraftSource = NonNullable<StudioHistoryEntry<unknown>['source']>
+
+function aiSourceFromOutcome(outcome: StudioExecutionOutcome): ScriptDraftSource {
+  return {
+    kind: 'ai',
+    ...(outcome.receiptId ? { runId: outcome.receiptId } : {}),
+    ...(outcome.sessionId ? { sessionId: outcome.sessionId } : {}),
+    ...(outcome.turn !== undefined ? { turn: outcome.turn } : {}),
+    ...(outcome.seq !== undefined ? { seq: outcome.seq } : {}),
+  }
+}
+
+function normalizeScriptConfig(raw: unknown, mode: ScriptMode): ScriptDraftConfig {
+  const base = createInitialConfig(mode, undefined)
+  const value = raw && typeof raw === 'object' ? raw as Partial<ScriptDraftConfig> : {}
+  const goals = mode === 'video' ? VIDEO_GOALS : LIVE_GOALS
+  const platforms = mode === 'video' ? VIDEO_PLATFORMS : LIVE_PLATFORMS
+  const rawDuration = Number(value.durationSec)
+  const durationSec = durationOptions(mode).some((option) => option.seconds === rawDuration) ? rawDuration : base.durationSec
+  const goal = typeof value.goal === 'string' && (goals as readonly string[]).includes(value.goal) ? value.goal : base.goal
+  const platform = typeof value.platform === 'string' && (platforms as readonly string[]).includes(value.platform)
+    ? value.platform
+    : base.platform
+  const structures = resolveStructures(mode, goal)
+  const rawStructure = typeof value.structureId === 'string' ? value.structureId : ''
+  const structureId = rawStructure === 'custom' || structures.some((item) => item.id === rawStructure)
+    ? rawStructure
+    : defaultStructureId(mode, goal)
+  const rawStrength = Number(value.strength)
+  const rawNodes = Number(value.interactionNodes)
+  const text = (candidate: unknown, max: number): string => (typeof candidate === 'string' ? candidate.slice(0, max) : '')
+  return {
+    mode,
+    product: text(value.product, 200),
+    durationSec,
+    goal,
+    platform,
+    structureId,
+    customStructure: text(value.customStructure, 500),
+    intro: text(value.intro, 400),
+    audience: text(value.audience, 200),
+    sellingPoints: text(value.sellingPoints, 1000),
+    pain: text(value.pain, 1000),
+    strength: Number.isFinite(rawStrength) ? Math.max(0, Math.min(100, Math.round(rawStrength))) : 50,
+    mustWords: text(value.mustWords, 400),
+    bannedWords: text(value.bannedWords, 400),
+    refGood: text(value.refGood, 4000),
+    refCompetitor: text(value.refCompetitor, 4000),
+    offer: text(value.offer, 400),
+    interactionNodes: Number.isFinite(rawNodes) ? Math.max(1, Math.min(5, Math.round(rawNodes))) : 3,
+  }
+}
+
+function normalizeVideoSegments(raw: unknown): RestoredVideoSegment[] {
+  const list = Array.isArray(raw) ? raw : []
+  const result: RestoredVideoSegment[] = []
+  const seen = new Set<string>()
+  for (let index = 0; index < list.length && result.length < 100; index += 1) {
+    const item = list[index]
+    if (!item || typeof item !== 'object') continue
+    const record = item as Record<string, unknown>
+    let id = typeof record.id === 'string' && record.id.trim() ? record.id.trim().slice(0, 80) : `v-saved-${index + 1}`
+    while (seen.has(id)) id = `${id}-${index + 1}`.slice(0, 80)
+    seen.add(id)
+    const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '')
+    result.push({
+      id,
+      name: text(record.name, 120),
+      purpose: text(record.purpose, 300),
+      spoken: text(record.spoken, 20000),
+      visual: text(record.visual, 2000),
+    })
+  }
+  return result
+}
+
+function normalizeLiveSegments(raw: unknown): RestoredLiveSegment[] {
+  const list = Array.isArray(raw) ? raw : []
+  const result: RestoredLiveSegment[] = []
+  const seen = new Set<string>()
+  for (let index = 0; index < list.length && result.length < 100; index += 1) {
+    const item = list[index]
+    if (!item || typeof item !== 'object') continue
+    const record = item as Record<string, unknown>
+    let id = typeof record.id === 'string' && record.id.trim() ? record.id.trim().slice(0, 80) : `l-saved-${index + 1}`
+    while (seen.has(id)) id = `${id}-${index + 1}`.slice(0, 80)
+    seen.add(id)
+    const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '')
+    result.push({
+      id,
+      name: text(record.name, 120),
+      purpose: text(record.purpose, 300),
+      spoken: text(record.spoken, 20000),
+      action: text(record.action, 2000),
+    })
+  }
+  return result
+}
+
+function normalizeLiveProducts(raw: unknown): RestoredLiveProduct[] {
+  const list = Array.isArray(raw) ? raw : []
+  const result: RestoredLiveProduct[] = []
+  const seen = new Set<string>()
+  for (let index = 0; index < list.length && result.length < 100; index += 1) {
+    const item = list[index]
+    if (!item || typeof item !== 'object') continue
+    const record = item as Record<string, unknown>
+    let id = typeof record.id === 'string' && record.id.trim() ? record.id.trim().slice(0, 80) : `p-saved-${index + 1}`
+    while (seen.has(id)) id = `${id}-${index + 1}`.slice(0, 80)
+    seen.add(id)
+    result.push({
+      id,
+      name: typeof record.name === 'string' ? record.name.slice(0, 120) : '',
+      note: typeof record.note === 'string' ? record.note.slice(0, 500) : '',
+    })
+  }
+  return result
+}
+
+interface VideoScriptDraft {
+  readonly config: ScriptDraftConfig
+  readonly segments: readonly RestoredVideoSegment[]
+  readonly editedIds: readonly string[]
+  readonly personaOn: boolean
+  readonly resultOrigin: 'manual' | 'ai'
+  readonly showResult: boolean
+}
+
+interface LiveScriptDraft {
+  readonly config: ScriptDraftConfig
+  readonly segments: readonly RestoredLiveSegment[]
+  readonly products: readonly RestoredLiveProduct[]
+  readonly editedIds: readonly string[]
+  readonly personaOn: boolean
+  readonly resultOrigin: 'manual' | 'ai'
+  readonly showResult: boolean
+}
+
+function normalizeVideoDraft(raw: unknown): VideoScriptDraft {
+  const value = raw && typeof raw === 'object' ? raw as Partial<VideoScriptDraft> : {}
+  const segments = normalizeVideoSegments(value.segments)
+  const validIds = new Set(segments.map((segment) => segment.id))
+  const rawEdited: unknown = value.editedIds
+  const editedIds = Array.isArray(rawEdited)
+    ? Array.from(new Set(rawEdited.filter((id): id is string => typeof id === 'string' && validIds.has(id))))
+    : []
+  return {
+    config: normalizeScriptConfig(value.config, 'video'),
+    segments,
+    editedIds,
+    personaOn: Boolean(value.personaOn),
+    resultOrigin: value.resultOrigin === 'ai' ? 'ai' : 'manual',
+    showResult: Boolean(value.showResult) || segments.length > 0,
+  }
+}
+
+function normalizeLiveDraft(raw: unknown): LiveScriptDraft {
+  const value = raw && typeof raw === 'object' ? raw as Partial<LiveScriptDraft> : {}
+  const segments = normalizeLiveSegments(value.segments)
+  const validIds = new Set(segments.map((segment) => segment.id))
+  const rawEdited: unknown = value.editedIds
+  const editedIds = Array.isArray(rawEdited)
+    ? Array.from(new Set(rawEdited.filter((id): id is string => typeof id === 'string' && validIds.has(id))))
+    : []
+  return {
+    config: normalizeScriptConfig(value.config, 'live'),
+    segments,
+    products: normalizeLiveProducts(value.products),
+    editedIds,
+    personaOn: Boolean(value.personaOn),
+    resultOrigin: value.resultOrigin === 'ai' ? 'ai' : 'manual',
+    showResult: Boolean(value.showResult) || segments.length > 0,
+  }
+}
+
+function videoDraftTitle(data: VideoScriptDraft): string {
+  return data.config.product.trim() || '视频脚本草稿'
+}
+
+function videoDraftSummary(data: VideoScriptDraft): string {
+  return `${data.segments.length} 个分镜 · ${data.config.goal} · ${data.config.platform}`
+}
+
+function videoReferenceText(data: VideoScriptDraft): string {
+  return buildVideoCopyText(data.segments).trim()
+}
+
+function liveDraftTitle(data: LiveScriptDraft): string {
+  return data.config.product.trim() || '直播脚本草稿'
+}
+
+function liveDraftSummary(data: LiveScriptDraft): string {
+  return `${data.segments.length} 个环节 · ${data.products.length} 个商品 · ${data.config.goal} · ${data.config.platform}`
+}
+
+function liveReferenceText(data: LiveScriptDraft): string {
+  return buildLiveCopyText(data.segments).trim()
+}
+
+interface ScriptPersistenceOptions<T> {
+  readonly context: StudioPageProps['context']
+  readonly actions: StudioPageProps['actions']
+  readonly pageId: 'video-script' | 'live-script'
+  readonly pageLabel: string
+  readonly draftId: string
+  readonly snapshot: T
+  readonly snapshotJson: string
+  readonly composing: boolean
+  readonly normalize: (raw: unknown) => T
+  readonly applyNormalized: (next: T) => void
+  readonly titleOf: (data: T) => string
+  readonly summaryOf: (data: T) => string
+  readonly referenceTextOf: (data: T) => string
+  readonly onWork: () => void
+}
+
+function useScriptPersistence<T>(options: ScriptPersistenceOptions<T>) {
+  const {
+    context, actions, pageId, pageLabel, draftId, snapshot, snapshotJson, composing,
+    normalize, applyNormalized, titleOf, summaryOf, referenceTextOf, onWork,
+  } = options
+  const history = useStudioHistory<T>(context, pageId)
+  const historyRef = useRef(history)
+  historyRef.current = history
+  const hydratedRef = useRef(false)
+  const lastSavedJsonRef = useRef('')
+  const initialSnapshotJsonRef = useRef(snapshotJson)
+  const savePendingRef = useRef(false)
+  const queuedSnapshotRef = useRef<{ readonly json: string; readonly data: T } | null>(null)
+
+  useEffect(() => {
+    if (hydratedRef.current || history.status !== 'ready') return
+    const remote = history.draft?.data
+    if (remote !== undefined && remote !== null && snapshotJson === initialSnapshotJsonRef.current) {
+      const next = normalize(remote)
+      applyNormalized(next)
+      lastSavedJsonRef.current = JSON.stringify(next)
+    } else if (remote !== undefined && remote !== null) {
+      lastSavedJsonRef.current = ''
+    } else {
+      lastSavedJsonRef.current = snapshotJson
+    }
+    hydratedRef.current = true
+  }, [history.status, history.draft, snapshotJson, normalize, applyNormalized])
+
+  const persistSnapshot = useCallback(async (
+    json: string,
+    data: T,
+    source?: StudioHistoryEntry<T>['source'],
+  ): Promise<boolean> => {
+    if (savePendingRef.current) {
+      queuedSnapshotRef.current = { json, data }
+      return false
+    }
+    savePendingRef.current = true
+    try {
+      let currentJson = json
+      let currentData = data
+      let allOk = true
+      for (;;) {
+        const controller = historyRef.current
+        if (controller.status !== 'ready' || controller.conflict) {
+          allOk = false
+          break
+        }
+        const ok = await controller.saveDraft(
+          draftId, titleOf(currentData), currentData, summaryOf(currentData), source ?? { kind: 'manual' },
+        )
+        if (ok) lastSavedJsonRef.current = currentJson
+        else allOk = false
+        const queued = queuedSnapshotRef.current
+        queuedSnapshotRef.current = null
+        if (!ok || !queued || queued.json === lastSavedJsonRef.current) break
+        currentJson = queued.json
+        currentData = queued.data
+      }
+      return allOk
+    } finally {
+      savePendingRef.current = false
+    }
+  }, [draftId, titleOf, summaryOf])
+
+  useEffect(() => {
+    if (!context?.studioStorage || history.status !== 'ready' || !hydratedRef.current) return undefined
+    if (history.conflict || composing || snapshotJson === lastSavedJsonRef.current) return undefined
+    const timer = setTimeout(() => {
+      void persistSnapshot(snapshotJson, snapshot, { kind: 'manual' })
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [snapshotJson, snapshot, history.status, history.conflict, composing, context?.studioStorage, persistSnapshot])
+
+  const saveCurrentVersion = useCallback(async (): Promise<void> => {
+    const saved = await historyRef.current.save(titleOf(snapshot), snapshot, summaryOf(snapshot), { kind: 'manual' })
+    notify(actions, saved ? '已保存到当前空间的业务存储。' : '保存失败，当前内容仍保留，请稍后重试。', saved ? 'ok' : 'error')
+  }, [actions, snapshot, titleOf, summaryOf])
+
+  const restoreEntry = useCallback((entry: StudioHistoryEntry<T>): void => {
+    if (typeof window !== 'undefined' && snapshotJson !== lastSavedJsonRef.current
+      && !window.confirm('当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？')) {
+      return
+    }
+    const next = normalize(entry.data)
+    applyNormalized(next)
+    onWork()
+    notify(actions, '已恢复为当前页面副本；原历史版本保持不变。', 'info')
+  }, [actions, applyNormalized, normalize, onWork, snapshotJson])
+
+  const adoptEntry = useCallback(async (entry: StudioHistoryEntry<T>): Promise<void> => {
+    const adopted = normalize(entry.data)
+    applyNormalized(adopted)
+    const ok = await historyRef.current.save(
+      titleOf(adopted),
+      adopted,
+      `${summaryOf(adopted)} · 采用历史版本为新版`,
+      { kind: 'restored', ...(entry.source?.sessionId ? { sessionId: entry.source.sessionId } : {}) },
+    )
+    onWork()
+    notify(actions, ok ? '已采用为新的页面版本；旧版本仍保留。' : '采用版本保存失败，当前页面仍保留恢复内容。', ok ? 'ok' : 'error')
+  }, [actions, applyNormalized, normalize, onWork, summaryOf, titleOf])
+
+  const handleContinue = useCallback((entry: StudioHistoryEntry<T>): void => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.openSession) {
+      notify(actions, '这条记录没有可打开的原会话；可恢复版本继续编辑。', 'warning')
+      return
+    }
+    const opened = actions.openSession(sessionId, `${pageLabel} · 历史原会话`)
+    notify(actions, opened ? '已打开该版本的原会话，未新增消息。' : '未能打开原会话，请确认它仍可用。', opened ? 'info' : 'error')
+  }, [actions, pageLabel])
+
+  const handleReference = useCallback(async (entry: StudioHistoryEntry<T>): Promise<void> => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.referenceResult) {
+      notify(actions, '这条记录没有可引用的原会话，无法自动引用。', 'warning')
+      return
+    }
+    const old = normalize(entry.data)
+    const text = referenceTextOf(old)
+    if (!text) {
+      notify(actions, '这条历史记录没有可引用的脚本内容。', 'warning')
+      return
+    }
+    const result = await actions.referenceResult(sessionId, text)
+    notify(
+      actions,
+      result === 'referenced'
+        ? '已将结果放入原会话的官方输入框，尚未发送。'
+        : result === 'copied'
+          ? '已打开原会话并复制结果，请在官方输入框粘贴后由你发送。'
+          : '未能引用该结果，可恢复版本后手动复制。',
+      result === 'failed' ? 'error' : 'info',
+    )
+  }, [actions, normalize, referenceTextOf])
+
+  const handleDeleteEntry = useCallback(async (id: string): Promise<void> => {
+    const ok = await historyRef.current.remove(id)
+    notify(actions, ok ? '已删除该历史记录；原会话和附件不受影响。' : '删除失败，原记录仍保留。', ok ? 'info' : 'error')
+  }, [actions])
+
+  const handleClearHistory = useCallback(async (): Promise<void> => {
+    if (typeof window !== 'undefined' && !window.confirm('清空本页的历史版本？当前草稿和原会话不会被删除。')) return
+    const ok = await historyRef.current.clear()
+    notify(actions, ok ? '已清空本页历史版本。' : '清空失败，原记录仍保留。', ok ? 'info' : 'error')
+  }, [actions])
+
+  const persistCompletedVersion = useCallback(async (
+    data: T,
+    source: StudioHistoryEntry<T>['source'],
+    summarySuffix?: string,
+  ): Promise<boolean> => {
+    const controller = historyRef.current
+    const title = titleOf(data)
+    const baseSummary = summaryOf(data)
+    const summary = summarySuffix ? `${baseSummary} · ${summarySuffix}` : baseSummary
+    const draftOk = await controller.saveDraft(draftId, title, data, summary, source)
+    if (draftOk) lastSavedJsonRef.current = JSON.stringify(data)
+    const saved = await controller.save(title, data, summary, source)
+    return saved !== null
+  }, [draftId, summaryOf, titleOf])
+
+  return {
+    history,
+    saveCurrentVersion,
+    restoreEntry,
+    adoptEntry,
+    handleContinue,
+    handleReference,
+    handleDeleteEntry,
+    handleClearHistory,
+    persistCompletedVersion,
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -868,12 +1313,12 @@ function ScriptPageHeader({
           className="slr-persona"
           active={personaOn}
           ariaPressed={personaOn}
-          ariaLabel={personaOn ? '已注入人设，点击关闭' : '未注入人设，点击开启'}
-          title="第一阶段仅本地开关：不读取、不注入人设内容"
+          ariaLabel={personaOn ? '已选用人设，点击关闭' : '未选用人设，点击开启'}
+          title="控制本次执行是否附带可用的人设引用或人设文本"
           onClick={onTogglePersona}
         >
           <Icon name="user" size={14} />
-          <span>{personaOn ? '已注入人设 · 本地开关' : '未注入人设'}</span>
+          <span>{personaOn ? '已附加人设' : '未附加人设'}</span>
           <span className="slr-switch" aria-hidden="true" />
         </RestoredTopbarBind>
       }
@@ -885,16 +1330,35 @@ function ScriptPageHeader({
 /* Process / flow panel (honest: never claims completed stages)        */
 /* ------------------------------------------------------------------ */
 
-function ProcessPanel({ mode }: { readonly mode: ScriptMode }) {
+function ProcessPanel({
+  mode,
+  phase,
+  originAi,
+}: {
+  readonly mode: ScriptMode
+  readonly phase: string
+  readonly originAi: boolean
+}) {
+  const badge = phase === 'running'
+    ? '执行中'
+    : phase === 'pending'
+      ? '等待官方会话'
+      : phase === 'cancelled'
+        ? '已取消'
+        : phase === 'error'
+          ? '执行失败'
+          : originAi
+            ? '官方结果已回填'
+            : '未执行'
   return (
     <section className="slr-process" aria-label="创作流程">
       <div className="slr-process__head">
         <h3>
           <Icon name="sparkles" size={16} />
           创作过程
-          <span className="slr-process__badge">待接入 · 未执行</span>
+          <span className="slr-process__badge">{badge}</span>
         </h3>
-        <span className="slr-timechip">本地草稿不会产生流程回执</span>
+        <span className="slr-timechip">仅展示角色分工参考，不伪造分阶段进度</span>
       </div>
       <ol className="slr-process__flow">
         {PROCESS_STAGES.map((stage) => (
@@ -905,9 +1369,11 @@ function ProcessPanel({ mode }: { readonly mode: ScriptMode }) {
         ))}
       </ol>
       <p className="slr-process__hint">
-        {mode === 'video'
-          ? '接入 AI 对话后，这里会显示预填、策划、结构、编剧、硬校验、评审、编辑与定稿的真实状态。第一阶段不运行流程，也不会伪造完成记录或指标。'
-          : '接入 AI 对话后，这里会显示策划、结构、编剧、硬校验、评审、编辑与定稿的真实状态。第一阶段不运行流程，也不会伪造完成记录或指标。'}
+        {originAi
+          ? '上方脚本由一次官方会话返回并回填；本页不展示未回传的分阶段状态，也不会伪造完成记录、时间码或指标。'
+          : mode === 'video'
+            ? '本页通过一次官方会话生成视频脚本；不会伪造预填、策划、结构、编剧、校验或评审的分阶段状态。'
+            : '本页通过一次官方会话生成直播脚本；不会伪造策划、结构、编剧、校验或评审的分阶段状态。'}
       </p>
       <details className="slr-process__details">
         <summary className="slr-process__summary">
@@ -922,7 +1388,7 @@ function ProcessPanel({ mode }: { readonly mode: ScriptMode }) {
                 {stage.name}
                 <em>{stage.tag}</em>
               </span>
-              <small>待接入 AI 对话</small>
+              <small>{phase === 'running' ? '执行中' : '未回传分阶段状态'}</small>
             </li>
           ))}
         </ul>
@@ -943,9 +1409,15 @@ interface ScriptInputFormProps {
   readonly onToggleAdvanced: () => void
   readonly breakdownOpen: boolean
   readonly onToggleBreakdown: () => void
+  readonly executionReady: boolean
+  readonly executionReason?: string
+  readonly running: boolean
+  readonly handoffAvailable: boolean
   readonly canHandoff: boolean
-  readonly sending: boolean
+  readonly handoffSending: boolean
   readonly onGenerate: () => void
+  readonly onCancel: () => void
+  readonly onHandoff: () => void
   readonly onReset: () => void
   readonly liveProducts?: readonly RestoredLiveProduct[]
   readonly onAddProduct?: () => void
@@ -961,9 +1433,15 @@ function ScriptInputForm({
   onToggleAdvanced,
   breakdownOpen,
   onToggleBreakdown,
+  executionReady,
+  executionReason,
+  running,
+  handoffAvailable,
   canHandoff,
-  sending,
+  handoffSending,
   onGenerate,
+  onCancel,
+  onHandoff,
   onReset,
   liveProducts,
   onAddProduct,
@@ -985,8 +1463,12 @@ function ScriptInputForm({
   const targetChars = videoTargetChars(config.durationSec)
   const strength = strengthText(config.strength)
   const canSubmit = config.product.trim().length > 0
-  const primaryLabel = sending ? '正在交接…' : canHandoff ? (isVideo ? '生成视频脚本' : '生成直播脚本') : '待接入 AI 对话'
-  const primaryDisabled = !canHandoff || !canSubmit || sending
+  const primaryLabel = running
+    ? (isVideo ? '正在生成视频脚本…' : '正在生成直播脚本…')
+    : executionReady
+      ? (isVideo ? '生成视频脚本' : '生成直播脚本')
+      : 'AI 执行未就绪'
+  const primaryDisabled = !executionReady || !canSubmit || running
 
   const filledParts = [
     { label: '人群', value: config.audience.trim() },
@@ -1038,28 +1520,51 @@ function ScriptInputForm({
           <button
             type="submit"
             className="slr-box__go"
+            data-studio-primary=""
+            data-script-primary=""
             disabled={primaryDisabled}
-            aria-label={
-              canHandoff
-                ? primaryLabel
-                : `${isVideo ? '生成视频脚本' : '生成直播脚本'}（待接入 AI 对话）`
-            }
+            aria-label={primaryLabel}
             title={
-              !canHandoff
-                ? '当前宿主未提供 AI 对话交接入口，按钮已禁用'
+              !executionReady
+                ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
                 : !canSubmit
                   ? '先填写产品或主题'
-                  : '把当前草稿带到官方 AI 对话（不会自动发送）'
+                  : '调用官方 AI 执行生成脚本并回填本页'
             }
           >
             {primaryLabel}
           </button>
         </div>
 
-        {!canHandoff ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginTop: 8 }}>
+          {running ? (
+            <button type="button" className="slr-btn slr-btn--sm" onClick={onCancel}>
+              取消执行
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="slr-btn slr-btn--sm"
+            data-script-handoff=""
+            disabled={!canHandoff || handoffSending || running}
+            title={
+              !handoffAvailable
+                ? '当前宿主未提供 AI 对话交接入口'
+                : !canHandoff
+                  ? '先填写产品或主题，或手动添加内容'
+                  : '仅把当前草稿带到官方 AI 对话（不会自动发送）'
+            }
+            onClick={onHandoff}
+          >
+            {handoffSending ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
+          </button>
+        </div>
+
+        {!executionReady ? (
           <p className="slr-note slr-note--warn" role="note">
-            当前宿主未提供「带到 AI 对话」入口，主按钮已禁用并显示「待接入 AI 对话」；本页不会生成或伪造脚本。你仍可手动添加
-            {isVideo ? '分镜' : '直播环节与商品'}。
+            AI 执行未就绪：{executionReason || '当前宿主未提供可用的 AI 执行入口'}。你仍可手动添加
+            {isVideo ? '分镜' : '直播环节与商品'}并编辑当前草稿
+            {handoffAvailable ? '；也可以仅把草稿带到 AI 对话（不会自动发送）。' : '。'}
           </p>
         ) : null}
 
@@ -1202,7 +1707,7 @@ function ScriptInputForm({
                     {typeof seg.share === 'number' ? (
                       <span className="slr-breakdown__share">{Math.round(seg.share * 100)}%</span>
                     ) : (
-                      <span className="slr-breakdown__share">本地</span>
+                      <span className="slr-breakdown__share">参考</span>
                     )}
                   </li>
                 ))}
@@ -1234,7 +1739,6 @@ function ScriptInputForm({
               {' '}目标字数约 <b>{targetChars}</b> 字。
             </>
           ) : null}
-          <span className="slr-sum__warn"> 当前为第一阶段本地草稿，未调用模型。</span>
         </p>
 
         <div className="slr-exs">
@@ -1427,8 +1931,8 @@ function ScriptInputForm({
         {!isVideo ? (
           <section className="slr-products" aria-label="本场商品">
             <div className="slr-products__head">
-              <h4>本场商品（本地清单）</h4>
-              <span>手动维护，仅保存在当前页面内存；不会自动生成讲解或伪造库存价格。</span>
+              <h4>本场商品（手写清单）</h4>
+              <span>手动维护并随草稿自动保存；不会自动生成讲解或伪造库存价格。</span>
             </div>
             {liveProducts && liveProducts.length ? (
               <ul className="slr-products__list">
@@ -1474,13 +1978,6 @@ function ScriptInputForm({
           </section>
         ) : null}
 
-        <p className="slr-note slr-note--foot">
-          <Icon name="sparkles" size={13} />
-          第一阶段仅界面复原：不调用模型或后端，填写内容只存在于当前页面内存，刷新即丢失。
-          {canHandoff
-            ? '点击主按钮会把草稿带到官方 AI 对话（不会自动发送）。'
-            : '当前主按钮已禁用，等待宿主接入 AI 对话。'}
-        </p>
       </section>
     </form>
   )
@@ -1494,7 +1991,8 @@ interface VideoWorkspaceProps {
   readonly product: string
   readonly segments: readonly RestoredVideoSegment[]
   readonly editedIds: ReadonlySet<string>
-  readonly canHandoff: boolean
+  readonly rewriteAvailable: boolean
+  readonly running: boolean
   readonly onAdd: () => void
   readonly onRemove: (id: string) => void
   readonly onUpdate: (id: string, patch: Partial<RestoredVideoSegment>) => void
@@ -1506,7 +2004,8 @@ function VideoWorkspaceView({
   product,
   segments,
   editedIds,
-  canHandoff,
+  rewriteAvailable,
+  running,
   onAdd,
   onRemove,
   onUpdate,
@@ -1559,7 +2058,7 @@ function VideoWorkspaceView({
               <span className="slr-phone__seg-tag">
                 {String(active + 1).padStart(2, '0')} · {current.name.trim() || '未命名分镜'}
               </span>
-              <span className="slr-phone__timecode">本地草稿</span>
+              <span className="slr-phone__timecode">当前稿</span>
             </div>
             <div className="slr-phone__body">
               <p
@@ -1604,7 +2103,7 @@ function VideoWorkspaceView({
           <div className="slr-phone slr-phone--empty" role="img" aria-label="竖屏手机预览（暂无分镜）">
             <div className="slr-phone__meta">
               <span className="slr-phone__seg-tag">竖屏 9:16</span>
-              <span className="slr-phone__timecode">本地草稿</span>
+              <span className="slr-phone__timecode">当前稿</span>
             </div>
             <div className="slr-phone__body">
               <p className="slr-phone__cap slr-phone__cap--compact">添加分镜后，这里会显示当前段口播。</p>
@@ -1647,9 +2146,9 @@ function VideoWorkspaceView({
       <div className="slr-story" aria-label="分镜列表">
         {segments.length === 0 ? (
           <div className="slr-empty">
-            <h3>还没有本地分镜</h3>
+            <h3>还没有分镜</h3>
             <p>
-              第一阶段不调用模型生成分镜。你可以手动添加一条分镜开始编辑，或填好上方主题后把草稿带到 AI 对话。
+              手动添加一条分镜，或填好上方主题后点击「生成视频脚本」。
               {product.trim() ? ` 当前主题：${product.trim()}。` : ' 当前还没有填写主题。'}
             </p>
             <button type="button" className="slr-btn slr-btn--sm slr-btn--primary" onClick={onAdd}>
@@ -1676,7 +2175,7 @@ function VideoWorkspaceView({
             >
               <div className="slr-story__no">
                 <b>{String(index + 1).padStart(2, '0')}</b>
-                <span>本地</span>
+                <span>草稿</span>
               </div>
               <div className="slr-story__main">
                 <div className="slr-story__head">
@@ -1724,8 +2223,14 @@ function VideoWorkspaceView({
                   <button
                     type="button"
                     className="slr-btn slr-btn--sm"
-                    disabled={!canHandoff}
-                    title={canHandoff ? '把这一段带到 AI 对话改写' : '待接入 AI 对话'}
+                    disabled={!rewriteAvailable || running}
+                    title={
+                      !rewriteAvailable
+                        ? 'AI 执行未就绪，暂不能换一版'
+                        : running
+                          ? '当前有任务执行中'
+                          : '调用官方 AI 改写这一段口播'
+                    }
                     onClick={(event) => {
                       event.stopPropagation()
                       onAlternate(seg)
@@ -1734,8 +2239,8 @@ function VideoWorkspaceView({
                     <Icon name="refresh" size={13} />
                     换一版
                   </button>
-                  {!canHandoff ? <span className="slr-flag slr-flag--muted">换一版待接入 AI 对话</span> : null}
-                  <span className="slr-timechip">本地草稿</span>
+                  {!rewriteAvailable ? <span className="slr-flag slr-flag--muted">换一版需 AI 执行就绪</span> : null}
+                  <span className="slr-timechip">可手动编辑</span>
                   <button
                     type="button"
                     className="slr-btn slr-btn--sm slr-btn--danger"
@@ -1766,7 +2271,8 @@ interface LiveWorkspaceProps {
   readonly product: string
   readonly segments: readonly RestoredLiveSegment[]
   readonly editedIds: ReadonlySet<string>
-  readonly canHandoff: boolean
+  readonly rewriteAvailable: boolean
+  readonly running: boolean
   readonly onAdd: () => void
   readonly onRemove: (id: string) => void
   readonly onUpdate: (id: string, patch: Partial<RestoredLiveSegment>) => void
@@ -1823,7 +2329,8 @@ function LiveWorkspaceView({
   product,
   segments,
   editedIds,
-  canHandoff,
+  rewriteAvailable,
+  running,
   onAdd,
   onRemove,
   onUpdate,
@@ -1912,7 +2419,7 @@ function LiveWorkspaceView({
             <div className="slr-tl__empty">
               <h3>暂无环节</h3>
               <p>
-                第一阶段不调用模型生成直播环节。你可以手动添加一个环节开始编辑，或把上方草稿带到 AI 对话。
+                手动添加一个直播环节，或填好上方主题后点击「生成直播脚本」。
                 {product.trim() ? ` 本场主题：${product.trim()}。` : ''}
               </p>
               <button type="button" className="slr-btn slr-btn--sm slr-btn--primary" onClick={onAdd}>
@@ -1956,7 +2463,7 @@ function LiveWorkspaceView({
         {current ? (
           <>
             <div className="slr-pm__head">
-              <span>第 {active + 1} 章 · 本地草稿</span>
+              <span>第 {active + 1} 章 · 当前稿</span>
               <EditableText
                 value={current.name}
                 onCommit={(next) => onUpdate(current.id, { name: next.trim() || '未命名环节' })}
@@ -2014,8 +2521,14 @@ function LiveWorkspaceView({
               <button
                 type="button"
                 className="slr-btn slr-btn--sm"
-                disabled={!canHandoff}
-                title={canHandoff ? '把这一章带到 AI 对话改写' : '待接入 AI 对话'}
+                disabled={!rewriteAvailable || running}
+                title={
+                  !rewriteAvailable
+                    ? 'AI 执行未就绪，暂不能换一版'
+                    : running
+                      ? '当前有任务执行中'
+                      : '调用官方 AI 改写这一章口播'
+                }
                 onClick={() => onAlternate(current)}
               >
                 <Icon name="refresh" size={13} />
@@ -2062,12 +2575,12 @@ function LiveWorkspaceView({
                 删除
               </button>
             </div>
-            {!canHandoff ? <p className="slr-flag slr-flag--muted">换一版待接入 AI 对话</p> : null}
+            {!rewriteAvailable ? <p className="slr-flag slr-flag--muted">换一版需 AI 执行就绪</p> : null}
           </>
         ) : (
           <div className="slr-pm__empty">
             <h3>还没有直播章节</h3>
-            <p>第一阶段不生成内容。手动添加一个环节开始编辑，或把上方草稿带到 AI 对话。</p>
+            <p>手动添加一个环节开始编辑，或填好上方主题后点击「生成直播脚本」。</p>
             <button type="button" className="slr-btn slr-btn--sm slr-btn--primary" onClick={onAdd}>
               <Icon name="plus" size={13} />
               添加环节
@@ -2290,7 +2803,7 @@ function TeleprompterOverlay({
             <kbd className="slr-prompter__kbd">Home</kbd> 回到开头
           </span>
         </div>
-        <div className="slr-prompter__meta-info">共 {items.length} 个分段 · 本地草稿</div>
+        <div className="slr-prompter__meta-info">共 {items.length} 个分段 · 当前稿</div>
       </div>
     </div>
   )
@@ -2309,22 +2822,6 @@ function NoticeBar({ notice }: { readonly notice: { tone: NoticeTone; text: stri
     >
       {notice.text}
     </p>
-  )
-}
-
-function HistoryPanel({ mode, onBack }: { readonly mode: ScriptMode; readonly onBack: () => void }) {
-  return (
-    <section className="slr-history" aria-label="历史记录">
-      <div className="slr-empty">
-        <h3>历史任务（{mode === 'video' ? '视频脚本' : '直播脚本'}）</h3>
-        <p>
-          第一阶段未接入历史任务存储：本页不会读取、写入或伪造历史记录、生成结果与回执。返回「创作」继续编辑本地草稿。
-        </p>
-        <button type="button" className="slr-btn slr-btn--sm slr-btn--primary" onClick={onBack}>
-          返回创作
-        </button>
-      </div>
-    </section>
   )
 }
 
@@ -2376,11 +2873,50 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
   const [personaOn, setPersonaOn] = useState(false)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [breakdownOpen, setBreakdownOpen] = useState(false)
-  const [sending, setSending] = useState(false)
   const [showResult, setShowResult] = useState(() => (initialSegments?.length ?? 0) > 0)
+  const [resultOrigin, setResultOrigin] = useState<'manual' | 'ai'>('manual')
   const [prompterOpen, setPrompterOpen] = useState(false)
+  const [composing, setComposing] = useState(false)
+  const [runState, setRunState] = useState<'idle' | 'running' | 'pending' | 'cancelled' | 'error' | 'done'>('idle')
+  const [runMessage, setRunMessage] = useState('')
+  const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
+  const abortRef = useRef<AbortController | null>(null)
   const { notice, announce } = useScriptNotice(actions)
-  const canHandoff = typeof actions?.bringToConversation === 'function'
+  const handoffAvailable = typeof actions?.bringToConversation === 'function'
+  const execution = context?.execution
+  const executionStatus = execution?.status()
+  const executionReady = executionStatus?.state === 'ready'
+  const executionReason = executionStatus?.reason
+  const prefill = context?.prefill
+  const productRef = pickScriptRef(context?.products, prefill?.productRefId) ?? pickScriptRef(context?.products, context?.defaultProductId)
+  const personaRef = pickScriptRef(context?.personas, prefill?.personaRefId) ?? pickScriptRef(context?.personas, context?.defaultPersonaId)
+  const editedIdList = useMemo(() => Array.from(editedIds), [editedIds])
+  const snapshot = useMemo<VideoScriptDraft>(() => ({
+    config, segments, editedIds: editedIdList, personaOn, resultOrigin, showResult,
+  }), [config, segments, editedIdList, personaOn, resultOrigin, showResult])
+  const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot])
+  const latestSnapshotRef = useRef(snapshot)
+  latestSnapshotRef.current = snapshot
+  const onWork = useCallback(() => setView('work'), [])
+  const applyNormalized = useCallback((next: VideoScriptDraft) => {
+    setConfig(next.config)
+    setSegments(next.segments.map((segment) => ({ ...segment })))
+    setEditedIds(new Set(next.editedIds))
+    setPersonaOn(next.personaOn)
+    setResultOrigin(next.resultOrigin)
+    setShowResult(next.showResult)
+  }, [])
+  const store = useScriptPersistence<VideoScriptDraft>({
+    context, actions, pageId: 'video-script', pageLabel: '视频脚本', draftId: 'video-script:current',
+    snapshot, snapshotJson, composing,
+    normalize: normalizeVideoDraft,
+    applyNormalized,
+    titleOf: videoDraftTitle,
+    summaryOf: videoDraftSummary,
+    referenceTextOf: videoReferenceText,
+    onWork,
+  })
+  const { history } = store
 
   function updateConfig(patch: Partial<ScriptDraftConfig>) {
     setConfig((prev) => ({ ...prev, ...patch }))
@@ -2420,6 +2956,10 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
   }
 
   function resetAll() {
+    if (runState === 'running') {
+      announce('正在执行中，请先取消本次执行再重置。', 'warning')
+      return
+    }
     setConfig(createInitialConfig('video', undefined))
     setSegments([])
     setEditedIds(new Set())
@@ -2429,70 +2969,239 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
     setPersonaOn(false)
     setView('work')
     setShowResult(false)
-    setSending(false)
-    announce('已重置为空白本地草稿。', 'info')
+    setResultOrigin('manual')
+    setRunState('idle')
+    setRunMessage('')
+    setHandoffState('idle')
+    announce('已重置为空白草稿。', 'info')
   }
 
-  async function handleGenerate() {
-    if (!canHandoff) {
-      announce('待接入 AI 对话：当前宿主未提供 bringToConversation，未执行生成。', 'warning')
+  function buildVideoInput(taskMode: 'generate' | 'rewrite', target?: RestoredVideoSegment) {
+    const params: Record<string, string> = {
+      structureNames: resolveStructures('video', config.goal).find(item => item.id === config.structureId)?.segments.map(s => s.name).join(' → ') ?? '',
+      durationSec: String(config.durationSec),
+      durationLabel: durationLabelOf('video', config.durationSec),
+      goal: config.goal,
+      platform: config.platform,
+      structureId: config.structureId,
+      customStructure: config.customStructure.trim(),
+      intro: config.intro.trim(),
+      audience: config.audience.trim(),
+      sellingPoints: config.sellingPoints.trim(),
+      pain: config.pain.trim(),
+      strength: String(config.strength),
+      strengthLabel: strengthText(config.strength),
+      mustWords: config.mustWords.trim(),
+      bannedWords: config.bannedWords.trim(),
+      refGood: config.refGood.trim(),
+      refCompetitor: config.refCompetitor.trim(),
+      offer: config.offer.trim(),
+      interactionNodes: String(config.interactionNodes),
+      personaOn: String(personaOn),
+      currentSegments: segments
+        .map((seg, index) => `${index + 1}. ${seg.name.trim() || '未命名分镜'}：${seg.spoken.trim()}`)
+        .join('\n')
+        .slice(0, 6000),
+      ...(target ? {
+        targetName: target.name,
+        targetPurpose: target.purpose,
+        targetVisual: target.visual,
+      } : {}),
+    }
+    const productText = scriptRefDisplay(productRef) || (prefill?.productText ?? '').trim() || config.product.trim()
+    const personaText = personaOn ? (scriptRefDisplay(personaRef) || (prefill?.personaText ?? '').trim()) : ''
+    const form = {
+      topic: config.product.trim(),
+      productRefId: productRef?.id ?? '',
+      productText,
+      personaRefId: personaOn ? (personaRef?.id ?? '') : '',
+      personaText,
+      goal: config.goal,
+      platform: config.platform,
+      params,
+    }
+    const base: StudioExecutionInput & {actionId: string} = {
+      pageId: 'video-script',
+      actionId: `video-script:${taskMode}`,
+      methodId: 'video-script',
+      mode: taskMode,
+      form,
+      product: productRef,
+      persona: personaOn ? personaRef : null,
+      goal: config.goal,
+      goalLabel: config.goal,
+      platform: config.platform,
+      params,
+      projectId: context?.projectId ?? null,
+      spaceId: context?.spaceId ?? null,
+    }
+    if (taskMode === 'rewrite' && target) {
+      return { ...base, targetItemId: target.id, targetText: target.spoken.trim() }
+    }
+    return base
+  }
+
+  async function runVideoTask(taskMode: 'generate' | 'rewrite', target?: RestoredVideoSegment) {
+    const adapter = context?.execution
+    if (!adapter) {
+      announce('当前宿主未提供 AI 执行入口，未执行生成；可继续手动编辑当前草稿。', 'warning')
       return
     }
-    if (sending) return
-    const product = config.product.trim()
-    if (!product) {
+    if (runState === 'running' || abortRef.current) return
+    if (taskMode === 'generate' && !config.product.trim()) {
       announce('先写下你要推的产品或主题。', 'warning')
       return
     }
-    setSending(true)
-    setShowResult(true)
+    if (taskMode === 'rewrite' && (!target?.spoken.trim() || !segments.some((seg) => seg.id === target.id))) {
+      announce('请先选中已有口播的分镜。', 'warning')
+      return
+    }
+    const fresh = adapter.status()
+    if (fresh.state !== 'ready') {
+      const reason = fresh.reason || '当前空间尚未配置可用模型。'
+      setRunState('error')
+      setRunMessage(`AI 执行未就绪：${reason}`)
+      announce(reason, 'warning')
+      return
+    }
+    const controller = new AbortController()
+    abortRef.current = controller
+    setHandoffState('idle')
+    setRunState('running')
+    const targetIndex = target ? segments.findIndex((seg) => seg.id === target.id) : -1
+    setRunMessage(taskMode === 'rewrite' && target
+      ? `正在改写第 ${targetIndex + 1} 段口播…`
+      : '正在调用官方 AI 生成视频脚本…')
+    const input = buildVideoInput(taskMode, target)
     try {
-      const ok = await handoffDraft(actions, {
-        pageId: 'video-script',
-        methodId: 'video-script',
-        title: `视频脚本：${product}`,
-        draftText: buildVideoDraftText(config, segments),
-        context,
-        items: segments.map((seg) => ({ id: seg.id, text: seg.spoken.trim() || seg.name.trim() })),
-        selectedItemIds: segments.map((seg) => seg.id),
-        mode: 'generate',
+      const outcome = await submitStudioAction(adapter, input, {
+        signal: controller.signal,
+        timeoutMs: context?.executionTimeoutMs ?? 120_000,
       })
-      if (ok) {
-        announce('已把草稿带到 AI 对话（未自动发送，请在对话中确认）。', 'ok')
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有脚本保留。')
+        notify(actions, '已取消本次执行，输入与现有脚本保留。', 'info')
+        return
+      }
+      const status = outcome.status
+      if (status === 'failed' || status === 'rejected') {
+        const reason = outcome.error || outcome.message || '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${reason}。现有脚本未改变。`)
+        notify(actions, `执行失败：${reason}`, 'error')
+        return
+      }
+      if (status === 'cancelled') {
+        const message = outcome.error || '已取消本次执行，输入与现有脚本保留。'
+        setRunState('cancelled')
+        setRunMessage(message)
+        notify(actions, message, 'info')
+        return
+      }
+      if (status !== 'completed') {
+        const message = outcome.message || outcome.error || '任务尚未完成，等待官方会话返回。'
+        setRunState('pending')
+        setRunMessage(`任务尚未完成（${pendingStatusLabel(status)}）：${message} 现有脚本未改变。`)
+        notify(actions, message, 'info')
+        return
+      }
+      const latestBase = latestSnapshotRef.current
+      if (JSON.stringify(latestBase) !== snapshotJson) throw Error('生成期间草稿有变更，请在官方会话查看候选')
+      const items = scriptItems(outcome)
+      const source = aiSourceFromOutcome(outcome)
+      if (taskMode === 'rewrite' && target) {
+        const liveTarget = latestBase.segments.find((seg) => seg.id === target.id)
+        if (!liveTarget) {
+          setRunState('error')
+          setRunMessage('目标分镜已不存在，结果未回填；现有脚本未改变。')
+          notify(actions, '目标分镜已不存在，结果未回填。', 'error')
+          return
+        }
+        const replacement = items[0]
+        if (!window.confirm(`仅替换选中分镜的口播？\n\n${replacement}`)) {
+          setRunState('done')
+          setRunMessage('未采用改写，原稿已保留。可在官方会话查看候选。')
+          return
+        }
+        const nextSegments = latestBase.segments.map((seg) =>
+          seg.id === target.id ? { ...seg, spoken: replacement.slice(0, 20000) } : seg,
+        )
+        const nextDraft = normalizeVideoDraft({
+          ...latestBase,
+          segments: nextSegments,
+          editedIds: latestBase.editedIds.filter((id) => id !== target.id),
+          resultOrigin: 'ai',
+          showResult: true,
+        })
+        applyNormalized(nextDraft)
+        const saved = await store.persistCompletedVersion(nextDraft, source, '局部改写')
+        const currentIndex = latestBase.segments.findIndex((seg) => seg.id === target.id)
+        const note = `已改写第 ${currentIndex + 1} 段口播，其余分镜保持原样。`
+        const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
+        setRunState(saved ? 'done' : 'error')
+        setRunMessage(`${note}${savedNote}`)
+        notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
+        return
+      }
+      const stamp = Date.now()
+      const generated = items.map((text, index) => ({ ...JSON.parse(text), id: `ai-v-${stamp}-${index}` }))
+      if (segments.length && !window.confirm(`采用 ${generated.length} 段新分镜，替换当前脚本？\n${generated.map(s => s.name).join(' → ')}`)) {
+        setRunState('done')
+        setRunMessage('未采用新分镜，原稿已保留。可在官方会话查看候选。')
+        return
+      }
+      const nextDraft = normalizeVideoDraft({
+        ...latestBase,
+        segments: generated,
+        editedIds: [],
+        resultOrigin: 'ai',
+        showResult: true,
+      })
+      applyNormalized(nextDraft)
+      const saved = await store.persistCompletedVersion(nextDraft, source, '官方 AI 生成')
+      const countNote = `已回填 ${nextDraft.segments.length} 段分镜。`
+      const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
+      setRunState(saved ? 'done' : 'error')
+      setRunMessage(`${countNote}${savedNote}`)
+      notify(actions, `${countNote}${savedNote}`, saved ? 'ok' : 'error')
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有脚本保留。')
+        notify(actions, '已取消本次执行，输入与现有脚本保留。', 'info')
       } else {
-        announce('交接未完成：宿主未接受草稿或已取消。', 'error')
+        const message = error instanceof Error ? error.message : '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${message}。现有脚本未改变。`)
+        notify(actions, `执行失败：${message}`, 'error')
       }
     } finally {
-      setSending(false)
+      if (abortRef.current === controller) abortRef.current = null
     }
   }
 
-  async function handleAlternate(seg: RestoredVideoSegment) {
-    if (!canHandoff) {
-      announce('待接入 AI 对话：当前无法生成替代版本。', 'warning')
+  async function handleHandoff() {
+    if (!actions?.bringToConversation || handoffState === 'sending' || runState === 'running') return
+    if (!config.product.trim() && segments.length === 0) {
+      announce('请先填写产品或主题，或手动添加分镜。', 'warning')
       return
     }
-    const index = segments.findIndex((item) => item.id === seg.id)
+    setHandoffState('sending')
+    const product = config.product.trim()
     const ok = await handoffDraft(actions, {
       pageId: 'video-script',
       methodId: 'video-script',
-      title: `视频脚本改写：${config.product.trim() || '未命名主题'}`,
-      draftText: [
-        '【视频脚本改写请求｜Phase 1 本地草稿】',
-        `产品/主题：${config.product.trim() || '（未填写）'}`,
-        `目标：${config.goal} · 平台：${config.platform} · 时长：${durationLabelOf('video', config.durationSec)}`,
-        `请求改写第 ${index + 1} 段「${seg.name.trim() || '未命名分镜'}」的口播，给出一个替代版本，不改变主题与事实边界。`,
-        `原段口播：${seg.spoken.trim() || '（未填写）'}`,
-        `原段画面：${seg.visual.trim() || '（未填写）'}`,
-      ].join('\n'),
+      title: `视频脚本：${product || '未命名主题'}`,
+      draftText: buildVideoDraftText(config, segments),
       context,
-      items: [{ id: seg.id, text: seg.spoken.trim() || seg.name.trim() }],
-      selectedItemIds: [seg.id],
-      targetItemId: seg.id,
-      mode: 'rewrite',
+      items: segments.map((seg) => ({ id: seg.id, text: seg.spoken.trim() || seg.name.trim() })),
+      selectedItemIds: segments.map((seg) => seg.id),
+      mode: 'generate',
     })
+    setHandoffState(ok ? 'done' : 'error')
     announce(
-      ok ? '已把这一段带到 AI 对话改写（未自动发送）。' : '交接未完成：宿主未接受草稿或已取消。',
+      ok ? '已仅把草稿带到 AI 对话（未自动发送，请在对话中确认）。' : '未能带入 AI 对话，当前草稿已保留。',
       ok ? 'ok' : 'error',
     )
   }
@@ -2505,6 +3214,8 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
     purpose: seg.purpose,
   }))
   const productLabel = config.product.trim() || '未填写主题'
+  const canHandoff = handoffAvailable && Boolean(config.product.trim() || segments.length > 0)
+  const running = runState === 'running'
 
   return (
     <RestoredRoot pageId="video-script" className="slr-root slr-root--video" labelledBy={titleId}>
@@ -2517,17 +3228,53 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
         onTogglePersona={() => {
           const next = !personaOn
           setPersonaOn(next)
-          announce(next ? '人设开关已打开（仅本地状态，不读取或注入人设内容）。' : '人设开关已关闭（本地状态）。', 'info')
+          announce(next ? '已打开人设附加：本次执行会附带可用的人设引用或人设文本。' : '已关闭人设附加：本次执行不会附带人设。', 'info')
         }}
         onBack={actions?.onBack}
       />
       <RestoredBody defaultWidth={1240} minWidth={720}>
         <div className="slr-script">
         <NoticeBar notice={notice} />
+        <small>生成：{studioBinding('video-script:generate')} · 口播改写：{studioBinding('video-script:rewrite')}</small>
+        {runState !== 'idle' && runMessage ? (
+          <p
+            className={`slr-notice slr-notice--${runState === 'done' ? 'ok' : runState === 'error' ? 'error' : runState === 'pending' ? 'warning' : 'info'}`}
+            role={runState === 'error' ? 'alert' : 'status'}
+            aria-live="polite"
+          >
+            {runMessage}
+          </p>
+        ) : null}
         {view === 'history' ? (
-          <HistoryPanel mode="video" onBack={() => setView('work')} />
+          <div role="tabpanel" aria-label="视频脚本历史">
+            <StudioHistoryView
+              pageLabel="视频脚本"
+              entries={history.entries}
+              status={history.status}
+              error={history.error}
+              saving={history.saving}
+              conflict={history.conflict}
+              onSaveCurrent={() => void store.saveCurrentVersion()}
+              onRetry={() => void history.reload()}
+              onRestore={store.restoreEntry}
+              onAdopt={(entry) => void store.adoptEntry(entry)}
+              onContinue={store.handleContinue}
+              onReference={(entry) => void store.handleReference(entry)}
+              onDelete={(id) => void store.handleDeleteEntry(id)}
+              onClear={() => void store.handleClearHistory()}
+            />
+          </div>
         ) : (
-          <div className="slr-stack">
+          <div
+            className="slr-stack"
+            onCompositionStart={() => setComposing(true)}
+            onCompositionEnd={() => setComposing(false)}
+          >
+            {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
+              <p className="slr-note slr-note--warn" role="alert">
+                草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
+              </p>
+            ) : null}
             <ScriptInputForm
               mode="video"
               config={config}
@@ -2536,9 +3283,15 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
               onToggleAdvanced={() => setAdvancedOpen((value) => !value)}
               breakdownOpen={breakdownOpen}
               onToggleBreakdown={() => setBreakdownOpen((value) => !value)}
+              executionReady={executionReady}
+              executionReason={executionReason}
+              running={running}
+              handoffAvailable={handoffAvailable}
               canHandoff={canHandoff}
-              sending={sending}
-              onGenerate={() => void handleGenerate()}
+              handoffSending={handoffState === 'sending'}
+              onGenerate={() => void runVideoTask('generate')}
+              onCancel={() => abortRef.current?.abort()}
+              onHandoff={() => void handleHandoff()}
               onReset={resetAll}
             />
 
@@ -2551,16 +3304,18 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                     <span>
                       目标 {config.goal} · 平台 {config.platform} · {durationLabelOf('video', config.durationSec)}
                     </span>
-                    <span className="slr-badge slr-badge--local">本地草稿</span>
-                    <span className="slr-badge">未接入 AI 生成</span>
+                    <span className="slr-badge slr-badge--local">{resultOrigin === 'ai' ? 'AI 结果已回填' : '本地草稿'}</span>
+                    <span className="slr-badge">{resultOrigin === 'ai' ? '可继续手动编辑' : '手动编辑'}</span>
                     {segments.length ? (
-                      <span className="slr-badge slr-badge--warn">{segments.length} 段手动分镜</span>
+                      <span className="slr-badge slr-badge--warn">{segments.length} 段分镜</span>
                     ) : null}
                   </div>
                   <p className="slr-resultHead__hint">
                     {segments.length
-                      ? '以下内容全部由你在本页手动编辑，不是模型生成结果；时间码、评审与指标待第二阶段接入后显示。'
-                      : '手动添加分镜后即可预览与编辑；也可以先把上方草稿带到 AI 对话。'}
+                      ? resultOrigin === 'ai'
+                        ? '以下脚本由官方会话返回并回填，可继续手动编辑；未回传的时间码、评审与指标不展示。'
+                        : '以下内容由你在本页手动编辑；填写主题后可直接生成，结果会回填到这里。'
+                      : '手动添加分镜后即可预览与编辑；也可以填好主题后直接生成。'}
                   </p>
                 </div>
                 <div className="slr-resultHead__actions">
@@ -2593,15 +3348,16 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                 product={config.product}
                 segments={segments}
                 editedIds={editedIds}
-                canHandoff={canHandoff}
+                rewriteAvailable={executionReady}
+                running={running}
                 onAdd={addSegment}
                 onRemove={removeSegment}
                 onUpdate={updateSegment}
                 onCopy={(text) => void copyToClipboard(text, announce)}
-                onAlternate={(seg) => void handleAlternate(seg)}
+                onAlternate={(seg) => void runVideoTask('rewrite', seg)}
               />
 
-              <ProcessPanel mode="video" />
+              <ProcessPanel mode="video" phase={runState} originAi={resultOrigin === 'ai'} />
             </section>
             ) : null}
           </div>
@@ -2641,11 +3397,51 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
   const [personaOn, setPersonaOn] = useState(false)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [breakdownOpen, setBreakdownOpen] = useState(false)
-  const [sending, setSending] = useState(false)
   const [showResult, setShowResult] = useState(() => (initialSegments?.length ?? 0) > 0)
+  const [resultOrigin, setResultOrigin] = useState<'manual' | 'ai'>('manual')
   const [prompterOpen, setPrompterOpen] = useState(false)
+  const [composing, setComposing] = useState(false)
+  const [runState, setRunState] = useState<'idle' | 'running' | 'pending' | 'cancelled' | 'error' | 'done'>('idle')
+  const [runMessage, setRunMessage] = useState('')
+  const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
+  const abortRef = useRef<AbortController | null>(null)
   const { notice, announce } = useScriptNotice(actions)
-  const canHandoff = typeof actions?.bringToConversation === 'function'
+  const handoffAvailable = typeof actions?.bringToConversation === 'function'
+  const execution = context?.execution
+  const executionStatus = execution?.status()
+  const executionReady = executionStatus?.state === 'ready'
+  const executionReason = executionStatus?.reason
+  const prefill = context?.prefill
+  const productRef = pickScriptRef(context?.products, prefill?.productRefId) ?? pickScriptRef(context?.products, context?.defaultProductId)
+  const personaRef = pickScriptRef(context?.personas, prefill?.personaRefId) ?? pickScriptRef(context?.personas, context?.defaultPersonaId)
+  const editedIdList = useMemo(() => Array.from(editedIds), [editedIds])
+  const snapshot = useMemo<LiveScriptDraft>(() => ({
+    config, segments, products, editedIds: editedIdList, personaOn, resultOrigin, showResult,
+  }), [config, segments, products, editedIdList, personaOn, resultOrigin, showResult])
+  const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot])
+  const latestSnapshotRef = useRef(snapshot)
+  latestSnapshotRef.current = snapshot
+  const onWork = useCallback(() => setView('work'), [])
+  const applyNormalized = useCallback((next: LiveScriptDraft) => {
+    setConfig(next.config)
+    setSegments(next.segments.map((segment) => ({ ...segment })))
+    setProducts(next.products.map((product) => ({ ...product })))
+    setEditedIds(new Set(next.editedIds))
+    setPersonaOn(next.personaOn)
+    setResultOrigin(next.resultOrigin)
+    setShowResult(next.showResult)
+  }, [])
+  const store = useScriptPersistence<LiveScriptDraft>({
+    context, actions, pageId: 'live-script', pageLabel: '直播脚本', draftId: 'live-script:current',
+    snapshot, snapshotJson, composing,
+    normalize: normalizeLiveDraft,
+    applyNormalized,
+    titleOf: liveDraftTitle,
+    summaryOf: liveDraftSummary,
+    referenceTextOf: liveReferenceText,
+    onWork,
+  })
+  const { history } = store
 
   function updateConfig(patch: Partial<ScriptDraftConfig>) {
     setConfig((prev) => ({ ...prev, ...patch }))
@@ -2697,6 +3493,10 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
   }
 
   function resetAll() {
+    if (runState === 'running') {
+      announce('正在执行中，请先取消本次执行再重置。', 'warning')
+      return
+    }
     setConfig(createInitialConfig('live', undefined))
     setSegments([])
     setProducts([])
@@ -2707,70 +3507,244 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
     setPersonaOn(false)
     setView('work')
     setShowResult(false)
-    setSending(false)
-    announce('已重置为空白本地草稿。', 'info')
+    setResultOrigin('manual')
+    setRunState('idle')
+    setRunMessage('')
+    setHandoffState('idle')
+    announce('已重置为空白草稿。', 'info')
   }
 
-  async function handleGenerate() {
-    if (!canHandoff) {
-      announce('待接入 AI 对话：当前宿主未提供 bringToConversation，未执行生成。', 'warning')
+  function buildLiveInput(taskMode: 'generate' | 'rewrite', target?: RestoredLiveSegment) {
+    const params: Record<string, string> = {
+      structureNames: resolveStructures('live', config.goal).find(item => item.id === config.structureId)?.segments.map(s => s.name).join(' → ') ?? '',
+      durationSec: String(config.durationSec),
+      durationLabel: durationLabelOf('live', config.durationSec),
+      goal: config.goal,
+      platform: config.platform,
+      structureId: config.structureId,
+      customStructure: config.customStructure.trim(),
+      intro: config.intro.trim(),
+      audience: config.audience.trim(),
+      sellingPoints: config.sellingPoints.trim(),
+      pain: config.pain.trim(),
+      strength: String(config.strength),
+      strengthLabel: strengthText(config.strength),
+      mustWords: config.mustWords.trim(),
+      bannedWords: config.bannedWords.trim(),
+      refGood: config.refGood.trim(),
+      refCompetitor: config.refCompetitor.trim(),
+      offer: config.offer.trim(),
+      interactionNodes: String(config.interactionNodes),
+      products: products
+        .filter((item) => item.name.trim() || item.note.trim())
+        .map((item, index) => `${index + 1}. ${item.name.trim() || '未命名商品'}${item.note.trim() ? ` — ${item.note.trim()}` : ''}`)
+        .join('；')
+        .slice(0, 4000),
+      personaOn: String(personaOn),
+      currentSegments: segments
+        .map((seg, index) => `${index + 1}. ${seg.name.trim() || '未命名环节'}：${seg.spoken.trim()}`)
+        .join('\n')
+        .slice(0, 6000),
+      ...(target ? {
+        targetName: target.name,
+        targetPurpose: target.purpose,
+        targetAction: target.action,
+      } : {}),
+    }
+    const productText = scriptRefDisplay(productRef) || (prefill?.productText ?? '').trim() || config.product.trim()
+    const personaText = personaOn ? (scriptRefDisplay(personaRef) || (prefill?.personaText ?? '').trim()) : ''
+    const form = {
+      topic: config.product.trim(),
+      productRefId: productRef?.id ?? '',
+      productText,
+      personaRefId: personaOn ? (personaRef?.id ?? '') : '',
+      personaText,
+      goal: config.goal,
+      platform: config.platform,
+      params,
+    }
+    const base: StudioExecutionInput & {actionId: string} = {
+      pageId: 'live-script',
+      actionId: `live-script:${taskMode}`,
+      methodId: 'live-script',
+      mode: taskMode,
+      form,
+      product: productRef,
+      persona: personaOn ? personaRef : null,
+      goal: config.goal,
+      goalLabel: config.goal,
+      platform: config.platform,
+      params,
+      projectId: context?.projectId ?? null,
+      spaceId: context?.spaceId ?? null,
+    }
+    if (taskMode === 'rewrite' && target) {
+      return { ...base, targetItemId: target.id, targetText: target.spoken.trim() }
+    }
+    return base
+  }
+
+  async function runLiveTask(taskMode: 'generate' | 'rewrite', target?: RestoredLiveSegment) {
+    const adapter = context?.execution
+    if (!adapter) {
+      announce('当前宿主未提供 AI 执行入口，未执行生成；可继续手动编辑当前草稿。', 'warning')
       return
     }
-    if (sending) return
-    const product = config.product.trim()
-    if (!product) {
+    if (runState === 'running' || abortRef.current) return
+    if (taskMode === 'generate' && !config.product.trim()) {
       announce('先写下本场要卖的产品或主题。', 'warning')
       return
     }
-    setSending(true)
-    setShowResult(true)
+    if (taskMode === 'rewrite' && (!target?.spoken.trim() || !segments.some((seg) => seg.id === target.id))) {
+      announce('请先选中已有口播的直播环节。', 'warning')
+      return
+    }
+    const fresh = adapter.status()
+    if (fresh.state !== 'ready') {
+      const reason = fresh.reason || '当前空间尚未配置可用模型。'
+      setRunState('error')
+      setRunMessage(`AI 执行未就绪：${reason}`)
+      announce(reason, 'warning')
+      return
+    }
+    const controller = new AbortController()
+    abortRef.current = controller
+    setHandoffState('idle')
+    setRunState('running')
+    const targetIndex = target ? segments.findIndex((seg) => seg.id === target.id) : -1
+    setRunMessage(taskMode === 'rewrite' && target
+      ? `正在改写第 ${targetIndex + 1} 章口播…`
+      : '正在调用官方 AI 生成直播脚本…')
+    const input = buildLiveInput(taskMode, target)
     try {
-      const ok = await handoffDraft(actions, {
-        pageId: 'live-script',
-        methodId: 'live-script',
-        title: `直播脚本：${product}`,
-        draftText: buildLiveDraftText(config, segments, products),
-        context,
-        items: segments.map((seg) => ({ id: seg.id, text: seg.spoken.trim() || seg.name.trim() })),
-        selectedItemIds: segments.map((seg) => seg.id),
-        mode: 'generate',
+      const outcome = await submitStudioAction(adapter, input, {
+        signal: controller.signal,
+        timeoutMs: context?.executionTimeoutMs ?? 120_000,
       })
-      if (ok) {
-        announce('已把草稿带到 AI 对话（未自动发送，请在对话中确认）。', 'ok')
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有脚本保留。')
+        notify(actions, '已取消本次执行，输入与现有脚本保留。', 'info')
+        return
+      }
+      const status = outcome.status
+      if (status === 'failed' || status === 'rejected') {
+        const reason = outcome.error || outcome.message || '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${reason}。现有脚本未改变。`)
+        notify(actions, `执行失败：${reason}`, 'error')
+        return
+      }
+      if (status === 'cancelled') {
+        const message = outcome.error || '已取消本次执行，输入与现有脚本保留。'
+        setRunState('cancelled')
+        setRunMessage(message)
+        notify(actions, message, 'info')
+        return
+      }
+      if (status !== 'completed') {
+        const message = outcome.message || outcome.error || '任务尚未完成，等待官方会话返回。'
+        setRunState('pending')
+        setRunMessage(`任务尚未完成（${pendingStatusLabel(status)}）：${message} 现有脚本未改变。`)
+        notify(actions, message, 'info')
+        return
+      }
+      const latestBase = latestSnapshotRef.current
+      if (JSON.stringify(latestBase) !== snapshotJson) throw Error('生成期间草稿有变更，请在官方会话查看候选')
+      const items = scriptItems(outcome)
+      const source = aiSourceFromOutcome(outcome)
+      if (taskMode === 'rewrite' && target) {
+        const liveTarget = latestBase.segments.find((seg) => seg.id === target.id)
+        if (!liveTarget) {
+          setRunState('error')
+          setRunMessage('目标环节已不存在，结果未回填；现有脚本未改变。')
+          notify(actions, '目标环节已不存在，结果未回填。', 'error')
+          return
+        }
+        const replacement = items[0]
+        if (!window.confirm(`仅替换选中环节的口播？\n\n${replacement}`)) {
+          setRunState('done')
+          setRunMessage('未采用改写，原稿已保留。可在官方会话查看候选。')
+          return
+        }
+        const nextSegments = latestBase.segments.map((seg) =>
+          seg.id === target.id ? { ...seg, spoken: replacement.slice(0, 20000) } : seg,
+        )
+        const nextDraft = normalizeLiveDraft({
+          ...latestBase,
+          segments: nextSegments,
+          editedIds: latestBase.editedIds.filter((id) => id !== target.id),
+          resultOrigin: 'ai',
+          showResult: true,
+        })
+        applyNormalized(nextDraft)
+        const saved = await store.persistCompletedVersion(nextDraft, source, '局部改写')
+        const currentIndex = latestBase.segments.findIndex((seg) => seg.id === target.id)
+        const note = `已改写第 ${currentIndex + 1} 章口播，其余环节保持原样。`
+        const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
+        setRunState(saved ? 'done' : 'error')
+        setRunMessage(`${note}${savedNote}`)
+        notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
+        return
+      }
+      const stamp = Date.now()
+      const generated = items.map((text, index) => ({ ...JSON.parse(text), id: `ai-l-${stamp}-${index}` }))
+      if (segments.length && !window.confirm(`采用 ${generated.length} 个新环节，替换当前脚本？\n${generated.map(s => s.name).join(' → ')}`)) {
+        setRunState('done')
+        setRunMessage('未采用新环节，原稿已保留。可在官方会话查看候选。')
+        return
+      }
+      const nextDraft = normalizeLiveDraft({
+        ...latestBase,
+        segments: generated,
+        editedIds: [],
+        resultOrigin: 'ai',
+        showResult: true,
+      })
+      applyNormalized(nextDraft)
+      const saved = await store.persistCompletedVersion(nextDraft, source, '官方 AI 生成')
+      const countNote = `已回填 ${nextDraft.segments.length} 个直播环节。`
+      const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
+      setRunState(saved ? 'done' : 'error')
+      setRunMessage(`${countNote}${savedNote}`)
+      notify(actions, `${countNote}${savedNote}`, saved ? 'ok' : 'error')
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有脚本保留。')
+        notify(actions, '已取消本次执行，输入与现有脚本保留。', 'info')
       } else {
-        announce('交接未完成：宿主未接受草稿或已取消。', 'error')
+        const message = error instanceof Error ? error.message : '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${message}。现有脚本未改变。`)
+        notify(actions, `执行失败：${message}`, 'error')
       }
     } finally {
-      setSending(false)
+      if (abortRef.current === controller) abortRef.current = null
     }
   }
 
-  async function handleAlternate(seg: RestoredLiveSegment) {
-    if (!canHandoff) {
-      announce('待接入 AI 对话：当前无法生成替代版本。', 'warning')
+  async function handleHandoff() {
+    if (!actions?.bringToConversation || handoffState === 'sending' || runState === 'running') return
+    if (!config.product.trim() && segments.length === 0) {
+      announce('请先填写产品或主题，或手动添加直播环节。', 'warning')
       return
     }
-    const index = segments.findIndex((item) => item.id === seg.id)
+    setHandoffState('sending')
+    const product = config.product.trim()
     const ok = await handoffDraft(actions, {
       pageId: 'live-script',
       methodId: 'live-script',
-      title: `直播脚本改写：${config.product.trim() || '未命名主题'}`,
-      draftText: [
-        '【直播脚本改写请求｜Phase 1 本地草稿】',
-        `产品/主题：${config.product.trim() || '（未填写）'}`,
-        `目标：${config.goal} · 平台：${config.platform} · 时长：${durationLabelOf('live', config.durationSec)}`,
-        `请求改写第 ${index + 1} 章「${seg.name.trim() || '未命名环节'}」的主播口播，给出一个替代版本，不改变主题与事实边界。`,
-        `原章口播：${seg.spoken.trim() || '（未填写）'}`,
-        `原章互动与动作：${seg.action.trim() || '（未填写）'}`,
-      ].join('\n'),
+      title: `直播脚本：${product || '未命名主题'}`,
+      draftText: buildLiveDraftText(config, segments, products),
       context,
-      items: [{ id: seg.id, text: seg.spoken.trim() || seg.name.trim() }],
-      selectedItemIds: [seg.id],
-      targetItemId: seg.id,
-      mode: 'rewrite',
+      items: segments.map((seg) => ({ id: seg.id, text: seg.spoken.trim() || seg.name.trim() })),
+      selectedItemIds: segments.map((seg) => seg.id),
+      mode: 'generate',
     })
+    setHandoffState(ok ? 'done' : 'error')
     announce(
-      ok ? '已把这一章带到 AI 对话改写（未自动发送）。' : '交接未完成：宿主未接受草稿或已取消。',
+      ok ? '已仅把草稿带到 AI 对话（未自动发送，请在对话中确认）。' : '未能带入 AI 对话，当前草稿已保留。',
       ok ? 'ok' : 'error',
     )
   }
@@ -2783,6 +3757,8 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
     purpose: seg.purpose,
   }))
   const productLabel = config.product.trim() || '未填写主题'
+  const canHandoff = handoffAvailable && Boolean(config.product.trim() || segments.length > 0)
+  const running = runState === 'running'
 
   return (
     <RestoredRoot pageId="live-script" className="slr-root slr-root--live" labelledBy={titleId}>
@@ -2795,7 +3771,7 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
         onTogglePersona={() => {
           const next = !personaOn
           setPersonaOn(next)
-          announce(next ? '人设开关已打开（仅本地状态，不读取或注入人设内容）。' : '人设开关已关闭（本地状态）。', 'info')
+          announce(next ? '已打开人设附加：本次执行会附带可用的人设引用或人设文本。' : '已关闭人设附加：本次执行不会附带人设。', 'info')
         }}
         onBack={actions?.onBack}
       />
@@ -2803,10 +3779,46 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
         <div className="slr-script">
           <div className="slr-page">
           <NoticeBar notice={notice} />
+          <small>生成：{studioBinding('live-script:generate')} · 口播改写：{studioBinding('live-script:rewrite')}</small>
+          {runState !== 'idle' && runMessage ? (
+            <p
+              className={`slr-notice slr-notice--${runState === 'done' ? 'ok' : runState === 'error' ? 'error' : runState === 'pending' ? 'warning' : 'info'}`}
+              role={runState === 'error' ? 'alert' : 'status'}
+              aria-live="polite"
+            >
+              {runMessage}
+            </p>
+          ) : null}
           {view === 'history' ? (
-            <HistoryPanel mode="live" onBack={() => setView('work')} />
+            <div role="tabpanel" aria-label="直播脚本历史">
+              <StudioHistoryView
+                pageLabel="直播脚本"
+                entries={history.entries}
+                status={history.status}
+                error={history.error}
+                saving={history.saving}
+                conflict={history.conflict}
+                onSaveCurrent={() => void store.saveCurrentVersion()}
+                onRetry={() => void history.reload()}
+                onRestore={store.restoreEntry}
+                onAdopt={(entry) => void store.adoptEntry(entry)}
+                onContinue={store.handleContinue}
+                onReference={(entry) => void store.handleReference(entry)}
+                onDelete={(id) => void store.handleDeleteEntry(id)}
+                onClear={() => void store.handleClearHistory()}
+              />
+            </div>
           ) : (
-            <div className="slr-stack">
+            <div
+              className="slr-stack"
+              onCompositionStart={() => setComposing(true)}
+              onCompositionEnd={() => setComposing(false)}
+            >
+              {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
+                <p className="slr-note slr-note--warn" role="alert">
+                  草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
+                </p>
+              ) : null}
               <ScriptInputForm
                 mode="live"
                 config={config}
@@ -2815,9 +3827,15 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
                 onToggleAdvanced={() => setAdvancedOpen((value) => !value)}
                 breakdownOpen={breakdownOpen}
                 onToggleBreakdown={() => setBreakdownOpen((value) => !value)}
+                executionReady={executionReady}
+                executionReason={executionReason}
+                running={running}
+                handoffAvailable={handoffAvailable}
                 canHandoff={canHandoff}
-                sending={sending}
-                onGenerate={() => void handleGenerate()}
+                handoffSending={handoffState === 'sending'}
+                onGenerate={() => void runLiveTask('generate')}
+                onCancel={() => abortRef.current?.abort()}
+                onHandoff={() => void handleHandoff()}
                 onReset={resetAll}
                 liveProducts={products}
                 onAddProduct={addProduct}
@@ -2834,19 +3852,21 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
                       <span>
                         目标 {config.goal} · 平台 {config.platform} · {durationLabelOf('live', config.durationSec)}
                       </span>
-                      <span className="slr-badge slr-badge--local">本地草稿</span>
-                      <span className="slr-badge">未接入 AI 生成</span>
+                      <span className="slr-badge slr-badge--local">{resultOrigin === 'ai' ? 'AI 结果已回填' : '本地草稿'}</span>
+                      <span className="slr-badge">{resultOrigin === 'ai' ? '可继续手动编辑' : '手动编辑'}</span>
                       {segments.length ? (
-                        <span className="slr-badge slr-badge--warn">{segments.length} 个手动环节</span>
+                        <span className="slr-badge slr-badge--warn">{segments.length} 个环节</span>
                       ) : null}
                       {products.length ? (
-                        <span className="slr-badge">{products.length} 个本地商品</span>
+                        <span className="slr-badge">{products.length} 个手写商品</span>
                       ) : null}
                     </div>
                     <p className="slr-resultHead__hint">
                       {segments.length
-                        ? '以下环节与口播全部由你在本页手动编辑，不是模型生成结果；时间码、留存曲线与评审待第二阶段接入后显示。'
-                        : '手动添加直播环节后即可编辑提词稿与控场清单；也可以先把上方草稿带到 AI 对话。'}
+                        ? resultOrigin === 'ai'
+                          ? '以下脚本由官方会话返回并回填，可继续手动编辑；未回传的时间码、留存曲线与评审不展示。'
+                          : '以下环节与口播由你在本页手动编辑；填写主题后可直接生成，结果会回填到这里。'
+                        : '手动添加直播环节后即可编辑提词稿与控场清单；也可以填好主题后直接生成。'}
                     </p>
                   </div>
                   <div className="slr-resultHead__actions">
@@ -2879,16 +3899,17 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
                   product={config.product}
                   segments={segments}
                   editedIds={editedIds}
-                  canHandoff={canHandoff}
+                  rewriteAvailable={executionReady}
+                  running={running}
                   onAdd={addSegment}
                   onRemove={removeSegment}
                   onUpdate={updateSegment}
                   onCopy={(text) => void copyToClipboard(text, announce)}
-                  onAlternate={(seg) => void handleAlternate(seg)}
+                  onAlternate={(seg) => void runLiveTask('rewrite', seg)}
                   onOpenPrompter={() => setPrompterOpen(true)}
                 />
 
-                <ProcessPanel mode="live" />
+                <ProcessPanel mode="live" phase={runState} originAi={resultOrigin === 'ai'} />
               </section>
               ) : null}
             </div>

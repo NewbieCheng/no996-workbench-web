@@ -230,6 +230,10 @@ test('search: content + name hits, archive excluded by default and included expl
     assert.equal(typeof item.score, 'number')
     assert.equal(typeof item.updatedAt, 'string')
   }
+  const multiTerm = await host.post('/search', { query: '本地 琥珀灯塔' })
+  assert.equal(multiTerm.status, 200)
+  assert.ok(multiTerm.json.results.some((r) => r.rel === '06-知识与方法论/本地优先原则.md'), 'space-separated keywords match across title and content')
+  assert.equal(multiTerm.json.results.some((r) => r.rel === '01-关于我/琥珀灯塔命名由来.md'), false, 'all keywords are required, not just any one')
 
   const withArchive = await host.post('/search', { query: '琥珀灯塔', includeArchive: true })
   assert.equal(withArchive.status, 200)

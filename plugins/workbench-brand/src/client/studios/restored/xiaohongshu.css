@@ -62,14 +62,6 @@ body[data-ds-dark-theme] .no996-restored.no996-restored--xhs {
   color: var(--foreground);
 }
 
-.no996-restored.no996-restored--xhs .no996-restored__footnote {
-  margin: 0;
-  padding: 0 4px;
-  font-size: 11px;
-  line-height: 1.6;
-  color: var(--muted-foreground);
-}
-
 .no996-restored.no996-restored--xhs .no996-preview-badge {
   display: inline-flex;
   align-items: center;

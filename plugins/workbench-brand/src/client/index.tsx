@@ -13,13 +13,14 @@
  *   context menu (settings section renders the same editor embedded)
  * - `conversation.input.right`: compact shortcut back to the workbench
  * - `settings.section` / `settings.section.icon`: additive 「自定义侧栏」 and
- *   「模型接入」 sections; official settings remain untouched
+ *   「预装与扩展插件」 sections; official settings remain untouched
  * - `ctx.theme.overrideTokens` for the official orange alias layer
  * The only document mutations are the plugin-owned `<style data-no996-brand>`,
  * the document title while the workbench panel is mounted, the blank-sidebar
  * contextmenu listener, and the modal editor's own focus handling; all are
  * disposed with this plugin.
  */
+import { useSyncExternalStore } from 'react'
 import kitTokensCss from './design-kit/tokens.css'
 import kitButtonCss from './design-kit/button.css'
 import brandCss from './brand.css'
@@ -31,9 +32,9 @@ import sidebarCss from './sidebar.css'
 import navCss from './sidebar/nav.css'
 import { AboutFooterAction } from './sidebar/AboutFooterAction.tsx'
 import {
-  PROVIDERS_SECTION_ID, PROVIDERS_SECTION_LABEL, PROVIDERS_SECTION_ORDER,
-  ProvidersIcon, ProvidersSection,
-} from './providers/ProvidersSection.tsx'
+  EXTENSIONS_SECTION_ID, EXTENSIONS_SECTION_LABEL, EXTENSIONS_SECTION_ORDER,
+  ExtensionsSettingsIcon, ExtensionsSettingsSection,
+} from './providers/ExtensionsSettingsSection.tsx'
 import { BrandMark } from './shell/brand-logo.tsx'
 import { ControlIcon, SidebarLayoutIcon } from './shell/icons.tsx'
 import { isSidebarContextTarget } from './shell/sidebar-context.ts'
@@ -52,11 +53,20 @@ import { registerNativeChat, type NativeChatDockHandle } from './chat/index.ts'
 import { STUDIO_PAGES, StudioIcon, findStudioPage, type StudioPageId } from './studios/index.ts'
 import { platformIconForPanelId } from './design-kit/index.ts'
 import { StudioPanel } from './studio-main.tsx'
-import { BUSINESS_PAGE_EVENT } from './stage3/boardEntries.ts'
+import { BUSINESS_PAGE_EVENT, normalizeBusinessPageId } from './stage3/boardEntries.ts'
+import {
+  EMPTY_STUDIO_DISPATCH_MEMORY,
+  applyStudioPanelChange,
+  parseBoardDispatchSource,
+  rememberBoardDispatchSource,
+  studioDispatchContextFromMemory,
+  type StudioDispatchMemory,
+} from './stage3/dispatchContext.ts'
+import type { TeamDispatchContext } from './stage3/dispatchInstruction.ts'
 
 export const name = 'no996-workbench-brand-client'
 
-export const inject = ['slots', 'theme', 'layout', 'sessions', 'uiWorkspace']
+export const inject = ['slots', 'theme', 'layout', 'sessions', 'uiWorkspace', 'remote.pluginManager']
 
 /** Official main-panel keys owned by sibling plugins; never shadowed, only navigated to. */
 const PLUGINS_PANEL_ID = 'plugins'
@@ -147,6 +157,28 @@ function landOnWorkbench(ctx: any): () => void {
   return stop
 }
 
+const subscribeNoStudioDispatch = (): (() => void) => () => {}
+const getNoStudioDispatchContext = (): TeamDispatchContext | null => null
+
+/**
+ * Slot occupant adapter: Stage3Home receives the latest verified Studio
+ * background through a subscription instead of a one-time inject snapshot.
+ * It never supplies a recipient or triggers dispatch by itself.
+ */
+function WorkbenchHomeWithStudioDispatch(props: any) {
+  const {
+    getStudioDispatchContext = getNoStudioDispatchContext,
+    subscribeStudioDispatchContext = subscribeNoStudioDispatch,
+    ...rest
+  } = props
+  const dispatchContext = useSyncExternalStore(
+    subscribeStudioDispatchContext,
+    getStudioDispatchContext,
+    getStudioDispatchContext,
+  ) as TeamDispatchContext | null
+  return <WorkbenchHome {...rest} dispatchContext={dispatchContext} />
+}
+
 export function apply(ctx: any): void {
   const readService = (serviceName: string): any => {
     try {
@@ -207,6 +239,18 @@ export function apply(ctx: any): void {
       const conversation = readService('conversation')
       const shell = conversation?.input?.shell?.(sessionId)
       if (!shell || typeof shell.setDraft !== 'function') return false
+      const store = shell.state
+      const state = typeof store?.getSnapshot === 'function'
+        ? store.getSnapshot()
+        : typeof store?.get === 'function'
+          ? store.get()
+          : undefined
+      // Never overwrite a draft the user already typed or attachments they
+      // already picked. Callers fall back to copying and reporting honestly.
+      if (!state || typeof state.draft !== 'string') return false
+      if (state.phase !== 'plain') return false
+      if (state.draft.trim().length > 0) return false
+      if (Array.isArray(state.attachmentIds) && state.attachmentIds.length > 0) return false
       shell.setDraft(text)
       return true
     } catch {
@@ -214,11 +258,40 @@ export function apply(ctx: any): void {
     }
   }
   const studioKey = (pageId: StudioPageId): string => `no996.studio.${pageId}`
+
+  // Latest actual Studio background for Stage3Home's optional dispatchContext.
+  // Only remembered from real panel navigation / board events; never a source
+  // of recipients, project facts or automatic sends.
+  let studioMemory: StudioDispatchMemory = EMPTY_STUDIO_DISPATCH_MEMORY
+  let studioDispatchSnapshot: TeamDispatchContext | null = studioDispatchContextFromMemory(studioMemory)
+  const studioDispatchListeners = new Set<() => void>()
+  const publishStudioMemory = (next: StudioDispatchMemory): void => {
+    if (next === studioMemory) return
+    studioMemory = next
+    studioDispatchSnapshot = studioDispatchContextFromMemory(next)
+    for (const listener of [...studioDispatchListeners]) {
+      try { listener() } catch { /* ignore subscriber errors */ }
+    }
+  }
+  const subscribeStudioDispatchContext = (listener: () => void): (() => void) => {
+    studioDispatchListeners.add(listener)
+    return () => { studioDispatchListeners.delete(listener) }
+  }
+  const getStudioDispatchContext = (): TeamDispatchContext | null => studioDispatchSnapshot
+
   const openStudio = (pageId: StudioPageId): boolean => {
+    const canonical = normalizeBusinessPageId(pageId) as StudioPageId
+    const previousMemory = studioMemory
+    const panelId = studioKey(canonical)
+    if (findStudioPage(canonical)) {
+      // Same page (for example board event -> openStudio) keeps its source fields.
+      publishStudioMemory(applyStudioPanelChange(studioMemory, panelId))
+    }
     try {
-      ctx.layout.selectPanel(studioKey(pageId))
+      ctx.layout.selectPanel(panelId)
       return true
     } catch (error) {
+      publishStudioMemory(previousMemory)
       console.warn('[no996-workbench-brand] 创作页暂不可用', error)
       return false
     }
@@ -369,8 +442,13 @@ export function apply(ctx: any): void {
           },
         },
       },
-      inject: () => ({ openConversation, openPlugins, sessions, uiWorkspace, nav, chatDock, sessionStatus: readService('uiSession.sessionStatus') }),
-    }, WorkbenchHome)
+      inject: () => ({
+        openConversation, openPlugins, sessions, uiWorkspace, nav, chatDock,
+        openPanel: (panelId: string) => ctx?.layout?.selectPanel?.(panelId),
+        sessionStatus: readService('uiSession.sessionStatus'),
+        getStudioDispatchContext, subscribeStudioDispatchContext,
+      }),
+    }, WorkbenchHomeWithStudioDispatch)
     const disposeComposer = ctx.slots.inject('no996.stage3.composer', () =>
       ctx.slots.register({ name: 'no996.stage3.composer' }, Stage3ComposerHost))
     const stopLanding = landOnWorkbench(ctx)
@@ -405,14 +483,43 @@ export function apply(ctx: any): void {
     if (typeof window === 'undefined') return () => {}
     const openFromBoard = (event: Event): void => {
       const detail = (event as CustomEvent).detail
-      const pageId = typeof detail?.pageId === 'string' ? detail.pageId : ''
-      const known = STUDIO_PAGES.some((page) => page.pageId === pageId)
-      if (!known) return
-      if (openStudio(pageId as StudioPageId)) event.preventDefault()
+      const source = parseBoardDispatchSource(detail)
+      if (!source) return
+      const previousMemory = studioMemory
+      // Remember the board source BEFORE openStudio selects the panel; the panel
+      // subscription then sees the same page and keeps these source fields.
+      publishStudioMemory(rememberBoardDispatchSource(studioMemory, detail))
+      if (openStudio(source.pageId as StudioPageId)) event.preventDefault()
+      else publishStudioMemory(previousMemory)
     }
     window.addEventListener(BUSINESS_PAGE_EVENT, openFromBoard)
     return () => window.removeEventListener(BUSINESS_PAGE_EVENT, openFromBoard)
   }, 'no996-workbench-brand: studio page entries')
+
+  // Capture direct Studio navigation (sidebar rows, in-page page switches)
+  // through the official layout panel subscription used by chat/register too.
+  ctx.effect(() => {
+    const readActivePanel = (): string | null => {
+      try {
+        return ctx?.layout?.panelInfo?.getSnapshot?.()?.activePanelId ?? null
+      } catch {
+        return null
+      }
+    }
+    publishStudioMemory(applyStudioPanelChange(studioMemory, readActivePanel()))
+    let unsubscribe: (() => void) | undefined
+    try {
+      const sub = ctx?.layout?.panelInfo?.subscribe?.(() => {
+        publishStudioMemory(applyStudioPanelChange(studioMemory, readActivePanel()))
+      })
+      if (typeof sub === 'function') unsubscribe = sub
+    } catch {
+      // The optional layout service may be absent in previews.
+    }
+    return () => {
+      try { unsubscribe?.() } catch { /* already disposed */ }
+    }
+  }, 'no996-workbench-brand: studio dispatch context memory')
 
   // 5. Lightweight composer shortcut (additive list entry).
   ctx.effect(() => ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
@@ -446,7 +553,7 @@ export function apply(ctx: any): void {
   }, 'no996-workbench-brand: sidebar blank context menu')
 
   // 7. Additive settings section 「自定义侧栏」 (same editor, embedded) +
-  //    「模型接入」 owned by the models plugin section; official settings stay.
+  //    「预装与扩展插件」 (replaces retired 「模型接入」); official settings stay.
   ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
     id: 'no996-brand',
@@ -460,16 +567,37 @@ export function apply(ctx: any): void {
     id: 'no996-brand',
   }, SidebarLayoutIcon)), 'no996-workbench-brand: sidebar settings icon')
 
+  const listOfficialBundles = async () => {
+    try {
+      const pm = readService('remote.pluginManager')
+      if (!pm || typeof pm.listBundles !== 'function') return []
+      const result = await pm.listBundles({})
+      if (!result?.ok || !Array.isArray(result.value)) return []
+      return result.value.map((bundle: any) => ({
+        name: String(bundle?.name ?? ''),
+        version: typeof bundle?.version === 'string' ? bundle.version : undefined,
+        installed: bundle?.installed === true,
+        enabled: bundle?.enabled === true,
+      })).filter((bundle: { name: string }) => bundle.name.length > 0)
+    } catch {
+      return []
+    }
+  }
+
   ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
-    id: PROVIDERS_SECTION_ID,
-    order: PROVIDERS_SECTION_ORDER,
-    label: () => PROVIDERS_SECTION_LABEL,
-    inject: () => ({}),
-  }, ProvidersSection)), 'no996-workbench-brand: providers settings section')
+    id: EXTENSIONS_SECTION_ID,
+    order: EXTENSIONS_SECTION_ORDER,
+    label: () => EXTENSIONS_SECTION_LABEL,
+    inject: () => ({
+      listBundles: listOfficialBundles,
+      openOfficialPlugins: openPlugins,
+      openPanel: (panelId: string) => ctx?.layout?.selectPanel?.(panelId),
+    }),
+  }, ExtensionsSettingsSection)), 'no996-workbench-brand: extensions settings section')
 
   ctx.effect(() => ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
     name: 'settings.section.icon',
-    id: PROVIDERS_SECTION_ID,
-  }, ProvidersIcon)), 'no996-workbench-brand: providers settings icon')
+    id: EXTENSIONS_SECTION_ID,
+  }, ExtensionsSettingsIcon)), 'no996-workbench-brand: extensions settings icon')
 }

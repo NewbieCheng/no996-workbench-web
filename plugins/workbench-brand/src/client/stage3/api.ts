@@ -297,7 +297,7 @@ export async function getTeamProjection(sessionId: string, signal?: AbortSignal,
 export const teamRootKey = (spaceId?: string | null) => `no996:team:root:${spaceId || 'host'}`
 
 /** The business Host can access native Team services that are not browser Remotes. */
-export async function initializeTeam(sessionId: string, architecture: TeamArchitecture, instruction: string, quickKind: 'text' | 'image') {
+export async function initializeTeam(sessionId: string, architecture: TeamArchitecture, instruction: string, quickKind: 'text' | 'image' | 'video') {
   const response = await fetch('/local/v1/stage3/initialize', {
     method: 'POST', credentials: 'same-origin',
     headers: { accept: 'application/json', 'content-type': 'application/json' },

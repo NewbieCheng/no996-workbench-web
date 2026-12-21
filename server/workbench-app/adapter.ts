@@ -7,7 +7,8 @@
  * - 含凭据的 loginUrl 只保留在内存，经 SpaceInstance.issueEntry 交给控制面激活响应。
  */
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join, resolve } from 'node:path'
 import { normalizeDisabledPlugins } from '../../shared/space-contract.ts'
 import type { ControlEntryGrant, SpaceInstance, SpaceRuntimeFactory, SpaceStartRequest } from '../../shared/space-contract.ts'
 import { startOfficialHost } from '../native/index.ts'
@@ -24,13 +25,16 @@ import type {
 
 export interface WorkbenchPluginSpec {
   readonly id: string
-  readonly dir: string
+  readonly dir?: string
+  /** Optional npm package name resolved from root node_modules (e.g. pre-installed third-party DSH bundles). */
+  readonly packageName?: string
 }
 
 /**
- * 正式版默认装载的自有插件；目录必须存在并已构建（Host 入口 main，Client 入口 lib/client.js）。
- * 记忆 / 知识库 / 团队预设只以官方 profile bundle 登记到每个空间；
- * 品牌 / 业务仍由 runtime overlay 注入。
+ * 正式版默认装载的插件；自有目录必须存在并已构建（Host 入口 main，Client 入口 lib/client.js），
+ * 预装外部 npm DSH 插件从根 node_modules 解析。
+ * 记忆 / 知识库 / 团队预设 / Codex / 视频创作台只以官方 profile bundle 登记到每个空间；
+ * 品牌 / 侧栏 / 业务仍由 runtime overlay 注入。
  *
  * 开发预览包 @no996/workbench-views（27 个离线预览资产）不在生产默认列表中：
  * 仅当调用方显式传入 pluginSpecs 进行开发验收时才装载，默认菜单不暴露预览入口。
@@ -42,6 +46,8 @@ export const DEFAULT_WORKBENCH_PLUGINS: readonly WorkbenchPluginSpec[] = [
   { id: 'no996-workbench-knowledge', dir: 'plugins/workbench-knowledge' },
   { id: 'no996-workbench-business', dir: 'plugins/workbench-business' },
   { id: 'no996-workbench-team-presets', dir: 'plugins/workbench-team-presets' },
+  { id: 'no996-codex-subscription', packageName: 'dsh-codex-subscription' },
+  { id: 'no996-video-editor', packageName: '@newbiecheng/dsh-no996-editor' },
 ]
 
 export interface OfficialRuntimeFactoryOptions {
@@ -94,7 +100,40 @@ export interface ResolvedPluginRow {
   readonly packageName: string | null
 }
 
-/** 查找可加载的自有插件；不猜测、不扫描无关目录。缺少目录视为未安装并明确跳过。 */
+function resolveSpecDir(repoRoot: string, spec: WorkbenchPluginSpec): string | null {
+  if (typeof spec.dir === 'string' && spec.dir.trim() !== '') {
+    return resolve(repoRoot, spec.dir)
+  }
+  if (typeof spec.packageName === 'string' && spec.packageName.trim() !== '') {
+    const pkgName = spec.packageName.trim()
+    try {
+      const req = createRequire(join(repoRoot, 'package.json'))
+      return dirname(req.resolve(`${pkgName}/package.json`))
+    } catch {
+      const fallback = join(repoRoot, 'node_modules', ...pkgName.split('/'))
+      return existsSync(join(fallback, 'package.json')) ? fallback : null
+    }
+  }
+  return null
+}
+
+function resolveManifestMainEntry(manifest: { main?: unknown; exports?: unknown }): string | null {
+  if (typeof manifest.main === 'string' && manifest.main.trim() !== '') return manifest.main
+  const exp = manifest.exports
+  if (typeof exp === 'string' && exp.trim() !== '') return exp
+  if (exp !== null && typeof exp === 'object' && !Array.isArray(exp)) {
+    const root = (exp as Record<string, unknown>)['.']
+    if (typeof root === 'string' && root.trim() !== '') return root
+    if (root !== null && typeof root === 'object' && !Array.isArray(root)) {
+      const obj = root as Record<string, unknown>
+      if (typeof obj.import === 'string' && obj.import.trim() !== '') return obj.import
+      if (typeof obj.default === 'string' && obj.default.trim() !== '') return obj.default
+    }
+  }
+  return null
+}
+
+/** 查找可加载的自有及预装插件；不猜测、不扫描无关目录。缺少目录视为未安装并明确跳过。 */
 export function discoverPluginRows(repoRoot: string, specs: readonly WorkbenchPluginSpec[], disabled: readonly string[]): {
   rows: ResolvedPluginRow[]
   skipped: { id: string; reason: string }[]
@@ -107,7 +146,11 @@ export function discoverPluginRows(repoRoot: string, specs: readonly WorkbenchPl
       skipped.push({ id: spec.id, reason: 'disabled' })
       continue
     }
-    const dir = resolve(repoRoot, spec.dir)
+    const dir = resolveSpecDir(repoRoot, spec)
+    if (dir === null) {
+      skipped.push({ id: spec.id, reason: 'not-installed' })
+      continue
+    }
     const manifestPath = join(dir, 'package.json')
     if (!existsSync(manifestPath)) {
       skipped.push({ id: spec.id, reason: 'not-installed' })
@@ -119,9 +162,9 @@ export function discoverPluginRows(repoRoot: string, specs: readonly WorkbenchPl
     try {
       const parsed: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
       if (parsed !== null && typeof parsed === 'object') {
-        const manifest = parsed as { name?: unknown; main?: unknown; dsh?: { bundle?: { patch?: unknown } } }
+        const manifest = parsed as { name?: unknown; main?: unknown; exports?: unknown; dsh?: { bundle?: { patch?: unknown } } }
         if (typeof manifest.name === 'string') packageName = manifest.name
-        if (typeof manifest.main === 'string') mainRelative = manifest.main
+        mainRelative = resolveManifestMainEntry(manifest)
         const declared = manifest.dsh?.bundle?.patch
         if (typeof declared === 'string') patchRelative = [declared]
         else if (Array.isArray(declared) && declared.every((item) => typeof item === 'string')) patchRelative = declared

@@ -30,10 +30,12 @@ import { realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, parse as parsePath, resolve, sep } from 'node:path'
 import { createTeamService, handleTeamRoute } from '../../../server/team/index.ts'
-import { createPanelService, handlePanelRoute } from '../../../server/panels/index.ts'
+import { createPanelService, createStudioService, handlePanelRoute } from '../../../server/panels/index.ts'
 import { createDeliverableService, handleDeliverableRoute } from '../../../server/deliverables/index.ts'
 import { createBusinessRouteHandler } from '../../../server/business/routes.ts'
 import { createTeamInitializer } from './initialize-team.js'
+import { createStudioBatchHandler, STUDIO_BATCH_ROUTES } from './studio-batch.js'
+import { checkStudioSkill } from './studio-skills.js'
 import { buildCapabilityCatalog } from '../../../server/business/capability-catalog.ts'
 import { readSystemOverview } from '../../../server/business/system-overview.ts'
 import { createStage3Service, handleStage3Route } from '../../../server/business/stage3.ts'
@@ -235,7 +237,8 @@ export function createBusinessRuntime(options = {}) {
   const platform = options.platform ?? process.platform
   const connection = options.connection ?? null
   const resolution = resolveDataRoot(options.config ?? {}, env, platform)
-  const initializeTeam = createTeamInitializer(options.ctx)
+  let initializeTeam = null
+  let studioBatch = null
   const lifetime = new AbortController()
 
   let closed = false
@@ -254,6 +257,9 @@ export function createBusinessRuntime(options = {}) {
       // return the service's honest 503 without writing a receipt.
     })
     const panelService = createPanelService({ rootDir, principalId: PRINCIPAL_ID })
+    const studioService = createStudioService({ rootDir })
+    studioBatch = createStudioBatchHandler(options.ctx, { rootDir, studioService })
+    initializeTeam = createTeamInitializer(studioBatch)
     const deliverableService = createDeliverableService({ rootDir, principalId: PRINCIPAL_ID })
     const stage3Service = createStage3Service({ rootDir })
     const collaborationService = createCollaborationService({ rootDir })
@@ -268,6 +274,7 @@ export function createBusinessRuntime(options = {}) {
             path: request.path,
             body: request.body ?? {},
             service: panelService,
+            studioService,
           }),
         teamRoute: (request) =>
           handleTeamRoute({
@@ -299,7 +306,7 @@ export function createBusinessRuntime(options = {}) {
           }),
       },
     })
-    services = { teamService, panelService, deliverableService, stage3Service, collaborationService }
+    services = { teamService, panelService, studioService, deliverableService, stage3Service, collaborationService }
   }
 
   async function handler(request, response, peer) {
@@ -375,9 +382,15 @@ export function createBusinessRuntime(options = {}) {
       // 3) Reuse the existing domain router/handlers: bounded 64 KiB JSON,
       //    strict schema validation, CAS/idempotency and shared error bodies.
       const method = String(request.method ?? '').toUpperCase()
-      const dispatch = url.pathname === `${API_PREFIX}/stage3/initialize`
+      const dispatch = url.pathname === `${API_PREFIX}/panels/studio/skill`
+        ? createBusinessRouteHandler({ backend: {
+          panelRoute: action => checkStudioSkill(options.ctx, action, AbortSignal.any([lifetime.signal, admittedPeer.signal])),
+        } }) : url.pathname === `${API_PREFIX}/stage3/initialize`
         ? createBusinessRouteHandler({ backend: {
           stage3Route: action => initializeTeam(action, AbortSignal.any([lifetime.signal, admittedPeer.signal])),
+        } }) : studioBatch && STUDIO_BATCH_ROUTES.includes(url.pathname)
+        ? createBusinessRouteHandler({ backend: {
+          stage3Route: action => studioBatch(action, AbortSignal.any([lifetime.signal, admittedPeer.signal])),
         } }) : routeHandler
       const handled = await dispatch({
         req: request,
@@ -431,6 +444,10 @@ export function install(ctx, config = {}, env = process.env, platform = process.
   ctx.effect(() => {
     const disposers = []
     try {
+      const skills = ctx.get?.('skills')
+      if (skills && typeof __STUDIO_SKILL_ASSETS__ !== 'undefined') {
+        for (const definition of __STUDIO_SKILL_ASSETS__) disposers.push(skills.register(definition))
+      }
       for (const registration of ROUTE_REGISTRATIONS) {
         const dispose = ctx.webServer.register({
           kind: registration.kind,

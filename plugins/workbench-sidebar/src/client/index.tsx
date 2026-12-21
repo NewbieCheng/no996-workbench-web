@@ -14,7 +14,7 @@ import type { SidebarPanelEntry } from './model.ts'
 
 export const name = 'no996-workbench-sidebar-client'
 
-export const inject = ['slots', 'layout', 'uiWorkspace', 'locale', 'shortcuts', 'theme']
+export const inject = ['slots', 'layout', 'uiWorkspace', 'locale', 'shortcuts', 'theme', 'remote.pluginManager']
 
 const SIDEBAR_SECTION_INJECT = {
   hooks: {
@@ -70,7 +70,53 @@ export function apply(ctx: any): void {
   }, 'no996-workbench-sidebar: stylesheet')
 
   const panels = createSnapshotStore<SidebarPanelEntry[]>([])
+  const installedBundles = createSnapshotStore<Array<{ name: string; label: string; enabled: boolean }>>([])
   const colorScheme = createSnapshotStore<'light' | 'dark'>(ctx.theme.getTheme().active.colorScheme)
+
+  const SYSTEM_BUNDLE_PREFIXES = ['@deepseek-ai/', 'no996-workbench-', '@no996/workbench-']
+  const BUNDLE_LABELS = new Map<string, string>([
+    ['dsh-codex-subscription', 'Codex 订阅'],
+    ['@newbiecheng/dsh-no996-editor', '视频创作台'],
+    ['dsh-opencode-go', 'OpenCode Go'],
+  ])
+  const friendlyBundleLabel = (name: string): string => {
+    const known = BUNDLE_LABELS.get(name)
+    if (known) return known
+    const parts = name.split('/')
+    return parts[parts.length - 1].replace(/^dsh-/, '')
+  }
+
+  let syncingBundles = false
+  const syncInstalledBundles = async (): Promise<void> => {
+    if (syncingBundles) return
+    const pm = ctx.get?.('remote.pluginManager')
+    if (!pm || typeof pm.listBundles !== 'function') return
+    syncingBundles = true
+    try {
+      const result = await pm.listBundles({})
+      if (!result?.ok || !Array.isArray(result.value)) return
+      const next = result.value
+        .filter((bundle: any) => {
+          if (!bundle || typeof bundle.name !== 'string') return false
+          if (bundle.installed !== true || bundle.enabled !== true) return false
+          return !SYSTEM_BUNDLE_PREFIXES.some((prefix) => bundle.name.startsWith(prefix))
+        })
+        .map((bundle: any) => ({
+          name: String(bundle.name),
+          label: friendlyBundleLabel(String(bundle.name)),
+          enabled: true,
+        }))
+      const prev = installedBundles.getSnapshot()
+      if (prev.length === next.length && prev.every((item, i) => item.name === next[i].name && item.enabled === next[i].enabled)) {
+        return
+      }
+      installedBundles.set(next)
+    } catch {
+      // Optional service; keep existing list without failing sidebar.
+    } finally {
+      syncingBundles = false
+    }
+  }
 
   ctx.effect(() => {
     const off = ctx.on('theme/change', (snapshot: any) => {
@@ -108,6 +154,11 @@ export function apply(ctx: any): void {
 
   ctx.effect(() => ctx.slots.subscribe('sidebar.panellist', syncPanels), 'no996-workbench-sidebar: panels')
   ctx.effect(() => ctx.locale.subscribe(syncPanels), 'no996-workbench-sidebar: locale')
+  ctx.effect(() => {
+    void syncInstalledBundles()
+    const timer = typeof window !== 'undefined' ? window.setInterval(() => { void syncInstalledBundles() }, 15_000) : null
+    return () => { if (timer !== null) window.clearInterval(timer) }
+  }, 'no996-workbench-sidebar: installed bundles')
 
   const noopScroller = () => () => {}
   const sectionHookContext = {
@@ -256,8 +307,10 @@ export function apply(ctx: any): void {
     toggleSplitChat,
     createAndOpenSplitChat,
     sectionHookContext,
+    openPluginsPanel: () => ctx.layout.selectPanel('plugins'),
     hooks: {
       panels,
+      installedBundles,
       panelInfo: ctx.layout.panelInfo,
       colorScheme,
     },

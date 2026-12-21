@@ -1,17 +1,19 @@
-import { TEAM_LEAD_PRESET, TEAM_PRESETS, TEAM_REVIEW_PRESET } from '../../../../../shared/team-presets.ts'
+import { TEAM_LEAD_PRESET, TEAM_PRESETS, TEAM_REVIEW_PRESET, TEAM_VIDEO_PRESET } from '../../../../../shared/team-presets.ts'
 import type { NativeMember, NativeTask, Stage3Role, Stage3Template } from './api.ts'
 import type { IslandBindingInput } from './island/runtime.ts'
 import { ISLAND_SEAT_COUNT } from './island/seating.ts'
 import { TEAM_ARCHITECTURES, type TeamArchitecture } from '../../../../../shared/team-architectures.ts'
 
-export function previewTeam(id: TeamArchitecture, quickKind: 'text' | 'image'): Stage3Template {
+export function previewTeam(id: TeamArchitecture, quickKind: 'text' | 'image' | 'video'): Stage3Template {
   const plan = TEAM_ARCHITECTURES[id]
+  const quickName = quickKind === 'image' ? '图片生成' : quickKind === 'video' ? '视频剪辑师' : '文本创作'
+  const quickPreset = quickKind === 'video' ? TEAM_VIDEO_PRESET : `no996-${quickKind}`
   return { id: `preview-${id}`, name: plan.name, tagline: `架构预览 · ${plan.description}`, roles: [
     { id: 'lead', lead: true, name: '团队主管', duty: '协调任务，汇总交付', presetId: TEAM_LEAD_PRESET },
     ...plan.steps.map(step => ({
-      id: step.id, name: id === 'quick' ? quickKind === 'image' ? '图片生成' : '文本创作' : step.name,
+      id: step.id, name: id === 'quick' ? quickName : step.name,
       duty: step.duty, reviewer: step.preset === TEAM_REVIEW_PRESET,
-      presetId: id === 'quick' ? `no996-${quickKind}` : step.preset,
+      presetId: id === 'quick' ? quickPreset : step.preset,
       managerId: step.after.length ? null : 'lead',
       handoffTo: plan.steps.filter(next => next.after.includes(step.id)).map(next => next.id),
     })),
@@ -35,7 +37,7 @@ export function buildNativeTeam(rootSessionId: string, members: NativeMember[], 
     const active = owned.find(task => task.status === 'in_progress') ?? owned.find(task => task.status === 'pending')
     const role: Stage3Role = {
       id: lead ? 'lead' : `member-${member.id}`,
-      name: lead ? rootPreset === TEAM_LEAD_PRESET ? '团队主管' : '主会话' : member.label || preset?.name || member.name || '团队成员',
+      name: lead ? rootPreset === TEAM_LEAD_PRESET ? '团队主管' : '主会话' : member.label || preset?.name || (member.agentPreset === TEAM_VIDEO_PRESET ? '视频剪辑师' : member.name || '团队成员'),
       lead, reviewer: member.agentPreset === TEAM_REVIEW_PRESET,
       managerId: lead ? null : 'lead', presetId: member.agentPreset,
       duty: active ? `${active.status === 'in_progress' ? '进行中' : '待办'} · ${active.subject || active.id}`

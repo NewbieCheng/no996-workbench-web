@@ -524,8 +524,8 @@ export async function handoffDraft(
 ): Promise<boolean> {
   if (!actions?.bringToConversation) return false
   try {
-    await actions.bringToConversation(buildRestoredHandoff(input))
-    return true
+    const result = await actions.bringToConversation(buildRestoredHandoff(input))
+    return result !== false
   } catch {
     return false
   }
@@ -594,6 +594,3 @@ export function RestoredHeader({
     </header>
   )
 }
-
-export const RESTORED_SHARED_NOTE =
-  '本地草稿预览：本页不调用模型或后端，生成前请先确认；需要真实执行时点击「带到 AI 对话」由官方对话处理。'

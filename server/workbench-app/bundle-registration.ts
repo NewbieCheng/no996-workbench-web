@@ -17,11 +17,13 @@ import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-/** 默认走官方 bundle 登记的自有插件 id（其余 brand / views / business 保持 runtime overlay）。 */
+/** 默认走官方 bundle 登记的自有与预装核心插件 id（其余 brand / views / business 保持 runtime overlay）。 */
 export const WORKBENCH_BUNDLE_PLUGIN_IDS: readonly string[] = Object.freeze([
   'no996-workbench-memory',
   'no996-workbench-knowledge',
   'no996-workbench-team-presets',
+  'no996-codex-subscription',
+  'no996-video-editor',
 ])
 
 /** 官方 Web profile 名（与 server/native/official-host.ts 的 `--profile web` 一致）。 */
@@ -374,7 +376,37 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
           error: `RUNNER_ERROR: ${error instanceof Error ? error.message : String(error)}`,
         }
       }
-      if (!result.ok) {
+      if (!result.ok && toAdd.length > 1) {
+        // 批量登记失败时降级为逐包重试，避免单个外部包异常阻断记忆/知识库/预设等核心包。
+        const perEntryFailures: string[] = []
+        for (const entry of toAdd) {
+          let single: OfficialPluginAddResult
+          try {
+            single = await runAdd({ repoRoot, dshHome, pluginDirs: [entry.pluginDir], timeoutMs })
+          } catch (error) {
+            single = {
+              ok: false,
+              exitCode: null,
+              timedOut: false,
+              output: '',
+              error: `RUNNER_ERROR: ${error instanceof Error ? error.message : String(error)}`,
+            }
+          }
+          if (!single.ok) {
+            const detail = describeAddFailure(single, dshHome, repoRoot)
+            perEntryFailures.push(`${entry.id}: ${detail}`)
+            input.onEvent?.({
+              type: 'bundle-failed',
+              id: entry.id,
+              packageName: entry.packageName,
+              detail,
+            })
+          }
+        }
+        if (perEntryFailures.length > 0) {
+          addFailure = perEntryFailures.join(' | ').slice(0, 600)
+        }
+      } else if (!result.ok) {
         addFailure = describeAddFailure(result, dshHome, repoRoot)
         input.onEvent?.({
           type: 'bundle-failed',

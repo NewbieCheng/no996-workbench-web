@@ -23,6 +23,8 @@ export const WORKBENCH_PLUGIN_POLICY_IDS = Object.freeze([
   'no996-workbench-knowledge',
   'no996-workbench-business',
   'no996-workbench-team-presets',
+  'no996-codex-subscription',
+  'no996-video-editor',
 ] as const)
 
 export type WorkbenchPluginPolicyId = (typeof WORKBENCH_PLUGIN_POLICY_IDS)[number]
@@ -34,6 +36,8 @@ const WORKBENCH_PLUGIN_POLICY_ALIASES: Readonly<Record<string, WorkbenchPluginPo
   '@no996/workbench-knowledge': 'no996-workbench-knowledge',
   '@no996/workbench-business': 'no996-workbench-business',
   '@no996/workbench-team-presets': 'no996-workbench-team-presets',
+  'dsh-codex-subscription': 'no996-codex-subscription',
+  '@newbiecheng/dsh-no996-editor': 'no996-video-editor',
 })
 
 export type DisabledPluginsNormalization =

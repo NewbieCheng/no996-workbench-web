@@ -510,12 +510,6 @@ html.dark .no996-restored.slr-root--video .slr-note--warn {
   color: #ffd166;
 }
 
-.no996-restored .slr-note--foot {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--slr-line, var(--border));
-}
-
 /* Pills rows */
 .no996-restored .slr-basic {
   display: flex;
@@ -739,11 +733,6 @@ html.dark .no996-restored.slr-root--video .slr-note--warn {
 
 .no996-restored .slr-sum b {
   color: var(--slr-ink, var(--foreground));
-  font-weight: 600;
-}
-
-.no996-restored .slr-sum__warn {
-  color: var(--slr-acc, var(--primary));
   font-weight: 600;
 }
 

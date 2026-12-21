@@ -111,8 +111,9 @@ test('four native presets are stable, distinct and keep delegation exclusive to 
     ]
     if (index === 0) expected.push({
       id: 'tool-subagent', name: '@deepseek-ai/dsh-tool-subagent',
-      config: { provider: 'spawn', toolName: 'subagent', allowedAgentPresets: ids.slice(1) },
+      config: { provider: 'spawn', toolName: 'subagent', allowedAgentPresets: [...ids.slice(1), 'openfilm-video-editing'] },
     })
+    if (['no996-text','no996-review'].includes(config.id)) expected.push({ id: 'tool-skill', name: '@deepseek-ai/dsh-tool-skill' })
     assert.deepEqual(config.plugins, expected)
     assert.ok(config.plugins[0].config.prefix.startsWith(`你是不加班工作台的${config.name}。`))
   }

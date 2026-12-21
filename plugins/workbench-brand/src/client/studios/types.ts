@@ -7,24 +7,8 @@
  * explicitly authorized adapter supplied by the host.
  */
 
-export type StudioPageId =
-  | 'persona'
-  | 'product-hub'
-  | 'product-images'
-  | 'posters'
-  | 'poster-remake'
-  | 'detail-page'
-  | 'position'
-  | 'titles'
-  | 'video-script'
-  | 'live-script'
-  | 'xiaohongshu'
-  | 'wechat-article'
-  | 'moments'
-  | 'copy'
-  | 'voice'
-  | 'digital-human'
-  | 'extension'
+import type { StudioPageId } from '../../../../../shared/studio-actions.ts'
+export type { StudioPageId }
 
 export type StudioWorkingPageId = 'titles' | 'moments'
 
@@ -75,6 +59,12 @@ export interface StudioReference {
   readonly label: string
   readonly version?: string
   readonly hint?: string
+  /** Verified knowledge-document text explicitly carried into this creative session. */
+  readonly content?: string
+  /** Host-reported SHA-256/content hash of the verified source document. */
+  readonly contentHash?: string
+  /** Knowledge-library relative path this reference was loaded from. */
+  readonly sourceRel?: string
 }
 
 export interface StudioPrefill {
@@ -105,8 +95,13 @@ export interface StudioExecutionOutcomeItem {
  * every other status is shown honestly and never turned into fake content.
  */
 export interface StudioExecutionOutcome {
-  readonly status?: 'completed' | 'accepted' | 'processing' | 'failed' | 'rejected' | string
+  readonly status?: 'completed' | 'accepted' | 'processing' | 'failed' | 'rejected' | 'cancelled' | string
   readonly receiptId?: string
+  /** Official conversation that owns this run. Never inferred from the latest chat. */
+  readonly sessionId?: string
+  readonly turn?: number
+  readonly seq?: number
+  readonly itemsTruncated?: boolean
   readonly items?: readonly StudioExecutionOutcomeItem[]
   readonly text?: string
   readonly error?: string
@@ -145,6 +140,97 @@ export interface StudioContext {
   readonly execution?: StudioExecutionAdapter | null
   /** Per-request timeout for the authorized adapter; defaults to 45 seconds. */
   readonly executionTimeoutMs?: number
+  /** Host-injected durable page storage. Restored pages never access the network or browser storage directly. */
+  readonly studioStorage?: StudioStorage | null
+}
+
+export interface StudioRecordScope {
+  readonly pageId: StudioPageId
+  readonly projectId: string | null
+}
+
+export interface StudioVersionRecord<T = unknown> {
+  readonly id: string
+  readonly pageId: StudioPageId
+  readonly projectId: string | null
+  readonly title: string
+  readonly summary?: string
+  readonly savedAt: number
+  readonly updatedAt?: number
+  readonly revision?: number
+  readonly data: T
+  readonly source?: {
+    readonly runId?: string
+    readonly sessionId?: string
+    readonly turn?: number
+    readonly seq?: number
+    readonly kind?: 'manual' | 'ai' | 'restored' | 'handoff'
+      readonly execution?: {
+        actionId:string;skill:string;version:string;adoption:'candidate'|'filled'|'adopted'
+        contentHash?:string;presetId?:string;model?:{provider:string;model:string}
+        invocation?:Readonly<Record<string,unknown>>
+      }
+      readonly batch?: {
+        mutationId:string;rowId:string;rootSessionId:string;taskId:string;memberId:string
+      }
+  }
+}
+
+export interface StudioDraftRecord<T = unknown> {
+  readonly id: string
+  readonly pageId: StudioPageId
+  readonly projectId: string | null
+  readonly title: string
+  readonly summary?: string
+  readonly updatedAt: number
+  readonly revision: number
+  readonly data: T
+  readonly source?: StudioVersionRecord<T>['source']
+}
+
+export interface StudioStorageSnapshot<T = unknown> {
+  readonly scope: StudioRecordScope
+  readonly revision: number
+  readonly draft: StudioDraftRecord<T> | null
+  readonly history: readonly StudioVersionRecord<T>[]
+  readonly runs: readonly Readonly<Record<string, unknown>>[]
+  readonly available: boolean
+  readonly error?: string
+}
+
+/** Injected by the real Host panel; a page only reads or submits through this contract. */
+export interface StudioStorage {
+  readonly id: string
+  snapshot<T = unknown>(scope: StudioRecordScope): Promise<StudioStorageSnapshot<T>>
+  saveDraft<T = unknown>(
+    input: StudioRecordScope & {
+      readonly draftId: string
+      readonly expectedRevision?: number
+      readonly mutationId: string
+      readonly title: string
+      readonly summary?: string
+      readonly data: T
+      readonly source?: StudioVersionRecord<T>['source']
+    },
+  ): Promise<StudioStorageSnapshot<T>>
+  saveVersion<T = unknown>(
+    input: StudioRecordScope & {
+      readonly id?: string
+      readonly mutationId: string
+      readonly title: string
+      readonly summary?: string
+      readonly data: T
+      readonly source?: StudioVersionRecord<T>['source']
+    },
+  ): Promise<StudioStorageSnapshot<T>>
+  deleteVersion(input: StudioRecordScope & { readonly id: string; readonly mutationId: string }): Promise<StudioStorageSnapshot>
+  clearHistory(input: StudioRecordScope & { readonly mutationId: string }): Promise<StudioStorageSnapshot>
+  saveRun?(
+    input: StudioRecordScope & {
+      readonly mutationId: string
+      readonly run: Readonly<Record<string, unknown>>
+    },
+  ): Promise<StudioStorageSnapshot>
 }
 
 export type StudioHandoffMode = 'generate' | 'rewrite'
@@ -233,12 +319,14 @@ export interface StudioMethodConfig {
 
 export interface StudioExecutionInput {
   readonly pageId: StudioPageId
-  readonly presetId: string
+  readonly actionId: string
   readonly methodId: string
   readonly mode: StudioHandoffMode
   readonly form: StudioFormState
   readonly product: StudioReference | null
   readonly persona: StudioReference | null
+  /** Explicitly selected (or visibly associated) material references for this run. */
+  readonly materials?: readonly StudioReference[]
   readonly goal: string
   readonly goalLabel: string
   readonly platform: string
@@ -286,9 +374,17 @@ export interface StudioActions {
    * official conversation and lets the user review/send. Returning a promise
    * is supported; pending/error/timeout states stay honest.
    */
-  readonly bringToConversation?: (handoff: StudioHandoff) => void | Promise<void>
+  readonly bringToConversation?: (handoff: StudioHandoff) => void | boolean | Promise<void | boolean>
   /** Open a page from the directory (used when `pageId` is null). */
   readonly onSelectPage?: (pageId: StudioPageId) => void
+  /** Open one exact official conversation in the right dock. Never sends. */
+  readonly openSession?: (sessionId: string, label?: string) => boolean
+  /**
+   * Prepare a selected historical result for the exact original conversation.
+   * The brand shell uses the official draft writer when safe or falls back to
+   * copying text; it never submits a prompt on the user's behalf.
+   */
+  readonly referenceResult?: (sessionId: string, text: string) => Promise<'referenced' | 'copied' | 'failed'>
   /** Optional toast hook; failures inside it never break the page. */
   readonly notify?: (message: string, tone?: 'info' | 'success' | 'error') => void
 }

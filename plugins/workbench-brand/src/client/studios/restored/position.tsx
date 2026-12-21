@@ -1,14 +1,17 @@
 /**
- * Restored main-branch styled 产品定位 studio page (Phase 1, UI only).
+ * Restored main-branch styled 产品定位 studio page.
  *
  * Layout is ported from the main branch product-position feature: product
  * switcher, left-rail input form (basics / optional materials / optional
- * answers), record empty state, and the six-chapter report workspace. No
- * model, backend, file parser or browser storage is used; the report
- * tab only renders an honest structural empty state and the primary action
- * either hands the draft to the official AI conversation or stays disabled.
+ * answers), record empty state, and the six-chapter report workspace. The
+ * primary action executes directly through the host-provided
+ * `context.execution` adapter; only a verified `completed` outcome may fill or
+ * replace report chapters. Drafts and versions persist through the injected
+ * business storage; handing the draft to the official conversation stays a
+ * separate, explicit secondary action that never sends by itself.
  */
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -17,11 +20,16 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react'
-import type { StudioPageProps, StudioReference } from '../types.ts'
+import type {
+  StudioExecutionInput,
+  StudioFormState,
+  StudioPageProps,
+  StudioReference,
+} from '../types.ts'
 import restoredCss from './shared/restored.css'
 import positionCss from './position.css'
+import { studioBinding, submitStudioAction } from '../studio-action.ts'
 import {
-  RESTORED_SHARED_NOTE,
   RestoredBody,
   RestoredHeader,
   RestoredRoot,
@@ -33,7 +41,13 @@ import {
   notify,
   useRestoredStyle,
 } from './shared/restored.tsx'
-import { StudioHistoryView, StudioViewSwitch, useStudioHistory, type StudioViewMode } from './shared/history.tsx'
+import {
+  StudioHistoryView,
+  StudioViewSwitch,
+  useStudioHistory,
+  type StudioHistoryEntry,
+  type StudioViewMode,
+} from './shared/history.tsx'
 
 const POSITION_PAGE_CSS = `${restoredCss}\n${positionCss}`
 
@@ -165,6 +179,38 @@ interface ProductDraft {
   readonly answers: Readonly<Record<ProductAnswerKey, string>>
   readonly personaRefId: string
   readonly materialIds: readonly string[]
+  readonly goal: string
+  readonly platform: string
+  readonly report: PositionReport | null
+}
+
+interface PositionChapterDraft {
+  readonly id: string
+  readonly title: string
+  readonly content: string
+  readonly origin: 'ai' | 'manual' | 'restored'
+}
+
+interface PositionResultMeta {
+  readonly generatedAt: number
+  readonly receiptId?: string
+  readonly sessionId?: string
+  readonly turn?: number
+  readonly seq?: number
+  readonly mode?: 'generate' | 'rewrite'
+}
+
+interface PositionReport {
+  readonly chapters: readonly PositionChapterDraft[]
+  readonly rawText: string
+  readonly meta: PositionResultMeta
+}
+
+interface PositionSnapshot {
+  readonly drafts: readonly ProductDraft[]
+  readonly selectedKey: string | null
+  readonly nextLocalId: number
+  readonly resultMeta: PositionResultMeta | null
 }
 
 const PRODUCT_TYPE_PRESETS = [
@@ -174,6 +220,19 @@ const PRODUCT_TYPE_PRESETS = [
   '软件 / 工具',
   '会员 / 订阅',
   '线下活动',
+] as const
+
+const POSITION_GOALS = [
+  { value: 'analyze', label: '定位与优势分析' },
+  { value: 'validate', label: '验证与改进方向' },
+] as const
+
+const POSITION_PLATFORMS = [
+  { value: 'general', label: '通用' },
+  { value: 'xiaohongshu', label: '小红书' },
+  { value: 'douyin', label: '抖音' },
+  { value: 'wechat', label: '公众号' },
+  { value: 'bilibili', label: 'B站' },
 ] as const
 
 const QUESTIONS: ReadonlyArray<{
@@ -298,6 +357,48 @@ function formatRef(ref: StudioReference): string {
   return `${ref.label}（ID ${ref.id}${ref.version ? ` · 版本 ${ref.version}` : ''}）`
 }
 
+const POSITION_PLATFORM_ALIASES: Readonly<Record<string, string>> = {
+  general: 'general',
+  '通用': 'general',
+  xiaohongshu: 'xiaohongshu',
+  '小红书': 'xiaohongshu',
+  douyin: 'douyin',
+  '抖音': 'douyin',
+  wechat: 'wechat',
+  '公众号': 'wechat',
+  bilibili: 'bilibili',
+  'b站': 'bilibili',
+  'B站': 'bilibili',
+}
+
+function resolvePositionGoal(raw: string | undefined): string {
+  if (!raw) return 'analyze'
+  return POSITION_GOALS.some((option) => option.value === raw) ? raw : 'analyze'
+}
+
+function resolvePositionPlatform(raw: string | undefined): string {
+  if (!raw) return 'general'
+  return POSITION_PLATFORM_ALIASES[raw.trim()] ??
+    POSITION_PLATFORM_ALIASES[raw.trim().toLowerCase()] ??
+    'general'
+}
+
+function positionGoalLabelOf(value: string): string {
+  return POSITION_GOALS.find((option) => option.value === value)?.label ?? POSITION_GOALS[0].label
+}
+
+function positionPlatformLabelOf(value: string): string {
+  return POSITION_PLATFORMS.find((option) => option.value === value)?.label ?? POSITION_PLATFORMS[0].label
+}
+
+function positionGoalOf(context: StudioPageProps['context']): string {
+  return resolvePositionGoal(context?.prefill?.goal ?? context?.prefill?.params?.goal)
+}
+
+function positionPlatformOf(context: StudioPageProps['context']): string {
+  return resolvePositionPlatform(context?.prefill?.platform ?? context?.prefill?.params?.platform)
+}
+
 function draftFromRef(
   ref: StudioReference,
   context: StudioPageProps['context'],
@@ -314,6 +415,9 @@ function draftFromRef(
     answers: emptyAnswers(),
     personaRefId,
     materialIds: (context?.materials ?? []).map((item) => item.id),
+    goal: positionGoalOf(context),
+    platform: positionPlatformOf(context),
+    report: null,
   }
 }
 
@@ -346,6 +450,9 @@ function initPositionState(context: StudioPageProps['context']): PositionState {
       answers: emptyAnswers(),
       personaRefId,
       materialIds: (context?.materials ?? []).map((item) => item.id),
+      goal: positionGoalOf(context),
+      platform: positionPlatformOf(context),
+      report: null,
     })
   }
   const wantedKey =
@@ -359,6 +466,350 @@ function initPositionState(context: StudioPageProps['context']): PositionState {
       ? 'local:1'
       : null
   return { drafts, selectedKey, nextLocalId: drafts.some((d) => d.draftKey === 'local:1') ? 2 : 1 }
+}
+
+/* ------------------------------------------------------------------ */
+/* Report parsing + normalized persistence snapshots                   */
+/* ------------------------------------------------------------------ */
+
+function chapterIdOf(index: number): string {
+  return `chapter-${index}`
+}
+
+function chapterIndexFromHeading(raw: string): number | null {
+  const text = raw
+    .replace(/^[\s#>*_`~-]+/, '')
+    .replace(/[*_`~\s]+$/, '')
+    .trim()
+  if (!text) return null
+  for (const spec of CHAPTER_SPECS) {
+    if (text.includes(spec.title)) return spec.index
+  }
+  const cnMap: Readonly<Record<string, number>> = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 }
+  const match = text.match(
+    /^(?:第\s*([一二三四五六\d]+)\s*章|([一二三四五六\d]+)\s*[、.．:：)）]|(\d{1,2})\s*[、.．:：)）])/,
+  )
+  const token = match?.[1] ?? match?.[2] ?? match?.[3]
+  if (!token) {
+    const bare = text.match(/^(\d{1,2})\s+/)
+    if (bare) {
+      const number = Number(bare[1])
+      return Number.isInteger(number) && number >= 1 && number <= 6 ? number : null
+    }
+    return null
+  }
+  if (cnMap[token]) return cnMap[token]
+  const number = Number(token)
+  return Number.isInteger(number) && number >= 1 && number <= 6 ? number : null
+}
+
+function looksLikeChapterHeading(line: string): boolean {
+  const trimmed = line.trim()
+  if (!trimmed || trimmed.length > 100) return false
+  if (/^#{1,6}\s+/.test(trimmed)) return true
+  if (/^(?:\*\*|__)?\s*(?:第\s*[一二三四五六\d]+\s*章|[一二三四五六\d]+\s*[、.．:：)）]|\d{1,2}\s*[、.．:：)）])/.test(trimmed)) {
+    return true
+  }
+  const bare = trimmed.replace(/^[*#_\s]+|[*#_\s：:]+$/g, '')
+  return CHAPTER_SPECS.some((spec) => bare === spec.title)
+}
+
+function parsePositionChapters(rawText: string): PositionChapterDraft[] {
+  const text = typeof rawText === 'string' ? rawText : ''
+  const buckets = new Map<number, string[]>()
+  for (const spec of CHAPTER_SPECS) buckets.set(spec.index, [])
+  const preamble: string[] = []
+  let current: number | null = null
+  for (const line of text.split(/\r?\n/)) {
+    const index = looksLikeChapterHeading(line) ? chapterIndexFromHeading(line) : null
+    if (index !== null) {
+      current = index
+      continue
+    }
+    if (current === null) preamble.push(line)
+    else buckets.get(current)!.push(line)
+  }
+  let chapters: PositionChapterDraft[] = CHAPTER_SPECS.map((spec) => ({
+    id: chapterIdOf(spec.index),
+    title: spec.title,
+    content: buckets.get(spec.index)!.join('\n').trim(),
+    origin: 'ai' as const,
+  }))
+  if (!chapters.some((chapter) => chapter.content.trim().length > 0)) {
+    const full = text.trim()
+    return CHAPTER_SPECS.map((spec) => ({
+      id: chapterIdOf(spec.index),
+      title: spec.title,
+      content: spec.index === 1 ? full : '',
+      origin: 'ai' as const,
+    }))
+  }
+  const preambleText = preamble.join('\n').trim()
+  if (preambleText) {
+    const first = chapters[0]!
+    chapters[0] = {
+      ...first,
+      content: first.content ? `${preambleText}\n\n${first.content}` : preambleText,
+    }
+  }
+  return chapters
+}
+
+function composePositionReportText(chapters: readonly PositionChapterDraft[]): string {
+  return chapters
+    .filter((chapter) => chapter.content.trim())
+    .map((chapter) => `## ${chapter.title}\n\n${chapter.content.trim()}`)
+    .join('\n\n')
+}
+
+function normalizePositionReport(raw: unknown): PositionReport | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const value = raw as Record<string, unknown>
+  const rawText = typeof value.rawText === 'string' ? value.rawText.slice(0, 90000) : ''
+  let chapters: PositionChapterDraft[]
+  const rawChapters = Array.isArray(value.chapters) ? value.chapters.slice(0, 12) : []
+  if (rawChapters.length > 0) {
+    const byId = new Map<string, { content: string; origin: PositionChapterDraft['origin'] }>()
+    for (const item of rawChapters) {
+      if (!item || typeof item !== 'object') continue
+      const record = item as Record<string, unknown>
+      const id = typeof record.id === 'string'
+        ? record.id
+        : typeof record.key === 'string'
+          ? record.key
+          : ''
+      if (!/^chapter-[1-6]$/.test(id)) continue
+      const content = typeof record.content === 'string'
+        ? record.content.slice(0, 30000)
+        : typeof record.text === 'string'
+          ? record.text.slice(0, 30000)
+          : ''
+      const origin = record.origin === 'manual' || record.origin === 'restored' ? record.origin : 'ai'
+      byId.set(id, { content, origin })
+    }
+    chapters = CHAPTER_SPECS.map((spec) => {
+      const id = chapterIdOf(spec.index)
+      const found = byId.get(id)
+      return {
+        id,
+        title: spec.title,
+        content: found?.content ?? '',
+        origin: found?.origin ?? 'ai',
+      }
+    })
+  } else if (rawText.trim()) {
+    chapters = parsePositionChapters(rawText)
+  } else {
+    return null
+  }
+  if (!chapters.some((chapter) => chapter.content.trim().length > 0)) return null
+  const metaRaw = value.meta && typeof value.meta === 'object'
+    ? (value.meta as Record<string, unknown>)
+    : {}
+  const generatedAt = typeof metaRaw.generatedAt === 'number' && Number.isFinite(metaRaw.generatedAt)
+    ? metaRaw.generatedAt
+    : Date.now()
+  const meta: PositionResultMeta = {
+    generatedAt,
+    ...(typeof metaRaw.receiptId === 'string' && metaRaw.receiptId
+      ? { receiptId: metaRaw.receiptId.slice(0, 200) }
+      : {}),
+    ...(typeof metaRaw.sessionId === 'string' && metaRaw.sessionId
+      ? { sessionId: metaRaw.sessionId.slice(0, 200) }
+      : {}),
+    ...(typeof metaRaw.turn === 'number' && Number.isFinite(metaRaw.turn) ? { turn: metaRaw.turn } : {}),
+    ...(typeof metaRaw.seq === 'number' && Number.isFinite(metaRaw.seq) ? { seq: metaRaw.seq } : {}),
+    ...(metaRaw.mode === 'rewrite'
+      ? { mode: 'rewrite' as const }
+      : metaRaw.mode === 'generate'
+        ? { mode: 'generate' as const }
+        : {}),
+  }
+  return {
+    chapters,
+    rawText: rawText.trim() ? rawText : composePositionReportText(chapters),
+    meta,
+  }
+}
+
+function normalizeProductDraft(raw: unknown): ProductDraft | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const value = raw as Record<string, unknown>
+  const text = (key: string, max: number): string =>
+    typeof value[key] === 'string' ? (value[key] as string).slice(0, max) : ''
+  const draftKey = text('draftKey', 160).trim()
+  if (!draftKey) return null
+  const rawSpecs = Array.isArray(value.specs) ? value.specs.slice(0, 30) : []
+  const specs: ProductSpec[] = []
+  for (const rawSpec of rawSpecs) {
+    if (!rawSpec || typeof rawSpec !== 'object') continue
+    const spec = rawSpec as Record<string, unknown>
+    specs.push({
+      id: typeof spec.id === 'string' && spec.id.trim()
+        ? spec.id.trim().slice(0, 160)
+        : `spec-${specs.length + 1}`,
+      name: typeof spec.name === 'string' ? spec.name.slice(0, 200) : '',
+      price: typeof spec.price === 'string' ? spec.price.slice(0, 200) : '',
+    })
+  }
+  const answersRaw = value.answers && typeof value.answers === 'object'
+    ? (value.answers as Record<string, unknown>)
+    : {}
+  const answerText = (key: ProductAnswerKey): string =>
+    typeof answersRaw[key] === 'string' ? (answersRaw[key] as string).slice(0, 2000) : ''
+  const materialIds: string[] = []
+  if (Array.isArray(value.materialIds)) {
+    for (const item of value.materialIds.slice(0, 100)) {
+      if (typeof item !== 'string') continue
+      const id = item.trim().slice(0, 160)
+      if (id && !materialIds.includes(id)) materialIds.push(id)
+    }
+  }
+  const refVersion = typeof value.refVersion === 'string' && value.refVersion
+    ? value.refVersion.slice(0, 120)
+    : undefined
+  const refHint = typeof value.refHint === 'string' && value.refHint
+    ? value.refHint.slice(0, 200)
+    : undefined
+  const report = normalizePositionReport(value.report)
+  return {
+    draftKey,
+    refId: text('refId', 160),
+    ...(refVersion !== undefined ? { refVersion } : {}),
+    ...(refHint !== undefined ? { refHint } : {}),
+    name: text('name', 80),
+    type: text('type', 60),
+    specs: specs.length > 0 ? specs : emptySpecs(),
+    answers: {
+      usage: answerText('usage'),
+      current: answerText('current'),
+      purchase: answerText('purchase'),
+      delivery: answerText('delivery'),
+    },
+    personaRefId: text('personaRefId', 160),
+    materialIds,
+    goal: resolvePositionGoal(typeof value.goal === 'string' ? value.goal : undefined),
+    platform: resolvePositionPlatform(typeof value.platform === 'string' ? value.platform : undefined),
+    report,
+  }
+}
+
+function normalizePositionSnapshot(raw: unknown): PositionSnapshot {
+  const value = Array.isArray(raw)
+    ? ({ drafts: raw } as Record<string, unknown>)
+    : raw && typeof raw === 'object'
+      ? (raw as Record<string, unknown>)
+      : {}
+  const rawDrafts = Array.isArray(value.drafts) ? value.drafts.slice(0, 100) : []
+  const drafts: ProductDraft[] = []
+  const seen = new Set<string>()
+  for (const item of rawDrafts) {
+    const draft = normalizeProductDraft(item)
+    if (!draft || seen.has(draft.draftKey)) continue
+    seen.add(draft.draftKey)
+    drafts.push(draft)
+  }
+  const rawSelected = typeof value.selectedKey === 'string' ? value.selectedKey : null
+  const selectedKey = rawSelected && drafts.some((draft) => draft.draftKey === rawSelected)
+    ? rawSelected
+    : (drafts[0]?.draftKey ?? null)
+  let maxLocal = 0
+  for (const draft of drafts) {
+    const match = /^local:(\d+)$/.exec(draft.draftKey)
+    if (match) maxLocal = Math.max(maxLocal, Number(match[1]))
+  }
+  const rawNext = Number(value.nextLocalId)
+  const nextLocalId = Number.isFinite(rawNext) && rawNext > maxLocal
+    ? Math.floor(rawNext)
+    : Math.max(1, maxLocal + 1)
+  const active = drafts.find((draft) => draft.draftKey === selectedKey) ?? null
+  return {
+    drafts,
+    selectedKey,
+    nextLocalId,
+    resultMeta: active?.report?.meta ?? null,
+  }
+}
+
+function positionTitleOf(snapshot: PositionSnapshot): string {
+  const active = snapshot.drafts.find((draft) => draft.draftKey === snapshot.selectedKey) ?? snapshot.drafts[0]
+  return active?.name.trim() || '产品定位草稿'
+}
+
+function positionSummaryOf(snapshot: PositionSnapshot): string {
+  const active = snapshot.drafts.find((draft) => draft.draftKey === snapshot.selectedKey) ?? snapshot.drafts[0]
+  const filled = active?.report
+    ? active.report.chapters.filter((chapter) => chapter.content.trim()).length
+    : 0
+  return `${snapshot.drafts.length} 份产品草稿 · ${filled > 0 ? `含 ${filled}/6 章分析结果` : '尚无分析报告'}`
+}
+
+function buildPositionExecutionInput(
+  draft: ProductDraft,
+  context: StudioPageProps['context'],
+  options: {
+    readonly mode: 'generate' | 'rewrite'
+    readonly goal: string
+    readonly goalLabel: string
+    readonly platformLabel: string
+    readonly target?: { readonly id: string; readonly title: string; readonly content: string }
+  },
+): StudioExecutionInput {
+  const personaRef = findRef(context?.personas, draft.personaRefId)
+  const productRef = findRef(context?.products, draft.refId)
+  const materials = (context?.materials ?? []).filter((ref) => draft.materialIds.includes(ref.id))
+  const specText = draft.specs
+    .filter((spec) => spec.name.trim() || spec.price.trim())
+    .map((spec) => `${spec.name.trim() || '未命名规格'}：${spec.price.trim() || '未填写价格'}`)
+    .join('；')
+  const answersText = QUESTIONS
+    .filter((question) => draft.answers[question.key].trim())
+    .map((question) => `${question.title}：${draft.answers[question.key].trim()}`)
+    .join('\n')
+  const productText = [
+    draft.name.trim(),
+    draft.type.trim() ? `产品类型：${draft.type.trim()}` : '',
+    specText ? `规格 / 价格：${specText}` : '',
+    productRef ? `引用产品：${formatRef(productRef)}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n')
+  const personaText = personaRef ? formatRef(personaRef) : ''
+  const params: Record<string, string> = {
+    productName: draft.name.trim(),
+    productType: draft.type.trim(),
+    specs: specText,
+    answers: answersText,
+  }
+  const form: StudioFormState = {
+    topic: draft.name.trim() || '产品定位',
+    productRefId: productRef?.id ?? '',
+    productText,
+    personaRefId: personaRef?.id ?? '',
+    personaText,
+    goal: options.goal,
+    platform: options.platformLabel,
+    params,
+  }
+  return {
+    pageId: 'position',
+    actionId: options.mode === 'rewrite' ? 'position:rewrite' : 'position:generate',
+    methodId: 'product-positioning',
+    mode: options.mode,
+    form,
+    product: productRef,
+    persona: personaRef,
+    ...(materials.length > 0 ? { materials } : {}),
+    goal: options.goal,
+    goalLabel: options.goalLabel,
+    platform: options.platformLabel,
+    params,
+    projectId: context?.projectId ?? null,
+    spaceId: context?.spaceId ?? null,
+    ...(options.mode === 'rewrite' && options.target
+      ? { targetItemId: options.target.id, targetText: options.target.content }
+      : {}),
+  }
 }
 
 function buildHandoffText(
@@ -391,19 +842,6 @@ function buildHandoffText(
       lines.push(`- ${question.title}：${draft.answers[question.key].trim()}`)
     }
   }
-  lines.push(
-    '',
-    '—— 期望输出 ——',
-    '请按「产品定位与优势分析」报告模板输出一份中文 Markdown 报告：',
-    '- H1「产品定位与优势分析｜产品名称」、简介引用块、基础信息表（产品类别 / 当前阶段 / 产品价格 / 交付形式）',
-    '- 一、产品与定位（建议优先采用的产品定位 / 核心客户价值 / 可以优先服务哪些人）',
-    '- 二、客户与购买动机（最值得服务的客户 / 当前不适合的客户 / 客户在什么情况下会想买 / 客户需求如何形成购买理由）',
-    '- 三、价值与优势（最值得主打的产品优势 / 用户说服逻辑链 / 有什么独特经验与方法）',
-    '- 四、信任素材（真实客户故事 / 用户反馈与原话 / 可以展示的产品细节 / 团队经历与实践 / 已有效果与数据 / 还可以补充哪些信任素材）',
-    '- 五、购买与表达（客户具体会获得什么 / 客户为什么值得买 / 客户购买前会有哪些顾虑 / 可以直接调用的核心表达 / 产品介绍参考）',
-    '- 六、定位分析详情（为什么推荐当前定位 / 客户替代方案比较 / 其他可选定位方向 / 当前定位最薄弱的环节 / 验证与改进计划）',
-    '只使用上面提供的事实与引用资料；缺失信息写「未提供」或「尚待确认」，不要虚构客户案例、数据、价格、效果或竞品表现，也不要输出伪造的分数或回执。',
-  )
   return lines.join('\n')
 }
 
@@ -535,7 +973,9 @@ function ProductSwitcher({
                 >
                   <span className="pp-switcher-row__name">{label}</span>
                   <span className={`pp-status pp-status--${draft.refId ? 'empty' : 'local'}`}>
-                    {draft.refId ? '引用 · 待分析' : '本地 · 待分析'}
+                    {draft.refId
+                      ? draft.report ? '引用 · 已有结果' : '引用 · 待分析'
+                      : draft.report ? '本地 · 已有结果' : '本地 · 待分析'}
                   </span>
                 </button>
                 {draft.refId ? (
@@ -680,7 +1120,7 @@ function ProductInputForm({
           补充说明
         </button>
         <p className="pp-rail__tip">
-          {basicsOk ? '基本信息已齐，可带到 AI 对话整理。' : '填完基本信息后即可带到 AI 对话。'}
+          {basicsOk ? '基本信息已齐，可开始分析或仅带到 AI 对话。' : '填完基本信息后即可开始分析或仅带到 AI 对话。'}
         </p>
       </nav>
 
@@ -769,6 +1209,38 @@ function ProductInputForm({
             ) : null}
           </div>
 
+          <div
+            className="pp-fieldRow"
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}
+          >
+            <div className="pp-field">
+              <label className="pp-field__label" htmlFor={`${uid}-pp-goal`}>
+                分析目标
+              </label>
+              <RestoredSelect
+                id={`${uid}-pp-goal`}
+                variant="field"
+                ariaLabel="分析目标"
+                value={draft.goal}
+                options={[...POSITION_GOALS]}
+                onChange={(value) => onUpdate({ goal: value })}
+              />
+            </div>
+            <div className="pp-field">
+              <label className="pp-field__label" htmlFor={`${uid}-pp-platform`}>
+                目标平台
+              </label>
+              <RestoredSelect
+                id={`${uid}-pp-platform`}
+                variant="field"
+                ariaLabel="目标平台"
+                value={draft.platform}
+                options={[...POSITION_PLATFORMS]}
+                onChange={(value) => onUpdate({ platform: value })}
+              />
+            </div>
+          </div>
+
           <div className="pp-field">
             <span className="pp-field__label">
               规格 / 价格 <em aria-hidden="true">*</em>
@@ -845,7 +1317,7 @@ function ProductInputForm({
               <div>
                 <strong>上传与解析待接入</strong>
                 <p>
-                  Phase 1 不读取本地文件、不解析 TXT / Markdown / Word；可在「带到 AI
+                  本页不读取本地文件、不解析 TXT / Markdown / Word；可在仅「带到 AI
                   对话」时附加资料，或直接引用下方宿主提供的素材。
                 </p>
               </div>
@@ -963,9 +1435,17 @@ function BlockHeading({
   )
 }
 
-function ProductReportEmpty({
+function ProductReport({
   draft,
   context,
+  report,
+  canGenerate,
+  generateLabel,
+  generateTitle,
+  generating,
+  onGenerate,
+  onRewriteChapter,
+  onUpdateChapter,
   canHandoff,
   handoffLabel,
   handoffDisabled,
@@ -974,6 +1454,14 @@ function ProductReportEmpty({
 }: {
   readonly draft: ProductDraft
   readonly context: StudioPageProps['context']
+  readonly report: PositionReport | null
+  readonly canGenerate: boolean
+  readonly generateLabel: string
+  readonly generateTitle: string
+  readonly generating: boolean
+  readonly onGenerate: () => void
+  readonly onRewriteChapter: (chapterId: string) => void
+  readonly onUpdateChapter: (chapterId: string, content: string) => void
   readonly canHandoff: boolean
   readonly handoffLabel: string
   readonly handoffDisabled: boolean
@@ -996,13 +1484,25 @@ function ProductReportEmpty({
     交付形式: '未提供',
   }
   const detailChapter = CHAPTER_SPECS.find((chapter) => chapter.index === 6)
+  const chapterOf = (id: string): PositionChapterDraft | null =>
+    report?.chapters.find((chapter) => chapter.id === id) ?? null
+  const originTag = (origin: PositionChapterDraft['origin'] | undefined): string => {
+    if (origin === 'manual') return '本人修改'
+    if (origin === 'restored') return '历史恢复'
+    return origin === 'ai' ? 'AI 结果' : '待生成'
+  }
+  const chapterTag = (chapter: PositionChapterDraft | null): string =>
+    chapter && chapter.content.trim() ? originTag(chapter.origin) : '待生成'
+  const detailData = chapterOf('chapter-6')
+  const rewriteHint = canGenerate ? '只改写本章内容，其余章节保持不变' : generateTitle
+
   return (
-    <div className="pp-report" data-restored-report="empty">
+    <div className="pp-report" data-restored-report={report ? 'filled' : 'empty'}>
       <header className="pp-report__header">
         <div className="pp-report__title-row">
           <div className="pp-report__title-wrap">
             <h2 className="pp-report__title">定位与优势分析报告</h2>
-            <span className="pp-badge pp-badge--pending">待生成</span>
+            <span className="pp-badge pp-badge--pending">{report ? '已有分析结果' : '待生成'}</span>
           </div>
           <div className="pp-report__actions">
             <button
@@ -1015,18 +1515,20 @@ function ProductReportEmpty({
             </button>
             <button
               type="button"
-              className="pp-btn pp-btn--toolbar pp-btn--sm"
-              disabled
-              title="需先由 AI 对话生成报告后回填；Phase 1 不伪造重新分析结果"
-              aria-disabled="true"
+              className="pp-btn pp-btn--primary pp-btn--sm"
+              disabled={!canGenerate || generating}
+              onClick={onGenerate}
+              title={generateTitle}
             >
-              <IconRefresh size={14} />
-              <span>重新分析（待接入）</span>
+              <IconSparkles size={14} />
+              <span>{generateLabel}</span>
             </button>
           </div>
         </div>
         <p className="pp-report__summary">
-          尚未生成报告：完成资料后点击「带到 AI 对话」，由官方会话生成报告并回填。本页不伪造报告正文、分数、事实、合规结论或回执。
+          {report
+            ? '报告内容来自当前页面官方会话的真实回填；每一章都可以直接编辑，改写只替换指定章节。'
+            : '尚未生成报告：补齐资料后点击「分析并生成报告」，由当前空间官方会话生成并回填；也可仅把草稿带到 AI 对话。本页不伪造报告正文、分数、事实、合规结论或回执。'}
         </p>
         <dl className="pp-meta">
           {META_LABELS.map((label) => (
@@ -1041,16 +1543,20 @@ function ProductReportEmpty({
           <span aria-hidden="true"> · </span>
           人设：{personaRef ? personaRef.label : '未引用'}
           <span aria-hidden="true"> · </span>
-          本机内存草稿，未生成报告
+          {report
+            ? `官方会话 ${report.meta.sessionId ? report.meta.sessionId : '未提供会话号'}${report.meta.mode === 'rewrite' ? ' · 局部改写结果' : ''}`
+            : '当前空间草稿，尚未生成报告'}
         </p>
       </header>
 
-      <div className="pp-check pp-check--pending" role="status">
+      <div className={`pp-check ${report ? '' : 'pp-check--pending'}`.trim()} role="status">
         <span className="pp-check__icon" aria-hidden="true">
           <IconShield size={15} />
         </span>
         <span className="pp-check__text">
-          营销表达合规检查将在报告生成后执行；当前没有可检查的生成内容，因此不显示「通过」结论。
+          {report
+            ? '报告由当前页面官方会话回填；合规与事实核对未自动完成，请人工确认表达与数据。'
+            : '营销表达合规检查将在报告生成后执行；当前没有可检查的生成内容，因此不显示「通过」结论。'}
         </span>
       </div>
 
@@ -1090,6 +1596,7 @@ function ProductReportEmpty({
         {TAB_SPECS.map((spec) => {
           const active = tab === spec.key
           const chapter = CHAPTER_SPECS.find((item) => item.index === spec.index)
+          const chapterData = chapterOf(spec.key)
           return (
             <div
               key={spec.key}
@@ -1100,20 +1607,71 @@ function ProductReportEmpty({
               className="pp-tabs__panel"
             >
               {chapter ? (
-                <div className="pp-chapter">
-                  {chapter.blocks.map((block, blockIndex) => (
-                    <section className="pp-section pp-section--placeholder" key={block}>
-                      <BlockHeading
-                        number={`${String(chapter.index).padStart(2, '0')}.${blockIndex + 1}`}
-                        title={block}
-                        tag="待生成"
+                report ? (
+                  <div className="pp-chapter">
+                    <BlockHeading
+                      number={String(chapter.index).padStart(2, '0')}
+                      title={chapter.title}
+                      tag={chapterTag(chapterData)}
+                    />
+                    <label className="pp-field" htmlFor={`${uid}-editor-${chapter.index}`}>
+                      <span className="pp-field__label">
+                        第 {chapter.index} 章内容（可编辑）
+                      </span>
+                      <textarea
+                        id={`${uid}-editor-${chapter.index}`}
+                        className="pp-textarea"
+                        rows={12}
+                        value={chapterData?.content ?? ''}
+                        placeholder="这一章尚未生成内容；可直接手写，或点击「改写本章」由 AI 补全。"
+                        onChange={(event) => onUpdateChapter(spec.key, event.target.value)}
                       />
-                      <p className="pp-empty-block">
-                        结构占位：本栏目将由 AI 对话生成后回填；当前没有内容，不会显示虚构段落。
-                      </p>
-                    </section>
-                  ))}
-                </div>
+                    </label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                      <button
+                        type="button"
+                        className="pp-btn pp-btn--toolbar pp-btn--sm"
+                        disabled={!canGenerate || generating || !(chapterData?.content ?? '').trim()}
+                        title={rewriteHint}
+                        onClick={() => onRewriteChapter(spec.key)}
+                      >
+                        <IconSparkles size={13} />
+                        <span>改写本章</span>
+                      </button>
+                      <span className="pp-hint">
+                        改写只替换本章内容，其余章节保持不变；保存结果以业务历史回执为准。
+                      </span>
+                    </div>
+                    <details className="pp-disclose" style={{ marginTop: 10 }}>
+                      <summary className="pp-disclose__summary">
+                        <span className="pp-disclose__label">
+                          <span>本章参考结构</span>
+                        </span>
+                        <IconChevronDown size={16} className="pp-disclose__chevron" />
+                      </summary>
+                      <div className="pp-disclose__body">
+                        {chapter.blocks.map((block) => (
+                          <p className="pp-hint" key={block}>· {block}</p>
+                        ))}
+                      </div>
+                    </details>
+                  </div>
+                ) : (
+                  <div className="pp-chapter">
+                    {chapter.blocks.map((block, blockIndex) => (
+                      <section className="pp-section pp-section--placeholder" key={block}>
+                        <BlockHeading
+                          number={`${String(chapter.index).padStart(2, '0')}.${blockIndex + 1}`}
+                          title={block}
+                          tag="待生成"
+                        />
+                        <p className="pp-empty-block">
+                          结构占位：本栏目将由当前页面 AI 分析生成后回填；当前没有内容，不会显示虚构段落。
+                        </p>
+                      </section>
+                    ))}
+                  </div>
+                )
               ) : (
                 <p className="pp-empty-note">这一章没有可识别的内容。</p>
               )}
@@ -1124,39 +1682,79 @@ function ProductReportEmpty({
 
       {detailChapter ? (
         <section className="pp-detail">
-          <BlockHeading
-            number="06"
-            title="定位分析详情"
-            hint="竞争比较 / 其他方向 / 薄弱环节 / 验证计划"
-            tag="待生成"
-          />
-          <div className="pp-detail__grid">
-            {detailChapter.blocks.map((block) => (
-              <div className="pp-detail__item" key={block}>
-                <span className="pp-detail__dot" aria-hidden="true" />
-                <div>
-                  <h4>{block}</h4>
-                  <p>待 AI 对话生成后展示。</p>
-                </div>
+          {report ? (
+            <>
+              <BlockHeading
+                number="06"
+                title="定位分析详情"
+                hint="竞争比较 / 其他方向 / 薄弱环节 / 验证计划"
+                tag={chapterTag(detailData)}
+              />
+              <label className="pp-field" htmlFor={`${uid}-editor-6`}>
+                <span className="pp-field__label">第六章内容（可编辑）</span>
+                <textarea
+                  id={`${uid}-editor-6`}
+                  className="pp-textarea"
+                  rows={10}
+                  value={detailData?.content ?? ''}
+                  placeholder="这一章尚未生成内容；可直接手写，或点击「改写本章」由 AI 补全。"
+                  onChange={(event) => onUpdateChapter('chapter-6', event.target.value)}
+                />
+              </label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="pp-btn pp-btn--toolbar pp-btn--sm"
+                  disabled={!canGenerate || generating || !(detailData?.content ?? '').trim()}
+                  title={rewriteHint}
+                  onClick={() => onRewriteChapter('chapter-6')}
+                >
+                  <IconSparkles size={13} />
+                  <span>改写第六章</span>
+                </button>
+                <span className="pp-hint">只替换第六章，前五章保持不变。</span>
               </div>
-            ))}
-          </div>
+            </>
+          ) : (
+            <>
+              <BlockHeading
+                number="06"
+                title="定位分析详情"
+                hint="竞争比较 / 其他方向 / 薄弱环节 / 验证计划"
+                tag="待生成"
+              />
+              <div className="pp-detail__grid">
+                {detailChapter.blocks.map((block) => (
+                  <div className="pp-detail__item" key={block}>
+                    <span className="pp-detail__dot" aria-hidden="true" />
+                    <div>
+                      <h4>{block}</h4>
+                      <p>待在当前页面生成报告后展示。</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </section>
       ) : null}
 
       <div className="pp-report__foot">
-        <button
-          type="button"
-          className="pp-btn pp-btn--primary pp-btn--action"
-          disabled={!canHandoff || handoffDisabled}
-          onClick={onHandoff}
-          title={canHandoff ? '把当前资料交接到官方 AI 对话（不会自动发送）' : '当前宿主未接入「带到 AI 对话」'}
-        >
-          <IconSparkles size={16} />
-          <span>{handoffLabel}</span>
-        </button>
+        {canHandoff ? (
+          <button
+            type="button"
+            className="pp-btn pp-btn--outline pp-btn--sm"
+            disabled={handoffDisabled || generating}
+            onClick={onHandoff}
+            title="仅把当前产品资料草稿带入官方 AI 对话（不会自动发送）"
+          >
+            <span>{handoffLabel}</span>
+          </button>
+        ) : null}
         <span className="pp-report__footHint">
-          报告原文 Markdown 仅在真实生成并回填后展示；当前没有可查看的原文。
+          {report
+            ? 'AI 结果只有在业务历史保存成功后才算已保存；手改内容会随草稿暂存。'
+            : '报告原文 Markdown 仅在真实生成并回填后展示；当前没有可查看的原文。'}
         </span>
       </div>
     </div>
@@ -1168,7 +1766,15 @@ function ProductReportEmpty({
 /* ------------------------------------------------------------------ */
 
 export function RestoredPositionStudio(props: StudioPageProps) {
-  const { context, actions, injectStyle = true } = props
+  const scopeKey = [
+    props.context?.spaceId ?? '',
+    props.context?.projectId ?? '',
+    props.context?.projectName ?? '',
+  ].join('::')
+  return <PositionSession key={scopeKey} {...props} />
+}
+
+function PositionSession({ context, actions, injectStyle = true }: StudioPageProps) {
   useRestoredStyle('position', injectStyle === false ? '' : POSITION_PAGE_CSS)
   const uid = useId()
 
@@ -1177,6 +1783,10 @@ export function RestoredPositionStudio(props: StudioPageProps) {
   const [errors, setErrors] = useState<FormErrors>({})
   const [alert, setAlert] = useState('')
   const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
+  const [pageView, setPageView] = useState<StudioViewMode>('work')
+  const [runState, setRunState] = useState<'idle' | 'running' | 'pending' | 'done' | 'error' | 'cancelled'>('idle')
+  const [runMessage, setRunMessage] = useState('')
+  const [composing, setComposing] = useState(false)
 
   const drafts = state.drafts
   const active = drafts.find((draft) => draft.draftKey === state.selectedKey) ?? null
@@ -1188,6 +1798,225 @@ export function RestoredPositionStudio(props: StudioPageProps) {
     ? active.materialIds.filter((id) => materials.some((ref) => ref.id === id)).length
     : 0
   const canHandoff = Boolean(actions?.bringToConversation)
+  const adapterStatus = context?.execution?.status() ?? null
+  const aiReady = adapterStatus?.state === 'ready'
+  const aiReason = !context?.execution
+    ? '当前宿主未提供 AI 执行入口，可先手写或仅把产品草稿带到 AI 对话。'
+    : adapterStatus?.reason || '当前空间尚未配置可用模型。'
+  const running = runState === 'running'
+
+  const snapshot = useMemo<PositionSnapshot>(
+    () => ({
+      drafts: state.drafts,
+      selectedKey: state.selectedKey,
+      nextLocalId: state.nextLocalId,
+      resultMeta: active?.report?.meta ?? null,
+    }),
+    [state, active],
+  )
+  const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot])
+  const initialSnapshotJsonRef = useRef(snapshotJson)
+  const snapshotRef = useRef(snapshot)
+  snapshotRef.current = snapshot
+
+  const history = useStudioHistory<PositionSnapshot>(context, 'position')
+  const historyRef = useRef(history)
+  historyRef.current = history
+  const abortRef = useRef<AbortController | null>(null)
+  const hydratedRef = useRef(false)
+  const lastSavedJsonRef = useRef('')
+  const savePendingRef = useRef(false)
+  const queuedSnapshotRef = useRef<{
+    json: string
+    data: PositionSnapshot
+    source?: StudioHistoryEntry<PositionSnapshot>['source']
+  } | null>(null)
+
+  const applySnapshot = useCallback((raw: unknown): PositionSnapshot => {
+    const next = normalizePositionSnapshot(raw)
+    setState({ drafts: next.drafts, selectedKey: next.selectedKey, nextLocalId: next.nextLocalId })
+    setErrors({})
+    setAlert('')
+    setRunState('idle')
+    setRunMessage('')
+    setHandoffState('idle')
+    lastSavedJsonRef.current = JSON.stringify(next)
+    return next
+  }, [])
+
+  useEffect(() => {
+    if (hydratedRef.current || history.status !== 'ready') return
+    const remote = history.draft?.data
+    if (remote && snapshotJson === initialSnapshotJsonRef.current) {
+      applySnapshot(remote)
+    } else if (remote) {
+      // The user typed before storage finished loading. Keep the local edit
+      // visible and let the conflict rules govern the next write.
+      lastSavedJsonRef.current = ''
+    } else {
+      lastSavedJsonRef.current = snapshotJson
+    }
+    hydratedRef.current = true
+  }, [history.status, history.draft, snapshotJson, applySnapshot])
+
+  const persistSnapshot = useCallback(
+    async (
+      json: string,
+      data: PositionSnapshot,
+      source?: StudioHistoryEntry<PositionSnapshot>['source'],
+    ): Promise<boolean> => {
+      if (savePendingRef.current) {
+        queuedSnapshotRef.current = { json, data, source }
+        return false
+      }
+      savePendingRef.current = true
+      try {
+        let currentJson = json
+        let currentData = data
+        let currentSource = source
+        let allOk = true
+        for (;;) {
+          const controller = historyRef.current
+          if (controller.status !== 'ready' || controller.conflict) {
+            allOk = false
+            break
+          }
+          const ok = await controller.saveDraft(
+            'position:current',
+            positionTitleOf(currentData),
+            currentData,
+            positionSummaryOf(currentData),
+            currentSource,
+          )
+          if (ok) lastSavedJsonRef.current = currentJson
+          else allOk = false
+          const queued = queuedSnapshotRef.current
+          queuedSnapshotRef.current = null
+          if (!ok || !queued || queued.json === lastSavedJsonRef.current) break
+          currentJson = queued.json
+          currentData = queued.data
+          currentSource = queued.source
+        }
+        return allOk
+      } finally {
+        savePendingRef.current = false
+      }
+    },
+    [],
+  )
+
+  useEffect(() => {
+    if (!context?.studioStorage || history.status !== 'ready' || !hydratedRef.current) return undefined
+    if (history.conflict || composing || snapshotJson === lastSavedJsonRef.current) return undefined
+    const timer = setTimeout(() => {
+      if (snapshotJson === lastSavedJsonRef.current) return
+      void persistSnapshot(snapshotJson, snapshot, { kind: 'manual' })
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [snapshotJson, snapshot, history.status, history.conflict, composing, context?.studioStorage, persistSnapshot])
+
+  const saveCurrentVersion = useCallback(async (): Promise<void> => {
+    const saved = await historyRef.current.save(
+      positionTitleOf(snapshot),
+      snapshot,
+      positionSummaryOf(snapshot),
+      { kind: 'manual' },
+    )
+    notify(
+      actions,
+      saved ? '已保存到当前空间的业务存储。' : '保存失败，当前内容仍保留，请稍后重试。',
+      saved ? 'ok' : 'error',
+    )
+  }, [snapshot, actions])
+
+  const restoreEntry = (entry: StudioHistoryEntry<PositionSnapshot>): void => {
+    if (
+      typeof window !== 'undefined' &&
+      snapshotJson !== lastSavedJsonRef.current &&
+      !window.confirm('当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？')
+    ) {
+      return
+    }
+    const restored = applySnapshot(entry.data)
+    setPageView('work')
+    const restoredActive = restored.drafts.find((draft) => draft.draftKey === restored.selectedKey) ?? null
+    setView(restoredActive?.report ? 'report' : 'input')
+    notify(actions, '已恢复为当前页面副本；原历史版本保持不变。', 'info')
+  }
+
+  const adoptEntry = async (entry: StudioHistoryEntry<PositionSnapshot>): Promise<void> => {
+    const adopted = applySnapshot(entry.data)
+    const ok = await historyRef.current.save(
+      positionTitleOf(adopted),
+      adopted,
+      `${positionSummaryOf(adopted)} · 采用历史版本为新版`,
+      { kind: 'restored', ...(entry.source?.sessionId ? { sessionId: entry.source.sessionId } : {}) },
+    )
+    setPageView('work')
+    const adoptedActive = adopted.drafts.find((draft) => draft.draftKey === adopted.selectedKey) ?? null
+    setView(adoptedActive?.report ? 'report' : 'input')
+    notify(
+      actions,
+      ok ? '已采用为新的页面版本；旧版本仍保留。' : '采用版本保存失败，当前页面仍保留恢复内容。',
+      ok ? 'ok' : 'error',
+    )
+  }
+
+  const handleContinue = (entry: StudioHistoryEntry<PositionSnapshot>): void => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.openSession) {
+      notify(actions, '这条记录没有可打开的原会话；可恢复版本继续编辑。', 'warning')
+      return
+    }
+    const opened = actions.openSession(sessionId, '产品定位 · 历史原会话')
+    notify(
+      actions,
+      opened ? '已打开该版本的原会话，未新增消息。' : '未能打开原会话，请确认它仍可用。',
+      opened ? 'info' : 'error',
+    )
+  }
+
+  const handleReference = async (entry: StudioHistoryEntry<PositionSnapshot>): Promise<void> => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.referenceResult) {
+      notify(actions, '这条记录没有可引用的原会话，无法自动引用。', 'warning')
+      return
+    }
+    const old = normalizePositionSnapshot(entry.data)
+    const oldActive = old.drafts.find((draft) => draft.draftKey === old.selectedKey) ?? old.drafts[0]
+    const text = oldActive?.report
+      ? oldActive.report.chapters
+          .filter((chapter) => chapter.content.trim())
+          .map((chapter) => `## ${chapter.title}\n\n${chapter.content.trim()}`)
+          .join('\n\n')
+          .trim()
+      : ''
+    if (!text) {
+      notify(actions, '这条历史记录没有可引用的分析结果。', 'warning')
+      return
+    }
+    const result = await actions.referenceResult(sessionId, text)
+    notify(
+      actions,
+      result === 'referenced'
+        ? '已将分析结果放入原会话的官方输入框，尚未发送。'
+        : result === 'copied'
+          ? '已打开原会话并复制分析结果，请在官方输入框粘贴后由你发送。'
+          : '未能引用分析结果，可恢复版本后手动复制。',
+      result === 'failed' ? 'error' : 'info',
+    )
+  }
+
+  const handleDeleteEntry = async (id: string): Promise<void> => {
+    const ok = await historyRef.current.remove(id)
+    notify(actions, ok ? '已删除该历史记录；原会话和附件不受影响。' : '删除失败，原记录仍保留。', ok ? 'info' : 'error')
+  }
+
+  const handleClearHistory = async (): Promise<void> => {
+    if (typeof window !== 'undefined' && !window.confirm('清空本页的历史版本？当前草稿和原会话不会被删除。')) return
+    const ok = await historyRef.current.clear()
+    notify(actions, ok ? '已清空本页历史版本。' : '清空失败，原记录仍保留。', ok ? 'info' : 'error')
+  }
 
   /* A host reference that disappears from context must not look silently valid. */
   const missingRefMessage = active
@@ -1233,6 +2062,9 @@ export function RestoredPositionStudio(props: StudioPageProps) {
         answers: emptyAnswers(),
         personaRefId: initialPersonaRef(context),
         materialIds: materials.map((ref) => ref.id),
+        goal: positionGoalOf(context),
+        platform: positionPlatformOf(context),
+        report: null,
       }
       return {
         drafts: [...prev.drafts, draft],
@@ -1243,6 +2075,7 @@ export function RestoredPositionStudio(props: StudioPageProps) {
     setView('input')
     setErrors({})
     setAlert('')
+    setHandoffState('idle')
   }
 
   function selectProduct(key: string) {
@@ -1259,7 +2092,7 @@ export function RestoredPositionStudio(props: StudioPageProps) {
     if (
       typeof window !== 'undefined' &&
       typeof window.confirm === 'function' &&
-      !window.confirm(`删除本地产品草稿「${label}」？只删除本页内存内容，刷新或关闭后不会保留。`)
+      !window.confirm(`删除本地产品草稿「${label}」？只删除当前页面中的这份草稿，不会删除宿主产品或历史版本。`)
     ) {
       return
     }
@@ -1316,11 +2149,29 @@ export function RestoredPositionStudio(props: StudioPageProps) {
     })
   }
 
-  const handoffLabel = !canHandoff
-    ? '待接入 AI 对话'
-    : handoffState === 'sending'
-      ? '正在带入…'
-      : '带到 AI 对话'
+  function updateChapter(chapterId: string, content: string) {
+    if (!active) return
+    setState((prev) => ({
+      ...prev,
+      drafts: prev.drafts.map((draft) => {
+        if (draft.draftKey !== prev.selectedKey || !draft.report) return draft
+        const chapters = draft.report.chapters.map((chapter) =>
+          chapter.id === chapterId ? { ...chapter, content, origin: 'manual' as const } : chapter,
+        )
+        return {
+          ...draft,
+          report: {
+            ...draft.report,
+            chapters,
+            rawText: composePositionReportText(chapters),
+          },
+        }
+      }),
+    }))
+    if (handoffState === 'done' || handoffState === 'error') setHandoffState('idle')
+  }
+
+  const handoffLabel = handoffState === 'sending' ? '正在带入…' : '仅带到 AI 对话'
 
   async function handleHandoff() {
     if (!active) return
@@ -1361,24 +2212,245 @@ export function RestoredPositionStudio(props: StudioPageProps) {
     }
   }
 
-  const workPanelId = `${uid}-position-panel`
-  const generateButton =
-    active && view === 'input' ? (
-      <RestoredTopbarButton
-        variant="primary"
-        className="pp-btn pp-btn--primary pp-btn--sm"
-        disabled={!canHandoff || handoffState === 'sending'}
-        onClick={() => void handleHandoff()}
-        aria-label="把产品定位草稿带到 AI 对话"
-        title={canHandoff ? '把当前资料交接到官方 AI 对话（不会自动发送）' : '当前宿主未接入「带到 AI 对话」'}
-      >
-        <IconSparkles size={15} />
-        <span>{handoffLabel}</span>
-      </RestoredTopbarButton>
-    ) : null
+  async function handleGenerate(mode: 'generate' | 'rewrite', chapterId?: string): Promise<void> {
+    if (!active) return
+    const adapter = context?.execution
+    if (!adapter) {
+      setAlert(aiReason)
+      notify(actions, aiReason, 'warning')
+      return
+    }
+    if (running) return
+    const nextErrors = validateBasics(active)
+    setErrors(nextErrors)
+    if (hasErrors(nextErrors)) {
+      setAlert(
+        mode === 'rewrite'
+          ? '还差必填信息：请先补齐产品基本信息，再改写章节。'
+          : '还差必填信息：请补齐产品名称、类型与规格价格，再开始分析。',
+      )
+      setView('input')
+      notify(actions, '还差必填信息：请补齐产品名称、类型与规格价格。', 'error')
+      return
+    }
+    const targetChapter = mode === 'rewrite'
+      ? active.report?.chapters.find((chapter) => chapter.id === chapterId) ?? null
+      : null
+    if (mode === 'rewrite' && (!targetChapter || !targetChapter.content.trim())) {
+      setAlert('这一章还没有可改写的生成内容。')
+      notify(actions, '这一章还没有可改写的生成内容。', 'warning')
+      return
+    }
+    const currentStatus = adapter.status()
+    if (currentStatus.state !== 'ready') {
+      const reason = currentStatus.reason || '当前空间尚未配置可用模型。'
+      setRunState('error')
+      setRunMessage(reason)
+      setAlert(reason)
+      notify(actions, reason, 'warning')
+      return
+    }
+    setAlert('')
+    const targetDraftKey = active.draftKey
+    const goal = resolvePositionGoal(active.goal)
+    const goalLabel = positionGoalLabelOf(goal)
+    const platform = resolvePositionPlatform(active.platform)
+    const platformLabel = positionPlatformLabelOf(platform)
+    const input = buildPositionExecutionInput(active, context, {
+      mode,
+      goal,
+      goalLabel,
+      platformLabel,
+      ...(targetChapter
+        ? { target: { id: targetChapter.id, title: targetChapter.title, content: targetChapter.content } }
+        : {}),
+    })
+    const controller = new AbortController()
+    abortRef.current = controller
+    setRunState('running')
+    setRunMessage(
+      mode === 'rewrite'
+        ? `正在改写「${targetChapter?.title ?? '本章'}」…`
+        : '正在创建官方会话并分析产品定位…',
+    )
+    try {
+      const outcome = await submitStudioAction(adapter, input, {
+        signal: controller.signal,
+        timeoutMs: context?.executionTimeoutMs ?? 120_000,
+      })
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有草稿保留。')
+        return
+      }
+      const status = typeof outcome?.status === 'string' ? outcome.status : ''
+      if (status === 'completed') {
+        const sections = (outcome.items ?? []).map(item => item.text?.trim() ?? '')
+        if (sections.length !== (targetChapter ? 1 : CHAPTER_SPECS.length) || sections.some(text => !text)) {
+          setRunState('error')
+          setRunMessage('官方会话已完成，但没有可回填的有效报告内容；现有结果未改变。')
+          notify(actions, '没有可回填的有效报告内容，现有结果未改变。', 'error')
+          return
+        }
+        const latest = snapshotRef.current
+        if (snapshotJson !== JSON.stringify(latest)) throw Error('产品或报告已变化，未覆盖当前内容')
+        const targetDraft = latest.drafts.find((draft) => draft.draftKey === targetDraftKey) ?? null
+        if (!targetDraft) {
+          setRunState('error')
+          setRunMessage('目标产品草稿已不存在，结果未回填。')
+          notify(actions, '目标产品草稿已不存在，结果未回填。', 'error')
+          return
+        }
+        let nextChapters: PositionChapterDraft[]
+        if (mode === 'rewrite' && targetChapter) {
+          const existingChapters = targetDraft.report?.chapters ?? []
+          if (existingChapters.length === 0) {
+            setRunState('error')
+            setRunMessage('目标产品的分析结果已不存在，未能改写章节。')
+            notify(actions, '目标产品的分析结果已不存在，未能改写章节。', 'error')
+            return
+          }
+          const replacement = sections[0]!
+          nextChapters = existingChapters.map((chapter) =>
+            chapter.id === targetChapter.id
+              ? { ...chapter, content: replacement, origin: 'ai' as const }
+              : chapter,
+          )
+        } else {
+          nextChapters = CHAPTER_SPECS.map((spec, index) => ({
+            id: chapterIdOf(spec.index), title: spec.title, content: sections[index]!, origin: 'ai',
+          }))
+        }
+        const preview = targetChapter ? sections[0] : composePositionReportText(nextChapters)
+        const target = targetChapter ? `「${targetChapter.title}」章节` : '六章定位报告'
+        if (!window.confirm(`是否采用${target}？采用后将写入当前草稿。\n\n${preview}`)) {
+          setRunState('cancelled')
+          setRunMessage('未采用本次建议；原稿未改变，可在官方会话查看候选。')
+          return
+        }
+        const meta: PositionResultMeta = {
+          generatedAt: Date.now(),
+          ...(outcome.receiptId ? { receiptId: outcome.receiptId } : {}),
+          ...(outcome.sessionId ? { sessionId: outcome.sessionId } : {}),
+          ...(outcome.turn !== undefined ? { turn: outcome.turn } : {}),
+          ...(outcome.seq !== undefined ? { seq: outcome.seq } : {}),
+          mode,
+        }
+        const nextReport: PositionReport = {
+          chapters: nextChapters,
+          rawText: composePositionReportText(nextChapters),
+          meta,
+        }
+        const nextDrafts = latest.drafts.map((draft) =>
+          draft.draftKey === targetDraftKey ? { ...draft, report: nextReport } : draft,
+        )
+        const nextSnapshot: PositionSnapshot = {
+          drafts: nextDrafts,
+          selectedKey: latest.selectedKey,
+          nextLocalId: latest.nextLocalId,
+          resultMeta: nextDrafts.find((draft) => draft.draftKey === latest.selectedKey)?.report?.meta ?? null,
+        }
+        setState({
+          drafts: nextDrafts,
+          selectedKey: latest.selectedKey,
+          nextLocalId: latest.nextLocalId,
+        })
+        if (latest.selectedKey === targetDraftKey) setView('report')
+        const source: StudioHistoryEntry<PositionSnapshot>['source'] = {
+          kind: 'ai',
+          ...(outcome.receiptId ? { runId: outcome.receiptId } : {}),
+          ...(outcome.sessionId ? { sessionId: outcome.sessionId } : {}),
+          ...(outcome.turn !== undefined ? { turn: outcome.turn } : {}),
+          ...(outcome.seq !== undefined ? { seq: outcome.seq } : {}),
+        }
+        const title = positionTitleOf(nextSnapshot)
+        const summary = positionSummaryOf(nextSnapshot)
+        const draftOk = await historyRef.current.saveDraft(
+          'position:current',
+          title,
+          nextSnapshot,
+          summary,
+          source,
+        )
+        if (draftOk) lastSavedJsonRef.current = JSON.stringify(nextSnapshot)
+        const saved = await historyRef.current.save(
+          title,
+          nextSnapshot,
+          `${summary}${mode === 'rewrite' ? ` · 局部改写「${targetChapter?.title ?? ''}」` : ' · 官方 AI 分析'}`,
+          source,
+        )
+        const actionNote = mode === 'rewrite'
+          ? `已改写「${targetChapter?.title ?? '所选章节'}」，其余章节保持不变。`
+          : '已解析并回填定位分析报告。'
+        const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
+        setRunState(saved ? 'done' : 'error')
+        setRunMessage(`${actionNote}${savedNote}`)
+        notify(actions, `${actionNote}${savedNote}`, saved ? 'ok' : 'error')
+        return
+      }
+      if (status === 'failed' || status === 'rejected') {
+        const message = outcome.error || outcome.message || '官方执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${message}。现有草稿与报告未改变。`)
+        notify(actions, `执行失败：${message}`, 'error')
+        return
+      }
+      if (status === 'cancelled') {
+        const message = outcome.error || outcome.message || '已取消本次执行，输入与现有草稿保留。'
+        setRunState('cancelled')
+        setRunMessage(message)
+        notify(actions, message, 'info')
+        return
+      }
+      const pendingMessage =
+        outcome.message ||
+        outcome.error ||
+        (status === 'accepted'
+          ? '任务已受理，等待官方会话处理；当前尚未回填结果。'
+          : status === 'input-required'
+            ? '官方会话需要你的确认或补充，请展开右侧栏处理；当前尚未回填结果。'
+            : '官方执行尚未完成回填，请查看右侧会话；当前尚未回填结果。')
+      setRunState('pending')
+      setRunMessage(pendingMessage)
+      notify(actions, pendingMessage, 'info')
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有草稿保留。')
+      } else {
+        const message = error instanceof Error ? error.message : '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${message}。现有草稿与报告未改变。`)
+        notify(actions, `执行失败：${message}`, 'error')
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null
+    }
+  }
 
-  const [pageView, setPageView] = useState<StudioViewMode>('work')
-  const history = useStudioHistory<typeof drafts>(context?.spaceId, 'position')
+  const workPanelId = `${uid}-position-panel`
+  const generateLabel = running
+    ? '执行中…'
+    : view === 'report'
+      ? '重新分析报告'
+      : '分析并生成报告'
+  const generateTitle = aiReady
+    ? '通过当前空间官方 AI 会话分析产品定位并回填报告'
+    : aiReason
+  const generateButton = active && view === 'input' ? (
+    <RestoredTopbarButton
+      variant="primary"
+      className="pp-btn pp-btn--primary pp-btn--sm"
+      disabled={!aiReady || running}
+      onClick={() => void handleGenerate('generate')}
+      aria-label="分析并生成定位报告"
+      title={generateTitle}
+    >
+      <IconSparkles size={15} />
+      <span>{generateLabel}</span>
+    </RestoredTopbarButton>
+  ) : null
+
   return (
     <RestoredRoot pageId="position" className="position-restored" labelledBy={`${uid}-title`}>
       <RestoredHeader
@@ -1418,7 +2490,10 @@ export function RestoredPositionStudio(props: StudioPageProps) {
                 }
               >
                 报告
-                <span className="pp-view-tab__dot pp-view-tab__dot--pending" aria-hidden="true" />
+                <span
+                  className={`pp-view-tab__dot pp-view-tab__dot--${active?.report ? 'live' : 'pending'}`}
+                  aria-hidden="true"
+                />
               </button>
             </div>
             {active ? (
@@ -1441,8 +2516,11 @@ export function RestoredPositionStudio(props: StudioPageProps) {
                 />
               </RestoredTopbarBind>
             ) : null}
+            <RestoredTopbarStatus className="pp-save-status" title={aiReady ? '已连接官方 AI 执行' : aiReason}>
+              {aiReady ? '已连接 AI 执行' : '未连接 AI 执行'}
+            </RestoredTopbarStatus>
             <RestoredTopbarStatus className="pp-save-status">
-              草稿 · 仅本页内存
+              草稿
             </RestoredTopbarStatus>
           </>
         }
@@ -1499,7 +2577,29 @@ export function RestoredPositionStudio(props: StudioPageProps) {
               <IconPlus size={14} />
               <span>新建产品</span>
             </RestoredTopbarButton>
+            <RestoredTopbarButton
+              className="pp-btn pp-btn--toolbar pp-btn--sm"
+              disabled={history.saving}
+              onClick={() => void saveCurrentVersion()}
+            >
+              <span>{history.saving ? '正在保存…' : '保存版本'}</span>
+            </RestoredTopbarButton>
             {generateButton}
+            {canHandoff && active && view === 'input' ? (
+              <RestoredTopbarButton
+                className="pp-btn pp-btn--sm"
+                disabled={handoffState === 'sending' || running}
+                onClick={() => void handleHandoff()}
+                title="仅把当前产品资料草稿带入官方 AI 对话（不会自动发送）"
+              >
+                <span>{handoffLabel}</span>
+              </RestoredTopbarButton>
+            ) : null}
+            {running ? (
+              <RestoredTopbarButton onClick={() => abortRef.current?.abort()}>
+                取消执行
+              </RestoredTopbarButton>
+            ) : null}
           </>
         }
       />
@@ -1509,115 +2609,159 @@ export function RestoredPositionStudio(props: StudioPageProps) {
           <StudioHistoryView
             pageLabel="产品定位"
             entries={history.entries}
-            onSaveCurrent={() => {
-              history.save(active?.name || '产品定位草稿', drafts.map((d) => ({ ...d })), `${drafts.length} 份产品草稿`)
-              notify(actions, '已保存到本空间历史', 'success')
-            }}
-            onRestore={(entry) => {
-              setDrafts(entry.data)
-              setPageView('work')
-              notify(actions, `已恢复「${entry.title}」`, 'success')
-            }}
-            onDelete={history.remove}
-            onClear={history.clear}
+            status={history.status}
+            error={history.error}
+            saving={history.saving}
+            conflict={history.conflict}
+            onSaveCurrent={() => void saveCurrentVersion()}
+            onRetry={() => void history.reload()}
+            onRestore={restoreEntry}
+            onAdopt={(entry) => void adoptEntry(entry)}
+            onContinue={handleContinue}
+            onReference={(entry) => void handleReference(entry)}
+            onDelete={(id) => void handleDeleteEntry(id)}
+            onClear={() => void handleClearHistory()}
           />
         ) : (
-        <>
-      {alert ? (
-        <div className="pp-alert" role="alert">
-          <IconAlert size={15} />
-          <span>{alert}</span>
-          <button
-            type="button"
-            className="pp-alert__close"
-            aria-label="关闭提示"
-            onClick={() => setAlert('')}
-          >
-            <IconX size={14} />
-          </button>
-        </div>
-      ) : null}
-
-      <div
-        id={workPanelId}
-        role="tabpanel"
-        aria-labelledby={view === 'input' ? `${uid}-tab-input` : `${uid}-tab-report`}
-        className="pp-page"
-        data-position-view={view}
-        data-restored-page="position"
-      >
-        <div className="pp-main">
-          {!active ? (
-            <div className="pp-empty">
-              <div className="pp-empty__mark" aria-hidden="true">
-                <IconFile size={22} />
+          <>
+            {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
+              <div className="pp-alert" role="alert">
+                <IconAlert size={15} />
+                <span>
+                  草稿保存状态：{history.conflict
+                    ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。'
+                    : history.error}
+                </span>
               </div>
-              <h2>从一个产品开始</h2>
-              <p>
-                填产品名称、类型与规格价格，关联人设后即可带到 AI 对话整理定位与优势分析报告。Phase 1
-                只保存本页内存草稿，不调用模型，也不伪造报告或资料。
-              </p>
-              <button type="button" className="pp-btn pp-btn--primary pp-btn--sm" onClick={createProduct}>
-                <IconPlus size={14} />
-                <span>新建产品</span>
-              </button>
-              <button
-                type="button"
-                className="pp-btn pp-btn--outline pp-btn--sm"
-                disabled
-                title="新建并填写产品资料后即可交给 AI 对话"
-              >
-                {canHandoff ? '填写产品后可带到 AI 对话' : '待接入 AI 对话'}
-              </button>
-              {context?.materials && context.materials.length > 0 ? (
-                <p className="pp-empty__hint">
-                  当前空间提供 {context.materials.length} 项可引用资料，新建产品后可在「产品资料」中按需引用或取消。
-                </p>
-              ) : null}
-            </div>
-          ) : view === 'report' ? (
-            <ProductReportEmpty
-              draft={active}
-              context={context}
-              canHandoff={canHandoff}
-              handoffLabel={handoffLabel}
-              handoffDisabled={handoffState === 'sending'}
-              onHandoff={() => void handleHandoff()}
-              onBackToInput={() => setView('input')}
-            />
-          ) : (
-            <ProductInputForm
-              draft={active}
-              errors={errors}
-              materials={materials}
-              productRef={productRef}
-              onUpdate={(patch) => {
-                if (patch.name !== undefined) clearFieldError('name')
-                if (patch.type !== undefined) clearFieldError('type')
-                updateActive(patch)
-              }}
-              onAddSpec={addSpec}
-              onRemoveSpec={removeSpec}
-              onUpdateSpec={(id, patch) => {
-                clearFieldError('specs')
-                updateSpec(id, patch)
-              }}
-              onToggleMaterial={toggleMaterial}
-              onCancelRef={cancelProductRef}
-            />
-          )}
-        </div>
-      </div>
+            ) : null}
 
-      <footer className="pp-footnote">
-        <p>{RESTORED_SHARED_NOTE}</p>
-        <p className="pp-footnote__meta">
-          本地草稿状态：
-          {handoffState === 'done' ? '已交给 AI 对话（等待官方会话确认发送）' : '仅本页内存'} ·
-          未连接任何后端、模型、本机数据库或网络。
-        </p>
-      </footer>
-        </>
+            {alert ? (
+              <div className="pp-alert" role="alert">
+                <IconAlert size={15} />
+                <span>{alert}</span>
+                <button
+                  type="button"
+                  className="pp-alert__close"
+                  aria-label="关闭提示"
+                  onClick={() => setAlert('')}
+                >
+                  <IconX size={14} />
+                </button>
+              </div>
+            ) : null}
+
+            <small data-studio-binding="position">定位：{studioBinding('position:generate')} · 章节改写：{studioBinding('position:rewrite')}</small>
+            {!aiReady ? (
+              <div className="pp-alert" role="note" data-position-adapter-reason="">
+                <IconShield size={15} />
+                <span>{aiReason}</span>
+              </div>
+            ) : null}
+
+            {runState !== 'idle' && runMessage ? (
+              <div
+                className="pp-alert"
+                role={runState === 'error' ? 'alert' : 'status'}
+                aria-live="polite"
+                data-position-run-state={runState}
+              >
+                <IconSparkles size={15} />
+                <span>{runMessage}</span>
+                {!running ? (
+                  <button
+                    type="button"
+                    className="pp-btn pp-btn--outline pp-btn--sm"
+                    onClick={() => {
+                      setRunState('idle')
+                      setRunMessage('')
+                    }}
+                  >
+                    知道了
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div
+              id={workPanelId}
+              role="tabpanel"
+              aria-labelledby={view === 'input' ? `${uid}-tab-input` : `${uid}-tab-report`}
+              className="pp-page"
+              data-position-view={view}
+              data-restored-page="position"
+              onCompositionStart={() => setComposing(true)}
+              onCompositionEnd={() => setComposing(false)}
+            >
+              <div className="pp-main">
+                {!active ? (
+                  <div className="pp-empty">
+                    <div className="pp-empty__mark" aria-hidden="true">
+                      <IconFile size={22} />
+                    </div>
+                    <h2>从一个产品开始</h2>
+                    <p>
+                      填写产品名称、类型、规格和价格，关联人设后可由当前空间 AI 分析定位与优势；也可仅把草稿带到 AI 对话。
+                    </p>
+                    <button type="button" className="pp-btn pp-btn--primary pp-btn--sm" onClick={createProduct}>
+                      <IconPlus size={14} />
+                      <span>新建产品</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="pp-btn pp-btn--outline pp-btn--sm"
+                      disabled
+                      title="新建并填写产品资料后即可开始分析或仅带到 AI 对话"
+                    >
+                      {aiReady ? '填写产品后可由 AI 分析定位' : '填写产品后可带到 AI 对话'}
+                    </button>
+                    {context?.materials && context.materials.length > 0 ? (
+                      <p className="pp-empty__hint">
+                        当前空间提供 {context.materials.length} 项可引用资料，新建产品后可在「产品资料」中按需引用或取消。
+                      </p>
+                    ) : null}
+                  </div>
+                ) : view === 'report' ? (
+                  <ProductReport
+                    draft={active}
+                    context={context}
+                    report={active.report}
+                    canGenerate={aiReady && !running}
+                    generateLabel={generateLabel}
+                    generateTitle={generateTitle}
+                    generating={running}
+                    onGenerate={() => void handleGenerate('generate')}
+                    onRewriteChapter={(chapterId) => void handleGenerate('rewrite', chapterId)}
+                    onUpdateChapter={updateChapter}
+                    canHandoff={canHandoff}
+                    handoffLabel={handoffLabel}
+                    handoffDisabled={handoffState === 'sending'}
+                    onHandoff={() => void handleHandoff()}
+                    onBackToInput={() => setView('input')}
+                  />
+                ) : (
+                  <ProductInputForm
+                    draft={active}
+                    errors={errors}
+                    materials={materials}
+                    productRef={productRef}
+                    onUpdate={(patch) => {
+                      if (patch.name !== undefined) clearFieldError('name')
+                      if (patch.type !== undefined) clearFieldError('type')
+                      updateActive(patch)
+                    }}
+                    onAddSpec={addSpec}
+                    onRemoveSpec={removeSpec}
+                    onUpdateSpec={(id, patch) => {
+                      clearFieldError('specs')
+                      updateSpec(id, patch)
+                    }}
+                    onToggleMaterial={toggleMaterial}
+                    onCancelRef={cancelProductRef}
+                  />
+                )}
+              </div>
+            </div>
+          </>
         )}
       </RestoredBody>
     </RestoredRoot>

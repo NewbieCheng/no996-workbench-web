@@ -1,15 +1,23 @@
 /**
- * 配音工坊：主分支观感的本地草稿版。
+ * 配音工坊：主分支观感（官方 AI 文本执行 + 空间业务存储）。
  *
- * Phase 1 restores the main-branch layout — manuscript card, right dock with
- * voice picker / tone / sliders / CTA, preview bar, workflow panel, history
- * and versions area — without any audio synthesis, upload, network call or
- * persistence. Reference voices come from the host and are not available in
- * this phase, so the picker stays an honest empty state (no sample voices,
- * waveforms or audio).
+ * 保留 manuscript card、right dock、preview bar、workflow panel、history 等
+ * 结构。主按钮通过 `context.execution.submit` 直接执行官方文本任务，只产出
+ * 可编辑的口播文稿/拆段文本方案，不合成音频、不上传、不显示假试听；音频
+ * 合成、参考音色、克隆与试听等未接入能力继续如实标注为「待接入」。
+ * `handoffDraft` 仅作为次级显式「仅带到 AI 对话」入口保留。
  */
-import { useId, useState, type CSSProperties, type ReactNode } from 'react'
-import type { StudioPageProps } from '../types.ts'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
+import type { StudioExecutionInput, StudioPageProps } from '../types.ts'
 import {
   RestoredBody,
   RestoredColumnDivider,
@@ -20,8 +28,14 @@ import {
   notify,
   useRestoredStyle,
 } from './shared/restored.tsx'
+import {
+  StudioHistoryView,
+  useStudioHistory,
+  type StudioHistoryEntry,
+} from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
 import voiceCss from './voice.css'
+import { studioBinding, submitStudioAction } from '../studio-action.ts'
 
 const PAGE_ID = 'voice' as const
 const TTS_INPUT_MAX = 10000
@@ -45,10 +59,7 @@ const DEMO_MANUSCRIPT =
 type PageView = 'work' | 'history' | 'voices'
 type DubMode = 'direct' | 'advanced'
 
-interface LocalVersion {
-  readonly id: string
-  readonly label: string
-  readonly savedAt: number
+interface VoiceDraft {
   readonly manuscript: string
   readonly dubMode: DubMode
   readonly tone: string
@@ -56,7 +67,10 @@ interface LocalVersion {
   readonly rate: number
   readonly volume: number
   readonly pitch: number
+  readonly skipConfirm: boolean
 }
+
+type VoiceRunState = 'idle' | 'running' | 'pending' | 'cancelled' | 'error' | 'done'
 
 type GlyphName =
   | 'mic'
@@ -137,16 +151,50 @@ function formatMmSs(totalSeconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-function formatClock(timestamp: number): string {
-  const date = new Date(timestamp)
-  const pad = (value: number): string => String(value).padStart(2, '0')
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
 function rangeFill(value: number, min: number, max: number): CSSProperties {
   const pct =
     max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 0
   return { '--rv-range-fill': `${pct}%` } as CSSProperties
+}
+
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? Math.max(min, Math.min(max, parsed)) : fallback
+}
+
+function normalizeVoiceDraft(raw: unknown): VoiceDraft {
+  const value = raw && typeof raw === 'object' ? (raw as Partial<VoiceDraft>) : {}
+  const toneValue =
+    typeof value.tone === 'string' &&
+    (TONE_PRESETS.some((preset) => preset.label === value.tone) || value.tone === CUSTOM_TONE)
+      ? value.tone
+      : '自然'
+  return {
+    manuscript: typeof value.manuscript === 'string' ? value.manuscript.slice(0, TTS_INPUT_MAX) : '',
+    dubMode: value.dubMode === 'advanced' ? 'advanced' : 'direct',
+    tone: toneValue,
+    instruction: typeof value.instruction === 'string' ? value.instruction.slice(0, 100) : '',
+    rate: Math.round(clampNumber(value.rate, RATE.min, RATE.max, RATE.default) * 10) / 10,
+    volume: Math.round(clampNumber(value.volume, VOLUME.min, VOLUME.max, VOLUME.default)),
+    pitch: Math.round(clampNumber(value.pitch, PITCH.min, PITCH.max, PITCH.default) * 10) / 10,
+    skipConfirm: Boolean(value.skipConfirm),
+  }
+}
+
+function voiceTitleOf(data: VoiceDraft): string {
+  const firstLine = data.manuscript
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean)
+  return firstLine ? firstLine.slice(0, 30) : '配音文稿草稿'
+}
+
+function voiceSummaryOf(data: VoiceDraft): string {
+  const toneText =
+    data.tone === CUSTOM_TONE && data.instruction.trim()
+      ? `自定义（${data.instruction.trim()}）`
+      : data.tone
+  return `${data.manuscript.length} 字 · ${data.dubMode === 'advanced' ? '高级配音' : '初级配音'} · ${toneText}`
 }
 
 function sanitizeMarkdown(input: string): string {
@@ -169,6 +217,7 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
 
   const uid = useId()
   const [pageView, setPageView] = useState<PageView>('work')
+  const history = useStudioHistory<VoiceDraft>(context, 'voice')
   const [dubMode, setDubMode] = useState<DubMode>('direct')
   const [manuscript, setManuscript] = useState('')
   const [undoStack, setUndoStack] = useState<string[]>([])
@@ -180,12 +229,14 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
   const [skipConfirm, setSkipConfirm] = useState(false)
   const [settingsCollapsed, setSettingsCollapsed] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
-  const [versions, setVersions] = useState<LocalVersion[]>([])
-  const [versionCounter, setVersionCounter] = useState(0)
   const [handoffBusy, setHandoffBusy] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
+  const [runState, setRunState] = useState<VoiceRunState>('idle')
+  const [runMessage, setRunMessage] = useState('')
+  const [composing, setComposing] = useState(false)
 
   const canHandoff = typeof actions?.bringToConversation === 'function'
+  const studioReady = context?.execution?.status().state === 'ready'
   const charCount = manuscript.length
   const estSeconds = estimateSpeechSeconds(charCount, rate)
   const projectLabel =
@@ -194,6 +245,108 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
   const personas = context?.personas ?? []
   const products = context?.products ?? []
   const materials = context?.materials ?? []
+
+  const abortRef = useRef<AbortController | null>(null)
+  const hydratedRef = useRef(false)
+  const lastSavedJsonRef = useRef('')
+  const historyRef = useRef(history)
+  const savePendingRef = useRef(false)
+  const queuedSnapshotRef = useRef<{ json: string; data: VoiceDraft } | null>(null)
+  historyRef.current = history
+
+  const snapshot = useMemo<VoiceDraft>(() => ({
+    manuscript,
+    dubMode,
+    tone,
+    instruction,
+    rate,
+    volume,
+    pitch,
+    skipConfirm,
+  }), [manuscript, dubMode, tone, instruction, rate, volume, pitch, skipConfirm])
+  const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot])
+  const latestDraft = useRef(snapshotJson)
+  latestDraft.current = snapshotJson
+  const actionId = dubMode === 'advanced' ? 'voice:split' : 'voice:rewrite'
+  const initialSnapshotJsonRef = useRef(snapshotJson)
+
+  const applyDraft = useCallback((raw: unknown): VoiceDraft => {
+    const next = normalizeVoiceDraft(raw)
+    setManuscript(next.manuscript)
+    setDubMode(next.dubMode)
+    setTone(next.tone)
+    setInstruction(next.instruction)
+    setRate(next.rate)
+    setVolume(next.volume)
+    setPitch(next.pitch)
+    setSkipConfirm(next.skipConfirm)
+    setUndoStack([])
+    lastSavedJsonRef.current = JSON.stringify(next)
+    return next
+  }, [])
+
+  useEffect(() => {
+    if (hydratedRef.current || history.status !== 'ready') return
+    const remote = history.draft?.data
+    if (remote && snapshotJson === initialSnapshotJsonRef.current) {
+      applyDraft(remote)
+    } else if (remote) {
+      lastSavedJsonRef.current = ''
+    } else {
+      lastSavedJsonRef.current = snapshotJson
+    }
+    hydratedRef.current = true
+  }, [history.status, history.draft, snapshotJson, applyDraft])
+
+  const persistSnapshot = useCallback(async (
+    json: string,
+    data: VoiceDraft,
+    source?: StudioHistoryEntry<VoiceDraft>['source'],
+  ): Promise<boolean> => {
+    if (savePendingRef.current) {
+      queuedSnapshotRef.current = { json, data }
+      return false
+    }
+    savePendingRef.current = true
+    try {
+      let currentJson = json
+      let currentData = data
+      let allOk = true
+      for (;;) {
+        const controller = historyRef.current
+        if (controller.status !== 'ready' || controller.conflict) {
+          allOk = false
+          break
+        }
+        const ok = await controller.saveDraft(
+          'voice:current',
+          voiceTitleOf(currentData),
+          currentData,
+          voiceSummaryOf(currentData),
+          source,
+        )
+        if (ok) lastSavedJsonRef.current = currentJson
+        else allOk = false
+        const queued = queuedSnapshotRef.current
+        queuedSnapshotRef.current = null
+        if (!ok || !queued || queued.json === lastSavedJsonRef.current) break
+        currentJson = queued.json
+        currentData = queued.data
+      }
+      return allOk
+    } finally {
+      savePendingRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!context?.studioStorage || history.status !== 'ready' || !hydratedRef.current) return undefined
+    if (history.conflict || composing || snapshotJson === lastSavedJsonRef.current) return undefined
+    const timer = setTimeout(() => {
+      void persistSnapshot(snapshotJson, snapshot, { kind: 'manual' })
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [snapshotJson, snapshot, history.status, history.conflict, composing, context?.studioStorage, persistSnapshot])
 
   const updateManuscript = (nextText: string): void => {
     const bounded = nextText.slice(0, TTS_INPUT_MAX)
@@ -224,45 +377,270 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
     return instruction.trim() ? `${tone}（${instruction.trim()}）` : tone
   }
 
-  const saveVersion = (): void => {
-    if (!manuscript.trim()) return
-    const nextNumber = versionCounter + 1
-    const version: LocalVersion = {
-      id: `voice-local-${nextNumber}`,
-      label: `版本 ${nextNumber}`,
-      savedAt: Date.now(),
-      manuscript,
-      dubMode,
-      tone,
-      instruction,
-      rate,
-      volume,
-      pitch,
+  const saveCurrentVersion = useCallback(async (): Promise<void> => {
+    if (!snapshot.manuscript.trim()) {
+      notify(actions, '请先输入配音文稿再保存版本。', 'warning')
+      return
     }
-    setVersionCounter(nextNumber)
-    setVersions((previous) => [version, ...previous])
-    setStatusMessage(
-      `已保存「${version.label}」到本次会话的本地版本（仅内存，刷新后丢失；不会生成音频或上传）。`,
+    const saved = await historyRef.current.save(
+      voiceTitleOf(snapshot),
+      snapshot,
+      voiceSummaryOf(snapshot),
+      { kind: 'manual' },
+    )
+    if (saved) {
+      const note = context?.studioStorage
+        ? '已保存当前文稿与参数到业务历史。'
+        : '当前预览未连接业务存储，记录仅保留在本次会话内存中。'
+      setStatusMessage(note)
+      notify(actions, note, context?.studioStorage ? 'ok' : 'warning')
+    } else {
+      setStatusMessage('保存失败，当前文稿仍保留在页面，请稍后重试。')
+      notify(actions, '保存失败，当前内容仍保留，请稍后重试。', 'error')
+    }
+  }, [actions, context?.studioStorage, snapshot])
+
+  const restoreEntry = (entry: StudioHistoryEntry<VoiceDraft>): void => {
+    if (
+      typeof window !== 'undefined' &&
+      snapshotJson !== lastSavedJsonRef.current &&
+      !window.confirm('当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？')
+    ) {
+      return
+    }
+    applyDraft(entry.data)
+    setPageView('work')
+    setStatusMessage('已恢复为当前页面副本；原历史版本保持不变。')
+    notify(actions, '已恢复为当前页面副本；原历史版本保持不变。', 'info')
+  }
+
+  const adoptEntry = async (entry: StudioHistoryEntry<VoiceDraft>): Promise<void> => {
+    const adopted = normalizeVoiceDraft(entry.data)
+    applyDraft(adopted)
+    const ok = await historyRef.current.save(
+      voiceTitleOf(adopted),
+      adopted,
+      `${voiceSummaryOf(adopted)} · 采用历史版本为新版`,
+      { kind: 'restored', ...(entry.source?.sessionId ? { sessionId: entry.source.sessionId } : {}) },
+    )
+    setPageView('work')
+    setStatusMessage(ok ? '已采用为新的页面版本；旧版本仍保留。' : '采用版本保存失败，当前页面仍保留恢复内容。')
+    notify(
+      actions,
+      ok ? '已采用为新的页面版本；旧版本仍保留。' : '采用版本保存失败，当前页面仍保留恢复内容。',
+      ok ? 'ok' : 'error',
     )
   }
 
-  const restoreVersion = (version: LocalVersion): void => {
-    setManuscript(version.manuscript)
-    setUndoStack((stack) => [...stack.slice(-19), manuscript])
-    setDubMode(version.dubMode)
-    setTone(version.tone)
-    setInstruction(version.instruction)
-    setRate(version.rate)
-    setVolume(version.volume)
-    setPitch(version.pitch)
-    setPageView('work')
-    setStatusMessage(`已恢复「${version.label}」的本地文稿与参数；仍未连接音频合成服务。`)
-    notify(actions, `已恢复本地版本「${version.label}」。`, 'info')
+  const handleContinue = (entry: StudioHistoryEntry<VoiceDraft>): void => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.openSession) {
+      notify(actions, '这条记录没有可打开的原会话；可恢复版本继续编辑。', 'warning')
+      return
+    }
+    const opened = actions.openSession(sessionId, '配音工坊 · 历史原会话')
+    notify(actions, opened ? '已打开该版本的原会话，未新增消息。' : '未能打开原会话，请确认它仍可用。', opened ? 'info' : 'error')
   }
 
-  const removeVersion = (version: LocalVersion): void => {
-    setVersions((previous) => previous.filter((item) => item.id !== version.id))
-    setStatusMessage(`已删除本地版本「${version.label}」。`)
+  const handleReference = async (entry: StudioHistoryEntry<VoiceDraft>): Promise<void> => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.referenceResult) {
+      notify(actions, '这条记录没有可引用的原会话，无法自动引用。', 'warning')
+      return
+    }
+    const old = normalizeVoiceDraft(entry.data)
+    const text = old.manuscript.trim()
+    if (!text) {
+      notify(actions, '这条历史记录没有可引用的文稿内容。', 'warning')
+      return
+    }
+    const result = await actions.referenceResult(sessionId, text)
+    notify(
+      actions,
+      result === 'referenced'
+        ? '已将所选文稿放入原会话的官方输入框，尚未发送。'
+        : result === 'copied'
+          ? '已打开原会话并复制所选文稿，请在官方输入框粘贴后由你发送。'
+          : '未能引用所选文稿，可恢复版本后手动复制。',
+      result === 'failed' ? 'error' : 'info',
+    )
+  }
+
+  const handleDeleteEntry = async (id: string): Promise<void> => {
+    const ok = await historyRef.current.remove(id)
+    notify(actions, ok ? '已删除该历史记录；原会话和附件不受影响。' : '删除失败，原记录仍保留。', ok ? 'info' : 'error')
+  }
+
+  const handleClearHistory = async (): Promise<void> => {
+    if (typeof window !== 'undefined' && !window.confirm('清空本页的历史版本？当前草稿和原会话不会被删除。')) return
+    const ok = await historyRef.current.clear()
+    notify(actions, ok ? '已清空本页历史版本。' : '清空失败，原记录仍保留。', ok ? 'info' : 'error')
+  }
+
+  /* ---------- 官方 AI 直接执行（仅文本，不合成音频） ---------- */
+
+  const handleRun = async (): Promise<void> => {
+    if (runState === 'running') return
+    if (!manuscript.trim()) {
+      notify(actions, '请先输入配音文稿或要点。', 'warning')
+      return
+    }
+    const adapter = context?.execution
+    if (!adapter) {
+      notify(actions, '当前宿主未提供 AI 执行入口，可先手写或仅带到对话。', 'warning')
+      return
+    }
+    if (adapter.status().state !== 'ready') {
+      notify(actions, adapter.status().reason || '当前空间尚未配置可用模型。', 'warning')
+      return
+    }
+    const controller = new AbortController()
+    abortRef.current = controller
+    setRunState('running')
+    setRunMessage(dubMode === 'advanced' ? '正在生成拆段文本方案…' : '正在改写口播文稿文本…')
+    const topic =
+      manuscript
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .find(Boolean)
+        ?.slice(0, 60) || '配音文稿'
+    const productText = products
+      .map((item) => `${item.label}${item.version ? `（${item.version}）` : ''}`)
+      .join('、')
+    const personaText = personas
+      .map((item) => `${item.label}${item.version ? `（${item.version}）` : ''}`)
+      .join('、')
+    const params: Record<string, string> = {
+      dubMode: dubMode === 'advanced' ? 'advanced' : 'direct',
+      tone,
+      instruction: instruction.trim(),
+      rate: rate.toFixed(1),
+      volume: String(volume),
+      pitch: pitch.toFixed(1),
+      skipConfirm: skipConfirm ? 'true' : 'false',
+      materials: materials
+        .map((item) => `${item.label}${item.version ? `（${item.version}）` : ''}`)
+        .join('、'),
+      projectName: context?.projectName?.trim() ?? '',
+    }
+    const goalLabelText =
+      dubMode === 'advanced' ? '口播拆段规划（仅文本）' : '口播文稿改写（仅文本）'
+    const form = {
+      topic,
+      productRefId: '',
+      productText,
+      personaRefId: '',
+      personaText,
+      goal: toneLabel(),
+      platform: '文本文稿',
+      params,
+    }
+    const input: StudioExecutionInput = {
+      pageId: PAGE_ID,
+      actionId,
+      methodId: dubMode === 'advanced' ? 'voice-dub-advanced' : 'voice-tts-direct',
+      mode: 'rewrite',
+      form,
+      product: null,
+      persona: null,
+      ...(materials.length > 0 ? { materials } : {}),
+      goal: dubMode === 'advanced' ? 'split-script' : 'polish-script',
+      goalLabel: goalLabelText,
+      platform: '文本文稿',
+      params,
+      projectId: context?.projectId ?? null,
+      spaceId: context?.spaceId ?? null,
+      targetItemId: 'voice:manuscript',
+      targetText: manuscript.trim(),
+    }
+    try {
+      const outcome = await submitStudioAction(adapter, input, {
+        signal: controller.signal,
+        timeoutMs: context?.executionTimeoutMs ?? 120_000,
+      })
+      if (controller.signal.aborted || outcome.status === 'cancelled') {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有文稿保留。')
+        notify(actions, '已取消本次执行。', 'info')
+        return
+      }
+      if (outcome.status === 'accepted' || outcome.status === 'processing') {
+        setRunState('pending')
+        const pendingMessage = outcome.message || outcome.error || '官方执行尚未完成回填，请稍后查看。'
+        setRunMessage(pendingMessage)
+        notify(actions, pendingMessage, 'info')
+        return
+      }
+      if (outcome.status !== 'completed') {
+        const failure = outcome.error || outcome.message || '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${failure}。现有文稿未改变。`)
+        notify(actions, `执行失败：${failure}`, 'error')
+        return
+      }
+      let resultText = typeof outcome.text === 'string' ? outcome.text.trim() : ''
+      if (!resultText && Array.isArray(outcome.items)) {
+        resultText = outcome.items
+          .map((item) => (item && typeof item.text === 'string' ? item.text.trim() : ''))
+          .filter(Boolean)
+          .join('\n\n')
+      }
+      if (!resultText) {
+        setRunState('error')
+        setRunMessage('官方会话已完成，但没有可回填的有效文本；现有文稿未改变。')
+        notify(actions, '没有可回填的有效文本，现有文稿未改变。', 'error')
+        return
+      }
+      if (latestDraft.current!==snapshotJson || !window.confirm(`采用以下口播文本替换当前文稿？\n${resultText}`)) {
+        setRunState('cancelled')
+        setRunMessage('保留当前文稿，可在本次官方会话查看候选。')
+        return
+      }
+      const bounded = resultText.slice(0, TTS_INPUT_MAX)
+      setUndoStack((stack) => [...stack.slice(-19), manuscript])
+      setManuscript(bounded)
+      const nextSnapshot: VoiceDraft = { ...snapshot, manuscript: bounded }
+      const source: StudioHistoryEntry<VoiceDraft>['source'] = {
+        kind: 'ai',
+        ...(outcome.receiptId ? { runId: outcome.receiptId } : {}),
+        ...(outcome.sessionId ? { sessionId: outcome.sessionId } : {}),
+        ...(outcome.turn !== undefined ? { turn: outcome.turn } : {}),
+        ...(outcome.seq !== undefined ? { seq: outcome.seq } : {}),
+      }
+      const modeNote = dubMode === 'advanced' ? 'AI 拆段文本' : 'AI 改写文本'
+      const draftOk = await historyRef.current.saveDraft(
+        'voice:current',
+        voiceTitleOf(nextSnapshot),
+        nextSnapshot,
+        `${voiceSummaryOf(nextSnapshot)} · ${modeNote}`,
+        source,
+      )
+      if (draftOk) lastSavedJsonRef.current = JSON.stringify(nextSnapshot)
+      const saved = await historyRef.current.save(
+        voiceTitleOf(nextSnapshot),
+        nextSnapshot,
+        `${voiceSummaryOf(nextSnapshot)} · ${modeNote}`,
+        source,
+      )
+      const truncated = resultText.length > TTS_INPUT_MAX ? `（超出 ${TTS_INPUT_MAX} 字的部分已截断）` : ''
+      const note = `已回填文本${truncated}；未合成音频。`
+      const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
+      setRunState(saved ? 'done' : 'error')
+      setRunMessage(`${note}${savedNote}`)
+      notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有文稿保留。')
+      } else {
+        const message = error instanceof Error ? error.message : '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${message}。现有文稿未改变。`)
+        notify(actions, `执行失败：${message}`, 'error')
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null
+    }
   }
 
   const buildDraftText = (): string => {
@@ -284,13 +662,13 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
     if (context?.spaceId) lines.push(`空间：${context.spaceId}`)
     if (personas.length) lines.push(`关联人设：${personas.map((item) => item.label).join('、')}`)
     if (products.length) lines.push(`关联产品：${products.map((item) => item.label).join('、')}`)
-    lines.push('说明：第一阶段未连接音频合成，以上仅为用户在本页编辑的草稿与本地参数。')
+    lines.push('说明：未连接音频合成，以上仅为用户在本页编辑的文稿与参数；带到对话也不代表已生成音频。')
     return lines.join('\n')
   }
 
-  const handleStart = async (): Promise<void> => {
+  const handleHandoff = async (): Promise<void> => {
     if (!canHandoff) {
-      notify(actions, '当前宿主未提供「带到 AI 对话」入口，待接入 AI 对话。', 'info')
+      notify(actions, '当前宿主未提供「仅带到 AI 对话」入口。', 'info')
       return
     }
     if (!manuscript.trim()) {
@@ -311,9 +689,9 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
     setHandoffBusy(false)
     if (ok) {
       setStatusMessage(
-        '已将配音草稿带到 AI 对话；请在官方对话中确认，不会自动发送或合成音频。',
+        '仅已将配音草稿带到 AI 对话；请在官方对话中确认，不会自动发送或合成音频。',
       )
-      notify(actions, '已带到 AI 对话，请确认后发送。', 'info')
+      notify(actions, '仅已带到 AI 对话，请确认后发送。', 'info')
     } else {
       setStatusMessage('未能带到 AI 对话：交接入口不可用或被拒绝，草稿仍保留在本页。')
       notify(actions, '未能带到 AI 对话，请稍后重试。', 'error')
@@ -325,27 +703,19 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
     { id: 'history', label: '历史' },
     { id: 'voices', label: '音色管理' },
   ]
-  const actionLabel = dubMode === 'advanced' ? '开始拆段' : '开始配音'
-  const ctaLabel = canHandoff
-    ? `${actionLabel} · 带到 AI 对话`
-    : `${actionLabel}（待接入 AI 对话）`
-  const ctaTitle = !canHandoff
-    ? '待接入 AI 对话：当前宿主未提供带到对话入口'
-    : !manuscript.trim()
-      ? '请先输入配音文稿'
-      : '把当前配音草稿带到 AI 对话确认'
   const flowStages =
     dubMode === 'advanced'
       ? [
-          { id: 'check', label: '文稿校验', detail: '检查字数上限与空白，不做模型调用' },
-          { id: 'plan', label: '智能拆段', detail: '按口播结构规划分段（待接入）' },
-          { id: 'tts', label: '分段配音', detail: '逐段合成与试听（待接入）' },
-          { id: 'merge', label: '合并成片', detail: '拼接音频并导出（待接入）' },
+          { id: 'check', label: '文稿校验', detail: '检查字数上限与空白，纯本地处理', state: 'local', stateLabel: '本地可用' },
+          { id: 'plan', label: '拆段规划（仅文本）', detail: 'AI 生成可编辑的文本拆段方案，不合成音频', state: 'ai', stateLabel: '仅文本' },
+          { id: 'tts', label: '分段配音', detail: '逐段语音合成与试听（待接入）', state: 'pending', stateLabel: '待接入' },
+          { id: 'merge', label: '合并成片', detail: '拼接音频并导出（待接入）', state: 'pending', stateLabel: '待接入' },
         ]
       : [
-          { id: 'check', label: '文稿校验', detail: '检查字数上限与空白，不做模型调用' },
-          { id: 'tts', label: '配音合成', detail: '按参考音色与参数合成（待接入）' },
-          { id: 'export', label: '成片输出', detail: '试听与导出（待接入）' },
+          { id: 'check', label: '文稿校验', detail: '检查字数上限与空白，纯本地处理', state: 'local', stateLabel: '本地可用' },
+          { id: 'script', label: '口播文稿（仅文本）', detail: 'AI 改写/润色可编辑文稿，不合成音频', state: 'ai', stateLabel: '仅文本' },
+          { id: 'tts', label: '配音合成', detail: '按参考音色与参数合成（待接入）', state: 'pending', stateLabel: '待接入' },
+          { id: 'export', label: '成片输出', detail: '试听与导出（待接入）', state: 'pending', stateLabel: '待接入' },
         ]
 
   return (
@@ -368,8 +738,8 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                 onClick={() => setPageView(tab.id)}
               >
                 <span>{tab.label}</span>
-                {tab.id === 'history' && versions.length > 0 ? (
-                  <span className="rv-tab-badge">{versions.length}</span>
+                {tab.id === 'history' && history.entries.length > 0 ? (
+                  <span className="rv-tab-badge">{history.entries.length}</span>
                 ) : null}
               </button>
             ))}
@@ -393,7 +763,14 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
           role="tabpanel"
           id={`${uid}-panel-work`}
           aria-labelledby={`${uid}-tab-work`}
+          onCompositionStart={() => setComposing(true)}
+          onCompositionEnd={() => setComposing(false)}
         >
+          {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
+            <p role="alert" className="rv-notice" data-voice-persist-error="">
+              草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
+            </p>
+          ) : null}
           <div className="rv-context" aria-label="本页上下文">
             <span className="rv-context__label">本页上下文</span>
             <span className="rv-chip">项目：{projectLabel}</span>
@@ -407,7 +784,7 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
             <span className="rv-chip">
               素材：{materials.length ? materials.map((item) => item.label).join('、') : '未关联'}
             </span>
-            <span className="rv-context__note">仅本地引用，不上传、不写入</span>
+            <span className="rv-context__note">仅作草稿上下文，不上传素材、不自动注入资料</span>
           </div>
 
           <div className="rv-workspace">
@@ -516,16 +893,18 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                   <button
                     type="button"
                     className="rv-ms-btn"
-                    onClick={saveVersion}
-                    disabled={!manuscript.trim()}
+                    onClick={() => void saveCurrentVersion()}
+                    disabled={!manuscript.trim() || history.saving}
                     title={
-                      manuscript.trim()
-                        ? '保存到本次会话的本地版本（仅内存）'
-                        : '请先输入文稿'
+                      !manuscript.trim()
+                        ? '请先输入文稿'
+                        : context?.studioStorage
+                          ? '保存当前文稿与参数到当前空间的业务历史'
+                          : '当前预览未连接业务存储，仅保存在本次会话内存'
                     }
                   >
                     <Glyph name="save" size={14} />
-                    <span>保存本地版本</span>
+                    <span>{history.saving ? '正在保存…' : '保存版本'}</span>
                   </button>
                   <span className="rv-ms-spacer" />
                   <span className="rv-ms-count" id={`${uid}-count`}>
@@ -768,20 +1147,55 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                 </section>
 
                 <div className="rv-dock-footer">
-                  <button
-                    type="button"
-                    className="rv-cta"
-                    disabled={!canHandoff || handoffBusy || !manuscript.trim()}
-                    onClick={() => void handleStart()}
-                    title={ctaTitle}
-                  >
-                    {handoffBusy ? <Glyph name="wave" size={16} /> : null}
-                    <span>{handoffBusy ? '正在带到 AI 对话…' : ctaLabel}</span>
-                  </button>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="rv-cta"
+                      data-voice-primary=""
+                      data-voice-run-state={runState}
+                      disabled={!studioReady || runState === 'running' || !manuscript.trim()}
+                      onClick={() => void handleRun()}
+                      title={
+                        !studioReady
+                          ? context?.execution?.status().reason || '当前宿主未提供 AI 执行入口'
+                          : !manuscript.trim()
+                            ? '请先输入配音文稿或要点'
+                            : '直接执行官方 AI 文本任务并回填文稿；不合成音频'
+                      }
+                    >
+                      {runState === 'running' ? <Glyph name="wave" size={16} /> : null}
+                      <span>
+                        {runState === 'running'
+                          ? '正在生成文本…'
+                          : dubMode === 'advanced'
+                            ? 'AI 生成拆段方案（仅文本）'
+                            : 'AI 改写口播文稿（仅文本）'}
+                      </span>
+                    </button>
+                    {runState === 'running' ? (
+                      <button
+                        type="button"
+                        className="rv-btn-outline"
+                        onClick={() => abortRef.current?.abort()}
+                      >
+                        取消执行
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="rv-btn-outline"
+                      data-voice-handoff=""
+                      disabled={!canHandoff || handoffBusy || runState === 'running' || !manuscript.trim()}
+                      onClick={() => void handleHandoff()}
+                      title="仅把当前文稿与参数草稿带到官方 AI 对话，不自动发送"
+                    >
+                      {handoffBusy ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
+                    </button>
+                  </div>
                   <small className="rv-cta-hint">
-                    {canHandoff
-                      ? '只带到官方对话确认，不自动发送、不生成音频'
-                      : '执行按钮已停用：待接入 AI 对话'}
+                    {studioReady
+                      ? 'AI 只生成/改写文本文稿，不合成音频、不上传、不自动发送'
+                      : 'AI 执行未就绪，仍可手动编辑文稿或仅带到对话'}
                   </small>
                 </div>
               </div>
@@ -794,14 +1208,18 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                 <h3 id={`${uid}-flow-title`}>配音流程</h3>
                 <p>
                   当前为{dubMode === 'advanced' ? '高级配音' : '初级配音'}
-                  的流程结构；所有节点均未执行，仅作本地草稿预览。
+                  流程：AI 仅产出文本，音频合成与试听未接入。
                 </p>
               </div>
-              <span className="rv-pill rv-pill--warn">未连接 · 待接入</span>
+              <span className="rv-pill rv-pill--warn">未连接音频合成</span>
             </div>
-            <ol className="rv-flow__track" aria-label="配音流程节点（全部待接入）">
+            <ol className="rv-flow__track" aria-label="配音流程节点（文本可用，音频合成待接入）">
               {flowStages.map((stage, index) => (
-                <li key={stage.id} className="rv-flow__node" data-state="pending">
+                <li
+                  key={stage.id}
+                  className="rv-flow__node"
+                  data-state={stage.state === 'pending' ? 'pending' : 'ready'}
+                >
                   <span className="rv-flow__index" aria-hidden="true">
                     {index + 1}
                   </span>
@@ -809,27 +1227,29 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                     <b>{stage.label}</b>
                     <small>{stage.detail}</small>
                   </div>
-                  <span className="rv-pill">待接入</span>
+                  <span className="rv-pill">{stage.stateLabel}</span>
                 </li>
               ))}
             </ol>
           </section>
 
-          <div className="rv-foot">
-            <p className="rv-notice" data-handoff={canHandoff ? 'ready' : 'unavailable'}>
-              {canHandoff
-                ? '已提供「带到 AI 对话」：点击执行按钮只会把当前文稿与参数草稿交给官方对话确认，不会自动发送或合成音频。'
-                : '当前宿主未提供「带到 AI 对话」入口：执行按钮已停用（待接入 AI 对话），仍可编辑文稿、调整本地参数并保存本地版本。'}
-            </p>
-            <p
-              className="rv-status"
-              role="status"
-              aria-live="polite"
-              data-empty={statusMessage ? 'false' : 'true'}
-            >
-              {statusMessage || '尚无操作提示。'}
-            </p>
-          </div>
+          <small>{studioBinding(actionId)} · 仅文本</small>
+          {(runState !== 'idle' || !canHandoff || statusMessage) && (
+            <div className="rv-foot">
+              {runState !== 'idle' && runMessage ? (
+                <p
+                  className="rv-status"
+                  role={runState === 'error' ? 'alert' : 'status'}
+                  aria-live="polite"
+                  data-voice-run-state={runState}
+                >
+                  {runMessage}
+                </p>
+              ) : null}
+              {!canHandoff && <p className="rv-notice" data-handoff="unavailable">AI 对话暂不可用，仍可编辑文稿。</p>}
+              {statusMessage && <p className="rv-status" role="status">{statusMessage}</p>}
+            </div>
+          )}
         </div>
       ) : null}
 
@@ -840,105 +1260,22 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
           id={`${uid}-panel-history`}
           aria-labelledby={`${uid}-tab-history`}
         >
-          <section className="rv-card rv-history-card" aria-labelledby={`${uid}-history-title`}>
-            <div className="rv-section-head">
-              <div>
-                <h2 id={`${uid}-history-title`}>生成历史</h2>
-                <p>
-                  主分支会在本机浏览器保存生成记录；当前阶段未连接音频合成与任务服务，不保存或伪造真实生成记录。
-                </p>
-              </div>
-              <button
-                type="button"
-                className="rv-btn-outline"
-                onClick={() => setPageView('work')}
-              >
-                返回创作
-              </button>
-            </div>
-            <div className="rv-empty">
-              <div className="rv-empty__icon" aria-hidden="true">
-                <Glyph name="history" size={22} />
-              </div>
-              <h3>暂无真实生成记录</h3>
-              <p>
-                生成完成后的语音会出现在这里；当前未连接音频合成服务，不会显示示例音频、进度或下载。
-              </p>
-            </div>
-          </section>
-
-          <section className="rv-card rv-history-card" aria-labelledby={`${uid}-versions-title`}>
-            <div className="rv-section-head">
-              <div>
-                <h2 id={`${uid}-versions-title`}>本地版本（仅本次会话）</h2>
-                <p>
-                  保存的是文稿、语气与参数快照，仅存内存；刷新或关闭后丢失，不会保存音频或上传。
-                </p>
-              </div>
-              <span className="rv-pill">{versions.length} 个版本</span>
-            </div>
-            {versions.length === 0 ? (
-              <div className="rv-empty rv-empty--compact">
-                <h3>还没有保存本地版本</h3>
-                <p>
-                  在「创作」页编辑文稿后点击「保存本地版本」；每个版本只记录本地文稿与参数。
-                </p>
-                <div className="rv-empty__actions">
-                  <button
-                    type="button"
-                    className="rv-btn-outline"
-                    onClick={() => setPageView('work')}
-                  >
-                    去创作页编辑
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <ul className="rv-versions">
-                {versions.map((version) => (
-                  <li key={version.id} className="rv-version">
-                    <div className="rv-version__meta">
-                      <div>
-                        <b>{version.label}</b>
-                        <span className="rv-pill">
-                          {version.dubMode === 'advanced' ? '高级配音' : '初级配音'}
-                        </span>
-                      </div>
-                      <small>
-                        {formatClock(version.savedAt)} · {version.manuscript.length} 字 ·{' '}
-                        {version.tone === CUSTOM_TONE && version.instruction.trim()
-                          ? `自定义（${version.instruction.trim()}）`
-                          : version.tone}
-                        {' · '}语速 {version.rate.toFixed(1)}× · 音量 {version.volume} · 音调{' '}
-                        {version.pitch.toFixed(1)}×
-                      </small>
-                    </div>
-                    <p className="rv-version__text">
-                      {version.manuscript.trim() || '（空文稿）'}
-                    </p>
-                    <div className="rv-version__ops">
-                      <button
-                        type="button"
-                        className="rv-btn-outline"
-                        aria-label={`恢复${version.label}`}
-                        onClick={() => restoreVersion(version)}
-                      >
-                        恢复此版本
-                      </button>
-                      <button
-                        type="button"
-                        className="rv-btn-ghost"
-                        aria-label={`删除${version.label}`}
-                        onClick={() => removeVersion(version)}
-                      >
-                        删除
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <StudioHistoryView
+            pageLabel="配音工坊"
+            entries={history.entries}
+            status={history.status}
+            error={history.error}
+            saving={history.saving}
+            conflict={history.conflict}
+            onSaveCurrent={() => void saveCurrentVersion()}
+            onRetry={() => void history.reload()}
+            onRestore={restoreEntry}
+            onAdopt={(entry) => void adoptEntry(entry)}
+            onContinue={handleContinue}
+            onReference={(entry) => void handleReference(entry)}
+            onDelete={(id) => void handleDeleteEntry(id)}
+            onClear={() => void handleClearHistory()}
+          />
         </div>
       ) : null}
 

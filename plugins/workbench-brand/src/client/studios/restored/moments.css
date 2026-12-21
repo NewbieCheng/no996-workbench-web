@@ -1262,13 +1262,6 @@ body[data-ds-dark-theme] .no996-restored.mm-page {
   font-variant-numeric: tabular-nums;
 }
 
-.no996-restored .mm-banner__hint {
-  margin-left: auto;
-  color: var(--muted-foreground);
-  font-size: 11px;
-  line-height: 1.5;
-}
-
 .no996-restored .mm-empty {
   display: grid;
   justify-items: center;
@@ -1462,10 +1455,6 @@ body[data-ds-dark-theme] .no996-restored.mm-page {
     flex: 1 1 auto;
   }
 
-  .no996-restored .mm-banner__hint {
-    margin-left: 0;
-    width: 100%;
-  }
 }
 
 @media (max-width: 460px) {

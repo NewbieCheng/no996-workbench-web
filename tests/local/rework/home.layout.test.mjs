@@ -231,7 +231,7 @@ test('node entries derive related pages from role duties and never open a fake p
   const ecommerce = STAGE3_TEAM_TEMPLATES.find((template) => template.id === 'ecommerce-launch')
   assert.ok(relatedPagesForRole(ecommerce.roles.find((role) => role.id === 'copywriting')).some((page) => page.pageId === 'titles'))
   assert.ok(relatedPagesForRole(ecommerce.roles.find((role) => role.id === 'detail-layout')).some((page) => page.pageId === 'detail-page'))
-  assert.ok(relatedPagesForRole(ecommerce.roles.find((role) => role.id === 'poster-design')).some((page) => page.pageId === 'template-posters'))
+  assert.ok(relatedPagesForRole(ecommerce.roles.find((role) => role.id === 'poster-design')).some((page) => page.pageId === 'posters'))
   assert.ok(relatedPagesForRole(ecommerce.roles.find((role) => role.id === 'product-planning')).some((page) => page.pageId === 'product-hub'))
   assert.equal(relatedPagesForRole(ecommerce.roles.find((role) => role.id === 'commander')).length, 0)
 

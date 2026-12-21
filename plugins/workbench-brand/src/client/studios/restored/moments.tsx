@@ -1,13 +1,14 @@
 /**
- * 朋友圈运营 · 主分支视觉复原（第一阶段，仅本地草稿）。
+ * 朋友圈运营 · 主分支视觉复原（直连官方 AI 文本执行 + 空间业务存储）。
  *
- * 复刻 main 分支的「周目标壳 + 七日轨 + 月历 + 当天目标卡 + 周排期计划
- * 工作台 + 排期设置 + 当天文案卡片」结构，但本阶段不接模型、后台任务、
- * IndexedDB 或旧接口：不会生成排期、文案或历史。用户可以手写本地排期与
- * 文案草稿；需要真实生成时，通过 `handoffDraft` 把草稿带入官方 AI 对话；
- * 宿主未提供交接能力时，主按钮保持禁用并显示「待接入 AI 对话」。
+ * 保留 main 分支的「周目标壳 + 七日轨 + 月历 + 当天目标卡 + 周排期计划
+ * 工作台 + 排期设置 + 当天文案卡片」结构。用户可手写排期与文案；主按钮
+ * 通过 `context.execution.submit` 直接执行官方文本任务，只有 completed 且
+ * 有有效文本时才会回填页面；其余状态如实显示。`handoffDraft` 只作为显式的
+ * 次级「仅带到 AI 对话」入口保留。草稿与历史走宿主注入的空间业务存储。
  */
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -32,8 +33,8 @@ import {
 } from 'lucide-react'
 import restoredCss from './shared/restored.css'
 import momentsCss from './moments.css'
+import { studioBinding, submitStudioAction } from '../studio-action.ts'
 import {
-  RESTORED_SHARED_NOTE,
   RestoredBody,
   RestoredHeader,
   RestoredRoot,
@@ -45,7 +46,14 @@ import {
   useRestoredStyle,
 } from './shared/restored.tsx'
 import { getStudioMethodConfig } from '../presets.ts'
-import type { StudioContext, StudioPageProps, StudioReference } from '../types.ts'
+import {
+  StudioHistoryView,
+  StudioViewCompactSelect,
+  StudioViewSwitch,
+  useStudioHistory,
+  type StudioHistoryEntry,
+} from './shared/history.tsx'
+import type { StudioContext, StudioExecutionInput, StudioPageProps, StudioReference } from '../types.ts'
 
 /* ---------- 本地日期与周范围工具（纯函数，SSR 安全） ---------- */
 
@@ -146,6 +154,7 @@ interface PlanItem {
   readonly contentDirection: string
   readonly topic: string
   readonly captureSuggestion: string
+  readonly origin?: 'manual' | 'ai'
 }
 
 interface CopyItem {
@@ -154,6 +163,7 @@ interface CopyItem {
   readonly publishOrder: number
   readonly topic: string
   readonly body: string
+  readonly origin?: 'manual' | 'ai'
 }
 
 interface WeekConfigState {
@@ -170,6 +180,19 @@ interface WeekConfigState {
 }
 
 type MomentsView = 'overview' | 'plan' | 'config' | 'day'
+
+interface MomentsDraft {
+  readonly anchorWeekStart: string
+  readonly activeDate: string
+  readonly config: WeekConfigState
+  readonly planItems: readonly PlanItem[]
+  readonly copyItems: readonly CopyItem[]
+  readonly confirmed: boolean
+  readonly revision: string
+}
+
+type MomentsRunState = 'idle' | 'running' | 'pending' | 'cancelled' | 'error' | 'done'
+type MomentsRunMode = 'generate' | 'rewrite' | 'day'
 
 function validRefId(refs: readonly StudioReference[] | undefined, candidate: string | undefined): string {
   if (!candidate || !Array.isArray(refs)) return ''
@@ -207,6 +230,153 @@ async function copyText(text: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+/* ---------- 草稿规范化 ---------- */
+
+function isValidDateKey(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const parsed = parseDateKey(value)
+  return !Number.isNaN(parsed.getTime()) && toDateKey(parsed) === value
+}
+
+function cleanText(value: unknown, max: number): string {
+  return typeof value === 'string' ? value.slice(0, max) : ''
+}
+
+function normalizeMomentsConfig(
+  raw: unknown,
+  method: ReturnType<typeof getStudioMethodConfig>,
+): WeekConfigState {
+  const value = raw && typeof raw === 'object' ? (raw as Partial<WeekConfigState>) : {}
+  const rawPerDay = Array.isArray(value.perDay) ? value.perDay : []
+  const perDay = Array.from({ length: 7 }, (_, index) => {
+    const number = Number(rawPerDay[index])
+    return Number.isFinite(number) ? Math.max(0, Math.min(4, Math.round(number))) : 1
+  })
+  const rawPerWeek = Number(value.perWeek)
+  const requestedGoal = typeof value.goal === 'string' ? value.goal : ''
+  return {
+    mode: value.mode === 'theme' ? 'theme' : 'daily',
+    productRefId: cleanText(value.productRefId, 160),
+    activityName: cleanText(value.activityName, 80),
+    personaRefId: cleanText(value.personaRefId, 160),
+    goal: method.goals.some((option) => option.value === requestedGoal) ? requestedGoal : method.defaultGoal,
+    splitByDay: Boolean(value.splitByDay),
+    perWeek: Number.isFinite(rawPerWeek) ? Math.max(1, Math.min(28, Math.round(rawPerWeek))) : 7,
+    perDay,
+    businessPurpose: cleanText(value.businessPurpose, 2000),
+    coreTasks: cleanText(value.coreTasks, 2000),
+  }
+}
+
+function normalizeMomentsDraft(
+  raw: unknown,
+  products: readonly StudioReference[],
+  personas: readonly StudioReference[],
+  method: ReturnType<typeof getStudioMethodConfig>,
+): MomentsDraft {
+  const value = raw && typeof raw === 'object' ? (raw as Partial<MomentsDraft>) : {}
+  const fallbackWeek = weekRange(new Date())
+  const anchorWeekStart = isValidDateKey(value.anchorWeekStart)
+    ? weekRange(value.anchorWeekStart).weekStart
+    : fallbackWeek.weekStart
+  const range = weekRange(anchorWeekStart)
+  const activeDate = isValidDateKey(value.activeDate) && weekRange(value.activeDate).weekStart === anchorWeekStart
+    ? value.activeDate
+    : range.dates[0] ?? ''
+  const baseConfig = normalizeMomentsConfig(value.config, method)
+  const config: WeekConfigState = {
+    ...baseConfig,
+    productRefId: validRefId(products, baseConfig.productRefId),
+    personaRefId: validRefId(personas, baseConfig.personaRefId),
+  }
+
+  const seenPlan = new Set<string>()
+  const planItems: PlanItem[] = []
+  const rawPlans = Array.isArray(value.planItems) ? value.planItems : []
+  for (const item of rawPlans.slice(0, 500)) {
+    if (!item || typeof item !== 'object') continue
+    const record = item as Partial<PlanItem>
+    const id = typeof record.id === 'string' && record.id.trim() ? record.id.trim().slice(0, 160) : ''
+    const topic = typeof record.topic === 'string' ? record.topic.trim().slice(0, 200) : ''
+    if (!id || !topic || seenPlan.has(id)) continue
+    seenPlan.add(id)
+    const rawOrder = Number(record.publishOrder)
+    const direction =
+      typeof record.contentDirection === 'string' && record.contentDirection.trim()
+        ? record.contentDirection.trim().slice(0, 80)
+        : (directionOptions(config.mode)[0] ?? '')
+    planItems.push({
+      id,
+      date: isValidDateKey(record.date) ? record.date : activeDate,
+      publishOrder: Number.isFinite(rawOrder) ? Math.max(1, Math.min(999, Math.round(rawOrder))) : planItems.length + 1,
+      contentDirection: direction,
+      topic,
+      captureSuggestion: typeof record.captureSuggestion === 'string' ? record.captureSuggestion.trim().slice(0, 200) : '',
+      origin: record.origin === 'ai' ? 'ai' : 'manual',
+    })
+  }
+
+  const seenCopy = new Set<string>()
+  const copyItems: CopyItem[] = []
+  const rawCopies = Array.isArray(value.copyItems) ? value.copyItems : []
+  for (const item of rawCopies.slice(0, 500)) {
+    if (!item || typeof item !== 'object') continue
+    const record = item as Partial<CopyItem>
+    const id = typeof record.id === 'string' && record.id.trim() ? record.id.trim().slice(0, 160) : ''
+    const body = typeof record.body === 'string' ? record.body.trim().slice(0, 5000) : ''
+    if (!id || !body || seenCopy.has(id)) continue
+    seenCopy.add(id)
+    const rawOrder = Number(record.publishOrder)
+    copyItems.push({
+      id,
+      date: isValidDateKey(record.date) ? record.date : activeDate,
+      publishOrder: Number.isFinite(rawOrder) ? Math.max(1, Math.min(999, Math.round(rawOrder))) : copyItems.length + 1,
+      topic: typeof record.topic === 'string' && record.topic.trim() ? record.topic.trim().slice(0, 120) : '未命名选题',
+      body,
+      origin: record.origin === 'ai' ? 'ai' : 'manual',
+    })
+  }
+
+  return {
+    anchorWeekStart,
+    activeDate,
+    config,
+    planItems,
+    copyItems,
+    confirmed: Boolean(value.confirmed),
+    revision: cleanText(value.revision, 2000),
+  }
+}
+
+function momentsTitleOf(data: MomentsDraft): string {
+  const purpose = data.config.businessPurpose.trim()
+  if (purpose) return `朋友圈运营 · ${purpose.slice(0, 40)}`
+  const activity = data.config.activityName.trim()
+  if (activity) return `朋友圈运营 · ${activity.slice(0, 40)}`
+  const range = weekRange(data.anchorWeekStart)
+  return `${formatWeekLabel(range.weekStart, range.weekEnd)} · 朋友圈运营`
+}
+
+function momentsSummaryOf(data: MomentsDraft): string {
+  const range = weekRange(data.anchorWeekStart)
+  const plans = data.planItems.filter((item) => range.dates.includes(item.date)).length
+  const copies = data.copyItems.filter((item) => range.dates.includes(item.date)).length
+  return `${plans} 条排期 · ${copies} 条文案`
+}
+
+interface ParsedPlanDraft {
+  readonly date: string
+  readonly contentDirection: string
+  readonly topic: string
+  readonly captureSuggestion: string
+}
+
+interface ParsedCopyDraft {
+  readonly date: string
+  readonly topic: string
+  readonly body: string
 }
 
 /* ---------- 小组件 ---------- */
@@ -432,7 +602,7 @@ function ContentCard({ item, onSave, onRemove, onCopy }: ContentCardProps) {
         <span className="mm-contentCard__order">
           {String(item.publishOrder).padStart(2, '0')} · {editing ? topic || item.topic : item.topic}
         </span>
-        <span className="mm-demoChip">本地手写</span>
+        <span className="mm-demoChip">{item.origin === 'ai' ? 'AI 回填' : '本地手写'}</span>
       </header>
       {editing ? (
         <div className="mm-form">
@@ -473,7 +643,7 @@ function ContentCard({ item, onSave, onRemove, onCopy }: ContentCardProps) {
       {!editing ? (
         <footer className="mm-contentCard__foot">
           <span className="mm-contentCard__current">
-            本地手写草稿 · 顺序 {String(item.publishOrder).padStart(2, '0')} · 仅保存在本页内存
+            {item.origin === 'ai' ? 'AI 回填文本' : '手写草稿'} · 顺序 {String(item.publishOrder).padStart(2, '0')}
           </span>
           <div className="mm-contentCard__actions">
             <button type="button" className="mm-btn mm-btn--sm mm-btn--ghost" onClick={() => onCopy(item)}>
@@ -516,6 +686,8 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
   const prefillParams = prefill?.params ?? {}
   const uid = useId()
 
+  const [pageView, setPageView] = useState<'work' | 'history'>('work')
+  const history = useStudioHistory<MomentsDraft>(context, 'moments')
   const [anchorWeekStart, setAnchorWeekStart] = useState(() => weekRange(new Date()).weekStart)
   const [activeDate, setActiveDate] = useState(() => weekRange(new Date()).dates[0] ?? '')
   const range = useMemo(() => weekRange(anchorWeekStart), [anchorWeekStart])
@@ -525,6 +697,9 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
   const [calOpen, setCalOpen] = useState(false)
   const [todayKey, setTodayKey] = useState('')
   const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
+  const [runState, setRunState] = useState<MomentsRunState>('idle')
+  const [runMessage, setRunMessage] = useState('')
+  const [composing, setComposing] = useState(false)
 
   const [config, setConfig] = useState<WeekConfigState>(() => {
     const requestedGoal = prefill?.goal
@@ -558,6 +733,13 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
 
   const planSeq = useRef(0)
   const copySeq = useRef(0)
+  const abortRef = useRef<AbortController | null>(null)
+  const hydratedRef = useRef(false)
+  const lastSavedJsonRef = useRef('')
+  const historyRef = useRef(history)
+  const savePendingRef = useRef(false)
+  const queuedSnapshotRef = useRef<{ json: string; data: MomentsDraft } | null>(null)
+  historyRef.current = history
 
   useEffect(() => {
     setTodayKey(toDateKey(new Date()))
@@ -715,14 +897,475 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
   const canHandoffBase = handoffAvailable && Boolean(baseDraftText.trim())
 
   const handoffMessage = !handoffAvailable
-    ? 'AI 对话交接尚未接入：本页只保留本地输入、排期与文案草稿，不会调用模型或伪造生成结果。'
+    ? 'AI 对话暂不可用。'
     : handoffState === 'sending'
       ? '正在打开官方 AI 对话并带入草稿…'
       : handoffState === 'done'
         ? '已带入 AI 对话；请在官方对话中确认发送。'
         : handoffState === 'error'
           ? '未能带入 AI 对话，本地草稿已保留，可稍后重试。'
-          : RESTORED_SHARED_NOTE
+          : null
+
+  /* ---------- 草稿持久化（空间业务存储，1 秒防抖自动保存） ---------- */
+
+  const snapshot = useMemo<MomentsDraft>(() => ({
+    anchorWeekStart,
+    activeDate,
+    config,
+    planItems,
+    copyItems,
+    confirmed,
+    revision,
+  }), [anchorWeekStart, activeDate, config, planItems, copyItems, confirmed, revision])
+  const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot])
+  const runSnapshot = JSON.stringify([snapshotJson, copyTopic, copyBody, editingPlanId, addPlanOpen, view])
+  const latestRunSnapshot = useRef(runSnapshot)
+  latestRunSnapshot.current = runSnapshot
+  const initialSnapshotJsonRef = useRef(snapshotJson)
+
+  const applyDraft = useCallback((raw: unknown): MomentsDraft => {
+    const next = normalizeMomentsDraft(raw, products, personas, method)
+    setAnchorWeekStart(next.anchorWeekStart)
+    setActiveDate(next.activeDate)
+    setConfig(next.config)
+    setPlanItems(next.planItems.map((item) => ({ ...item })))
+    setCopyItems(next.copyItems.map((item) => ({ ...item })))
+    setConfirmed(next.confirmed)
+    setRevision(next.revision)
+    setEditingPlanId(null)
+    setAddPlanOpen(false)
+    let maxPlan = 0
+    for (const item of next.planItems) {
+      const match = /^local-plan-(\d+)$/.exec(item.id)
+      if (match) maxPlan = Math.max(maxPlan, Number(match[1]))
+    }
+    planSeq.current = Math.max(planSeq.current, maxPlan)
+    let maxCopy = 0
+    for (const item of next.copyItems) {
+      const match = /^local-copy-(\d+)$/.exec(item.id)
+      if (match) maxCopy = Math.max(maxCopy, Number(match[1]))
+    }
+    copySeq.current = Math.max(copySeq.current, maxCopy)
+    lastSavedJsonRef.current = JSON.stringify(next)
+    return next
+  }, [method, personas, products])
+
+  useEffect(() => {
+    if (hydratedRef.current || history.status !== 'ready') return
+    const remote = history.draft?.data
+    if (remote && snapshotJson === initialSnapshotJsonRef.current) {
+      applyDraft(remote)
+    } else if (remote) {
+      // 用户在存储读取完成前已开始编辑：保留当前输入，交由冲突规则处理后续写入。
+      lastSavedJsonRef.current = ''
+    } else {
+      lastSavedJsonRef.current = snapshotJson
+    }
+    hydratedRef.current = true
+  }, [history.status, history.draft, snapshotJson, applyDraft])
+
+  const persistSnapshot = useCallback(async (
+    json: string,
+    data: MomentsDraft,
+    source?: StudioHistoryEntry<MomentsDraft>['source'],
+  ): Promise<boolean> => {
+    if (savePendingRef.current) {
+      queuedSnapshotRef.current = { json, data }
+      return false
+    }
+    savePendingRef.current = true
+    try {
+      let currentJson = json
+      let currentData = data
+      let allOk = true
+      for (;;) {
+        const controller = historyRef.current
+        if (controller.status !== 'ready' || controller.conflict) {
+          allOk = false
+          break
+        }
+        const ok = await controller.saveDraft(
+          'moments:current',
+          momentsTitleOf(currentData),
+          currentData,
+          momentsSummaryOf(currentData),
+          source,
+        )
+        if (ok) lastSavedJsonRef.current = currentJson
+        else allOk = false
+        const queued = queuedSnapshotRef.current
+        queuedSnapshotRef.current = null
+        if (!ok || !queued || queued.json === lastSavedJsonRef.current) break
+        currentJson = queued.json
+        currentData = queued.data
+      }
+      return allOk
+    } finally {
+      savePendingRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!context?.studioStorage || history.status !== 'ready' || !hydratedRef.current) return undefined
+    if (history.conflict || composing || snapshotJson === lastSavedJsonRef.current) return undefined
+    const timer = setTimeout(() => {
+      void persistSnapshot(snapshotJson, snapshot, { kind: 'manual' })
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [snapshotJson, snapshot, history.status, history.conflict, composing, context?.studioStorage, persistSnapshot])
+
+  const saveCurrentVersion = useCallback(async (): Promise<void> => {
+    const saved = await historyRef.current.save(
+      momentsTitleOf(snapshot),
+      snapshot,
+      momentsSummaryOf(snapshot),
+      { kind: 'manual' },
+    )
+    if (saved) {
+      notify(
+        actions,
+        context?.studioStorage ? '已保存到当前空间的业务存储。' : '当前预览未连接业务存储，记录仅保留在本次会话内存中。',
+        context?.studioStorage ? 'ok' : 'warning',
+      )
+    } else {
+      notify(actions, '保存失败，当前内容仍保留，请稍后重试。', 'error')
+    }
+  }, [actions, context?.studioStorage, snapshot])
+
+  const restoreEntry = (entry: StudioHistoryEntry<MomentsDraft>): void => {
+    if (
+      typeof window !== 'undefined' &&
+      snapshotJson !== lastSavedJsonRef.current &&
+      !window.confirm('当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？')
+    ) {
+      return
+    }
+    applyDraft(entry.data)
+    setPageView('work')
+    notify(actions, '已恢复为当前页面副本；原历史版本保持不变。', 'info')
+  }
+
+  const adoptEntry = async (entry: StudioHistoryEntry<MomentsDraft>): Promise<void> => {
+    const adopted = normalizeMomentsDraft(entry.data, products, personas, method)
+    applyDraft(adopted)
+    const ok = await historyRef.current.save(
+      momentsTitleOf(adopted),
+      adopted,
+      `${momentsSummaryOf(adopted)} · 采用历史版本为新版`,
+      { kind: 'restored', ...(entry.source?.sessionId ? { sessionId: entry.source.sessionId } : {}) },
+    )
+    setPageView('work')
+    notify(
+      actions,
+      ok ? '已采用为新的页面版本；旧版本仍保留。' : '采用版本保存失败，当前页面仍保留恢复内容。',
+      ok ? 'ok' : 'error',
+    )
+  }
+
+  const handleContinue = (entry: StudioHistoryEntry<MomentsDraft>): void => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.openSession) {
+      notify(actions, '这条记录没有可打开的原会话；可恢复版本继续编辑。', 'warning')
+      return
+    }
+    const opened = actions.openSession(sessionId, '朋友圈运营 · 历史原会话')
+    notify(actions, opened ? '已打开该版本的原会话，未新增消息。' : '未能打开原会话，请确认它仍可用。', opened ? 'info' : 'error')
+  }
+
+  const handleReference = async (entry: StudioHistoryEntry<MomentsDraft>): Promise<void> => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.referenceResult) {
+      notify(actions, '这条记录没有可引用的原会话，无法自动引用。', 'warning')
+      return
+    }
+    const old = normalizeMomentsDraft(entry.data, products, personas, method)
+    const oldRange = weekRange(old.anchorWeekStart)
+    const selectedCopy = old.copyItems.find((item) => oldRange.dates.includes(item.date) && item.body.trim())
+    const selectedPlan = old.planItems.find((item) => oldRange.dates.includes(item.date))
+    const text =
+      selectedCopy?.body.trim() ||
+      (selectedPlan
+        ? `${weekdayName(selectedPlan.date)} ${formatDayLabel(selectedPlan.date)} · ${selectedPlan.contentDirection}：${selectedPlan.topic}`
+        : old.config.businessPurpose.trim() || old.config.activityName.trim())
+    if (!text) {
+      notify(actions, '这条历史记录没有可引用的文本内容。', 'warning')
+      return
+    }
+    const result = await actions.referenceResult(sessionId, text)
+    notify(
+      actions,
+      result === 'referenced'
+        ? '已将所选内容放入原会话的官方输入框，尚未发送。'
+        : result === 'copied'
+          ? '已打开原会话并复制所选内容，请在官方输入框粘贴后由你发送。'
+          : '未能引用所选内容，可恢复版本后手动复制。',
+      result === 'failed' ? 'error' : 'info',
+    )
+  }
+
+  const handleDeleteEntry = async (id: string): Promise<void> => {
+    const ok = await historyRef.current.remove(id)
+    notify(actions, ok ? '已删除该历史记录；原会话和附件不受影响。' : '删除失败，原记录仍保留。', ok ? 'info' : 'error')
+  }
+
+  const handleClearHistory = async (): Promise<void> => {
+    if (typeof window !== 'undefined' && !window.confirm('清空本页的历史版本？当前草稿和原会话不会被删除。')) return
+    const ok = await historyRef.current.clear()
+    notify(actions, ok ? '已清空本页历史版本。' : '清空失败，原记录仍保留。', ok ? 'info' : 'error')
+  }
+
+  /* ---------- 官方 AI 直接执行（仅文本，回填排期/文案） ---------- */
+
+  const handleRun = async (runMode: MomentsRunMode): Promise<void> => {
+    if (runState === 'running' || abortRef.current) return
+    if (runMode !== 'day' && config.splitByDay && config.perDay.every(n => n === 0)) {
+      notify(actions, '请至少安排一天的发布数量。', 'warning')
+      return
+    }
+    if (editingPlanId || addPlanOpen) {
+      notify(actions, '请先保存或取消正在编辑的排期。', 'warning')
+      return
+    }
+    const adapter = context?.execution
+    if (!adapter) {
+      notify(actions, '当前宿主未提供 AI 执行入口，可先手写或仅带到对话。', 'warning')
+      return
+    }
+    if (runMode === 'rewrite') {
+      if (!revision.trim()) {
+        notify(actions, '请先填写调整意见。', 'warning')
+        return
+      }
+      if (!weekPlanItems.length && !weekCopyItems.length) {
+        notify(actions, '请先添加本周排期或文案，再按意见重排。', 'warning')
+        return
+      }
+    } else if (runMode === 'day') {
+      if (
+        !config.businessPurpose.trim() &&
+        !config.coreTasks.trim() &&
+        !config.activityName.trim() &&
+        focusPlanItems.length === 0 &&
+        !copyTopic.trim()
+      ) {
+        notify(actions, '请先填写经营目标/核心任务，或添加当天排期。', 'warning')
+        return
+      }
+    } else if (
+      !config.businessPurpose.trim() &&
+      !config.coreTasks.trim() &&
+      !config.activityName.trim() &&
+      !selectedProduct &&
+      !selectedPersona &&
+      weekPlanItems.length === 0 &&
+      weekCopyItems.length === 0
+    ) {
+      notify(actions, '请先填写经营目标、核心任务或活动主题。', 'warning')
+      return
+    }
+    if (adapter.status().state !== 'ready') {
+      notify(actions, adapter.status().reason || '当前空间尚未配置可用模型。', 'warning')
+      return
+    }
+    const controller = new AbortController()
+    abortRef.current = controller
+    setRunState('running')
+    setRunMessage(
+      runMode === 'rewrite'
+        ? '正在按意见重排本周计划（仅文本）…'
+        : runMode === 'day'
+          ? '正在生成当天文案（仅文本）…'
+          : '正在生成周计划与文案（仅文本）…',
+    )
+    const topic =
+      runMode === 'day'
+        ? copyTopic.trim() ||
+          focusPlanItems[0]?.topic ||
+          config.businessPurpose.trim() ||
+          config.activityName.trim() ||
+          config.coreTasks.trim()
+        : config.businessPurpose.trim() || config.activityName.trim() || config.coreTasks.trim() ||
+          weekPlanItems[0]?.topic || weekCopyItems[0]?.topic || selectedProduct?.label || selectedPersona?.label || ''
+    const params: Record<string, string> = {
+      mode: config.mode,
+      activityName: config.activityName.trim(),
+      businessPurpose: config.businessPurpose.trim(),
+      coreTasks: config.coreTasks.trim(),
+      splitByDay: config.splitByDay ? 'true' : 'false',
+      perWeek: String(config.perWeek),
+      perDay: config.perDay.join('/'),
+      weekStart: range.weekStart,
+      weekEnd: range.weekEnd,
+      ...(runMode === 'day'
+        ? {
+            date: activeDate,
+            dayPlan: JSON.stringify(focusPlanItems.map(({ topic, contentDirection, captureSuggestion }) => ({ topic, contentDirection, captureSuggestion }))),
+            copyTopic: copyTopic.trim(),
+          }
+        : {}),
+      ...(runMode === 'rewrite' ? { revision: revision.trim() } : {}),
+    }
+    const form = {
+      topic,
+      productRefId: selectedProduct?.id ?? '',
+      productText: selectedProduct
+        ? `${selectedProduct.label}${selectedProduct.version ? `（${selectedProduct.version}）` : ''}`
+        : '',
+      personaRefId: selectedPersona?.id ?? '',
+      personaText: selectedPersona
+        ? `${selectedPersona.label}${selectedPersona.version ? `（${selectedPersona.version}）` : ''}`
+        : '',
+      goal: goalLabel,
+      platform: '朋友圈',
+      params,
+    }
+    const input: StudioExecutionInput & {actionId: string} = {
+      pageId: 'moments',
+      actionId: `moments:${runMode}`,
+      methodId: method.methodId,
+      mode: runMode === 'rewrite' ? 'rewrite' : 'generate',
+      form,
+      product: selectedProduct ?? null,
+      persona: selectedPersona ?? null,
+      goal: config.goal,
+      goalLabel,
+      platform: '朋友圈',
+      params,
+      projectId: context?.projectId ?? null,
+      spaceId: context?.spaceId ?? null,
+      ...(runMode === 'rewrite'
+        ? { targetItemId: `moments:week:${range.weekStart}`, targetText: JSON.stringify({ plans: weekPlanItems, copies: weekCopyItems }) }
+        : {}),
+    }
+    try {
+      const outcome = await submitStudioAction(adapter, input, {
+        signal: controller.signal,
+        timeoutMs: context?.executionTimeoutMs ?? 120_000,
+      })
+      if (controller.signal.aborted || outcome.status === 'cancelled') {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有草稿保留。')
+        notify(actions, '已取消本次执行。', 'info')
+        return
+      }
+      if (outcome.status === 'accepted' || outcome.status === 'processing') {
+        setRunState('pending')
+        const pendingMessage = outcome.message || outcome.error || '官方执行尚未完成回填，请稍后查看。'
+        setRunMessage(pendingMessage)
+        notify(actions, pendingMessage, 'info')
+        return
+      }
+      if (outcome.status !== 'completed') {
+        const failure = outcome.error || outcome.message || '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${failure}。现有草稿未改变。`)
+        notify(actions, `执行失败：${failure}`, 'error')
+        return
+      }
+      if (latestRunSnapshot.current !== runSnapshot) throw Error('生成期间页面已变化，请在官方会话查看候选')
+      if (!outcome.items?.length || outcome.itemsTruncated) throw Error('缺少完整朋友圈候选')
+      const posts = outcome.items.map(item => JSON.parse(item.text ?? ''))
+      const parsed: { plans: ParsedPlanDraft[]; copies: ParsedCopyDraft[] } = {
+        plans: runMode === 'day' ? [] : posts, copies: posts,
+      }
+      const now = Date.now()
+      // A day action appends one copy and never modifies the calendar. A week action
+      // only supersedes AI candidates for this week, never manually edited material.
+      const keep = (item: PlanItem | CopyItem) => runMode === 'day' || item.origin !== 'ai' || !weekDatesSet.has(item.date)
+      const keptPlans = planItems.filter(keep)
+      const keptCopies = copyItems.filter(keep)
+      if (keptPlans.length + parsed.plans.length > 500 || keptCopies.length + parsed.copies.length > 500) {
+        throw Error('本地排期或文案将超过 500 条，请先整理草稿')
+      }
+      if ((runMode === 'rewrite' || keptPlans.length < planItems.length || keptCopies.length < copyItems.length) &&
+          !window.confirm(`采用本周 ${posts.length} 条候选？仅替换本周 AI 排期和文案，保留手写与已编辑内容。\n${parsed.plans.map(p => `${p.date} ${p.topic}`).join('\n')}`)) {
+        setRunState('done')
+        setRunMessage('未采用新排期，原稿已保留。可在官方会话查看候选。')
+        return
+      }
+      const planOrderMap = new Map<string, number>()
+      for (const item of keptPlans) {
+        planOrderMap.set(item.date, Math.max(planOrderMap.get(item.date) ?? 0, item.publishOrder))
+      }
+      const nextPlans: PlanItem[] = [...keptPlans]
+      parsed.plans.forEach((draft, index) => {
+        const order = (planOrderMap.get(draft.date) ?? 0) + 1
+        planOrderMap.set(draft.date, order)
+        nextPlans.push({
+          id: `ai-plan-${now}-${index}`,
+          date: draft.date,
+          publishOrder: order,
+          contentDirection: draft.contentDirection,
+          topic: draft.topic,
+          captureSuggestion: draft.captureSuggestion,
+          origin: 'ai',
+        })
+      })
+      const copyOrderMap = new Map<string, number>()
+      for (const item of keptCopies) {
+        copyOrderMap.set(item.date, Math.max(copyOrderMap.get(item.date) ?? 0, item.publishOrder))
+      }
+      const nextCopies: CopyItem[] = [...keptCopies]
+      parsed.copies.forEach((draft, index) => {
+        const order = (copyOrderMap.get(draft.date) ?? 0) + 1
+        copyOrderMap.set(draft.date, order)
+        nextCopies.push({
+          id: `ai-copy-${now}-${index}`,
+          date: draft.date,
+          publishOrder: order,
+          topic: draft.topic,
+          body: draft.body,
+          origin: 'ai',
+        })
+      })
+      const nextSnapshot: MomentsDraft = { ...snapshot, planItems: nextPlans, copyItems: nextCopies, confirmed: false }
+      setPlanItems(nextPlans)
+      setCopyItems(nextCopies)
+      setConfirmed(false)
+      const source: StudioHistoryEntry<MomentsDraft>['source'] = {
+        kind: 'ai',
+        ...(outcome.receiptId ? { runId: outcome.receiptId } : {}),
+        ...(outcome.sessionId ? { sessionId: outcome.sessionId } : {}),
+        ...(outcome.turn !== undefined ? { turn: outcome.turn } : {}),
+        ...(outcome.seq !== undefined ? { seq: outcome.seq } : {}),
+      }
+      const modeNote = runMode === 'rewrite' ? '按意见重排' : runMode === 'day' ? '当天文案' : '周计划文本'
+      const draftOk = await historyRef.current.saveDraft(
+        'moments:current',
+        momentsTitleOf(nextSnapshot),
+        nextSnapshot,
+        `${momentsSummaryOf(nextSnapshot)} · ${modeNote}`,
+        source,
+      )
+      if (draftOk) lastSavedJsonRef.current = JSON.stringify(nextSnapshot)
+      const saved = await historyRef.current.save(
+        momentsTitleOf(nextSnapshot),
+        nextSnapshot,
+        `${momentsSummaryOf(nextSnapshot)} · ${modeNote}`,
+        source,
+      )
+      const parts: string[] = []
+      if (parsed.plans.length > 0) parts.push(`${parsed.plans.length} 条排期`)
+      if (parsed.copies.length > 0) parts.push(`${parsed.copies.length} 条文案`)
+      const countNote = `已回填 ${parts.join('、')}。`
+      const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
+      setRunState(saved ? 'done' : 'error')
+      setRunMessage(`${countNote}${savedNote}`)
+      notify(actions, `${countNote}${savedNote}`, saved ? 'ok' : 'error')
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有草稿保留。')
+      } else {
+        const message = error instanceof Error ? error.message : '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${message}。现有草稿未改变。`)
+        notify(actions, `执行失败：${message}`, 'error')
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null
+    }
+  }
 
   /* ---------- 周切换与日期选择 ---------- */
 
@@ -793,6 +1436,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
       contentDirection: data.contentDirection,
       topic: data.topic,
       captureSuggestion: data.captureSuggestion,
+      origin: 'manual',
     }
     setPlanItems((previous) => [...previous, item])
     setConfirmed(false)
@@ -805,7 +1449,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
     id: string,
     data: { contentDirection: string; topic: string; captureSuggestion: string },
   ): void => {
-    setPlanItems((previous) => previous.map((item) => (item.id === id ? { ...item, ...data } : item)))
+    setPlanItems((previous) => previous.map((item) => (item.id === id ? { ...item, ...data, origin: 'manual' } : item)))
     setEditingPlanId(null)
     setConfirmed(false)
     setHandoffState('idle')
@@ -834,6 +1478,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
       publishOrder: nextCopyOrder(activeDate),
       topic: copyTopic.trim() || focusPlanItems[0]?.topic || '未命名选题',
       body,
+      origin: 'manual',
     }
     setCopyItems((previous) => [...previous, item])
     setCopyTopic('')
@@ -843,7 +1488,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
   }
 
   const saveCopyItem = (id: string, patch: { topic: string; body: string }): void => {
-    setCopyItems((previous) => previous.map((item) => (item.id === id ? { ...item, ...patch } : item)))
+    setCopyItems((previous) => previous.map((item) => (item.id === id ? { ...item, ...patch, origin: 'manual' } : item)))
     setHandoffState('idle')
     notify(actions, '已更新本地文案草稿。', 'ok')
   }
@@ -896,7 +1541,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
     })
     if (ok) {
       setHandoffState('done')
-      notify(actions, '已将朋友圈草稿带入 AI 对话，请在官方对话中确认发送。', 'ok')
+      notify(actions, '仅已将朋友圈草稿带到 AI 对话，请在官方对话中确认是否发送。', 'ok')
     } else {
       setHandoffState('error')
       notify(actions, '未能带入 AI 对话，请稍后重试；本地草稿已保留。', 'error')
@@ -910,50 +1555,101 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
         active={Boolean(selectedPersona)}
         title={selectedPersona?.hint ?? undefined}
       >
-        {selectedPersona ? `已注入人设：${selectedPersona.label}` : '不注入人设'}
+        {selectedPersona ? `已选用人设：${selectedPersona.label}` : '未选用人设'}
       </RestoredTopbarBind>
-      <RestoredTopbarStatus className="mm-headPill mm-headPill--draft">本地草稿</RestoredTopbarStatus>
+      <RestoredTopbarStatus className="mm-headPill mm-headPill--draft">
+        {history.status === 'ready' ? '草稿自动保存' : history.status === 'error' ? '草稿存储异常' : '本地草稿'}
+      </RestoredTopbarStatus>
     </>
   )
 
-  const primaryLabel = (idleLabel: string): string =>
-    !handoffAvailable
-      ? '待接入 AI 对话'
-      : handoffState === 'sending'
-        ? '正在带入 AI 对话…'
-        : idleLabel
+  const studioReady = context?.execution?.status().state === 'ready'
+  const canRunGenerate = Boolean(
+    config.businessPurpose.trim() ||
+      config.coreTasks.trim() ||
+      config.activityName.trim() ||
+      selectedProduct ||
+      selectedPersona ||
+      weekPlanItems.length > 0 ||
+      weekCopyItems.length > 0,
+  )
+  const canRunDay = Boolean(
+    config.businessPurpose.trim() ||
+      config.coreTasks.trim() ||
+      config.activityName.trim() ||
+      focusPlanItems.length > 0 ||
+      copyTopic.trim(),
+  )
 
-  const handoffStatus = (prefix?: string) => (
+  const handoffStatus = () => handoffMessage && (
     <p
       className={`mm-handoffMsg${handoffState === 'error' ? ' is-error' : handoffState === 'done' ? ' is-ok' : ''}`}
       role="status"
       aria-live="polite"
     >
-      {prefix ? `${prefix} ` : ''}
       {handoffMessage}
     </p>
   )
 
+  const runStatus = () => runState !== 'idle' && runMessage ? (
+    <p
+      className={`mm-handoffMsg${runState === 'error' ? ' is-error' : runState === 'done' ? ' is-ok' : ''}`}
+      role={runState === 'error' ? 'alert' : 'status'}
+      aria-live="polite"
+      data-moments-run-state={runState}
+    >
+      {runMessage}
+    </p>
+  ) : null
+
   const primaryButton = (
     idleLabel: string,
     disabled: boolean,
-    onClick: () => void,
-    title?: string,
-  ) => (
-    <button
-      type="button"
-      className="mm-btn mm-btn--primary"
-      data-moments-primary=""
-      data-handoff-state={handoffAvailable ? handoffState : 'unavailable'}
-      disabled={!handoffAvailable || disabled || handoffState === 'sending'}
-      aria-busy={handoffState === 'sending' || undefined}
-      title={!handoffAvailable ? '宿主未提供 AI 对话交接能力' : title}
-      onClick={onClick}
-    >
-      <Sparkles size={14} aria-hidden="true" />
-      <span>{primaryLabel(idleLabel)}</span>
-    </button>
-  )
+    runMode: MomentsRunMode,
+    handoffDisabled: boolean,
+    hint?: string,
+  ) => {
+    const busy = runState === 'running'
+    const directTitle = !studioReady
+      ? context?.execution?.status().reason || '当前宿主未提供 AI 执行入口'
+      : disabled
+        ? hint
+        : '直接执行官方 AI 文本任务并回填本页'
+    return (
+      <div className="mm-runGroup" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <small>{studioBinding(`moments:${runMode}`)}</small>
+        <button
+          type="button"
+          className="mm-btn mm-btn--primary"
+          data-moments-primary=""
+          data-moments-run-state={runState}
+          disabled={!studioReady || busy || disabled}
+          aria-busy={busy || undefined}
+          title={directTitle}
+          onClick={() => void handleRun(runMode)}
+        >
+          <Sparkles size={14} aria-hidden="true" />
+          <span>{busy ? '正在生成文本…' : idleLabel}</span>
+        </button>
+        {busy ? (
+          <button type="button" className="mm-btn mm-btn--ghost" onClick={() => abortRef.current?.abort()}>
+            取消执行
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="mm-btn mm-btn--ghost"
+          data-moments-handoff=""
+          data-handoff-state={handoffAvailable ? handoffState : 'unavailable'}
+          disabled={!handoffAvailable || handoffDisabled || handoffState === 'sending' || busy}
+          title={!handoffAvailable ? '宿主未提供 AI 对话交接能力' : '仅把当前草稿带到官方 AI 对话，不自动发送'}
+          onClick={() => void handleHandoff(runMode === 'rewrite' ? 'rewrite' : 'generate', runMode === 'rewrite' ? revision : undefined)}
+        >
+          {handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
+        </button>
+      </div>
+    )
+  }
 
   const renderOverview = () => {
     const focusEmpty = focusPlanItems.length === 0 && focusCopyItems.length === 0
@@ -1059,7 +1755,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
 
             {focusEmpty ? (
               <p className="mm-focus__empty">
-                当天还没有排期。可以添加一条本地排期，或到「排期设置」把整周想法带入 AI 对话。
+                当天还没有排期。可以添加一条本地排期，或到「排期设置」用 AI 生成周计划（仅文本）。
               </p>
             ) : (
               <ul className="mm-items">
@@ -1141,12 +1837,14 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
                 </button>
               )}
               {primaryButton(
-                '带到 AI 对话',
+                '生成周计划',
+                !canRunGenerate,
+                'generate',
                 !canHandoffBase,
-                () => void handleHandoff('generate'),
-                canHandoffBase ? undefined : '请先填写经营目标/核心任务，或添加一条本地排期或文案草稿',
+                '请先填写经营目标/核心任务，或添加一条本地排期或文案草稿',
               )}
             </div>
+            {runStatus()}
             {handoffStatus()}
           </section>
         </div>
@@ -1159,7 +1857,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
       <div className="mm-subhead">
         <div>
           <h2>本周排期计划</h2>
-          <p>按天编辑选题、内容方向与拍摄建议；所有改动只保存在本页内存，不会自动提交或发布。</p>
+          <p>按天编辑选题、内容方向与拍摄建议。确认排期不会自动发布。</p>
         </div>
         <button type="button" className="mm-btn mm-btn--sm" onClick={() => setView('overview')}>
           <ArrowLeft size={13} aria-hidden="true" />
@@ -1182,7 +1880,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
           </div>
           <p className={`mm-summary__purpose${config.businessPurpose.trim() ? '' : ' is-empty'}`}>
             {config.businessPurpose.trim() ||
-              '尚未填写经营目标，可在「排期设置」中补充，或直接把修改意见交给 AI 对话。'}
+              '尚未填写经营目标，可在「排期设置」中补充，或直接把修改意见交给 AI 重排（仅文本）。'}
           </p>
           <div className="mm-summary__chips">
             {config.coreTasks.trim() ? <span className="mm-summary__chip">{config.coreTasks.trim()}</span> : null}
@@ -1241,7 +1939,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
 
               {focusPlanItems.length === 0 ? (
                 <p className="mm-deck__empty">
-                  当天暂无排期。添加一条本地排期，或在下方输入修改意见带入 AI 对话。
+                  当天暂无排期。添加一条本地排期，或在下方输入修改意见让 AI 重排（仅文本）。
                 </p>
               ) : (
                 <ul className="mm-items">
@@ -1332,7 +2030,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
 
         <section className="mm-section mm-revise">
           <h3 className="mm-section__title">调整本周计划</h3>
-          <p className="mm-section__desc">把修改意见交给 AI 对话重排，或先在上方手动编辑本地排期。</p>
+          <p className="mm-section__desc">把修改意见交给 AI 重排（仅文本），或先在上方手动编辑本地排期。</p>
           <label className="mm-srOnly" htmlFor={`${uid}-revision`}>
             调整意见
           </label>
@@ -1349,10 +2047,11 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
           />
           <div className="mm-actions">
             {primaryButton(
-              '带入 AI 对话重排',
-              !revision.trim(),
-              () => void handleHandoff('rewrite', revision),
-              revision.trim() ? undefined : '请先填写调整意见',
+              '按意见重排周计划',
+              !revision.trim() || (!weekPlanItems.length && !weekCopyItems.length),
+              'rewrite',
+              !revision.trim() || !canHandoffBase,
+              !revision.trim() ? '请先填写调整意见' : '请先添加一条本周排期或文案草稿',
             )}
             <button
               type="button"
@@ -1360,14 +2059,15 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
               disabled={confirmed}
               onClick={() => {
                 setConfirmed(true)
-                notify(actions, '已确认本地排期（仅本页内存，不会写入服务器）。', 'ok')
+                notify(actions, '已确认本地排期（仅当前页面计划，不会自动发布或创建定时任务）。', 'ok')
               }}
             >
               {confirmed ? <Check size={13} aria-hidden="true" /> : <CheckCircle2 size={13} aria-hidden="true" />}
               {confirmed ? '已确认本地排期' : '确认本地排期'}
             </button>
           </div>
-          {handoffStatus('确认仅标记本地草稿，不会保存到服务器或浏览器存储。')}
+          {runStatus()}
+          {handoffStatus()}
         </section>
       </section>
     </div>
@@ -1378,7 +2078,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
       <div className="mm-subhead">
         <div>
           <h2>排期设置 · {formatWeekLabel(range.weekStart, range.weekEnd)}</h2>
-          <p>先确定本周的规划模式、发布节奏与经营目标；这些内容只保存在本页内存。</p>
+          <p>先确定本周的规划模式、发布节奏与经营目标。</p>
         </div>
         <button type="button" className="mm-btn mm-btn--sm" onClick={() => setView('overview')}>
           <ArrowLeft size={13} aria-hidden="true" />
@@ -1390,7 +2090,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
         className="mm-configCard"
         onSubmit={(event) => {
           event.preventDefault()
-          if (canHandoffBase) void handleHandoff('generate')
+          if (studioReady && canRunGenerate && runState !== 'running') void handleRun('generate')
         }}
       >
         <section className="mm-section">
@@ -1487,7 +2187,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
           <p className="mm-fieldHint">
             {products.length === 0 && personas.length === 0
               ? '当前空间暂未提供可选的产品或人设引用；引用只作为草稿上下文，不会自动读取资料。'
-              : '产品、人设引用只作为草稿上下文，随草稿一并带入 AI 对话；本页不会自动读取资料或注入模型。'}
+              : '产品、人设引用只作为草稿上下文，随草稿保存并在你主动执行时提交给 AI；本页不会自动读取资料。'}
           </p>
         </section>
 
@@ -1613,11 +2313,13 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
           </button>
           {primaryButton(
             '生成周计划',
+            !canRunGenerate,
+            'generate',
             !canHandoffBase,
-            () => void handleHandoff('generate'),
-            canHandoffBase ? undefined : '请先填写经营目标或核心任务，或添加本地排期/文案草稿',
+            '请先填写经营目标或核心任务，或添加本地排期/文案草稿',
           )}
         </div>
+        {runStatus()}
         {handoffStatus()}
       </form>
     </div>
@@ -1628,7 +2330,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
       <div className="mm-subhead">
         <div>
           <h2>当天文案</h2>
-          <p>本地手写文案草稿；可编辑、复制或随草稿带入 AI 对话，不会自动生成或发布。</p>
+          <p>可手动编辑、复制，或用 AI 生成/改写文案文本；AI 只返回文本，不会自动发布或创建定时任务。</p>
         </div>
         <div className="mm-subhead__actions">
           <span className="mm-count">当天 {focusCopyItems.length} 条</span>
@@ -1642,13 +2344,12 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
       <div className="mm-banner">
         <span className="mm-banner__weekday">{weekdayName(activeDate)}</span>
         <span className="mm-banner__date">{formatDayLabel(activeDate)}</span>
-        <span className="mm-banner__hint">本页不调用模型，不会自动生成文案</span>
       </div>
 
       {focusCopyItems.length === 0 ? (
         <div className="mm-empty">
           <strong>当天还没有文案草稿</strong>
-          <span>可以在下方写下一条朋友圈正文，或返回总览把选题带入 AI 对话。</span>
+          <span>可以在下方写下一条朋友圈正文，或返回总览用 AI 生成当天文案文本。</span>
         </div>
       ) : (
         <div className="mm-contentList">
@@ -1695,12 +2396,14 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
             添加文案草稿
           </button>
           {primaryButton(
-            '带到 AI 对话',
+            '生成当天文案',
+            !canRunDay,
+            'day',
             !canHandoffBase,
-            () => void handleHandoff('generate'),
-            canHandoffBase ? undefined : '请先填写经营目标/核心任务，或添加一条本地排期或文案草稿',
+            '请先填写经营目标/核心任务，或添加当天排期',
           )}
         </div>
+        {runStatus()}
         {handoffStatus()}
       </form>
     </div>
@@ -1711,15 +2414,63 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
       <RestoredHeader
         title="朋友圈运营"
         titleId={`${uid}-title`}
+        leading={
+          <StudioViewSwitch
+            view={pageView}
+            onChange={setPageView}
+            historyCount={history.entries.length}
+            ariaLabel="朋友圈运营视图"
+          />
+        }
+        compact={
+          <StudioViewCompactSelect
+            view={pageView}
+            onChange={setPageView}
+            historyCount={history.entries.length}
+            ariaLabel="朋友圈运营视图"
+          />
+        }
         actions={headActions}
         onBack={actions?.onBack}
       />
 
       <RestoredBody defaultWidth={1000} minWidth={720} innerClassName="mm-page__body">
-        {view === 'overview' ? renderOverview() : null}
-        {view === 'plan' ? renderPlan() : null}
-        {view === 'config' ? renderConfig() : null}
-        {view === 'day' ? renderDay() : null}
+        {pageView === 'history' ? (
+          <div role="tabpanel" aria-label="朋友圈运营历史">
+            <StudioHistoryView
+              pageLabel="朋友圈运营"
+              entries={history.entries}
+              status={history.status}
+              error={history.error}
+              saving={history.saving}
+              conflict={history.conflict}
+              onSaveCurrent={() => void saveCurrentVersion()}
+              onRetry={() => void history.reload()}
+              onRestore={restoreEntry}
+              onAdopt={(entry) => void adoptEntry(entry)}
+              onContinue={handleContinue}
+              onReference={(entry) => void handleReference(entry)}
+              onDelete={(id) => void handleDeleteEntry(id)}
+              onClear={() => void handleClearHistory()}
+            />
+          </div>
+        ) : (
+          <div
+            style={{ display: 'contents' }}
+            onCompositionStart={() => setComposing(true)}
+            onCompositionEnd={() => setComposing(false)}
+          >
+            {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
+              <p role="alert" className="mm-fieldHint" data-moments-persist-error="">
+                草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
+              </p>
+            ) : null}
+            {view === 'overview' ? renderOverview() : null}
+            {view === 'plan' ? renderPlan() : null}
+            {view === 'config' ? renderConfig() : null}
+            {view === 'day' ? renderDay() : null}
+          </div>
+        )}
       </RestoredBody>
     </RestoredRoot>
   )

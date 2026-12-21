@@ -914,6 +914,46 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
     return true
   }
 
+  /**
+   * Build the explicit knowledge-bridge scope for a recall. The memory binding
+   * supplies project/persona/product constraints and any explicit knowledge
+   * scope (for example pinned rels from the knowledge session binding) is
+   * merged as an intersection. Conflicting project/persona/product constraints
+   * fail closed with a clear reason instead of widening to the whole library.
+   */
+  function mergeKnowledgeScope(
+    binding: A.MemoryAutoBinding,
+    extra: A.MemoryAutoKnowledgeScope | null | undefined,
+  ): { scope: A.MemoryAutoKnowledgeScope | null; mismatch: string | null } {
+    let scope: Record<string, unknown> = {}
+    if (typeof extra === 'string' || Array.isArray(extra)) scope = { prefix: extra }
+    else if (isRecord(extra)) scope = { ...extra }
+
+    const applyBinding = (
+      key: 'projectId' | 'personaId' | 'productId',
+      plural: 'projectIds' | 'personaIds' | 'productIds',
+      value: string | null,
+    ): boolean => {
+      if (value === null) return false
+      const existing = scope[key]
+      if (typeof existing === 'string' && existing.trim()) {
+        if (existing.trim() !== value) return true
+      } else if (Array.isArray(existing)) {
+        const values = existing.filter((entry): entry is string => typeof entry === 'string').map((entry) => entry.trim())
+        if (values.length === 0 || !values.includes(value)) return true
+      }
+      scope[key] = value
+      delete scope[plural]
+      return false
+    }
+
+    if (applyBinding('projectId', 'projectIds', binding.projectId)) return { scope: null, mismatch: 'SCOPE_MISMATCH' }
+    if (applyBinding('personaId', 'personaIds', binding.personaId)) return { scope: null, mismatch: 'SCOPE_MISMATCH' }
+    if (applyBinding('productId', 'productIds', binding.productId)) return { scope: null, mismatch: 'SCOPE_MISMATCH' }
+    if (Object.keys(scope).length === 0) return { scope: null, mismatch: null }
+    return { scope: scope as A.MemoryAutoKnowledgeScope, mismatch: null }
+  }
+
   function excludedByTerms(terms: readonly string[], text: string): boolean {
     return terms.some((term) => term.length > 0 && text.includes(term))
   }
@@ -990,6 +1030,7 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
   interface GatherResult {
     candidates: RecallCandidate[]
     degraded: boolean
+    knowledgeSkipReason: string | null
   }
 
   async function gatherCandidates(params: {
@@ -1002,11 +1043,16 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
     mutate: boolean
     provider: A.MemoryAutoKnowledgeProvider | null
     excludeTerms: readonly string[]
+    knowledgeScope?: A.MemoryAutoKnowledgeScope | null
+    knowledgeSkipReason?: string | null
   }): Promise<GatherResult> {
     const { st, text, binding, bindingKey, nowIso, nowMs, mutate, provider, excludeTerms } = params
     const tokens = queryTokens(text)
     const normalizedQuery = normalizeForDedupe(text)
     const candidates: RecallCandidate[] = []
+    const mergedKnowledge = mergeKnowledgeScope(binding, params.knowledgeScope)
+    let knowledgeSkipReason = mergedKnowledge.mismatch ?? (nonEmptyString(params.knowledgeSkipReason) ? params.knowledgeSkipReason.trim().slice(0, 200) : null)
+    const knowledgeScope = knowledgeSkipReason ? null : mergedKnowledge.scope
 
     // 1. Authorized, current, non-private, project/binding matching memories.
     let preview: B.BrainContextPreviewResult
@@ -1022,7 +1068,7 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
         limit: 50,
       })
     } catch {
-      return { candidates: [], degraded: true }
+      return { candidates: [], degraded: true, knowledgeSkipReason }
     }
     for (const entry of preview.items) {
       const doc = entry.document
@@ -1082,6 +1128,29 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
             sourcesValid = false
             break
           }
+          if (provider && (knowledgeSkipReason || knowledgeScope)) {
+            if (knowledgeSkipReason) {
+              sourcesValid = false
+              break
+            }
+            let sourceResolution: A.MemoryAutoKnowledgeResolution | null = null
+            try {
+              sourceResolution = await provider.resolve(
+                { id: source.id, rel: source.rel },
+                knowledgeScope ? { scope: knowledgeScope } : undefined,
+              )
+            } catch {
+              sourceResolution = null
+            }
+            if (
+              !sourceResolution ||
+              sourceResolution.available !== true ||
+              (nonEmptyString(sourceResolution.rel) && sourceResolution.rel.trim() !== source.rel)
+            ) {
+              sourcesValid = false
+              break
+            }
+          }
         } else if (source.kind === 'memory') {
           if (snapshotFailed || !snapshotDocs) {
             sourcesValid = false
@@ -1134,12 +1203,23 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
     }
 
     // 3. Optional knowledge library results, source-guarded.
-    if (provider) {
+    if (provider && !knowledgeSkipReason) {
       let searchResult: A.MemoryAutoKnowledgeSearchResult | null = null
       try {
-        searchResult = await provider.search(text, { limit: 5 })
+        searchResult = await provider.search(text, {
+          limit: 5,
+          ...(knowledgeScope ? { scope: knowledgeScope } : {}),
+        })
       } catch {
         searchResult = null
+      }
+      if (
+        searchResult &&
+        searchResult.available === false &&
+        nonEmptyString(searchResult.reason) &&
+        /SCOPE/i.test(searchResult.reason)
+      ) {
+        knowledgeSkipReason = searchResult.reason.trim().slice(0, 200)
       }
       const rawItems =
         searchResult && searchResult.available !== false && Array.isArray(searchResult.items) ? searchResult.items : []
@@ -1170,7 +1250,10 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
         }
         let resolution: A.MemoryAutoKnowledgeResolution | null = null
         try {
-          resolution = await provider.resolve({ id: rawId, rel: rawRel })
+          resolution = await provider.resolve(
+            { id: rawId, rel: rawRel },
+            knowledgeScope ? { scope: knowledgeScope } : undefined,
+          )
         } catch {
           resolution = null
         }
@@ -1256,7 +1339,7 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
       if (Number.isFinite(updated) && updated !== 0) return updated
       return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
     })
-    return { candidates, degraded: false }
+    return { candidates, degraded: false, knowledgeSkipReason }
   }
 
   async function status(): Promise<A.MemoryAutoStatus> {
@@ -1480,6 +1563,8 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
         userMessageId: value.userMessageId,
         binding,
         bindingKey: bKey,
+        ...(value.knowledgeScope !== undefined ? { knowledgeScope: value.knowledgeScope } : {}),
+        ...(value.knowledgeSkipReason !== undefined ? { knowledgeSkipReason: value.knowledgeSkipReason } : {}),
         isSubagent,
         isReplay,
         paused,
@@ -1518,12 +1603,16 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
       if (!st || corrupt) return { block: '', items: [], traceId, outcome: 'degraded' }
       let binding: A.MemoryAutoBinding
       let text = value.text
+      let knowledgeScope: A.MemoryAutoKnowledgeScope | null = value.knowledgeScope ?? null
+      let knowledgeSkipReason: string | null = null
       if (value.turnKey && st.turns[value.turnKey]) {
         const turn = st.turns[value.turnKey]
         if (turn.sessionId !== value.sessionId) return { block: '', items: [], traceId, outcome: 'skipped' }
         if (turn.paused) return { block: '', items: [], traceId, outcome: 'paused' }
         if (!turn.admitted || turn.isSubagent || turn.isReplay) return { block: '', items: [], traceId, outcome: 'skipped' }
         binding = value.binding ? normalizeBinding(value.binding) : turn.binding
+        knowledgeScope = value.knowledgeScope ?? turn.knowledgeScope ?? null
+        knowledgeSkipReason = turn.knowledgeSkipReason ?? null
         if (!text && turn.turn) text = value.text
       } else {
         binding = normalizeBinding(value.binding)
@@ -1542,6 +1631,8 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
         mutate: false,
         provider,
         excludeTerms: st.settings.excludedTerms,
+        knowledgeScope,
+        knowledgeSkipReason,
       })
       if (gathered.degraded) return { block: '', items: [], traceId, outcome: 'degraded' }
       const built = buildContextBlock(
@@ -1589,6 +1680,7 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
       const binding = input.binding ? normalizeBinding(input.binding) : turn.binding
       turn.binding = binding
       turn.bindingKey = memoryAutoBindingKey(binding)
+      if (input.knowledgeScope !== undefined) turn.knowledgeScope = input.knowledgeScope
       if (!st.settings.autoRecall) {
         turn.recallOutcome = 'disabled'
         turn.assembledAt = nowIso
@@ -1607,7 +1699,10 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
         mutate: true,
         provider,
         excludeTerms: st.settings.excludedTerms,
+        knowledgeScope: input.knowledgeScope ?? turn.knowledgeScope ?? null,
+        knowledgeSkipReason: turn.knowledgeSkipReason ?? null,
       })
+      if (gathered.knowledgeSkipReason !== null) turn.knowledgeSkipReason = gathered.knowledgeSkipReason
       if (gathered.degraded) {
         turn.recallOutcome = 'degraded'
         turn.assembledAt = nowIso

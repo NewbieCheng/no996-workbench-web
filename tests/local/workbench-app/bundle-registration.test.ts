@@ -131,8 +131,8 @@ function outcomeMap(outcomes: readonly BundleRegistrationOutcome[]): Map<string,
   return new Map(outcomes.map((outcome) => [outcome.id, outcome]))
 }
 
-test('default managed bundle ids cover memory, knowledge and the stage-3 team presets bundle', () => {
-  assert.deepEqual([...WORKBENCH_BUNDLE_PLUGIN_IDS], [MEMORY_ID, KNOWLEDGE_ID, 'no996-workbench-team-presets'])
+test('default managed bundle ids cover memory, knowledge, stage-3 team presets, codex, and video editor', () => {
+  assert.deepEqual([...WORKBENCH_BUNDLE_PLUGIN_IDS], [MEMORY_ID, KNOWLEDGE_ID, 'no996-workbench-team-presets', 'no996-codex-subscription', 'no996-video-editor'])
   assert.equal(DEFAULT_PLUGIN_ADD_TIMEOUT_MS, 120_000)
 })
 
@@ -381,9 +381,13 @@ test('CLI failure never fakes registration or falls back to a second Host source
       runAdd: cli.runAdd,
       onEvent: (event) => events.push(event),
     })
-    assert.equal(cli.calls.length, 1)
+    // 1 batch attempt + 2 per-entry fallback retries when batch fails
+    assert.equal(cli.calls.length, 3)
     assert.equal(cli.calls[0].length, 2)
+    assert.equal(cli.calls[1].length, 1)
+    assert.equal(cli.calls[2].length, 1)
     const map = outcomeMap(outcomes)
+    const expectedReason = events.filter((e) => e.type === 'bundle-failed').map((e) => `${e.id}: ${e.detail ?? ''}`).join(' | ').slice(0, 600)
     assert.deepEqual(map.get(MEMORY_ID), {
       id: MEMORY_ID,
       packageName: MEMORY_ID,
@@ -391,7 +395,7 @@ test('CLI failure never fakes registration or falls back to a second Host source
       installed: false,
       enabled: false,
       overlayFallback: false,
-      reason: events[0]?.detail ?? '',
+      reason: expectedReason,
     })
     assert.deepEqual(map.get(KNOWLEDGE_ID), {
       id: KNOWLEDGE_ID,
@@ -400,12 +404,12 @@ test('CLI failure never fakes registration or falls back to a second Host source
       installed: false,
       enabled: false,
       overlayFallback: false,
-      reason: events[0]?.detail ?? '',
+      reason: expectedReason,
     })
     // 没有伪造 profile 或依赖；事件中的绝对路径均已脱敏为占位符。
     assert.equal(existsSync(join(dshHome, 'profiles')), false)
     const failed = events.filter((event) => event.type === 'bundle-failed')
-    assert.equal(failed.length, 1)
+    assert.equal(failed.length, 2)
     assert.ok(failed[0].detail?.includes('<DSH_HOME>'))
     assert.ok(failed[0].detail?.includes('<REPO_ROOT>'))
     assert.equal(failed[0].detail?.includes(dshHome), false)

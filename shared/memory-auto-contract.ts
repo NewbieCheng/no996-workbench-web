@@ -8,6 +8,8 @@ import {
   MEMORY_ENGINE_VERSION,
   MemorySafeKey,
 } from './memory-engine-contract.ts'
+import { KnowledgeSearchScopeSchema } from './knowledge-bridge-contract.ts'
+import type { KnowledgeSearchScope } from './knowledge-bridge-contract.ts'
 
 /**
  * M2 原生记忆增强（No996 Memory Automation）共享合同。
@@ -207,6 +209,10 @@ export const MemoryAutoTurnSchema = z
     userMessageId: z.string().min(1).max(300),
     binding: MemoryAutoNormalizedBindingSchema,
     bindingKey: z.string().min(1).max(128),
+    /** Optional knowledge scope attached to this turn (pinned rels/project from the knowledge binding). */
+    knowledgeScope: KnowledgeSearchScopeSchema.nullable().optional(),
+    /** Explicit fail-closed reason when knowledge scope conflicts or cannot be resolved. */
+    knowledgeSkipReason: z.string().max(200).nullable().optional(),
     isSubagent: z.boolean(),
     isReplay: z.boolean(),
     paused: z.boolean(),
@@ -413,6 +419,10 @@ export const MemoryAutoClaimInputSchema = z
     spaceId: z.string().trim().min(1).max(300),
     workspaceDir: z.string().trim().min(1).max(2000),
     binding: MemoryAutoBindingSchema.optional(),
+    /** Explicit knowledge recall scope (for example pinned rels from the knowledge session binding). */
+    knowledgeScope: KnowledgeSearchScopeSchema.optional(),
+    /** Set when memory/knowledge bindings conflict or cannot be resolved; knowledge recall fails closed. */
+    knowledgeSkipReason: z.string().trim().min(1).max(200).optional(),
     text: z.string().max(200_000),
     isSubagent: z.boolean().optional(),
     isReplay: z.boolean().optional(),
@@ -436,6 +446,7 @@ export const MemoryAutoAssembleInputSchema = z
     sessionId: z.string().trim().min(1).max(300),
     text: z.string().max(200_000),
     binding: MemoryAutoBindingSchema.optional(),
+    knowledgeScope: KnowledgeSearchScopeSchema.optional(),
   })
   .strict()
 export type MemoryAutoAssembleInput = z.infer<typeof MemoryAutoAssembleInputSchema>
@@ -446,6 +457,7 @@ export const MemoryAutoPreviewRecallInputSchema = z
     sessionId: z.string().trim().min(1).max(300),
     text: z.string().max(200_000),
     binding: MemoryAutoBindingSchema.optional(),
+    knowledgeScope: KnowledgeSearchScopeSchema.optional(),
   })
   .strict()
 export type MemoryAutoPreviewRecallInput = z.infer<typeof MemoryAutoPreviewRecallInputSchema>
@@ -604,15 +616,19 @@ export interface MemoryAutoKnowledgeOfferResult {
 export interface MemoryAutoKnowledgeProvider {
   search(
     query: string,
-    options: { limit: number },
+    options: { limit: number; scope?: KnowledgeSearchScope },
   ): Promise<MemoryAutoKnowledgeSearchResult> | MemoryAutoKnowledgeSearchResult
   resolve(
     ref: { id: string; rel?: string } | string,
+    options?: { scope?: KnowledgeSearchScope },
   ): Promise<MemoryAutoKnowledgeResolution> | MemoryAutoKnowledgeResolution
   offerCollection(
     input: MemoryAutoKnowledgeOfferInput,
   ): Promise<MemoryAutoKnowledgeOfferResult> | MemoryAutoKnowledgeOfferResult
 }
+
+/** Knowledge search scope attached to automatic recall (same shape as the knowledge bridge scope). */
+export type MemoryAutoKnowledgeScope = KnowledgeSearchScope
 
 export type MemoryAutoKnowledgeSource =
   | MemoryAutoKnowledgeProvider

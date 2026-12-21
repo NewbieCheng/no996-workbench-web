@@ -5,6 +5,7 @@
 
 export const SIDEBAR_LAYOUT_VERSION = 1
 export const SIDEBAR_LAYOUT_STORAGE_KEY = 'no996.l4.sidebar.layout.v1'
+export const SEEN_EXTENSIONS_STORAGE_KEY = 'no996.l4.sidebar.seenExtensions.v1'
 
 export type SidebarBucketId = 'core' | 'content' | 'audio-video' | 'extensions'
 
@@ -19,7 +20,7 @@ export const SIDEBAR_BUCKETS: readonly SidebarBucketDef[] = [
   { id: 'core', label: '核心入口', collapsible: false, defaultCollapsed: false },
   { id: 'content', label: '内容创作', collapsible: true, defaultCollapsed: false },
   { id: 'audio-video', label: '音视频', collapsible: true, defaultCollapsed: true },
-  { id: 'extensions', label: '插件拓展', collapsible: true, defaultCollapsed: true },
+  { id: 'extensions', label: '插件拓展', collapsible: true, defaultCollapsed: false },
 ]
 
 export interface SidebarPanelEntry {
@@ -74,6 +75,11 @@ const DEFAULT_AV_RANK = new Map<string, number>([
   ['数字人', 320],
 ])
 
+export function isDynamicExtensionPanel(entry: SidebarPanelEntry): boolean {
+  if (entry.id === 'plugins' || entry.label === '插件' || entry.label === '采集与素材') return false
+  return defaultBucketForEntry(entry).bucket === 'extensions'
+}
+
 export function defaultBucketForEntry(entry: SidebarPanelEntry): { bucket: SidebarBucketId; rank: number } {
   const coreRank = DEFAULT_CORE_RANK.get(entry.label)
   if (coreRank !== undefined) return { bucket: 'core', rank: coreRank }
@@ -81,6 +87,8 @@ export function defaultBucketForEntry(entry: SidebarPanelEntry): { bucket: Sideb
   if (contentRank !== undefined) return { bucket: 'content', rank: contentRank }
   const avRank = DEFAULT_AV_RANK.get(entry.label)
   if (avRank !== undefined) return { bucket: 'audio-video', rank: avRank }
+  if (entry.label === '采集与素材') return { bucket: 'extensions', rank: 510 }
+  if (entry.id === 'plugins' || entry.label === '插件') return { bucket: 'extensions', rank: 520 }
   return { bucket: 'extensions', rank: 400 + entry.order }
 }
 
@@ -93,7 +101,7 @@ export function createEmptyLayout(): SidebarLayoutState {
       'audio-video': [],
       extensions: [],
     },
-    collapsedBuckets: ['audio-video', 'extensions'],
+    collapsedBuckets: ['audio-video'],
     customized: false,
   }
 }
@@ -225,7 +233,7 @@ export function parseSidebarLayout(raw: unknown): SidebarLayoutState | null {
   const validIds = new Set<string>(SIDEBAR_BUCKETS.map((b) => b.id))
   const collapsedBuckets = Array.isArray(record.collapsedBuckets)
     ? record.collapsedBuckets.filter((id): id is SidebarBucketId => typeof id === 'string' && validIds.has(id))
-    : ['audio-video', 'extensions']
+    : ['audio-video']
   return {
     version: SIDEBAR_LAYOUT_VERSION,
     bucketItems,
@@ -253,4 +261,33 @@ export function writeSidebarLayout(state: SidebarLayoutState): void {
   } catch {
     // Ignore storage write errors.
   }
+}
+
+export function readSeenExtensionIds(): string[] {
+  try {
+    if (typeof localStorage === 'undefined') return []
+    const raw = localStorage.getItem(SEEN_EXTENSIONS_STORAGE_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+  } catch {
+    return []
+  }
+}
+
+export function writeSeenExtensionIds(ids: readonly string[]): void {
+  try {
+    if (typeof localStorage === 'undefined') return
+    localStorage.setItem(SEEN_EXTENSIONS_STORAGE_KEY, JSON.stringify([...new Set(ids)]))
+  } catch {
+    // Ignore storage write errors.
+  }
+}
+
+export function markExtensionSeen(currentIds: readonly string[], id: string): string[] {
+  if (!id || currentIds.includes(id)) return [...currentIds]
+  const next = [...currentIds, id]
+  writeSeenExtensionIds(next)
+  return next
 }

@@ -1,13 +1,6 @@
-/**
- * 爆款标题 · 主分支视觉复原（第一阶段，仅本地草稿）。
- *
- * 复刻 main 分支的「一句式填空 + 平台药丸 + 强度滑杆 + 折叠素材区 +
- * 指标条 + 接力过程列 + 进化图/候选列表页签」结构，但本阶段不接模型、
- * 后台任务或旧接口：不会生成候选、分数、指标或历史；只有用户手写的
- * 本地标题草稿。需要真实生成时，通过 `handoffDraft` 把草稿带入官方
- * AI 对话；宿主未提供交接能力时，主按钮保持禁用并显示「待接入 AI 对话」。
- */
+import { studioBinding, submitStudioAction } from '../studio-action.ts'
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -33,7 +26,6 @@ import {
 import restoredCss from './shared/restored.css'
 import titlesCss from './titles.css'
 import {
-  RESTORED_SHARED_NOTE,
   RestoredBody,
   RestoredHeader,
   RestoredRoot,
@@ -45,7 +37,14 @@ import {
   useRestoredStyle,
 } from './shared/restored.tsx'
 import { getStudioMethodConfig } from '../presets.ts'
-import type { StudioContext, StudioPageProps, StudioReference } from '../types.ts'
+import {
+  StudioHistoryView,
+  StudioViewCompactSelect,
+  StudioViewSwitch,
+  useStudioHistory,
+  type StudioHistoryEntry,
+} from './shared/history.tsx'
+import type { StudioContext, StudioExecutionInput, StudioPageProps, StudioReference } from '../types.ts'
 
 const PLATFORMS = ['小红书', '抖音', '公众号', 'B站'] as const
 type TitlePlatform = (typeof PLATFORMS)[number]
@@ -145,6 +144,21 @@ const TONE_STOPS = { min: 0, max: 100, step: 5 } as const
 interface ManualTitleItem {
   readonly id: string
   readonly text: string
+  readonly origin?: 'manual' | 'ai'
+}
+
+interface TitlesDraft {
+  readonly audience: string
+  readonly topic: string
+  readonly platform: TitlePlatform
+  readonly toneIntensity: number
+  readonly supplement: string
+  readonly productRefId: string
+  readonly personaRefId: string
+  readonly goal: string
+  readonly count: string
+  readonly items: readonly ManualTitleItem[]
+  readonly selectedId: string | null
 }
 
 function toneLabelOf(value: number): string {
@@ -161,6 +175,39 @@ function resolvePlatform(raw: string | undefined): TitlePlatform {
 function validRefId(refs: readonly StudioReference[] | undefined, candidate: string | undefined): string {
   if (!candidate || !Array.isArray(refs)) return ''
   return refs.some((ref) => ref.id === candidate) ? candidate : ''
+}
+
+function normalizeTitlesDraft(raw: unknown, maxLen: number): TitlesDraft {
+  const value = raw && typeof raw === 'object' ? raw as Partial<TitlesDraft> : {}
+  const rawItems = Array.isArray(value.items) ? value.items : []
+  const seen = new Set<string>()
+  const items: ManualTitleItem[] = []
+  for (const item of rawItems.slice(0, 100)) {
+    if (!item || typeof item !== 'object') continue
+    const record = item as { id?: unknown; text?: unknown; origin?: unknown }
+    const text = typeof record.text === 'string' ? record.text.trim().slice(0, maxLen) : ''
+    const id = typeof record.id === 'string' && record.id.trim() ? record.id.trim().slice(0, 160) : ''
+    if (!text || !id || seen.has(id)) continue
+    seen.add(id)
+    items.push({ id, text, origin: record.origin === 'ai' ? 'ai' : 'manual' })
+  }
+  const rawTone = Number(value.toneIntensity)
+  const selected = typeof value.selectedId === 'string' && items.some((item) => item.id === value.selectedId)
+    ? value.selectedId
+    : null
+  return {
+    audience: typeof value.audience === 'string' ? value.audience.slice(0, 200) : '',
+    topic: typeof value.topic === 'string' ? value.topic.slice(0, 500) : '',
+    platform: resolvePlatform(typeof value.platform === 'string' ? value.platform : undefined),
+    toneIntensity: Number.isFinite(rawTone) ? Math.max(0, Math.min(100, rawTone)) : 50,
+    supplement: typeof value.supplement === 'string' ? value.supplement.slice(0, 2000) : '',
+    productRefId: typeof value.productRefId === 'string' ? value.productRefId.slice(0, 160) : '',
+    personaRefId: typeof value.personaRefId === 'string' ? value.personaRefId.slice(0, 160) : '',
+    goal: typeof value.goal === 'string' ? value.goal.slice(0, 80) : 'general',
+    count: typeof value.count === 'string' && ['3', '5', '8'].includes(value.count) ? value.count : '5',
+    items,
+    selectedId: selected,
+  }
 }
 
 function scopeKeyOf(context: StudioContext | undefined): string {
@@ -252,10 +299,21 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [zoomed, setZoomed] = useState(false)
   const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
+  const history = useStudioHistory<TitlesDraft>(context, 'titles')
+  const [runState, setRunState] = useState<'idle' | 'running' | 'pending' | 'error' | 'done'>('idle')
+  const [runMessage, setRunMessage] = useState('')
+  const [composing, setComposing] = useState(false)
 
   const itemSeq = useRef(0)
   const tabRefs = useRef<Record<'list' | 'chart', HTMLButtonElement | null>>({ list: null, chart: null })
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  const hydratedRef = useRef(false)
+  const lastSavedJsonRef = useRef('')
+  const historyRef = useRef(history)
+  const savePendingRef = useRef(false)
+  const queuedSnapshotRef = useRef<{ json: string; data: TitlesDraft } | null>(null)
+  historyRef.current = history
 
   useEffect(() => {
     return () => {
@@ -347,6 +405,310 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
     topic,
   ])
 
+  const snapshot = useMemo<TitlesDraft>(() => ({
+    audience, topic, platform, toneIntensity, supplement,
+    productRefId, personaRefId, goal, count, items, selectedId,
+  }), [audience, topic, platform, toneIntensity, supplement, productRefId, personaRefId, goal, count, items, selectedId])
+  const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot])
+  const latestSnapshot = useRef(snapshotJson)
+  latestSnapshot.current = snapshotJson
+  const initialSnapshotJsonRef = useRef(snapshotJson)
+
+  const applyDraft = useCallback((raw: unknown): TitlesDraft => {
+    const next = normalizeTitlesDraft(raw, method.itemMaxLength)
+    setAudience(next.audience)
+    setTopic(next.topic)
+    setPlatform(next.platform)
+    setToneIntensity(next.toneIntensity)
+    setSupplement(next.supplement)
+    setProductRefId(validRefId(products, next.productRefId))
+    setPersonaRefId(validRefId(personas, next.personaRefId))
+    setGoal(method.goals.some((option) => option.value === next.goal) ? next.goal : method.defaultGoal)
+    setCount(countOptions.some((option) => option.value === next.count) ? next.count : (method.defaultParams.count ?? countOptions[0]?.value ?? '5'))
+    setItems(next.items.map((item) => ({ ...item })))
+    setSelectedId(next.selectedId)
+    lastSavedJsonRef.current = JSON.stringify(next)
+    return next
+  }, [countOptions, method, personas, products])
+
+  useEffect(() => {
+    if (hydratedRef.current || history.status !== 'ready') return
+    const remote = history.draft?.data
+    if (remote && snapshotJson === initialSnapshotJsonRef.current) {
+      applyDraft(remote)
+    } else if (remote) {
+      // The user typed before storage finished loading. Keep the local edit
+      // visible and let the conflict rules govern the next write.
+      lastSavedJsonRef.current = ''
+    } else {
+      // Empty server scope plus early local typing still needs the first
+      // autosave; the only known persisted baseline is the initial snapshot.
+      lastSavedJsonRef.current = snapshotJson === initialSnapshotJsonRef.current ? snapshotJson : ''
+    }
+    hydratedRef.current = true
+  }, [history.status, history.draft, snapshotJson, applyDraft])
+
+  const persistSnapshot = useCallback(async (
+    json: string,
+    data: TitlesDraft,
+    source?: StudioHistoryEntry<TitlesDraft>['source'],
+  ): Promise<boolean> => {
+    if (savePendingRef.current) {
+      queuedSnapshotRef.current = { json, data }
+      return false
+    }
+    savePendingRef.current = true
+    try {
+      let currentJson = json
+      let currentData = data
+      let allOk = true
+      for (;;) {
+        const controller = historyRef.current
+        if (controller.status !== 'ready' || controller.conflict) {
+          allOk = false
+          break
+        }
+        const ok = await controller.saveDraft(
+          'titles:current',
+          currentData.topic.trim() || currentData.audience.trim() || '爆款标题草稿',
+          currentData,
+          `${currentData.items.length} 条标题`,
+          source,
+        )
+        if (ok) lastSavedJsonRef.current = currentJson
+        else allOk = false
+        const queued = queuedSnapshotRef.current
+        queuedSnapshotRef.current = null
+        if (!ok || !queued || queued.json === lastSavedJsonRef.current) break
+        currentJson = queued.json
+        currentData = queued.data
+      }
+      return allOk
+    } finally {
+      savePendingRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!context?.studioStorage || history.status !== 'ready' || !hydratedRef.current) return undefined
+    if (history.conflict || composing || snapshotJson === lastSavedJsonRef.current) return undefined
+    const timer = setTimeout(() => {
+      void persistSnapshot(snapshotJson, snapshot, { kind: 'manual' })
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [snapshotJson, snapshot, history.status, history.conflict, composing, context?.studioStorage, persistSnapshot])
+
+  const historyTitle = (): string => topic.trim() || audience.trim() || '爆款标题草稿'
+
+  const saveCurrentVersion = useCallback(async (): Promise<void> => {
+    const saved = await historyRef.current.save(
+      historyTitle(),
+      snapshot,
+      `${items.length} 条标题 · ${platform}`,
+      { kind: 'manual' },
+    )
+    notify(actions, saved ? '已保存到当前空间的业务存储。' : '保存失败，当前内容仍保留，请稍后重试。', saved ? 'ok' : 'error')
+  }, [snapshot, items.length, platform, topic, audience, actions])
+
+  const restoreEntry = (entry: StudioHistoryEntry<TitlesDraft>): void => {
+    if (typeof window !== 'undefined' && snapshotJson !== lastSavedJsonRef.current
+      && !window.confirm('当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？')) {
+      return
+    }
+    applyDraft(entry.data)
+    setPageView('work')
+    notify(actions, '已恢复为当前页面副本；原历史版本保持不变。', 'info')
+  }
+
+  const adoptEntry = async (entry: StudioHistoryEntry<TitlesDraft>): Promise<void> => {
+    const adopted = normalizeTitlesDraft(entry.data, method.itemMaxLength)
+    applyDraft(adopted)
+    const ok = await historyRef.current.save(
+      adopted.topic || adopted.audience || '采用的标题版本',
+      adopted,
+      `${adopted.items.length} 条标题 · 采用历史版本为新版`,
+      { kind: 'restored', ...(entry.source?.sessionId ? { sessionId: entry.source.sessionId } : {}) },
+    )
+    setPageView('work')
+    notify(actions, ok ? '已采用为新的页面版本；旧版本仍保留。' : '采用版本保存失败，当前页面仍保留恢复内容。', ok ? 'ok' : 'error')
+  }
+
+  const handleContinue = (entry: StudioHistoryEntry<TitlesDraft>): void => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.openSession) {
+      notify(actions, '这条记录没有可打开的原会话；可恢复版本继续编辑。', 'warning')
+      return
+    }
+    const opened = actions.openSession(sessionId, '爆款标题 · 历史原会话')
+    notify(actions, opened ? '已打开该版本的原会话，未新增消息。' : '未能打开原会话，请确认它仍可用。', opened ? 'info' : 'error')
+  }
+
+  const handleReference = async (entry: StudioHistoryEntry<TitlesDraft>): Promise<void> => {
+    const sessionId = entry.source?.sessionId
+    if (!sessionId || !actions?.referenceResult) {
+      notify(actions, '这条记录没有可引用的原会话，无法自动引用。', 'warning')
+      return
+    }
+    const old = normalizeTitlesDraft(entry.data, method.itemMaxLength)
+    const selected = old.items.find((item) => item.id === old.selectedId) ?? old.items[0]
+    if (!selected) {
+      notify(actions, '这条历史记录没有可选中的标题。', 'warning')
+      return
+    }
+    const result = await actions.referenceResult(sessionId, selected.text)
+    notify(
+      actions,
+      result === 'referenced'
+        ? '已将所选标题放入原会话的官方输入框，尚未发送。'
+        : result === 'copied'
+          ? '已打开原会话并复制所选标题，请在官方输入框粘贴后由你发送。'
+          : '未能引用所选标题，可恢复版本后手动复制。',
+      result === 'failed' ? 'error' : 'info',
+    )
+  }
+
+  const handleDeleteEntry = async (id: string): Promise<void> => {
+    const ok = await historyRef.current.remove(id)
+    notify(actions, ok ? '已删除该历史记录；原会话和附件不受影响。' : '删除失败，原记录仍保留。', ok ? 'info' : 'error')
+  }
+
+  const handleClearHistory = async (): Promise<void> => {
+    if (typeof window !== 'undefined' && !window.confirm('清空本页的历史版本？当前草稿和原会话不会被删除。')) return
+    const ok = await historyRef.current.clear()
+    notify(actions, ok ? '已清空本页历史版本。' : '清空失败，原记录仍保留。', ok ? 'info' : 'error')
+  }
+
+  const handleGenerate = async (rewrite: boolean): Promise<void> => {
+    const adapter = context?.execution
+    if (!adapter) {
+      notify(actions, '当前宿主未提供 AI 执行入口，可先手写或仅带到对话。', 'warning')
+      return
+    }
+    if (runState === 'running') return
+    const target = rewrite ? items.find((item) => item.id === selectedId) ?? null : null
+    if (rewrite && !target) {
+      notify(actions, '请先选择一条要改写的标题。', 'warning')
+      return
+    }
+    if (!rewrite && (!audience.trim() || !topic.trim())) {
+      notify(actions, '请先填写受众与主题。', 'warning')
+      return
+    }
+    if (adapter.status().state !== 'ready') {
+      notify(actions, adapter.status().reason || '当前空间尚未配置可用模型。', 'warning')
+      return
+    }
+    const controller = new AbortController()
+    abortRef.current = controller
+    setRunState('running')
+    setRunMessage(rewrite ? '正在改写所选标题…' : '正在创建官方会话并生成标题…')
+    const form = {
+      topic: topic.trim() || audience.trim() || '爆款标题草稿',
+      productRefId: selectedProduct?.id ?? '',
+      productText: selectedProduct ? `${selectedProduct.label}${selectedProduct.version ? `（${selectedProduct.version}）` : ''}` : '',
+      personaRefId: selectedPersona?.id ?? '',
+      personaText: selectedPersona ? `${selectedPersona.label}${selectedPersona.version ? `（${selectedPersona.version}）` : ''}` : '',
+      goal: goalLabel,
+      platform,
+      params: {
+        count, tone: String(toneIntensity), audience: audience.trim(), constraints: supplement.trim(),
+      },
+    }
+    const input: StudioExecutionInput & {actionId:string} = {
+      pageId: 'titles', actionId: rewrite ? 'titles:rewrite' : 'titles:generate', methodId: 'titles',
+      mode: rewrite ? 'rewrite' : 'generate', form,
+      product: selectedProduct ?? null, persona: selectedPersona ?? null,
+      goal, goalLabel, platform, params: form.params,
+      projectId: context?.projectId ?? null, spaceId: context?.spaceId ?? null,
+      ...(target ? { targetItemId: target.id, targetText: target.text } : {}),
+    }
+    try {
+      const outcome = await submitStudioAction(adapter,input, {
+        signal: controller.signal,
+        timeoutMs: context?.executionTimeoutMs ?? 120_000,
+      })
+      if (controller.signal.aborted) {
+        setRunState('idle')
+        setRunMessage('已取消本次执行，输入与现有草稿保留。')
+        return
+      }
+      if (outcome.status !== 'completed') {
+        const failed = outcome.status === 'failed' || outcome.status === 'rejected'
+        const pending = outcome.status === 'accepted' || outcome.status === 'processing'
+        setRunState(failed ? 'error' : pending ? 'pending' : 'idle')
+        setRunMessage(outcome.message || outcome.error || '官方执行尚未完成回填，请查看右侧会话。')
+        notify(actions, outcome.message || outcome.error || '官方执行尚未完成回填。', failed ? 'error' : 'info')
+        return
+      }
+      if (latestSnapshot.current !== snapshotJson) {
+        setRunState('pending')
+        setRunMessage('执行期间草稿已改变，未覆盖编辑。请在原会话查看结果。')
+        return
+      }
+      const requestedCount = rewrite ? 1 : Number(count)
+      const generated: ManualTitleItem[] = (outcome.items ?? [])
+        .map((item, index) => ({
+          id: `ai-title-${Date.now()}-${index}`,
+          text: typeof item.text === 'string' ? item.text.trim().slice(0, method.itemMaxLength) : '',
+          origin: 'ai' as const,
+        }))
+        .filter((item) => item.text.length > 0)
+      if (generated.length !== requestedCount) {
+        setRunState('error')
+        setRunMessage('官方会话已完成，但没有可回填的有效标题；原稿未改变。')
+        notify(actions, '没有可回填的有效标题，原稿未改变。', 'error')
+        return
+      }
+      const editTarget = rewrite ? target : null
+      if (editTarget && !window.confirm(`采用改写并仅替换所选标题？\n\n原题：${editTarget.text}\n候选：${generated[0].text}`)) {
+        setRunState('done')
+        setRunMessage('未采用改写，原题已保留。可在原会话查看候选。')
+        return
+      }
+      const nextItems = editTarget
+        ? items.map((item) => item.id === editTarget.id ? { ...item, text: generated[0]!.text, origin: 'ai' as const } : item)
+        : [...items.filter((item) => item.origin !== 'ai'), ...generated]
+      const nextSelected = editTarget ? editTarget.id : generated[0]!.id
+      const nextData: TitlesDraft = { ...snapshot, items: nextItems, selectedId: nextSelected }
+      setItems(nextItems)
+      setSelectedId(nextSelected)
+      const source: StudioHistoryEntry<TitlesDraft>['source'] = {
+        kind: 'ai',
+        ...(outcome.receiptId ? { runId: outcome.receiptId } : {}),
+        ...(outcome.sessionId ? { sessionId: outcome.sessionId } : {}),
+        ...(outcome.turn !== undefined ? { turn: outcome.turn } : {}),
+        ...(outcome.seq !== undefined ? { seq: outcome.seq } : {}),
+      }
+      const draftOk = await historyRef.current.saveDraft(
+        'titles:current', historyTitle(), nextData,
+        `${nextItems.length} 条标题 · ${editTarget ? '局部改写' : '生成结果'}`, source,
+      )
+      if (draftOk) lastSavedJsonRef.current = JSON.stringify(nextData)
+      const saved = await historyRef.current.save(
+        historyTitle(), nextData,
+        `${nextItems.length} 条标题 · ${editTarget ? '局部改写' : '官方 AI 生成'}`,
+        source,
+      )
+      const countNote = editTarget ? '已改写所选标题，其余标题保持原样。' : `已回填 ${generated.length} 条标题。`
+      const savedNote = (saved ? '结果已保存到业务历史。' : '历史保存失败，请勿刷新并重试保存。') + (draftOk ? '' : '草稿未保存，请先核对最新版本。')
+      setRunState(saved && draftOk ? 'done' : 'error')
+      setRunMessage(`${countNote}${savedNote}`)
+      notify(actions, `${countNote}${savedNote}`, saved && draftOk ? 'ok' : 'error')
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setRunState('idle')
+        setRunMessage('已取消本次执行，输入与现有草稿保留。')
+      } else {
+        const message = error instanceof Error ? error.message : '执行失败'
+        setRunState('error')
+        setRunMessage(`执行失败：${message}。现有草稿未改变。`)
+        notify(actions, `执行失败：${message}`, 'error')
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null
+    }
+  }
+
   const canHandoff = Boolean(actions?.bringToConversation) && Boolean(draftText.trim())
   const handoffAvailable = Boolean(actions?.bringToConversation)
 
@@ -413,7 +775,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
       notify(actions, '标题内容不能为空。', 'warning')
       return
     }
-    setItems((previous) => previous.map((item) => (item.id === id ? { ...item, text } : item)))
+    setItems((previous) => previous.map((item) => (item.id === id ? { id, text } : item)))
     setEditingId(null)
     setEditingText('')
     setHandoffState('idle')
@@ -500,12 +862,13 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
     setPageView(next)
   }
 
-  const primaryLabel = !handoffAvailable
-    ? '待接入 AI 对话'
-    : handoffState === 'sending'
-      ? '正在带入 AI 对话…'
+  const studioReady = context?.execution?.status().state === 'ready'
+  const primaryLabel = runState === 'running'
+    ? '正在生成标题…'
+    : !studioReady
+      ? 'AI 执行未就绪'
       : '生成爆款标题'
-  const primaryDisabled = !handoffAvailable || !canHandoff || handoffState === 'sending'
+  const primaryDisabled = !studioReady || runState === 'running' || !audience.trim() || !topic.trim()
 
   const detailsId = `${uid}-details`
   const listPanelId = `${uid}-panel-list`
@@ -590,9 +953,11 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
         active={Boolean(selectedPersona)}
         title={selectedPersona?.hint ?? undefined}
       >
-        {selectedPersona ? `已注入人设：${selectedPersona.label}` : '不注入人设'}
+        {selectedPersona ? `已选用人设：${selectedPersona.label}` : '未选用人设'}
       </RestoredTopbarBind>
-      <RestoredTopbarStatus className="tl-headPill tl-headPill--draft">本地草稿</RestoredTopbarStatus>
+      <RestoredTopbarStatus className="tl-headPill tl-headPill--draft">
+        {history.status === 'ready' ? '草稿自动保存' : history.status === 'error' ? '草稿存储异常' : '本地草稿'}
+      </RestoredTopbarStatus>
     </>
   )
 
@@ -659,11 +1024,18 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
         <form
           className="tl-form"
           aria-label="爆款标题创作表单"
+          onCompositionStart={() => setComposing(true)}
+          onCompositionEnd={() => setComposing(false)}
           onSubmit={(event) => {
             event.preventDefault()
-            if (canHandoff) void handleHandoff()
+            if (!primaryDisabled) void handleGenerate(false)
           }}
         >
+          {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
+            <p role="alert" className="tl-fieldHint" data-titles-persist-error="">
+              草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
+            </p>
+          ) : null}
           <p className="tl-sentence" role="group" aria-label="标题创作意图">
             <span className="tl-sentence__word">我想给</span>
             <span className="tl-inlineWrap">
@@ -864,6 +1236,10 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
           </div>
 
           <div className="tl-submitSection">
+            <div className="tl-submitNote" data-studio-skill="titles">
+              生成：{studioBinding('titles:generate')}
+              {selectedId && <div>改写：{studioBinding('titles:rewrite')}</div>}
+            </div>
             <div className="tl-submitBar">
               <button
                 type="submit"
@@ -871,39 +1247,69 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
                 data-titles-primary=""
                 data-handoff-state={handoffAvailable ? handoffState : 'unavailable'}
                 disabled={primaryDisabled}
-                aria-busy={handoffState === 'sending' || undefined}
+                aria-busy={runState === 'running' || undefined}
                 title={
-                  !handoffAvailable
-                    ? '宿主未提供 AI 对话交接能力'
-                    : !canHandoff
-                      ? '请先填写受众与主题，或添加一条标题草稿'
+                  !studioReady
+                    ? (context?.execution?.status().reason || '当前宿主未提供 AI 执行入口')
+                    : !audience.trim() || !topic.trim()
+                      ? '请先填写受众与主题'
                       : undefined
                 }
               >
                 <Sparkles size={17} aria-hidden="true" />
                 <span>{primaryLabel}</span>
               </button>
-              <p className="tl-submitNote">
-                {!handoffAvailable
-                  ? 'AI 对话交接尚未接入：本页只保留本地输入与手写标题草稿，不会调用模型或伪造生成结果。'
-                  : canHandoff
-                    ? '本页不调用模型；点击后把受众、主题、平台与引用草稿带入官方 AI 对话，由对话确认后再生成。'
-                    : '填写受众与主题（或手写一条标题草稿）后，可把草稿带入官方 AI 对话生成。'}
-              </p>
+              {selectedId && studioReady ? (
+                <button
+                  type="button"
+                  className="tl-btn"
+                  disabled={runState === 'running'}
+                  onClick={() => void handleGenerate(true)}
+                >
+                  改写所选标题
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="tl-btn tl-btn--ghost"
+                disabled={!handoffAvailable || !canHandoff || handoffState === 'sending' || runState === 'running'}
+                onClick={() => void handleHandoff()}
+              >
+                {handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
+              </button>
+              {runState === 'running' ? (
+                <button type="button" className="tl-btn tl-btn--ghost" onClick={() => abortRef.current?.abort()}>
+                  取消执行
+                </button>
+              ) : null}
+              {(!handoffAvailable || !canHandoff) && (
+                <p className="tl-submitNote">
+                  {!handoffAvailable ? 'AI 对话暂不可用。' : '请填写受众与主题后生成；也可仅把现有草稿带到 AI 对话。'}
+                </p>
+              )}
             </div>
-            <p
-              className={`tl-handoffMsg${handoffState === 'error' ? ' is-error' : handoffState === 'done' ? ' is-ok' : ''}`}
-              role="status"
-              aria-live="polite"
-            >
-              {handoffState === 'sending'
-                ? '正在打开官方 AI 对话并带入草稿…'
-                : handoffState === 'done'
-                  ? '已带入 AI 对话；请在官方对话中确认发送。'
-                  : handoffState === 'error'
-                    ? '未能带入 AI 对话，本地草稿已保留，可稍后重试。'
-                    : RESTORED_SHARED_NOTE}
-            </p>
+            {runState !== 'idle' && (
+              <p
+                className={`tl-handoffMsg${runState === 'error' ? ' is-error' : runState === 'done' ? ' is-ok' : ''}`}
+                role={runState === 'error' ? 'alert' : 'status'}
+                aria-live="polite"
+              >
+                {runMessage}
+              </p>
+            )}
+            {handoffState !== 'idle' && (
+              <p
+                className={`tl-handoffMsg${handoffState === 'error' ? ' is-error' : handoffState === 'done' ? ' is-ok' : ''}`}
+                role="status"
+                aria-live="polite"
+              >
+                {handoffState === 'sending'
+                  ? '正在打开官方 AI 对话并带入草稿…'
+                  : handoffState === 'done'
+                    ? '已把草稿带到官方 AI 对话；是否发送由你在官方输入框中确认。'
+                    : '未能带入 AI 对话，本地草稿已保留，可稍后重试。'}
+              </p>
+            )}
           </div>
         </form>
 
@@ -1017,7 +1423,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
                 className="tl-panel"
               >
                 <p className="tl-hint">
-                  本页不调用模型，不会生成候选、评分或进化历史。下面是你在本地手写的标题草稿，可编辑、复制或随草稿带入 AI 对话。
+                  可直接生成并回填标题，也可编辑、复制，或选中一条改写后继续对话。
                 </p>
 
                 {items.length === 0 ? (
@@ -1025,9 +1431,9 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
                     <span className="tl-empty__icon" aria-hidden="true">
                       <TrendingUp size={20} />
                     </span>
-                    <strong className="tl-empty__title">还没有本地标题草稿</strong>
+                    <strong className="tl-empty__title">还没有标题草稿</strong>
                     <p className="tl-empty__text">
-                      在上方填写受众与主题后带到 AI 对话，或在下方手写一条候选标题。手写内容仅保存在本页内存。
+                      在上方填写受众与主题后点击「生成爆款标题」，或在下方手写一条候选标题。
                     </p>
                   </div>
                 ) : (
@@ -1078,7 +1484,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
                                   <>
                                     <h3 className="tl-card__title">{item.text}</h3>
                                     <div className="tl-card__meta">
-                                      <span className="tl-tag tl-tag--local">本地手写</span>
+                                      <span className="tl-tag tl-tag--local">{item.origin === 'ai' ? 'AI 回填' : '手动草稿'}</span>
                                       <span className="tl-tag">发在{platform}</span>
                                       <span className="tl-card__count">{item.text.length} 字</span>
                                       <button
@@ -1087,7 +1493,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
                                         aria-pressed={isSelected}
                                         onClick={() => setSelectedId(isSelected ? null : item.id)}
                                       >
-                                        {isSelected ? '已选为带入目标' : '设为带入目标'}
+                                        {isSelected ? '已选为改写目标' : '设为改写目标'}
                                       </button>
                                     </div>
                                   </>
@@ -1144,7 +1550,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
                       {method.addLabel}
                     </button>
                   </div>
-                  <p className="tl-fieldHint">手写内容仅保存在本页内存，刷新或切换项目后不保留；不会写入浏览器存储。</p>
+                  {items.length > 0 && <p className="tl-fieldHint">手写标题未保存，刷新或切换项目前请先复制。</p>}
                 </form>
               </div>
             ) : (
@@ -1195,7 +1601,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
                         <Sparkles size={13} aria-hidden="true" />
                         尚无生成结果
                       </span>
-                      <span>本页不调用模型，不会绘制虚假的候选点或评分；接入 AI 对话并返回真实结果后，进化图会显示在这里。</span>
+                      <span>暂无可展示的标题评分。</span>
                     </div>
                   </div>
                 </section>
@@ -1205,25 +1611,28 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
         </div>
           </div>
         ) : (
-          <section
+          <div
             id={pageHistoryPanelId}
             role="tabpanel"
             aria-labelledby={pageHistoryTabId}
-            className="tl-history"
           >
-            <span className="tl-empty__icon" aria-hidden="true">
-              <TrendingUp size={20} />
-            </span>
-            <h2 className="tl-history__title" id={`${uid}-history-title`}>
-              历史记录
-            </h2>
-            <p className="tl-history__text">
-              当前为第一阶段本地草稿预览：本页不会读取、不会伪造历史记录，也不会从模型结果或浏览器存储中恢复历史标题。需要真实生成时，请返回创作并带入官方 AI 对话。
-            </p>
-            <button type="button" className="tl-history__back" onClick={() => setPageView('work')}>
-              返回创作
-            </button>
-          </section>
+            <StudioHistoryView
+              pageLabel="爆款标题"
+              entries={history.entries}
+              status={history.status}
+              error={history.error}
+              saving={history.saving}
+              conflict={history.conflict}
+              onSaveCurrent={() => void saveCurrentVersion()}
+              onRetry={() => void history.reload()}
+              onRestore={restoreEntry}
+              onAdopt={(entry) => void adoptEntry(entry)}
+              onContinue={handleContinue}
+              onReference={(entry) => void handleReference(entry)}
+              onDelete={(id) => void handleDeleteEntry(id)}
+              onClear={() => void handleClearHistory()}
+            />
+          </div>
         )}
 
         {zoomed && pageView === 'work' ? (
@@ -1258,7 +1667,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
                   <Sparkles size={13} aria-hidden="true" />
                   尚无生成结果
                 </span>
-                <span>本页不调用模型，接入 AI 对话并返回真实候选后才会出现进化轨迹。</span>
+                <span>暂无可展示的标题变化。</span>
               </div>
             </div>
           </div>

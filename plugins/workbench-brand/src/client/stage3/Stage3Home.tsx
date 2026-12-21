@@ -1,19 +1,41 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
-import { Boxes, Check, ChevronDown, Layers, Maximize2, MessagesSquare, MoreHorizontal, Network, PanelRight, ShieldCheck, Star, Users, X, Zap } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react'
+import { Boxes, Check, ChevronDown, Code2, Film, Layers, Maximize2, MessagesSquare, MoreHorizontal, Network, PanelRight, Pause, Play, RotateCcw, Send, ShieldCheck, SkipBack, SkipForward, Sparkles, Star, Users, X, Zap } from 'lucide-react'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { NativeChatDockHandle } from '../chat/controller.ts'
 import type { ChatDockPresentation } from '../chat/state.ts'
-import { getTeamProjection, initializeTeam, nativeRpc, readRootSessions, startTeamRoot, teamRootKey, type NativeMember, type SessionSummaryLite } from './api.ts'
+import { getTeamProjection, initializeTeam, readRootSessions, startTeamRoot, teamRootKey, type NativeMember, type SessionSummaryLite } from './api.ts'
 import { buildNativeTeam, previewTeam } from './nativeTeam.ts'
 import { TEAM_ARCHITECTURES, type TeamArchitecture } from '../../../../../shared/team-architectures.ts'
 import { TEAM_LEAD_PRESET } from '../../../../../shared/team-presets.ts'
 import { Stage3Island } from './Stage3Island.tsx'
 import { BoardCanvas } from './boardCanvas.tsx'
+import { PanoramaCanvas } from './PanoramaCanvas.tsx'
 import { RoleDetail } from './boardDetail.tsx'
 import { GroupWork, TeamWork } from './groupWork.tsx'
-import { PAGE_TABS, openBusinessPage } from './boardEntries.ts'
-import { focusOfficialComposer, insertMentionIntoComposer, resolveAgentEntry } from './agentRouting.ts'
+import { buildLiveOrchestrationSnapshot } from './orchestration/liveAdapter.ts'
+import { BUILTIN_DEMO_SCENARIOS } from './orchestration/demoScenarios.ts'
+import {
+  createDemoState,
+  decideDemoReview,
+  projectDemoSnapshot,
+  stepDemoBackward,
+  stepDemoForward,
+  validateScenarioJson,
+  type DemoEngineState,
+} from './orchestration/demoEngine.ts'
+import type { OrchestrationScenario } from './orchestration/types.ts'
+import { PAGE_TABS, normalizeBusinessPageId, openBusinessPage } from './boardEntries.ts'
+import { focusOfficialComposer, resolveAgentEntry } from './agentRouting.ts'
+import {
+  DISPATCH_LIMITS,
+  compileTeamDispatchInstruction,
+  previewTeamDispatch,
+  validateTeamDispatchInput,
+  type TeamDispatchContext,
+  type TeamDispatchInput,
+} from './dispatchInstruction.ts'
 import { publishStage3Team } from './teamBridge.ts'
+import { StudioBatchPanel } from './studioBatchPanel.tsx'
 import type { Stage3RunState } from './Stage3ComposerHost.tsx'
 import boardCss from './board.css'
 import groupCss from './group.css'
@@ -46,16 +68,25 @@ const ARCH_ICONS = {
   quick: Zap,
   parallel: Layers,
   delivery: ShieldCheck,
+  multimedia: Film,
 } as const
 
 export interface Stage3HomeProps {
   openConversation: () => void
   openPlugins: () => void
+  openPanel?: (panelId: string) => void
   sessions?: any
   sessionStatus?: { getSnapshot(): ReadonlyMap<string, {running?: boolean}>; subscribe(listener: () => void): () => void }
   uiWorkspace?: { openSession?: (target: string | { parentSessionId: string; childSessionId: string; mode: 'continuable' }) => void } | null
   chatDock?: NativeChatDockLike | null
   spaceId?: string | null
+  /**
+   * Optional verified business context for the explicit architecture dispatch.
+   * It is compiled into the plain-text instruction only: project/page/action
+   * background, authorized references, and role/template source info. It never
+   * changes the recipient (always the current team lead) and never sends by itself.
+   */
+  dispatchContext?: TeamDispatchContext | null
   SessionProvider?: ComponentType<{ readonly session?: SessionReference; readonly children?: ReactNode }>
   renderSlot?: (key: 'no996.stage3.composer', owner: {
     readonly showTranscript?: boolean
@@ -66,18 +97,50 @@ export interface Stage3HomeProps {
 
 type Projection = Awaited<ReturnType<typeof getTeamProjection>>
 type Transfer = { from: string; to: string; seq: number; taskId: string; label: string }
+type DispatchReceipt = { sessionId: string; taskIds: string[]; architecture: TeamArchitecture; architectureName: string }
+type StartOutcome = { ok: true; rootId: string; startedTeam: boolean; receipt?: DispatchReceipt; refreshError?: string; notice?: string; projection?: Projection }
+  | { ok: false; error: string }
+type DispatchBackground = { project: string; page: string; action: string }
+
+const DISPATCH_OVERLAY_STYLE: CSSProperties = {
+  position: 'absolute', inset: 0, zIndex: 80, display: 'flex', alignItems: 'center', justifyContent: 'center',
+  padding: '24px 16px', background: 'rgba(9, 9, 11, 0.42)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)',
+}
+const DISPATCH_CARD_STYLE: CSSProperties = {
+  width: 'min(720px, 100%)', maxHeight: 'min(88vh, 100%)', overflow: 'auto', boxSizing: 'border-box',
+  background: 'var(--s3-surface)', color: 'var(--s3-ink)', border: '1px solid var(--s3-border)', borderRadius: 18,
+  boxShadow: '0 24px 64px rgba(9, 9, 11, 0.24)', padding: 18, display: 'flex', flexDirection: 'column', gap: 12,
+}
+const DISPATCH_PILL_PRIMARY: CSSProperties = {
+  display: 'inline-flex', alignItems: 'center', padding: '3px 9px', borderRadius: 999, fontSize: 12, fontWeight: 700,
+  background: 'var(--s3-accent)', color: 'var(--s3-on-accent)', lineHeight: 1.5,
+}
+const DISPATCH_PILL: CSSProperties = {
+  display: 'inline-flex', alignItems: 'center', padding: '3px 9px', borderRadius: 999, fontSize: 12, fontWeight: 600,
+  background: 'var(--s3-surface)', color: 'var(--s3-ink-2)', border: '1px solid var(--s3-border)', lineHeight: 1.5,
+}
+const DISPATCH_FIELD_STYLE: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }
+const DISPATCH_LABEL_STYLE: CSSProperties = { fontSize: 12.5, fontWeight: 600, color: 'var(--s3-ink)' }
+const DISPATCH_INPUT_STYLE: CSSProperties = {
+  width: '100%', boxSizing: 'border-box', border: '1px solid var(--s3-border)', borderRadius: 10,
+  background: 'var(--s3-surface)', color: 'var(--s3-ink)', padding: '8px 10px', fontSize: 12.5, lineHeight: 1.55,
+}
+
+function splitDispatchLines(value: string): string[] {
+  return value.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+}
 const describe = (e: unknown) => e instanceof TypeError && /fetch|network/i.test(e.message)
   ? '工作台连接中断，请在恢复后核对任务。' : e instanceof Error ? e.message : String(e)
 
 function readPlan(key: string): TeamArchitecture | undefined {
   try {
     const id = localStorage.getItem(key)
-    if (id === 'quick' || id === 'parallel' || id === 'delivery') return id
+    if (id === 'quick' || id === 'parallel' || id === 'delivery' || id === 'multimedia') return id
   } catch { /* Storage is optional for previews. */ }
 }
 
 /** One exact native root per selection. Keep only the pointer, never a second task board. */
-export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, openPlugins, SessionProvider, renderSlot }: Stage3HomeProps) {
+export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, dispatchContext, openPlugins, openPanel, SessionProvider, renderSlot }: Stage3HomeProps) {
   const pin = teamRootKey(spaceId)
   const [root, setRoot] = useState(() => {
     try { return localStorage.getItem(pin) || '' } catch { return '' }
@@ -87,7 +150,44 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
   const [mode, setMode] = useState<Stage3Mode>(() => readDefaultMode(`${pin}:defaultMode`))
   const [defaultPlan, setDefaultPlan] = useState<TeamArchitecture>(() => readPlan(`${pin}:default`) ?? 'parallel')
   const [plan, setPlan] = useState<TeamArchitecture>(() => readPlan(`${pin}:plan:${root}`) ?? defaultPlan)
-  const [quickKind, setQuickKind] = useState<'text' | 'image'>('text')
+  const [quickKind, setQuickKind] = useState<'text' | 'image' | 'video'>('text')
+  const [planeSubView, setPlaneSubView] = useState<'panorama' | 'canvas'>('panorama')
+  const [demoEnabled, setDemoEnabled] = useState(false)
+  const [demoPlaying, setDemoPlaying] = useState(true)
+  const [demoLoop, setDemoLoop] = useState(true)
+  const [customScenario, setCustomScenario] = useState<OrchestrationScenario | null>(() => {
+    try {
+      const saved = localStorage.getItem(`${pin}:demoScenario`)
+      if (!saved) return null
+      const parsed = validateScenarioJson(saved)
+      return parsed.ok ? parsed.scenario : null
+    } catch {
+      return null
+    }
+  })
+  const [demoScenarioId, setDemoScenarioId] = useState<string>(() => BUILTIN_DEMO_SCENARIOS[0].id)
+  const activeScenario = useMemo<OrchestrationScenario>(() => {
+    if (customScenario && demoScenarioId === 'custom') return customScenario
+    return BUILTIN_DEMO_SCENARIOS.find((s) => s.id === demoScenarioId) ?? BUILTIN_DEMO_SCENARIOS[0]
+  }, [customScenario, demoScenarioId])
+  const [demoState, setDemoState] = useState<DemoEngineState>(() => createDemoState(BUILTIN_DEMO_SCENARIOS[0]))
+  const [scenarioEditorOpen, setScenarioEditorOpen] = useState(false)
+  const [scenarioDraft, setScenarioDraft] = useState('')
+  const [scenarioDraftError, setScenarioDraftError] = useState('')
+
+  useEffect(() => {
+    setDemoState(createDemoState(activeScenario))
+  }, [activeScenario])
+
+  useEffect(() => {
+    if (!demoEnabled || !demoPlaying) return undefined
+    const stage = demoState.scenario.stages[demoState.stageIndex]
+    const delay = stage?.durationMs ?? 3600
+    const timer = window.setTimeout(() => {
+      setDemoState((prev) => stepDemoForward(prev, demoLoop))
+    }, delay)
+    return () => window.clearTimeout(timer)
+  }, [demoEnabled, demoPlaying, demoLoop, demoState.stageIndex, demoState.scenario])
   const [targetId, setTargetId] = useState('')
   const [running, setRunning] = useState<string[]>([])
   const [dispatchError, setDispatchError] = useState('')
@@ -117,12 +217,24 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
   const [openStyle] = useState<'float' | 'dock'>('float')
   const [chatDockOpen, setChatDockOpen] = useState(() => (chatDock?.getSnapshot().mode ?? 'closed') !== 'closed')
   const [retainedComposer, setRetainedComposer] = useState<SessionReference | null>(null)
-  const autoEnsuredRootRef = useRef(false)
   const surfaceRef = useRef<HTMLDivElement>(null)
   const [runState, setRunState] = useState<Stage3RunState>({ phase: 'idle', sessionId: '' })
   const [elapsedSec, setElapsedSec] = useState(0)
   const [groupRoleId, setGroupRoleId] = useState<string>('')
   const [activeComposerRoleId, setActiveComposerRoleId] = useState<string>('')
+  const [dispatchOpen, setDispatchOpen] = useState(false)
+  const [batchOpen, setBatchOpen] = useState(false)
+  const [dispatchInstruction, setDispatchInstruction] = useState('')
+  const [dispatchDeliverables, setDispatchDeliverables] = useState('')
+  const [dispatchAcceptance, setDispatchAcceptance] = useState('')
+  const [dispatchBackground, setDispatchBackground] = useState<DispatchBackground>({ project: '', page: '', action: '' })
+  const [dispatchRefKeys, setDispatchRefKeys] = useState<string[]>([])
+  const [dispatchReceipt, setDispatchReceipt] = useState<DispatchReceipt | null>(null)
+  const [dispatchAttempted, setDispatchAttempted] = useState(false)
+  const dispatchDialogRef = useRef<HTMLDivElement>(null)
+  const dispatchTextareaRef = useRef<HTMLTextAreaElement>(null)
+  const dispatchReturnFocusRef = useRef<HTMLElement | null>(null)
+  const dispatchSubmittingRef = useRef(false)
 
   useEffect(() => {
     if (!chatDock) { setChatDockOpen(false); return undefined }
@@ -142,33 +254,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     return () => clearInterval(timer)
   }, [runState.phase, runState.startedAt])
 
-  // Ensure a real root session exists so the official composer mounts immediately.
-  useEffect(() => {
-    if (chatDockOpen || root || autoEnsuredRootRef.current) return
-    const existing = readRootSessions(sessions)
-    if (existing.length > 0 && existing[0]?.id) {
-      autoEnsuredRootRef.current = true
-      try {
-        localStorage.setItem(pin, existing[0].id)
-      } catch { /* ignore */ }
-      setRoot(existing[0].id)
-      return
-    }
-    autoEnsuredRootRef.current = true
-    nativeRpc<{ sessionId: string; agentPreset?: string }>('session/create', {
-      request: { agentPreset: TEAM_LEAD_PRESET },
-    })
-      .then((created) => {
-        if (!alive.current || !created?.sessionId) return
-        nativeRpc('agentTeams/setEnabled', { agentId: created.sessionId, enabled: true }).catch(() => {})
-        try { localStorage.setItem(pin, created.sessionId) } catch { /* ignore */ }
-        setRoot(created.sessionId)
-      })
-      .catch(() => {
-        autoEnsuredRootRef.current = false
-      })
-  }, [chatDockOpen, root, sessions, pin])
-
+  // Mount and refresh are read-only. Only a pinned or explicitly chosen root may be retained.
   const alive = useRef(true)
   const busy = useRef(false)
   const request = useRef<AbortController | null>(null)
@@ -189,13 +275,18 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
   const enabled = projection?.enabled === true
   const state = error ? 'error' : !root ? 'unbound' : !projection ? 'loading' : enabled ? 'ready' : 'disabled'
 
+  const visibleMemberIds = useMemo(() => (projection?.members ?? []).map(item => item.id), [projection])
+  const routingOptions = useMemo(
+    () => ({ preview: template === preview, visibleMemberIds }),
+    [template, preview, visibleMemberIds],
+  )
   const groupResolved = useMemo(
-    () => (groupRoleId ? resolveAgentEntry(groupRoleId, roles, boundMembers, root) : null),
-    [groupRoleId, roles, boundMembers, root],
+    () => (groupRoleId ? resolveAgentEntry(groupRoleId, roles, boundMembers, root, routingOptions) : null),
+    [groupRoleId, roles, boundMembers, root, routingOptions],
   )
   const composerResolved = useMemo(
-    () => (activeComposerRoleId ? resolveAgentEntry(activeComposerRoleId, roles, boundMembers, root) : null),
-    [activeComposerRoleId, roles, boundMembers, root],
+    () => (activeComposerRoleId ? resolveAgentEntry(activeComposerRoleId, roles, boundMembers, root, routingOptions) : null),
+    [activeComposerRoleId, roles, boundMembers, root, routingOptions],
   )
   const activeComposerTarget = useMemo(() => {
     if (mode === 'group' && groupResolved?.isContinuable && groupResolved.sessionTarget) {
@@ -211,6 +302,40 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     if (typeof activeComposerTarget === 'string') return activeComposerTarget
     return `${activeComposerTarget.parentSessionId}:${activeComposerTarget.childSessionId}`
   }, [activeComposerTarget])
+
+  // Explicit "按当前架构派工" form: compiled only from the user-confirmed fields
+  // below plus optional verified context; recipient is always the current lead.
+  const dispatchReferences = useMemo(() => dispatchContext?.references ?? [], [dispatchContext])
+  const dispatchSelectedReferences = useMemo(
+    () => dispatchReferences.filter((_, index) => dispatchRefKeys.includes(String(index))),
+    [dispatchReferences, dispatchRefKeys],
+  )
+  const dispatchInput = useMemo<TeamDispatchInput>(() => ({
+    instruction: dispatchInstruction,
+    architecture: plan,
+    ...(plan === 'quick' ? { quickKind } : {}),
+    project: dispatchBackground.project,
+    pageLabel: dispatchBackground.page,
+    ...(dispatchContext?.pageId ? { pageId: dispatchContext.pageId } : {}),
+    action: dispatchBackground.action,
+    ...(dispatchContext?.templateId ? { templateId: dispatchContext.templateId } : {}),
+    ...(dispatchContext?.templateName ? { templateName: dispatchContext.templateName } : {}),
+    ...(dispatchContext?.roleId ? { roleId: dispatchContext.roleId } : {}),
+    ...(dispatchContext?.roleName ? { roleName: dispatchContext.roleName } : {}),
+    references: dispatchSelectedReferences,
+    deliverables: splitDispatchLines(dispatchDeliverables),
+    acceptance: splitDispatchLines(dispatchAcceptance),
+  }), [dispatchInstruction, plan, quickKind, dispatchBackground, dispatchContext, dispatchSelectedReferences, dispatchDeliverables, dispatchAcceptance])
+  const dispatchIssues = useMemo(() => validateTeamDispatchInput(dispatchInput), [dispatchInput])
+  const dispatchPreview = useMemo(() => previewTeamDispatch(dispatchInput), [dispatchInput])
+  const dispatchNewRoundRequired = occupied && !fresh && Boolean(root)
+  const dispatchBlockers = useMemo(
+    () => [
+      ...dispatchIssues,
+      ...(dispatchNewRoundRequired ? ['当前工作群已有成员或任务，直接派工会被拒绝；请先勾选「改为新建一轮」，旧群不会被重排。'] : []),
+    ],
+    [dispatchIssues, dispatchNewRoundRequired],
+  )
 
   // Retain the active session ONLY while chatDock is closed so two editable
   // composers for the same session never coexist.
@@ -228,7 +353,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
       return undefined
     }
     return () => {
-      try { reference?.dispose() } catch { /* already disposed */ }
+      try { reference?.release() } catch { /* already released */ }
       setRetainedComposer(current => current === reference ? null : current)
     }
   }, [chatDockOpen, activeComposerKey, sessions, SessionProvider, renderSlot])
@@ -240,7 +365,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
       return
     }
     const items = roles
-      .map((item) => resolveAgentEntry(item.id, roles, boundMembers, root))
+      .map((item) => resolveAgentEntry(item.id, roles, boundMembers, root, routingOptions))
       .filter((entry): entry is NonNullable<typeof entry> => entry !== null && entry.sessionTarget !== null && (entry.isLead || entry.isContinuable))
       .map((entry) => ({
         agentId: entry.agentId,
@@ -256,7 +381,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
       architectureName: TEAM_ARCHITECTURES[plan].name,
       items,
     })
-  }, [root, roles, boundMembers, running, plan])
+  }, [root, roles, boundMembers, running, plan, routingOptions])
 
   useLayoutEffect(() => {
     alive.current = true
@@ -336,19 +461,6 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', resume); window.removeEventListener('online', resume) }
   }, [root, refresh])
 
-  const autoEnabledRoots = useRef(new Set<string>())
-  const [teamAutoFailed, setTeamAutoFailed] = useState(false)
-
-  useEffect(() => {
-    if (!root || !projection || enabled || starting) return
-    if (autoEnabledRoots.current.has(root)) return
-    autoEnabledRoots.current.add(root)
-    setTeamAutoFailed(false)
-    nativeRpc('agentTeams/setEnabled', { agentId: root, enabled: true })
-      .then(() => { if (alive.current) void refresh() })
-      .catch(() => { if (alive.current) setTeamAutoFailed(true) })
-  }, [root, projection, enabled, starting, refresh])
-
   useEffect(() => {
     if (!transfer) return
     const timer = setTimeout(() => setTransfer(undefined), 4000)
@@ -363,6 +475,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
       setRoot(id); setLoading(false); setError(''); setNotice(''); setProjection(null)
       setTransfer(undefined); setDetail(false); select('lead'); setPanel(false)
       setDispatchError(''); setTargetId(''); setFresh(false)
+      setDispatchReceipt(null)
     }
     if (id) localStorage.setItem(pin, id)
     else localStorage.removeItem(pin)
@@ -370,7 +483,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
 
   function openChat(id: string, child?: NativeMember) {
     if (!id) return
-    if (child && child.mode !== 'continuable') { setNotice('此成员不支持续聊，请在主管对话中查看结果。'); return }
+    if (child && child.mode !== 'continuable') { setNotice('该成员不可续聊，请由主管处理'); return }
     const target = child ? { parentSessionId: id, childSessionId: child.id, mode: 'continuable' as const } : id
     try {
       if (chatDock) chatDock.open({ target, presentation: openStyle, label: child ? child.name || child.label || '成员' : '团队主管' })
@@ -379,87 +492,150 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     } catch (e) { setNotice(describe(e)) }
   }
 
-  async function start(instruction = '') {
-    if (busy.current) return
+  async function start(instruction = ''): Promise<StartOutcome> {
+    const explicit = instruction.trim().length > 0
+    if (busy.current) return { ok: false, error: '正在处理团队请求，请稍候，不要重复提交。' }
     busy.current = true
-    setStarting(true); setError(''); setNotice(''); setDispatchError('')
+    if (explicit) dispatchSubmittingRef.current = true
+    setStarting(true); setError(''); setNotice('')
+    if (explicit) { setDispatchError(''); setDispatchReceipt(null) }
     request.current?.abort(); request.current = null; setLoading(false)
     try {
-      const run = async () => {
-        if (!alive.current) return
+      const run = async (): Promise<StartOutcome | undefined> => {
+        if (!alive.current) return undefined
         // Another tab may already have created the root while this tab was waiting.
         const pinned = localStorage.getItem(pin) || ''
         if (pinned !== root) throw new Error('其他窗口已切换工作群，请刷新后确认。')
-        const result = await startTeamRoot(fresh && instruction ? '' : root, remember)
-        if (!alive.current || !instruction) return result
+        const result = await startTeamRoot(fresh && explicit ? '' : root, remember)
+        if (!alive.current) return undefined
+        if (!explicit) {
+          return {
+            ok: true, rootId: result.rootId, startedTeam: true, projection: result.projection,
+            ...(result.unconfirmed ? { notice: '团队已开启，但保存结果未确认，请稍后核对。' } : {}),
+          }
+        }
         const { rootId, projection: current } = result
         if (current.agentPreset !== TEAM_LEAD_PRESET || current.members.length || current.tasks.length) {
-          throw new Error('此会话不是空白主管会话。请选择「新一轮」或直接与成员续聊。')
+          throw new Error('此会话不是空白主管会话。请选择「新一轮」或直接与成员续聊，本次未派工。')
         }
         const receipt = await initializeTeam(rootId, plan, instruction, quickKind)
         try { localStorage.setItem(`${pin}:plan:${rootId}`, plan) } catch { /* Host data remains authoritative. */ }
-        if (!alive.current) return
+        if (!alive.current) return undefined
+        const accepted: DispatchReceipt = {
+          sessionId: receipt.sessionId,
+          taskIds: [...receipt.taskIds],
+          architecture: plan,
+          architectureName: TEAM_ARCHITECTURES[plan].name,
+        }
+        // Receipt from the existing initializeTeam response; admission, not completion.
+        setDispatchReceipt(accepted)
         setNotice(`已受理 ${receipt.taskIds.length} 项任务，可在工作群查看进度。`)
-        return { ...result, projection: await getTeamProjection(rootId) }
+        try {
+          const projection = await getTeamProjection(rootId)
+          return {
+            ok: true, rootId, startedTeam: true, receipt: accepted, projection,
+            ...(result.unconfirmed ? { notice: '团队已开启，但保存结果未确认，请稍后核对。' } : {}),
+          }
+        } catch (refreshError) {
+          return { ok: true, rootId, startedTeam: true, receipt: accepted, refreshError: describe(refreshError) }
+        }
       }
       const result = navigator.locks ? await navigator.locks.request(pin, run) : await run()
-      if (!result || !alive.current) return
-      previous.current = result.projection
-      setProjection(result.projection)
-      if (result.unconfirmed) setNotice('团队已开启，但保存结果未确认，请稍后核对。')
-      if (!instruction) openChat(result.rootId)
-    } catch (e) {
-      if (alive.current) {
-        if (instruction) setDispatchError(`${describe(e)} 请先核对工作群，系统不会自动重发。`)
-        else setError(describe(e))
+      if (!result || !alive.current) return { ok: false, error: '页面状态已变化，请回到工作群核对受理结果。' }
+      if (!result.ok) {
+        if (explicit) setDispatchError(`${result.error} 请先核对工作群，系统不会自动重发。`)
+        else setError(result.error)
+        return result
       }
+      if (result.projection) {
+        previous.current = result.projection
+        setProjection(result.projection)
+      }
+      if (result.notice) setNotice(result.notice)
+      if (result.refreshError) {
+        if (explicit) setNotice(`派工回执已接收，但刷新团队进度失败：${result.refreshError}。请稍后在任务看板核对，不要重复派工。`)
+        else setError(`已开启团队，但读取团队失败：${result.refreshError}`)
+      }
+      if (!explicit) openChat(result.rootId)
+      return result
+    } catch (e) {
+      const message = describe(e)
+      if (alive.current) {
+        if (explicit) setDispatchError(`${message} 请先核对工作群，系统不会自动重发。`)
+        else setError(message)
+      }
+      return { ok: false, error: message }
     } finally {
       busy.current = false
+      if (explicit) dispatchSubmittingRef.current = false
       if (alive.current) setStarting(false)
     }
   }
 
-  const openMain = () => { if (root) openChat(root); else void start() }
+  const openMain = () => { if (root) openChat(root); else setPanel(true) }
   const openMember = (id: string) => {
     if (id === root) return openMain()
     const child = members.find(item => item.id === id)
-    if (child) openChat(root, child)
+    if (!child) { setNotice('该成员已不在当前团队，请刷新团队或由主管处理'); return }
+    const memberRole = roles.find(item => boundMembers[item.id]?.id === child.id)
+    if (memberRole) {
+      const resolved = resolveAgentEntry(memberRole.id, roles, boundMembers, root, routingOptions)
+      if (!resolved?.sessionTarget) {
+        setNotice(resolved?.unavailableReason ?? '该成员不可续聊，请由主管处理')
+        return
+      }
+    }
+    openChat(root, child)
   }
   const openAgentChat = useCallback((roleId: string, presentation: ChatDockPresentation = openStyle) => {
-    const resolved = resolveAgentEntry(roleId, roles, boundMembers, root)
-    if (!resolved) { if (root) openChat(root); return }
-    if (!resolved.sessionTarget) { void start(); return }
+    const resolved = resolveAgentEntry(roleId, roles, boundMembers, root, routingOptions)
+    if (!resolved) { setNotice('未找到该岗位，请刷新后重试。'); return }
+    if (!resolved.sessionTarget) {
+      if (resolved.isLead) { setPanel(true); return }
+      setNotice(resolved.unavailableReason ?? '该成员目前不可直接对话，请由主管处理')
+      return
+    }
     try {
-      if (chatDock) chatDock.open({ target: resolved.sessionTarget, presentation, label: resolved.displayLabel })
+      if (chatDock) chatDock.open({ target: resolved.sessionTarget, presentation, label: resolved.recipientLabel ?? resolved.displayLabel })
       else if (uiWorkspace?.openSession) uiWorkspace.openSession(resolved.sessionTarget)
       else setNotice('当前环境无法打开指定会话。')
     } catch (e) { setNotice(describe(e)) }
-  }, [roles, boundMembers, root, openStyle, chatDock, uiWorkspace])
+  }, [roles, boundMembers, root, routingOptions, openStyle, chatDock, uiWorkspace])
 
   const syncSelectRole = useCallback((roleId: string) => {
     select(roleId)
     if (!chatDockOpen || !chatDock || !root) return
-    const resolved = resolveAgentEntry(roleId, roles, boundMembers, root)
-    if (resolved?.sessionTarget && (resolved.isLead || resolved.isContinuable)) {
+    const resolved = resolveAgentEntry(roleId, roles, boundMembers, root, routingOptions)
+    if (resolved?.sessionTarget && (resolved.isRootTarget || resolved.isContinuable)) {
       try {
-        chatDock.open({ target: resolved.sessionTarget, presentation: chatDock.getSnapshot().mode === 'dock' ? 'dock' : 'float', label: resolved.displayLabel })
+        chatDock.open({ target: resolved.sessionTarget, presentation: chatDock.getSnapshot().mode === 'dock' ? 'dock' : 'float', label: resolved.recipientLabel ?? resolved.displayLabel })
       } catch { /* ignore */ }
+      return
     }
-  }, [chatDockOpen, chatDock, root, roles, boundMembers])
+    if (resolved) setNotice(resolved.unavailableReason ?? '该成员目前不可直接对话，请由主管处理')
+  }, [chatDockOpen, chatDock, root, roles, boundMembers, routingOptions])
 
   const activateAgent = useCallback((roleId: string) => {
-    const resolved = resolveAgentEntry(roleId, roles, boundMembers, root)
+    const resolved = resolveAgentEntry(roleId, roles, boundMembers, root, routingOptions)
     select(roleId)
     if (!resolved) {
       requestAnimationFrame(() => focusOfficialComposer(surfaceRef.current))
       return
     }
-    if (chatDockOpen && chatDock && resolved.sessionTarget) {
+    if (!resolved.sessionTarget) {
+      setActiveComposerRoleId('')
+      if (!resolved.isLead) setNotice(resolved.unavailableReason ?? '该成员目前不可直接对话，请由主管处理')
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => focusOfficialComposer(surfaceRef.current))
+      })
+      return
+    }
+    if (chatDockOpen && chatDock) {
       try {
         chatDock.open({
           target: resolved.sessionTarget,
           presentation: chatDock.getSnapshot().mode === 'dock' ? 'dock' : 'float',
-          label: resolved.displayLabel,
+          label: resolved.recipientLabel ?? resolved.displayLabel,
         })
       } catch { /* ignore */ }
       return
@@ -472,17 +648,61 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     requestAnimationFrame(() => {
       requestAnimationFrame(() => focusOfficialComposer(surfaceRef.current))
     })
-  }, [roles, boundMembers, root, chatDockOpen, chatDock])
+  }, [roles, boundMembers, root, routingOptions, chatDockOpen, chatDock])
 
-  const mentionRole = useCallback((roleId: string) => {
-    const targetRole = roles.find(item => item.id === roleId)
-    if (!targetRole) return
-    syncSelectRole(roleId)
-    const inserted = insertMentionIntoComposer(surfaceRef.current, `@${targetRole.name}`)
-    if (!inserted) {
-      setNotice(`已选中「${targetRole.name}」，请在输入框中使用 @${targetRole.name} 发起定向协作。`)
+  function openDispatch(trigger?: HTMLElement | null) {
+    if (busy.current) return
+    dispatchReturnFocusRef.current = trigger
+      ?? (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null)
+    setDispatchError('')
+    setDispatchAttempted(false)
+    setDispatchBackground({
+      project: dispatchContext?.project ?? '',
+      page: dispatchContext?.pageLabel ?? '',
+      action: dispatchContext?.action ?? '',
+    })
+    setDispatchRefKeys(dispatchReferences.flatMap((reference, index) => (
+      reference.authorized === true && reference.isolated !== true ? [String(index)] : []
+    )))
+    setDispatchOpen(true)
+  }
+
+  function closeDispatch() {
+    if (dispatchSubmittingRef.current || busy.current) return
+    setDispatchOpen(false)
+    const target = dispatchReturnFocusRef.current
+    dispatchReturnFocusRef.current = null
+    requestAnimationFrame(() => { try { target?.focus?.() } catch { /* ignore */ } })
+  }
+
+  async function submitDispatch() {
+    setDispatchAttempted(true)
+    if (dispatchSubmittingRef.current || busy.current) return
+    const issues = validateTeamDispatchInput(dispatchInput)
+    if (issues.length) return
+    let compiled = ''
+    try {
+      compiled = compileTeamDispatchInstruction(dispatchInput)
+    } catch (error) {
+      setDispatchError(describe(error))
+      return
     }
-  }, [roles, syncSelectRole])
+    dispatchSubmittingRef.current = true
+    let outcome: StartOutcome
+    try {
+      outcome = await start(compiled)
+    } finally {
+      dispatchSubmittingRef.current = false
+    }
+    if (!alive.current) return
+    if (outcome.ok) {
+      setDispatchInstruction('')
+      setDispatchDeliverables('')
+      setDispatchAcceptance('')
+      setDispatchOpen(false)
+      dispatchReturnFocusRef.current = null
+    }
+  }
 
   const handleRunStateChange = useCallback((next: Stage3RunState) => {
     setRunState(next)
@@ -494,7 +714,10 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
   }
   const closeDetail = () => { setDetail(false); focusRef.current?.focus() }
   const openPage = (pageId: string, roleId: string, source: 'detail' | 'node' = 'node') => {
-    if (!openBusinessPage(pageId, { roleId, templateId: template.id, source })) setNotice(`「${PAGE_TABS[pageId] ?? '创作页'}」尚未接入当前空间`)
+    const canonicalPageId = normalizeBusinessPageId(pageId)
+    if (!openBusinessPage(canonicalPageId, { roleId, templateId: template.id, source })) {
+      setNotice(`「${PAGE_TABS[canonicalPageId] ?? '创作页'}」尚未接入当前空间`)
+    }
   }
   useEffect(() => {
     if (detail) closeRef.current?.focus()
@@ -514,6 +737,23 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     const timer = setTimeout(() => setNotice(''), 6000)
     return () => clearTimeout(timer)
   }, [notice])
+
+  useEffect(() => {
+    if (!dispatchOpen) return undefined
+    const frame = requestAnimationFrame(() => dispatchTextareaRef.current?.focus())
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (dispatchSubmittingRef.current || busy.current) return
+      event.preventDefault()
+      event.stopPropagation()
+      closeDispatch()
+    }
+    window.addEventListener('keydown', escape, true)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('keydown', escape, true)
+    }
+  }, [dispatchOpen])
 
   useEffect(() => {
     if (!moreOpen && !viewMenuOpen) return undefined
@@ -557,6 +797,67 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
   const workSnapshot = useMemo(() => ({ status: state, rootSessionId: root, templateId: template.id, error: error || undefined }), [state, root, template.id, error])
   const activity = useMemo(() => ({ runningSessionIds: !projection?.enabled ? [] : running.filter(id => id === root || projection.members.some(m => m.id === id)) }), [running, root, projection])
   const acceptTransfer = useCallback(({ seq }: {seq: number}) => setTransfer(current => current?.seq === seq ? undefined : current), [])
+  const demoSnapshot = useMemo(() => (demoEnabled ? projectDemoSnapshot(demoState) : null), [demoEnabled, demoState])
+  const liveSnapshot = useMemo(() => buildLiveOrchestrationSnapshot({
+    template,
+    roles,
+    boundMembers,
+    tasks,
+    runningSessionIds: activity.runningSessionIds,
+    rootSessionId: root,
+    architectureName: TEAM_ARCHITECTURES[plan].name,
+    transfer,
+  }), [template, roles, boundMembers, tasks, activity.runningSessionIds, root, plan, transfer])
+  const orchestration = demoSnapshot ?? liveSnapshot
+  const selectedAgentNode = useMemo(
+    () => (selected ? orchestration.agents.find((a) => a.roleId === selected) : undefined)
+      ?? (role ? orchestration.agents.find((a) => a.roleId === role.id) : undefined),
+    [orchestration.agents, role, selected],
+  )
+  const detailRole = useMemo(() => {
+    if (demoEnabled && selectedAgentNode) {
+      return {
+        id: selectedAgentNode.roleId,
+        name: selectedAgentNode.name,
+        duty: selectedAgentNode.currentAction,
+        brief: `${selectedAgentNode.roleTitle} · ${selectedAgentNode.currentAction}`,
+        presetId: selectedAgentNode.presetId,
+        workstation: selectedAgentNode.workstation,
+        handoffTo: selectedAgentNode.handoffTo ? [...selectedAgentNode.handoffTo] : [],
+      }
+    }
+    return role
+  }, [demoEnabled, selectedAgentNode, role])
+
+  const openScenarioEditor = () => {
+    setScenarioDraft(JSON.stringify(activeScenario, null, 2))
+    setScenarioDraftError('')
+    setScenarioEditorOpen(true)
+  }
+
+  const applyScenarioDraft = () => {
+    const validated = validateScenarioJson(scenarioDraft)
+    if (!validated.ok) {
+      setScenarioDraftError(validated.error)
+      return
+    }
+    setCustomScenario(validated.scenario)
+    setDemoScenarioId('custom')
+    setDemoState(createDemoState(validated.scenario))
+    setScenarioEditorOpen(false)
+    setScenarioDraftError('')
+    try { localStorage.setItem(`${pin}:demoScenario`, JSON.stringify(validated.scenario)) } catch { /* ignore */ }
+    setNotice(`已替换演示剧本：${validated.scenario.title}`)
+  }
+
+  const resetScenarioDraft = () => {
+    setCustomScenario(null)
+    setDemoScenarioId(BUILTIN_DEMO_SCENARIOS[0].id)
+    setDemoState(createDemoState(BUILTIN_DEMO_SCENARIOS[0]))
+    setScenarioEditorOpen(false)
+    try { localStorage.removeItem(`${pin}:demoScenario`) } catch { /* ignore */ }
+    setNotice('已恢复默认演示剧本')
+  }
 
   return <section className="no996-wb no996-s3" data-no996-brand-root="" data-stage3-root="" data-stage3-mode={mode}
     data-stage3-bound-session={root} data-stage3-view={mode} aria-label="不加班 · 总控台">
@@ -613,6 +914,66 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
             </div>
           </div>}
         </div>
+        <button
+          type="button"
+          className="no996-s3__dispatchTrigger"
+          data-stage3-dispatch-open="top"
+          disabled={starting}
+          onClick={(event) => openDispatch(event.currentTarget)}
+          title="按当前架构向团队主管派工：先预览并确认，确认后只派发一次（独立于官方输入框）"
+          style={{
+            appearance: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, height: 38, padding: '0 13px',
+            borderRadius: 999, border: '1px solid var(--s3-accent)', background: 'var(--s3-accent)', color: 'var(--s3-on-accent)',
+            boxShadow: 'var(--s3-shadow)', fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap',
+            cursor: starting ? 'not-allowed' : 'pointer', opacity: starting ? 0.6 : 1,
+          }}
+        >
+          <Send size={13} strokeWidth={1.9} aria-hidden="true" />
+          <span>按当前架构派工</span>
+        </button>
+        <button
+          type="button"
+          data-stage3-batch-open="top"
+          disabled={starting}
+          onClick={() => setBatchOpen(true)}
+          title="多行批量计划：预览真实 Skill、派生预设、依赖和缺口，再一次确认到一个官方主管根与共享任务板"
+          style={{
+            appearance: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, height: 38, padding: '0 13px',
+            borderRadius: 999, border: '1px solid var(--s3-accent)', background: 'var(--s3-surface)', color: 'var(--s3-ink)',
+            fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap', cursor: starting ? 'not-allowed' : 'pointer', opacity: starting ? 0.6 : 1,
+          }}
+        >
+          <Users size={13} strokeWidth={1.9} aria-hidden="true" />
+          <span>批量计划</span>
+        </button>
+        <button
+          type="button"
+          data-stage3-demo-toggle=""
+          aria-pressed={demoEnabled}
+          onClick={() => {
+            setDemoEnabled((prev) => {
+              const next = !prev
+              if (next) {
+                setDemoPlaying(true)
+                setDemoState(createDemoState(activeScenario))
+              }
+              return next
+            })
+            setDetail(false)
+          }}
+          title="切换演示模式（纯前端可替换剧本数据，联动平面指挥 / 3D 空间 / 工作群三视图）"
+          style={{
+            appearance: 'none', display: 'inline-flex', alignItems: 'center', gap: 6, height: 38, padding: '0 13px',
+            borderRadius: 999,
+            border: demoEnabled ? '1px solid #f59e0b' : '1px solid var(--s3-border)',
+            background: demoEnabled ? 'color-mix(in srgb, #f59e0b 18%, var(--s3-surface))' : 'var(--s3-surface)',
+            color: demoEnabled ? '#b45309' : 'var(--s3-ink)',
+            fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer',
+          }}
+        >
+          <Sparkles size={13} strokeWidth={2} aria-hidden="true" />
+          <span>{demoEnabled ? '退出演示' : '演示模式'}</span>
+        </button>
         <div className="no996-s3__hudBar no996-s3__hudBar--top">
           <div className="no996-s3__moreWrap" ref={viewMenuRef}>
             <button
@@ -757,7 +1118,8 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
                 setGroupRoleId(roleId)
                 if (roleId) syncSelectRole(roleId)
               }}
-              onMentionRole={mentionRole}
+              onOpenDispatch={openDispatch}
+              dispatchBusy={starting}
               onOpenAgentChat={(roleId, presentation) => openAgentChat(roleId, presentation)}
               chatDockOpen={chatDockOpen}
               onCloseChatDock={() => chatDock?.close()}
@@ -765,22 +1127,124 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
               SessionProvider={SessionProvider}
               renderSlot={renderSlot}
               onRunStateChange={handleRunStateChange}
+              orchestration={orchestration}
             />
           ) : null}
           {mode === 'team' && <TeamWork {...lists} selectedRoleId={role?.id} onOpenArchitectures={() => setPanel(true)} />}
-          {mode === 'plane' && <BoardCanvas {...shared} {...(template === preview ? { boundMembers: {}, members: [], tasks: [] } : {})} runningSessionIds={activity.runningSessionIds} selectedRoleId={role?.id} loading={loading && !projection} useReducedMotion={reduced}
-            onSelectRole={openDetail} onActivateRole={activateAgent} onOpenTaskBoard={() => setMode('group')} onOpenTeam={id => { select(id); setMode('team') }} onOpenPage={openPage} />}
+          {mode === 'plane' && (planeSubView === 'panorama' ? (
+            <PanoramaCanvas
+              snapshot={orchestration}
+              selectedRoleId={selected}
+              onSelectRole={(roleId, trigger) => {
+                select(roleId)
+                openDetail(roleId, trigger)
+              }}
+              onDecideReview={demoEnabled ? (reviewId, decision) => {
+                setDemoState((prev) => decideDemoReview(prev, reviewId, decision))
+              } : undefined}
+              activeSubView={planeSubView}
+              onSwitchSubView={setPlaneSubView}
+            />
+          ) : (
+            <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+              <button
+                type="button"
+                className="no996-s3__btn no996-s3__btn--small"
+                data-stage3-switch-panorama=""
+                onClick={() => setPlaneSubView('panorama')}
+                style={{ position: 'absolute', top: 64, right: 18, zIndex: 18 }}
+              >
+                返回全景协作
+              </button>
+              <BoardCanvas {...shared} {...(template === preview ? { boundMembers: {}, members: [], tasks: [] } : {})} runningSessionIds={activity.runningSessionIds} selectedRoleId={role?.id} loading={loading && !projection} useReducedMotion={reduced}
+                onSelectRole={openDetail} onActivateRole={activateAgent} onOpenTaskBoard={() => setMode('group')} onOpenTeam={id => { select(id); setMode('team') }} onOpenPage={openPage} />
+            </div>
+          ))}
           {mode === 'island' && <div className="no996-s3__islandWrap" data-stage3-island-wrap="">
-            <Stage3Island template={template} roles={roles} members={members} selectedRoleId={role?.id} isPreview={!root} adopted={!!root}
-              onSelectRole={id => openDetail(id)} onActivateRole={activateAgent} onOpenMember={openMember} transfer={transfer} onTransfer={acceptTransfer}
+            <Stage3Island template={template} roles={roles} members={members} selectedRoleId={demoEnabled ? selected : role?.id} isPreview={!root && !demoEnabled} adopted={!!root || demoEnabled}
+              onSelectRole={id => { select(id); openDetail(id) }} onActivateRole={activateAgent} onOpenMember={openMember} transfer={transfer} onTransfer={acceptTransfer}
               spaceId={spaceId ?? null} rootSessionId={root} workSnapshot={workSnapshot} tasks={islandTasks} activity={activity}
-              bindings={bindings} onRetryWork={refresh} />
+              bindings={bindings} onRetryWork={refresh} orchestration={orchestration} />
           </div>}
         </div>
-        {detail && role && <RoleDetail role={role} templateId={template.id} member={member} tasks={tasks} projectionEnabled={enabled}
+        {detail && detailRole && <RoleDetail role={detailRole} templateId={demoEnabled ? activeScenario.id : template.id} member={demoEnabled ? undefined : member} tasks={demoEnabled ? [] : tasks} projectionEnabled={enabled || demoEnabled}
           pageNotice={notice || null} closeButtonRef={closeRef} onClose={closeDetail} onOpenMember={openMember} onOpenConversation={openMain}
-          onOpenPage={id => openPage(id, role.id, 'detail')} />}
+          onOpenPage={id => openPage(id, detailRole.id, 'detail')} agentNode={selectedAgentNode} isDemo={demoEnabled} onOpenPanel={openPanel} />}
       </div>
+      {demoEnabled ? (
+        <div
+          data-stage3-demo-bar=""
+          role="toolbar"
+          aria-label="演示模式控制台"
+          style={{
+            position: 'absolute', left: '50%', bottom: 16, transform: 'translateX(-50%)', zIndex: 55,
+            display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', whiteSpace: 'nowrap',
+            maxWidth: 'calc(100% - 24px)', overflowX: 'auto',
+            padding: '6px 12px', borderRadius: 999,
+            border: '1px solid color-mix(in srgb, #f59e0b 45%, var(--s3-border))',
+            background: 'color-mix(in srgb, var(--s3-surface) 96%, transparent)',
+            boxShadow: '0 12px 34px rgba(15, 23, 42, 0.18)',
+            backdropFilter: 'blur(8px)', fontSize: 12,
+          }}
+        >
+          <span style={{ fontWeight: 800, color: '#b45309', padding: '0 4px' }}>
+            演示 {demoState.stageIndex + 1}/{demoState.scenario.stages.length}
+          </span>
+          <button type="button" className="no996-s3__btn no996-s3__btn--small" onClick={() => setDemoState((p) => stepDemoBackward(p))} aria-label="上一步"><SkipBack size={12} /></button>
+          <button type="button" className="no996-s3__btn no996-s3__btn--small" data-stage3-demo-play="" onClick={() => setDemoPlaying((v) => !v)} aria-label={demoPlaying ? '暂停' : '播放'}>
+            {demoPlaying ? <Pause size={12} /> : <Play size={12} />}
+            <span>{demoPlaying ? '暂停' : '播放'}</span>
+          </button>
+          <button type="button" className="no996-s3__btn no996-s3__btn--small" data-stage3-demo-next="" onClick={() => setDemoState((p) => stepDemoForward(p, demoLoop))} aria-label="下一步"><SkipForward size={12} /></button>
+          <button type="button" className="no996-s3__btn no996-s3__btn--small" onClick={() => setDemoState(createDemoState(activeScenario))} aria-label="重置"><RotateCcw size={12} /></button>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '0 4px', cursor: 'pointer' }}>
+            <input type="checkbox" checked={demoLoop} onChange={(e) => setDemoLoop(e.currentTarget.checked)} />
+            <span>循环</span>
+          </label>
+          <select
+            aria-label="切换演示剧本"
+            value={demoScenarioId}
+            onChange={(e) => setDemoScenarioId(e.currentTarget.value)}
+            style={{ height: 26, borderRadius: 7, border: '1px solid var(--s3-border)', background: 'var(--s3-surface)', color: 'var(--s3-ink)', fontSize: 11.5, padding: '0 6px' }}
+          >
+            {BUILTIN_DEMO_SCENARIOS.map((s) => (
+              <option key={s.id} value={s.id}>{s.title.replace(/^AI 团队协作全景 · /, '')}</option>
+            ))}
+            {customScenario ? <option value="custom">自定义剧本</option> : null}
+          </select>
+          <button type="button" className="no996-s3__btn no996-s3__btn--small" data-stage3-demo-edit="" onClick={openScenarioEditor}>
+            <Code2 size={12} />
+            <span>替换剧本 JSON</span>
+          </button>
+        </div>
+      ) : null}
+      {scenarioEditorOpen ? (
+        <div style={DISPATCH_OVERLAY_STYLE} role="dialog" aria-modal="true" aria-label="替换演示剧本 JSON">
+          <div style={DISPATCH_CARD_STYLE}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <strong style={{ fontSize: 15 }}>替换演示剧本数据（JSON）</strong>
+              <button type="button" className="no996-s3__btn no996-s3__btn--small" onClick={() => setScenarioEditorOpen(false)}><X size={14} /></button>
+            </div>
+            <p style={{ margin: 0, fontSize: 12, color: 'var(--s3-ink-2)' }}>
+              所有部门名称（如商务部、老板部）、岗位节点、步骤、工具调用与最终汇报均可直接修改替换，仅保存在当前浏览器本地。
+            </p>
+            <textarea
+              value={scenarioDraft}
+              onChange={(e) => setScenarioDraft(e.currentTarget.value)}
+              spellCheck={false}
+              style={{ width: '100%', minHeight: 300, fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 11.5, lineHeight: 1.5, padding: 10, borderRadius: 10, border: '1px solid var(--s3-border)', background: 'var(--s3-bg)', color: 'var(--s3-ink)', boxSizing: 'border-box' }}
+            />
+            {scenarioDraftError ? <div role="alert" style={{ color: '#dc2626', fontSize: 12 }}>{scenarioDraftError}</div> : null}
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              <button type="button" className="no996-s3__btn no996-s3__btn--small" onClick={resetScenarioDraft}>恢复默认剧本</button>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="no996-s3__btn no996-s3__btn--small" onClick={() => setScenarioEditorOpen(false)}>取消</button>
+                <button type="button" className="no996-s3__btn no996-s3__btn--small no996-s3__btn--primary" data-stage3-demo-apply="" onClick={applyScenarioDraft}>应用并立即生效</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <div className="no996-s3__toasts" aria-live="polite">
         {dispatchError && <div className="no996-s3__toast is-error" role="alert">{dispatchError}
           <button className="no996-s3__link" onClick={() => { setDispatchError(''); setMode('group'); void refresh() }}>核对任务</button></div>}
@@ -789,11 +1253,11 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
         {notice && <div className="no996-s3__toast">{notice}</div>}
         {transfer && mode !== 'island' && <div className="no996-s3__toast">任务交接：{transfer.label}
           <button className="no996-s3__link" onClick={() => setMode('island')}>查看 3D 空间</button></div>}
-        {projection && !enabled && !starting && teamAutoFailed && <div className="no996-s3__toast">团队模式未能自动开启
-          {projection.agentPreset === TEAM_LEAD_PRESET ? <button className="no996-s3__link" onClick={() => void start()}>重试开启</button>
+        {projection && !enabled && !starting && <div className="no996-s3__toast">当前会话未开启团队模式
+          {projection.agentPreset === TEAM_LEAD_PRESET ? <button className="no996-s3__link" onClick={() => void start()}>开启团队</button>
             : <button className="no996-s3__link" onClick={openMain}>前往原会话设置</button>}</div>}
       </div>
-      {!chatDockOpen && mode !== 'group' ? (
+      {!chatDockOpen && mode !== 'group' && !demoEnabled ? (
       <footer className="no996-s3__hud">
         {(runState.phase !== 'idle' || (composerResolved?.isContinuable && mode !== 'team')) ? (
           <div className="no996-s3__hudMeta">
@@ -863,6 +1327,41 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
             ) : null}
           </div>
         ) : null}
+        {(() => {
+          const memberTarget = Boolean(composerResolved?.isContinuable && composerResolved.sessionTarget)
+          return (
+            <div
+              className="no996-s3__composerRecipient"
+              data-stage3-composer-recipient={memberTarget ? 'member' : root ? 'lead' : 'none'}
+              style={{
+                display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', gap: '2px 10px',
+                maxWidth: 'min(640px, 100%)', padding: '4px 12px', borderRadius: 999,
+                border: '1px solid var(--s3-border)', background: 'color-mix(in srgb, var(--s3-surface) 92%, transparent)',
+                color: 'var(--s3-ink-2)', fontSize: 11.5, lineHeight: 1.5, boxShadow: 'var(--s3-shadow)',
+              }}
+            >
+              {memberTarget && composerResolved ? (
+                <span>将发给：<strong style={{ color: 'var(--s3-ink)' }}>{composerResolved.displayLabel}</strong>（可续聊成员的专属会话）</span>
+              ) : root ? (
+                <span>将发给：<strong style={{ color: 'var(--s3-ink)' }}>团队主管</strong>（官方输入框的普通对话，不会按 @ 文本派单）</span>
+              ) : (
+                <span>尚未连接团队主管</span>
+              )}
+              {!memberTarget ? (
+                <button
+                  type="button"
+                  className="no996-s3__link"
+                  data-stage3-dispatch-open="footer"
+                  disabled={starting}
+                  onClick={(event) => openDispatch(event.currentTarget)}
+                  style={{ fontSize: 11.5, fontWeight: 600 }}
+                >
+                  按当前架构派工…
+                </button>
+              ) : null}
+            </div>
+          )
+        })()}
         {starting ? (
           <div className="no996-runBar is-running" role="status" aria-live="polite" style={{ margin: 0, width: 'min(640px, 100%)', boxSizing: 'border-box' }}>
             <div className="no996-runBar__main">
@@ -888,11 +1387,266 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
             className="no996-s3__nativeComposerFallback"
             onClick={() => openMain()}
           >
-            正在连接官方输入框…（点击直接打开对话）
+            {root ? '打开官方对话' : '选择已有工作群'}
           </button>
         )}
       </footer>
       ) : null}
+      {dispatchOpen ? (
+        <div
+          className="no996-s3__dispatchOverlay"
+          data-stage3-dispatch-overlay=""
+          onMouseDown={(event) => { if (event.target === event.currentTarget) closeDispatch() }}
+          style={DISPATCH_OVERLAY_STYLE}
+        >
+          <div
+            ref={dispatchDialogRef}
+            className="no996-s3__dispatchDialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="no996-s3-dispatch-title"
+            data-stage3-dispatch-dialog=""
+            tabIndex={-1}
+            style={DISPATCH_CARD_STYLE}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+                <strong id="no996-s3-dispatch-title" style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.35 }}>按当前架构派工</strong>
+                <span style={{ fontSize: 12, color: 'var(--s3-ink-2)', lineHeight: 1.5 }}>独立于官方对话输入框：先填写并核对指令，确认后只派发一次。</span>
+              </div>
+              <button type="button" className="no996-s3__moreBtn" aria-label="关闭派工确认" title="关闭" disabled={starting} onClick={closeDispatch}>
+                <X size={15} strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+
+            {dispatchReceipt ? (
+              <div data-stage3-dispatch-last-receipt="" style={{ padding: '7px 10px', borderRadius: 10, border: '1px solid #b9e2cc', background: '#e9f8f0', color: '#14603f', fontSize: 11.5, lineHeight: 1.55 }}>
+                上次派工回执：已受理 {dispatchReceipt.taskIds.length} 项任务（{dispatchReceipt.architectureName}，任务 {dispatchReceipt.taskIds.join('、')}）。受理不代表任务已完成。
+              </div>
+            ) : null}
+
+            <div data-stage3-dispatch-recipient="" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--s3-border)', background: 'var(--s3-surface-hi)' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                <span style={DISPATCH_PILL_PRIMARY}>将发给：团队主管</span>
+                <span style={DISPATCH_PILL}>当前架构：{TEAM_ARCHITECTURES[plan].name}</span>
+                {plan === 'quick' ? <span style={DISPATCH_PILL}>类型：{quickKind === 'image' ? '图片创作' : '文本创作'}</span> : null}
+              </div>
+              <p style={{ margin: 0, fontSize: 12, lineHeight: 1.55, color: 'var(--s3-ink-2)' }}>
+                {TEAM_ARCHITECTURES[plan].description}。{fresh || !root
+                  ? '确认后将新建空白主管会话并派工，不改动现有工作群。'
+                  : occupied
+                    ? '当前工作群已有成员或任务，直接确认会被后端拒绝；请勾选下方「改为新建一轮」。'
+                    : '确认后由当前主管会话一次性派工；若该会话已有对话、成员或任务，后端会拒绝，不会重排旧群。'}
+              </p>
+              <p style={{ margin: 0, fontSize: 12, lineHeight: 1.55, color: 'var(--s3-ink-2)' }}>
+                分工：{TEAM_ARCHITECTURES[plan].steps.map(step => `${step.name}${step.after.length ? `（前置：${step.after.map(id => TEAM_ARCHITECTURES[plan].steps.find(item => item.id === id)?.name ?? id).join('、')}）` : ''}`).join('；')}
+              </p>
+              {dispatchNewRoundRequired ? (
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12, lineHeight: 1.55, color: 'var(--s3-ink)', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={false} disabled={starting} data-stage3-dispatch-new-round="" onChange={() => setFresh(true)} style={{ marginTop: 3 }} />
+                  <span>改为新建一轮空白主管会话（旧群保持不变）</span>
+                </label>
+              ) : null}
+            </div>
+
+            <label style={DISPATCH_FIELD_STYLE}>
+              <span style={DISPATCH_LABEL_STYLE}>工作指令 <span style={{ color: 'var(--s3-accent)' }}>*</span></span>
+              <textarea
+                ref={dispatchTextareaRef}
+                data-stage3-dispatch-instruction=""
+                aria-label="工作指令"
+                value={dispatchInstruction}
+                onChange={(event) => { setDispatchInstruction(event.currentTarget.value); if (dispatchError) setDispatchError('') }}
+                placeholder="写明任务对象、目标、数量、风格与禁忌。例如：为通勤杯新品写 3 条小红书标题，每条不超过 20 字，不使用绝对化用语。"
+                rows={4}
+                maxLength={DISPATCH_LIMITS.instruction}
+                disabled={starting}
+                style={{ ...DISPATCH_INPUT_STYLE, minHeight: 96, resize: 'vertical', lineHeight: 1.6 }}
+              />
+              <span style={{ alignSelf: 'flex-end', fontSize: 11, color: 'var(--s3-ink-3)' }}>{dispatchInstruction.trim().length}/{DISPATCH_LIMITS.instruction}</span>
+            </label>
+
+            <details style={{ border: '1px solid var(--s3-border)', borderRadius: 12, padding: '8px 12px', background: 'var(--s3-surface)' }}>
+              <summary style={{ cursor: 'pointer', fontSize: 12.5, fontWeight: 600, lineHeight: 1.5 }}>交付物、验收标准与背景（可选）</summary>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 8 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+                  <label style={DISPATCH_FIELD_STYLE}>
+                    <span style={DISPATCH_LABEL_STYLE}>交付物（每行一项）</span>
+                    <textarea
+                      data-stage3-dispatch-deliverables=""
+                      aria-label="交付物"
+                      value={dispatchDeliverables}
+                      onChange={(event) => setDispatchDeliverables(event.currentTarget.value)}
+                      placeholder="留空则按当前架构生成默认交付清单"
+                      rows={3}
+                      disabled={starting}
+                      style={{ ...DISPATCH_INPUT_STYLE, resize: 'vertical' }}
+                    />
+                  </label>
+                  <label style={DISPATCH_FIELD_STYLE}>
+                    <span style={DISPATCH_LABEL_STYLE}>验收标准（每行一项）</span>
+                    <textarea
+                      data-stage3-dispatch-acceptance=""
+                      aria-label="验收标准"
+                      value={dispatchAcceptance}
+                      onChange={(event) => setDispatchAcceptance(event.currentTarget.value)}
+                      placeholder="留空则使用默认验收清单（含架构对应的审核/图片要求）"
+                      rows={3}
+                      disabled={starting}
+                      style={{ ...DISPATCH_INPUT_STYLE, resize: 'vertical' }}
+                    />
+                  </label>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+                  <label style={DISPATCH_FIELD_STYLE}>
+                    <span style={DISPATCH_LABEL_STYLE}>项目（背景，选填）</span>
+                    <input
+                      data-stage3-dispatch-project=""
+                      aria-label="项目背景"
+                      type="text"
+                      value={dispatchBackground.project}
+                      onChange={(event) => setDispatchBackground(current => ({ ...current, project: event.currentTarget.value }))}
+                      placeholder="例如：通勤杯新品"
+                      disabled={starting}
+                      style={DISPATCH_INPUT_STYLE}
+                    />
+                  </label>
+                  <label style={DISPATCH_FIELD_STYLE}>
+                    <span style={DISPATCH_LABEL_STYLE}>页面 / 业务页（选填）</span>
+                    <input
+                      data-stage3-dispatch-page=""
+                      aria-label="页面背景"
+                      type="text"
+                      value={dispatchBackground.page}
+                      onChange={(event) => setDispatchBackground(current => ({ ...current, page: event.currentTarget.value }))}
+                      placeholder="例如：产品定位"
+                      disabled={starting}
+                      style={DISPATCH_INPUT_STYLE}
+                    />
+                  </label>
+                  <label style={DISPATCH_FIELD_STYLE}>
+                    <span style={DISPATCH_LABEL_STYLE}>动作（选填）</span>
+                    <input
+                      data-stage3-dispatch-action=""
+                      aria-label="动作背景"
+                      type="text"
+                      value={dispatchBackground.action}
+                      onChange={(event) => setDispatchBackground(current => ({ ...current, action: event.currentTarget.value }))}
+                      placeholder="例如：生成定位草案"
+                      disabled={starting}
+                      style={DISPATCH_INPUT_STYLE}
+                    />
+                  </label>
+                </div>
+                {dispatchReferences.length > 0 ? (
+                  <fieldset data-stage3-dispatch-references="" style={{ margin: 0, border: '1px solid var(--s3-border)', borderRadius: 10, padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <legend style={{ padding: '0 4px', fontSize: 12, fontWeight: 600 }}>本轮资料（仅勾选的已授权资料写入指令）</legend>
+                    {dispatchReferences.map((reference, index) => {
+                      const key = String(index)
+                      const usable = reference.authorized === true && reference.isolated !== true
+                      const checked = dispatchRefKeys.includes(key)
+                      return (
+                        <label key={key} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12, lineHeight: 1.5, opacity: usable ? 1 : 0.65 }}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={!usable || starting}
+                            data-stage3-dispatch-reference={key}
+                            onChange={(event) => {
+                              const on = event.currentTarget.checked
+                              setDispatchRefKeys(current => on ? [...new Set([...current, key])] : current.filter(item => item !== key))
+                            }}
+                            style={{ marginTop: 3 }}
+                          />
+                          <span style={{ minWidth: 0 }}>
+                            <span>{reference.label || `参考资料 ${index + 1}`}</span>
+                            <span style={{ color: 'var(--s3-ink-3)' }}>
+                              {reference.isolated === true ? ' · 需要隔离，不能随全体成员共用的团队指令发出' : reference.authorized !== true ? ' · 尚未授权，不能附带' : reference.detail ? ` · ${reference.detail}` : ' · 已授权'}
+                            </span>
+                          </span>
+                        </label>
+                      )
+                    })}
+                  </fieldset>
+                ) : null}
+                {dispatchContext?.templateName || dispatchContext?.templateId || dispatchContext?.roleName || dispatchContext?.roleId ? (
+                  <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.55, color: 'var(--s3-ink-3)' }}>
+                    来源参考（仅作背景，不改变收件人）：{[dispatchContext.templateName || dispatchContext.templateId, dispatchContext.roleName || dispatchContext.roleId].filter(Boolean).join(' · ')}
+                  </p>
+                ) : null}
+              </div>
+            </details>
+
+            {dispatchError ? (
+              <div role="alert" data-stage3-dispatch-error="" style={{ padding: '8px 10px', borderRadius: 10, border: '1px solid #f0bfb5', background: '#fff1ef', color: '#9c2f1c', fontSize: 12, lineHeight: 1.55 }}>
+                {dispatchError}
+              </div>
+            ) : null}
+            {(dispatchAttempted || dispatchInstruction.trim().length > 0 || dispatchNewRoundRequired) && dispatchBlockers.length > 0 ? (
+              <ul data-stage3-dispatch-issues="" role="alert" style={{ margin: 0, padding: '8px 10px 8px 26px', borderRadius: 10, border: '1px solid #f1d39b', background: '#fff7e6', color: '#7d4c00', fontSize: 12, lineHeight: 1.55 }}>
+                {dispatchBlockers.map(issue => <li key={issue}>{issue}</li>)}
+              </ul>
+            ) : null}
+
+            <div style={DISPATCH_FIELD_STYLE}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <span style={DISPATCH_LABEL_STYLE}>派工指令预览 <span style={{ fontWeight: 500, color: 'var(--s3-ink-3)', fontSize: 11.5 }}>（确认后原样作为 instruction 交给现有派工流程）</span></span>
+                <span style={{ fontSize: 11, color: 'var(--s3-ink-3)' }}>
+                  {dispatchPreview.usedDefaultDeliverables ? '交付物使用默认清单' : '交付物使用自定义清单'} · {dispatchPreview.usedDefaultAcceptance ? '验收使用默认清单' : '验收使用自定义清单'}
+                  {dispatchPreview.includedReferences > 0 ? ` · 已授权资料 ${dispatchPreview.includedReferences} 项` : ''}
+                </span>
+              </div>
+              <pre
+                data-stage3-dispatch-preview=""
+                aria-label="派工指令预览"
+                style={{
+                  margin: 0, padding: '10px 12px', maxHeight: 210, overflow: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-word',
+                  borderRadius: 10, border: '1px solid var(--s3-border)', background: 'var(--s3-surface-hi)', color: 'var(--s3-ink)',
+                  fontFamily: 'var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)', fontSize: 11.5, lineHeight: 1.65,
+                }}
+              >
+                {dispatchPreview.text}
+              </pre>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 11.5, lineHeight: 1.5, color: 'var(--s3-ink-2)' }}>
+                确认后只调用一次现有派工流程；成功后显示真实受理回执。若超时或冲突，请先核对任务看板，系统不会自动重发。
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto', flexWrap: 'wrap' }}>
+                <button type="button" className="no996-s3__btn" disabled={starting} onClick={closeDispatch}>取消</button>
+                <button
+                  type="button"
+                  className="no996-s3__btn no996-s3__btn--primary"
+                  data-stage3-dispatch-confirm=""
+                  disabled={starting || dispatchBlockers.length > 0}
+                  aria-busy={starting}
+                  onClick={() => void submitDispatch()}
+                >
+                  <Send size={13} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{starting ? '正在派工…' : '确认派工（发给团队主管）'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      <StudioBatchPanel
+        open={batchOpen}
+        onClose={() => setBatchOpen(false)}
+        leadSessionId={root && (!projection || projection.agentPreset === TEAM_LEAD_PRESET) ? root : undefined}
+        spaceId={spaceId}
+        onOpenSession={(rootId, memberId) => {
+          if (memberId) openChat(rootId, { id: memberId, mode: 'continuable', name: '批量成员' } as NativeMember)
+          else openChat(rootId)
+        }}
+        onRootAccepted={(rootId) => {
+          if (!rootId) return
+          if (rootId !== root) remember(rootId)
+          else void refresh()
+        }}
+        onAdopted={(_pageId, result) => setNotice(`已采用到目标页并保存版本：${result.title}（修订 ${result.revision}）`)}
+      />
     </div>
   </section>
 }

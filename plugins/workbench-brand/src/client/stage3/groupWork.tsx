@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
-import { CheckSquare, Maximize2, MessageSquare, PanelRight, Search, Users } from 'lucide-react'
+import { CheckSquare, Maximize2, MessageSquare, PanelRight, Search, Send, Users } from 'lucide-react'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ChatDockPresentation } from '../chat/state.ts'
 import type { NativeMember, NativeTask, Stage3Role, Stage3Template } from './api.ts'
 import type { Stage3RunState } from './Stage3ComposerHost.tsx'
-import { focusOfficialComposer } from './agentRouting.ts'
+import type { OrchestrationSnapshot } from './orchestration/types.ts'
+import { resolveAgentEntry } from './agentRouting.ts'
 
 interface TeamViewProps {
   template: Stage3Template | null
@@ -31,7 +32,9 @@ export interface GroupWorkProps extends TeamViewProps {
   runningSessionIds?: readonly string[]
   activeGroupRoleId?: string
   onSelectGroupRole?: (roleId: string) => void
-  onMentionRole?: (roleId: string) => void
+  /** Opens the explicit architecture-dispatch confirmation dialog. Never sends by itself. */
+  onOpenDispatch?: (trigger?: HTMLElement | null) => void
+  dispatchBusy?: boolean
   onOpenAgentChat?: (roleId: string, presentation?: ChatDockPresentation) => void
   chatDockOpen?: boolean
   onCloseChatDock?: () => void
@@ -43,6 +46,8 @@ export interface GroupWorkProps extends TeamViewProps {
     readonly onRunStateChange?: (state: Stage3RunState) => void
   }) => ReactNode
   onRunStateChange?: (state: Stage3RunState) => void
+  /** Unified orchestration snapshot; demo mode renders replaceable playbook stream. */
+  orchestration?: OrchestrationSnapshot
 }
 
 export interface TeamWorkProps extends TeamViewProps {
@@ -66,12 +71,21 @@ function ownedBy(tasks: NativeTask[], member?: NativeMember) {
 function MemberActions({ view, role }: { view: TeamViewProps; role: Stage3Role }) {
   const member = view.boundMembers?.[role.id]
   const group = 'selectedRole' in view
+  const entry = resolveAgentEntry(role.id, view.roles, view.boundMembers ?? {}, view.boundSessionId, {
+    visibleMemberIds: view.members.map(item => item.id),
+  })
+  const direct = Boolean(entry && !entry.isLead && entry.isContinuable && entry.sessionTarget)
   return <>
-    {!role.lead && member?.mode === 'continuable' && (
+    {!role.lead && member && direct && (
       <button type="button" className="no996-s3__btn no996-s3__btn--small"
         data-stage3-group-open-member={group ? member.id : undefined}
         data-stage3-team-open-member={group ? undefined : member.id}
         onClick={() => view.onOpenMember(member.id)}>成员对话</button>
+    )}
+    {!role.lead && member && !direct && (
+      <span className="no996-s3-tag" data-stage3-member-unavailable="" style={{ fontSize: 11, padding: '4px 8px' }}>
+        {entry?.unavailableReason ?? '该成员不可续聊，请由主管处理'}
+      </span>
     )}
     <button type="button" className="no996-s3__btn no996-s3__btn--small"
       onClick={event => view.onOpenDetail(role.id, event.currentTarget)}>详情</button>
@@ -87,7 +101,7 @@ function EmptyTeam({ view }: { view: TeamViewProps }) {
     <div className="no996-s3-empty" data-stage3-group-empty="">
       <strong>{projectionError ? '读取团队失败' : projectionLoading ? '正在读取成员…' : '尚未连接团队'}</strong>
       {!projectionLoading && <>
-        <p>{projectionError || '在主对话中说明需求，主管会按需安排成员。'}</p>
+        <p>{projectionError || '在主对话中说明需求，主管会按需安排成员；需要按当前架构一次性派工时，请使用「按当前架构派工」。'}</p>
         <button type="button" className="no996-s3__btn no996-s3__btn--primary no996-s3__btn--small"
           onClick={projectionError && boundSessionId ? view.onRefreshProjection : view.onOpenConversation}>
           {projectionError && boundSessionId ? '重试' : boundSessionId ? '打开主对话' : '开始团队协作'}
@@ -126,11 +140,14 @@ function TaskList({ view, tasks }: { view: TeamViewProps; tasks: NativeTask[] })
 /**
  * WeChat-Desktop-inspired Work Group view that embeds the REAL official DSH
  * conversation (`conversation.content`, `showTranscript: true`) instead of
- * reinventing a chat stream or composer.
+ * reinventing a chat stream or composer. Plain `@` text is not a dispatch
+ * switch: only a continuable bound member has a direct session target, and
+ * everything else is explicitly routed to the current team lead.
  */
 export function GroupWork(view: GroupWorkProps) {
   const {
     roles,
+    members,
     tasks,
     boundMembers = {},
     boundSessionId,
@@ -138,7 +155,8 @@ export function GroupWork(view: GroupWorkProps) {
     runningSessionIds = [],
     activeGroupRoleId = '',
     onSelectGroupRole,
-    onMentionRole,
+    onOpenDispatch,
+    dispatchBusy = false,
     onOpenAgentChat,
     chatDockOpen = false,
     onCloseChatDock,
@@ -146,25 +164,189 @@ export function GroupWork(view: GroupWorkProps) {
     SessionProvider,
     renderSlot,
     onRunStateChange,
+    orchestration,
   } = view
 
   const [query, setQuery] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const chatRef = useRef<HTMLDivElement>(null)
 
+  const routingOptions = useMemo(() => ({ visibleMemberIds: members.map(member => member.id) }), [members])
+
   const filteredRoles = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return roles
     return roles.filter(r =>
       r.name.toLowerCase().includes(q)
-      || r.duty.toLowerCase().includes(q)
+      || (r.duty ?? '').toLowerCase().includes(q)
       || (boundMembers[r.id] && memberLabel(boundMembers[r.id]!).toLowerCase().includes(q)),
     )
   }, [roles, boundMembers, query])
 
+  if (orchestration?.source === 'demo') {
+    const q = query.trim().toLowerCase()
+    const demoAgents = orchestration.agents.filter((a) =>
+      !q || a.name.toLowerCase().includes(q) || a.roleTitle.toLowerCase().includes(q) || a.currentAction.toLowerCase().includes(q),
+    )
+    const selectedDemoAgent = activeGroupRoleId ? orchestration.agents.find((a) => a.roleId === activeGroupRoleId) ?? null : null
+    const deptById = new Map(orchestration.departments.map((d) => [d.id, d]))
+    const visibleMessages = selectedDemoAgent
+      ? orchestration.groupMessages.filter((m) => m.senderRoleId === selectedDemoAgent.roleId || m.channelRoleId === selectedDemoAgent.roleId || m.handoffTo?.includes(selectedDemoAgent.name))
+      : orchestration.groupMessages
+
+    return (
+      <section className="no996-s3-wx" data-stage3-group="" data-stage3-group-demo="true" aria-label="工作群（演示剧本）">
+        <aside className="no996-s3-wx__aside" aria-label="演示群聊与成员列表">
+          <div className="no996-s3-wx__search">
+            <Search size={14} strokeWidth={1.8} className="no996-s3-wx__searchIcon" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.currentTarget.value)}
+              placeholder="搜索部门或 Agent…"
+              aria-label="搜索部门或 Agent"
+            />
+          </div>
+          <div className="no996-s3-wx__list" role="list">
+            <button
+              type="button"
+              role="listitem"
+              className={`no996-s3-wx__row${!selectedDemoAgent ? ' is-active' : ''}`}
+              onClick={() => onSelectGroupRole?.('')}
+            >
+              <span className="no996-s3-wx__avatar is-group" aria-hidden="true">
+                <Users size={16} strokeWidth={1.9} />
+                <span className="no996-s3-wx__dot" />
+              </span>
+              <span className="no996-s3-wx__rowBody">
+                <span className="no996-s3-wx__rowTop">
+                  <strong>全员工作群（演示）</strong>
+                  <span className="no996-s3-wx__badge is-group">{orchestration.agents.length} 人</span>
+                </span>
+                <span className="no996-s3-wx__rowDesc">{orchestration.stepTitle || '多部门协作演练中'}</span>
+              </span>
+            </button>
+            <div className="no996-s3-wx__sectionLabel">在岗 Agent · {demoAgents.length}</div>
+            {demoAgents.map((agent) => {
+              const dept = deptById.get(agent.departmentId)
+              const active = selectedDemoAgent?.roleId === agent.roleId
+              const isWorking = agent.status === 'running' || agent.status === 'review' || agent.status === 'handoff'
+              return (
+                <button
+                  key={agent.roleId}
+                  type="button"
+                  role="listitem"
+                  data-stage3-group-demo-member={agent.roleId}
+                  className={`no996-s3-wx__row${active ? ' is-active' : ''}`}
+                  onClick={() => {
+                    view.onSelectRole(agent.roleId)
+                    onSelectGroupRole?.(agent.roleId)
+                  }}
+                >
+                  <span className="no996-s3-wx__avatar" aria-hidden="true" style={{ borderColor: dept?.accent }}>
+                    {agent.name.slice(0, 1)}
+                    {isWorking ? <span className="no996-s3-wx__dot" /> : null}
+                  </span>
+                  <span className="no996-s3-wx__rowBody">
+                    <span className="no996-s3-wx__rowTop">
+                      <strong>{agent.name}</strong>
+                      <span className="no996-s3-wx__badge is-direct">{dept?.name ?? agent.roleTitle}</span>
+                    </span>
+                    <span className="no996-s3-wx__rowDesc">{agent.currentAction}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </aside>
+
+        <div className="no996-s3-wx__main">
+          <header className="no996-s3-wx__head">
+            <div className="no996-s3-wx__headInfo">
+              <strong>{selectedDemoAgent ? `${selectedDemoAgent.name} · 执行明细` : `${orchestration.scenarioTitle} · 群协作流`}</strong>
+              <span>演示剧本 · 可替换数据（不调用真实模型，不写入真实会话）</span>
+            </div>
+            <div className="no996-s3-wx__headActions">
+              {selectedDemoAgent ? (
+                <button type="button" className="no996-s3-wx__toolBtn" onClick={() => view.onOpenDetail(selectedDemoAgent.roleId)}>
+                  <span>查看节点透视</span>
+                </button>
+              ) : null}
+              <span className="no996-s3-wx__badge" style={{ background: 'color-mix(in srgb, #f59e0b 16%, transparent)', color: '#b45309' }}>
+                阶段 {(orchestration.stepIndex ?? 0) + 1}/{orchestration.stepCount ?? 1}
+              </span>
+            </div>
+          </header>
+
+          <div style={{ flex: '1 1 auto', overflow: 'auto', padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {selectedDemoAgent ? (
+              <div style={{ padding: '12px 14px', borderRadius: 12, border: '1px solid var(--s3-border)', background: 'var(--s3-surface)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong>{selectedDemoAgent.name} · {selectedDemoAgent.roleTitle}</strong>
+                  <span style={{ fontSize: 12, opacity: 0.78 }}>{selectedDemoAgent.progress ?? 0}%</span>
+                </div>
+                <p style={{ margin: 0, fontSize: 12.5, color: 'var(--s3-ink-2)' }}>{selectedDemoAgent.currentAction}</p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {selectedDemoAgent.steps.map((s) => (
+                    <span key={s.id} style={{ padding: '3px 9px', borderRadius: 999, fontSize: 11.5, border: '1px solid var(--s3-border)', background: s.status === 'done' ? 'color-mix(in srgb, #10b981 12%, transparent)' : s.status === 'running' ? 'color-mix(in srgb, #6366f1 12%, transparent)' : 'transparent' }}>
+                      {s.status === 'done' ? '✓ ' : s.status === 'running' ? '● ' : '○ '}{s.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {visibleMessages.length > 0 ? visibleMessages.map((msg) => (
+              <div
+                key={msg.id}
+                style={{
+                  display: 'flex', flexDirection: 'column', gap: 5,
+                  padding: '11px 14px', borderRadius: 13,
+                  border: '1px solid var(--s3-border)',
+                  background: msg.kind === 'report'
+                    ? 'color-mix(in srgb, #14b8a6 8%, var(--s3-surface))'
+                    : msg.kind === 'handoff'
+                      ? 'color-mix(in srgb, #f59e0b 8%, var(--s3-surface))'
+                      : 'var(--s3-surface)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+                  <strong>{msg.senderName}</strong>
+                  <span style={{ padding: '1px 7px', borderRadius: 999, fontSize: 10.5, border: '1px solid var(--s3-border)', color: 'var(--s3-ink-2)' }}>
+                    {msg.senderDept}
+                  </span>
+                  {msg.handoffTo ? <span style={{ fontSize: 11, color: '#b45309', fontWeight: 600 }}>→ 交接给 {msg.handoffTo}</span> : null}
+                  <span style={{ marginLeft: 'auto', fontSize: 10.5, color: 'var(--s3-ink-2)' }}>{msg.timestamp}</span>
+                </div>
+                <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>{msg.text}</p>
+                {msg.toolCall ? (
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, alignSelf: 'flex-start', padding: '4px 10px', borderRadius: 8, background: 'color-mix(in srgb, #6366f1 10%, transparent)', fontSize: 11.5 }}>
+                    <code>{msg.toolCall.name}</code>
+                    <span style={{ color: 'var(--s3-ink-2)' }}>{msg.toolCall.summary}</span>
+                    <strong>{msg.toolCall.status === 'done' ? '完成' : '执行中'}</strong>
+                  </div>
+                ) : null}
+              </div>
+            )) : (
+              <div style={{ padding: 24, textAlign: 'center', fontSize: 12.5, color: 'var(--s3-ink-2)' }}>
+                当前成员暂无协作发言，推进演示阶段后将实时更新。
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
   const activeRole = activeGroupRoleId ? roles.find(r => r.id === activeGroupRoleId) ?? null : null
   const activeMember = activeRole ? boundMembers[activeRole.id] : undefined
-  const activeContinuable = Boolean(activeRole && !activeRole.lead && activeMember?.mode === 'continuable')
+  const activeEntry = activeRole ? resolveAgentEntry(activeRole.id, roles, boundMembers, boundSessionId, routingOptions) : null
+  const activeContinuable = Boolean(activeEntry && !activeEntry.isLead && activeEntry.isContinuable && activeEntry.sessionTarget)
+  const activeUnavailable = Boolean(activeRole && !activeRole.lead && !activeContinuable)
+  const activeUnavailableText = activeUnavailable
+    ? activeEntry?.unavailableReason ?? '该成员不可续聊，请由主管处理'
+    : ''
+  const recipientKind: 'member' | 'lead' | 'none' = activeContinuable ? 'member' : boundSessionId ? 'lead' : 'none'
   const isGroupRunning = runningSessionIds.includes(boundSessionId)
   const inProgressCount = tasks.filter(t => t.status === 'in_progress').length
 
@@ -174,13 +356,15 @@ export function GroupWork(view: GroupWorkProps) {
 
   const headerSubtitle = activeContinuable && activeRole
     ? activeRole.duty
-    : activeRole && !activeRole.lead
-      ? `当前聚焦：@${activeRole.name} · 在下方 @ 可直接向该成员派单`
-      : inProgressCount > 0
-        ? `${inProgressCount} 项任务进行中 · 共 ${tasks.length} 项共享任务`
-        : tasks.length > 0
-          ? `共 ${tasks.length} 项共享任务 · 支持 @成员 定向协作`
-          : '输入需求由团队主管调度，或点击下方 @ 快捷指定成员'
+    : activeUnavailable && activeRole
+      ? activeUnavailableText
+      : activeRole?.lead
+        ? `当前聚焦：团队主管 · 将发给：团队主管`
+        : inProgressCount > 0
+          ? `${inProgressCount} 项任务进行中 · 共 ${tasks.length} 项共享任务`
+          : tasks.length > 0
+            ? `共 ${tasks.length} 项共享任务 · 当前收件：团队主管`
+            : '下方为官方对话输入框，消息发给团队主管；按架构派工请用「按当前架构派工」'
 
   return (
     <section className="no996-s3-wx" data-stage3-group="" aria-label="工作群">
@@ -222,7 +406,8 @@ export function GroupWork(view: GroupWorkProps) {
 
           {filteredRoles.map((role) => {
             const member = boundMembers[role.id]
-            const isContinuable = !role.lead && member?.mode === 'continuable'
+            const entry = resolveAgentEntry(role.id, roles, boundMembers, boundSessionId, routingOptions)
+            const isContinuable = Boolean(entry && !entry.isLead && entry.isContinuable && entry.sessionTarget)
             const isRunning = Boolean(member ? runningSessionIds.includes(member.id) : (role.lead && isGroupRunning))
             const taskCount = ownedBy(tasks, member).length
             const selected = activeGroupRoleId === role.id
@@ -232,15 +417,12 @@ export function GroupWork(view: GroupWorkProps) {
                 type="button"
                 role="listitem"
                 data-stage3-group-member={role.id}
+                aria-pressed={selected}
+                title={!role.lead && !isContinuable ? (entry?.unavailableReason ?? '该成员不可续聊，请由主管处理') : undefined}
                 className={`no996-s3-wx__row${selected ? ' is-active' : ''}`}
                 onClick={() => {
                   view.onSelectRole(role.id)
                   onSelectGroupRole?.(role.id)
-                }}
-                onDoubleClick={() => {
-                  view.onSelectRole(role.id)
-                  onSelectGroupRole?.(role.id)
-                  requestAnimationFrame(() => focusOfficialComposer(chatRef.current))
                 }}
               >
                 <span className={`no996-s3-wx__avatar${role.lead ? ' is-lead' : ''}`} aria-hidden="true">
@@ -251,7 +433,7 @@ export function GroupWork(view: GroupWorkProps) {
                   <span className="no996-s3-wx__rowTop">
                     <strong>{role.name}</strong>
                     <span className={`no996-s3-wx__badge${isContinuable ? ' is-direct' : ''}`}>
-                      {role.lead ? '主管' : isContinuable ? '可直聊' : '主控调度'}
+                      {role.lead ? '主管' : isContinuable ? '可直聊' : '由主管处理'}
                     </span>
                   </span>
                   <span className="no996-s3-wx__rowDesc">
@@ -265,12 +447,26 @@ export function GroupWork(view: GroupWorkProps) {
       </aside>
 
       <div className="no996-s3-wx__main">
-        <header className="no996-s3-wx__head">
+        <header className="no996-s3-wx__head" style={{ flexWrap: 'wrap' }}>
           <div className="no996-s3-wx__headInfo">
             <strong>{headerTitle}</strong>
             <span>{headerSubtitle}</span>
           </div>
-          <div className="no996-s3-wx__headActions">
+          <div className="no996-s3-wx__headActions" style={{ flexWrap: 'wrap', justifyContent: 'flex-end', minWidth: 0, flex: '1 1 auto' }}>
+            {onOpenDispatch ? (
+              <button
+                type="button"
+                className="no996-s3-wx__toolBtn"
+                data-stage3-dispatch-open="group"
+                data-stage3-group-dispatch=""
+                disabled={dispatchBusy}
+                onClick={(event) => onOpenDispatch(event.currentTarget)}
+                title="按当前架构向团队主管派工（先确认再派发，不经过下方官方输入框）"
+              >
+                <Send size={13} strokeWidth={1.85} aria-hidden="true" />
+                <span>按当前架构派工</span>
+              </button>
+            ) : null}
             <button
               type="button"
               className={`no996-s3-wx__toolBtn${drawerOpen ? ' is-active' : ''}`}
@@ -301,6 +497,39 @@ export function GroupWork(view: GroupWorkProps) {
             </button>
           </div>
         </header>
+
+        <div
+          className="no996-s3-wx__recipient"
+          data-stage3-group-recipient={recipientKind}
+          role="status"
+          style={{
+            flex: 'none', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px',
+            padding: '6px 16px', borderBottom: '1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.08))',
+            background: 'var(--dsw-alias-bg-layer-1, #f9f9fa)',
+            fontSize: 11.5, lineHeight: 1.5, color: 'var(--dsw-alias-label-secondary, #5c6268)',
+          }}
+        >
+          {activeContinuable && activeRole ? (
+            <span>
+              <strong style={{ color: 'var(--dsw-alias-label-primary, #0a0b0d)', fontWeight: 600 }}>将发给：{activeRole.name}</strong>
+              （该成员可续聊，消息直接进入其官方专属会话）
+            </span>
+          ) : boundSessionId ? (
+            <>
+              <span>
+                <strong style={{ color: 'var(--dsw-alias-label-primary, #0a0b0d)', fontWeight: 600 }}>将发给：团队主管</strong>
+                （下方官方输入框的消息只发给当前主管；@ 文本不会改派成员）
+              </span>
+              {activeUnavailable && activeRole ? (
+                <span data-stage3-group-unavailable="" style={{ color: '#9c2f1c', fontWeight: 600 }}>
+                  {activeUnavailableText}；不会发给 {activeRole.name}
+                </span>
+              ) : null}
+            </>
+          ) : (
+            <span>尚未连接团队主管：请先打开主对话。</span>
+          )}
+        </div>
 
         <div className="no996-s3-wx__body">
           <div className="no996-s3-wx__chat" ref={chatRef} data-stage3-group-activity="">
