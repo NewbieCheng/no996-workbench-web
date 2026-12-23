@@ -261,9 +261,17 @@
   pointer-events: auto;
 }
 
-/* Keep the home anchor on the left; view switching and "more" live at the
-   right end of the compact bar. */
+/* Home and the view switcher share the left anchor; widget tools and "more"
+   live at the right end of the compact bar. */
 .no996-s3__topBar > .no996-s3__viewWrap {
+  margin-left: 0;
+}
+
+.no996-s3__topBar > .no996-s3__widgetSlot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
   margin-left: auto;
 }
 

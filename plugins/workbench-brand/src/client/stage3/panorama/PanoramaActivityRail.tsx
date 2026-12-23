@@ -9,8 +9,9 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react'
-import { Check, LayoutGrid, Pencil, Plus, PanelRightClose } from 'lucide-react'
-import { GlassPanel, KitButton } from '../../design-kit/index.ts'
+import { createPortal } from 'react-dom'
+import { Check, ChevronDown, LayoutGrid, Pencil, Plus, PanelRightClose } from 'lucide-react'
+import { GlassPanel } from '../../design-kit/index.ts'
 import { EmptyState } from '../../../../../../shared/workbench-ui/client/ui.tsx'
 import type {
   OrchestrationLogEntry,
@@ -122,7 +123,8 @@ export function PanoramaActivityRail({
 
   const [config, setConfig] = useState<PanoWidgetsConfig>(() => defaultWidgetsConfig())
   const [editing, setEditing] = useState(false)
-  const [pickerOpen, setPickerOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [portalHost, setPortalHost] = useState<HTMLElement | null>(null)
   const [announce, setAnnounce] = useState('')
   const [draggingId, setDraggingId] = useState<PanoWidgetId | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
@@ -138,6 +140,8 @@ export function PanoramaActivityRail({
   const scopeRef = useRef(scope)
   scopeRef.current = scope
   const asideRef = useRef<HTMLElement | null>(null)
+  const menuWrapRef = useRef<HTMLDivElement | null>(null)
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null)
   const listRef = useRef<HTMLDivElement | null>(null)
   const dragRectsRef = useRef<Array<{ id: string; top: number; bottom: number }>>([])
 
@@ -162,13 +166,19 @@ export function PanoramaActivityRail({
     configRef.current = loaded
     setConfig(loaded)
     setEditing(false)
-    setPickerOpen(false)
+    setMenuOpen(false)
     setDraggingId(null)
     setDropIndex(null)
     setResizePreview(null)
     setRailPreview(null)
     setAnnounce('')
   }, [scope])
+
+  // The compact toolbar is portalled into the stage top bar so the rail keeps
+  // its full height for the actual review and task widgets.
+  useEffect(() => {
+    setPortalHost(document.querySelector<HTMLElement>('[data-no996-widget-menu-slot]'))
+  }, [])
 
   // Let the panorama root reserve the right column width without editing the
   // canvas component: class + CSS variable are owned here and cleaned up here.
@@ -204,7 +214,7 @@ export function PanoramaActivityRail({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       setEditing(false)
-      setPickerOpen(false)
+      setMenuOpen(false)
       setDraggingId(null)
       setDropIndex(null)
       setResizePreview(null)
@@ -215,6 +225,26 @@ export function PanoramaActivityRail({
     return () => window.removeEventListener('keydown', onKey)
   }, [editing])
 
+  // Outside click and Escape close the top-bar widget menu.
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const onPointerDown = (event: PointerEvent) => {
+      if (menuWrapRef.current?.contains(event.target as Node)) return
+      setMenuOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMenuOpen(false)
+      menuTriggerRef.current?.focus()
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen])
+
   const enterEdit = useCallback((id?: PanoWidgetId) => {
     setEditing(true)
     setAnnounce(id ? `已进入编辑模式：${PANO_WIDGET_TITLES[id]}` : '已进入编辑模式，可拖动排序、调整大小或删除组件')
@@ -222,7 +252,7 @@ export function PanoramaActivityRail({
 
   const finishEdit = () => {
     setEditing(false)
-    setPickerOpen(false)
+    setMenuOpen(false)
     setDraggingId(null)
     setDropIndex(null)
     setResizePreview(null)
@@ -238,7 +268,6 @@ export function PanoramaActivityRail({
 
   const handleAdd = (id: PanoWidgetId) => {
     commit(addWidget(configRef.current, id))
-    setPickerOpen(false)
     setAnnounce(`已添加「${PANO_WIDGET_TITLES[id]}」`)
   }
 
@@ -483,6 +512,114 @@ export function PanoramaActivityRail({
 
   const restIds = draggingId ? visibleIds.filter((id) => id !== draggingId) : []
 
+  const menuOverlay = portalHost ? createPortal(
+    <div className="pano-widgets__topWrap" ref={menuWrapRef}>
+      <button
+        ref={menuTriggerRef}
+        type="button"
+        className={`no996-s3__mode pano-widgets__menuTrigger${editing ? ' is-active' : ''}`}
+        data-pano-widgets-menu-trigger=""
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        aria-controls={LIBRARY_ID}
+        title="编辑组件：进入编辑、添加组件或收起右侧栏"
+        onClick={() => setMenuOpen((open) => !open)}
+      >
+        {editing ? <Check size={14} aria-hidden="true" /> : <Pencil size={14} aria-hidden="true" />}
+        <span>{editing ? '完成编辑' : '编辑组件'}</span>
+        <ChevronDown
+          size={13}
+          strokeWidth={2}
+          aria-hidden="true"
+          style={{ opacity: 0.85, transform: menuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 160ms ease' }}
+        />
+      </button>
+
+      {menuOpen ? (
+        <div
+          className="no996-s3__hudMenu is-down pano-widgets__menu"
+          id={LIBRARY_ID}
+          role="menu"
+          aria-label="编辑组件菜单"
+          data-pano-widgets-menu=""
+        >
+          <div className="no996-s3__hudMenuLabel pano-widgets__menuCount" role="presentation">
+            <span>组件</span>
+            <span className="pano-widgets__barCount">{visibleIds.length}/{availableIds.length} 已显示</span>
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            className="no996-s3__hudMenuItem pano-widgets__menuItem"
+            data-pano-widgets-menu-edit=""
+            data-pano-widgets-edit-toggle=""
+            aria-pressed={editing}
+            onClick={() => {
+              if (editing) finishEdit()
+              else {
+                enterEdit()
+                setMenuOpen(false)
+              }
+            }}
+          >
+            {editing ? <Check size={14} aria-hidden="true" /> : <Pencil size={14} aria-hidden="true" />}
+            <span>{editing ? '完成编辑' : '编辑组件'}</span>
+            <span className="pano-widgets__menuHint">{editing ? 'Esc 可退出' : '长按卡片也可进入'}</span>
+          </button>
+          <div className="no996-s3__hudMenuSep" role="separator" />
+          <div className="no996-s3__hudMenuLabel pano-widgets__menuSection" role="presentation">
+            <Plus size={12} aria-hidden="true" />
+            添加组件
+          </div>
+          <div data-pano-widgets-library="">
+            <ul className="pano-widgets__libraryList">
+              {libraryIds.map((id) => {
+                const meta = PANO_WIDGET_META[id]
+                const Icon = meta.icon
+                const added = visibleIds.includes(id)
+                return (
+                  <li key={id} className="pano-widgets__libraryItem" data-pano-widgets-library-item={id}>
+                    <span className="pano-widgets__libraryIcon" aria-hidden="true"><Icon size={14} /></span>
+                    <span className="pano-widgets__libraryText">
+                      <strong>{meta.title}</strong>
+                      <span>{meta.description}</span>
+                    </span>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="pano-widgets__btn"
+                      data-pano-widgets-add-widget={id}
+                      disabled={added}
+                      aria-label={added ? `${meta.title}已添加` : `添加组件：${meta.title}`}
+                      onClick={() => handleAdd(id)}
+                    >
+                      {added ? '已添加' : '添加'}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+          <div className="no996-s3__hudMenuSep" role="separator" />
+          <button
+            type="button"
+            role="menuitem"
+            className="no996-s3__hudMenuItem pano-widgets__menuItem"
+            data-pano-widgets-menu-collapse=""
+            onClick={() => {
+              setMenuOpen(false)
+              onCollapseRail()
+            }}
+          >
+            <PanelRightClose size={14} aria-hidden="true" />
+            <span>收起右侧栏</span>
+          </button>
+        </div>
+      ) : null}
+    </div>,
+    portalHost,
+  ) : null
+
   return (
     <aside
       ref={asideRef}
@@ -491,6 +628,7 @@ export function PanoramaActivityRail({
       data-pano-rail=""
       data-pano-widgets-root=""
     >
+      {menuOverlay}
       {/* Legacy developer hook: logs are a widget only when real logs exist. */}
       {showLogs && logs.length === 0 ? <span hidden data-pano-dev-logs="" /> : null}
 
@@ -512,98 +650,6 @@ export function PanoramaActivityRail({
         <span aria-hidden="true" />
       </div>
 
-      <div className="pano-widgets__bar" data-pano-widgets-bar="">
-        <span className="pano-widgets__barTitle">
-          <LayoutGrid size={13} aria-hidden="true" />
-          组件
-          <span className="pano-widgets__barCount">{visibleIds.length}/{availableIds.length}</span>
-        </span>
-        <div className="pano-widgets__barActions">
-          <button
-            type="button"
-            className={`pano-widgets__btn${editing ? ' is-active' : ''}`}
-            data-pano-widgets-edit-toggle=""
-            aria-pressed={editing}
-            onClick={() => (editing ? finishEdit() : enterEdit())}
-            title={editing ? '完成编辑（Esc）' : '进入编辑：排序、调整大小、删除或添加组件'}
-          >
-            {editing ? <Check size={12} aria-hidden="true" /> : <Pencil size={12} aria-hidden="true" />}
-            {editing ? '完成' : '编辑组件'}
-          </button>
-          <button
-            type="button"
-            className="pano-widgets__btn"
-            data-pano-widgets-add=""
-            aria-expanded={pickerOpen}
-            aria-controls={LIBRARY_ID}
-            onClick={() => setPickerOpen((open) => !open)}
-            title="打开组件库"
-          >
-            <Plus size={12} aria-hidden="true" />
-            添加组件
-          </button>
-          <KitButton
-            variant="ghost"
-            size="icon-sm"
-            onClick={onCollapseRail}
-            title="收起右侧栏（留更多画布空间）"
-            aria-label="收起右侧栏"
-          >
-            <PanelRightClose size={14} />
-          </KitButton>
-        </div>
-      </div>
-
-      <p className="pano-widgets__hint" data-pano-widgets-hint="">
-        {editing
-          ? '长按或点“编辑组件”进入。拖动手柄排序或调整大小，Alt+↑↓ 也可移动，Esc 完成。'
-          : '长按任意组件进入编辑，或点“编辑组件”。'}
-      </p>
-
-      {pickerOpen ? (
-        <GlassPanel className="pano-widgets__library" id={LIBRARY_ID} data-pano-widgets-library="">
-          <div className="no996-pano__railHead">
-            <strong>
-              <Plus size={14} aria-hidden="true" />
-              组件库
-            </strong>
-            <KitButton variant="ghost" size="xs" onClick={() => setPickerOpen(false)}>关闭</KitButton>
-          </div>
-          <ul className="pano-widgets__libraryList">
-            {libraryIds.map((id) => {
-              const meta = PANO_WIDGET_META[id]
-              const Icon = meta.icon
-              const added = visibleIds.includes(id)
-              return (
-                <li key={id} className="pano-widgets__libraryItem" data-pano-widgets-library-item={id}>
-                  <span className="pano-widgets__libraryIcon" aria-hidden="true"><Icon size={14} /></span>
-                  <span className="pano-widgets__libraryText">
-                    <strong>{meta.title}</strong>
-                    <span>{meta.description}</span>
-                  </span>
-                  <button
-                    type="button"
-                    className="pano-widgets__btn"
-                    data-pano-widgets-add-widget={id}
-                    disabled={added}
-                    aria-label={added ? `${meta.title}已添加` : `添加组件：${meta.title}`}
-                    onClick={() => handleAdd(id)}
-                  >
-                    {added ? '已添加' : '添加'}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-          {showLogs && logs.length === 0 ? (
-            <p className="pano-widgets__libraryEmpty">运行日志只会在开发版开启且存在真实记录时出现。</p>
-          ) : null}
-          {!snapshot ? (
-            <p className="pano-widgets__libraryEmpty">团队概览只读取真实快照；当前未收到快照，因此不提供。</p>
-          ) : null}
-        </GlassPanel>
-      ) : null}
-
       <div className="pano-widgets__list" ref={listRef} data-pano-widgets-list="">
         {visibleIds.length === 0 ? (
           <GlassPanel className="pano-widgets__empty" data-pano-widgets-empty="">
@@ -611,13 +657,13 @@ export function PanoramaActivityRail({
               compact
               icon={<LayoutGrid size={16} />}
               title="暂无组件"
-              hint="组件已全部移除，审阅与任务数据仍然安全保留。打开组件库可随时加回。"
+              hint="组件已全部移除，审阅与任务数据仍然安全保留。点右上角「编辑组件」可随时加回。"
               action={(
                 <button
                   type="button"
                   className="pano-widgets__btn is-primary"
                   data-pano-widgets-empty-add=""
-                  onClick={() => { setPickerOpen(true); setAnnounce('已打开组件库') }}
+                  onClick={() => { setMenuOpen(true); menuTriggerRef.current?.focus(); setAnnounce('已打开组件菜单') }}
                 >
                   <Plus size={12} aria-hidden="true" />
                   添加组件

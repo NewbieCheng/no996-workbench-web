@@ -186,6 +186,12 @@ export function TopBar({
         )}
       </div>
 
+      <div
+        className="no996-s3__widgetSlot"
+        data-no996-widget-menu-slot=""
+        data-stage3-widget-menu-slot=""
+      />
+
       <div className="no996-s3__moreWrap" ref={moreRef}>
         <button
           ref={moreButtonRef}
