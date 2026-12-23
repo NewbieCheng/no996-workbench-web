@@ -23189,8 +23189,16 @@ var TASK_ROUTING_RULES = Object.freeze([
     label: "\u72EC\u7ACB\u5BA1\u6821 / \u5408\u89C4\u590D\u6838",
     presetId: "no996-review",
     requiredTools: Object.freeze(["skill"]),
-    skills: Object.freeze(["no996-studio-review-draft"]),
-    keywords: Object.freeze(["\u5BA1\u6821", "\u5BA1\u6838", "\u590D\u6838", "\u8D28\u68C0", "\u6821\u5BF9", "\u5408\u89C4\u68C0\u67E5"])
+    skills: Object.freeze(["no996-dept-legal-compliance", "no996-studio-review-draft"]),
+    keywords: Object.freeze(["\u5BA1\u6821", "\u5BA1\u6838", "\u590D\u6838", "\u8D28\u68C0", "\u6821\u5BF9", "\u5408\u89C4\u68C0\u67E5", "\u6CD5\u52A1", "\u7981\u7528\u8BCD", "\u5E7F\u544A\u6CD5"])
+  }),
+  Object.freeze({
+    id: "business",
+    label: "\u5546\u52A1\u5408\u4F5C / \u6E20\u9053\u63D0\u6848 / \u5BA2\u6237\u7B80\u62A5",
+    presetId: "no996-text",
+    requiredTools: Object.freeze(["skill"]),
+    skills: Object.freeze(["no996-dept-business-brief", "no996-studio-material-organize"]),
+    keywords: Object.freeze(["\u5546\u52A1", "\u6E20\u9053", "\u63D0\u6848", "\u5408\u4F5C\u65B9\u6848", "\u5BA2\u6237\u7B80\u62A5", "\u5206\u9500", "\u8054\u540D"])
   }),
   Object.freeze({
     id: "video-script",
@@ -23250,7 +23258,7 @@ var TASK_ROUTING_RULES = Object.freeze([
   })
 ]);
 function formatTaskRoutingTable() {
-  return TASK_ROUTING_RULES.filter((rule) => ["image-generation", "video-editing", "review", "video-script", "xiaohongshu", "wechat-article", "moments", "titles", "positioning"].includes(rule.id)).map((rule) => {
+  return TASK_ROUTING_RULES.filter((rule) => ["image-generation", "video-editing", "review", "business", "video-script", "xiaohongshu", "wechat-article", "moments", "titles", "positioning"].includes(rule.id)).map((rule) => {
     const extras = [
       rule.requiredTools.length ? `\u5DE5\u5177:${rule.requiredTools.join("/")}` : "",
       rule.skills.length ? `Skill:${rule.skills.slice(0, 2).join("/")}` : ""
@@ -24433,7 +24441,8 @@ var PAGE_IDS2 = /* @__PURE__ */ new Set([
   "copy",
   "voice",
   "digital-human",
-  "extension"
+  "extension",
+  "dept-legal-review"
 ]);
 function linkStudioResult(entry, scope, runId) {
   if (!runId) return;

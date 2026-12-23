@@ -6,7 +6,7 @@
  * + official ChatDock session handoff used by the 17 existing Studio pages.
  * Zero custom chat UI, zero duplicate scheduler, zero fake model outputs.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Briefcase, Copy, Send, ShieldCheck } from 'lucide-react'
 import { Checkbox } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { NativeChatDockHandle } from '../../chat/index.ts'
@@ -28,6 +28,7 @@ import {
   type StudioHistoryEntry,
   type StudioViewMode,
 } from './shared/history.tsx'
+import complianceHtml from './compliance.html'
 import restoredCss from './shared/restored.css'
 import visualCss from './visual-studios.css'
 
@@ -149,9 +150,12 @@ export function DepartmentSkillStudio({
   useRestoredStyle(`${restoredCss}\n${visualCss}`)
   const cfg = PANEL_CONFIGS[kind]
   const storage = useMemo(() => createStudioStorage(), [])
+  const [localReview, setLocalReview] = useState(kind === 'legal-review')
   const [view, setView] = useState<StudioViewMode>('work')
   const [topic, setTopic] = useState('')
   const [body, setBody] = useState('')
+  const reviewBody = useRef(body)
+  useEffect(() => { reviewBody.current = body }, [body])
   const [notes, setNotes] = useState('')
   const [selectedChecks, setSelectedChecks] = useState<string[]>(() => cfg.checks.map((c) => c.id))
   const [submitting, setSubmitting] = useState(false)
@@ -204,24 +208,28 @@ export function DepartmentSkillStudio({
       sessionId = typeof created?.sessionId === 'string' ? created.sessionId : ''
       if (sessionId) setLastSessionId(sessionId)
 
-      await history.save({
-        title: topic.trim() || `${cfg.title} · ${new Date().toLocaleString()}`,
-        data: currentDraft,
-        summary: body.trim().slice(0, 120),
-        source: {
-          mode: 'ai',
-          sessionId: sessionId || undefined,
-          presetId: cfg.presetId,
-          skillName: cfg.skillId,
-        },
-      })
+      await history.save(
+        topic.trim() || `${cfg.title} · ${new Date().toLocaleString()}`,
+        currentDraft,
+        body.trim().slice(0, 120),
+        { kind: 'manual', sessionId: sessionId || undefined },
+      )
 
       if (sessionId && chatDock) {
         chatDock.open({ target: sessionId, presentation: 'dock', label: cfg.title })
-        const wrote = writeDraft?.(sessionId, promptText)
+        let wrote = writeDraft?.(sessionId, promptText)
+        // The native composer mounts asynchronously after opening a new dock.
+        for (let attempt = 0; writeDraft && !wrote && attempt < 8; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 100))
+          wrote = writeDraft(sessionId, promptText)
+        }
         if (!wrote) {
-          try { await navigator.clipboard?.writeText(promptText) } catch { /* ignore */ }
-          setStatusMsg({ tone: 'ok', text: '已打开专属会话并复制指令，请粘贴发送' })
+          try {
+            await navigator.clipboard.writeText(promptText)
+            setStatusMsg({ tone: 'ok', text: '已打开专属会话并复制指令，请粘贴发送' })
+          } catch {
+            setStatusMsg({ tone: 'warn', text: '已打开专属会话，请点击复制指令后粘贴发送' })
+          }
         } else {
           setStatusMsg({ tone: 'ok', text: '已填入专属会话草稿，确认后发送' })
         }
@@ -254,25 +262,47 @@ export function DepartmentSkillStudio({
 
   return (
     <RestoredRoot pageId={cfg.storagePageId}>
+      {kind === 'legal-review' && (
+        <iframe
+          title="本地合规预审"
+          hidden={!localReview}
+          style={{ width: '100%', height: 'calc(100dvh - 64px)', border: 0 }}
+          srcDoc={complianceHtml}
+          onLoad={(event) => {
+            event.currentTarget.contentDocument?.addEventListener('open-review', (event) => {
+              const draft = (event as CustomEvent<string>).detail
+              if (draft) {
+                if (reviewBody.current && reviewBody.current !== draft && !window.confirm('用当前稿替换 AI 复核区的正文？')) return
+                setBody(draft)
+                setView('work')
+              }
+              setLocalReview(false)
+            })
+          }}
+        />
+      )}
+      {(!localReview || kind !== 'legal-review') && <>
       <RestoredHeader
         title={cfg.title}
-        subtitle={cfg.subtitle}
-        viewSwitcher={(
+        leading={kind === 'legal-review' && (
           <StudioViewSwitch
-            value={view}
+            view={view}
             onChange={setView}
             historyCount={history.entries.length}
           />
         )}
-        compactViewSwitcher={(
+        compact={kind === 'legal-review' && (
           <StudioViewCompactSelect
-            value={view}
+            view={view}
             onChange={setView}
             historyCount={history.entries.length}
           />
         )}
         actions={(
           <>
+            {kind === 'legal-review' && (
+              <RestoredTopbarButton onClick={() => setLocalReview(true)}>本地预审</RestoredTopbarButton>
+            )}
             {openWorkbench ? (
               <RestoredTopbarButton onClick={openWorkbench}>总控台</RestoredTopbarButton>
             ) : null}
@@ -300,9 +330,16 @@ export function DepartmentSkillStudio({
       <RestoredBody>
         {view === 'history' ? (
           <StudioHistoryView
-            controller={history}
+            pageLabel={cfg.title}
+            entries={history.entries}
+            status={history.status}
+            error={history.error}
+            saving={history.saving}
+            conflict={history.conflict}
+            onSaveCurrent={() => void history.save(topic.trim() || cfg.title, currentDraft, body.slice(0, 120))}
+            onRetry={() => void history.reload()}
             onRestore={handleRestore}
-            onOpenSession={chatDock ? (sessionId) => chatDock.open({ target: sessionId, presentation: 'dock', label: cfg.title }) : undefined}
+            onDelete={(id) => void history.remove(id)}
           />
         ) : (
           <div
@@ -417,6 +454,7 @@ export function DepartmentSkillStudio({
           </div>
         )}
       </RestoredBody>
+      </>}
     </RestoredRoot>
   )
 }

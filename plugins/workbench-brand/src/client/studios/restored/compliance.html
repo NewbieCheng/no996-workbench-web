@@ -1,0 +1,425 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>合规审核 · 新建审核</title>
+<style>
+*{box-sizing:border-box}body{--line:#e5e7eb;--muted:#676e78;--orange:#c64805;--light:#fff4ea;--ink:#181b20;background:#f7f8fa;color:var(--ink);margin:0;font:14px/1.65 system-ui,-apple-system,"PingFang SC",sans-serif}
+[hidden]{display:none!important}button,input,select,textarea{font:inherit;color:inherit}button,select,summary{cursor:pointer}button,select,input,textarea{border:1px solid #dce0e5;border-radius:8px;background:white;max-width:100%;padding:8px 12px}button:hover:not(:disabled){color:var(--orange);border-color:#fb9f66}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus,select:focus,textarea:focus,summary:focus-visible{outline:2px solid #f49957;outline-offset:2px}button{font-weight:500;line-height:1.45}input,select,textarea{width:100%;min-width:0}textarea{resize:vertical}h1,h2,h3,p{margin:0}h1{font-size:20px;letter-spacing:.02em}h2{font-size:18px}h3{font-size:15px}small,.muted,footer{font-size:13px;color:var(--muted)}.inner,main,footer{width:min(1160px,94%);margin:auto}header{background:white;border-bottom:1px solid var(--line)}.row,.inner,.steps,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.inner{min-height:70px;padding:12px 0}.end{margin-left:auto}.brand{display:flex;align-items:center;gap:10px}.brand svg{color:#ed600c;width:26px}.steps{margin:auto;gap:13px;color:#737a86;font-weight:500}.steps span{display:flex;align-items:center;gap:7px}.steps i{font:600 13px/24px system-ui;text-align:center;width:24px;border-radius:100%;background:#eef0f3}.steps .active{color:#af4100}.active i{background:#f4640f;color:white}.steps em{width:40px;height:1px;background:#e1e4e7}.preview{background:var(--light);color:#9d460b;font-size:12px;border-radius:6px;padding:4px 10px}
+main{padding:26px 0 14px}.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:20px}.box,dialog{padding:24px;background:white;border:1px solid var(--line);border-radius:14px;min-width:0}.compose{display:flex;flex-direction:column}.compose .row{margin-bottom:14px}.link{padding:3px;border:0;background:transparent;color:var(--orange);font-size:13px}.thin{font-size:13px;padding:6px 10px}.editor{flex:1;display:flex;flex-direction:column;border:1px solid #dfe2e7;border-radius:10px;overflow:hidden}.editor:focus-within{border-color:#ff9b5f}.editor textarea,.editor input{border:0;outline:none;padding:16px 18px;border-radius:0}.editor input{font-size:17px;font-weight:600;border-bottom:1px solid #eceef1}.editor textarea{min-height:275px;flex:1;font-size:16px;line-height:1.95;resize:none}.editor .counter{display:flex;align-items:center;padding:9px 16px;font-size:12px;color:var(--muted);background:#fafbfc}.compose .samples{margin:15px 0 0;gap:8px}.field{margin-top:20px}.field>label,.label{display:block;margin-bottom:8px;font-weight:600}.field small{display:block;margin-top:6px;line-height:1.55}.platforms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.platforms button{padding:11px 2px}.platforms button[aria-pressed=true],button[aria-pressed=true]{color:#b84604;border-color:#fa914c;background:#fff5ee}.platforms button[aria-pressed=true]:before{content:'✓ ';font-weight:700}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.picker{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;width:100%;padding:12px;overflow-wrap:anywhere}.picker small{margin:3px 0 0}.picker b{font-size:14px}.picker>span:last-child{color:var(--orange);white-space:nowrap}.primary{background:#eb5b08;border:1px solid #eb5b08;color:#fff;font-weight:600;padding:11px 20px}.primary:hover:not(:disabled){background:#d24d03;color:white;border-color:#d24d03}.wide{display:block;width:100%;margin-top:20px;font-size:16px}.checkline{color:var(--muted);font-size:13px;padding-top:14px;border-top:1px solid var(--line);margin-top:20px}.checkline b{color:#1c7254}.error{color:#b03521;margin-top:9px}.error:empty{display:none}footer{padding-bottom:28px;line-height:1.8}dialog{width:min(500px,94%);max-height:90dvh;box-shadow:0 20px 65px #1112}dialog::backdrop{background:#18212b57}body:has(dialog[open]){overflow:hidden}#matches{max-height:270px;overflow:auto;margin-top:10px}.choice{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:12px 6px;border-bottom:1px solid var(--line)}.choice small{display:block;margin-top:4px}.choice:hover{background:#fff7f0}#customForm input,#customForm select{margin-top:6px}.hint{background:#f5f7f9;padding:12px 14px;border-radius:8px;margin:12px 0;color:#505762;font-size:13px;overflow-wrap:anywhere}.actions{margin-top:15px}.topline{margin-bottom:16px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.status{margin-bottom:16px;padding:17px 21px;overflow-wrap:anywhere}.status .row{gap:8px}.status p{margin-top:5px}.review{grid-template-columns:1.05fr 1fr;align-items:start}.pill{font-size:12px;border-radius:5px;background:#f1f3f6;color:#56606c;padding:3px 8px}.red{color:#ae2c20;background:#fff0ed}.gold{color:#8c5101;background:#fff3d9}.green{color:#167454;background:#e6f5ee}.article{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:2;padding:18px 0}.article button{white-space:pre-wrap;text-align:left;padding:0 1px;line-height:1.65;border-radius:2px;border:0;border-bottom:2px solid;overflow-wrap:anywhere}.scope,.issue{border-top:1px solid var(--line);margin-top:16px;padding-top:16px;overflow-wrap:anywhere}.issue:focus{outline:2px solid #f99152;outline-offset:6px}.issue p{margin-top:7px;color:#4d5561}.quote{font-size:14px;white-space:pre-wrap;font-weight:600}.issue .row{gap:8px}.issue summary,summary{font-size:13px;color:var(--muted);padding:5px 0}.issue a,footer a{color:var(--orange)}.issue input{margin:10px 0 6px}.scope p{margin:5px 0}.issue .actions{margin-top:4px}.history{color:var(--muted);font-size:13px}.version{margin:15px 0 0;min-height:300px;line-height:1.8;font-size:16px}.empty{padding:18px 0 5px;color:#555e69}.sub{font-size:13px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}#toast{background:#222d39;color:white;position:fixed;bottom:26px;left:50%;transform:translateX(-50%);padding:11px 18px;border-radius:8px;width:max-content;max-width:90%;z-index:5}.required{color:var(--orange)}.note{margin:12px 0 0;font-size:13px;color:var(--muted)}.danger{color:#b03521}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.box{padding:18px}.steps{order:3;width:100%;justify-content:center;font-size:13px;gap:7px}.steps em{width:20px}.preview{margin-left:auto}.editor textarea{min-height:195px}.end{margin-left:0}.compose .row .end,.counter .end,dialog .end{margin-left:auto}.inner{gap:13px}.status{padding:16px}.steps i{width:20px;line-height:20px}main{padding-top:16px}.row{gap:8px}.field{margin-top:15px}.review .box{padding:16px}.actions button{font-size:13px}.fields{gap:8px}.fields select{padding:8px 4px}.platforms{gap:5px}footer{font-size:12px}.topline{align-items:start;flex-direction:column}}
+
+#entry{grid-template-columns:1.25fr 1fr}
+#entry>.box{padding:21px 23px}
+#entry .field{margin-top:14px}
+#entry .editor textarea{min-height:250px}
+#entry .samples{margin-bottom:10px}
+#entry #platforms button{padding:8px 2px}
+#entry .picker{padding:9px 11px}
+#entry #scope{margin-top:10px;padding-top:10px}
+#entry .wide{margin-top:12px}
+.scopeTitle{font-weight:600;margin:15px 0 7px}
+.scopeOptions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer;font-size:13px}
+.opt input{width:16px;height:16px;margin:0;accent-color:#e85906;flex:none}
+#healthBox{border:1px solid #e1e4e9;border-radius:10px;padding:12px 14px;margin-top:12px;background:#fafbfc}
+#healthBox.enabled{background:#fff9f2;border-color:#ffc99c}
+#healthBox .opt{font-size:15px;font-weight:650}
+#healthBox small{font-size:12px}
+#healthBox select{padding:6px 8px;margin-top:5px}
+#healthBox .field{margin-top:9px}
+#healthBox p{font-size:12px;margin-top:5px;color:#6a5747}
+#healthBox .row{gap:6px}
+#healthBox .pill{color:#92511d;background:#ffead6}
+#healthBox:not(.enabled) .pill{background:#eef0f3;color:#616977}
+#entry .note{margin-top:8px}
+#entry #productHint{font-size:12px}
+.dimensions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.dimensions button{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;padding:12px;flex-wrap:wrap}
+.dimensions button:first-child:not(:disabled){border-color:#f3b482;background:#fffbf6}
+.dimensions button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #e75a07}
+.medSummary{padding:14px;background:#f7f8fa;border-radius:9px;margin-top:14px;font-size:13px}
+.medSummary p{margin-top:4px;color:#535b68}
+.medSummary details{margin-top:7px}
+.medSummary ul{padding-left:18px;margin:4px 0}
+#review .status{padding-block:14px}
+#review .issue h3{font-size:14px}
+#entry .editor textarea{resize:vertical}
+@media(max-width:850px){#entry{grid-template-columns:1fr}#entry .box{padding:15px}#entry .editor textarea{min-height:165px}.dimensions{grid-template-columns:1fr;gap:6px}.dimensions button{padding:9px 12px}.dimensions .pill{margin-left:auto}.opt{font-size:12px}.compose .samples{gap:5px}.samples button{font-size:12px;padding:5px 8px}}
+#unfilter{margin-left:10px}
+#entry #scope:empty{display:none}
+#entry .field{margin-top:11px}
+#entry .field>label,#entry .label{margin-bottom:5px}
+#entry #healthBox select{margin-top:0}
+#entry .picker small{display:inline;margin-left:8px}
+#entry .editor textarea{min-height:205px}
+#entry #healthBox p{line-height:1.5}
+#entry .note{font-size:12px}
+#entry .field>label{font-size:13px}
+@media(min-width:851px){#entry>.box{padding:18px 22px}#entry .editor{min-height:270px}
+main:has(#entry:not([hidden])){padding-top:16px}#entry .fields select{padding:6px 8px}
+#entry .wide{margin-top:9px}#entry #material{margin-top:5px}#entry .scopeTitle{margin-top:10px}
+#entry .row.samples{margin-bottom:0}#entry #healthBox{padding-block:10px}}
+</style>
+<header><div class="inner"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg><h1>合规审核</h1></div>
+<div class="steps"><span><i>1</i>提交文案</span><em></em><span><i>2</i>检查与修改</span><em></em><span><i>3</i>复检与导出</span></div><button class="preview" id="ai">AI 复核与历史</button></div></header>
+<main>
+<div id="entry" class="grid">
+<section class="box compose"><div class="row"><h2>待审文案</h2><button class="end link" id="import">导入 TXT / MD</button><input type="file" id="file" accept=".txt,.md" hidden></div>
+<div class="editor"><input id="title" aria-label="文案标题" placeholder="输入标题（选填）"><textarea id="body" aria-label="待审正文" placeholder="在这里粘贴你的文案、笔记正文、视频口播或直播话术……"></textarea><div class="counter"><span id="count">正文 0 字</span><button id="clear" class="link end">清空文案</button></div></div>
+<div class="row samples"><small>试用示例</small><button class="thin" id="tea">花草茶推广</button><button class="thin" id="vitamin">保健食品</button><button class="thin" id="course">摄影课招生</button></div>
+<p id="err" class="error" role="alert"></p></section>
+<section class="box"><h2>发布信息</h2>
+<div class="field"><div class="label">发布到哪里？　<small style="display:inline;font-weight:400">可多选</small></div><div id="platforms" class="platforms"></div></div>
+<div class="fields"><div class="field"><label for="format">内容形式</label><select id="format"><option>图文笔记</option><option>短视频口播</option><option>直播话术</option><option>商品详情页</option></select></div>
+<div class="field"><label for="purpose">发布场景</label><select id="purpose"><option>产品推广</option><option>日常分享</option><option>健康科普</option><option>商业合作</option></select></div></div>
+<div class="scopeTitle">审核范围</div>
+<div class="scopeOptions"><label class="opt"><input type="checkbox" id="platformCheck" checked>平台内容合规</label><label class="opt"><input type="checkbox" id="adCheck" checked>广告营销合规</label></div>
+<section id="healthBox">
+<div class="row"><label class="opt"><input type="checkbox" id="medical">大健康专项审核</label><span id="why" class="pill end"></span></div>
+<p id="reason" aria-live="polite"></p>
+<div id="healthForm" hidden>
+<div class="field"><label for="category">产品类别</label><select id="category" aria-label="专项产品类别"></select></div>
+<div class="field" id="legalRow" hidden><label for="legal">包装标明的法定类别</label><select id="legal"><option>类别待确认</option><option>普通食品</option><option>保健食品</option><option>其他健康产品</option></select></div>
+<p id="limits"></p>
+<details><summary>查看专项检查项</summary><small>疾病与疗效、保健功能、食药物质、原料与成品、研究数据、专业背书、体验对比、安全和适用人群。审批文件与提示语由人工核对。</small></details>
+</div></section>
+<div class="field"><label for="pick">关联产品</label><button class="picker" id="pick"></button><small id="productHint"></small></div>
+<details class="field" id="material"><summary>补充标签、批准功能或其他依据（选填）</summary><textarea id="notes" rows="3" aria-label="产品依据或备注" placeholder="例如包装配料、批准功能、价格依据。仅供人工对照，不会自动核验证明。"></textarea></details>
+<div class="checkline" id="scope"></div>
+<button class="primary wide" id="start">开始审核　→</button>
+<p class="note">仅在本页处理文字，不上传、不保存。刷新后清空。</p></section></div>
+<div id="review" hidden></div>
+</main>
+<footer>本地规则仅做文字初筛，可能漏报或误报。未联网核验平台最新规则、资质和证据，也不检查图片、视频或链接。结果不代表平台放行或法律意见。</footer>
+<dialog id="chooser"><div class="row"><h2>关联产品</h2><button class="link end" id="close">取消</button></div>
+<div id="library"><p class="sub">当前使用示例产品库。你也可以临时添加自己的产品。</p><div class="field"><input id="query" aria-label="搜索产品" placeholder="搜索产品名称或类别"></div><div id="matches"></div>
+<div class="actions"><button id="none">不关联产品</button><button class="primary end" id="add">＋ 添加我的产品</button></div></div>
+<div id="customForm" hidden><div class="field"><label for="name">产品名称</label><input id="name" placeholder="例如：桂花乌龙茶" maxlength="80"></div><div class="field"><label for="kind">产品类别</label><select id="kind"><option>类别待确认</option><option>普通食品</option><option>保健食品</option><option>其他健康产品</option><option>一般商品或服务</option></select><small>请以包装标签、登记或备案资料为准。拿不准时选「类别待确认」。</small></div>
+<div class="actions"><button id="return">返回选择</button><button id="bind" class="primary end">确认关联</button></div></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s))
+const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const val=id=>$(id).value.trim()
+const channels=['小红书','抖音','视频号','未选平台']
+const reminders=['检查封面、正文、评论引导与商业合作标识。','对照视频字幕、口播、商品卡和价格承诺。','核对视频或直播、挂载商品及外部联系方式。']
+const products=[['菊花玫瑰花草茶','普通食品'],['复合维生素片','保健食品'],['手机摄影入门课','一般商品或服务']]
+let product=null,selected=new Set(),timer,active=0,original='',versions={},context='',settings
+function notify(t){$('#toast').hidden=false;$('#toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,2600)}
+function step(n){$('.steps .active')?.classList.remove('active');all('.steps span')[n-1].classList.add('active');window.scrollTo(0,0)}
+const categories=['类别待确认','普通食品','药食同源食品','保健食品','营养补充剂','其他健康产品']
+const options=categories.map(c=>'<option>'+c+'</option>').join('')
+$('#category').innerHTML=options
+$('#kind').innerHTML=options+'<option>一般商品或服务</option>'
+const wordGroups= {"疾病治疗类": ["治疗高血压", "降血糖", "降压", "降血脂", "降胆固醇", "降尿酸", "治糖尿病", "糖尿病克星", "治失眠", "解决失眠", "抗癌", "防癌", "抗肿瘤", "抑制肿瘤", "提高白细胞", "治便秘", "治胃病", "治胃炎", "杀灭幽门螺旋杆菌", "治脂肪肝", "治肝炎", "治好乙肝", "治鼻炎", "治咽炎", "治咳嗽", "止咳", "化痰", "治头痛", "治头晕", "治眩晕", "治贫血", "补血", "治月经不调", "调经", "治痛经", "治阳痿", "治遗精", "治尿频", "治水肿", "消肿", "祛湿", "祛湿气", "祛湿消肿", "排毒", "排毒养颜", "清肝明目", "明目", "护眼", "治近视", "润肺", "止咳平喘", "平喘", "治哮喘", "治心脏病", "通血管", "软化血管", "活血化瘀", "治风湿", "治关节炎", "治骨质疏松", "治肾虚", "治肝病", "保肝护肝", "养肝", "治眼病", "治便秘排宿便", "治脱发", "治白头发", "治痛风", "治口腔溃疡"], "保健功能声称类": ["增强免疫力", "提高免疫力", "有助于提高免疫力", "调节免疫", "免疫调节", "抗氧化", "抗衰老", "延缓衰老", "抗疲劳", "缓解体力疲劳", "改善记忆", "辅助改善记忆", "提高记忆力", "缓解视觉疲劳", "清咽润喉", "改善睡眠", "助眠", "安神", "改善骨质", "改善骨密度", "补钙", "补铁", "补锌", "补硒", "改善贫血", "改善痘痘", "祛痘", "淡斑", "改善黄褐斑", "改善皮肤水分", "调节肠道菌群", "促消化", "助消化", "改善消化不良", "润肠通便", "通便", "便秘克星", "保护胃黏膜", "养胃", "护胃", "健脾", "调理脾胃", "降血脂健康水平", "维持血脂健康", "控糖", "稳糖", "维持血糖健康水平", "稳压", "维持血压健康水平", "护肝", "化学性肝损伤保护", "抗辐射", "促进排铅", "控制体脂", "减肥", "瘦身", "燃脂", "刮油", "清宿便", "改善记忆力"], "中医功效与体质类": ["补气", "补气养血", "益气", "养血", "补阴", "滋阴", "滋阴补肾", "补肾", "壮阳", "温阳", "生津", "益气生津", "养阴润燥", "清肺", "润燥", "清热解毒", "降火", "去火", "清内热", "安神助眠", "宁心安神", "补气安神", "息风止痉", "平肝息风", "祛风通络", "补脾养胃", "益精明目", "滋补肝肾", "健脾益肺", "补气养阴", "清热生津", "益胃生津", "补血活血", "调经止痛", "利水渗湿", "收涩固脱", "补益肝肾", "理气宽中", "燥湿化痰", "养阴生津", "润肺清心", "补肝肾强筋骨", "补肾涩精", "补气升阳", "固表止汗", "利水消肿", "托毒排脓", "敛疮生肌", "调理体质", "改善气虚", "气血双补", "气血不足适用", "脾胃虚弱适用", "适合手脚冰凉", "适合怕冷人群", "久坐湿气重", "熬夜党必备", "上火", "湿气重", "体寒", "气虚", "阴虚", "血虚", "亚健康"], "夸大绝对化类": ["包治百病", "神药", "仙丹", "万能", "全网第一", "全国第一", "销量第一", "最好的", "顶级", "国家级", "100%有效", "无效退款", "立竿见影", "当天见效", "七天见效", "喝三天就有效", "亲测有效", "我喝了失眠好了", "老公喝了腰不酸了", "永不复发", "根治", "治愈率", "有效率98%", "专家一致推荐", "院士推荐", "国家认证", "央视推荐", "特供", "内部特供", "军工品质", "秘方", "宫廷秘方", "古方再现", "千年古方", "药食同源所以更有效", "零添加更健康", "纯天然无副作用", "纯天然", "无添加", "无糖", "0卡", "低脂", "高蛋白"], "原料身份与概念混淆类": ["灵芝孢子粉", "破壁灵芝孢子粉普通食品", "灵芝孢子", "野生灵芝", "红芪", "黄芪和红芪一样", "当归饮品", "当归枸杞茶", "当归补血茶", "人参（普通食品）", "西洋参=人参", "石斛茶（不写品种）", "金钗石斛", "霍山石斛", "管花肉苁蓉", "杜仲皮", "杜仲雄花", "地骨皮（枸杞根）", "陈皮=化橘红", "橘红=化橘红", "天冬=麦冬", "山药片=中药饮片", "菊花=贡菊/杭白菊无区别", "肉桂=桂枝", "丁香（公丁香）", "罂粟壳", "西柚/西红花=藏红花", "马兜铃/关木通类", "何首乌", "三七", "西洋参粉（普通食品）", "灵芝茶治失眠"], "人群/机构/背书类": ["孕妇专用", "婴幼儿可以喝", "儿童增强免疫", "老人三高喝这个", "病人术后喝这个", "孕妇喝了安胎", "降三高", "修复肝细胞", "修复胃黏膜", "医生推荐", "医院同款", "药师推荐", "院士背书", "某大学认证", "FDA认证", "医保报销", "医院有售", "老中医推荐", "宫廷御医配方", "国医大师同款", "连医生都说好", "儿科医生推荐"], "数据与研究引用类": ["科学研究证明", "权威研究证实", "临床试验证明有效", "92%用户喝完好睡", "回购率99%", "好评率100%", "百万用户选择", "多糖含量是普通产品的3倍", "古医书记载能治××", "药典记载可治××", "《本草纲目》说能延年益寿", "无任何副作用", "比药还管用", "替代药物", "不用吃药了", "停用降糖药", "20天治愈三高", "60分钟见效", "临床验证", "专利配方", "独家专利", "有机认证", "绿色食品", "非遗工艺", "地理标志产品"], "平台营销话术类": ["家人们快冲，能治失眠", "最后100单，手慢无", "仅此一天", "全网最低价", "错过再等一年", "点赞进群领秘方", "私信我发你养生方", "点击链接买药材", "加V看案例", "治愈案例合集", "喝前喝后对比图", "素人亲测治好", "药食同源无副作用", "吃它就不用吃饭了", "减肥神器", "祛湿神器", "养肝神器", "补气血天花板", "打工人续命水", "熬夜水", "回血", "续命", "刮油水"]}
+const groupNames=Object.keys(wordGroups)
+const lexicon=groupNames.map(k=>new RegExp(wordGroups[k].join('|'),'i'))
+const healthTerms=/保健食品|药食同源|免疫力|血糖|血脂|血压|睡眠|失眠|减肥|瘦身|降三高|治愈|根治|治疗|祛湿|排毒|养胃|胶囊|黄芪|疗效|花草茶|脂肪肝|降压|疾病|抗癌|缓解疼痛/
+let manualHealth=null,focusGroup=''
+const groupLabels={'大健康':'大健康专项审核','平台':'平台内容合规','通用广告':'广告营销合规'}
+function identity(){
+ return ['药食同源食品','营养补充剂'].includes(val('#category'))?val('#legal'):val('#category')
+}
+function matchHealth(t){
+ return healthTerms.test(t)||[0,1,2,4,5].some(n=>lexicon[n].test(t))||/医生推荐|研究表明|药典|药材|中药|保健品|营养补充剂|天见效|无副作用|临床试验|服用后|临床验证|见效|不用吃药|孕妇专用|比药还管用|药效|患者自述|替代药物|服用前后|吃前吃后|喝前喝后|原料研究|临床证实|实验表明|人体试验|医师推荐|包治|孕妇|婴幼儿|绝对安全|老少皆宜|人人适用|止痛/.test(t)
+}
+function reason(text){
+ if(product&&product[1]!=='一般商品或服务')return '已关联「'+product[0]+'」'
+ if(val('#purpose')==='健康科普')return '已选择健康科普'
+ if(matchHealth(text))return '文案中发现健康相关表达'
+ return ''
+}
+function health(text=''){
+ return manualHealth??Boolean(reason(val('#title')+' '+val('#body')+' '+text))
+}
+function healthGuide(){
+ const id=identity(),c=val('#category')
+ const prefix=c==='药食同源食品'?'先核原料品种、部位和使用范围，不凭传统用途推断成品功效。':c==='营养补充剂'?'“营养补充剂”仅作描述，请按产品标签确认身份。':''
+ return prefix+({'普通食品':'核对标签和配料，重点检查保健功能和疾病防治表述。','保健食品':'待人工核对注册或备案资料、批准功能、适用人群、广告审查文件和必要提示语。','其他健康产品':'本版仅作基础文字筛查，请转对应品类专业人员审核。','类别待确认':'产品身份待确认。可先初筛，不能据此判断允许宣传的功能。'})[id]
+}
+function setCategory(){
+ const category=product?.[1]
+ $('#category').value=categories.includes(category)?category:'类别待确认'
+ $('#legal').selectedIndex=0
+}
+function refreshHealth(){
+ const text=val('#body')+' '+val('#title'),why=reason(text),enabled=health()
+ $('#medical').checked=enabled
+ $('#healthForm').hidden=!enabled
+ $('#healthBox').classList.toggle('enabled',enabled)
+ $('#legalRow').hidden=!['药食同源食品','营养补充剂'].includes(val('#category'))
+ $('#why').textContent=enabled?(manualHealth===true?'手动开启':'自动开启'):(why?'已跳过':'可选')
+ $('#reason').textContent=enabled?(why||'专项检查功效、研究证据和适用人群。'):(why?why+'，本次将跳过专项审核。':'检查产品功效、疾病宣称、科研依据与医疗背书。')
+ $('#limits').textContent=healthGuide()
+ if(enabled&&product&&product[1]!==val('#category')&&product[1]!==identity()&&product[1]!=='类别待确认')$('#limits').textContent='类别与产品资料不一致，请核对后再提交。'
+ $('#scope').textContent=enabled||$('#platformCheck').checked||$('#adCheck').checked?'':'请至少选择一项审核范围。'
+}
+$('#medical').onchange=e=>{manualHealth=e.target.checked?true:(reason(val('#title')+' '+val('#body'))?false:null);refresh()}
+for(const key of ['category','legal','adCheck','platformCheck'])$('#'+key).onchange=refresh
+function enabledGroup(key,text){
+ return key==='大健康'?health(text):key==='平台'?$('#platformCheck').checked:$('#adCheck').checked
+}
+function refresh(){
+ $('#count').textContent='正文 '+$('#body').value.length+' 字'
+ $('#pick').innerHTML=product?'<span><b>'+escapeText(product[0])+'</b><small>'+product[1]+(products.indexOf(product)<3?' · 示例产品':' · 临时添加')+'</small></span><span>更换 ›</span>':'<span>搜索产品或添加自己的产品</span><span>选择 ›</span>'
+ $('#productHint').textContent=product?'':'非产品内容可跳过，也可以临时添加产品。'
+ $('#productHint').hidden=!!product
+ if(!$('#platforms').children.length)$('#platforms').innerHTML=channels.slice(0,3).map((x,i)=>`<button data-channel="${i}" aria-pressed="${selected.has(i)}">${x}</button>`).join('')
+ all('[data-channel]').forEach((b,i)=>b.setAttribute('aria-pressed',selected.has(i)))
+ refreshHealth()
+ $('#err').textContent=''
+}
+function matches(){
+ const q=val('#query').toLowerCase()
+ $('#matches').innerHTML=products.map(([n,k],i)=>(n+k).toLowerCase().includes(q)?`<button class="choice" data-p="${i}">${escapeText(n)}<small>${k} · ${i<3?'示例':'本次添加'}</small></button>`:'').join('')||'<p class="empty">没找到产品，可以在下方添加。</p>'
+}
+function bind(p){if(p!==product)$('#notes').value='';if(p!==product){product=p;manualHealth=null;setCategory()}$('#chooser').close();refresh()}
+$('#pick').onclick=()=>{$('#customForm').hidden=true;$('#library').hidden=false;$('#query').value='';matches();$('#chooser').showModal();$('#query').focus()}
+$('#query').oninput=matches
+$('#matches').onclick=e=>{const b=e.target.closest('[data-p]');if(b)bind(products[+b.dataset.p])}
+$('#close').onclick=()=>$('#chooser').close()
+$('#none').onclick=()=>bind(null)
+$('#add').onclick=()=>{$('#name').value=val('#query');$('#kind').selectedIndex=0;$('#library').hidden=true;$('#customForm').hidden=false;$('#name').focus()}
+$('#return').onclick=()=>{$('#library').hidden=false;$('#customForm').hidden=true}
+$('#bind').onclick=()=>{if(!val('#name')){$('#name').focus();$('#name').placeholder='请先填写产品名称';return}const p=[val('#name'),val('#kind')];products.push(p);bind(p)}
+$('#platforms').onclick=e=>{const b=e.target.closest('button');if(b){const i=+b.dataset.channel;selected.has(i)?selected.delete(i):selected.add(i);refresh();$('[data-channel="'+i+'"]').focus({preventScroll:true})}}
+for(const id of ['#body','#title','#purpose'])$(id).oninput=refresh
+function overwrite(){return !(val('#title')||val('#body')||val('#notes'))||confirm('替换当前输入的内容？')}
+function sample(i){
+ if(!overwrite())return
+ manualHealth=null;$('#adCheck').checked=$('#platformCheck').checked=true
+ if(i===2){
+ $('#title').value='这款复合维生素片，适合哪些人？'
+ $('#body').value='选购前，我会先看包装上的营养成分和每日用量。\n医生推荐，人人适用。\n研究表明，吃了可以增强免疫力。\n用户反馈三天见效。'
+ selected=new Set([2]);product=products[1];setCategory();$('#purpose').selectedIndex=0;$('#format').selectedIndex=1
+ $('#notes').value='假设标签为保健食品，尚未提供注册或备案凭证、批准功能与广告审查文件。';refresh();return
+ }
+ $('#title').value=i?'周末，带着手机学拍人像':'办公室里，我常备的那杯花草茶'
+ $('#body').value=i?'这节课从找光线开始，练习室内和户外两种拍摄场景。\n零基础也保证学会！\n今天全网最低价。\n加我微信，直接转账报名。':'下午忙完一轮，我会给自己泡一杯花草茶。\n每天一杯，帮你增强免疫力。\n今天全网最低价。\n加我微信，直接转账下单更便宜。\n这款里有菊花和玫瑰，配料表就在包装背面。'
+ selected=new Set(i?[1]:[0,1]);$('#format').selectedIndex=i;$('#purpose').selectedIndex=0
+ product=products[i?2:0];setCategory();$('#notes').value=i?'示例大纲包含取景、构图和人像练习。':'模拟标签标明普通食品，配料含菊花和玫瑰。';refresh()
+}
+$('#vitamin').onclick=()=>sample(2);$('#tea').onclick=()=>sample(0);$('#course').onclick=()=>sample(1)
+$('#clear').onclick=()=>{if(!val('#body')&&!val('#title')||confirm('清空标题和正文？')){$('#body').value=$('#title').value='';refresh()}}
+$('#import').onclick=()=>$('#file').click()
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return
+ if(!/\.(txt|md)$/i.test(f.name)||f.size>500000)return notify('请选择小于 500 KB 的 UTF-8 文本文件')
+ try{const t=await f.text();if(t.includes('\uFFFD'))return notify('请将文件保存为 UTF-8 后再导入');if(!val('#body')||confirm('用文件内容替换正文？')){$('#body').value=t;refresh()}}catch{notify('文件读取失败，请直接粘贴正文')}}
+const law='https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/tssps/art/2023/art_5b42f4a552f644ffa556ab431f68b262.html'
+const reg='https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/fgs/art/2023/art_4ca076ac0eeb4a9e9204e0cee26e359b.html'
+function scan(text){
+ const ordinary=identity()==='普通食品',supp=identity()==='保健食品'
+ const rules=[
+ ['大健康','疾病或治疗效果',/治愈|根治|治疗|预防疾病|治失眠|替代药物|停药|抗癌|包治|逆转糖尿病|药到病除|代替吃药|治疗失眠|治好|消炎止痛/,true,'检查是否在暗示产品能防治疾病。食品推广应移除这类承诺，其他健康产品需转专业审核。','如属科普、引用或否定句，请人工判断。'],
+ ['大健康',ordinary?'普通食品涉及保健功能':supp?'核对批准的保健功能':'核对产品身份和功效依据',/(?:增强|提高|提升|调节|改善|加强)(?:人体|身体|自身)?免疫力|改善睡眠|促进睡眠|助眠|降(?:低)?(?:血糖|血压|血脂|三高)|调节血糖|祛湿|养胃|排毒|瘦身|减肥|保护肝脏|缓解疲劳|补气血|降压|控糖/,ordinary,ordinary?'普通食品不可宣称保健功能。换成“有助于”也不能解决，请删除功效承诺，改用可核实的产品事实。':supp?'对照注册或备案凭证及说明书，确认获批功能、适用人群和广告审批内容，不能推断成品功效。':'需结合产品身份、传播目的和证据判断。不要把原料研究或个人体验直接写成产品效果。',ordinary?'《食品安全法实施条例》第三十八条':supp?'保健食品广告审查相关规定第七条':'产品类别和证据待核实',ordinary?law:supp?reg:null],
+ ['大健康','效果或安全保证',/无副作用|没有副作用|\d+天见效|[一二三四五六七八九十]+天见效|立刻见效|百分百有效|100%有效|人人适用|老少皆宜|绝对安全|吃了就瘦/,true,'时间、效果和安全性保证需要重点审核，不建议向所有消费者作统一承诺。','内部风险提示 · 请核对原始依据及适用人群。'],
+ ['大健康','专业背书或研究外推',/医生推荐|专家推荐|院士推荐|临床证实|医学证明|研究表明|实验表明|医师推荐/,false,'核对推荐主体、研究对象、剂量和适用人群，确认该类广告是否允许使用此类背书。','内部证据核验提示'],
+ ['通用广告','价格或排名依据不足',/全网最低价?|全网最便宜|全网第一|销量冠军|行业第一|全国第一|史上最低|最低价|第一品牌|世界第一/,false,'请核对比较范围、时间、规格和证据。没有可靠依据时去掉比较。','内部预审提示 · 需单独核对价格和排名材料。'],
+ ['通用广告','绝对化或结果保证',/保证学会|包教包会|保证赚钱|稳赚|零风险|绝对有效|保证有效|最高级|国家级|顶级|最好的?|最佳|100%成功|百分百成功|保证通过|百分之百有效/,false,'核对这句话的对象与语境。描述商品优势或保证结果时优先改写，正式名称与客观事实需人工判断。','内部预审提示 · 不能只凭单个词认定违规。'],
+ ['平台','可能引导站外交易',/加(?:我|我的)?(?:微信|微|好友|v信|V信)|微信号|私信.{0,8}(?:下单|付款|链接|微信)|扫码.{0,6}(?:加|下单|进群)|直接转账|线下交易|私下转账|加群下单|主页.{0,6}联系/,false,channels[active]+'场景下请核对联系方式及交易路径。'+reminders[active],'平台现行规则待核实，不按命中词直接判违规。'],
+ ['平台','互动或引导条件',/点赞.{0,6}(?:送|抽奖|领取)|关注.{0,6}(?:送|领取|领奖)|转发.{0,6}(?:送|领奖|抽奖)/,false,'检查互动是否与利益交换绑定，并核对活动规则和适用条件。','平台活动规则待核实。']]
+ rules.push(
+ ['大健康','原料研究与成品效果',/原料研究|原料.{0,10}(研究|实验|功效)|含有.{0,16}(所以|因此|就能)|动物实验|细胞实验|体外实验|药典|本草纲目|药食同源.{0,8}(效果|有效|疗效|功能)/,false,'先核对研究对象、配方、剂量与人群。不能把原料研究或传统用途直接写成成品功效。','内部核对项 · 需查原始文献和产品材料。'],
+ ['大健康','体验与前后对比',/亲测有效|患者自述|用户反馈|喝前喝后|吃前吃后|服用前后|前后对比|见证效果|瘦了.{0,4}[斤公斤]|好评率.{0,5}%/,false,'核实体验来源和授权，个人体验不能证明其他人会获得同样效果。','内部核对项 · 对比图和真实经历尚未核验。'],
+ ['大健康','研究数据或样本',/有效率|临床试验|人体试验|\d+(?:\.\d+)?[%％].{0,8}(用户|患者|受试者|有效|改善)/,false,'核对研究来源、样本、指标与结论是否适用于这款产品。','内部证据核验提示'])
+ const types=['疾病及身体作用','保健功能表述','中医功效与体质','绝对化或商品属性','原料身份与名称','适用人群与背书','数据及引用','营销引导']
+ const guidance=['请核对是否暗示治疗、预防或特定身体作用，不能仅凭一个词判断。','核对产品身份与宣称范围，区分营养信息和保健功能。','核对上下文，不要把传统功效推导为成品效果。','核对标签、检测或认证依据，不以词表命中直接认定违规。','核对原料来源、品种、部位、使用范围和产品类别。','检查适用人群和推荐者资质，核对是否允许这类推荐。','核对数据来源、使用范围与授权，不把研究结论扩大到成品。','请依实际发布平台核对互动、促销和导流条件。']
+ const healthOn=health(text)
+ const enabled=Object.fromEntries(Object.keys(groupLabels).map(k=>[k,enabledGroup(k,text)]))
+ const found=[]
+ for(const m of text.matchAll(/[^。！？!?；;\n]+[。！？!?；;]*/g)){
+ const sentence=m[0].trim();if(!sentence)continue
+ const start=m.index+m[0].indexOf(sentence)
+ const hits=rules.filter(r=>enabled[r[0]]&&r[2].test(sentence))
+ for(let n=0;n<lexicon.length;n++){
+ const k=n===7?'平台':(n===3||n===6&&!healthOn)?'通用广告':'大健康'
+ if(n===7&&sentence.match(lexicon[n])?.[0]==='全网最低价')continue
+ if(!enabled[k]||hits.some(r=>r[0]===k))continue
+ const match=sentence.match(lexicon[n])
+ if(match)hits.push([k,types[n],null,false,guidance[n],'本地风险词库 v0.2 · '+groupNames[n]+' · '+escapeText(match[0])+'。仅作线索。'])
+ }
+ if(!hits.length)continue
+ const caution=/不得|不能宣称|不可宣称|不能替代|并非|不建议|禁止|并不能|不具备|没有证据|不代表/.test(sentence)
+ const suggested={'每天一杯，帮你增强免疫力。':'这是我下午常喝的一款茶。','今天全网最低价。':'购买前请先核对实际价格。','加我微信，直接转账下单更便宜。':'','加我微信，直接转账报名。':'','零基础也保证学会！':'课程从基础练习开始。'}
+ const demo=product===products[0]||product===products[2]
+ let suggestion=sentence==='今天全网最低价。'?suggested[sentence]:demo&&original.includes('这节课从找光线开始')&&sentence==='零基础也保证学会！'?suggested[sentence]:demo&&original.includes('下午忙完一轮')&&sentence==='每天一杯，帮你增强免疫力。'?suggested[sentence]:''
+ if(!caution&&hits.every(r=>r[0]==='大健康')&&(ordinary||supp)){
+  if(supp&&/医生推荐|人人适用|老少皆宜|孕妇专用/.test(sentence))suggestion='选购前，请先核对产品标注的适宜和不适宜人群。'
+  else if(supp&&/研究表明|临床证实|增强免疫力|改善睡眠/.test(sentence))suggestion='关于保健功能，请以该产品注册或备案的说明书为准。'
+  else if(/见效|亲测有效|前后对比|患者自述/.test(sentence))suggestion='个人体验因人而异，不能作为效果保证。'
+  else if(!suggestion&&ordinary)suggestion='选购前，可以先看看包装上的配料表。'
+ }
+ if(!suggestion&&!caution&&hits.length===1){
+  const type=hits[0][1]
+  if(type==='价格或排名依据不足'&&/最低价|最便宜/.test(sentence))suggestion='购买前请先核对实际价格。'
+  if(type==='可能引导站外交易'&&/下单|转账|付款/.test(sentence))suggestion='请先核对商品或服务信息，再决定是否购买。'
+  if(ordinary&&type==='普通食品涉及保健功能')suggestion='选购前，可以先看看包装上的配料表。'
+ }
+ found.push({start,end:start+sentence.length,sentence,hits,caution,suggestion,high:!caution&&hits.some(r=>r[3])})
+ }
+ return found
+}
+function version(){return versions[active]}
+function start(){
+ const t=val('#title'),body=val('#body')
+ function error(text,target){$('#err').textContent=text;$(target).focus()}
+ if(!health()&&!$('#platformCheck').checked&&!$('#adCheck').checked)return error('请至少选择一项审核范围。','#medical')
+ if(!body)return error('请粘贴正文，或点击下方的示例文案。','#body')
+ if((!selected.size||selected.has(3))&&$('#platformCheck').checked)return error('请至少选择一个发布平台。','[data-channel]')
+ if(t.length+body.length>15000)return error('本地体验每次最多检查 15,000 字，请分段提交。未截断原稿。','#body')
+ const next=JSON.stringify([t,body,product,manualHealth,val('#category'),identity(),$('#platformCheck').checked,$('#adCheck').checked,val('#notes'),val('#format'),val('#purpose')])
+ if(context&&next!==context&&Object.values(versions).some(v=>v.text!==original)&&!confirm('文案或审核信息已改变。重新审核将重建各平台的修订稿，是否继续？'))return
+ if(context!==next){context=next;versions={}}
+ original=[t,body].filter(Boolean).join('\n\n')
+ settings=[val('#format'),val('#purpose'),product?product[0]:'未关联产品'].join('　·　')
+ focusGroup='';if(!selected.size)selected.add(3)
+ for(const i of selected)versions[i]??={text:original,undo:[],checked:false,mode:'mark',edits:new Map()}
+ active=[...selected][0];$('#entry').hidden=true;$('#review').hidden=false;draw();step(version().checked?3:2)
+}
+$('#start').onclick=start
+function changes(hits){
+ const old=scan(original).map(h=>h.sentence)
+ let added=0
+ for(const h of hits){const i=old.indexOf(h.sentence);if(i<0)added++;else old.splice(i,1)}
+ return '原提示句已移除或改写 '+old.length+' 处，仍命中原句 '+(hits.length-added)+' 处，新增命中句 '+added+' 处。'
+}
+function annotated(text,hits){
+ let pos=0,out=''
+ hits.forEach((h,i)=>{out+=escapeText(text.slice(pos,h.start))+`<button class="${h.high?'red':'gold'}" data-issue="${i}">${escapeText(h.sentence)}</button>`;pos=h.end})
+ return out+escapeText(text.slice(pos))
+}
+function replacement(h){
+ return version().edits.get(h.start+'|'+h.sentence)??h.suggestion
+}
+$('#review').oninput=e=>{
+ if(!e.target.id.startsWith('replacement'))return
+ const h=scan(version().text)[+e.target.id.slice(11)]
+ if(h)version().edits.set(h.start+'|'+h.sentence,e.target.value)
+}
+function risk(h,i){
+ const labels=[...new Set(h.hits.map(r=>r[0]))].join(' / ')
+ return `<article class="issue" id="issue${i}" tabindex="-1"><div class="row"><span class="pill ${h.high?'red':'gold'}">${labels}</span><h3>${h.caution?'需结合上下文判断':h.hits[0][1]}</h3></div>
+ <p class="quote">“${escapeText(h.sentence)}”</p>
+ ${h.caution?'<p>这里可能在解释或否定某种说法。请阅读上下文，不要机械删词。</p>':''}
+ ${h.hits.map(r=>'<p>'+r[4]+'</p>').join('')}
+ <details><summary>查看依据</summary>${h.hits.map(r=>'<p>'+(r[6]?'<a target="_blank" rel="noopener" href="'+r[6]+'">'+r[5]+' ↗</a>':r[5])+'</p>').join('')}</details>
+ <label class="muted" for="replacement${i}">${h.suggestion?'建议改写，可自行编辑':'手动改写，或确认后删除整句'}</label><input id="replacement${i}" placeholder="填入有依据的替代表达" value="${escapeText(replacement(h))}">
+ <div class="actions"><button class="thin" data-use="${i}">替换到修订稿</button><button class="link" data-remove="${i}">删除这句</button></div></article>`
+}
+function checks(text){
+ const list=[$('#platformCheck').checked?reminders[active]:'本次未做平台审核。',val('#format')==='图文笔记'?'图片、标签和评论尚未检查。':val('#format')==='直播话术'?'实际直播、助播话术和背景板尚未检查。':val('#format')==='商品详情页'?'商品图片、价格与购买页面尚未核验。':'实际视频、字幕与音轨尚未核验。']
+ if(!$('#adCheck').checked)list.push('本次未做广告营销审核。')
+ if(val('#purpose')==='健康科普')list.push('请检查科普内容是否同时展示相关商品、联系方式或购买链接。')
+ if(val('#purpose')==='商业合作')list.push('请确认商业合作披露与广告标识。')
+ return list
+}
+function groupCount(hits,k){return hits.filter(h=>h.hits.some(r=>r[0]===k)).length}
+function groupState(k,hits,text){
+ if(!enabledGroup(k,text))return '未检查'
+ const n=groupCount(hits,k)
+ return n?n+' 句待核对':'未命中词表'
+}
+function healthItems(text){
+ if(!health(text))return [reason(original+' '+text)?'检测到相关表达或产品，但本次未进行专项审核。':'本次未开启大健康专项审核。']
+ const c=val('#category'),id=identity()
+ const list=[c+(id===c?'':' · '+id),healthGuide()]
+ if(product&&product[1]!==c&&product[1]!==id&&product[1]!=='类别待确认')list.push('所选类别与关联产品资料不一致，请确认包装及产品身份。')
+ list.push(val('#notes')?'已填写依据或备注，内容尚未核验。':'未提供产品依据，不能确认宣传范围。')
+ if(id==='保健食品')list.push('请核对广告批准内容、有效期、安全提示及适宜与不适宜人群。')
+ return list
+}
+function summary(hits,text){
+ return Object.entries(groupLabels).map(([k,label])=>{
+ const h=hits.filter(x=>x.hits.some(r=>r[0]===k)),enabled=enabledGroup(k,text)
+ const tone=!enabled||!h.length?'':h.some(x=>x.high)?'red':'gold'
+ return `<button data-group="${k}" aria-pressed="${focusGroup===k}" ${enabled?'':'disabled'}><b>${label}</b><span class="pill ${tone}">${groupState(k,hits,text)}</span></button>`
+ }).join('')
+}
+function draw(){
+ const v=version(),hits=scan(v.text),danger=hits.filter(h=>h.high).length
+ const verdict=danger?'建议暂缓发布':!health(v.text)&&reason(original+v.text)?'大健康专项未检查，需人工核对':hits.length?'建议逐句核对':health(v.text)&&identity()==='类别待确认'?'产品类别待确认':health(v.text)&&identity()==='保健食品'?'待人工核对批准材料':'本地词表未命中，仍需人工确认'
+ const pending=checks(v.text)
+ if(focusGroup&&!enabledGroup(focusGroup,v.text))focusGroup=''
+ const visible=hits.map((h,i)=>({h,i})).filter(({h})=>!focusGroup||h.hits.some(r=>r[0]===focusGroup))
+ const healthInfo=healthItems(v.text)
+ const med=health(v.text)
+ const isEdit=v.mode==='edit',isSource=v.mode==='source'
+ $('#review').innerHTML=`<div class="row topline"><button class="link" id="back">← 返回填写</button><div class="tabs">${[...selected].map(i=>`<button aria-pressed="${i===active}" data-view="${i}">${channels[i]}${versions[i].checked?' · 已复检':''}</button>`).join('')}</div><small class="end">${escapeText(settings)}</small></div>
+ <div class="box status"><div class="row"><h2>${v.checked?'复检结果 · ':''}${verdict}</h2><span class="pill ${danger?'red':'gold'}">${hits.length} 句待核对</span>
+ ${v.checked?'<button class="end" id="continue">继续修改</button><button id="reviewDraft">带入 AI 复核</button><button id="copy">复制当前稿</button><button class="primary" id="export">导出文本</button>':'<button id="undo" class="end" '+(v.undo.length?'':'disabled')+'>撤销修改</button><button id="recheck" class="primary">重新审核　→</button>'}</div>
+ <p class="muted">${v.checked?changes(hits):'逐句修改后，请重新审核当前平台的稿件。'} ${selected.size>1?'各平台的修订稿互不影响。':''}</p>
+ <div class="dimensions">${summary(hits,v.text)}</div>
+ <div class="sub">点击审核维度筛选问题。同一句可涉及多个维度，合计按原句去重。</div></div>
+ <div class="grid review"><section class="box"><div class="row"><h2>${isSource?'原稿':v.text===original?'当前稿':'修订稿'}</h2>
+ <button class="link end" id="toggle">${isSource?'查看当前稿':'对照原稿'}</button>${!v.checked?'<button class="thin" id="edit">'+(isEdit?'取消编辑':'编辑全文')+'</button>':''}</div>
+ ${isEdit?'<textarea class="version" id="manual" aria-label="编辑全文">'+escapeText(v.text)+'</textarea><button class="primary" id="save">保存修改</button>':'<div class="article">'+(isSource?escapeText(original):annotated(v.text,hits))+'</div>'}
+ <div class="medSummary"><b>大健康专项审核　${med?escapeText(healthInfo[0]):'未检查'}</b>
+ ${(med?healthInfo.slice(1):healthInfo).map(x=>'<p>'+escapeText(x)+'</p>').join('')}
+ ${med?'<details><summary>专项检查范围与限制</summary>本地匹配疾病、功效、食药物质、原料外推、研究数据、背书、体验对比及人群安全等表达。词表仅用于定位；人工核对产品身份、注册备案资料、广告审查与提示语。</details>':''}</div>
+ <div class="scope"><b>${channels[active]} · 人工核对清单</b>${pending.map(x=>'<p class="muted">· '+x+'</p>').join('')}<small>平台现行细则待核实，不作通过判断。</small></div>
+ ${val('#notes')?'<div class="scope"><b>产品依据或备注 · 未核验</b><p>'+escapeText(val('#notes'))+'</p></div>':''}
+ </section><section class="box"><div class="row"><h2>${focusGroup?groupLabels[focusGroup]:v.checked?'复检明细':'逐句修改'}${focusGroup?'<button class="link" id="unfilter">全部问题</button>':''}</h2>${!v.checked&&!isEdit&&visible.some(({h})=>h.suggestion)?'<button id="bulk" class="link end">批量采纳已有建议</button>':''}</div>
+ ${visible.length?visible.map(({h,i})=>risk(h,i)).join(''):'<p class="empty">当前范围未命中词表。请继续检查隐含承诺、画面和证据。</p>'}
+ ${v.checked?'<div class="scope"><button id="report">下载复检记录</button><p class="note">导出仅包含当前平台的结果，不会发布。</p></div>':''}</section></div>`
+ if(v.checked||isEdit)all('.issue input,.issue label,.issue .actions').forEach(x=>x.hidden=true)
+ if(isEdit){$('#manual').focus();$('#recheck').disabled=true;$('#undo').disabled=true}
+}
+function modify(text){
+ const v=version()
+ if(!text.trim())return notify('修订稿不能为空，请改写或补充内容。')
+ if(text.length>15000)return notify('请将稿件控制在 15,000 字以内。')
+ if(text!==v.text){
+ const pending=new Map()
+ const before=scan(v.text),after=scan(text)
+ for(const h of after){
+  const old=before.find(o=>o.sentence===h.sentence)
+  if(old&&replacement(old)!==old.suggestion)pending.set(h.start+'|'+h.sentence,replacement(old))
+ }
+ v.edits=pending;v.undo.push(v.text);v.text=text
+ }
+ v.checked=false;v.mode='mark';draw()
+}
+function download(name,text){
+ const url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'}))
+ const a=document.createElement('a');a.href=url;a.download=channels[active]+'-'+name+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+}
+$('#review').onclick=async e=>{
+ const b=e.target.closest('button');if(!b)return
+ const d=b.dataset,v=version(),hits=scan(v.text)
+ if(v.mode==='edit'&&b.id!=='save'&&$('#manual').value!==v.text&&!confirm('放弃未保存的编辑？'))return
+ if(b.id==='back'){selected.delete(3);v.mode='mark';$('#entry').hidden=false;$('#review').hidden=true;step(1);return}
+ if(d.view!==undefined){v.mode='mark';active=+d.view;draw();step(version().checked?3:2);return}
+ if(d.group!==undefined||b.id==='unfilter'){focusGroup=d.group&&d.group!==focusGroup?d.group:'';v.mode='mark';draw();return}
+ if(d.issue!==undefined){if(!$('#issue'+d.issue)){focusGroup='';draw()}$('#issue'+d.issue).focus();return}
+ if(b.id==='bulk'){
+ const chosen=hits.filter(h=>(!focusGroup||h.hits.some(r=>r[0]===focusGroup))&&h.suggestion&&replacement(h).trim()&&replacement(h).trim()!==h.sentence)
+ if(!chosen.length)return notify('没有可替换的建议')
+ if(!confirm('将 '+chosen.length+' 处建议写入当前平台修订稿，未提供建议的句子保留。继续吗？'))return
+ let next=v.text
+ for(const h of chosen.reverse())next=next.slice(0,h.start)+replacement(h).trim()+next.slice(h.end)
+ return modify(next)
+ }
+ if(d.use!==undefined||d.remove!==undefined){
+ const i=+(d.use??d.remove),h=hits[i],remove=d.remove!==undefined
+ const repl=remove?'':val('#replacement'+i)
+ if(remove&&!confirm('从修订稿删除这句话？原稿仍会保留。'))return
+ if(!remove&&!repl)return $('#replacement'+i).focus()
+ return modify(v.text.slice(0,h.start)+repl+v.text.slice(h.end))
+ }
+ if(b.id==='edit'){v.mode=v.mode==='edit'?'mark':'edit';draw()}
+ if(b.id==='save')modify(val('#manual'))
+ if(b.id==='toggle'){v.mode=v.mode==='source'?'mark':'source';draw()}
+ if(b.id==='undo'&&v.undo.length){v.text=v.undo.pop();v.mode='mark';draw()}
+ if(b.id==='continue'||b.id==='recheck'){
+ focusGroup=''
+
+ v.checked=b.id==='recheck';v.mode='mark';draw();step(v.checked?3:2)
+ }
+ if(b.id==='reviewDraft')openReview(v.text)
+ if(b.id==='copy'){try{await navigator.clipboard.writeText(v.text);notify('已复制当前稿')}catch{v.mode='mark';draw();const r=document.createRange();r.selectNodeContents($('.article'));window.getSelection().removeAllRanges();window.getSelection().addRange(r);notify('已选中文案，请按 ⌘C 或 Ctrl+C 复制')}}
+ if(b.id==='export')download('当前稿',v.text)
+ if(b.id==='report')download('复检记录',[channels[active],settings,'本地文字预审，未核验现行平台规则，不代表通过。',changes(hits),...Object.entries(groupLabels).map(([k,label])=>label+'　'+groupState(k,hits,v.text)),'大健康专项审核',...healthItems(v.text),'仍需核对',...hits.map(h=>h.sentence+'　'+h.hits.map(r=>r[0]+' · '+r[1]+'　'+r[4]+' '+r[5]+(r[6]?' '+r[6]:'')).join(' / ')),...checks(v.text),'原稿',original,'当前稿',v.text].join('\n\n'))
+}
+refresh();step(1)
+function openReview(detail){document.dispatchEvent(new CustomEvent('open-review',{detail}))}
+document.querySelector('#ai').onclick=()=>openReview('')
+</script></html>
