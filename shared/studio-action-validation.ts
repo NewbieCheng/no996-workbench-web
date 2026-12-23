@@ -67,7 +67,7 @@ interface StudioEvent {
 }
 
 /** A fresh direct session must contain exactly one turn. No old or later turn can lend evidence. */
-export async function verifyDirectStudioTurn(events:readonly StudioEvent[], skill: StudioSkillManifest, request:string) {
+export async function verifyDirectStudioTurn(events:readonly StudioEvent[], skill: Pick<StudioSkillManifest, 'name' | 'contentHash'>, request:string) {
   const log = [...events].sort((a,b)=>a.seq-b.seq)
   const turns = log.filter(e=>e.type==='turn/start')
   const ends = log.filter(e=>e.type==='turn/end')

@@ -1,6 +1,7 @@
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
+import {build} from 'esbuild'
 const b=await chromium.launch({channel:'chrome'})
 try{
  const p=await b.newPage({offline:true,viewport:{width:1220,height:850}})
@@ -8,7 +9,14 @@ try{
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  p.on('dialog',d=>d.accept())
- await p.goto(new URL('../../../plugins/workbench-brand/src/client/studios/restored/compliance.html',import.meta.url).href)
+ const bundle=await build({stdin:{contents:`
+   import {createRoot} from 'react-dom/client'
+   import {LocalReview} from './plugins/workbench-brand/src/client/studios/restored/department-studios/legal-review/index.tsx'
+   createRoot(document.getElementById('root')).render(<LocalReview hidden={false} openReview={()=>{}}/>)
+ `,resolveDir:process.cwd(),loader:'tsx'},write:false,bundle:true,jsx:'automatic',loader:{'.css':'text'}})
+ await p.route('http://localhost/review',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><body style="margin:0"><div id="root"></div><script src="/review.js"></script>'}))
+ await p.route('http://localhost/review.js',r=>r.fulfill({contentType:'text/javascript',body:bundle.outputFiles[0].text}))
+ await p.goto('http://localhost/review')
  const click=x=>p.click(x)
  await click('#start');assert.match(await p.innerText('#err'),/粘贴/)
  await click('#tea')
