@@ -46,8 +46,8 @@ npm start (scripts/start-workbench.mjs)
 | `plugins/workbench-brand/` | **核心业务前端**：总控台（全景/平面/3D/工作群/团队）、右侧原生分屏对话（`chat/`）、17 个创作页 + 商务/审核双页（`studios/`）、「预装与扩展插件」设置页 | `lib/client.js` |
 | `plugins/workbench-business/` | **业务 Host 插件**：挂载 `/local/v1`（团队初始化、批量编排、面板存储、交付复核、Stage3 模板与绑定、创作交付台账 `studio-delivery.js`） | `index.js` |
 | `plugins/workbench-team-presets/` | **原生协作预设 + 内置部门 Skill 包（`2.1.0`）**：由 `scripts/generate-team-presets.mjs` 生成（含 `skills/no996-dept-*` 与 `department-skills.json`），**禁止手改** | `index.js` |
-| `plugins/workbench-memory/` | **我的记忆**（MyBrain 唯一正式库、自动召回、待确认提案，`0.2.1`） | `lib/host.js`、`lib/client.js` |
-| `plugins/workbench-knowledge/` | **知识库 V2.0**（多库登记、权限扫描、安全复制/只读使用、会话级开关与回答来源，`0.3.0`） | `lib/host.js`、`lib/client.js` |
+| `plugins/workbench-memory/` | **我的记忆**（MyBrain 唯一正式库、默认初始记忆、自动召回、待确认提案、用户/开发者模式，`0.3.0`） | `lib/host.js`、`lib/client.js` |
+| `plugins/workbench-knowledge/` | **知识库 V2.0**（多库登记、权限扫描、安全复制/只读使用、会话级开关与回答来源、用户/开发者模式，`0.4.0`） | `lib/host.js`、`lib/client.js` |
 | `plugins/workbench-views/` | **离线预览包**（仅开发显式挂载 `src/features/`，不进默认生产启动） | `lib/client.js` |
 | `shared/` | 前后端共享契约（`team-presets.ts`、`team-architectures.ts`、`space-contract.ts`、`codex-image-receipt.ts`） | — |
 
@@ -188,6 +188,8 @@ npm start (scripts/start-workbench.mjs)
 ### 4.8 前端页面与自有插件的可维护性规范（强制）
 
 **组件复用先查清单：** [组件复用分级与组件库沉淀计划](COMPONENT-LIBRARY.md) 列出了已稳定公共组件、领域可复用组件、禁止抽象的业务内聚部分与提升公共组件的门槛；新增页面或控件前必须先核对，再决定复用或新增。
+
+**记忆与知识库双模式：** [用户模式 / 开发者模式设计](MEMORY-KNOWLEDGE-MODES.md) 定义了日常视图、齿轮设置入口、开发者高级信息的边界与首次初始化的 16 条可编辑默认记忆规则；两插件统一复用 `shared/workbench-ui/client/ui-mode.tsx`，不要各自另写模式状态或文案。
 
 **适用范围**：所有自有 `plugins/workbench-*` 的页面、设置分区、总控台/侧栏、业务面板、样式与前端纯逻辑，以及记忆、知识库、商务审核等内置业务插件。第三方安装的扩展插件、DSH 官方源码和生成的团队预设包不属于改造范围；只通过公开插槽/API 适配，不复制或重写其内部实现。新增功能从第一行就按本节组织；存量巨石页面按 [工作台可维护性审计与重构任务书](STUDIO-MAINTAINABILITY-PLAN.md) 分批治理，不再在旧文件里继续堆新功能。
 

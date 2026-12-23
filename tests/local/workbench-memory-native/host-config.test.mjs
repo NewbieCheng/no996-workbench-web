@@ -388,10 +388,55 @@ test('/config: configure data root from the panel -> create/edit/search/proposal
   const statusNew = await host.get('/brain/status')
   assert.equal(statusNew.status, 200)
   const snapshotNew = await host.post('/brain/snapshot', {})
-  assert.equal(snapshotNew.json.documents.length, 0, 'new root starts empty (no cross-root leakage)')
+  assert.equal(snapshotNew.json.documents.length, 16, 'new root starts with 16 editable starter memories')
+  assert.ok(
+    snapshotNew.json.documents.every((item) => item.status === 'active' && item.tags.includes('初始记忆')),
+    'new root holds only default starter memories',
+  )
+  assert.equal(
+    snapshotNew.json.documents.some((item) => item.id === doc.id),
+    false,
+    'old root user memory does not leak into the new root',
+  )
+  assert.equal(
+    snapshotNew.json.documents.some((item) => item.title === '配置根提案：公众号标题更克制'),
+    false,
+    'old root proposal document does not leak into the new root',
+  )
   assert.ok(existsSync(join(dataRoot, 'MyBrain', '.brain', 'state.json')), 'old root data left untouched after switching')
   const oldState = JSON.parse(await readFile(join(dataRoot, 'MyBrain', '.brain', 'state.json'), 'utf8'))
   assert.ok(oldState.documents[doc.id], 'old document still on disk after rebind')
+
+  // Permanently deleting a starter memory in the new root must not re-seed it on reopen.
+  const victim = snapshotNew.json.documents.find((item) => item.title === '回答先给结论，再展开说明')
+  assert.ok(victim, 'the starter catalogue is present in the newly configured root')
+  const preview = await host.post('/brain/delete-preview', {
+    id: victim.id,
+    expectedRevision: victim.revision,
+    expectedHash: victim.hash,
+  })
+  assert.equal(preview.status, 200, preview.text.slice(0, 300))
+  const confirmed = await host.post('/brain/delete-confirm', {
+    id: victim.id,
+    ticket: preview.json.ticket,
+  })
+  assert.equal(confirmed.status, 200, confirmed.text.slice(0, 300))
+  assert.equal(confirmed.json.deleted, true)
+  await host.close()
+  host = await mountMemory(t, {})
+  const snapshotReopened = await host.post('/brain/snapshot', {})
+  assert.equal(snapshotReopened.status, 200)
+  assert.equal(snapshotReopened.json.documents.length, 15, 'deleted starter memory stays deleted after reopen')
+  assert.equal(snapshotReopened.json.documents.some((item) => item.id === victim.id), false)
+  assert.equal(snapshotReopened.json.documents.some((item) => item.id === doc.id), false)
+  assert.equal(
+    snapshotReopened.json.activities.filter((item) => item.kind === 'document.created').length,
+    16,
+    'reopen never seeds another batch',
+  )
+  assert.equal(snapshotReopened.json.activities.filter((item) => item.kind === 'document.deleted').length, 1)
+  assert.ok(existsSync(join(dataRoot2, 'MyBrain', 'memory', `${doc.id}.md`)) === false, 'old root user doc is not copied')
+  assert.ok(existsSync(join(dataRoot, 'MyBrain', 'memory', `${doc.id}.md`)), 'old root user doc remains in the old root')
 })
 
 test('root locking: config.dataRoot, WORKBENCH_MEMORY_DATA_ROOT and WORKBENCH_DATA_ROOT pin the root -> /config 403 ROOT_LOCKED; no settings store -> 503', async (t) => {

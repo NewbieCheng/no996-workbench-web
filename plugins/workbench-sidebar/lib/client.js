@@ -4602,8 +4602,70 @@ button.wb-stat:hover {
     white-space: normal;
   }
 
-  .wb-sheet {
+.wb-sheet {
     width: 100vw;
+  }
+}
+
+/* --------------------------- interface mode --------------------------- */
+
+.wb-mode-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 18px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+}
+
+.wb-mode-card__copy {
+  min-width: 0;
+}
+
+.wb-mode-card__title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wb-mode-card__description {
+  margin: 4px 0 0;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-base);
+  line-height: 1.6;
+}
+
+.wb-mode-card__controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.wb-mode-card__note {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-xs);
+  line-height: 1.45;
+  text-align: right;
+}
+
+@media (max-width: 960px) {
+  .wb-mode-card {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .wb-mode-card__controls {
+    align-items: flex-start;
+  }
+
+  .wb-mode-card__note {
+    text-align: left;
   }
 }
 `;

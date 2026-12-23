@@ -1,6 +1,6 @@
 {
   "name": "no996-workbench-knowledge",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "不加班 AI 工作台 · 知识库：任选本地文件夹（标准目录或普通 Markdown 笔记）建立可检索的本地知识库，支持只读导入、会话级启用与知识来源展示。",
   "license": "UNLICENSED",

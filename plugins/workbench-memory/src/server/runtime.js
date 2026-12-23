@@ -12,6 +12,7 @@ import { createBrainService } from '../../../../server/brain/index.ts'
 import { createMemoryEngine } from '../../../../server/memory-engine/index.ts'
 import { createMemoryAutomation } from '../../../../server/memory-engine/auto.ts'
 import { PRINCIPAL_ID } from './contract.js'
+import { STARTER_MEMORIES } from './starter-memories.js'
 
 /**
  * Build the runtime factory bound to the plugin config snapshot. Service
@@ -26,6 +27,9 @@ export function createRuntimeFactory({ allowWrites, env, knowledgeProvider }) {
         rootDir: resolution.root,
         principalId: PRINCIPAL_ID,
         searchIndexPath: join(resolution.root, 'workbench', 'brain', 'search-index.sqlite'),
+        // Read-only Hosts never seed: only a writable runtime hands MyBrain the
+        // optional starter documents (which still apply only to a blank vault).
+        ...(allowWrites === false ? {} : { starterDocuments: STARTER_MEMORIES }),
       })
       const engine = createMemoryEngine({ rootDir: resolution.root, brain })
       const auto =

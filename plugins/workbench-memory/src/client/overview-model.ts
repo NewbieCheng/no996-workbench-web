@@ -28,32 +28,32 @@ export interface MemoryCategoryDef {
 export const MEMORY_CATEGORIES: readonly MemoryCategoryDef[] = [
   {
     key: 'profile',
-    label: '个人档案',
-    summary: '身份、经历、人设与长期定位',
+    label: '关于我',
+    summary: '我的身份、经历和个人定位',
     templates: ['profile', 'persona'],
   },
   {
     key: 'preference',
-    label: '个人偏好',
-    summary: '写作风格、表达边界与适用任务',
+    label: '我的偏好',
+    summary: '我喜欢的表达方式和工作习惯',
     templates: ['preference', 'writing_rule'],
   },
   {
     key: 'business',
-    label: '业务知识',
-    summary: '产品、服务与客户依据，保留资料来源',
+    label: '我的业务',
+    summary: '我的产品、客户和业务规则',
     templates: ['product_fact', 'selling_point', 'audience_insight', 'knowledge', 'decision', 'project_state'],
   },
   {
     key: 'experience',
-    label: '能力经验',
-    summary: '可复用的经验复盘与案例',
+    label: '我的经验',
+    summary: '值得复用的方法和案例',
     templates: ['experience', 'case'],
   },
   {
     key: 'uncategorized',
     label: '未分类',
-    summary: '自定义模板或未标记模板的正式记忆',
+    summary: '其他尚未归类的正式记忆',
     templates: [],
   },
 ]

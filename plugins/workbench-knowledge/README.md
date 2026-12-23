@@ -2,7 +2,7 @@
 
 本地知识库插件：可独立安装进官方 DSH Web（`0.3.0-rc.4`）任一 profile，也可由工作台默认装配；不依赖记忆插件或启动器。提供 11 大目录、项目模板、本地文档读写与搜索、自动更新、本地 Skill 识别、右侧栏分屏阅读与会话右栏摘要。
 
-- 包名 `no996-workbench-knowledge` `0.3.0`（V2.0 最小可用第一版）；`engines.dsh: >=0.3.0-rc.4 <0.4.0-0`
+- 包名 `no996-workbench-knowledge` `0.4.0`（V2.0 系列；本轮新增用户/开发者模式与齿轮设置页）；`engines.dsh: >=0.3.0-rc.4 <0.4.0-0`
 - Host `lib/host.js`（`src/host.js` 打包，仅 Node 内置模块）；Client `lib/client.js`（`window.__ModuleLoader__.load`，React 走官方共享模块表）；元数据 `locale/zh.json`、`locale/en.json`、`icon.svg`
 
 ## V2.0 最小可用升级（本轮）

@@ -1932,6 +1932,186 @@
   border: 0;
 }
 
+/* --------------------------- interface mode UI --------------------------- */
+
+.nwm-ov-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 2px 0 12px;
+  border-bottom: 1px solid var(--wb-border);
+}
+
+.nwm-ov-title {
+  margin: 0;
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-lg);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.nwm-ov-head p {
+  margin: 4px 0 0;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.6;
+}
+
+.nwm-pending-link {
+  align-self: flex-start;
+  margin-top: 10px;
+  padding: 0;
+  color: var(--wb-accent);
+  font-size: var(--wb-fs-sm);
+  font-weight: 500;
+}
+
+.nwm-traces--user {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.nwm-auto-intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+}
+
+.nwm-auto-intro__copy {
+  min-width: 0;
+}
+
+.nwm-auto-intro__copy .nwm-section-title {
+  font-size: var(--wb-fs-md);
+}
+
+.nwm-auto-intro__copy p {
+  margin: 4px 0 0;
+}
+
+.nwm-auto-intro__control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding-top: 2px;
+}
+
+.nwm-auto-intro__state {
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+}
+
+.nwm-event-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nwm-event-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 11px 0;
+  border-top: 1px solid var(--wb-border);
+}
+
+.nwm-event-row:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+
+.nwm-event-row__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.nwm-event-row__copy b {
+  color: var(--wb-fg);
+  font-size: var(--wb-fs-sm);
+  font-weight: 500;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.nwm-event-row__copy small,
+.nwm-event-row__time {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.nwm-event-row__time {
+  flex: none;
+  padding-top: 2px;
+  white-space: nowrap;
+}
+
+.nwm-fold {
+  min-width: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--wb-border);
+}
+
+.nwm-fold > summary {
+  cursor: pointer;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  font-weight: 600;
+  line-height: 1.6;
+  list-style-position: inside;
+}
+
+.nwm-fold[open] > summary {
+  margin-bottom: 12px;
+  color: var(--wb-fg);
+}
+
+.nwm-auto-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nwm-settings > .wb-mode-card {
+  margin-bottom: 14px;
+}
+
+.nwm-settings-simple {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nwm-settings-simple__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
 /* ------------------------------- responsive ------------------------------ */
 
 @media (max-width: 1120px) {

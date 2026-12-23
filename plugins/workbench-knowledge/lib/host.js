@@ -5,7 +5,7 @@ import { readFile as readFile6, stat as stat4 } from "node:fs/promises";
 var name = "no996-workbench-knowledge";
 var inject = ["webServer", "connection"];
 var PLUGIN_ID = "no996-workbench-knowledge";
-var PLUGIN_VERSION = "0.3.0";
+var PLUGIN_VERSION = "0.4.0";
 var API_PREFIX = "/api/workbench-knowledge";
 var DATA_ROOT_ENV = "WORKBENCH_KNOWLEDGE_DATA_ROOT";
 var WORKBENCH_DATA_ENV = "NO996_WORKBENCH_DATA_ROOT";

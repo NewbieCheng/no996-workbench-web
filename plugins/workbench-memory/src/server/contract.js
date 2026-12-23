@@ -13,7 +13,7 @@ import { dirname, isAbsolute, join, parse as parsePath, resolve } from 'node:pat
 
 export const PLUGIN_NAME = 'no996-workbench-memory'
 export const PLUGIN_ID = 'no996-workbench-memory'
-export const PLUGIN_VERSION = '0.2.0'
+export const PLUGIN_VERSION = '0.3.0'
 export const API_PREFIX = '/api/workbench-memory'
 /** Preferred explicit root injected by the space Host launcher. */
 export const DATA_ROOT_ENV = 'WORKBENCH_MEMORY_DATA_ROOT'

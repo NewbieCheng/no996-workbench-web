@@ -139,13 +139,14 @@ test('overview model: full counts from /meta, explicit 7-day range, missing fiel
 })
 
 test('UI v3 source and built client: shared page shell, overview, library, retained hooks, honest states', async () => {
-  const [indexSrc, overviewSrc, modelSrc, css, built, onboardingSrc] = await Promise.all([
+  const [indexSrc, overviewSrc, modelSrc, css, built, onboardingSrc, modeSrc] = await Promise.all([
     read('src/client/index.tsx'),
     read('src/client/overview.tsx'),
     read('src/client/overview-model.ts'),
     read('src/client/styles.css'),
     read('lib/client.js'),
     read('src/client/onboarding.tsx'),
+    read('src/client/ui-mode-model.ts'),
   ])
   const decoded = decodeEscapes(built)
   const clientAttr = decoded.replace(/"(data-[a-z0-9-]+)":\s*/g, '$1=')
@@ -164,7 +165,7 @@ test('UI v3 source and built client: shared page shell, overview, library, retai
   assert.ok(indexSrc.includes("'data-nkb-tab':") && indexSrc.includes('nkb-panel-'), 'tab panel ids kept')
   assert.ok(indexSrc.includes("useState<Tab>('home')"), 'default tab is 总控台 (home)')
   for (const tab of ["id: 'home'", "id: 'library'", "id: 'projects'", "id: 'skills'", "id: 'recent'"]) {
-    assert.ok(indexSrc.includes(tab), `tab def present: ${tab}`)
+    assert.ok(modeSrc.includes(tab), `tab def present: ${tab}`)
   }
 
   // Overview body: StatsStrip + NavRow + quiet empty/more states.
@@ -176,7 +177,7 @@ test('UI v3 source and built client: shared page shell, overview, library, retai
   assert.ok(overviewSrc.includes('data-nkb-action="search-material"'), 'search action kept in overview')
   assert.ok(indexSrc.includes('data-nkb-action="add-material"'), 'primary add-material action in page header')
   assert.ok(indexSrc.includes('data-nkb-sync') && indexSrc.includes('data-nkb-reconfigure'), 'sync and settings header actions kept')
-  assert.ok(indexSrc.includes('自动同步 · 文件监听') && indexSrc.includes('立即同步') && indexSrc.includes('数据根与设置'), 'header status/sync/settings copy present')
+  assert.ok(modeSrc.includes('自动同步 · 文件监听') && indexSrc.includes('立即同步') && indexSrc.includes('知识库设置') && indexSrc.includes('数据根与同步'), 'status/sync/settings copy present')
   assert.ok(indexSrc.includes('data-nkb-overview-unconfigured') || overviewSrc.includes('data-nkb-overview-unconfigured'), 'unconfigured guide hook kept')
   assert.ok(overviewSrc.includes('data-nkb-action="setup-root"') || onboardingSrc.includes('data-nkb-action="setup-root"'), 'setup guide action kept')
   assert.ok(overviewSrc.includes('选择知识库位置') || onboardingSrc.includes('初始化知识库'), 'root choose copy kept')

@@ -19,6 +19,7 @@
 | `StudioSection`、`StudioFormField`、`StudioActionBar`、`StudioCloseButton`、`StudioSteps`、`StudioDataTable` | `studios/restored/shared/studio-ui.tsx` | 人设、产品中心、脚本、图文、朋友圈、视觉、素材等 | 创作页表单区、步骤、表格、操作栏统一入口；表格保留 `rowKey`、选中/点击回调与操作按钮隔离 |
 | `useStudioHistory`、`StudioHistoryView`、`useStudioDeliveryHistoryFocus`、`StudioViewSwitch` / `StudioViewCompactSelect` | `studios/restored/shared/history.tsx` 及 `history/` | 全部创作页与部门页 | 仅用于既有 studio 草稿/版本/交付链路；不要拿它替代任意 API 状态管理 |
 | `copyTextToClipboard(text, deps?)` / `CopyResult { ok }` | `studios/clipboard.ts` | 标题、朋友圈、部门页；脚本/视觉/人设按后续任务接入 | 所有复制按钮统一接入；先决定业务是否 `trim()`，按 `.ok` 提示，不把结果对象直接当真值 |
+| `UiModeSwitch`、`useUiMode`、`readUiMode`/`writeUiMode`、`uiModeStorageKey` | `shared/workbench-ui/client/ui-mode.tsx` | 记忆、知识库 | 用户模式/开发者模式统一入口；默认 `user`，仅本机 UI 偏好、存储异常回退 `user`，不得用于权限判断或业务数据持久化 |
 
 > 两个公共 UI 层是**有意的分区**：`workbench-ui` 服务记忆/知识库/通用设置，`studios/restored/shared` 服务创作页。不要把两套 CSS 类名、主题变量和交互模型强行合并；可共享的纯逻辑（如菜单定位、焦点数学）才下沉到 model。
 

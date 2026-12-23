@@ -197,7 +197,7 @@ test('host.js is a thin composition entry over src/server/ modules', async () =>
 test('public host export surface keeps the official plugin contract', () => {
   assert.equal(sourceHost.name, 'no996-workbench-knowledge')
   assert.equal(sourceHost.PLUGIN_ID, 'no996-workbench-knowledge')
-  assert.equal(sourceHost.PLUGIN_VERSION, '0.3.0')
+  assert.equal(sourceHost.PLUGIN_VERSION, '0.4.0')
   assert.deepEqual(sourceHost.inject, ['webServer', 'connection'])
   assert.equal(sourceHost.API_PREFIX, '/api/workbench-knowledge')
   assert.equal(sourceHost.SETTINGS_DIR_ENV, 'NO996_KNOWLEDGE_SETTINGS_DIR')

@@ -10,7 +10,7 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join, parse as parsePath, resolve } from "node:path";
 var PLUGIN_NAME = "no996-workbench-memory";
 var PLUGIN_ID = "no996-workbench-memory";
-var PLUGIN_VERSION = "0.2.0";
+var PLUGIN_VERSION = "0.3.0";
 var API_PREFIX = "/api/workbench-memory";
 var DATA_ROOT_ENV = "WORKBENCH_MEMORY_DATA_ROOT";
 var FALLBACK_DATA_ROOT_ENV = "WORKBENCH_DATA_ROOT";
@@ -21563,10 +21563,13 @@ var BrainLibrary = class {
   loaded = false;
   loading = null;
   searchIndexPath;
-  constructor(rootDir, principalId, searchIndexPath) {
+  starterDocuments;
+  constructor(rootDir, principalId, searchIndexPath, starterDocuments = []) {
     this.paths = brainPaths(rootDir);
     this.principalId = principalId;
     this.searchIndexPath = typeof searchIndexPath === "string" && searchIndexPath.trim().length > 0 ? searchIndexPath : null;
+    const provided = Array.isArray(starterDocuments) ? starterDocuments : [];
+    this.starterDocuments = provided.map((doc) => structuredClone(doc));
   }
   get s() {
     if (!this.state) throw storageUnavailable();
@@ -21697,6 +21700,7 @@ var BrainLibrary = class {
       }
       if (this.purgeTombstonedInState()) needsSave = true;
       if (this.pruneTickets()) needsSave = true;
+      if (this.seedStarterDocuments()) needsSave = true;
       for (const id of Object.keys(state.tombstones)) {
         if (BrainDocumentIdSchema.safeParse(id).success) {
           await removeFileIfExists(join3(paths.memoryDir, `${id}.md`));
@@ -21715,6 +21719,39 @@ var BrainLibrary = class {
       if (error62 instanceof BrainError) throw error62;
       throw storageUnavailable("\u8BB0\u5FC6\u5E93\u5F53\u524D\u65E0\u6CD5\u8BFB\u5199\uFF0C\u8BF7\u68C0\u67E5\u6570\u636E\u76EE\u5F55\u540E\u91CD\u8BD5");
     }
+  }
+  /** 仅当 documents/revisions/proposals/activities/tombstones/deleteTickets/consumedTickets 全空时为 true。 */
+  isBlankForStarter() {
+    const state = this.s;
+    return Object.keys(state.documents).length === 0 && Object.keys(state.revisions).length === 0 && Object.keys(state.proposals).length === 0 && state.activities.length === 0 && Object.keys(state.tombstones).length === 0 && state.deleteTickets.length === 0 && Object.keys(state.consumedTickets).length === 0;
+  }
+  /**
+   * 把可选 starter documents 写入空白初始库。每篇都走 freshDraft →
+   * applyEditablePatch → templateLookup → newDocumentFromDraft，随后像普通新建
+   * 一样写入 documents/revisions、推进 snapshotRevision 并记录 document.created。
+   * 调用方负责在返回 true 时持久化 state，并在 load 末尾重投影全部头版本。
+   */
+  seedStarterDocuments() {
+    if (this.starterDocuments.length === 0 || !this.isBlankForStarter()) return false;
+    const state = this.s;
+    const now = nowIso();
+    for (const starter of this.starterDocuments) {
+      const draft = applyEditablePatch(
+        this.freshDraft(now),
+        starter,
+        (key) => this.templateLookup(key),
+        { isNew: true }
+      );
+      const doc = this.newDocumentFromDraft(draft, now, "active");
+      this.storeNewDocument(doc);
+      state.snapshotRevision += 1;
+      this.pushActivity("document.created", "\u521D\u59CB\u5316\u521D\u59CB\u8BB0\u5FC6\uFF0C\u53EF\u76F4\u63A5\u4FEE\u6539\u6216\u5220\u9664", {
+        documentId: doc.id,
+        revision: 1
+      });
+    }
+    state.updatedAt = now;
+    return true;
   }
   /** 移除所有被墓碑封禁对象的内容与相关候选；只留不含正文的操作事实（活动/墓碑）。 */
   purgeTombstonedInState() {
@@ -22913,7 +22950,7 @@ function createBrainService(options) {
   if (!options || typeof options !== "object") {
     throw new TypeError("createBrainService requires { rootDir, principalId }");
   }
-  const { rootDir, principalId, searchIndexPath } = options;
+  const { rootDir, principalId, searchIndexPath, starterDocuments } = options;
   if (typeof rootDir !== "string" || rootDir.trim().length === 0) {
     throw new TypeError("rootDir must be a non-empty string");
   }
@@ -22923,7 +22960,7 @@ function createBrainService(options) {
   if (searchIndexPath !== void 0 && (typeof searchIndexPath !== "string" || searchIndexPath.trim().length === 0)) {
     throw new TypeError("searchIndexPath must be a non-empty string when provided");
   }
-  const library = new BrainLibrary(rootDir, principalId, searchIndexPath);
+  const library = new BrainLibrary(rootDir, principalId, searchIndexPath, starterDocuments ?? []);
   let tail = Promise.resolve();
   const run = (fn) => {
     const next = tail.then(fn, fn);
@@ -27316,6 +27353,111 @@ ${raw.excerpt}`)) continue;
   };
 }
 
+// src/server/starter-memories.js
+var STARTER_MEMORY_SOURCE_TEXT = "\u4E0D\u52A0\u73ED AI \u5DE5\u4F5C\u53F0 \xB7 \u521D\u59CB\u8BB0\u5FC6\uFF0C\u53EF\u76F4\u63A5\u4FEE\u6539\u6216\u5220\u9664";
+var STARTER_MEMORY_TAGS = ["\u521D\u59CB\u8BB0\u5FC6", "\u53EF\u7F16\u8F91"];
+function starterDocument(templateKey, title, body) {
+  return {
+    type: templateKey,
+    templateKey,
+    title,
+    body,
+    scope: "personal",
+    authority: "imported",
+    attribution: "other",
+    confidence: "medium",
+    privacy: "internal",
+    tags: [...STARTER_MEMORY_TAGS],
+    sources: [{ kind: "import", text: STARTER_MEMORY_SOURCE_TEXT }]
+  };
+}
+var STARTER_MEMORIES = Object.freeze([
+  // ----- 个人档案（profile）3 条 -----
+  starterDocument(
+    "profile",
+    "\u6211\u7684\u8EAB\u4EFD\u4E0E\u89D2\u8272\uFF08\u5F85\u5B8C\u5584\uFF09",
+    "\u6211\u76EE\u524D\u7684\u8EAB\u4EFD\u4E0E\u4E3B\u8981\u89D2\u8272\uFF1A\u8BF7\u6539\u6210\u4F60\u7684\u5B9E\u9645\u60C5\u51B5\uFF0C\u4F8B\u5982\u6240\u5728\u884C\u4E1A\u3001\u5C97\u4F4D\u6216\u56E2\u961F\u5206\u5DE5\u3002\u8FD9\u91CC\u53EA\u8BB0\u5F55\u4F60\u613F\u610F\u8BA9 AI \u5728\u534F\u4F5C\u4E2D\u4F7F\u7528\u7684\u8EAB\u4EFD\u4FE1\u606F\uFF0C\u4E0D\u9700\u8981\u586B\u5199\u59D3\u540D\u3001\u8BC1\u4EF6\u6216\u8054\u7CFB\u65B9\u5F0F\u3002"
+  ),
+  starterDocument(
+    "profile",
+    "\u6211\u7684\u4E3B\u8981\u5DE5\u4F5C\u76EE\u6807\uFF08\u5F85\u5B8C\u5584\uFF09",
+    "\u6211\u8FD1\u671F\u6700\u60F3\u5B8C\u6210\u7684\u5DE5\u4F5C\u76EE\u6807\uFF1A\u8BF7\u6539\u6210\u4F60\u7684\u5B9E\u9645\u60C5\u51B5\uFF0C\u4F8B\u5982\u63D0\u5347\u6548\u7387\u3001\u7A33\u5B9A\u4EA7\u51FA\u6216\u62D3\u5C55\u5BA2\u6237\u3002\u76EE\u6807\u53D8\u5316\u540E\uFF0C\u53EF\u76F4\u63A5\u4FEE\u6539\u6216\u5F52\u6863\u8FD9\u6761\u8BB0\u5FC6\u3002"
+  ),
+  starterDocument(
+    "profile",
+    "\u6211\u7684\u957F\u671F\u5B9A\u4F4D\uFF08\u5F85\u5B8C\u5584\uFF09",
+    "\u6211\u5E0C\u671B\u957F\u671F\u5F62\u6210\u7684\u80FD\u529B\u6216\u4E8B\u4E1A\u5B9A\u4F4D\uFF1A\u8BF7\u6539\u6210\u4F60\u7684\u5B9E\u9645\u60C5\u51B5\uFF0C\u4F8B\u5982\u4E13\u4E1A\u65B9\u5411\u3001\u670D\u52A1\u5BF9\u8C61\u6216\u957F\u671F\u79EF\u7D2F\u3002\u6682\u65F6\u4E0D\u786E\u5B9A\u65F6\u53EF\u4EE5\u5148\u4FDD\u7559\u8FD9\u4E2A\u63D0\u793A\uFF0C\u7B49\u60F3\u6E05\u695A\u518D\u8865\u5145\u3002"
+  ),
+  // ----- 个人偏好（preference / writing_rule）7 条 -----
+  starterDocument(
+    "preference",
+    "\u56DE\u7B54\u5148\u7ED9\u7ED3\u8BBA\uFF0C\u518D\u5C55\u5F00\u8BF4\u660E",
+    "\u56DE\u7B54\u95EE\u9898\u65F6\u5148\u7ED9\u51FA\u7ED3\u8BBA\u6216\u53EF\u6267\u884C\u5EFA\u8BAE\uFF0C\u518D\u8865\u5145\u539F\u56E0\u3001\u6B65\u9AA4\u548C\u6CE8\u610F\u4E8B\u9879\u3002\u4FE1\u606F\u8F83\u591A\u65F6\uFF0C\u7528\u7B80\u77ED\u7684\u5206\u70B9\u5448\u73B0\uFF0C\u65B9\u4FBF\u6211\u5FEB\u901F\u51B3\u7B56\u3002"
+  ),
+  starterDocument(
+    "preference",
+    "\u4E0D\u786E\u5B9A\u65F6\u5148\u786E\u8BA4\uFF0C\u4E0D\u7F16\u9020\u4E8B\u5B9E",
+    "\u9047\u5230\u4FE1\u606F\u4E0D\u8DB3\u3001\u5B58\u5728\u591A\u79CD\u7406\u89E3\u6216\u9700\u8981\u6700\u65B0\u6570\u636E\u65F6\uFF0C\u5148\u8BF4\u660E\u4E0D\u786E\u5B9A\u4E4B\u5904\u5E76\u5411\u6211\u8981\u4F9D\u636E\u6216\u786E\u8BA4\u3002\u4E0D\u8981\u628A\u731C\u6D4B\u5199\u6210\u4E8B\u5B9E\uFF0C\u4E5F\u4E0D\u8981\u865A\u6784\u6765\u6E90\u3001\u6570\u636E\u6216\u5F15\u7528\u3002"
+  ),
+  starterDocument(
+    "writing_rule",
+    "\u4E2D\u6587\u8868\u8FBE\u7B80\u6D01\u76F4\u63A5\uFF0C\u5C11\u7528\u5957\u8BDD",
+    "\u9ED8\u8BA4\u7528\u7B80\u6D01\u3001\u76F4\u63A5\u7684\u4E2D\u6587\u6C9F\u901A\uFF0C\u5148\u8BF4\u91CD\u70B9\uFF0C\u518D\u8865\u5145\u5FC5\u8981\u80CC\u666F\u3002\u5C11\u7528\u5BA2\u5957\u8BDD\u3001\u7A7A\u6CDB\u53E3\u53F7\u548C\u91CD\u590D\u603B\u7ED3\uFF0C\u80FD\u4E00\u53E5\u8BDD\u8BF4\u6E05\u5C31\u4E0D\u5C55\u5F00\u6210\u957F\u6BB5\u3002"
+  ),
+  starterDocument(
+    "writing_rule",
+    "\u5BF9\u5916\u6587\u6848\u5148\u51FA\u8349\u7A3F\uFF0C\u786E\u8BA4\u540E\u518D\u53D1\u5E03",
+    "\u6D89\u53CA\u5BF9\u5916\u53D1\u5E03\u3001\u7FA4\u53D1\u3001\u5BA2\u6237\u6C9F\u901A\u6216\u516C\u5F00\u627F\u8BFA\u7684\u6587\u6848\uFF0C\u5148\u7ED9\u6211\u770B\u8349\u7A3F\u5E76\u6807\u660E\u5F85\u786E\u8BA4\u4E8B\u9879\u3002\u672A\u7ECF\u6211\u786E\u8BA4\uFF0C\u4E0D\u76F4\u63A5\u53D1\u5E03\u3001\u53D1\u9001\u6216\u5BF9\u5916\u63D0\u4EA4\u3002"
+  ),
+  starterDocument(
+    "writing_rule",
+    "\u5C11\u7528\u5938\u5F20\u8868\u8FBE\u548C\u611F\u53F9\u53F7",
+    "\u5199\u4F5C\u65F6\u907F\u514D\u5938\u5F20\u5F62\u5BB9\u8BCD\u3001\u7EDD\u5BF9\u5316\u627F\u8BFA\u548C\u8FDE\u7EED\u611F\u53F9\u53F7\uFF0C\u8BED\u6C14\u4FDD\u6301\u514B\u5236\u3001\u53EF\u4FE1\u3002\u6D89\u53CA\u6548\u679C\u3001\u9500\u91CF\u6216\u6536\u76CA\u65F6\uFF0C\u53EA\u5199\u6709\u4F9D\u636E\u3001\u53EF\u6838\u5B9E\u7684\u8868\u8FF0\u3002"
+  ),
+  starterDocument(
+    "preference",
+    "\u5F15\u7528\u8D44\u6599\u65F6\u4FDD\u7559\u51FA\u5904",
+    "\u4F7F\u7528\u8D44\u6599\u3001\u6570\u636E\u6216\u4ED6\u4EBA\u89C2\u70B9\u65F6\uFF0C\u5C3D\u91CF\u6CE8\u660E\u6765\u6E90\u4E0E\u65F6\u95F4\uFF0C\u533A\u5206\u539F\u6587\u548C\u63A8\u65AD\u3002\u627E\u4E0D\u5230\u53EF\u9760\u51FA\u5904\u65F6\uFF0C\u660E\u786E\u8BF4\u660E\u4F9D\u636E\u4E0D\u8DB3\uFF0C\u4E0D\u8865\u9020\u5F15\u7528\u3002"
+  ),
+  starterDocument(
+    "preference",
+    "\u5927\u578B\u4EFB\u52A1\u5148\u62C6\u6B65\u9AA4\uFF0C\u518D\u7ED9\u4E0B\u4E00\u6B65",
+    "\u9762\u5BF9\u590D\u6742\u4EFB\u52A1\uFF0C\u5148\u5217\u51FA\u7B80\u8981\u6B65\u9AA4\u3001\u6240\u9700\u6750\u6599\u548C\u9884\u8BA1\u4EA7\u51FA\uFF0C\u518D\u5F00\u59CB\u6267\u884C\u3002\u6BCF\u6B21\u56DE\u590D\u90FD\u7ED9\u51FA\u660E\u786E\u7684\u4E0B\u4E00\u6B65\u6216\u6211\u53EF\u4EE5\u76F4\u63A5\u786E\u8BA4\u7684\u9009\u9879\uFF0C\u907F\u514D\u53EA\u4E22\u4E0B\u4E00\u5927\u6BB5\u8BA1\u5212\u3002"
+  ),
+  // ----- 业务知识（product_fact / audience_insight / knowledge）3 条 -----
+  starterDocument(
+    "product_fact",
+    "\u4EA7\u54C1\u4E0E\u670D\u52A1\u4FE1\u606F\u5F85\u8865\u5145",
+    "\u6211\u7684\u4EA7\u54C1\u4E0E\u670D\u52A1\uFF1A\u8BF7\u8865\u5145\u540D\u79F0\u3001\u6838\u5FC3\u529F\u80FD\u3001\u9002\u7528\u573A\u666F\u3001\u4EF7\u683C\u4E0E\u4EA4\u4ED8\u65B9\u5F0F\u7B49\u53EF\u6838\u5B9E\u4FE1\u606F\u3002\u6D89\u53CA\u4EF7\u683C\u3001\u89C4\u683C\u6216\u6709\u6548\u671F\u65F6\uFF0C\u4EE5\u6211\u786E\u8BA4\u7684\u6700\u65B0\u7248\u672C\u4E3A\u51C6\uFF1B\u4FE1\u606F\u8FC7\u671F\u8BF7\u63D0\u9192\u6211\u66F4\u65B0\u3002"
+  ),
+  starterDocument(
+    "audience_insight",
+    "\u76EE\u6807\u5BA2\u6237\u4E0E\u6838\u5FC3\u9700\u6C42\u5F85\u8865\u5145",
+    "\u6211\u7684\u76EE\u6807\u5BA2\u6237\uFF1A\u8BF7\u8865\u5145\u4E3B\u8981\u4EBA\u7FA4\u3001\u5178\u578B\u4F7F\u7528\u573A\u666F\u548C\u5F53\u524D\u6700\u60F3\u89E3\u51B3\u7684\u95EE\u9898\u3002\u5173\u4E8E\u5BA2\u6237\u7684\u63CF\u8FF0\u53EA\u5199\u89C2\u5BDF\u6216\u5047\u8BBE\uFF0C\u5E76\u6807\u660E\u4F9D\u636E\uFF0C\u4E0D\u628A\u63A8\u6D4B\u5F53\u6210\u771F\u5B9E\u8BC1\u8A00\u3002"
+  ),
+  starterDocument(
+    "knowledge",
+    "\u4E1A\u52A1\u89C4\u5219\u4E0E\u4E8B\u5B9E\u4F9D\u636E\u5F85\u8865\u5145",
+    "\u6211\u7684\u4E1A\u52A1\u89C4\u5219\u4E0E\u4E8B\u5B9E\u4F9D\u636E\uFF1A\u8BF7\u8865\u5145\u670D\u52A1\u8FB9\u754C\u3001\u5E38\u89C1\u95EE\u9898\u3001\u5408\u89C4\u8981\u6C42\u53CA\u53EF\u9760\u51FA\u5904\u3002\u56DE\u7B54\u4E1A\u52A1\u95EE\u9898\u65F6\u4F18\u5148\u5F15\u7528\u8FD9\u91CC\u5DF2\u786E\u8BA4\u7684\u5185\u5BB9\uFF0C\u6CA1\u6709\u4F9D\u636E\u7684\u90E8\u5206\u5148\u6807\u6CE8\u5F85\u786E\u8BA4\u3002"
+  ),
+  // ----- 能力经验（experience / case）3 条 -----
+  starterDocument(
+    "experience",
+    "\u590D\u76D8\u8981\u6C89\u6DC0\u53EF\u590D\u7528\u65B9\u6CD5",
+    "\u9879\u76EE\u6216\u4EFB\u52A1\u7ED3\u675F\u540E\uFF0C\u7528\u7B80\u77ED\u590D\u76D8\u8BB0\u5F55\u76EE\u6807\u3001\u505A\u6CD5\u3001\u7ED3\u679C\u548C\u4E0B\u6B21\u53EF\u590D\u7528\u7684\u6B65\u9AA4\u3002\u628A\u4E00\u6B21\u6027\u7684\u7ECF\u5386\u6539\u5199\u6210\u53EF\u8FC1\u79FB\u7684\u65B9\u6CD5\uFF0C\u5E76\u6CE8\u660E\u9002\u7528\u6761\u4EF6\u3002"
+  ),
+  starterDocument(
+    "experience",
+    "\u91CD\u8981\u51B3\u7B56\u4FDD\u7559\u4F9D\u636E",
+    "\u505A\u51FA\u91CD\u8981\u51B3\u7B56\u65F6\uFF0C\u8BB0\u5F55\u5F53\u65F6\u7684\u80CC\u666F\u3001\u5907\u9009\u65B9\u6848\u3001\u9009\u62E9\u7406\u7531\u548C\u5047\u8BBE\u6761\u4EF6\u3002\u540E\u7EED\u590D\u76D8\u65F6\u5148\u6838\u5BF9\u5F53\u521D\u7684\u4F9D\u636E\u662F\u5426\u4ECD\u6210\u7ACB\uFF0C\u518D\u51B3\u5B9A\u662F\u5426\u8C03\u6574\u3002"
+  ),
+  starterDocument(
+    "case",
+    "\u4F18\u79C0\u6848\u4F8B\u533A\u5206\u4E8B\u5B9E\u4E0E\u63A8\u65AD",
+    "\u6574\u7406\u4F18\u79C0\u6848\u4F8B\u65F6\uFF0C\u5206\u5F00\u5199\u6E05\u53EF\u6838\u5B9E\u7684\u4E8B\u5B9E\u3001\u7ED3\u679C\u6570\u636E\uFF0C\u4EE5\u53CA\u81EA\u5DF1\u7684\u5206\u6790\u548C\u63A8\u65AD\u3002\u5F15\u7528\u6848\u4F8B\u65F6\u4FDD\u7559\u80CC\u666F\u4E0E\u9002\u7528\u6761\u4EF6\uFF0C\u4E0D\u628A\u5355\u6B21\u7ED3\u679C\u653E\u5927\u6210\u666E\u904D\u627F\u8BFA\u3002"
+  )
+].map((doc) => Object.freeze(doc)));
+
 // src/server/runtime.js
 function createRuntimeFactory({ allowWrites, env, knowledgeProvider }) {
   return function createRuntime(resolution) {
@@ -27324,7 +27466,10 @@ function createRuntimeFactory({ allowWrites, env, knowledgeProvider }) {
       const brain = createBrainService({
         rootDir: resolution.root,
         principalId: PRINCIPAL_ID,
-        searchIndexPath: join6(resolution.root, "workbench", "brain", "search-index.sqlite")
+        searchIndexPath: join6(resolution.root, "workbench", "brain", "search-index.sqlite"),
+        // Read-only Hosts never seed: only a writable runtime hands MyBrain the
+        // optional starter documents (which still apply only to a blank vault).
+        ...allowWrites === false ? {} : { starterDocuments: STARTER_MEMORIES }
       });
       const engine = createMemoryEngine({ rootDir: resolution.root, brain });
       const auto = allowWrites === false ? null : createMemoryAutomation({

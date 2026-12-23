@@ -167,7 +167,11 @@ test('UI v3 source: shared shell/components, no native form controls or raw colo
   for (const tab of ['overview', 'memories', 'proposals', 'traces', 'settings']) {
     assert.ok(overviewSrc.includes(`'data-nwm-tab': '${tab}'`), `top-level tab ${tab} carried by data-nwm-tab`)
   }
-  assert.ok(indexSrc.includes('tabs={showTabs ? MEMORY_TABS : undefined}') && indexSrc.includes('<PageHeader'), 'PageHeader owns the unified header')
+  assert.ok(indexSrc.includes('tabs={headerTabs}') && indexSrc.includes('<PageHeader'), 'PageHeader owns the unified mode-aware header')
+  assert.ok(indexSrc.includes('memoryTabsForMode(uiMode, overviewModel.pending)'), 'header tabs derive from UI mode and pending count')
+  assert.ok(indexSrc.includes("useUiMode(uiModeStorageKey('memory'))"), 'panel reads the memory UI mode preference')
+  assert.ok(indexSrc.includes('data-nwm-ui-mode={uiMode}'), 'root PageShell exposes the current UI mode')
+  assert.ok(indexSrc.includes('UiModeSwitch') && indexSrc.includes('data-nwm-open-settings=""'), 'settings gear and shared mode switch are present')
   assert.ok(indexSrc.includes('title="记忆"'), 'page title is 记忆')
   assert.equal(indexSrc.includes('MemorySecondaryHeader'), false, 'old secondary header removed')
   assert.equal(indexSrc.includes('SelectField'), false, 'old SelectField removed in favour of shared Select')

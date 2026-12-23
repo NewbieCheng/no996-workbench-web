@@ -27,7 +27,7 @@ __export(index_exports, {
   name: () => name
 });
 module.exports = __toCommonJS(index_exports);
-var import_react11 = require("react");
+var import_react12 = require("react");
 var import_dsh_client_ui_primitives13 = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // ../../shared/workbench-ui/client/ui.tsx
@@ -1742,8 +1742,70 @@ button.wb-stat:hover {
     white-space: normal;
   }
 
-  .wb-sheet {
+.wb-sheet {
     width: 100vw;
+  }
+}
+
+/* --------------------------- interface mode --------------------------- */
+
+.wb-mode-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 18px;
+  border: 1px solid var(--wb-border);
+  border-radius: var(--wb-radius-lg);
+  background: var(--wb-surface);
+}
+
+.wb-mode-card__copy {
+  min-width: 0;
+}
+
+.wb-mode-card__title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wb-mode-card__description {
+  margin: 4px 0 0;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-base);
+  line-height: 1.6;
+}
+
+.wb-mode-card__controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.wb-mode-card__note {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-xs);
+  line-height: 1.45;
+  text-align: right;
+}
+
+@media (max-width: 960px) {
+  .wb-mode-card {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .wb-mode-card__controls {
+    align-items: flex-start;
+  }
+
+  .wb-mode-card__note {
+    text-align: left;
   }
 }
 `;
@@ -2891,8 +2953,94 @@ function errorCodeOf(error) {
   return error instanceof ApiError ? error.code : null;
 }
 
+// ../../shared/workbench-ui/client/ui-mode.tsx
+var import_react6 = require("react");
+var import_jsx_runtime7 = require("react/jsx-runtime");
+var DEFAULT_UI_MODE = "user";
+var UI_MODE_OPTIONS = [
+  { value: "user", label: "\u7528\u6237\u6A21\u5F0F" },
+  { value: "developer", label: "\u5F00\u53D1\u8005\u6A21\u5F0F" }
+];
+var MODE_DESCRIPTIONS = {
+  user: "\u53EA\u663E\u793A\u65E5\u5E38\u4F7F\u7528\u9700\u8981\u7684\u5165\u53E3\u3002\u7528\u5206\u7C7B\u67E5\u770B\u3001\u786E\u8BA4\u8BB0\u5FC6\uFF0C\u6216\u7528\u6807\u7B7E\u9875\u6D4F\u89C8\u77E5\u8BC6\u548C\u9879\u76EE\uFF1B\u8BBE\u7F6E\u6536\u5728\u53F3\u4E0A\u89D2\u9F7F\u8F6E\u91CC\u3002",
+  developer: "\u5C55\u5F00\u5B8C\u6574\u6761\u76EE\u7BA1\u7406\u3001\u6570\u636E\u6839\u3001\u5F15\u64CE\u4E0E\u540C\u6B65\u72B6\u6001\u3001\u7ED1\u5B9A\u3001\u539F\u59CB\u5BA1\u8BA1\u7B49\u9AD8\u7EA7\u4FE1\u606F\uFF0C\u4FBF\u4E8E\u6392\u67E5\u548C\u6DF1\u5EA6\u914D\u7F6E\u3002"
+};
+function parseUiMode(value) {
+  return value === "developer" ? "developer" : "user";
+}
+function uiModeStorageKey(plugin) {
+  return `no996.workbench.ui-mode.${plugin}.v1`;
+}
+function browserStorage() {
+  try {
+    if (typeof window === "undefined") return null;
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+function readUiMode(key, store = browserStorage()) {
+  try {
+    return parseUiMode(store?.getItem(key));
+  } catch {
+    return DEFAULT_UI_MODE;
+  }
+}
+function writeUiMode(key, mode, store = browserStorage()) {
+  try {
+    store?.setItem(key, parseUiMode(mode));
+  } catch {
+  }
+}
+function useUiMode(key) {
+  const [mode, setMode] = (0, import_react6.useState)(() => readUiMode(key));
+  const update = (next) => {
+    const normalized = parseUiMode(next);
+    setMode(normalized);
+    writeUiMode(key, normalized);
+  };
+  return [mode, update];
+}
+function UiModeSwitch({
+  mode,
+  onChange,
+  pluginLabel,
+  idPrefix = "wb"
+}) {
+  const titleId = `${idPrefix}-ui-mode-title`;
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: "wb-mode-card", "data-wb-mode-switch": "", "data-wb-ui-mode": mode, "aria-labelledby": titleId, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "wb-mode-card__copy", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "wb-mode-card__title-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("h2", { className: "wb-section-title", id: titleId, children: "\u4F7F\u7528\u6A21\u5F0F" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Chip2, { tone: mode === "developer" ? "warn" : "ok", children: mode === "developer" ? "\u9AD8\u7EA7\u89C6\u56FE" : "\u9ED8\u8BA4" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("p", { className: "wb-mode-card__description", children: MODE_DESCRIPTIONS[mode] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "wb-mode-card__controls", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        Segmented2,
+        {
+          value: mode,
+          options: UI_MODE_OPTIONS.map((option) => ({
+            ...option,
+            data: { "data-wb-mode-option": option.value }
+          })),
+          onChange: (next) => onChange(parseUiMode(next)),
+          ariaLabel: "\u4F7F\u7528\u6A21\u5F0F",
+          size: "sm"
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "wb-mode-card__note", children: [
+        "\u53EA\u6539\u53D8\u754C\u9762\u663E\u793A\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u6216\u4E0A\u4F20",
+        pluginLabel,
+        "\u6570\u636E\u3002"
+      ] })
+    ] })
+  ] });
+}
+
 // src/client/styles.css
-var styles_default = '/* \u77E5\u8BC6\u5E93\u63D2\u4EF6 UI v3\uFF1A\u53EA\u4F7F\u7528\u5171\u4EAB .wb-ui \u8BED\u4E49\u4EE4\u724C\uFF0C\u6240\u6709\u9009\u62E9\u5668\u9650\u5B9A\u5728\u81EA\u6709 .nkb-* / .wb-* \u7C7B\u540D\u4E0B\u3002\n * \u4E0D\u5199\u6B7B\u989C\u8272\uFF0C\u4E0D\u4FEE\u6539 :root / body\uFF0C\u4E0D\u4FDD\u7559\u65E7\u9875\u5934\u4E0E\u9875\u811A\u6837\u5F0F\u3002 */\n\n.nkb-root,\n.nkb-side,\n.nkb-reader-root {\n  --nkb-bg: var(--wb-bg);\n  --nkb-surface: var(--wb-surface);\n  --nkb-surface-2: var(--wb-surface-2);\n  --nkb-fg: var(--wb-fg);\n  --nkb-fg-2: var(--wb-fg-2);\n  --nkb-muted: var(--wb-muted);\n  --nkb-border: var(--wb-border);\n  --nkb-border-strong: var(--wb-border-strong);\n  --nkb-border-stronger: var(--wb-border-stronger);\n  --nkb-accent: var(--wb-accent);\n  --nkb-accent-soft: var(--wb-accent-soft);\n  --nkb-ok: var(--wb-ok);\n  --nkb-ok-soft: var(--wb-ok-soft);\n  --nkb-warn: var(--wb-warn);\n  --nkb-warn-soft: var(--wb-warn-soft);\n  --nkb-danger: var(--wb-danger);\n  --nkb-danger-soft: var(--wb-danger-soft);\n  --nkb-hover: var(--wb-hover);\n  --nkb-focus: var(--wb-focus);\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  line-height: var(--wb-line);\n}\n\n.nkb-root *,\n.nkb-root *::before,\n.nkb-root *::after,\n.nkb-side *,\n.nkb-side *::before,\n.nkb-side *::after,\n.nkb-reader-root *,\n.nkb-reader-root *::before,\n.nkb-reader-root *::after {\n  box-sizing: border-box;\n}\n\n:where(.nkb-root, .nkb-side, .nkb-reader-root) :where(button, input, textarea) {\n  font: inherit;\n  color: inherit;\n}\n\n/* ------------------------------- shared bits ------------------------------ */\n\n.nkb-banners {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  flex: none;\n}\n\n.nkb-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-muted {\n  color: var(--nkb-muted);\n}\n\n.nkb-mono {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;\n  font-size: 12px;\n  overflow-wrap: anywhere;\n}\n\n.nkb-hint {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-label {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  min-width: 0;\n}\n\n.nkb-check {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  min-width: 0;\n}\n\n.nkb-status {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 20px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  white-space: nowrap;\n}\n\n.nkb-status::before {\n  content: "";\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--nkb-muted);\n  flex: none;\n}\n\n.nkb-status--ok {\n  color: var(--nkb-fg-2);\n}\n\n.nkb-status--ok::before {\n  background: var(--nkb-ok);\n}\n\n.nkb-status--warn {\n  color: var(--nkb-warn);\n}\n\n.nkb-status--warn::before {\n  background: var(--nkb-warn);\n}\n\n.nkb-status--danger {\n  color: var(--nkb-danger);\n}\n\n.nkb-status--danger::before {\n  background: var(--nkb-danger);\n}\n\n.nkb-status--header {\n  flex: none;\n}\n\n/* ------------------------------- surfaces -------------------------------- */\n\n.nkb-panel {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n  padding: 14px 16px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--nkb-surface);\n  color: var(--nkb-fg);\n}\n\n.nkb-panel--target {\n  border-color: var(--nkb-accent);\n}\n\n.nkb-panel__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-panel__head h2 {\n  margin: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-panel__note {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nkb-section-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-tabpanel {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.nkb-tabpanel--fill {\n  flex: 1 1 auto;\n  min-height: 0;\n}\n\n/* ------------------------------- overview -------------------------------- */\n\n.nkb-overview {\n  display: flex;\n  flex-direction: column;\n  gap: 20px;\n  width: 100%;\n  min-width: 0;\n}\n\n.nkb-ov-rows {\n  min-width: 0;\n}\n\n.nkb-overview-empty {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--nkb-surface);\n}\n\n.nkb-ov-more {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-ov-more > summary {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  min-height: 26px;\n  color: var(--nkb-muted);\n  cursor: pointer;\n  border-radius: var(--wb-radius-sm);\n}\n\n.nkb-ov-more > summary:hover {\n  color: var(--nkb-fg);\n}\n\n.nkb-ov-more__body {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding-top: 6px;\n}\n\n.nkb-ov-more__hint {\n  flex: 1 1 260px;\n  min-width: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n/* --------------------------------- guide --------------------------------- */\n\n.nkb-guide {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-guide__panel {\n  max-width: 920px;\n  padding: 20px 22px;\n  gap: 16px;\n}\n\n.nkb-guide__head {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-guide__title {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-lg);\n  font-weight: 600;\n  line-height: 1.35;\n}\n\n.nkb-guide__lead {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  max-width: 72ch;\n}\n\n.nkb-guide__steps {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.nkb-guide__step {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  padding: 12px 0;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-guide__num {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  flex: none;\n  border: 1px solid var(--nkb-border-strong);\n  border-radius: 50%;\n  background: var(--nkb-surface);\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-xs);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-guide__step-body {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.nkb-guide__label {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  line-height: 1.45;\n}\n\n.nkb-guide__path-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-guide__path {\n  flex: 1 1 240px;\n  min-width: 0;\n  padding: 6px 10px;\n  border: 1px solid var(--nkb-border);\n  border-radius: 8px;\n  background: var(--nkb-surface-2);\n  color: var(--nkb-fg);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;\n  font-size: 12px;\n  overflow-wrap: anywhere;\n}\n\n.nkb-guide__path.is-empty {\n  color: var(--nkb-muted);\n  font-family: inherit;\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-guide__dirs {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-guide__dirs > summary {\n  cursor: pointer;\n  width: fit-content;\n  color: var(--nkb-fg-2);\n  line-height: 1.6;\n  border-radius: var(--wb-radius-sm);\n}\n\n.nkb-guide__dirs > summary:hover {\n  color: var(--nkb-fg);\n}\n\n.nkb-guide__dirs ul {\n  margin: 6px 0 0;\n  padding-left: 18px;\n  columns: 2;\n  column-gap: 24px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.7;\n}\n\n.nkb-guide__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nkb-guide__hint {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n/* --------------------------------- setup --------------------------------- */\n\n.nkb-setup {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-setup__panel {\n  max-width: 960px;\n  padding: 18px 20px;\n  gap: 14px;\n}\n\n.nkb-setup__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 14px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-setup__headcopy {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  flex: 1 1 320px;\n  min-width: 0;\n}\n\n.nkb-setup__title {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-lg);\n  font-weight: 600;\n  line-height: 1.35;\n}\n\n.nkb-setup__lead {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n  max-width: 72ch;\n}\n\n.nkb-setup__form {\n  display: flex;\n  align-items: flex-end;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-setup__inputwrap {\n  flex: 1 1 420px;\n  min-width: 0;\n}\n\n.nkb-setup__hint {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nkb-setup__confirm {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-preview {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding-top: 12px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-preview__summary {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  overflow-wrap: anywhere;\n}\n\n.nkb-preview__counts {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nkb-preview__hint {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nkb-dir-list {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-dir {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 2px;\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-dir__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 0;\n}\n\n.nkb-dir__name {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n.nkb-dir--conflict .nkb-dir__name {\n  color: var(--nkb-danger);\n}\n\n.nkb-dir__desc {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------ loading/error ----------------------------- */\n\n.nkb-loading {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.nkb-loading__stats {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  border-top: 1px solid var(--nkb-border);\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-loading__stat {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 18px 24px;\n  border-left: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-loading__stat:first-child {\n  border-left: 0;\n  padding-left: 2px;\n}\n\n.nkb-loading__text {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-error {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-error__panel {\n  max-width: 720px;\n  padding: 8px;\n}\n\n/* ------------------------------ home content ------------------------------ */\n\n.nkb-home-section,\n.nkb-home-projects,\n.nkb-home-boards {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.nkb-home-doc {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  padding: 10px 12px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  min-width: 0;\n}\n\n.nkb-home-doc__path {\n  min-width: 0;\n  color: var(--nkb-fg-2);\n}\n\n.nkb-grid--two {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 12px;\n  min-width: 0;\n}\n\n.nkb-card {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  padding: 14px 16px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--nkb-surface);\n  color: var(--nkb-fg);\n}\n\n.nkb-card__head {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-card__title {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-fields {\n  margin: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nkb-field {\n  display: grid;\n  grid-template-columns: 70px minmax(0, 1fr);\n  gap: 10px;\n  align-items: baseline;\n  min-width: 0;\n}\n\n.nkb-field dt {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-field dd {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n  min-width: 0;\n}\n\n.nkb-fields--skills {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 6px 24px;\n}\n\n.nkb-fields--skills .nkb-field {\n  grid-template-columns: 92px minmax(0, 1fr);\n}\n\n.nkb-field-label {\n  flex: none;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-delivery-none {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-drafts {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  padding: 8px 10px;\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  min-width: 0;\n}\n\n.nkb-drafts__title {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-draft-link {\n  font-size: var(--wb-fs-sm);\n  white-space: normal;\n  text-align: left;\n  overflow-wrap: anywhere;\n}\n\n.nkb-board-grid {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 10px;\n  min-width: 0;\n}\n\n.nkb-board {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 3px;\n  min-width: 0;\n  padding: 11px 13px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface);\n  color: var(--nkb-fg);\n  cursor: pointer;\n  transition: background 0.14s ease, border-color 0.14s ease;\n}\n\n.nkb-board:hover {\n  background: var(--nkb-surface-2);\n  border-color: var(--nkb-border-strong);\n}\n\n.nkb-board__name {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-board__desc {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n/* -------------------------------- library -------------------------------- */\n\n.nkb-library {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n}\n\n.nkb-category-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  padding: 8px 12px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  flex: none;\n  min-width: 0;\n}\n\n.nkb-category-bar__text {\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-category-bar__hint {\n  color: var(--nkb-muted);\n}\n\n.nkb-library__split {\n  display: grid;\n  grid-template-columns: 256px minmax(0, 1fr);\n  gap: 12px;\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n}\n\n.nkb-library__side,\n.nkb-library__main {\n  padding: 0;\n  gap: 0;\n  overflow: hidden;\n  min-height: 0;\n}\n\n.nkb-library__side {\n  display: flex;\n  flex-direction: column;\n  background: var(--nkb-surface);\n}\n\n.nkb-library__main {\n  display: flex;\n  flex-direction: column;\n  background: var(--nkb-surface);\n}\n\n.nkb-library__sidehead {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: none;\n  padding: 10px 10px 8px;\n  min-width: 0;\n}\n\n.nkb-library__sidehead .wb-search {\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.nkb-library__tools {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: none;\n  padding: 0 10px 8px;\n  min-width: 0;\n}\n\n.nkb-library__tools .wb-check,\n.nkb-library__tools .nkb-check {\n  margin-right: auto;\n}\n\n.nkb-search__hint {\n  margin: 0;\n  padding: 0 10px 8px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n  flex: none;\n}\n\n.nkb-library__tree {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  padding: 6px 6px 10px;\n  border-top: 1px solid var(--nkb-border);\n}\n\n.nkb-library__resultshead {\n  padding: 6px 6px 4px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nkb-tree {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-tree__group {\n  min-width: 0;\n}\n\n.nkb-tree__row,\n.nkb-tree__file {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  min-height: 30px;\n  padding: 4px 8px;\n  border-radius: 7px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  transition: background 0.14s ease, color 0.14s ease;\n}\n\n.nkb-tree__row:hover,\n.nkb-tree__file:hover {\n  background: var(--nkb-hover);\n  color: var(--nkb-fg);\n}\n\n.nkb-tree__file {\n  padding-left: 28px;\n  position: relative;\n}\n\n.nkb-tree__file[aria-current="true"] {\n  background: var(--nkb-accent-soft);\n  color: var(--nkb-fg);\n  font-weight: 500;\n  box-shadow: inset 3px 0 0 var(--nkb-accent);\n}\n\n.nkb-tree__chevron {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 14px;\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-tree__folder {\n  display: inline-flex;\n  align-items: center;\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-tree__name {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-tree__count {\n  flex: none;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-tree__children {\n  margin-left: 14px;\n  padding-left: 2px;\n  border-left: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-tree__filemark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-tree__file[aria-current="true"] .nkb-tree__filemark {\n  color: var(--nkb-accent);\n}\n\n.nkb-tree__filelabel {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-results {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.nkb-result {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2px;\n  width: 100%;\n  padding: 8px;\n  border-radius: 8px;\n  min-width: 0;\n  transition: background 0.14s ease;\n}\n\n.nkb-result:hover {\n  background: var(--nkb-hover);\n}\n\n.nkb-result__title {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  font-weight: 500;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n.nkb-result__rel {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-weight: 400;\n  overflow-wrap: anywhere;\n}\n\n.nkb-result__excerpt {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n/* -------------------------------- editor --------------------------------- */\n\n.nkb-editor-empty {\n  flex: 1 1 auto;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 0;\n  padding: 24px;\n}\n\n.nkb-editor {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  gap: 8px;\n  min-height: 0;\n  min-width: 0;\n  padding: 12px 20px 16px;\n  overflow: hidden;\n}\n\n.nkb-editor__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  flex: none;\n  min-width: 0;\n}\n\n.nkb-editor__title {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  flex: 1 1 220px;\n  min-width: 0;\n}\n\n.nkb-crumb {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  overflow: hidden;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  white-space: nowrap;\n}\n\n.nkb-crumb__part {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n  flex: none;\n}\n\n.nkb-crumb__part:last-child {\n  flex: 0 1 auto;\n}\n\n.nkb-crumb__sep {\n  color: var(--nkb-muted);\n}\n\n.nkb-crumb__dir {\n  color: var(--nkb-muted);\n}\n\n.nkb-crumb__leaf {\n  color: var(--nkb-fg);\n  font-weight: 500;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.nkb-editor__actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n  flex: none;\n}\n\n.nkb-editor__statusline {\n  display: flex;\n  align-items: center;\n  gap: 4px 10px;\n  flex-wrap: wrap;\n  flex: none;\n  padding: 0 2px 6px;\n  min-width: 0;\n}\n\n.nkb-editor__metaitem {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  white-space: nowrap;\n}\n\n.nkb-editor__loading {\n  padding: 10px 0;\n  flex: none;\n}\n\n.nkb-editor__notice {\n  padding: 8px 0;\n  flex: none;\n}\n\n.nkb-editor__read {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 4px 2px 24px;\n}\n\n.nkb-editor__read .nkb-reader {\n  width: 100%;\n  max-width: 780px;\n}\n\n.nkb-editor__field {\n  flex: 1 1 auto;\n  min-height: 0;\n  gap: 0;\n}\n\n.nkb-editor__field .wb-textarea {\n  flex: 1 1 auto;\n  min-height: 0;\n  border-radius: var(--wb-radius-md);\n}\n\n.nkb-editor__textarea textarea {\n  height: 100%;\n  min-height: 240px;\n  padding: 12px 14px;\n  resize: none;\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;\n  font-size: 13px;\n  line-height: 1.7;\n  tab-size: 2;\n}\n\n.nkb-editor__foot {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  flex: none;\n  padding-top: 10px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-editor__hint {\n  flex: 1 1 280px;\n  min-width: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-editor__footactions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: none;\n}\n\n/* -------------------------------- projects ------------------------------- */\n\n.nkb-projects-wrap {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n}\n\n.nkb-tab-head {\n  display: flex;\n  align-items: flex-end;\n  justify-content: space-between;\n  gap: 10px 16px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-tab-head__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  flex: 1 1 360px;\n  min-width: 0;\n}\n\n.nkb-tab-title {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-lg);\n  font-weight: 600;\n  line-height: 1.35;\n}\n\n.nkb-tab-lead {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  max-width: 72ch;\n}\n\n.nkb-projects {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nkb-project {\n  gap: 12px;\n  padding: 16px 18px;\n}\n\n.nkb-project__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-project__heading {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.nkb-project__name {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-project__meta {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n.nkb-project__delivery {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding-top: 10px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-delivery-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-details {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-details > summary {\n  cursor: pointer;\n  width: fit-content;\n  color: var(--nkb-muted);\n  line-height: 1.6;\n  border-radius: var(--wb-radius-sm);\n}\n\n.nkb-details > summary:hover {\n  color: var(--nkb-fg);\n}\n\n.nkb-plain-list {\n  margin: 6px 0 0;\n  padding-left: 18px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.7;\n}\n\n/* --------------------------------- skills -------------------------------- */\n\n.nkb-skill-list {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.nkb-skill {\n  gap: 10px;\n}\n\n.nkb-skill__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-skill__name {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  color: var(--nkb-fg-2);\n}\n\n.nkb-skill__name h2 {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-skill__desc {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-base);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n/* --------------------------------- recent -------------------------------- */\n\n.nkb-recent__heading {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  flex: 1 1 260px;\n  min-width: 0;\n}\n\n.nkb-sync-grid {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  padding: 10px 0;\n  border-top: 1px solid var(--nkb-border);\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-sync-item {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  padding: 2px 12px;\n  border-left: 1px solid var(--nkb-border);\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-sync-item:first-child {\n  border-left: 0;\n  padding-left: 2px;\n}\n\n.nkb-sync-label {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.nkb-changes {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  border-top: 1px solid var(--nkb-border);\n}\n\n.nkb-change {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 36px;\n  padding: 6px 2px;\n  border-bottom: 1px solid var(--nkb-border);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  min-width: 0;\n}\n\n.nkb-change__rel {\n  flex: 1 1 auto;\n  min-width: 0;\n  color: var(--nkb-fg-2);\n  text-align: left;\n  overflow-wrap: anywhere;\n  white-space: normal;\n}\n\n.nkb-change__rev,\n.nkb-change__time {\n  flex: none;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n/* ------------------------------ conversation ----------------------------- */\n\n.nkb-side {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 12px 14px;\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-side--overlay {\n  padding: 14px;\n}\n\n.nkb-side__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-side__title {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nkb-side__meta {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-side__note {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__loading {\n  padding: 2px 0;\n}\n\n.nkb-side__empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  min-width: 0;\n}\n\n.nkb-side__field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-side__label {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n}\n\n.nkb-side__selectwrap {\n  display: flex;\n  width: 100%;\n  min-width: 0;\n}\n\n.nkb-side__select {\n  width: 100%;\n  justify-content: space-between;\n  height: var(--wb-control-h-sm);\n  border-radius: 8px;\n  padding: 0 8px 0 10px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-side__project {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  padding: 8px 10px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface);\n  min-width: 0;\n}\n\n.nkb-side__project-name {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__row {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  min-width: 0;\n}\n\n.nkb-side__rowlabel {\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-side__value {\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__link {\n  font-size: var(--wb-fs-sm);\n  white-space: normal;\n  text-align: left;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__muted {\n  color: var(--nkb-muted);\n}\n\n.nkb-side__hint {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__update {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--nkb-warn) 30%, transparent);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-warn-soft);\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-side__section-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-side__pins {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-side__pin {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-side__pin-link {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.nkb-side__picker {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  min-width: 0;\n}\n\n.nkb-side__filelist {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  max-height: 220px;\n  overflow: auto;\n  min-width: 0;\n}\n\n.nkb-side__filerow {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nkb-side__filename {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n}\n\n.nkb-side__quick {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  padding-top: 6px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-side__quicklink {\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-side__footer {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n/* ------------------------------ right reader ----------------------------- */\n\n.nkb-reader-root {\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  min-height: 0;\n  min-width: 0;\n  background: var(--nkb-bg);\n}\n\n.nkb-reader-root__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex: none;\n  padding: 10px 12px;\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-reader-root__path {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-reader-root__body {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  padding: 14px 16px 24px;\n  min-width: 0;\n}\n\n.nkb-reader-root__body .nkb-reader {\n  width: 100%;\n  min-width: 0;\n}\n\n.nkb-reader-root__body .wb-banner,\n.nkb-reader-root__body .wb-empty {\n  margin-top: 4px;\n}\n\n.nkb-reader-title {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n/* ------------------------------- responsive ------------------------------ */\n\n@media (max-width: 1080px) {\n  .nkb-board-grid {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n}\n\n@media (max-width: 960px) {\n  .nkb-status--header .nkb-status__text {\n    display: none;\n  }\n\n  .nkb-status--header {\n    gap: 0;\n  }\n\n  .nkb-sync-btn.wb-btn {\n    width: 36px;\n    padding: 0;\n  }\n\n  .nkb-sync-btn .wb-btn__icon {\n    margin: 0;\n  }\n\n  .nkb-sync-btn__label {\n    display: none;\n  }\n\n  .nkb-sync-grid {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 10px 0;\n  }\n\n  .nkb-sync-item:nth-child(3) {\n    border-left: 0;\n    padding-left: 2px;\n  }\n\n  .nkb-sync-item {\n    padding: 2px 12px;\n  }\n\n  .nkb-fields--skills {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n\n@media (max-width: 900px) {\n  .nkb-library__split {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-library[data-nkb-view="list"] .nkb-library__main {\n    display: none;\n  }\n\n  .nkb-library[data-nkb-view="detail"] .nkb-library__side {\n    display: none;\n  }\n\n  .nkb-library__side,\n  .nkb-library__main {\n    min-height: 0;\n    height: 100%;\n  }\n\n  .nkb-grid--two {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-board-grid {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n}\n\n@media (max-width: 700px) {\n  .nkb-loading__stats {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-loading__stat {\n    border-left: 0;\n    border-top: 1px solid var(--nkb-border);\n    padding: 12px 2px;\n  }\n\n  .nkb-loading__stat:first-child {\n    border-top: 0;\n  }\n\n  .nkb-field {\n    grid-template-columns: minmax(0, 1fr);\n    gap: 1px;\n  }\n\n  .nkb-fields--skills .nkb-field {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-board-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-sync-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-sync-item,\n  .nkb-sync-item:nth-child(3) {\n    border-left: 0;\n    padding-left: 2px;\n  }\n\n  .nkb-editor {\n    padding: 10px 12px 12px;\n  }\n\n  .nkb-guide__dirs ul {\n    columns: 1;\n  }\n\n  .nkb-side__filelist {\n    max-height: 180px;\n  }\n\n  .nkb-change {\n    align-items: flex-start;\n    flex-wrap: wrap;\n  }\n\n  .nkb-change__rel {\n    flex-basis: 100%;\n    order: 3;\n  }\n}\n\n@media (max-width: 560px) {\n  .nkb-board-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .nkb-root *,\n  .nkb-side *,\n  .nkb-reader-root * {\n    transition: none !important;\n    animation: none !important;\n    scroll-behavior: auto !important;\n  }\n}\n';
+var styles_default = '/* \u77E5\u8BC6\u5E93\u63D2\u4EF6 UI v3\uFF1A\u53EA\u4F7F\u7528\u5171\u4EAB .wb-ui \u8BED\u4E49\u4EE4\u724C\uFF0C\u6240\u6709\u9009\u62E9\u5668\u9650\u5B9A\u5728\u81EA\u6709 .nkb-* / .wb-* \u7C7B\u540D\u4E0B\u3002\n * \u4E0D\u5199\u6B7B\u989C\u8272\uFF0C\u4E0D\u4FEE\u6539 :root / body\uFF0C\u4E0D\u4FDD\u7559\u65E7\u9875\u5934\u4E0E\u9875\u811A\u6837\u5F0F\u3002 */\n\n.nkb-root,\n.nkb-side,\n.nkb-reader-root {\n  --nkb-bg: var(--wb-bg);\n  --nkb-surface: var(--wb-surface);\n  --nkb-surface-2: var(--wb-surface-2);\n  --nkb-fg: var(--wb-fg);\n  --nkb-fg-2: var(--wb-fg-2);\n  --nkb-muted: var(--wb-muted);\n  --nkb-border: var(--wb-border);\n  --nkb-border-strong: var(--wb-border-strong);\n  --nkb-border-stronger: var(--wb-border-stronger);\n  --nkb-accent: var(--wb-accent);\n  --nkb-accent-soft: var(--wb-accent-soft);\n  --nkb-ok: var(--wb-ok);\n  --nkb-ok-soft: var(--wb-ok-soft);\n  --nkb-warn: var(--wb-warn);\n  --nkb-warn-soft: var(--wb-warn-soft);\n  --nkb-danger: var(--wb-danger);\n  --nkb-danger-soft: var(--wb-danger-soft);\n  --nkb-hover: var(--wb-hover);\n  --nkb-focus: var(--wb-focus);\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  line-height: var(--wb-line);\n}\n\n.nkb-root *,\n.nkb-root *::before,\n.nkb-root *::after,\n.nkb-side *,\n.nkb-side *::before,\n.nkb-side *::after,\n.nkb-reader-root *,\n.nkb-reader-root *::before,\n.nkb-reader-root *::after {\n  box-sizing: border-box;\n}\n\n:where(.nkb-root, .nkb-side, .nkb-reader-root) :where(button, input, textarea) {\n  font: inherit;\n  color: inherit;\n}\n\n/* ------------------------------- shared bits ------------------------------ */\n\n.nkb-banners {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  flex: none;\n}\n\n.nkb-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-muted {\n  color: var(--nkb-muted);\n}\n\n.nkb-mono {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;\n  font-size: 12px;\n  overflow-wrap: anywhere;\n}\n\n.nkb-hint {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-label {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  min-width: 0;\n}\n\n.nkb-check {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  min-width: 0;\n}\n\n.nkb-status {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 20px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  white-space: nowrap;\n}\n\n.nkb-status::before {\n  content: "";\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--nkb-muted);\n  flex: none;\n}\n\n.nkb-status--ok {\n  color: var(--nkb-fg-2);\n}\n\n.nkb-status--ok::before {\n  background: var(--nkb-ok);\n}\n\n.nkb-status--warn {\n  color: var(--nkb-warn);\n}\n\n.nkb-status--warn::before {\n  background: var(--nkb-warn);\n}\n\n.nkb-status--danger {\n  color: var(--nkb-danger);\n}\n\n.nkb-status--danger::before {\n  background: var(--nkb-danger);\n}\n\n.nkb-status--header {\n  flex: none;\n}\n\n/* ------------------------------- surfaces -------------------------------- */\n\n.nkb-panel {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n  padding: 14px 16px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--nkb-surface);\n  color: var(--nkb-fg);\n}\n\n.nkb-panel--target {\n  border-color: var(--nkb-accent);\n}\n\n.nkb-panel__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-panel__head h2 {\n  margin: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-panel__note {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nkb-section-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-tabpanel {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.nkb-tabpanel--fill {\n  flex: 1 1 auto;\n  min-height: 0;\n}\n\n/* ------------------------------- overview -------------------------------- */\n\n.nkb-overview {\n  display: flex;\n  flex-direction: column;\n  gap: 20px;\n  width: 100%;\n  min-width: 0;\n}\n\n.nkb-ov-rows {\n  min-width: 0;\n}\n\n.nkb-overview-empty {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--nkb-surface);\n}\n\n.nkb-ov-more {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-ov-more > summary {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  min-height: 26px;\n  color: var(--nkb-muted);\n  cursor: pointer;\n  border-radius: var(--wb-radius-sm);\n}\n\n.nkb-ov-more > summary:hover {\n  color: var(--nkb-fg);\n}\n\n.nkb-ov-more__body {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding-top: 6px;\n}\n\n.nkb-ov-more__hint {\n  flex: 1 1 260px;\n  min-width: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n/* --------------------------------- guide --------------------------------- */\n\n.nkb-guide {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-guide__panel {\n  max-width: 920px;\n  padding: 20px 22px;\n  gap: 16px;\n}\n\n.nkb-guide__head {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-guide__title {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-lg);\n  font-weight: 600;\n  line-height: 1.35;\n}\n\n.nkb-guide__lead {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  max-width: 72ch;\n}\n\n.nkb-guide__steps {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.nkb-guide__step {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  padding: 12px 0;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-guide__num {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  flex: none;\n  border: 1px solid var(--nkb-border-strong);\n  border-radius: 50%;\n  background: var(--nkb-surface);\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-xs);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-guide__step-body {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.nkb-guide__label {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  line-height: 1.45;\n}\n\n.nkb-guide__path-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-guide__path {\n  flex: 1 1 240px;\n  min-width: 0;\n  padding: 6px 10px;\n  border: 1px solid var(--nkb-border);\n  border-radius: 8px;\n  background: var(--nkb-surface-2);\n  color: var(--nkb-fg);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;\n  font-size: 12px;\n  overflow-wrap: anywhere;\n}\n\n.nkb-guide__path.is-empty {\n  color: var(--nkb-muted);\n  font-family: inherit;\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-guide__dirs {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-guide__dirs > summary {\n  cursor: pointer;\n  width: fit-content;\n  color: var(--nkb-fg-2);\n  line-height: 1.6;\n  border-radius: var(--wb-radius-sm);\n}\n\n.nkb-guide__dirs > summary:hover {\n  color: var(--nkb-fg);\n}\n\n.nkb-guide__dirs ul {\n  margin: 6px 0 0;\n  padding-left: 18px;\n  columns: 2;\n  column-gap: 24px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.7;\n}\n\n.nkb-guide__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nkb-guide__hint {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n/* --------------------------------- setup --------------------------------- */\n\n.nkb-setup {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-setup__panel {\n  max-width: 960px;\n  padding: 18px 20px;\n  gap: 14px;\n}\n\n.nkb-setup__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 14px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-setup__headcopy {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  flex: 1 1 320px;\n  min-width: 0;\n}\n\n.nkb-setup__title {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-lg);\n  font-weight: 600;\n  line-height: 1.35;\n}\n\n.nkb-setup__lead {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n  max-width: 72ch;\n}\n\n.nkb-setup__form {\n  display: flex;\n  align-items: flex-end;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-setup__inputwrap {\n  flex: 1 1 420px;\n  min-width: 0;\n}\n\n.nkb-setup__hint {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nkb-setup__confirm {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-preview {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding-top: 12px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-preview__summary {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  overflow-wrap: anywhere;\n}\n\n.nkb-preview__counts {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nkb-preview__hint {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nkb-dir-list {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-dir {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 2px;\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-dir__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 0;\n}\n\n.nkb-dir__name {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n.nkb-dir--conflict .nkb-dir__name {\n  color: var(--nkb-danger);\n}\n\n.nkb-dir__desc {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------ loading/error ----------------------------- */\n\n.nkb-loading {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.nkb-loading__stats {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  border-top: 1px solid var(--nkb-border);\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-loading__stat {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 18px 24px;\n  border-left: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-loading__stat:first-child {\n  border-left: 0;\n  padding-left: 2px;\n}\n\n.nkb-loading__text {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-error {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-error__panel {\n  max-width: 720px;\n  padding: 8px;\n}\n\n/* ------------------------------ home content ------------------------------ */\n\n.nkb-home-section,\n.nkb-home-projects,\n.nkb-home-boards {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.nkb-home-doc {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  padding: 10px 12px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  min-width: 0;\n}\n\n.nkb-home-doc__path {\n  min-width: 0;\n  color: var(--nkb-fg-2);\n}\n\n.nkb-grid--two {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 12px;\n  min-width: 0;\n}\n\n.nkb-card {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  padding: 14px 16px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--nkb-surface);\n  color: var(--nkb-fg);\n}\n\n.nkb-card__head {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-card__title {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-fields {\n  margin: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nkb-field {\n  display: grid;\n  grid-template-columns: 70px minmax(0, 1fr);\n  gap: 10px;\n  align-items: baseline;\n  min-width: 0;\n}\n\n.nkb-field dt {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-field dd {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n  min-width: 0;\n}\n\n.nkb-fields--skills {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 6px 24px;\n}\n\n.nkb-fields--skills .nkb-field {\n  grid-template-columns: 92px minmax(0, 1fr);\n}\n\n.nkb-field-label {\n  flex: none;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-delivery-none {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-drafts {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  padding: 8px 10px;\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  min-width: 0;\n}\n\n.nkb-drafts__title {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-draft-link {\n  font-size: var(--wb-fs-sm);\n  white-space: normal;\n  text-align: left;\n  overflow-wrap: anywhere;\n}\n\n.nkb-board-grid {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 10px;\n  min-width: 0;\n}\n\n.nkb-board {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 3px;\n  min-width: 0;\n  padding: 11px 13px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface);\n  color: var(--nkb-fg);\n  cursor: pointer;\n  transition: background 0.14s ease, border-color 0.14s ease;\n}\n\n.nkb-board:hover {\n  background: var(--nkb-surface-2);\n  border-color: var(--nkb-border-strong);\n}\n\n.nkb-board__name {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 500;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-board__desc {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------- compact projects / settings ------------------- */\n\n.nkb-home-projects__list {\n  gap: 0;\n  padding: 0;\n  overflow: hidden;\n}\n\n.nkb-home-project-row {\n  display: grid;\n  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;\n  align-items: center;\n  gap: 12px 20px;\n  padding: 12px 16px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-home-project-row:first-child {\n  border-top: 0;\n}\n\n.nkb-home-project-row:hover {\n  background: var(--nkb-hover);\n}\n\n.nkb-home-project-row__main {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-home-project-row__title-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-home-project-row__title {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n.nkb-home-project-row__goal {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nkb-home-project-row__delivery {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-home-project-row__label {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.4;\n}\n\n.nkb-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  width: 100%;\n  max-width: 960px;\n  min-width: 0;\n}\n\n.nkb-settings .wb-mode-card {\n  flex: none;\n}\n\n.nkb-settings__card {\n  gap: 14px;\n}\n\n.nkb-settings__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 16px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-settings__head > div {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-settings__head h2 {\n  margin: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-settings__facts {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  margin: 0;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-settings__facts--two {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  column-gap: 28px;\n}\n\n.nkb-settings__fact {\n  display: grid;\n  grid-template-columns: 112px minmax(0, 1fr);\n  align-items: baseline;\n  gap: 12px;\n  padding: 10px 0;\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-settings__fact dt {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-settings__fact dd {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n  min-width: 0;\n}\n\n.nkb-settings__path {\n  display: inline-block;\n  max-width: 100%;\n  padding: 4px 8px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-sm);\n  background: var(--nkb-surface-2);\n}\n\n.nkb-settings__path.is-empty {\n  color: var(--nkb-muted);\n  font-family: inherit;\n}\n\n.nkb-settings__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n/* -------------------------------- library -------------------------------- */\n\n.nkb-library {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n}\n\n.nkb-category-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  padding: 8px 12px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  flex: none;\n  min-width: 0;\n}\n\n.nkb-category-bar__text {\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-category-bar__hint {\n  color: var(--nkb-muted);\n}\n\n.nkb-library__split {\n  display: grid;\n  grid-template-columns: 256px minmax(0, 1fr);\n  gap: 12px;\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n}\n\n.nkb-library__side,\n.nkb-library__main {\n  padding: 0;\n  gap: 0;\n  overflow: hidden;\n  min-height: 0;\n}\n\n.nkb-library__side {\n  display: flex;\n  flex-direction: column;\n  background: var(--nkb-surface);\n}\n\n.nkb-library__main {\n  display: flex;\n  flex-direction: column;\n  background: var(--nkb-surface);\n}\n\n.nkb-library__sidehead {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: none;\n  padding: 10px 10px 8px;\n  min-width: 0;\n}\n\n.nkb-library__sidehead .wb-search {\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.nkb-library__tools {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: none;\n  padding: 0 10px 8px;\n  min-width: 0;\n}\n\n.nkb-library__tools .wb-check,\n.nkb-library__tools .nkb-check {\n  margin-right: auto;\n}\n\n.nkb-search__hint {\n  margin: 0;\n  padding: 0 10px 8px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n  flex: none;\n}\n\n.nkb-library__tree {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  padding: 6px 6px 10px;\n  border-top: 1px solid var(--nkb-border);\n}\n\n.nkb-library__resultshead {\n  padding: 6px 6px 4px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nkb-tree {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nkb-tree__group {\n  min-width: 0;\n}\n\n.nkb-tree__row,\n.nkb-tree__file {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  min-height: 30px;\n  padding: 4px 8px;\n  border-radius: 7px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  transition: background 0.14s ease, color 0.14s ease;\n}\n\n.nkb-tree__row:hover,\n.nkb-tree__file:hover {\n  background: var(--nkb-hover);\n  color: var(--nkb-fg);\n}\n\n.nkb-tree__file {\n  padding-left: 28px;\n  position: relative;\n}\n\n.nkb-tree__file[aria-current="true"] {\n  background: var(--nkb-accent-soft);\n  color: var(--nkb-fg);\n  font-weight: 500;\n  box-shadow: inset 3px 0 0 var(--nkb-accent);\n}\n\n.nkb-tree__chevron {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 14px;\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-tree__folder {\n  display: inline-flex;\n  align-items: center;\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-tree__name {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-tree__count {\n  flex: none;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-tree__children {\n  margin-left: 14px;\n  padding-left: 2px;\n  border-left: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-tree__filemark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-tree__file[aria-current="true"] .nkb-tree__filemark {\n  color: var(--nkb-accent);\n}\n\n.nkb-tree__filelabel {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-results {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.nkb-result {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2px;\n  width: 100%;\n  padding: 8px;\n  border-radius: 8px;\n  min-width: 0;\n  transition: background 0.14s ease;\n}\n\n.nkb-result:hover {\n  background: var(--nkb-hover);\n}\n\n.nkb-result__title {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  font-weight: 500;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n.nkb-result__rel {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-weight: 400;\n  overflow-wrap: anywhere;\n}\n\n.nkb-result__excerpt {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n/* -------------------------------- editor --------------------------------- */\n\n.nkb-editor-empty {\n  flex: 1 1 auto;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 0;\n  padding: 24px;\n}\n\n.nkb-editor {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  gap: 8px;\n  min-height: 0;\n  min-width: 0;\n  padding: 12px 20px 16px;\n  overflow: hidden;\n}\n\n.nkb-editor__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  flex: none;\n  min-width: 0;\n}\n\n.nkb-editor__title {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  flex: 1 1 220px;\n  min-width: 0;\n}\n\n.nkb-crumb {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  overflow: hidden;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  white-space: nowrap;\n}\n\n.nkb-crumb__part {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n  flex: none;\n}\n\n.nkb-crumb__part:last-child {\n  flex: 0 1 auto;\n}\n\n.nkb-crumb__sep {\n  color: var(--nkb-muted);\n}\n\n.nkb-crumb__dir {\n  color: var(--nkb-muted);\n}\n\n.nkb-crumb__leaf {\n  color: var(--nkb-fg);\n  font-weight: 500;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.nkb-editor__actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n  flex: none;\n}\n\n.nkb-editor__statusline {\n  display: flex;\n  align-items: center;\n  gap: 4px 10px;\n  flex-wrap: wrap;\n  flex: none;\n  padding: 0 2px 6px;\n  min-width: 0;\n}\n\n.nkb-editor__metaitem {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  white-space: nowrap;\n}\n\n.nkb-editor__loading {\n  padding: 10px 0;\n  flex: none;\n}\n\n.nkb-editor__notice {\n  padding: 8px 0;\n  flex: none;\n}\n\n.nkb-editor__read {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 4px 2px 24px;\n}\n\n.nkb-editor__read .nkb-reader {\n  width: 100%;\n  max-width: 780px;\n}\n\n.nkb-editor__field {\n  flex: 1 1 auto;\n  min-height: 0;\n  gap: 0;\n}\n\n.nkb-editor__field .wb-textarea {\n  flex: 1 1 auto;\n  min-height: 0;\n  border-radius: var(--wb-radius-md);\n}\n\n.nkb-editor__textarea textarea {\n  height: 100%;\n  min-height: 240px;\n  padding: 12px 14px;\n  resize: none;\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;\n  font-size: 13px;\n  line-height: 1.7;\n  tab-size: 2;\n}\n\n.nkb-editor__foot {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  flex: none;\n  padding-top: 10px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-editor__hint {\n  flex: 1 1 280px;\n  min-width: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-editor__footactions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: none;\n}\n\n/* -------------------------------- projects ------------------------------- */\n\n.nkb-projects-wrap {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n}\n\n.nkb-tab-head {\n  display: flex;\n  align-items: flex-end;\n  justify-content: space-between;\n  gap: 10px 16px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-tab-head__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  flex: 1 1 360px;\n  min-width: 0;\n}\n\n.nkb-tab-title {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-lg);\n  font-weight: 600;\n  line-height: 1.35;\n}\n\n.nkb-tab-lead {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  max-width: 72ch;\n}\n\n.nkb-projects {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nkb-project {\n  gap: 12px;\n  padding: 16px 18px;\n}\n\n.nkb-project__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-project__heading {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.nkb-project__name {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-project__meta {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n.nkb-project__delivery {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding-top: 10px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-delivery-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-details {\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-details > summary {\n  cursor: pointer;\n  width: fit-content;\n  color: var(--nkb-muted);\n  line-height: 1.6;\n  border-radius: var(--wb-radius-sm);\n}\n\n.nkb-details > summary:hover {\n  color: var(--nkb-fg);\n}\n\n.nkb-plain-list {\n  margin: 6px 0 0;\n  padding-left: 18px;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.7;\n}\n\n/* --------------------------------- skills -------------------------------- */\n\n.nkb-skill-list {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.nkb-skill {\n  gap: 10px;\n}\n\n.nkb-skill__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-skill__name {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  color: var(--nkb-fg-2);\n}\n\n.nkb-skill__name h2 {\n  margin: 0;\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-skill__desc {\n  margin: 0;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-base);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n/* --------------------------------- recent -------------------------------- */\n\n.nkb-recent__heading {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  flex: 1 1 260px;\n  min-width: 0;\n}\n\n.nkb-sync-grid {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  padding: 10px 0;\n  border-top: 1px solid var(--nkb-border);\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-sync-item {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  padding: 2px 12px;\n  border-left: 1px solid var(--nkb-border);\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-sync-item:first-child {\n  border-left: 0;\n  padding-left: 2px;\n}\n\n.nkb-sync-label {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.nkb-changes {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  border-top: 1px solid var(--nkb-border);\n}\n\n.nkb-change {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 36px;\n  padding: 6px 2px;\n  border-bottom: 1px solid var(--nkb-border);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n  min-width: 0;\n}\n\n.nkb-change__rel {\n  flex: 1 1 auto;\n  min-width: 0;\n  color: var(--nkb-fg-2);\n  text-align: left;\n  overflow-wrap: anywhere;\n  white-space: normal;\n}\n\n.nkb-change__rev,\n.nkb-change__time {\n  flex: none;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n/* ------------------------------ conversation ----------------------------- */\n\n.nkb-side {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 12px 14px;\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-side--overlay {\n  padding: 14px;\n}\n\n.nkb-side__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-side__title {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nkb-side__meta {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-side__note {\n  margin: 0;\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__loading {\n  padding: 2px 0;\n}\n\n.nkb-side__empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  min-width: 0;\n}\n\n.nkb-side__field {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-side__label {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n}\n\n.nkb-side__selectwrap {\n  display: flex;\n  width: 100%;\n  min-width: 0;\n}\n\n.nkb-side__select {\n  width: 100%;\n  justify-content: space-between;\n  height: var(--wb-control-h-sm);\n  border-radius: 8px;\n  padding: 0 8px 0 10px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-side__project {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  padding: 8px 10px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface);\n  min-width: 0;\n}\n\n.nkb-side__project-name {\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__row {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  min-width: 0;\n}\n\n.nkb-side__rowlabel {\n  flex: none;\n  color: var(--nkb-muted);\n}\n\n.nkb-side__value {\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__link {\n  font-size: var(--wb-fs-sm);\n  white-space: normal;\n  text-align: left;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__muted {\n  color: var(--nkb-muted);\n}\n\n.nkb-side__hint {\n  color: var(--nkb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nkb-side__update {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--nkb-warn) 30%, transparent);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-warn-soft);\n  color: var(--nkb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-side__section-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-side__pins {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-side__pin {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-side__pin-link {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.nkb-side__picker {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 8px;\n  border: 1px solid var(--nkb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--nkb-surface-2);\n  min-width: 0;\n}\n\n.nkb-side__filelist {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  max-height: 220px;\n  overflow: auto;\n  min-width: 0;\n}\n\n.nkb-side__filerow {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nkb-side__filename {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n}\n\n.nkb-side__quick {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  padding-top: 6px;\n  border-top: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-side__quicklink {\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-side__footer {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n/* ------------------------------ right reader ----------------------------- */\n\n.nkb-reader-root {\n  display: flex;\n  flex-direction: column;\n  height: 100%;\n  min-height: 0;\n  min-width: 0;\n  background: var(--nkb-bg);\n}\n\n.nkb-reader-root__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex: none;\n  padding: 10px 12px;\n  border-bottom: 1px solid var(--nkb-border);\n  min-width: 0;\n}\n\n.nkb-reader-root__path {\n  flex: 1 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--nkb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-reader-root__body {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  padding: 14px 16px 24px;\n  min-width: 0;\n}\n\n.nkb-reader-root__body .nkb-reader {\n  width: 100%;\n  min-width: 0;\n}\n\n.nkb-reader-root__body .wb-banner,\n.nkb-reader-root__body .wb-empty {\n  margin-top: 4px;\n}\n\n.nkb-reader-title {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n/* ------------------------------- responsive ------------------------------ */\n\n@media (max-width: 1080px) {\n  .nkb-board-grid {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n}\n\n@media (max-width: 960px) {\n  .nkb-status--header .nkb-status__text {\n    display: none;\n  }\n\n  .nkb-status--header {\n    gap: 0;\n  }\n\n  .nkb-sync-btn.wb-btn {\n    width: 36px;\n    padding: 0;\n  }\n\n  .nkb-sync-btn .wb-btn__icon {\n    margin: 0;\n  }\n\n  .nkb-sync-btn__label {\n    display: none;\n  }\n\n  .nkb-sync-grid {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 10px 0;\n  }\n\n  .nkb-sync-item:nth-child(3) {\n    border-left: 0;\n    padding-left: 2px;\n  }\n\n  .nkb-sync-item {\n    padding: 2px 12px;\n  }\n\n  .nkb-fields--skills {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n\n@media (max-width: 900px) {\n  .nkb-library__split {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-library[data-nkb-view="list"] .nkb-library__main {\n    display: none;\n  }\n\n  .nkb-library[data-nkb-view="detail"] .nkb-library__side {\n    display: none;\n  }\n\n  .nkb-library__side,\n  .nkb-library__main {\n    min-height: 0;\n    height: 100%;\n  }\n\n  .nkb-grid--two {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-board-grid {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n}\n\n@media (max-width: 700px) {\n  .nkb-loading__stats {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-loading__stat {\n    border-left: 0;\n    border-top: 1px solid var(--nkb-border);\n    padding: 12px 2px;\n  }\n\n  .nkb-loading__stat:first-child {\n    border-top: 0;\n  }\n\n  .nkb-field {\n    grid-template-columns: minmax(0, 1fr);\n    gap: 1px;\n  }\n\n  .nkb-fields--skills .nkb-field {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-board-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-sync-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-sync-item,\n  .nkb-sync-item:nth-child(3) {\n    border-left: 0;\n    padding-left: 2px;\n  }\n\n  .nkb-editor {\n    padding: 10px 12px 12px;\n  }\n\n  .nkb-guide__dirs ul {\n    columns: 1;\n  }\n\n  .nkb-side__filelist {\n    max-height: 180px;\n  }\n\n  .nkb-change {\n    align-items: flex-start;\n    flex-wrap: wrap;\n  }\n\n  .nkb-change__rel {\n    flex-basis: 100%;\n    order: 3;\n  }\n}\n\n@media (max-width: 560px) {\n  .nkb-board-grid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n\n@media (max-width: 960px) {\n  .nkb-home-project-row {\n    grid-template-columns: minmax(0, 1fr) auto;\n    gap: 8px 12px;\n  }\n\n  .nkb-home-project-row__delivery {\n    grid-column: 1 / -1;\n    grid-row: 2;\n  }\n\n  .nkb-home-project-row > .wb-btn {\n    grid-column: 2;\n    grid-row: 1;\n  }\n}\n\n@media (max-width: 700px) {\n  .nkb-settings__facts--two {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nkb-settings__fact {\n    grid-template-columns: 92px minmax(0, 1fr);\n    gap: 10px;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .nkb-root *,\n  .nkb-side *,\n  .nkb-reader-root * {\n    transition: none !important;\n    animation: none !important;\n    scroll-behavior: auto !important;\n  }\n}\n';
 
 // src/client/onboarding.css
 var onboarding_default = '/* \u77E5\u8BC6\u5E93\u5165\u95E8 / \u521D\u59CB\u5316\u6D41\u7A0B\uFF08KB v2\uFF09\u2014 \u53EA\u4F7F\u7528\u5171\u4EAB .wb-ui \u8BED\u4E49\u4EE4\u724C\u3002\n * \u6240\u6709\u9009\u62E9\u5668\u9650\u5B9A\u5728 .nkb-ob* \u524D\u7F00\u4E0B\uFF1B\u4E0D\u4FEE\u6539 :root / body / \u5BBF\u4E3B\u9009\u62E9\u5668\u3002\n * \u7531\u5165\u53E3\u7EDF\u4E00\u6CE8\u5165\uFF0C\u672C\u6587\u4EF6\u672C\u8EAB\u4E0D\u521B\u5EFA <style>\u3002 */\n\n/* The onboarding view is the whole page body. Previously the shared PageBody\n * padding stacked on top of .nkb-ob__scroll, pushing the title far below the\n * header and doubling the side gutters. Let the onboarding surface own its\n * spacing; banners keep a small inset of their own. */\n.wb-page__body.nkb-onboarding-body {\n  padding: 0;\n  gap: 0;\n  overflow: hidden;\n}\n\n.nkb-onboarding-body > .wb-banner {\n  flex: none;\n  margin: 10px clamp(14px, 1.8vw, 24px) 0;\n}\n\n.nkb-onboarding-body > .nkb-ob {\n  flex: 1 1 0;\n  height: auto;\n  min-height: 0;\n}\n\n.nkb-ob {\n  --nkb-ob-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  container-type: inline-size;\n  container-name: nkb-ob;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  overflow-y: auto;\n  overflow-x: hidden;\n  background: var(--wb-bg);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: var(--wb-line);\n  -webkit-font-smoothing: antialiased;\n}\n\n.nkb-ob *,\n.nkb-ob *::before,\n.nkb-ob *::after {\n  box-sizing: border-box;\n}\n\n.nkb-ob__scroll {\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-start;\n  flex: 1 0 auto;\n  width: 100%;\n  min-height: 100%;\n  padding: 10px clamp(14px, 1.8vw, 24px) 24px;\n}\n\n/* Only the first-run welcome and completion screens stay vertically centered.\n * Workflow screens start at the top so tall confirmations do not leave a\n * large dead band above the title or beside a narrow centered column. */\n.nkb-ob--center .nkb-ob__scroll {\n  justify-content: center;\n  padding-top: 24px;\n  padding-bottom: 32px;\n}\n\n.nkb-ob__inner {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  max-width: 1080px;\n  min-width: 0;\n  margin: 0 auto;\n}\n\n.nkb-ob__inner--center {\n  max-width: 640px;\n  align-items: center;\n}\n\n/* ------------------------------ shared atoms ----------------------------- */\n\n.nkb-ob-topbar {\n  display: flex;\n  align-items: center;\n  min-height: 30px;\n  margin: 0 0 4px -6px;\n}\n\n.nkb-ob-headrow {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 20px;\n  min-width: 0;\n}\n\n.nkb-ob-headrow .nkb-ob-head {\n  flex: 1 1 auto;\n}\n\n.nkb-ob .nkb-ob-back {\n  flex: none;\n  margin-top: -4px;\n  margin-right: -6px;\n  color: var(--wb-fg-2);\n}\n\n.nkb-ob .nkb-ob-back:hover:not(:disabled) {\n  color: var(--wb-fg);\n}\n\n.nkb-ob-head {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nkb-ob-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: 22px;\n  font-weight: 600;\n  line-height: 1.35;\n  letter-spacing: 0.005em;\n  overflow-wrap: anywhere;\n}\n\n.nkb-ob-lead {\n  margin: 0;\n  max-width: 62ch;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-base);\n  line-height: 1.68;\n  overflow-wrap: anywhere;\n}\n\n.nkb-ob-hint {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nkb-ob-muted {\n  color: var(--wb-muted);\n}\n\n.nkb-ob-mono {\n  font-family: var(--nkb-ob-mono);\n  font-size: 12px;\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nkb-ob-path {\n  display: inline-block;\n  min-width: 0;\n  max-width: 100%;\n  padding: 5px 9px;\n  border: 1px solid var(--wb-border);\n  border-radius: 7px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg);\n  font-family: var(--nkb-ob-mono);\n  font-size: 12px;\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n  word-break: break-word;\n}\n\n.nkb-ob-path.is-empty {\n  color: var(--wb-muted);\n  font-family: inherit;\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-ob-actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-ob-chips {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-ob-chips--tight {\n  gap: 5px;\n}\n\n.nkb-ob-chip-mono {\n  font-family: var(--nkb-ob-mono);\n  font-size: 11.5px;\n  max-width: 100%;\n}\n\n.nkb-ob-loc {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-ob-loc__label {\n  flex: none;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-ob-loc .nkb-ob-path {\n  flex: 1 1 260px;\n}\n\n/* ------------------------------- welcome -------------------------------- */\n\n.nkb-ob-welcome {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  width: 100%;\n  padding: 8px 0;\n  text-align: center;\n}\n\n.nkb-ob-welcome__glyph {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 72px;\n  height: 72px;\n  margin-bottom: 18px;\n  border: 1px solid color-mix(in srgb, var(--wb-accent) 20%, transparent);\n  border-radius: 20px;\n  background: var(--wb-accent-soft);\n  color: var(--wb-accent);\n}\n\n.nkb-ob-welcome__title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: 28px;\n  font-weight: 600;\n  line-height: 1.3;\n  letter-spacing: 0.01em;\n}\n\n.nkb-ob-welcome__lead {\n  margin: 12px 0 0;\n  max-width: 42ch;\n  color: var(--wb-fg-2);\n  font-size: 14.5px;\n  line-height: 1.72;\n}\n\n.nkb-ob-welcome__actions {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin-top: 26px;\n}\n\n.nkb-ob-welcome__meta {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  width: 100%;\n  max-width: 580px;\n  margin-top: 34px;\n  padding: 13px 15px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--wb-surface);\n  text-align: left;\n}\n\n.nkb-ob-meta-row {\n  display: flex;\n  align-items: center;\n  gap: 6px 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-ob-meta-label {\n  flex: none;\n  width: 60px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-ob-meta-row .nkb-ob-path {\n  flex: 1 1 200px;\n}\n\n.nkb-ob-meta-hint {\n  min-width: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nkb-ob-meta-change {\n  margin-left: auto;\n}\n\n.nkb-ob .nkb-ob-copybtn {\n  flex: none;\n  height: 26px;\n  padding: 0 7px;\n  color: var(--wb-fg-2);\n}\n\n.nkb-ob .nkb-ob-copybtn:hover:not(:disabled) {\n  color: var(--wb-fg);\n}\n\n/* -------------------------------- choose -------------------------------- */\n\n.nkb-ob-choose,\n.nkb-ob-scanning,\n.nkb-ob-restricted,\n.nkb-ob-confirm,\n.nkb-ob-progress {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  width: 100%;\n  min-width: 0;\n}\n\n.nkb-ob-confirm {\n  gap: 12px;\n}\n\n.nkb-ob-choose,\n.nkb-ob-scanning,\n.nkb-ob-restricted,\n.nkb-ob-progress {\n  max-width: 920px;\n  margin-inline: auto;\n}\n\n/* Confirmation: findings on the left, decisions and consequences on the\n * right when the surface is wide enough (container query, not viewport). */\n.nkb-ob-confirm__grid {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.nkb-ob-confirm__col {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.nkb-ob-confirm__col > .nkb-ob-section:first-child {\n  padding-top: 0;\n  border-top: 0;\n}\n\n@container nkb-ob (min-width: 880px) {\n  .nkb-ob-confirm__grid {\n    display: grid;\n    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);\n    align-items: start;\n    gap: 10px 32px;\n  }\n\n  .nkb-ob-confirm__col {\n    gap: 14px;\n  }\n\n  .nkb-ob-confirm__col > .nkb-ob-section {\n    gap: 9px;\n  }\n}\n\n.nkb-ob-choose__body {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n/* Location picker: the editable folder field, native-picker trigger and the\n * inspect action sit on one line on wide surfaces and wrap cleanly when the\n * onboarding container is narrow (side sheet, split view, mobile). */\n.nkb-ob-picker {\n  display: flex;\n  align-items: flex-start;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-ob .nkb-ob-picker__input {\n  flex: 1 1 380px;\n  min-width: 0;\n}\n\n.nkb-ob-picker__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: none;\n  padding-top: 24px;\n}\n\n.nkb-ob-picker__hint {\n  max-width: 78ch;\n}\n\n@container nkb-ob (max-width: 660px) {\n  .nkb-ob .nkb-ob-picker__input {\n    flex-basis: 100%;\n  }\n\n  .nkb-ob-picker__actions {\n    width: 100%;\n    padding-top: 0;\n  }\n\n  .nkb-ob-picker__actions .wb-btn {\n    flex: 1 1 auto;\n  }\n}\n\n.nkb-ob-choose__pick {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 7px;\n  min-width: 0;\n}\n\n.nkb-ob-choose__manual {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nkb-ob-divider {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.4;\n}\n\n.nkb-ob-divider::before,\n.nkb-ob-divider::after {\n  content: "";\n  flex: 1 1 auto;\n  height: 1px;\n  background: var(--wb-border);\n}\n\n/* ------------------------------- scanning ------------------------------- */\n\n.nkb-ob-scanning__head {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nkb-ob-spinner {\n  flex: none;\n  width: 20px;\n  height: 20px;\n  margin-top: 5px;\n  border-width: 2px;\n  color: var(--wb-accent);\n}\n\n/* ------------------------------ sections -------------------------------- */\n\n.nkb-ob-section {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  padding-top: 16px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nkb-ob .wb-stats + .nkb-ob-section {\n  padding-top: 0;\n  border-top: 0;\n}\n\n.nkb-ob-section-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nkb-ob-section-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: 14px;\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n/* ------------------------------ restricted ------------------------------ */\n\n.nkb-ob-copy {\n  padding: 14px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--wb-surface);\n}\n\n.nkb-ob-suggest {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px 10px;\n  flex-wrap: wrap;\n  padding: 7px 10px;\n  border: 1px solid color-mix(in srgb, var(--wb-warn) 28%, transparent);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-warn-soft);\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  min-width: 0;\n}\n\n.nkb-ob-suggest__text {\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n/* -------------------------------- facts --------------------------------- */\n\n.nkb-ob-facts {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  margin: 0;\n  min-width: 0;\n}\n\n.nkb-ob-fact {\n  display: grid;\n  grid-template-columns: 84px minmax(0, 1fr);\n  align-items: baseline;\n  gap: 10px;\n  min-width: 0;\n}\n\n.nkb-ob-fact dt {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nkb-ob-fact dd {\n  display: flex;\n  align-items: center;\n  gap: 6px 8px;\n  flex-wrap: wrap;\n  margin: 0;\n  min-width: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  line-height: 1.6;\n  overflow-wrap: anywhere;\n}\n\n.nkb-ob-fact dd > .nkb-ob-path {\n  flex: 0 1 auto;\n}\n\n.nkb-ob-fact__hint {\n  min-width: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-ob-fact__path {\n  align-items: center;\n}\n\n.nkb-ob-num {\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-ob-facts--plan .nkb-ob-fact {\n  align-items: start;\n}\n\n.nkb-ob-facts--plan .nkb-ob-fact dd {\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 4px;\n}\n\n/* Compact location bar: the caption sits above one bordered row that holds\n * the full path plus its copy and change actions. */\n.nkb-ob .nkb-ob-confirm .nkb-ob-fact--location,\n.nkb-ob .nkb-ob-done .nkb-ob-facts--done .nkb-ob-fact--location {\n  grid-template-columns: minmax(0, 1fr);\n  gap: 4px;\n  align-items: start;\n}\n\n.nkb-ob-confirm .nkb-ob-fact--location dd,\n.nkb-ob-done .nkb-ob-fact--location dd {\n  display: block;\n  min-width: 0;\n}\n\n.nkb-ob-location {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  width: 100%;\n  min-width: 0;\n  padding: 4px 5px 4px 7px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n  transition: border-color 0.14s ease;\n}\n\n.nkb-ob-location:hover {\n  border-color: var(--wb-border-stronger);\n}\n\n.nkb-ob .nkb-ob-location__main {\n  display: flex;\n  align-items: flex-start;\n  gap: 7px;\n  flex: 1 1 auto;\n  min-width: 0;\n  padding: 5px 4px 5px 2px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--wb-fg);\n  cursor: pointer;\n  text-align: left;\n}\n\n.nkb-ob .nkb-ob-location__main:disabled {\n  cursor: default;\n}\n\n.nkb-ob .nkb-ob-location__main:hover:not(:disabled) .nkb-ob-location__path {\n  color: var(--wb-accent);\n}\n\n.nkb-ob-location__icon {\n  display: inline-flex;\n  flex: none;\n  margin-top: 1px;\n  color: var(--wb-muted);\n}\n\n.nkb-ob-location__path {\n  display: block;\n  flex: 1 1 auto;\n  min-width: 0;\n  color: var(--wb-fg-2);\n  font-family: var(--nkb-ob-mono);\n  font-size: 12px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n  word-break: break-all;\n  transition: color 0.14s ease;\n}\n\n.nkb-ob-location__actions {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  flex: none;\n}\n\n.nkb-ob .nkb-ob-location .nkb-ob-copybtn {\n  height: 28px;\n  padding: 0 6px;\n  gap: 4px;\n  color: var(--wb-fg-2);\n}\n\n.nkb-ob .nkb-ob-location .wb-btn {\n  height: 28px;\n}\n\n/* -------------------------------- modes --------------------------------- */\n\n.nkb-ob-modes {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-ob .nkb-ob-mode {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  width: 100%;\n  padding: 11px 12px;\n  border: 1px solid var(--wb-border-strong);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  text-align: left;\n  transition: background 0.14s ease, border-color 0.14s ease;\n}\n\n.nkb-ob .nkb-ob-mode:hover:not(:disabled) {\n  border-color: var(--wb-border-stronger);\n  background: var(--wb-surface-2);\n}\n\n.nkb-ob .nkb-ob-mode.is-active {\n  border-color: var(--wb-accent);\n  background: color-mix(in srgb, var(--wb-accent) 6%, var(--wb-surface));\n}\n\n.nkb-ob .nkb-ob-mode:disabled {\n  opacity: 0.6;\n  cursor: not-allowed;\n}\n\n.nkb-ob-mode__radio {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 18px;\n  height: 18px;\n  margin-top: 1px;\n  border: 1px solid var(--wb-border-stronger);\n  border-radius: 50%;\n  background: var(--wb-surface);\n  color: var(--wb-on-accent);\n  transition: background 0.14s ease, border-color 0.14s ease;\n}\n\n.nkb-ob-mode.is-active .nkb-ob-mode__radio {\n  border-color: var(--wb-accent);\n  background: var(--wb-accent);\n  color: var(--wb-on-accent);\n}\n\n.nkb-ob-mode__body {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.nkb-ob-mode__title {\n  display: block;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nkb-ob-mode__desc {\n  display: block;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------- details -------------------------------- */\n\n.nkb-ob-details {\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  min-width: 0;\n}\n\n.nkb-ob-details > summary {\n  display: inline-flex;\n  align-items: center;\n  width: fit-content;\n  max-width: 100%;\n  min-height: 24px;\n  color: var(--wb-fg-2);\n  cursor: pointer;\n  border-radius: var(--wb-radius-sm);\n  list-style-position: inside;\n}\n\n.nkb-ob-details > summary:hover {\n  color: var(--wb-fg);\n}\n\n.nkb-ob-details[open] > summary {\n  margin-bottom: 6px;\n}\n\n.nkb-ob-details--rules {\n  padding-top: 4px;\n}\n\n.nkb-ob-rulelist {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n\n.nkb-ob-rule {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n  padding: 4px 0;\n}\n\n.nkb-ob-rule__main {\n  display: flex;\n  align-items: baseline;\n  gap: 4px 8px;\n  flex-wrap: wrap;\n  flex: 1 1 200px;\n  min-width: 0;\n}\n\n.nkb-ob-rule__reason {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-ob-rule__count {\n  flex: none;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  font-variant-numeric: tabular-nums;\n}\n\n/* -------------------------------- banner -------------------------------- */\n\n.nkb-ob-safety {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  min-width: 0;\n}\n\n.nkb-ob-safety__line {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  color: var(--wb-fg);\n  font-weight: 600;\n  line-height: 1.5;\n}\n\n.nkb-ob-safety__line svg {\n  flex: none;\n  color: var(--wb-fg-2);\n}\n\n.nkb-ob-safety__sub {\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nkb-ob-confirm__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  padding-top: 2px;\n  min-width: 0;\n}\n\n/* ------------------------------- progress ------------------------------- */\n\n.nkb-ob-steps {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 8px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  min-width: 0;\n}\n\n.nkb-ob-step {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  min-width: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.4;\n}\n\n.nkb-ob-step__dot {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  border: 1px solid var(--wb-border-strong);\n  border-radius: 50%;\n  background: var(--wb-surface);\n  color: var(--wb-muted);\n  font-size: 11px;\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nkb-ob-step__label {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-ob-step.is-done {\n  color: var(--wb-fg-2);\n}\n\n.nkb-ob-step.is-done .nkb-ob-step__dot {\n  border-color: color-mix(in srgb, var(--wb-ok) 40%, transparent);\n  background: var(--wb-ok-soft);\n  color: var(--wb-ok);\n}\n\n.nkb-ob-step.is-active {\n  color: var(--wb-fg);\n  font-weight: 600;\n}\n\n.nkb-ob-step.is-active .nkb-ob-step__dot {\n  border-color: var(--wb-accent);\n  background: var(--wb-accent-soft);\n  color: var(--wb-accent);\n}\n\n.nkb-ob-step.is-error {\n  color: var(--wb-danger);\n  font-weight: 600;\n}\n\n.nkb-ob-step.is-error .nkb-ob-step__dot {\n  border-color: color-mix(in srgb, var(--wb-danger) 45%, transparent);\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n}\n\n.nkb-ob-progress__meter {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  min-width: 0;\n}\n\n.nkb-ob-progress__bar {\n  position: relative;\n  width: 100%;\n  height: 8px;\n  overflow: hidden;\n  border: 1px solid var(--wb-border);\n  border-radius: 999px;\n  background: var(--wb-surface-2);\n}\n\n.nkb-ob-progress__fill {\n  display: block;\n  height: 100%;\n  border-radius: inherit;\n  background: var(--wb-accent);\n  transition: width 0.25s ease;\n}\n\n.nkb-ob-progress__bar.is-indeterminate .nkb-ob-progress__fill {\n  width: 36%;\n  animation: nkb-ob-indeterminate 1.35s ease-in-out infinite;\n}\n\n@keyframes nkb-ob-indeterminate {\n  0% { transform: translateX(-110%); }\n  100% { transform: translateX(310%); }\n}\n\n.nkb-ob-progress__count {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  font-variant-numeric: tabular-nums;\n  overflow-wrap: anywhere;\n}\n\n.nkb-ob-errorline {\n  display: block;\n  color: var(--wb-fg);\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}\n\n.nkb-ob-errorsub {\n  display: block;\n  margin-top: 3px;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nkb-ob-logs {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-ob-logs__head {\n  display: flex;\n  align-items: center;\n  margin-left: -8px;\n}\n\n.nkb-ob-logs__chev {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  transition: transform 0.14s ease;\n}\n\n.nkb-ob-logs__chev.is-open {\n  transform: rotate(180deg);\n}\n\n.nkb-ob-logs__list {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  max-height: 220px;\n  overflow: auto;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n  min-width: 0;\n}\n\n.nkb-ob-log {\n  display: flex;\n  align-items: baseline;\n  gap: 4px 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n  color: var(--wb-fg-2);\n  font-family: var(--nkb-ob-mono);\n  font-size: 12px;\n  line-height: 1.55;\n}\n\n.nkb-ob-log__meta {\n  flex: none;\n  color: var(--wb-muted);\n}\n\n.nkb-ob-log__msg {\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-ob-log--warn .nkb-ob-log__msg {\n  color: var(--wb-warn);\n}\n\n.nkb-ob-log--error .nkb-ob-log__msg {\n  color: var(--wb-danger);\n}\n\n/* --------------------------------- done --------------------------------- */\n\n.nkb-ob-done {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  padding: 8px 0;\n  text-align: center;\n}\n\n.nkb-ob-done__glyph {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 64px;\n  height: 64px;\n  border-radius: 50%;\n  background: var(--wb-ok-soft);\n  color: var(--wb-ok);\n}\n\n.nkb-ob-done__title {\n  margin: 2px 0 0;\n  color: var(--wb-fg);\n  font-size: 24px;\n  font-weight: 600;\n  line-height: 1.3;\n}\n\n.nkb-ob-done__lead {\n  margin: 0;\n  max-width: 46ch;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-base);\n  line-height: 1.68;\n  overflow-wrap: anywhere;\n}\n\n.nkb-ob-facts--done {\n  width: 100%;\n  max-width: 540px;\n  margin-top: 8px;\n  text-align: left;\n  padding: 13px 15px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--wb-surface);\n}\n\n.nkb-ob-facts--done .nkb-ob-fact {\n  grid-template-columns: 88px minmax(0, 1fr);\n}\n\n.nkb-ob-done__note,\n.nkb-ob-done .wb-banner {\n  width: 100%;\n  max-width: 540px;\n  text-align: left;\n}\n\n.nkb-ob-done__actions {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin-top: 6px;\n}\n\n/* ------------------------------- responsive ----------------------------- */\n\n@media (max-width: 700px) {\n  .nkb-ob__scroll {\n    padding: 10px 12px 20px;\n  }\n\n  .nkb-ob-welcome__glyph {\n    width: 60px;\n    height: 60px;\n    margin-bottom: 14px;\n    border-radius: 16px;\n  }\n\n  .nkb-ob-welcome__title {\n    font-size: 23px;\n  }\n\n  .nkb-ob-welcome__lead {\n    font-size: var(--wb-fs-base);\n  }\n\n  .nkb-ob-welcome__actions {\n    width: 100%;\n    margin-top: 20px;\n  }\n\n  .nkb-ob-welcome__actions .wb-btn {\n    flex: 1 1 180px;\n  }\n\n  .nkb-ob-welcome__meta {\n    margin-top: 22px;\n  }\n\n  .nkb-ob-title {\n    font-size: 20px;\n  }\n\n  .nkb-ob-steps {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 8px 10px;\n  }\n\n  .nkb-ob-fact,\n  .nkb-ob-facts--done .nkb-ob-fact {\n    grid-template-columns: 74px minmax(0, 1fr);\n    gap: 8px;\n  }\n\n  .nkb-ob-done__title {\n    font-size: 21px;\n  }\n\n  .nkb-ob-confirm__actions .wb-btn,\n  .nkb-ob-done__actions .wb-btn {\n    flex: 1 1 auto;\n  }\n\n  .nkb-ob-copy {\n    padding: 12px;\n  }\n}\n\n@media (max-width: 420px) {\n  .nkb-ob-meta-label {\n    width: auto;\n    flex: 1 1 100%;\n  }\n\n  .nkb-ob-meta-change {\n    margin-left: 0;\n  }\n\n  .nkb-ob-fact {\n    grid-template-columns: minmax(0, 1fr);\n    gap: 1px;\n  }\n}\n\n/* -------------------------------- compact ------------------------------- */\n\n.nkb-ob--compact {\n  background: transparent;\n}\n\n.nkb-ob--compact .nkb-ob__scroll {\n  justify-content: flex-start;\n  padding: 8px 12px 16px;\n}\n\n.nkb-ob--compact .nkb-ob__inner {\n  max-width: none;\n}\n\n.nkb-ob--compact .nkb-ob-welcome {\n  padding: 4px 0;\n}\n\n.nkb-ob--compact .nkb-ob-welcome__glyph {\n  width: 50px;\n  height: 50px;\n  margin-bottom: 12px;\n  border-radius: 14px;\n}\n\n.nkb-ob--compact .nkb-ob-welcome__glyph svg {\n  width: 24px;\n  height: 24px;\n}\n\n.nkb-ob--compact .nkb-ob-welcome__title {\n  font-size: 21px;\n}\n\n.nkb-ob--compact .nkb-ob-welcome__lead {\n  margin-top: 8px;\n  font-size: var(--wb-fs-base);\n  line-height: 1.65;\n}\n\n.nkb-ob--compact .nkb-ob-welcome__actions {\n  flex-direction: column;\n  align-items: stretch;\n  width: 100%;\n  gap: 8px;\n  margin-top: 16px;\n}\n\n.nkb-ob--compact .nkb-ob-welcome__actions .wb-btn {\n  width: 100%;\n  flex: none;\n}\n\n.nkb-ob--compact .nkb-ob-welcome__meta {\n  max-width: none;\n  margin-top: 18px;\n  padding: 10px 11px;\n}\n\n.nkb-ob--compact .nkb-ob-meta-label {\n  width: 54px;\n}\n\n.nkb-ob--compact .nkb-ob-title {\n  font-size: 19px;\n}\n\n.nkb-ob--compact .nkb-ob-lead {\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nkb-ob--compact .nkb-ob-choose,\n.nkb-ob--compact .nkb-ob-scanning,\n.nkb-ob--compact .nkb-ob-restricted,\n.nkb-ob--compact .nkb-ob-confirm,\n.nkb-ob--compact .nkb-ob-progress {\n  gap: 12px;\n}\n\n.nkb-ob--compact .nkb-ob-confirm__grid {\n  gap: 10px;\n}\n\n.nkb-ob--compact .nkb-ob-confirm__col {\n  gap: 12px;\n}\n\n.nkb-ob--compact .nkb-ob-section {\n  gap: 8px;\n  padding-top: 12px;\n}\n\n.nkb-ob--compact .nkb-ob-section-title {\n  font-size: 13.5px;\n}\n\n.nkb-ob--compact .nkb-ob-choose__pick {\n  align-items: stretch;\n}\n\n.nkb-ob--compact .nkb-ob-choose__pick .wb-btn {\n  width: 100%;\n}\n\n.nkb-ob--compact .nkb-ob-actions {\n  gap: 6px;\n}\n\n.nkb-ob--compact .nkb-ob-actions .wb-btn {\n  flex: 1 1 auto;\n}\n\n.nkb-ob--compact .nkb-ob-copy {\n  padding: 11px;\n  gap: 8px;\n}\n\n.nkb-ob--compact .wb-stats {\n  flex-direction: column;\n}\n\n.nkb-ob--compact .wb-stat {\n  padding: 9px 2px;\n  border-left: 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nkb-ob--compact .wb-stat:first-child {\n  border-top: 0;\n  padding-top: 4px;\n}\n\n.nkb-ob--compact .wb-stat__value {\n  font-size: 22px;\n}\n\n.nkb-ob--compact .wb-stat__label {\n  font-size: 13px;\n}\n\n.nkb-ob--compact .nkb-ob-fact,\n.nkb-ob--compact .nkb-ob-facts--done .nkb-ob-fact {\n  grid-template-columns: 72px minmax(0, 1fr);\n  gap: 8px;\n}\n\n.nkb-ob--compact .nkb-ob-steps {\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 7px 8px;\n}\n\n.nkb-ob--compact .nkb-ob-step {\n  font-size: var(--wb-fs-xs);\n  gap: 5px;\n}\n\n.nkb-ob--compact .nkb-ob-step__dot {\n  width: 18px;\n  height: 18px;\n  font-size: 10px;\n}\n\n.nkb-ob--compact .nkb-ob-mode {\n  padding: 9px 10px;\n  gap: 8px;\n}\n\n.nkb-ob--compact .nkb-ob-facts--done {\n  max-width: none;\n  margin-top: 4px;\n  padding: 10px 11px;\n}\n\n.nkb-ob--compact .nkb-ob-done {\n  gap: 10px;\n  padding: 4px 0;\n}\n\n.nkb-ob--compact .nkb-ob-done__glyph {\n  width: 50px;\n  height: 50px;\n}\n\n.nkb-ob--compact .nkb-ob-done__glyph svg {\n  width: 26px;\n  height: 26px;\n}\n\n.nkb-ob--compact .nkb-ob-done__title {\n  font-size: 20px;\n}\n\n.nkb-ob--compact .nkb-ob-done__lead {\n  font-size: var(--wb-fs-base);\n}\n\n.nkb-ob--compact .nkb-ob-done__actions {\n  flex-direction: column;\n  align-items: stretch;\n  width: 100%;\n  gap: 8px;\n}\n\n.nkb-ob--compact .nkb-ob-done__actions .wb-btn {\n  width: 100%;\n}\n\n.nkb-ob--compact .nkb-ob-confirm__actions {\n  flex-direction: column;\n  align-items: stretch;\n}\n\n.nkb-ob--compact .nkb-ob-confirm__actions .wb-btn {\n  width: 100%;\n}\n\n.nkb-ob--compact .nkb-ob-logs__list {\n  max-height: 170px;\n}\n\n/* --------------------------- reduced motion ----------------------------- */\n\n@media (prefers-reduced-motion: reduce) {\n  .nkb-ob *,\n  .nkb-ob *::before,\n  .nkb-ob *::after {\n    transition: none !important;\n    animation: none !important;\n  }\n\n  .nkb-ob-progress__bar.is-indeterminate .nkb-ob-progress__fill {\n    width: 100%;\n    opacity: 0.45;\n    transform: none;\n  }\n}\n';
@@ -2900,8 +3048,64 @@ var onboarding_default = '/* \u77E5\u8BC6\u5E93\u5165\u95E8 / \u521D\u59CB\u5316
 // src/client/panel.css
 var panel_default = "/* \u77E5\u8BC6\u5E93 V2 \u4FA7\u8FB9\u9762\u677F / \u8F93\u5165\u533A\u4E66\u672C\u6309\u94AE / \u4F1A\u8BDD\u6458\u8981 / \u8F6E\u6B21\u6765\u6E90\n * \u5168\u90E8\u9009\u62E9\u5668\u9650\u5B9A\u5728 nkb-panel-* / nkb-kp-* / nkb-ksum-* / nkb-src-* \u81EA\u6709\u524D\u7F00\u4E0B\uFF0C\n * \u989C\u8272\u53EA\u4F7F\u7528 --wb-* / --dsw-* \u8BED\u4E49\u4EE4\u724C\uFF0C\u4E0D\u4FEE\u6539 :root / body\uFF0C\u4E0D\u8986\u76D6\u65E7\u6837\u5F0F\u3002 */\n\n/* ============================ 1) \u53F3\u4FA7\u680F\u6807\u7B7E\u9875 ============================ */\n\n.nkb-panel-root {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n  box-sizing: border-box;\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: var(--wb-line);\n}\n\n.nkb-panel-root *,\n.nkb-panel-root *::before,\n.nkb-panel-root *::after {\n  box-sizing: border-box;\n}\n\n/* ------------------------------- header --------------------------------- */\n\n.nkb-panel-head {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  padding: 12px 14px;\n  border-bottom: 1px solid var(--wb-border);\n  background: var(--wb-surface);\n}\n\n.nkb-panel-head-icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  color: var(--wb-accent);\n}\n\n.nkb-panel-head-icon svg {\n  display: block;\n}\n\n.nkb-panel-title {\n  margin: 0;\n  flex: none;\n  color: var(--wb-fg);\n  font-size: 15px;\n  font-weight: 600;\n  line-height: 1.4;\n  letter-spacing: 0.01em;\n  white-space: nowrap;\n}\n\n.nkb-panel-head-side {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  margin-left: auto;\n  flex: none;\n  min-width: 0;\n}\n\n.nkb-panel-head-label {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.4;\n  white-space: nowrap;\n}\n\n.nkb-panel-head-state {\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-xs);\n  font-weight: 600;\n  line-height: 1.4;\n  white-space: nowrap;\n}\n\n.nkb-panel-head-side.is-on .nkb-panel-head-state {\n  color: var(--wb-accent);\n}\n\n/* ------------------------------- switches -------------------------------- */\n\n.nkb-panel-switch,\n.nkb-ksum-switch {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  flex: none;\n  width: 34px;\n  height: 20px;\n  margin: 0;\n  padding: 2px;\n  border: 0;\n  border-radius: 999px;\n  background: var(--wb-border-stronger);\n  box-sizing: border-box;\n  line-height: 0;\n  cursor: pointer;\n  appearance: none;\n  -webkit-appearance: none;\n  transition: background 0.14s ease;\n}\n\n.nkb-panel-switch.is-on,\n.nkb-ksum-switch.is-on {\n  background: var(--wb-accent);\n}\n\n.nkb-panel-switch:hover:not(:disabled),\n.nkb-ksum-switch:hover:not(:disabled) {\n  background: var(--wb-muted);\n}\n\n.nkb-panel-switch.is-on:hover:not(:disabled),\n.nkb-ksum-switch.is-on:hover:not(:disabled) {\n  background: var(--wb-accent-hover);\n}\n\n.nkb-panel-switch:focus-visible,\n.nkb-ksum-switch:focus-visible {\n  outline: 2px solid var(--wb-focus);\n  outline-offset: 2px;\n}\n\n.nkb-panel-switch:disabled,\n.nkb-ksum-switch:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n\n.nkb-panel-switch-thumb,\n.nkb-ksum-switch-thumb {\n  display: block;\n  width: 16px;\n  height: 16px;\n  border-radius: 50%;\n  background: var(--wb-surface);\n  box-shadow: 0 1px 2px color-mix(in srgb, var(--wb-fg) 24%, transparent);\n  transform: translateX(0);\n  transition: transform 0.14s ease;\n}\n\n.nkb-panel-switch.is-on .nkb-panel-switch-thumb,\n.nkb-ksum-switch.is-on .nkb-ksum-switch-thumb {\n  transform: translateX(14px);\n}\n\n/* --------------------------------- body ---------------------------------- */\n\n.nkb-panel-body {\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 12px;\n  overflow-y: auto;\n  overflow-x: hidden;\n  overscroll-behavior: contain;\n  scrollbar-width: thin;\n}\n\n.nkb-panel-body > .wb-banner {\n  flex: none;\n}\n\n.nkb-panel-loading {\n  padding: 6px 2px;\n  flex: none;\n}\n\n.nkb-panel-error {\n  flex: none;\n  min-width: 0;\n}\n\n.nkb-panel-empty {\n  margin: auto 0;\n  flex: none;\n  min-width: 0;\n}\n\n.nkb-panel-empty-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n}\n\n.nkb-panel-search {\n  flex: none;\n  width: 100%;\n  max-width: none;\n  min-width: 0;\n}\n\n.nkb-panel-nomatch {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  padding: 24px 12px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  text-align: center;\n}\n\n.nkb-panel-nomatch p {\n  margin: 0;\n  overflow-wrap: anywhere;\n}\n\n.nkb-panel-list {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nkb-panel-item {\n  display: flex;\n  align-items: flex-start;\n  gap: 2px;\n  min-width: 0;\n  padding: 8px 8px 8px 6px;\n  border: 1px solid var(--wb-border);\n  border-radius: 10px;\n  background: var(--wb-surface);\n  transition: background 0.14s ease, border-color 0.14s ease;\n}\n\n.nkb-panel-item:hover {\n  border-color: var(--wb-border-strong);\n  background: var(--wb-surface-2);\n}\n\n.nkb-panel-item.is-active {\n  border-color: color-mix(in srgb, var(--wb-accent) 48%, var(--wb-border));\n  background: var(--wb-accent-soft);\n}\n\n.nkb-panel-item.is-active:hover {\n  background: color-mix(in srgb, var(--wb-accent) 12%, var(--wb-surface));\n}\n\n.nkb-panel-item-main {\n  flex: 1 1 auto;\n  min-width: 0;\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  margin: 0;\n  padding: 2px 2px 2px 0;\n  border: 0;\n  border-radius: 8px;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n  appearance: none;\n  -webkit-appearance: none;\n}\n\n.nkb-panel-item-main:disabled {\n  cursor: default;\n}\n\n.nkb-panel-item-main:focus-visible {\n  outline: 2px solid var(--wb-focus);\n  outline-offset: 2px;\n}\n\n.nkb-panel-radio {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  margin-top: 2px;\n  border: 1.5px solid var(--wb-border-stronger);\n  border-radius: 50%;\n  background: var(--wb-surface);\n  box-sizing: border-box;\n  transition: border-color 0.12s ease, background 0.12s ease;\n}\n\n.nkb-panel-radio.is-on {\n  border-color: var(--wb-accent);\n}\n\n.nkb-panel-radio-dot {\n  display: block;\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  background: transparent;\n  transform: scale(0.4);\n  transition: transform 0.12s ease, background 0.12s ease;\n}\n\n.nkb-panel-radio.is-on .nkb-panel-radio-dot {\n  background: var(--wb-accent);\n  transform: scale(1);\n}\n\n.nkb-panel-item-main:disabled .nkb-panel-radio {\n  opacity: 0.6;\n}\n\n.nkb-panel-item-text {\n  flex: 1 1 auto;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n}\n\n.nkb-panel-item-name {\n  display: block;\n  max-width: 100%;\n  overflow: hidden;\n  color: var(--wb-fg);\n  font-size: 13.5px;\n  font-weight: 600;\n  line-height: 1.4;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-panel-item-meta {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  min-width: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.4;\n}\n\n.nkb-panel-item-docs {\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n\n.nkb-panel-item-current {\n  color: var(--wb-accent);\n  font-size: 11px;\n  font-weight: 600;\n  white-space: nowrap;\n}\n\n.nkb-panel-chips {\n  display: inline-flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nkb-panel-chip {\n  height: 20px;\n  padding: 0 6px;\n  border-radius: 5px;\n  font-size: 11px;\n  line-height: 1;\n}\n\n.nkb-panel-item-error {\n  display: block;\n  max-width: 100%;\n  overflow: hidden;\n  color: var(--wb-danger);\n  font-size: 11px;\n  line-height: 1.45;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-panel-item-side {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  min-height: 28px;\n  padding-top: 1px;\n}\n\n.nkb-panel-init-btn {\n  padding: 0 9px;\n  height: 28px;\n  font-size: 12px;\n}\n\n.nkb-panel-more {\n  width: 28px;\n  height: 28px;\n  padding: 0;\n}\n\n.nkb-panel-hint {\n  flex: none;\n  margin: 0;\n  padding: 0 2px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nkb-panel-hint--warn {\n  color: var(--wb-warn);\n}\n\n.nkb-panel-notice {\n  flex: none;\n  padding: 0 2px;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nkb-panel-sr,\n.nkb-kp-sr {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n/* -------------------------------- footer --------------------------------- */\n\n.nkb-panel-foot {\n  flex: none;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n  padding: 10px 12px 12px;\n  border-top: 1px solid var(--wb-border);\n  background: var(--wb-surface);\n}\n\n.nkb-panel-foot-row {\n  display: flex;\n  align-items: stretch;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nkb-panel-foot-btn {\n  flex: 1 1 0;\n  min-width: 0;\n  gap: 4px;\n  padding: 0 8px;\n  white-space: nowrap;\n}\n\n.nkb-panel-manage {\n  width: 100%;\n  height: 28px;\n  padding: 0 8px;\n  color: var(--wb-fg-2);\n}\n\n.nkb-panel-manage:hover:not(:disabled) {\n  color: var(--wb-fg);\n}\n\n/* ------------------------- inline onboarding overlay --------------------- */\n\n.nkb-panel-onboard {\n  position: absolute;\n  inset: 0;\n  z-index: 5;\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  min-height: 0;\n  background: var(--wb-bg);\n}\n\n.nkb-panel-onboard-head {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n  min-height: 46px;\n  padding: 8px 12px;\n  border-bottom: 1px solid var(--wb-border);\n  background: var(--wb-surface);\n}\n\n.nkb-panel-onboard-title {\n  min-width: 0;\n  overflow: hidden;\n  color: var(--wb-fg);\n  font-size: 14px;\n  font-weight: 600;\n  line-height: 1.4;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-panel-onboard-body {\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 12px;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n}\n\n/* ====================== 2) \u8F93\u5165\u533A\u4E66\u672C\u6309\u94AE\uFF08\u7D27\u90BB\u8BB0\u5FC6\uFF09 ==================== */\n\n.nkb-kp-wrap {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  max-width: 100%;\n  height: 28px;\n  vertical-align: middle;\n  line-height: 0;\n  font-family: var(--wb-font);\n}\n\n.nkb-kp-composer {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  box-sizing: border-box;\n  width: 28px;\n  height: 28px;\n  margin: 0;\n  padding: 0;\n  border: 0;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--wb-fg-2);\n  font: inherit;\n  line-height: 0;\n  cursor: pointer;\n  appearance: none;\n  -webkit-appearance: none;\n  outline: none;\n  -webkit-tap-highlight-color: transparent;\n  transition: background 0.12s ease, color 0.12s ease;\n}\n\n.nkb-kp-composer:hover:not(:disabled) {\n  background: var(--wb-hover);\n  color: var(--wb-fg);\n}\n\n.nkb-kp-composer.is-on {\n  color: var(--wb-accent);\n}\n\n.nkb-kp-composer.is-on:hover:not(:disabled) {\n  color: var(--wb-accent);\n}\n\n.nkb-kp-composer:focus-visible {\n  outline: 2px solid var(--wb-focus);\n  outline-offset: 2px;\n}\n\n.nkb-kp-composer:disabled {\n  opacity: 0.6;\n  cursor: default;\n  background: transparent;\n  /* \u8BA9\u539F\u751F Tooltip \u7684\u951A\u70B9\uFF08\u5916\u5C42 span\uFF09\u5728\u7981\u7528\u65F6\u4ECD\u80FD\u63A5\u6536\u60AC\u505C\u4E8B\u4EF6\u3002 */\n  pointer-events: none;\n}\n\n.nkb-kp-composer > svg {\n  display: block;\n  flex: none;\n  width: 17px;\n  height: 17px;\n}\n\n.nkb-kp-composer-dot {\n  position: absolute;\n  top: 3px;\n  right: 3px;\n  width: 7px;\n  height: 7px;\n  border-radius: 50%;\n  box-shadow: 0 0 0 1.5px var(--wb-surface);\n  pointer-events: none;\n}\n\n.nkb-kp-composer-dot.is-warn {\n  background: var(--wb-warn);\n}\n\n.nkb-kp-composer-dot.is-danger {\n  background: var(--wb-danger);\n}\n\n/* =========================== 3) \u4F1A\u8BDD\u6458\u8981\u533A ============================== */\n\n.nkb-ksum-root {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 2px 0 4px;\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-ksum-root *,\n.nkb-ksum-root *::before,\n.nkb-ksum-root *::after {\n  box-sizing: border-box;\n}\n\n.nkb-ksum-loading {\n  padding: 2px 0;\n  min-width: 0;\n}\n\n.nkb-ksum-note {\n  margin: 0;\n  padding: 0 2px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nkb-ksum-root .wb-banner {\n  padding: 7px 10px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-ksum-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  padding: 8px 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: 10px;\n  background: var(--wb-surface);\n}\n\n.nkb-ksum-icon {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border-radius: 8px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n}\n\n.nkb-ksum-row.is-on .nkb-ksum-icon {\n  background: var(--wb-accent-soft);\n  color: var(--wb-accent);\n}\n\n.nkb-ksum-icon svg {\n  display: block;\n}\n\n.nkb-ksum-main {\n  flex: 1 1 auto;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n}\n\n.nkb-ksum-name {\n  overflow: hidden;\n  color: var(--wb-fg);\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 1.4;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-ksum-meta {\n  overflow: hidden;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.45;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-ksum-status {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n  min-width: 0;\n  padding: 0 2px;\n}\n\n.nkb-ksum-chip {\n  height: 20px;\n  padding: 0 6px;\n  border-radius: 5px;\n  font-size: 11px;\n  line-height: 1;\n}\n\n.nkb-ksum-actions {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  min-width: 0;\n}\n\n.nkb-ksum-open {\n  height: 28px;\n  padding: 0 8px;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nkb-ksum-open:hover:not(:disabled) {\n  color: var(--wb-fg);\n}\n\n/* ============================ 4) \u8F6E\u6B21\u6765\u6E90\u5C3E ============================= */\n\n.nkb-src-root {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  width: 100%;\n  max-width: 100%;\n  min-width: 0;\n  margin: 6px 0 2px;\n  box-sizing: border-box;\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.5;\n}\n\n.nkb-src-root *,\n.nkb-src-root *::before,\n.nkb-src-root *::after {\n  box-sizing: border-box;\n}\n\n.nkb-src-toggle {\n  display: inline-flex;\n  align-items: center;\n  align-self: flex-start;\n  gap: 6px;\n  max-width: 100%;\n  min-width: 0;\n  min-height: 28px;\n  margin: 0;\n  padding: 3px 9px 3px 7px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface);\n  color: var(--wb-fg-2);\n  font-family: inherit;\n  font-size: 12px;\n  line-height: 1.4;\n  text-align: left;\n  cursor: pointer;\n  appearance: none;\n  -webkit-appearance: none;\n  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;\n}\n\n.nkb-src-toggle:hover {\n  border-color: var(--wb-border-strong);\n  background: var(--wb-hover);\n  color: var(--wb-fg);\n}\n\n.nkb-src-toggle:focus-visible {\n  outline: 2px solid var(--wb-focus);\n  outline-offset: 2px;\n}\n\n.nkb-src-toggle.is-open {\n  color: var(--wb-fg);\n}\n\n.nkb-src-toggle-icon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  color: var(--wb-fg-2);\n}\n\n.nkb-src-toggle-icon svg {\n  display: block;\n}\n\n.nkb-src-toggle-label {\n  min-width: 0;\n  overflow: hidden;\n  font-weight: 500;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.nkb-src-toggle-chevron {\n  display: inline-flex;\n  align-items: center;\n  flex: none;\n  color: var(--wb-muted);\n}\n\n.nkb-src-panel {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  width: 100%;\n  min-width: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: 10px;\n  background: var(--wb-surface);\n}\n\n.nkb-src-list {\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  margin: 0;\n  padding: 0;\n  min-width: 0;\n}\n\n.nkb-src-item {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n  padding: 0 0 8px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nkb-src-item:last-child {\n  padding-bottom: 0;\n  border-bottom: 0;\n}\n\n.nkb-src-item-head {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nkb-src-item-index {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 18px;\n  height: 18px;\n  padding: 0 4px;\n  border-radius: 5px;\n  background: var(--wb-surface-2);\n  color: var(--wb-muted);\n  font-size: 11px;\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n  line-height: 1;\n}\n\n.nkb-src-item-title {\n  min-width: 0;\n  color: var(--wb-fg);\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n.nkb-src-item-lib {\n  flex: 0 1 auto;\n  height: 20px;\n  padding: 0 6px;\n  border-radius: 5px;\n  font-size: 11px;\n  line-height: 1;\n}\n\n.nkb-src-item-excerpt {\n  margin: 0;\n  padding-left: 24px;\n  color: var(--wb-fg-2);\n  font-size: 12px;\n  line-height: 1.6;\n  overflow-wrap: anywhere;\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 3;\n  overflow: hidden;\n}\n\n.nkb-src-note {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------ responsive ------------------------------- */\n\n@media (max-width: 360px) {\n  .nkb-panel-head {\n    padding: 10px 12px;\n    gap: 6px;\n  }\n\n  .nkb-panel-head-label {\n    display: none;\n  }\n\n  .nkb-panel-body {\n    padding: 10px;\n  }\n\n  .nkb-panel-foot {\n    padding: 8px 10px 10px;\n  }\n\n  .nkb-panel-foot-btn {\n    padding: 0 6px;\n    font-size: 12px;\n  }\n\n  .nkb-src-item-excerpt {\n    padding-left: 0;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .nkb-panel-switch,\n  .nkb-ksum-switch,\n  .nkb-panel-switch-thumb,\n  .nkb-ksum-switch-thumb,\n  .nkb-panel-item,\n  .nkb-panel-radio,\n  .nkb-panel-radio-dot,\n  .nkb-kp-composer,\n  .nkb-src-toggle {\n    transition: none;\n  }\n}\n\n/* Fallback drawer when a native right-sidebar session surface is not mounted yet. */\n.nkb-kp-fallback .nkb-kp-sheet-body {\n  padding: 0 !important;\n  overflow: hidden !important;\n  display: flex;\n  flex-direction: column;\n  height: min(70vh, 640px);\n  max-height: calc(100vh - 150px);\n}\n.nkb-kp-fallback .nkb-kp-sheet-inner {\n  flex: 1 1 auto;\n  min-height: 0;\n  height: 100%;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n}\n.nkb-kp-fallback .nkb-kp-sheet-inner > .nkb-panel-root {\n  height: 100%;\n  width: 100%;\n  min-height: 0;\n  border-radius: 0;\n}\r\n";
 
+// src/client/ui-mode-model.ts
+var KNOWLEDGE_TAB_DEFS = [
+  { id: "home", label: "\u603B\u63A7\u53F0" },
+  { id: "library", label: "\u8D44\u6599\u5E93" },
+  { id: "projects", label: "\u4E1A\u52A1\u9879\u76EE" },
+  { id: "skills", label: "\u6280\u80FD\u5E93" },
+  { id: "recent", label: "\u6700\u8FD1\u66F4\u65B0" }
+];
+function knowledgeHeaderStatus(meta2, mode) {
+  const watcher = typeof meta2?.watcher === "string" && meta2.watcher ? meta2.watcher : "off";
+  const missing = Boolean(meta2?.missingRoot);
+  const active = !missing && watcher !== "off";
+  const tone = active ? "ok" : "warn";
+  if (mode === "developer") {
+    const label2 = missing ? "\u6839\u76EE\u5F55\u79BB\u7EBF" : watcher === "fs.watch" ? "\u81EA\u52A8\u540C\u6B65 \xB7 \u6587\u4EF6\u76D1\u542C" : watcher === "poll" ? "\u81EA\u52A8\u540C\u6B65 \xB7 \u8F6E\u8BE2" : "\u81EA\u52A8\u540C\u6B65\u5DF2\u505C\u6B62";
+    return { label: label2, tone, watcher };
+  }
+  const label = missing ? "\u6682\u65F6\u79BB\u7EBF" : active ? "\u5DF2\u540C\u6B65" : "\u540C\u6B65\u5DF2\u6682\u505C";
+  return { label, tone, watcher };
+}
+function knowledgeHomeView(mode) {
+  const developer = mode === "developer";
+  return {
+    showGuideNote: developer,
+    showBoards: developer,
+    compactProjects: !developer
+  };
+}
+function knowledgeConnectionState(meta2) {
+  const rootText = typeof meta2?.root === "string" && meta2.root.trim() ? meta2.root : "\u672A\u8FDE\u63A5";
+  const connected = Boolean(meta2?.configured) && rootText !== "\u672A\u8FDE\u63A5";
+  if (!connected) return { label: "\u672A\u8FDE\u63A5", tone: "warn", rootText };
+  if (meta2?.missingRoot) return { label: "\u6682\u65F6\u79BB\u7EBF", tone: "warn", rootText };
+  return { label: "\u5DF2\u8FDE\u63A5", tone: "ok", rootText };
+}
+function knowledgePermissionState(meta2) {
+  if (!meta2) return { key: "unknown", label: "\u72B6\u6001\u672A\u77E5" };
+  if (meta2.missingRoot) return { key: "offline", label: "\u79BB\u7EBF\uFF08\u76EE\u5F55\u4E0D\u53EF\u7528\uFF09" };
+  if (meta2.lockConflict) {
+    const pid = meta2.lockConflict && typeof meta2.lockConflict === "object" && meta2.lockConflict.pid ? `\uFF08PID ${meta2.lockConflict.pid}\uFF09` : "";
+    return { key: "locked", label: `\u53EA\u8BFB \xB7 \u88AB\u5176\u4ED6\u5B9E\u4F8B\u9501\u5B9A${pid}` };
+  }
+  if (meta2.readOnly) return { key: "readonly", label: "\u53EA\u8BFB\uFF08\u4E0D\u4FEE\u6539\u539F\u76EE\u5F55\uFF09" };
+  return { key: "readwrite", label: "\u53EF\u8BFB\u5199" };
+}
+function knowledgeRootSourceLabel(source) {
+  if (typeof source !== "string" || !source) return "\u672A\u8BB0\u5F55";
+  if (source === "settings") return "\u9762\u677F\u8BBE\u7F6E\uFF08settings\uFF09";
+  if (source === "config") return "\u5DE5\u4F5C\u53F0\u914D\u7F6E\uFF08config\uFF09";
+  if (source === "workbench") return "\u5DE5\u4F5C\u53F0\u9ED8\u8BA4\uFF08workbench\uFF09";
+  if (source === "env" || source.startsWith("env:")) {
+    return source === "env" ? "\u73AF\u5883\u53D8\u91CF\uFF08env\uFF09" : `\u73AF\u5883\u53D8\u91CF\uFF08${source}\uFF09`;
+  }
+  return source;
+}
+
 // src/client/onboarding.tsx
-var import_react6 = require("react");
+var import_react7 = require("react");
 var import_dsh_client_ui_primitives7 = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // src/client/knowledge/onboarding-model.ts
@@ -3040,9 +3244,9 @@ function deriveProgressFail(stage, job, pollError, runError) {
 }
 
 // src/client/knowledge/onboarding/shared.tsx
-var import_jsx_runtime7 = require("react/jsx-runtime");
+var import_jsx_runtime8 = require("react/jsx-runtime");
 function SvgIcon({ size = 16, className, children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
     "svg",
     {
       width: size,
@@ -3060,53 +3264,53 @@ function SvgIcon({ size = 16, className, children }) {
   );
 }
 function IconChevronLeft({ size = 15 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(SvgIcon, { size, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M15 6l-6 6 6 6" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(SvgIcon, { size, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M15 6l-6 6 6 6" }) });
 }
 function IconChevronDown({ size = 14 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(SvgIcon, { size, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M6 9l6 6 6-6" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(SvgIcon, { size, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M6 9l6 6 6-6" }) });
 }
 function IconFolder({ size = 16 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(SvgIcon, { size, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v8.3a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(SvgIcon, { size, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v8.3a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" }) });
 }
 function IconCopy({ size = 15 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(SvgIcon, { size, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("rect", { x: "9", y: "9", width: "11", height: "11", rx: "2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M5 15V6a2 2 0 0 1 2-2h9" })
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(SvgIcon, { size, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("rect", { x: "9", y: "9", width: "11", height: "11", rx: "2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M5 15V6a2 2 0 0 1 2-2h9" })
   ] });
 }
 function IconCheck({ size = 15 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(SvgIcon, { size, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M5 12.5l4.2 4.2L19 7" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(SvgIcon, { size, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M5 12.5l4.2 4.2L19 7" }) });
 }
 function IconCheckCircle({ size = 32 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(SvgIcon, { size, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("circle", { cx: "12", cy: "12", r: "9" }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M8 12.3l2.8 2.8L16 9.6" })
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(SvgIcon, { size, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("circle", { cx: "12", cy: "12", r: "9" }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M8 12.3l2.8 2.8L16 9.6" })
   ] });
 }
 function IconShield({ size = 15 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(SvgIcon, { size, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M12 3.5l7 2.6v5.3c0 4.2-2.9 7.2-7 9.1-4.1-1.9-7-4.9-7-9.1V6.1z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M9 12l2.2 2.2 4-4.2" })
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(SvgIcon, { size, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M12 3.5l7 2.6v5.3c0 4.2-2.9 7.2-7 9.1-4.1-1.9-7-4.9-7-9.1V6.1z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M9 12l2.2 2.2 4-4.2" })
   ] });
 }
 function IconRefresh({ size = 15 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(SvgIcon, { size, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M20 12a8 8 0 1 1-2.4-5.7" }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M20 4.5v4.2h-4.2" })
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(SvgIcon, { size, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M20 12a8 8 0 1 1-2.4-5.7" }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M20 4.5v4.2h-4.2" })
   ] });
 }
 function IconChat({ size = 16 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(SvgIcon, { size, children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.4A7.5 7.5 0 1 1 20 11.5z" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(SvgIcon, { size, children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.4A7.5 7.5 0 1 1 20 11.5z" }) });
 }
 function IconAlert({ size = 15 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(SvgIcon, { size, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M12 4.2l8.2 14.6H3.8z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M12 9.6v4.2" }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M12 16.3v.1" })
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(SvgIcon, { size, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M12 4.2l8.2 14.6H3.8z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M12 9.6v4.2" }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M12 16.3v.1" })
   ] });
 }
 function BookGlyph({ size = 30 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
     "svg",
     {
       width: size,
@@ -3119,9 +3323,9 @@ function BookGlyph({ size = 30 }) {
       strokeLinejoin: "round",
       "aria-hidden": "true",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M12 6.6C10.6 5.4 8.5 4.9 5 4.9v12.7c3.5 0 5.6.5 7 1.7 1.4-1.2 3.5-1.7 7-1.7V4.9c-3.5 0-5.6.5-7 1.7Z" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M12 6.6v12.7" }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("path", { d: "M7.8 8.7c1 0 1.8.1 2.5.4M7.8 11.5c1 0 1.8.1 2.5.4M13.7 9.1c.7-.3 1.5-.4 2.5-.4M13.7 11.9c.7-.3 1.5-.4 2.5-.4" })
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M12 6.6C10.6 5.4 8.5 4.9 5 4.9v12.7c3.5 0 5.6.5 7 1.7 1.4-1.2 3.5-1.7 7-1.7V4.9c-3.5 0-5.6.5-7 1.7Z" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M12 6.6v12.7" }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("path", { d: "M7.8 8.7c1 0 1.8.1 2.5.4M7.8 11.5c1 0 1.8.1 2.5.4M13.7 9.1c.7-.3 1.5-.4 2.5-.4M13.7 11.9c.7-.3 1.5-.4 2.5-.4" })
       ]
     }
   );
@@ -3133,13 +3337,13 @@ function CopyPathButton({
   onCopy
 }) {
   const active = copyState && copyState.key === copyKey ? copyState : null;
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
     Button3,
     {
       variant: "ghost",
       size: "sm",
       className: "nkb-ob-copybtn",
-      icon: active ? active.ok ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconCheck, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconAlert, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconCopy, { size: 14 }),
+      icon: active ? active.ok ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconCheck, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconAlert, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconCopy, { size: 14 }),
       onClick: () => onCopy(copyKey, text),
       "aria-label": active ? active.ok ? "\u5DF2\u590D\u5236\u5230\u526A\u8D34\u677F" : "\u590D\u5236\u5931\u8D25\uFF0C\u8BF7\u624B\u52A8\u590D\u5236\u8DEF\u5F84" : "\u590D\u5236\u77E5\u8BC6\u5E93\u4F4D\u7F6E",
       "data-nkb-ob-copy": copyKey,
@@ -3159,8 +3363,8 @@ function LocationBar({
   changeLabel = "\u66F4\u6362"
 }) {
   const change = onPickLocation || onEditLocation;
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: `nkb-ob-location ${disabled || picking ? "is-busy" : ""}`.trim(), "data-nkb-ob-location": "", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: `nkb-ob-location ${disabled || picking ? "is-busy" : ""}`.trim(), "data-nkb-ob-location": "", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
       Pressable3,
       {
         type: "button",
@@ -3170,26 +3374,26 @@ function LocationBar({
         title: change ? onPickLocation ? "\u70B9\u51FB\u6253\u5F00\u7CFB\u7EDF\u6587\u4EF6\u5939\u9009\u62E9" : "\u70B9\u51FB\u624B\u52A8\u586B\u5199\u8DEF\u5F84" : root || void 0,
         "data-nkb-ob-location-open": "",
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "nkb-ob-location__icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconFolder, { size: 15 }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "nkb-ob-location__path", title: root || void 0, children: root || "\u5C1A\u672A\u9009\u62E9\u6587\u4EF6\u5939" })
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "nkb-ob-location__icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconFolder, { size: 15 }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "nkb-ob-location__path", title: root || void 0, children: root || "\u5C1A\u672A\u9009\u62E9\u6587\u4EF6\u5939" })
         ]
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "nkb-ob-location__actions", children: [
-      root ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(CopyPathButton, { copyKey, text: root, copyState, onCopy }) : null,
-      onPickLocation ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "nkb-ob-location__actions", children: [
+      root ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(CopyPathButton, { copyKey, text: root, copyState, onCopy }) : null,
+      onPickLocation ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
         Button3,
         {
           variant: "outline",
           size: "sm",
-          icon: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(IconFolder, { size: 14 }),
+          icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconFolder, { size: 14 }),
           onClick: onPickLocation,
           loading: picking,
           disabled: disabled || picking,
           "data-nkb-ob-location-pick": "",
           children: changeLabel
         }
-      ) : onEditLocation ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+      ) : onEditLocation ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
         Button3,
         {
           variant: "outline",
@@ -3205,7 +3409,7 @@ function LocationBar({
 }
 function StatStripFor({ info }) {
   const stats = info?.stats && typeof info.stats === "object" ? info.stats : {};
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
     StatsStrip2,
     {
       items: [
@@ -3218,7 +3422,7 @@ function StatStripFor({ info }) {
 }
 
 // src/client/knowledge/onboarding/views/done.tsx
-var import_jsx_runtime8 = require("react/jsx-runtime");
+var import_jsx_runtime9 = require("react/jsx-runtime");
 function DoneView({
   info,
   fallbackRoot,
@@ -3241,38 +3445,38 @@ function DoneView({
   const indexing = data.indexing === true;
   const statusText = indexing ? "\u6B63\u5728\u7D22\u5F15" : readOnly ? "\u53EA\u8BFB\u53EF\u7528" : "\u7D22\u5F15\u5DF2\u5C31\u7EEA";
   const statusTone = indexing ? "accent" : readOnly ? "warn" : "ok";
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "nkb-ob-done", "data-nkb-onboarding-done": "", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "nkb-ob-done__glyph", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconCheckCircle, { size: 32 }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h1", { className: "nkb-ob-done__title", children: "\u77E5\u8BC6\u5E93\u5DF2\u5C31\u7EEA" }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("p", { className: "nkb-ob-done__lead", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "nkb-ob-done", "data-nkb-onboarding-done": "", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "nkb-ob-done__glyph", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(IconCheckCircle, { size: 32 }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h1", { className: "nkb-ob-done__title", children: "\u77E5\u8BC6\u5E93\u5DF2\u5C31\u7EEA" }),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("p", { className: "nkb-ob-done__lead", children: [
       "\u300C",
       name2,
       "\u300D",
       readOnly ? "\u5DF2\u5EFA\u7ACB\u53EA\u8BFB\u7D22\u5F15\uFF0C\u53EF\u4EE5\u68C0\u7D22\u5E76\u5728\u5BF9\u8BDD\u4E2D\u8C03\u7528\u3002" : "\u5DF2\u5B8C\u6210\u521D\u59CB\u5316\uFF0C\u53EF\u4EE5\u68C0\u7D22\u5E76\u5728\u5BF9\u8BDD\u4E2D\u8C03\u7528\u3002"
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("dl", { className: "nkb-ob-facts nkb-ob-facts--done", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "nkb-ob-fact", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("dt", { children: "\u77E5\u8BC6\u5E93\u540D\u79F0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("dd", { children: name2 })
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("dl", { className: "nkb-ob-facts nkb-ob-facts--done", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "nkb-ob-fact", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("dt", { children: "\u77E5\u8BC6\u5E93\u540D\u79F0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("dd", { children: name2 })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "nkb-ob-fact", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("dt", { children: "\u5DF2\u7D22\u5F15\u6587\u6863" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("dd", { className: "nkb-ob-num", children: docsCount !== null ? `${docsCount} \u7BC7` : "\u2014" })
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "nkb-ob-fact", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("dt", { children: "\u5DF2\u7D22\u5F15\u6587\u6863" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("dd", { className: "nkb-ob-num", children: docsCount !== null ? `${docsCount} \u7BC7` : "\u2014" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "nkb-ob-fact", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("dt", { children: "\u7D22\u5F15\u72B6\u6001" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Chip2, { tone: statusTone, children: statusText }) })
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "nkb-ob-fact", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("dt", { children: "\u7D22\u5F15\u72B6\u6001" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Chip2, { tone: statusTone, children: statusText }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "nkb-ob-fact nkb-ob-fact--location", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("dt", { children: "\u77E5\u8BC6\u5E93\u4F4D\u7F6E" }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(LocationBar, { root, copyKey: "done-root", copyState, onCopy }) })
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "nkb-ob-fact nkb-ob-fact--location", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("dt", { children: "\u77E5\u8BC6\u5E93\u4F4D\u7F6E" }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(LocationBar, { root, copyKey: "done-root", copyState, onCopy }) })
       ] })
     ] }),
-    readOnly ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Banner2, { tone: "warn", role: "status", className: "nkb-ob-done__note", "data-nkb-ob-readonly-note": "", children: "\u5F53\u524D\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF1A\u53EF\u4EE5\u68C0\u7D22\u5E76\u5728\u5BF9\u8BDD\u4E2D\u8C03\u7528\u77E5\u8BC6\u5E93\u5185\u5BB9\uFF0C\u4F46\u4E0D\u4F1A\u4FEE\u6539\u3001\u79FB\u52A8\u6216\u5220\u9664\u539F\u76EE\u5F55\u4E2D\u7684\u6587\u4EF6\uFF0C\u4E5F\u4E0D\u4F1A\u5411\u539F\u76EE\u5F55\u5199\u5165\u4EFB\u4F55\u5185\u5BB9\u3002" }) : null,
-    warning ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Banner2, { tone: "warn", role: "status", children: warning }) : null,
-    actionError ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Banner2, { tone: "error", role: "alert", children: actionError }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "nkb-ob-done__actions", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+    readOnly ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Banner2, { tone: "warn", role: "status", className: "nkb-ob-done__note", "data-nkb-ob-readonly-note": "", children: "\u5F53\u524D\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF1A\u53EF\u4EE5\u68C0\u7D22\u5E76\u5728\u5BF9\u8BDD\u4E2D\u8C03\u7528\u77E5\u8BC6\u5E93\u5185\u5BB9\uFF0C\u4F46\u4E0D\u4F1A\u4FEE\u6539\u3001\u79FB\u52A8\u6216\u5220\u9664\u539F\u76EE\u5F55\u4E2D\u7684\u6587\u4EF6\uFF0C\u4E5F\u4E0D\u4F1A\u5411\u539F\u76EE\u5F55\u5199\u5165\u4EFB\u4F55\u5185\u5BB9\u3002" }) : null,
+    warning ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Banner2, { tone: "warn", role: "status", children: warning }) : null,
+    actionError ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Banner2, { tone: "error", role: "alert", children: actionError }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "nkb-ob-done__actions", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
         Button3,
         {
           variant: "primary",
@@ -3284,12 +3488,12 @@ function DoneView({
           children: "\u8FDB\u5165\u77E5\u8BC6\u5E93"
         }
       ),
-      onOpenConversation ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+      onOpenConversation ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
         Button3,
         {
           variant: "outline",
           size: "lg",
-          icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(IconChat, { size: 16 }),
+          icon: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(IconChat, { size: 16 }),
           onClick: onChat,
           loading: acting === "chat",
           disabled: acting !== null,
@@ -3302,7 +3506,7 @@ function DoneView({
 }
 
 // src/client/knowledge/onboarding/views/progress.tsx
-var import_jsx_runtime9 = require("react/jsx-runtime");
+var import_jsx_runtime10 = require("react/jsx-runtime");
 function ProgressView({
   job,
   lastStage,
@@ -3331,7 +3535,7 @@ function ProgressView({
   const jobStage = rawStage || lastStage || "";
   const heading = fail ? readOnly ? "\u53EA\u8BFB\u7D22\u5F15\u672A\u5B8C\u6210" : "\u521D\u59CB\u5316\u672A\u5B8C\u6210" : readOnly ? "\u6B63\u5728\u4EE5\u53EA\u8BFB\u65B9\u5F0F\u5EFA\u7ACB\u7D22\u5F15" : mode === "index" ? "\u6B63\u5728\u5EFA\u7ACB\u7D22\u5F15" : "\u6B63\u5728\u521D\u59CB\u5316\u77E5\u8BC6\u5E93";
   const lead = fail ? "\u4EFB\u52A1\u6CA1\u6709\u5B8C\u6210\u3002\u53EF\u4EE5\u91CD\u8BD5\u540C\u4E00\u65B9\u6848\uFF0C\u6216\u8FD4\u56DE\u4FEE\u6539\u540E\u91CD\u65B0\u5F00\u59CB\u3002" : typeof job?.label === "string" && job.label ? job.label : "\u6B63\u5728\u5904\u7406\uFF0C\u8BF7\u4FDD\u6301\u9875\u9762\u6253\u5F00\u3002";
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
     "div",
     {
       className: "nkb-ob-progress",
@@ -3340,30 +3544,30 @@ function ProgressView({
       "data-nkb-job-stage": jobStage,
       "data-nkb-ob-progress-state": fail ? "error" : "running",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("header", { className: "nkb-ob-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h1", { className: "nkb-ob-title", children: heading }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "nkb-ob-lead", children: lead })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("header", { className: "nkb-ob-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h1", { className: "nkb-ob-title", children: heading }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "nkb-ob-lead", children: lead })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ol", { className: "nkb-ob-steps", "aria-label": "\u521D\u59CB\u5316\u9636\u6BB5", children: STAGE_STEPS.map((step, index) => {
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("ol", { className: "nkb-ob-steps", "aria-label": "\u521D\u59CB\u5316\u9636\u6BB5", children: STAGE_STEPS.map((step, index) => {
           let stateClass = "";
           if (isDoneJob || index < currentIdx) stateClass = "is-done";
           else if (index === currentIdx) stateClass = isError ? "is-error" : "is-active";
-          return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+          return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
             "li",
             {
               className: `nkb-ob-step ${stateClass}`.trim(),
               "aria-current": index === currentIdx ? "step" : void 0,
               "data-nkb-ob-step": step.key,
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "nkb-ob-step__dot", "aria-hidden": "true", children: isDoneJob || index < currentIdx ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(IconCheck, { size: 11 }) : index + 1 }),
-                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "nkb-ob-step__label", children: step.label })
+                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "nkb-ob-step__dot", "aria-hidden": "true", children: isDoneJob || index < currentIdx ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconCheck, { size: 11 }) : index + 1 }),
+                /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "nkb-ob-step__label", children: step.label })
               ]
             },
             step.key
           );
         }) }),
-        fail ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-job-error": "", children: fail.action ? `${fail.message} \u5EFA\u8BAE\uFF1A${fail.action}` : fail.message }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "nkb-ob-progress__meter", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+        fail ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-job-error": "", children: fail.action ? `${fail.message} \u5EFA\u8BAE\uFF1A${fail.action}` : fail.message }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "nkb-ob-progress__meter", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
             "div",
             {
               className: `nkb-ob-progress__bar ${hasTotal ? "" : "is-indeterminate"}`.trim(),
@@ -3372,13 +3576,13 @@ function ProgressView({
               "aria-valuemin": 0,
               "aria-valuemax": hasTotal ? 100 : void 0,
               "aria-valuenow": hasTotal && percent !== null ? percent : void 0,
-              children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "nkb-ob-progress__fill", style: hasTotal && percent !== null ? { width: `${percent}%` } : void 0 })
+              children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "nkb-ob-progress__fill", style: hasTotal && percent !== null ? { width: `${percent}%` } : void 0 })
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "nkb-ob-progress__count", "aria-live": "polite", children: !job ? "\u6B63\u5728\u542F\u52A8\u4EFB\u52A1\u2026" : hasTotal && percent !== null ? `\u5DF2\u5904\u7406 ${processedSafe} / ${total} \u4E2A\u6587\u4EF6 \xB7 ${percent}%` : processed !== null ? `\u5DF2\u5904\u7406 ${processedSafe} \u4E2A\u6587\u4EF6` : "\u6B63\u5728\u51C6\u5907\u7D22\u5F15\u4EFB\u52A1\u2026" })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "nkb-ob-progress__count", "aria-live": "polite", children: !job ? "\u6B63\u5728\u542F\u52A8\u4EFB\u52A1\u2026" : hasTotal && percent !== null ? `\u5DF2\u5904\u7406 ${processedSafe} / ${total} \u4E2A\u6587\u4EF6 \xB7 ${percent}%` : processed !== null ? `\u5DF2\u5904\u7406 ${processedSafe} \u4E2A\u6587\u4EF6` : "\u6B63\u5728\u51C6\u5907\u7D22\u5F15\u4EFB\u52A1\u2026" })
         ] }),
-        logs.length > 0 || !fail ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "nkb-ob-logs", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "nkb-ob-logs__head", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+        logs.length > 0 || !fail ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "nkb-ob-logs", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "nkb-ob-logs__head", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
             Button3,
             {
               variant: "ghost",
@@ -3387,30 +3591,30 @@ function ProgressView({
               "aria-expanded": logsOpen,
               "aria-controls": "nkb-ob-job-logs",
               "data-nkb-job-log": "",
-              icon: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: `nkb-ob-logs__chev ${logsOpen ? "is-open" : ""}`.trim(), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(IconChevronDown, { size: 14 }) }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: `nkb-ob-logs__chev ${logsOpen ? "is-open" : ""}`.trim(), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconChevronDown, { size: 14 }) }),
               children: logsOpen ? "\u6536\u8D77\u65E5\u5FD7" : `\u67E5\u770B\u65E5\u5FD7\uFF08${logs.length}\uFF09`
             }
           ) }),
-          logsOpen ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { id: "nkb-ob-job-logs", className: "nkb-ob-logs__list", "data-nkb-job-logs": "", "aria-label": "\u4EFB\u52A1\u65E5\u5FD7", children: logs.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "nkb-ob-hint", children: "\u6682\u65E0\u65E5\u5FD7\u3002" }) : logs.map((entry, index) => {
+          logsOpen ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { id: "nkb-ob-job-logs", className: "nkb-ob-logs__list", "data-nkb-job-logs": "", "aria-label": "\u4EFB\u52A1\u65E5\u5FD7", children: logs.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "nkb-ob-hint", children: "\u6682\u65E0\u65E5\u5FD7\u3002" }) : logs.map((entry, index) => {
             const level = entry?.level === "error" ? "error" : entry?.level === "warn" ? "warn" : "info";
             const message = typeof entry === "string" ? entry : typeof entry?.message === "string" ? entry.message : "";
             const at = typeof entry?.at === "string" ? logTime(entry.at) : "";
             const stageName = typeof entry?.stage === "string" ? STAGE_LABEL[entry.stage] || entry.stage : "";
-            return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: `nkb-ob-log nkb-ob-log--${level}`, "data-nkb-job-log-entry": "", children: [
-              at || stageName ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "nkb-ob-log__meta", children: [
+            return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: `nkb-ob-log nkb-ob-log--${level}`, "data-nkb-job-log-entry": "", children: [
+              at || stageName ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "nkb-ob-log__meta", children: [
                 at,
                 stageName ? ` [${stageName}]` : ""
               ] }) : null,
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "nkb-ob-log__msg", children: message })
+              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "nkb-ob-log__msg", children: message })
             ] }, index);
           }) }) : null
         ] }) : null,
-        fail ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "nkb-ob-actions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+        fail ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "nkb-ob-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
             Button3,
             {
               variant: "primary",
-              icon: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(IconRefresh, { size: 15 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconRefresh, { size: 15 }),
               onClick: onRetry,
               loading: retrying,
               disabled: !canRetry || retrying,
@@ -3418,7 +3622,7 @@ function ProgressView({
               children: "\u91CD\u8BD5"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Button3, { variant: "ghost", onClick: onBack, disabled: retrying, "data-nkb-back-confirm": "", children: "\u8FD4\u56DE\u4FEE\u6539" })
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button3, { variant: "ghost", onClick: onBack, disabled: retrying, "data-nkb-back-confirm": "", children: "\u8FD4\u56DE\u4FEE\u6539" })
         ] }) : null
       ]
     }
@@ -3426,7 +3630,7 @@ function ProgressView({
 }
 
 // src/client/knowledge/onboarding/views/restricted.tsx
-var import_jsx_runtime10 = require("react/jsx-runtime");
+var import_jsx_runtime11 = require("react/jsx-runtime");
 function RestrictedView({
   info,
   copyTarget,
@@ -3448,12 +3652,12 @@ function RestrictedView({
   const canReadOnly = permission === "readonly";
   const suggestion = typeof info?.copyTarget === "string" ? info.copyTarget : "";
   const bannerTone = permission === "denied" ? "error" : "warn";
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "nkb-ob-restricted", "data-nkb-ob-restricted": permission, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("header", { className: "nkb-ob-head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h1", { className: "nkb-ob-title", children: "\u8BE5\u76EE\u5F55\u4E0D\u80FD\u76F4\u63A5\u5199\u5165" }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "nkb-ob-lead", children: "\u68C0\u67E5\u5DF2\u5B8C\u6210\u3002\u539F\u4F4D\u7F6E\u6682\u65F6\u65E0\u6CD5\u5199\u5165\uFF0C\u8BF7\u9009\u62E9\u4E0B\u9762\u7684\u65B9\u5F0F\u7EE7\u7EED\uFF1B\u4E0D\u4F1A\u4FEE\u6539\u3001\u79FB\u52A8\u6216\u5220\u9664\u539F\u76EE\u5F55\u4E2D\u7684\u4EFB\u4F55\u6587\u4EF6\u3002" })
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "nkb-ob-restricted", "data-nkb-ob-restricted": permission, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("header", { className: "nkb-ob-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h1", { className: "nkb-ob-title", children: "\u8BE5\u76EE\u5F55\u4E0D\u80FD\u76F4\u63A5\u5199\u5165" }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "nkb-ob-lead", children: "\u68C0\u67E5\u5DF2\u5B8C\u6210\u3002\u539F\u4F4D\u7F6E\u6682\u65F6\u65E0\u6CD5\u5199\u5165\uFF0C\u8BF7\u9009\u62E9\u4E0B\u9762\u7684\u65B9\u5F0F\u7EE7\u7EED\uFF1B\u4E0D\u4F1A\u4FEE\u6539\u3001\u79FB\u52A8\u6216\u5220\u9664\u539F\u76EE\u5F55\u4E2D\u7684\u4EFB\u4F55\u6587\u4EF6\u3002" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
       LocationBar,
       {
         root,
@@ -3465,17 +3669,17 @@ function RestrictedView({
         changeLabel: "\u91CD\u65B0\u9009\u62E9"
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "nkb-ob-chips", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Chip2, { tone: permissionTone(permission), children: permissionLabel(permission) }),
-      kindLabel ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Chip2, { children: kindLabel }) : null
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "nkb-ob-chips", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Chip2, { tone: permissionTone(permission), children: permissionLabel(permission) }),
+      kindLabel ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Chip2, { children: kindLabel }) : null
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Banner2, { tone: bannerTone, role: "alert", "data-nkb-permission-warning": "", children: restrictedBanner(permission) }),
-    summary ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "nkb-ob-hint", children: summary }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(StatStripFor, { info }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("section", { className: "nkb-ob-section nkb-ob-copy", "aria-label": "\u590D\u5236\u5E76\u5BFC\u5165", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h2", { className: "nkb-ob-section-title", children: "\u590D\u5236\u5E76\u5BFC\u5165\u5230\u65B0\u4F4D\u7F6E" }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "nkb-ob-hint", children: "\u590D\u5236\u4F1A\u8BFB\u53D6\u5F53\u524D\u76EE\u5F55\u5E76\u5199\u5165\u4E00\u4EFD\u526F\u672C\u5230\u65B0\u4F4D\u7F6E\uFF0C\u518D\u5728\u65B0\u4F4D\u7F6E\u521D\u59CB\u5316\u77E5\u8BC6\u5E93\uFF1B\u4E0D\u4F1A\u4FEE\u6539\u539F\u76EE\u5F55\u4E2D\u7684\u6587\u4EF6\u3002" }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Banner2, { tone: bannerTone, role: "alert", "data-nkb-permission-warning": "", children: restrictedBanner(permission) }),
+    summary ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "nkb-ob-hint", children: summary }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(StatStripFor, { info }),
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { className: "nkb-ob-section nkb-ob-copy", "aria-label": "\u590D\u5236\u5E76\u5BFC\u5165", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h2", { className: "nkb-ob-section-title", children: "\u590D\u5236\u5E76\u5BFC\u5165\u5230\u65B0\u4F4D\u7F6E" }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "nkb-ob-hint", children: "\u590D\u5236\u4F1A\u8BFB\u53D6\u5F53\u524D\u76EE\u5F55\u5E76\u5199\u5165\u4E00\u4EFD\u526F\u672C\u5230\u65B0\u4F4D\u7F6E\uFF0C\u518D\u5728\u65B0\u4F4D\u7F6E\u521D\u59CB\u5316\u77E5\u8BC6\u5E93\uFF1B\u4E0D\u4F1A\u4FEE\u6539\u539F\u76EE\u5F55\u4E2D\u7684\u6587\u4EF6\u3002" }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
         Input3,
         {
           label: "\u76EE\u6807\u76EE\u5F55\uFF08\u53EF\u786E\u8BA4\u6216\u4FEE\u6539\uFF09",
@@ -3495,20 +3699,20 @@ function RestrictedView({
           "data-nkb-copy-target": ""
         }
       ),
-      copySuggested ? /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "nkb-ob-suggest", role: "status", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "nkb-ob-suggest__text", children: [
+      copySuggested ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "nkb-ob-suggest", role: "status", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "nkb-ob-suggest__text", children: [
           "\u5EFA\u8BAE\u76EE\u6807\uFF1A",
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "nkb-ob-mono", children: copySuggested })
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "nkb-ob-mono", children: copySuggested })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button3, { variant: "ghost", size: "sm", onClick: onUseSuggested, disabled: copying, "data-nkb-ob-use-suggested": "", children: "\u4F7F\u7528\u5EFA\u8BAE\u8DEF\u5F84" })
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "ghost", size: "sm", onClick: onUseSuggested, disabled: copying, "data-nkb-ob-use-suggested": "", children: "\u4F7F\u7528\u5EFA\u8BAE\u8DEF\u5F84" })
       ] }) : null,
-      copyError ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-copy-error": "", children: copyError }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "nkb-ob-actions", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+      copyError ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-copy-error": "", children: copyError }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "nkb-ob-actions", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
           Button3,
           {
             variant: "primary",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(IconCopy, { size: 15 }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(IconCopy, { size: 15 }),
             onClick: onSubmitCopy,
             loading: copying,
             disabled: copying,
@@ -3516,32 +3720,32 @@ function RestrictedView({
             children: "\u590D\u5236\u5E76\u5BFC\u5165"
           }
         ),
-        canReadOnly ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button3, { variant: "outline", onClick: onReadOnlyUse, disabled: copying, "data-nkb-use-readonly": "", children: "\u53EA\u8BFB\u4F7F\u7528" }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Button3, { variant: "ghost", onClick: onReselect, disabled: copying, "data-nkb-reselect": "", children: "\u91CD\u65B0\u9009\u62E9\u76EE\u5F55" })
+        canReadOnly ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "outline", onClick: onReadOnlyUse, disabled: copying, "data-nkb-use-readonly": "", children: "\u53EA\u8BFB\u4F7F\u7528" }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "ghost", onClick: onReselect, disabled: copying, "data-nkb-reselect": "", children: "\u91CD\u65B0\u9009\u62E9\u76EE\u5F55" })
       ] }),
-      canReadOnly ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "nkb-ob-hint", children: "\u53EA\u8BFB\u4F7F\u7528\uFF1A\u7D22\u5F15\u4E0E\u914D\u7F6E\u4FDD\u5B58\u5728\u5DE5\u4F5C\u53F0\u6570\u636E\u76EE\u5F55\uFF0C\u4E0D\u5411\u539F\u76EE\u5F55\u5199\u5165\u4EFB\u4F55\u5185\u5BB9\uFF0C\u4ECD\u53EF\u68C0\u7D22\u5E76\u5728\u5BF9\u8BDD\u4E2D\u8C03\u7528\u3002" }) : null
+      canReadOnly ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "nkb-ob-hint", children: "\u53EA\u8BFB\u4F7F\u7528\uFF1A\u7D22\u5F15\u4E0E\u914D\u7F6E\u4FDD\u5B58\u5728\u5DE5\u4F5C\u53F0\u6570\u636E\u76EE\u5F55\uFF0C\u4E0D\u5411\u539F\u76EE\u5F55\u5199\u5165\u4EFB\u4F55\u5185\u5BB9\uFF0C\u4ECD\u53EF\u68C0\u7D22\u5E76\u5728\u5BF9\u8BDD\u4E2D\u8C03\u7528\u3002" }) : null
     ] })
   ] });
 }
 
 // src/client/knowledge/onboarding/views/scanning.tsx
-var import_jsx_runtime11 = require("react/jsx-runtime");
+var import_jsx_runtime12 = require("react/jsx-runtime");
 function ScanningView({ dataRoot }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "nkb-ob-scanning", "data-nkb-ob-scanning": "", role: "status", "aria-live": "polite", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "nkb-ob-scanning__head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "wb-spinner nkb-ob-spinner", "aria-hidden": "true" }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "nkb-ob-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h1", { className: "nkb-ob-title", children: "\u6B63\u5728\u68C0\u67E5\u76EE\u5F55" }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "nkb-ob-lead", children: "\u6B63\u5728\u53EA\u8BFB\u626B\u63CF\u76EE\u5F55\u7ED3\u6784\u3001\u6587\u4EF6\u7C7B\u578B\u4E0E\u53EF\u7528\u6743\u9650\uFF0C\u4E0D\u4F1A\u5199\u5165\u4EFB\u4F55\u5185\u5BB9\u3002" })
+  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "nkb-ob-scanning", "data-nkb-ob-scanning": "", role: "status", "aria-live": "polite", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "nkb-ob-scanning__head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "wb-spinner nkb-ob-spinner", "aria-hidden": "true" }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "nkb-ob-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h1", { className: "nkb-ob-title", children: "\u6B63\u5728\u68C0\u67E5\u76EE\u5F55" }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "nkb-ob-lead", children: "\u6B63\u5728\u53EA\u8BFB\u626B\u63CF\u76EE\u5F55\u7ED3\u6784\u3001\u6587\u4EF6\u7C7B\u578B\u4E0E\u53EF\u7528\u6743\u9650\uFF0C\u4E0D\u4F1A\u5199\u5165\u4EFB\u4F55\u5185\u5BB9\u3002" })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "nkb-ob-path", children: dataRoot }),
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(SkeletonRows2, { rows: 3, label: "\u6B63\u5728\u626B\u63CF\u76EE\u5F55\u2026" })
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "nkb-ob-path", children: dataRoot }),
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(SkeletonRows2, { rows: 3, label: "\u6B63\u5728\u626B\u63CF\u76EE\u5F55\u2026" })
   ] });
 }
 
 // src/client/knowledge/onboarding/views/welcome.tsx
-var import_jsx_runtime12 = require("react/jsx-runtime");
+var import_jsx_runtime13 = require("react/jsx-runtime");
 function WelcomeView({
   root,
   permission,
@@ -3553,25 +3757,25 @@ function WelcomeView({
   onChangeRoot
 }) {
   const noRoot = !root;
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "nkb-ob-welcome", "data-nkb-ob-welcome": "", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "nkb-ob-welcome__glyph", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(BookGlyph, { size: 30 }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h1", { className: "nkb-ob-welcome__title", children: "\u6B22\u8FCE\u4F7F\u7528\u77E5\u8BC6\u5E93" }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "nkb-ob-welcome__lead", children: "\u9009\u4E00\u4E2A\u672C\u5730\u6587\u4EF6\u5939\u4F5C\u4E3A\u77E5\u8BC6\u5E93\u3002\u666E\u901A Markdown \u7B14\u8BB0\u6587\u4EF6\u5939\u53EF\u4EE5\u76F4\u63A5\u4F7F\u7528\uFF0C\u4E0D\u5FC5\u5148\u6574\u7406\u6210\u6807\u51C6\u76EE\u5F55\u3002" }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "nkb-ob-welcome__actions", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button3, { variant: "primary", size: "lg", onClick: onInit, "data-nkb-action": "setup-root", "data-nkb-ob-init": "", children: "\u9009\u62E9\u6587\u4EF6\u5939\u4F5C\u4E3A\u77E5\u8BC6\u5E93" }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button3, { variant: "outline", size: "lg", onClick: onConnect, "data-nkb-connect-root": "", children: "\u8FDE\u63A5\u5DF2\u6709\u77E5\u8BC6\u5E93" })
+  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-welcome", "data-nkb-ob-welcome": "", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "nkb-ob-welcome__glyph", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(BookGlyph, { size: 30 }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h1", { className: "nkb-ob-welcome__title", children: "\u6B22\u8FCE\u4F7F\u7528\u77E5\u8BC6\u5E93" }),
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "nkb-ob-welcome__lead", children: "\u9009\u4E00\u4E2A\u672C\u5730\u6587\u4EF6\u5939\u4F5C\u4E3A\u77E5\u8BC6\u5E93\u3002\u666E\u901A Markdown \u7B14\u8BB0\u6587\u4EF6\u5939\u53EF\u4EE5\u76F4\u63A5\u4F7F\u7528\uFF0C\u4E0D\u5FC5\u5148\u6574\u7406\u6210\u6807\u51C6\u76EE\u5F55\u3002" }),
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-welcome__actions", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button3, { variant: "primary", size: "lg", onClick: onInit, "data-nkb-action": "setup-root", "data-nkb-ob-init": "", children: "\u9009\u62E9\u6587\u4EF6\u5939\u4F5C\u4E3A\u77E5\u8BC6\u5E93" }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button3, { variant: "outline", size: "lg", onClick: onConnect, "data-nkb-connect-root": "", children: "\u8FDE\u63A5\u5DF2\u6709\u77E5\u8BC6\u5E93" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "nkb-ob-welcome__meta", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "nkb-ob-meta-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "nkb-ob-meta-label", children: "\u5F53\u524D\u4F4D\u7F6E" }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: `nkb-ob-path ${noRoot ? "is-empty" : ""}`.trim(), title: root || void 0, children: root || "\u5C1A\u672A\u8BBE\u7F6E\u77E5\u8BC6\u5E93\u4F4D\u7F6E" }),
-        root ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(CopyPathButton, { copyKey: "welcome-root", text: root, copyState, onCopy }) : null
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-welcome__meta", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-meta-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-meta-label", children: "\u5F53\u524D\u4F4D\u7F6E" }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: `nkb-ob-path ${noRoot ? "is-empty" : ""}`.trim(), title: root || void 0, children: root || "\u5C1A\u672A\u8BBE\u7F6E\u77E5\u8BC6\u5E93\u4F4D\u7F6E" }),
+        root ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CopyPathButton, { copyKey: "welcome-root", text: root, copyState, onCopy }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "nkb-ob-meta-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "nkb-ob-meta-label", children: "\u6743\u9650\u72B6\u6001" }),
-        noRoot ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Chip2, { tone: "neutral", children: "\u672A\u9009\u62E9\u4F4D\u7F6E" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Chip2, { tone: permission.tone, children: permission.label }),
-        !noRoot && permission.summary ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "nkb-ob-meta-hint", children: permission.summary }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-meta-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-meta-label", children: "\u6743\u9650\u72B6\u6001" }),
+        noRoot ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Chip2, { tone: "neutral", children: "\u672A\u9009\u62E9\u4F4D\u7F6E" }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Chip2, { tone: permission.tone, children: permission.label }),
+        !noRoot && permission.summary ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-meta-hint", children: permission.summary }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           Button3,
           {
             variant: "ghost",
@@ -3585,13 +3789,13 @@ function WelcomeView({
           }
         )
       ] }),
-      rootLocked ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "nkb-ob-hint", children: "\u5F53\u524D\u77E5\u8BC6\u5E93\u4F4D\u7F6E\u7531\u5DE5\u4F5C\u53F0\u6216\u73AF\u5883\u53D8\u91CF\u6307\u5B9A\uFF0C\u4E0D\u80FD\u5728\u6B64\u66F4\u6539\u3002" }) : null
+      rootLocked ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "nkb-ob-hint", children: "\u5F53\u524D\u77E5\u8BC6\u5E93\u4F4D\u7F6E\u7531\u5DE5\u4F5C\u53F0\u6216\u73AF\u5883\u53D8\u91CF\u6307\u5B9A\uFF0C\u4E0D\u80FD\u5728\u6B64\u66F4\u6539\u3002" }) : null
     ] })
   ] });
 }
 
 // src/client/onboarding.tsx
-var import_jsx_runtime13 = require("react/jsx-runtime");
+var import_jsx_runtime14 = require("react/jsx-runtime");
 var api = createApiClient("/api/workbench-knowledge", {
   networkMessage: "\u65E0\u6CD5\u8FDE\u63A5\u5230\u77E5\u8BC6\u5E93\u670D\u52A1\uFF0C\u8BF7\u786E\u8BA4\u5F53\u524D DSH Host \u4ECD\u5728\u8FD0\u884C\u3002",
   readFailedMessage: "\u8BFB\u53D6\u77E5\u8BC6\u5E93\u54CD\u5E94\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002",
@@ -3636,17 +3840,17 @@ function ChooseView({
   onSubmit,
   onUseCurrent
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-choose", "data-nkb-ob-choose": "", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-headrow", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("header", { className: "nkb-ob-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h1", { className: "nkb-ob-title", children: intent === "connect" ? "\u8FDE\u63A5\u5DF2\u6709\u77E5\u8BC6\u5E93" : "\u9009\u62E9\u77E5\u8BC6\u5E93\u4F4D\u7F6E" }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "nkb-ob-lead", children: "\u9009\u4E00\u4E2A\u5DF2\u6709\u6587\u4EF6\u5939\u4F5C\u4E3A\u77E5\u8BC6\u5E93\uFF0C\u91CC\u9762\u662F\u666E\u901A\u7684 Markdown \u7B14\u8BB0\u4E5F\u53EF\u4EE5\u3002\u4E0B\u4E00\u6B65\u53EA\u8BFB\u68C0\u67E5\u5E76\u786E\u8BA4\uFF0C\u786E\u8BA4\u524D\u4E0D\u4F1A\u5199\u5165\u4EFB\u4F55\u5185\u5BB9\u3002" })
+  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-choose", "data-nkb-ob-choose": "", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-headrow", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: "nkb-ob-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h1", { className: "nkb-ob-title", children: intent === "connect" ? "\u8FDE\u63A5\u5DF2\u6709\u77E5\u8BC6\u5E93" : "\u9009\u62E9\u77E5\u8BC6\u5E93\u4F4D\u7F6E" }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "nkb-ob-lead", children: "\u9009\u4E00\u4E2A\u5DF2\u6709\u6587\u4EF6\u5939\u4F5C\u4E3A\u77E5\u8BC6\u5E93\uFF0C\u91CC\u9762\u662F\u666E\u901A\u7684 Markdown \u7B14\u8BB0\u4E5F\u53EF\u4EE5\u3002\u4E0B\u4E00\u6B65\u53EA\u8BFB\u68C0\u67E5\u5E76\u786E\u8BA4\uFF0C\u786E\u8BA4\u524D\u4E0D\u4F1A\u5199\u5165\u4EFB\u4F55\u5185\u5BB9\u3002" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button3, { className: "nkb-ob-back", variant: "ghost", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconChevronLeft, { size: 15 }), onClick: onBack, "data-nkb-ob-back": "", children: "\u8FD4\u56DE" })
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Button3, { className: "nkb-ob-back", variant: "ghost", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconChevronLeft, { size: 15 }), onClick: onBack, "data-nkb-ob-back": "", children: "\u8FD4\u56DE" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-choose__body", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-picker", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-choose__body", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-picker", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
           Input3,
           {
             label: "\u77E5\u8BC6\u5E93\u6587\u4EF6\u5939",
@@ -3659,7 +3863,7 @@ function ChooseView({
               }
             },
             placeholder: "\u4F8B\u5982 D:/\u7B14\u8BB0\uFF0C\u6216\u70B9\u53F3\u4FA7\u9009\u62E9\u6587\u4EF6\u5939",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconFolder, { size: 16 }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconFolder, { size: 16 }),
             containerClassName: "nkb-ob-picker__input",
             autoComplete: "off",
             spellCheck: false,
@@ -3667,12 +3871,12 @@ function ChooseView({
             "data-nkb-root-input": ""
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-picker__actions", children: [
-          hasPicker ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-picker__actions", children: [
+          hasPicker ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
             Button3,
             {
               variant: "outline",
-              icon: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconFolder, { size: 15 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconFolder, { size: 15 }),
               onClick: onPick,
               loading: picking,
               disabled: picking,
@@ -3680,16 +3884,16 @@ function ChooseView({
               children: "\u9009\u62E9\u6587\u4EF6\u5939"
             }
           ) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button3, { variant: "primary", onClick: onSubmit, disabled: picking, "data-nkb-preview-btn": "", children: "\u68C0\u67E5\u5E76\u7EE7\u7EED" })
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Button3, { variant: "primary", onClick: onSubmit, disabled: picking, "data-nkb-preview-btn": "", children: "\u68C0\u67E5\u5E76\u7EE7\u7EED" })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "nkb-ob-hint nkb-ob-picker__hint", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("p", { className: "nkb-ob-hint nkb-ob-picker__hint", children: [
         hasPicker ? "\u70B9\u300C\u9009\u62E9\u6587\u4EF6\u5939\u300D\u6253\u5F00\u7CFB\u7EDF\u6587\u4EF6\u5939\u7A97\u53E3\uFF0C\u9009\u597D\u540E\u4F1A\u81EA\u52A8\u68C0\u67E5\uFF1B\u4E5F\u53EF\u4EE5\u5728\u5DE6\u4FA7\u76F4\u63A5\u586B\u5199\u6216\u7C98\u8D34\u8DEF\u5F84\uFF0C\u6309\u56DE\u8F66\u7EE7\u7EED\u3002" : "\u586B\u5199\u672C\u673A\u6587\u4EF6\u5939\u8DEF\u5F84\u540E\u6309\u56DE\u8F66\u6216\u70B9\u300C\u68C0\u67E5\u5E76\u7EE7\u7EED\u300D\u3002",
         rootLocked ? " \u5F53\u524D\u4F4D\u7F6E\u7531\u5DE5\u4F5C\u53F0\u6216\u73AF\u5883\u53D8\u91CF\u6307\u5B9A\uFF0C\u53EF\u76F4\u63A5\u68C0\u67E5\u8BE5\u76EE\u5F55\u3002" : ""
       ] }),
-      inputError ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-ob-input-error": "", children: inputError }) : null,
-      inspectError ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-ob-inspect-error": "", children: inspectError }) : null,
-      currentRoot && pathInput.trim() !== currentRoot ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "nkb-ob-actions", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button3, { variant: "ghost", size: "sm", onClick: onUseCurrent, disabled: picking, "data-nkb-ob-use-current": "", children: "\u586B\u5165\u5F53\u524D\u5E93\u4F4D\u7F6E" }) }) : null
+      inputError ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-ob-input-error": "", children: inputError }) : null,
+      inspectError ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-ob-inspect-error": "", children: inspectError }) : null,
+      currentRoot && pathInput.trim() !== currentRoot ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "nkb-ob-actions", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Button3, { variant: "ghost", size: "sm", onClick: onUseCurrent, disabled: picking, "data-nkb-ob-use-current": "", children: "\u586B\u5165\u5F53\u524D\u5E93\u4F4D\u7F6E" }) }) : null
     ] })
   ] });
 }
@@ -3725,23 +3929,23 @@ function ConfirmView({
   const planMismatch = Boolean(planMode && planMode !== mode);
   const mainLabel = readOnly ? "\u4EE5\u53EA\u8BFB\u65B9\u5F0F\u5EFA\u7ACB\u7D22\u5F15" : mode === "index" ? "\u5EFA\u7ACB\u7D22\u5F15" : "\u5F00\u59CB\u521D\u59CB\u5316";
   const title = readOnly ? "\u786E\u8BA4\u53EA\u8BFB\u4F7F\u7528" : "\u786E\u8BA4\u521D\u59CB\u5316\u77E5\u8BC6\u5E93";
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-confirm", "data-nkb-ob-confirm": "", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-headrow", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("header", { className: "nkb-ob-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h1", { className: "nkb-ob-title", children: title }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "nkb-ob-lead", children: "\u8BF7\u786E\u8BA4\u4EE5\u4E0B\u68C0\u67E5\u7ED3\u679C\u4E0E\u521D\u59CB\u5316\u65B9\u5F0F\u3002\u786E\u8BA4\u540E\u624D\u4F1A\u5F00\u59CB\u5199\u5165\u914D\u7F6E\u6216\u5EFA\u7ACB\u7D22\u5F15\u3002" })
+  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-confirm", "data-nkb-ob-confirm": "", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-headrow", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: "nkb-ob-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h1", { className: "nkb-ob-title", children: title }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "nkb-ob-lead", children: "\u8BF7\u786E\u8BA4\u4EE5\u4E0B\u68C0\u67E5\u7ED3\u679C\u4E0E\u521D\u59CB\u5316\u65B9\u5F0F\u3002\u786E\u8BA4\u540E\u624D\u4F1A\u5F00\u59CB\u5199\u5165\u914D\u7F6E\u6216\u5EFA\u7ACB\u7D22\u5F15\u3002" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Button3, { className: "nkb-ob-back", variant: "ghost", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconChevronLeft, { size: 15 }), onClick: onBack, disabled: submitting, "data-nkb-ob-back": "", children: "\u8FD4\u56DE" })
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Button3, { className: "nkb-ob-back", variant: "ghost", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconChevronLeft, { size: 15 }), onClick: onBack, disabled: submitting, "data-nkb-ob-back": "", children: "\u8FD4\u56DE" })
     ] }),
-    copiedNotice ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Banner2, { tone: "ok", role: "status", "data-nkb-ob-copied-notice": "", children: copiedNotice }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-confirm__grid", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-confirm__col", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { className: "nkb-ob-section", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h2", { className: "nkb-ob-section-title", children: "\u77E5\u8BC6\u5E93\u4F4D\u7F6E\u4E0E\u6743\u9650" }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("dl", { className: "nkb-ob-facts", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-fact nkb-ob-fact--location", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dt", { children: "\u4F4D\u7F6E" }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+    copiedNotice ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Banner2, { tone: "ok", role: "status", "data-nkb-ob-copied-notice": "", children: copiedNotice }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-confirm__grid", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-confirm__col", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("section", { className: "nkb-ob-section", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h2", { className: "nkb-ob-section-title", children: "\u77E5\u8BC6\u5E93\u4F4D\u7F6E\u4E0E\u6743\u9650" }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("dl", { className: "nkb-ob-facts", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-fact nkb-ob-fact--location", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dt", { children: "\u4F4D\u7F6E" }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
                 LocationBar,
                 {
                   root,
@@ -3754,31 +3958,31 @@ function ConfirmView({
                 }
               ) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-fact", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dt", { children: "\u6743\u9650" }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("dd", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Chip2, { tone: readOnly ? "warn" : permissionTone(permission), children: readOnly ? "\u53EA\u8BFB\u4F7F\u7528" : permissionLabel(permission) }),
-                summary ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-fact__hint", children: summary }) : null
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-fact", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dt", { children: "\u6743\u9650" }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("dd", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Chip2, { tone: readOnly ? "warn" : permissionTone(permission), children: readOnly ? "\u53EA\u8BFB\u4F7F\u7528" : permissionLabel(permission) }),
+                summary ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-fact__hint", children: summary }) : null
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-fact", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dt", { children: "\u8BC6\u522B\u7C7B\u578B" }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("dd", { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { children: kindLabel }),
-                plainFolder ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-fact__hint", children: "\u65E0\u9700\u6574\u7406\u6210\u6807\u51C6\u76EE\u5F55\uFF0C\u4FDD\u7559\u539F\u6709\u6587\u4EF6\u5939\u7ED3\u6784\u5373\u53EF" }) : null
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-fact", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dt", { children: "\u8BC6\u522B\u7C7B\u578B" }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("dd", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: kindLabel }),
+                plainFolder ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-fact__hint", children: "\u65E0\u9700\u6574\u7406\u6210\u6807\u51C6\u76EE\u5F55\uFF0C\u4FDD\u7559\u539F\u6709\u6587\u4EF6\u5939\u7ED3\u6784\u5373\u53EF" }) : null
               ] })
             ] })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(StatStripFor, { info }),
-        fileTypes.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { className: "nkb-ob-section", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h2", { className: "nkb-ob-section-title", children: "\u652F\u6301\u7684\u6587\u4EF6\u7C7B\u578B" }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "nkb-ob-chips", children: fileTypes.map((fileType, index) => {
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(StatStripFor, { info }),
+        fileTypes.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("section", { className: "nkb-ob-section", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h2", { className: "nkb-ob-section-title", children: "\u652F\u6301\u7684\u6587\u4EF6\u7C7B\u578B" }),
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "nkb-ob-chips", children: fileTypes.map((fileType, index) => {
             const ext = typeof fileType?.ext === "string" && fileType.ext ? fileType.ext : "";
             if (!ext) return null;
             const count = typeof fileType?.count === "number" && Number.isFinite(fileType.count) ? fileType.count : null;
             const indexable = typeof fileType?.indexable === "boolean" ? fileType.indexable : null;
-            return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+            return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
               Chip2,
               {
                 tone: indexable === true ? "accent" : "neutral",
@@ -3791,17 +3995,17 @@ function ConfirmView({
               `${ext}-${index}`
             );
           }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { className: "nkb-ob-hint", children: "\u5E26\u5F3A\u8C03\u8272\u7684\u7C7B\u578B\u4F1A\u5EFA\u7ACB\u68C0\u7D22\u7D22\u5F15\uFF1B\u5176\u4F59\u7C7B\u578B\u4E0D\u4F1A\u8FDB\u5165\u7D22\u5F15\u3002" })
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { className: "nkb-ob-hint", children: "\u5E26\u5F3A\u8C03\u8272\u7684\u7C7B\u578B\u4F1A\u5EFA\u7ACB\u68C0\u7D22\u7D22\u5F15\uFF1B\u5176\u4F59\u7C7B\u578B\u4E0D\u4F1A\u8FDB\u5165\u7D22\u5F15\u3002" })
         ] }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-confirm__col", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { className: "nkb-ob-section", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-section-head", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h2", { className: "nkb-ob-section-title", children: "\u521D\u59CB\u5316\u65B9\u5F0F" }),
-            readOnly ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Chip2, { tone: "warn", children: "\u53EA\u8BFB\u65F6\u4EC5\u652F\u6301\u4FDD\u7559\u539F\u6709\u7ED3\u6784" }) : null
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-confirm__col", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("section", { className: "nkb-ob-section", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-section-head", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h2", { className: "nkb-ob-section-title", children: "\u521D\u59CB\u5316\u65B9\u5F0F" }),
+            readOnly ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Chip2, { tone: "warn", children: "\u53EA\u8BFB\u65F6\u4EC5\u652F\u6301\u4FDD\u7559\u539F\u6709\u7ED3\u6784" }) : null
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-modes", role: "radiogroup", "aria-label": "\u521D\u59CB\u5316\u65B9\u5F0F", children: [
-            !readOnly ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-modes", role: "radiogroup", "aria-label": "\u521D\u59CB\u5316\u65B9\u5F0F", children: [
+            !readOnly ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
               Pressable3,
               {
                 role: "radio",
@@ -3811,15 +4015,15 @@ function ConfirmView({
                 disabled: submitting,
                 "data-nkb-init-mode": "standard",
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-mode__radio", "aria-hidden": "true", children: mode === "standard" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconCheck, { size: 12 }) : null }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "nkb-ob-mode__body", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-mode__title", children: "\u6807\u51C6\u77E5\u8BC6\u5E93" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-mode__desc", children: "\u521B\u5EFA\u7F3A\u5931\u7684\u6807\u51C6\u76EE\u5F55\uFF08\u5171 11 \u4E2A\uFF1A00-\u603B\u63A7\u53F0 \u81F3 10-\u5386\u53F2\u5F52\u6863\uFF09\uFF0C\u5DF2\u6709\u76EE\u5F55\u4E0E\u6587\u4EF6\u4FDD\u6301\u539F\u6837\u3002" })
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-mode__radio", "aria-hidden": "true", children: mode === "standard" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconCheck, { size: 12 }) : null }),
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "nkb-ob-mode__body", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-mode__title", children: "\u6807\u51C6\u77E5\u8BC6\u5E93" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-mode__desc", children: "\u521B\u5EFA\u7F3A\u5931\u7684\u6807\u51C6\u76EE\u5F55\uFF08\u5171 11 \u4E2A\uFF1A00-\u603B\u63A7\u53F0 \u81F3 10-\u5386\u53F2\u5F52\u6863\uFF09\uFF0C\u5DF2\u6709\u76EE\u5F55\u4E0E\u6587\u4EF6\u4FDD\u6301\u539F\u6837\u3002" })
                   ] })
                 ]
               }
             ) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
               Pressable3,
               {
                 role: "radio",
@@ -3829,74 +4033,74 @@ function ConfirmView({
                 disabled: submitting,
                 "data-nkb-init-mode": "index",
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-mode__radio", "aria-hidden": "true", children: mode === "index" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconCheck, { size: 12 }) : null }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "nkb-ob-mode__body", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-mode__title", children: "\u4FDD\u7559\u539F\u6709\u7ED3\u6784" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-mode__desc", children: readOnly ? "\u4E0D\u521B\u5EFA\u6216\u6539\u52A8\u4EFB\u4F55\u76EE\u5F55\uFF0C\u53EA\u5728\u73B0\u6709\u7ED3\u6784\u4E0A\u5EFA\u7ACB\u7D22\u5F15\uFF1B\u7D22\u5F15\u4E0E\u914D\u7F6E\u4FDD\u5B58\u5728\u5DE5\u4F5C\u53F0\u6570\u636E\u76EE\u5F55\u3002" : "\u53EA\u5EFA\u7ACB\u7D22\u5F15\u4E0E\u914D\u7F6E\u6587\u4EF6\uFF0C\u4E0D\u521B\u5EFA 11 \u4E2A\u6807\u51C6\u76EE\u5F55\uFF0C\u4E0D\u6539\u52A8\u5DF2\u6709\u76EE\u5F55\u7ED3\u6784\uFF0C\u4FDD\u7559\u5F53\u524D\u6587\u4EF6\u5939\u539F\u8C8C\u3002" })
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-mode__radio", "aria-hidden": "true", children: mode === "index" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconCheck, { size: 12 }) : null }),
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "nkb-ob-mode__body", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-mode__title", children: "\u4FDD\u7559\u539F\u6709\u7ED3\u6784" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-mode__desc", children: readOnly ? "\u4E0D\u521B\u5EFA\u6216\u6539\u52A8\u4EFB\u4F55\u76EE\u5F55\uFF0C\u53EA\u5728\u73B0\u6709\u7ED3\u6784\u4E0A\u5EFA\u7ACB\u7D22\u5F15\uFF1B\u7D22\u5F15\u4E0E\u914D\u7F6E\u4FDD\u5B58\u5728\u5DE5\u4F5C\u53F0\u6570\u636E\u76EE\u5F55\u3002" : "\u53EA\u5EFA\u7ACB\u7D22\u5F15\u4E0E\u914D\u7F6E\u6587\u4EF6\uFF0C\u4E0D\u521B\u5EFA 11 \u4E2A\u6807\u51C6\u76EE\u5F55\uFF0C\u4E0D\u6539\u52A8\u5DF2\u6709\u76EE\u5F55\u7ED3\u6784\uFF0C\u4FDD\u7559\u5F53\u524D\u6587\u4EF6\u5939\u539F\u8C8C\u3002" })
                   ] })
                 ]
               }
             )
           ] })
         ] }),
-        hasPlan || excludedRules.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { className: "nkb-ob-section", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-section-head", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h2", { className: "nkb-ob-section-title", children: "\u9884\u8BA1\u53D8\u66F4" }),
-            planMode ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Chip2, { tone: planMode === mode ? "accent" : "neutral", children: [
+        hasPlan || excludedRules.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("section", { className: "nkb-ob-section", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-section-head", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("h2", { className: "nkb-ob-section-title", children: "\u9884\u8BA1\u53D8\u66F4" }),
+            planMode ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(Chip2, { tone: planMode === mode ? "accent" : "neutral", children: [
               "\u65B9\u6848\uFF1A",
               modeLabel(planMode)
             ] }) : null
           ] }),
-          hasPlan ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("dl", { className: "nkb-ob-facts nkb-ob-facts--plan", children: [
-            createDirs ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-fact", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dt", { children: "\u65B0\u589E\u76EE\u5F55" }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dd", { children: createDirs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { children: [
+          hasPlan ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("dl", { className: "nkb-ob-facts nkb-ob-facts--plan", children: [
+            createDirs ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-fact", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dt", { children: "\u65B0\u589E\u76EE\u5F55" }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dd", { children: createDirs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { children: [
                   createDirs.length,
                   " \u4E2A"
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("details", { className: "nkb-ob-details", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("summary", { children: "\u67E5\u770B\u5C06\u65B0\u589E\u7684\u76EE\u5F55" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "nkb-ob-chips nkb-ob-chips--tight", children: createDirs.map((name2) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Chip2, { className: "nkb-ob-chip-mono", children: name2 }, name2)) })
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("details", { className: "nkb-ob-details", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("summary", { children: "\u67E5\u770B\u5C06\u65B0\u589E\u7684\u76EE\u5F55" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "nkb-ob-chips nkb-ob-chips--tight", children: createDirs.map((name2) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Chip2, { className: "nkb-ob-chip-mono", children: name2 }, name2)) })
                 ] })
-              ] }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-muted", children: "\u65E0\u9700\u65B0\u589E\u76EE\u5F55" }) })
+              ] }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-muted", children: "\u65E0\u9700\u65B0\u589E\u76EE\u5F55" }) })
             ] }) : null,
-            createConfig ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-fact", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dt", { children: "\u65B0\u589E\u914D\u7F6E" }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dd", { children: createConfig.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-chips nkb-ob-chips--tight", children: createConfig.map((name2) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Chip2, { className: "nkb-ob-chip-mono", children: name2 }, name2)) }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-muted", children: "\u65E0\u9700\u65B0\u589E\u914D\u7F6E" }) })
+            createConfig ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-fact", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dt", { children: "\u65B0\u589E\u914D\u7F6E" }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dd", { children: createConfig.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-chips nkb-ob-chips--tight", children: createConfig.map((name2) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Chip2, { className: "nkb-ob-chip-mono", children: name2 }, name2)) }) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-muted", children: "\u65E0\u9700\u65B0\u589E\u914D\u7F6E" }) })
             ] }) : null,
-            willIndex !== null ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-fact", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("dt", { children: "\u9884\u8BA1\u7D22\u5F15" }),
-              /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("dd", { children: [
+            willIndex !== null ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-fact", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("dt", { children: "\u9884\u8BA1\u7D22\u5F15" }),
+              /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("dd", { children: [
                 willIndex,
                 " \u7BC7\u6587\u6863"
               ] })
             ] }) : null
           ] }) : null,
-          planMismatch ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "nkb-ob-hint", children: [
+          planMismatch ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("p", { className: "nkb-ob-hint", children: [
             "\u4EE5\u4E0A\u9884\u8BA1\u9879\u6765\u81EA\u68C0\u67E5\u7ED3\u679C\u4E2D\u7684\u300C",
             modeLabel(planMode),
             "\u300D\u65B9\u6848\uFF1B\u5207\u6362\u4E3A\u300C",
             modeLabel(mode),
             "\u300D\u540E\uFF0C\u5B9E\u9645\u65B0\u589E\u5185\u5BB9\u4EE5\u8FD0\u884C\u7ED3\u679C\u4E3A\u51C6\u3002"
           ] }) : null,
-          excludedRules.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("details", { className: "nkb-ob-details nkb-ob-details--rules", "data-nkb-ob-excluded-rules": "", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("summary", { children: [
+          excludedRules.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("details", { className: "nkb-ob-details nkb-ob-details--rules", "data-nkb-ob-excluded-rules": "", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("summary", { children: [
               "\u6392\u9664\u89C4\u5219\uFF08",
               excludedRules.length,
               " \u6761\uFF09"
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("ul", { className: "nkb-ob-rulelist", children: excludedRules.map((rule, index) => {
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("ul", { className: "nkb-ob-rulelist", children: excludedRules.map((rule, index) => {
               const ruleText = typeof rule?.rule === "string" ? rule.rule : "";
               const reason = typeof rule?.reason === "string" ? rule.reason : "";
               const count = typeof rule?.count === "number" && Number.isFinite(rule.count) ? rule.count : null;
               if (!ruleText && !reason) return null;
-              return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("li", { className: "nkb-ob-rule", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "nkb-ob-rule__main", children: [
-                  ruleText ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-mono", children: ruleText }) : null,
-                  reason ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-rule__reason", children: reason }) : null
+              return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("li", { className: "nkb-ob-rule", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "nkb-ob-rule__main", children: [
+                  ruleText ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-mono", children: ruleText }) : null,
+                  reason ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-rule__reason", children: reason }) : null
                 ] }),
-                count !== null ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "nkb-ob-rule__count", children: [
+                count !== null ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "nkb-ob-rule__count", children: [
                   "\u8DF3\u8FC7 ",
                   count,
                   " \u4E2A"
@@ -3905,16 +4109,16 @@ function ConfirmView({
             }) })
           ] }) : null
         ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-safety", role: "note", "data-nkb-ob-safety": "", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("span", { className: "nkb-ob-safety__line", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconShield, { size: 15 }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-safety", role: "note", "data-nkb-ob-safety": "", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "nkb-ob-safety__line", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconShield, { size: 15 }),
             " \u4E0D\u4F1A\u4FEE\u6539\u3001\u79FB\u52A8\u6216\u5220\u9664\u5DF2\u6709\u6587\u6863\u3002"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-safety__sub", children: readOnly ? "\u53EA\u8BFB\u4F7F\u7528\u53EA\u8BFB\u53D6\u539F\u76EE\u5F55\uFF0C\u7D22\u5F15\u4E0E\u914D\u7F6E\u5199\u5165\u5DE5\u4F5C\u53F0\u6570\u636E\u76EE\u5F55\uFF0C\u539F\u76EE\u5F55\u4E0D\u4F1A\u53D1\u751F\u4EFB\u4F55\u5199\u5165\u3002" : mode === "index" ? "\u4FDD\u7559\u539F\u6709\u7ED3\u6784\uFF1A\u53EA\u65B0\u589E\u7D22\u5F15\u4E0E\u914D\u7F6E\u6587\u4EF6\uFF0C\u4E0D\u521B\u5EFA\u6807\u51C6\u76EE\u5F55\u3001\u4E0D\u6539\u52A8\u73B0\u6709\u6587\u4EF6\u5939\u3002" : "\u6807\u51C6\u77E5\u8BC6\u5E93\uFF1A\u53EA\u8865\u9F50\u7F3A\u5931\u7684\u76EE\u5F55\u4E0E\u914D\u7F6E\u6587\u4EF6\uFF0C\u5DF2\u5B58\u5728\u7684\u76EE\u5F55\u548C\u6587\u4EF6\u4FDD\u6301\u539F\u6837\u3002" })
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-safety__sub", children: readOnly ? "\u53EA\u8BFB\u4F7F\u7528\u53EA\u8BFB\u53D6\u539F\u76EE\u5F55\uFF0C\u7D22\u5F15\u4E0E\u914D\u7F6E\u5199\u5165\u5DE5\u4F5C\u53F0\u6570\u636E\u76EE\u5F55\uFF0C\u539F\u76EE\u5F55\u4E0D\u4F1A\u53D1\u751F\u4EFB\u4F55\u5199\u5165\u3002" : mode === "index" ? "\u4FDD\u7559\u539F\u6709\u7ED3\u6784\uFF1A\u53EA\u65B0\u589E\u7D22\u5F15\u4E0E\u914D\u7F6E\u6587\u4EF6\uFF0C\u4E0D\u521B\u5EFA\u6807\u51C6\u76EE\u5F55\u3001\u4E0D\u6539\u52A8\u73B0\u6709\u6587\u4EF6\u5939\u3002" : "\u6807\u51C6\u77E5\u8BC6\u5E93\uFF1A\u53EA\u8865\u9F50\u7F3A\u5931\u7684\u76EE\u5F55\u4E0E\u914D\u7F6E\u6587\u4EF6\uFF0C\u5DF2\u5B58\u5728\u7684\u76EE\u5F55\u548C\u6587\u4EF6\u4FDD\u6301\u539F\u6837\u3002" })
         ] }),
-        submitError ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-ob-run-error": "", children: submitError }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nkb-ob-confirm__actions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        submitError ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-ob-run-error": "", children: submitError }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "nkb-ob-confirm__actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
             Button3,
             {
               variant: "primary",
@@ -3922,12 +4126,12 @@ function ConfirmView({
               onClick: onSubmit,
               loading: submitting,
               disabled: submitting,
-              icon: submitting ? void 0 : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(IconCheck, { size: 16 }),
+              icon: submitting ? void 0 : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(IconCheck, { size: 16 }),
               "data-nkb-confirm-btn": "",
               children: mainLabel
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "nkb-ob-hint", children: readOnly ? "\u53EA\u5EFA\u7ACB\u7D22\u5F15\uFF0C\u4E0D\u5199\u5165\u539F\u76EE\u5F55\u3002" : "\u786E\u8BA4\u540E\u624D\u4F1A\u5F00\u59CB\u5199\u5165\u7F3A\u5931\u7684\u76EE\u5F55\u3001\u914D\u7F6E\u6216\u7D22\u5F15\u3002" })
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-ob-hint", children: readOnly ? "\u53EA\u5EFA\u7ACB\u7D22\u5F15\uFF0C\u4E0D\u5199\u5165\u539F\u76EE\u5F55\u3002" : "\u786E\u8BA4\u540E\u624D\u4F1A\u5F00\u59CB\u5199\u5165\u7F3A\u5931\u7684\u76EE\u5F55\u3001\u914D\u7F6E\u6216\u7D22\u5F15\u3002" })
         ] })
       ] })
     ] })
@@ -3936,42 +4140,42 @@ function ConfirmView({
 function KnowledgeOnboarding(props) {
   const { meta: meta2, initialIntent, pickDirectory, onFinished, onOpenConversation, compact = false } = props;
   const rootPath = rootOf(meta2);
-  const [stage, setStage] = (0, import_react6.useState)(() => initialIntent === "connect" || initialIntent === "init" ? "inspect" : "welcome");
-  const [intent, setIntent] = (0, import_react6.useState)(() => initialIntent === "connect" ? "connect" : "init");
-  const [inspectPhase, setInspectPhase] = (0, import_react6.useState)("choose");
-  const [pathInput, setPathInput] = (0, import_react6.useState)(() => initialIntent === "connect" || initialIntent === "init" ? rootPath : "");
-  const [inputError, setInputError] = (0, import_react6.useState)(null);
-  const [picking, setPicking] = (0, import_react6.useState)(false);
-  const [inspect, setInspect] = (0, import_react6.useState)(null);
-  const [inspectError, setInspectError] = (0, import_react6.useState)(null);
-  const [copiedNotice, setCopiedNotice] = (0, import_react6.useState)(null);
-  const [copyTarget, setCopyTarget] = (0, import_react6.useState)("");
-  const [copyError, setCopyError] = (0, import_react6.useState)(null);
-  const [copySuggested, setCopySuggested] = (0, import_react6.useState)(null);
-  const [copying, setCopying] = (0, import_react6.useState)(false);
-  const [readOnlyUse, setReadOnlyUse] = (0, import_react6.useState)(false);
-  const [mode, setMode] = (0, import_react6.useState)("standard");
-  const [runStarting, setRunStarting] = (0, import_react6.useState)(false);
-  const [runError, setRunError] = (0, import_react6.useState)(null);
-  const [jobId, setJobId] = (0, import_react6.useState)(null);
-  const [job, setJob] = (0, import_react6.useState)(null);
-  const [lastStage, setLastStage] = (0, import_react6.useState)("");
-  const [runNonce, setRunNonce] = (0, import_react6.useState)(0);
-  const [logsOpen, setLogsOpen] = (0, import_react6.useState)(false);
-  const [pollError, setPollError] = (0, import_react6.useState)(null);
-  const [finalMeta, setFinalMeta] = (0, import_react6.useState)(null);
-  const [doneWarning, setDoneWarning] = (0, import_react6.useState)(null);
-  const [acting, setActing] = (0, import_react6.useState)(null);
-  const [actionError, setActionError] = (0, import_react6.useState)(null);
-  const [copyState, setCopyState] = (0, import_react6.useState)(null);
-  const aliveRef = (0, import_react6.useRef)(true);
-  const seqRef = (0, import_react6.useRef)(0);
-  const inspectCtrlRef = (0, import_react6.useRef)(null);
-  const copyCtrlRef = (0, import_react6.useRef)(null);
-  const runCtrlRef = (0, import_react6.useRef)(null);
-  const runBusyRef = (0, import_react6.useRef)(false);
-  const runParamsRef = (0, import_react6.useRef)(null);
-  const copyTimerRef = (0, import_react6.useRef)(null);
+  const [stage, setStage] = (0, import_react7.useState)(() => initialIntent === "connect" || initialIntent === "init" ? "inspect" : "welcome");
+  const [intent, setIntent] = (0, import_react7.useState)(() => initialIntent === "connect" ? "connect" : "init");
+  const [inspectPhase, setInspectPhase] = (0, import_react7.useState)("choose");
+  const [pathInput, setPathInput] = (0, import_react7.useState)(() => initialIntent === "connect" || initialIntent === "init" ? rootPath : "");
+  const [inputError, setInputError] = (0, import_react7.useState)(null);
+  const [picking, setPicking] = (0, import_react7.useState)(false);
+  const [inspect, setInspect] = (0, import_react7.useState)(null);
+  const [inspectError, setInspectError] = (0, import_react7.useState)(null);
+  const [copiedNotice, setCopiedNotice] = (0, import_react7.useState)(null);
+  const [copyTarget, setCopyTarget] = (0, import_react7.useState)("");
+  const [copyError, setCopyError] = (0, import_react7.useState)(null);
+  const [copySuggested, setCopySuggested] = (0, import_react7.useState)(null);
+  const [copying, setCopying] = (0, import_react7.useState)(false);
+  const [readOnlyUse, setReadOnlyUse] = (0, import_react7.useState)(false);
+  const [mode, setMode] = (0, import_react7.useState)("standard");
+  const [runStarting, setRunStarting] = (0, import_react7.useState)(false);
+  const [runError, setRunError] = (0, import_react7.useState)(null);
+  const [jobId, setJobId] = (0, import_react7.useState)(null);
+  const [job, setJob] = (0, import_react7.useState)(null);
+  const [lastStage, setLastStage] = (0, import_react7.useState)("");
+  const [runNonce, setRunNonce] = (0, import_react7.useState)(0);
+  const [logsOpen, setLogsOpen] = (0, import_react7.useState)(false);
+  const [pollError, setPollError] = (0, import_react7.useState)(null);
+  const [finalMeta, setFinalMeta] = (0, import_react7.useState)(null);
+  const [doneWarning, setDoneWarning] = (0, import_react7.useState)(null);
+  const [acting, setActing] = (0, import_react7.useState)(null);
+  const [actionError, setActionError] = (0, import_react7.useState)(null);
+  const [copyState, setCopyState] = (0, import_react7.useState)(null);
+  const aliveRef = (0, import_react7.useRef)(true);
+  const seqRef = (0, import_react7.useRef)(0);
+  const inspectCtrlRef = (0, import_react7.useRef)(null);
+  const copyCtrlRef = (0, import_react7.useRef)(null);
+  const runCtrlRef = (0, import_react7.useRef)(null);
+  const runBusyRef = (0, import_react7.useRef)(false);
+  const runParamsRef = (0, import_react7.useRef)(null);
+  const copyTimerRef = (0, import_react7.useRef)(null);
   const handleCopy = async (key, text) => {
     const ok = await copyTextToClipboard(text);
     if (!aliveRef.current) return;
@@ -4298,7 +4502,7 @@ function KnowledgeOnboarding(props) {
     setLastStage("");
     setLogsOpen(false);
   };
-  (0, import_react6.useEffect)(() => {
+  (0, import_react7.useEffect)(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
@@ -4318,7 +4522,7 @@ function KnowledgeOnboarding(props) {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
-  (0, import_react6.useEffect)(() => {
+  (0, import_react7.useEffect)(() => {
     if (stage !== "progress" || !jobId) return void 0;
     let cancelled = false;
     let settled = false;
@@ -4417,7 +4621,7 @@ function KnowledgeOnboarding(props) {
   const restricted = stage === "inspect" && inspectPhase === "restricted";
   const noPicker = typeof pickDirectory !== "function";
   const currentRun = runParamsRef.current;
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
     "div",
     {
       className: `wb-ui nkb-ob ${compact ? "nkb-ob--compact" : ""} ${viewStage === "welcome" || viewStage === "done" ? "nkb-ob--center" : ""}`.trim(),
@@ -4425,8 +4629,8 @@ function KnowledgeOnboarding(props) {
       "data-nkb-ob-stage": viewStage,
       "data-nkb-ob-view": restricted ? "restricted" : void 0,
       "data-nkb-ob-compact": compact ? "" : void 0,
-      children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "nkb-ob__scroll", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: `nkb-ob__inner ${viewStage === "welcome" || viewStage === "done" ? "nkb-ob__inner--center" : ""}`.trim(), children: [
-        stage === "welcome" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+      children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "nkb-ob__scroll", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: `nkb-ob__inner ${viewStage === "welcome" || viewStage === "done" ? "nkb-ob__inner--center" : ""}`.trim(), children: [
+        stage === "welcome" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
           WelcomeView,
           {
             root: rootPath,
@@ -4441,7 +4645,7 @@ function KnowledgeOnboarding(props) {
             onChangeRoot: () => enterChoose("change")
           }
         ) : null,
-        stage === "inspect" && inspectPhase === "choose" && !restricted ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        stage === "inspect" && inspectPhase === "choose" && !restricted ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
           ChooseView,
           {
             intent,
@@ -4469,8 +4673,8 @@ function KnowledgeOnboarding(props) {
             }
           }
         ) : null,
-        stage === "inspect" && inspectPhase === "scanning" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(ScanningView, { dataRoot: pathInput }) : null,
-        restricted ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        stage === "inspect" && inspectPhase === "scanning" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ScanningView, { dataRoot: pathInput }) : null,
+        restricted ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
           RestrictedView,
           {
             info: inspect,
@@ -4499,7 +4703,7 @@ function KnowledgeOnboarding(props) {
             onReadOnlyUse: useReadOnly
           }
         ) : null,
-        stage === "confirm" && inspect ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        stage === "confirm" && inspect ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
           ConfirmView,
           {
             info: inspect,
@@ -4523,7 +4727,7 @@ function KnowledgeOnboarding(props) {
             }
           }
         ) : null,
-        stage === "progress" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        stage === "progress" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
           ProgressView,
           {
             job,
@@ -4539,7 +4743,7 @@ function KnowledgeOnboarding(props) {
             onBack: backToConfirmFromProgress
           }
         ) : null,
-        stage === "done" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+        stage === "done" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
           DoneView,
           {
             info: finalMeta,
@@ -4567,7 +4771,7 @@ function KnowledgeOnboarding(props) {
 }
 
 // src/client/knowledge/composer-button.tsx
-var import_react8 = require("react");
+var import_react9 = require("react");
 var import_dsh_client_ui_primitives10 = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // src/client/knowledge/panel-api.ts
@@ -4733,9 +4937,9 @@ function subscribeSelectionChanged(handler) {
 
 // src/client/knowledge/panel-parts.tsx
 var import_dsh_client_ui_primitives8 = require("@deepseek-ai/dsh-client-ui-primitives");
-var import_jsx_runtime14 = require("react/jsx-runtime");
+var import_jsx_runtime15 = require("react/jsx-runtime");
 function KnowledgeBookGlyph({ size = 18 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
     "svg",
     {
       width: size,
@@ -4750,9 +4954,9 @@ function KnowledgeBookGlyph({ size = 18 }) {
       focusable: "false",
       "data-nkb-book-glyph": "",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("path", { d: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z" }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("path", { d: "M4 18.5A2.5 2.5 0 0 1 6.5 16H20" }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("path", { d: "M9 7.5h6.5M9 11h4.5" })
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("path", { d: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z" }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("path", { d: "M4 18.5A2.5 2.5 0 0 1 6.5 16H20" }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("path", { d: "M9 7.5h6.5M9 11h4.5" })
       ]
     }
   );
@@ -4780,7 +4984,7 @@ function PanelLibraryRow({
     err ? "scan-error" : "",
     lib.active ? "active" : ""
   ].filter(Boolean).join(" ");
-  return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
     "div",
     {
       className: `nkb-panel-item ${active ? "is-active" : ""} ${initialized ? "" : "is-uninitialized"}`.replace(/\s+/g, " ").trim(),
@@ -4789,7 +4993,7 @@ function PanelLibraryRow({
       "data-nkb-kb-status": statusTokens,
       "data-nkb-kb-active": active ? "true" : "false",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
           Pressable3,
           {
             className: "nkb-panel-item-main",
@@ -4800,17 +5004,17 @@ function PanelLibraryRow({
             onClick: () => onSelect(lib),
             "data-nkb-panel-library-select": lib.id,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: `nkb-panel-radio ${active ? "is-on" : ""}`.trim(), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-panel-radio-dot" }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "nkb-panel-item-text", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-panel-item-name", title: lib.name, children: lib.name }),
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "nkb-panel-item-meta", children: [
-                  docs !== null ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("span", { className: "nkb-panel-item-docs", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: `nkb-panel-radio ${active ? "is-on" : ""}`.trim(), "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "nkb-panel-radio-dot" }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: "nkb-panel-item-text", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "nkb-panel-item-name", title: lib.name, children: lib.name }),
+                /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: "nkb-panel-item-meta", children: [
+                  docs !== null ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: "nkb-panel-item-docs", children: [
                     docs,
                     " \u4EFD\u6587\u6863"
                   ] }) : null,
-                  active ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-panel-item-current", children: "\u5F53\u524D\u542F\u7528" }) : null
+                  active ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "nkb-panel-item-current", children: "\u5F53\u524D\u542F\u7528" }) : null
                 ] }),
-                chips.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-panel-chips", children: chips.map((chip) => /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+                chips.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "nkb-panel-chips", children: chips.map((chip) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                   Chip2,
                   {
                     tone: chip.tone,
@@ -4820,12 +5024,12 @@ function PanelLibraryRow({
                   },
                   chip.key
                 )) }) : null,
-                err ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "nkb-panel-item-error", title: err, children: err }) : null
+                err ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "nkb-panel-item-error", title: err, children: err }) : null
               ] })
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "nkb-panel-item-side", children: !initialized ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "nkb-panel-item-side", children: !initialized ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
           Button3,
           {
             variant: "outline",
@@ -4836,7 +5040,7 @@ function PanelLibraryRow({
             "data-nkb-panel-library-init": lib.id,
             children: "\u521D\u59CB\u5316"
           }
-        ) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+        ) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
           MenuButton2,
           {
             className: "nkb-panel-more",
@@ -4844,7 +5048,7 @@ function PanelLibraryRow({
               {
                 key: "manage",
                 label: "\u7BA1\u7406\u77E5\u8BC6\u5E93",
-                icon: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives8.IconSettingsOutlineRegular, { size: 15 }),
+                icon: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives8.IconSettingsOutlineRegular, { size: 15 }),
                 disabled: !canManage,
                 onSelect: () => onManage(lib),
                 data: { "data-nkb-kb-manage": lib.id }
@@ -4852,13 +5056,13 @@ function PanelLibraryRow({
               {
                 key: "activate",
                 label: lib.active ? "\u5DF2\u662F\u5F53\u524D\u9762\u677F\u5E93" : "\u8BBE\u4E3A\u5F53\u524D\u9762\u677F\u5E93",
-                icon: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives8.IconFolderOpenRegular, { size: 15 }),
+                icon: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives8.IconFolderOpenRegular, { size: 15 }),
                 disabled: busy || lib.active === true,
                 onSelect: () => onActivate(lib),
                 data: { "data-nkb-kb-activate": lib.id }
               }
             ],
-            icon: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives8.IconEllipsisOutlineRegular, { size: 15 }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives8.IconEllipsisOutlineRegular, { size: 15 }),
             tooltip: `${lib.name} \xB7 \u66F4\u591A\u64CD\u4F5C`,
             variant: "ghost",
             size: "sm",
@@ -4874,34 +5078,34 @@ function PanelLibraryRow({
 }
 
 // src/client/knowledge/panel-tab.tsx
-var import_react7 = require("react");
+var import_react8 = require("react");
 var import_dsh_client_ui_primitives9 = require("@deepseek-ai/dsh-client-ui-primitives");
-var import_jsx_runtime15 = require("react/jsx-runtime");
+var import_jsx_runtime16 = require("react/jsx-runtime");
 function KnowledgePanelTab({
   sessionId,
   layout,
   pickDirectory
 }) {
   const sid = typeof sessionId === "string" ? sessionId : "";
-  const [libraries, setLibraries] = (0, import_react7.useState)([]);
-  const [selection, setSelection] = (0, import_react7.useState)(null);
-  const [loading, setLoading] = (0, import_react7.useState)(true);
-  const [loadedOnce, setLoadedOnce] = (0, import_react7.useState)(false);
-  const [loadError, setLoadError] = (0, import_react7.useState)(null);
-  const [actionError, setActionError] = (0, import_react7.useState)(null);
-  const [notice, setNotice] = (0, import_react7.useState)(null);
-  const [busy, setBusy] = (0, import_react7.useState)(null);
-  const [query, setQuery] = (0, import_react7.useState)("");
-  const [onboarding, setOnboarding] = (0, import_react7.useState)(null);
-  const [onboardingBusy, setOnboardingBusy] = (0, import_react7.useState)(null);
-  const aliveRef = (0, import_react7.useRef)(true);
-  const seqRef = (0, import_react7.useRef)(0);
-  const busyRef = (0, import_react7.useRef)(false);
-  const sidRef = (0, import_react7.useRef)(sid);
-  const refreshRef = (0, import_react7.useRef)(() => {
+  const [libraries, setLibraries] = (0, import_react8.useState)([]);
+  const [selection, setSelection] = (0, import_react8.useState)(null);
+  const [loading, setLoading] = (0, import_react8.useState)(true);
+  const [loadedOnce, setLoadedOnce] = (0, import_react8.useState)(false);
+  const [loadError, setLoadError] = (0, import_react8.useState)(null);
+  const [actionError, setActionError] = (0, import_react8.useState)(null);
+  const [notice, setNotice] = (0, import_react8.useState)(null);
+  const [busy, setBusy] = (0, import_react8.useState)(null);
+  const [query, setQuery] = (0, import_react8.useState)("");
+  const [onboarding, setOnboarding] = (0, import_react8.useState)(null);
+  const [onboardingBusy, setOnboardingBusy] = (0, import_react8.useState)(null);
+  const aliveRef = (0, import_react8.useRef)(true);
+  const seqRef = (0, import_react8.useRef)(0);
+  const busyRef = (0, import_react8.useRef)(false);
+  const sidRef = (0, import_react8.useRef)(sid);
+  const refreshRef = (0, import_react8.useRef)(() => {
   });
   sidRef.current = sid;
-  const fetchSnapshot = (0, import_react7.useCallback)(async () => {
+  const fetchSnapshot = (0, import_react8.useCallback)(async () => {
     const seq = ++seqRef.current;
     const currentSid = sid;
     try {
@@ -4938,7 +5142,7 @@ function KnowledgePanelTab({
       setLoadedOnce(true);
     }
   }, [sid]);
-  (0, import_react7.useEffect)(() => {
+  (0, import_react8.useEffect)(() => {
     aliveRef.current = true;
     seqRef.current += 1;
     busyRef.current = false;
@@ -5017,14 +5221,14 @@ function KnowledgePanelTab({
       };
     };
   }, [sid, fetchSnapshot]);
-  (0, import_react7.useEffect)(() => {
+  (0, import_react8.useEffect)(() => {
     if (!notice) return void 0;
     const timer = setTimeout(() => {
       if (aliveRef.current) setNotice(null);
     }, 4e3);
     return () => clearTimeout(timer);
   }, [notice]);
-  const applySelection = (0, import_react7.useCallback)((res) => {
+  const applySelection = (0, import_react8.useCallback)((res) => {
     seqRef.current += 1;
     setSelection(res);
     setLibraries(res.libraries);
@@ -5032,7 +5236,7 @@ function KnowledgePanelTab({
     setLoading(false);
     setLoadedOnce(true);
   }, []);
-  const handleToggle = (0, import_react7.useCallback)(async () => {
+  const handleToggle = (0, import_react8.useCallback)(async () => {
     if (!sid || busyRef.current) return;
     const next = !(selection?.enabled === true);
     busyRef.current = true;
@@ -5060,7 +5264,7 @@ function KnowledgePanelTab({
       if (aliveRef.current) setBusy(null);
     }
   }, [sid, selection, libraries, applySelection]);
-  const handleSelect = (0, import_react7.useCallback)(async (lib) => {
+  const handleSelect = (0, import_react8.useCallback)(async (lib) => {
     if (!sid || busyRef.current || !isInitialized(lib)) return;
     busyRef.current = true;
     setBusy(`select:${lib.id}`);
@@ -5086,7 +5290,7 @@ function KnowledgePanelTab({
       if (aliveRef.current) setBusy(null);
     }
   }, [sid, libraries, applySelection]);
-  const handleActivate = (0, import_react7.useCallback)(async (lib) => {
+  const handleActivate = (0, import_react8.useCallback)(async (lib) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(`activate:${lib.id}`);
@@ -5109,7 +5313,7 @@ function KnowledgePanelTab({
       if (aliveRef.current) setBusy(null);
     }
   }, []);
-  const startOnboarding = (0, import_react7.useCallback)(async (intent) => {
+  const startOnboarding = (0, import_react8.useCallback)(async (intent) => {
     if (onboardingBusy) return;
     setOnboardingBusy(intent);
     setActionError(null);
@@ -5124,18 +5328,18 @@ function KnowledgePanelTab({
       if (aliveRef.current) setOnboardingBusy(null);
     }
   }, [onboardingBusy]);
-  const finishOnboarding = (0, import_react7.useCallback)(() => {
+  const finishOnboarding = (0, import_react8.useCallback)(() => {
     if (!aliveRef.current) return;
     setOnboarding(null);
     setActionError(null);
     refreshRef.current("poll");
     if (sid) emitSelectionChanged(sid);
   }, [sid]);
-  const closeOnboarding = (0, import_react7.useCallback)(() => {
+  const closeOnboarding = (0, import_react8.useCallback)(() => {
     setOnboarding(null);
   }, []);
   const canManage = Boolean(layout && typeof layout.selectPanel === "function");
-  const openManage = (0, import_react7.useCallback)(() => {
+  const openManage = (0, import_react8.useCallback)(() => {
     if (!canManage) return;
     try {
       const result = layout.selectPanel(PANEL_KEY);
@@ -5158,7 +5362,7 @@ function KnowledgePanelTab({
   const panelState = derivePanelTabState({ sid, loading, selection, loadError, libraries, enabled });
   const toggleLabel = !sid ? "\u5F53\u524D\u6CA1\u6709\u4F1A\u8BDD\uFF0C\u65E0\u6CD5\u542F\u7528\u77E5\u8BC6\u5E93" : enabled ? "\u5F53\u524D\u5BF9\u8BDD\u5DF2\u542F\u7528\u77E5\u8BC6\u5E93\uFF0C\u70B9\u51FB\u505C\u7528" : "\u5F53\u524D\u5BF9\u8BDD\u672A\u542F\u7528\u77E5\u8BC6\u5E93\uFF0C\u70B9\u51FB\u542F\u7528";
   const onboardingTitle = onboarding?.intent === "connect" ? "\u8FDE\u63A5\u5DF2\u6709\u77E5\u8BC6\u5E93" : "\u6DFB\u52A0\u77E5\u8BC6\u5E93";
-  return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
     "div",
     {
       className: "nkb-panel-root wb-ui",
@@ -5172,13 +5376,13 @@ function KnowledgePanelTab({
       role: "region",
       "aria-label": "\u77E5\u8BC6\u5E93\u9762\u677F",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("header", { className: "nkb-panel-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "nkb-panel-head-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(KnowledgeBookGlyph, { size: 18 }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h2", { className: "nkb-panel-title", children: "\u77E5\u8BC6\u5E93" }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: `nkb-panel-head-side ${enabled ? "is-on" : ""}`.trim(), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "nkb-panel-head-label", children: "\u5F53\u524D\u5BF9\u8BDD" }),
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "nkb-panel-head-state", children: enabled ? "\u5DF2\u542F\u7528" : "\u672A\u542F\u7528" }),
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("header", { className: "nkb-panel-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "nkb-panel-head-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(KnowledgeBookGlyph, { size: 18 }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("h2", { className: "nkb-panel-title", children: "\u77E5\u8BC6\u5E93" }),
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: `nkb-panel-head-side ${enabled ? "is-on" : ""}`.trim(), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "nkb-panel-head-label", children: "\u5F53\u524D\u5BF9\u8BDD" }),
+            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "nkb-panel-head-state", children: enabled ? "\u5DF2\u542F\u7528" : "\u672A\u542F\u7528" }),
+            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
               Pressable3,
               {
                 className: `nkb-panel-switch ${enabled ? "is-on" : ""}`.trim(),
@@ -5190,63 +5394,63 @@ function KnowledgePanelTab({
                   void handleToggle();
                 },
                 "data-nkb-panel-toggle": "",
-                children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "nkb-panel-switch-thumb", "aria-hidden": "true" })
+                children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "nkb-panel-switch-thumb", "aria-hidden": "true" })
               }
             )
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "nkb-panel-body", children: [
-          loadError && selection ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "nkb-panel-body", children: [
+          loadError && selection ? /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
             Banner2,
             {
               tone: "warn",
               role: "status",
               "data-nkb-panel-stale": "",
-              action: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => refreshRef.current("poll"), "data-nkb-panel-retry": "", children: "\u91CD\u8BD5" }),
+              action: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => refreshRef.current("poll"), "data-nkb-panel-retry": "", children: "\u91CD\u8BD5" }),
               children: [
                 "\u72B6\u6001\u5237\u65B0\u5931\u8D25\uFF1A",
                 loadError
               ]
             }
           ) : null,
-          !sid ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Banner2, { tone: "info", role: "status", "data-nkb-panel-no-session": "", children: "\u5F53\u524D\u6CA1\u6709\u4F1A\u8BDD\u3002\u8BF7\u5148\u65B0\u5EFA\u6216\u9009\u62E9\u4E00\u4E2A\u5BF9\u8BDD\uFF0C\u518D\u542F\u7528\u77E5\u8BC6\u5E93\u3002" }) : null,
-          actionError ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+          !sid ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Banner2, { tone: "info", role: "status", "data-nkb-panel-no-session": "", children: "\u5F53\u524D\u6CA1\u6709\u4F1A\u8BDD\u3002\u8BF7\u5148\u65B0\u5EFA\u6216\u9009\u62E9\u4E00\u4E2A\u5BF9\u8BDD\uFF0C\u518D\u542F\u7528\u77E5\u8BC6\u5E93\u3002" }) : null,
+          actionError ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
             Banner2,
             {
               tone: "error",
               role: "alert",
               "data-nkb-panel-error": "",
-              action: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => setActionError(null), "data-nkb-panel-error-dismiss": "", children: "\u5173\u95ED" }),
+              action: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => setActionError(null), "data-nkb-panel-error-dismiss": "", children: "\u5173\u95ED" }),
               children: actionError
             }
           ) : null,
-          notice ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "nkb-panel-notice", role: "status", "aria-live": "polite", "data-nkb-panel-notice": "", children: notice }) : null,
-          loading && !selection && !loadError ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "nkb-panel-loading", "data-nkb-panel-loading": "", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SkeletonRows2, { rows: 4, label: "\u6B63\u5728\u8BFB\u53D6\u77E5\u8BC6\u5E93\u5217\u8868\u2026" }) }) : null,
-          loadError && !selection ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "nkb-panel-error", "data-nkb-panel-error-view": "", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+          notice ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "nkb-panel-notice", role: "status", "aria-live": "polite", "data-nkb-panel-notice": "", children: notice }) : null,
+          loading && !selection && !loadError ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "nkb-panel-loading", "data-nkb-panel-loading": "", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(SkeletonRows2, { rows: 4, label: "\u6B63\u5728\u8BFB\u53D6\u77E5\u8BC6\u5E93\u5217\u8868\u2026" }) }) : null,
+          loadError && !selection ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "nkb-panel-error", "data-nkb-panel-error-view": "", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
             Banner2,
             {
               tone: "error",
               role: "alert",
-              action: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => refreshRef.current("initial"), "data-nkb-panel-retry": "", children: "\u91CD\u8BD5" }),
+              action: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => refreshRef.current("initial"), "data-nkb-panel-retry": "", children: "\u91CD\u8BD5" }),
               children: [
                 "\u65E0\u6CD5\u8BFB\u53D6\u77E5\u8BC6\u5E93\uFF1A",
                 loadError
               ]
             }
           ) }) : null,
-          selection ? libraries.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "nkb-panel-empty", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+          selection ? libraries.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "nkb-panel-empty", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
             EmptyState2,
             {
-              icon: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(KnowledgeBookGlyph, { size: 20 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(KnowledgeBookGlyph, { size: 20 }),
               title: "\u8FD8\u6CA1\u6709\u53EF\u7528\u7684\u77E5\u8BC6\u5E93",
               hint: "\u6DFB\u52A0\u4E00\u4E2A\u65B0\u7684\u77E5\u8BC6\u5E93\uFF0C\u6216\u8FDE\u63A5\u5DF2\u6709\u7684\u672C\u5730\u77E5\u8BC6\u5E93\u6587\u4EF6\u5939\u3002\u542F\u7528\u540E\uFF0C\u5F53\u524D\u5BF9\u8BDD\u4F1A\u81EA\u52A8\u68C0\u7D22\u5176\u4E2D\u7684\u8D44\u6599\u3002",
-              action: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "nkb-panel-empty-actions", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+              action: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "nkb-panel-empty-actions", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
                   Button3,
                   {
                     variant: "primary",
                     size: "sm",
-                    icon: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives9.IconPlusOutlineRegular, { size: 14 }),
+                    icon: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_dsh_client_ui_primitives9.IconPlusOutlineRegular, { size: 14 }),
                     loading: onboardingBusy === "init",
                     disabled: onboardingBusy !== null,
                     onClick: () => {
@@ -5256,12 +5460,12 @@ function KnowledgePanelTab({
                     children: "\u521D\u59CB\u5316\u77E5\u8BC6\u5E93"
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
                   Button3,
                   {
                     variant: "outline",
                     size: "sm",
-                    icon: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives9.IconFolderOpenRegular, { size: 14 }),
+                    icon: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_dsh_client_ui_primitives9.IconFolderOpenRegular, { size: 14 }),
                     loading: onboardingBusy === "connect",
                     disabled: onboardingBusy !== null,
                     onClick: () => {
@@ -5274,8 +5478,8 @@ function KnowledgePanelTab({
               ] }),
               "data-nkb-panel-empty": ""
             }
-          ) }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
-            libraries.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+          ) }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
+            libraries.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
               SearchField3,
               {
                 className: "nkb-panel-search",
@@ -5289,14 +5493,14 @@ function KnowledgePanelTab({
                 inputData: { "data-nkb-panel-search": "" }
               }
             ) : null,
-            filteredLibraries.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "nkb-panel-nomatch", "data-nkb-panel-no-match": "", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("p", { children: [
+            filteredLibraries.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "nkb-panel-nomatch", "data-nkb-panel-no-match": "", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("p", { children: [
                 "\u6CA1\u6709\u5339\u914D\u300C",
                 query.trim(),
                 "\u300D\u7684\u77E5\u8BC6\u5E93\u3002"
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => setQuery(""), children: "\u6E05\u9664\u641C\u7D22" })
-            ] }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "nkb-panel-list", role: "radiogroup", "aria-label": "\u53EF\u7528\u77E5\u8BC6\u5E93", children: filteredLibraries.map((lib) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => setQuery(""), children: "\u6E05\u9664\u641C\u7D22" })
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "nkb-panel-list", role: "radiogroup", "aria-label": "\u53EF\u7528\u77E5\u8BC6\u5E93", children: filteredLibraries.map((lib) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
               PanelLibraryRow,
               {
                 lib,
@@ -5318,18 +5522,18 @@ function KnowledgePanelTab({
               lib.id
             )) })
           ] }) : null,
-          selection && libraries.length > 0 && !enabled ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "nkb-panel-hint", "data-nkb-panel-hint": "", children: sid ? "\u9009\u62E9\u4E00\u4E2A\u5DF2\u5C31\u7EEA\u7684\u77E5\u8BC6\u5E93\uFF0C\u5373\u53EF\u4E3A\u5F53\u524D\u5BF9\u8BDD\u542F\u7528\u68C0\u7D22\u3002" : "\u77E5\u8BC6\u5E93\u5C06\u4EC5\u4F5C\u7528\u4E8E\u5355\u4E2A\u5BF9\u8BDD\uFF1B\u8FDB\u5165\u5BF9\u8BDD\u540E\u518D\u542F\u7528\u3002" }) : null,
-          enabled && currentLib && (isReadOnly(currentLib) || isMissingRoot(currentLib) || scanErrorOf(currentLib)) ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("p", { className: "nkb-panel-hint nkb-panel-hint--warn", "data-nkb-panel-warn-hint": "", children: isMissingRoot(currentLib) ? "\u5F53\u524D\u542F\u7528\u7684\u77E5\u8BC6\u5E93\u76EE\u5F55\u6682\u65F6\u5931\u8054\uFF0C\u6062\u590D\u540E\u4F1A\u81EA\u52A8\u7EE7\u7EED\u68C0\u7D22\u3002" : scanErrorOf(currentLib) ? `\u5F53\u524D\u542F\u7528\u7684\u77E5\u8BC6\u5E93\u7D22\u5F15\u5F02\u5E38\uFF1A${scanErrorOf(currentLib)}` : "\u5F53\u524D\u542F\u7528\u7684\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF1A\u53EF\u68C0\u7D22\uFF0C\u4E0D\u53EF\u5199\u5165\u3002" }) : null
+          selection && libraries.length > 0 && !enabled ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "nkb-panel-hint", "data-nkb-panel-hint": "", children: sid ? "\u9009\u62E9\u4E00\u4E2A\u5DF2\u5C31\u7EEA\u7684\u77E5\u8BC6\u5E93\uFF0C\u5373\u53EF\u4E3A\u5F53\u524D\u5BF9\u8BDD\u542F\u7528\u68C0\u7D22\u3002" : "\u77E5\u8BC6\u5E93\u5C06\u4EC5\u4F5C\u7528\u4E8E\u5355\u4E2A\u5BF9\u8BDD\uFF1B\u8FDB\u5165\u5BF9\u8BDD\u540E\u518D\u542F\u7528\u3002" }) : null,
+          enabled && currentLib && (isReadOnly(currentLib) || isMissingRoot(currentLib) || scanErrorOf(currentLib)) ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("p", { className: "nkb-panel-hint nkb-panel-hint--warn", "data-nkb-panel-warn-hint": "", children: isMissingRoot(currentLib) ? "\u5F53\u524D\u542F\u7528\u7684\u77E5\u8BC6\u5E93\u76EE\u5F55\u6682\u65F6\u5931\u8054\uFF0C\u6062\u590D\u540E\u4F1A\u81EA\u52A8\u7EE7\u7EED\u68C0\u7D22\u3002" : scanErrorOf(currentLib) ? `\u5F53\u524D\u542F\u7528\u7684\u77E5\u8BC6\u5E93\u7D22\u5F15\u5F02\u5E38\uFF1A${scanErrorOf(currentLib)}` : "\u5F53\u524D\u542F\u7528\u7684\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF1A\u53EF\u68C0\u7D22\uFF0C\u4E0D\u53EF\u5199\u5165\u3002" }) : null
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("footer", { className: "nkb-panel-foot", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "nkb-panel-foot-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("footer", { className: "nkb-panel-foot", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "nkb-panel-foot-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
               Button3,
               {
                 variant: "primary",
                 size: "sm",
                 className: "nkb-panel-foot-btn",
-                icon: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives9.IconPlusOutlineRegular, { size: 14 }),
+                icon: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_dsh_client_ui_primitives9.IconPlusOutlineRegular, { size: 14 }),
                 loading: onboardingBusy === "init",
                 disabled: onboardingBusy !== null,
                 onClick: () => {
@@ -5339,13 +5543,13 @@ function KnowledgePanelTab({
                 children: "\u6DFB\u52A0\u77E5\u8BC6\u5E93"
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
               Button3,
               {
                 variant: "outline",
                 size: "sm",
                 className: "nkb-panel-foot-btn",
-                icon: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives9.IconFolderOpenRegular, { size: 14 }),
+                icon: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_dsh_client_ui_primitives9.IconFolderOpenRegular, { size: 14 }),
                 loading: onboardingBusy === "connect",
                 disabled: onboardingBusy !== null,
                 onClick: () => {
@@ -5356,13 +5560,13 @@ function KnowledgePanelTab({
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
             Button3,
             {
               variant: "ghost",
               size: "sm",
               className: "nkb-panel-manage",
-              icon: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives9.IconSettingsOutlineRegular, { size: 14 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_dsh_client_ui_primitives9.IconSettingsOutlineRegular, { size: 14 }),
               disabled: !canManage,
               title: canManage ? "\u6253\u5F00\u77E5\u8BC6\u5E93\u7BA1\u7406\u9875" : "\u5F53\u524D\u754C\u9762\u65E0\u6CD5\u6253\u5F00\u77E5\u8BC6\u5E93\u7BA1\u7406\u9875",
               onClick: openManage,
@@ -5371,7 +5575,7 @@ function KnowledgePanelTab({
             }
           )
         ] }),
-        onboarding ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+        onboarding ? /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
           "div",
           {
             className: "nkb-panel-onboard",
@@ -5380,20 +5584,20 @@ function KnowledgePanelTab({
             "aria-label": onboardingTitle,
             "data-nkb-panel-onboarding": onboarding.intent,
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("header", { className: "nkb-panel-onboard-head", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("header", { className: "nkb-panel-onboard-head", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
                   IconButton3,
                   {
                     label: "\u8FD4\u56DE\u77E5\u8BC6\u5E93\u5217\u8868",
-                    icon: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives9.IconChevronLeftOutlineRegular, { size: 18 }),
+                    icon: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_dsh_client_ui_primitives9.IconChevronLeftOutlineRegular, { size: 18 }),
                     size: "sm",
                     onClick: closeOnboarding,
                     "data-nkb-panel-onboarding-back": ""
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "nkb-panel-onboard-title", children: onboardingTitle })
+                /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: "nkb-panel-onboard-title", children: onboardingTitle })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "nkb-panel-onboard-body", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "nkb-panel-onboard-body", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
                 KnowledgeOnboarding,
                 {
                   meta: onboarding.meta,
@@ -5413,7 +5617,7 @@ function KnowledgePanelTab({
 }
 
 // src/client/knowledge/composer-button.tsx
-var import_jsx_runtime16 = require("react/jsx-runtime");
+var import_jsx_runtime17 = require("react/jsx-runtime");
 function KnowledgeComposerButton({
   sessionId,
   openPanel,
@@ -5421,16 +5625,16 @@ function KnowledgeComposerButton({
   layout
 }) {
   const sid = typeof sessionId === "string" ? sessionId : "";
-  const [selection, setSelection] = (0, import_react8.useState)(null);
-  const [meta2, setMeta] = (0, import_react8.useState)(null);
-  const [loadError, setLoadError] = (0, import_react8.useState)(null);
-  const [loaded, setLoaded] = (0, import_react8.useState)(false);
-  const [fallbackOpen, setFallbackOpen] = (0, import_react8.useState)(false);
-  const aliveRef = (0, import_react8.useRef)(true);
-  const seqRef = (0, import_react8.useRef)(0);
-  const refreshRef = (0, import_react8.useRef)(() => {
+  const [selection, setSelection] = (0, import_react9.useState)(null);
+  const [meta2, setMeta] = (0, import_react9.useState)(null);
+  const [loadError, setLoadError] = (0, import_react9.useState)(null);
+  const [loaded, setLoaded] = (0, import_react9.useState)(false);
+  const [fallbackOpen, setFallbackOpen] = (0, import_react9.useState)(false);
+  const aliveRef = (0, import_react9.useRef)(true);
+  const seqRef = (0, import_react9.useRef)(0);
+  const refreshRef = (0, import_react9.useRef)(() => {
   });
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     aliveRef.current = true;
     seqRef.current += 1;
     setSelection(null);
@@ -5586,7 +5790,7 @@ function KnowledgeComposerButton({
     ariaLabel = "\u77E5\u8BC6\u5E93\uFF1A\u672A\u542F\u7528";
   }
   const disabled = !sid;
-  const handleClick = (0, import_react8.useCallback)(() => {
+  const handleClick = (0, import_react9.useCallback)(() => {
     if (!sid || typeof openPanel !== "function") return;
     try {
       const opened = openPanel();
@@ -5595,9 +5799,9 @@ function KnowledgeComposerButton({
       setFallbackOpen(true);
     }
   }, [sid, openPanel]);
-  return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_dsh_client_ui_primitives10.Tooltip, { label: tooltipLabel, side: "top", delayMs: 250, portal: true, maxWidth: 280, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "nkb-kp-wrap wb-ui", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_dsh_client_ui_primitives10.Tooltip, { label: tooltipLabel, side: "top", delayMs: 250, portal: true, maxWidth: 280, children: /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "nkb-kp-wrap wb-ui", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(
         Pressable3,
         {
           type: "button",
@@ -5610,17 +5814,17 @@ function KnowledgeComposerButton({
           disabled,
           onClick: handleClick,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(KnowledgeBookGlyph, { size: 17 }),
-            dotTone ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: `nkb-kp-composer-dot is-${dotTone}`, "aria-hidden": "true" }) : null
+            /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(KnowledgeBookGlyph, { size: 17 }),
+            dotTone ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: `nkb-kp-composer-dot is-${dotTone}`, "aria-hidden": "true" }) : null
           ]
         }
       ),
-      state === "error" && loadError ? /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: "nkb-kp-sr", role: "alert", children: [
+      state === "error" && loadError ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "nkb-kp-sr", role: "alert", children: [
         "\u77E5\u8BC6\u5E93\u72B6\u6001\u8BFB\u53D6\u5931\u8D25\uFF1A",
         loadError
       ] }) : null
     ] }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
       SideSheet2,
       {
         open: fallbackOpen,
@@ -5629,16 +5833,16 @@ function KnowledgeComposerButton({
         width: 388,
         className: "nkb-kp-fallback wb-ui",
         bodyClassName: "nkb-kp-sheet-body",
-        children: fallbackOpen ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "nkb-kp-sheet-inner", children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(KnowledgePanelTab, { sessionId: sid, layout, pickDirectory }) }) : null
+        children: fallbackOpen ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("div", { className: "nkb-kp-sheet-inner", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(KnowledgePanelTab, { sessionId: sid, layout, pickDirectory }) }) : null
       }
     )
   ] });
 }
 
 // src/client/knowledge/sources-tail.tsx
-var import_react9 = require("react");
+var import_react10 = require("react");
 var import_dsh_client_ui_primitives11 = require("@deepseek-ai/dsh-client-ui-primitives");
-var import_jsx_runtime17 = require("react/jsx-runtime");
+var import_jsx_runtime18 = require("react/jsx-runtime");
 function KnowledgeSourcesTail({
   sessionId,
   turn
@@ -5647,21 +5851,21 @@ function KnowledgeSourcesTail({
   const rawTurn = turn?.turn;
   const turnNo = typeof rawTurn === "number" && Number.isFinite(rawTurn) ? Math.trunc(rawTurn) : null;
   const queryKey = sid && turnNo !== null ? `${sid}:${turnNo}` : "";
-  const listId = (0, import_react9.useId)();
-  const [items, setItems] = (0, import_react9.useState)([]);
-  const [defaultLibraryName, setDefaultLibraryName] = (0, import_react9.useState)("");
-  const [loadedKey, setLoadedKey] = (0, import_react9.useState)("");
-  const [expanded, setExpanded] = (0, import_react9.useState)(false);
-  const aliveRef = (0, import_react9.useRef)(true);
-  const seqRef = (0, import_react9.useRef)(0);
-  (0, import_react9.useEffect)(() => {
+  const listId = (0, import_react10.useId)();
+  const [items, setItems] = (0, import_react10.useState)([]);
+  const [defaultLibraryName, setDefaultLibraryName] = (0, import_react10.useState)("");
+  const [loadedKey, setLoadedKey] = (0, import_react10.useState)("");
+  const [expanded, setExpanded] = (0, import_react10.useState)(false);
+  const aliveRef = (0, import_react10.useRef)(true);
+  const seqRef = (0, import_react10.useRef)(0);
+  (0, import_react10.useEffect)(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
       seqRef.current += 1;
     };
   }, []);
-  (0, import_react9.useEffect)(() => {
+  (0, import_react10.useEffect)(() => {
     const seq = ++seqRef.current;
     setItems([]);
     setDefaultLibraryName("");
@@ -5693,7 +5897,7 @@ function KnowledgeSourcesTail({
   }, [queryKey, sid, turnNo]);
   if (!queryKey || loadedKey !== queryKey || items.length === 0) return null;
   const count = items.length;
-  return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
     "section",
     {
       className: "nkb-src-root wb-ui",
@@ -5702,7 +5906,7 @@ function KnowledgeSourcesTail({
       "data-nkb-sources-key": queryKey,
       "aria-label": "\u672C\u8F6E\u68C0\u7D22\u5230\u7684\u77E5\u8BC6\u6765\u6E90",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
           Pressable3,
           {
             className: `nkb-src-toggle ${expanded ? "is-open" : ""}`.trim(),
@@ -5711,38 +5915,38 @@ function KnowledgeSourcesTail({
             onClick: () => setExpanded((value) => !value),
             "data-nkb-sources-toggle": "",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "nkb-src-toggle-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(KnowledgeBookGlyph, { size: 15 }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("span", { className: "nkb-src-toggle-label", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "nkb-src-toggle-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(KnowledgeBookGlyph, { size: 15 }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("span", { className: "nkb-src-toggle-label", children: [
                 "\u672C\u8F6E\u68C0\u7D22\u5230\u7684\u77E5\u8BC6\u6765\u6E90 \xB7 ",
                 count
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "nkb-src-toggle-chevron", "aria-hidden": "true", children: expanded ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_dsh_client_ui_primitives11.IconChevronDownOutlineRegular, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_dsh_client_ui_primitives11.IconChevronRightOutlineRegular, { size: 14 }) })
+              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "nkb-src-toggle-chevron", "aria-hidden": "true", children: expanded ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(import_dsh_client_ui_primitives11.IconChevronDownOutlineRegular, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(import_dsh_client_ui_primitives11.IconChevronRightOutlineRegular, { size: 14 }) })
             ]
           }
         ),
-        expanded ? /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "nkb-src-panel", id: listId, "data-nkb-sources-panel": "", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("ol", { className: "nkb-src-list", children: items.map((item, index) => {
+        expanded ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "nkb-src-panel", id: listId, "data-nkb-sources-panel": "", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("ol", { className: "nkb-src-list", children: items.map((item, index) => {
             const libName = item.libraryName || defaultLibraryName;
             const key = `${item.id ?? item.rel ?? "hit"}-${index}`;
-            return /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(
+            return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
               "li",
               {
                 className: "nkb-src-item",
                 "data-nkb-source-item": item.id ?? item.rel ?? String(index),
                 "data-nkb-source-library": libName,
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)("div", { className: "nkb-src-item-head", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "nkb-src-item-index", "aria-hidden": "true", children: index + 1 }),
-                    /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("span", { className: "nkb-src-item-title", title: item.rel ?? item.title, children: item.title }),
-                    libName ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Chip2, { className: "nkb-src-item-lib", title: `\u6240\u5728\u77E5\u8BC6\u5E93\uFF1A${libName}`, children: libName }) : null
+                  /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "nkb-src-item-head", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "nkb-src-item-index", "aria-hidden": "true", children: index + 1 }),
+                    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "nkb-src-item-title", title: item.rel ?? item.title, children: item.title }),
+                    libName ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Chip2, { className: "nkb-src-item-lib", title: `\u6240\u5728\u77E5\u8BC6\u5E93\uFF1A${libName}`, children: libName }) : null
                   ] }),
-                  item.excerpt ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "nkb-src-item-excerpt", children: item.excerpt }) : null
+                  item.excerpt ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "nkb-src-item-excerpt", children: item.excerpt }) : null
                 ]
               },
               key
             );
           }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime17.jsx)("p", { className: "nkb-src-note", children: "\u68C0\u7D22\u547D\u4E2D\u8868\u793A\u5DF2\u68C0\u7D22\u5230\u76F8\u5173\u8D44\u6599\uFF0C\u4E0D\u4EE3\u8868\u6BCF\u6761\u90FD\u88AB\u5F15\u7528\u3002" })
+          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "nkb-src-note", children: "\u68C0\u7D22\u547D\u4E2D\u8868\u793A\u5DF2\u68C0\u7D22\u5230\u76F8\u5173\u8D44\u6599\uFF0C\u4E0D\u4EE3\u8868\u6BCF\u6761\u90FD\u88AB\u5F15\u7528\u3002" })
         ] }) : null
       ]
     }
@@ -5750,29 +5954,29 @@ function KnowledgeSourcesTail({
 }
 
 // src/client/knowledge/summary.tsx
-var import_react10 = require("react");
-var import_jsx_runtime18 = require("react/jsx-runtime");
+var import_react11 = require("react");
+var import_jsx_runtime19 = require("react/jsx-runtime");
 function KnowledgeSummary({
   sessionId,
   presentation,
   openPanel
 }) {
   const sid = typeof sessionId === "string" ? sessionId : "";
-  const [selection, setSelection] = (0, import_react10.useState)(null);
-  const [loading, setLoading] = (0, import_react10.useState)(Boolean(sid));
-  const [loaded, setLoaded] = (0, import_react10.useState)(false);
-  const [loadError, setLoadError] = (0, import_react10.useState)(null);
-  const [actionError, setActionError] = (0, import_react10.useState)(null);
-  const [busy, setBusy] = (0, import_react10.useState)(false);
-  const aliveRef = (0, import_react10.useRef)(true);
-  const seqRef = (0, import_react10.useRef)(0);
-  const busyRef = (0, import_react10.useRef)(false);
-  const loadedRef = (0, import_react10.useRef)(false);
-  const librariesRef = (0, import_react10.useRef)([]);
-  const sidRef = (0, import_react10.useRef)(sid);
+  const [selection, setSelection] = (0, import_react11.useState)(null);
+  const [loading, setLoading] = (0, import_react11.useState)(Boolean(sid));
+  const [loaded, setLoaded] = (0, import_react11.useState)(false);
+  const [loadError, setLoadError] = (0, import_react11.useState)(null);
+  const [actionError, setActionError] = (0, import_react11.useState)(null);
+  const [busy, setBusy] = (0, import_react11.useState)(false);
+  const aliveRef = (0, import_react11.useRef)(true);
+  const seqRef = (0, import_react11.useRef)(0);
+  const busyRef = (0, import_react11.useRef)(false);
+  const loadedRef = (0, import_react11.useRef)(false);
+  const librariesRef = (0, import_react11.useRef)([]);
+  const sidRef = (0, import_react11.useRef)(sid);
   sidRef.current = sid;
   librariesRef.current = selection?.libraries ?? [];
-  const fetchSelection = (0, import_react10.useCallback)(async () => {
+  const fetchSelection = (0, import_react11.useCallback)(async () => {
     if (!sid) return;
     const seq = ++seqRef.current;
     if (!loadedRef.current) setLoading(true);
@@ -5797,7 +6001,7 @@ function KnowledgeSummary({
       loadedRef.current = true;
     }
   }, [sid]);
-  (0, import_react10.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     aliveRef.current = true;
     seqRef.current += 1;
     busyRef.current = false;
@@ -5834,7 +6038,7 @@ function KnowledgeSummary({
       if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [sid, fetchSelection]);
-  const handleToggle = (0, import_react10.useCallback)(async () => {
+  const handleToggle = (0, import_react11.useCallback)(async () => {
     if (!sid || busyRef.current) return;
     const next = !(selection?.enabled === true);
     busyRef.current = true;
@@ -5863,7 +6067,7 @@ function KnowledgeSummary({
       if (aliveRef.current) setBusy(false);
     }
   }, [sid, selection]);
-  const retry = (0, import_react10.useCallback)(() => {
+  const retry = (0, import_react11.useCallback)(() => {
     loadedRef.current = false;
     setLoading(true);
     void fetchSelection();
@@ -5878,7 +6082,7 @@ function KnowledgeSummary({
   const toggleDisabled = !sid || busy || loading || !selection || !enabled && !libraries.some((item) => isInitialized(item));
   const summaryState = deriveSummaryState({ sid, loading, selection, loadError, enabled });
   const toggleLabel = !sid ? "\u5F53\u524D\u6CA1\u6709\u4F1A\u8BDD\uFF0C\u65E0\u6CD5\u542F\u7528\u77E5\u8BC6\u5E93" : enabled ? "\u5F53\u524D\u5BF9\u8BDD\u5DF2\u542F\u7528\u77E5\u8BC6\u5E93\uFF0C\u70B9\u51FB\u505C\u7528" : "\u5F53\u524D\u5BF9\u8BDD\u672A\u542F\u7528\u77E5\u8BC6\u5E93\uFF0C\u70B9\u51FB\u542F\u7528";
-  return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
     "div",
     {
       className: `nkb-ksum-root wb-ui ${presentation === "overlay" ? "is-overlay" : ""}`.replace(/\s+/g, " ").trim(),
@@ -5891,29 +6095,29 @@ function KnowledgeSummary({
       role: "group",
       "aria-label": "\u77E5\u8BC6\u5E93\u4F1A\u8BDD\u8BBE\u7F6E",
       children: [
-        !sid ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "nkb-ksum-note", "data-nkb-ksum-no-session": "", children: "\u8BF7\u5148\u9009\u62E9\u4F1A\u8BDD\uFF0C\u518D\u542F\u7528\u77E5\u8BC6\u5E93\u3002" }) : null,
-        sid && loading && !selection && !loadError ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "nkb-ksum-loading", "data-nkb-ksum-loading": "", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(SkeletonRows2, { rows: 2, label: "\u6B63\u5728\u8BFB\u53D6\u77E5\u8BC6\u5E93\u72B6\u6001\u2026" }) }) : null,
-        sid && loadError ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+        !sid ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "nkb-ksum-note", "data-nkb-ksum-no-session": "", children: "\u8BF7\u5148\u9009\u62E9\u4F1A\u8BDD\uFF0C\u518D\u542F\u7528\u77E5\u8BC6\u5E93\u3002" }) : null,
+        sid && loading && !selection && !loadError ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "nkb-ksum-loading", "data-nkb-ksum-loading": "", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(SkeletonRows2, { rows: 2, label: "\u6B63\u5728\u8BFB\u53D6\u77E5\u8BC6\u5E93\u72B6\u6001\u2026" }) }) : null,
+        sid && loadError ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
           Banner2,
           {
             tone: selection ? "warn" : "error",
             role: selection ? "status" : "alert",
             "data-nkb-ksum-load-error": "",
-            action: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Button3, { variant: "ghost", size: "sm", onClick: retry, "data-nkb-summary-retry": "", children: "\u91CD\u8BD5" }),
+            action: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button3, { variant: "ghost", size: "sm", onClick: retry, "data-nkb-summary-retry": "", children: "\u91CD\u8BD5" }),
             children: selection ? `\u72B6\u6001\u5237\u65B0\u5931\u8D25\uFF1A${loadError}` : `\u65E0\u6CD5\u8BFB\u53D6\u77E5\u8BC6\u5E93\u72B6\u6001\uFF1A${loadError}`
           }
         ) : null,
-        sid && selection ? /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: `nkb-ksum-row ${enabled ? "is-on" : ""}`.trim(), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "nkb-ksum-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(KnowledgeBookGlyph, { size: 17 }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "nkb-ksum-main", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "nkb-ksum-name", title: libName, children: libName }),
-              /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("div", { className: "nkb-ksum-meta", children: [
+        sid && selection ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_jsx_runtime19.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: `nkb-ksum-row ${enabled ? "is-on" : ""}`.trim(), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "nkb-ksum-icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(KnowledgeBookGlyph, { size: 17 }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "nkb-ksum-main", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "nkb-ksum-name", title: libName, children: libName }),
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "nkb-ksum-meta", children: [
                 enabled ? "\u5F53\u524D\u5BF9\u8BDD\u5DF2\u542F\u7528" : "\u5F53\u524D\u5BF9\u8BDD\u672A\u542F\u7528",
                 docs !== null ? ` \xB7 ${docs} \u4EFD\u6587\u6863` : ""
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
               Pressable3,
               {
                 className: `nkb-ksum-switch ${enabled ? "is-on" : ""}`.trim(),
@@ -5926,11 +6130,11 @@ function KnowledgeSummary({
                 },
                 "data-nkb-summary-toggle": "",
                 "data-nkb-side-toggle": "",
-                children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("span", { className: "nkb-ksum-switch-thumb", "aria-hidden": "true" })
+                children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "nkb-ksum-switch-thumb", "aria-hidden": "true" })
               }
             )
           ] }),
-          chips.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "nkb-ksum-status", "data-nkb-ksum-status": "", children: chips.map((chip) => /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          chips.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "nkb-ksum-status", "data-nkb-ksum-status": "", children: chips.map((chip) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
             Chip2,
             {
               tone: chip.tone,
@@ -5940,18 +6144,18 @@ function KnowledgeSummary({
             },
             chip.key
           )) }) : null,
-          enabled && !lib ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "nkb-ksum-status", "data-nkb-ksum-status": "", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Chip2, { tone: "warn", className: "nkb-ksum-chip", children: "\u672A\u627E\u5230\u6240\u9009\u77E5\u8BC6\u5E93" }) }) : null,
-          actionError ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          enabled && !lib ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "nkb-ksum-status", "data-nkb-ksum-status": "", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Chip2, { tone: "warn", className: "nkb-ksum-chip", children: "\u672A\u627E\u5230\u6240\u9009\u77E5\u8BC6\u5E93" }) }) : null,
+          actionError ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
             Banner2,
             {
               tone: "error",
               role: "alert",
               "data-nkb-ksum-action-error": "",
-              action: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => setActionError(null), children: "\u5173\u95ED" }),
+              action: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => setActionError(null), children: "\u5173\u95ED" }),
               children: actionError
             }
           ) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "nkb-ksum-actions", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "nkb-ksum-actions", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
             Button3,
             {
               variant: "ghost",
@@ -5972,7 +6176,7 @@ function KnowledgeSummary({
             }
           ) })
         ] }) : null,
-        sid && !selection && loaded && !loadError ? /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("p", { className: "nkb-ksum-note", "data-nkb-ksum-empty": "", children: "\u6682\u672A\u83B7\u53D6\u5230\u77E5\u8BC6\u5E93\u4FE1\u606F\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002" }) : null
+        sid && !selection && loaded && !loadError ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "nkb-ksum-note", "data-nkb-ksum-empty": "", children: "\u6682\u672A\u83B7\u53D6\u5230\u77E5\u8BC6\u5E93\u4FE1\u606F\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002" }) : null
       ]
     }
   );
@@ -6092,13 +6296,13 @@ function buildKnowledgeOverview(input) {
 }
 
 // src/client/overview.tsx
-var import_jsx_runtime19 = require("react/jsx-runtime");
+var import_jsx_runtime20 = require("react/jsx-runtime");
 function entryIcon(key) {
-  if (key === "all") return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_dsh_client_ui_primitives12.IconLayersOutlineRegular, { size: 18 });
-  if (key === "corpus") return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_dsh_client_ui_primitives12.IconGoalOutlineRegular, { size: 18 });
-  if (key === "styles") return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_dsh_client_ui_primitives12.IconEditOutlineRegular, { size: 18 });
-  if (key === "projects") return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_dsh_client_ui_primitives12.IconFolderOpenRegular, { size: 18 });
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_dsh_client_ui_primitives12.IconRefreshOutlineRegular, { size: 18 });
+  if (key === "all") return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives12.IconLayersOutlineRegular, { size: 18 });
+  if (key === "corpus") return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives12.IconGoalOutlineRegular, { size: 18 });
+  if (key === "styles") return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives12.IconEditOutlineRegular, { size: 18 });
+  if (key === "projects") return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives12.IconFolderOpenRegular, { size: 18 });
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives12.IconRefreshOutlineRegular, { size: 18 });
 }
 function formatCount(value, pending = false) {
   if (value !== null) return String(value);
@@ -6120,9 +6324,9 @@ function KnowledgeOverview({
   const recentValue = formatCount(model.categoryCounts.recent, recentPending);
   const recentHint = model.recent.available ? `\u8FD1 ${model.recent.windowDays} \u5929 \xB7 \u57FA\u4E8E\u4FDD\u7559\u7684 ${model.recent.trackedCount ?? 0} \u6761\u53D8\u66F4\u8BB0\u5F55` : recentPending ? "\u6B63\u5728\u8BFB\u53D6\u53D8\u66F4\u8BB0\u5F55\u2026" : "\u53D8\u66F4\u8BB0\u5F55\u6682\u4E0D\u53EF\u7528";
   const actionDisabled = readOnly || offline;
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("section", { className: "nkb-overview", "data-nkb-overview": "", "aria-label": "\u77E5\u8BC6\u5E93\u6982\u89C8", children: [
-    banner ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "nkb-banners", children: banner }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "nkb-overview", "data-nkb-overview": "", "aria-label": "\u77E5\u8BC6\u5E93\u6982\u89C8", children: [
+    banner ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-banners", children: banner }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
       StatsStrip2,
       {
         items: [
@@ -6153,20 +6357,20 @@ function KnowledgeOverview({
         ]
       }
     ),
-    empty ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "nkb-overview-empty", "data-nkb-overview-empty": "", "data-nkb-home-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+    empty ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-overview-empty", "data-nkb-overview-empty": "", "data-nkb-home-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
       EmptyState2,
       {
         compact: true,
-        icon: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_dsh_client_ui_primitives12.IconLayersOutlineRegular, { size: 18 }),
+        icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives12.IconLayersOutlineRegular, { size: 18 }),
         title: "\u77E5\u8BC6\u5E93\u8FD8\u662F\u7A7A\u7684",
         hint: "\u76EE\u5F55\u5DF2\u5C31\u7EEA\uFF0C\u4F46\u8FD8\u6CA1\u6709\u4EFB\u4F55\u8D44\u6599\u3002\u70B9\u51FB\u300C\u6DFB\u52A0\u8D44\u6599\u300D\u65B0\u5EFA\u7B2C\u4E00\u4EFD\u6587\u6863\uFF0C\u6216\u5728\u672C\u5730\u628A Markdown \u653E\u8FDB\u5BF9\u5E94\u76EE\u5F55\uFF0C\u63D2\u4EF6\u4F1A\u81EA\u52A8\u7D22\u5F15\u3002",
-        action: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "nkb-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+        action: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
             Button3,
             {
               variant: "primary",
               size: "sm",
-              icon: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_dsh_client_ui_primitives12.IconLayersOutlineRegular, { size: 15 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives12.IconLayersOutlineRegular, { size: 15 }),
               onClick: onAddMaterial,
               disabled: actionDisabled,
               "data-nkb-overview-empty-action": "",
@@ -6174,7 +6378,7 @@ function KnowledgeOverview({
               children: "\u65B0\u5EFA\u7B2C\u4E00\u4EFD\u6587\u6863"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
             Button3,
             {
               variant: "outline",
@@ -6187,13 +6391,13 @@ function KnowledgeOverview({
         ] })
       }
     ) }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "wb-navlist nkb-ov-rows", role: "list", "aria-label": "\u77E5\u8BC6\u5E93\u5E38\u7528\u5206\u7C7B", children: KNOWLEDGE_ENTRIES.map((entry) => {
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "wb-navlist nkb-ov-rows", role: "list", "aria-label": "\u77E5\u8BC6\u5E93\u5E38\u7528\u5206\u7C7B", children: KNOWLEDGE_ENTRIES.map((entry) => {
       const isRecent = entry.key === "recent";
       const count = model.categoryCounts[entry.key];
       const pending = isRecent && recentPending;
       const countLabel = formatCount(count, pending);
       const countText = count === null && !pending ? "\u6682\u4E0D\u53EF\u7528" : `${countLabel}${isRecent && model.recent.available ? `\uFF08\u8FD1 ${model.recent.windowDays} \u5929\uFF09` : ""}`;
-      return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
         NavRow2,
         {
           icon: entryIcon(entry.key),
@@ -6207,52 +6411,52 @@ function KnowledgeOverview({
         entry.key
       );
     }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("details", { className: "nkb-ov-more", "data-nkb-more": "", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("summary", { children: "\u66F4\u591A\u5165\u53E3\uFF08\u603B\u63A7\u53F0 \xB7 \u6280\u80FD\u5E93\uFF09" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "nkb-ov-more__body", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button3, { variant: "ghost", size: "sm", onClick: onOpenHome, "data-nkb-more-home": "", children: "\u603B\u63A7\u53F0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(Button3, { variant: "ghost", size: "sm", onClick: onOpenSkills, "data-nkb-more-skills": "", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("details", { className: "nkb-ov-more", "data-nkb-more": "", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("summary", { children: "\u66F4\u591A\u5165\u53E3\uFF08\u603B\u63A7\u53F0 \xB7 \u6280\u80FD\u5E93\uFF09" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-ov-more__body", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "ghost", size: "sm", onClick: onOpenHome, "data-nkb-more-home": "", children: "\u603B\u63A7\u53F0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Button3, { variant: "ghost", size: "sm", onClick: onOpenSkills, "data-nkb-more-skills": "", children: [
           "\u6280\u80FD\u5E93",
           model.skillsCount !== null ? `\uFF08${model.skillsCount} \u9879\u672C\u5730\u6536\u5F55\uFF09` : ""
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
           Button3,
           {
             variant: "ghost",
             size: "sm",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_dsh_client_ui_primitives12.IconSearchOutlineRegular, { size: 14 }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives12.IconSearchOutlineRegular, { size: 14 }),
             onClick: onSearch,
             "data-nkb-action": "search-material",
             children: "\u641C\u7D22\u8D44\u6599"
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "nkb-ov-more__hint", children: "\u6280\u80FD\u5E93\u53EA\u767B\u8BB0\u672C\u5730 SKILL.md \u4E0E\u7248\u672C\uFF0C\u4E0D\u6267\u884C\u811A\u672C\u3001\u4E0D\u5B89\u88C5\u3001\u4E0D\u542F\u7528\uFF1B\u6587\u4EF6\u672C\u8EAB\u4E0D\u7B49\u4E8E\u5DF2\u6388\u6743\u6280\u80FD\u3002" })
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-ov-more__hint", children: "\u6280\u80FD\u5E93\u53EA\u767B\u8BB0\u672C\u5730 SKILL.md \u4E0E\u7248\u672C\uFF0C\u4E0D\u6267\u884C\u811A\u672C\u3001\u4E0D\u5B89\u88C5\u3001\u4E0D\u542F\u7528\uFF1B\u6587\u4EF6\u672C\u8EAB\u4E0D\u7B49\u4E8E\u5DF2\u6388\u6743\u6280\u80FD\u3002" })
       ] })
     ] })
   ] });
 }
 function KnowledgeLoadingView() {
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "nkb-loading", "data-nkb-overview-loading": "", role: "status", "aria-live": "polite", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "nkb-loading__stats", "aria-hidden": "true", children: [0, 1, 2].map((index) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "nkb-loading__stat", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Skeleton2, { width: 48, height: 30, radius: 6 }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Skeleton2, { width: 96, height: 14, radius: 4 }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Skeleton2, { width: "72%", height: 11, radius: 4 })
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-loading", "data-nkb-overview-loading": "", role: "status", "aria-live": "polite", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-loading__stats", "aria-hidden": "true", children: [0, 1, 2].map((index) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-loading__stat", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Skeleton2, { width: 48, height: 30, radius: 6 }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Skeleton2, { width: 96, height: 14, radius: 4 }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Skeleton2, { width: "72%", height: 11, radius: 4 })
     ] }, index)) }),
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(SkeletonRows2, { rows: 5, label: "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7A7A\u95F4\u7684\u77E5\u8BC6\u5E93\u72B6\u6001\u2026" }),
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "nkb-loading__text", children: "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7A7A\u95F4\u7684\u77E5\u8BC6\u5E93\u72B6\u6001\u2026" })
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(SkeletonRows2, { rows: 5, label: "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7A7A\u95F4\u7684\u77E5\u8BC6\u5E93\u72B6\u6001\u2026" }),
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "nkb-loading__text", children: "\u6B63\u5728\u8BFB\u53D6\u5F53\u524D\u7A7A\u95F4\u7684\u77E5\u8BC6\u5E93\u72B6\u6001\u2026" })
   ] });
 }
 function KnowledgeErrorView({
   message,
   onRetry
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "nkb-error", "data-nkb-overview-error-state": "", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "nkb-panel nkb-error__panel", role: "alert", "data-nkb-load-error": "", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-error", "data-nkb-overview-error-state": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-panel nkb-error__panel", role: "alert", "data-nkb-load-error": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
     EmptyState2,
     {
-      icon: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_dsh_client_ui_primitives12.IconWarningOutlineRegular, { size: 18 }),
+      icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives12.IconWarningOutlineRegular, { size: 18 }),
       title: "\u77E5\u8BC6\u5E93\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528",
       hint: message,
-      action: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button3, { variant: "primary", onClick: onRetry, "data-nkb-retry": "", children: "\u91CD\u8BD5\u8FDE\u63A5" })
+      action: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "primary", onClick: onRetry, "data-nkb-retry": "", children: "\u91CD\u8BD5\u8FDE\u63A5" })
     }
   ) }) });
 }
@@ -6668,7 +6872,7 @@ function subscribeKnowledgeIntent(listener) {
 }
 
 // src/client/index.tsx
-var import_jsx_runtime20 = require("react/jsx-runtime");
+var import_jsx_runtime21 = require("react/jsx-runtime");
 var name = "no996-workbench-knowledge-client";
 var inject = ["slots", "layout"];
 var PANEL_KEY2 = "no996.workbench-knowledge";
@@ -6708,26 +6912,26 @@ function libraryRawUrl(rel) {
   return new URL("/api/workbench-knowledge/raw?rel=" + encodeURIComponent(rel), window.location.origin).href;
 }
 function MarkdownReader({ rel, content, knownFiles, onOpenFile, emptyHint, className = "" }) {
-  const openFile = (0, import_react11.useCallback)((path) => {
+  const openFile = (0, import_react12.useCallback)((path) => {
     const target = resolveLocalDocumentRel(rel, path);
     if (target) onOpenFile(target);
   }, [rel, onOpenFile]);
-  const openExternalLink = (0, import_react11.useCallback)((href) => {
+  const openExternalLink = (0, import_react12.useCallback)((href) => {
     if (typeof window === "undefined") return;
     try {
       window.open(href, "_blank", "noopener,noreferrer");
     } catch {
     }
   }, []);
-  const pathImages = (0, import_react11.useMemo)(() => ({
+  const pathImages = (0, import_react12.useMemo)(() => ({
     resolve: (value) => resolveLocalImageUrl(rel, value, libraryRawUrl)
   }), [rel]);
-  const fileImages = (0, import_react11.useMemo)(() => ({
+  const fileImages = (0, import_react12.useMemo)(() => ({
     fileDrag: NOOP_FILE_DRAG,
     resolve: (path) => resolveLocalImageUrl(rel, path, libraryRawUrl),
     labels: LIGHTBOX_LABELS
   }), [rel]);
-  const fileMentions = (0, import_react11.useMemo)(() => ({
+  const fileMentions = (0, import_react12.useMemo)(() => ({
     resolve: (value) => {
       const target = resolveMentionRel(rel, value, knownFiles);
       if (!target) return void 0;
@@ -6735,9 +6939,9 @@ function MarkdownReader({ rel, content, knownFiles, onOpenFile, emptyHint, class
     }
   }), [rel, knownFiles, onOpenFile]);
   if (!content.trim()) {
-    return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: `nkb-reader ${className}`.trim(), "data-nkb-reader": rel, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(EmptyState2, { compact: true, title: "\u7A7A\u767D\u6587\u6863", hint: emptyHint ?? "\u8BE5\u6587\u6863\u6682\u65E0\u5185\u5BB9\u3002" }) });
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: `nkb-reader ${className}`.trim(), "data-nkb-reader": rel, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(EmptyState2, { compact: true, title: "\u7A7A\u767D\u6587\u6863", hint: emptyHint ?? "\u8BE5\u6587\u6863\u6682\u65E0\u5185\u5BB9\u3002" }) });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: `nkb-reader ${className}`.trim(), "data-nkb-reader": rel, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-reader__body", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.MarkdownDelegateProvider, { openFile, fileImages, openExternalLink, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: `nkb-reader ${className}`.trim(), "data-nkb-reader": rel, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-reader__body", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.MarkdownDelegateProvider, { openFile, fileImages, openExternalLink, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
     import_dsh_client_ui_primitives13.MarkdownText,
     {
       text: content,
@@ -6757,25 +6961,25 @@ var PANEL_KIND = "no996-knowledge-panel";
 var PANEL_CONTENT_KEY = "knowledge-panel";
 var NO_SESSION_SPLIT_MESSAGE = "\u8BF7\u5148\u65B0\u5EFA\u6216\u9009\u62E9\u4E00\u4E2A\u4F1A\u8BDD\uFF0C\u518D\u4F7F\u7528\u5206\u5C4F\u9605\u8BFB";
 function KnowledgeGlyph({ size = 18 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { d: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z" }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { d: "M4 18.5A2.5 2.5 0 0 1 6.5 16H20" }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { d: "M9 7.5h6.5M9 11h4.5" })
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("svg", { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.7", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z" }),
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M4 18.5A2.5 2.5 0 0 1 6.5 16H20" }),
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("path", { d: "M9 7.5h6.5M9 11h4.5" })
   ] });
 }
 function SetupView({ meta: meta2, mode = "setup", onDone, onCancel, onBack }) {
   const initialRoot = meta2?.configured && meta2?.root ? String(meta2.root) : "";
   const rootLocked = Boolean(meta2?.configured && (meta2?.settingsEditable === false || meta2?.rootSource === "config" || String(meta2?.rootSource || "").startsWith("env")));
-  const [rootInput, setRootInput] = (0, import_react11.useState)(initialRoot);
-  const [preview, setPreview] = (0, import_react11.useState)(null);
-  const [busy, setBusy] = (0, import_react11.useState)(null);
-  const [error, setError] = (0, import_react11.useState)(null);
-  const [saved, setSaved] = (0, import_react11.useState)(null);
-  const [includeTemplates, setIncludeTemplates] = (0, import_react11.useState)(false);
-  const aliveRef = (0, import_react11.useRef)(true);
-  const seqRef = (0, import_react11.useRef)(0);
-  const ctrlRef = (0, import_react11.useRef)(null);
-  (0, import_react11.useEffect)(() => {
+  const [rootInput, setRootInput] = (0, import_react12.useState)(initialRoot);
+  const [preview, setPreview] = (0, import_react12.useState)(null);
+  const [busy, setBusy] = (0, import_react12.useState)(null);
+  const [error, setError] = (0, import_react12.useState)(null);
+  const [saved, setSaved] = (0, import_react12.useState)(null);
+  const [includeTemplates, setIncludeTemplates] = (0, import_react12.useState)(false);
+  const aliveRef = (0, import_react12.useRef)(true);
+  const seqRef = (0, import_react12.useRef)(0);
+  const ctrlRef = (0, import_react12.useRef)(null);
+  (0, import_react12.useEffect)(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
@@ -6888,29 +7092,29 @@ function SetupView({ meta: meta2, mode = "setup", onDone, onCancel, onBack }) {
     templateCount += fallback.length;
   }
   const rootErrorText = explainRootError(meta2?.rootError);
-  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-setup", "data-nkb-setup": mode, "data-nkb-setup-mode": mode, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "nkb-panel nkb-setup__panel", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-setup__head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-setup__headcopy", children: [
-        onBack ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-setup", "data-nkb-setup": mode, "data-nkb-setup-mode": mode, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "nkb-panel nkb-setup__panel", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-setup__head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-setup__headcopy", children: [
+        onBack ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
           Button3,
           {
             variant: "ghost",
             size: "sm",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconChevronLeftOutlineRegular, { size: 15 }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconChevronLeftOutlineRegular, { size: 15 }),
             onClick: onBack,
             disabled: busy !== null,
             "data-nkb-setup-back": "",
             children: "\u8FD4\u56DE"
           }
         ) }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { className: "nkb-setup__title", children: mode === "reconfigure" ? "\u91CD\u65B0\u914D\u7F6E\u77E5\u8BC6\u5E93\u4F4D\u7F6E" : meta2?.configured ? "\u521D\u59CB\u5316\u77E5\u8BC6\u5E93" : "\u9009\u62E9\u77E5\u8BC6\u5E93\u4F4D\u7F6E" }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "nkb-setup__lead", children: "\u77E5\u8BC6\u5E93\u662F\u4FDD\u5B58\u5728\u4F60\u7535\u8111\u4E0A\u7684 Markdown \u6587\u4EF6\u5939\uFF0C\u9075\u5FAA 11 \u5927\u76EE\u5F55\u6846\u67B6\u3002\u8BF7\u9009\u62E9\u4E00\u4E2A\u53EF\u5199\u7684\u7EDD\u5BF9\u76EE\u5F55\uFF1B\u63D2\u4EF6\u4E0D\u4F1A\u626B\u63CF\u5176\u4ED6\u76EE\u5F55\uFF0C\u4E5F\u4E0D\u4F1A\u8986\u76D6\u5DF2\u6709\u5185\u5BB9\u3002\u786E\u8BA4\u524D\u4F1A\u5148\u53EA\u8BFB\u68C0\u67E5\u76EE\u5F55\uFF0C\u53EA\u6709\u786E\u8BA4\u540E\u624D\u4F1A\u5199\u5165\u7F3A\u5931\u76EE\u5F55\u3002" })
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { className: "nkb-setup__title", children: mode === "reconfigure" ? "\u91CD\u65B0\u914D\u7F6E\u77E5\u8BC6\u5E93\u4F4D\u7F6E" : meta2?.configured ? "\u521D\u59CB\u5316\u77E5\u8BC6\u5E93" : "\u9009\u62E9\u77E5\u8BC6\u5E93\u4F4D\u7F6E" }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "nkb-setup__lead", children: "\u77E5\u8BC6\u5E93\u662F\u4FDD\u5B58\u5728\u4F60\u7535\u8111\u4E0A\u7684 Markdown \u6587\u4EF6\u5939\uFF0C\u9075\u5FAA 11 \u5927\u76EE\u5F55\u6846\u67B6\u3002\u8BF7\u9009\u62E9\u4E00\u4E2A\u53EF\u5199\u7684\u7EDD\u5BF9\u76EE\u5F55\uFF1B\u63D2\u4EF6\u4E0D\u4F1A\u626B\u63CF\u5176\u4ED6\u76EE\u5F55\uFF0C\u4E5F\u4E0D\u4F1A\u8986\u76D6\u5DF2\u6709\u5185\u5BB9\u3002\u786E\u8BA4\u524D\u4F1A\u5148\u53EA\u8BFB\u68C0\u67E5\u76EE\u5F55\uFF0C\u53EA\u6709\u786E\u8BA4\u540E\u624D\u4F1A\u5199\u5165\u7F3A\u5931\u76EE\u5F55\u3002" })
       ] }),
-      onCancel ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "ghost", size: "sm", onClick: onCancel, disabled: busy !== null, "data-nkb-setup-cancel": "", children: "\u53D6\u6D88" }) : null
+      onCancel ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "ghost", size: "sm", onClick: onCancel, disabled: busy !== null, "data-nkb-setup-cancel": "", children: "\u53D6\u6D88" }) : null
     ] }),
-    rootErrorText ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Banner2, { tone: "warn", role: "alert", "data-nkb-root-error": "", children: rootErrorText }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-setup__form", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    rootErrorText ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner2, { tone: "warn", role: "alert", "data-nkb-root-error": "", children: rootErrorText }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-setup__form", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
         Input3,
         {
           className: "nkb-setup__input",
@@ -6934,7 +7138,7 @@ function SetupView({ meta: meta2, mode = "setup", onDone, onCancel, onBack }) {
           disabled: rootLocked || busy !== null
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
         Button3,
         {
           variant: "outline",
@@ -6942,55 +7146,55 @@ function SetupView({ meta: meta2, mode = "setup", onDone, onCancel, onBack }) {
           disabled: busy !== null || !(rootInput.trim() || meta2?.root),
           "data-nkb-preview-btn": "",
           "aria-label": "\u68C0\u67E5\u77E5\u8BC6\u5E93\u76EE\u5F55",
-          icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconFolderOpenRegular, { size: 15 }),
+          icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconFolderOpenRegular, { size: 15 }),
           children: busy === "preview" ? "\u68C0\u67E5\u4E2D\u2026" : "\u68C0\u67E5\u76EE\u5F55"
         }
       )
     ] }),
-    rootLocked ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("p", { className: "nkb-setup__hint", children: [
+    rootLocked ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "nkb-setup__hint", children: [
       "\u5F53\u524D\u76EE\u5F55\u7531\u5DE5\u4F5C\u53F0\u6216\u73AF\u5883\u53D8\u91CF\u6307\u5B9A\uFF1A",
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-mono", children: meta2.root }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-mono", children: meta2.root }),
       "\uFF0C\u4E0D\u80FD\u5728\u9762\u677F\u4E2D\u4FEE\u6539\uFF1B\u4ECD\u53EF\u53EA\u8BFB\u68C0\u67E5\u5F53\u524D\u76EE\u5F55\u3002"
     ] }) : null,
-    error ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-setup-error": "", children: error }) : null,
-    saved ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Banner2, { tone: "ok", role: "status", children: saved }) : null,
-    preview ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-preview", "data-nkb-preview": "", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("p", { className: "nkb-preview__summary", "data-nkb-preview-summary": "", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-mono", children: preview.root }),
+    error ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-setup-error": "", children: error }) : null,
+    saved ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner2, { tone: "ok", role: "status", children: saved }) : null,
+    preview ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-preview", "data-nkb-preview": "", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "nkb-preview__summary", "data-nkb-preview-summary": "", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-mono", children: preview.root }),
         " ",
         preview.rootExists ? "\u5DF2\u5B58\u5728\uFF0C\u5C06\u53EA\u8865\u5145\u7F3A\u5C11\u7684\u76EE\u5F55\u5E76\u4FDD\u7559\u5DF2\u6709\u6587\u4EF6\u3002" : "\u5C1A\u4E0D\u5B58\u5728\uFF0C\u786E\u8BA4\u540E\u521B\u5EFA\u3002"
       ] }),
-      preview.rootExists && preview.rootIsDir === false ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Banner2, { tone: "error", role: "alert", children: "\u8BE5\u8DEF\u5F84\u5DF2\u5B58\u5728\u540C\u540D\u6587\u4EF6\u800C\u4E0D\u662F\u76EE\u5F55\uFF0C\u65E0\u6CD5\u4F5C\u4E3A\u77E5\u8BC6\u5E93\u6839\u3002" }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-preview__counts", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { "data-nkb-count-missing": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Chip2, { children: [
+      preview.rootExists && preview.rootIsDir === false ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner2, { tone: "error", role: "alert", children: "\u8BE5\u8DEF\u5F84\u5DF2\u5B58\u5728\u540C\u540D\u6587\u4EF6\u800C\u4E0D\u662F\u76EE\u5F55\uFF0C\u65E0\u6CD5\u4F5C\u4E3A\u77E5\u8BC6\u5E93\u6839\u3002" }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-preview__counts", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { "data-nkb-count-missing": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Chip2, { children: [
           "\u5C06\u521B\u5EFA ",
           counts.missing
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { "data-nkb-count-existing": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Chip2, { tone: "ok", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { "data-nkb-count-existing": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Chip2, { tone: "ok", children: [
           "\u5DF2\u5B58\u5728 \xB7 \u4FDD\u7559 ",
           counts.existing
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { "data-nkb-count-conflict": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Chip2, { tone: counts.conflict > 0 ? "danger" : "neutral", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { "data-nkb-count-conflict": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Chip2, { tone: counts.conflict > 0 ? "danger" : "neutral", children: [
           "\u51B2\u7A81 ",
           counts.conflict
         ] }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-dir-list", role: "list", "aria-label": "\u5C06\u68C0\u67E5\u7684 11 \u4E2A\u4E00\u7EA7\u76EE\u5F55", children: dirs.map((d) => {
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-dir-list", role: "list", "aria-label": "\u5C06\u68C0\u67E5\u7684 11 \u4E2A\u4E00\u7EA7\u76EE\u5F55", children: dirs.map((d) => {
         const status = d?.status === "existing" || d?.status === "conflict" ? d.status : "missing";
-        return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { role: "listitem", className: `nkb-dir ${status === "conflict" ? "nkb-dir--conflict" : ""}`, "data-nkb-dir": d.name, "data-dir-status": status, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-dir__copy", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-dir__name", children: d.name }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-dir__desc", children: d.desc })
+        return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { role: "listitem", className: `nkb-dir ${status === "conflict" ? "nkb-dir--conflict" : ""}`, "data-nkb-dir": d.name, "data-dir-status": status, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-dir__copy", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-dir__name", children: d.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-dir__desc", children: d.desc })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Chip2, { tone: status === "conflict" ? "danger" : status === "existing" ? "ok" : "neutral", children: status === "conflict" ? "\u540C\u540D\u6587\u4EF6\u51B2\u7A81" : status === "existing" ? "\u5DF2\u5B58\u5728 \xB7 \u4FDD\u7559" : "\u5C06\u521B\u5EFA" })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Chip2, { tone: status === "conflict" ? "danger" : status === "existing" ? "ok" : "neutral", children: status === "conflict" ? "\u540C\u540D\u6587\u4EF6\u51B2\u7A81" : status === "existing" ? "\u5DF2\u5B58\u5728 \xB7 \u4FDD\u7559" : "\u5C06\u521B\u5EFA" })
         ] }, d.name);
       }) }),
-      counts.conflict > 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Banner2, { tone: "warn", role: "note", "data-nkb-conflict-note": "", children: [
+      counts.conflict > 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Banner2, { tone: "warn", role: "note", "data-nkb-conflict-note": "", children: [
         "\u6709 ",
         counts.conflict,
         " \u4E2A\u8DEF\u5F84\u88AB\u540C\u540D\u6587\u4EF6\u5360\u7528\uFF1A\u786E\u8BA4\u540E\u4F1A\u8DF3\u8FC7\u8FD9\u4E9B\u8DEF\u5F84\uFF0C\u7EDD\u4E0D\u8986\u76D6\u6216\u5220\u9664\u5DF2\u6709\u6587\u4EF6\uFF1B\u5982\u9700\u81EA\u52A8\u521B\u5EFA\uFF0C\u8BF7\u5148\u624B\u52A8\u79FB\u8D70\u540C\u540D\u6587\u4EF6\u3002"
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-check", "data-nkb-include-templates": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-check", "data-nkb-include-templates": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
         import_dsh_client_ui_primitives13.Checkbox,
         {
           checked: includeTemplates,
@@ -6999,9 +7203,9 @@ function SetupView({ meta: meta2, mode = "setup", onDone, onCancel, onBack }) {
           disabled: busy !== null
         }
       ) }),
-      includeTemplates ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "nkb-preview__hint", "data-nkb-template-hint": "", children: templateCount > 0 ? `\u5C06\u989D\u5916\u8865\u5145 ${templateCount} \u4E2A\u4E8C\u7EA7\u76EE\u5F55\uFF0C\u540C\u6837\u53EA\u521B\u5EFA\u7F3A\u5931\u76EE\u5F55\uFF0C\u4E0D\u6539\u52A8\u5DF2\u6709\u6587\u4EF6\u3002` : "\u5C06\u4E3A\u5404\u4E00\u7EA7\u76EE\u5F55\u8865\u5145\u6307\u5357\u4E2D\u7684\u4E8C\u7EA7\u76EE\u5F55\uFF08\u53EA\u521B\u5EFA\u7F3A\u5931\u76EE\u5F55\uFF09\u3002" }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-setup__confirm", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+      includeTemplates ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "nkb-preview__hint", "data-nkb-template-hint": "", children: templateCount > 0 ? `\u5C06\u989D\u5916\u8865\u5145 ${templateCount} \u4E2A\u4E8C\u7EA7\u76EE\u5F55\uFF0C\u540C\u6837\u53EA\u521B\u5EFA\u7F3A\u5931\u76EE\u5F55\uFF0C\u4E0D\u6539\u52A8\u5DF2\u6709\u6587\u4EF6\u3002` : "\u5C06\u4E3A\u5404\u4E00\u7EA7\u76EE\u5F55\u8865\u5145\u6307\u5357\u4E2D\u7684\u4E8C\u7EA7\u76EE\u5F55\uFF08\u53EA\u521B\u5EFA\u7F3A\u5931\u76EE\u5F55\uFF09\u3002" }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-setup__confirm", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
           Button3,
           {
             variant: "primary",
@@ -7009,20 +7213,20 @@ function SetupView({ meta: meta2, mode = "setup", onDone, onCancel, onBack }) {
             disabled: busy !== null,
             loading: busy === "confirm",
             "data-nkb-confirm-btn": "",
-            icon: busy === "confirm" ? void 0 : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconCheckOutlineRegular, { size: 15 }),
+            icon: busy === "confirm" ? void 0 : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconCheckOutlineRegular, { size: 15 }),
             children: busy === "confirm" ? "\u5904\u7406\u4E2D\u2026" : mode === "reconfigure" ? preview.rootExists ? "\u5207\u6362\u5230\u6B64\u76EE\u5F55" : "\u5207\u6362\u5E76\u8FDB\u5165\u521D\u59CB\u5316" : preview.rootExists ? "\u786E\u8BA4\u5E76\u8FDE\u63A5\u6B64\u76EE\u5F55" : "\u786E\u8BA4\u5E76\u521D\u59CB\u5316\u77E5\u8BC6\u5E93"
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-setup__hint", children: "\u53EA\u521B\u5EFA\u7F3A\u5931\u76EE\u5F55\uFF0C\u4E0D\u6539\u5199\u4EFB\u4F55\u5DF2\u6709\u6587\u4EF6\u3002" })
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-setup__hint", children: "\u53EA\u521B\u5EFA\u7F3A\u5931\u76EE\u5F55\uFF0C\u4E0D\u6539\u5199\u4EFB\u4F55\u5DF2\u6709\u6587\u4EF6\u3002" })
       ] })
     ] }) : null
   ] }) });
 }
 function TreeBranch({ node, depth, currentRel, onOpenFile }) {
-  const [open, setOpen] = (0, import_react11.useState)(depth === 0 && (node.children?.length ?? 0) > 0);
+  const [open, setOpen] = (0, import_react12.useState)(depth === 0 && (node.children?.length ?? 0) > 0);
   const files = countFiles(node);
   if (node.type === "file") {
-    return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
       Pressable3,
       {
         className: "nkb-tree__file",
@@ -7031,14 +7235,14 @@ function TreeBranch({ node, depth, currentRel, onOpenFile }) {
         title: node.rel,
         "data-nkb-tree-file": node.rel,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-tree__filemark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconListPenOutlineRegular, { size: 14 }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-tree__filelabel", children: node.name })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-tree__filemark", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconListPenOutlineRegular, { size: 14 }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-tree__filelabel", children: node.name })
         ]
       }
     );
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-tree__group", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-tree__group", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
       Pressable3,
       {
         className: "nkb-tree__row",
@@ -7048,28 +7252,28 @@ function TreeBranch({ node, depth, currentRel, onOpenFile }) {
         title: node.rel || node.name,
         "data-nkb-tree-dir": node.rel || node.name,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-tree__chevron", "aria-hidden": "true", children: open ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconChevronDownOutlineRegular, { size: 13 }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconChevronRightOutlineRegular, { size: 13 }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-tree__folder", "aria-hidden": "true", children: open ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconFolderOpenRegular, { size: 15 }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconFolderCloseRegular, { size: 15 }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-tree__name", children: node.name }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-tree__count", children: files || "" })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-tree__chevron", "aria-hidden": "true", children: open ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconChevronDownOutlineRegular, { size: 13 }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconChevronRightOutlineRegular, { size: 13 }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-tree__folder", "aria-hidden": "true", children: open ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconFolderOpenRegular, { size: 15 }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconFolderCloseRegular, { size: 15 }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-tree__name", children: node.name }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-tree__count", children: files || "" })
         ]
       }
     ),
-    open && node.children && node.children.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-tree__children", children: node.children.map((child) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(TreeBranch, { node: child, depth: depth + 1, currentRel, onOpenFile }, child.rel)) }) : null
+    open && node.children && node.children.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-tree__children", children: node.children.map((child) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(TreeBranch, { node: child, depth: depth + 1, currentRel, onOpenFile }, child.rel)) }) : null
   ] });
 }
 function EditorPane({ editor, saving, busy, readOnly, saveError, notice, projectOf, allDirs, knownFiles, openInSidebar, onOpenFile, onChange, onSave, onReload, onDiscard, onDelete, onMove, onSetDelivery, onBack }) {
-  const [editorView, setEditorView] = (0, import_react11.useState)("read");
-  const [moveOpen, setMoveOpen] = (0, import_react11.useState)(false);
-  const [moveDir, setMoveDir] = (0, import_react11.useState)("");
-  const [moveName, setMoveName] = (0, import_react11.useState)("");
-  const [moving, setMoving] = (0, import_react11.useState)(false);
-  const [deleteOpen, setDeleteOpen] = (0, import_react11.useState)(false);
-  const [splitError, setSplitError] = (0, import_react11.useState)(null);
-  const [splitBusy, setSplitBusy] = (0, import_react11.useState)(false);
-  const [copyState, setCopyState] = (0, import_react11.useState)("idle");
-  const copyTimerRef = (0, import_react11.useRef)(null);
-  (0, import_react11.useEffect)(() => {
+  const [editorView, setEditorView] = (0, import_react12.useState)("read");
+  const [moveOpen, setMoveOpen] = (0, import_react12.useState)(false);
+  const [moveDir, setMoveDir] = (0, import_react12.useState)("");
+  const [moveName, setMoveName] = (0, import_react12.useState)("");
+  const [moving, setMoving] = (0, import_react12.useState)(false);
+  const [deleteOpen, setDeleteOpen] = (0, import_react12.useState)(false);
+  const [splitError, setSplitError] = (0, import_react12.useState)(null);
+  const [splitBusy, setSplitBusy] = (0, import_react12.useState)(false);
+  const [copyState, setCopyState] = (0, import_react12.useState)("idle");
+  const copyTimerRef = (0, import_react12.useRef)(null);
+  (0, import_react12.useEffect)(() => {
     setEditorView("read");
     setMoveOpen(false);
     setMoving(false);
@@ -7082,14 +7286,14 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
       copyTimerRef.current = null;
     }
   }, [editor?.rel]);
-  (0, import_react11.useEffect)(() => () => {
+  (0, import_react12.useEffect)(() => () => {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
   }, []);
   if (!editor) {
-    return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-editor-empty", "data-nkb-editor-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-editor-empty", "data-nkb-editor-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       EmptyState2,
       {
-        icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconBrowseOutlineRegular, { size: 18 }),
+        icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconBrowseOutlineRegular, { size: 18 }),
         title: "\u9009\u62E9\u5DE6\u4FA7\u6587\u6863\u5F00\u59CB\u9605\u8BFB\u6216\u7F16\u8F91",
         hint: "\u4E5F\u53EF\u4EE5\u76F4\u63A5\u5728\u672C\u5730\u7528\u4EFB\u610F\u7F16\u8F91\u5668\u4FEE\u6539\u6587\u4EF6\uFF0C\u8FD9\u91CC\u4F1A\u81EA\u52A8\u66F4\u65B0\u3002"
       }
@@ -7146,26 +7350,26 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
     }
   };
   const moveDirOptions = buildDirOptions(allDirs, moveDir);
-  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-editor", "data-nkb-editor": editor.rel, "data-nkb-editor-mode": mode, "data-nkb-editor-view": effectiveView, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-editor__head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-editor__title", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-editor", "data-nkb-editor": editor.rel, "data-nkb-editor-mode": mode, "data-nkb-editor-view": effectiveView, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-editor__head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-editor__title", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
           IconButton3,
           {
             label: "\u8FD4\u56DE\u8D44\u6599\u5217\u8868",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconChevronLeftOutlineRegular, { size: 18 }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconChevronLeftOutlineRegular, { size: 18 }),
             size: "sm",
             onClick: onBack,
             "data-nkb-back": ""
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("nav", { className: "nkb-crumb", "data-nkb-editor-path": "", "aria-label": "\u6587\u6863\u8DEF\u5F84", title: editor.rel, children: relParts.map((part, index) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "nkb-crumb__part", children: [
-          index > 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-crumb__sep", "aria-hidden": "true", children: "/" }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: index === relParts.length - 1 ? "nkb-crumb__leaf" : "nkb-crumb__dir", children: part })
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("nav", { className: "nkb-crumb", "data-nkb-editor-path": "", "aria-label": "\u6587\u6863\u8DEF\u5F84", title: editor.rel, children: relParts.map((part, index) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "nkb-crumb__part", children: [
+          index > 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-crumb__sep", "aria-hidden": "true", children: "/" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: index === relParts.length - 1 ? "nkb-crumb__leaf" : "nkb-crumb__dir", children: part })
         ] }, `${part}-${index}`)) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-editor__actions", children: [
-        projectOf && onSetDelivery ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-editor__actions", children: [
+        projectOf && onSetDelivery ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
           Button3,
           {
             variant: "outline",
@@ -7177,7 +7381,7 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
             children: "\u8BBE\u4E3A\u6700\u65B0\u4EA4\u4ED8"
           }
         ) : null,
-        mode === "editable" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        mode === "editable" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
           Segmented2,
           {
             size: "sm",
@@ -7185,34 +7389,34 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
             value: effectiveView,
             onChange: (value) => setEditorView(value),
             options: [
-              { value: "read", label: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconEyeOutlineRegular, { size: 14 }),
+              { value: "read", label: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconEyeOutlineRegular, { size: 14 }),
                 "\u9605\u8BFB"
               ] }), data: { "data-nkb-edit-toggle": "read" } },
-              { value: "edit", label: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconEditOutlineRegular, { size: 14 }),
+              { value: "edit", label: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconEditOutlineRegular, { size: 14 }),
                 "\u7F16\u8F91"
               ] }), data: { "data-nkb-edit-toggle": "edit" } }
             ]
           }
         ) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
           IconButton3,
           {
             label: copyLabel,
-            icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconCopyOutlineRegular, { size: 15 }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconCopyOutlineRegular, { size: 15 }),
             size: "sm",
             onClick: () => void copyPath(),
             "data-nkb-copy-path": "",
             "data-copy-state": copyState
           }
         ),
-        openInSidebar ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        openInSidebar ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
           Button3,
           {
             variant: "outline",
             size: "sm",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconCompareSplitOutlineRegular, { size: 15 }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconCompareSplitOutlineRegular, { size: 15 }),
             onClick: () => void handleSplit(),
             disabled: splitBusy || editor.loading,
             "aria-label": "\u5728\u5BF9\u8BDD\u53F3\u4FA7\u5206\u5C4F\u9605\u8BFB",
@@ -7220,11 +7424,11 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
             children: "\u5206\u5C4F\u9605\u8BFB"
           }
         ) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
           MenuButton2,
           {
             tooltip: "\u66F4\u591A\u64CD\u4F5C",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconEllipsisOutlineRegular, { size: 16 }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconEllipsisOutlineRegular, { size: 16 }),
             size: "sm",
             menuData: { "data-nkb-more-menu": "" },
             triggerData: { "data-nkb-more": "" },
@@ -7232,7 +7436,7 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
               {
                 key: "move",
                 label: "\u79FB\u52A8\u2026",
-                icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconFolderOpenRegular, { size: 15 }),
+                icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconFolderOpenRegular, { size: 15 }),
                 disabled: !canMove || busy || moving,
                 onSelect: openMove,
                 data: { "data-nkb-open-move": "" }
@@ -7240,7 +7444,7 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
               {
                 key: "delete",
                 label: "\u5220\u9664\u2026",
-                icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconTrashOutlineRegular, { size: 15 }),
+                icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconTrashOutlineRegular, { size: 15 }),
                 danger: true,
                 disabled: !editor.editable || busy || editor.loading || readOnly,
                 onSelect: () => setDeleteOpen(true),
@@ -7251,46 +7455,46 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
         )
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-editor__statusline", children: [
-      editor.loading ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-status", children: "\u8F7D\u5165\u4E2D\u2026" }) : editor.dirty ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-dirty": "", children: "\u6709\u672A\u4FDD\u5B58\u66F4\u6539" }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-status nkb-status--ok", "data-nkb-saved": "", children: "\u5DF2\u4FDD\u5B58" }),
-      updatedAt ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "nkb-editor__metaitem", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconClockOutlineRegular, { size: 12 }),
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-editor__statusline", children: [
+      editor.loading ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-status", children: "\u8F7D\u5165\u4E2D\u2026" }) : editor.dirty ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-dirty": "", children: "\u6709\u672A\u4FDD\u5B58\u66F4\u6539" }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-status nkb-status--ok", "data-nkb-saved": "", children: "\u5DF2\u4FDD\u5B58" }),
+      updatedAt ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "nkb-editor__metaitem", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconClockOutlineRegular, { size: 12 }),
         " ",
         formatTime(updatedAt)
       ] }) : null,
-      sizeText ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-editor__metaitem", children: sizeText }) : null,
-      projectOf ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "nkb-editor__metaitem", children: [
+      sizeText ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-editor__metaitem", children: sizeText }) : null,
+      projectOf ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "nkb-editor__metaitem", children: [
         "\u5C5E\u4E8E\u9879\u76EE\uFF1A",
         projectOf.name
       ] }) : null
     ] }),
-    splitError ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    splitError ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       Banner2,
       {
         tone: "error",
         role: "alert",
         "data-nkb-split-error": "",
-        action: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => setSplitError(null), "data-nkb-dismiss-split-error": "", children: "\u5173\u95ED" }),
+        action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => setSplitError(null), "data-nkb-dismiss-split-error": "", children: "\u5173\u95ED" }),
         children: splitError
       }
     ) : null,
-    notice ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Banner2, { tone: "ok", role: "status", "data-nkb-editor-notice": "", children: notice }) : null,
-    saveError ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-save-error": "", children: saveError }) : null,
-    editor.conflict ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+    notice ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner2, { tone: "ok", role: "status", "data-nkb-editor-notice": "", children: notice }) : null,
+    saveError ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-save-error": "", children: saveError }) : null,
+    editor.conflict ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
       Banner2,
       {
         tone: "warn",
         role: "alert",
         "data-nkb-conflict": "",
-        action: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "outline", size: "sm", onClick: onReload, "data-nkb-reload-disk": "", children: "\u91CD\u65B0\u8F7D\u5165\u78C1\u76D8\u7248\u672C\uFF08\u653E\u5F03\u8349\u7A3F\uFF09" }),
+        action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "outline", size: "sm", onClick: onReload, "data-nkb-reload-disk": "", children: "\u91CD\u65B0\u8F7D\u5165\u78C1\u76D8\u7248\u672C\uFF08\u653E\u5F03\u8349\u7A3F\uFF09" }),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("strong", { children: "\u4FDD\u5B58\u51B2\u7A81\uFF08409\uFF09\uFF1A" }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("strong", { children: "\u4FDD\u5B58\u51B2\u7A81\uFF08409\uFF09\uFF1A" }),
           "\u6587\u4EF6\u5DF2\u88AB\u5916\u90E8\u4FEE\u6539\uFF0C\u4F60\u7684\u8349\u7A3F\u4ECD\u4FDD\u7559\u5728\u8FD9\u91CC\uFF0C\u672A\u8986\u76D6\u78C1\u76D8\u7248\u672C\u3002"
         ]
       }
     ) : null,
-    mode === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-editor__loading", role: "status", "aria-live": "polite", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(SkeletonRows2, { rows: 6, label: "\u6B63\u5728\u8F7D\u5165\u6587\u6863\u2026" }) }) : mode === "binary" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-editor__notice", "data-nkb-editor-notice-binary": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(EmptyState2, { compact: true, title: "\u4E8C\u8FDB\u5236\u6216\u975E\u6587\u672C\u6587\u4EF6", hint: "\u5DF2\u5728\u77E5\u8BC6\u5E93\u4E2D\u767B\u8BB0\uFF0C\u5F53\u524D\u53EA\u8BFB\u5C55\u793A\uFF1B\u8BF7\u7528\u672C\u5730\u5E94\u7528\u6253\u5F00\u539F\u6587\u4EF6\u3002" }) }) : mode === "too-large" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-editor__notice", "data-nkb-editor-notice-too-large": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(EmptyState2, { compact: true, title: "\u6587\u6863\u8D85\u8FC7 1 MiB", hint: "\u4E3A\u907F\u514D\u5361\u987F\u6682\u4E0D\u5728\u9762\u677F\u5185\u5C55\u793A\uFF0C\u53EF\u76F4\u63A5\u7528\u672C\u5730\u7F16\u8F91\u5668\u6253\u5F00\u3002" }) }) : effectiveView === "read" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_jsx_runtime20.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-editor__read", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    mode === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-editor__loading", role: "status", "aria-live": "polite", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(SkeletonRows2, { rows: 6, label: "\u6B63\u5728\u8F7D\u5165\u6587\u6863\u2026" }) }) : mode === "binary" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-editor__notice", "data-nkb-editor-notice-binary": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(EmptyState2, { compact: true, title: "\u4E8C\u8FDB\u5236\u6216\u975E\u6587\u672C\u6587\u4EF6", hint: "\u5DF2\u5728\u77E5\u8BC6\u5E93\u4E2D\u767B\u8BB0\uFF0C\u5F53\u524D\u53EA\u8BFB\u5C55\u793A\uFF1B\u8BF7\u7528\u672C\u5730\u5E94\u7528\u6253\u5F00\u539F\u6587\u4EF6\u3002" }) }) : mode === "too-large" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-editor__notice", "data-nkb-editor-notice-too-large": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(EmptyState2, { compact: true, title: "\u6587\u6863\u8D85\u8FC7 1 MiB", hint: "\u4E3A\u907F\u514D\u5361\u987F\u6682\u4E0D\u5728\u9762\u677F\u5185\u5C55\u793A\uFF0C\u53EF\u76F4\u63A5\u7528\u672C\u5730\u7F16\u8F91\u5668\u6253\u5F00\u3002" }) }) : effectiveView === "read" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_jsx_runtime21.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-editor__read", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
         MarkdownReader,
         {
           rel: editor.rel,
@@ -7300,14 +7504,14 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
           emptyHint: "\u70B9\u51FB\u300C\u7F16\u8F91\u300D\u5F00\u59CB\u5199\u5165\u5185\u5BB9\u3002"
         }
       ),
-      mode === "unsupported" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Banner2, { tone: "info", role: "status", "data-nkb-editor-notice-unsupported": "", children: "\u6B64\u7C7B\u578B\u4EC5\u652F\u6301\u53EA\u8BFB\u9884\u89C8\uFF0C\u4E0D\u80FD\u5728\u9762\u677F\u5185\u7F16\u8F91\u3002" }) : null,
-      mode === "locked" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Banner2, { tone: "warn", role: "status", "data-nkb-editor-notice-locked": "", children: [
+      mode === "unsupported" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner2, { tone: "info", role: "status", "data-nkb-editor-notice-unsupported": "", children: "\u6B64\u7C7B\u578B\u4EC5\u652F\u6301\u53EA\u8BFB\u9884\u89C8\uFF0C\u4E0D\u80FD\u5728\u9762\u677F\u5185\u7F16\u8F91\u3002" }) : null,
+      mode === "locked" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Banner2, { tone: "warn", role: "status", "data-nkb-editor-notice-locked": "", children: [
         "\u5F53\u524D\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF08",
         meta?.lockConflict ? "\u53E6\u4E00\u4E2A\u5B9E\u4F8B\u6B63\u5728\u5199\u5165\u6B64\u76EE\u5F55" : "\u6309\u53EA\u8BFB\u65B9\u5F0F\u8FDE\u63A5",
         "\uFF09\uFF0C\u53EF\u4EE5\u67E5\u770B\u4F46\u4E0D\u80FD\u4FDD\u5B58\u4FEE\u6539\u3002"
       ] }) : null
-    ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
         TextArea3,
         {
           containerClassName: "nkb-editor__field",
@@ -7325,15 +7529,15 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
           spellCheck: false
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-editor__foot", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-editor__hint", children: "\u652F\u6301 Markdown / YAML Frontmatter\uFF1B\u4FDD\u5B58\u524D\u4F1A\u6821\u9A8C\u6587\u4EF6\u54C8\u5E0C\uFF0C\u5916\u90E8\u4FEE\u6539\u4F1A\u4EA7\u751F 409 \u51B2\u7A81\u800C\u4E0D\u4F1A\u8986\u76D6\u3002Ctrl/\u2318+S \u4FDD\u5B58\u3002" }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-editor__footactions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "ghost", size: "sm", onClick: onDiscard, disabled: saving || busy || !editor.dirty, "data-nkb-discard": "", children: "\u653E\u5F03\u66F4\u6539" }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "primary", size: "sm", onClick: onSave, disabled: saving || busy || !editor.dirty, "data-nkb-save": "", children: saving ? "\u4FDD\u5B58\u4E2D\u2026" : "\u4FDD\u5B58\u6587\u6863" })
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-editor__foot", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-editor__hint", children: "\u652F\u6301 Markdown / YAML Frontmatter\uFF1B\u4FDD\u5B58\u524D\u4F1A\u6821\u9A8C\u6587\u4EF6\u54C8\u5E0C\uFF0C\u5916\u90E8\u4FEE\u6539\u4F1A\u4EA7\u751F 409 \u51B2\u7A81\u800C\u4E0D\u4F1A\u8986\u76D6\u3002Ctrl/\u2318+S \u4FDD\u5B58\u3002" }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-editor__footactions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "ghost", size: "sm", onClick: onDiscard, disabled: saving || busy || !editor.dirty, "data-nkb-discard": "", children: "\u653E\u5F03\u66F4\u6539" }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "primary", size: "sm", onClick: onSave, disabled: saving || busy || !editor.dirty, "data-nkb-save": "", children: saving ? "\u4FDD\u5B58\u4E2D\u2026" : "\u4FDD\u5B58\u6587\u6863" })
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       Dialog2,
       {
         open: moveOpen,
@@ -7343,9 +7547,9 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
         title: "\u79FB\u52A8\u6587\u6863",
         description: "\u79FB\u52A8\u524D\u4F1A\u518D\u6B21\u786E\u8BA4\uFF1B\u6587\u6863 ID \u4E0E\u5F15\u7528\u4FDD\u6301\u4E0D\u53D8\u3002",
         size: "md",
-        footer: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "outline", onClick: () => setMoveOpen(false), disabled: moving, "data-nkb-move-cancel": "", children: "\u53D6\u6D88" }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        footer: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "outline", onClick: () => setMoveOpen(false), disabled: moving, "data-nkb-move-cancel": "", children: "\u53D6\u6D88" }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
             Button3,
             {
               variant: "primary",
@@ -7357,8 +7561,8 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
             }
           )
         ] }),
-        children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "wb-form wb-form--wide", "data-nkb-move-form": "", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "wb-form wb-form--wide", "data-nkb-move-form": "", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
             Select,
             {
               variant: "field",
@@ -7370,7 +7574,7 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
               triggerData: { "data-nkb-move-dir": "" }
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
             Input3,
             {
               label: "\u6587\u4EF6\u540D",
@@ -7380,11 +7584,11 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
               onChange: (e) => setMoveName(e.target.value)
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "nkb-hint", children: "\u79FB\u52A8\u524D\u4F1A\u518D\u6B21\u786E\u8BA4\uFF1B\u6587\u6863 ID \u4E0E\u5F15\u7528\u4FDD\u6301\u4E0D\u53D8\u3002" })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "nkb-hint", children: "\u79FB\u52A8\u524D\u4F1A\u518D\u6B21\u786E\u8BA4\uFF1B\u6587\u6863 ID \u4E0E\u5F15\u7528\u4FDD\u6301\u4E0D\u53D8\u3002" })
         ] })
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       ConfirmDialog2,
       {
         open: deleteOpen,
@@ -7404,67 +7608,69 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
   ] });
 }
 function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversationPanel }) {
-  const [meta2, setMeta] = (0, import_react11.useState)(null);
-  const [tree, setTree] = (0, import_react11.useState)([]);
-  const [projects, setProjects] = (0, import_react11.useState)([]);
-  const [skills, setSkills] = (0, import_react11.useState)([]);
-  const [loading, setLoading] = (0, import_react11.useState)(true);
-  const [loadError, setLoadError] = (0, import_react11.useState)(null);
-  const [tab, setTab] = (0, import_react11.useState)("home");
-  const [categoryFilter, setCategoryFilter] = (0, import_react11.useState)("all");
-  const [showSetup, setShowSetup] = (0, import_react11.useState)(false);
-  const [onboardingVisible, setOnboardingVisible] = (0, import_react11.useState)(false);
-  const [notice, setNotice] = (0, import_react11.useState)(null);
-  const [error, setError] = (0, import_react11.useState)(null);
-  const [busy, setBusy] = (0, import_react11.useState)(false);
-  const [editor, setEditor] = (0, import_react11.useState)(null);
-  const [saving, setSaving] = (0, import_react11.useState)(false);
-  const [saveError, setSaveError] = (0, import_react11.useState)(null);
-  const [editorNotice, setEditorNotice] = (0, import_react11.useState)(null);
-  const [query, setQuery] = (0, import_react11.useState)("");
-  const [includeArchive, setIncludeArchive] = (0, import_react11.useState)(false);
-  const [results, setResults] = (0, import_react11.useState)(null);
-  const [searching, setSearching] = (0, import_react11.useState)(false);
-  const [newDocDir, setNewDocDir] = (0, import_react11.useState)("");
-  const [newDocName, setNewDocName] = (0, import_react11.useState)("");
-  const [showNewDoc, setShowNewDoc] = (0, import_react11.useState)(false);
-  const [newProject, setNewProject] = (0, import_react11.useState)({ name: "", category: "", owner: "", goal: "", next: "" });
-  const [showNewProject, setShowNewProject] = (0, import_react11.useState)(false);
-  const [deliveryPick, setDeliveryPick] = (0, import_react11.useState)({});
-  const [expanding, setExpanding] = (0, import_react11.useState)(false);
-  const [reconfiguring, setReconfiguring] = (0, import_react11.useState)(false);
-  const [changeLog, setChangeLog] = (0, import_react11.useState)([]);
-  const [changeLogReset, setChangeLogReset] = (0, import_react11.useState)(false);
-  const [changeLogState, setChangeLogState] = (0, import_react11.useState)("idle");
-  const [syncError, setSyncError] = (0, import_react11.useState)(null);
-  const [lastRefreshOkAt, setLastRefreshOkAt] = (0, import_react11.useState)(null);
-  const [mobileDetail, setMobileDetail] = (0, import_react11.useState)(false);
-  const [focusProjectId, setFocusProjectId] = (0, import_react11.useState)(null);
-  const [intentTick, setIntentTick] = (0, import_react11.useState)(0);
-  const [splitNotice, setSplitNotice] = (0, import_react11.useState)(() => takePendingSplitFeedback());
-  const [splitAvailable, setSplitAvailable] = (0, import_react11.useState)(() => Boolean(sidebarRuntime.service));
-  const metaRef = (0, import_react11.useRef)(null);
-  const revRef = (0, import_react11.useRef)(-1);
-  const keyRef = (0, import_react11.useRef)(null);
-  const genRef = (0, import_react11.useRef)(0);
-  const aliveRef = (0, import_react11.useRef)(true);
-  const reloadingRef = (0, import_react11.useRef)(false);
-  const reloadQueuedRef = (0, import_react11.useRef)(false);
-  const opControllersRef = (0, import_react11.useRef)(/* @__PURE__ */ new Set());
-  const editorRef = (0, import_react11.useRef)(null);
-  const queryRef = (0, import_react11.useRef)(query);
-  const includeArchiveRef = (0, import_react11.useRef)(includeArchive);
-  const tabRef = (0, import_react11.useRef)(tab);
-  const newProjectRef = (0, import_react11.useRef)(newProject);
-  const tabStatesRef = (0, import_react11.useRef)({});
-  const searchSeqRef = (0, import_react11.useRef)(0);
-  const resultsRef = (0, import_react11.useRef)(null);
-  const runSearchRef = (0, import_react11.useRef)(null);
-  const openDocSeqRef = (0, import_react11.useRef)(0);
-  const editorSyncSeqRef = (0, import_react11.useRef)(0);
-  const savingRef = (0, import_react11.useRef)(false);
-  const busyRef = (0, import_react11.useRef)(false);
-  const logMapRef = (0, import_react11.useRef)(/* @__PURE__ */ new Map());
+  const [meta2, setMeta] = (0, import_react12.useState)(null);
+  const [tree, setTree] = (0, import_react12.useState)([]);
+  const [projects, setProjects] = (0, import_react12.useState)([]);
+  const [skills, setSkills] = (0, import_react12.useState)([]);
+  const [loading, setLoading] = (0, import_react12.useState)(true);
+  const [loadError, setLoadError] = (0, import_react12.useState)(null);
+  const [tab, setTab] = (0, import_react12.useState)("home");
+  const [settingsOpen, setSettingsOpen] = (0, import_react12.useState)(false);
+  const [uiMode, setUiMode] = useUiMode(uiModeStorageKey("knowledge"));
+  const [categoryFilter, setCategoryFilter] = (0, import_react12.useState)("all");
+  const [showSetup, setShowSetup] = (0, import_react12.useState)(false);
+  const [onboardingVisible, setOnboardingVisible] = (0, import_react12.useState)(false);
+  const [notice, setNotice] = (0, import_react12.useState)(null);
+  const [error, setError] = (0, import_react12.useState)(null);
+  const [busy, setBusy] = (0, import_react12.useState)(false);
+  const [editor, setEditor] = (0, import_react12.useState)(null);
+  const [saving, setSaving] = (0, import_react12.useState)(false);
+  const [saveError, setSaveError] = (0, import_react12.useState)(null);
+  const [editorNotice, setEditorNotice] = (0, import_react12.useState)(null);
+  const [query, setQuery] = (0, import_react12.useState)("");
+  const [includeArchive, setIncludeArchive] = (0, import_react12.useState)(false);
+  const [results, setResults] = (0, import_react12.useState)(null);
+  const [searching, setSearching] = (0, import_react12.useState)(false);
+  const [newDocDir, setNewDocDir] = (0, import_react12.useState)("");
+  const [newDocName, setNewDocName] = (0, import_react12.useState)("");
+  const [showNewDoc, setShowNewDoc] = (0, import_react12.useState)(false);
+  const [newProject, setNewProject] = (0, import_react12.useState)({ name: "", category: "", owner: "", goal: "", next: "" });
+  const [showNewProject, setShowNewProject] = (0, import_react12.useState)(false);
+  const [deliveryPick, setDeliveryPick] = (0, import_react12.useState)({});
+  const [expanding, setExpanding] = (0, import_react12.useState)(false);
+  const [reconfiguring, setReconfiguring] = (0, import_react12.useState)(false);
+  const [changeLog, setChangeLog] = (0, import_react12.useState)([]);
+  const [changeLogReset, setChangeLogReset] = (0, import_react12.useState)(false);
+  const [changeLogState, setChangeLogState] = (0, import_react12.useState)("idle");
+  const [syncError, setSyncError] = (0, import_react12.useState)(null);
+  const [lastRefreshOkAt, setLastRefreshOkAt] = (0, import_react12.useState)(null);
+  const [mobileDetail, setMobileDetail] = (0, import_react12.useState)(false);
+  const [focusProjectId, setFocusProjectId] = (0, import_react12.useState)(null);
+  const [intentTick, setIntentTick] = (0, import_react12.useState)(0);
+  const [splitNotice, setSplitNotice] = (0, import_react12.useState)(() => takePendingSplitFeedback());
+  const [splitAvailable, setSplitAvailable] = (0, import_react12.useState)(() => Boolean(sidebarRuntime.service));
+  const metaRef = (0, import_react12.useRef)(null);
+  const revRef = (0, import_react12.useRef)(-1);
+  const keyRef = (0, import_react12.useRef)(null);
+  const genRef = (0, import_react12.useRef)(0);
+  const aliveRef = (0, import_react12.useRef)(true);
+  const reloadingRef = (0, import_react12.useRef)(false);
+  const reloadQueuedRef = (0, import_react12.useRef)(false);
+  const opControllersRef = (0, import_react12.useRef)(/* @__PURE__ */ new Set());
+  const editorRef = (0, import_react12.useRef)(null);
+  const queryRef = (0, import_react12.useRef)(query);
+  const includeArchiveRef = (0, import_react12.useRef)(includeArchive);
+  const tabRef = (0, import_react12.useRef)(tab);
+  const newProjectRef = (0, import_react12.useRef)(newProject);
+  const tabStatesRef = (0, import_react12.useRef)({});
+  const searchSeqRef = (0, import_react12.useRef)(0);
+  const resultsRef = (0, import_react12.useRef)(null);
+  const runSearchRef = (0, import_react12.useRef)(null);
+  const openDocSeqRef = (0, import_react12.useRef)(0);
+  const editorSyncSeqRef = (0, import_react12.useRef)(0);
+  const savingRef = (0, import_react12.useRef)(false);
+  const busyRef = (0, import_react12.useRef)(false);
+  const logMapRef = (0, import_react12.useRef)(/* @__PURE__ */ new Map());
   editorRef.current = editor;
   queryRef.current = query;
   includeArchiveRef.current = includeArchive;
@@ -7472,7 +7678,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   tabRef.current = tab;
   newProjectRef.current = newProject;
   busyRef.current = busy;
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
@@ -7486,7 +7692,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       opControllersRef.current.clear();
     };
   }, []);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     const sync = () => setSplitAvailable(Boolean(sidebarRuntime.service));
     sync();
     sidebarRuntime.listeners.add(sync);
@@ -7494,14 +7700,14 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       sidebarRuntime.listeners.delete(sync);
     };
   }, []);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!notice) return;
     const timer = setTimeout(() => {
       if (aliveRef.current) setNotice(null);
     }, 4500);
     return () => clearTimeout(timer);
   }, [notice]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!editorNotice) return;
     const timer = setTimeout(() => {
       if (aliveRef.current) setEditorNotice(null);
@@ -7509,7 +7715,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     return () => clearTimeout(timer);
   }, [editorNotice]);
   const editorDirty = Boolean(editor?.dirty);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!editorDirty || typeof window === "undefined") return;
     const onBeforeUnload = (event) => {
       event.preventDefault();
@@ -7519,7 +7725,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [editorDirty]);
-  const resetForLibrarySwitch = (0, import_react11.useCallback)(() => {
+  const resetForLibrarySwitch = (0, import_react12.useCallback)(() => {
     genRef.current += 1;
     for (const ctrl of opControllersRef.current) {
       try {
@@ -7549,6 +7755,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     setEditorNotice(null);
     setSyncError(null);
     setReconfiguring(false);
+    setSettingsOpen(false);
     setShowNewDoc(false);
     setShowNewProject(false);
     setSearching(false);
@@ -7563,11 +7770,11 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     setNewDocDir("");
     setNewDocName("");
   }, []);
-  const mergeChanges = (0, import_react11.useCallback)((incoming) => {
+  const mergeChanges = (0, import_react12.useCallback)((incoming) => {
     const merged = mergeChangeLog(logMapRef.current, incoming);
     if (merged) setChangeLog(merged);
   }, []);
-  const fetchChangeHistory = (0, import_react11.useCallback)(async (gen) => {
+  const fetchChangeHistory = (0, import_react12.useCallback)(async (gen) => {
     if (aliveRef.current && gen === genRef.current) {
       setChangeLogState((prev) => prev === "ready" ? prev : "loading");
     }
@@ -7593,7 +7800,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       if (aliveRef.current && gen === genRef.current) setChangeLogState("error");
     }
   }, [mergeChanges]);
-  const refreshEditorFromDisk = (0, import_react11.useCallback)(async (gen) => {
+  const refreshEditorFromDisk = (0, import_react12.useCallback)(async (gen) => {
     const cur = editorRef.current;
     if (!cur || cur.loading || cur.dirty) return;
     if (cur.binary || cur.tooLarge || !cur.editable) return;
@@ -7615,7 +7822,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       }
     }
   }, []);
-  const doReload = (0, import_react11.useCallback)(async () => {
+  const doReload = (0, import_react12.useCallback)(async () => {
     const gen = genRef.current;
     let fetched;
     try {
@@ -7668,7 +7875,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       setSkills([]);
     }
   }, [fetchChangeHistory, refreshEditorFromDisk, resetForLibrarySwitch]);
-  const reloadAll = (0, import_react11.useCallback)(async function reloadAllFn(_reason) {
+  const reloadAll = (0, import_react12.useCallback)(async function reloadAllFn(_reason) {
     if (!aliveRef.current) return;
     if (reloadingRef.current) {
       reloadQueuedRef.current = true;
@@ -7687,7 +7894,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       }
     }
   }, [doReload]);
-  const mergeStatus = (0, import_react11.useCallback)((res) => {
+  const mergeStatus = (0, import_react12.useCallback)((res) => {
     const prev = metaRef.current;
     if (!prev || !res || typeof res !== "object") return;
     const next = { ...prev };
@@ -7703,7 +7910,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       setMeta(next);
     }
   }, []);
-  const applyMeta = (0, import_react11.useCallback)((m) => {
+  const applyMeta = (0, import_react12.useCallback)((m) => {
     if (!aliveRef.current || !m || typeof m !== "object") return;
     const prev = metaRef.current;
     const nextKey = libKeyOf(m);
@@ -7736,6 +7943,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
           setCategoryFilter("all");
           setShowSetup(false);
         }
+        setSettingsOpen(false);
         revRef.current = -1;
         setTree([]);
         setProjects([]);
@@ -7749,7 +7957,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       void reloadAll(switched ? "switch" : first ? "init" : "revision");
     }
   }, [reloadAll, resetForLibrarySwitch]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     let cancelled = false;
     (async () => {
       try {
@@ -7768,7 +7976,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   }, [applyMeta]);
   const ready = Boolean(meta2 && meta2.configured && meta2.initialized);
   const readyKey = ready && meta2 ? libKeyOf(meta2) : "none";
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!ready) return;
     let cancelled = false;
     let longController = null;
@@ -7886,7 +8094,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [ready, readyKey, reloadAll, applyMeta, mergeChanges, mergeStatus]);
-  const openDoc = (0, import_react11.useCallback)(async (rel) => {
+  const openDoc = (0, import_react12.useCallback)(async (rel) => {
     if (!rel) return;
     const cur = editorRef.current;
     if (cur && cur.rel === rel && !cur.loading) {
@@ -7900,6 +8108,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     }
     const gen = genRef.current;
     const seq = ++openDocSeqRef.current;
+    setSettingsOpen(false);
     setTab("library");
     setMobileDetail(true);
     setError(null);
@@ -7918,7 +8127,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       setError(describeWorkbenchError(e));
     }
   }, []);
-  const reloadDoc = (0, import_react11.useCallback)(async () => {
+  const reloadDoc = (0, import_react12.useCallback)(async () => {
     const cur = editorRef.current;
     if (!cur) return;
     const gen = genRef.current;
@@ -7941,12 +8150,12 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       }
     }
   }, []);
-  const handleOpFailure = (0, import_react11.useCallback)((e) => {
+  const handleOpFailure = (0, import_react12.useCallback)((e) => {
     if (isAbortError(e)) return;
     setError(describeWorkbenchError(e));
     if (errorStatus(e) === 423 || errorCodeOf(e) === "LIBRARY_LOCKED") void reloadAll("lock");
   }, [reloadAll]);
-  const saveDoc = (0, import_react11.useCallback)(async () => {
+  const saveDoc = (0, import_react12.useCallback)(async () => {
     const cur = editorRef.current;
     if (!cur || !cur.dirty || savingRef.current) return;
     if (metaRef.current?.readOnly || metaRef.current?.lockConflict) {
@@ -8002,7 +8211,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       if (aliveRef.current) setSaving(false);
     }
   }, [reloadAll]);
-  const createDoc = (0, import_react11.useCallback)(async () => {
+  const createDoc = (0, import_react12.useCallback)(async () => {
     if (metaRef.current?.readOnly || metaRef.current?.lockConflict) {
       setError("\u5F53\u524D\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF0C\u65E0\u6CD5\u65B0\u5EFA\u6587\u6863\u3002");
       return;
@@ -8031,7 +8240,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       if (aliveRef.current) setBusy(false);
     }
   }, [newDocDir, newDocName, reloadAll, openDoc, handleOpFailure]);
-  const moveDoc = (0, import_react11.useCallback)(async (rel, toDir, newName) => {
+  const moveDoc = (0, import_react12.useCallback)(async (rel, toDir, newName) => {
     const cur = editorRef.current;
     if (cur && cur.dirty) {
       setError("\u8BF7\u5148\u4FDD\u5B58\u6216\u653E\u5F03\u672A\u4FDD\u5B58\u66F4\u6539\uFF0C\u518D\u79FB\u52A8\u6587\u6863\u3002");
@@ -8075,7 +8284,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       if (aliveRef.current) setBusy(false);
     }
   }, [reloadAll, openDoc, handleOpFailure]);
-  const deleteDoc = (0, import_react11.useCallback)(async (rel) => {
+  const deleteDoc = (0, import_react12.useCallback)(async (rel) => {
     if (metaRef.current?.readOnly || metaRef.current?.lockConflict) {
       setError("\u5F53\u524D\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF0C\u65E0\u6CD5\u5220\u9664\u6587\u6863\u3002");
       return;
@@ -8101,7 +8310,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       if (aliveRef.current) setBusy(false);
     }
   }, [reloadAll, handleOpFailure]);
-  const createProject = (0, import_react11.useCallback)(async () => {
+  const createProject = (0, import_react12.useCallback)(async () => {
     const np = newProjectRef.current;
     const name2 = np.name.trim();
     if (!name2) {
@@ -8132,7 +8341,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       if (aliveRef.current) setBusy(false);
     }
   }, [reloadAll, handleOpFailure]);
-  const setDelivery = (0, import_react11.useCallback)(async (projectId, rel) => {
+  const setDelivery = (0, import_react12.useCallback)(async (projectId, rel) => {
     if (!projectId || !rel) return;
     if (metaRef.current?.readOnly || metaRef.current?.lockConflict) {
       setError("\u5F53\u524D\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF0C\u65E0\u6CD5\u8BBE\u7F6E\u6700\u65B0\u4EA4\u4ED8\u3002");
@@ -8159,7 +8368,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       if (aliveRef.current) setBusy(false);
     }
   }, [reloadAll, handleOpFailure]);
-  const runSearch = (0, import_react11.useCallback)(async (includeOverride, queryOverride) => {
+  const runSearch = (0, import_react12.useCallback)(async (includeOverride, queryOverride) => {
     const q = (queryOverride ?? queryRef.current).trim();
     const include = includeOverride ?? includeArchiveRef.current;
     if (!q) {
@@ -8184,7 +8393,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   runSearchRef.current = async () => {
     await runSearch();
   };
-  const syncNow = (0, import_react11.useCallback)(async () => {
+  const syncNow = (0, import_react12.useCallback)(async () => {
     if (busyRef.current) return;
     setBusy(true);
     setError(null);
@@ -8208,7 +8417,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       if (aliveRef.current) setBusy(false);
     }
   }, [reloadAll]);
-  const expandSubdirs = (0, import_react11.useCallback)(async () => {
+  const expandSubdirs = (0, import_react12.useCallback)(async () => {
     if (metaRef.current?.readOnly || metaRef.current?.lockConflict) {
       setError("\u5F53\u524D\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF0C\u65E0\u6CD5\u8865\u5145\u76EE\u5F55\u6A21\u677F\u3002");
       return;
@@ -8231,10 +8440,11 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       if (aliveRef.current) setExpanding(false);
     }
   }, [expanding, reloadAll, handleOpFailure]);
-  const handleSetupDone = (0, import_react11.useCallback)(async (result) => {
+  const handleSetupDone = (0, import_react12.useCallback)(async (result) => {
     const created = Array.isArray(result?.created) ? result.created.length : 0;
     const conflicts = Array.isArray(result?.conflicts) ? result.conflicts.length : 0;
     setReconfiguring(false);
+    setSettingsOpen(false);
     setShowSetup(false);
     setTab("home");
     setCategoryFilter("all");
@@ -8245,7 +8455,8 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       setNotice(`\u521D\u59CB\u5316\u5B8C\u6210\uFF1A\u65B0\u5EFA ${created} \u4E2A\u8DEF\u5F84${conflicts ? `\uFF0C\u8DF3\u8FC7 ${conflicts} \u4E2A\u51B2\u7A81\u8DEF\u5F84` : ""}\u3002`);
     }
   }, [reloadAll]);
-  const switchTab = (0, import_react11.useCallback)((next) => {
+  const switchTab = (0, import_react12.useCallback)((next) => {
+    setSettingsOpen(false);
     if (next === tabRef.current) return true;
     if (next !== "library" && editorRef.current?.dirty) {
       if (typeof window !== "undefined" && !window.confirm("\u5F53\u524D\u6587\u6863\u6709\u672A\u4FDD\u5B58\u66F4\u6539\u3002\u5207\u6362\u9875\u7B7E\u540E\u8349\u7A3F\u4ECD\u4FDD\u7559\u5728\u7F16\u8F91\u533A\uFF0C\u4F46\u4E0D\u4F1A\u81EA\u52A8\u4FDD\u5B58\u3002\u7EE7\u7EED\u5417\uFF1F")) return false;
@@ -8255,17 +8466,18 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     setError(null);
     return true;
   }, []);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     const onIntent = () => setIntentTick((t) => t + 1);
     const unsubscribe = subscribeKnowledgeIntent(onIntent);
     onIntent();
     return unsubscribe;
   }, []);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!meta2 || !meta2.configured || !meta2.initialized) return;
     const intent = takePendingIntent();
     if (!intent) return;
     setReconfiguring(false);
+    setSettingsOpen(false);
     setShowSetup(false);
     setCategoryFilter("all");
     if (intent.projectId) setFocusProjectId(intent.projectId);
@@ -8283,7 +8495,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       setMobileDetail(false);
     }
   }, [intentTick, meta2?.configured, meta2?.initialized, meta2?.root, meta2?.libraryId, openDoc]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (tab !== "projects" || !focusProjectId || typeof document === "undefined") return;
     const target = Array.from(document.querySelectorAll("[data-nkb-project-id]")).find((el) => el.getAttribute("data-nkb-project-id") === focusProjectId);
     if (!target) return;
@@ -8296,34 +8508,30 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     } catch {
     }
   }, [tab, focusProjectId, projects]);
-  const allFiles = (0, import_react11.useMemo)(() => walkFiles(tree), [tree]);
-  const allDirs = (0, import_react11.useMemo)(() => walkDirs(tree), [tree]);
-  const allFileRels = (0, import_react11.useMemo)(() => new Set(allFiles.map((f) => String(f.rel))), [allFiles]);
-  const homeDoc = (0, import_react11.useMemo)(() => allFiles.find((f) => f.rel === "00-\u603B\u63A7\u53F0/README.md") ?? allFiles.find((f) => f.rel.startsWith("00-\u603B\u63A7\u53F0/") && f.kind === "document") ?? null, [allFiles]);
+  const allFiles = (0, import_react12.useMemo)(() => walkFiles(tree), [tree]);
+  const allDirs = (0, import_react12.useMemo)(() => walkDirs(tree), [tree]);
+  const allFileRels = (0, import_react12.useMemo)(() => new Set(allFiles.map((f) => String(f.rel))), [allFiles]);
+  const homeDoc = (0, import_react12.useMemo)(() => allFiles.find((f) => f.rel === "00-\u603B\u63A7\u53F0/README.md") ?? allFiles.find((f) => f.rel.startsWith("00-\u603B\u63A7\u53F0/") && f.kind === "document") ?? null, [allFiles]);
   const projectOf = editor ? projects.find((p) => editor.rel.startsWith(`${p.rel}/`)) ?? null : null;
   const offline = panelOffline(meta2);
   const readOnly = panelReadOnly(meta2);
   const emptyLibrary = panelEmptyLibrary(meta2, tree);
   const scanError = meta2?.lastScanError || null;
-  const overviewModel = (0, import_react11.useMemo)(
+  const overviewModel = (0, import_react12.useMemo)(
     () => buildKnowledgeOverview({ meta: meta2, tree, projects, changeLog, changeLogState }),
     [meta2, tree, projects, changeLog, changeLogState]
   );
-  const filteredTree = (0, import_react11.useMemo)(() => filterKnowledgeTree(tree, categoryFilter), [tree, categoryFilter]);
-  const visibleResults = (0, import_react11.useMemo)(() => {
+  const filteredTree = (0, import_react12.useMemo)(() => filterKnowledgeTree(tree, categoryFilter), [tree, categoryFilter]);
+  const visibleResults = (0, import_react12.useMemo)(() => {
     if (results === null) return null;
     return filterSearchResultsByCategory(results, categoryFilter, knowledgeCategoryOfRel);
   }, [results, categoryFilter]);
   const panelState = derivePanelState(meta2, loading);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (panelState === "unconfigured" || panelState === "uninitialized") setOnboardingVisible(true);
   }, [panelState]);
   const tabDefs = [
-    { id: "home", label: "\u603B\u63A7\u53F0" },
-    { id: "library", label: "\u8D44\u6599\u5E93" },
-    { id: "projects", label: "\u9879\u76EE" },
-    { id: "skills", label: "\u6280\u80FD\u5E93" },
-    { id: "recent", label: "\u6700\u8FD1\u66F4\u65B0" }
+    ...KNOWLEDGE_TAB_DEFS
   ];
   const reconfigureAllowed = canReconfigureRoot(meta2) && !readOnly;
   const panelRoot = () => typeof document === "undefined" ? null : document.querySelector("[data-workbench-knowledge-panel]");
@@ -8336,6 +8544,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const openEntry = (key) => {
     setError(null);
     setNotice(null);
+    setSettingsOpen(false);
     clearLibrarySearch();
     setMobileDetail(false);
     setReconfiguring(false);
@@ -8354,6 +8563,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     if (readOnly || offline) return;
     setError(null);
     setNotice(null);
+    setSettingsOpen(false);
     clearLibrarySearch();
     setCategoryFilter("all");
     setTab("library");
@@ -8363,6 +8573,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const openSearchMaterial = () => {
     setError(null);
     setNotice(null);
+    setSettingsOpen(false);
     clearLibrarySearch();
     setCategoryFilter("all");
     setTab("library");
@@ -8381,6 +8592,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const openHome = () => {
     setError(null);
     setNotice(null);
+    setSettingsOpen(false);
     setCategoryFilter("all");
     setTab("home");
     setMobileDetail(false);
@@ -8388,9 +8600,49 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const openSkills = () => {
     setError(null);
     setNotice(null);
+    setSettingsOpen(false);
     setCategoryFilter("all");
     setTab("skills");
     setMobileDetail(false);
+  };
+  const openSettings = () => {
+    setError(null);
+    setNotice(null);
+    setSettingsOpen(true);
+  };
+  const closeSettings = () => {
+    setSettingsOpen(false);
+    setTimeout(() => {
+      const root = panelRoot();
+      const target = root?.querySelector("[data-nkb-open-settings]");
+      if (!target) return;
+      try {
+        target.focus({ preventScroll: true });
+      } catch {
+      }
+    }, 0);
+  };
+  const openProjectFromHome = (projectId) => {
+    if (!switchTab("projects")) return;
+    setError(null);
+    setNotice(null);
+    setCategoryFilter("all");
+    setFocusProjectId(projectId);
+    setMobileDetail(false);
+  };
+  const openLibraryFromSettings = () => {
+    setError(null);
+    setNotice(null);
+    setMobileDetail(false);
+    switchTab("library");
+  };
+  const startReconfigureFromSettings = () => {
+    if (!reconfigureAllowed) return;
+    if (editorRef.current?.dirty && typeof window !== "undefined" && !window.confirm("\u5F53\u524D\u6587\u6863\u6709\u672A\u4FDD\u5B58\u66F4\u6539\uFF0C\u91CD\u65B0\u914D\u7F6E\u77E5\u8BC6\u5E93\u4F4D\u7F6E\u5C06\u79BB\u5F00\u5F53\u524D\u6587\u6863\u3002\u7EE7\u7EED\u5417\uFF1F")) return;
+    setSettingsOpen(false);
+    setNotice(null);
+    setError(null);
+    setReconfiguring(true);
   };
   const closeSetupLanding = () => {
     setShowSetup(false);
@@ -8416,6 +8668,11 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       return;
     }
     if (panelState !== "ready") return;
+    if (settingsOpen) {
+      event.preventDefault();
+      closeSettings();
+      return;
+    }
     if (editorRef.current) {
       if (editorRef.current.dirty) return;
       event.preventDefault();
@@ -8429,7 +8686,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       switchTab("home");
     }
   };
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!showSetup) return;
     const timer = setTimeout(() => {
       const root = panelRoot();
@@ -8452,13 +8709,17 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     "data-nkb-empty": emptyLibrary ? "true" : "false",
     "data-nkb-revision": meta2 && typeof meta2.revision === "number" ? String(meta2.revision) : "",
     "data-nkb-reconfiguring": reconfiguring ? "true" : "false",
+    "data-nkb-ui-mode": uiMode,
+    "data-nkb-settings-open": settingsOpen ? "true" : "false",
     "data-nkb-screen": panelState === "ready" ? "workspace" : panelState,
     "data-nkb-category": categoryFilter,
     onKeyDown: handleRootKeyDown
   };
-  const watcherLabel = meta2?.missingRoot ? "\u6839\u76EE\u5F55\u79BB\u7EBF" : meta2?.watcher === "fs.watch" ? "\u81EA\u52A8\u540C\u6B65 \xB7 \u6587\u4EF6\u76D1\u542C" : meta2?.watcher === "poll" ? "\u81EA\u52A8\u540C\u6B65 \xB7 \u8F6E\u8BE2" : "\u81EA\u52A8\u540C\u6B65\u5DF2\u505C\u6B62";
-  const watcherTone = meta2?.missingRoot ? "nkb-status--warn" : meta2?.watcher && meta2.watcher !== "off" ? "nkb-status--ok" : "nkb-status--warn";
-  const showTabs = panelState === "ready" && !showSetup && !reconfiguring;
+  const headerStatus = knowledgeHeaderStatus(meta2 || {}, uiMode);
+  const headerStatusTone = headerStatus.tone === "ok" ? "nkb-status--ok" : "nkb-status--warn";
+  const homeView = knowledgeHomeView(uiMode);
+  const showSettings = panelState === "ready" && settingsOpen && !showSetup && !reconfiguring;
+  const showTabs = panelState === "ready" && !showSetup && !reconfiguring && !settingsOpen;
   const headerTabs = tabDefs.map((t) => ({
     key: t.id,
     label: t.label,
@@ -8468,53 +8729,48 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       "aria-controls": `nkb-panel-${t.id}`
     }
   }));
-  const headerActions = panelState === "ready" && !showSetup && !reconfiguring ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: `nkb-status nkb-status--header ${watcherTone}`.trim(), "data-nkb-watcher": meta2.watcher || "off", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-status__text", children: watcherLabel }) }),
-    readOnly ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Chip2, { tone: "warn", children: "\u53EA\u8BFB\u6A21\u5F0F" }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  const headerActions = panelState === "ready" && !showSetup && !reconfiguring && !showSettings ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: `nkb-status nkb-status--header ${headerStatusTone}`.trim(), "data-nkb-watcher": headerStatus.watcher, children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-status__text", children: headerStatus.label }) }),
+    readOnly ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Chip2, { tone: "warn", children: "\u53EA\u8BFB\u6A21\u5F0F" }) : null,
+    uiMode === "developer" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       Button3,
       {
         variant: "outline",
         className: "nkb-sync-btn",
-        icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconRefreshOutlineRegular, { size: 15 }),
+        icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconRefreshOutlineRegular, { size: 15 }),
         onClick: () => void syncNow(),
         disabled: busy,
         "aria-label": "\u7ACB\u5373\u540C\u6B65\u77E5\u8BC6\u5E93",
         "data-nkb-sync": "",
-        children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-sync-btn__label", children: busy ? "\u540C\u6B65\u4E2D\u2026" : "\u7ACB\u5373\u540C\u6B65" })
+        children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-sync-btn__label", children: busy ? "\u540C\u6B65\u4E2D\u2026" : "\u7ACB\u5373\u540C\u6B65" })
       }
-    ),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    ) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       Button3,
       {
         variant: "primary",
-        icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 15 }),
+        icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 15 }),
         onClick: openAddMaterial,
         disabled: readOnly || offline,
         "data-nkb-action": "add-material",
         children: "\u6DFB\u52A0\u8D44\u6599"
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       IconButton3,
       {
-        label: "\u6570\u636E\u6839\u4E0E\u8BBE\u7F6E",
-        icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconSettingsOutlineRegular, { size: 18 }),
-        onClick: () => {
-          if (editorRef.current?.dirty && typeof window !== "undefined" && !window.confirm("\u5F53\u524D\u6587\u6863\u6709\u672A\u4FDD\u5B58\u66F4\u6539\uFF0C\u91CD\u65B0\u914D\u7F6E\u77E5\u8BC6\u5E93\u4F4D\u7F6E\u5C06\u79BB\u5F00\u5F53\u524D\u6587\u6863\u3002\u7EE7\u7EED\u5417\uFF1F")) return;
-          setReconfiguring(true);
-          setNotice(null);
-          setError(null);
-        },
-        disabled: !reconfigureAllowed,
-        ...reconfigureAllowed ? { "data-nkb-reconfigure": "" } : { "data-nkb-reconfigure": "", "data-nkb-reconfigure-locked": "" }
+        label: "\u77E5\u8BC6\u5E93\u8BBE\u7F6E",
+        icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconSettingsOutlineRegular, { size: 18 }),
+        onClick: openSettings,
+        "data-nkb-open-settings": ""
       }
     )
   ] }) : null;
-  const pageHeader = /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  const pageHeader = /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
     PageHeader2,
     {
       title: "\u77E5\u8BC6\u5E93",
+      back: showSettings ? { label: "\u8FD4\u56DE\u77E5\u8BC6\u5E93", onClick: closeSettings, data: { "data-nkb-settings-back": "" } } : void 0,
       tabs: showTabs ? headerTabs : void 0,
       activeTab: tab,
       onTabChange: (next) => {
@@ -8522,59 +8778,60 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
           setShowSetup(false);
           setReconfiguring(false);
           setMobileDetail(false);
+          setSettingsOpen(false);
         }
       },
       tabsLabel: "\u77E5\u8BC6\u5E93\u5BFC\u822A",
-      actions: headerActions
+      actions: showSettings ? void 0 : headerActions
     }
   );
-  const banners = /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-banners", children: [
-    loadError ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  const banners = /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-banners", children: [
+    loadError ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       Banner2,
       {
         tone: "error",
         role: "alert",
         "data-nkb-banner": "load-error",
-        action: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => void reloadAll("retry"), "data-nkb-retry": "", children: "\u91CD\u8BD5" }),
+        action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => void reloadAll("retry"), "data-nkb-retry": "", children: "\u91CD\u8BD5" }),
         children: loadError
       }
     ) : null,
-    offline ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Banner2, { tone: "warn", role: "status", "data-nkb-banner": "offline", children: [
+    offline ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Banner2, { tone: "warn", role: "status", "data-nkb-banner": "offline", children: [
       "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55\u6682\u65F6\u79BB\u7EBF\uFF08",
       meta2.root,
       "\uFF09\u3002\u672C\u5730\u89C6\u56FE\u4FDD\u7559\u3001\u4E0D\u4F1A\u5220\u9664\u4EFB\u4F55\u8D44\u6599\uFF1B\u6062\u590D\u540E\u4F1A\u81EA\u52A8\u8865\u9F50\u7D22\u5F15\u3002"
     ] }) : null,
-    readOnly ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Banner2, { tone: "warn", role: "status", "data-nkb-banner": "readonly", children: meta2?.lockConflict ? `\u53EA\u8BFB\u6A21\u5F0F\uFF1A\u53E6\u4E00\u4E2A\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u6B63\u5728\u5199\u5165\u6B64\u76EE\u5F55${meta2.lockConflict.pid ? `\uFF08PID ${meta2.lockConflict.pid}\uFF09` : ""}\uFF0C\u4FDD\u5B58 / \u65B0\u5EFA / \u79FB\u52A8 / \u5220\u9664 / \u9879\u76EE\u521B\u5EFA / \u4EA4\u4ED8\u8BBE\u7F6E / \u4F1A\u8BDD\u7ED1\u5B9A\u4FEE\u6539\u5DF2\u505C\u7528\u3002` : "\u53EA\u8BFB\u6A21\u5F0F\uFF1A\u5F53\u524D\u77E5\u8BC6\u5E93\u6309\u53EA\u8BFB\u65B9\u5F0F\u8FDE\u63A5\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u539F\u76EE\u5F55\u4E2D\u7684\u6587\u4EF6\uFF1B\u7F16\u8F91 / \u65B0\u5EFA / \u79FB\u52A8 / \u5220\u9664 / \u9879\u76EE\u521B\u5EFA / \u4EA4\u4ED8\u8BBE\u7F6E\u5DF2\u505C\u7528\uFF0C\u4ECD\u53EF\u9605\u8BFB\u3001\u641C\u7D22\u5E76\u5728\u5BF9\u8BDD\u4E2D\u8C03\u7528\u3002" }) : null,
-    scanError ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Banner2, { tone: "warn", role: "status", "data-nkb-banner": "scan-error", children: [
+    readOnly ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner2, { tone: "warn", role: "status", "data-nkb-banner": "readonly", children: meta2?.lockConflict ? `\u53EA\u8BFB\u6A21\u5F0F\uFF1A\u53E6\u4E00\u4E2A\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u6B63\u5728\u5199\u5165\u6B64\u76EE\u5F55${meta2.lockConflict.pid ? `\uFF08PID ${meta2.lockConflict.pid}\uFF09` : ""}\uFF0C\u4FDD\u5B58 / \u65B0\u5EFA / \u79FB\u52A8 / \u5220\u9664 / \u9879\u76EE\u521B\u5EFA / \u4EA4\u4ED8\u8BBE\u7F6E / \u4F1A\u8BDD\u7ED1\u5B9A\u4FEE\u6539\u5DF2\u505C\u7528\u3002` : "\u53EA\u8BFB\u6A21\u5F0F\uFF1A\u5F53\u524D\u77E5\u8BC6\u5E93\u6309\u53EA\u8BFB\u65B9\u5F0F\u8FDE\u63A5\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u539F\u76EE\u5F55\u4E2D\u7684\u6587\u4EF6\uFF1B\u7F16\u8F91 / \u65B0\u5EFA / \u79FB\u52A8 / \u5220\u9664 / \u9879\u76EE\u521B\u5EFA / \u4EA4\u4ED8\u8BBE\u7F6E\u5DF2\u505C\u7528\uFF0C\u4ECD\u53EF\u9605\u8BFB\u3001\u641C\u7D22\u5E76\u5728\u5BF9\u8BDD\u4E2D\u8C03\u7528\u3002" }) : null,
+    scanError ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Banner2, { tone: "warn", role: "status", "data-nkb-banner": "scan-error", children: [
       "\u81EA\u52A8\u626B\u63CF\u5931\u8D25\uFF1A",
       scanError,
       "\u3002\u53EF\u5230\u300C\u6700\u8FD1\u66F4\u65B0\u300D\u67E5\u770B\u5E76\u91CD\u8BD5\u3002"
     ] }) : null,
-    error && !showNewProject ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    error && !showNewProject ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       Banner2,
       {
         tone: "error",
         role: "alert",
         "data-nkb-banner": "error",
-        action: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => setError(null), "aria-label": "\u5173\u95ED\u9519\u8BEF\u63D0\u793A", "data-nkb-dismiss-error": "", children: "\u5173\u95ED" }),
+        action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => setError(null), "aria-label": "\u5173\u95ED\u9519\u8BEF\u63D0\u793A", "data-nkb-dismiss-error": "", children: "\u5173\u95ED" }),
         children: error
       }
     ) : null,
-    notice ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Banner2, { tone: "ok", role: "status", "aria-live": "polite", "data-nkb-banner": "notice", children: notice }) : null,
-    splitNotice ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    notice ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner2, { tone: "ok", role: "status", "aria-live": "polite", "data-nkb-banner": "notice", children: notice }) : null,
+    splitNotice ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       Banner2,
       {
         tone: "warn",
         role: "status",
         "data-nkb-banner": "split",
-        action: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => setSplitNotice(null), "data-nkb-dismiss-split": "", children: "\u5173\u95ED" }),
+        action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => setSplitNotice(null), "data-nkb-dismiss-split": "", children: "\u5173\u95ED" }),
         children: splitNotice
       }
     ) : null
   ] });
   const shellClass = "nkb-root";
-  const renderHome = () => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  const renderHome = () => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       KnowledgeOverview,
       {
         model: overviewModel,
@@ -8589,22 +8846,22 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
         onOpenSkills: openSkills
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "nkb-panel nkb-home-section", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-panel__head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { className: "wb-section-title", children: "\u603B\u63A7\u53F0\u8BF4\u660E" }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-status nkb-status--ok", children: "\u6570\u636E\u6765\u81EA\u672C\u5730\u7D22\u5F15" })
+    homeView.showGuideNote ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "nkb-panel nkb-home-section", "data-nkb-home-guide": "", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-panel__head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { className: "wb-section-title", children: "\u603B\u63A7\u53F0\u8BF4\u660E" }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-status nkb-status--ok", children: "\u6570\u636E\u6765\u81EA\u672C\u5730\u7D22\u5F15" })
       ] }),
-      homeDoc ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-home-doc", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-mono nkb-home-doc__path", title: homeDoc.rel, children: homeDoc.rel }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => void openDoc(homeDoc.rel), "data-nkb-open-home-doc": "", children: "\u6253\u5F00\u603B\u63A7\u53F0\u8BF4\u660E" })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-home-doc", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-muted", children: "\u8FD8\u6CA1\u6709\u603B\u63A7\u53F0\u8BF4\u660E" }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+      homeDoc ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-home-doc", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-mono nkb-home-doc__path", title: homeDoc.rel, children: homeDoc.rel }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => void openDoc(homeDoc.rel), "data-nkb-open-home-doc": "", children: "\u6253\u5F00\u603B\u63A7\u53F0\u8BF4\u660E" })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-home-doc", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-muted", children: "\u8FD8\u6CA1\u6709\u603B\u63A7\u53F0\u8BF4\u660E" }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
           Button3,
           {
             variant: "primary",
             size: "sm",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 15 }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 15 }),
             disabled: readOnly || busy,
             "data-nkb-create-home": "",
             onClick: async () => {
@@ -8623,73 +8880,114 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
           }
         )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("p", { className: "nkb-panel__note", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "nkb-panel__note", children: [
         "\u6700\u8FD1\u540C\u6B65\uFF1A",
         formatTime(meta2.lastScanAt),
         " \xB7 ",
         meta2.lastChangeAt ? `\u6700\u8FD1\u53D8\u66F4 ${formatTime(meta2.lastChangeAt)}` : "\u6682\u65E0\u5916\u90E8\u53D8\u66F4",
         " \xB7 \u672C\u5730\u81EA\u52A8\u5237\u65B0\uFF08\u957F\u8F6E\u8BE2 + 2.5 \u79D2\u515C\u5E95\uFF09"
       ] })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "nkb-home-projects", "data-nkb-home-projects": "", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-section-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { className: "wb-section-title", children: "\u9879\u76EE\u76EE\u6807\u4E0E\u6700\u65B0\u4EA4\u4ED8" }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => switchTab("projects"), "data-nkb-go-projects": "", children: "\u7BA1\u7406\u9879\u76EE" })
+    ] }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "nkb-home-projects", "data-nkb-home-projects": "", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-section-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { className: "wb-section-title", children: "\u9879\u76EE\u76EE\u6807\u4E0E\u6700\u65B0\u4EA4\u4ED8" }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => switchTab("projects"), "data-nkb-go-projects": "", children: homeView.compactProjects ? "\u67E5\u770B\u5168\u90E8\u9879\u76EE" : "\u7BA1\u7406\u9879\u76EE" })
       ] }),
-      projects.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-panel", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(EmptyState2, { compact: true, title: "\u8FD8\u6CA1\u6709\u9879\u76EE", hint: "\u5230\u300C\u9879\u76EE\u300D\u91CC\u7528\u6A21\u677F\u521B\u5EFA\u7B2C\u4E00\u4E2A\u9879\u76EE\uFF0C\u4F1A\u81EA\u52A8\u751F\u6210 8 \u4E2A\u6807\u51C6\u5B50\u76EE\u5F55\u3002" }) }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-grid nkb-grid--two", children: projects.map((p) => {
-        const drafts = Array.isArray(p.drafts) ? p.drafts : [];
-        return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("article", { className: "nkb-card nkb-project-card", "data-nkb-project-card": p.id, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-card__head", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-card__title", children: p.name }),
-            p.category ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Chip2, { children: p.category }) : null
+      projects.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-panel", "data-nkb-home-projects-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+        EmptyState2,
+        {
+          compact: true,
+          title: "\u8FD8\u6CA1\u6709\u9879\u76EE",
+          hint: homeView.compactProjects ? "\u521B\u5EFA\u9879\u76EE\u540E\uFF0C\u8FD9\u91CC\u4F1A\u663E\u793A\u9879\u76EE\u76EE\u6807\u4E0E\u6700\u65B0\u4EA4\u4ED8\u3002" : "\u5230\u300C\u4E1A\u52A1\u9879\u76EE\u300D\u91CC\u7528\u6A21\u677F\u521B\u5EFA\u7B2C\u4E00\u4E2A\u9879\u76EE\uFF0C\u4F1A\u81EA\u52A8\u751F\u6210 8 \u4E2A\u6807\u51C6\u5B50\u76EE\u5F55\u3002",
+          action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => switchTab("projects"), "data-nkb-home-projects-empty-go": "", children: "\u524D\u5F80\u4E1A\u52A1\u9879\u76EE" })
+        }
+      ) }) : homeView.compactProjects ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-panel nkb-home-projects__list", "data-nkb-home-project-list": "", children: projects.map((p) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-home-project-row", "data-nkb-project-card": p.id, "data-nkb-project-compact": "", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-home-project-row__main", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-home-project-row__title-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-home-project-row__title", children: p.name }),
+            p.category ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Chip2, { children: p.category }) : null
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("dl", { className: "nkb-fields", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", "data-nkb-field": "goal", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "\u76EE\u6807" }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { children: p.goal || "\u5F85\u8865\u5145" })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "nkb-home-project-row__goal", "data-nkb-field": "goal", children: p.goal || "\u5F85\u8865\u5145" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-home-project-row__delivery", "data-nkb-field": "delivery", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-home-project-row__label", children: "\u6700\u65B0\u4EA4\u4ED8" }),
+          p.delivery && p.delivery.exists ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+            Button3,
+            {
+              variant: "outline",
+              size: "sm",
+              icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconLayersOutlineRegular, { size: 14 }),
+              onClick: () => void openDoc(p.delivery.rel),
+              "data-nkb-open-delivery": p.delivery.rel,
+              "aria-label": `\u6253\u5F00 ${p.name} \u7684\u6700\u65B0\u4EA4\u4ED8 ${p.delivery.name || p.delivery.rel}`,
+              children: p.delivery.name || p.delivery.rel.split("/").pop()
+            }
+          ) : p.delivery ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-delivery-missing": "", children: "\u539F\u4EA4\u4ED8\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728" }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-delivery-none", "data-nkb-delivery-none": "", children: "\u5C1A\u672A\u6307\u5B9A" })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+          Button3,
+          {
+            variant: "ghost",
+            size: "sm",
+            onClick: () => openProjectFromHome(p.id),
+            "data-nkb-home-open-project": p.id,
+            children: "\u67E5\u770B\u9879\u76EE"
+          }
+        )
+      ] }, p.id)) }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-grid nkb-grid--two", children: projects.map((p) => {
+        const drafts = Array.isArray(p.drafts) ? p.drafts : [];
+        return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("article", { className: "nkb-card nkb-project-card", "data-nkb-project-card": p.id, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-card__head", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-card__title", children: p.name }),
+            p.category ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Chip2, { children: p.category }) : null
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("dl", { className: "nkb-fields", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", "data-nkb-field": "goal", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u76EE\u6807" }),
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: p.goal || "\u5F85\u8865\u5145" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", "data-nkb-field": "owner", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "\u8D1F\u8D23\u4EBA" }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { children: p.owner || "\u5F85\u8865\u5145" })
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", "data-nkb-field": "owner", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u8D1F\u8D23\u4EBA" }),
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: p.owner || "\u5F85\u8865\u5145" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", "data-nkb-field": "next", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "\u4E0B\u4E00\u6B65" }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { children: p.next || "\u5F85\u8865\u5145" })
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", "data-nkb-field": "next", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u4E0B\u4E00\u6B65" }),
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: p.next || "\u5F85\u8865\u5145" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", "data-nkb-field": "delivery", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "\u6700\u65B0\u4EA4\u4ED8" }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { children: p.delivery && p.delivery.exists ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", "data-nkb-field": "delivery", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u6700\u65B0\u4EA4\u4ED8" }),
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: p.delivery && p.delivery.exists ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                 Button3,
                 {
                   variant: "outline",
                   size: "sm",
-                  icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconLayersOutlineRegular, { size: 14 }),
+                  icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconLayersOutlineRegular, { size: 14 }),
                   onClick: () => void openDoc(p.delivery.rel),
                   "data-nkb-open-delivery": p.delivery.rel,
                   "aria-label": `\u6253\u5F00 ${p.name} \u7684\u6700\u65B0\u4EA4\u4ED8 ${p.delivery.name || p.delivery.rel}`,
                   children: p.delivery.name || p.delivery.rel.split("/").pop()
                 }
-              ) : p.delivery ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-delivery-missing": "", children: "\u539F\u4EA4\u4ED8\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728" }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-delivery-none", "data-nkb-delivery-none": "", children: "\u5C1A\u672A\u6307\u5B9A" }) })
+              ) : p.delivery ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-delivery-missing": "", children: "\u539F\u4EA4\u4ED8\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728" }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-delivery-none", "data-nkb-delivery-none": "", children: "\u5C1A\u672A\u6307\u5B9A" }) })
             ] })
           ] }),
-          drafts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-drafts", "data-nkb-drafts": p.id, role: "note", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-drafts__title", children: [
+          drafts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-drafts", "data-nkb-drafts": p.id, role: "note", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-drafts__title", children: [
               "\u6709\u65B0\u6587\u4EF6 ",
               drafts.length,
               " \u4E2A\uFF08\u4EC5\u63D0\u793A\uFF0C\u4E0D\u66FF\u6362\u6B63\u5F0F\u4EA4\u4ED8\uFF09"
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-row", children: drafts.slice(0, 10).map((d) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Pressable3, { className: "wb-link nkb-draft-link", onClick: () => void openDoc(d.rel), "data-nkb-draft": d.rel, title: d.rel, children: d.name || String(d.rel).split("/").pop() }, d.rel)) })
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-row", children: drafts.slice(0, 10).map((d) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Pressable3, { className: "wb-link nkb-draft-link", onClick: () => void openDoc(d.rel), "data-nkb-draft": d.rel, title: d.rel, children: d.name || String(d.rel).split("/").pop() }, d.rel)) })
           ] }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-row", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => void openDoc(`${p.rel}/00-\u9879\u76EE\u8BF4\u660E/README.md`), "data-nkb-open-project-doc": p.id, children: "\u6253\u5F00\u9879\u76EE\u8BF4\u660E" }) })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-row", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => void openDoc(`${p.rel}/00-\u9879\u76EE\u8BF4\u660E/README.md`), "data-nkb-open-project-doc": p.id, children: "\u6253\u5F00\u9879\u76EE\u8BF4\u660E" }) })
         ] }, p.id);
       }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "nkb-home-boards", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-section-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { className: "wb-section-title", children: "11 \u5927\u77E5\u8BC6\u677F\u5757" }),
-        !readOnly ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => void expandSubdirs(), disabled: expanding || busy, "data-nkb-expand-templates": "", children: expanding ? "\u8865\u5145\u4E2D\u2026" : "\u8865\u5145\u4E8C\u7EA7\u76EE\u5F55\u6A21\u677F" }) : null
+    homeView.showBoards ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "nkb-home-boards", "data-nkb-home-boards": "", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-section-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { className: "wb-section-title", children: "11 \u5927\u77E5\u8BC6\u677F\u5757" }),
+        !readOnly ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => void expandSubdirs(), disabled: expanding || busy, "data-nkb-expand-templates": "", children: expanding ? "\u8865\u5145\u4E2D\u2026" : "\u8865\u5145\u4E8C\u7EA7\u76EE\u5F55\u6A21\u677F" }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-board-grid", children: (meta2.template ?? []).map((d) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-board-grid", children: (meta2.template ?? []).map((d) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
         Pressable3,
         {
           className: "nkb-board",
@@ -8701,30 +8999,30 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
           },
           "data-nkb-board": d.name,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-board__name", children: d.name }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-board__desc", children: d.desc })
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-board__name", children: d.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-board__desc", children: d.desc })
           ]
         },
         d.name
       )) })
-    ] })
+    ] }) : null
   ] });
   const newDocDirOptions = buildDirOptions(allDirs, newDocDir);
-  const renderLibrary = () => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: `nkb-library nkb-tabpanel--fill ${mobileDetail ? "nkb-library--detail" : ""}`.trim(), "data-nkb-view": mobileDetail ? "detail" : "list", children: [
-      categoryFilter !== "all" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-category-bar", "data-nkb-category-bar": categoryFilter, role: "status", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "nkb-category-bar__text", children: [
+  const renderLibrary = () => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: `nkb-library nkb-tabpanel--fill ${mobileDetail ? "nkb-library--detail" : ""}`.trim(), "data-nkb-view": mobileDetail ? "detail" : "list", children: [
+      categoryFilter !== "all" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-category-bar", "data-nkb-category-bar": categoryFilter, role: "status", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "nkb-category-bar__text", children: [
           "\u6B63\u5728\u67E5\u770B\u300C",
           knowledgeCategoryLabel(categoryFilter),
           "\u300D\uFF1A\u6309\u77E5\u8BC6\u5E93\u4E00\u7EA7\u76EE\u5F55\u5F52\u7C7B",
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-category-bar__hint", children: "\uFF0C\u672A\u5339\u914D\u6B64\u5206\u7C7B\u7684\u8D44\u6599\u4FDD\u7559\u5728\u5168\u90E8\u8D44\u6599" })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-category-bar__hint", children: "\uFF0C\u672A\u5339\u914D\u6B64\u5206\u7C7B\u7684\u8D44\u6599\u4FDD\u7559\u5728\u5168\u90E8\u8D44\u6599" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => setCategoryFilter("all"), "data-nkb-clear-category": "", children: "\u67E5\u770B\u5168\u90E8\u8D44\u6599" })
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => setCategoryFilter("all"), "data-nkb-clear-category": "", children: "\u67E5\u770B\u5168\u90E8\u8D44\u6599" })
       ] }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-library__split", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("aside", { className: "nkb-panel nkb-library__side", "aria-label": "\u77E5\u8BC6\u5E93\u76EE\u5F55", "data-nkb-tree": "", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-library__sidehead", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-library__split", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("aside", { className: "nkb-panel nkb-library__side", "aria-label": "\u77E5\u8BC6\u5E93\u76EE\u5F55", "data-nkb-tree": "", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-library__sidehead", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               SearchField3,
               {
                 value: query,
@@ -8737,11 +9035,11 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
                 inputData: { "data-nkb-search-input": "" }
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               IconButton3,
               {
                 label: showNewDoc ? "\u5173\u95ED\u65B0\u5EFA\u6587\u6863" : "\u65B0\u5EFA\u6587\u6863",
-                icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 16 }),
+                icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 16 }),
                 variant: "outline",
                 size: "sm",
                 onClick: () => setShowNewDoc((v) => !v),
@@ -8751,20 +9049,20 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-library__tools", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-library__tools", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               Button3,
               {
                 variant: "outline",
                 size: "sm",
-                icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconSearchOutlineRegular, { size: 14 }),
+                icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconSearchOutlineRegular, { size: 14 }),
                 onClick: () => void runSearch(),
                 disabled: searching || !query.trim(),
                 "data-nkb-search-btn": "",
                 children: searching ? "\u641C\u7D22\u4E2D\u2026" : "\u641C\u7D22"
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-check", "data-nkb-search-include-archive": "", "data-nkb-include-archive": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-check", "data-nkb-search-include-archive": "", "data-nkb-include-archive": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               import_dsh_client_ui_primitives13.Checkbox,
               {
                 checked: includeArchive,
@@ -8775,40 +9073,40 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
                 label: "\u5305\u542B\u5F52\u6863"
               }
             ) }),
-            results !== null ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => clearLibrarySearch(), "data-nkb-search-clear": "", children: "\u6E05\u9664" }) : null
+            results !== null ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => clearLibrarySearch(), "data-nkb-search-clear": "", children: "\u6E05\u9664" }) : null
           ] }),
-          includeArchive ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "nkb-search__hint", "data-nkb-archive-hint": "", children: "\u5DF2\u663E\u5F0F\u5305\u542B\u300C10-\u5386\u53F2\u5F52\u6863\u300D\uFF1B\u65E5\u5E38\u68C0\u7D22\u9ED8\u8BA4\u4E0D\u547D\u4E2D\u5F52\u6863\u8D44\u6599\u3002" }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-library__tree", children: results !== null ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-search-results", "data-nkb-search-results": "", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-library__resultshead", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { children: [
+          includeArchive ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "nkb-search__hint", "data-nkb-archive-hint": "", children: "\u5DF2\u663E\u5F0F\u5305\u542B\u300C10-\u5386\u53F2\u5F52\u6863\u300D\uFF1B\u65E5\u5E38\u68C0\u7D22\u9ED8\u8BA4\u4E0D\u547D\u4E2D\u5F52\u6863\u8D44\u6599\u3002" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-library__tree", children: results !== null ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-search-results", "data-nkb-search-results": "", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-library__resultshead", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { children: [
               "\u641C\u7D22\u7ED3\u679C \xB7 ",
               (visibleResults ?? results).length,
               categoryFilter !== "all" ? `\uFF08\u5F53\u524D\u5206\u7C7B\uFF1A${knowledgeCategoryLabel(categoryFilter)}\uFF09` : "",
               includeArchive ? "\uFF08\u542B\u5386\u53F2\u5F52\u6863\uFF09" : ""
             ] }) }),
-            (visibleResults ?? results).length === 0 ? categoryFilter !== "all" && results.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { "data-nkb-category-search-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+            (visibleResults ?? results).length === 0 ? categoryFilter !== "all" && results.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { "data-nkb-category-search-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               EmptyState2,
               {
                 compact: true,
                 title: `\u300C${knowledgeCategoryLabel(categoryFilter)}\u300D\u5206\u7C7B\u5185\u6CA1\u6709\u5339\u914D\u7684\u6587\u6863`,
                 hint: `\u5176\u4ED6\u5206\u7C7B\u6709 ${results.length} \u6761\u7ED3\u679C\u3002`,
-                action: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => setCategoryFilter("all"), "data-nkb-search-all-categories": "", children: "\u5728\u5168\u90E8\u8D44\u6599\u4E2D\u67E5\u770B" })
+                action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => setCategoryFilter("all"), "data-nkb-search-all-categories": "", children: "\u5728\u5168\u90E8\u8D44\u6599\u4E2D\u67E5\u770B" })
               }
-            ) }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(EmptyState2, { compact: true, title: "\u6CA1\u6709\u5339\u914D\u7684\u6587\u6863", hint: "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u8C03\u6574\u300C\u5305\u542B\u5F52\u6863\u300D\u540E\u518D\u8BD5\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-results", children: (visibleResults ?? results).map((r) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Pressable3, { className: "nkb-result", onClick: () => void openDoc(r.rel), "data-nkb-search-result": r.rel, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "nkb-result__title", children: [
+            ) }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(EmptyState2, { compact: true, title: "\u6CA1\u6709\u5339\u914D\u7684\u6587\u6863", hint: "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u8C03\u6574\u300C\u5305\u542B\u5F52\u6863\u300D\u540E\u518D\u8BD5\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-results", children: (visibleResults ?? results).map((r) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Pressable3, { className: "nkb-result", onClick: () => void openDoc(r.rel), "data-nkb-search-result": r.rel, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "nkb-result__title", children: [
                 r.title,
                 " ",
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-result__rel", children: r.rel })
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-result__rel", children: r.rel })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-result__excerpt", children: r.excerpt })
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-result__excerpt", children: r.excerpt })
             ] }, r.rel)) })
-          ] }) : filteredTree.length === 0 ? tree.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(EmptyState2, { compact: true, title: "\u77E5\u8BC6\u5E93\u4E3A\u7A7A", hint: "\u53EF\u65B0\u5EFA\u6587\u6863\u6216\u5230\u672C\u5730\u653E\u5165\u6587\u4EF6\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { "data-nkb-category-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+          ] }) : filteredTree.length === 0 ? tree.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(EmptyState2, { compact: true, title: "\u77E5\u8BC6\u5E93\u4E3A\u7A7A", hint: "\u53EF\u65B0\u5EFA\u6587\u6863\u6216\u5230\u672C\u5730\u653E\u5165\u6587\u4EF6\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { "data-nkb-category-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
             EmptyState2,
             {
               compact: true,
               title: `\u300C${knowledgeCategoryLabel(categoryFilter)}\u300D\u5206\u7C7B\u4E0B\u6682\u65E0\u8D44\u6599`,
-              action: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => setCategoryFilter("all"), "data-nkb-clear-category-empty": "", children: "\u67E5\u770B\u5168\u90E8\u8D44\u6599" })
+              action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => setCategoryFilter("all"), "data-nkb-clear-category-empty": "", children: "\u67E5\u770B\u5168\u90E8\u8D44\u6599" })
             }
-          ) }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-tree", role: "tree", "aria-label": "\u76EE\u5F55\u6811", children: filteredTree.map((node) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+          ) }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-tree", role: "tree", "aria-label": "\u76EE\u5F55\u6811", children: filteredTree.map((node) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
             TreeBranch,
             {
               node,
@@ -8819,7 +9117,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
             node.rel || node.name
           )) }) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("section", { className: "nkb-panel nkb-library__main", "data-nkb-detail": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("section", { className: "nkb-panel nkb-library__main", "data-nkb-detail": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
           EditorPane,
           {
             editor,
@@ -8856,7 +9154,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
         ) })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       Dialog2,
       {
         open: showNewDoc && !readOnly,
@@ -8866,23 +9164,23 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
         title: "\u65B0\u5EFA\u6587\u6863",
         description: "\u5728\u77E5\u8BC6\u5E93\u5185\u65B0\u5EFA\u4E00\u4EFD Markdown \u6587\u6863\uFF0C\u521B\u5EFA\u540E\u7ACB\u5373\u6253\u5F00\u3002",
         size: "md",
-        footer: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "outline", onClick: () => setShowNewDoc(false), disabled: busy, "data-nkb-new-doc-cancel": "", children: "\u53D6\u6D88" }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        footer: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "outline", onClick: () => setShowNewDoc(false), disabled: busy, "data-nkb-new-doc-cancel": "", children: "\u53D6\u6D88" }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
             Button3,
             {
               variant: "primary",
               onClick: () => void createDoc(),
               disabled: busy || !newDocName.trim(),
               loading: busy,
-              icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 15 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 15 }),
               "data-nkb-new-doc-create": "",
               children: "\u521B\u5EFA\u5E76\u6253\u5F00"
             }
           )
         ] }),
-        children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "wb-form wb-form--wide", "data-nkb-new-doc": "", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "wb-form wb-form--wide", "data-nkb-new-doc": "", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
             Select,
             {
               variant: "field",
@@ -8895,7 +9193,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
               disabled: busy
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
             Input3,
             {
               label: "\u6587\u4EF6\u540D",
@@ -8919,17 +9217,17 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       }
     )
   ] });
-  const renderProjects = () => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-projects-wrap", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-tab-head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-tab-head__copy", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { className: "nkb-tab-title", children: "\u4E1A\u52A1\u9879\u76EE" }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "nkb-tab-lead", children: "\u9879\u76EE\u4F1A\u521B\u5EFA\u5728 04-\u4E1A\u52A1\u9879\u76EE \u4E0B\uFF0C\u540C\u6B65\u751F\u6210 8 \u4E2A\u6807\u51C6\u5B50\u76EE\u5F55\uFF0C\u5E76\u5728 00-\u603B\u63A7\u53F0/05-\u9879\u76EE\u7BA1\u7406/\u9879\u76EE\u7D22\u5F15.md \u767B\u8BB0\u3002" })
+  const renderProjects = () => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-projects-wrap", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-tab-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-tab-head__copy", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { className: "nkb-tab-title", children: "\u4E1A\u52A1\u9879\u76EE" }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "nkb-tab-lead", children: "\u9879\u76EE\u4F1A\u521B\u5EFA\u5728 04-\u4E1A\u52A1\u9879\u76EE \u4E0B\uFF0C\u540C\u6B65\u751F\u6210 8 \u4E2A\u6807\u51C6\u5B50\u76EE\u5F55\uFF0C\u5E76\u5728 00-\u603B\u63A7\u53F0/05-\u9879\u76EE\u7BA1\u7406/\u9879\u76EE\u7D22\u5F15.md \u767B\u8BB0\u3002" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
         Button3,
         {
           variant: "primary",
-          icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 15 }),
+          icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 15 }),
           onClick: () => {
             setError(null);
             setShowNewProject(true);
@@ -8940,13 +9238,13 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-projects", "data-nkb-projects": "", children: projects.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-panel", "data-nkb-projects-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-projects", "data-nkb-projects": "", children: projects.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-panel", "data-nkb-projects-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       EmptyState2,
       {
-        icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconFolderOpenRegular, { size: 18 }),
+        icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconFolderOpenRegular, { size: 18 }),
         title: "\u8FD8\u6CA1\u6709\u4E1A\u52A1\u9879\u76EE",
         hint: "\u7528\u6A21\u677F\u521B\u5EFA\u7B2C\u4E00\u4E2A\u9879\u76EE\uFF0C\u4F1A\u81EA\u52A8\u751F\u6210 8 \u4E2A\u6807\u51C6\u5B50\u76EE\u5F55\u5E76\u767B\u8BB0\u9879\u76EE\u7D22\u5F15\u3002",
-        action: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "primary", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 15 }), onClick: () => {
+        action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "primary", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 15 }), onClick: () => {
           setError(null);
           setShowNewProject(true);
         }, disabled: readOnly, "data-nkb-projects-empty-create": "", children: "\u65B0\u5EFA\u9879\u76EE" })
@@ -8956,7 +9254,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       const picked = deliveryPick[p.id] ?? "";
       const drafts = Array.isArray(p.drafts) ? p.drafts : [];
       const isTarget = focusProjectId === p.id;
-      return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
         "section",
         {
           className: `nkb-panel nkb-project ${isTarget ? "nkb-panel--target" : ""}`.trim(),
@@ -8964,48 +9262,48 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
           "data-nkb-target": isTarget ? "true" : void 0,
           tabIndex: -1,
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-project__head", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-project__heading", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { className: "nkb-project__name", children: p.name }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-project__meta", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-project__head", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-project__heading", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { className: "nkb-project__name", children: p.name }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-project__meta", children: [
                   p.category ? `${p.category} \xB7 ` : "",
                   p.rel
                 ] })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => void openDoc(`${p.rel}/00-\u9879\u76EE\u8BF4\u660E/README.md`), "data-nkb-edit-project-doc": p.id, children: "\u7F16\u8F91\u9879\u76EE\u8BF4\u660E" })
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => void openDoc(`${p.rel}/00-\u9879\u76EE\u8BF4\u660E/README.md`), "data-nkb-edit-project-doc": p.id, children: "\u7F16\u8F91\u9879\u76EE\u8BF4\u660E" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("dl", { className: "nkb-fields", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", "data-nkb-field": "goal", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "\u76EE\u6807" }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { children: p.goal || "\u5F85\u8865\u5145" })
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("dl", { className: "nkb-fields", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", "data-nkb-field": "goal", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u76EE\u6807" }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: p.goal || "\u5F85\u8865\u5145" })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", "data-nkb-field": "owner", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "\u8D1F\u8D23\u4EBA" }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { children: p.owner || "\u5F85\u8865\u5145" })
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", "data-nkb-field": "owner", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u8D1F\u8D23\u4EBA" }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: p.owner || "\u5F85\u8865\u5145" })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", "data-nkb-field": "next", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "\u4E0B\u4E00\u6B65" }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { children: p.next || "\u5F85\u8865\u5145" })
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", "data-nkb-field": "next", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u4E0B\u4E00\u6B65" }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: p.next || "\u5F85\u8865\u5145" })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-project__delivery", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-delivery-row", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-field-label", children: "\u6700\u65B0\u4EA4\u4ED8" }),
-                p.delivery && p.delivery.exists ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-project__delivery", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-delivery-row", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-field-label", children: "\u6700\u65B0\u4EA4\u4ED8" }),
+                p.delivery && p.delivery.exists ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                   Button3,
                   {
                     variant: "outline",
                     size: "sm",
-                    icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconLayersOutlineRegular, { size: 14 }),
+                    icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconLayersOutlineRegular, { size: 14 }),
                     onClick: () => void openDoc(p.delivery.rel),
                     "data-nkb-project-delivery": p.id,
                     "data-nkb-open-delivery": p.delivery.rel,
                     children: p.delivery.name || p.delivery.rel.split("/").pop()
                   }
-                ) : p.delivery ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-delivery-missing": "", children: "\u539F\u4EA4\u4ED8\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728" }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-delivery-none": "", children: "\u672A\u6307\u5B9A" })
+                ) : p.delivery ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-delivery-missing": "", children: "\u539F\u4EA4\u4ED8\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728" }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-status nkb-status--warn", "data-nkb-delivery-none": "", children: "\u672A\u6307\u5B9A" })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-delivery-row", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-delivery-row", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                   Select,
                   {
                     ariaLabel: `\u4E3A ${p.name} \u9009\u62E9\u4EA4\u4ED8\u6587\u4EF6`,
@@ -9018,7 +9316,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
                     size: "sm"
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                   Button3,
                   {
                     variant: "outline",
@@ -9030,13 +9328,13 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
                   }
                 )
               ] }),
-              drafts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-drafts", "data-nkb-drafts": p.id, role: "note", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-drafts__title", children: [
+              drafts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-drafts", "data-nkb-drafts": p.id, role: "note", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-drafts__title", children: [
                   "\u65B0\u6587\u4EF6 ",
                   drafts.length,
                   " \u4E2A\uFF08\u4EC5\u63D0\u793A\uFF0C\u4E0D\u81EA\u52A8\u66FF\u6362\u6700\u65B0\u4EA4\u4ED8\uFF09"
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-row", children: drafts.slice(0, 10).map((d) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Pressable3, { className: "wb-link nkb-draft-link", onClick: () => void openDoc(d.rel), "data-nkb-draft": d.rel, title: d.rel, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-row", children: drafts.slice(0, 10).map((d) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Pressable3, { className: "wb-link nkb-draft-link", onClick: () => void openDoc(d.rel), "data-nkb-draft": d.rel, title: d.rel, children: [
                   d.name || String(d.rel).split("/").pop(),
                   " \xB7 ",
                   formatTime(d.updatedAt)
@@ -9048,7 +9346,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
         p.id
       );
     }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       Dialog2,
       {
         open: showNewProject && !readOnly,
@@ -9058,24 +9356,24 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
         title: "\u65B0\u5EFA\u9879\u76EE",
         description: "\u521B\u5EFA\u5728 04-\u4E1A\u52A1\u9879\u76EE \u4E0B\uFF0C\u81EA\u52A8\u751F\u6210 8 \u4E2A\u6807\u51C6\u5B50\u76EE\u5F55\u5E76\u767B\u8BB0\u5230\u9879\u76EE\u7D22\u5F15\u3002",
         size: "lg",
-        footer: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "outline", onClick: () => setShowNewProject(false), disabled: busy, "data-nkb-project-cancel": "", children: "\u53D6\u6D88" }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        footer: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "outline", onClick: () => setShowNewProject(false), disabled: busy, "data-nkb-project-cancel": "", children: "\u53D6\u6D88" }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
             Button3,
             {
               variant: "primary",
               onClick: () => void createProject(),
               disabled: busy || readOnly || !newProject.name.trim(),
               loading: busy,
-              icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 15 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 15 }),
               "data-nkb-project-create": "",
               children: "\u521B\u5EFA\u9879\u76EE\uFF088 \u4E2A\u5B50\u76EE\u5F55\uFF09"
             }
           )
         ] }),
-        children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "wb-form wb-form--wide", "data-nkb-new-project": "", children: [
-          error ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-project-error": "", children: error }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "wb-form wb-form--wide", "data-nkb-new-project": "", children: [
+          error ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner2, { tone: "error", role: "alert", "data-nkb-project-error": "", children: error }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
             Input3,
             {
               label: "\u9879\u76EE\u540D\u79F0\uFF08\u5FC5\u586B\uFF09",
@@ -9088,8 +9386,8 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
               autoComplete: "off"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "wb-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "wb-form-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               Input3,
               {
                 label: "\u4E1A\u52A1\u5206\u7C7B",
@@ -9102,7 +9400,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
                 autoComplete: "off"
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
               Input3,
               {
                 label: "\u8D1F\u8D23\u4EBA",
@@ -9116,7 +9414,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
               }
             )
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
             Input3,
             {
               label: "\u76EE\u6807",
@@ -9129,7 +9427,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
               autoComplete: "off"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
             Input3,
             {
               label: "\u4E0B\u4E00\u6B65",
@@ -9142,36 +9440,36 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
               autoComplete: "off"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("details", { className: "nkb-details", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("summary", { children: "\u67E5\u770B 8 \u4E2A\u9879\u76EE\u5B50\u76EE\u5F55" }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("ul", { className: "nkb-plain-list", children: (meta2.projectSubdirs ?? []).map((name2) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("li", { children: name2 }, name2)) })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("details", { className: "nkb-details", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("summary", { children: "\u67E5\u770B 8 \u4E2A\u9879\u76EE\u5B50\u76EE\u5F55" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "nkb-plain-list", children: (meta2.projectSubdirs ?? []).map((name2) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("li", { children: name2 }, name2)) })
           ] })
         ] })
       }
     )
   ] });
-  const renderSkills = () => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { "data-nkb-skills-notice": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Banner2, { tone: "info", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("strong", { children: "\u672C\u5730 Skill \u8D44\u4EA7\u5E93" }),
+  const renderSkills = () => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { "data-nkb-skills-notice": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Banner2, { tone: "info", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("strong", { children: "\u672C\u5730 Skill \u8D44\u4EA7\u5E93" }),
       " \xB7 \u653E\u5728 ",
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-mono", children: "08-AI\u5DE5\u5177\u4E0E\u5DE5\u4F5C\u6D41/01-Skills\u6280\u80FD\u5E93/<\u6280\u80FD\u540D>/SKILL.md" }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-mono", children: "08-AI\u5DE5\u5177\u4E0E\u5DE5\u4F5C\u6D41/01-Skills\u6280\u80FD\u5E93/<\u6280\u80FD\u540D>/SKILL.md" }),
       " \u7684\u6280\u80FD\u76EE\u5F55\u4F1A\u88AB\u81EA\u52A8\u8BC6\u522B\u4E0E\u7248\u672C\u8FFD\u8E2A\u3002 \u8FD9\u91CC\u53EA\u505A\u6536\u5F55\u3001\u7248\u672C\u8BC6\u522B\u4E0E\u53D8\u66F4\u8BB0\u5F55\uFF0C",
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("strong", { children: "\u7EDD\u4E0D\u6267\u884C\u811A\u672C\u3001\u4E0D\u8054\u7F51\u3001\u4E0D\u5B89\u88C5\u3001\u4E0D\u542F\u7528\u3001\u4E0D\u6CE8\u5165\u6307\u4EE4" }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("strong", { children: "\u7EDD\u4E0D\u6267\u884C\u811A\u672C\u3001\u4E0D\u8054\u7F51\u3001\u4E0D\u5B89\u88C5\u3001\u4E0D\u542F\u7528\u3001\u4E0D\u6CE8\u5165\u6307\u4EE4" }),
       "\uFF1B\u5BBF\u4E3B\u751F\u6548\u7248\u672C\u672A\u77E5\u3002"
     ] }) }),
-    skills.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-panel", "data-nkb-skills-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    skills.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-panel", "data-nkb-skills-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       EmptyState2,
       {
-        icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconSkillOutlineRegular, { size: 18 }),
+        icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconSkillOutlineRegular, { size: 18 }),
         title: "\u8FD8\u6CA1\u6709\u6536\u5F55 Skill",
         hint: "\u5728\u672C\u5730\u8FDB\u5165 08-AI\u5DE5\u5177\u4E0E\u5DE5\u4F5C\u6D41/01-Skills\u6280\u80FD\u5E93/\uFF0C\u65B0\u5EFA\u4E00\u4E2A\u6280\u80FD\u76EE\u5F55\u5E76\u653E\u5165\u5E26 name\u3001description \u7684 SKILL.md\uFF0C\u6216\u76F4\u63A5\u590D\u5236\u6280\u80FD\u6587\u4EF6\u5939\u5230\u8FD9\u91CC\uFF1B\u63D2\u4EF6\u4F1A\u81EA\u52A8\u8BC6\u522B\u6574\u5305\u5185\u5BB9\u4E0E\u4FEE\u8BA2\u3002"
       }
-    ) }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-skill-list", "data-nkb-skills": "", children: skills.map((s, index) => {
+    ) }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-skill-list", "data-nkb-skills": "", children: skills.map((s, index) => {
       const valid = skillIsValid(s);
       const hash = skillHash(s);
       const sourceText = skillSourceText(s);
       const files = Array.isArray(s.files) ? s.files : [];
-      return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+      return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
         "article",
         {
           className: "nkb-panel nkb-skill",
@@ -9179,56 +9477,56 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
           "data-skill-status": valid ? "valid" : "invalid",
           "data-skill-valid": valid ? "true" : "false",
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-skill__head", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-skill__name", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconSkillOutlineRegular, { size: 16 }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: s.name || s.rel })
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-skill__head", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-skill__name", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconSkillOutlineRegular, { size: 16 }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { children: s.name || s.rel })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Chip2, { tone: valid ? "ok" : "danger", children: valid ? "\u6709\u6548" : "\u9519\u8BEF" })
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Chip2, { tone: valid ? "ok" : "danger", children: valid ? "\u6709\u6548" : "\u9519\u8BEF" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "nkb-skill__desc", children: s.description || "\uFF08\u7F3A\u5C11 description\uFF09" }),
-            !valid || s.error ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { "data-skill-error": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Banner2, { tone: "error", role: "alert", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "nkb-skill__desc", children: s.description || "\uFF08\u7F3A\u5C11 description\uFF09" }),
+            !valid || s.error ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { "data-skill-error": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Banner2, { tone: "error", role: "alert", children: [
               s.error || "SKILL.md \u683C\u5F0F\u65E0\u6548",
-              s.updatedAt ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "nkb-muted", children: [
+              s.updatedAt ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "nkb-muted", children: [
                 " \xB7 \u4FDD\u7559\u4E0A\u6B21\u6709\u6548\u8BB0\u5F55\uFF08",
                 formatTime(s.updatedAt),
                 "\uFF09"
               ] }) : null
             ] }) }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("dl", { className: "nkb-fields nkb-fields--skills", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "\u6765\u6E90" }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { "data-skill-source": "", children: sourceText })
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("dl", { className: "nkb-fields nkb-fields--skills", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u6765\u6E90" }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { "data-skill-source": "", children: sourceText })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "\u58F0\u660E\u7248\u672C" }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { "data-skill-version": "", children: s.version || `\u672C\u5730\u4FEE\u8BA2 r${s.revision ?? 0}` })
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u58F0\u660E\u7248\u672C" }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { "data-skill-version": "", children: s.version || `\u672C\u5730\u4FEE\u8BA2 r${s.revision ?? 0}` })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "\u672C\u5730\u4FEE\u8BA2" }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("dd", { "data-skill-revision": "", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u672C\u5730\u4FEE\u8BA2" }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("dd", { "data-skill-revision": "", children: [
                   "r",
                   s.revision ?? 0
                 ] })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "\u6574\u5305 Hash" }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { className: "nkb-mono", title: hash, "data-skill-hash": hash, children: hash ? shortHash(hash) : "\u2014" })
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u6574\u5305 Hash" }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { className: "nkb-mono", title: hash, "data-skill-hash": hash, children: hash ? shortHash(hash) : "\u2014" })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "\u6700\u8FD1\u53D8\u66F4" }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { children: formatTime(s.updatedAt || s.detectedAt) })
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u6700\u8FD1\u53D8\u66F4" }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: formatTime(s.updatedAt || s.detectedAt) })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "\u5305\u5185\u6587\u4EF6" }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { children: files.length > 0 ? `${files.length} \u4E2A\uFF1A${files.join("\u3001")}` : "\u2014" })
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u5305\u5185\u6587\u4EF6" }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: files.length > 0 ? `${files.length} \u4E2A\uFF1A${files.join("\u3001")}` : "\u2014" })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-field", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dt", { children: "DSH \u751F\u6548\u7248\u672C" }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("dd", { "data-skill-host-effective": "", children: !s.hostEffective || s.hostEffective.status === "unknown" ? "\u672A\u77E5\uFF08\u63D2\u4EF6\u4E0D\u5B89\u88C5\u3001\u4E0D\u542F\u7528\uFF09" : `${s.hostEffective.status}${s.hostEffective.version ? ` \xB7 ${s.hostEffective.version}` : ""}` })
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-field", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "DSH \u751F\u6548\u7248\u672C" }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { "data-skill-host-effective": "", children: !s.hostEffective || s.hostEffective.status === "unknown" ? "\u672A\u77E5\uFF08\u63D2\u4EF6\u4E0D\u5B89\u88C5\u3001\u4E0D\u542F\u7528\uFF09" : `${s.hostEffective.status}${s.hostEffective.version ? ` \xB7 ${s.hostEffective.version}` : ""}` })
               ] })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-row", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => void openDoc(`${s.rel}/SKILL.md`), "data-nkb-open-skill": s.rel, children: "\u67E5\u770B SKILL.md" }) })
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-row", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => void openDoc(`${s.rel}/SKILL.md`), "data-nkb-open-skill": s.rel, children: "\u67E5\u770B SKILL.md" }) })
           ]
         },
         s.rel || s.name || index
@@ -9240,23 +9538,23 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     const invalidSkills = invalidSkillsOf(skills);
     const failedReason = error || syncError || meta2.lastScanError || null;
     const lastSuccess = meta2.lastScanAt || lastRefreshOkAt;
-    return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "nkb-panel", "data-nkb-recent": "", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-panel__head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-recent__heading", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { className: "wb-section-title", children: "\u6700\u8FD1\u66F4\u65B0 \xB7 \u6765\u81EA\u672C\u5730\u81EA\u52A8\u7D22\u5F15" }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("p", { className: "nkb-panel__note", children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "nkb-panel", "data-nkb-recent": "", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-panel__head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-recent__heading", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { className: "wb-section-title", children: "\u6700\u8FD1\u66F4\u65B0 \xB7 \u6765\u81EA\u672C\u5730\u81EA\u52A8\u7D22\u5F15" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "nkb-panel__note", children: [
               "\u6982\u89C8\u4E2D\u7684\u300C\u8FD1 ",
               overviewModel.recent.windowDays,
               " \u5929\u66F4\u65B0\u300D\u6309\u5F53\u524D\u4FDD\u7559\u7684\u53D8\u66F4\u8BB0\u5F55\u65F6\u95F4\u8303\u56F4\u7EDF\u8BA1\uFF1B\u4E0B\u65B9\u5217\u51FA\u5F53\u524D\u4FDD\u7559\u7684\u53D8\u66F4\u8BB0\u5F55\u3002"
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
             Button3,
             {
               variant: "outline",
               size: "sm",
-              icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconRefreshOutlineRegular, { size: 15 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconRefreshOutlineRegular, { size: 15 }),
               onClick: () => void syncNow(),
               disabled: busy,
               "data-nkb-check-now": "",
@@ -9265,31 +9563,31 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-sync-grid", "data-nkb-sync-status": "", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-sync-item", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-sync-label", children: "\u4E0A\u6B21\u6210\u529F\u65F6\u95F4" }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { "data-nkb-last-scan": "", children: lastSuccess ? formatFullTime(lastSuccess) : "\u5C1A\u65E0\u6210\u529F\u8BB0\u5F55" })
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-sync-grid", "data-nkb-sync-status": "", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-sync-item", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-sync-label", children: "\u4E0A\u6B21\u6210\u529F\u65F6\u95F4" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { "data-nkb-last-scan": "", children: lastSuccess ? formatFullTime(lastSuccess) : "\u5C1A\u65E0\u6210\u529F\u8BB0\u5F55" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-sync-item", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-sync-label", children: "\u6700\u8FD1\u53D8\u66F4" }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { children: meta2.lastChangeAt ? formatFullTime(meta2.lastChangeAt) : "\u6682\u65E0" })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-sync-item", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-sync-label", children: "\u6700\u8FD1\u53D8\u66F4" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { children: meta2.lastChangeAt ? formatFullTime(meta2.lastChangeAt) : "\u6682\u65E0" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-sync-item", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-sync-label", children: "\u81EA\u52A8\u66F4\u65B0" }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { children: meta2.missingRoot ? "\u6839\u76EE\u5F55\u79BB\u7EBF\uFF08\u4FDD\u7559\u672C\u5730\u89C6\u56FE\uFF09" : meta2.watcher === "fs.watch" ? "\u6587\u4EF6\u76D1\u542C\u4E2D" : meta2.watcher === "poll" ? "\u4F4E\u9891\u8F6E\u8BE2\u4E2D" : "\u5DF2\u505C\u6B62" })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-sync-item", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-sync-label", children: "\u81EA\u52A8\u66F4\u65B0" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { children: meta2.missingRoot ? "\u6839\u76EE\u5F55\u79BB\u7EBF\uFF08\u4FDD\u7559\u672C\u5730\u89C6\u56FE\uFF09" : meta2.watcher === "fs.watch" ? "\u6587\u4EF6\u76D1\u542C\u4E2D" : meta2.watcher === "poll" ? "\u4F4E\u9891\u8F6E\u8BE2\u4E2D" : "\u5DF2\u505C\u6B62" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-sync-item", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-sync-label", children: "\u5F85\u786E\u8BA4" }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { "data-nkb-pending": "", children: pendingDrafts.length + invalidSkills.length > 0 ? `\u65B0\u6587\u4EF6\u5019\u9009 ${pendingDrafts.length} \u9879 \xB7 \u65E0\u6548\u6280\u80FD ${invalidSkills.length} \u9879` : "\u65E0" })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-sync-item", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-sync-label", children: "\u5F85\u786E\u8BA4" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { "data-nkb-pending": "", children: pendingDrafts.length + invalidSkills.length > 0 ? `\u65B0\u6587\u4EF6\u5019\u9009 ${pendingDrafts.length} \u9879 \xB7 \u65E0\u6548\u6280\u80FD ${invalidSkills.length} \u9879` : "\u65E0" })
           ] })
         ] }),
-        failedReason ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Banner2, { tone: "error", role: "alert", "data-nkb-sync-error": "", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("strong", { children: "\u5931\u8D25\u539F\u56E0\uFF1A" }),
+        failedReason ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Banner2, { tone: "error", role: "alert", "data-nkb-sync-error": "", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("strong", { children: "\u5931\u8D25\u539F\u56E0\uFF1A" }),
           failedReason
         ] }) : null,
-        pendingDrafts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-drafts", "data-nkb-pending-drafts": "", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-drafts__title", children: "\u5F85\u786E\u8BA4\u7684\u65B0\u6587\u4EF6\uFF08\u4EC5\u63D0\u793A\uFF0C\u4E0D\u9876\u66FF\u6B63\u5F0F\u4EA4\u4ED8\uFF09" }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-row", children: pendingDrafts.map((d) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Pressable3, { className: "wb-link nkb-draft-link", onClick: () => void openDoc(d.rel), "data-nkb-draft": d.rel, title: d.rel, children: [
+        pendingDrafts.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-drafts", "data-nkb-pending-drafts": "", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-drafts__title", children: "\u5F85\u786E\u8BA4\u7684\u65B0\u6587\u4EF6\uFF08\u4EC5\u63D0\u793A\uFF0C\u4E0D\u9876\u66FF\u6B63\u5F0F\u4EA4\u4ED8\uFF09" }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-row", children: pendingDrafts.map((d) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Pressable3, { className: "wb-link nkb-draft-link", onClick: () => void openDoc(d.rel), "data-nkb-draft": d.rel, title: d.rel, children: [
             d.projectName,
             " \xB7 ",
             d.name || String(d.rel).split("/").pop(),
@@ -9297,13 +9595,13 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
             formatTime(d.updatedAt)
           ] }, `${d.projectId}:${d.rel}`)) })
         ] }) : null,
-        invalidSkills.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+        invalidSkills.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
           Banner2,
           {
             tone: "warn",
             role: "status",
             "data-nkb-invalid-skills": "",
-            action: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => switchTab("skills"), "data-nkb-goto-skills": "", children: "\u67E5\u770B\u6280\u80FD\u5E93" }),
+            action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "ghost", size: "sm", onClick: () => switchTab("skills"), "data-nkb-goto-skills": "", children: "\u67E5\u770B\u6280\u80FD\u5E93" }),
             children: [
               "\u5F85\u4FEE\u590D\u7684\u6280\u80FD\u8BF4\u660E\uFF1A",
               invalidSkills.map((s) => s.name).join("\u3001")
@@ -9311,42 +9609,204 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
           }
         ) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "nkb-panel", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-panel__head", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("h2", { className: "wb-section-title", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "nkb-panel", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-panel__head", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("h2", { className: "wb-section-title", children: [
           "\u53D8\u66F4\u8BB0\u5F55\uFF08",
           changeLog.length,
           "\uFF09"
         ] }) }),
-        changeLog.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { "data-nkb-changes-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        changeLog.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { "data-nkb-changes-empty": "", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
           EmptyState2,
           {
             compact: true,
             title: "\u6682\u65E0\u53D8\u66F4\u8BB0\u5F55",
             hint: changeLogReset ? "\u66F4\u65E9\u7684\u53D8\u66F4\u8BB0\u5F55\u5DF2\u8D85\u51FA\u4FDD\u7559\u8303\u56F4\uFF0C\u5F53\u524D\u6CA1\u6709\u53EF\u8BFB\u53D6\u7684\u8BB0\u5F55\u3002" : "\u5728\u672C\u5730\u4FEE\u6539\u6587\u4EF6\u540E\u4F1A\u81EA\u52A8\u51FA\u73B0\u5728\u8FD9\u91CC\u3002"
           }
-        ) }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-changes", "data-nkb-changes": "", role: "list", children: changeLog.map((c) => {
+        ) }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-changes", "data-nkb-changes": "", role: "list", children: changeLog.map((c) => {
           const clickable = clickableChangeRel(c, allFiles);
           const tone = changeTypeTone(c.type) === "added" ? "ok" : changeTypeTone(c.type) === "removed" ? "danger" : "accent";
-          return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-change", role: "listitem", "data-nkb-change": c.rel, "data-change-type": c.type, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Chip2, { tone, children: changeTypeLabel(c.type) }),
-            clickable ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Pressable3, { className: "wb-link nkb-change__rel", onClick: () => void openDoc(clickable), children: c.rel }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-change__rel", children: c.rel }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-change__rev", children: typeof c.revision === "number" ? `r${c.revision}` : "" }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-change__time", children: formatTime(c.at) })
+          return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-change", role: "listitem", "data-nkb-change": c.rel, "data-change-type": c.type, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Chip2, { tone, children: changeTypeLabel(c.type) }),
+            clickable ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Pressable3, { className: "wb-link nkb-change__rel", onClick: () => void openDoc(clickable), children: c.rel }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-change__rel", children: c.rel }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-change__rev", children: typeof c.revision === "number" ? `r${c.revision}` : "" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-change__time", children: formatTime(c.at) })
           ] }, `${c.revision ?? ""}|${c.type}|${c.rel}|${c.at ?? ""}`);
         }) })
       ] })
     ] });
   };
+  const renderSettings = () => {
+    const connection = knowledgeConnectionState(meta2);
+    const permission = knowledgePermissionState(meta2);
+    const rootSourceRaw = typeof meta2?.rootSource === "string" ? meta2.rootSource : "";
+    const developerStatus = knowledgeHeaderStatus(meta2 || {}, "developer");
+    const developerTone = developerStatus.tone === "ok" ? "nkb-status--ok" : "nkb-status--warn";
+    const lastScanText = meta2?.lastScanAt ? formatFullTime(meta2.lastScanAt) : "\u5C1A\u65E0\u626B\u63CF\u8BB0\u5F55";
+    const lastChangeText = meta2?.lastChangeAt ? formatFullTime(meta2.lastChangeAt) : "\u6682\u65E0\u53D8\u66F4";
+    const revisionText = typeof meta2?.revision === "number" ? `r${meta2.revision}` : "\u2014";
+    const libraryId = meta2?.libraryId ? String(meta2.libraryId) : "\u2014";
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings", "data-nkb-settings": "", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+        UiModeSwitch,
+        {
+          mode: uiMode,
+          onChange: setUiMode,
+          pluginLabel: "\u77E5\u8BC6\u5E93",
+          idPrefix: "nkb"
+        }
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "nkb-panel nkb-settings__card", "data-nkb-settings-section": "connection", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings__head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { className: "wb-section-title", children: "\u77E5\u8BC6\u5E93\u8BBE\u7F6E" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "nkb-panel__note", children: "\u67E5\u770B\u5F53\u524D\u8FDE\u63A5\u4E0E\u4F4D\u7F6E\uFF0C\u6216\u5207\u6362\u5230\u4E00\u4E2A\u65B0\u7684\u77E5\u8BC6\u5E93\u76EE\u5F55\u3002" })
+          ] }),
+          readOnly ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Chip2, { tone: "warn", children: "\u53EA\u8BFB\u6A21\u5F0F" }) : null
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("dl", { className: "nkb-settings__facts", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings__fact", "data-nkb-settings-field": "status", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u8FDE\u63A5\u72B6\u6001" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+              "span",
+              {
+                className: `nkb-status ${connection.tone === "ok" ? "nkb-status--ok" : "nkb-status--warn"}`,
+                "data-nkb-settings-status": connection.tone,
+                children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-status__text", children: connection.label })
+              }
+            ) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings__fact", "data-nkb-settings-field": "root", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u5F53\u524D\u77E5\u8BC6\u5E93\u4F4D\u7F6E" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+              "span",
+              {
+                className: `nkb-mono nkb-settings__path ${connection.rootText === "\u672A\u8FDE\u63A5" ? "is-empty" : ""}`.trim(),
+                "data-nkb-settings-root": "",
+                title: connection.rootText,
+                children: connection.rootText
+              }
+            ) })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings__actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+            Button3,
+            {
+              variant: "primary",
+              size: "sm",
+              icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconFolderOpenRegular, { size: 15 }),
+              onClick: openLibraryFromSettings,
+              "data-nkb-settings-open-library": "",
+              children: "\u6253\u5F00\u8D44\u6599\u5E93"
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+            Button3,
+            {
+              variant: "outline",
+              size: "sm",
+              onClick: startReconfigureFromSettings,
+              disabled: !reconfigureAllowed,
+              "data-nkb-reconfigure": "",
+              ...!reconfigureAllowed ? { "data-nkb-reconfigure-locked": "" } : {},
+              children: "\u66F4\u6362\u77E5\u8BC6\u5E93\u4F4D\u7F6E\u2026"
+            }
+          ),
+          uiMode === "user" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "ghost", size: "sm", onClick: closeSettings, "data-nkb-settings-return": "", children: "\u8FD4\u56DE\u77E5\u8BC6\u5E93" }) : null
+        ] }),
+        !reconfigureAllowed ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "nkb-panel__note", "data-nkb-reconfigure-hint": "", children: readOnly ? "\u5F53\u524D\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF0C\u4E0D\u80FD\u5728\u9762\u677F\u5185\u66F4\u6539\u4F4D\u7F6E\u3002" : "\u5F53\u524D\u4F4D\u7F6E\u7531\u5DE5\u4F5C\u53F0\u542F\u52A8\u914D\u7F6E\u6216\u73AF\u5883\u53D8\u91CF\u6307\u5B9A\uFF0C\u4E0D\u80FD\u5728\u9762\u677F\u5185\u4FEE\u6539\u3002" }) : null
+      ] }),
+      uiMode === "developer" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "nkb-panel nkb-settings__card", "data-nkb-settings-section": "developer", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings__head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("h2", { className: "wb-section-title", children: "\u6570\u636E\u6839\u4E0E\u540C\u6B65" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "nkb-panel__note", children: "\u5F00\u53D1\u8005\u4FE1\u606F\uFF1A\u5E73\u53F0\u67E5\u770B\u5668\u3001\u540C\u6B65\u65B9\u5F0F\u3001\u626B\u63CF\u65F6\u95F4\u3001\u4FEE\u8BA2\u4E0E\u8D44\u6599\u5E93\u4F4D\u7F6E\u6765\u6E90\u3002" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+            Button3,
+            {
+              variant: "outline",
+              size: "sm",
+              icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconRefreshOutlineRegular, { size: 15 }),
+              onClick: () => void syncNow(),
+              disabled: busy,
+              "aria-label": "\u7ACB\u5373\u540C\u6B65\u77E5\u8BC6\u5E93",
+              "data-nkb-sync": "",
+              "data-nkb-settings-sync": "",
+              children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-sync-btn__label", children: busy ? "\u540C\u6B65\u4E2D\u2026" : "\u7ACB\u5373\u540C\u6B65" })
+            }
+          )
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("dl", { className: "nkb-settings__facts nkb-settings__facts--two", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings__fact", "data-nkb-settings-field": "viewer", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u5E73\u53F0\u67E5\u770B\u5668" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { "data-nkb-settings-viewer": "", children: "\u5DE5\u4F5C\u53F0 Web \u9762\u677F" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings__fact", "data-nkb-settings-field": "watcher", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u540C\u6B65\u65B9\u5F0F" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+              "span",
+              {
+                className: `nkb-status ${developerTone}`.trim(),
+                "data-nkb-settings-watcher": "",
+                "data-nkb-watcher": developerStatus.watcher,
+                children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-status__text", children: developerStatus.label })
+              }
+            ) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings__fact", "data-nkb-settings-field": "last-scan", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u6700\u8FD1\u626B\u63CF" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { "data-nkb-settings-last-scan": "", children: lastScanText })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings__fact", "data-nkb-settings-field": "last-change", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u6700\u8FD1\u53D8\u66F4" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { "data-nkb-settings-last-change": "", children: lastChangeText })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings__fact", "data-nkb-settings-field": "revision", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u5F53\u524D\u4FEE\u8BA2" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { className: "nkb-mono", "data-nkb-settings-revision": "", children: revisionText })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings__fact", "data-nkb-settings-field": "library", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u8D44\u6599\u5E93 ID" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { className: "nkb-mono", "data-nkb-settings-library": "", children: libraryId })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings__fact", "data-nkb-settings-field": "root-source", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u4F4D\u7F6E\u6765\u6E90\uFF08rootSource\uFF09" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { "data-nkb-settings-root-source": rootSourceRaw || "unknown", children: knowledgeRootSourceLabel(rootSourceRaw) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-settings__fact", "data-nkb-settings-field": "permission", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dt", { children: "\u53EA\u8BFB\u4E0E\u9501\u5B9A" }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("dd", { "data-nkb-settings-permission": permission.key, children: permission.label })
+          ] })
+        ] }),
+        meta2?.lockConflict ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(Banner2, { tone: "warn", role: "status", "data-nkb-settings-lock": "", children: [
+          "\u53E6\u4E00\u4E2A\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u6B63\u5728\u5199\u5165\u6B64\u76EE\u5F55",
+          meta2.lockConflict.pid ? `\uFF08PID ${meta2.lockConflict.pid}\uFF09` : "",
+          "\uFF0C\u5F53\u524D\u4EE5\u53EA\u8BFB\u65B9\u5F0F\u8FDE\u63A5\u3002"
+        ] }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-settings__actions", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+          Button3,
+          {
+            variant: "ghost",
+            size: "sm",
+            onClick: () => switchTab("recent"),
+            "data-nkb-settings-open-recent": "",
+            children: "\u67E5\u770B\u6700\u8FD1\u66F4\u65B0\u4E0E\u53D8\u66F4\u8BB0\u5F55"
+          }
+        ) })
+      ] }) : null
+    ] });
+  };
   if (panelState === "loading") {
-    return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(PageShell2, { className: shellClass, ...rootAttrs, children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(PageShell2, { className: shellClass, ...rootAttrs, children: [
       pageHeader,
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(PageBody2, { className: "nkb-body", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(KnowledgeLoadingView, {}) })
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(PageBody2, { className: "nkb-body", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(KnowledgeLoadingView, {}) })
     ] });
   }
   if (panelState === "error") {
-    return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(PageShell2, { className: shellClass, ...rootAttrs, children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(PageShell2, { className: shellClass, ...rootAttrs, children: [
       pageHeader,
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(PageBody2, { className: "nkb-body", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(PageBody2, { className: "nkb-body", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
         KnowledgeErrorView,
         {
           message: loadError || "\u77E5\u8BC6\u5E93\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528\u3002",
@@ -9356,11 +9816,11 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     ] });
   }
   if (panelState === "unconfigured" || panelState === "uninitialized" || onboardingVisible) {
-    return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(PageShell2, { className: shellClass, ...rootAttrs, children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(PageShell2, { className: shellClass, ...rootAttrs, children: [
       pageHeader,
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(PageBody2, { className: "nkb-body nkb-onboarding-body", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(PageBody2, { className: "nkb-body nkb-onboarding-body", children: [
         banners,
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
           KnowledgeOnboarding,
           {
             meta: meta2,
@@ -9379,12 +9839,12 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       ] })
     ] });
   }
-  const isLibraryTab = tab === "library" && !(reconfiguring && reconfigureAllowed);
-  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(PageShell2, { className: shellClass, ...rootAttrs, children: [
+  const isLibraryTab = tab === "library" && !(reconfiguring && reconfigureAllowed) && !showSettings;
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(PageShell2, { className: shellClass, ...rootAttrs, children: [
     pageHeader,
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(PageBody2, { fill: isLibraryTab, className: "nkb-body", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(PageBody2, { fill: isLibraryTab, className: "nkb-body", children: [
       banners,
-      reconfiguring && reconfigureAllowed ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+      reconfiguring && reconfigureAllowed ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
         SetupView,
         {
           meta: meta2,
@@ -9393,12 +9853,12 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
           onCancel: () => setReconfiguring(false),
           onBack: () => setReconfiguring(false)
         }
-      ) : /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
-        tab === "home" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { role: "tabpanel", id: "nkb-panel-home", "aria-labelledby": "nkb-tab-home", className: "nkb-tabpanel", "data-nkb-panel": "home", children: renderHome() }) : null,
-        tab === "library" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { role: "tabpanel", id: "nkb-panel-library", "aria-labelledby": "nkb-tab-library", className: "nkb-tabpanel nkb-tabpanel--fill", "data-nkb-panel": "library", children: renderLibrary() }) : null,
-        tab === "projects" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { role: "tabpanel", id: "nkb-panel-projects", "aria-labelledby": "nkb-tab-projects", className: "nkb-tabpanel", "data-nkb-panel": "projects", children: renderProjects() }) : null,
-        tab === "skills" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { role: "tabpanel", id: "nkb-panel-skills", "aria-labelledby": "nkb-tab-skills", className: "nkb-tabpanel", "data-nkb-panel": "skills", children: renderSkills() }) : null,
-        tab === "recent" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { role: "tabpanel", id: "nkb-panel-recent", "aria-labelledby": "nkb-tab-recent", className: "nkb-tabpanel", "data-nkb-panel": "recent", children: renderRecent() }) : null
+      ) : showSettings ? renderSettings() : /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+        tab === "home" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { role: "tabpanel", id: "nkb-panel-home", "aria-labelledby": "nkb-tab-home", className: "nkb-tabpanel", "data-nkb-panel": "home", children: renderHome() }) : null,
+        tab === "library" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { role: "tabpanel", id: "nkb-panel-library", "aria-labelledby": "nkb-tab-library", className: "nkb-tabpanel nkb-tabpanel--fill", "data-nkb-panel": "library", children: renderLibrary() }) : null,
+        tab === "projects" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { role: "tabpanel", id: "nkb-panel-projects", "aria-labelledby": "nkb-tab-projects", className: "nkb-tabpanel", "data-nkb-panel": "projects", children: renderProjects() }) : null,
+        tab === "skills" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { role: "tabpanel", id: "nkb-panel-skills", "aria-labelledby": "nkb-tab-skills", className: "nkb-tabpanel", "data-nkb-panel": "skills", children: renderSkills() }) : null,
+        tab === "recent" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { role: "tabpanel", id: "nkb-panel-recent", "aria-labelledby": "nkb-tab-recent", className: "nkb-tabpanel", "data-nkb-panel": "recent", children: renderRecent() }) : null
       ] })
     ] })
   ] });
@@ -9409,16 +9869,16 @@ function ReaderTab(props) {
   const params = info?.tab?.navigation?.params;
   const paramsRel = params && typeof params.rel === "string" ? params.rel : "";
   const navigationRevision = typeof info?.tab?.navigation?.revision === "number" ? info.tab.navigation.revision : 0;
-  const [rel, setRel] = (0, import_react11.useState)(paramsRel);
-  const [doc, setDoc] = (0, import_react11.useState)(null);
-  const [loading, setLoading] = (0, import_react11.useState)(false);
-  const [error, setError] = (0, import_react11.useState)(null);
-  const [reloadTick, setReloadTick] = (0, import_react11.useState)(0);
-  const seqRef = (0, import_react11.useRef)(0);
-  (0, import_react11.useEffect)(() => {
+  const [rel, setRel] = (0, import_react12.useState)(paramsRel);
+  const [doc, setDoc] = (0, import_react12.useState)(null);
+  const [loading, setLoading] = (0, import_react12.useState)(false);
+  const [error, setError] = (0, import_react12.useState)(null);
+  const [reloadTick, setReloadTick] = (0, import_react12.useState)(0);
+  const seqRef = (0, import_react12.useRef)(0);
+  (0, import_react12.useEffect)(() => {
     if (paramsRel) setRel(paramsRel);
   }, [paramsRel, navigationRevision]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (!rel) {
       setDoc(null);
       setLoading(false);
@@ -9460,14 +9920,14 @@ function ReaderTab(props) {
     }
     setRel(next);
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "nkb-reader-root wb-ui", "data-nkb-sidebar-reader": rel, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("header", { className: "nkb-reader-root__head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-reader-root__path", title: currentRel || rel, children: currentRel || "\u77E5\u8BC6\u5E93" }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-reader-root wb-ui", "data-nkb-sidebar-reader": rel, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("header", { className: "nkb-reader-root__head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-reader-root__path", title: currentRel || rel, children: currentRel || "\u77E5\u8BC6\u5E93" }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
         IconButton3,
         {
           label: "\u91CD\u65B0\u8F7D\u5165",
-          icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_dsh_client_ui_primitives13.IconRefreshOutlineRegular, { size: 15 }),
+          icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconRefreshOutlineRegular, { size: 15 }),
           size: "sm",
           onClick: () => setReloadTick((t) => t + 1),
           disabled: loading || !rel,
@@ -9475,16 +9935,16 @@ function ReaderTab(props) {
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nkb-reader-root__body", children: !rel ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(EmptyState2, { compact: true, title: "\u672A\u6307\u5B9A\u6587\u6863", hint: "\u4ECE\u77E5\u8BC6\u5E93\u9762\u677F\u9009\u62E9\u6587\u6863\u540E\u4F7F\u7528\u5206\u5C4F\u9605\u8BFB\u3002" }) : loading ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(SkeletonRows2, { rows: 5, label: "\u6B63\u5728\u8F7D\u5165\u6587\u6863\u2026" }) : error ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "nkb-reader-root__body", children: !rel ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(EmptyState2, { compact: true, title: "\u672A\u6307\u5B9A\u6587\u6863", hint: "\u4ECE\u77E5\u8BC6\u5E93\u9762\u677F\u9009\u62E9\u6587\u6863\u540E\u4F7F\u7528\u5206\u5C4F\u9605\u8BFB\u3002" }) : loading ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(SkeletonRows2, { rows: 5, label: "\u6B63\u5728\u8F7D\u5165\u6587\u6863\u2026" }) : error ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       Banner2,
       {
         tone: "error",
         role: "alert",
         "data-nkb-reader-error": "",
-        action: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => setReloadTick((t) => t + 1), children: "\u91CD\u8BD5" }),
+        action: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => setReloadTick((t) => t + 1), children: "\u91CD\u8BD5" }),
         children: error
       }
-    ) : doc?.binary ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(EmptyState2, { compact: true, title: "\u4E8C\u8FDB\u5236\u6216\u975E\u6587\u672C\u6587\u4EF6", hint: "\u8BE5\u6587\u4EF6\u65E0\u6CD5\u5728\u4FA7\u680F\u9884\u89C8\uFF0C\u8BF7\u7528\u672C\u5730\u5E94\u7528\u6253\u5F00\u539F\u6587\u4EF6\u3002" }) : doc?.tooLarge ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(EmptyState2, { compact: true, title: "\u6587\u6863\u8D85\u8FC7 1 MiB", hint: "\u4E3A\u907F\u514D\u5361\u987F\u6682\u4E0D\u5728\u4FA7\u680F\u5C55\u793A\uFF0C\u53EF\u76F4\u63A5\u7528\u672C\u5730\u7F16\u8F91\u5668\u6253\u5F00\u3002" }) : doc ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    ) : doc?.binary ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(EmptyState2, { compact: true, title: "\u4E8C\u8FDB\u5236\u6216\u975E\u6587\u672C\u6587\u4EF6", hint: "\u8BE5\u6587\u4EF6\u65E0\u6CD5\u5728\u4FA7\u680F\u9884\u89C8\uFF0C\u8BF7\u7528\u672C\u5730\u5E94\u7528\u6253\u5F00\u539F\u6587\u4EF6\u3002" }) : doc?.tooLarge ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(EmptyState2, { compact: true, title: "\u6587\u6863\u8D85\u8FC7 1 MiB", hint: "\u4E3A\u907F\u514D\u5361\u987F\u6682\u4E0D\u5728\u4FA7\u680F\u5C55\u793A\uFF0C\u53EF\u76F4\u63A5\u7528\u672C\u5730\u7F16\u8F91\u5668\u6253\u5F00\u3002" }) : doc ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
       MarkdownReader,
       {
         rel: typeof doc.rel === "string" ? doc.rel : rel,
@@ -9501,7 +9961,7 @@ function ReaderTabTitle(props) {
   const params = info?.tab?.navigation?.params;
   const rel = params && typeof params.rel === "string" ? params.rel : "";
   const name2 = rel ? rel.split("/").pop() : "\u77E5\u8BC6\u5E93";
-  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "nkb-reader-title", "data-nkb-reader-title": rel, children: name2 || "\u77E5\u8BC6\u5E93" });
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "nkb-reader-title", "data-nkb-reader-title": rel, children: name2 || "\u77E5\u8BC6\u5E93" });
 }
 function apply(ctx) {
   ctx.effect(() => {
@@ -9661,7 +10121,7 @@ ${panel_default}`;
     if (openPanelInRightBar()) return true;
     return false;
   };
-  const Panel = () => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  const Panel = () => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
     KnowledgePanel,
     {
       layout: ctx.layout,
@@ -9670,7 +10130,7 @@ ${panel_default}`;
       openConversationPanel
     }
   );
-  const Sidebar = (props) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  const Sidebar = (props) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
     KnowledgeSummary,
     {
       sessionId: props?.sessionId,
@@ -9680,7 +10140,7 @@ ${panel_default}`;
     },
     String(props?.sessionId ?? "none")
   );
-  const PanelTab = (props) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  const PanelTab = (props) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
     KnowledgePanelTab,
     {
       sessionId: props?.sessionId,
@@ -9689,7 +10149,7 @@ ${panel_default}`;
     },
     String(props?.sessionId ?? "none")
   );
-  const ComposerButton = (props) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  const ComposerButton = (props) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
     KnowledgeComposerButton,
     {
       sessionId: props?.sessionId,
@@ -9699,7 +10159,7 @@ ${panel_default}`;
     },
     String(props?.sessionId ?? "none")
   );
-  const SourcesTail = (props) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  const SourcesTail = (props) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
     KnowledgeSourcesTail,
     {
       sessionId: props?.sessionId,

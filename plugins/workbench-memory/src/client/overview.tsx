@@ -33,17 +33,45 @@ import {
   type MemoryCategoryKey,
   type MemoryOverviewModel,
 } from './overview-model'
+import type { UiMode } from '../../../../shared/workbench-ui/client/ui-mode'
 
 export type MemoryTab = 'overview' | 'memories' | 'proposals' | 'traces' | 'settings'
 
 /** Top-level tabs shared by the configured main panel (PageHeader consumes this). */
 export const MEMORY_TABS: readonly HeaderTab[] = [
-  { key: 'overview', label: '概览', data: { 'data-nwm-tab': 'overview' } },
+  { key: 'overview', label: 'AI 对我的了解', data: { 'data-nwm-tab': 'overview' } },
   { key: 'memories', label: '条目', data: { 'data-nwm-tab': 'memories' } },
-  { key: 'proposals', label: '待确认', data: { 'data-nwm-tab': 'proposals' } },
+  { key: 'proposals', label: '等待我确认', data: { 'data-nwm-tab': 'proposals' } },
   { key: 'traces', label: '自动记忆', data: { 'data-nwm-tab': 'traces' } },
   { key: 'settings', label: '设置', data: { 'data-nwm-tab': 'settings', 'data-nwm-open-settings': '' } },
 ]
+
+/**
+ * Daily tabs in user mode stay compact; developer mode exposes the complete
+ * entry manager and settings tab. Pending count is a display counter only.
+ */
+export function memoryTabsForMode(mode: UiMode, pending?: number | null): HeaderTab[] {
+  const pendingCount = typeof pending === 'number' && Number.isFinite(pending) && pending > 0 ? pending : 0
+  const proposals: HeaderTab = {
+    key: 'proposals',
+    label: '等待我确认',
+    ...(pendingCount > 0 ? { count: pendingCount } : {}),
+    hot: pendingCount > 0,
+    data: { 'data-nwm-tab': 'proposals' },
+  }
+  const overview: HeaderTab = { key: 'overview', label: 'AI 对我的了解', data: { 'data-nwm-tab': 'overview' } }
+  const traces: HeaderTab = { key: 'traces', label: '自动记忆', data: { 'data-nwm-tab': 'traces' } }
+  if (mode === 'developer') {
+    return [
+      overview,
+      { key: 'memories', label: '条目', data: { 'data-nwm-tab': 'memories' } },
+      proposals,
+      traces,
+      { key: 'settings', label: '设置', data: { 'data-nwm-tab': 'settings', 'data-nwm-open-settings': '' } },
+    ]
+  }
+  return [overview, proposals, traces]
+}
 
 function formatOverviewTime(iso?: string | null): string {
   if (!iso) return '—'
@@ -62,6 +90,7 @@ function categoryIcon(key: MemoryCategoryKey): ReactNode {
 
 export function MemoryOverview({
   model,
+  mode = 'user',
   canCreate = true,
   onStartCreate,
   onOpenEntries,
@@ -71,6 +100,7 @@ export function MemoryOverview({
   onOpenUpdates,
 }: {
   model: MemoryOverviewModel
+  mode?: UiMode
   canCreate?: boolean
   onStartCreate: () => void
   onOpenEntries: () => void
@@ -82,6 +112,9 @@ export function MemoryOverview({
   const entryCount = model.entries
   const emptyLibrary = entryCount === 0 && (model.pending === null || model.pending === 0)
   const updatesCount = model.updates.available ? model.updates.items.length : null
+  const entriesLabel = model.entries === null ? '—' : model.entries
+  const pendingCount = typeof model.pending === 'number' && model.pending > 0 ? model.pending : 0
+  const developer = mode === 'developer'
   const statItems = [
     {
       key: 'entries',
@@ -114,8 +147,24 @@ export function MemoryOverview({
   ]
 
   return (
-    <section className="nwm-overview" data-nwm-overview="" aria-label="记忆概览">
-      <StatsStrip items={statItems} />
+    <section className="nwm-overview" data-nwm-overview="" data-nwm-mode={mode} aria-label="记忆概览">
+      {developer ? <StatsStrip items={statItems} /> : null}
+
+      <div className="nwm-ov-head">
+        <div>
+          <h2 className="nwm-ov-title">AI 已记住 {entriesLabel} 条信息</h2>
+          <p>按分类查看和修改记忆，让 AI 了解你的习惯和业务。</p>
+        </div>
+        <Button variant="outline" size="sm" data-nwm-stat="entries" onClick={onOpenEntries}>
+          全部记忆
+        </Button>
+      </div>
+
+      {!developer && pendingCount > 0 ? (
+        <Pressable className="wb-link nwm-pending-link" data-nwm-stat="pending" onClick={onOpenPending}>
+          有 {pendingCount} 条建议等你确认
+        </Pressable>
+      ) : null}
 
       {emptyLibrary ? (
         <EmptyState
@@ -152,7 +201,7 @@ export function MemoryOverview({
         <NavRow
           icon={<IconClockOutlineRegular size={17} />}
           title="记忆更新记录"
-          hint="修改时间、历史版本与学习来源"
+          hint={developer ? '修改时间、历史版本与学习来源' : '查看新增、修改和确认记录'}
           count={updatesCount === null ? '—' : updatesCount}
           onClick={onOpenUpdates}
           data={{ 'data-nwm-entry': 'updates' }}

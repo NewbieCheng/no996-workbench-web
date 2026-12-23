@@ -23,11 +23,22 @@ import type { PersistedBrainState } from './state.ts'
 import { buildFtsQuery, memoryIndexStatus, readMemoryIndexRevision, rebuildMemoryIndex, searchMemoryIndex } from './search-index.ts'
 import type { MemoryIndexDocument } from './search-index.ts'
 
+/**
+ * One optional starter document. It is validated and materialized through the
+ * exact same draft/patch/template pipeline as a user-created memory.
+ */
+export type BrainStarterDocument = C.BrainEditablePatch & { title: string; body: string }
+
 export interface BrainServiceOptions {
   rootDir: string
   principalId: string
   /** Optional disposable FTS cache path. When omitted, search stays linear-scan. */
   searchIndexPath?: string
+  /**
+   * Optional starter documents written once, only when the vault is completely
+   * blank. Omitted or empty keeps the historical empty-vault behavior.
+   */
+  starterDocuments?: readonly BrainStarterDocument[]
 }
 
 const PATCH_KEYS = [
@@ -500,13 +511,21 @@ export class BrainLibrary {
   private loaded = false
   private loading: Promise<void> | null = null
   private readonly searchIndexPath: string | null
+  private readonly starterDocuments: readonly BrainStarterDocument[]
 
-  constructor(rootDir: string, principalId: string, searchIndexPath?: string) {
+  constructor(
+    rootDir: string,
+    principalId: string,
+    searchIndexPath?: string,
+    starterDocuments: readonly BrainStarterDocument[] = [],
+  ) {
     this.paths = brainPaths(rootDir)
     this.principalId = principalId
     this.searchIndexPath = typeof searchIndexPath === 'string' && searchIndexPath.trim().length > 0
       ? searchIndexPath
       : null
+    const provided = Array.isArray(starterDocuments) ? starterDocuments : []
+    this.starterDocuments = provided.map((doc) => structuredClone(doc))
   }
 
   private get s(): PersistedBrainState {
@@ -652,6 +671,9 @@ export class BrainLibrary {
       if (this.purgeTombstonedInState()) needsSave = true
       if (this.pruneTickets()) needsSave = true
 
+      // 仅对从未产生过任何内容的空白库播种初始记忆；已有数据或删除痕迹的库不覆盖、不复活。
+      if (this.seedStarterDocuments()) needsSave = true
+
       // 启动恢复 4：清理已删除文档的投影，按状态重投影全部头版本。
       for (const id of Object.keys(state.tombstones)) {
         if (C.BrainDocumentIdSchema.safeParse(id).success) {
@@ -671,6 +693,47 @@ export class BrainLibrary {
       if (error instanceof BrainError) throw error
       throw storageUnavailable('记忆库当前无法读写，请检查数据目录后重试')
     }
+  }
+
+  /** 仅当 documents/revisions/proposals/activities/tombstones/deleteTickets/consumedTickets 全空时为 true。 */
+  private isBlankForStarter(): boolean {
+    const state = this.s
+    return Object.keys(state.documents).length === 0
+      && Object.keys(state.revisions).length === 0
+      && Object.keys(state.proposals).length === 0
+      && state.activities.length === 0
+      && Object.keys(state.tombstones).length === 0
+      && state.deleteTickets.length === 0
+      && Object.keys(state.consumedTickets).length === 0
+  }
+
+  /**
+   * 把可选 starter documents 写入空白初始库。每篇都走 freshDraft →
+   * applyEditablePatch → templateLookup → newDocumentFromDraft，随后像普通新建
+   * 一样写入 documents/revisions、推进 snapshotRevision 并记录 document.created。
+   * 调用方负责在返回 true 时持久化 state，并在 load 末尾重投影全部头版本。
+   */
+  private seedStarterDocuments(): boolean {
+    if (this.starterDocuments.length === 0 || !this.isBlankForStarter()) return false
+    const state = this.s
+    const now = nowIso()
+    for (const starter of this.starterDocuments) {
+      const draft = applyEditablePatch(
+        this.freshDraft(now),
+        starter,
+        (key) => this.templateLookup(key),
+        { isNew: true },
+      )
+      const doc = this.newDocumentFromDraft(draft, now, 'active')
+      this.storeNewDocument(doc)
+      state.snapshotRevision += 1
+      this.pushActivity('document.created', '初始化初始记忆，可直接修改或删除', {
+        documentId: doc.id,
+        revision: 1,
+      })
+    }
+    state.updatedAt = now
+    return true
   }
 
   /** 移除所有被墓碑封禁对象的内容与相关候选；只留不含正文的操作事实（活动/墓碑）。 */
@@ -2006,7 +2069,7 @@ export function createBrainService(options: BrainServiceOptions): BrainService {
   if (!options || typeof options !== 'object') {
     throw new TypeError('createBrainService requires { rootDir, principalId }')
   }
-  const { rootDir, principalId, searchIndexPath } = options
+  const { rootDir, principalId, searchIndexPath, starterDocuments } = options
   if (typeof rootDir !== 'string' || rootDir.trim().length === 0) {
     throw new TypeError('rootDir must be a non-empty string')
   }
@@ -2016,7 +2079,7 @@ export function createBrainService(options: BrainServiceOptions): BrainService {
   if (searchIndexPath !== undefined && (typeof searchIndexPath !== 'string' || searchIndexPath.trim().length === 0)) {
     throw new TypeError('searchIndexPath must be a non-empty string when provided')
   }
-  const library = new BrainLibrary(rootDir, principalId, searchIndexPath)
+  const library = new BrainLibrary(rootDir, principalId, searchIndexPath, starterDocuments ?? [])
   let tail: Promise<void> = Promise.resolve()
   const run = <T>(fn: () => Promise<T>): Promise<T> => {
     const next = tail.then(fn, fn)

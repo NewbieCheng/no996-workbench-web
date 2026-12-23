@@ -2,9 +2,9 @@
 
 把现有 MyBrain（`server/brain`）唯一正式库与 No996 Memory Engine（`server/memory-engine`）接入当前空间的官方 DSH Web Host，并在官方侧栏、主面板、输入栏与会话右栏提供「记忆」入口、原生自动记忆开关与真实阶段证据。
 
-- 包名 `no996-workbench-memory` `0.2.1`；适配 `@deepseek-ai/dsh` `0.3.0-rc.4`（`engines.dsh: >=0.3.0-rc.4 <0.4.0-0`）
+- 包名 `no996-workbench-memory` `0.3.0`；适配 `@deepseek-ai/dsh` `0.3.0-rc.4`（`engines.dsh: >=0.3.0-rc.4 <0.4.0-0`）
 - Host 入口 `lib/host.js`（由 `src/host.js` 打包，含 `server/brain`、`server/memory-engine` 产物，仅 Node 内置模块外置）；Client 入口 `lib/client.js`（`window.__ModuleLoader__.load`，React 走官方共享模块表）
-- 不建第二个记忆库、不复制真实数据、不改 `server/**`、`shared/**` 或根 `package.json`
+- 不建第二个记忆库、不复制真实数据、不改 `shared/brain-contract.ts` 契约或根 `package.json`；`server/brain` 仅新增默认关闭的可选 `starterDocuments` 能力
 
 ## 复用现有实现
 
@@ -16,6 +16,13 @@
 | `shared/brain-contract.ts`、`shared/memory-engine-contract.ts` | 校验、错误码与乐观并发不变 |
 
 `lib/host.js` 为构建产物：修改 `server/brain/**`、`server/memory-engine/**`、`shared/**` 后需重建本包（命令见文末）。
+
+## 初始记忆（新库初始化）
+
+- Host 仅在 `allowWrites !== false` 时向 `createBrainService` 传入 `starterDocuments: STARTER_MEMORIES`（`src/server/starter-memories.js`）；`allowWrites: false` 不传，只读模式不播种。`createBrainService` / `BrainLibrary` 的 `starterDocuments` 默认空列表，不传时新库仍为空。
+- 仅在「空白初始库」播种：`documents`、`revisions`、`proposals`、`activities`、`tombstones`、`deleteTickets`、`consumedTickets` 全空。既覆盖全新 vault，也覆盖升级前已生成空 `state.json` 的库；已有任何记忆、提案、活动、墓碑或删除票据的库不会被写入或覆盖，因此用户的编辑、归档与永久删除在重新打开后保持有效，不会重复播种或复活。
+- 默认 16 条通用、可编辑的正式 MyBrain 文档，覆盖概览四类：个人档案 3 条（`profile`）、个人偏好 7 条（`preference` / `writing_rule`）、业务知识 3 条（`product_fact` / `audience_insight` / `knowledge`）、能力经验 3 条（`experience` / `case`）。均为 `scope: personal`、`privacy: internal`、`authority: imported`、`attribution: other`、`confidence: medium`，标签「初始记忆 / 可编辑」，来源注明「不加班 AI 工作台 · 初始记忆，可直接修改或删除」；不含真实身份、联系方式、凭据或本机路径。
+- 播种走与普通新建完全相同的 `freshDraft → applyEditablePatch → templateLookup → newDocumentFromDraft` 链路，写入 `documents` / `revisions`、推进 `snapshotRevision`、记录 `document.created` 活动，并经既有 `load` 持久化 `state.json` 与 `memory/*.md` 投影；之后可在记忆页面正常修改、归档/恢复与两步永久删除。
 
 ## 数据归属、根解析与校验
 

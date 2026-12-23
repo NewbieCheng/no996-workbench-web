@@ -68,9 +68,22 @@ import {
   isAbortError,
   isApiError,
 } from '../../../../shared/workbench-ui/client/api'
+import {
+  UiModeSwitch,
+  uiModeStorageKey,
+  useUiMode,
+} from '../../../../shared/workbench-ui/client/ui-mode'
 import css from './styles.css'
 import onboardingCss from './onboarding.css'
 import panelCss from './panel.css'
+import {
+  KNOWLEDGE_TAB_DEFS,
+  knowledgeConnectionState,
+  knowledgeHeaderStatus,
+  knowledgeHomeView,
+  knowledgePermissionState,
+  knowledgeRootSourceLabel,
+} from './ui-mode-model'
 import { KnowledgeOnboarding } from './onboarding'
 import {
   KnowledgeComposerButton,
@@ -938,6 +951,8 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('home')
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [uiMode, setUiMode] = useUiMode(uiModeStorageKey('knowledge'))
   const [categoryFilter, setCategoryFilter] = useState<KnowledgeCategory>('all')
   const [showSetup, setShowSetup] = useState(false)
   // Once onboarding starts (or the panel opens unconfigured), keep it mounted
@@ -1074,6 +1089,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     setEditorNotice(null)
     setSyncError(null)
     setReconfiguring(false)
+    setSettingsOpen(false)
     setShowNewDoc(false)
     setShowNewProject(false)
     setSearching(false)
@@ -1263,6 +1279,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
           setCategoryFilter('all')
           setShowSetup(false)
         }
+        setSettingsOpen(false)
         revRef.current = -1
         setTree([]); setProjects([]); setSkills([]); setEditor(null); setResults(null)
       }
@@ -1401,6 +1418,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     }
     const gen = genRef.current
     const seq = ++openDocSeqRef.current
+    setSettingsOpen(false)
     setTab('library')
     setMobileDetail(true)
     setError(null)
@@ -1691,6 +1709,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     const created = Array.isArray(result?.created) ? result.created.length : 0
     const conflicts = Array.isArray(result?.conflicts) ? result.conflicts.length : 0
     setReconfiguring(false)
+    setSettingsOpen(false)
     setShowSetup(false)
     setTab('home')
     setCategoryFilter('all')
@@ -1703,6 +1722,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   }, [reloadAll])
 
   const switchTab = useCallback((next: Tab): boolean => {
+    setSettingsOpen(false)
     if (next === tabRef.current) return true
     if (next !== 'library' && editorRef.current?.dirty) {
       if (typeof window !== 'undefined' && !window.confirm('当前文档有未保存更改。切换页签后草稿仍保留在编辑区，但不会自动保存。继续吗？')) return false
@@ -1727,6 +1747,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     const intent = takePendingIntent()
     if (!intent) return
     setReconfiguring(false)
+    setSettingsOpen(false)
     setShowSetup(false)
     setCategoryFilter('all')
     if (intent.projectId) setFocusProjectId(intent.projectId)
@@ -1781,11 +1802,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   }, [panelState])
 
   const tabDefs: Array<{ id: Tab; label: string }> = [
-    { id: 'home', label: '总控台' },
-    { id: 'library', label: '资料库' },
-    { id: 'projects', label: '项目' },
-    { id: 'skills', label: '技能库' },
-    { id: 'recent', label: '最近更新' },
+    ...KNOWLEDGE_TAB_DEFS,
   ]
 
   const reconfigureAllowed = canReconfigureRoot(meta) && !readOnly
@@ -1804,6 +1821,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const openEntry = (key: KnowledgeCategory) => {
     setError(null)
     setNotice(null)
+    setSettingsOpen(false)
     clearLibrarySearch()
     setMobileDetail(false)
     setReconfiguring(false)
@@ -1823,6 +1841,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     if (readOnly || offline) return
     setError(null)
     setNotice(null)
+    setSettingsOpen(false)
     clearLibrarySearch()
     setCategoryFilter('all')
     setTab('library')
@@ -1833,6 +1852,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const openSearchMaterial = () => {
     setError(null)
     setNotice(null)
+    setSettingsOpen(false)
     clearLibrarySearch()
     setCategoryFilter('all')
     setTab('library')
@@ -1849,6 +1869,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const openHome = () => {
     setError(null)
     setNotice(null)
+    setSettingsOpen(false)
     setCategoryFilter('all')
     setTab('home')
     setMobileDetail(false)
@@ -1857,9 +1878,51 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const openSkills = () => {
     setError(null)
     setNotice(null)
+    setSettingsOpen(false)
     setCategoryFilter('all')
     setTab('skills')
     setMobileDetail(false)
+  }
+
+  const openSettings = () => {
+    setError(null)
+    setNotice(null)
+    setSettingsOpen(true)
+  }
+
+  const closeSettings = () => {
+    setSettingsOpen(false)
+    setTimeout(() => {
+      const root = panelRoot()
+      const target = root?.querySelector('[data-nkb-open-settings]') as HTMLElement | null
+      if (!target) return
+      try { target.focus({ preventScroll: true }) } catch { /* best effort */ }
+    }, 0)
+  }
+
+  const openProjectFromHome = (projectId: string) => {
+    if (!switchTab('projects')) return
+    setError(null)
+    setNotice(null)
+    setCategoryFilter('all')
+    setFocusProjectId(projectId)
+    setMobileDetail(false)
+  }
+
+  const openLibraryFromSettings = () => {
+    setError(null)
+    setNotice(null)
+    setMobileDetail(false)
+    switchTab('library')
+  }
+
+  const startReconfigureFromSettings = () => {
+    if (!reconfigureAllowed) return
+    if (editorRef.current?.dirty && typeof window !== 'undefined' && !window.confirm('当前文档有未保存更改，重新配置知识库位置将离开当前文档。继续吗？')) return
+    setSettingsOpen(false)
+    setNotice(null)
+    setError(null)
+    setReconfiguring(true)
   }
 
   const closeSetupLanding = () => {
@@ -1888,6 +1951,11 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       return
     }
     if (panelState !== 'ready') return
+    if (settingsOpen) {
+      event.preventDefault()
+      closeSettings()
+      return
+    }
     if (editorRef.current) {
       if (editorRef.current.dirty) return
       event.preventDefault()
@@ -1929,18 +1997,18 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     'data-nkb-empty': emptyLibrary ? 'true' : 'false',
     'data-nkb-revision': meta && typeof meta.revision === 'number' ? String(meta.revision) : '',
     'data-nkb-reconfiguring': reconfiguring ? 'true' : 'false',
+    'data-nkb-ui-mode': uiMode,
+    'data-nkb-settings-open': settingsOpen ? 'true' : 'false',
     'data-nkb-screen': panelState === 'ready' ? 'workspace' : panelState,
     'data-nkb-category': categoryFilter,
     onKeyDown: handleRootKeyDown,
   }
 
-  const watcherLabel = meta?.missingRoot ? '根目录离线'
-    : meta?.watcher === 'fs.watch' ? '自动同步 · 文件监听'
-      : meta?.watcher === 'poll' ? '自动同步 · 轮询'
-        : '自动同步已停止'
-  const watcherTone = meta?.missingRoot ? 'nkb-status--warn'
-    : meta?.watcher && meta.watcher !== 'off' ? 'nkb-status--ok' : 'nkb-status--warn'
-  const showTabs = panelState === 'ready' && !showSetup && !reconfiguring
+  const headerStatus = knowledgeHeaderStatus(meta || {}, uiMode)
+  const headerStatusTone = headerStatus.tone === 'ok' ? 'nkb-status--ok' : 'nkb-status--warn'
+  const homeView = knowledgeHomeView(uiMode)
+  const showSettings = panelState === 'ready' && settingsOpen && !showSetup && !reconfiguring
+  const showTabs = panelState === 'ready' && !showSetup && !reconfiguring && !settingsOpen
   const headerTabs = tabDefs.map((t) => ({
     key: t.id,
     label: t.label,
@@ -1951,23 +2019,25 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     },
   }))
 
-  const headerActions = panelState === 'ready' && !showSetup && !reconfiguring ? (
+  const headerActions = panelState === 'ready' && !showSetup && !reconfiguring && !showSettings ? (
     <>
-      <span className={`nkb-status nkb-status--header ${watcherTone}`.trim()} data-nkb-watcher={meta.watcher || 'off'}>
-        <span className="nkb-status__text">{watcherLabel}</span>
+      <span className={`nkb-status nkb-status--header ${headerStatusTone}`.trim()} data-nkb-watcher={headerStatus.watcher}>
+        <span className="nkb-status__text">{headerStatus.label}</span>
       </span>
       {readOnly ? <Chip tone="warn">只读模式</Chip> : null}
-      <Button
-        variant="outline"
-        className="nkb-sync-btn"
-        icon={<IconRefreshOutlineRegular size={15} />}
-        onClick={() => void syncNow()}
-        disabled={busy}
-        aria-label="立即同步知识库"
-        data-nkb-sync=""
-      >
-        <span className="nkb-sync-btn__label">{busy ? '同步中…' : '立即同步'}</span>
-      </Button>
+      {uiMode === 'developer' ? (
+        <Button
+          variant="outline"
+          className="nkb-sync-btn"
+          icon={<IconRefreshOutlineRegular size={15} />}
+          onClick={() => void syncNow()}
+          disabled={busy}
+          aria-label="立即同步知识库"
+          data-nkb-sync=""
+        >
+          <span className="nkb-sync-btn__label">{busy ? '同步中…' : '立即同步'}</span>
+        </Button>
+      ) : null}
       <Button
         variant="primary"
         icon={<IconPlusOutlineRegular size={15} />}
@@ -1976,14 +2046,10 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
         data-nkb-action="add-material"
       >添加资料</Button>
       <IconButton
-        label="数据根与设置"
+        label="知识库设置"
         icon={<IconSettingsOutlineRegular size={18} />}
-        onClick={() => {
-          if (editorRef.current?.dirty && typeof window !== 'undefined' && !window.confirm('当前文档有未保存更改，重新配置知识库位置将离开当前文档。继续吗？')) return
-          setReconfiguring(true); setNotice(null); setError(null)
-        }}
-        disabled={!reconfigureAllowed}
-        {...(reconfigureAllowed ? { 'data-nkb-reconfigure': '' } : { 'data-nkb-reconfigure': '', 'data-nkb-reconfigure-locked': '' })}
+        onClick={openSettings}
+        data-nkb-open-settings=""
       />
     </>
   ) : null
@@ -1991,6 +2057,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const pageHeader = (
     <PageHeader
       title="知识库"
+      back={showSettings ? { label: '返回知识库', onClick: closeSettings, data: { 'data-nkb-settings-back': '' } } : undefined}
       tabs={showTabs ? headerTabs : undefined}
       activeTab={tab}
       onTabChange={(next) => {
@@ -1998,10 +2065,11 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
           setShowSetup(false)
           setReconfiguring(false)
           setMobileDetail(false)
+          setSettingsOpen(false)
         }
       }}
       tabsLabel="知识库导航"
-      actions={headerActions}
+      actions={showSettings ? undefined : headerActions}
     />
   )
 
@@ -2069,51 +2137,95 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
         onOpenSkills={openSkills}
       />
 
-      <section className="nkb-panel nkb-home-section">
-        <div className="nkb-panel__head">
-          <h2 className="wb-section-title">总控台说明</h2>
-          <span className="nkb-status nkb-status--ok">数据来自本地索引</span>
-        </div>
-        {homeDoc ? (
-          <div className="nkb-home-doc">
-            <span className="nkb-mono nkb-home-doc__path" title={homeDoc.rel}>{homeDoc.rel}</span>
-            <Button variant="outline" size="sm" onClick={() => void openDoc(homeDoc.rel)} data-nkb-open-home-doc="">打开总控台说明</Button>
+      {homeView.showGuideNote ? (
+        <section className="nkb-panel nkb-home-section" data-nkb-home-guide="">
+          <div className="nkb-panel__head">
+            <h2 className="wb-section-title">总控台说明</h2>
+            <span className="nkb-status nkb-status--ok">数据来自本地索引</span>
           </div>
-        ) : (
-          <div className="nkb-home-doc">
-            <span className="nkb-muted">还没有总控台说明</span>
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<IconPlusOutlineRegular size={15} />}
-              disabled={readOnly || busy}
-              data-nkb-create-home=""
-              onClick={async () => {
-                if (readOnly) return
-                setError(null)
-                try {
-                  const content = ['---', 'title: 总控台', '---', '', '# 总控台', '', '## 目标', '', '待补充', '', '## 负责人', '', '待补充', '', '## 下一步', '', '待补充', ''].join('\n')
-                  const res = await api('/document/create', { method: 'POST', body: { dir: '00-总控台', name: 'README.md', content } })
-                  await reloadAll('create-home')
-                  if (res?.rel) await openDoc(res.rel)
-                } catch (e) { handleOpFailure(e) }
-              }}
-            >创建总控台说明</Button>
-          </div>
-        )}
-        <p className="nkb-panel__note">
-          最近同步：{formatTime(meta.lastScanAt)} · {meta.lastChangeAt ? `最近变更 ${formatTime(meta.lastChangeAt)}` : '暂无外部变更'} · 本地自动刷新（长轮询 + 2.5 秒兜底）
-        </p>
-      </section>
+          {homeDoc ? (
+            <div className="nkb-home-doc">
+              <span className="nkb-mono nkb-home-doc__path" title={homeDoc.rel}>{homeDoc.rel}</span>
+              <Button variant="outline" size="sm" onClick={() => void openDoc(homeDoc.rel)} data-nkb-open-home-doc="">打开总控台说明</Button>
+            </div>
+          ) : (
+            <div className="nkb-home-doc">
+              <span className="nkb-muted">还没有总控台说明</span>
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<IconPlusOutlineRegular size={15} />}
+                disabled={readOnly || busy}
+                data-nkb-create-home=""
+                onClick={async () => {
+                  if (readOnly) return
+                  setError(null)
+                  try {
+                    const content = ['---', 'title: 总控台', '---', '', '# 总控台', '', '## 目标', '', '待补充', '', '## 负责人', '', '待补充', '', '## 下一步', '', '待补充', ''].join('\n')
+                    const res = await api('/document/create', { method: 'POST', body: { dir: '00-总控台', name: 'README.md', content } })
+                    await reloadAll('create-home')
+                    if (res?.rel) await openDoc(res.rel)
+                  } catch (e) { handleOpFailure(e) }
+                }}
+              >创建总控台说明</Button>
+            </div>
+          )}
+          <p className="nkb-panel__note">
+            最近同步：{formatTime(meta.lastScanAt)} · {meta.lastChangeAt ? `最近变更 ${formatTime(meta.lastChangeAt)}` : '暂无外部变更'} · 本地自动刷新（长轮询 + 2.5 秒兜底）
+          </p>
+        </section>
+      ) : null}
 
       <section className="nkb-home-projects" data-nkb-home-projects="">
         <div className="nkb-section-head">
           <h2 className="wb-section-title">项目目标与最新交付</h2>
-          <Button variant="ghost" size="sm" onClick={() => switchTab('projects')} data-nkb-go-projects="">管理项目</Button>
+          <Button variant="ghost" size="sm" onClick={() => switchTab('projects')} data-nkb-go-projects="">{homeView.compactProjects ? '查看全部项目' : '管理项目'}</Button>
         </div>
         {projects.length === 0 ? (
-          <div className="nkb-panel">
-            <EmptyState compact title="还没有项目" hint="到「项目」里用模板创建第一个项目，会自动生成 8 个标准子目录。" />
+          <div className="nkb-panel" data-nkb-home-projects-empty="">
+            <EmptyState
+              compact
+              title="还没有项目"
+              hint={homeView.compactProjects ? '创建项目后，这里会显示项目目标与最新交付。' : '到「业务项目」里用模板创建第一个项目，会自动生成 8 个标准子目录。'}
+              action={<Button variant="outline" size="sm" onClick={() => switchTab('projects')} data-nkb-home-projects-empty-go="">前往业务项目</Button>}
+            />
+          </div>
+        ) : homeView.compactProjects ? (
+          <div className="nkb-panel nkb-home-projects__list" data-nkb-home-project-list="">
+            {projects.map((p: any) => (
+              <div key={p.id} className="nkb-home-project-row" data-nkb-project-card={p.id} data-nkb-project-compact="">
+                <div className="nkb-home-project-row__main">
+                  <div className="nkb-home-project-row__title-row">
+                    <span className="nkb-home-project-row__title">{p.name}</span>
+                    {p.category ? <Chip>{p.category}</Chip> : null}
+                  </div>
+                  <p className="nkb-home-project-row__goal" data-nkb-field="goal">{p.goal || '待补充'}</p>
+                </div>
+                <div className="nkb-home-project-row__delivery" data-nkb-field="delivery">
+                  <span className="nkb-home-project-row__label">最新交付</span>
+                  {p.delivery && p.delivery.exists ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      icon={<IconLayersOutlineRegular size={14} />}
+                      onClick={() => void openDoc(p.delivery.rel)}
+                      data-nkb-open-delivery={p.delivery.rel}
+                      aria-label={`打开 ${p.name} 的最新交付 ${p.delivery.name || p.delivery.rel}`}
+                    >{p.delivery.name || p.delivery.rel.split('/').pop()}</Button>
+                  ) : p.delivery ? (
+                    <span className="nkb-status nkb-status--warn" data-nkb-delivery-missing="">原交付文件已不存在</span>
+                  ) : (
+                    <span className="nkb-delivery-none" data-nkb-delivery-none="">尚未指定</span>
+                  )}
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => openProjectFromHome(p.id)}
+                  data-nkb-home-open-project={p.id}
+                >查看项目</Button>
+              </div>
+            ))}
           </div>
         ) : (
           <div className="nkb-grid nkb-grid--two">
@@ -2168,27 +2280,29 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
         )}
       </section>
 
-      <section className="nkb-home-boards">
-        <div className="nkb-section-head">
-          <h2 className="wb-section-title">11 大知识板块</h2>
-          {!readOnly ? (
-            <Button variant="ghost" size="sm" onClick={() => void expandSubdirs()} disabled={expanding || busy} data-nkb-expand-templates="">{expanding ? '补充中…' : '补充二级目录模板'}</Button>
-          ) : null}
-        </div>
-        <div className="nkb-board-grid">
-          {(meta.template ?? []).map((d: any) => (
-            <Pressable
-              key={d.name}
-              className="nkb-board"
-              onClick={() => { setNewDocDir(d.name); setTab('library'); setMobileDetail(false); setShowNewDoc(true) }}
-              data-nkb-board={d.name}
-            >
-              <span className="nkb-board__name">{d.name}</span>
-              <span className="nkb-board__desc">{d.desc}</span>
-            </Pressable>
-          ))}
-        </div>
-      </section>
+      {homeView.showBoards ? (
+        <section className="nkb-home-boards" data-nkb-home-boards="">
+          <div className="nkb-section-head">
+            <h2 className="wb-section-title">11 大知识板块</h2>
+            {!readOnly ? (
+              <Button variant="ghost" size="sm" onClick={() => void expandSubdirs()} disabled={expanding || busy} data-nkb-expand-templates="">{expanding ? '补充中…' : '补充二级目录模板'}</Button>
+            ) : null}
+          </div>
+          <div className="nkb-board-grid">
+            {(meta.template ?? []).map((d: any) => (
+              <Pressable
+                key={d.name}
+                className="nkb-board"
+                onClick={() => { setNewDocDir(d.name); setTab('library'); setMobileDetail(false); setShowNewDoc(true) }}
+                data-nkb-board={d.name}
+              >
+                <span className="nkb-board__name">{d.name}</span>
+                <span className="nkb-board__desc">{d.desc}</span>
+              </Pressable>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </>
   )
 
@@ -2749,6 +2863,166 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
 
   /* ------------------------------- page shell ------------------------------ */
 
+  const renderSettings = () => {
+    const connection = knowledgeConnectionState(meta)
+    const permission = knowledgePermissionState(meta)
+    const rootSourceRaw = typeof meta?.rootSource === 'string' ? meta.rootSource : ''
+    const developerStatus = knowledgeHeaderStatus(meta || {}, 'developer')
+    const developerTone = developerStatus.tone === 'ok' ? 'nkb-status--ok' : 'nkb-status--warn'
+    const lastScanText = meta?.lastScanAt ? formatFullTime(meta.lastScanAt) : '尚无扫描记录'
+    const lastChangeText = meta?.lastChangeAt ? formatFullTime(meta.lastChangeAt) : '暂无变更'
+    const revisionText = typeof meta?.revision === 'number' ? `r${meta.revision}` : '—'
+    const libraryId = meta?.libraryId ? String(meta.libraryId) : '—'
+    return (
+      <div className="nkb-settings" data-nkb-settings="">
+        <UiModeSwitch
+          mode={uiMode}
+          onChange={setUiMode}
+          pluginLabel="知识库"
+          idPrefix="nkb"
+        />
+
+        <section className="nkb-panel nkb-settings__card" data-nkb-settings-section="connection">
+          <div className="nkb-settings__head">
+            <div>
+              <h2 className="wb-section-title">知识库设置</h2>
+              <p className="nkb-panel__note">查看当前连接与位置，或切换到一个新的知识库目录。</p>
+            </div>
+            {readOnly ? <Chip tone="warn">只读模式</Chip> : null}
+          </div>
+          <dl className="nkb-settings__facts">
+            <div className="nkb-settings__fact" data-nkb-settings-field="status">
+              <dt>连接状态</dt>
+              <dd>
+                <span
+                  className={`nkb-status ${connection.tone === 'ok' ? 'nkb-status--ok' : 'nkb-status--warn'}`}
+                  data-nkb-settings-status={connection.tone}
+                >
+                  <span className="nkb-status__text">{connection.label}</span>
+                </span>
+              </dd>
+            </div>
+            <div className="nkb-settings__fact" data-nkb-settings-field="root">
+              <dt>当前知识库位置</dt>
+              <dd>
+                <span
+                  className={`nkb-mono nkb-settings__path ${connection.rootText === '未连接' ? 'is-empty' : ''}`.trim()}
+                  data-nkb-settings-root=""
+                  title={connection.rootText}
+                >{connection.rootText}</span>
+              </dd>
+            </div>
+          </dl>
+          <div className="nkb-settings__actions">
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<IconFolderOpenRegular size={15} />}
+              onClick={openLibraryFromSettings}
+              data-nkb-settings-open-library=""
+            >打开资料库</Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={startReconfigureFromSettings}
+              disabled={!reconfigureAllowed}
+              data-nkb-reconfigure=""
+              {...(!reconfigureAllowed ? { 'data-nkb-reconfigure-locked': '' } : {})}
+            >更换知识库位置…</Button>
+            {uiMode === 'user' ? (
+              <Button variant="ghost" size="sm" onClick={closeSettings} data-nkb-settings-return="">返回知识库</Button>
+            ) : null}
+          </div>
+          {!reconfigureAllowed ? (
+            <p className="nkb-panel__note" data-nkb-reconfigure-hint="">
+              {readOnly
+                ? '当前知识库为只读模式，不能在面板内更改位置。'
+                : '当前位置由工作台启动配置或环境变量指定，不能在面板内修改。'}
+            </p>
+          ) : null}
+        </section>
+
+        {uiMode === 'developer' ? (
+          <section className="nkb-panel nkb-settings__card" data-nkb-settings-section="developer">
+            <div className="nkb-settings__head">
+              <div>
+                <h2 className="wb-section-title">数据根与同步</h2>
+                <p className="nkb-panel__note">开发者信息：平台查看器、同步方式、扫描时间、修订与资料库位置来源。</p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                icon={<IconRefreshOutlineRegular size={15} />}
+                onClick={() => void syncNow()}
+                disabled={busy}
+                aria-label="立即同步知识库"
+                data-nkb-sync=""
+                data-nkb-settings-sync=""
+              >
+                <span className="nkb-sync-btn__label">{busy ? '同步中…' : '立即同步'}</span>
+              </Button>
+            </div>
+            <dl className="nkb-settings__facts nkb-settings__facts--two">
+              <div className="nkb-settings__fact" data-nkb-settings-field="viewer">
+                <dt>平台查看器</dt>
+                <dd data-nkb-settings-viewer="">工作台 Web 面板</dd>
+              </div>
+              <div className="nkb-settings__fact" data-nkb-settings-field="watcher">
+                <dt>同步方式</dt>
+                <dd>
+                  <span
+                    className={`nkb-status ${developerTone}`.trim()}
+                    data-nkb-settings-watcher=""
+                    data-nkb-watcher={developerStatus.watcher}
+                  >
+                    <span className="nkb-status__text">{developerStatus.label}</span>
+                  </span>
+                </dd>
+              </div>
+              <div className="nkb-settings__fact" data-nkb-settings-field="last-scan">
+                <dt>最近扫描</dt>
+                <dd data-nkb-settings-last-scan="">{lastScanText}</dd>
+              </div>
+              <div className="nkb-settings__fact" data-nkb-settings-field="last-change">
+                <dt>最近变更</dt>
+                <dd data-nkb-settings-last-change="">{lastChangeText}</dd>
+              </div>
+              <div className="nkb-settings__fact" data-nkb-settings-field="revision">
+                <dt>当前修订</dt>
+                <dd className="nkb-mono" data-nkb-settings-revision="">{revisionText}</dd>
+              </div>
+              <div className="nkb-settings__fact" data-nkb-settings-field="library">
+                <dt>资料库 ID</dt>
+                <dd className="nkb-mono" data-nkb-settings-library="">{libraryId}</dd>
+              </div>
+              <div className="nkb-settings__fact" data-nkb-settings-field="root-source">
+                <dt>位置来源（rootSource）</dt>
+                <dd data-nkb-settings-root-source={rootSourceRaw || 'unknown'}>{knowledgeRootSourceLabel(rootSourceRaw)}</dd>
+              </div>
+              <div className="nkb-settings__fact" data-nkb-settings-field="permission">
+                <dt>只读与锁定</dt>
+                <dd data-nkb-settings-permission={permission.key}>{permission.label}</dd>
+              </div>
+            </dl>
+            {meta?.lockConflict ? (
+              <Banner tone="warn" role="status" data-nkb-settings-lock="">
+                另一个知识库实例正在写入此目录{meta.lockConflict.pid ? `（PID ${meta.lockConflict.pid}）` : ''}，当前以只读方式连接。
+              </Banner>
+            ) : null}
+            <div className="nkb-settings__actions">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => switchTab('recent')}
+                data-nkb-settings-open-recent=""
+              >查看最近更新与变更记录</Button>
+            </div>
+          </section>
+        ) : null}
+      </div>
+    )
+  }
+
   if (panelState === 'loading') {
     return (
       <PageShell className={shellClass} {...rootAttrs}>
@@ -2791,7 +3065,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     )
   }
 
-  const isLibraryTab = tab === 'library' && !(reconfiguring && reconfigureAllowed)
+  const isLibraryTab = tab === 'library' && !(reconfiguring && reconfigureAllowed) && !showSettings
 
   return (
     <PageShell className={shellClass} {...rootAttrs}>
@@ -2806,6 +3080,8 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
             onCancel={() => setReconfiguring(false)}
             onBack={() => setReconfiguring(false)}
           />
+        ) : showSettings ? (
+          renderSettings()
         ) : (
           <>
             {tab === 'home' ? (

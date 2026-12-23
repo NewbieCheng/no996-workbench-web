@@ -1674,11 +1674,53 @@ test('source host /config: invalid roots rejected, valid root persisted and live
   assert.equal(resolve(JSON.parse(readFileSync(settingsFile, 'utf8')).dataRoot), resolve(secondRoot))
   const snapshot = await host.post('/brain/snapshot', {})
   assert.equal(snapshot.status, 200)
-  assert.equal(snapshot.json.documents.length, 0)
+  assert.equal(snapshot.json.documents.length, 16, 'a writable fresh root starts with 16 starter memories')
+  assert.ok(
+    snapshot.json.documents.every((item) => item.status === 'active' && item.tags.includes('初始记忆')),
+    'new root holds only the editable starter memories',
+  )
+  assert.equal(
+    snapshot.json.documents.some((item) => item.id === docId),
+    false,
+    'the old root user document never leaks into the new root',
+  )
   assert.ok(
     existsSync(join(dataRoot, 'MyBrain', 'memory', `${docId}.md`)),
     'old root is left untouched after rebind',
   )
+
+  // A deleted starter memory is not re-seeded when the new root is reopened.
+  const victim = snapshot.json.documents.find((item) => item.title === '回答先给结论，再展开说明')
+  assert.ok(victim, 'the new root has the default starter memories')
+  const preview = await host.post('/brain/delete-preview', {
+    id: victim.id,
+    expectedRevision: victim.revision,
+    expectedHash: victim.hash,
+  })
+  assert.equal(preview.status, 200, preview.text.slice(0, 300))
+  const confirmed = await host.post('/brain/delete-confirm', {
+    id: victim.id,
+    ticket: preview.json.ticket,
+  })
+  assert.equal(confirmed.status, 200, confirmed.text.slice(0, 300))
+  assert.equal(confirmed.json.deleted, true)
+  await host.close()
+  const reopenedNewRoot = await mountHost(t, { dataRoot: secondRoot })
+  try {
+    const afterDelete = await reopenedNewRoot.post('/brain/snapshot', {})
+    assert.equal(afterDelete.status, 200)
+    assert.equal(afterDelete.json.documents.length, 15, 'deleting a starter memory is permanent, not re-seeded')
+    assert.equal(afterDelete.json.documents.some((item) => item.id === victim.id), false)
+    assert.equal(afterDelete.json.documents.some((item) => item.id === docId), false)
+    assert.equal(
+      afterDelete.json.activities.filter((item) => item.kind === 'document.created').length,
+      16,
+      'reopening never appends another seed batch',
+    )
+    assert.equal(afterDelete.json.activities.filter((item) => item.kind === 'document.deleted').length, 1)
+  } finally {
+    await reopenedNewRoot.close()
+  }
   const pinned = await mountHost(t, { dataRoot })
   res = await pinned.post('/config', { dataRoot: join(temp, 'other') })
   assert.equal(res.status, 403)
@@ -1826,7 +1868,7 @@ test('maintainability boundary: host entry is a thin composition root and the bu
   assert.deepEqual(hostModule.inject, ['webServer', 'connection'])
   assert.equal(hostModule.API_PREFIX, '/api/workbench-memory')
   assert.equal(hostModule.PRINCIPAL_ID, 'local-owner')
-  assert.equal(hostModule.PLUGIN_VERSION, '0.2.0')
+  assert.equal(hostModule.PLUGIN_VERSION, '0.3.0')
 
   const bundled = await build({
     entryPoints: [hostPath],

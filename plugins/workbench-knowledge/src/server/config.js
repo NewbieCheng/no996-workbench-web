@@ -8,7 +8,7 @@
 export const name = 'no996-workbench-knowledge'
 export const inject = ['webServer', 'connection']
 export const PLUGIN_ID = 'no996-workbench-knowledge'
-export const PLUGIN_VERSION = '0.3.0'
+export const PLUGIN_VERSION = '0.4.0'
 export const API_PREFIX = '/api/workbench-knowledge'
 export const DATA_ROOT_ENV = 'WORKBENCH_KNOWLEDGE_DATA_ROOT'
 export const WORKBENCH_DATA_ENV = 'NO996_WORKBENCH_DATA_ROOT'
