@@ -24,12 +24,35 @@ export function TeleprompterOverlay({
   const [playing, setPlaying] = useState(false)
   const [reduceMotion, setReduceMotion] = useState(false)
   const stageRef = useRef<HTMLDivElement | null>(null)
+  const restoreFocusRef = useRef<HTMLElement | null>(null)
+  const restoreScrollRef = useRef({ x: 0, y: 0 })
   const isVideo = mode === 'video'
 
   useEffect(() => {
     if (typeof window === 'undefined') return
     setReduceMotion(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true)
   }, [])
+
+  useEffect(() => {
+    if (!isVideo || typeof document === 'undefined') return undefined
+    restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    restoreScrollRef.current = { x: window.scrollX, y: window.scrollY }
+    return () => {
+      const target = restoreFocusRef.current
+      if (target?.isConnected) {
+        try {
+          target.focus({ preventScroll: true })
+        } catch {
+          target.focus()
+        }
+      }
+      try {
+        window.scrollTo(restoreScrollRef.current.x, restoreScrollRef.current.y)
+      } catch {
+        // Scroll restoration is best-effort on older hosts.
+      }
+    }
+  }, [isVideo])
 
   useEffect(() => {
     if (typeof document === 'undefined') return undefined
@@ -149,12 +172,12 @@ export function TeleprompterOverlay({
               <div className="slr-prompter__seg-header" style={{ fontSize: Math.max(14, fontSize * 0.38) }}>
                 <span className="slr-prompter__seg-no">#{String(index + 1).padStart(2, '0')}</span>
                 <span className="slr-prompter__seg-name">{item.name.trim() || '未命名'}</span>
-                {item.purpose.trim() ? (
+                {!isVideo && item.purpose.trim() ? (
                   <span className="slr-prompter__seg-purpose">· {item.purpose.trim()}</span>
                 ) : null}
               </div>
               <div className="slr-prompter__seg-spoken">{item.spoken.trim() || '（未填写口播）'}</div>
-              {item.aside.trim() ? (
+              {!isVideo && item.aside.trim() ? (
                 <div className="slr-prompter__seg-aside" style={{ fontSize: Math.max(12, fontSize * 0.32) }}>
                   <span className="slr-prompter__aside-tag">{isVideo ? '画面：' : '互动与动作：'}</span>
                   <span>{item.aside.trim()}</span>

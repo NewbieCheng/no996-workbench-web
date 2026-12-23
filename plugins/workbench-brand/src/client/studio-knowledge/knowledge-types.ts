@@ -164,6 +164,68 @@ export interface StudioKnowledgeMoveReceipt {
   [key: string]: unknown
 }
 
+export interface StudioKnowledgeFolderCreateInput {
+  /** Root-relative existing parent folder; empty/omitted means the library root. */
+  parent?: string
+  name: string
+}
+
+export interface StudioKnowledgeFolderCreateReceipt {
+  rel: string
+  name: string
+  parent: string
+  created: boolean
+  revision: number
+  [key: string]: unknown
+}
+
+export interface StudioKnowledgePersonaItem {
+  rel: string
+  title: string
+  hash: string
+  revision: number
+  updatedAt?: string | null
+  kind: 'persona' | 'persona-template'
+  excerpt: string
+  /** Present for templates so a new local draft can copy them without mutating the source. */
+  content?: string
+}
+
+export interface StudioKnowledgeTemplateInitState {
+  done: boolean
+  version: number | null
+  at: string | null
+  dir: string
+}
+
+export interface StudioKnowledgePersonaCatalog {
+  available: boolean
+  initialized: boolean
+  libraryId: string | null
+  revision: number
+  readOnly: boolean
+  lockConflict: unknown
+  templateDir: string
+  templateVersion: number
+  templateInit: StudioKnowledgeTemplateInitState
+  roles: StudioKnowledgePersonaItem[]
+  templates: StudioKnowledgePersonaItem[]
+  reason: string | null
+  [key: string]: unknown
+}
+
+export interface StudioKnowledgePersonaTemplateInitResult {
+  ok: boolean
+  alreadyInitialized: boolean
+  created: string[]
+  existing: string[]
+  dir: string
+  version: number
+  libraryId: string | null
+  revision: number
+  [key: string]: unknown
+}
+
 export interface StudioKnowledgeClient {
   meta(): Promise<StudioKnowledgeMeta>
   projects(): Promise<StudioKnowledgeProjectsResponse>
@@ -174,4 +236,7 @@ export interface StudioKnowledgeClient {
   saveDocument(input: StudioKnowledgeSaveDocumentInput): Promise<StudioKnowledgeWriteReceipt>
   saveArchiveDocument(input: StudioKnowledgeSaveArchiveInput): Promise<StudioKnowledgeVerifiedDocument>
   moveDocument(input: StudioKnowledgeMoveDocumentInput): Promise<StudioKnowledgeMoveReceipt>
+  createFolder(input: StudioKnowledgeFolderCreateInput): Promise<StudioKnowledgeFolderCreateReceipt>
+  personaCatalog(): Promise<StudioKnowledgePersonaCatalog>
+  initPersonaTemplates(): Promise<StudioKnowledgePersonaTemplateInitResult>
 }

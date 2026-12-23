@@ -33,6 +33,8 @@ export interface AnchorRect {
   readonly y: number
   readonly top: number
   readonly bottom: number
+  readonly left: number
+  readonly right: number
 }
 
 export interface AnchorClientRect {
@@ -51,11 +53,17 @@ export function anchorOf(el: AnchorElement | null | undefined, root: AnchorEleme
   if (!el || !root) return null
   const r = el.getBoundingClientRect()
   const base = root.getBoundingClientRect()
+  const left = r.left - base.left
+  const right = left + r.width
+  const top = r.top - base.top
+  const bottom = top + r.height
   return {
-    x: r.left - base.left + r.width / 2,
-    y: r.top - base.top + r.height / 2,
-    top: r.top - base.top,
-    bottom: r.bottom - base.top,
+    x: left + r.width / 2,
+    y: top + r.height / 2,
+    top,
+    bottom,
+    left,
+    right,
   }
 }
 
@@ -71,7 +79,10 @@ export const NODE_STATUS_COLOR: Record<string, string> = {
 
 export interface PanoramaAnchors {
   readonly boss: AnchorRect | null
-  readonly taskBoard: AnchorRect | null
+  readonly advisor?: AnchorRect | null
+  readonly dispatcher?: AnchorRect | null
+  /** Legacy shared-board anchor; only used when advisor/dispatcher were not measured. */
+  readonly taskBoard?: AnchorRect | null
   readonly departments: ReadonlyMap<string, AnchorRect | null>
 }
 
@@ -81,36 +92,107 @@ export function buildEdgeGeoms(
 ): EdgeGeom[] {
   const nodeAnchor = (id: string): AnchorRect | null => {
     if (id === 'boss') return anchors.boss
-    if (id === 'advisor' || id === 'dispatcher' || id === 'taskboard') return anchors.taskBoard
+    if (id === 'advisor') return anchors.advisor ?? anchors.taskBoard ?? null
+    if (id === 'dispatcher' || id === 'taskboard') return anchors.dispatcher ?? anchors.taskBoard ?? null
     return anchors.departments.get(id) ?? null
   }
   const next: EdgeGeom[] = []
   const seen = new Set<string>()
+  const byKey = new Map<string, { fromId: string; toId: string; direction: OrchestrationFlowEdge['direction']; active: boolean }>()
   for (const edge of edges) {
-    const normFrom = edge.fromId === 'advisor' || edge.fromId === 'dispatcher' ? 'taskboard' : edge.fromId
-    const normTo = edge.toId === 'advisor' || edge.toId === 'dispatcher' ? 'taskboard' : edge.toId
+    // A legacy edge that names the shared board maps to the dispatcher node.
+    const normFrom = edge.fromId === 'taskboard' ? 'dispatcher' : edge.fromId
+    const normTo = edge.toId === 'taskboard' ? 'dispatcher' : edge.toId
     if (normFrom === normTo) continue
     const dedupeKey = `${normFrom}->${normTo}:${edge.direction}`
-    if (seen.has(dedupeKey)) continue
-    seen.add(dedupeKey)
-    const from = nodeAnchor(normFrom)
-    const to = nodeAnchor(normTo)
-    if (!from || !to) continue
-    let d: string
-    if (edge.direction === 'handoff') {
-      const midX = (from.x + to.x) / 2
-      const curveY = Math.min(from.top, to.top) - 18
-      d = `M ${from.x} ${from.top} Q ${midX} ${curveY} ${to.x} ${to.top}`
-    } else if (edge.direction === 'dispatch') {
-      const midY = from.bottom + (to.top - from.bottom) * 0.5
-      d = `M ${from.x} ${from.bottom} C ${from.x} ${midY}, ${to.x} ${midY}, ${to.x} ${to.top}`
-    } else {
-      const midY = from.top + (to.bottom - from.top) * 0.5
-      d = `M ${from.x} ${from.top} C ${from.x} ${midY}, ${to.x} ${midY}, ${to.x} ${to.bottom}`
+    const existing = byKey.get(dedupeKey)
+    if (existing) {
+      // Keep the real edge's animation flag when a later real duplicate is active.
+      if (edge.active) existing.active = true
+      continue
     }
-    next.push({ id: dedupeKey, d, direction: edge.direction, active: edge.active })
+    if (!nodeAnchor(normFrom) || !nodeAnchor(normTo)) continue
+    seen.add(dedupeKey)
+    byKey.set(dedupeKey, { fromId: normFrom, toId: normTo, direction: edge.direction, active: edge.active })
+  }
+
+  // Structural command-chain baselines. Demo playbooks only list currently
+  // active edges, so without these the middle cards and idle departments float
+  // disconnected. They are static grey lines (never animated); a real edge
+  // with the same pair/direction above keeps its genuine active flag.
+  const structural: readonly [string, string][] = []
+  if (anchors.boss && anchors.advisor) structural.push(['boss', 'advisor'])
+  if (anchors.advisor && anchors.dispatcher) structural.push(['advisor', 'dispatcher'])
+  if (anchors.dispatcher) {
+    for (const [deptId, anchor] of anchors.departments) {
+      if (anchor) structural.push(['dispatcher', deptId])
+    }
+  }
+  for (const [fromId, toId] of structural) {
+    const key = `${fromId}->${toId}:dispatch`
+    if (seen.has(key)) continue
+    if (fromId === toId) continue
+    seen.add(key)
+    byKey.set(key, { fromId, toId, direction: 'dispatch', active: false })
+  }
+
+  for (const [id, edge] of byKey) {
+    const from = nodeAnchor(edge.fromId)
+    const to = nodeAnchor(edge.toId)
+    if (!from || !to) continue
+    next.push({
+      id,
+      d: edgePath(from, to, edge.direction),
+      direction: edge.direction,
+      active: edge.active,
+    })
   }
   return next
+}
+
+function edgePath(
+  from: AnchorRect,
+  to: AnchorRect,
+  direction: OrchestrationFlowEdge['direction'],
+): string {
+  const num = (value: number) => Math.round(value * 100) / 100
+  // Handoffs keep the existing compact arc above both department cards.
+  if (direction === 'handoff') {
+    const midX = (from.x + to.x) / 2
+    const curveY = Math.min(from.top, to.top) - 18
+    return `M ${num(from.x)} ${num(from.top)} Q ${num(midX)} ${num(curveY)} ${num(to.x)} ${num(to.top)}`
+  }
+
+  const fromHeight = from.bottom - from.top
+  const toHeight = to.bottom - to.top
+  const sameRow = Math.abs(from.y - to.y) < Math.min(24, Math.max(8, Math.min(fromHeight, toHeight) * 0.5))
+  const hasHorizontalGap = from.right <= to.left + 1 || to.right <= from.left + 1
+  if (sameRow && hasHorizontalGap) {
+    // Same-tier command cards (总参谋 ↔ 调度员): connect the facing card
+    // edges through the real gap. Center-to-center curves are completely
+    // covered by the opaque cards and read as no connection at all.
+    // Dispatch/report use a 2px vertical offset so opposite directions can
+    // coexist as parallel visible strokes instead of hiding each other.
+    const offset = direction === 'report' ? 2 : -2
+    const atEdge = (rect: AnchorRect) => {
+      const half = Math.max(0, (rect.bottom - rect.top) / 2 - 3)
+      return Math.max(rect.y - half, Math.min(rect.y + half, rect.y + offset))
+    }
+    const forward = from.x <= to.x
+    const startX = forward ? from.right : from.left
+    const endX = forward ? to.left : to.right
+    return `M ${num(startX)} ${num(atEdge(from))} L ${num(endX)} ${num(atEdge(to))}`
+  }
+
+  if (to.y >= from.y) {
+    // Downward command edges start at the source's bottom edge and finish at
+    // the target's top edge (owner → advisor → dispatcher → departments).
+    const midY = from.bottom + (to.top - from.bottom) * 0.5
+    return `M ${num(from.x)} ${num(from.bottom)} C ${num(from.x)} ${num(midY)}, ${num(to.x)} ${num(midY)}, ${num(to.x)} ${num(to.top)}`
+  }
+  // Upward report edges start and finish at real card edges as well.
+  const midY = from.top + (to.bottom - from.top) * 0.5
+  return `M ${num(from.x)} ${num(from.top)} C ${num(from.x)} ${num(midY)}, ${num(to.x)} ${num(midY)}, ${num(to.x)} ${num(to.bottom)}`
 }
 
 export function groupAgentsByDept(

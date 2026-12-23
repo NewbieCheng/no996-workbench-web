@@ -254,6 +254,18 @@ export const STUDIO_SKILLS = [
     "outputContract": "field"
   },
   {
+    "name": "no996-studio-product-extract",
+    "version": "1.0.0",
+    "contentHash": "ab83b13ca39cc1d9abd25484b59aa8b3d1921ddd8bbe56380b562c99c980957e",
+    "provider": "runtime",
+    "actionId": "product-hub:extract",
+    "capability": "strategy",
+    "requiredTools": [
+      "skill"
+    ],
+    "outputContract": "product-extract"
+  },
+  {
     "name": "no996-studio-product-images-plan",
     "version": "1.0.0",
     "contentHash": "df756342edd84a4408423fcc416e68d1c67025452f3abba63fc9fe7e44e2a8ef",
@@ -280,7 +292,7 @@ export const STUDIO_SKILLS = [
   {
     "name": "no996-studio-product-insights",
     "version": "1.0.0",
-    "contentHash": "8004e8d0ddda4b9732a9a6f9ffd242371c86ff8c9f008cda03431b8acfe9c197",
+    "contentHash": "29a1b80dd3155dae46b6c9df59332e76f6b5264c22290d6aaf96b474f0cc2165",
     "provider": "runtime",
     "actionId": "product-hub:insights",
     "capability": "strategy",

@@ -89,6 +89,9 @@ export function SidebarTopbar({
             type="button"
             className="no996-l4-topbar__iconBtn"
             aria-label={wide ? '收起侧边栏' : '展开侧边栏'}
+            title={wide ? '收起侧边栏' : '展开侧边栏'}
+            aria-expanded={wide}
+            aria-controls="no996-l4-sidebar"
             onClick={() => onToggleSidebar?.()}
           >
             <CollapseIcon size={15} />

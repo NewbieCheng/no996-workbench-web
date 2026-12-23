@@ -45,6 +45,7 @@ export interface SidebarLayoutState {
 
 const DEFAULT_CORE_RANK = new Map<string, number>([
   ['总控台', 10],
+  ['任务中心', 15],
   ['记忆', 20],
   ['我的记忆', 20],
   ['知识库', 30],

@@ -123,7 +123,7 @@ test('restored pages expose a working host handoff when the host provides one', 
   assert.equal(calls.length, 0, 'SSR rendering must never trigger handoff; only a user gesture may')
 })
 
-test('restored source and CSS stay inside the restored scope with no network or persistence', () => {
+test('legacy restored source and all restored CSS stay inside scope; only the official visual channel talks to sessions', () => {
   const files = []
   const walk = (dir) => {
     for (const entry of readdirSync(resolve(repoRoot, dir), { withFileTypes: true })) {
@@ -135,7 +135,14 @@ test('restored source and CSS stay inside the restored scope with no network or 
   walk(RESTORED_DIR)
   assert.ok(files.length >= 22, `expected restored source/css files, got ${files.length}`)
 
-  const source = files.filter((f) => f.endsWith('.tsx') || f.endsWith('.ts')).map(read).join('\n')
+  // The three visual studios use the bounded official-session channel in
+  // visual-chat/ (session RPC + temporary sessionId pointer, never model or
+  // business-data persistence). Its own tests pin that boundary; older
+  // text-only restored pages below remain free of network/storage APIs.
+  const source = files
+    .filter((f) => (f.endsWith('.tsx') || f.endsWith('.ts')) && !f.includes('/visual-chat/'))
+    .map(read)
+    .join('\n')
   for (const forbidden of [
     'fetch(',
     'XMLHttpRequest',

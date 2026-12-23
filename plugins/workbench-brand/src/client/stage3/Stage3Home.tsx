@@ -66,6 +66,8 @@ import { HomeToasts } from './home/HomeToasts.tsx'
 import { ScenarioEditorDialog } from './home/ScenarioEditorDialog.tsx'
 import { DispatchDialog } from './home/DispatchDialog.tsx'
 import { HomeFooter } from './home/HomeFooter.tsx'
+import { consumeStage3DispatchRequest, subscribeStage3DispatchRequests } from './home/stage3Requests.ts'
+import { requestTaskCenterView, type TaskCenterOpenRequest } from './taskCenter/bridge.ts'
 
 export type { NativeChatDockLike, Stage3HomeProps } from './home/types.ts'
 
@@ -134,6 +136,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
   const [demoScenarioMenuOpen, setDemoScenarioMenuOpen] = useState(false)
   const demoScenarioMenuRef = useRef<HTMLDivElement>(null)
   const [lastDisplayMode, setLastDisplayMode] = useState<DisplayMode>(() => defaultDisplayModeFor(readDefaultMode(keys.defaultMode)))
+  const [showLogs, setShowLogs] = useState(false)
   const [openStyle] = useState<'float' | 'dock'>('dock')
   const chatDockOpen = useChatDockOpen(chatDock)
   const [retainedComposer, setRetainedComposer] = useState<SessionReference | null>(null)
@@ -675,7 +678,11 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
       if (panel) { setPanel(false); panelTrigger.current?.focus() }
       else closeDetail()
     }
-    const outside = (event: PointerEvent) => { if (!panelRef.current?.contains(event.target as Node)) setPanel(false) }
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (panelRef.current?.contains(target) || panelTrigger.current?.contains(target)) return
+      setPanel(false)
+    }
     window.addEventListener('keydown', escape)
     window.addEventListener('pointerdown', outside)
     return () => { window.removeEventListener('keydown', escape); window.removeEventListener('pointerdown', outside) }
@@ -707,13 +714,15 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     if (!moreOpen && !viewMenuOpen && !sessionMenuOpen && !demoScenarioMenuOpen) return undefined
     const onDown = (event: MouseEvent) => {
       const target = event.target as Node
-      if (moreOpen && moreRef.current && !moreRef.current.contains(target)) setMoreOpen(false)
+      if (moreOpen && moreRef.current && !moreRef.current.contains(target) && !panelRef.current?.contains(target)) setMoreOpen(false)
       if (viewMenuOpen && viewMenuRef.current && !viewMenuRef.current.contains(target)) setViewMenuOpen(false)
       if (sessionMenuOpen && sessionMenuRef.current && !sessionMenuRef.current.contains(target)) setSessionMenuOpen(false)
       if (demoScenarioMenuOpen && demoScenarioMenuRef.current && !demoScenarioMenuRef.current.contains(target)) setDemoScenarioMenuOpen(false)
     }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      // With the architecture dialog open above the menu, Escape closes only
+      // that dialog first; the next Escape can then close the menu.
+      if (event.key === 'Escape' && !panel) {
         setMoreOpen(false)
         setViewMenuOpen(false)
         setSessionMenuOpen(false)
@@ -726,7 +735,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('keydown', onKey)
     }
-  }, [moreOpen, viewMenuOpen, sessionMenuOpen, demoScenarioMenuOpen])
+  }, [moreOpen, viewMenuOpen, sessionMenuOpen, demoScenarioMenuOpen, panel])
 
   const openDockWithPresentation = useCallback((presentation: ChatDockPresentation) => {
     const targetIdForRun = runState.sessionId || root
@@ -896,6 +905,47 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     setViewMenuOpen(false)
   }
 
+  /** Compact home action: return to the persisted default view without resetting real state. */
+  function goHome() {
+    const target: Stage3Mode = defaultMode === 'team' ? 'panorama' : defaultMode
+    setMode(target)
+    setLastDisplayMode(defaultDisplayModeFor(target))
+    setDetail(false)
+    setPanel(false)
+    setViewMenuOpen(false)
+    setMoreOpen(false)
+    setSessionMenuOpen(false)
+    setDemoScenarioMenuOpen(false)
+  }
+
+  function toggleDemo() {
+    setDemoEnabled((prev) => {
+      const next = !prev
+      if (next) {
+        setDemoPlaying(true)
+        setDemoState(createDemoState(activeScenario))
+      }
+      return next
+    })
+    setDetail(false)
+  }
+
+  const openTaskCenter = useCallback((request?: TaskCenterOpenRequest) => {
+    if (request) requestTaskCenterView(request)
+    openPanel?.('no996.tasks')
+  }, [openPanel])
+
+  const openDispatchRef = useRef<() => void>(() => {})
+  openDispatchRef.current = () => { openDispatch() }
+  useEffect(() => {
+    const openRequested = () => {
+      if (!alive.current || busy.current || dispatchSubmittingRef.current) return
+      if (consumeStage3DispatchRequest()) openDispatchRef.current()
+    }
+    openRequested()
+    return subscribeStage3DispatchRequests(openRequested)
+  }, [starting])
+
   function makeViewDefault(id: DisplayMode) {
     try {
       localStorage.setItem(keys.defaultMode, id)
@@ -965,7 +1015,13 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
         viewMenuRef={viewMenuRef}
         moreOpen={moreOpen}
         moreRef={moreRef}
-        recipient={composerRecipient}
+        demoEnabled={demoEnabled}
+        devLogs={showLogs}
+        onOpenHome={goHome}
+        onToggleDemo={toggleDemo}
+        onToggleDevLogs={() => setShowLogs((v) => !v)}
+        onOpenTaskCenter={() => { openTaskCenter() }}
+        onCloseMore={() => setMoreOpen(false)}
         onTogglePanel={() => setPanel(!panel)}
         onChoosePlan={choosePlan}
         onSetDefaultPlan={setDefaultArchitecture}
@@ -978,7 +1034,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
         onToggleViewMenu={() => setViewMenuOpen((v) => !v)}
         onSelectView={chooseViewMode}
         onSetDefaultView={makeViewDefault}
-        onOpenTeamTab={() => { setMode('team'); setDetail(false); setViewMenuOpen(false) }}
+        onOpenTeamTab={() => { setMode('team'); setDetail(false); setViewMenuOpen(false); setMoreOpen(false) }}
         onToggleMore={() => setMoreOpen(v => !v)}
         onSetDefaultCurrentMode={makeCurrentModeDefault}
         onOpenSessionPanel={() => { setMoreOpen(false); setPanel(true) }}
@@ -1017,6 +1073,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
               selectedRoleId={demoEnabled ? selected : role?.id}
               storageKey={keys.panorama}
               telemetryLoading={workspaceTelemetry.loading}
+              showLogs={showLogs}
               useReducedMotion={reduced}
               onSelectRole={(id) => {
                 // Panorama mode omits the right-side RoleDetail drawer to keep the full cockpit crisp and unsqueezed.
@@ -1026,6 +1083,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
                 setDemoState((prev) => decideDemoReview(prev, reviewId, decision))
               } : undefined}
               onOpenPanel={openPanel}
+              onOpenTaskCenter={openTaskCenter}
               onOpenTeam={() => { setMode('team'); setDetail(false) }}
               onOpenCanvas={() => { setMode('plane'); setLastDisplayMode('plane'); setDetail(false) }}
               onOpenTaskBoard={() => { setMode('group'); setLastDisplayMode('group'); setDetail(false) }}
@@ -1070,27 +1128,17 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
           pageNotice={notice || null} closeButtonRef={closeRef} onClose={closeDetail} onOpenMember={openMember} onOpenConversation={openMain}
           onOpenPage={id => openPage(id, detailRole.id, 'detail')} agentNode={selectedAgentNode} isDemo={demoEnabled} onOpenPanel={openPanel} />}
       </div>
-      <button
+      {demoEnabled ? <button
         type="button"
-        className={`no996-s3__demoCorner${demoEnabled ? ' is-active' : ''}`}
-        data-stage3-demo-toggle=""
-        aria-pressed={demoEnabled}
-        onClick={() => {
-          setDemoEnabled((prev) => {
-            const next = !prev
-            if (next) {
-              setDemoPlaying(true)
-              setDemoState(createDemoState(activeScenario))
-            }
-            return next
-          })
-          setDetail(false)
-        }}
-        title="切换演示模式（纯前端可替换剧本数据，联动平面指挥 / 3D 空间 / 工作群三视图）"
+        className="no996-s3__demoCorner is-active"
+        data-stage3-demo-corner=""
+        aria-pressed="true"
+        onClick={toggleDemo}
+        title="退出演示模式"
       >
         <Sparkles size={13} strokeWidth={2} aria-hidden="true" />
-        <span>{demoEnabled ? '退出演示' : '演示模式'}</span>
-      </button>
+        <span>退出演示</span>
+      </button> : null}
       {scenarioEditorOpen ? (
         <ScenarioEditorDialog
           draft={scenarioDraft}
@@ -1132,6 +1180,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
           activeComposerKey={activeComposerKey}
           root={root}
           composerPreviewOpen={composerPreviewOpen}
+          recipient={composerRecipient}
           onClearActiveComposer={() => setActiveComposerRoleId('')}
           onOpenMain={openMain}
           onDemoPromptSubmitted={() => setDemoPlaying(true)}

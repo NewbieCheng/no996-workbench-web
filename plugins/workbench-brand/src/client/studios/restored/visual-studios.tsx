@@ -110,6 +110,7 @@ import {
 import { ReferenceListEditor } from './visual/ReferenceListEditor.tsx'
 import { OutputPane } from './visual/OutputPane.tsx'
 import { VisualHistoryView, VisualShell } from './visual/shell.tsx'
+import { VisualStudioEntry } from './visual-chat/VisualStudioEntry.tsx'
 /* -------------------------- durable draft state -------------------------- */
 
 function useVisualDraftState<T extends object>(
@@ -671,7 +672,7 @@ function copyText(text: string): Promise<boolean> {
 /* -------------------------------------------------------------------------- */
 /* 1. 产品细节图 (product-images)                                               */
 /* -------------------------------------------------------------------------- */
-export function RestoredProductImagesStudio({ context, actions }: StudioPageProps) {
+function LegacyProductImagesStudio({ context, actions }: StudioPageProps) {
   const [view, setView] = useState<StudioViewMode>('work')
   useStudioDeliveryHistoryFocus('product-images', () => setView('history'))
   const [notice, setNotice] = useState('')
@@ -1362,7 +1363,7 @@ export function RestoredPostersStudio({ context, actions }: StudioPageProps) {
 /* -------------------------------------------------------------------------- */
 /* 3. 海报复刻 (poster-remake)                                                  */
 /* -------------------------------------------------------------------------- */
-export function RestoredPosterRemakeStudio({ context, actions }: StudioPageProps) {
+function LegacyPosterRemakeStudio({ context, actions }: StudioPageProps) {
   const [view, setView] = useState<StudioViewMode>('work')
   useStudioDeliveryHistoryFocus('poster-remake', () => setView('history'))
   const [notice, setNotice] = useState('')
@@ -1678,7 +1679,7 @@ export function RestoredPosterRemakeStudio({ context, actions }: StudioPageProps
 /* -------------------------------------------------------------------------- */
 /* 4. 电商详情页 (detail-page)                                                  */
 /* -------------------------------------------------------------------------- */
-export function RestoredDetailPageStudio({ context, actions }: StudioPageProps) {
+function LegacyDetailPageStudio({ context, actions }: StudioPageProps) {
   const [view, setView] = useState<StudioViewMode>('work')
   useStudioDeliveryHistoryFocus('detail-page', () => setView('history'))
   const [notice, setNotice] = useState('')
@@ -2039,5 +2040,46 @@ export function RestoredDetailPageStudio({ context, actions }: StudioPageProps) 
         </div>
       )}
     </VisualShell>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Two-pane entries (default) for the three visual pages.                      */
+/* The legacy text-plan workbenches above stay behind the explicit legacy link. */
+/* -------------------------------------------------------------------------- */
+
+export function RestoredProductImagesStudio({ context, actions }: StudioPageProps) {
+  return (
+    <VisualStudioEntry
+      pageId="product-images"
+      title="产品细节图"
+      context={context}
+      actions={actions}
+      legacy={<LegacyProductImagesStudio context={context} actions={actions} />}
+    />
+  )
+}
+
+export function RestoredPosterRemakeStudio({ context, actions }: StudioPageProps) {
+  return (
+    <VisualStudioEntry
+      pageId="poster-remake"
+      title="海报复刻"
+      context={context}
+      actions={actions}
+      legacy={<LegacyPosterRemakeStudio context={context} actions={actions} />}
+    />
+  )
+}
+
+export function RestoredDetailPageStudio({ context, actions }: StudioPageProps) {
+  return (
+    <VisualStudioEntry
+      pageId="detail-page"
+      title="电商详情页"
+      context={context}
+      actions={actions}
+      legacy={<LegacyDetailPageStudio context={context} actions={actions} />}
+    />
   )
 }

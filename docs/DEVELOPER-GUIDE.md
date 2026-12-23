@@ -69,6 +69,12 @@ npm start (scripts/start-workbench.mjs)
 
 ---
 
+### 内核升级保留项：聊天运行状态（基线 DSH 0.3.0-rc.4）
+
+- **升级只替换内核依赖，不用上游目录覆盖工作台插件、配置或本文档。** 保留上表的配置及插件注册，特别是 `plugins/workbench-brand/src/client/` 中 `index.tsx` 的 `conversation.hero.frame` 注册、`ChaseHeroFrame.tsx` 的 `RunningBrand`、`shell/brand-logo.tsx` 的双色标志和 `brand.css` 的 `no996-working` 动画。不要改 `node_modules` 或靠备份旧构建产物恢复。
+- **源码保留不等于兼容。** 升级后先查 `factory:conversation.content` 是否新增运行状态专槽，有则优先迁移。当前仅借外层 frame 定位，依赖原生 `RunningStatus` 的唯一非 `data-holding` 的 `[data-chat-running]`、`role=status`、装饰图标、`[data-shimmer]` 正文和 `data-shimmer-text` 流光副本，以及中文前缀「深度求索中」。若变更，核对新版 `RunningStatus`、`RunningWhaleTail`、`TextShimmer`，仅调整插件；结构不匹配时保留原生行，不替换整个聊天流。
+- **升级验收**：重新打包品牌插件并刷新工作台，主对话及嵌入聊天各发一次消息，检查亮暗主题下只有一个不加班 Logo、轻微浮动、显示「正在工作中，用时 …」且秒数递增、流光无旧字。减少动态效果时 Logo 静止；切会话、取消及完成后无残留。回退时移除 `RunningBrand` 挂载并重打包，保留首页品牌功能。
+
 ## 3. DSH 原生 API、插槽与 `/local/v1` 总索引表
 
 > **能复用绝不造轮子！** 动手写任何 `fetch`、RPC 或组件前，先查下面 4 张表。

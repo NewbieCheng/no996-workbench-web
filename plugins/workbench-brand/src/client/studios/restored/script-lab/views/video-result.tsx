@@ -24,6 +24,8 @@ export interface VideoResultHeaderProps {
   readonly config: ScriptDraftConfig
   readonly resultOrigin: 'manual' | 'ai'
   readonly segmentsCount: number
+  /** False when segments exist but none has real spoken copy yet. */
+  readonly hasSpoken?: boolean
   readonly outputTabs: readonly OutputTabOption[]
   readonly activeOutputTab: ScriptOutputTab
   readonly resultHint: string
@@ -31,6 +33,10 @@ export interface VideoResultHeaderProps {
   readonly onAddSegment: () => void
   readonly onOpenPrompter: () => void
   readonly onCopyAll: () => void
+  /** Copies only the spoken paragraphs of the current draft. */
+  readonly onCopySpoken?: () => void
+  /** Offers a local download only when a real spoken draft exists. */
+  readonly onDownload?: () => void
 }
 
 export function VideoResultHeader({
@@ -38,6 +44,7 @@ export function VideoResultHeader({
   config,
   resultOrigin,
   segmentsCount,
+  hasSpoken = true,
   outputTabs,
   activeOutputTab,
   resultHint,
@@ -45,7 +52,10 @@ export function VideoResultHeader({
   onAddSegment,
   onOpenPrompter,
   onCopyAll,
+  onCopySpoken,
+  onDownload,
 }: VideoResultHeaderProps) {
+  const canCopySpoken = segmentsCount > 0 && hasSpoken
   return (
     <>
       <div className="slr-output__head">
@@ -90,6 +100,28 @@ export function VideoResultHeader({
             <Icon name="copy" size={13} />
             复制全文
           </button>
+          {onCopySpoken && canCopySpoken ? (
+            <button
+              type="button"
+              className="slr-btn slr-btn--sm"
+              title="只复制当前口播正文，不带画面提示与参考稿"
+              onClick={onCopySpoken}
+            >
+              <Icon name="copy" size={13} />
+              复制正文
+            </button>
+          ) : null}
+          {onDownload && canCopySpoken ? (
+            <button
+              type="button"
+              className="slr-btn slr-btn--sm"
+              title="下载当前口播稿为本地 Markdown 文件"
+              onClick={onDownload}
+            >
+              <Icon name="download" size={13} />
+              下载
+            </button>
+          ) : null}
         </div>
       </div>
 

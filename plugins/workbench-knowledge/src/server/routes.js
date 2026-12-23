@@ -104,6 +104,9 @@ export async function handleLibraryRoute({ method, sub, body = {}, url, request,
     case 'POST document/save': sendJson(response, 200, await library.saveDocument(body.rel, body.content, body.expectedHash)); return
     case 'POST document/create': sendJson(response, 200, await library.createDocument(body)); return
     case 'POST document/move': sendJson(response, 200, await library.moveDocument(body)); return
+    case 'POST folder/create': sendJson(response, 200, await library.createFolder(body)); return
+    case 'GET persona/catalog': sendJson(response, 200, await library.personaCatalog()); return
+    case 'POST persona/templates/init': sendJson(response, 200, await library.ensurePersonaTemplates()); return
     case 'POST document/delete': {
       if (body.confirm !== true) { sendError(response, 400, 'CONFIRM_REQUIRED', '删除需要明确确认'); return }
       sendJson(response, 200, await library.deleteDocument(body)); return

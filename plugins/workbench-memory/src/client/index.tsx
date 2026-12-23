@@ -56,8 +56,7 @@ import {
 } from '../../../../shared/workbench-ui/client/api'
 import {
   UiModeSwitch,
-  uiModeStorageKey,
-  useUiMode,
+  useGlobalUiMode,
 } from '../../../../shared/workbench-ui/client/ui-mode'
 import {
   MemoryErrorView,
@@ -318,7 +317,8 @@ function MemoryPanel() {
   const [dataVersion, setDataVersion] = useState(0)
 
   const [tab, setTab] = useState<MemoryTab>('overview')
-  const [uiMode, setUiMode] = useUiMode(uiModeStorageKey('memory'))
+  // 全工作台共用同一显示模式偏好（默认用户版）；旧的 memory 独立键只作只读迁移。
+  const [uiMode, setUiMode] = useGlobalUiMode()
   const [updatesOpen, setUpdatesOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all')
@@ -2450,7 +2450,13 @@ function MemoryPanel() {
 
               {tab === 'settings' ? (
                 <div className={`nwm-settings nwm-settings--${uiMode}`}>
-                  <UiModeSwitch mode={uiMode} onChange={setUiMode} pluginLabel="记忆" idPrefix="nwm" />
+                  <UiModeSwitch
+                    mode={uiMode}
+                    onChange={setUiMode}
+                    pluginLabel="记忆"
+                    idPrefix="nwm"
+                    scopeNote="全工作台共用这一显示偏好：只改变界面显示，不会修改或上传任何记忆数据。"
+                  />
                   {uiMode === 'developer' ? (
                     <>
                   <div className="nwm-section-head">

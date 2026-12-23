@@ -33,6 +33,7 @@ import {
   notify,
   useRestoredStyle,
 } from './shared/restored.tsx'
+import { copyTextToClipboard } from '../clipboard.ts'
 import {
   StudioHistoryView,
   StudioViewSwitch,
@@ -294,6 +295,7 @@ export function RestoredWechatStudio(props: StudioPageProps) {
   const uid = useId()
   const [state, setState] = useState<WechatState>(() => createInitialWechatState(context))
   const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [inputMode, setInputMode] = useState<'idea' | 'body'>('idea')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [handoffState, setHandoffState] = useState<HandoffState>('idle')
   const [pageView, setPageView] = useState<StudioViewMode>('work')
@@ -381,6 +383,16 @@ export function RestoredWechatStudio(props: StudioPageProps) {
       const base = previous.content.trimEnd()
       return { ...previous, content: base ? `${base}\n\n## 小标题\n\n` : '## 小标题\n\n' }
     })
+  }
+
+  const copyPlainText = async (): Promise<void> => {
+    const text = [state.title.trim(), state.content.trim()].filter(Boolean).join('\n\n')
+    if (!text) {
+      notify(actions, '还没有可复制的标题或正文。', 'info')
+      return
+    }
+    const result = await copyTextToClipboard(text)
+    notify(actions, result.ok ? '已复制标题和正文（纯文本）。' : (result.error || '复制失败，请手动选择文本。'), result.ok ? 'ok' : 'warning')
   }
 
   const handleHandoff = async (): Promise<void> => {
@@ -748,6 +760,7 @@ export function RestoredWechatStudio(props: StudioPageProps) {
     }
     applyNormalized(createInitialWechatState(context))
     setAdvancedOpen(false)
+    setInputMode('idea')
     setSettingsOpen(false)
     setHandoffState('idle')
     setRunState('idle')
@@ -1022,10 +1035,38 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                   onCompositionEnd={() => setComposing(false)}
                 >
                   <aside className="wx-prep" aria-label="写作准备">
-                    <header className="wx-prepHead">
-                      <h2 className="wx-prepTitle">写作准备</h2>
-                      <p className="wx-prepDesc">先写下主题、资料与写作要求，右侧编辑与预览会随草稿实时更新。</p>
+                    <header className="wx-compactHead">
+                      <h2 className="wx-prepTitle">写作输入</h2>
+                      <div className="wx-inputModes" role="group" aria-label="写作方式">
+                        <button type="button" className={inputMode === 'idea' ? 'is-active' : ''} aria-pressed={inputMode === 'idea'} onClick={() => setInputMode('idea')}>
+                          输入想法
+                        </button>
+                        <button type="button" className={inputMode === 'body' ? 'is-active' : ''} aria-pressed={inputMode === 'body'} onClick={() => setInputMode('body')}>
+                          已有正文
+                        </button>
+                      </div>
                     </header>
+                    {inputMode === 'body' ? (
+                      <div className="wx-bodyCompose">
+                        <label className="ssc-hint" htmlFor={`${uid}-body-live`}>已有正文 · 直接编辑并查看排版预览</label>
+                        <textarea
+                          id={`${uid}-body-live`}
+                          className="ssc-textarea wx-bodyInput"
+                          data-studio-field="body"
+                          aria-label="正文"
+                          rows={14}
+                          value={state.content}
+                          placeholder={'直接输入或粘贴已有正文…\n\n用「## 小标题」分节，空行分段。'}
+                          onChange={(event) => update({ content: event.target.value })}
+                        />
+                        <div className="wx-countRow">
+                          <span className="ssc-counter">{state.content.length} 字 · 未发布</span>
+                          <span className="ssc-hint">手动编辑不依赖 AI；右侧同步预览。</span>
+                        </div>
+                        <p className="ssc-action-hint" role="status">当前为已有正文编辑，不会调用 AI 改写或覆盖内容。</p>
+                      </div>
+                    ) : (
+                    <>
 
                     <StudioSection title="写作要求" className="wx-flatSection">
                       <StudioFormField
@@ -1055,6 +1096,13 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                           </div>
                         </div>
                       </StudioFormField>
+                      </StudioSection>
+                      <details className="wx-moreFold">
+                        <summary>
+                          <span>更多创作定制（可选）</span>
+                          <span className="wx-foldMeta">{selectedProduct ? `产品：${selectedProduct.label}` : '人设、产品、风格与参考'}</span>
+                        </summary>
+                        <StudioSection title="参考与风格" className="wx-flatSection">
                       <div className="ssc-two-col">
                         <StudioFormField label="创作目标">
                           <input
@@ -1457,6 +1505,7 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                         <p className="ssc-hint">语气风格、补充要求、长文本参考与手写上下文等可选设置。</p>
                       )}
                     </StudioSection>
+                      </details>
 
                     <div className="wx-prepActions" data-studio-actions="">
                       <StudioActionBar>
@@ -1559,9 +1608,13 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                         ) : null}
                       </StudioActionBar>
                     </div>
+                    </>
+                    )}
                   </aside>
 
-                  <div className="wx-stage">
+                  <div className={`wx-stage${inputMode === 'body' ? ' is-previewOnly' : ''}`}>
+                    {inputMode !== 'body' ? (
+                    <>
                     <section className="wx-panel wx-editor" aria-label="文章编辑">
                       <header className="wx-panelHead">
                         <span className="wx-panelTitle">文章编辑</span>
@@ -1632,6 +1685,8 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                       maxWidth={760}
                       minMainWidth={300}
                     />
+                    </>
+                    ) : null}
 
                     <section className="wx-panel wx-preview" aria-label="公众号预览">
                       <header className="wx-panelHead">
@@ -1639,6 +1694,14 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                         <span className="no996-preview-badge">
                           {isArticle ? (state.layoutView === 'web' ? 'Web 排版' : state.device === 'mobile' ? '公众号 · 手机' : '公众号 · PC') : '贴图模式'}
                         </span>
+                        <button
+                          type="button"
+                          className="ssc-btn ssc-btn--secondary ssc-btn--compact wx-copyBtn"
+                          title="只复制标题与正文的纯文本，不包含排版样式"
+                          onClick={() => void copyPlainText()}
+                        >
+                          <span>复制纯文本</span>
+                        </button>
                         <button
                           type="button"
                           className="ssc-btn ssc-btn--secondary ssc-btn--compact wx-settingsBtn"

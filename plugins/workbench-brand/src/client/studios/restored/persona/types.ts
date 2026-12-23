@@ -86,6 +86,15 @@ export interface VerifiedKnowledgeDoc {
   readonly libraryId: string
 }
 
+/** Local Markdown role draft copied from a knowledge template (never the source file itself). */
+export interface PersonaDocumentDraft {
+  readonly content: string
+  readonly sourceRel: string
+  readonly sourceHash: string
+  readonly sourceLibraryId: string
+  readonly sourceTitle: string
+}
+
 export interface PersonaMemoryProposalReceipt {
   readonly proposalId: string
   readonly status: string
@@ -139,6 +148,8 @@ export interface PersonaDraft {
   readonly selectedPackaging: PackagingId | ''
   readonly candidates: PersonaAiCandidate[]
   readonly knowledgeDoc?: VerifiedKnowledgeDoc
+  /** Free-form Markdown draft created by copying a knowledge template; archived with kind: persona. */
+  readonly documentDraft?: PersonaDocumentDraft
   readonly memoryProposal?: PersonaMemoryProposalReceipt
   /** One-sentence self intro used by the simplified 12-field flow. */
   readonly intro?: string

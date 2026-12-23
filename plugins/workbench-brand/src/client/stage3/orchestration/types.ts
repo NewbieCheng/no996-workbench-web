@@ -78,6 +78,8 @@ export interface OrchestrationFlowEdge {
 
 export interface OrchestrationReviewItem {
   readonly id: string
+  /** Real source task id when the review references a shared task. */
+  readonly taskId?: string
   readonly departmentId: string
   readonly departmentName: string
   readonly roleId: string
@@ -85,6 +87,16 @@ export interface OrchestrationReviewItem {
   readonly subtitle: string
   readonly status: 'pending' | 'approved' | 'rejected'
   readonly deliverableSummary: string
+}
+
+export interface OrchestrationRecentTask {
+  readonly id: string
+  readonly title: string
+  readonly status: string
+  readonly statusLabel: string
+  readonly ownerName?: string
+  readonly revision?: number
+  readonly blocked?: boolean
 }
 
 export interface OrchestrationEventItem {
@@ -222,6 +234,8 @@ export interface OrchestrationSnapshot {
   readonly reviews: readonly OrchestrationReviewItem[]
   readonly events: readonly OrchestrationEventItem[]
   readonly groupMessages: readonly OrchestrationGroupMessage[]
+  /** Real official shared-task rows (bounded); absent/empty means none loaded. */
+  readonly recentTasks?: readonly OrchestrationRecentTask[]
   readonly activeTransfer?: OrchestrationTransfer
   readonly finalReport?: OrchestrationFinalReport
   readonly telemetry?: WorkspaceTelemetrySnapshot

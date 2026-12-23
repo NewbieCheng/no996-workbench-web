@@ -1,0 +1,53 @@
+/**
+ * Page entry for the three redesigned visual studios: defaults to the shared
+ * two-pane shell; the old text-plan workbench is reachable only through an
+ * explicitly labelled legacy action and is never mixed into the result pane.
+ */
+import { useState, type ReactNode } from 'react'
+import type { StudioActions, StudioContext } from '../../types.ts'
+import { useRestoredStyle } from '../shared/restored.tsx'
+import restoredCss from '../shared/restored.css'
+import visualChatCss from './visual-chat.css'
+import { VisualTwoPane } from './VisualTwoPane.tsx'
+import { useOfficialImageSession, type VisualPageKind } from './useOfficialImageSession.ts'
+
+export interface VisualStudioEntryProps {
+  readonly pageId: VisualPageKind
+  readonly title: string
+  readonly context?: StudioContext
+  readonly actions?: StudioActions
+  readonly legacy: ReactNode
+}
+
+export function VisualStudioEntry({ pageId, title, context, actions, legacy }: VisualStudioEntryProps) {
+  const [mode, setMode] = useState<'two-pane' | 'legacy'>('two-pane')
+  useRestoredStyle('visual-chat', `${restoredCss}\n${visualChatCss}`)
+  const session = useOfficialImageSession({ pageId, title, context, actions })
+
+  if (mode === 'legacy') {
+    return (
+      <div className="no996-restored vc-legacyWrap">
+        <button
+          type="button"
+          className="vc-legacyExit"
+          data-visual-return-two-pane=""
+          onClick={() => setMode('two-pane')}
+        >
+          ← 返回新版两边式
+        </button>
+        {legacy}
+      </div>
+    )
+  }
+
+  return (
+    <VisualTwoPane
+      pageId={pageId}
+      title={title}
+      context={context}
+      actions={actions}
+      session={session}
+      onOpenLegacy={() => setMode('legacy')}
+    />
+  )
+}

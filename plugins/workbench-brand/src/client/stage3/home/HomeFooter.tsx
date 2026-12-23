@@ -5,6 +5,7 @@ import { TEAM_ARCHITECTURES } from '../../../../../../shared/team-architectures.
 import type { ResolvedAgent } from '../agentRouting.ts'
 import type { Stage3RunState } from '../Stage3ComposerHost.tsx'
 import { DemoBar, type DemoBarProps } from './DemoBar.tsx'
+import { ComposerRecipient } from './ComposerRecipient.tsx'
 import type { Stage3Mode } from './config.ts'
 import type { Stage3HomeProps } from './types.ts'
 
@@ -21,6 +22,7 @@ export interface HomeFooterProps {
   readonly activeComposerKey: string
   readonly root: string
   readonly composerPreviewOpen: boolean
+  readonly recipient?: ReturnType<typeof import('./model.ts').resolveComposerRecipient>
   readonly onClearActiveComposer: () => void
   readonly onOpenMain: () => void
   readonly onDemoPromptSubmitted: () => void
@@ -45,6 +47,7 @@ export function HomeFooter({
   activeComposerKey,
   root,
   composerPreviewOpen,
+  recipient,
   onClearActiveComposer,
   onOpenMain,
   onDemoPromptSubmitted,
@@ -53,8 +56,10 @@ export function HomeFooter({
   return (
     <footer className="no996-s3__hud">
       {demoEnabled ? <DemoBar {...demoBar} /> : null}
-      {composerResolved?.isContinuable && mode !== 'team' ? (
+      {recipient || (composerResolved?.isContinuable && mode !== 'team') ? (
         <div className="no996-s3__hudMeta">
+          {recipient ? <ComposerRecipient recipient={recipient} /> : null}
+          {composerResolved?.isContinuable && mode !== 'team' ? (
           <div className="no996-s3__mentionBar" role="status" aria-label="当前直连智能体">
             <span className="no996-s3__mentionChip" style={{ cursor: 'default' }}>
               <span className="no996-s3__mentionDot" aria-hidden="true" />
@@ -68,6 +73,7 @@ export function HomeFooter({
               切回团队主管
             </button>
           </div>
+          ) : null}
         </div>
       ) : null}
       {starting ? (

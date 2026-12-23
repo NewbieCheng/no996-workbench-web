@@ -7,6 +7,10 @@ import {
   isRecord,
 } from './errors.ts'
 import type {
+  StudioKnowledgeFolderCreateReceipt,
+  StudioKnowledgePersonaCatalog,
+  StudioKnowledgePersonaItem,
+  StudioKnowledgePersonaTemplateInitResult,
   StudioKnowledgeSaveArchiveInput,
   StudioKnowledgeVerifiedDocument,
   StudioKnowledgeWriteReceipt,
@@ -175,4 +179,120 @@ export function assertMovePrecheck(current: unknown, expectedHash: string): stri
     throw createKnowledgeError('文件已被外部修改，请重新读取后再移动。', 409, 'HASH_CONFLICT', 'retry')
   }
   return current.hash
+}
+
+/** Strict client-side body for `POST /folder/create`; the Host re-validates. */
+export function normalizeCreateFolderBody(input: unknown): Record<string, unknown> {
+  if (!isRecord(input)) {
+    throw createKnowledgeError('新建文件夹参数无效。', 400, 'INVALID_INPUT', 'none')
+  }
+  if (typeof input.name !== 'string' || !input.name.trim()) {
+    throw createKnowledgeError('新建文件夹需要提供名称。', 400, 'INVALID_NAME', 'none')
+  }
+  const body: Record<string, unknown> = { name: input.name.trim() }
+  if (input.parent !== undefined) {
+    if (typeof input.parent !== 'string') {
+      throw createKnowledgeError('父目录路径无效。', 400, 'INVALID_PATH', 'none')
+    }
+    body.parent = input.parent
+  }
+  return body
+}
+
+export function normalizeFolderCreateReceipt(raw: unknown): StudioKnowledgeFolderCreateReceipt {
+  if (
+    !isRecord(raw)
+    || typeof raw.rel !== 'string'
+    || !raw.rel
+    || typeof raw.revision !== 'number'
+    || !Number.isFinite(raw.revision)
+  ) {
+    throw createKnowledgeError('服务返回的文件夹创建回执不完整。', 502, 'INVALID_RECEIPT', 'retry')
+  }
+  return {
+    ...(raw as Record<string, unknown>),
+    rel: raw.rel,
+    name: typeof raw.name === 'string' ? raw.name : raw.rel.split('/').pop() || raw.rel,
+    parent: typeof raw.parent === 'string' ? raw.parent : '',
+    created: raw.created === true,
+    revision: raw.revision,
+  }
+}
+
+function normalizePersonaItem(raw: unknown, expectedKind: 'persona' | 'persona-template'): StudioKnowledgePersonaItem | null {
+  if (!isRecord(raw)) return null
+  const rel = typeof raw.rel === 'string' ? raw.rel.trim() : ''
+  const title = typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : ''
+  const hash = typeof raw.hash === 'string' ? raw.hash.trim() : ''
+  if (!rel || !title || !hash) return null
+  const item: StudioKnowledgePersonaItem = {
+    rel,
+    title,
+    hash,
+    revision: typeof raw.revision === 'number' && Number.isFinite(raw.revision) ? raw.revision : 0,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : null,
+    kind: expectedKind,
+    excerpt: typeof raw.excerpt === 'string' ? raw.excerpt : '',
+  }
+  if (expectedKind === 'persona-template' && typeof raw.content === 'string') {
+    return { ...item, content: raw.content }
+  }
+  return item
+}
+
+/**
+ * Normalize the live persona catalog. Unknown/malformed entries are dropped
+ * rather than synthesized; missing availability fails closed with empty lists.
+ */
+export function normalizePersonaCatalog(raw: unknown): StudioKnowledgePersonaCatalog {
+  const value = isRecord(raw) ? raw : {}
+  const initRaw = isRecord(value.templateInit) ? value.templateInit : {}
+  const templateVersion = typeof value.templateVersion === 'number' && Number.isFinite(value.templateVersion)
+    ? value.templateVersion
+    : 0
+  const initVersion = typeof initRaw.version === 'number' && Number.isFinite(initRaw.version)
+    ? initRaw.version
+    : null
+  const roles = Array.isArray(value.roles)
+    ? value.roles.map((entry) => normalizePersonaItem(entry, 'persona')).filter((entry): entry is StudioKnowledgePersonaItem => entry !== null)
+    : []
+  const templates = Array.isArray(value.templates)
+    ? value.templates.map((entry) => normalizePersonaItem(entry, 'persona-template')).filter((entry): entry is StudioKnowledgePersonaItem => entry !== null)
+    : []
+  return {
+    available: value.available === true,
+    initialized: value.initialized === true,
+    libraryId: typeof value.libraryId === 'string' && value.libraryId ? value.libraryId : null,
+    revision: typeof value.revision === 'number' && Number.isFinite(value.revision) ? value.revision : 0,
+    readOnly: value.readOnly === true,
+    lockConflict: value.lockConflict ?? null,
+    templateDir: typeof value.templateDir === 'string' && value.templateDir ? value.templateDir : '',
+    templateVersion,
+    templateInit: {
+      done: initRaw.done === true,
+      version: initVersion,
+      at: typeof initRaw.at === 'string' ? initRaw.at : null,
+      dir: typeof initRaw.dir === 'string' ? initRaw.dir : (typeof value.templateDir === 'string' ? value.templateDir : ''),
+    },
+    roles,
+    templates,
+    reason: typeof value.reason === 'string' && value.reason ? value.reason : null,
+  }
+}
+
+export function normalizeInitPersonaTemplatesResult(raw: unknown): StudioKnowledgePersonaTemplateInitResult {
+  if (!isRecord(raw) || raw.ok !== true) {
+    throw createKnowledgeError('服务返回的模板初始化结果无效。', 502, 'INVALID_RECEIPT', 'retry')
+  }
+  return {
+    ...(raw as Record<string, unknown>),
+    ok: true,
+    alreadyInitialized: raw.alreadyInitialized === true,
+    created: Array.isArray(raw.created) ? raw.created.filter((value): value is string => typeof value === 'string') : [],
+    existing: Array.isArray(raw.existing) ? raw.existing.filter((value): value is string => typeof value === 'string') : [],
+    dir: typeof raw.dir === 'string' ? raw.dir : '',
+    version: typeof raw.version === 'number' && Number.isFinite(raw.version) ? raw.version : 0,
+    libraryId: typeof raw.libraryId === 'string' && raw.libraryId ? raw.libraryId : null,
+    revision: typeof raw.revision === 'number' && Number.isFinite(raw.revision) ? raw.revision : 0,
+  }
 }

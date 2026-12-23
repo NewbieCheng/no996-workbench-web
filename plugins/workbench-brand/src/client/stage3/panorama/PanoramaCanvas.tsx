@@ -9,7 +9,7 @@ import { PanoramaBoard } from './panels/PanoramaBoard.tsx'
 import { PanoramaDeptSkillsDialog } from './panels/PanoramaDeptSkillsDialog.tsx'
 import { PanoramaMiniBar } from './panels/PanoramaMiniBar.tsx'
 import { PanoramaReportDialog } from './panels/PanoramaReportDialog.tsx'
-import { PanoramaSourcesSheet } from './panels/PanoramaSourcesSheet.tsx'
+import type { TaskCenterOpenRequest } from '../taskCenter/bridge.ts'
 import {
   anchorOf,
   buildEdgeGeoms,
@@ -30,6 +30,9 @@ export interface PanoramaCanvasProps {
   readonly onSelectRole: (roleId: string, trigger?: HTMLElement | null) => void
   readonly onDecideReview?: (reviewId: string, decision: 'approved' | 'rejected') => void
   readonly onOpenPanel?: (panelId: string) => void
+  readonly onOpenTaskCenter?: (request?: TaskCenterOpenRequest) => void
+  /** Developer diagnostics (logs). Off for ordinary users. */
+  readonly showLogs?: boolean
   readonly onOpenTeam?: () => void
   readonly onOpenCanvas?: () => void
   readonly onOpenTaskBoard?: () => void
@@ -44,13 +47,16 @@ export function PanoramaCanvas({
   onSelectRole,
   onDecideReview,
   onOpenPanel,
+  onOpenTaskCenter,
+  showLogs = false,
   onOpenTeam,
   onOpenCanvas,
   onOpenTaskBoard,
 }: PanoramaCanvasProps) {
   const boardRef = useRef<HTMLDivElement | null>(null)
   const ownerRef = useRef<HTMLDivElement | null>(null)
-  const taskBoardRef = useRef<HTMLDivElement | null>(null)
+  const advisorRef = useRef<HTMLDivElement | null>(null)
+  const dispatcherRef = useRef<HTMLDivElement | null>(null)
   const reviewSectionRef = useRef<HTMLDivElement | null>(null)
   const deptRefs = useRef<Map<string, HTMLDivElement>>(new Map())
 
@@ -67,7 +73,6 @@ export function PanoramaCanvas({
   const [collapsedDepts, setCollapsedDepts] = useState<string[]>([])
   const [focusedRoleId, setFocusedRoleId] = useState<string>(selectedRoleId ?? '')
   const [reportOpen, setReportOpen] = useState(false)
-  const [sourcesOpen, setSourcesOpen] = useState(false)
   const [activeDeptSkills, setActiveDeptSkills] = useState<DepartmentSkillDef | null>(null)
   const [geoms, setGeoms] = useState<EdgeGeom[]>([])
   const [svgSize, setSvgSize] = useState({ w: 800, h: 420 })
@@ -110,7 +115,8 @@ export function PanoramaCanvas({
       [dept.id, anchorOf(deptRefs.current.get(dept.id) ?? null, root)] as const))
     setGeoms(buildEdgeGeoms(snapshot.edges, {
       boss: anchorOf(ownerRef.current, root),
-      taskBoard: anchorOf(taskBoardRef.current, root),
+      advisor: anchorOf(advisorRef.current, root),
+      dispatcher: anchorOf(dispatcherRef.current, root),
       departments,
     }))
   }
@@ -120,14 +126,26 @@ export function PanoramaCanvas({
     const ro = typeof ResizeObserver !== 'undefined' && boardRef.current
       ? new ResizeObserver(() => measureEdges())
       : null
-    if (ro && boardRef.current) ro.observe(boardRef.current)
+    if (ro) {
+      // Board height, width, card wrap and expanded department rows can all
+      // move card edges without a window resize; keep measured paths attached.
+      for (const el of [
+        boardRef.current,
+        ownerRef.current,
+        advisorRef.current,
+        dispatcherRef.current,
+        ...deptRefs.current.values(),
+      ]) {
+        if (el) ro.observe(el)
+      }
+    }
     window.addEventListener('resize', measureEdges)
     return () => {
       cancelAnimationFrame(raf)
       ro?.disconnect()
       window.removeEventListener('resize', measureEdges)
     }
-  }, [snapshot.edges, snapshot.departments, collapsedDepts, kpiMode, intelMode, railOpen])
+  }, [snapshot.edges, snapshot.departments, snapshot.agents, collapsedDepts, kpiMode, intelMode, railOpen])
 
   const agentsByDept = useMemo(() => groupAgentsByDept(snapshot.agents), [snapshot.agents])
 
@@ -186,12 +204,14 @@ export function PanoramaCanvas({
         onChangeDisplayState={saveKpi}
         onOpenTeam={onOpenTeam}
         onOpenAssets={() => {
-          if (intelMode === 'hidden' || intelMode === 'dots') saveIntel('expanded')
-          else setSourcesOpen(true)
+          if (onOpenPanel) onOpenPanel('no996.workbench-knowledge')
+          else if (intelMode !== 'expanded') saveIntel('expanded')
         }}
-        onFocusReviews={focusReviews}
-        onFocusRunning={() => {}}
-        onOpenSources={() => setSourcesOpen(true)}
+        onFocusReviews={() => {
+          if (onOpenTaskCenter) onOpenTaskCenter({ status: 'review' })
+          else focusReviews()
+        }}
+        onFocusRunning={() => onOpenTaskCenter?.({ status: 'in_progress' })}
       />
 
       {/* Main layout: strict top-down flow + right rail */}
@@ -206,7 +226,8 @@ export function PanoramaCanvas({
             svgSize={svgSize}
             boardRef={boardRef}
             ownerRef={ownerRef}
-            taskBoardRef={taskBoardRef}
+            advisorRef={advisorRef}
+            dispatcherRef={dispatcherRef}
             deptRefs={deptRefs}
             onSelectRole={handleRoleClick}
             onToggleDept={toggleDept}
@@ -232,9 +253,14 @@ export function PanoramaCanvas({
             loading={telemetryLoading}
             reviews={snapshot.reviews}
             pendingCount={snapshot.kpi.pendingReviews}
+            recentTasks={snapshot.recentTasks}
             logs={logs}
             paused={paused}
+            showLogs={showLogs}
+            snapshot={snapshot}
+            storageKey={storageKey}
             onSelectRole={(id) => handleRoleClick(id)}
+            onOpenTaskCenter={onOpenTaskCenter}
             onOpenPanel={onOpenPanel}
             onDecideReview={onDecideReview}
             onCollapseRail={() => saveRail(false)}
@@ -242,14 +268,6 @@ export function PanoramaCanvas({
           />
         ) : null}
       </div>
-
-      {/* Sources side sheet */}
-      <PanoramaSourcesSheet
-        open={sourcesOpen}
-        onClose={() => setSourcesOpen(false)}
-        sources={snapshot.telemetry?.sources ?? []}
-        onOpenPanel={onOpenPanel}
-      />
 
       {/* Department real Skills dialog (reuses shared workbench-ui Dialog) */}
       <PanoramaDeptSkillsDialog

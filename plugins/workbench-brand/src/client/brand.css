@@ -58,6 +58,18 @@ body[data-ds-dark-theme] .no996-brand-symbol-art--dark { display: block; }
 .no996-brand-name[hidden] { display: none; }
 .no996-brand-symbol { display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
 
+.no996-chase-layer [data-chat-running] span[aria-hidden]:has(> .no996-brand-symbol) > :is(span:not(.no996-brand-symbol), svg) {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .no996-chase-layer [data-chat-running] .no996-brand-symbol {
+    animation: no996-working 1.55s ease-in-out infinite;
+  }
+}
+@keyframes no996-working {
+  50% { transform: translateY(-1.2px); }
+}
+
 /* Main-chat empty-state hero brand mark and headline replacement.
    Scoped strictly to the sibling adjacent to our plugin-owned hero mark so
    disabling the plugin restores the official logo, headline, and badge. */

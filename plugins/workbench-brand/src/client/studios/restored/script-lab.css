@@ -2138,6 +2138,187 @@ html.dark .no996-restored.slr-root .slr-phone--empty {
 }
 
 /* ------------------------------------------------------------------ */
+/* Video: compact context, folded settings and script-first output     */
+/* ------------------------------------------------------------------ */
+
+.no996-restored.slr-root .slr-contextline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.no996-restored.slr-root .slr-contextline__label {
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.no996-restored.slr-root .slr-context-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--border) 84%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 34%, var(--card));
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.no996-restored.slr-root .slr-context-chip b {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.no996-restored.slr-root .slr-context-chip--real {
+  border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+}
+
+.no996-restored.slr-root .slr-context-chip--real b {
+  color: var(--primary);
+}
+
+.no996-restored.slr-root .slr-context-chip--toggle {
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.no996-restored.slr-root .slr-context-chip--toggle:hover {
+  border-color: color-mix(in srgb, var(--primary) 48%, var(--border));
+  background: var(--card);
+}
+
+.no996-restored.slr-root .slr-context-chip--toggle.is-on {
+  border-color: color-mix(in srgb, var(--primary) 47%, var(--border));
+  background: color-mix(in srgb, var(--primary) 11%, var(--card));
+}
+
+.no996-restored.slr-root .slr-context-chip--toggle.is-on b {
+  color: var(--primary);
+}
+
+.no996-restored.slr-root .slr-fold {
+  display: block;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--muted) 24%, var(--card));
+}
+
+.no996-restored.slr-root .slr-fold__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: background-color 140ms ease;
+}
+
+.no996-restored.slr-root .slr-fold__summary::-webkit-details-marker {
+  display: none;
+}
+
+.no996-restored.slr-root .slr-fold__summary:hover {
+  background: var(--slr-hov);
+}
+
+.no996-restored.slr-root .slr-fold__summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.no996-restored.slr-root .slr-fold__chev {
+  color: var(--muted-foreground);
+}
+
+.no996-restored.slr-root .slr-fold[open] .slr-fold__chev {
+  transform: rotate(180deg);
+}
+
+.no996-restored.slr-root .slr-fold__title {
+  flex: none;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.no996-restored.slr-root .slr-fold__value {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.no996-restored.slr-root .slr-fold__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border-top: 1px dashed color-mix(in srgb, var(--border) 82%, transparent);
+}
+
+.no996-restored.slr-root .slr-fold__body .slr-sum {
+  font-size: 11.5px;
+}
+
+.no996-restored.slr-root--video .slr-box {
+  padding: 7px 7px 7px 12px;
+  border-radius: 14px;
+}
+
+.no996-restored.slr-root--video .slr-box__input {
+  min-height: 38px;
+}
+
+.no996-restored.slr-root .slr-video-view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.no996-restored.slr-root .slr-video-view__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.no996-restored.slr-root .slr-video-view__bar-label {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.no996-restored.slr-root .slr-video-view--script-only .slr-script-read {
+  padding-top: 2px;
+}
+
+/* ------------------------------------------------------------------ */
 /* Responsive                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -2205,6 +2386,19 @@ html.dark .no996-restored.slr-root .slr-phone--empty {
 
   .no996-restored.slr-root .slr-modebar__hint {
     flex-basis: 100%;
+  }
+
+  .no996-restored.slr-root .slr-fold__value {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+
+  .no996-restored.slr-root .slr-context-chip {
+    max-width: 100%;
+  }
+
+  .no996-restored.slr-root .slr-video-view__bar {
+    align-items: flex-start;
   }
 
   .no996-restored.slr-root .slr-modes {

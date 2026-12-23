@@ -42,8 +42,21 @@ import {
   StudioKnowledgeError,
   createStudioMemoryClient,
   createStudioKnowledgeClient,
+  type StudioKnowledgePersonaCatalog,
+  type StudioKnowledgePersonaItem,
   type StudioKnowledgeVerifiedDocument,
 } from '../../studio-knowledge.ts'
+import {
+  browserPersonaStorage,
+  clearPersonaPreference,
+  loadWorkspacePersona,
+  resolveCurrentPersona,
+  withPersonaDocumentKind,
+  writePersonaPreference,
+  classifyPersonaKnowledgeDoc,
+  PERSONA_LEGACY_ARCHIVE_KNOWLEDGE_DIR,
+  type PersonaSelectionPreference,
+} from '../../studio-knowledge/persona.ts'
 import type {
   StudioExecutionInput,
   StudioExecutionOutcome,
@@ -73,12 +86,12 @@ import type {
   PackagingId,
   PersonaAiCandidate,
   PersonaAiState,
+  PersonaDocumentDraft,
   PersonaDraft,
   PersonaMemoryProposalReceipt,
   PersonaMode,
   PersonaPhase,
   PersonaProfile,
-  PersonaSeedCard,
   PositioningId,
   VerifiedKnowledgeDoc,
 } from './persona/types.ts'
@@ -87,7 +100,6 @@ import {
   ADVANCED_STEPS,
   ADVANTAGE_FIELDS,
   AUDIENCE_FIELDS,
-  INDUSTRY_OPTIONS,
   INTRO_FIELD_LABELS,
   INTRO_GROUPS,
   INTRO_SOURCE_FROM_USER,
@@ -107,17 +119,8 @@ import {
   POSITIONING_LABELS,
   PROFILE_TEXT_MAX,
   REDLINE_FIELDS,
-  ROLE_OPTIONS,
   SIMPLE_STEPS,
 } from './persona/options.ts'
-import {
-  EXAMPLE_DRAFT,
-  PERSONA_OPENING_CONTENT,
-  PERSONA_OPENING_SOURCE,
-  PERSONA_OPENING_TITLE,
-  PERSONA_EXAMPLE_INTRO,
-  PERSONA_SEED_CARDS,
-} from './persona/examples.ts'
 import {
   emptyDraft,
   emptyModuleValues,
@@ -136,7 +139,6 @@ import { parsePersonaSkillCandidates } from './persona/candidates.ts'
 import {
   buildPersonaArchiveMarkdown,
   composeModuleMarkdown,
-  formatPersonaCardTime,
   moduleTitle,
   moduleValuesText,
   personaArchiveDefaultName,
@@ -158,14 +160,25 @@ import {
 import { IconArrowRight, IconChevronDown, IconPlus, IconSparkles } from './persona/components/icons.tsx'
 import { FieldShell } from './persona/components/fields.tsx'
 import { ReferenceBlock } from './persona/components/reference-blocks.tsx'
-import { PersonaCardTile, type PersonaCardView } from './persona/components/PersonaCardTile.tsx'
 import type { PreviewField } from './persona/components/PersonaPreviewCard.tsx'
 import { PersonaArchiveDialogContent } from './persona/components/PersonaArchiveDialogContent.tsx'
 import { PersonaMemoryPanelContent } from './persona/components/PersonaMemoryPanelContent.tsx'
-import { PersonaCreateDialogContent } from './persona/components/PersonaCreateDialogContent.tsx'
 import { PersonaIntroFieldDialogContent } from './persona/components/PersonaIntroFieldDialogContent.tsx'
 
 const PERSONA_PAGE_CSS = `${restoredCss}\n${personaCss}`
+
+function describePersonaCatalogError(error: unknown): { message: string; unbound: boolean } {
+  const record = error && typeof error === 'object' ? (error as { message?: unknown; status?: unknown; code?: unknown }) : {}
+  const status = typeof record.status === 'number' ? record.status : 0
+  const code = typeof record.code === 'string' ? record.code : ''
+  const message = typeof record.message === 'string' && record.message.trim()
+    ? record.message.trim()
+    : '当前无法读取知识库人设与模板，请稍后重试。'
+  return {
+    message,
+    unbound: status === 503 || code === 'DATA_ROOT_UNCONFIGURED' || code === 'LIBRARY_UNAVAILABLE',
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Static main-branch structure (labels from account-card / zh locale) */
@@ -291,7 +304,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
 
   const [historyDetailOpen, setHistoryDetailOpen] = useState(false)
   useStudioDeliveryHistoryFocus('persona', () => setHistoryDetailOpen(true))
-  const [activeCardId, setActiveCardId] = useState<string>(() => PERSONA_SEED_CARDS[0]!.id)
   const [mode, setMode] = useState<PersonaMode>('simple')
   const [phase, setPhase] = useState<PersonaPhase>('questionnaire')
   const [simpleStep, setSimpleStep] = useState(0)
@@ -300,6 +312,8 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
   const [previewCollapsed, setPreviewCollapsed] = useState(false)
   const [moreMenuOpen, setMoreMenuOpen] = useState(false)
   const moreMenuRef = useRef<HTMLDivElement>(null)
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false)
+  const templateDrawerRef = useRef<HTMLDetailsElement>(null)
 
   useEffect(() => {
     if (!moreMenuOpen) return undefined
@@ -326,10 +340,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
   const [introSource, setIntroSource] = useState<string[]>(() => Array(12).fill(''))
   const [introEditIndex, setIntroEditIndex] = useState<number | null>(null)
   const [introEditValue, setIntroEditValue] = useState('')
-  const [createOpen, setCreateOpen] = useState(false)
-  const [createBusiness, setCreateBusiness] = useState('')
-  const [createName, setCreateName] = useState('')
-  const [view, setView] = useState<'home' | 'editor'>('home')
   const [chatOpen, setChatOpen] = useState(false)
   const [personaRefId, setPersonaRefId] = useState<string>(() => initPersonaRef(context))
   const [productRefId, setProductRefId] = useState<string>(() => initProductRef(context))
@@ -359,11 +369,19 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
   const [knowledgeDoc, setKnowledgeDoc] = useState<VerifiedKnowledgeDoc | null>(null)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [archiveMode, setArchiveMode] = useState<'create' | 'update'>('create')
-  const [archiveDir, setArchiveDir] = useState('01-关于我/01-个人档案')
+  const [archiveDir, setArchiveDir] = useState(PERSONA_LEGACY_ARCHIVE_KNOWLEDGE_DIR)
   const [archiveName, setArchiveName] = useState('')
   const [archiveBusy, setArchiveBusy] = useState(false)
   const [knowledgeError, setKnowledgeError] = useState('')
   const [knowledgeMessage, setKnowledgeMessage] = useState('')
+  const [documentDraft, setDocumentDraft] = useState<PersonaDocumentDraft | null>(null)
+  const [catalog, setCatalog] = useState<StudioKnowledgePersonaCatalog | null>(null)
+  const [catalogState, setCatalogState] = useState<'idle' | 'loading' | 'ready' | 'error' | 'unbound'>('idle')
+  const [catalogError, setCatalogError] = useState('')
+  const [personaPreference, setPersonaPreference] = useState<PersonaSelectionPreference | null>(null)
+  const [templateInitState, setTemplateInitState] = useState<'idle' | 'initializing' | 'done' | 'failed' | 'readonly' | 'uninitialized' | 'unavailable'>('idle')
+  const [templateInitError, setTemplateInitError] = useState('')
+  const [personaActionBusy, setPersonaActionBusy] = useState(false)
   const [memoryReceipt, setMemoryReceipt] = useState<PersonaMemoryProposalReceipt | null>(null)
   const [memoryMessage, setMemoryMessage] = useState('')
   const [memoryPanelOpen, setMemoryPanelOpen] = useState(false)
@@ -384,19 +402,21 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
   const historyRef = useRef(history)
   historyRef.current = history
   const hydratedRef = useRef(false)
-  const openingSeededRef = useRef(false)
   const lastSavedJsonRef = useRef('')
   const savePendingRef = useRef(false)
   const queuedSnapshotRef = useRef<{ json: string; data: PersonaDraft; source?: StudioHistoryEntry<PersonaDraft>['source'] } | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const memoryAttemptRef = useRef<MemoryAttemptKeys | null>(null)
+  const mountedRef = useRef(true)
+  const catalogRequestRef = useRef(0)
+  const actionsRef = useRef(actions)
+  actionsRef.current = actions
 
   const rawSnapshot = useMemo<PersonaDraft>(() => ({
     profile: draft,
     modules: moduleValues,
     mode,
     phase,
-    ...(activeCardId ? { cardId: activeCardId } : {}),
     personaRefId,
     productRefId,
     materialIds,
@@ -405,6 +425,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     selectedPackaging,
     candidates: aiCandidates,
     ...(knowledgeDoc ? { knowledgeDoc } : {}),
+    ...(documentDraft ? { documentDraft } : {}),
     ...(memoryReceipt ? { memoryProposal: memoryReceipt } : {}),
     ...(introText.trim() ? { intro: introText } : {}),
     introConfirmed,
@@ -414,7 +435,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     moduleValues,
     mode,
     phase,
-    activeCardId,
     personaRefId,
     productRefId,
     materialIds,
@@ -423,6 +443,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     selectedPackaging,
     aiCandidates,
     knowledgeDoc,
+    documentDraft,
     memoryReceipt,
     introText,
     introConfirmed,
@@ -433,7 +454,13 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
   const initialSnapshotJsonRef = useRef(snapshotJson)
   const snapshotRef = useRef<PersonaDraft>(snapshot)
   snapshotRef.current = snapshot
-  const archiveContent = useMemo(() => buildPersonaArchiveMarkdown(snapshot), [snapshot])
+  const archiveContent = useMemo(() => {
+    if (documentDraft) {
+      const fileTitle = archiveName.trim().replace(/\.(?:md|markdown)$/i, '')
+      return withPersonaDocumentKind(documentDraft.content, 'persona', fileTitle || personaTitleOf(snapshot))
+    }
+    return buildPersonaArchiveMarkdown(snapshot)
+  }, [archiveName, documentDraft, snapshot])
 
   const applyDraft = useCallback((raw: unknown): PersonaDraft => {
     const next = normalizePersonaDraft(raw, context)
@@ -449,6 +476,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     setSelectedPackaging(next.selectedPackaging)
     setAiCandidates(next.candidates)
     setKnowledgeDoc(next.knowledgeDoc ?? null)
+    setDocumentDraft(next.documentDraft ?? null)
     setMemoryReceipt(next.memoryProposal ?? null)
     setIntroText(next.intro ?? '')
     setIntroConfirmed(next.introConfirmed ? [...next.introConfirmed] : Array(12).fill(false))
@@ -488,9 +516,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     const remote = history.draft?.data
     if (remote && snapshotJson === initialSnapshotJsonRef.current) {
       applyDraft(remote)
-      if (remote.cardId && PERSONA_SEED_CARDS.some((card) => card.id === remote.cardId)) {
-        setActiveCardId(remote.cardId)
-      }
     } else if (remote) {
       lastSavedJsonRef.current = ''
     } else {
@@ -498,37 +523,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     }
     hydratedRef.current = true
   }, [history.status, history.draft, snapshotJson, applyDraft])
-
-  // On first mount in a space with no persona history, record the assistant's
-  // opening notice as a temporary history entry. It is never a model result,
-  // a formal profile, a knowledge-base document or a MyBrain memory.
-  useEffect(() => {
-    if (openingSeededRef.current) return
-    if (history.status !== 'ready' && history.status !== 'unavailable') return
-    if (history.entries.length > 0 || history.draft) {
-      openingSeededRef.current = true
-      return
-    }
-    openingSeededRef.current = true
-    const openingData = normalizePersonaDraft({
-      cardId: PERSONA_SEED_CARDS[0]!.id,
-      temporary: true,
-      assistantOpening: PERSONA_OPENING_CONTENT,
-      assistantOpeningSource: PERSONA_OPENING_SOURCE,
-    })
-    const openingSource = {
-      kind: 'manual',
-      temporary: true,
-      assistantOpening: PERSONA_OPENING_SOURCE,
-      sourceLabel: `${PERSONA_OPENING_SOURCE}（临时人设建立会话，不作为长期正式数据）`,
-    } as StudioHistoryEntry<PersonaDraft>['source']
-    void historyRef.current.save(
-      PERSONA_OPENING_TITLE,
-      openingData,
-      `${PERSONA_OPENING_CONTENT} · ${PERSONA_OPENING_SOURCE}（临时人设建立会话，不作为长期正式数据）`,
-      openingSource,
-    )
-  }, [history.status, history.entries.length, history.draft])
 
   const persistSnapshot = useCallback(async (
     json: string,
@@ -602,6 +596,174 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     setAlert(`引用的${missingRefId} 在当前空间已不可用，已保留本地草稿内容。`)
   }, [missingRefId])
 
+  /* ---------------------- live knowledge roles / templates ----------------- */
+
+  const resolvedPersona = useMemo(
+    () => resolveCurrentPersona({ preference: personaPreference, catalog }),
+    [personaPreference, catalog],
+  )
+
+  /**
+   * Read roles/templates from the currently bound knowledge library. When the
+   * library is writable and its one-time marker is absent, seed the default
+   * template folder once (Host-enforced, relative path, never overwrites).
+   * Readonly/unbound libraries are never written and show honest states.
+   */
+  const refreshPersonaCatalog = useCallback(async (options: { autoInit?: boolean } = {}): Promise<StudioKnowledgePersonaCatalog | null> => {
+    if (typeof window === 'undefined') return null
+    const seq = ++catalogRequestRef.current
+    setCatalogState('loading')
+    setCatalogError('')
+    const client = createStudioKnowledgeClient()
+    try {
+      const state = await loadWorkspacePersona(client, {
+        spaceId: context?.spaceId ?? null,
+        storage: browserPersonaStorage(),
+      })
+      if (!mountedRef.current || seq !== catalogRequestRef.current) return null
+      let nextCatalog = state.catalog
+      const nextPreference = state.preference
+      if (options.autoInit !== false && nextCatalog.available && nextCatalog.initialized && !nextCatalog.templateInit.done) {
+        if (nextCatalog.readOnly || nextCatalog.lockConflict) {
+          setTemplateInitState(nextCatalog.readOnly ? 'readonly' : 'unavailable')
+        } else {
+          setTemplateInitState('initializing')
+          setTemplateInitError('')
+          try {
+            const result = await client.initPersonaTemplates()
+            if (!mountedRef.current || seq !== catalogRequestRef.current) return null
+            nextCatalog = await client.personaCatalog()
+            if (!mountedRef.current || seq !== catalogRequestRef.current) return null
+            setTemplateInitState('done')
+            notify(
+              actionsRef.current,
+              result.created.length > 0
+                ? `已在当前知识库初始化默认人设模板（${result.created.length} 个）：${result.dir}。`
+                : `人设模板已就绪：${result.dir}。`,
+              'ok',
+            )
+          } catch (error) {
+            if (!mountedRef.current || seq !== catalogRequestRef.current) return null
+            setTemplateInitState('failed')
+            setTemplateInitError(
+              error instanceof Error && error.message ? error.message : '默认人设模板初始化失败，可稍后重试。',
+            )
+          }
+        }
+      } else if (nextCatalog.available) {
+        if (nextCatalog.templateInit.done) setTemplateInitState('done')
+        else if (nextCatalog.readOnly || nextCatalog.lockConflict) setTemplateInitState(nextCatalog.readOnly ? 'readonly' : 'unavailable')
+        else setTemplateInitState('idle')
+      } else {
+        setTemplateInitState(nextCatalog.initialized ? 'unavailable' : 'uninitialized')
+      }
+      setCatalog(nextCatalog)
+      setPersonaPreference(nextPreference)
+      setCatalogState('ready')
+      return nextCatalog
+    } catch (error) {
+      if (!mountedRef.current || seq !== catalogRequestRef.current) return null
+      const described = describePersonaCatalogError(error)
+      setCatalog(null)
+      setPersonaPreference(null)
+      setCatalogState(described.unbound ? 'unbound' : 'error')
+      setCatalogError(described.message)
+      setTemplateInitState('unavailable')
+      return null
+    }
+  }, [context?.spaceId])
+
+  useEffect(() => {
+    mountedRef.current = true
+    void refreshPersonaCatalog()
+    const onFocus = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      void refreshPersonaCatalog({ autoInit: false })
+    }
+    if (typeof window !== 'undefined') window.addEventListener('focus', onFocus)
+    return () => {
+      mountedRef.current = false
+      catalogRequestRef.current += 1
+      if (typeof window !== 'undefined') window.removeEventListener('focus', onFocus)
+    }
+  }, [refreshPersonaCatalog])
+
+  /** Persist only a workspace-local reference (rel/title/hash); never copies role content. */
+  function saveCurrentPersona(role: Pick<StudioKnowledgePersonaItem, 'rel' | 'title' | 'hash'>, libraryId: string | null): PersonaSelectionPreference | null {
+    if (!libraryId) {
+      notify(actions, '当前没有已绑定且可读的知识库，无法保存当前人设选择。', 'warning')
+      return null
+    }
+    const saved = writePersonaPreference(
+      browserPersonaStorage(),
+      { spaceId: context?.spaceId ?? null, libraryId },
+      { rel: role.rel, title: role.title, hash: role.hash },
+    )
+    if (!saved) {
+      notify(actions, '当前浏览器本地设置不可用，未能保存工作区人设选择；未修改任何角色文件。', 'error')
+      return null
+    }
+    setPersonaPreference(saved)
+    notify(actions, `已将「${role.title}」设为当前工作区人设（仅保存工作区偏好，不复制角色内容）；新任务会把它作为必需已验证引用。`, 'ok')
+    return saved
+  }
+
+  function selectCurrentPersona(role: StudioKnowledgePersonaItem): void {
+    saveCurrentPersona(role, catalog?.libraryId ?? null)
+  }
+
+  function clearCurrentPersona(): void {
+    const removed = clearPersonaPreference(browserPersonaStorage(), {
+      spaceId: context?.spaceId ?? null,
+      libraryId: catalog?.libraryId ?? null,
+    })
+    setPersonaPreference(null)
+    notify(actions, removed ? '已取消当前工作区人设选择；新任务不会自动附带人设，角色文件未改变。' : '未找到可清除的人设偏好，角色文件未改变。', 'info')
+  }
+
+  /**
+   * Copy a knowledge template into a NEW local Markdown draft. The template
+   * document itself is never edited; only explicit archive + verified
+   * read-back turns this draft into a formal `kind: persona` role.
+   */
+  async function useKnowledgeTemplate(template: StudioKnowledgePersonaItem): Promise<void> {
+    if (personaActionBusy) return
+    const libraryId = catalog?.libraryId ?? null
+    if (!catalog?.available || !libraryId) {
+      notify(actions, '当前没有可用的知识库，无法从模板新建角色草稿。', 'warning')
+      return
+    }
+    setPersonaActionBusy(true)
+    try {
+      let content = typeof template.content === 'string' ? template.content : ''
+      if (!content) {
+        const read = await createStudioKnowledgeClient().readDocument(template.rel)
+        if (read.rel !== template.rel || typeof read.content !== 'string' || read.hash !== template.hash) {
+          throw new Error('模板内容读取校验失败（文档可能已被修改），请刷新后重试；未修改原模板。')
+        }
+        content = read.content
+      }
+      if (classifyPersonaKnowledgeDoc(template.rel, content) !== 'persona-template') {
+        throw new Error('所选文档已不是角色模板，未复制内容。')
+      }
+      createNewDraft({ silent: true })
+      setDocumentDraft({
+        content,
+        sourceRel: template.rel,
+        sourceHash: template.hash,
+        sourceLibraryId: libraryId,
+        sourceTitle: template.title,
+      })
+      setTemplatePickerOpen(false)
+      setChatOpen(false)
+      notify(actions, `已把模板「${template.title}」复制为新的本地角色草稿；知识库原模板未修改。编辑后请通过「更多」保存到知识库，归档回读成功后才成为正式角色。`, 'ok')
+    } catch (error) {
+      notify(actions, error instanceof Error && error.message ? error.message : '复制模板失败，请稍后重试。', 'error')
+    } finally {
+      if (mountedRef.current) setPersonaActionBusy(false)
+    }
+  }
+
   function updateField<K extends keyof PersonaProfile>(key: K, value: PersonaProfile[K]) {
     setDraft((prev) => ({ ...prev, [key]: value }))
     if (errors[key as string]) {
@@ -618,18 +780,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     setPersonaRefId(id)
     const ref = findRef(personas, id)
     if (ref && !draft.publicName.trim()) updateField('publicName', ref.label)
-  }
-
-  function selectPersonaCard(seed: PersonaSeedCard) {
-    if (seed.id !== activeCardId && snapshotJson !== lastSavedJsonRef.current && context?.studioStorage) {
-      void persistSnapshot(snapshotJson, { ...snapshot, cardId: activeCardId }, { kind: 'manual' })
-    }
-    applyDraft(seed.draft)
-    setActiveCardId(seed.id)
-    const matched = personas.find((ref) => ref.label === seed.name)
-    setPersonaRefId(matched ? matched.id : '')
-    setHistoryDetailOpen(false)
-    notify(actions, `已载入「${seed.name}」作为当前可编辑草稿；修改后可直接保存为自己的版本。`, 'info')
   }
 
   function toggleMaterial(id: string) {
@@ -659,14 +809,8 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     setAdvancedStep(Math.min(Math.max(step, 0), ADVANCED_STEPS.length - 1))
   }
 
-  function applyExample() {
-    setDraft((prev) => ({ ...prev, ...EXAMPLE_DRAFT }))
-    setErrors({})
-    setAlert('')
-    notify(actions, '已填入示例资料（占位示例，非生成结果），可直接修改。', 'info')
-  }
-
   function hasDraftContent(): boolean {
+    if (documentDraft?.content.trim()) return true
     return Object.entries(draft).some(([key, value]) => {
       if (key === 'accountGoals') return Array.isArray(value) && value.length > 0
       if (typeof value === 'boolean') return value
@@ -995,7 +1139,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
       setIntroSource(sources)
       setIntroConfirmed(confirmed)
       setIntroTab(0)
-      setView('editor')
       const baseMessage = `已生成 12 项人设档案候选；请逐项核对并确认，采用前不会写入知识库或正式资料。`
       setAiState('completed')
       setAiMessage(baseMessage)
@@ -1408,8 +1551,12 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
       return
     }
     setArchiveMode(mode)
-    setArchiveDir('01-关于我/01-个人档案')
-    setArchiveName(personaArchiveDefaultName(personaTitleOf(snapshotRef.current), '人设账号卡草稿'))
+    setArchiveDir(PERSONA_LEGACY_ARCHIVE_KNOWLEDGE_DIR)
+    const currentDraft = documentDraft
+    setArchiveName(personaArchiveDefaultName(
+      currentDraft ? `${currentDraft.sourceTitle || '新角色'}（新角色）` : personaTitleOf(snapshotRef.current),
+      currentDraft ? '新角色草稿' : '人设账号卡草稿',
+    ))
     setKnowledgeError('')
     setKnowledgeMessage('')
     setArchiveOpen(true)
@@ -1430,7 +1577,13 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
       return
     }
     const mode: 'create' | 'update' = archiveMode === 'update' && currentDoc ? 'update' : 'create'
-    const content = buildPersonaArchiveMarkdown(current)
+    const content = documentDraft
+      ? withPersonaDocumentKind(
+          documentDraft.content,
+          'persona',
+          archiveName.trim().replace(/\.(?:md|markdown)$/i, '') || personaTitleOf(current) || '新角色',
+        )
+      : buildPersonaArchiveMarkdown(current)
     if (!content.trim()) {
       setKnowledgeError('当前人设草稿为空，无法生成知识库文档。')
       return
@@ -1461,14 +1614,22 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     try {
       const receipt = await createStudioKnowledgeClient().saveArchiveDocument(input)
       const verified = verifiedPersonaDocFromReceipt(receipt)
-      const nextSnapshot = normalizePersonaDraft({ ...current, knowledgeDoc: verified }, context)
+      const withoutDocumentDraft: Record<string, unknown> = { ...current }
+      delete withoutDocumentDraft.documentDraft
+      const nextSnapshot = normalizePersonaDraft({ ...withoutDocumentDraft, knowledgeDoc: verified }, context)
       setKnowledgeDoc(verified)
+      setDocumentDraft(null)
       setArchiveOpen(false)
       setArchiveBusy(false)
       const message = `已${mode === 'update' ? '更新' : '保存'}到知识库并回读验证：${verified.rel}（修订 ${verified.revision} · 知识库 ${verified.libraryId} · 哈希 ${verified.hash.slice(0, 12)}…）。这是知识库归档，不会自动写入 MyBrain 或长期记忆。`
       setKnowledgeMessage(message)
       notify(actions, message, 'ok')
       void persistSnapshot(JSON.stringify(nextSnapshot), nextSnapshot, { kind: 'manual' })
+      void (async () => {
+        const refreshed = await refreshPersonaCatalog({ autoInit: false })
+        const role = refreshed?.roles.find((item) => item.rel === verified.rel)
+        if (role && refreshed?.libraryId) saveCurrentPersona(role, refreshed.libraryId)
+      })()
     } catch (error) {
       const message = describePersonaKnowledgeError(error, mode)
       setArchiveBusy(false)
@@ -1719,7 +1880,16 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     notify(actions, '已更新全部模块的创作草稿（会自动暂存；不写入知识库或正式档案）。', 'ok')
   }
 
-  function createNewDraft() {
+  function createNewDraft(options: { readonly silent?: boolean } = {}) {
+    if (
+      options.silent !== true
+      && typeof window !== 'undefined'
+      && snapshotJson !== lastSavedJsonRef.current
+      && hasDraftContent()
+      && !window.confirm('当前草稿有未保存修改。新建空白草稿会替换页面上的内容（已保存的历史版本仍保留）。继续吗？')
+    ) {
+      return
+    }
     setDraft(emptyDraft())
     setPersonaRefId('')
     setProductRefId('')
@@ -1744,6 +1914,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     setSaveState('idle')
     setSaveMessage('')
     setKnowledgeDoc(null)
+    setDocumentDraft(null)
     setArchiveOpen(false)
     setArchiveBusy(false)
     setKnowledgeError('')
@@ -1764,7 +1935,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     setMemoryProposalTitle('')
     setMemoryProposalBody('')
     memoryAttemptRef.current = null
-    notify(actions, '已新建人设创作草稿；不会写入知识库或正式档案。', 'info')
+    if (options.silent !== true) notify(actions, '已新建空白人设草稿；不会写入知识库或正式档案。', 'info')
   }
 
   /* Preview fields / progress depend on mode. */
@@ -2018,7 +2189,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
             <FieldShell
               id={`${uid}-identity`}
               label="一句话介绍自己"
-              hint="行业和身份为必填项，填写后即可继续；示例仅作占位，不代表官方数据或生成结果。"
+              hint="行业和身份为必填项，填写后即可继续；所有内容只来自你的输入。"
             >
               <p className="persona-identity-sentence">
                 <span>我是一名</span>
@@ -2066,28 +2237,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
                 </p>
               ) : null}
             </FieldShell>
-            <div className="persona-identity-examples" aria-label="常用行业与身份示例">
-              <div className="persona-identity-examples__row">
-                <span>行业示例</span>
-                {INDUSTRY_OPTIONS.slice(0, 5).map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => updateField('industry', option)}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
-              <div className="persona-identity-examples__row">
-                <span>身份示例</span>
-                {ROLE_OPTIONS.slice(0, 4).map((option) => (
-                  <button key={option} type="button" onClick={() => updateField('role', option)}>
-                    {option}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
         </div>
       )
@@ -2112,7 +2261,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
                 className="persona-textarea persona-textarea--hero"
                 rows={3}
                 value={draft.primaryBusiness}
-                placeholder="例如：帮小店做抖音团购短视频，从选题到发布一条龙"
+                placeholder="简述主要提供的产品或服务"
                 aria-required="true"
                 aria-invalid={errors.primaryBusiness ? 'true' : undefined}
                 onChange={(event) => updateField('primaryBusiness', event.target.value)}
@@ -2188,7 +2337,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
                     className="persona-input"
                     type="text"
                     value={draft.desiredImage}
-                    placeholder="例如：靠谱、好沟通、不喊口号"
+                    placeholder="描述希望展现的形象或风格"
                     onChange={(event) => updateField('desiredImage', event.target.value)}
                   />
                 </FieldShell>
@@ -2224,7 +2373,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
                     className="persona-textarea"
                     rows={2}
                     value={draft.taboos}
-                    placeholder="例如：不夸大功效、不使用绝对化承诺"
+                    placeholder="填写不能作出的承诺或不能说的话"
                     onChange={(event) => updateField('taboos', event.target.value)}
                   />
                 </FieldShell>
@@ -2313,7 +2462,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
                   className="persona-input"
                   type="text"
                   value={draft.education}
-                  placeholder="例如：某认证 / 某课程"
+                  placeholder="填写真实可查的资质或培训经历"
                   onChange={(event) => updateField('education', event.target.value)}
                 />
               </FieldShell>
@@ -2328,7 +2477,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
                 className="persona-textarea"
                 rows={3}
                 value={draft.occupation}
-                placeholder="例如：内容营销行业的内容运营顾问，从业 5 年"
+                placeholder="填写职业身份、行业方向与从业年限"
                 onChange={(event) => updateField('occupation', event.target.value)}
               />
             </FieldShell>
@@ -2565,7 +2714,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
                 className="persona-textarea"
                 rows={2}
                 value={draft.personaRedlines}
-                placeholder="例如：不能假装专家、不能虚构经历"
+                placeholder="填写不能出现的身份或行为"
                 onChange={(event) => updateField('personaRedlines', event.target.value)}
               />
             </FieldShell>
@@ -2575,7 +2724,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
                 className="persona-textarea"
                 rows={2}
                 value={draft.contentRedlines}
-                placeholder="例如：不能公开的信息、不能作出的效果承诺"
+                placeholder="填写不能公开的信息或不能承诺的结果"
                 onChange={(event) => updateField('contentRedlines', event.target.value)}
               />
             </FieldShell>
@@ -2586,7 +2735,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
               className="persona-textarea"
               rows={2}
               value={draft.styleRedlines}
-              placeholder="例如：说教、攻击性、夸张、贩卖焦虑"
+              placeholder="填写不希望出现的语气或表达方式"
               onChange={(event) => updateField('styleRedlines', event.target.value)}
             />
           </FieldShell>
@@ -2657,13 +2806,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
               </div>
             </div>
             <StudioActionBar className="persona-form-card__actions">
-              <button
-                type="button"
-                className="persona-btn persona-btn--ghost persona-btn--sm"
-                onClick={applyExample}
-              >
-                填入示例
-              </button>
               <div className="persona-form-card__actions-end">
                 {currentStepIndex > 0 ? (
                   <button
@@ -2705,35 +2847,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
   }
 
   const showPreview = !previewCollapsed
-  const personaCards: PersonaCardView[] = useMemo(() => PERSONA_SEED_CARDS.map((seed) => {
-    const isActive = activeCardId === seed.id
-    const draftView = isActive ? snapshot : seed.draft
-    const entry = history.entries.find(
-      (item) => item.data?.cardId === seed.id && item.data?.temporary !== true,
-    )
-    const { filled, total } = personaCardProgress(draftView)
-    const dirty = isActive && snapshotJson !== lastSavedJsonRef.current
-    return {
-      seed,
-      draft: draftView,
-      filled,
-      total,
-      updatedAt: entry?.savedAt ?? seed.updatedAt,
-      hasSavedVersion: Boolean(entry),
-      dirty,
-    }
-  }), [activeCardId, snapshot, snapshotJson, history.entries])
-
-  const selectTemplate = (seed: PersonaSeedCard): void => {
-    selectPersonaCard(seed)
-    setIntroText(seed.draft.intro ?? '')
-    setIntroConfirmed(Array(12).fill(false))
-    setIntroSource(Array(12).fill(''))
-    setIntroTab(0)
-    setView('editor')
-    setAlert('')
-  }
-
   const saveIntroField = (): void => {
     if (introEditIndex === null) return
     const field = INTRO_GROUPS.flatMap((group) => group.fields)[introEditIndex]
@@ -2745,46 +2858,242 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     setIntroEditIndex(null)
   }
 
-  const confirmIntroGroup = (): void => {
-    const start = introTab * 4
-    const group = INTRO_GROUPS[introTab]
+  const introStringOf = (key: keyof PersonaProfile): string => {
+    const value = draft[key]
+    return typeof value === 'string' ? value : ''
+  }
+
+  const confirmIntroGroup = (groupIndex: number = introTab): void => {
+    const start = groupIndex * 4
+    const group = INTRO_GROUPS[groupIndex]
     if (!group) return
-    const fields = group.fields.map((field) => draft[field.key])
+    const fields = group.fields.map((field) => introStringOf(field.key))
+    setIntroTab(groupIndex)
     if (fields.some((value) => !value.trim())) {
       notify(actions, '请先补齐本组的四项信息', 'warning')
       return
     }
-    setIntroConfirmed((previous) => previous.map((item, i) => i >= start && i < start + 4 ? true : item))
+    const nextConfirmed = introConfirmed.map((item, i) => i >= start && i < start + 4 ? true : item)
+    setIntroConfirmed(nextConfirmed)
     setIntroSource((previous) => previous.map((item, i) =>
       i >= start && i < start + 4 && !item ? INTRO_SOURCE_FROM_USER : item))
-    const next = nextIntroGroup(introConfirmed, introTab)
-    if (next < 0) {
+    if (nextConfirmed.every(Boolean)) {
       notify(actions, '12 项信息均已确认', 'ok')
       void saveCurrentVersion()
     } else {
-      setIntroTab(next)
+      const next = nextIntroGroup(nextConfirmed, groupIndex)
+      if (next >= 0) setIntroTab(next)
     }
   }
 
-  const submitNewPersona = (): void => {
-    const business = createBusiness.trim()
-    const name = createName.trim()
-    if (!business || !name) return
-    createNewDraft()
-    setDraft((previous) => ({
-      ...previous,
-      publicName: name,
-      role: name,
-      industry: business,
-    }))
-    setIntroText('')
-    setIntroConfirmed(Array(12).fill(false))
-    setIntroSource(Array(12).fill(''))
-    setIntroTab(0)
-    setCreateOpen(false)
-    setView('editor')
-    setAlert('')
-    notify(actions, `已新建「${name}」，可直接填写或一句话生成人设档案。`, 'ok')
+  const selectedRole = resolvedPersona.status === 'ok' ? resolvedPersona.persona : null
+  const currentPersonaTitle = selectedRole?.title
+    || (personaPreference ? `${personaPreference.title || personaPreference.rel}（已失效）` : '未选择')
+  const currentProgress = useMemo(() => personaCardProgress(snapshot), [snapshot])
+  const confirmedIntroCount = introConfirmed.filter(Boolean).length
+  const filledIntroCount = INTRO_GROUPS
+    .flatMap((group) => group.fields)
+    .filter((field) => introStringOf(field.key).trim()).length
+  const roleList = catalog?.available ? catalog.roles : []
+  const templateList = catalog?.available ? catalog.templates : []
+
+  function renderKnowledgeCatalog() {
+    if (catalogState === 'idle' || catalogState === 'loading') {
+      return (
+        <p className="persona-knowledge-status" data-persona-knowledge-status="loading" role="status">
+          正在读取当前工作区知识库的角色与模板…
+        </p>
+      )
+    }
+    if (catalogState === 'unbound') {
+      return (
+        <div className="persona-knowledge-status" data-persona-knowledge-status="unbound" role="status">
+          <p>当前工作区尚未绑定可用知识库，无法读取角色与模板：{catalogError || '请先在知识库面板连接并初始化知识库。'}。</p>
+          <p>未写入任何默认模板，也没有内置示例卡片；仍可编辑空白草稿或已恢复的旧草稿。</p>
+        </div>
+      )
+    }
+    if (catalogState === 'error') {
+      return (
+        <div className="persona-knowledge-status" data-persona-knowledge-status="error" role="alert">
+          <p>读取当前知识库的人设与模板失败：{catalogError}</p>
+          <button type="button" className="persona-btn persona-btn--outline persona-btn--sm" onClick={() => void refreshPersonaCatalog()}>
+            重试读取
+          </button>
+        </div>
+      )
+    }
+    if (!catalog?.available) {
+      return (
+        <div className="persona-knowledge-status" data-persona-knowledge-status="unavailable" role="status">
+          <p>
+            {catalog?.reason === 'NOT_INITIALIZED'
+              ? '当前知识库尚未初始化，暂时没有可读取的角色或模板；未写入任何默认模板。'
+              : '当前知识库暂不可用（目录离线或已切换），没有可读取的角色或模板；未写入任何文件。'}
+          </p>
+          <button type="button" className="persona-btn persona-btn--outline persona-btn--sm" onClick={() => void refreshPersonaCatalog()}>
+            重新读取知识库
+          </button>
+        </div>
+      )
+    }
+    const locked = Boolean(catalog.readOnly || catalog.lockConflict)
+    return (
+      <>
+        {templateInitState === 'initializing' ? (
+          <p className="persona-knowledge-status" data-persona-knowledge-status="initializing" role="status">
+            正在当前知识库内一次性初始化默认人设模板（仅默认文件夹，不覆盖已有文件）…
+          </p>
+        ) : null}
+        {templateInitState === 'failed' ? (
+          <div className="persona-knowledge-warning" data-persona-template-init-error="" role="alert">
+            <p>默认模板初始化失败：{templateInitError} 未覆盖任何已有文件，也未创建内置卡片；可稍后重试。</p>
+            <button type="button" className="persona-btn persona-btn--outline persona-btn--sm" onClick={() => void refreshPersonaCatalog()}>
+              重试初始化模板
+            </button>
+          </div>
+        ) : null}
+        {locked ? (
+          <p className="persona-knowledge-warning" data-persona-knowledge-readonly="" role="status">
+            当前知识库为只读或被其它实例锁定，未写入默认模板；仍可查看已有角色与模板，草稿只保留在本地。
+          </p>
+        ) : null}
+        {catalog.available && resolvedPersona.status !== 'ok' && resolvedPersona.status !== 'none' ? (
+          <p className="persona-knowledge-warning" data-persona-knowledge-warning={resolvedPersona.status} role="alert">
+            {resolvedPersona.message}
+          </p>
+        ) : null}
+        <p className="persona-template-drawer__hint" data-persona-knowledge-source={catalog.libraryId ?? ''}>
+          角色与模板全部实时读取自当前工作区绑定的知识库（{catalog.libraryId ?? '未识别 ID'}）；模板删除后不会复活，也没有内置兜底卡片。
+          修改、移动或删除角色文档请在知识库面板完成；本页只读取并保存当前工作区选择。
+        </p>
+        <div className="persona-knowledge-head">
+          <strong>正式角色</strong>
+          <span>{roleList.length} 个</span>
+          {personaPreference ? (
+            <button type="button" className="persona-btn persona-btn--ghost persona-btn--sm" data-persona-clear-current="" onClick={clearCurrentPersona}>
+              取消当前人设
+            </button>
+          ) : null}
+        </div>
+        {roleList.length === 0 ? (
+          <p className="persona-knowledge-empty" data-persona-roles-empty="">
+            当前知识库还没有正式角色（kind: persona）。可用下方模板新建角色草稿，或新建空白草稿；归档并回读成功后才出现在这里。
+          </p>
+        ) : (
+          <div className="persona-card-grid" data-persona-roles="">
+            {roleList.map((role, index) => {
+              const active = personaPreference?.rel === role.rel
+              const stale = active && resolvedPersona.status !== 'ok'
+              return (
+                <button
+                  key={role.rel}
+                  type="button"
+                  className={`persona-card-tile persona-knowledge-card${active ? ' is-active' : ''}`}
+                  data-persona-role={role.rel}
+                  aria-pressed={active}
+                  disabled={personaActionBusy}
+                  title={`${role.rel} · 哈希 ${role.hash.slice(0, 12)}…`}
+                  onClick={() => selectCurrentPersona(role)}
+                >
+                  <span className="persona-card-tile__top">
+                    <span className="persona-card-tile__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="persona-card-tile__title">{role.title}</span>
+                  </span>
+                  <span className="persona-card-tile__tagline">{role.excerpt || '（暂无摘要）'}</span>
+                  <span className="persona-card-tile__foot">
+                    <span className="persona-knowledge-card__rel">{role.rel}</span>
+                    {active ? <span className="persona-card-tile__active">{stale ? '当前（需重新选择）' : '当前人设'}</span> : null}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+        <div className="persona-knowledge-head">
+          <strong>人设模板</strong>
+          <span>{templateList.length} 个</span>
+          <button type="button" className="persona-btn persona-btn--ghost persona-btn--sm" data-persona-knowledge-refresh="" onClick={() => void refreshPersonaCatalog({ autoInit: false })}>
+            刷新列表
+          </button>
+        </div>
+        {templateList.length === 0 ? (
+          <p className="persona-knowledge-empty" data-persona-templates-empty="">
+            当前没有模板文档（kind: persona-template）。可在知识库「{catalog.templateDir || '01-关于我/人设模板'}」文件夹添加或新建 Markdown 模板，或直接新建空白草稿。
+          </p>
+        ) : (
+          <div className="persona-card-grid" data-persona-templates="">
+            {templateList.map((template) => (
+              <button
+                key={template.rel}
+                type="button"
+                className="persona-card-tile persona-knowledge-card"
+                data-persona-template={template.rel}
+                disabled={personaActionBusy}
+                title={`${template.rel} · 哈希 ${template.hash.slice(0, 12)}…`}
+                onClick={() => void useKnowledgeTemplate(template)}
+              >
+                <span className="persona-card-tile__top">
+                  <span className="persona-card-tile__index">模板</span>
+                  <span className="persona-card-tile__title">{template.title}</span>
+                </span>
+                <span className="persona-card-tile__tagline">{template.excerpt || '（暂无摘要）'}</span>
+                <span className="persona-card-tile__foot">
+                  <span className="persona-knowledge-card__rel">{template.rel}</span>
+                  <span className="persona-card-tile__active">复制为草稿</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </>
+    )
+  }
+
+  function renderDocumentDraftEditor() {
+    if (!documentDraft) return null
+    return (
+      <section className="persona-document-draft" data-persona-document-draft="" data-persona-document-source={documentDraft.sourceRel}>
+        <header className="persona-document-draft__head">
+          <div>
+            <h2>角色草稿（模板副本）</h2>
+            <p>
+              来源模板：{documentDraft.sourceTitle || documentDraft.sourceRel}（{documentDraft.sourceRel}）。
+              这是独立的本地副本，修改不会改动知识库模板；归档并回读成功前不会成为正式角色。
+            </p>
+          </div>
+          <div className="persona-document-draft__actions">
+            <button type="button" className="persona-btn persona-btn--ghost persona-btn--sm" onClick={() => createNewDraft()}>
+              新建空白草稿
+            </button>
+            <button
+              type="button"
+              className="persona-btn persona-btn--primary persona-btn--sm"
+              data-persona-document-archive=""
+              onClick={() => openArchiveDialog('create')}
+              disabled={archiveBusy}
+            >
+              归档为正式角色…
+            </button>
+          </div>
+        </header>
+        <textarea
+          className="persona-document-draft__input"
+          aria-label="角色草稿 Markdown"
+          data-persona-document-input=""
+          value={documentDraft.content}
+          spellCheck={false}
+          onChange={(event) => {
+            const content = event.target.value
+            setDocumentDraft((previous) => (previous ? { ...previous, content } : previous))
+          }}
+        />
+        <p className="persona-document-draft__hint">
+          可直接编辑这份 Markdown 副本；归档时会在文件头写入 <code>kind: persona</code> 标记、保存到知识库并回读校验哈希与修订。
+          原模板保持 <code>kind: persona-template</code> 不变。
+        </p>
+      </section>
+    )
   }
 
   return (
@@ -2799,6 +3108,31 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
         hideTopbarExtras
         actions={
           <div className="persona-header-actions">
+            <span
+              className="persona-header-current"
+              data-persona-current=""
+              data-persona-current-status={resolvedPersona.status}
+              title={`当前人设：${currentPersonaTitle}`}
+            >
+              <span className="persona-header-current__label">当前人设</span>
+              <strong className="persona-header-current__name">{currentPersonaTitle}</strong>
+            </span>
+            <button
+              type="button"
+              className="persona-btn persona-btn--outline persona-btn--sm"
+              data-persona-switch=""
+              aria-expanded={templatePickerOpen}
+              aria-controls={`${uid}-templates`}
+              title="展开或收起人设模板与切换入口"
+              onClick={() => {
+                const next = !templatePickerOpen
+                setTemplatePickerOpen(next)
+                if (next) templateDrawerRef.current?.scrollIntoView({ block: 'nearest' })
+              }}
+            >
+              <IconChevronDown size={14} />
+              <span>切换人设</span>
+            </button>
             <button
               type="button"
               className="persona-btn persona-btn--outline persona-btn--sm"
@@ -2813,10 +3147,10 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
               type="button"
               className="persona-btn persona-btn--primary persona-btn--sm"
               data-persona-new=""
-              onClick={() => { setCreateBusiness(''); setCreateName(''); setCreateOpen(true) }}
+              onClick={() => createNewDraft()}
             >
               <IconPlus size={14} />
-              <span>新建人设</span>
+              <span>新建空白草稿</span>
             </button>
             <div ref={moreMenuRef} className="persona-more-wrap">
               <RestoredTopbarButton
@@ -2980,163 +3314,227 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
         </StudioModalOverlay>
       ) : null}
 
-      <div className="persona-page" data-redesign-page="persona" data-persona-view={view}>
-        {view === 'home' ? (
-          <div className="persona-home">
-            <div className="persona-card-grid" data-persona-cards="">
-              {PERSONA_SEED_CARDS.map((seed, index) => (
-                <PersonaCardTile
-                  key={seed.id}
-                  card={{
-                    seed,
-                    draft: seed.draft,
-                    filled: personaCardProgress(seed.draft).filled,
-                    total: personaCardProgress(seed.draft).total,
-                    updatedAt: seed.updatedAt,
-                    hasSavedVersion: false,
-                    dirty: false,
-                  }}
-                  index={index}
-                  active={false}
-                  onSelect={() => selectTemplate(seed)}
-                />
-              ))}
-            </div>
-            <details className="persona-home__guide" open>
-              <summary>哪些信息需要我确认？</summary>
-              <p>先看职业身份和服务范围，再核对客户画像，特别是年龄、地区和合作金额。</p>
-              <p>AI 根据你的一句话推测的内容需要本人核实；所有结果只进入本页草稿与历史，不写入知识库或正式档案。</p>
-            </details>
+      <div className="persona-page" data-redesign-page="persona" data-persona-view="home">
+        <details
+          id={`${uid}-templates`}
+          ref={templateDrawerRef}
+          className="persona-template-drawer"
+          data-persona-template-drawer=""
+          open={templatePickerOpen}
+          onToggle={(event) => setTemplatePickerOpen(event.currentTarget.open)}
+        >
+          <summary className="persona-template-drawer__summary">
+            <span className="persona-template-drawer__title">人设角色与模板（来自当前知识库）</span>
+            <span className="persona-template-drawer__meta">
+              当前：{currentPersonaTitle} · {mode === 'simple' ? '简易版' : '高级版'}
+            </span>
+            <span className="persona-template-drawer__progress">
+              草稿已填写 {currentProgress.filled}/{currentProgress.total} 项
+            </span>
+            <IconChevronDown size={16} className="persona-template-drawer__chevron" />
+          </summary>
+          <div className="persona-template-drawer__body">
+            {renderKnowledgeCatalog()}
           </div>
-        ) : (
-          <div className="persona-editor" data-persona-editor="">
-            <div className="persona-editor__nav">
+        </details>
+
+        {historyDetailOpen ? (
+          <div className="persona-history-view" data-persona-history-view="">
+            <div className="persona-history-view__head">
               <button
                 type="button"
-                className="persona-btn persona-btn--ghost persona-btn--sm"
-                onClick={() => setView('home')}
+                className="persona-btn persona-btn--outline persona-btn--sm"
+                onClick={() => setHistoryDetailOpen(false)}
               >
-                ← 返回模板
+                ← 返回人设编辑
               </button>
-              <span className="persona-editor__name">{personaTitleOf(snapshot)}</span>
+              <span className="persona-history-view__title">历史版本</span>
             </div>
+            <StudioHistoryView
+              pageLabel="建立人设"
+              entries={history.entries}
+              status={history.status}
+              error={history.error}
+              saving={history.saving}
+              conflict={history.conflict}
+              onSaveCurrent={() => void saveCurrentVersion()}
+              onRetry={() => void history.reload()}
+              onRestore={restoreEntry}
+              onAdopt={(entry) => void adoptEntry(entry)}
+              onContinue={handleContinue}
+              onReference={(entry) => void handleReference(entry)}
+              onDelete={(id) => void handleDeleteEntry(id)}
+              onClear={() => void handleClearHistory()}
+            />
+          </div>
+        ) : (
+          <div className="persona-editor persona-workspace" data-persona-workspace="">
+            {documentDraft ? renderDocumentDraftEditor() : (
             <div className="persona-editor-grid">
-              <section className="persona-intro-card" aria-label="用几句话介绍自己">
-                <div className="persona-intro-card__cover">
-                  <h2>用几句话介绍自己</h2>
-                  <p>像平时聊天一样说就好，不用逐项填表。</p>
-                </div>
-                <div className="persona-intro-card__body">
-                  <textarea
-                    className="persona-intro-card__input"
-                    aria-label="自我介绍"
-                    data-persona-intro-input=""
-                    value={introText}
-                    maxLength={INTRO_TEXT_MAX}
-                    placeholder="例如，我是林峰博士，做大健康产品研发和生产。"
-                    onChange={(event) => setIntroText(event.target.value)}
-                  />
-                  <div className="persona-intro-card__row">
-                    <button
-                      type="button"
-                      className="persona-btn persona-btn--ghost persona-btn--sm"
-                      onClick={() => setIntroText(PERSONA_EXAMPLE_INTRO)}
-                    >
-                      <span>还原示例介绍</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="persona-btn persona-btn--ghost persona-btn--sm persona-intro-card__clear"
-                      onClick={() => setIntroText('')}
-                    >
-                      清空
-                    </button>
+              <div className="persona-left-col">
+                <section className="persona-intro-card" aria-label="用几句话介绍自己">
+                  <div className="persona-intro-card__cover">
+                    <h2>用几句话介绍自己</h2>
+                    <p>像平时聊天一样说就好，不用逐项填表。</p>
                   </div>
-                  <button
-                    type="button"
-                    className="persona-btn persona-btn--primary persona-intro-card__submit"
-                    data-persona-generate=""
-                    disabled={aiState === 'running'}
-                    onClick={() => void runIntroSkill()}
-                  >
-                    <IconSparkles size={16} />
-                    <span>{aiState === 'running' ? '正在补全…' : 'AI 补全人设'}</span>
-                  </button>
-                  <p className="persona-intro-card__status" role="status">{aiMessage}</p>
-                </div>
-              </section>
+                  <div className="persona-intro-card__body">
+                    <textarea
+                      className="persona-intro-card__input"
+                      aria-label="自我介绍"
+                      data-persona-intro-input=""
+                      value={introText}
+                      maxLength={INTRO_TEXT_MAX}
+                      placeholder="用几句话介绍自己或这个角色，可留空稍后再写。"
+                      onChange={(event) => setIntroText(event.target.value)}
+                    />
+                    <div className="persona-intro-card__row">
+                      <button
+                        type="button"
+                        className="persona-btn persona-btn--ghost persona-btn--sm persona-intro-card__clear"
+                        onClick={() => setIntroText('')}
+                      >
+                        清空
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="persona-btn persona-btn--primary persona-intro-card__submit"
+                      data-persona-generate=""
+                      disabled={aiState === 'running'}
+                      onClick={() => void runIntroSkill()}
+                    >
+                      <IconSparkles size={16} />
+                      <span>{aiState === 'running' ? '正在补全…' : 'AI 补全人设'}</span>
+                    </button>
+                    <p className="persona-intro-card__status" role="status">{aiMessage}</p>
+                  </div>
+                </section>
+                <details className="persona-home__guide" open>
+                  <summary>哪些信息需要我确认？</summary>
+                  <p>先看职业身份和服务范围，再核对客户画像，特别是年龄、地区和合作金额。</p>
+                  <p>AI 根据你的一句话推测的内容需要本人核实；所有结果只进入本页草稿与历史，不写入知识库或正式档案。</p>
+                </details>
+              </div>
 
               <section className="persona-archive-card" aria-label="人设档案">
                 <header className="persona-archive-card__head">
-                  <h2>人设档案</h2>
+                  <div className="persona-archive-card__head-copy">
+                    <h2>人设档案</h2>
+                    <p className="persona-archive-card__lead">
+                      三组共 12 项，直接核对；逐组确认只记录在本页草稿，不写入知识库或正式档案。
+                    </p>
+                  </div>
                   <div className="persona-archive-card__progress">
-                    <span>已确认 {introConfirmed.filter(Boolean).length} / 12</span>
+                    <span>已确认 <strong>{confirmedIntroCount}</strong> / 12</span>
+                    <span>已填写 <strong>{filledIntroCount}</strong> / 12</span>
                     <div className="persona-progress" aria-hidden="true">
-                      <i style={{ width: `${introConfirmed.filter(Boolean).length / 12 * 100}%` }} />
+                      <i style={{ width: `${(confirmedIntroCount / 12) * 100}%` }} />
                     </div>
                   </div>
                 </header>
-                <div className="persona-intro-tabs" role="tablist" aria-label="人设档案分组">
-                  {INTRO_GROUPS.map((group, index) => (
-                    <button
-                      key={group.label}
-                      type="button"
-                      role="tab"
-                      data-persona-intro-tab={index}
-                      aria-selected={introTab === index}
-                      className={`persona-intro-tabs__item${introTab === index ? ' is-active' : ''}`}
-                      onClick={() => setIntroTab(index)}
-                    >
-                      {group.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="persona-intro-fields" data-persona-intro-fields="">
-                  {INTRO_GROUPS[introTab]!.fields.map((field, offset) => {
-                    const index = introTab * 4 + offset
-                    const value = draft[field.key]
-                    const confirmed = introConfirmed[index] === true
-                    const source = introSource[index] || ''
-                    const tag = confirmed
-                      ? '已确认'
-                      : !value
-                        ? '待填写'
-                        : source || INTRO_SOURCE_SUGGESTED
+                <div className="persona-intro-groups" data-persona-intro-fields="">
+                  {INTRO_GROUPS.map((group, groupIndex) => {
+                    const start = groupIndex * 4
+                    const groupConfirmed = introConfirmed.slice(start, start + 4).filter(Boolean).length
+                    const groupFilled = group.fields.filter((field) => introStringOf(field.key).trim()).length
+                    const allGroupConfirmed = groupConfirmed === group.fields.length
                     return (
-                      <article className="persona-intro-field" key={field.key} data-persona-field={field.label}>
-                        <div className="persona-intro-field__head">
-                          <strong>{field.label}</strong>
-                          <span className={`persona-field-tag${confirmed || source === INTRO_SOURCE_FROM_USER ? ' is-done' : ''}`}>
-                            {tag}
-                          </span>
+                      <section
+                        key={group.label}
+                        className="persona-intro-group"
+                        data-persona-intro-group={groupIndex}
+                        aria-label={group.label}
+                      >
+                        <header className="persona-intro-group__head">
+                          <div className="persona-intro-group__title">
+                            <span className="persona-intro-group__num" aria-hidden="true">
+                              {String(groupIndex + 1).padStart(2, '0')}
+                            </span>
+                            <h3>{group.label}</h3>
+                          </div>
+                          <div className="persona-intro-group__meta">
+                            <span>已确认 {groupConfirmed}/4</span>
+                            <span>已填写 {groupFilled}/4</span>
+                            {allGroupConfirmed ? (
+                              <span className="persona-badge persona-badge--draft" data-persona-group-confirmed="">
+                                本组已确认
+                              </span>
+                            ) : null}
+                          </div>
+                        </header>
+                        <div className="persona-intro-group__fields">
+                          {group.fields.map((field, offset) => {
+                            const index = start + offset
+                            const value = introStringOf(field.key)
+                            const confirmed = introConfirmed[index] === true
+                            const source = introSource[index] || ''
+                            const sourceLabel = source || (confirmed ? '' : INTRO_SOURCE_SUGGESTED)
+                            return (
+                              <article className="persona-intro-field" key={field.key} data-persona-field={field.label}>
+                                <div className="persona-intro-field__head">
+                                  <strong>{field.label}</strong>
+                                  <span className={`persona-field-tag${confirmed ? ' is-done' : value ? ' is-pending' : ' is-empty'}`}>
+                                    {confirmed ? '已确认' : value ? '待确认' : '待填写'}
+                                  </span>
+                                  {value && sourceLabel ? (
+                                    <span className={`persona-field-source${source === INTRO_SOURCE_FROM_USER ? ' is-user' : ''}`}>
+                                      {sourceLabel}
+                                    </span>
+                                  ) : null}
+                                  <button
+                                    type="button"
+                                    className="persona-intro-field__edit"
+                                    aria-label={`编辑${field.label}`}
+                                    onClick={() => { setIntroEditIndex(index); setIntroEditValue(value) }}
+                                  >
+                                    {value ? '编辑' : '填写'}
+                                  </button>
+                                </div>
+                                <p className={`persona-intro-field__value${value ? '' : ' is-empty'}`}>
+                                  {value || '尚未填写'}
+                                </p>
+                              </article>
+                            )
+                          })}
+                        </div>
+                        <div className="persona-intro-group__foot">
+                          <p className="persona-intro-group__hint">
+                            {allGroupConfirmed
+                              ? '本组四项均已确认。'
+                              : groupFilled < group.fields.length
+                                ? `还差 ${group.fields.length - groupFilled} 项未填写；补齐后再确认本组。`
+                                : `本组已填写 ${groupFilled}/4 项；确认后本组四项才标为已确认。`}
+                          </p>
                           <button
                             type="button"
-                            className="persona-intro-field__edit"
-                            aria-label={`编辑${field.label}`}
-                            onClick={() => { setIntroEditIndex(index); setIntroEditValue(value) }}
+                            className={`persona-btn persona-btn--sm persona-intro-group__confirm${allGroupConfirmed ? ' persona-btn--outline' : ' persona-btn--primary'}`}
+                            data-persona-confirm-group=""
+                            data-persona-confirm-group-index={groupIndex}
+                            disabled={allGroupConfirmed}
+                            onClick={() => confirmIntroGroup(groupIndex)}
                           >
-                            {value ? '编辑' : '填写'}
+                            {allGroupConfirmed
+                              ? '本组已确认'
+                              : groupIndex === INTRO_GROUPS.length - 1 ? '确认本组' : '确认本组并继续'}
                           </button>
                         </div>
-                        <p className="persona-intro-field__value">{value || '尚未填写'}</p>
-                      </article>
+                      </section>
                     )
                   })}
                 </div>
                 <StudioActionBar className="persona-archive-card__footer">
-                  <button
-                    type="button"
-                    className="persona-btn persona-btn--primary persona-btn--sm"
-                    data-persona-confirm-group=""
-                    onClick={confirmIntroGroup}
-                  >
-                    {introConfirmed.filter(Boolean).length >= 12
-                      ? '已全部确认'
-                      : introTab === INTRO_GROUPS.length - 1 ? '确认本组' : '确认本组并继续'}
-                  </button>
+                  <p className="persona-archive-card__footnote">
+                    确认只表示本页人设字段已核对，不代表写入知识库或 MyBrain 记忆；归档与记忆提案需在「更多」中单独操作。
+                  </p>
+                  {confirmedIntroCount === 12 ? (
+                    <span className="persona-badge persona-badge--draft" data-persona-all-confirmed="">
+                      已全部确认
+                    </span>
+                  ) : null}
                 </StudioActionBar>
               </section>
             </div>
+            )}
           </div>
         )}
 
@@ -3157,19 +3555,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
               {aiAssistant}
             </div>
           </aside>
-        ) : null}
-
-        {createOpen ? (
-          <StudioModalOverlay label="新建人设" onClose={() => setCreateOpen(false)}>
-            <PersonaCreateDialogContent
-              business={createBusiness}
-              name={createName}
-              onBusinessChange={setCreateBusiness}
-              onNameChange={setCreateName}
-              onCancel={() => setCreateOpen(false)}
-              onCreate={submitNewPersona}
-            />
-          </StudioModalOverlay>
         ) : null}
 
         {introEditIndex !== null ? (

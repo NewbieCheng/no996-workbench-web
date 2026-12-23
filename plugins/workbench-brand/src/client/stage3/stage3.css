@@ -252,8 +252,8 @@
   z-index: 40;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-wrap: nowrap;
+  gap: 6px;
   pointer-events: none;
 }
 
@@ -261,13 +261,102 @@
   pointer-events: auto;
 }
 
+/* Keep the home anchor on the left; view switching and "more" live at the
+   right end of the compact bar. */
+.no996-s3__topBar > .no996-s3__viewWrap {
+  margin-left: auto;
+}
+
 .no996-s3__hudBar--top {
   height: 38px;
   box-sizing: border-box;
 }
 
+/* Compact v3 command bar: home + single view dropdown + more menu only */
+.no996-s3__homeBtn,
+.no996-s3__moreBtn--top {
+  appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--s3-border);
+  background: color-mix(in srgb, var(--s3-surface) 90%, transparent);
+  color: var(--s3-ink-2);
+  box-shadow: var(--s3-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.no996-s3__homeBtn:hover,
+.no996-s3__moreBtn--top:hover,
+.no996-s3__moreBtn--top[aria-expanded='true'] {
+  border-color: color-mix(in srgb, var(--s3-accent) 45%, var(--s3-border));
+  background: color-mix(in srgb, var(--s3-surface) 96%, transparent);
+  color: var(--s3-ink);
+}
+
+.no996-s3__topBar .no996-s3__mode {
+  height: 34px;
+  border: 1px solid var(--s3-border);
+  background: color-mix(in srgb, var(--s3-surface) 90%, transparent);
+  color: var(--s3-ink);
+  box-shadow: var(--s3-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  font-weight: 600;
+}
+
+.no996-s3__topBar .no996-s3__mode.is-active {
+  background: color-mix(in srgb, var(--s3-surface) 90%, transparent);
+  color: var(--s3-ink);
+}
+
+.no996-s3__moreMenu {
+  left: auto;
+  right: 0;
+  min-width: 240px;
+  max-width: min(300px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 130px));
+  padding: 6px;
+}
+
+.no996-s3__hudMenuLabel {
+  padding: 5px 9px 3px;
+  color: var(--s3-ink-3);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  cursor: default;
+  user-select: none;
+}
+
+.no996-s3__moreMenuLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.no996-s3__moreMenu .no996-s3__hudMenuItem {
+  gap: 2px;
+}
+
+.no996-s3__moreMenu .no996-s3__hudMenuItem[aria-pressed='true'] {
+  color: var(--s3-accent);
+  font-weight: 600;
+}
+
 .no996-s3__archWrap {
-  position: relative;
+  /* Static anchor: the popover positions against .no996-s3__topBar itself. */
+  position: static;
   pointer-events: auto;
   display: inline-flex;
   max-width: 100%;
@@ -1842,6 +1931,16 @@ body[data-ds-dark-theme] .no996-s3__composer {
 }
 
 @container no996-stage (max-width: 680px) {
+  .no996-s3__moreMenu {
+    position: fixed;
+    top: 54px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: none;
+    max-height: min(64vh, 520px);
+    z-index: 70;
+  }
   .no996-s3__hud {
     left: 10px;
     right: 10px;
@@ -2045,7 +2144,8 @@ body[data-ds-dark-theme] .no996-s3__composer {
 .no996-s3__viewPop {
   width: 260px;
   top: calc(100% + 10px);
-  left: 0;
+  left: auto;
+  right: 0;
   z-index: 60;
 }
 

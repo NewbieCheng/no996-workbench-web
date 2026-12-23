@@ -1,4 +1,4 @@
-import { Activity, BookOpen, Building2, ChevronDown, ChevronUp, Database, Eye, X } from 'lucide-react'
+import { Activity, BookOpen, Building2, ChevronDown, ChevronUp, Eye, X } from 'lucide-react'
 import { GlassPanel, KitButton } from '../../design-kit/index.ts'
 import type { OrchestrationKpi, WorkspaceTelemetrySnapshot } from '../orchestration/types.ts'
 
@@ -13,7 +13,6 @@ export interface PanoramaKpiGridProps {
   readonly onOpenAssets: () => void
   readonly onFocusReviews: () => void
   readonly onFocusRunning: () => void
-  readonly onOpenSources: () => void
 }
 
 export function PanoramaKpiGrid({
@@ -25,7 +24,6 @@ export function PanoramaKpiGrid({
   onOpenAssets,
   onFocusReviews,
   onFocusRunning,
-  onOpenSources,
 }: PanoramaKpiGridProps) {
   if (displayState === 'hidden') return null
 
@@ -85,17 +83,6 @@ export function PanoramaKpiGrid({
       icon: Activity,
       pulse: kpi.runningCount > 0,
       onClick: onFocusRunning,
-    },
-    {
-      key: 'sources',
-      label: '资料连接',
-      value: `${kpi.connectedSources}/${kpi.totalSources}`,
-      unit: '',
-      hint: '空间隔离',
-      dotColor: 'var(--pano-emerald)',
-      icon: Database,
-      pulse: false,
-      onClick: onOpenSources,
     },
   ] as const
 

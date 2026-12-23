@@ -36,6 +36,8 @@ function HeaderLeadingControls({ toggleSidebar }: any) {
       type="button"
       data-sidebar-opener="true"
       aria-label="展开侧边栏"
+      title="展开侧边栏"
+      aria-controls="no996-l4-sidebar"
       onClick={() => toggleSidebar?.()}
       style={{
         display: 'inline-flex',

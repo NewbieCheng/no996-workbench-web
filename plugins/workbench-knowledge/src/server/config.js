@@ -88,3 +88,19 @@ export const PROJECT_SUBDIRS = ['00-项目说明', '01-目标与计划', '02-项
 export const PROJECT_INDEX_REL = '00-总控台/05-项目管理/项目索引.md'
 export const GUIDE_REL = '00-总控台/08-系统管理规则/目录规则.md'
 export const GUIDE_DIR_REL = '00-总控台/08-系统管理规则'
+
+/*
+ * Persona = ordinary Markdown documents in the bound knowledge library.
+ * `kind: persona` marks a formal role document, `kind: persona-template`
+ * marks a reusable template. Legacy documents under `01-关于我/` (outside the
+ * template folder) without an explicit `kind` stay recognized as personas.
+ * The template folder is always a root-relative path inside the library.
+ */
+export const PERSONA_DIR = '01-关于我'
+export const PERSONA_TEMPLATE_SUBDIR = '人设模板'
+export const PERSONA_TEMPLATE_DIR = `${PERSONA_DIR}/${PERSONA_TEMPLATE_SUBDIR}`
+export const PERSONA_KIND = 'persona'
+export const PERSONA_TEMPLATE_KIND = 'persona-template'
+export const PERSONA_TEMPLATE_VERSION = 1
+export const PERSONA_TEMPLATE_ASSETS_SUBDIR = 'templates/persona'
+export const PERSONA_LEGACY_ARCHIVE_DIR = '01-关于我/01-个人档案'

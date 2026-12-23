@@ -15,9 +15,13 @@ import type {
   StudioKnowledgeClient,
   StudioKnowledgeCreateDocumentInput,
   StudioKnowledgeDocumentRead,
+  StudioKnowledgeFolderCreateInput,
+  StudioKnowledgeFolderCreateReceipt,
   StudioKnowledgeMeta,
   StudioKnowledgeMoveDocumentInput,
   StudioKnowledgeMoveReceipt,
+  StudioKnowledgePersonaCatalog,
+  StudioKnowledgePersonaTemplateInitResult,
   StudioKnowledgeProjectsResponse,
   StudioKnowledgeSaveArchiveInput,
   StudioKnowledgeSaveDocumentInput,
@@ -30,8 +34,12 @@ import type {
 import {
   assertMovePrecheck,
   assertValidWriteReceipt,
+  normalizeCreateFolderBody,
   normalizeCreateDocumentBody,
+  normalizeFolderCreateReceipt,
+  normalizeInitPersonaTemplatesResult,
   normalizeMoveDocumentInput,
+  normalizePersonaCatalog,
   normalizeSaveArchiveInput,
   normalizeSaveDocumentBody,
   resolveLibraryId,
@@ -126,6 +134,25 @@ export function createStudioKnowledgeClient(options: StudioKnowledgeClientOption
     return await send('POST', '/document/move', normalized.body) as StudioKnowledgeMoveReceipt
   }
 
+  /** Create one empty folder inside the bound library; Host validates every path. */
+  async function createFolder(input: StudioKnowledgeFolderCreateInput): Promise<StudioKnowledgeFolderCreateReceipt> {
+    const body = normalizeCreateFolderBody(input)
+    return normalizeFolderCreateReceipt(await send('POST', '/folder/create', body))
+  }
+
+  /** Read the live roles/templates catalog from the currently bound knowledge base. */
+  async function personaCatalog(): Promise<StudioKnowledgePersonaCatalog> {
+    return normalizePersonaCatalog(await send('GET', '/persona/catalog'))
+  }
+
+  /**
+   * One-time starter template initialization into the bound library's
+   * relative default folder. Read-only/unbound libraries fail at the Host.
+   */
+  async function initPersonaTemplates(): Promise<StudioKnowledgePersonaTemplateInitResult> {
+    return normalizeInitPersonaTemplatesResult(await send('POST', '/persona/templates/init', {}))
+  }
+
   return {
     meta,
     projects,
@@ -136,5 +163,8 @@ export function createStudioKnowledgeClient(options: StudioKnowledgeClientOption
     saveDocument,
     saveArchiveDocument,
     moveDocument,
+    createFolder,
+    personaCatalog,
+    initPersonaTemplates,
   }
 }

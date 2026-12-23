@@ -9,6 +9,7 @@ import { existsSync } from 'node:fs'
 import { lstat, readFile } from 'node:fs/promises'
 import { ARCHIVE_DIR, BRIDGE_CONTRACT_VERSION, BRIDGE_DEFAULT_LIMIT, BRIDGE_MAX_CANDIDATES, BRIDGE_MAX_COLLECTION_CONTENT, BRIDGE_MAX_COLLECTION_SOURCES, BRIDGE_MAX_COLLECTION_TITLE, BRIDGE_MAX_EXCERPT_CHARS, BRIDGE_MAX_HASH_BYTES, BRIDGE_MAX_LIMIT, BRIDGE_MAX_QUERY_CHARS, BRIDGE_MAX_SESSION_ID, BRIDGE_MAX_TURN_KEY, KNOWLEDGE_COLLECTION_DEDUPE_PREFIX, KNOWLEDGE_DOC_ID_PREFIX, KNOWLEDGE_INBOX_PREFIX, MAX_TEXT_BYTES, MAX_TURN_SOURCE_ITEMS, MAX_TURN_SOURCES } from './config.js'
 import { bridgeOfferRejected, bridgeReasonMessage, bridgeReasonStatus, KnowledgeError } from './errors.js'
+import { classifyPersonaDocument, personaExcerptFromDoc, personaTitleFromDoc } from './persona.js'
 import { safeName, safeRel } from './root-policy.js'
 import { isPlainObject, nowIso, oneLine, own, parseFrontmatter, sha256 } from './util.js'
 
@@ -64,6 +65,8 @@ export function parseBridgeScope(raw) {
     relConstraint: false,
     personaConstraint: false,
     productConstraint: false,
+    currentPersonaRel: null,
+    currentPersonaHash: null,
   }
   if (raw === undefined || raw === null || raw === '') return out
   const addPrefix = (value) => {
@@ -181,6 +184,24 @@ export function parseBridgeScope(raw) {
     if (typeof value === 'number' && Number.isFinite(value) && value >= 0) out.turn = value
     else if (typeof value === 'string' && value.trim()) out.turn = value.trim()
     else out.invalid = true
+  }
+  // Optional currently-selected workspace persona (a knowledge-library doc).
+  // This is intentionally distinct from the legacy `personaId/personaIds`
+  // frontmatter scope IDs: business documents are NOT filtered by it, only
+  // unselected persona/template documents are kept out of general recall and
+  // the selected persona is returned as a required, hash-verifiable reference.
+  for (const key of ['currentPersonaRel', 'personaRel']) {
+    if (!own(raw, key) || raw[key] === undefined || raw[key] === null) continue
+    if (typeof raw[key] !== 'string') { out.invalid = true; continue }
+    const clean = safeRel(raw[key])
+    if (!clean) { out.invalid = true; continue }
+    if (isArchivedRel(clean)) { out.invalid = true; continue }
+    out.currentPersonaRel = clean
+  }
+  for (const key of ['currentPersonaHash', 'personaHash']) {
+    if (!own(raw, key) || raw[key] === undefined || raw[key] === null) continue
+    if (typeof raw[key] !== 'string' || !/^[0-9a-f]{64}$/.test(raw[key])) { out.invalid = true; continue }
+    out.currentPersonaHash = raw[key]
   }
   out.prefixes = [...new Set(out.prefixes)]
   out.projectIds = [...new Set(out.projectIds)]
@@ -501,6 +522,51 @@ export function createKnowledgeBridge(getLibrary, options = {}) {
       const exactRels = scope.relConstraint ? new Set(scope.rels) : null
       const docs = isPlainObject(lib.state.docs) ? lib.state.docs : {}
       const candidates = []
+      let personaSelection = null
+      if (scope.currentPersonaRel) {
+        const personaRel = scope.currentPersonaRel
+        const selected = { required: true, available: false, rel: personaRel }
+        try {
+          const doc = own(docs, personaRel) ? docs[personaRel] : null
+          if (!doc || doc.kind !== 'document') {
+            personaSelection = { ...selected, reason: 'PERSONA_NOT_FOUND' }
+          } else {
+            const safe = await lib.resolveSafe(personaRel)
+            const info = await lstat(safe.abs)
+            if (info.isSymbolicLink() || !info.isFile()) {
+              personaSelection = { ...selected, reason: 'PERSONA_NOT_FOUND' }
+            } else if (info.size > MAX_TEXT_BYTES) {
+              personaSelection = { ...selected, reason: 'PERSONA_TOO_LARGE' }
+            } else {
+              const bytes = await readFile(safe.abs)
+              const text = bytes.toString('utf8')
+              const classification = classifyPersonaDocument(personaRel, text)
+              const hash = sha256(bytes)
+              if (classification === 'persona-template') {
+                personaSelection = { ...selected, reason: 'PERSONA_IS_TEMPLATE' }
+              } else if (classification !== 'persona') {
+                personaSelection = { ...selected, reason: 'PERSONA_NOT_ROLE' }
+              } else if (scope.currentPersonaHash && hash !== scope.currentPersonaHash) {
+                personaSelection = { ...selected, reason: 'PERSONA_CHANGED', hash }
+              } else {
+                const title = personaTitleFromDoc(personaRel, text)
+                personaSelection = {
+                  required: true,
+                  available: true,
+                  id: `${KNOWLEDGE_DOC_ID_PREFIX}${personaRel}`,
+                  rel: personaRel,
+                  title,
+                  hash,
+                  revision,
+                  excerpt: personaExcerptFromDoc(text, BRIDGE_MAX_EXCERPT_CHARS),
+                }
+              }
+            }
+          }
+        } catch {
+          personaSelection = { ...selected, reason: 'PERSONA_UNREADABLE' }
+        }
+      }
       for (const [rel, doc] of Object.entries(docs)) {
         if (!doc || doc.kind !== 'document') continue
         if (typeof rel !== 'string' || !safeRel(rel)) continue
@@ -521,6 +587,11 @@ export function createKnowledgeBridge(getLibrary, options = {}) {
         }
         if (!bytes || bytes.length > MAX_TEXT_BYTES) continue
         const text = bytes.toString('utf8')
+        if (scope.currentPersonaRel) {
+          const classification = classifyPersonaDocument(rel, text)
+          if (classification === 'persona-template') continue
+          if (classification === 'persona' && rel !== scope.currentPersonaRel) continue
+        }
         if (!scopeAllowsMetadata(scope, documentScopeMetadata(text))) continue
         const title = bridgeTitleFromRel(rel)
         const nameHit = title.toLowerCase().includes(q) || rel.toLowerCase().includes(q)
@@ -538,7 +609,21 @@ export function createKnowledgeBridge(getLibrary, options = {}) {
       }
       candidates.sort((a, b) => b.score - a.score || a.item.rel.localeCompare(b.item.rel))
       const routed = Boolean(route.sessionId || route.libraryId)
-      const items = candidates.slice(0, limit).map((entry) => {
+      const personaItem = personaSelection && personaSelection.available
+        ? {
+            id: personaSelection.id,
+            rel: personaSelection.rel,
+            title: personaSelection.title,
+            excerpt: personaSelection.excerpt,
+            hash: personaSelection.hash,
+            revision: personaSelection.revision,
+          }
+        : null
+      const businessLimit = personaItem ? Math.max(0, limit - 1) : limit
+      const items = candidates
+        .filter((entry) => entry.item.rel !== personaSelection?.rel)
+        .slice(0, businessLimit)
+        .map((entry) => {
         const item = { ...entry.item }
         if (routed) {
           item.libraryId = libraryId
@@ -546,8 +631,22 @@ export function createKnowledgeBridge(getLibrary, options = {}) {
         }
         return item
       })
+      if (personaItem) {
+        if (routed) {
+          personaItem.libraryId = libraryId
+          personaItem.libraryName = libraryName
+        }
+        items.unshift(personaItem)
+      }
       if (route.sessionId && route.turn !== null) recordTurnSources(route.sessionId, route.turn, libraryId, libraryName, items)
-      return { available: true, items, libraryId, libraryName, revision }
+      return {
+        available: true,
+        items,
+        libraryId,
+        libraryName,
+        revision,
+        ...(personaSelection ? { persona: personaSelection } : {}),
+      }
     } catch {
       return { available: false, items: [], libraryId: null, reason: 'SEARCH_FAILED' }
     }
@@ -602,6 +701,14 @@ export function createKnowledgeBridge(getLibrary, options = {}) {
         return { available: false, reason: error?.code === 'ENOENT' ? 'NOT_FOUND' : 'UNREADABLE' }
       }
       if (bytes.length > BRIDGE_MAX_HASH_BYTES) return { available: false, reason: 'FILE_TOO_LARGE' }
+      if (scope && scope.currentPersonaRel) {
+        const classification = classifyPersonaDocument(clean, bytes.toString('utf8'))
+        if (classification === 'persona-template') return { available: false, reason: 'OUT_OF_SCOPE' }
+        if (classification === 'persona' && clean !== scope.currentPersonaRel) return { available: false, reason: 'OUT_OF_SCOPE' }
+        if (clean === scope.currentPersonaRel && scope.currentPersonaHash && sha256(bytes) !== scope.currentPersonaHash) {
+          return { available: false, reason: 'PERSONA_CHANGED' }
+        }
+      }
       if (scope && !scopeAllowsMetadata(scope, documentScopeMetadata(bytes.toString('utf8')))) {
         return { available: false, reason: 'OUT_OF_SCOPE' }
       }

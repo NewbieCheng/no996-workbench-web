@@ -169,7 +169,8 @@ test('UI v3 source: shared shell/components, no native form controls or raw colo
   }
   assert.ok(indexSrc.includes('tabs={headerTabs}') && indexSrc.includes('<PageHeader'), 'PageHeader owns the unified mode-aware header')
   assert.ok(indexSrc.includes('memoryTabsForMode(uiMode, overviewModel.pending)'), 'header tabs derive from UI mode and pending count')
-  assert.ok(indexSrc.includes("useUiMode(uiModeStorageKey('memory'))"), 'panel reads the memory UI mode preference')
+  assert.ok(indexSrc.includes('useGlobalUiMode()'), 'panel follows the workbench-wide UI mode preference')
+  assert.equal(indexSrc.includes('useUiMode(uiModeStorageKey'), false, 'panel no longer reads a separate per-plugin mode key')
   assert.ok(indexSrc.includes('data-nwm-ui-mode={uiMode}'), 'root PageShell exposes the current UI mode')
   assert.ok(indexSrc.includes('UiModeSwitch') && indexSrc.includes('data-nwm-open-settings=""'), 'settings gear and shared mode switch are present')
   assert.ok(indexSrc.includes('title="记忆"'), 'page title is 记忆')

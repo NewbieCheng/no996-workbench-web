@@ -299,6 +299,12 @@ async function testPage(t, pageId, platform) {
   const { context, page, errors, requests } = session
   try {
     await page.evaluate((id) => window.__configureSocial({ pageId: id }), pageId)
+    const revealOptionalFields = async () => {
+      await page.$$eval('details:not([open])', (items) => {
+        for (const item of items) item.open = true
+      })
+    }
+    await revealOptionalFields()
     await page.waitForSelector('[data-studio-action="angles"]')
     await page.waitForTimeout(100)
     const initial = await page.evaluate(() => window.__studioTest)
@@ -309,12 +315,17 @@ async function testPage(t, pageId, platform) {
 
     const readMain = async () => ({
       topic: await page.inputValue('[data-studio-field="topic"]'),
-      title: await page.inputValue('[data-studio-field="title"]'),
-      body: await page.inputValue('[data-studio-field="body"]'),
+      title: await page.locator('[data-studio-field="title"]').count()
+        ? await page.inputValue('[data-studio-field="title"]') : '',
+      body: await page.locator('[data-studio-field="body"]').count()
+        ? await page.inputValue('[data-studio-field="body"]') : '',
     })
     const candidates = async () => await values(page, '[data-studio-field="angleCandidates"] textarea')
     const outlineBlocks = async () => await values(page, '[data-studio-field="outlineBlocks"] textarea')
     const original = await readMain()
+    if (pageId === 'xiaohongshu') {
+      await page.getByRole('tab', { name: '标题正文', exact: true }).click()
+    }
     assert.equal(original.topic, '通勤保温杯')
     assert.equal(original.title, '')
     assert.equal(original.body, '')
@@ -542,6 +553,10 @@ async function testPage(t, pageId, platform) {
       window.__unmountSocial()
       window.__configureSocial({ pageId: id, seedDraft: data })
     }, { id: pageId, data: persisted })
+    await revealOptionalFields()
+    if (pageId === 'xiaohongshu') {
+      await page.getByRole('tab', { name: '标题正文', exact: true }).click()
+    }
     await page.waitForSelector('[data-studio-field="angleCandidates"]')
     await page.waitForSelector('[data-studio-field="outlineBlocks"]')
     assert.deepEqual(await candidates(), [adoptedAngle,...angles.slice(1)])
@@ -570,4 +585,33 @@ test('xiaohongshu text-only angles and illustration outline use direct completio
 
 test('wechat-article text-only angles and illustration outline use direct completion, explicit adoption and persistence', async (t) => {
   await testPage(t, 'wechat-article', '公众号')
+})
+
+test('公众号已有正文直接编辑并同步排版预览，不调用 AI 且切换输入方式保留正文', async (t) => {
+  const session = await openPage(t)
+  if (!session) return
+  const { context, page, errors } = session
+  try {
+    await page.evaluate(() => window.__configureSocial({ pageId: 'wechat-article' }))
+    await page.getByRole('button', { name: '已有正文', exact: true }).click()
+    const draft = '## 手工标题\n\n这是一段已有正文，不生成也能预览。'
+    await page.fill('[data-studio-field="body"]', draft)
+    assert.equal(await page.locator('[data-studio-field="body"]').count(), 1)
+    assert.equal(await page.locator('.no996-preview-rich').innerText(), '手工标题\n\n这是一段已有正文，不生成也能预览。')
+    assert.match(await page.locator('.wx-bodyCompose').innerText(), /不会调用 AI 改写或覆盖内容/)
+    assert.equal(await page.locator('[data-studio-action="generate"]').count(), 0)
+    await page.getByRole('button', { name: '排版设置', exact: true }).click()
+    await page.getByRole('button', { name: '公众号排版', exact: true }).click()
+    await page.getByRole('button', { name: '手机', exact: true }).click()
+    assert.ok(await page.locator('.no996-wechat-phone').count() > 0)
+    await page.getByRole('button', { name: '完成', exact: true }).click()
+    await page.getByRole('button', { name: '输入想法', exact: true }).click()
+    assert.equal(await page.inputValue('[data-studio-field="body"]'), draft)
+    await page.getByRole('button', { name: '已有正文', exact: true }).click()
+    assert.equal(await page.inputValue('[data-studio-field="body"]'), draft)
+    assert.equal(await page.evaluate(() => window.__studioTest.calls.submits.length), 0)
+    assert.deepEqual(errors, [])
+  } finally {
+    await context.close()
+  }
 })

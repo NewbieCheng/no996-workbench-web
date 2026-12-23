@@ -641,10 +641,10 @@ test('versions, hydration and in-memory scope store stay isolated and memory-onl
 /* ------------------------------ restored SSR ------------------------------ */
 
 const RESTORED_VISUAL_PAGES = [
-  ['product-images', '产品细节图', ['data-visual-ref-honesty', '仅文字方案', '产出预览']],
+  ['product-images', '产品细节图', ['data-vc-two-pane', '官方 AI 对话', '当前无法接入官方生图', '旧版文字方案（仅文字，不是图片）']],
   ['posters', '模板海报', ['仅文字方案', '产出预览', '生成文字方案']],
-  ['poster-remake', '海报复刻', ['data-visual-ref-honesty', '仅文字方案', '产出预览']],
-  ['detail-page', '电商详情页', ['分屏策划', '仅文字方案', '产出预览']],
+  ['poster-remake', '海报复刻', ['data-vc-two-pane', '官方 AI 对话', '我确认拥有或已获授权使用本次复刻的参考图', '旧版文字方案（仅文字，不是图片）']],
+  ['detail-page', '电商详情页', ['data-vc-two-pane', '官方 AI 对话', '当前无法接入官方生图', '旧版文字方案（仅文字，不是图片）']],
 ]
 
 test('restored visual pages render through StudioHost disconnected without fabricated images', () => {
@@ -658,7 +658,14 @@ test('restored visual pages render through StudioHost disconnected without fabri
     assert.ok(html.includes(`data-studio-page="${pageId}"`), `${pageId} restored page marker`)
     assert.ok(html.includes(label), `${pageId} shows its restored label ${label}`)
     assert.ok(html.includes('data-studio-ai-status="unavailable"'), `${pageId} reports unavailable AI status`)
-    assert.ok(html.includes('AI 执行未就绪'), `${pageId} states the honest disconnected boundary`)
+    if (pageId === 'posters') {
+      assert.ok(html.includes('AI 执行未就绪'), `${pageId} states the honest disconnected boundary`)
+    } else {
+      assert.ok(html.includes('data-vc-entry-missing=""'), `${pageId} states the honest missing official chat entry`)
+      assert.ok(html.includes('当前宿主未提供打开官方对话分屏的入口'), `${pageId} names the missing host entry`)
+      assert.ok(html.includes('当前宿主无官方对话入口'), `${pageId} disables the start action honestly`)
+      assert.equal(html.includes('data-vc-chat-boundary'), true, `${pageId} states the no-second-chat boundary`)
+    }
     assert.equal(html.includes('data-studio-placeholder='), false, `${pageId} is not a placeholder`)
     assert.equal(html.includes('data-studio-missing=""'), false, `${pageId} is not a missing-page panel`)
     for (const needle of needles) {
@@ -672,8 +679,12 @@ test('restored visual pages render through StudioHost disconnected without fabri
 test('restored visual pages stay restored with a ready adapter and never auto-send or fake results', () => {
   const calls = []
   const actions = {
+    openSession: (sessionId) => {
+      calls.push({ kind: 'openSession', sessionId })
+      return true
+    },
     bringToConversation: (handoff) => {
-      calls.push(handoff)
+      calls.push({ kind: 'handoff', handoff })
       return true
     },
     notify: () => {},
@@ -692,7 +703,16 @@ test('restored visual pages stay restored with a ready adapter and never auto-se
     assert.ok(html.includes('data-no996-restored=""'), `${pageId} stays restored when connected`)
     assert.ok(html.includes(`data-studio-page="${pageId}"`), `${pageId} page marker when connected`)
     assert.ok(html.includes(label), `${pageId} label when connected`)
-    assert.ok(html.includes('生成'), `${pageId} exposes its generate action when connected`)
+    if (pageId === 'posters') {
+      assert.ok(html.includes('生成文字方案'), `${pageId} keeps the legacy text-plan action`)
+    } else {
+      assert.ok(html.includes('data-studio-ai-status="ready"'), `${pageId} reports the official chat entry when the host provides it`)
+      assert.ok(html.includes('data-vc-session-state="idle"'), `${pageId} starts without a tracked official session`)
+      assert.ok(html.includes('开始官方对话'), `${pageId} exposes the official conversation entry action`)
+      assert.equal(html.includes('data-vc-entry-missing'), false, `${pageId} does not show the missing-entry notice when openSession exists`)
+      assert.equal((html.match(/<textarea\b/g) ?? []).length, 0, `${pageId} two-pane default has no inline form or second composer`)
+      assert.equal((html.match(/<input\b/g) ?? []).length, pageId === 'poster-remake' ? 1 : 0, `${pageId} only the remake authorization checkbox may be an input`)
+    }
     assert.equal(html.includes('data-studio-placeholder='), false, `${pageId} stays on the restored page`)
     assert.doesNotMatch(html, /<(img|video|audio|canvas|progress)\b/i, `${pageId} must not render fabricated media`)
     assert.doesNotMatch(html, /已生成成功|生成成功|发布成功|已发布|保存成功|已上传/, `${pageId} SSR never claims completion`)

@@ -10,7 +10,7 @@
  *   - Compact RotateCcw reset button in the footer (only when customized)
  *   - 64px collapsed icon rail + seamless Light & Dark official theme sync
  */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent } from 'react'
 import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import {
   Plus,
@@ -48,6 +48,7 @@ import { SidebarHeader } from './sidebar/SidebarHeader.tsx'
 import { SidebarWorkspacesTab } from './sidebar/SidebarWorkspacesTab.tsx'
 import { SidebarFooter } from './sidebar/SidebarFooter.tsx'
 import { SidebarTopbar } from './sidebar/SidebarTopbar.tsx'
+import { readOfficialSidebarWidth, shouldRestoreCollapsedSidebar } from './sidebar/collapse-state.ts'
 import {
   getDeliveryState,
   refreshDeliveries,
@@ -58,6 +59,8 @@ import {
 import { STUDIO_DELIVERY_EVENT } from '../../../../shared/studio-delivery.ts'
 
 export type { InstalledExtensionBundle, SidebarTabId } from './sidebar/sidebar-config.ts'
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 export interface SidebarRootProps {
   collapsed?: boolean
@@ -134,6 +137,33 @@ export function SidebarRoot({
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const spaceInfo: SidebarSpaceInfo | null = useSidebarSpaceInfo()
+  const restoredCollapseRef = useRef(false)
+  const toggleSidebarRef = useRef(toggleSidebar)
+  toggleSidebarRef.current = toggleSidebar
+
+  // The official layout stores collapsed as width 0 in `dsh.layout.widths`
+  // but hydrates non-positive widths back to 280. Replay one official toggle
+  // before paint when the persisted layout says collapsed on desktop, so the
+  // single official layout store stays authoritative and updates main panel.
+  useIsomorphicLayoutEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const tryRestore = () => {
+      if (restoredCollapseRef.current) return
+      const toggle = toggleSidebarRef.current
+      if (typeof toggle !== 'function') return
+      if (!shouldRestoreCollapsedSidebar({
+        storedWidth: readOfficialSidebarWidth(),
+        viewportWidth: window.innerWidth,
+        collapsed,
+      })) return
+      restoredCollapseRef.current = true
+      toggle()
+    }
+    tryRestore()
+    if (restoredCollapseRef.current) return undefined
+    window.addEventListener('resize', tryRestore)
+    return () => window.removeEventListener('resize', tryRestore)
+  }, [collapsed])
 
   // One read-only poll for this mounted sidebar. Its disposer is returned to
   // React so no timer/listener outlives the shell.
@@ -650,6 +680,7 @@ export function SidebarRoot({
 
   return (
     <aside
+      id="no996-l4-sidebar"
       className={`no996-l4-sidebar${wide ? ' is-wide' : ' is-rail'}${drawer ? ' is-drawer' : ''}`}
       data-no996-l4-sidebar=""
       data-sidebar-collapsed={wide ? undefined : ''}

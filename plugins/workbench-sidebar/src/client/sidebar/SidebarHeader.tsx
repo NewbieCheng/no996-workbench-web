@@ -112,6 +112,9 @@ export function SidebarHeader({
             data-sidebar-toggle="true"
             className="no996-l4-sidebar__toggle"
             aria-label="展开侧边栏"
+            title="展开侧边栏"
+            aria-expanded={false}
+            aria-controls="no996-l4-sidebar"
             onClick={() => onToggleSidebar?.()}
           >
             <span className="no996-l4-sidebar__railMark" aria-hidden="true">

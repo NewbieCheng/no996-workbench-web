@@ -34,7 +34,7 @@ export function PersonaCreateDialogContent({
           type="text"
           value={name}
           maxLength={40}
-          placeholder="例如，林峰博士 · 研发顾问"
+          placeholder="填写人设名称"
           onChange={(event) => onNameChange(event.target.value)}
         />
       </label>

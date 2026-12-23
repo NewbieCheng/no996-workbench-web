@@ -51,4 +51,12 @@ version: 1.0.0
 
 ## 输出格式（重要）
 
-只输出一个 JSON 对象：`{"document":"..."}`。`document` 为完整 Markdown 文档字符串，必须以 `# 《` 开头并包含上述固定章节；不得输出 Markdown 代码块围栏、解释文字或额外字段。全文不超过 9000 字符（建议 4000–8000 字符），保持 3–5 分钟内可读完的轻量度。「企业确认」章节保留为待确认，不替用户确认。
+只输出一个 JSON 对象：`{"document":"...","insightReport":{...}}`。`document` 为完整 Markdown 文档字符串，必须以 `# 《` 开头并包含上述固定章节；不得输出 Markdown 代码块围栏、解释文字或额外字段。全文不超过 9000 字符（建议 4000–8000 字符），保持 3–5 分钟内可读完的轻量度。「企业确认」章节保留为待确认，不替用户确认。
+
+`insightReport` 是从同一份洞察中整理出的结构化字段，只能写进下面列出的键和结构，**不确定或没有产出的维度直接省略该键**，不要写「暂无」「待补充」占位值，也不要把文档原文贴回来充数。所有值都是纯文本（不得包含换行之外的 Markdown 代码围栏）。字段如下：
+
+- `core`（核心洞察摘要，可只写有把握的键）：`audience`（核心人群）、`needs`（核心需求）、`scenarios`（核心场景）、`valueProposition`（价值主张）。
+- `priorityAudiences`（优先人群，1–5 个，每个都必须同时含 `name`、`needs`、`pains`）：`name` 人群名称，`needs` 核心需求，`pains` 痛点。
+- `communication`（沟通与阻力，可只写有把握的键）：`scenarios`（消费场景）、`valueSellingPoints`（产品价值与沟通卖点）、`purchaseBarriers`（购买阻力）、`decisionBarriers`（决策阻力）、`priority`（沟通优先级）、`mainline`（建议主线）。
+
+完整示例结构：`{"document":"# 《XX产品用户洞察确认卡》...","insightReport":{"core":{"audience":"...","needs":"...","scenarios":"...","valueProposition":"..."},"priorityAudiences":[{"name":"...","needs":"...","pains":"..."}],"communication":{"scenarios":"...","valueSellingPoints":"...","purchaseBarriers":"...","decisionBarriers":"...","priority":"...","mainline":"..."}}}`。任何没有把握的键必须删除，不要保留空字符串或「暂无」。

@@ -314,13 +314,14 @@ export function useWorkspaceTelemetry(options: {
           if (!reviewedDeliveryIds.has(del.id)) {
             collabReviews.push({
               id: `collab-del-${del.id}`,
-              departmentId: 'dept-review',
-              departmentName: '协作交付复核',
+              taskId: del.taskId,
+              departmentId: 'dept-legal',
+              departmentName: '法务审核部',
               roleId: del.roleId,
-              title: del.note ? del.note.slice(0, 32) : `任务 ${del.taskId} 第 ${del.round} 轮交付`,
-              subtitle: `岗位 ${del.roleId} · 修订 v${del.taskRevision}`,
+              title: del.note ? del.note.slice(0, 32) : `任务 ${del.taskId} · 第 ${del.round} 轮交付`,
+              subtitle: `任务 ${del.taskId} · 修订 v${del.taskRevision}`,
               status: 'pending',
-              deliverableSummary: del.note || '请由独立审核员核验并在原会话/工作群给出结论。',
+              deliverableSummary: del.note || '未提供交付说明',
             })
           }
         }

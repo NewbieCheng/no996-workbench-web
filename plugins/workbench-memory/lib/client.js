@@ -2762,6 +2762,8 @@ function describeWorkbenchError(error, fallback = "\u64CD\u4F5C\u672A\u5B8C\u621
 var import_react6 = require("react");
 var import_jsx_runtime7 = require("react/jsx-runtime");
 var DEFAULT_UI_MODE = "user";
+var GLOBAL_UI_MODE_STORAGE_KEY = "no996.workbench.ui-mode.global.v1";
+var GLOBAL_UI_MODE_EVENT = "no996.workbench.ui-mode.change";
 var UI_MODE_OPTIONS = [
   { value: "user", label: "\u7528\u6237\u6A21\u5F0F" },
   { value: "developer", label: "\u5F00\u53D1\u8005\u6A21\u5F0F" }
@@ -2776,6 +2778,11 @@ function parseUiMode(value) {
 function uiModeStorageKey(plugin) {
   return `no996.workbench.ui-mode.${plugin}.v1`;
 }
+var GLOBAL_UI_MODE_LEGACY_KEYS = [
+  uiModeStorageKey("memory"),
+  uiModeStorageKey("knowledge")
+];
+var LEGACY_KEY_SET = new Set(GLOBAL_UI_MODE_LEGACY_KEYS);
 function browserStorage() {
   try {
     if (typeof window === "undefined") return null;
@@ -2784,33 +2791,147 @@ function browserStorage() {
     return null;
   }
 }
-function readUiMode(key, store = browserStorage()) {
+var sessionFallback;
+var subscribers = /* @__PURE__ */ new Set();
+var bridgeAttached = false;
+var bridgeCustom = null;
+var bridgeStorage = null;
+var MODULE_TOKEN = {};
+function notifySubscribers() {
+  for (const listener of Array.from(subscribers)) {
+    try {
+      listener();
+    } catch {
+    }
+  }
+}
+function onCustomEvent(event) {
+  const detail = event.detail;
+  if (detail && detail.source === MODULE_TOKEN) return;
+  if (detail && (detail.mode === "user" || detail.mode === "developer")) {
+    sessionFallback = detail.mode;
+  }
+  notifySubscribers();
+}
+function onStorageEvent(event) {
+  if (event.key === null) {
+    sessionFallback = void 0;
+    notifySubscribers();
+    return;
+  }
+  if (event.key === GLOBAL_UI_MODE_STORAGE_KEY) {
+    sessionFallback = void 0;
+    notifySubscribers();
+    return;
+  }
+  if (LEGACY_KEY_SET.has(event.key)) notifySubscribers();
+}
+function attachBridge() {
+  if (bridgeAttached || typeof window === "undefined" || typeof window.addEventListener !== "function") return;
+  bridgeAttached = true;
+  bridgeCustom = onCustomEvent;
+  bridgeStorage = onStorageEvent;
+  window.addEventListener(GLOBAL_UI_MODE_EVENT, bridgeCustom);
+  window.addEventListener("storage", bridgeStorage);
+}
+function detachBridge() {
+  if (!bridgeAttached) return;
+  bridgeAttached = false;
+  if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
+    if (bridgeCustom) window.removeEventListener(GLOBAL_UI_MODE_EVENT, bridgeCustom);
+    if (bridgeStorage) window.removeEventListener("storage", bridgeStorage);
+  }
+  bridgeCustom = null;
+  bridgeStorage = null;
+}
+function subscribeGlobalUiMode(listener) {
+  if (typeof listener !== "function") return () => {
+  };
+  subscribers.add(listener);
+  attachBridge();
+  return () => {
+    subscribers.delete(listener);
+    if (subscribers.size === 0) detachBridge();
+  };
+}
+function dispatchGlobalModeChange(mode) {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function" || typeof window.CustomEvent !== "function") return;
   try {
-    return parseUiMode(store?.getItem(key));
+    window.dispatchEvent(new window.CustomEvent(GLOBAL_UI_MODE_EVENT, {
+      detail: { source: MODULE_TOKEN, mode }
+    }));
+  } catch {
+  }
+}
+function resolveGlobalUiMode(store) {
+  try {
+    const rawGlobal = store.getItem(GLOBAL_UI_MODE_STORAGE_KEY);
+    if (rawGlobal === "user" || rawGlobal === "developer") return rawGlobal;
+    if (rawGlobal !== null && rawGlobal !== void 0) return DEFAULT_UI_MODE;
+    let legacyUser = false;
+    for (const key of GLOBAL_UI_MODE_LEGACY_KEYS) {
+      const legacy = store.getItem(key);
+      if (legacy === "developer") return "developer";
+      if (legacy === "user") legacyUser = true;
+    }
+    return legacyUser ? "user" : DEFAULT_UI_MODE;
   } catch {
     return DEFAULT_UI_MODE;
   }
 }
-function writeUiMode(key, mode, store = browserStorage()) {
-  try {
-    store?.setItem(key, parseUiMode(mode));
-  } catch {
+function readGlobalUiMode(store) {
+  if (store !== void 0) {
+    if (store === null) return DEFAULT_UI_MODE;
+    return resolveGlobalUiMode(store);
   }
+  if (sessionFallback !== void 0) return sessionFallback;
+  const storage = browserStorage();
+  if (!storage) return DEFAULT_UI_MODE;
+  return resolveGlobalUiMode(storage);
 }
-function useUiMode(key) {
-  const [mode, setMode] = (0, import_react6.useState)(() => readUiMode(key));
-  const update = (next) => {
-    const normalized = parseUiMode(next);
-    setMode(normalized);
-    writeUiMode(key, normalized);
-  };
+function writeGlobalUiMode(mode, store) {
+  const normalized = parseUiMode(mode);
+  if (store !== void 0) {
+    if (store === null) return;
+    try {
+      store.setItem(GLOBAL_UI_MODE_STORAGE_KEY, normalized);
+    } catch {
+    }
+    return;
+  }
+  const storage = browserStorage();
+  let saved = false;
+  try {
+    if (storage) {
+      storage.setItem(GLOBAL_UI_MODE_STORAGE_KEY, normalized);
+      saved = true;
+    }
+  } catch {
+    saved = false;
+  }
+  sessionFallback = saved ? void 0 : normalized;
+  notifySubscribers();
+  dispatchGlobalModeChange(normalized);
+}
+var getGlobalUiModeSnapshot = () => readGlobalUiMode();
+var getGlobalUiModeServerSnapshot = () => DEFAULT_UI_MODE;
+function useGlobalUiMode() {
+  const mode = (0, import_react6.useSyncExternalStore)(
+    subscribeGlobalUiMode,
+    getGlobalUiModeSnapshot,
+    getGlobalUiModeServerSnapshot
+  );
+  const update = (0, import_react6.useCallback)((next) => {
+    writeGlobalUiMode(parseUiMode(next));
+  }, []);
   return [mode, update];
 }
 function UiModeSwitch({
   mode,
   onChange,
   pluginLabel,
-  idPrefix = "wb"
+  idPrefix = "wb",
+  scopeNote
 }) {
   const titleId = `${idPrefix}-ui-mode-title`;
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: "wb-mode-card", "data-wb-mode-switch": "", "data-wb-ui-mode": mode, "aria-labelledby": titleId, children: [
@@ -2835,11 +2956,7 @@ function UiModeSwitch({
           size: "sm"
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "wb-mode-card__note", children: [
-        "\u53EA\u6539\u53D8\u754C\u9762\u663E\u793A\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u6216\u4E0A\u4F20",
-        pluginLabel,
-        "\u6570\u636E\u3002"
-      ] })
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "wb-mode-card__note", children: scopeNote ?? `\u5168\u5DE5\u4F5C\u53F0\u5171\u7528\u8FD9\u4E00\u663E\u793A\u504F\u597D\uFF1A\u53EA\u6539\u53D8\u754C\u9762\u663E\u793A\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u6216\u4E0A\u4F20${pluginLabel}\u6570\u636E\u3002` })
     ] })
   ] });
 }
@@ -4715,7 +4832,7 @@ function MemoryPanel() {
   const [loadError, setLoadError] = (0, import_react8.useState)(null);
   const [dataVersion, setDataVersion] = (0, import_react8.useState)(0);
   const [tab, setTab] = (0, import_react8.useState)("overview");
-  const [uiMode, setUiMode] = useUiMode(uiModeStorageKey("memory"));
+  const [uiMode, setUiMode] = useGlobalUiMode();
   const [updatesOpen, setUpdatesOpen] = (0, import_react8.useState)(false);
   const [query, setQuery] = (0, import_react8.useState)("");
   const [scopeFilter, setScopeFilter] = (0, import_react8.useState)("all");
@@ -6587,7 +6704,16 @@ function MemoryPanel() {
                   ] })
                 ] }) : null,
                 tab === "settings" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: `nwm-settings nwm-settings--${uiMode}`, children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(UiModeSwitch, { mode: uiMode, onChange: setUiMode, pluginLabel: "\u8BB0\u5FC6", idPrefix: "nwm" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+                    UiModeSwitch,
+                    {
+                      mode: uiMode,
+                      onChange: setUiMode,
+                      pluginLabel: "\u8BB0\u5FC6",
+                      idPrefix: "nwm",
+                      scopeNote: "\u5168\u5DE5\u4F5C\u53F0\u5171\u7528\u8FD9\u4E00\u663E\u793A\u504F\u597D\uFF1A\u53EA\u6539\u53D8\u754C\u9762\u663E\u793A\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u6216\u4E0A\u4F20\u4EFB\u4F55\u8BB0\u5FC6\u6570\u636E\u3002"
+                    }
+                  ),
                   uiMode === "developer" ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
                     /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "nwm-section-head", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
                       /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "nwm-title-row", children: [

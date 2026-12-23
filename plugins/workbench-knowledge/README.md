@@ -62,6 +62,9 @@ Client `inject=['slots','layout']`，manifest `dsh.client.inject` 含 conversati
 | `GET /tree` | 目录树（跳过 `.no996/.git/node_modules`、符号链接、临时文件） |
 | `GET /projects`、`POST /project/create`、`POST /delivery/set` | 项目列表（goal/owner/next/delivery/drafts）、创建（8 子目录+索引）、人工设交付 |
 | `POST /document/read\|save\|create\|move\|delete` | 读写、CAS、新建、移动、软删除（需 `confirm:true`） |
+| `POST /folder/create` `{parent, name}` | 在已有父目录下新建一个真实空文件夹；仅接受库根相对路径，父目录须已存在且不是符号链接，目标不存在时不覆盖；拒绝 `.no996`/路径穿越/分隔符名称；成功后递增 `revision` 并记 `folder-added` 变更，`GET /tree` 立即返回空目录；只读/锁定/未初始化按错误码 fail closed |
+| `GET /persona/catalog` | 实时列出当前绑定知识库中的正式角色与模板；未初始化/离线/未绑定返回 `available:false` 与原因及空清单，不合成内置卡片 |
+| `POST /persona/templates/init` | 在当前知识库根相对目录 `01-关于我/人设模板/` 一次性写入随插件包发布的默认模板种子；仅 `readwrite` 且已初始化的库可写，只读/锁定/未初始化返回错误且不写文件 |
 | `POST /search` `{query, limit?, includeArchive?}` | 正文+文件名搜索，默认排除归档 |
 | `GET /changes?since=N&wait=ms`、`GET /changes?all=1` | 增量变更（带 `revision`/`reset`）；`wait` 0–25000ms 长轮询；`all=1` 为最近更新历史 |
 | `GET /skills` | Skill 清单（name/description/version/revision/hash/valid/status/error/files/source/hostEffective/updatedAt） |
@@ -77,6 +80,14 @@ Client `inject=['slots','layout']`，manifest `dsh.client.inject` 含 conversati
 - `resolveAuthorized(refOrRel)`（别名 `resolve`）：接受 `kb:<rel>`、纯 rel 或 `{id\|rel\|ref, libraryId?}`，实时读取并计算 sha256，返回 `{available:true,id,rel,title,hash,revision,libraryId}`；缺失/删除/软删/未索引/越界/符号链接/归档/超大/只读冲突/旧 `libraryId` 不匹配返回 `{available:false, reason}`（`NOT_FOUND`/`NOT_INDEXED`/`ARCHIVED`/`INVALID_PATH`/`LIBRARY_CHANGED`/`LIBRARY_LOCKED`…）；不依赖变更通知即可发现原件变化。
 - `offerCollection({turnKey,sessionId,title?,content,sources,reason?})`：仅写 `03-收集箱/03-聊天记录/` 待确认 Markdown（`status:pending`、`source:memory-collection`），不覆盖（`flag:'wx'`）、不自动确认、不接受任意路径；幂等键 `memory:<trimmed turnKey>`，去重反射既有 `state.offers`（含 `/inbox/offer`）。成功 `{ok:true,duplicate,rel,revision,status:'pending',libraryId}`；失败 `{ok:false,duplicate:false,status:'rejected',error:{code,message}}`，不抛异常。约束：`turnKey` 非空 ≤200、`sessionId` 非空 ≤200、`content` ≤4000 码点、`sources` ≤20 且每项至少有 `id` 或安全 `rel`，仅持久化 `{id,rel,hash,title}`。错误码：`INVALID_INPUT`/`INVALID_TURN_KEY`/`INVALID_SESSION_ID`/`INVALID_TITLE`/`INVALID_CONTENT`/`CONTENT_TOO_LONG`/`INVALID_SOURCES`/`TOO_MANY_SOURCES`/`INVALID_REASON`（400）、`NOT_INITIALIZED`/`ROOT_MISSING`（409）、`LIBRARY_LOCKED`（423）、`LIBRARY_DISPOSED`/`LIBRARY_UNAVAILABLE`/`OFFER_FAILED`（503/500）；写入后立即 `persist` + `reconcile` 并递增 `revision`。
 - `onChange(listener)`：返回幂等 `unsubscribe`。对账发现本库 docs 增删改/移入归档（含归集、外部编辑、watcher/poll）通知 `{type:'docs-changed', libraryId, revision, at, reason, changes:[{revision,type,rel,at}]}`；重配根通知 `library-rebound`、dispose 通知 `library-disposed` 并清空监听。监听器失败不影响对账与其他监听；重配根后旧根路径/旧 `libraryId` 引用失效。
+
+- **可选当前人设范围**：`scope` 额外接受 `currentPersonaRel`（别名 `personaRel`）与可选 `currentPersonaHash`（64 位小写 sha256）。提供后人设模板永不参与召回，未选中的其它 `kind: persona` 文档被排除，普通业务资料仍按原规则召回；被选中的角色文档作为必需已验证引用排在结果首位并带 `persona:{required,available,id,rel,title,hash,revision,reason?}`（哈希变化返回 `PERSONA_CHANGED` 并停止注入，模板/非角色/缺失分别给出原因）。`resolveAuthorized` 在相同 scope 下拒绝未选人设与模板（`OUT_OF_SCOPE`/`PERSONA_CHANGED`）。不提供该字段时保持原行为（`personaId/personaIds` 仍按 frontmatter 范围 ID 语义）。
+
+## 人设文档、模板种子与一次性初始化
+
+- **文档即角色**：知识库中的普通 Markdown 文档就是角色或模板，不另建角色库。`kind: persona` 为正式角色（可放任意库内文件夹）；`kind: persona-template` 为模板；旧数据兼容：不在 `01-关于我/人设模板/` 内、且无显式 `kind` 的 `01-关于我/` 下文档仍识别为角色。不要用 frontmatter `persona` 键做标记（桥把它当范围 ID）。
+- **默认模板种子**：随插件包发布的 `templates/persona/*.md`（纯通用角色结构与占位说明，不含虚构人物/公司/业绩，也不含任何本机绝对路径），由服务端读取，不进入客户端 bundle。
+- **一次性初始化**：仅当当前工作区已绑定且可写的已初始化知识库缺少标记时，`POST /persona/templates/init` 在**该库根内相对目录** `01-关于我/人设模板/` 创建文件夹并以 `wx` 写入带 `kind: persona-template` 的模板。标记 `personaTemplateInit:{version,libraryId,dir,at,files}` 存在该库既有私有状态 `.no996/knowledge-state.json`，按 `libraryId` + `PERSONA_TEMPLATE_VERSION` 判定；已有同名文件/文件夹逐一跳过且绝不覆盖，部分失败不写标记可重试，成功后重启/重绑/再次调用以及用户删除模板后都不会重复播种或复活。只读库（外部只读/锁冲突/未初始化/未绑定）不写入、不写标记、返回真实错误，页面不显示任何内置兜底卡片。
 
 该服务仅 `ctx.provide` 内部可见；停用、根缺失、未初始化或只读锁冲突时读取返回 `available:false` 供记忆侧降级，归集写入额外拒绝只读实例且不改持锁者状态文件。`createKnowledgeServer()` 返回对象附带 `.service` 供隔离测试；`createKnowledgeBridge(getLibrary, options)` 可单独导入。
 

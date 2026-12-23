@@ -80,12 +80,19 @@ var PROJECT_SUBDIRS = ["00-\u9879\u76EE\u8BF4\u660E", "01-\u76EE\u6807\u4E0E\u8B
 var PROJECT_INDEX_REL = "00-\u603B\u63A7\u53F0/05-\u9879\u76EE\u7BA1\u7406/\u9879\u76EE\u7D22\u5F15.md";
 var GUIDE_REL = "00-\u603B\u63A7\u53F0/08-\u7CFB\u7EDF\u7BA1\u7406\u89C4\u5219/\u76EE\u5F55\u89C4\u5219.md";
 var GUIDE_DIR_REL = "00-\u603B\u63A7\u53F0/08-\u7CFB\u7EDF\u7BA1\u7406\u89C4\u5219";
+var PERSONA_DIR = "01-\u5173\u4E8E\u6211";
+var PERSONA_TEMPLATE_SUBDIR = "\u4EBA\u8BBE\u6A21\u677F";
+var PERSONA_TEMPLATE_DIR = `${PERSONA_DIR}/${PERSONA_TEMPLATE_SUBDIR}`;
+var PERSONA_KIND = "persona";
+var PERSONA_TEMPLATE_KIND = "persona-template";
+var PERSONA_TEMPLATE_VERSION = 1;
+var PERSONA_TEMPLATE_ASSETS_SUBDIR = "templates/persona";
 
 // src/server/controller.js
 import { randomUUID as randomUUID2 } from "node:crypto";
-import { existsSync as existsSync5 } from "node:fs";
+import { existsSync as existsSync6 } from "node:fs";
 import { lstat as lstat4, mkdir as mkdir5, stat as stat3 } from "node:fs/promises";
-import { basename as basename4, dirname as dirname6, join as join4, resolve as resolve6 } from "node:path";
+import { basename as basename5, dirname as dirname7, join as join5, resolve as resolve7 } from "node:path";
 
 // src/server/errors.js
 function sendJson(response, status, body) {
@@ -1002,9 +1009,132 @@ async function copyImportDirectory(sourceRaw, targetRaw) {
 
 // src/server/library.js
 import { randomUUID } from "node:crypto";
-import { existsSync as existsSync3, mkdirSync, statSync as statSync2, unlinkSync as unlinkSync2, watch, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync as existsSync4, mkdirSync, statSync as statSync3, unlinkSync as unlinkSync2, watch, writeFileSync as writeFileSync2 } from "node:fs";
 import { lstat as lstat2, mkdir as mkdir4, readFile as readFile4, readdir as readdir2, realpath, rename as rename2, stat as stat2, writeFile as writeFile2 } from "node:fs/promises";
-import { basename as basename3, dirname as dirname5, join as join3, resolve as resolve5, sep } from "node:path";
+import { basename as basename4, dirname as dirname6, join as join4, resolve as resolve6, sep } from "node:path";
+
+// src/server/persona.js
+import { existsSync as existsSync3, readdirSync, readFileSync as readFileSync2, statSync as statSync2 } from "node:fs";
+import { basename as basename3, dirname as dirname5, join as join3, resolve as resolve5 } from "node:path";
+import { fileURLToPath } from "node:url";
+var MAX_TEMPLATE_ASSET_BYTES = 256 * 1024;
+function oneLine2(value, max) {
+  return String(value ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+function personaKindOf(content) {
+  try {
+    const data = parseFrontmatter(content).data;
+    return typeof data.kind === "string" ? data.kind.trim() : "";
+  } catch {
+    return "";
+  }
+}
+function classifyPersonaDocument(rel, content) {
+  const clean = String(rel ?? "").replace(/\\/g, "/");
+  const kind = personaKindOf(content);
+  if (kind === PERSONA_TEMPLATE_KIND) return "persona-template";
+  if (kind === PERSONA_KIND) return "persona";
+  if (kind) return null;
+  if (!clean.startsWith(`${PERSONA_DIR}/`)) return null;
+  if (clean === PERSONA_TEMPLATE_DIR || clean.startsWith(`${PERSONA_TEMPLATE_DIR}/`)) return null;
+  return "persona";
+}
+function personaTitleFromDoc(rel, content) {
+  let parsed;
+  try {
+    parsed = parseFrontmatter(content);
+  } catch {
+    parsed = { data: {}, body: String(content ?? "") };
+  }
+  const declared = oneLine2(parsed.data?.title, 200);
+  if (declared) return declared;
+  const heading = /^#\s+(.+?)\s*#*\s*$/m.exec(parsed.body ?? "");
+  if (heading && oneLine2(heading[1], 200)) return oneLine2(heading[1], 200);
+  const fallback = basename3(String(rel ?? ""), ".md").replace(/\.(?:markdown)$/i, "");
+  return oneLine2(fallback, 200) || "\u672A\u547D\u540D\u89D2\u8272";
+}
+function personaExcerptFromDoc(content, max = 160) {
+  let body;
+  try {
+    body = parseFrontmatter(content).body;
+  } catch {
+    body = String(content ?? "");
+  }
+  const lines = [];
+  for (const raw of String(body).split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (/^#{1,6}\s/.test(line)) continue;
+    if (/^>/.test(line)) continue;
+    if (/^```/.test(line)) continue;
+    if (/^[-*+]\s*$/.test(line)) continue;
+    const cleaned = line.replace(/^[-*+]\s+/, "").replace(/^\d+[.)]\s+/, "").replace(/[*_`~]/g, "").trim();
+    if (!cleaned) continue;
+    lines.push(cleaned);
+    if (lines.join(" ").length >= max) break;
+  }
+  return oneLine2(lines.join(" "), max);
+}
+function findAssetsDir(explicitDir) {
+  const candidates = [];
+  if (typeof explicitDir === "string" && explicitDir.trim()) candidates.push(resolve5(explicitDir));
+  let dir = dirname5(fileURLToPath(import.meta.url));
+  for (let depth = 0; depth < 6; depth += 1) {
+    candidates.push(join3(dir, PERSONA_TEMPLATE_ASSETS_SUBDIR));
+    candidates.push(join3(dir, "..", PERSONA_TEMPLATE_ASSETS_SUBDIR));
+    const parent = dirname5(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  const seen = /* @__PURE__ */ new Set();
+  for (const candidate of candidates) {
+    const normalized = resolve5(candidate);
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    try {
+      if (statSync2(normalized).isDirectory()) return normalized;
+    } catch {
+    }
+  }
+  return null;
+}
+function loadPersonaTemplateSeeds(explicitDir) {
+  const assetsDir = findAssetsDir(explicitDir);
+  if (!assetsDir) {
+    throw new KnowledgeError(500, "PERSONA_TEMPLATE_ASSETS_MISSING", "\u4EBA\u8BBE\u6A21\u677F\u79CD\u5B50\u8D44\u6E90\u7F3A\u5931\uFF0C\u672A\u5199\u5165\u6A21\u677F");
+  }
+  let names;
+  try {
+    names = readdirSync(assetsDir, { withFileTypes: true }).filter((entry) => entry.isFile() && /\.md$/i.test(entry.name) && !entry.name.endsWith(".tmp")).map((entry) => entry.name).sort((a, b) => a.localeCompare(b, "en"));
+  } catch {
+    throw new KnowledgeError(500, "PERSONA_TEMPLATE_ASSETS_UNREADABLE", "\u65E0\u6CD5\u8BFB\u53D6\u4EBA\u8BBE\u6A21\u677F\u79CD\u5B50\u8D44\u6E90");
+  }
+  if (names.length === 0) {
+    throw new KnowledgeError(500, "PERSONA_TEMPLATE_ASSETS_MISSING", "\u4EBA\u8BBE\u6A21\u677F\u79CD\u5B50\u8D44\u6E90\u4E3A\u7A7A\uFF0C\u672A\u5199\u5165\u6A21\u677F");
+  }
+  const seeds = [];
+  for (const name2 of names) {
+    let content;
+    try {
+      const info = statSync2(join3(assetsDir, name2));
+      if (!info.isFile() || info.size > MAX_TEMPLATE_ASSET_BYTES) {
+        throw new KnowledgeError(500, "PERSONA_TEMPLATE_ASSETS_INVALID", "\u4EBA\u8BBE\u6A21\u677F\u79CD\u5B50\u8D44\u6E90\u65E0\u6548");
+      }
+      content = readFileSync2(join3(assetsDir, name2), "utf8");
+    } catch (error) {
+      if (error instanceof KnowledgeError) throw error;
+      throw new KnowledgeError(500, "PERSONA_TEMPLATE_ASSETS_UNREADABLE", "\u65E0\u6CD5\u8BFB\u53D6\u4EBA\u8BBE\u6A21\u677F\u79CD\u5B50\u8D44\u6E90");
+    }
+    if (!content.trim()) throw new KnowledgeError(500, "PERSONA_TEMPLATE_ASSETS_INVALID", "\u4EBA\u8BBE\u6A21\u677F\u79CD\u5B50\u5185\u5BB9\u4E3A\u7A7A");
+    if (personaKindOf(content) !== PERSONA_TEMPLATE_KIND) {
+      throw new KnowledgeError(500, "PERSONA_TEMPLATE_ASSETS_INVALID", "\u4EBA\u8BBE\u6A21\u677F\u79CD\u5B50\u7F3A\u5C11 kind: persona-template \u6807\u8BB0");
+    }
+    seeds.push({ name: basename3(name2), content });
+  }
+  return { dir: assetsDir, seeds };
+}
+
+// src/server/library.js
 function emptyState() {
   return {
     version: 1,
@@ -1019,19 +1149,20 @@ function emptyState() {
     deliveries: {},
     offers: {},
     changes: [],
-    sessionBindings: {}
+    sessionBindings: {},
+    personaTemplateInit: null
   };
 }
 var KnowledgeLibrary = class {
   constructor(root, env = process.env, options = {}) {
-    this.root = resolve5(root);
+    this.root = resolve6(root);
     this.env = env;
     this.options = options;
-    this.externalState = typeof options.stateDir === "string" && options.stateDir.trim() ? resolve5(options.stateDir) : null;
-    this.stateDir = this.externalState || join3(this.root, META_DIR);
-    this.stateFile = join3(this.stateDir, STATE_FILE);
-    this.lockFile = join3(this.stateDir, LOCK_FILE);
-    this.name = typeof options.name === "string" && options.name.trim() ? options.name.trim() : basename3(this.root) || "\u77E5\u8BC6\u5E93";
+    this.externalState = typeof options.stateDir === "string" && options.stateDir.trim() ? resolve6(options.stateDir) : null;
+    this.stateDir = this.externalState || join4(this.root, META_DIR);
+    this.stateFile = join4(this.stateDir, STATE_FILE);
+    this.lockFile = join4(this.stateDir, LOCK_FILE);
+    this.name = typeof options.name === "string" && options.name.trim() ? options.name.trim() : basename4(this.root) || "\u77E5\u8BC6\u5E93";
     this.forcedReadOnly = options.readonly === true || options.readOnly === true || options.mode === "readonly";
     this.instanceId = typeof options.instanceId === "string" && options.instanceId ? options.instanceId : randomUUID();
     this.state = emptyState();
@@ -1047,7 +1178,7 @@ var KnowledgeLibrary = class {
     this.lastScanError = null;
     this.lastReason = null;
     this.watcherMode = "off";
-    this.missingRoot = !existsSync3(this.root);
+    this.missingRoot = !existsSync4(this.root);
     this.readOnly = this.forcedReadOnly;
     this.lockConflict = null;
     this.lockHeld = false;
@@ -1063,7 +1194,7 @@ var KnowledgeLibrary = class {
     return this.loadPromise;
   }
   async _load() {
-    this.missingRoot = !existsSync3(this.root);
+    this.missingRoot = !existsSync4(this.root);
     if (!this.missingRoot) {
       try {
         const parsed = JSON.parse(await readFile4(this.stateFile, "utf8"));
@@ -1098,7 +1229,7 @@ var KnowledgeLibrary = class {
     if (this.forcedReadOnly) {
       if (!this.externalState || !this.lockHeld || this.lockConflict) return false;
     } else if (this.readOnly || !this.lockHeld) return false;
-    if (!existsSync3(this.root)) return false;
+    if (!existsSync4(this.root)) return false;
     try {
       await mkdir4(this.stateDir, { recursive: true });
       const copy = { ...this.state, changes: (Array.isArray(this.state.changes) ? this.state.changes : []).slice(-MAX_CHANGES) };
@@ -1128,7 +1259,7 @@ var KnowledgeLibrary = class {
   tryAcquireLock() {
     if (this.lockHeld) return true;
     if (this.disposed) return false;
-    if (!existsSync3(this.root)) return false;
+    if (!existsSync4(this.root)) return false;
     try {
       mkdirSync(this.stateDir, { recursive: true });
       for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -1181,7 +1312,7 @@ var KnowledgeLibrary = class {
   }
   async assertWritable() {
     if (this.disposed) throw new KnowledgeError(503, "LIBRARY_DISPOSED", "\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u5DF2\u505C\u7528");
-    if (!existsSync3(this.root)) {
+    if (!existsSync4(this.root)) {
       this.missingRoot = true;
       throw new KnowledgeError(409, "ROOT_MISSING", "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55\u5F53\u524D\u4E0D\u53EF\u7528");
     }
@@ -1193,7 +1324,7 @@ var KnowledgeLibrary = class {
   }
   async assertStateWritable() {
     if (this.disposed) throw new KnowledgeError(503, "LIBRARY_DISPOSED", "\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u5DF2\u505C\u7528");
-    if (!existsSync3(this.root)) {
+    if (!existsSync4(this.root)) {
       this.missingRoot = true;
       throw new KnowledgeError(409, "ROOT_MISSING", "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55\u5F53\u524D\u4E0D\u53EF\u7528");
     }
@@ -1205,10 +1336,10 @@ var KnowledgeLibrary = class {
   }
   /* ------------------------------- paths --------------------------------- */
   async _detectInitializedFs() {
-    if (!existsSync3(this.root)) return false;
+    if (!existsSync4(this.root)) return false;
     for (const dir of TOP_DIRS) {
       try {
-        const s = await stat2(join3(this.root, dir.name));
+        const s = await stat2(join4(this.root, dir.name));
         if (s.isDirectory()) return true;
       } catch {
       }
@@ -1222,17 +1353,17 @@ var KnowledgeLibrary = class {
   async resolveSafe(rel) {
     const clean = safeRel(rel);
     if (!clean) throw new KnowledgeError(400, "INVALID_PATH", "\u65E0\u6548\u7684\u8D44\u6E90\u8DEF\u5F84");
-    const target = resolve5(this.root, clean);
+    const target = resolve6(this.root, clean);
     if (!isWithin(this.root, target)) throw new KnowledgeError(400, "INVALID_PATH", "\u8D44\u6E90\u8DEF\u5F84\u8D85\u51FA\u77E5\u8BC6\u5E93\u6839");
     try {
       const realRoot = await realpath(this.root);
       let existing = target;
-      while (!existsSync3(existing)) {
-        const parent = dirname5(existing);
+      while (!existsSync4(existing)) {
+        const parent = dirname6(existing);
         if (parent === existing) break;
         existing = parent;
       }
-      if (existsSync3(existing)) {
+      if (existsSync4(existing)) {
         const realExisting = await realpath(existing);
         if (!isWithin(realRoot, realExisting)) throw new KnowledgeError(403, "PATH_ESCAPE", "\u8D44\u6E90\u8DEF\u5F84\u6307\u5411\u77E5\u8BC6\u5E93\u4E4B\u5916");
       }
@@ -1258,7 +1389,7 @@ var KnowledgeLibrary = class {
     for (const entry of entries) {
       const lowerName = entry.name.toLowerCase();
       if (SKIP_DIRS_LOWER.has(lowerName) || entry.name.endsWith(".tmp")) continue;
-      const abs = join3(absDir, entry.name);
+      const abs = join4(absDir, entry.name);
       const rel = relDir ? `${relDir}/${entry.name}` : entry.name;
       if (entry.isSymbolicLink()) continue;
       let info = null;
@@ -1291,7 +1422,7 @@ var KnowledgeLibrary = class {
   }
   async _reconcile(reason = "scan", progress = null) {
     if (this.disposed) return;
-    if (!existsSync3(this.root)) {
+    if (!existsSync4(this.root)) {
       this.missingRoot = true;
       this.lastScanAt = nowIso();
       this.stopFsWatch();
@@ -1520,7 +1651,7 @@ var KnowledgeLibrary = class {
     return this.serialize(async () => {
       await this.load();
       if (this.disposed) throw new KnowledgeError(503, "LIBRARY_DISPOSED", "\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u5DF2\u505C\u7528");
-      if (existsSync3(this.root)) {
+      if (existsSync4(this.root)) {
         const st = await stat2(this.root).catch(() => null);
         if (!st || !st.isDirectory()) throw new KnowledgeError(409, "BOOTSTRAP_CONFLICT", "\u77E5\u8BC6\u5E93\u6839\u8DEF\u5F84\u5DF2\u5B58\u5728\u4F46\u4E0D\u662F\u76EE\u5F55");
       } else {
@@ -1540,7 +1671,7 @@ var KnowledgeLibrary = class {
       const conflicts = [];
       const topStatus = /* @__PURE__ */ new Map();
       const ensureDir = async (rel) => {
-        const abs = join3(this.root, rel);
+        const abs = join4(this.root, rel);
         let info = null;
         try {
           info = await lstat2(abs);
@@ -1605,7 +1736,7 @@ var KnowledgeLibrary = class {
       if (topStatus.get("00-\u603B\u63A7\u53F0") !== false) {
         const guideDirOk = await ensureChild(GUIDE_DIR_REL);
         if (guideDirOk) {
-          const guideAbs = join3(this.root, GUIDE_REL);
+          const guideAbs = join4(this.root, GUIDE_REL);
           let ginfo = null;
           try {
             ginfo = await lstat2(guideAbs);
@@ -1646,7 +1777,7 @@ var KnowledgeLibrary = class {
     return this.serialize(async () => {
       await this.load();
       if (this.disposed) throw new KnowledgeError(503, "LIBRARY_DISPOSED", "\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u5DF2\u505C\u7528");
-      if (existsSync3(this.root)) {
+      if (existsSync4(this.root)) {
         const st = await stat2(this.root).catch(() => null);
         if (!st || !st.isDirectory()) throw new KnowledgeError(409, "BOOTSTRAP_CONFLICT", "\u77E5\u8BC6\u5E93\u6839\u8DEF\u5F84\u5DF2\u5B58\u5728\u4F46\u4E0D\u662F\u76EE\u5F55");
       } else {
@@ -1673,7 +1804,7 @@ var KnowledgeLibrary = class {
   /* -------------------------------- tree --------------------------------- */
   async tree() {
     await this.load();
-    if (!existsSync3(this.root)) return { children: [], initialized: !!this.state.initialized };
+    if (!existsSync4(this.root)) return { children: [], initialized: !!this.state.initialized };
     const root = { name: "\u8D85\u7EA7AI\u52A9\u7406", rel: "", type: "dir", children: [] };
     await this.buildTree(this.root, "", root, 0);
     return { children: root.children, initialized: !!this.state.initialized };
@@ -1693,7 +1824,7 @@ var KnowledgeLibrary = class {
     for (const entry of entries) {
       const lowerName = entry.name.toLowerCase();
       if (SKIP_DIRS_LOWER.has(lowerName) || entry.name.endsWith(".tmp")) continue;
-      const childAbs = join3(absDir, entry.name);
+      const childAbs = join4(absDir, entry.name);
       const childRel = relDir ? `${relDir}/${entry.name}` : entry.name;
       if (entry.isSymbolicLink()) continue;
       let info = null;
@@ -1726,7 +1857,7 @@ var KnowledgeLibrary = class {
   async readDocument(rel) {
     await this.load();
     const target = await this.resolveSafe(rel);
-    if (!existsSync3(target.abs)) throw new KnowledgeError(404, "DOCUMENT_NOT_FOUND", "\u6587\u6863\u4E0D\u5B58\u5728");
+    if (!existsSync4(target.abs)) throw new KnowledgeError(404, "DOCUMENT_NOT_FOUND", "\u6587\u6863\u4E0D\u5B58\u5728");
     const s = await stat2(target.abs);
     if (!s.isFile()) throw new KnowledgeError(400, "NOT_A_FILE", "\u76EE\u6807\u4E0D\u662F\u6587\u4EF6");
     if (!isTextPath(target.rel)) {
@@ -1748,7 +1879,7 @@ var KnowledgeLibrary = class {
       await this.assertWritable();
       const target = await this.resolveSafe(rel);
       if (!isEditablePath(target.rel)) throw new KnowledgeError(400, "NOT_EDITABLE", "\u4EC5\u652F\u6301\u7F16\u8F91 Markdown\u3001\u6587\u672C\u4E0E\u914D\u7F6E\u7C7B\u6587\u6863");
-      const exists = existsSync3(target.abs);
+      const exists = existsSync4(target.abs);
       if (exists) {
         const s2 = await stat2(target.abs);
         if (!s2.isFile()) throw new KnowledgeError(409, "NOT_A_FILE", "\u76EE\u6807\u4E0D\u662F\u6587\u4EF6");
@@ -1757,7 +1888,7 @@ var KnowledgeLibrary = class {
       } else if (expectedHash && expectedHash !== "NEW") {
         throw new KnowledgeError(409, "DOCUMENT_MISSING", "\u6587\u6863\u5DF2\u4E0D\u5B58\u5728\uFF0C\u65E0\u6CD5\u6309\u65E7\u7248\u672C\u4FDD\u5B58");
       }
-      await mkdir4(dirname5(target.abs), { recursive: true });
+      await mkdir4(dirname6(target.abs), { recursive: true });
       if (!exists) {
         try {
           await writeFile2(target.abs, content, { encoding: "utf8", flag: "wx" });
@@ -1789,8 +1920,8 @@ var KnowledgeLibrary = class {
       await this.load();
       await this.assertWritable();
       const target = await this.resolveSafe(rel);
-      if (existsSync3(target.abs)) throw new KnowledgeError(409, "ALREADY_EXISTS", "\u540C\u540D\u6587\u6863\u5DF2\u5B58\u5728");
-      await mkdir4(dirname5(target.abs), { recursive: true });
+      if (existsSync4(target.abs)) throw new KnowledgeError(409, "ALREADY_EXISTS", "\u540C\u540D\u6587\u6863\u5DF2\u5B58\u5728");
+      await mkdir4(dirname6(target.abs), { recursive: true });
       const body = typeof content === "string" ? content : `# ${clean.replace(/\.[^.]+$/, "")}
 
 `;
@@ -1804,6 +1935,285 @@ var KnowledgeLibrary = class {
       const s = await stat2(target.abs);
       return { rel: target.rel, hash: sha256(await readFile4(target.abs)), revision: this.state.revision, size: s.size, mtimeMs: s.mtimeMs };
     });
+  }
+  /* ------------------------------ folders -------------------------------- */
+  /**
+   * Verify that every segment of a root-relative directory already exists and
+   * is a real directory (never a symbolic link). Used before creating a folder
+   * so a symlinked parent can never redirect the write outside the library.
+   */
+  async assertExistingDirectory(relDir, label = "\u76EE\u5F55") {
+    const parts = String(relDir ?? "").split("/").filter(Boolean);
+    let acc = "";
+    for (const part of parts) {
+      acc = acc ? `${acc}/${part}` : part;
+      const target = await this.resolveSafe(acc);
+      let info = null;
+      try {
+        info = await lstat2(target.abs);
+      } catch (error) {
+        if (error?.code === "ENOENT") throw new KnowledgeError(404, "PARENT_NOT_FOUND", `${label}\u4E0D\u5B58\u5728`);
+        if (error?.code === "ENOTDIR") throw new KnowledgeError(400, "PARENT_NOT_DIRECTORY", `${label}\u4E0D\u662F\u6587\u4EF6\u5939`);
+        throw error;
+      }
+      if (info.isSymbolicLink()) throw new KnowledgeError(403, "PATH_ESCAPE", "\u8DEF\u5F84\u4E0D\u80FD\u5305\u542B\u7B26\u53F7\u94FE\u63A5");
+      if (!info.isDirectory()) throw new KnowledgeError(400, "PARENT_NOT_DIRECTORY", `${label}\u4E0D\u662F\u6587\u4EF6\u5939`);
+    }
+    return true;
+  }
+  /**
+   * Create one real empty folder inside the library root. `parent` must already
+   * exist as a directory; the target must not exist. No recursive creation of
+   * missing parents, no overwrite, no deletion, no private `.no996` segment.
+   */
+  async createFolder(input = {}) {
+    const rawName = input && typeof input === "object" ? input.name : void 0;
+    const name2 = safeName(rawName);
+    if (!name2) throw new KnowledgeError(400, "INVALID_NAME", "\u6587\u4EF6\u5939\u540D\u79F0\u65E0\u6548");
+    const lowerName = name2.toLowerCase();
+    if (SKIP_DIRS_LOWER.has(lowerName) || lowerName.endsWith(".tmp")) {
+      throw new KnowledgeError(400, "INVALID_NAME", "\u8BE5\u6587\u4EF6\u5939\u540D\u79F0\u4E0D\u53EF\u7528");
+    }
+    const rawParent = input && typeof input === "object" && input.parent !== void 0 && input.parent !== null ? input.parent : "";
+    if (typeof rawParent !== "string") throw new KnowledgeError(400, "INVALID_PATH", "\u7236\u76EE\u5F55\u8DEF\u5F84\u65E0\u6548");
+    let parentRel = "";
+    if (rawParent.trim() !== "") {
+      parentRel = safeRel(rawParent);
+      if (!parentRel) throw new KnowledgeError(400, "INVALID_PATH", "\u7236\u76EE\u5F55\u8DEF\u5F84\u65E0\u6548");
+    }
+    const rel = parentRel ? `${parentRel}/${name2}` : name2;
+    if (!safeRel(rel)) throw new KnowledgeError(400, "INVALID_PATH", "\u6587\u4EF6\u5939\u8DEF\u5F84\u65E0\u6548");
+    return this.serialize(async () => {
+      await this.load();
+      await this.assertWritable();
+      if (!this.state.initialized) throw new KnowledgeError(409, "NOT_INITIALIZED", "\u8BF7\u5148\u521D\u59CB\u5316\u77E5\u8BC6\u5E93");
+      if (parentRel) await this.assertExistingDirectory(parentRel, "\u7236\u76EE\u5F55");
+      const target = await this.resolveSafe(rel);
+      try {
+        await mkdir4(target.abs);
+      } catch (error) {
+        if (error?.code === "EEXIST") {
+          throw new KnowledgeError(409, "ALREADY_EXISTS", "\u540C\u540D\u6587\u4EF6\u5939\u6216\u6587\u4EF6\u5DF2\u5B58\u5728");
+        }
+        if (error?.code === "ENOENT") throw new KnowledgeError(404, "PARENT_NOT_FOUND", "\u7236\u76EE\u5F55\u4E0D\u5B58\u5728");
+        if (error?.code === "ENOTDIR") throw new KnowledgeError(400, "PARENT_NOT_DIRECTORY", "\u7236\u8DEF\u5F84\u4E0D\u662F\u6587\u4EF6\u5939");
+        if (error?.code === "EACCES" || error?.code === "EPERM") {
+          throw new KnowledgeError(403, "ACCESS_DENIED", "\u6CA1\u6709\u6743\u9650\u521B\u5EFA\u8BE5\u6587\u4EF6\u5939");
+        }
+        throw error;
+      }
+      const at = nowIso();
+      this.state.revision = (this.state.revision || 0) + 1;
+      const stamped = { revision: this.state.revision, type: "folder-added", rel, at };
+      const previousChanges = Array.isArray(this.state.changes) ? this.state.changes : [];
+      this.state.changes = [...previousChanges, stamped].slice(-MAX_CHANGES);
+      this.state.lastChangeAt = at;
+      this.lastScanAt = at;
+      await this.persist();
+      this.notifyWaiters();
+      this.emitDocsChanged({ revision: this.state.revision, changes: [stamped], reason: "folder-create", at });
+      return { rel, name: name2, parent: parentRel, created: true, revision: this.state.revision };
+    });
+  }
+  /* ------------------------------ personas ------------------------------- */
+  personaTemplateInitState() {
+    const marker = isPlainObject(this.state.personaTemplateInit) ? this.state.personaTemplateInit : null;
+    const libraryId = this.state.libraryId || null;
+    return {
+      done: Boolean(marker && marker.libraryId === libraryId && Number(marker.version) >= PERSONA_TEMPLATE_VERSION),
+      version: marker && Number.isFinite(Number(marker.version)) ? Number(marker.version) : null,
+      at: marker && typeof marker.at === "string" ? marker.at : null,
+      dir: PERSONA_TEMPLATE_DIR
+    };
+  }
+  /**
+   * One-time starter template initialization into the bound library's relative
+   * `01-关于我/人设模板/` folder. The "initialized" marker lives in the
+   * library's own private state (per libraryId + template version) and is only
+   * written after every seed was created or already existed. Existing files
+   * and folders are never overwritten; a partial failure keeps retryable.
+   */
+  async ensurePersonaTemplates() {
+    return this.serialize(async () => {
+      await this.load();
+      await this.assertWritable();
+      if (!this.state.initialized) throw new KnowledgeError(409, "NOT_INITIALIZED", "\u8BF7\u5148\u521D\u59CB\u5316\u77E5\u8BC6\u5E93");
+      const libraryId = this.state.libraryId || null;
+      const marker = isPlainObject(this.state.personaTemplateInit) ? this.state.personaTemplateInit : null;
+      if (marker && marker.libraryId === libraryId && Number(marker.version) >= PERSONA_TEMPLATE_VERSION) {
+        return {
+          ok: true,
+          alreadyInitialized: true,
+          created: [],
+          existing: [],
+          dir: PERSONA_TEMPLATE_DIR,
+          version: PERSONA_TEMPLATE_VERSION,
+          libraryId,
+          revision: this.state.revision
+        };
+      }
+      const assets = loadPersonaTemplateSeeds(this.options.personaTemplatesDir);
+      const parts = PERSONA_TEMPLATE_DIR.split("/");
+      let acc = "";
+      for (const part of parts) {
+        acc = acc ? `${acc}/${part}` : part;
+        const target = await this.resolveSafe(acc);
+        let info = null;
+        try {
+          info = await lstat2(target.abs);
+        } catch (error) {
+          if (error?.code !== "ENOENT") throw error;
+        }
+        if (info) {
+          if (info.isSymbolicLink()) throw new KnowledgeError(403, "PATH_ESCAPE", "\u6A21\u677F\u76EE\u5F55\u8DEF\u5F84\u4E0D\u80FD\u662F\u7B26\u53F7\u94FE\u63A5");
+          if (!info.isDirectory()) {
+            throw new KnowledgeError(409, "PATH_CONFLICT", `\u300C${acc}\u300D\u5DF2\u5B58\u5728\u4E14\u4E0D\u662F\u6587\u4EF6\u5939\uFF0C\u672A\u521B\u5EFA\u6A21\u677F\u76EE\u5F55`);
+          }
+          continue;
+        }
+        try {
+          await mkdir4(target.abs);
+        } catch (error) {
+          if (error?.code === "EEXIST") {
+            const again = await lstat2(target.abs).catch(() => null);
+            if (again && again.isDirectory() && !again.isSymbolicLink()) continue;
+            throw new KnowledgeError(409, "PATH_CONFLICT", "\u6A21\u677F\u76EE\u5F55\u521B\u5EFA\u51B2\u7A81\uFF0C\u672A\u8986\u76D6\u5DF2\u6709\u5185\u5BB9");
+          }
+          if (error?.code === "EACCES" || error?.code === "EPERM") {
+            throw new KnowledgeError(403, "PERMISSION_DENIED", "\u6CA1\u6709\u6743\u9650\u521B\u5EFA\u4EBA\u8BBE\u6A21\u677F\u6587\u4EF6\u5939");
+          }
+          throw error;
+        }
+      }
+      const created = [];
+      const existing = [];
+      for (const seed of assets.seeds) {
+        const rel = `${PERSONA_TEMPLATE_DIR}/${seed.name}`;
+        const target = await this.resolveSafe(rel);
+        let info = null;
+        try {
+          info = await lstat2(target.abs);
+        } catch (error) {
+          if (error?.code !== "ENOENT") throw error;
+        }
+        if (info) {
+          existing.push(rel);
+          continue;
+        }
+        try {
+          await writeFile2(target.abs, seed.content, { encoding: "utf8", flag: "wx" });
+          created.push(rel);
+        } catch (error) {
+          if (error?.code === "EEXIST") {
+            existing.push(rel);
+            continue;
+          }
+          if (error?.code === "EACCES" || error?.code === "EPERM") {
+            throw new KnowledgeError(403, "PERMISSION_DENIED", "\u6CA1\u6709\u6743\u9650\u5199\u5165\u4EBA\u8BBE\u6A21\u677F\u6587\u4EF6\uFF1B\u5DF2\u521B\u5EFA\u7684\u6A21\u677F\u4FDD\u7559\uFF0C\u53EF\u7A0D\u540E\u91CD\u8BD5");
+          }
+          throw error;
+        }
+      }
+      const at = nowIso();
+      this.state.personaTemplateInit = {
+        version: PERSONA_TEMPLATE_VERSION,
+        libraryId,
+        dir: PERSONA_TEMPLATE_DIR,
+        at,
+        files: assets.seeds.map((seed) => seed.name)
+      };
+      const persisted = await this.persist();
+      if (!persisted) {
+        this.state.personaTemplateInit = marker;
+        throw new KnowledgeError(500, "STATE_WRITE_FAILED", "\u65E0\u6CD5\u4FDD\u5B58\u6A21\u677F\u521D\u59CB\u5316\u6807\u8BB0\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+      }
+      await this._reconcile("persona-templates");
+      return {
+        ok: true,
+        alreadyInitialized: false,
+        created,
+        existing,
+        dir: PERSONA_TEMPLATE_DIR,
+        version: PERSONA_TEMPLATE_VERSION,
+        libraryId,
+        revision: this.state.revision,
+        at
+      };
+    });
+  }
+  /**
+   * Live catalog of role documents (`kind: persona` or legacy path) and
+   * templates (`kind: persona-template`) from indexed Markdown files. Never
+   * synthesizes built-in cards; missing/uninitialized libraries return honest
+   * empty lists with a reason. Templates only carry their content so a new
+   * draft can copy them; roles are metadata + excerpt.
+   */
+  async personaCatalog() {
+    await this.load();
+    const libraryId = this.state.libraryId || null;
+    const base = {
+      available: false,
+      initialized: !!this.state.initialized,
+      libraryId,
+      revision: Number.isInteger(this.state.revision) ? this.state.revision : 0,
+      readOnly: !!this.readOnly || !!this.forcedReadOnly,
+      lockConflict: this.lockConflict ? { ...this.lockConflict } : null,
+      templateDir: PERSONA_TEMPLATE_DIR,
+      templateVersion: PERSONA_TEMPLATE_VERSION,
+      templateInit: this.personaTemplateInitState(),
+      roles: [],
+      templates: [],
+      reason: null
+    };
+    if (this.disposed) return { ...base, reason: "LIBRARY_DISPOSED" };
+    if (this.missingRoot || !existsSync4(this.root)) return { ...base, reason: "ROOT_MISSING" };
+    if (!this.state.initialized) return { ...base, reason: "NOT_INITIALIZED" };
+    const docs = isPlainObject(this.state.docs) ? this.state.docs : {};
+    const roles = [];
+    const templates = [];
+    const revision = base.revision;
+    for (const [rel, doc] of Object.entries(docs)) {
+      if (!doc || doc.kind !== "document") continue;
+      if (!/\.(?:md|markdown)$/i.test(rel)) continue;
+      if (Number(doc.size) > MAX_TEXT_BYTES) continue;
+      let safe;
+      try {
+        safe = await this.resolveSafe(rel);
+      } catch {
+        continue;
+      }
+      let info;
+      try {
+        info = await lstat2(safe.abs);
+      } catch {
+        continue;
+      }
+      if (info.isSymbolicLink() || !info.isFile() || info.size > MAX_TEXT_BYTES) continue;
+      let bytes;
+      try {
+        bytes = await readFile4(safe.abs);
+      } catch {
+        continue;
+      }
+      const content = bytes.toString("utf8");
+      const classification = classifyPersonaDocument(rel, content);
+      if (!classification) continue;
+      const item = {
+        rel,
+        title: personaTitleFromDoc(rel, content),
+        hash: sha256(bytes),
+        revision,
+        updatedAt: doc.updatedAt || null,
+        kind: classification,
+        excerpt: personaExcerptFromDoc(content)
+      };
+      if (classification === "persona-template") templates.push({ ...item, content });
+      else roles.push(item);
+    }
+    const byTitle = (a, b) => a.title.localeCompare(b.title, "zh-CN") || a.rel.localeCompare(b.rel);
+    roles.sort(byTitle);
+    templates.sort(byTitle);
+    return { ...base, available: true, roles, templates };
   }
   async moveDocument(input = {}) {
     const { rel, toDir, newName } = input ?? {};
@@ -1819,7 +2229,7 @@ var KnowledgeLibrary = class {
       }
       if (!sourceInfo) throw new KnowledgeError(404, "DOCUMENT_NOT_FOUND", "\u6587\u6863\u4E0D\u5B58\u5728");
       if (!sourceInfo.isFile()) throw new KnowledgeError(400, "NOT_A_FILE", "\u76EE\u6807\u4E0D\u662F\u6587\u4EF6");
-      const defaultDirRaw = dirname5(source.rel);
+      const defaultDirRaw = dirname6(source.rel);
       const defaultDir = defaultDirRaw === "." ? "" : defaultDirRaw.replace(/\\/g, "/");
       const dirInput = toDir === void 0 || toDir === null ? defaultDir : toDir;
       let cleanDir;
@@ -1834,8 +2244,8 @@ var KnowledgeLibrary = class {
       if (!finalName) throw new KnowledgeError(400, "INVALID_NAME", "\u540D\u79F0\u65E0\u6548");
       const destRel = cleanDir ? `${cleanDir}/${finalName}` : finalName;
       const dest = await this.resolveSafe(destRel);
-      if (existsSync3(dest.abs)) throw new KnowledgeError(409, "ALREADY_EXISTS", "\u76EE\u6807\u4F4D\u7F6E\u5DF2\u6709\u540C\u540D\u6587\u4EF6");
-      await mkdir4(dirname5(dest.abs), { recursive: true });
+      if (existsSync4(dest.abs)) throw new KnowledgeError(409, "ALREADY_EXISTS", "\u76EE\u6807\u4F4D\u7F6E\u5DF2\u6709\u540C\u540D\u6587\u4EF6");
+      await mkdir4(dirname6(dest.abs), { recursive: true });
       await rename2(source.abs, dest.abs);
       await this._reconcile("move");
       return { rel: dest.rel, previousRel: source.rel, revision: this.state.revision };
@@ -1856,8 +2266,8 @@ var KnowledgeLibrary = class {
       if (!info) throw new KnowledgeError(404, "DOCUMENT_NOT_FOUND", "\u6587\u6863\u4E0D\u5B58\u5728");
       if (!info.isFile()) throw new KnowledgeError(400, "NOT_A_FILE", "\u76EE\u6807\u4E0D\u662F\u6587\u4EF6");
       const stamp = `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
-      const trash = join3(this.root, META_DIR, "trash", stamp, source.rel);
-      await mkdir4(dirname5(trash), { recursive: true });
+      const trash = join4(this.root, META_DIR, "trash", stamp, source.rel);
+      await mkdir4(dirname6(trash), { recursive: true });
       await rename2(source.abs, trash);
       await this._reconcile("delete");
       return { rel: source.rel, trashed: true, revision: this.state.revision };
@@ -1879,13 +2289,13 @@ var KnowledgeLibrary = class {
       await this.assertWritable();
       if (!this.state.initialized) throw new KnowledgeError(409, "NOT_INITIALIZED", "\u8BF7\u5148\u521D\u59CB\u5316\u77E5\u8BC6\u5E93");
       const relDir = `04-\u4E1A\u52A1\u9879\u76EE/${cleanCategory}/${clean}`;
-      const absDir = join3(this.root, relDir);
-      if (existsSync3(absDir)) throw new KnowledgeError(409, "PROJECT_EXISTS", "\u540C\u540D\u9879\u76EE\u76EE\u5F55\u5DF2\u5B58\u5728");
-      const projectId = `prj_${sha256(`${resolve5(this.root)}:${relDir}`).slice(0, 12)}`;
-      if (own(this.state.projects, projectId) && existsSync3(join3(this.root, this.state.projects[projectId].rel))) {
+      const absDir = join4(this.root, relDir);
+      if (existsSync4(absDir)) throw new KnowledgeError(409, "PROJECT_EXISTS", "\u540C\u540D\u9879\u76EE\u76EE\u5F55\u5DF2\u5B58\u5728");
+      const projectId = `prj_${sha256(`${resolve6(this.root)}:${relDir}`).slice(0, 12)}`;
+      if (own(this.state.projects, projectId) && existsSync4(join4(this.root, this.state.projects[projectId].rel))) {
         throw new KnowledgeError(409, "PROJECT_EXISTS", "\u540C\u540D\u9879\u76EE\u5DF2\u767B\u8BB0");
       }
-      for (const sub of PROJECT_SUBDIRS) await mkdir4(join3(absDir, sub), { recursive: true });
+      for (const sub of PROJECT_SUBDIRS) await mkdir4(join4(absDir, sub), { recursive: true });
       const now = nowIso();
       const readme = [
         "---",
@@ -1919,7 +2329,7 @@ ${descText}`,
         ...PROJECT_SUBDIRS.map((s) => `- ${s}`),
         ""
       ].join("\n");
-      await writeFile2(join3(absDir, "00-\u9879\u76EE\u8BF4\u660E", "README.md"), readme, { encoding: "utf8", flag: "wx" });
+      await writeFile2(join4(absDir, "00-\u9879\u76EE\u8BF4\u660E", "README.md"), readme, { encoding: "utf8", flag: "wx" });
       this.state.projects[projectId] = { id: projectId, name: clean, category: cleanCategory, rel: relDir, owner: ownerText, createdAt: now };
       await this.persist();
       await this.writeProjectIndex();
@@ -1932,14 +2342,14 @@ ${descText}`,
     if (!delivery?.rel) return null;
     const rel = delivery.rel;
     const name2 = rel.split("/").pop();
-    const exists = existsSync3(join3(this.root, rel));
+    const exists = existsSync4(join4(this.root, rel));
     if (!exists) return { rel, name: name2, setAt: delivery.setAt ?? null, exists: false, updatedAt: null, hash: null, size: null };
     const doc = this.state.docs?.[rel];
     let updatedAt = doc?.updatedAt ?? null;
     let size = doc?.size ?? null;
     if (!doc) {
       try {
-        const info = statSync2(join3(this.root, rel));
+        const info = statSync3(join4(this.root, rel));
         if (info) {
           updatedAt = new Date(info.mtimeMs).toISOString();
           size = info.size;
@@ -1971,7 +2381,7 @@ ${descText}`,
     let next = "";
     let owner = normalizeField(project.owner);
     try {
-      const fm = parseFrontmatter(await readFile4(join3(this.root, project.rel, "00-\u9879\u76EE\u8BF4\u660E", "README.md"), "utf8"));
+      const fm = parseFrontmatter(await readFile4(join4(this.root, project.rel, "00-\u9879\u76EE\u8BF4\u660E", "README.md"), "utf8"));
       if (fm.data.owner !== void 0) owner = normalizeField(fm.data.owner);
       goal = sectionValue(fm.body, "\u76EE\u6807");
       next = sectionValue(fm.body, "\u4E0B\u4E00\u6B65");
@@ -1989,7 +2399,7 @@ ${descText}`,
     await this.load();
     const result = [];
     for (const p of Object.values(this.state.projects || {})) {
-      if (!p || typeof p.rel !== "string" || !existsSync3(join3(this.root, p.rel))) continue;
+      if (!p || typeof p.rel !== "string" || !existsSync4(join4(this.root, p.rel))) continue;
       result.push(await this.describeProject(p));
     }
     return result;
@@ -2005,7 +2415,7 @@ ${descText}`,
       await this.load();
       await this.assertWritable();
       const project = typeof projectId === "string" && own(this.state.projects, projectId) ? this.state.projects[projectId] : null;
-      if (!project || !existsSync3(join3(this.root, project.rel))) throw new KnowledgeError(404, "PROJECT_NOT_FOUND", "\u9879\u76EE\u4E0D\u5B58\u5728");
+      if (!project || !existsSync4(join4(this.root, project.rel))) throw new KnowledgeError(404, "PROJECT_NOT_FOUND", "\u9879\u76EE\u4E0D\u5B58\u5728");
       const target = await this.resolveSafe(rel);
       let info = null;
       try {
@@ -2015,11 +2425,11 @@ ${descText}`,
       }
       if (!info) throw new KnowledgeError(404, "DOCUMENT_NOT_FOUND", "\u4EA4\u4ED8\u6587\u4EF6\u4E0D\u5B58\u5728");
       if (!info.isFile()) throw new KnowledgeError(400, "NOT_A_FILE", "\u4EA4\u4ED8\u76EE\u6807\u5FC5\u987B\u662F\u6587\u4EF6");
-      if (!target.rel.startsWith(`${project.rel}/`) || !isWithin(join3(this.root, project.rel), target.abs)) {
+      if (!target.rel.startsWith(`${project.rel}/`) || !isWithin(join4(this.root, project.rel), target.abs)) {
         throw new KnowledgeError(400, "OUTSIDE_PROJECT", "\u4EA4\u4ED8\u6587\u4EF6\u5FC5\u987B\u4F4D\u4E8E\u8BE5\u9879\u76EE\u76EE\u5F55\u5185");
       }
       try {
-        const realProject = await realpath(join3(this.root, project.rel));
+        const realProject = await realpath(join4(this.root, project.rel));
         const realTarget = await realpath(target.abs);
         if (!isWithin(realProject, realTarget)) throw new KnowledgeError(400, "OUTSIDE_PROJECT", "\u4EA4\u4ED8\u6587\u4EF6\u5FC5\u987B\u4F4D\u4E8E\u8BE5\u9879\u76EE\u76EE\u5F55\u5185");
       } catch (error) {
@@ -2050,8 +2460,8 @@ ${descText}`,
       lines.push(row);
     }
     lines.push("");
-    const target = join3(this.root, PROJECT_INDEX_REL.replace(/\//g, sep));
-    await mkdir4(dirname5(target), { recursive: true });
+    const target = join4(this.root, PROJECT_INDEX_REL.replace(/\//g, sep));
+    await mkdir4(dirname6(target), { recursive: true });
     await atomicWrite(target, lines.join("\n"));
   }
   /* -------------------------------- search ------------------------------- */
@@ -2067,7 +2477,7 @@ ${descText}`,
       if (!includeArchive && rel.startsWith(`${ARCHIVE_DIR}/`)) continue;
       let text;
       try {
-        text = await readFile4(join3(this.root, rel), "utf8");
+        text = await readFile4(join4(this.root, rel), "utf8");
       } catch {
         continue;
       }
@@ -2128,14 +2538,14 @@ ${rel}`.toLowerCase();
       const sourceLine = oneLine(JSON.stringify(source ?? {}), 2e3);
       const body = typeof content === "string" ? content : content === void 0 || content === null ? "\uFF08\u672A\u9644\u6B63\u6587\uFF0C\u4EC5\u767B\u8BB0\u6765\u6E90\uFF09" : String(content);
       const lines = ["---", `title: ${cleanTitle}`, `captured_at: ${nowIso()}`, `source: ${sourceLine}`, "status: pending", "---", "", `# ${cleanTitle}`, "", body, ""];
-      const abs = resolve5(this.root, rel);
-      await mkdir4(dirname5(abs), { recursive: true });
+      const abs = resolve6(this.root, rel);
+      await mkdir4(dirname6(abs), { recursive: true });
       try {
         await writeFile2(abs, lines.join("\n"), { encoding: "utf8", flag: "wx" });
       } catch (error) {
         if (error?.code === "EEXIST") {
           rel = `03-\u6536\u96C6\u7BB1/03-\u804A\u5929\u8BB0\u5F55/${stamp}-${cleanTitle}-${sha256(key).slice(0, 6)}.md`;
-          await writeFile2(resolve5(this.root, rel), lines.join("\n"), { encoding: "utf8", flag: "wx" });
+          await writeFile2(resolve6(this.root, rel), lines.join("\n"), { encoding: "utf8", flag: "wx" });
         } else throw error;
       }
       this.state.offers[key] = { rel, at: nowIso() };
@@ -2155,7 +2565,7 @@ ${rel}`.toLowerCase();
     return this.serialize(async () => {
       await this.load();
       if (this.disposed) throw new KnowledgeError(503, "LIBRARY_DISPOSED", "\u77E5\u8BC6\u5E93\u5B9E\u4F8B\u5DF2\u505C\u7528");
-      if (!existsSync3(this.root)) {
+      if (!existsSync4(this.root)) {
         this.missingRoot = true;
         throw new KnowledgeError(409, "ROOT_MISSING", "\u77E5\u8BC6\u5E93\u6839\u76EE\u5F55\u5F53\u524D\u4E0D\u53EF\u7528");
       }
@@ -2204,11 +2614,11 @@ ${rel}`.toLowerCase();
       for (let attempt = 0; attempt < 5 && !written; attempt += 1) {
         if (attempt === 1) rel = `${KNOWLEDGE_COLLECTION_DIR}/${stamp}-${cleanTitle}-${keyHash.slice(0, 6)}.md`;
         else if (attempt > 1) rel = `${KNOWLEDGE_COLLECTION_DIR}/${stamp}-${cleanTitle}-${keyHash.slice(0, 6)}-${attempt}.md`;
-        const abs = resolve5(this.root, rel);
+        const abs = resolve6(this.root, rel);
         if (!isWithin(this.root, abs) || !rel.startsWith(KNOWLEDGE_INBOX_PREFIX)) {
           throw new KnowledgeError(400, "INVALID_PATH", "\u6536\u4EF6\u76EE\u5F55\u65E0\u6548");
         }
-        await mkdir4(dirname5(abs), { recursive: true });
+        await mkdir4(dirname6(abs), { recursive: true });
         try {
           await writeFile2(abs, body, { encoding: "utf8", flag: "wx" });
           written = true;
@@ -2296,7 +2706,7 @@ ${rel}`.toLowerCase();
         } else {
           const pid = input.projectId.trim();
           const project2 = own(this.state.projects, pid) ? this.state.projects[pid] : null;
-          if (!project2 || !existsSync3(join3(this.root, project2.rel))) throw new KnowledgeError(404, "PROJECT_NOT_FOUND", "\u9879\u76EE\u4E0D\u5B58\u5728");
+          if (!project2 || !existsSync4(join4(this.root, project2.rel))) throw new KnowledgeError(404, "PROJECT_NOT_FOUND", "\u9879\u76EE\u4E0D\u5B58\u5728");
           nextProjectId = pid;
         }
       }
@@ -2368,7 +2778,7 @@ ${rel}`.toLowerCase();
       readOnly,
       lockConflict: this.lockConflict || null,
       permissionSummary,
-      hasLibraryState: existsSync3(this.stateFile),
+      hasLibraryState: existsSync4(this.stateFile),
       template: TOP_DIRS,
       projectSubdirs: PROJECT_SUBDIRS
     };
@@ -2462,7 +2872,7 @@ ${rel}`.toLowerCase();
     if (this.disposed) return;
     if (!this.watching) return;
     if (this.watchHandle) return;
-    if (!this.state.initialized || this.missingRoot || !existsSync3(this.root)) {
+    if (!this.state.initialized || this.missingRoot || !existsSync4(this.root)) {
       this.watcherMode = "poll";
       return;
     }
@@ -2544,7 +2954,7 @@ ${rel}`.toLowerCase();
 var Library = KnowledgeLibrary;
 
 // src/server/bridge.js
-import { existsSync as existsSync4 } from "node:fs";
+import { existsSync as existsSync5 } from "node:fs";
 import { lstat as lstat3, readFile as readFile5 } from "node:fs/promises";
 function bridgeTitleFromRel(rel) {
   const name2 = String(rel ?? "").split("/").pop() || String(rel ?? "");
@@ -2590,7 +3000,9 @@ function parseBridgeScope(raw) {
     projectConstraint: false,
     relConstraint: false,
     personaConstraint: false,
-    productConstraint: false
+    productConstraint: false,
+    currentPersonaRel: null,
+    currentPersonaHash: null
   };
   if (raw === void 0 || raw === null || raw === "") return out;
   const addPrefix = (value) => {
@@ -2733,6 +3145,31 @@ function parseBridgeScope(raw) {
     if (typeof value === "number" && Number.isFinite(value) && value >= 0) out.turn = value;
     else if (typeof value === "string" && value.trim()) out.turn = value.trim();
     else out.invalid = true;
+  }
+  for (const key of ["currentPersonaRel", "personaRel"]) {
+    if (!own(raw, key) || raw[key] === void 0 || raw[key] === null) continue;
+    if (typeof raw[key] !== "string") {
+      out.invalid = true;
+      continue;
+    }
+    const clean = safeRel(raw[key]);
+    if (!clean) {
+      out.invalid = true;
+      continue;
+    }
+    if (isArchivedRel(clean)) {
+      out.invalid = true;
+      continue;
+    }
+    out.currentPersonaRel = clean;
+  }
+  for (const key of ["currentPersonaHash", "personaHash"]) {
+    if (!own(raw, key) || raw[key] === void 0 || raw[key] === null) continue;
+    if (typeof raw[key] !== "string" || !/^[0-9a-f]{64}$/.test(raw[key])) {
+      out.invalid = true;
+      continue;
+    }
+    out.currentPersonaHash = raw[key];
   }
   out.prefixes = [...new Set(out.prefixes)];
   out.projectIds = [...new Set(out.projectIds)];
@@ -2917,7 +3354,7 @@ function createKnowledgeBridge(getLibrary, options = {}) {
         continue;
       }
       if (lib.disposed) return { lib: null, reason: "LIBRARY_DISPOSED" };
-      if (lib.missingRoot || !existsSync4(lib.root)) return { lib: null, reason: "ROOT_MISSING" };
+      if (lib.missingRoot || !existsSync5(lib.root)) return { lib: null, reason: "ROOT_MISSING" };
       if (!lib.state || !lib.state.initialized) return { lib: null, reason: "NOT_INITIALIZED" };
       const readonlyAllowed = lib.forcedReadOnly && lib.externalState && lib.lockHeld && !lib.lockConflict;
       if (!readonlyAllowed && (lib.readOnly || !lib.lockHeld || lib.lockConflict)) return { lib: null, reason: "LIBRARY_LOCKED" };
@@ -3028,6 +3465,51 @@ function createKnowledgeBridge(getLibrary, options = {}) {
       const exactRels = scope.relConstraint ? new Set(scope.rels) : null;
       const docs = isPlainObject(lib.state.docs) ? lib.state.docs : {};
       const candidates = [];
+      let personaSelection = null;
+      if (scope.currentPersonaRel) {
+        const personaRel = scope.currentPersonaRel;
+        const selected = { required: true, available: false, rel: personaRel };
+        try {
+          const doc = own(docs, personaRel) ? docs[personaRel] : null;
+          if (!doc || doc.kind !== "document") {
+            personaSelection = { ...selected, reason: "PERSONA_NOT_FOUND" };
+          } else {
+            const safe = await lib.resolveSafe(personaRel);
+            const info = await lstat3(safe.abs);
+            if (info.isSymbolicLink() || !info.isFile()) {
+              personaSelection = { ...selected, reason: "PERSONA_NOT_FOUND" };
+            } else if (info.size > MAX_TEXT_BYTES) {
+              personaSelection = { ...selected, reason: "PERSONA_TOO_LARGE" };
+            } else {
+              const bytes = await readFile5(safe.abs);
+              const text = bytes.toString("utf8");
+              const classification = classifyPersonaDocument(personaRel, text);
+              const hash = sha256(bytes);
+              if (classification === "persona-template") {
+                personaSelection = { ...selected, reason: "PERSONA_IS_TEMPLATE" };
+              } else if (classification !== "persona") {
+                personaSelection = { ...selected, reason: "PERSONA_NOT_ROLE" };
+              } else if (scope.currentPersonaHash && hash !== scope.currentPersonaHash) {
+                personaSelection = { ...selected, reason: "PERSONA_CHANGED", hash };
+              } else {
+                const title = personaTitleFromDoc(personaRel, text);
+                personaSelection = {
+                  required: true,
+                  available: true,
+                  id: `${KNOWLEDGE_DOC_ID_PREFIX}${personaRel}`,
+                  rel: personaRel,
+                  title,
+                  hash,
+                  revision,
+                  excerpt: personaExcerptFromDoc(text, BRIDGE_MAX_EXCERPT_CHARS)
+                };
+              }
+            }
+          }
+        } catch {
+          personaSelection = { ...selected, reason: "PERSONA_UNREADABLE" };
+        }
+      }
       for (const [rel, doc] of Object.entries(docs)) {
         if (!doc || doc.kind !== "document") continue;
         if (typeof rel !== "string" || !safeRel(rel)) continue;
@@ -3048,6 +3530,11 @@ function createKnowledgeBridge(getLibrary, options = {}) {
         }
         if (!bytes || bytes.length > MAX_TEXT_BYTES) continue;
         const text = bytes.toString("utf8");
+        if (scope.currentPersonaRel) {
+          const classification = classifyPersonaDocument(rel, text);
+          if (classification === "persona-template") continue;
+          if (classification === "persona" && rel !== scope.currentPersonaRel) continue;
+        }
         if (!scopeAllowsMetadata(scope, documentScopeMetadata(text))) continue;
         const title = bridgeTitleFromRel(rel);
         const nameHit = title.toLowerCase().includes(q) || rel.toLowerCase().includes(q);
@@ -3063,7 +3550,16 @@ function createKnowledgeBridge(getLibrary, options = {}) {
       }
       candidates.sort((a, b) => b.score - a.score || a.item.rel.localeCompare(b.item.rel));
       const routed = Boolean(route.sessionId || route.libraryId);
-      const items = candidates.slice(0, limit).map((entry) => {
+      const personaItem = personaSelection && personaSelection.available ? {
+        id: personaSelection.id,
+        rel: personaSelection.rel,
+        title: personaSelection.title,
+        excerpt: personaSelection.excerpt,
+        hash: personaSelection.hash,
+        revision: personaSelection.revision
+      } : null;
+      const businessLimit = personaItem ? Math.max(0, limit - 1) : limit;
+      const items = candidates.filter((entry) => entry.item.rel !== personaSelection?.rel).slice(0, businessLimit).map((entry) => {
         const item = { ...entry.item };
         if (routed) {
           item.libraryId = libraryId;
@@ -3071,8 +3567,22 @@ function createKnowledgeBridge(getLibrary, options = {}) {
         }
         return item;
       });
+      if (personaItem) {
+        if (routed) {
+          personaItem.libraryId = libraryId;
+          personaItem.libraryName = libraryName;
+        }
+        items.unshift(personaItem);
+      }
       if (route.sessionId && route.turn !== null) recordTurnSources(route.sessionId, route.turn, libraryId, libraryName, items);
-      return { available: true, items, libraryId, libraryName, revision };
+      return {
+        available: true,
+        items,
+        libraryId,
+        libraryName,
+        revision,
+        ...personaSelection ? { persona: personaSelection } : {}
+      };
     } catch {
       return { available: false, items: [], libraryId: null, reason: "SEARCH_FAILED" };
     }
@@ -3126,6 +3636,14 @@ function createKnowledgeBridge(getLibrary, options = {}) {
         return { available: false, reason: error?.code === "ENOENT" ? "NOT_FOUND" : "UNREADABLE" };
       }
       if (bytes.length > BRIDGE_MAX_HASH_BYTES) return { available: false, reason: "FILE_TOO_LARGE" };
+      if (scope && scope.currentPersonaRel) {
+        const classification = classifyPersonaDocument(clean, bytes.toString("utf8"));
+        if (classification === "persona-template") return { available: false, reason: "OUT_OF_SCOPE" };
+        if (classification === "persona" && clean !== scope.currentPersonaRel) return { available: false, reason: "OUT_OF_SCOPE" };
+        if (clean === scope.currentPersonaRel && scope.currentPersonaHash && sha256(bytes) !== scope.currentPersonaHash) {
+          return { available: false, reason: "PERSONA_CHANGED" };
+        }
+      }
       if (scope && !scopeAllowsMetadata(scope, documentScopeMetadata(bytes.toString("utf8")))) {
         return { available: false, reason: "OUT_OF_SCOPE" };
       }
@@ -3399,6 +3917,15 @@ async function handleLibraryRoute({ method, sub, body = {}, url, request, respon
     case "POST document/move":
       sendJson(response, 200, await library.moveDocument(body));
       return;
+    case "POST folder/create":
+      sendJson(response, 200, await library.createFolder(body));
+      return;
+    case "GET persona/catalog":
+      sendJson(response, 200, await library.personaCatalog());
+      return;
+    case "POST persona/templates/init":
+      sendJson(response, 200, await library.ensurePersonaTemplates());
+      return;
     case "POST document/delete": {
       if (body.confirm !== true) {
         sendError(response, 400, "CONFIRM_REQUIRED", "\u5220\u9664\u9700\u8981\u660E\u786E\u786E\u8BA4");
@@ -3431,9 +3958,9 @@ async function handleLibraryRoute({ method, sub, body = {}, url, request, respon
 
 // src/server/controller.js
 function createKnowledgeController({ config = {}, env = process.env, admit, settingsFile: explicitSettingsFile = null, watchEnabled = true, libraryRoute = handleLibraryRoute }) {
-  const settingsDirPath = explicitSettingsFile ? dirname6(resolve6(explicitSettingsFile)) : settingsDir(env);
-  const settingsFile = explicitSettingsFile || join4(settingsDirPath, "no996-workbench-knowledge.json");
-  const registryFile = join4(settingsDirPath, "libraries.json");
+  const settingsDirPath = explicitSettingsFile ? dirname7(resolve7(explicitSettingsFile)) : settingsDir(env);
+  const settingsFile = explicitSettingsFile || join5(settingsDirPath, "no996-workbench-knowledge.json");
+  const registryFile = join5(settingsDirPath, "libraries.json");
   let library = null;
   let activeRoot = null;
   let activeSource = null;
@@ -3513,7 +4040,7 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
     }
     if (existing) disposeEntry(existing);
     const external = desiredExternal;
-    const stateDir = external ? join4(settingsDirPath, "library-state", record.id) : void 0;
+    const stateDir = external ? join5(settingsDirPath, "library-state", record.id) : void 0;
     const lib = new KnowledgeLibrary(record.root, env, {
       name: record.name,
       stateDir,
@@ -3960,7 +4487,7 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
       }
       await ensureRegistryLoaded();
       const existingRecord = registry.libraries.find((entry2) => entry2.id === libraryId) || null;
-      const recordName = existingRecord?.name || basename4(root) || "\u77E5\u8BC6\u5E93";
+      const recordName = existingRecord?.name || basename5(root) || "\u77E5\u8BC6\u5E93";
       const desiredMode = effectiveReadOnly ? "readonly" : "readwrite";
       existingEntry = instances.get(libraryId) || null;
       if (existingEntry && !existingEntry.lib.disposed && samePath(existingEntry.record.root, root) && existingEntry.external === effectiveReadOnly) {
@@ -3974,7 +4501,7 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
           }
           instances.delete(libraryId);
         }
-        const stateDir = effectiveReadOnly ? join4(settingsDirPath, "library-state", libraryId) : void 0;
+        const stateDir = effectiveReadOnly ? join5(settingsDirPath, "library-state", libraryId) : void 0;
         const createdLib = new KnowledgeLibrary(root, env, {
           name: recordName,
           stateDir,
@@ -4043,7 +4570,7 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
       jobLog(job, "verify", "\u6B63\u5728\u6821\u9A8C\u7D22\u5F15\u7ED3\u679C");
       await lib.load();
       if (!lib.state.initialized) throw new KnowledgeError(500, "VERIFY_FAILED", "\u77E5\u8BC6\u5E93\u521D\u59CB\u5316\u6821\u9A8C\u5931\u8D25");
-      if (!existsSync5(lib.stateFile)) throw new KnowledgeError(500, "VERIFY_FAILED", "\u77E5\u8BC6\u5E93\u72B6\u6001\u6587\u4EF6\u7F3A\u5931");
+      if (!existsSync6(lib.stateFile)) throw new KnowledgeError(500, "VERIFY_FAILED", "\u77E5\u8BC6\u5E93\u72B6\u6001\u6587\u4EF6\u7F3A\u5931");
       const docsCount = Object.keys(lib.state.docs || {}).length;
       jobLog(job, "verify", `\u5DF2\u7D22\u5F15 ${docsCount} \u4E2A\u6587\u4EF6\uFF0C\u4FEE\u8BA2 ${lib.state.revision || 0}`);
       if (disposed) throw new KnowledgeError(503, "LIBRARY_DISPOSED", "\u77E5\u8BC6\u5E93\u670D\u52A1\u5DF2\u505C\u7528");
@@ -4057,7 +4584,7 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
       registry.activeId = record.id;
       if (!rootLocked()) {
         try {
-          await mkdir5(dirname6(settingsFile), { recursive: true });
+          await mkdir5(dirname7(settingsFile), { recursive: true });
           await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: root }, null, 2)}
 `);
         } catch {
@@ -4228,7 +4755,7 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
             if (!rootIsDir) status = "conflict";
             else {
               try {
-                const st = await lstat4(join4(root, dir.name));
+                const st = await lstat4(join5(root, dir.name));
                 if (st.isSymbolicLink() || !st.isDirectory()) status = "conflict";
                 else status = "existing";
               } catch {
@@ -4287,7 +4814,7 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
         registry.activeId = id;
         if (!rootLocked()) {
           try {
-            await mkdir5(dirname6(settingsFile), { recursive: true });
+            await mkdir5(dirname7(settingsFile), { recursive: true });
             await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: record.root }, null, 2)}
 `);
           } catch {
@@ -4373,7 +4900,7 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
               activeError = null;
               if (!rootLocked()) {
                 try {
-                  await mkdir5(dirname6(settingsFile), { recursive: true });
+                  await mkdir5(dirname7(settingsFile), { recursive: true });
                   await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: next.root }, null, 2)}
 `);
                 } catch {
@@ -4539,7 +5066,7 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
           activeRecord.name = activeRecord.name || library.name;
           if (!rootLocked() && activeSource === "workbench") {
             try {
-              await mkdir5(dirname6(settingsFile), { recursive: true });
+              await mkdir5(dirname7(settingsFile), { recursive: true });
               await atomicWrite(settingsFile, `${JSON.stringify({ dataRoot: activeRecord.root }, null, 2)}
 `);
               activeSource = "settings";

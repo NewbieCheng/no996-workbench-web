@@ -280,6 +280,8 @@ test('visual detail-page local rewrite updates only the target candidate and per
   try {
     await page.evaluate(() => window.__configureVisual({ pageId: 'detail-page' }))
     await page.waitForSelector('[data-studio-page="detail-page"]')
+    await page.locator('[data-visual-open-legacy]').click()
+    await page.waitForSelector('.rv-pane--right')
     await page.waitForTimeout(60)
     await page.fill('input[placeholder^="例如：轻量陶瓷保温杯"]', '合成测试保温杯')
     await page.getByRole('button', { name: '加一屏', exact: true }).click()
@@ -469,6 +471,8 @@ test('visual product-images local rewrite updates only extra and shows provenanc
   try {
     await page.evaluate(() => window.__configureVisual({ pageId: 'product-images' }))
     await page.waitForSelector('[data-studio-page="product-images"]')
+    await page.locator('[data-visual-open-legacy]').click()
+    await page.waitForSelector('.rv-pane--right')
     const referenceHonesty = await page.locator('[data-visual-ref-honesty]').first().innerText()
     assert.match(referenceHonesty, /只支持文字参考说明/)
     assert.match(referenceHonesty, /仅记录文件名，不会上传/)

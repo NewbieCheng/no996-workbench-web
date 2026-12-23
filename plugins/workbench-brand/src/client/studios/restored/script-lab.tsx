@@ -394,6 +394,8 @@ interface VideoWorkspaceProps {
   readonly editedIds: ReadonlySet<string>
   readonly rewriteAvailable: boolean
   readonly running: boolean
+  readonly phonePreviewOpen: boolean
+  readonly onTogglePhonePreview: () => void
   readonly onAdd: () => void
   readonly onRemove: (id: string) => void
   readonly onUpdate: (id: string, patch: Partial<RestoredVideoSegment>) => void
@@ -448,6 +450,8 @@ function VideoWorkspaceView({
   editedIds,
   rewriteAvailable,
   running,
+  phonePreviewOpen,
+  onTogglePhonePreview,
   onAdd,
   onRemove,
   onUpdate,
@@ -455,51 +459,73 @@ function VideoWorkspaceView({
   onAlternate,
 }: VideoWorkspaceProps) {
   const { active, setActive, playing, setPlaying } = useVideoWorkspaceState(segments)
+  const readView = (
+    <VideoScriptRead
+      product={product}
+      segments={segments}
+      active={active}
+      editedIds={editedIds}
+      rewriteAvailable={rewriteAvailable}
+      running={running}
+      onSelect={setActive}
+      onUpdate={onUpdate}
+      onAdd={onAdd}
+      onCopy={onCopy}
+      onAlternate={onAlternate}
+      onRemove={onRemove}
+    />
+  )
   return (
-    <div className="slr-video-view">
+    <div className={`slr-video-view${tab === 'script' && !phonePreviewOpen ? ' slr-video-view--script-only' : ''}`}>
       {tab === 'script' ? (
-        <div className="slr-vid">
-          <VideoPhonePreview
-            segments={segments}
-            active={active}
-            playing={playing}
-            onSelectSegment={(index) => {
-              setPlaying(false)
-              setActive(index)
-            }}
-            onTogglePlay={() => {
-              if (segments.length < 2) return
-              if (!playing) setActive(0)
-              setPlaying((prev) => !prev)
-            }}
-          />
+        <>
+          <div className="slr-video-view__bar">
+            <span className="slr-video-view__bar-label">当前口播稿</span>
+            <button
+              type="button"
+              className="slr-btn slr-btn--sm"
+              aria-expanded={phonePreviewOpen}
+              title={phonePreviewOpen ? '收起竖屏手机预览，专注编辑口播稿' : '按当前分镜口播展开竖屏手机预览'}
+              onClick={onTogglePhonePreview}
+            >
+              <Icon name="clapper" size={13} />
+              {phonePreviewOpen ? '收起手机预览' : '手机预览'}
+            </button>
+          </div>
+          {phonePreviewOpen ? (
+            <div className="slr-vid">
+              <VideoPhonePreview
+                segments={segments}
+                active={active}
+                playing={playing}
+                onSelectSegment={(index) => {
+                  setPlaying(false)
+                  setActive(index)
+                }}
+                onTogglePlay={() => {
+                  if (segments.length < 2) return
+                  if (!playing) setActive(0)
+                  setPlaying((prev) => !prev)
+                }}
+              />
 
-          <RestoredColumnDivider
-            className="slr-vid-divider"
-            label="调整视频预览与口播稿宽度"
-            previewSelector=".slr-phone-wrap"
-            widthVariable="--slr-preview-width"
-            defaultWidth={264}
-            minWidth={220}
-            minMainWidth={360}
-            maxPreviewRatio={0.42}
-          />
+              <RestoredColumnDivider
+                className="slr-vid-divider"
+                label="调整视频预览与口播稿宽度"
+                previewSelector=".slr-phone-wrap"
+                widthVariable="--slr-preview-width"
+                defaultWidth={264}
+                minWidth={220}
+                minMainWidth={360}
+                maxPreviewRatio={0.42}
+              />
 
-          <VideoScriptRead
-            product={product}
-            segments={segments}
-            active={active}
-            editedIds={editedIds}
-            rewriteAvailable={rewriteAvailable}
-            running={running}
-            onSelect={setActive}
-            onUpdate={onUpdate}
-            onAdd={onAdd}
-            onCopy={onCopy}
-            onAlternate={onAlternate}
-            onRemove={onRemove}
-          />
-        </div>
+              {readView}
+            </div>
+          ) : (
+            readView
+          )}
+        </>
       ) : (
         <VideoStoryboard
           product={product}
@@ -696,6 +722,36 @@ async function copyToClipboard(text: string, announce: (text: string, tone?: Not
   }
 }
 
+function spokenScriptText(segments: readonly RestoredVideoSegment[]): string {
+  return segments
+    .map((segment) => segment.spoken.trim())
+    .filter(Boolean)
+    .join('\n\n')
+}
+
+function downloadTextFile(filename: string, content: string): boolean {
+  if (
+    typeof document === 'undefined'
+    || typeof Blob === 'undefined'
+    || typeof URL === 'undefined'
+    || typeof URL.createObjectURL !== 'function'
+  ) return false
+  try {
+    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = filename
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Exported page: 视频脚本                                             */
 /* ------------------------------------------------------------------ */
@@ -715,6 +771,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [breakdownOpen, setBreakdownOpen] = useState(false)
   const [showResult, setShowResult] = useState(() => (initialSegments?.length ?? 0) > 0)
+  const [phonePreviewOpen, setPhonePreviewOpen] = useState(() => (initialSegments?.length ?? 0) > 0)
   const [resultOrigin, setResultOrigin] = useState<'manual' | 'ai'>('manual')
   const [prompterOpen, setPrompterOpen] = useState(false)
   const [composing, setComposing] = useState(false)
@@ -816,6 +873,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
     setAdvancedOpen(false)
     setBreakdownOpen(false)
     setPrompterOpen(false)
+    setPhonePreviewOpen(false)
     setPersonaOn(false)
     setViewMode('original')
     setOutputTab('script')
@@ -1062,9 +1120,39 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
     id: seg.id,
     name: seg.name,
     spoken: seg.spoken,
-    aside: seg.visual,
-    purpose: seg.purpose,
+    aside: '',
+    purpose: '',
   }))
+  const prefillProduct = (prefill?.topic ?? '').trim() || (prefill?.productText ?? '').trim()
+  const prefillPersona = (prefill?.personaText ?? '').trim()
+  const contextRefs = {
+    productRef: scriptRefDisplay(productRef),
+    personaRef: scriptRefDisplay(personaRef),
+    ...(prefillProduct ? { prefillProduct } : {}),
+    ...(prefillPersona ? { prefillPersona } : {}),
+  }
+  function togglePersona() {
+    const next = !personaOn
+    setPersonaOn(next)
+    announce(next ? '已打开人设附加：本次执行会附带可用的人设引用或人设文本。' : '已关闭人设附加：本次执行不会附带人设。', 'info')
+  }
+  function handleCopySpoken() {
+    void copyToClipboard(spokenScriptText(segments), announce)
+  }
+  function handleDownload() {
+    const body = spokenScriptText(segments)
+    if (!body) {
+      announce('还没有可下载的口播正文，请先填写或生成口播稿。', 'warning')
+      return
+    }
+    const productName = config.product.trim()
+    const safeName = (productName || '原创口播稿').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 48)
+    const ok = downloadTextFile(productName ? `${safeName}-口播稿.md` : `${safeName}.md`, `${body}\n`)
+    announce(
+      ok ? '已开始下载当前口播稿。' : '当前环境不支持本地下载，请使用「复制正文」保存口播稿。',
+      ok ? 'ok' : 'warning',
+    )
+  }
   const productLabel = config.product.trim() || '未填写主题'
   const canHandoff = handoffAvailable && Boolean(config.product.trim() || segments.length > 0)
   const running = runState === 'running'
@@ -1104,11 +1192,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
         view={view}
         onViewChange={setView}
         personaOn={personaOn}
-        onTogglePersona={() => {
-          const next = !personaOn
-          setPersonaOn(next)
-          announce(next ? '已打开人设附加：本次执行会附带可用的人设引用或人设文本。' : '已关闭人设附加：本次执行不会附带人设。', 'info')
-        }}
+        onTogglePersona={togglePersona}
         onBack={actions?.onBack}
       />
       <RestoredBody defaultWidth={1240} minWidth={720}>
@@ -1202,6 +1286,10 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                     onReset={resetAll}
                     hideActions
                     referenceMode={viewMode === 'reference'}
+                    settingsOpen={(initialSegments?.length ?? 0) > 0}
+                    contextRefs={contextRefs}
+                    personaOn={personaOn}
+                    onTogglePersona={togglePersona}
                   />
                 </div>
 
@@ -1212,6 +1300,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                       config={config}
                       resultOrigin={resultOrigin}
                       segmentsCount={segments.length}
+                      hasSpoken={segments.some((segment) => segment.spoken.trim().length > 0)}
                       outputTabs={outputTabs}
                       activeOutputTab={activeOutputTab}
                       resultHint={resultHint}
@@ -1219,6 +1308,8 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                       onAddSegment={addSegment}
                       onOpenPrompter={() => setPrompterOpen(true)}
                       onCopyAll={() => void copyToClipboard(buildVideoCopyText(segments), announce)}
+                      onCopySpoken={handleCopySpoken}
+                      onDownload={handleDownload}
                     />
 
                     {activeOutputTab === 'breakdown' ? (
@@ -1232,6 +1323,8 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                           editedIds={editedIds}
                           rewriteAvailable={executionReady}
                           running={running}
+                          phonePreviewOpen={phonePreviewOpen}
+                          onTogglePhonePreview={() => setPhonePreviewOpen((value) => !value)}
                           onAdd={addSegment}
                           onRemove={removeSegment}
                           onUpdate={updateSegment}

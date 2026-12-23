@@ -19,6 +19,7 @@ export type IconName =
   | 'right'
   | 'close'
   | 'list'
+  | 'download'
 
 export function Icon({ name, size = 14, className }: { readonly name: IconName; readonly size?: number; readonly className?: string }) {
   let body: ReactNode = null
@@ -92,6 +93,15 @@ export function Icon({ name, size = 14, className }: { readonly name: IconName; 
       break
     case 'list':
       body = <path d="M5 6h10M5 10h10M5 14h7" />
+      break
+    case 'download':
+      body = (
+        <>
+          <path d="M10 3.5v9.5" />
+          <path d="M6.5 9.5L10 13l3.5-3.5" />
+          <path d="M4 15.5h12" />
+        </>
+      )
       break
     default:
       body = null

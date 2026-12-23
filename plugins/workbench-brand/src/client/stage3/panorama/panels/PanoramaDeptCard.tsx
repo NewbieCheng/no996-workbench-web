@@ -1,4 +1,16 @@
-import { ChevronDown, ChevronUp, Wrench } from 'lucide-react'
+import {
+  Briefcase,
+  Building2,
+  ChevronDown,
+  ChevronUp,
+  Clapperboard,
+  Package,
+  Palette,
+  PenLine,
+  ShieldCheck,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react'
 import { GlassPanel } from '../../../design-kit/index.ts'
 import {
   getDepartmentSkillsById,
@@ -7,6 +19,16 @@ import {
 } from '../../../../../../../shared/department-skills.ts'
 import type { OrchestrationAgentNode, OrchestrationDepartment } from '../../orchestration/types.ts'
 import { NODE_STATUS_COLOR, clampProgress, deptHasRunning } from './model.ts'
+
+/** Each canonical department gets its own real Lucide glyph; no text badge. */
+const DEPT_BADGE_ICONS: Record<string, LucideIcon> = {
+  'dept-biz': Briefcase,
+  'dept-content': PenLine,
+  'dept-visual': Palette,
+  'dept-video': Clapperboard,
+  'dept-product': Package,
+  'dept-legal': ShieldCheck,
+}
 
 export interface PanoramaDeptCardProps {
   readonly dept: OrchestrationDepartment
@@ -29,38 +51,58 @@ export function PanoramaDeptCard({
 }: PanoramaDeptCardProps) {
   const hasRunning = deptHasRunning(agents)
   const deptSkillDef = getDepartmentSkillsById(dept.id) ?? getDepartmentSkillsByName(dept.name)
+  const state = agents.length === 0 ? 'standby' : hasRunning ? 'running' : 'idle'
+  const BadgeIcon = DEPT_BADGE_ICONS[dept.id] ?? Building2
   return (
-    <GlassPanel className={`no996-pano__deptCard${hasRunning ? ' is-running' : ''}`}>
+    <GlassPanel className={`no996-pano__deptCard${hasRunning ? ' is-running' : ''}`} data-pano-dept-state={state}>
       <div className="no996-pano__deptHead">
-        <span className="no996-pano__deptBadge" style={{ '--dept-accent': dept.accent } as any} aria-hidden="true">
-          {dept.badgeChar}
+        <span
+          className="no996-pano__deptBadge"
+          style={{ '--dept-accent': dept.accent } as any}
+          data-pano-dept-icon={dept.id}
+          aria-hidden="true"
+        >
+          <BadgeIcon size={13} strokeWidth={2.1} aria-hidden="true" />
         </span>
         <div className="no996-pano__deptTitleWrap">
           <strong>{dept.name}</strong>
         </div>
-        {deptSkillDef ? (
+        <div className="no996-pano__deptActions">
+          {deptSkillDef ? (
+            <button
+              type="button"
+              className="no996-pano__skillCountBtn"
+              data-pano-dept-skills={deptSkillDef.id}
+              onClick={() => onOpenSkills(deptSkillDef)}
+              title={`查看「${deptSkillDef.name}」绑定的 ${deptSkillDef.skills.length} 个真实 Skill`}
+              aria-label={`${deptSkillDef.name}绑定 ${deptSkillDef.skills.length} 个 Skill`}
+            >
+              <Wrench size={10} strokeWidth={2.2} aria-hidden="true" />
+              <span>{deptSkillDef.skills.length}</span>
+            </button>
+          ) : null}
           <button
             type="button"
-            className="no996-pano__skillCountBtn"
-            data-pano-dept-skills={deptSkillDef.id}
-            onClick={() => onOpenSkills(deptSkillDef)}
-            title={`查看「${deptSkillDef.name}」绑定的 ${deptSkillDef.skills.length} 个真实 Skill`}
-            aria-label={`${deptSkillDef.name}绑定 ${deptSkillDef.skills.length} 个 Skill`}
+            className="no996-pano__collapseIconBtn"
+            onClick={() => onToggle(dept.id)}
+            title={collapsed ? '展开岗位' : '收起岗位'}
+            aria-label={collapsed ? `展开${dept.name}岗位` : `收起${dept.name}岗位`}
           >
-            <Wrench size={10} strokeWidth={2.2} aria-hidden="true" />
-            <span>{deptSkillDef.skills.length}</span>
+            {collapsed ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
           </button>
-        ) : null}
-        <button
-          type="button"
-          className="no996-pano__collapseIconBtn"
-          onClick={() => onToggle(dept.id)}
-          title={collapsed ? '展开岗位' : '收起岗位'}
-          aria-label={collapsed ? `展开${dept.name}岗位` : `收起${dept.name}岗位`}
-        >
-          {collapsed ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
-        </button>
+        </div>
       </div>
+
+      {!collapsed && agents.length === 0 ? (
+        <div className="no996-pano__deptStandby" data-pano-dept-standby="">
+          <span className="no996-pano__deptStandbyLabel">
+            <span className="no996-pano__statusDot" style={{ '--dot-color': 'var(--s3-ink-3)' } as any} aria-hidden="true" />
+            待命中
+          </span>
+          <span className="no996-pano__deptStandbyHint">暂无执行中任务</span>
+          {dept.summary ? <span className="no996-pano__deptSummary">{dept.summary}</span> : null}
+        </div>
+      ) : null}
 
       {!collapsed && agents.length > 0 ? (
         <div className="no996-pano__roleList">

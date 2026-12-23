@@ -21,7 +21,8 @@ export const DISPLAY_MODE_OPTIONS = [
 export type DisplayMode = typeof DISPLAY_MODE_OPTIONS[number][0]
 export const DISPLAY_MODE_IDS: readonly DisplayMode[] = DISPLAY_MODE_OPTIONS.map(([id]) => id)
 
-export const DEFAULT_STAGE3_MODE: Stage3Mode = 'plane'
+/** Default home is the live collaboration panorama; a stored user choice still wins. */
+export const DEFAULT_STAGE3_MODE: Stage3Mode = 'panorama'
 export const DEFAULT_ARCHITECTURE: TeamArchitecture = 'parallel'
 export const TEAM_ARCHITECTURE_IDS: readonly TeamArchitecture[] = ['quick', 'parallel', 'delivery', 'multimedia']
 export const QUICK_KINDS = ['text', 'image', 'video'] as const
@@ -38,9 +39,10 @@ export function stage3ModeLabel(mode: Stage3Mode): string {
   return STAGE3_MODE_OPTIONS.find(([id]) => id === mode)?.[1] ?? mode
 }
 
-/** The `team` tab is not a persisted display mode: it falls back to the plane canvas. */
+/** The `team` tab is not a persisted display mode: it falls back to the default panorama. */
 export function defaultDisplayModeFor(mode: Stage3Mode): DisplayMode {
-  return mode === 'team' ? 'plane' : mode
+  if (mode === 'panorama' || mode === 'plane' || mode === 'island' || mode === 'group') return mode
+  return 'panorama'
 }
 
 /** Storage keys for one exact space/root pointer. Never a second board or session store. */

@@ -163,7 +163,7 @@ test('home config keeps mode ids, labels, defaults, storage keys and icon mappin
     ['island', '3D 空间', '立体工位与协作动效'],
     ['group', '工作群', '消息流与任务进度'],
   ])
-  assert.equal(config.DEFAULT_STAGE3_MODE, 'plane')
+  assert.equal(config.DEFAULT_STAGE3_MODE, 'panorama')
   assert.equal(config.DEFAULT_ARCHITECTURE, 'parallel')
   assert.deepEqual(config.TEAM_ARCHITECTURE_IDS, ['quick', 'parallel', 'delivery', 'multimedia'])
   for (const mode of ['panorama', 'plane', 'island', 'group', 'team']) {
@@ -179,7 +179,7 @@ test('home config keeps mode ids, labels, defaults, storage keys and icon mappin
   assert.equal(config.isTeamArchitecture('multimedia'), true)
   assert.equal(config.stage3ModeLabel('team'), '我的团队')
   assert.equal(config.stage3ModeLabel('group'), '工作群')
-  assert.equal(config.defaultDisplayModeFor('team'), 'plane')
+  assert.equal(config.defaultDisplayModeFor('team'), 'panorama')
   assert.equal(config.defaultDisplayModeFor('panorama'), 'panorama')
   assert.equal(config.defaultDisplayModeFor('island'), 'island')
 
@@ -204,8 +204,8 @@ test('home model persistence readers stay SSR-safe and reject invalid persisted 
   }))
   try {
     assert.equal(model.readDefaultMode('k:mode'), 'group')
-    assert.equal(model.readDefaultMode('k:missing'), 'plane')
-    assert.equal(model.readDefaultMode('k:plan'), 'plane')
+    assert.equal(model.readDefaultMode('k:missing'), 'panorama')
+    assert.equal(model.readDefaultMode('k:plan'), 'panorama')
     assert.equal(model.readPlan('k:plan'), 'delivery')
     assert.equal(model.readPlan('k:missing'), undefined)
     assert.equal(model.readPlan('k:mode'), undefined)
@@ -220,7 +220,7 @@ test('home model persistence readers stay SSR-safe and reject invalid persisted 
     assert.equal(model.readSavedDemoScenario('pin'), null)
 
     globalThis.localStorage = throwingStorage
-    assert.equal(model.readDefaultMode('k:mode'), 'plane')
+    assert.equal(model.readDefaultMode('k:mode'), 'panorama')
     assert.equal(model.readPlan('k:plan'), undefined)
     assert.equal(model.readPlanForRoot('pin', 'root-1', 'parallel'), 'parallel')
     assert.equal(model.readSavedDemoScenario('pin'), null)
@@ -835,14 +835,15 @@ test('HomeFooter SSR keeps the single official composer slot, demo bar and hint 
   assert.ok(noSlotWithoutAll.includes('选择已有工作群'))
 })
 
-test('TopBar SSR composes architecture panel, view menu, more menu and recipient only when opened', () => {
+test('TopBar SSR keeps only home, one view menu and one grouped more menu; architecture, dispatch and dev actions live inside more', () => {
   const base = {
     state: 'ready', mode: 'plane', lastDisplayMode: 'plane', defaultMode: 'plane',
     plan: 'parallel', defaultPlan: 'quick', fresh: false, occupied: false, starting: false, loading: false,
     root: 'root-1', roots: [{ id: 'root-1', title: '春季新品' }], panelOpen: false, panelRef: { current: null },
     panelTrigger: { current: null }, sessionMenuOpen: false, sessionMenuRef: { current: null },
     viewMenuOpen: false, viewMenuRef: { current: null }, moreOpen: false, moreRef: { current: null },
-    recipient: model.resolveComposerRecipient({ composerResolved: null, root: 'root-1' }),
+    demoEnabled: false, devLogs: false,
+    onOpenHome: noop, onToggleDemo: noop, onToggleDevLogs: noop, onOpenTaskCenter: noop, onCloseMore: noop,
     onTogglePanel: noop, onChoosePlan: noop, onSetDefaultPlan: noop, onToggleSessionMenu: noop,
     onSelectSession: noop, onCloseSessionMenu: noop, onOpenPlugins: noop, onRefresh: noop, onOpenDispatch: noop,
     onToggleViewMenu: noop, onSelectView: noop, onSetDefaultView: noop, onOpenTeamTab: noop,
@@ -850,33 +851,51 @@ test('TopBar SSR composes architecture panel, view menu, more menu and recipient
   }
   const closed = renderClean(TopBar, base)
   assert.ok(closed.includes('data-stage3-team-state="ready"'))
-  assert.ok(closed.includes('aria-expanded="false"'))
-  assert.ok(closed.includes('data-stage3-dispatch-open="top"'))
-  assert.ok(closed.includes('按当前架构派工'))
-  assert.ok(closed.includes('title="按当前架构向团队主管派工：先预览并确认，确认后只派发一次（独立于官方输入框）"'))
+  assert.ok(closed.includes('data-stage3-home=""'))
+  assert.ok(closed.includes('aria-label="回总控台主页"'))
+  assert.ok(closed.includes('title="回总控台主页"'))
+  assert.equal(closed.includes('data-stage3-mode-tab="team"'), false, 'team tab is grouped inside more')
   assert.ok(closed.includes('data-stage3-mode-tab="plane"'))
-  assert.ok(closed.includes('data-stage3-mode-tab="team"'))
-  assert.ok(closed.includes('我的团队'))
   assert.ok(closed.includes('aria-label="更多操作"'))
-  assert.ok(closed.includes('data-stage3-composer-recipient="lead"'))
+  assert.equal(closed.includes('data-stage3-composer-recipient'), false, 'recipient status moved next to the footer composer')
+  assert.equal(closed.includes('data-stage3-dispatch-open'), false, 'dispatch is no longer a top-bar resident button')
+  assert.equal(closed.includes('架构'), false, 'architecture name stays collapsed in the more menu')
+  assert.equal(closed.includes('我的团队'), false)
   assert.equal(closed.includes('data-team-plan='), false)
   assert.equal(closed.includes('role="menu"'), false)
+  assert.equal(closed.includes('data-stage3-demo-toggle'), false)
+  assert.equal(closed.includes('data-stage3-dev-logs-toggle'), false)
 
   const opened = renderClean(TopBar, {
     ...base, panelOpen: true, viewMenuOpen: true, moreOpen: true, fresh: true, root: '', defaultMode: 'panorama',
-    recipient: model.resolveComposerRecipient({ composerResolved: null, root: '' }),
   })
-  assert.ok(opened.includes('新一轮 · 图文协作'))
+  assert.ok(opened.includes('data-stage3-more-action="architecture"'))
+  assert.ok(opened.includes('团队架构：图文协作 · 新一轮'))
+  assert.ok(opened.includes('aria-haspopup="dialog" aria-expanded="true"'))
   assert.ok(opened.includes('data-team-plan="quick"'))
   assert.ok(opened.includes('role="menu" aria-label="切换展示形式"'))
   assert.ok(opened.includes('role="menu" aria-label="本页操作"'))
+  assert.ok(opened.includes('data-stage3-more-action="tasks"'))
+  assert.ok(opened.includes('打开任务中心'))
+  assert.ok(opened.includes('data-stage3-dispatch-open="more"'))
+  assert.ok(opened.includes('按当前架构派工…'))
+  assert.ok(opened.includes('title="按当前架构向团队主管派工：先预览并确认，确认后只派发一次（独立于官方输入框）"'))
+  assert.ok(opened.includes('data-stage3-mode-tab="team"'))
+  assert.ok(opened.includes('我的团队'))
+  assert.ok(opened.includes('data-stage3-demo-toggle=""'))
+  assert.ok(opened.includes('演示模式（开发）'))
+  assert.ok(opened.includes('data-stage3-dev-logs-toggle=""'))
+  assert.ok(opened.includes('显示运行日志（开发）'))
+  assert.ok(opened.includes('data-stage3-more-action="default-view"'))
   assert.ok(opened.includes('设「平面指挥」为默认'))
   assert.ok(opened.includes('切换主会话'))
   assert.ok(opened.includes('刷新团队任务'))
   assert.ok(opened.includes('管理插件'))
   assert.ok(opened.includes('disabled="">刷新团队任务</button>'))
-  assert.ok(opened.includes('data-stage3-composer-recipient="none"'))
-  assert.ok(opened.includes('未连接主管'))
+  for (const group of ['工作视图', '架构与任务', '会话与团队', '显示与开发']) {
+    assert.ok(opened.includes(`role="presentation">${group}</div>`), `missing more group ${group}`)
+  }
+  assert.equal(opened.includes('data-stage3-composer-recipient'), false)
 
   const sameDefault = renderClean(TopBar, {
     ...base, mode: 'team', moreOpen: true, defaultMode: 'team',
@@ -897,22 +916,25 @@ function renderHome(props = {}, storageEntries = {}, options = { allowKnown: tru
   return result
 }
 
-test('Stage3Home SSR keeps root hooks, default plane view and no second input on a bare scene', () => {
+test('Stage3Home SSR keeps root hooks, default panorama view and no second input on a bare scene', () => {
   const result = renderHome()
   assert.deepEqual(result.unexpected, [])
   const html = result.html
   assert.ok(html.includes('data-no996-brand-root=""'))
   assert.ok(html.includes('data-stage3-root=""'))
-  assert.ok(html.includes('data-stage3-mode="plane"'))
-  assert.ok(html.includes('data-stage3-view="plane"'))
+  assert.ok(html.includes('data-stage3-mode="panorama"'))
+  assert.ok(html.includes('data-stage3-view="panorama"'))
   assert.ok(html.includes('data-stage3-bound-session=""'))
   assert.ok(html.includes('aria-label="不加班 · 总控台"'))
   assert.ok(html.includes('data-stage3-team-state="unbound"'))
-  assert.ok(html.includes('data-stage3-dispatch-open="top"'))
+  assert.ok(html.includes('data-stage3-panorama=""'))
+  assert.ok(html.includes('data-stage3-home=""'))
+  assert.equal(html.includes('data-stage3-dispatch-open="top"'), false)
+  assert.equal(html.includes('data-stage3-dispatch-open="more"'), false, 'dispatch stays collapsed in more')
   assert.ok(html.includes('data-stage3-composer-recipient="none"'))
   assert.ok(html.includes('未连接主管'))
-  assert.ok(html.includes('data-stage3-demo-toggle=""'))
-  assert.ok(html.includes('演示模式'))
+  assert.equal(html.includes('data-stage3-demo-toggle=""'), false, 'demo is not resident for ordinary users')
+  assert.equal(html.includes('data-stage3-demo-corner'), false)
   assert.ok(html.includes('<footer class="no996-s3__hud">'))
   assert.ok(html.includes('选择已有工作群'))
   assert.equal(html.includes('data-stage3-native-composer'), false)
@@ -927,13 +949,13 @@ test('Stage3Home SSR keeps root hooks, default plane view and no second input on
 test('Stage3Home SSR keeps every initial view and pinned-root mode', () => {
   const pin = 'no996:team:root:space-a'
   const cases = [
-    ['plane', ['data-stage3-plane=""'], '图文协作', 'loading'],
-    ['group', ['data-stage3-group=""'], '图文协作', 'loading'],
-    ['team', ['data-stage3-team-view=""'], '图文协作', 'loading'],
-    ['panorama', ['panorama'], '图文协作', 'loading'],
-    ['island', ['data-stage3-island-wrap=""'], '图文协作', 'loading'],
+    ['plane', ['data-stage3-plane=""'], 'loading'],
+    ['group', ['data-stage3-group=""'], 'loading'],
+    ['team', ['data-stage3-team-view=""'], 'loading'],
+    ['panorama', ['data-stage3-panorama=""'], 'loading'],
+    ['island', ['data-stage3-island-wrap=""'], 'loading'],
   ]
-  for (const [mode, markers, archName, teamState] of cases) {
+  for (const [mode, markers, teamState] of cases) {
     const result = renderHome({ spaceId: 'space-a' }, { [pin]: 'root-abc123', [`${pin}:defaultMode`]: mode })
     assert.deepEqual(result.unexpected, [], `unexpected warnings for mode ${mode}`)
     const html = result.html
@@ -941,15 +963,14 @@ test('Stage3Home SSR keeps every initial view and pinned-root mode', () => {
     assert.ok(html.includes(`data-stage3-view="${mode}"`), `missing view attr ${mode}`)
     assert.ok(html.includes('data-stage3-bound-session="root-abc123"'))
     assert.ok(html.includes(`data-stage3-team-state="${teamState}"`))
-    assert.ok(html.includes(`data-stage3-tab-${mode}`) || mode === 'team' || html.includes(`no996-s3-tab-${mode}`))
-    assert.ok(html.includes(archName))
+    if (mode !== 'team') assert.ok(html.includes(`id="no996-s3-tab-${mode}"`))
+    else assert.equal(html.includes('data-stage3-mode-tab="team"'), false, 'team menu item lives inside more')
     for (const marker of markers) assert.ok(html.includes(marker), `missing marker ${marker} for mode ${mode}`)
   }
 
   const quick = renderHome({ spaceId: 'space-a' }, {
     [pin]: 'root-abc123', [`${pin}:defaultMode`]: 'plane', [`${pin}:default`]: 'quick',
   })
-  assert.ok(quick.html.includes('快速创作'))
   assert.ok(quick.html.includes('data-stage3-plane=""'))
 })
 
@@ -966,7 +987,7 @@ test('Stage3Home SSR honours an open official chat dock, throwing storage and sl
   globalThis.localStorage = throwingStorage
   const denied = renderComponent(Stage3Home, BASE_HOME_PROPS, { allowKnown: true })
   assert.deepEqual(denied.unexpected, [])
-  assert.ok(denied.html.includes('data-stage3-mode="plane"'))
+  assert.ok(denied.html.includes('data-stage3-mode="panorama"'))
   assert.ok(denied.html.includes('data-stage3-bound-session=""'))
 
   const SessionProvider = ({ session, children }) => React.createElement('div', { 'data-test-provider': session?.id }, children)
@@ -1220,23 +1241,36 @@ test('browser: real Stage3Home panels, dispatch receipt and subscription cleanup
     })
     assert.deepEqual(mounted, { dockSubscribed: 1, listSubscribed: 1, statusSubscribed: 1 })
     assert.equal(await page.locator('[data-stage3-composer-recipient]').getAttribute('data-stage3-composer-recipient'), 'lead')
+    const openMore = async () => {
+      await page.locator('[data-stage3-more-trigger]').click()
+      await page.locator('[role="menu"][aria-label="本页操作"]').waitFor()
+    }
+    const closeMoreWithEscape = async () => {
+      await page.keyboard.press('Escape')
+      await page.locator('[role="menu"][aria-label="本页操作"]').waitFor({ state: 'detached' })
+    }
+    assert.equal(await page.locator('[data-stage3-home]').count(), 1)
+    assert.equal(await page.locator('.no996-s3__archTrigger').count(), 0)
 
-    // Architecture panel: four plans, choose quick, persist default, Escape closes + restores focus.
-    await page.locator('.no996-s3__archTrigger').click()
+    // Architecture lives inside more: four plans, choose quick, persist default, Escape closes + restores focus.
+    await openMore()
+    await page.locator('[data-stage3-more-action="architecture"]').click()
     await page.locator('[data-team-plan="quick"]').waitFor()
     assert.equal(await page.locator('[data-team-plan]').count(), 4)
-    assert.match(await page.locator('.no996-s3__archTriggerText').innerText(), /图文协作/)
+    assert.match(await page.locator('[data-stage3-more-action="architecture"]').innerText(), /团队架构：图文协作/)
     await page.locator('[data-team-plan="quick"]').click()
     await page.locator('[data-team-plan]').waitFor({ state: 'detached' })
-    assert.equal((await page.locator('.no996-s3__archTriggerText').innerText()).trim(), '快速创作')
-    await page.locator('.no996-s3__archTrigger').click()
+    assert.match(await page.locator('[data-stage3-more-action="architecture"]').innerText(), /团队架构：快速创作/)
+    await page.locator('[data-stage3-more-action="architecture"]').click()
     await page.locator('.no996-s3__archSetDefault').click()
     assert.equal(await page.evaluate(() => localStorage.getItem('no996:team:root:browser-space:default')), 'quick')
     assert.equal((await page.locator('.no996-s3__archSetDefault').innerText()).trim(), '当前已是默认架构')
     assert.equal(await page.locator('.no996-s3__archSetDefault').isDisabled(), true)
     await page.keyboard.press('Escape')
     await page.locator('[data-team-plan]').waitFor({ state: 'detached' })
-    await page.waitForFunction(() => document.activeElement?.classList.contains('no996-s3__archTrigger'))
+    await page.waitForFunction(() => document.activeElement?.getAttribute('data-stage3-more-action') === 'architecture')
+    await closeMoreWithEscape()
+    await page.waitForFunction(() => document.activeElement?.hasAttribute('data-stage3-more-trigger'))
 
     // View menu: star persists default, item switches the real view.
     await page.locator('#no996-s3-tab-plane').click()
@@ -1247,6 +1281,7 @@ test('browser: real Stage3Home panels, dispatch receipt and subscription cleanup
     await page.locator('[role="menuitemradio"]').filter({ hasText: '工作群' }).click()
     await page.locator('[data-stage3-group]').waitFor()
     assert.equal(await page.locator('[data-stage3-root]').getAttribute('data-stage3-mode'), 'group')
+    await openMore()
     await page.locator('#no996-s3-tab-team').click()
     await page.locator('[data-stage3-team-view]').waitFor()
     assert.equal(await page.locator('[data-stage3-root]').getAttribute('data-stage3-mode'), 'team')
@@ -1255,17 +1290,16 @@ test('browser: real Stage3Home panels, dispatch receipt and subscription cleanup
     await page.locator('[data-stage3-plane]').waitFor()
     assert.equal(await page.locator('[data-stage3-root]').getAttribute('data-stage3-mode'), 'plane')
 
-    // More menu closes with Escape.
-    await page.locator('[aria-label="更多操作"]').click()
-    await page.locator('[role="menu"][aria-label="本页操作"]').waitFor()
-    await page.keyboard.press('Escape')
-    await page.locator('[role="menu"][aria-label="本页操作"]').waitFor({ state: 'detached' })
+    // More menu closes with Escape and restores focus to its trigger.
+    await openMore()
+    await closeMoreWithEscape()
+    await page.waitForFunction(() => document.activeElement?.hasAttribute('data-stage3-more-trigger'))
 
     // Dispatch dialog: focus, preview, Escape restore, one confirmation and a real receipt.
-    const dispatchTrigger = page.locator('[data-stage3-dispatch-open="top"]')
     const dialog = page.locator('[data-stage3-dispatch-dialog]')
     const confirm = page.locator('[data-stage3-dispatch-confirm]')
-    await dispatchTrigger.click()
+    await openMore()
+    await page.locator('[data-stage3-dispatch-open="more"]').click()
     await dialog.waitFor()
     await page.waitForFunction(() => document.activeElement?.getAttribute('data-stage3-dispatch-instruction') === '')
     assert.equal(await confirm.isDisabled(), true)
@@ -1275,9 +1309,9 @@ test('browser: real Stage3Home panels, dispatch receipt and subscription cleanup
     assert.match(await page.locator('[data-stage3-dispatch-recipient]').innerText(), /将发给：团队主管/)
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'detached' })
-    await page.waitForFunction(() => document.activeElement?.getAttribute('data-stage3-dispatch-open') === 'top')
     assert.equal(initCalls.length, 0)
-    await dispatchTrigger.click()
+    await openMore()
+    await page.locator('[data-stage3-dispatch-open="more"]').click()
     await dialog.waitFor()
     await page.locator('[data-stage3-dispatch-instruction]').fill('为通勤杯写 3 条小红书标题，每条不超过 20 字')
     await page.waitForFunction(() => document.querySelector('[data-stage3-dispatch-confirm]')?.disabled === false)
@@ -1288,7 +1322,8 @@ test('browser: real Stage3Home panels, dispatch receipt and subscription cleanup
     assert.equal(initCalls[0].sessionId, 'root-live')
     assert.ok(initCalls[0].instruction.includes('为通勤杯写 3 条小红书标题，每条不超过 20 字'))
     await page.locator('.no996-s3__toast').filter({ hasText: '已受理 1 项任务，可在工作群查看进度。' }).waitFor()
-    await dispatchTrigger.click()
+    await openMore()
+    await page.locator('[data-stage3-dispatch-open="more"]').click()
     await page.locator('[data-stage3-dispatch-last-receipt]').waitFor()
     assert.ok((await page.locator('[data-stage3-dispatch-last-receipt]').innerText())
       .includes('上次派工回执：已受理 1 项任务（快速创作，任务 task-1）。受理不代表任务已完成。'))
@@ -1297,8 +1332,10 @@ test('browser: real Stage3Home panels, dispatch receipt and subscription cleanup
     assert.equal(initCalls.length, 1)
 
     // Demo controls and scenario JSON editor.
+    await openMore()
     await page.locator('[data-stage3-demo-toggle]').click()
     await page.locator('[data-stage3-demo-bar]').waitFor()
+    await page.locator('[data-stage3-demo-corner]').waitFor()
     assert.match(await page.locator('.no996-s3__demoBarBadge').innerText(), /^演示 1\/\d+$/)
     await page.locator('[data-stage3-demo-next]').click()
     await page.waitForFunction(() => document.querySelector('.no996-s3__demoBarBadge')?.textContent?.startsWith('演示 2/'))
@@ -1307,8 +1344,10 @@ test('browser: real Stage3Home panels, dispatch receipt and subscription cleanup
     await scenarioDialog.waitFor()
     await scenarioDialog.getByRole('button', { name: '取消' }).click()
     await scenarioDialog.waitFor({ state: 'detached' })
+    await openMore()
     await page.locator('[data-stage3-demo-toggle]').click()
     await page.locator('[data-stage3-demo-bar]').waitFor({ state: 'detached' })
+    await page.locator('[data-stage3-demo-corner]').waitFor({ state: 'detached' })
 
     // Chat dock subscription mirrors into the footer; unmount releases every subscription + injected style.
     await page.evaluate(() => window.__setDockMode('dock'))

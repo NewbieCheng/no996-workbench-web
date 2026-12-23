@@ -1,4 +1,53 @@
-import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { BrandSymbol } from './shell/brand-logo.tsx'
+
+// DSH 0.3.0-rc.4 has no RunningStatus slot. Keep the native clock and shimmer.
+function RunningBrand({ frame }: { frame: { current: HTMLDivElement | null } }) {
+  const [icon, setIcon] = useState<Element | null>(null)
+  useEffect(() => {
+    const root = frame.current
+    if (!root) return
+    let restore = () => {}
+    const sync = () => {
+      const rows = root.querySelectorAll('[data-chat-running]:not([data-holding])')
+      const row = rows.length === 1 ? rows[0] : null
+      const shimmer = row?.querySelector(':scope > span > [data-shimmer]')
+      const mark = shimmer?.previousElementSibling
+      const text = shimmer?.querySelector(':scope > span:first-child > span')?.firstChild
+      const copy = shimmer?.querySelector('[data-shimmer-text]')
+      const live = row?.querySelector(':scope > [role="status"]')?.firstChild
+      if (!mark?.matches('span[aria-hidden="true"]:has(> svg)') || !copy || !(text instanceof Text)
+        || !(live instanceof Text) || !/^(深度求索中|正在工作中)$/.test(live.data)
+        || !/^(深度求索中|正在工作中)(，|$)/.test(text.data)) {
+        restore()
+        restore = () => {}
+        setIcon(null)
+        return
+      }
+      const replace = (value: string) => value.replace(/^深度求索中(?=，|$)/, '正在工作中')
+      const label = replace(text.data)
+      if (text.data !== label) text.data = label
+      if (live.data === '深度求索中') live.data = '正在工作中'
+      if (copy.getAttribute('data-shimmer-text') !== label) copy.setAttribute('data-shimmer-text', label)
+      restore = () => {
+        if (text.data === label && label.startsWith('正在工作中')) {
+          text.data = label.replace(/^正在工作中/, '深度求索中')
+          copy.setAttribute('data-shimmer-text', text.data)
+        }
+        if (live.data === '正在工作中') live.data = '深度求索中'
+      }
+      setIcon(mark)
+    }
+    const observer = new MutationObserver(records => {
+      if (records.some(record => record.type === 'childList' || record.target.parentElement?.closest('[data-chat-running]'))) sync()
+    })
+    observer.observe(root, { subtree: true, childList: true, characterData: true })
+    sync()
+    return () => { observer.disconnect(); restore() }
+  }, [frame])
+  return icon && createPortal(<BrandSymbol size={16} />, icon)
+}
 
 /** Interactive descendants whose clicks belong to the control, not to blank home space. */
 const CONTROLS = 'button, a, input, textarea, select, label, [contenteditable], [role="button"], [role="dialog"], [role="menu"], [role="listbox"], [data-composer-card]'
@@ -27,6 +76,7 @@ export interface ChaseHeroFrameProps {
  */
 export function ChaseHeroFrame({ hero = false, children }: ChaseHeroFrameProps) {
   const [playKey, setPlayKey] = useState(0)
+  const frame = useRef<HTMLDivElement>(null)
 
   // Replay whenever transitioning back into the blank home hero state.
   useEffect(() => {
@@ -38,7 +88,8 @@ export function ChaseHeroFrame({ hero = false, children }: ChaseHeroFrameProps) 
   }, [hero])
 
   return (
-    <div className="no996-chase-layer" onClick={onClick}>
+    <div ref={frame} className="no996-chase-layer" onClick={onClick}>
+      {!hero && <RunningBrand frame={frame} />}
       {hero && (
         <div
           key={playKey}

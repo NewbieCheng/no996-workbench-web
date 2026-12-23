@@ -1,5 +1,5 @@
 import { ChevronDown, Star } from 'lucide-react'
-import type { RefObject } from 'react'
+import { useRef, type KeyboardEvent, type RefObject } from 'react'
 import { DISPLAY_MODE_ICONS } from './navigation.ts'
 import { DISPLAY_MODE_OPTIONS, type DisplayMode, type Stage3Mode } from './config.ts'
 
@@ -25,11 +25,20 @@ export function ViewMenu({
   onSelectMode,
   onSetDefaultMode,
 }: ViewMenuProps) {
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const entry = DISPLAY_MODE_OPTIONS.find(([id]) => id === (mode === 'team' ? lastDisplayMode : mode)) ?? DISPLAY_MODE_OPTIONS[0]
   const EntryIcon = DISPLAY_MODE_ICONS[entry[0]]
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Escape' || !open) return
+    event.preventDefault()
+    event.stopPropagation()
+    onToggle()
+    triggerRef.current?.focus()
+  }
   return (
-    <div className="no996-s3__moreWrap" ref={menuRef}>
+    <div className="no996-s3__moreWrap no996-s3__viewWrap" ref={menuRef} onKeyDown={onKeyDown}>
       <button
+        ref={triggerRef}
         type="button"
         id={`no996-s3-tab-${lastDisplayMode}`}
         data-stage3-mode-tab={lastDisplayMode}

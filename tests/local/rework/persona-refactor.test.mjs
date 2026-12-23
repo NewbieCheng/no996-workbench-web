@@ -6,13 +6,12 @@
  */
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import * as options from '../../../plugins/workbench-brand/src/client/studios/restored/persona/options.ts'
-import * as examples from '../../../plugins/workbench-brand/src/client/studios/restored/persona/examples.ts'
 import * as draft from '../../../plugins/workbench-brand/src/client/studios/restored/persona/draft.ts'
 import * as candidates from '../../../plugins/workbench-brand/src/client/studios/restored/persona/candidates.ts'
 import * as archive from '../../../plugins/workbench-brand/src/client/studios/restored/persona/archive.ts'
@@ -25,14 +24,37 @@ const read = (relative) => readFileSync(resolve(repoRoot, relative), 'utf8')
 const sha256 = (value) => createHash('sha256').update(value).digest('hex')
 const hashJson = (value) => sha256(JSON.stringify(value))
 
-const SEED0 = examples.PERSONA_SEED_CARDS[0].draft
+const FIXTURE0 = draft.normalizePersonaDraft({
+  profile: {
+    publicName: '测试角色', industry: '测试行业', role: '测试顾问', occupation: '测试职业描述',
+    primaryBusiness: '测试业务', targetClients: '测试客户', audiences: '测试人群',
+    clientPainPoints: '测试困扰', clientSituations: '测试场景', desiredImage: '测试形象',
+    products: '测试产品', delivery: '测试交付', platforms: '测试平台',
+    keyword1: '关键词一', keyword2: '关键词二', keyword3: '关键词三',
+    contentThemes: '测试主题', personaRedlines: '测试人设红线', contentRedlines: '测试内容红线',
+    styleRedlines: '测试风格红线', paidStatus: 'yes', accountGoals: ['consult', 'service'],
+  },
+  modules: {
+    advantages: { '真实优势': '测试优势', '可放大的竞争力': '测试竞争力' },
+    audience: {
+      '核心客户': '测试客户', '典型场景': '测试场景', '三大痛点': '测试痛点',
+      '当前替代方案及其不足': '测试替代', '购买动机': '测试动机',
+    },
+    positioning: {
+      '基础身份': '测试身份', '核心优势': '测试优势', '精准用户': '测试用户', '核心需求': '测试需求',
+      '细分赛道': '测试赛道', '差异化价值': '测试差异', '可信背书': '测试背书', '产品承接': '测试承接',
+      '一句话专业定位': '测试定位', '三个人格标签': '测试标签', '一句记忆点表达': '测试表达',
+    },
+    packaging: { '账号昵称建议': '测试昵称', '账号简介': '测试简介', '置顶内容主题': '测试主题' },
+    redlines: { '人设红线': '测试人设红线', '内容红线': '测试内容红线', '风格红线': '测试风格红线' },
+  },
+  selectedPositioning: 'A',
+  selectedPackaging: 'professional',
+})
 
-test('P1 静态配置、选项、步骤与示例种子与拆分前快照一致', () => {
-  // 拆分前从 persona.tsx 原实现直接计算的快照哈希，覆盖值、顺序与默认标记。
-  assert.equal(hashJson(examples.PERSONA_SEED_CARDS), 'cc414f31b18f2b051d1fd715136b9883c9c82059b0e6e6b4adc7642fe67a7ffe')
+test('P1 静态配置、选项、步骤与拆分前快照一致', () => {
   assert.equal(hashJson(draft.emptyDraft()), '54b6d9ed6cfc562381e2010d83ad4f4d3e1bd6f552fb53ff38c5338a5675c25a')
   assert.equal(hashJson(draft.emptyModuleValues()), '9fd54523a0e6c95e06bd944d198517cb6dbc38e10feb3550d614bd9975f64fdd')
-  assert.equal(hashJson(examples.EXAMPLE_DRAFT), '308fb392020b4feaee9de1dac47eaafdc246b36816227f872cb6ccd748b15b48')
   assert.equal(
     hashJson({
       POSITIONING_IDS: options.POSITIONING_IDS,
@@ -106,30 +128,11 @@ test('P1 静态配置、选项、步骤与示例种子与拆分前快照一致',
   assert.equal(options.PERSONA_PROPOSAL_SOURCE_MAX, 20000)
   assert.equal(options.PERSONA_MEMORY_ENTITY_NAME_MAX, 80)
 
-  assert.equal(examples.PERSONA_SEED_UPDATED_AT, Date.UTC(2026, 0, 1, 9, 0, 0))
-  assert.equal(examples.PERSONA_OPENING_TITLE, '当前正在建立人设')
-  assert.equal(examples.PERSONA_OPENING_CONTENT, '当前正在建立人设')
-  assert.equal(examples.PERSONA_OPENING_SOURCE, '助手开场提示')
-  assert.equal(
-    examples.PERSONA_EXAMPLE_INTRO,
-    '我是林峰博士，大健康研究院院长，也有自己的生产工厂。我们帮大健康品牌方和渠道商从零开始做产品，提供研发、生产、供应链和产品策划一体化服务。',
-  )
-  assert.deepEqual(
-    examples.PERSONA_SEED_CARDS.map((card) => [card.id, card.name, card.versionLabel, card.isDefault]),
-    [
-      ['default-content', '内容表达默认人设', '默认', true],
-      ['default-advisor', '专业顾问默认人设', '默认', true],
-      ['preview-simple', '轻量表达预览', '简易版', false],
-      ['preview-archive', '完整档案预览', '档案版', false],
-      ['preview-dialogue', '对话口吻预览', '对话版', false],
-    ],
-  )
-  assert.equal(examples.EXAMPLE_DRAFT.industry, '内容营销')
-  assert.equal(examples.EXAMPLE_DRAFT.publicName, '示例名称（占位）')
-  assert.equal('accountGoals' in examples.EXAMPLE_DRAFT, false, '示例草稿只覆盖示例字段')
+  // Hard-coded example drafts / seed cards are removed from the source tree.
+  assert.equal(existsSync(resolve(personaDir, 'examples.ts')), false)
 })
 
-test('默认草稿、模块容器与种子卡每次创建互不共享可变对象', () => {
+test('默认草稿与模块容器每次创建互不共享可变对象', () => {
   assert.deepEqual(Object.keys(draft.emptyDraft()), [
     'industry', 'role', 'primaryBusiness', 'targetClients', 'clientPainPoints', 'desiredImage',
     'additionalInfo', 'cases', 'taboos', 'sources', 'publicName', 'occupation', 'workExperience',
@@ -157,33 +160,6 @@ test('默认草稿、模块容器与种子卡每次创建互不共享可变对�
   }
   modulesA.advantages['真实优势'] = '只改第一份'
   assert.equal(modulesB.advantages['真实优势'], '')
-
-  // 工厂每次创建独立草稿；页面加载种子后也只从规范化副本编辑，不改写种子常量本身。
-  const builtA = examples.makeSeedDraft({ id: 'iso-a', profile: { publicName: '隔离甲', accountGoals: ['consult'] }, modules: { positioning: { '基础身份': '甲' } } })
-  const builtB = examples.makeSeedDraft({ id: 'iso-a', profile: { publicName: '隔离甲', accountGoals: ['consult'] }, modules: { positioning: { '基础身份': '甲' } } })
-  assert.deepEqual(builtA, builtB)
-  assert.notEqual(builtA, builtB)
-  assert.notEqual(builtA.profile, builtB.profile)
-  assert.notEqual(builtA.profile.accountGoals, builtB.profile.accountGoals)
-  assert.notEqual(builtA.modules, builtB.modules)
-  assert.notEqual(builtA.modules.positioning, builtB.modules.positioning)
-  builtA.profile.publicName = '临时改名'
-  builtA.profile.accountGoals.push('other')
-  builtA.modules.positioning['基础身份'] = '临时身份'
-  assert.equal(builtB.profile.publicName, '隔离甲')
-  assert.deepEqual(builtB.profile.accountGoals, ['consult'])
-  assert.equal(builtB.modules.positioning['基础身份'], '甲')
-
-  for (const key of ['profile', 'modules', 'accountGoals', 'materialIds']) {
-    const refs = examples.PERSONA_SEED_CARDS.map((card) => key === 'accountGoals'
-      ? card.draft.profile.accountGoals
-      : key === 'materialIds'
-        ? card.draft.materialIds
-        : card.draft[key])
-    assert.equal(new Set(refs).size, refs.length, `种子卡共享了 ${key} 对象`)
-  }
-  const seedModuleRefs = examples.PERSONA_SEED_CARDS.flatMap((card) => Object.values(card.draft.modules))
-  assert.equal(new Set(seedModuleRefs).size, seedModuleRefs.length, '种子卡共享了模块字段对象')
 
   const raw = {
     profile: { publicName: '原始', accountGoals: ['consult'] },
@@ -491,16 +467,18 @@ test('AI 候选解析保持标签映射、回退字段顺序与 60 条上限', (
 })
 
 test('草稿进度、摘要、引用文本与存档 Markdown 与拆分前一致', () => {
-  assert.equal(archive.buildPersonaArchiveMarkdown(SEED0), archive.buildPersonaArchiveMarkdown(examples.PERSONA_SEED_CARDS[0].draft))
-  assert.equal(sha256(archive.buildPersonaArchiveMarkdown(SEED0)), '464f99f21c82a37a36800f66e685314394d4a9c20a3ddc45b9af573090aa192f')
-  assert.equal(sha256(archive.buildPersonaArchiveMarkdown(draft.normalizePersonaDraft({}))), '3e0c5a5135a8397fac7ce899bca2bd6b074de463dfca2d141caa67248a6c3744')
-  assert.equal(sha256(archive.personaReferenceText(SEED0)), 'bd29b4c336c437ae7962d5be18d81d02afc4be6fa83c8b38c1a516398f167209')
+  const archivedFixture = archive.buildPersonaArchiveMarkdown(FIXTURE0)
+  assert.ok(archivedFixture.startsWith('---\nkind: persona\ntitle: "测试角色"\n---\n\n# 测试角色\n'))
+  assert.ok(archivedFixture.includes('## 一、人物优势'))
+  assert.ok(archivedFixture.includes('## 五、禁止事项与表达红线'))
+  const emptyArchive = archive.buildPersonaArchiveMarkdown(draft.normalizePersonaDraft({}))
+  assert.ok(emptyArchive.startsWith('---\nkind: persona\ntitle: "人设账号卡草稿"\n---\n\n# 人设账号卡草稿\n'))
   assert.equal(sha256(archive.personaReferenceText(draft.normalizePersonaDraft({}))), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
-  assert.equal(sha256(archive.personaSummaryOf(SEED0)), '3cf6c99001ed14c6b32589d9b50354fa29821bd40cea592e1cbafb1b2bfcea33')
-  assert.equal(sha256(archive.moduleValuesText(SEED0.modules)), '3dc9062c2ceb09e6a82e95259e6cf39c96de3f06b92a26f050c0f2bd7c7de183')
-  assert.equal(sha256(archive.composeModuleMarkdown(SEED0.modules, SEED0.selectedPositioning, SEED0.selectedPackaging)), 'bd29b4c336c437ae7962d5be18d81d02afc4be6fa83c8b38c1a516398f167209')
-  assert.equal(sha256(JSON.stringify(archive.personaCardProgress(SEED0))), '77647a02def10563e2c31788efa1ed84e39c0ac4e2cf121bdb1cae9fefc52fb4')
-  assert.equal(archive.personaSummaryOf(SEED0), '24 项模块内容 · 定位 A · 包装 专业型')
+  assert.ok(archive.moduleValuesText(FIXTURE0.modules).includes('真实优势：测试优势'))
+  assert.ok(archive.composeModuleMarkdown(FIXTURE0.modules, FIXTURE0.selectedPositioning, FIXTURE0.selectedPackaging).includes('# 人设定位 Profile'))
+  assert.equal(archive.personaCardProgress(FIXTURE0).total, 54)
+  assert.ok(archive.personaCardProgress(FIXTURE0).filled > 30)
+  assert.equal(archive.personaSummaryOf(FIXTURE0), '24 项模块内容 · 定位 A · 包装 专业型')
 
   const emptyDraft = draft.normalizePersonaDraft({})
   assert.deepEqual(archive.personaCardProgress(emptyDraft), { filled: 0, total: 54 })
@@ -518,7 +496,7 @@ test('草稿进度、摘要、引用文本与存档 Markdown 与拆分前一致'
     knowledgeDoc: { rel: '01-关于我/档案.md', hash: 'h', revision: 2, libraryId: 'lib' },
   })
   const markdown = archive.buildPersonaArchiveMarkdown(withKnowledge)
-  assert.ok(markdown.startsWith('# 带原件\n'))
+  assert.ok(markdown.startsWith('---\nkind: persona\ntitle: "带原件"\n---\n\n# 带原件\n'))
   assert.ok(markdown.includes('## 一、人物优势'))
   assert.ok(markdown.includes('## 三、人设定位方案｜方案 B：垂直细分型'))
   assert.ok(markdown.includes('## 四、账号包装建议｜差异化型'))
@@ -542,17 +520,13 @@ test('草稿进度、摘要、引用文本与存档 Markdown 与拆分前一致'
 })
 
 test('提案标题、正文、来源与记忆回执解析保持原截断和校验', () => {
-  assert.equal(sha256(proposal.buildPersonaProposalTitle(SEED0)), '760cae5cd73b20835e628cf5d14e09a5765b05e7bb6c7e6ef1c3bcafdcde2ad9')
   assert.equal(sha256(proposal.buildPersonaProposalTitle(draft.normalizePersonaDraft({}))), '9e05a899c894ce3a5c6474426f695ae2c5137792fd15c61924d100c495ca6054')
-  assert.equal(sha256(proposal.buildPersonaProposalBody(SEED0)), 'b696dd1f9a65db0c2a72cf8ed9a240aa332f60e02f1c7abc46716068273a30d3')
   assert.equal(sha256(proposal.buildPersonaProposalBody(draft.normalizePersonaDraft({}))), 'bd9aeb22ed8a58c6baf9030d6585b0b020567b253192eadd7cbae1aa8765bb5f')
-  assert.equal(sha256(proposal.buildPersonaProposalSourceText(SEED0)), '2218e83c075135aad9ba6fe1ff2d924ffea69a31a7eccc9b3ee6a0f0e21d7c3d')
   assert.equal(sha256(proposal.buildPersonaProposalSourceText(draft.normalizePersonaDraft({}))), 'f3ee60fd7b2338e97e3db180898ebb2035f2d49627c686ef5ae18bb4c7e53d4a')
-  assert.equal(sha256(proposal.buildPersonaMemoryEntityName(SEED0)), '72b906766e7b6cea20c236755fb6b61b75f5237f1bec52c76a1cbedeb7f0870c')
-  assert.equal(proposal.buildPersonaProposalTitle(SEED0), '人设记忆提案｜内容表达默认人设')
-  assert.equal(proposal.buildPersonaMemoryEntityName(SEED0), '内容表达默认人设')
+  assert.equal(proposal.buildPersonaProposalTitle(FIXTURE0), '人设记忆提案｜测试角色')
+  assert.equal(proposal.buildPersonaMemoryEntityName(FIXTURE0), '测试角色')
 
-  const body = proposal.buildPersonaProposalBody(SEED0)
+  const body = proposal.buildPersonaProposalBody(FIXTURE0)
   assert.ok(body.startsWith('以下内容整理自当前人设账号卡创作草稿'))
   assert.ok(body.includes('## 基础信息'))
   assert.ok(body.includes('## 已选方向'))
@@ -560,8 +534,8 @@ test('提案标题、正文、来源与记忆回执解析保持原截断和校�
   assert.ok(body.includes('### 三、人设定位方案｜方案 A：专业权威型'))
   assert.ok(body.includes('### 四、账号包装建议｜专业型'))
   assert.ok(body.includes('提交后只创建待本人确认提案'))
-  const source = proposal.buildPersonaProposalSourceText(SEED0)
-  assert.ok(source.startsWith('来源：当前人设账号卡创作草稿｜内容表达默认人设'))
+  const source = proposal.buildPersonaProposalSourceText(FIXTURE0)
+  assert.ok(source.startsWith('来源：当前人设账号卡创作草稿｜测试角色'))
   assert.ok(source.endsWith('备注：以上只来自当前页面人设草稿，未包含未采用的 AI 候选建议。'))
   assert.ok(source.includes('已选定位方案：A：专业权威型'))
   assert.ok(source.includes('已选账号包装：专业型'))
@@ -687,7 +661,7 @@ test('提案标题、正文、来源与记忆回执解析保持原截断和校�
 
 test('拆出的模块无 React/DOM 依赖，persona.tsx 保留原路径、入口与 JSX', () => {
   const moduleFiles = readdirSync(personaDir).filter((name) => name.endsWith('.ts')).sort()
-  assert.deepEqual(moduleFiles, ['archive.ts', 'candidates.ts', 'draft.ts', 'examples.ts', 'options.ts', 'proposal.ts', 'types.ts'])
+  assert.deepEqual(moduleFiles, ['archive.ts', 'candidates.ts', 'draft.ts', 'options.ts', 'proposal.ts', 'types.ts'])
   const allowedSpecifiers = new Set([
     './types.ts', './options.ts', './draft.ts', './candidates.ts', './archive.ts', './proposal.ts', '../../types.ts',
   ])
@@ -711,7 +685,7 @@ test('拆出的模块无 React/DOM 依赖，persona.tsx 保留原路径、入口
   for (const token of ['<RestoredHeader', '<RestoredBody', '<RestoredTopbarButton', '<RestoredSelect']) {
     assert.ok(personaSource.includes(token), `persona.tsx missing ${token}`)
   }
-  for (const subpath of ['./persona/types.ts', './persona/options.ts', './persona/examples.ts', './persona/draft.ts', './persona/candidates.ts', './persona/archive.ts', './persona/proposal.ts']) {
+  for (const subpath of ['./persona/types.ts', './persona/options.ts', './persona/draft.ts', './persona/candidates.ts', './persona/archive.ts', './persona/proposal.ts']) {
     assert.ok(personaSource.includes(`from '${subpath}'`), `persona.tsx missing explicit import ${subpath}`)
   }
   for (const moved of [
@@ -720,5 +694,8 @@ test('拆出的模块无 React/DOM 依赖，persona.tsx 保留原路径、入口
   ]) {
     assert.equal(personaSource.includes(moved), false, `persona.tsx still defines moved code: ${moved}`)
   }
+  assert.equal(personaSource.includes('persona/examples'), false)
+  assert.equal(personaSource.includes('PERSONA_EXAMPLE_INTRO'), false)
+  assert.equal(personaSource.includes('EXAMPLE_DRAFT'), false)
   assert.equal(personaSource.includes('React.'), false, 'persona.tsx must not insert React namespace calls')
 })

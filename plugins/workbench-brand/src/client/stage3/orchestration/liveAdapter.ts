@@ -6,6 +6,7 @@
  * No fake tasks, no fake running states, no fake reviews.
  */
 import type { NativeMember, NativeTask, Stage3Role, Stage3Template } from '../api.ts'
+import { WORK_DEPARTMENTS, workDepartmentOf } from '../organization.ts'
 import type {
   NodeRunStatus,
   OrchestrationAgentNode,
@@ -13,6 +14,7 @@ import type {
   OrchestrationEventItem,
   OrchestrationFlowEdge,
   OrchestrationLogEntry,
+  OrchestrationRecentTask,
   OrchestrationReviewItem,
   OrchestrationSnapshot,
   OrchestrationTransfer,
@@ -36,26 +38,28 @@ export interface LiveOrchestrationInput {
   readonly extraReviews?: readonly OrchestrationReviewItem[]
 }
 
-const DEPT_META: Record<string, { name: string; badgeChar: string; summary: string; accent: string }> = {
-  lead: { name: '指挥中枢', badgeChar: '控', summary: '总控调度与任务协同', accent: '#6366f1' },
-  plan: { name: '策划运营', badgeChar: '策', summary: '目标拆解与执行方案', accent: '#0ea5e9' },
-  writing: { name: '内容创作', badgeChar: '文', summary: '文案、标题与脚本产出', accent: '#8b5cf6' },
-  visual: { name: '视觉设计', badgeChar: '图', summary: '海报与主视觉生成', accent: '#ec4899' },
-  video: { name: '视频制作', badgeChar: '影', summary: '不加班剪辑与成片输出', accent: '#f97316' },
-  review: { name: '独立审核', badgeChar: '审', summary: '合规与质量终审复核', accent: '#10b981' },
-  general: { name: '协作执行', badgeChar: '协', summary: '通用专项执行节点', accent: '#64748b' },
+const TASK_STATUS_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  pending: '待处理',
+  in_progress: '执行中',
+  waiting: '待审阅',
+  completed: '已完成',
+  blocked: '阻塞',
+})
+
+export function liveTaskStatusLabel(status: string | undefined): string {
+  return (status && TASK_STATUS_LABELS[status]) || '状态未提供'
 }
 
 function classifyDept(role: Stage3Role): string {
-  if (role.lead) return 'lead'
-  if (role.reviewer) return 'review'
-  if (role.presetId === 'openfilm-video-editing') return 'video'
-  const text = `${role.id} ${role.name} ${role.duty ?? ''}`
-  if (/视频|剪辑|分镜/.test(text)) return 'video'
-  if (/视觉|海报|图片|设计|摄影/.test(text)) return 'visual'
-  if (/文案|标题|写作|公众号|小红书|文本/.test(text)) return 'writing'
-  if (/策划|产品|定位|运营|商务/.test(text)) return 'plan'
-  return 'general'
+  return workDepartmentOf({
+    roleId: role.id,
+    name: role.name,
+    duty: role.duty,
+    brief: role.brief,
+    presetId: role.presetId,
+    reviewer: role.reviewer,
+    lead: role.lead,
+  })
 }
 
 function statusFromTasks(roleTasks: readonly NativeTask[], isRunning: boolean): NodeRunStatus {
@@ -76,26 +80,16 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     if (member?.id) memberToRole.set(member.id, role)
   }
 
-  const deptBuckets = new Map<string, Stage3Role[]>()
-  for (const role of roles) {
-    if (role.lead) continue
-    const deptKey = classifyDept(role)
-    const bucket = deptBuckets.get(deptKey) ?? []
-    bucket.push(role)
-    deptBuckets.set(deptKey, bucket)
-  }
-
-  const departments: OrchestrationDepartment[] = [...deptBuckets.entries()].map(([key, bucket]) => {
-    const meta = DEPT_META[key] ?? DEPT_META.general
-    return {
-      id: `dept-${key}`,
-      name: meta.name,
-      badgeChar: meta.badgeChar,
-      summary: meta.summary,
-      accent: meta.accent,
-      memberRoleIds: bucket.map((r) => r.id),
-    }
-  })
+  // The six departments are the real organization definition and are always
+  // present, including before any member or task exists (standby state).
+  const departments: OrchestrationDepartment[] = WORK_DEPARTMENTS.map((dept) => ({
+    id: dept.id,
+    name: dept.name,
+    badgeChar: dept.badgeChar,
+    summary: dept.summary,
+    accent: dept.accent,
+    memberRoleIds: roles.filter((role) => !role.lead && classifyDept(role) === dept.id).map((role) => role.id),
+  }))
 
   const agents: OrchestrationAgentNode[] = roles.map((role) => {
     const member = boundMembers[role.id]
@@ -103,13 +97,14 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     const isRunning = Boolean(member?.id && runningSet.has(member.id))
     const status = statusFromTasks(roleTasks, isRunning)
     const doneCount = roleTasks.filter((t) => t.status === 'completed').length
-    const progress = roleTasks.length > 0 ? Math.round((doneCount / roleTasks.length) * 100) : status === 'running' ? 50 : 0
+    // Only a real completed/total task ratio is shown; never derive a made-up percentage.
+    const progress = roleTasks.length > 0 ? Math.round((doneCount / roleTasks.length) * 100) : undefined
     const activeTask = roleTasks.find((t) => t.status === 'in_progress') ?? roleTasks.find((t) => t.status === 'pending')
-    const deptKey = classifyDept(role)
+    const deptId = role.lead ? 'dept-lead' : classifyDept(role)
 
     return {
       roleId: role.id,
-      departmentId: role.lead ? 'dept-lead' : `dept-${deptKey}`,
+      departmentId: deptId,
       name: member?.label || member?.name || role.name,
       roleTitle: role.name,
       presetId: role.presetId,
@@ -121,7 +116,7 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
         : isRunning
           ? '会话运行中…'
           : role.duty || '待命中',
-      progress,
+      ...(progress !== undefined ? { progress } : {}),
       steps: roleTasks.map((t) => ({
         id: t.id,
         label: t.subject || t.id,
@@ -133,7 +128,7 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
         .map((t) => ({
           id: t.id,
           title: t.subject || t.id,
-          kind: deptKey === 'video' ? 'video' : deptKey === 'visual' ? 'image' : 'doc',
+          kind: deptId === 'dept-video' ? 'video' : deptId === 'dept-visual' ? 'image' : 'doc',
           summary: t.description || '已完成并提交共享任务板。',
         })),
       handoffTo: role.handoffTo ?? [],
@@ -145,12 +140,20 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
   const leadActive = runningSet.has(rootSessionId) || anyRunning
 
   edges.push({
-    id: 'boss-to-dispatcher',
+    id: 'boss-to-advisor',
     fromId: 'boss',
-    toId: 'dispatcher',
+    toId: 'advisor',
     direction: 'dispatch',
     active: leadActive,
-    label: '指令下达',
+    label: '方向与目标',
+  })
+  edges.push({
+    id: 'advisor-to-dispatcher',
+    fromId: 'advisor',
+    toId: 'dispatcher',
+    direction: 'dispatch',
+    active: anyRunning,
+    label: '拆解交办',
   })
   edges.push({
     id: 'advisor-to-boss',
@@ -204,11 +207,12 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
       .filter((t) => t.status === 'waiting' || (t.status === 'pending' && t.ownerId && memberToRole.get(t.ownerId)?.reviewer))
       .map((t) => {
         const ownerRole = t.ownerId ? memberToRole.get(t.ownerId) : undefined
-        const deptKey = ownerRole ? classifyDept(ownerRole) : 'review'
+        const deptId = ownerRole ? classifyDept(ownerRole) : 'dept-legal'
         return {
           id: t.id,
-          departmentId: `dept-${deptKey}`,
-          departmentName: DEPT_META[deptKey]?.name ?? '待审任务',
+          taskId: t.id,
+          departmentId: deptId,
+          departmentName: WORK_DEPARTMENTS.find((dept) => dept.id === deptId)?.name ?? '待审任务',
           roleId: ownerRole?.id ?? 'lead',
           title: t.subject || t.id,
           subtitle: t.description || '来自实时共享任务板',
@@ -242,6 +246,20 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
       status: t.status === 'completed' ? 'ok' : t.status === 'in_progress' ? 'running' : t.status === 'blocked' ? 'error' : 'warn',
       timestamp: typeof t.revision === 'number' ? `v${t.revision}` : '实时',
       target: ownerRole?.id ? { kind: 'role', id: ownerRole.id } : undefined,
+    }
+  })
+
+  const recentTasks: OrchestrationRecentTask[] = tasks.slice(0, 6).map((t) => {
+    const ownerRole = t.ownerId ? memberToRole.get(t.ownerId) : undefined
+    const ownerMember = t.ownerId ? Object.values(boundMembers).find((member) => member.id === t.ownerId) : undefined
+    return {
+      id: t.id,
+      title: t.subject || t.id,
+      status: t.status || '',
+      statusLabel: liveTaskStatusLabel(t.status),
+      ownerName: ownerRole?.name || ownerMember?.label || ownerMember?.name || t.ownerName || undefined,
+      ...(typeof t.revision === 'number' ? { revision: t.revision } : {}),
+      ...(t.status === 'blocked' ? { blocked: true } : {}),
     }
   })
 
@@ -279,7 +297,7 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
       active: anyRunning,
     },
     kpi: {
-      departmentsCount: departments.length,
+      departmentsCount: WORK_DEPARTMENTS.length,
       rolesCount: roles.length,
       knowledgeAssets: knowledgeAssetTotal,
       pendingReviews: reviews.length + pendingProposalCount,
@@ -294,6 +312,7 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     reviews,
     events,
     groupMessages: [],
+    recentTasks,
     activeTransfer,
     telemetry,
     activityLogs,

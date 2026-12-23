@@ -12,7 +12,7 @@ const points = [
 const chapters = Object.fromEntries(Array.from({length: 6}, (_, i) => [`chapter-${6-i}`, `第${6-i}章建议先访谈通勤人群，再确认需求。`]))
 
 test('strategy: all actions use closed object schemas and declare required fields', () => {
-  assert.equal(Object.keys(strategyDomain).length, 10)
+  assert.equal(Object.keys(strategyDomain).length, 11)
   for (const {inputs,required,validate} of Object.values(strategyDomain)) {
     assert.ok(required.length && required.every(k => inputs.includes(k)))
     assert.equal(inputs.length, new Set(inputs).size)

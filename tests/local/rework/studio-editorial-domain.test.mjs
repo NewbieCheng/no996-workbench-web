@@ -12,7 +12,7 @@ function decode(id, fields, data) {
 
 test('all page action bindings are complete and no page can send a prompt directly',()=>{
   const actions=STUDIO_ACTIONS.filter(a=>a.kind==='skill-ai')
-  assert.equal(actions.length,42)
+  assert.equal(actions.length,43)
   assert.equal(STUDIO_SKILLS.length,actions.length)
   for (const {actionId} of actions) {
     const {route}=resolveStudioAction(actionId,STUDIO_SKILLS)

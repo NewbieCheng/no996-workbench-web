@@ -753,7 +753,8 @@ test('新建人设与自我介绍字段编辑弹窗内容保持受控值与按�
   assert.ok(emptyHtml.includes('所属业务'))
   assert.ok(emptyHtml.includes('人设名称'))
   assert.ok(emptyHtml.includes('placeholder="选择已有业务，或直接输入新业务"'))
-  assert.ok(emptyHtml.includes('placeholder="例如，林峰博士 · 研发顾问"'))
+  assert.ok(emptyHtml.includes('placeholder="填写人设名称"'))
+  assert.equal(emptyHtml.includes('林峰'), false)
   assert.ok(emptyHtml.includes('创建并开始'))
   assert.ok(emptyHtml.includes('disabled=""'))
 
@@ -832,8 +833,14 @@ test('persona.tsx 入口 SSR 保持原导出、页面标记、首页卡片与写
   assert.ok(html.includes('data-persona-view="home"'))
   assert.ok(html.includes('建立人设'))
   assert.ok(html.includes('哪些信息需要我确认？'))
-  assert.ok(html.includes('data-persona-cards=""'))
-  assert.equal((html.match(/data-persona-card="/g) ?? []).length, 5)
+  // SSR never fetches the knowledge catalog: no built-in/fixed persona cards or template seeds.
+  assert.equal((html.match(/data-persona-card="/g) ?? []).length, 0)
+  assert.equal((html.match(/data-persona-role="/g) ?? []).length, 0)
+  assert.equal((html.match(/data-persona-template="/g) ?? []).length, 0)
+  for (const removed of ['内容表达默认人设', '专业顾问默认人设', '轻量表达预览', '完整档案预览', '对话口吻预览', '林峰博士', '大健康研究院', '填入示例', '还原示例介绍']) {
+    assert.equal(html.includes(removed), false, `SSR must not contain hard-coded example: ${removed}`)
+  }
+  assert.ok(html.includes('data-persona-knowledge-status="loading"'))
   assert.ok(html.includes('data-persona-chat-toggle=""'))
   assert.ok(html.includes('data-persona-new=""'))
   assert.ok(html.includes('data-no996-width-handle="left"'))
@@ -852,9 +859,12 @@ test('persona.tsx 入口 SSR 保持原导出、页面标记、首页卡片与写
   assert.ok(source.includes('submitMemoryProposal'))
   assert.ok(source.includes('<PersonaArchiveDialogContent'))
   assert.ok(source.includes('<PersonaMemoryPanelContent'))
-  assert.ok(source.includes('<PersonaCreateDialogContent'))
   assert.ok(source.includes('<PersonaIntroFieldDialogContent'))
-  assert.ok(source.includes('<PersonaCardTile'))
+  assert.equal(source.includes('persona/examples'), false)
+  assert.equal(source.includes('PERSONA_SEED_CARDS'), false)
+  assert.equal(source.includes('EXAMPLE_DRAFT'), false)
+  assert.equal(source.includes('PERSONA_EXAMPLE_INTRO'), false)
+  assert.equal(source.includes('<PersonaCardTile'), false)
 })
 
 test('已迁移展示组件不再在 persona.tsx 内定义，组件文件为受控展示模块', () => {

@@ -19,6 +19,7 @@
     "lib/client.js",
     "src",
     "scripts/build.mjs",
+    "templates",
     "locale",
     "icon.svg",
     "cordis.patch.yml",

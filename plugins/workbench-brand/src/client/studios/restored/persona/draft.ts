@@ -2,7 +2,7 @@
  * 人设草稿的创建、上下文初值与归一化纯逻辑。
  * 不依赖 React、DOM 或宿主；未知/非法/超长字段按原有边界回退或截断。
  */
-import type { ModuleValues, PackagingId, PersonaDraft, PersonaMemoryProposalReceipt, PersonaMode, PersonaPhase, PersonaProfile, PositioningId, VerifiedKnowledgeDoc } from './types.ts'
+import type { ModuleValues, PackagingId, PersonaDocumentDraft, PersonaDraft, PersonaMemoryProposalReceipt, PersonaMode, PersonaPhase, PersonaProfile, PositioningId, VerifiedKnowledgeDoc } from './types.ts'
 import type { StudioPageProps, StudioReference } from '../../types.ts'
 import { ACCOUNT_GOALS, INTRO_GROUPS, INTRO_SOURCE_FROM_USER, INTRO_SOURCE_SUGGESTED, MODULE_DEFS, MODULE_VALUE_MAX, PACKAGING_IDS, PAID_STATUS_OPTIONS, POSITIONING_IDS, PROFILE_TEXT_MAX } from './options.ts'
 import { normalizePersonaCandidates } from './candidates.ts'
@@ -143,6 +143,19 @@ export function extractMemoryProposalReceipt(raw: unknown): PersonaMemoryProposa
   }
 }
 
+export function extractDocumentDraft(raw: unknown): PersonaDocumentDraft | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const record = raw as Record<string, unknown>
+  if (typeof record.content !== 'string' || !record.content.trim()) return null
+  return {
+    content: record.content.slice(0, 200_000),
+    sourceRel: typeof record.sourceRel === 'string' ? record.sourceRel.slice(0, 1024) : '',
+    sourceHash: typeof record.sourceHash === 'string' ? record.sourceHash.slice(0, 512) : '',
+    sourceLibraryId: typeof record.sourceLibraryId === 'string' ? record.sourceLibraryId.slice(0, 256) : '',
+    sourceTitle: typeof record.sourceTitle === 'string' ? record.sourceTitle.slice(0, 200) : '',
+  }
+}
+
 export function profilePairs(draft: PersonaProfile): Array<[string, string]> {
   return [
     ['公开姓名/昵称', draft.publicName],
@@ -278,6 +291,7 @@ export function normalizePersonaDraft(raw: unknown, context?: StudioPageProps['c
     ? (value.selectedPackaging as PackagingId)
     : ''
   const knowledgeDoc = extractVerifiedKnowledgeDoc(value.knowledgeDoc)
+  const documentDraft = extractDocumentDraft(value.documentDraft)
   const memoryProposal = extractMemoryProposalReceipt(value.memoryProposal)
   const rawIntroConfirmed = value.introConfirmed
   const rawIntroSource = value.introSource
@@ -304,6 +318,7 @@ export function normalizePersonaDraft(raw: unknown, context?: StudioPageProps['c
     selectedPackaging,
     candidates: normalizePersonaCandidates(value.candidates),
     ...(knowledgeDoc ? { knowledgeDoc } : {}),
+    ...(documentDraft ? { documentDraft } : {}),
     ...(memoryProposal ? { memoryProposal } : {}),
     ...(typeof value.intro === 'string' && value.intro.trim()
       ? { intro: value.intro.slice(0, PROFILE_TEXT_MAX) }

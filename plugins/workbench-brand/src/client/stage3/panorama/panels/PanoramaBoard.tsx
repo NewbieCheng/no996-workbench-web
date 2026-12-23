@@ -1,8 +1,9 @@
 import type { MutableRefObject } from 'react'
-import { CheckCircle2, ChevronRight, ClipboardList, Clock, Crown, Zap } from 'lucide-react'
+import { Brain, CheckCircle2, ChevronRight, Clock, Crown, Route, Zap } from 'lucide-react'
 import { GlassPanel, KitButton } from '../../../design-kit/index.ts'
 import type { DepartmentSkillDef } from '../../../../../../../shared/department-skills.ts'
 import type { OrchestrationAgentNode, OrchestrationSnapshot } from '../../orchestration/types.ts'
+import { WORK_DEPARTMENTS } from '../../organization.ts'
 import { PanoramaDeptCard } from './PanoramaDeptCard.tsx'
 import type { EdgeGeom } from './model.ts'
 
@@ -15,7 +16,8 @@ export interface PanoramaBoardProps {
   readonly svgSize: { readonly w: number; readonly h: number }
   readonly boardRef: MutableRefObject<HTMLDivElement | null>
   readonly ownerRef: MutableRefObject<HTMLDivElement | null>
-  readonly taskBoardRef: MutableRefObject<HTMLDivElement | null>
+  readonly advisorRef: MutableRefObject<HTMLDivElement | null>
+  readonly dispatcherRef: MutableRefObject<HTMLDivElement | null>
   readonly deptRefs: MutableRefObject<Map<string, HTMLDivElement>>
   readonly onSelectRole: (roleId: string, trigger?: HTMLElement | null) => void
   readonly onToggleDept: (deptId: string) => void
@@ -33,7 +35,8 @@ export function PanoramaBoard({
   svgSize,
   boardRef,
   ownerRef,
-  taskBoardRef,
+  advisorRef,
+  dispatcherRef,
   deptRefs,
   onSelectRole,
   onToggleDept,
@@ -41,18 +44,29 @@ export function PanoramaBoard({
   onOpenTaskBoard,
   onOpenCanvas,
 }: PanoramaBoardProps) {
+  const departments = snapshot.departments.length > 0
+    ? snapshot.departments
+    : WORK_DEPARTMENTS.map((dept) => ({ ...dept, memberRoleIds: [] as string[] }))
+  const advisor = snapshot.advisor
+  const dispatcher = snapshot.dispatcher
   return (
     <GlassPanel>
       <div className="no996-pano__board" ref={boardRef}>
         <svg
           className="no996-pano__edges"
+          data-pano-edges=""
           width={svgSize.w}
           height={svgSize.h}
           viewBox={`0 0 ${svgSize.w} ${svgSize.h}`}
           aria-hidden="true"
         >
           {geoms.map((g) => (
-            <g key={g.id}>
+            <g
+              key={g.id}
+              data-pano-edge={g.id}
+              data-pano-edge-direction={g.direction}
+              data-pano-edge-active={g.active ? 'true' : 'false'}
+            >
               <path className="no996-pano__edgeBase" d={g.d} />
               {g.active ? (
                 <path className={`no996-pano__edgeFlow is-${g.direction}`} d={g.d} />
@@ -89,40 +103,71 @@ export function PanoramaBoard({
           </div>
         </div>
 
-        {/* Tier 1: Single real Shared Task Board hub (replaces split advisor/dispatcher) */}
-        <div className="no996-pano__tier">
-          <div ref={taskBoardRef} className="no996-pano__taskBoardWrap">
-            <GlassPanel className={`is-interactive${snapshot.dispatcher.active || snapshot.advisor.active ? ' is-active' : ''}`}>
-              <button
-                type="button"
-                className="no996-pano__taskBoardCard"
-                onClick={() => onOpenTaskBoard?.()}
-                title="打开共享任务板（工作群）"
-              >
-                <span className="no996-pano__hubIcon is-indigo" aria-hidden="true">
-                  <ClipboardList size={15} strokeWidth={1.9} />
-                </span>
-                <span className="no996-pano__hubBody">
-                  <span className="no996-pano__hubTitle">
-                    共享任务板
-                    <span
-                      className={`no996-pano__statusDot${snapshot.dispatcher.active || snapshot.advisor.active ? ' is-pulse' : ''}`}
-                      style={{ '--dot-color': snapshot.dispatcher.active ? 'var(--pano-indigo)' : 'var(--pano-teal)' } as any}
-                    />
+        {/* Tier 1: real command chain — advisor and dispatcher are separate nodes */}
+        <div className="no996-pano__tier no996-pano__tier--chain">
+          <div className="no996-pano__chainPair">
+            <div
+              ref={advisorRef}
+              className="no996-pano__chainNode"
+              data-pano-node="advisor"
+              data-pano-active={advisor.active ? 'true' : 'false'}
+            >
+              <GlassPanel className={`is-interactive${advisor.active ? ' is-active' : ''}`}>
+                <div className="no996-pano__hubCard" title={`${advisor.name}：${advisor.statusText}`}>
+                  <span className="no996-pano__hubIcon is-teal" aria-hidden="true">
+                    <Brain size={15} strokeWidth={1.9} />
                   </span>
-                  <span className="no996-pano__hubStatus">
-                    {snapshot.dispatcher.active ? snapshot.dispatcher.statusText : snapshot.advisor.active ? snapshot.advisor.statusText : '任务调度与汇总'}
+                  <span className="no996-pano__hubBody">
+                    <span className="no996-pano__hubTitle">
+                      {advisor.name}
+                      <span
+                        className={`no996-pano__statusDot${advisor.active ? ' is-pulse' : ''}`}
+                        style={{ '--dot-color': 'var(--pano-teal)' } as any}
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <span className="no996-pano__hubStatus">{advisor.statusText}</span>
                   </span>
-                </span>
-                <ChevronRight size={13} style={{ flex: 'none', opacity: 0.5 }} />
-              </button>
-            </GlassPanel>
+                </div>
+              </GlassPanel>
+            </div>
+            <div
+              ref={dispatcherRef}
+              className="no996-pano__chainNode"
+              data-pano-node="dispatcher"
+              data-pano-active={dispatcher.active ? 'true' : 'false'}
+            >
+              <GlassPanel className={`is-interactive${dispatcher.active ? ' is-active' : ''}`}>
+                <button
+                  type="button"
+                  className="no996-pano__hubCard"
+                  onClick={() => onOpenTaskBoard?.()}
+                  title="打开工作群任务看板"
+                >
+                  <span className="no996-pano__hubIcon is-indigo" aria-hidden="true">
+                    <Route size={15} strokeWidth={1.9} />
+                  </span>
+                  <span className="no996-pano__hubBody">
+                    <span className="no996-pano__hubTitle">
+                      {dispatcher.name}
+                      <span
+                        className={`no996-pano__statusDot${dispatcher.active ? ' is-pulse' : ''}`}
+                        style={{ '--dot-color': 'var(--pano-indigo)' } as any}
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <span className="no996-pano__hubStatus">{dispatcher.statusText}</span>
+                  </span>
+                  <ChevronRight size={13} style={{ flex: 'none', opacity: 0.5 }} aria-hidden="true" />
+                </button>
+              </GlassPanel>
+            </div>
           </div>
         </div>
 
         {/* Tier 2: 6 Departments across cleanly (zero left glow bar!) */}
-        <div className="no996-pano__deptGrid">
-          {snapshot.departments.length > 0 ? snapshot.departments.map((dept) => {
+        <div className="no996-pano__deptGrid" data-pano-dept-grid="">
+          {departments.map((dept) => {
             const deptAgents = agentsByDept.get(dept.id) ?? []
             const isCollapsed = collapsedDepts.includes(dept.id)
             return (
@@ -144,11 +189,7 @@ export function PanoramaBoard({
                 />
               </div>
             )
-          }) : (
-            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '14px 0', color: 'var(--s3-ink-2)', fontSize: 12 }}>
-              尚未创建协作部门，可在顶栏「按当前架构派工」启动或开启左下角演示模式。
-            </div>
-          )}
+          })}
         </div>
 
         <div className="no996-pano__legend">

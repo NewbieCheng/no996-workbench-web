@@ -1377,7 +1377,7 @@ test('panorama model keeps stored preferences, anchors, edge paths, grouping and
 
   const root = { getBoundingClientRect: () => ({ left: 10, top: 20, width: 1000, height: 600, bottom: 620 }) }
   const element = { getBoundingClientRect: () => ({ left: 110, top: 70, width: 200, height: 80, bottom: 150 }) }
-  assert.deepEqual(panoModel.anchorOf(element, root), { x: 200, y: 90, top: 50, bottom: 130 })
+  assert.deepEqual(panoModel.anchorOf(element, root), { x: 200, y: 90, top: 50, bottom: 130, left: 100, right: 300 })
   assert.equal(panoModel.anchorOf(null, root), null)
   assert.equal(panoModel.anchorOf(element, null), null)
 
@@ -1392,11 +1392,12 @@ test('panorama model keeps stored preferences, anchors, edge paths, grouping and
   })
 
   const anchors = {
-    boss: { x: 500, y: 60, top: 30, bottom: 90 },
-    taskBoard: { x: 500, y: 200, top: 170, bottom: 230 },
+    boss: { x: 506, y: 60, top: 30, bottom: 90, left: 351, right: 661 },
+    advisor: { x: 375, y: 200, top: 170, bottom: 230, left: 250, right: 500 },
+    dispatcher: { x: 637, y: 200, top: 170, bottom: 230, left: 512, right: 762 },
     departments: new Map([
-      ['dept-a', { x: 200, y: 400, top: 350, bottom: 430 }],
-      ['dept-b', { x: 800, y: 400, top: 350, bottom: 430 }],
+      ['dept-a', { x: 200, y: 390, top: 350, bottom: 430, left: 100, right: 300 }],
+      ['dept-b', { x: 800, y: 390, top: 350, bottom: 430, left: 700, right: 900 }],
     ]),
   }
   const geoms = panoModel.buildEdgeGeoms([
@@ -1409,10 +1410,25 @@ test('panorama model keeps stored preferences, anchors, edge paths, grouping and
     { id: 'e6', fromId: 'boss', toId: 'ghost', direction: 'dispatch', active: false },
   ], anchors)
   assert.deepEqual(geoms, [
-    { id: 'boss->taskboard:dispatch', d: 'M 500 90 C 500 130, 500 130, 500 170', direction: 'dispatch', active: true },
-    { id: 'taskboard->dept-a:dispatch', d: 'M 500 230 C 500 290, 200 290, 200 350', direction: 'dispatch', active: false },
+    { id: 'boss->advisor:dispatch', d: 'M 506 90 C 506 130, 375 130, 375 170', direction: 'dispatch', active: true },
+    { id: 'boss->dispatcher:dispatch', d: 'M 506 90 C 506 130, 637 130, 637 170', direction: 'dispatch', active: false },
+    { id: 'dispatcher->dept-a:dispatch', d: 'M 637 230 C 637 290, 200 290, 200 350', direction: 'dispatch', active: false },
     { id: 'dept-a->dept-b:handoff', d: 'M 200 350 Q 500 332 800 350', direction: 'handoff', active: true },
-    { id: 'dept-b->taskboard:report', d: 'M 800 350 C 800 290, 500 290, 500 230', direction: 'report', active: false },
+    { id: 'dept-b->dispatcher:report', d: 'M 800 350 C 800 290, 637 290, 637 230', direction: 'report', active: false },
+    { id: 'advisor->dispatcher:dispatch', d: 'M 500 198 L 512 198', direction: 'dispatch', active: false },
+    { id: 'dispatcher->dept-b:dispatch', d: 'M 637 230 C 637 290, 800 290, 800 350', direction: 'dispatch', active: false },
+  ])
+
+  const tierGeoms = panoModel.buildEdgeGeoms([
+    { id: 'e-chain', fromId: 'advisor', toId: 'dispatcher', direction: 'dispatch', active: true },
+  ], {
+    boss: null,
+    advisor: { x: 260, y: 200, top: 170, bottom: 230, left: 140, right: 380 },
+    dispatcher: { x: 740, y: 200, top: 170, bottom: 230, left: 620, right: 860 },
+    departments: new Map(),
+  })
+  assert.deepEqual(tierGeoms, [
+    { id: 'advisor->dispatcher:dispatch', d: 'M 380 198 L 620 198', direction: 'dispatch', active: true },
   ])
 
   const demo = makeDemoSnapshot()
@@ -1493,7 +1509,10 @@ test('PanoramaCanvas SSR keeps the three-tier cockpit, departments, owner stats 
   assert.ok(view.includes('待拍板 1 项'))
   assert.ok(view.includes('进行中 1 项'))
   assert.ok(view.includes('已完成 2 项'))
-  assert.ok(view.includes('共享任务板'))
+  assert.ok(view.includes('data-pano-node="advisor"'))
+  assert.ok(view.includes('data-pano-node="dispatcher"'))
+  assert.ok(view.includes('顾问'))
+  assert.ok(view.includes('调度'))
   assert.ok(view.includes('任务调度与汇总'))
   assert.ok(view.includes('内容部'))
   assert.ok(view.includes('设计部'))
@@ -1510,12 +1529,38 @@ test('PanoramaCanvas SSR keeps the three-tier cockpit, departments, owner stats 
   assert.ok(view.includes('no996-pano__edges'))
   assert.equal(view.includes('no996-pano__miniBar'), false)
   assert.equal(view.includes('data-stub-modal'), false)
+  assert.equal(view.includes('资料连接'), false, 'KPI stays at four status cards')
+  assert.ok(view.includes('data-pano-recent-tasks=""'))
+  assert.ok(view.includes('暂无最近任务'))
+  assert.equal(view.includes('data-pano-dev-logs'), false, 'logs are hidden for ordinary users')
 
   const emptyDepts = html(panorama.PanoramaCanvas, {
     snapshot: makeDemoSnapshot({ departments: [], agents: [] }),
     onSelectRole: () => {},
   })
-  assert.ok(emptyDepts.includes('尚未创建协作部门，可在顶栏「按当前架构派工」启动或开启左下角演示模式。'))
+  assert.equal(emptyDepts.includes('尚未创建协作部门'), false)
+  for (const name of ['商务部', '内容部', '视觉设计部', '视频制作部', '产品运营部', '法务审核部']) {
+    assert.ok(emptyDepts.includes(name), `empty panorama missing standby department ${name}`)
+  }
+  assert.equal((emptyDepts.match(/data-pano-dept-standby=""/g) ?? []).length, 6)
+  assert.equal((emptyDepts.match(/data-pano-dept-state="standby"/g) ?? []).length, 6)
+  assert.ok(emptyDepts.includes('待命中'))
+  assert.ok(emptyDepts.includes('暂无执行中任务'))
+  assert.equal(emptyDepts.includes('no996-pano__progressFill'), false, 'standby departments never show fake progress')
+
+  const devLogs = html(panorama.PanoramaCanvas, {
+    snapshot: makeDemoSnapshot({
+      recentTasks: [{ id: 't1', title: '写上新标题', status: 'in_progress', statusLabel: '执行中', ownerName: '文案专员', revision: 2 }],
+    }),
+    showLogs: true,
+    onOpenTaskCenter: () => {},
+    onSelectRole: () => {},
+  })
+  assert.ok(devLogs.includes('data-pano-dev-logs=""'))
+  assert.ok(devLogs.includes('data-pano-recent-task="t1"'))
+  assert.ok(devLogs.includes('写上新标题'))
+  assert.ok(devLogs.includes('负责人：文案专员'))
+  assert.ok(devLogs.includes('全部任务'))
 })
 
 test('panorama panels SSR keep mini bar restore actions, department card and dialog contracts', () => {
@@ -1753,7 +1798,6 @@ test('stage3 entries delegate to batch/group/board/panorama-panels submodules an
   for (const imported of [
     "./panels/model.ts", "./panels/PanoramaBoard.tsx", "./panels/PanoramaMiniBar.tsx",
     "./panels/PanoramaDeptSkillsDialog.tsx", "./panels/PanoramaReportDialog.tsx",
-    "./panels/PanoramaSourcesSheet.tsx",
   ]) {
     assert.ok(panoEntry.includes(imported), `panorama entry missing import ${imported}`)
   }

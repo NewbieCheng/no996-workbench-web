@@ -363,7 +363,9 @@ test('source and built client carry mode switch, gear and user/developer differe
     read('plugins/workbench-memory/lib/client.js'),
   ]
   assert.ok(indexSrc.includes('UiModeSwitch'))
-  assert.ok(indexSrc.includes("useUiMode(uiModeStorageKey('memory'))"))
+  assert.ok(indexSrc.includes('useGlobalUiMode()'), 'memory panel follows the workbench-wide display mode')
+  assert.equal(indexSrc.includes('useUiMode(uiModeStorageKey'), false, 'memory no longer owns a separate mode key')
+  assert.ok(indexSrc.includes('scopeNote="全工作台共用这一显示偏好'), 'memory settings explains the shared scope truthfully')
   assert.ok(indexSrc.includes('data-nwm-ui-mode={uiMode}'))
   assert.ok(indexSrc.includes('label="记忆设置"') && indexSrc.includes('data-nwm-open-settings=""'))
   assert.ok(indexSrc.includes('function MemoryGearGlyph') && indexSrc.includes('data-nwm-gear'))
@@ -371,7 +373,8 @@ test('source and built client carry mode switch, gear and user/developer differe
   assert.ok(indexSrc.includes('<MemoryOverview') && indexSrc.includes('mode={uiMode}'))
   assert.ok(indexSrc.includes('showHeaderBack') && indexSrc.includes('data-nwm-header-back'))
   assert.ok(indexSrc.includes("event.key !== 'Escape'"))
-  assert.ok(indexSrc.includes('UiModeSwitch mode={uiMode}'))
+  assert.ok(indexSrc.includes('<UiModeSwitch'))
+  assert.ok(indexSrc.includes('mode={uiMode}') && indexSrc.includes('onChange={setUiMode}'))
   assert.ok(indexSrc.includes('打开自动记忆') && indexSrc.includes('nwm-settings--'))
   assert.ok(indexSrc.includes('最近学习动态') && indexSrc.includes('记忆使用记录'))
   assert.ok(indexSrc.includes('<summary>高级设置</summary>') && indexSrc.includes('data-nwm-advanced=""'))

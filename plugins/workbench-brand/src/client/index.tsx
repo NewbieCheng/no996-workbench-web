@@ -29,6 +29,7 @@ import spaceSwitcherCss from './stage3/space-switcher.css'
 import providersCss from './providers/providers.css'
 import sidebarCss from './sidebar.css'
 import navCss from './sidebar/nav.css'
+import uiModeControlCss from './shell/ui-mode-control.css'
 import { AboutFooterAction } from './sidebar/AboutFooterAction.tsx'
 import {
   EXTENSIONS_SECTION_ID, EXTENSIONS_SECTION_LABEL, EXTENSIONS_SECTION_ORDER,
@@ -36,6 +37,7 @@ import {
 } from './providers/ExtensionsSettingsSection.tsx'
 import { BrandMark } from './shell/brand-logo.tsx'
 import { ControlIcon, SidebarLayoutIcon } from './shell/icons.tsx'
+import { UiModeControl } from './shell/UiModeControl.tsx'
 import { isSidebarContextTarget } from './shell/sidebar-context.ts'
 import { AgentsIcon, ProjectsIcon, ToolsIcon } from './sidebar/icons.tsx'
 import { AgentsPanel } from './sidebar/AgentsPanel.tsx'
@@ -52,7 +54,7 @@ import { Stage3NativeDockEntry } from './stage3/Stage3NativeDockEntry.tsx'
 import { registerNativeChat, type NativeChatDockHandle } from './chat/index.ts'
 import { setSessionPanelHostRefs } from './chat/sessionPanelBridge.ts'
 import { PersonaAssistantHost } from './studio-persona-assistant.tsx'
-import { Briefcase, ShieldCheck } from 'lucide-react'
+import { Briefcase, ListTodo, ShieldCheck } from 'lucide-react'
 import { DepartmentSkillStudio } from './studios/restored/DepartmentSkillStudio.tsx'
 import { STUDIO_PAGES, StudioIcon, findStudioPage, type StudioPageId } from './studios/index.ts'
 import { isStudioNavPage } from './studios/pages.ts'
@@ -73,6 +75,7 @@ import {
   type StudioDispatchMemory,
 } from './stage3/dispatchContext.ts'
 import type { TeamDispatchContext } from './stage3/dispatchInstruction.ts'
+import { TaskCenterPage } from './stage3/taskCenter/TaskCenterPage.tsx'
 
 export const name = 'no996-workbench-brand-client'
 
@@ -84,6 +87,7 @@ const KNOWLEDGE_PANEL_ID = 'no996.workbench-knowledge'
 
 const NAV_ICON_COMPONENTS: Record<Exclude<NavIconKey, 'studio'>, (props: { size?: number; active?: boolean }) => any> = {
   control: ControlIcon,
+  tasks: ({ size = 18 }) => <ListTodo size={size} strokeWidth={1.8} aria-hidden="true" />,
   team: AgentsIcon,
   projects: ProjectsIcon,
   panels: ToolsIcon,
@@ -209,7 +213,7 @@ export function apply(ctx: any): void {
     if (typeof document === 'undefined') return () => {}
     const style = document.createElement('style')
     style.setAttribute('data-no996-brand', '')
-    style.textContent = `${kitTokensCss}\n${kitButtonCss}\n${brandCss}\n${stage3Css}\n${collaborationCss}\n${spaceSwitcherCss}\n${providersCss}\n${sidebarCss}\n${navCss}`
+    style.textContent = `${kitTokensCss}\n${kitButtonCss}\n${brandCss}\n${stage3Css}\n${collaborationCss}\n${spaceSwitcherCss}\n${providersCss}\n${sidebarCss}\n${navCss}\n${uiModeControlCss}`
     document.head.appendChild(style)
     return () => { style.remove() }
   }, 'no996-workbench-brand: runtime stylesheet')
@@ -448,6 +452,16 @@ export function apply(ctx: any): void {
       inject: () => ({ openWorkbench, openConversation, sessions, uiWorkspace }),
     }, AgentsPanel)
   }), 'no996-workbench-brand: team main panel')
+
+  ctx.effect(() => ctx.slots.inject('main', () => {
+    const sessions = readService('sessions')
+    const uiWorkspace = readService('uiWorkspace')
+    return ctx.slots.register({
+      name: 'main',
+      key: 'no996.tasks',
+      inject: () => ({ nav, sessions, uiWorkspace, openWorkbench, openConversation }),
+    }, TaskCenterPage)
+  }), 'no996-workbench-brand: task center main panel')
 
   ctx.effect(() => ctx.slots.inject('main', () => {
     const sessions = readService('sessions')
@@ -707,4 +721,11 @@ export function apply(ctx: any): void {
     name: 'settings.section.icon',
     id: EXTENSIONS_SECTION_ID,
   }, ExtensionsSettingsIcon)), 'no996-workbench-brand: extensions settings icon')
+
+  // 7. Global 用户版 / 开发版 display preference control in the sidebar footer.
+  ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
+    name: 'sidebar.footer.action',
+    id: 'no996-ui-mode',
+    order: 10,
+  }, UiModeControl)), 'no996-workbench-brand: global ui mode control')
 }

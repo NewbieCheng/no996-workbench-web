@@ -20,6 +20,11 @@ function exact(data: unknown, keys: string[]): Record<string, unknown> {
   return data as Record<string, unknown>
 }
 
+function closed(data: unknown, allowed: readonly string[]): Record<string, unknown> {
+  if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).some(key => !allowed.includes(key))) invalid()
+  return data as Record<string, unknown>
+}
+
 const normalized = (text: string) => text.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{S}\s]/gu, '')
 
 function value(raw: unknown, max: number, min = 4): string {
@@ -38,6 +43,61 @@ function sections(data: unknown, keys: string[], max: number, min: number) {
   return unique(keys.map(key => value(record[key], max, min)))
 }
 const validatePersona = (data: unknown) => sections(data, modules, 500, 4)
+
+const insightCoreKeys = ['audience', 'needs', 'scenarios', 'valueProposition'] as const
+const insightCommunicationKeys = [
+  'scenarios', 'valueSellingPoints', 'purchaseBarriers', 'decisionBarriers', 'priority', 'mainline',
+] as const
+
+/** 只保留已验证的结构字段；缺省/空白的维度不补造，也不进入结果。 */
+function optionalStrings(raw: unknown, keys: readonly string[], max: number): Record<string, string> | undefined {
+  const record = closed(raw, keys)
+  const out: Record<string, string> = {}
+  for (const key of keys) {
+    if (Object.hasOwn(record, key)) out[key] = value(record[key], max, 2)
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+function insightReport(raw: unknown): Record<string, unknown> {
+  const record = closed(raw, ['core', 'priorityAudiences', 'communication'])
+  const out: Record<string, unknown> = {}
+  if (Object.hasOwn(record, 'core')) {
+    const core = optionalStrings(record.core, insightCoreKeys, 1200)
+    if (core) out.core = core
+  }
+  if (Object.hasOwn(record, 'priorityAudiences')) {
+    const list = record.priorityAudiences
+    if (!Array.isArray(list) || list.length < 1 || list.length > 5) invalid()
+    const names: string[] = []
+    out.priorityAudiences = list.map(rawItem => {
+      const item = exact(rawItem, ['name', 'needs', 'pains'])
+      const name = value(item.name, 80, 2)
+      names.push(name)
+      return { name, needs: value(item.needs, 600, 2), pains: value(item.pains, 600, 2) }
+    })
+    unique(names)
+  }
+  if (Object.hasOwn(record, 'communication')) {
+    const communication = optionalStrings(record.communication, insightCommunicationKeys, 1500)
+    if (communication) out.communication = communication
+  }
+  return out
+}
+
+const extractionLimits = {
+  name: [80, 400],
+  specs: [400, 400],
+  price: [80, 400],
+  certificates: [400, 400],
+  sellingPoint: [200, 120],
+} as const
+
+type ExtractionField = keyof typeof extractionLimits
+
+function isExtractionField(value: unknown): value is ExtractionField {
+  return typeof value === 'string' && Object.hasOwn(extractionLimits, value)
+}
 
 export const strategyDomain: Record<string, StudioDomain> = {
   'persona:generate': {
@@ -98,12 +158,46 @@ export const strategyDomain: Record<string, StudioDomain> = {
       return [value(document, 9000, 120)]
     },
   },
+  'product-hub:extract': {
+    inputs: ['topic', 'platform', 'goal', 'productText'],
+    required: ['productText'],
+    validate(data, input) {
+      const {fields} = exact(data, ['fields'])
+      if (!Array.isArray(fields) || fields.length > 13) invalid()
+      const singles = new Set<string>()
+      const points = new Set<string>()
+      const out: Array<{ field: ExtractionField; value: string; quote: string }> = []
+      for (const raw of fields) {
+        const item = exact(raw, ['field', 'value', 'quote'])
+        if (!isExtractionField(item.field)) invalid()
+        const field = item.field
+        const [maxValue, maxQuote] = extractionLimits[field]
+        const text = value(item.value, maxValue, 2)
+        const quote = value(item.quote, maxQuote, 2)
+        if (/[\r\n]/.test(quote) || !input.productText.includes(quote)) invalid()
+        if (field === 'sellingPoint') {
+          if (points.size >= 5) invalid()
+          const key = normalized(text)
+          if (points.has(key)) invalid()
+          points.add(key)
+        } else {
+          if (singles.has(field)) invalid()
+          singles.add(field)
+        }
+        out.push({ field, value: text, quote })
+      }
+      return [JSON.stringify({ fields: out })]
+    },
+  },
   'product-hub:insights': {
     inputs: ['topic', 'platform', 'goal', 'productText', 'targetText'],
     required: ['productText', 'targetText'],
     validate(data) {
-      const {document} = exact(data, ['document'])
-      return [value(document, 9000, 120)]
+      const record = closed(data, ['document', 'insightReport'])
+      if (!Object.hasOwn(record, 'document')) invalid()
+      const items = [value(record.document, 9000, 120)]
+      if (Object.hasOwn(record, 'insightReport')) items.push(JSON.stringify(insightReport(record.insightReport)))
+      return items
     },
   },
   'position:generate': {

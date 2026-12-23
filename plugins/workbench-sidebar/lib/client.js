@@ -2588,6 +2588,7 @@ var SIDEBAR_BUCKETS = [
 ];
 var DEFAULT_CORE_RANK = /* @__PURE__ */ new Map([
   ["\u603B\u63A7\u53F0", 10],
+  ["\u4EFB\u52A1\u4E2D\u5FC3", 15],
   ["\u8BB0\u5FC6", 20],
   ["\u6211\u7684\u8BB0\u5FC6", 20],
   ["\u77E5\u8BC6\u5E93", 30],
@@ -5629,6 +5630,9 @@ function SidebarHeader({
       "data-sidebar-toggle": "true",
       className: "no996-l4-sidebar__toggle",
       "aria-label": "\u5C55\u5F00\u4FA7\u8FB9\u680F",
+      title: "\u5C55\u5F00\u4FA7\u8FB9\u680F",
+      "aria-expanded": false,
+      "aria-controls": "no996-l4-sidebar",
       onClick: () => onToggleSidebar?.(),
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-sidebar__railMark", "aria-hidden": "true", children: renderSlot("sidebar.brand.mark", { size: 24 }) }),
@@ -5776,6 +5780,9 @@ function SidebarTopbar({
             type: "button",
             className: "no996-l4-topbar__iconBtn",
             "aria-label": wide ? "\u6536\u8D77\u4FA7\u8FB9\u680F" : "\u5C55\u5F00\u4FA7\u8FB9\u680F",
+            title: wide ? "\u6536\u8D77\u4FA7\u8FB9\u680F" : "\u5C55\u5F00\u4FA7\u8FB9\u680F",
+            "aria-expanded": wide,
+            "aria-controls": "no996-l4-sidebar",
             onClick: () => onToggleSidebar?.(),
             children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(CollapseIcon, { size: 15 })
           }
@@ -5969,8 +5976,43 @@ function SidebarTopbar({
   );
 }
 
+// src/client/sidebar/collapse-state.ts
+var OFFICIAL_SIDEBAR_WIDTHS_STORAGE_KEY = "dsh.layout.widths";
+var SIDEBAR_NARROW_BREAKPOINT = 1024;
+function parseOfficialLayoutWidths(raw) {
+  if (typeof raw !== "string" || raw.length === 0) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const record = parsed;
+    return {
+      ...typeof record.sidebar === "number" ? { sidebar: record.sidebar } : {},
+      ...typeof record.rightbar === "number" || record.rightbar === null ? { rightbar: record.rightbar } : {}
+    };
+  } catch {
+    return null;
+  }
+}
+function readOfficialSidebarWidth(storage) {
+  try {
+    const target = storage ?? (typeof localStorage === "undefined" ? null : localStorage);
+    if (!target) return null;
+    const saved = parseOfficialLayoutWidths(target.getItem(OFFICIAL_SIDEBAR_WIDTHS_STORAGE_KEY));
+    const width = saved?.sidebar;
+    return typeof width === "number" && Number.isFinite(width) ? width : null;
+  } catch {
+    return null;
+  }
+}
+function shouldRestoreCollapsedSidebar(input) {
+  if (!Number.isFinite(input.viewportWidth) || input.viewportWidth < SIDEBAR_NARROW_BREAKPOINT) return false;
+  if (input.collapsed) return false;
+  return input.storedWidth !== null && Number.isFinite(input.storedWidth) && input.storedWidth <= 0;
+}
+
 // src/client/SidebarRoot.tsx
 var import_jsx_runtime15 = require("react/jsx-runtime");
+var useIsomorphicLayoutEffect = typeof window !== "undefined" ? import_react11.useLayoutEffect : import_react11.useEffect;
 function SidebarRoot({
   collapsed = false,
   width = 248,
@@ -6022,6 +6064,28 @@ function SidebarRoot({
   const scrollerRef = (0, import_react11.useRef)(null);
   const searchInputRef = (0, import_react11.useRef)(null);
   const spaceInfo = useSidebarSpaceInfo();
+  const restoredCollapseRef = (0, import_react11.useRef)(false);
+  const toggleSidebarRef = (0, import_react11.useRef)(toggleSidebar);
+  toggleSidebarRef.current = toggleSidebar;
+  useIsomorphicLayoutEffect(() => {
+    if (typeof window === "undefined") return void 0;
+    const tryRestore = () => {
+      if (restoredCollapseRef.current) return;
+      const toggle = toggleSidebarRef.current;
+      if (typeof toggle !== "function") return;
+      if (!shouldRestoreCollapsedSidebar({
+        storedWidth: readOfficialSidebarWidth(),
+        viewportWidth: window.innerWidth,
+        collapsed
+      })) return;
+      restoredCollapseRef.current = true;
+      toggle();
+    };
+    tryRestore();
+    if (restoredCollapseRef.current) return void 0;
+    window.addEventListener("resize", tryRestore);
+    return () => window.removeEventListener("resize", tryRestore);
+  }, [collapsed]);
   (0, import_react11.useEffect)(() => {
     const stopDeliveryPolling = startDeliveryPolling();
     return stopDeliveryPolling;
@@ -6470,6 +6534,7 @@ function SidebarRoot({
   return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
     "aside",
     {
+      id: "no996-l4-sidebar",
       className: `no996-l4-sidebar${wide ? " is-wide" : " is-rail"}${drawer ? " is-drawer" : ""}`,
       "data-no996-l4-sidebar": "",
       "data-sidebar-collapsed": wide ? void 0 : "",
@@ -6623,6 +6688,8 @@ function HeaderLeadingControls({ toggleSidebar }) {
       type: "button",
       "data-sidebar-opener": "true",
       "aria-label": "\u5C55\u5F00\u4FA7\u8FB9\u680F",
+      title: "\u5C55\u5F00\u4FA7\u8FB9\u680F",
+      "aria-controls": "no996-l4-sidebar",
       onClick: () => toggleSidebar?.(),
       style: {
         display: "inline-flex",

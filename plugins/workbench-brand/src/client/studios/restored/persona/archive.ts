@@ -74,7 +74,13 @@ export function personaArchiveDefaultName(rawName: string, fallback: string): st
 
 /** Deterministic Markdown archive built only from the current persona draft facts. */
 export function buildPersonaArchiveMarkdown(data: PersonaDraft): string {
+  const title = personaTitleOf(data).replace(/[\r\n"]/g, ' ').trim() || '人设账号卡草稿'
   const lines: string[] = [
+    '---',
+    'kind: persona',
+    `title: "${title}"`,
+    '---',
+    '',
     `# ${personaTitleOf(data)}`,
     '',
     '> 由人设账号卡页面显式保存到当前空间知识库；未填写字段保留为“待补充”，不自动补全，不写入 MyBrain 或长期记忆。',

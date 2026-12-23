@@ -14,7 +14,7 @@ export const NAV_STORAGE_PREFIX = 'no996.nav.v1:'
 import { STUDIO_PAGES } from '../studios/pages.ts'
 import type { StudioPageId } from '../studios/types.ts'
 
-export type NavIconKey = 'control' | 'team' | 'projects' | 'panels' | 'studio' | 'legal' | 'business'
+export type NavIconKey = 'control' | 'tasks' | 'team' | 'projects' | 'panels' | 'studio' | 'legal' | 'business'
 
 export interface NavEntryDef {
   readonly id: string
@@ -67,6 +67,14 @@ export const NAV_CATALOG: NavCatalog = {
       defaultGroup: 'core',
       defaultOrder: 10,
       icon: 'control',
+    },
+    {
+      id: 'no996.tasks',
+      label: '任务中心',
+      description: '只读汇总官方团队任务、阻塞与真实交付记录',
+      defaultGroup: 'core',
+      defaultOrder: 15,
+      icon: 'tasks',
     },
     {
       id: 'no996.agents',

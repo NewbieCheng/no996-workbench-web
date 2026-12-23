@@ -19,6 +19,27 @@ export const ANALYSIS_STEP_LABELS = ['产品知识母文档', '用户画像与�
 
 export const STAGE_DOC_LABELS = ['产品知识母文档', '产品用户洞察确认卡'] as const
 
+/** 一个产品下的三份独立档案名称（阶段展示、导出文件名与归档标题共用）。 */
+export const ARTIFACT_TITLES = ['产品知识母文档', '产品用户洞察确认卡', '核心卖点确认卡'] as const
+
+export const INSIGHT_CORE_LABELS = {
+  audience: '核心人群',
+  needs: '核心需求',
+  scenarios: '核心场景',
+  valueProposition: '价值主张',
+} as const
+
+export const INSIGHT_COMMUNICATION_LABELS = {
+  scenarios: '消费场景',
+  valueSellingPoints: '产品价值与沟通卖点',
+  purchaseBarriers: '购买阻力',
+  decisionBarriers: '决策阻力',
+  priority: '沟通优先级',
+  mainline: '建议主线',
+} as const
+
+export const INSIGHT_MISSING_TEXT = '本次未产出'
+
 export const POSITION_CHAPTERS: ReadonlyArray<{ readonly index: number; readonly title: string }> = [
   { index: 1, title: '产品与定位' },
   { index: 2, title: '客户与购买动机' },

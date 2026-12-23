@@ -10,8 +10,9 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, statSync, unlinkSync, watch, writeFileSync } from 'node:fs'
 import { lstat, mkdir, readFile, readdir, realpath, rename, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve, sep } from 'node:path'
-import { ARCHIVE_DIR, BRIDGE_MAX_COLLECTION_TITLE, DEBOUNCE_MS, DEFAULT_POLL_MS, GUIDE_DIR_REL, GUIDE_REL, KNOWLEDGE_COLLECTION_DIR, KNOWLEDGE_INBOX_PREFIX, LOCK_FILE, MAX_CHANGES, MAX_DRAFTS, MAX_TEXT_BYTES, META_DIR, PLUGIN_ID, PLUGIN_VERSION, PROJECT_INDEX_REL, PROJECT_SUBDIRS, RESERVED_OBJECT_KEYS, SKILLS_DIR, SKIP_DIRS_LOWER, STATE_FILE, TOP_DIRS } from './config.js'
+import { ARCHIVE_DIR, BRIDGE_MAX_COLLECTION_TITLE, DEBOUNCE_MS, DEFAULT_POLL_MS, GUIDE_DIR_REL, GUIDE_REL, KNOWLEDGE_COLLECTION_DIR, KNOWLEDGE_INBOX_PREFIX, LOCK_FILE, MAX_CHANGES, MAX_DRAFTS, MAX_TEXT_BYTES, META_DIR, PERSONA_TEMPLATE_DIR, PERSONA_TEMPLATE_VERSION, PLUGIN_ID, PLUGIN_VERSION, PROJECT_INDEX_REL, PROJECT_SUBDIRS, RESERVED_OBJECT_KEYS, SKILLS_DIR, SKIP_DIRS_LOWER, STATE_FILE, TOP_DIRS } from './config.js'
 import { KnowledgeError } from './errors.js'
+import { classifyPersonaDocument, loadPersonaTemplateSeeds, personaExcerptFromDoc, personaTitleFromDoc } from './persona.js'
 import { normalizeSubdirRequests, safeName, safeRel } from './root-policy.js'
 import { atomicWrite, encodeLinkPath, escapeTableCell, isEditablePath, isPlainObject, isProcessAlive, isTextPath, isWithin, libraryIdFor, normalizeField, normalizeSessionIdValue, nowIso, oneLine, own, parseFrontmatter, pathExt, readLockFile, sectionValue, sha256 } from './util.js'
 
@@ -30,6 +31,7 @@ function emptyState() {
     offers: {},
     changes: [],
     sessionBindings: {},
+    personaTemplateInit: null,
   }
 }
 
@@ -819,6 +821,294 @@ export class KnowledgeLibrary {
       const s = await stat(target.abs)
       return { rel: target.rel, hash: sha256(await readFile(target.abs)), revision: this.state.revision, size: s.size, mtimeMs: s.mtimeMs }
     })
+  }
+
+  /* ------------------------------ folders -------------------------------- */
+
+  /**
+   * Verify that every segment of a root-relative directory already exists and
+   * is a real directory (never a symbolic link). Used before creating a folder
+   * so a symlinked parent can never redirect the write outside the library.
+   */
+  async assertExistingDirectory(relDir, label = '目录') {
+    const parts = String(relDir ?? '').split('/').filter(Boolean)
+    let acc = ''
+    for (const part of parts) {
+      acc = acc ? `${acc}/${part}` : part
+      const target = await this.resolveSafe(acc)
+      let info = null
+      try {
+        info = await lstat(target.abs)
+      } catch (error) {
+        if (error?.code === 'ENOENT') throw new KnowledgeError(404, 'PARENT_NOT_FOUND', `${label}不存在`)
+        if (error?.code === 'ENOTDIR') throw new KnowledgeError(400, 'PARENT_NOT_DIRECTORY', `${label}不是文件夹`)
+        throw error
+      }
+      if (info.isSymbolicLink()) throw new KnowledgeError(403, 'PATH_ESCAPE', '路径不能包含符号链接')
+      if (!info.isDirectory()) throw new KnowledgeError(400, 'PARENT_NOT_DIRECTORY', `${label}不是文件夹`)
+    }
+    return true
+  }
+
+  /**
+   * Create one real empty folder inside the library root. `parent` must already
+   * exist as a directory; the target must not exist. No recursive creation of
+   * missing parents, no overwrite, no deletion, no private `.no996` segment.
+   */
+  async createFolder(input = {}) {
+    const rawName = input && typeof input === 'object' ? input.name : undefined
+    const name = safeName(rawName)
+    if (!name) throw new KnowledgeError(400, 'INVALID_NAME', '文件夹名称无效')
+    const lowerName = name.toLowerCase()
+    if (SKIP_DIRS_LOWER.has(lowerName) || lowerName.endsWith('.tmp')) {
+      throw new KnowledgeError(400, 'INVALID_NAME', '该文件夹名称不可用')
+    }
+    const rawParent = input && typeof input === 'object' && input.parent !== undefined && input.parent !== null ? input.parent : ''
+    if (typeof rawParent !== 'string') throw new KnowledgeError(400, 'INVALID_PATH', '父目录路径无效')
+    let parentRel = ''
+    if (rawParent.trim() !== '') {
+      parentRel = safeRel(rawParent)
+      if (!parentRel) throw new KnowledgeError(400, 'INVALID_PATH', '父目录路径无效')
+    }
+    const rel = parentRel ? `${parentRel}/${name}` : name
+    if (!safeRel(rel)) throw new KnowledgeError(400, 'INVALID_PATH', '文件夹路径无效')
+    return this.serialize(async () => {
+      await this.load()
+      await this.assertWritable()
+      if (!this.state.initialized) throw new KnowledgeError(409, 'NOT_INITIALIZED', '请先初始化知识库')
+      if (parentRel) await this.assertExistingDirectory(parentRel, '父目录')
+      const target = await this.resolveSafe(rel)
+      try {
+        await mkdir(target.abs)
+      } catch (error) {
+        if (error?.code === 'EEXIST') {
+          // An existing file, directory or symlink at the target is preserved.
+          throw new KnowledgeError(409, 'ALREADY_EXISTS', '同名文件夹或文件已存在')
+        }
+        if (error?.code === 'ENOENT') throw new KnowledgeError(404, 'PARENT_NOT_FOUND', '父目录不存在')
+        if (error?.code === 'ENOTDIR') throw new KnowledgeError(400, 'PARENT_NOT_DIRECTORY', '父路径不是文件夹')
+        if (error?.code === 'EACCES' || error?.code === 'EPERM') {
+          throw new KnowledgeError(403, 'ACCESS_DENIED', '没有权限创建该文件夹')
+        }
+        throw error
+      }
+      const at = nowIso()
+      this.state.revision = (this.state.revision || 0) + 1
+      const stamped = { revision: this.state.revision, type: 'folder-added', rel, at }
+      const previousChanges = Array.isArray(this.state.changes) ? this.state.changes : []
+      this.state.changes = [...previousChanges, stamped].slice(-MAX_CHANGES)
+      this.state.lastChangeAt = at
+      this.lastScanAt = at
+      await this.persist()
+      this.notifyWaiters()
+      this.emitDocsChanged({ revision: this.state.revision, changes: [stamped], reason: 'folder-create', at })
+      return { rel, name, parent: parentRel, created: true, revision: this.state.revision }
+    })
+  }
+
+  /* ------------------------------ personas ------------------------------- */
+
+  personaTemplateInitState() {
+    const marker = isPlainObject(this.state.personaTemplateInit) ? this.state.personaTemplateInit : null
+    const libraryId = this.state.libraryId || null
+    return {
+      done: Boolean(marker && marker.libraryId === libraryId && Number(marker.version) >= PERSONA_TEMPLATE_VERSION),
+      version: marker && Number.isFinite(Number(marker.version)) ? Number(marker.version) : null,
+      at: marker && typeof marker.at === 'string' ? marker.at : null,
+      dir: PERSONA_TEMPLATE_DIR,
+    }
+  }
+
+  /**
+   * One-time starter template initialization into the bound library's relative
+   * `01-关于我/人设模板/` folder. The "initialized" marker lives in the
+   * library's own private state (per libraryId + template version) and is only
+   * written after every seed was created or already existed. Existing files
+   * and folders are never overwritten; a partial failure keeps retryable.
+   */
+  async ensurePersonaTemplates() {
+    return this.serialize(async () => {
+      await this.load()
+      await this.assertWritable()
+      if (!this.state.initialized) throw new KnowledgeError(409, 'NOT_INITIALIZED', '请先初始化知识库')
+      const libraryId = this.state.libraryId || null
+      const marker = isPlainObject(this.state.personaTemplateInit) ? this.state.personaTemplateInit : null
+      if (marker && marker.libraryId === libraryId && Number(marker.version) >= PERSONA_TEMPLATE_VERSION) {
+        return {
+          ok: true,
+          alreadyInitialized: true,
+          created: [],
+          existing: [],
+          dir: PERSONA_TEMPLATE_DIR,
+          version: PERSONA_TEMPLATE_VERSION,
+          libraryId,
+          revision: this.state.revision,
+        }
+      }
+      const assets = loadPersonaTemplateSeeds(this.options.personaTemplatesDir)
+      const parts = PERSONA_TEMPLATE_DIR.split('/')
+      let acc = ''
+      for (const part of parts) {
+        acc = acc ? `${acc}/${part}` : part
+        const target = await this.resolveSafe(acc)
+        let info = null
+        try {
+          info = await lstat(target.abs)
+        } catch (error) {
+          if (error?.code !== 'ENOENT') throw error
+        }
+        if (info) {
+          if (info.isSymbolicLink()) throw new KnowledgeError(403, 'PATH_ESCAPE', '模板目录路径不能是符号链接')
+          if (!info.isDirectory()) {
+            throw new KnowledgeError(409, 'PATH_CONFLICT', `「${acc}」已存在且不是文件夹，未创建模板目录`)
+          }
+          continue
+        }
+        try {
+          await mkdir(target.abs)
+        } catch (error) {
+          if (error?.code === 'EEXIST') {
+            const again = await lstat(target.abs).catch(() => null)
+            if (again && again.isDirectory() && !again.isSymbolicLink()) continue
+            throw new KnowledgeError(409, 'PATH_CONFLICT', '模板目录创建冲突，未覆盖已有内容')
+          }
+          if (error?.code === 'EACCES' || error?.code === 'EPERM') {
+            throw new KnowledgeError(403, 'PERMISSION_DENIED', '没有权限创建人设模板文件夹')
+          }
+          throw error
+        }
+      }
+      const created = []
+      const existing = []
+      for (const seed of assets.seeds) {
+        const rel = `${PERSONA_TEMPLATE_DIR}/${seed.name}`
+        const target = await this.resolveSafe(rel)
+        let info = null
+        try {
+          info = await lstat(target.abs)
+        } catch (error) {
+          if (error?.code !== 'ENOENT') throw error
+        }
+        if (info) {
+          // Keep existing files/folders/symlinks exactly as they are.
+          existing.push(rel)
+          continue
+        }
+        try {
+          await writeFile(target.abs, seed.content, { encoding: 'utf8', flag: 'wx' })
+          created.push(rel)
+        } catch (error) {
+          if (error?.code === 'EEXIST') {
+            existing.push(rel)
+            continue
+          }
+          if (error?.code === 'EACCES' || error?.code === 'EPERM') {
+            throw new KnowledgeError(403, 'PERMISSION_DENIED', '没有权限写入人设模板文件；已创建的模板保留，可稍后重试')
+          }
+          throw error
+        }
+      }
+      const at = nowIso()
+      this.state.personaTemplateInit = {
+        version: PERSONA_TEMPLATE_VERSION,
+        libraryId,
+        dir: PERSONA_TEMPLATE_DIR,
+        at,
+        files: assets.seeds.map((seed) => seed.name),
+      }
+      const persisted = await this.persist()
+      if (!persisted) {
+        this.state.personaTemplateInit = marker
+        throw new KnowledgeError(500, 'STATE_WRITE_FAILED', '无法保存模板初始化标记，请稍后重试')
+      }
+      await this._reconcile('persona-templates')
+      return {
+        ok: true,
+        alreadyInitialized: false,
+        created,
+        existing,
+        dir: PERSONA_TEMPLATE_DIR,
+        version: PERSONA_TEMPLATE_VERSION,
+        libraryId,
+        revision: this.state.revision,
+        at,
+      }
+    })
+  }
+
+  /**
+   * Live catalog of role documents (`kind: persona` or legacy path) and
+   * templates (`kind: persona-template`) from indexed Markdown files. Never
+   * synthesizes built-in cards; missing/uninitialized libraries return honest
+   * empty lists with a reason. Templates only carry their content so a new
+   * draft can copy them; roles are metadata + excerpt.
+   */
+  async personaCatalog() {
+    await this.load()
+    const libraryId = this.state.libraryId || null
+    const base = {
+      available: false,
+      initialized: !!this.state.initialized,
+      libraryId,
+      revision: Number.isInteger(this.state.revision) ? this.state.revision : 0,
+      readOnly: !!this.readOnly || !!this.forcedReadOnly,
+      lockConflict: this.lockConflict ? { ...this.lockConflict } : null,
+      templateDir: PERSONA_TEMPLATE_DIR,
+      templateVersion: PERSONA_TEMPLATE_VERSION,
+      templateInit: this.personaTemplateInitState(),
+      roles: [],
+      templates: [],
+      reason: null,
+    }
+    if (this.disposed) return { ...base, reason: 'LIBRARY_DISPOSED' }
+    if (this.missingRoot || !existsSync(this.root)) return { ...base, reason: 'ROOT_MISSING' }
+    if (!this.state.initialized) return { ...base, reason: 'NOT_INITIALIZED' }
+    const docs = isPlainObject(this.state.docs) ? this.state.docs : {}
+    const roles = []
+    const templates = []
+    const revision = base.revision
+    for (const [rel, doc] of Object.entries(docs)) {
+      if (!doc || doc.kind !== 'document') continue
+      if (!/\.(?:md|markdown)$/i.test(rel)) continue
+      if (Number(doc.size) > MAX_TEXT_BYTES) continue
+      let safe
+      try {
+        safe = await this.resolveSafe(rel)
+      } catch {
+        continue
+      }
+      let info
+      try {
+        info = await lstat(safe.abs)
+      } catch {
+        continue
+      }
+      if (info.isSymbolicLink() || !info.isFile() || info.size > MAX_TEXT_BYTES) continue
+      let bytes
+      try {
+        bytes = await readFile(safe.abs)
+      } catch {
+        continue
+      }
+      const content = bytes.toString('utf8')
+      const classification = classifyPersonaDocument(rel, content)
+      if (!classification) continue
+      const item = {
+        rel,
+        title: personaTitleFromDoc(rel, content),
+        hash: sha256(bytes),
+        revision,
+        updatedAt: doc.updatedAt || null,
+        kind: classification,
+        excerpt: personaExcerptFromDoc(content),
+      }
+      if (classification === 'persona-template') templates.push({ ...item, content })
+      else roles.push(item)
+    }
+    const byTitle = (a, b) => a.title.localeCompare(b.title, 'zh-CN') || a.rel.localeCompare(b.rel)
+    roles.sort(byTitle)
+    templates.sort(byTitle)
+    return { ...base, available: true, roles, templates }
   }
 
   async moveDocument(input = {}) {

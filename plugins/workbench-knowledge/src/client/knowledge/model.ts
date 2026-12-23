@@ -104,6 +104,7 @@ export function changeTypeLabel(type: string): string {
     case 'added': return '新增'
     case 'updated': return '更新'
     case 'removed': return '删除'
+    case 'folder-added': return '新建文件夹'
     case 'skill-updated': return '技能更新'
     case 'skill-removed': return '技能移除'
     default: return type || '变更'

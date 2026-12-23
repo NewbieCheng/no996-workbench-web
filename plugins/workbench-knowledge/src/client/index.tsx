@@ -973,6 +973,9 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const [newDocDir, setNewDocDir] = useState('')
   const [newDocName, setNewDocName] = useState('')
   const [showNewDoc, setShowNewDoc] = useState(false)
+  const [newFolderParent, setNewFolderParent] = useState('')
+  const [newFolderName, setNewFolderName] = useState('')
+  const [showNewFolder, setShowNewFolder] = useState(false)
   const [newProject, setNewProject] = useState({ name: '', category: '', owner: '', goal: '', next: '' })
   const [showNewProject, setShowNewProject] = useState(false)
   const [deliveryPick, setDeliveryPick] = useState<Record<string, string>>({})
@@ -1091,6 +1094,9 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     setReconfiguring(false)
     setSettingsOpen(false)
     setShowNewDoc(false)
+    setShowNewFolder(false)
+    setNewFolderParent('')
+    setNewFolderName('')
     setShowNewProject(false)
     setSearching(false)
     setBusy(false)
@@ -1550,6 +1556,43 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       if (aliveRef.current) setBusy(false)
     }
   }, [newDocDir, newDocName, reloadAll, openDoc, handleOpFailure])
+
+  /**
+   * Controlled empty folder creation inside the bound library. The Host
+   * validates the relative parent/name, refuses readonly/locked libraries and
+   * never overwrites an existing path; the tree is refreshed right after.
+   */
+  const createFolder = useCallback(async () => {
+    if (metaRef.current?.readOnly || metaRef.current?.lockConflict) { setError('当前知识库为只读模式，无法新建文件夹。'); return }
+    const name = newFolderName.trim()
+    if (!name) { setError('请填写新文件夹名称。'); return }
+    if (busyRef.current) return
+    setBusy(true); setError(null); setNotice(null)
+    const gen = genRef.current
+    try {
+      const res = await api('/folder/create', { method: 'POST', body: { parent: newFolderParent, name } })
+      if (!aliveRef.current || gen !== genRef.current) return
+      setShowNewFolder(false)
+      setNewFolderName('')
+      setNotice(`已创建文件夹：${res?.rel || name}`)
+      await reloadAll('folder-create')
+    } catch (e) {
+      if (aliveRef.current && gen === genRef.current) handleOpFailure(e)
+    } finally {
+      if (aliveRef.current) setBusy(false)
+    }
+  }, [newFolderParent, newFolderName, reloadAll, handleOpFailure])
+
+  const openNewFolderDialog = useCallback(() => {
+    if (metaRef.current?.readOnly || metaRef.current?.lockConflict) { setError('当前知识库为只读模式，无法新建文件夹。'); return }
+    const cur = editorRef.current
+    const currentDir = cur?.rel && cur.rel.includes('/') ? cur.rel.slice(0, cur.rel.lastIndexOf('/')) : ''
+    setNewFolderParent(currentDir)
+    setNewFolderName('')
+    setError(null)
+    setNotice(null)
+    setShowNewFolder(true)
+  }, [])
 
   const moveDoc = useCallback(async (rel: string, toDir: string, newName?: string): Promise<boolean> => {
     const cur = editorRef.current
@@ -2347,6 +2390,20 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
                 aria-expanded={showNewDoc}
                 data-nkb-toggle-new-doc=""
               />
+              <IconButton
+                label={showNewFolder ? '关闭新建文件夹' : '新建文件夹'}
+                icon={<IconFolderOpenRegular size={16} />}
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (showNewFolder) setShowNewFolder(false)
+                  else openNewFolderDialog()
+                }}
+                disabled={readOnly}
+                aria-expanded={showNewFolder}
+                title={readOnly ? '只读知识库不能新建文件夹' : '在当前知识库内新建空文件夹'}
+                data-nkb-toggle-new-folder=""
+              />
             </div>
             <div className="nkb-library__tools">
               <Button
@@ -2502,6 +2559,51 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
             value={newDocName}
             onChange={(e) => setNewDocName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void createDoc() } }}
+            disabled={busy}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
+      </Dialog>
+      <Dialog
+        open={showNewFolder && !readOnly}
+        onClose={() => { if (!busy) setShowNewFolder(false) }}
+        title="新建文件夹"
+        description="在当前知识库内新建一个空文件夹，随后可在「新建文档」或「移动文档」中选择它。"
+        size="md"
+        footer={(
+          <>
+            <Button variant="outline" onClick={() => setShowNewFolder(false)} disabled={busy} data-nkb-new-folder-cancel="">取消</Button>
+            <Button
+              variant="primary"
+              onClick={() => void createFolder()}
+              disabled={busy || !newFolderName.trim()}
+              loading={busy}
+              icon={<IconPlusOutlineRegular size={15} />}
+              data-nkb-new-folder-create=""
+            >创建文件夹</Button>
+          </>
+        )}
+      >
+        <div className="wb-form wb-form--wide" data-nkb-new-folder="">
+          <Select
+            variant="field"
+            label="所在位置"
+            ariaLabel="新文件夹所在位置"
+            value={newFolderParent}
+            onChange={setNewFolderParent}
+            options={buildDirOptions(allDirs, newFolderParent)}
+            triggerData={{ 'data-nkb-new-folder-parent': '' }}
+            disabled={busy}
+          />
+          <Input
+            label="文件夹名称"
+            placeholder="文件夹名称，例如 人设模板"
+            aria-label="新文件夹名称"
+            data-nkb-new-folder-name=""
+            value={newFolderName}
+            onChange={(e) => setNewFolderName(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void createFolder() } }}
             disabled={busy}
             autoComplete="off"
             spellCheck={false}

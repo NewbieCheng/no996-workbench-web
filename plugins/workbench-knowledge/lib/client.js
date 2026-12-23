@@ -2957,6 +2957,8 @@ function errorCodeOf(error) {
 var import_react6 = require("react");
 var import_jsx_runtime7 = require("react/jsx-runtime");
 var DEFAULT_UI_MODE = "user";
+var GLOBAL_UI_MODE_STORAGE_KEY = "no996.workbench.ui-mode.global.v1";
+var GLOBAL_UI_MODE_EVENT = "no996.workbench.ui-mode.change";
 var UI_MODE_OPTIONS = [
   { value: "user", label: "\u7528\u6237\u6A21\u5F0F" },
   { value: "developer", label: "\u5F00\u53D1\u8005\u6A21\u5F0F" }
@@ -2971,6 +2973,11 @@ function parseUiMode(value) {
 function uiModeStorageKey(plugin) {
   return `no996.workbench.ui-mode.${plugin}.v1`;
 }
+var GLOBAL_UI_MODE_LEGACY_KEYS = [
+  uiModeStorageKey("memory"),
+  uiModeStorageKey("knowledge")
+];
+var LEGACY_KEY_SET = new Set(GLOBAL_UI_MODE_LEGACY_KEYS);
 function browserStorage() {
   try {
     if (typeof window === "undefined") return null;
@@ -2979,33 +2986,150 @@ function browserStorage() {
     return null;
   }
 }
-function readUiMode(key, store = browserStorage()) {
+var sessionFallback;
+var subscribers = /* @__PURE__ */ new Set();
+var bridgeAttached = false;
+var bridgeCustom = null;
+var bridgeStorage = null;
+var MODULE_TOKEN = {};
+function notifySubscribers() {
+  for (const listener of Array.from(subscribers)) {
+    try {
+      listener();
+    } catch {
+    }
+  }
+}
+function onCustomEvent(event) {
+  const detail = event.detail;
+  if (detail && detail.source === MODULE_TOKEN) return;
+  if (detail && (detail.mode === "user" || detail.mode === "developer")) {
+    sessionFallback = detail.mode;
+  }
+  notifySubscribers();
+}
+function onStorageEvent(event) {
+  if (event.key === null) {
+    sessionFallback = void 0;
+    notifySubscribers();
+    return;
+  }
+  if (event.key === GLOBAL_UI_MODE_STORAGE_KEY) {
+    sessionFallback = void 0;
+    notifySubscribers();
+    return;
+  }
+  if (LEGACY_KEY_SET.has(event.key)) notifySubscribers();
+}
+function attachBridge() {
+  if (bridgeAttached || typeof window === "undefined" || typeof window.addEventListener !== "function") return;
+  bridgeAttached = true;
+  bridgeCustom = onCustomEvent;
+  bridgeStorage = onStorageEvent;
+  window.addEventListener(GLOBAL_UI_MODE_EVENT, bridgeCustom);
+  window.addEventListener("storage", bridgeStorage);
+}
+function detachBridge() {
+  if (!bridgeAttached) return;
+  bridgeAttached = false;
+  if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
+    if (bridgeCustom) window.removeEventListener(GLOBAL_UI_MODE_EVENT, bridgeCustom);
+    if (bridgeStorage) window.removeEventListener("storage", bridgeStorage);
+  }
+  bridgeCustom = null;
+  bridgeStorage = null;
+}
+function subscribeGlobalUiMode(listener) {
+  if (typeof listener !== "function") return () => {
+  };
+  subscribers.add(listener);
+  attachBridge();
+  return () => {
+    subscribers.delete(listener);
+    if (subscribers.size === 0) detachBridge();
+  };
+}
+function dispatchGlobalModeChange(mode) {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function" || typeof window.CustomEvent !== "function") return;
   try {
-    return parseUiMode(store?.getItem(key));
+    window.dispatchEvent(new window.CustomEvent(GLOBAL_UI_MODE_EVENT, {
+      detail: { source: MODULE_TOKEN, mode }
+    }));
+  } catch {
+  }
+}
+function resolveGlobalUiMode(store) {
+  try {
+    const rawGlobal = store.getItem(GLOBAL_UI_MODE_STORAGE_KEY);
+    if (rawGlobal === "user" || rawGlobal === "developer") return rawGlobal;
+    if (rawGlobal !== null && rawGlobal !== void 0) return DEFAULT_UI_MODE;
+    let legacyUser = false;
+    for (const key of GLOBAL_UI_MODE_LEGACY_KEYS) {
+      const legacy = store.getItem(key);
+      if (legacy === "developer") return "developer";
+      if (legacy === "user") legacyUser = true;
+    }
+    return legacyUser ? "user" : DEFAULT_UI_MODE;
   } catch {
     return DEFAULT_UI_MODE;
   }
 }
-function writeUiMode(key, mode, store = browserStorage()) {
-  try {
-    store?.setItem(key, parseUiMode(mode));
-  } catch {
+function readGlobalUiMode(store) {
+  if (store !== void 0) {
+    if (store === null) return DEFAULT_UI_MODE;
+    return resolveGlobalUiMode(store);
   }
+  if (sessionFallback !== void 0) return sessionFallback;
+  const storage = browserStorage();
+  if (!storage) return DEFAULT_UI_MODE;
+  return resolveGlobalUiMode(storage);
 }
-function useUiMode(key) {
-  const [mode, setMode] = (0, import_react6.useState)(() => readUiMode(key));
-  const update = (next) => {
-    const normalized = parseUiMode(next);
-    setMode(normalized);
-    writeUiMode(key, normalized);
-  };
+function writeGlobalUiMode(mode, store) {
+  const normalized = parseUiMode(mode);
+  if (store !== void 0) {
+    if (store === null) return;
+    try {
+      store.setItem(GLOBAL_UI_MODE_STORAGE_KEY, normalized);
+    } catch {
+    }
+    return;
+  }
+  const storage = browserStorage();
+  let saved = false;
+  try {
+    if (storage) {
+      storage.setItem(GLOBAL_UI_MODE_STORAGE_KEY, normalized);
+      saved = true;
+    }
+  } catch {
+    saved = false;
+  }
+  sessionFallback = saved ? void 0 : normalized;
+  notifySubscribers();
+  dispatchGlobalModeChange(normalized);
+}
+var getGlobalUiModeSnapshot = () => readGlobalUiMode();
+var getGlobalUiModeServerSnapshot = () => DEFAULT_UI_MODE;
+function useGlobalUiMode() {
+  const mode = (0, import_react6.useSyncExternalStore)(
+    subscribeGlobalUiMode,
+    getGlobalUiModeSnapshot,
+    getGlobalUiModeServerSnapshot
+  );
+  const update = (0, import_react6.useCallback)((next) => {
+    writeGlobalUiMode(parseUiMode(next));
+  }, []);
   return [mode, update];
+}
+function useUiMode(_key) {
+  return useGlobalUiMode();
 }
 function UiModeSwitch({
   mode,
   onChange,
   pluginLabel,
-  idPrefix = "wb"
+  idPrefix = "wb",
+  scopeNote
 }) {
   const titleId = `${idPrefix}-ui-mode-title`;
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: "wb-mode-card", "data-wb-mode-switch": "", "data-wb-ui-mode": mode, "aria-labelledby": titleId, children: [
@@ -3030,11 +3154,7 @@ function UiModeSwitch({
           size: "sm"
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "wb-mode-card__note", children: [
-        "\u53EA\u6539\u53D8\u754C\u9762\u663E\u793A\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u6216\u4E0A\u4F20",
-        pluginLabel,
-        "\u6570\u636E\u3002"
-      ] })
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "wb-mode-card__note", children: scopeNote ?? `\u5168\u5DE5\u4F5C\u53F0\u5171\u7528\u8FD9\u4E00\u663E\u793A\u504F\u597D\uFF1A\u53EA\u6539\u53D8\u754C\u9762\u663E\u793A\uFF0C\u4E0D\u4F1A\u4FEE\u6539\u6216\u4E0A\u4F20${pluginLabel}\u6570\u636E\u3002` })
     ] })
   ] });
 }
@@ -6548,6 +6668,8 @@ function changeTypeLabel(type) {
       return "\u66F4\u65B0";
     case "removed":
       return "\u5220\u9664";
+    case "folder-added":
+      return "\u65B0\u5EFA\u6587\u4EF6\u5939";
     case "skill-updated":
       return "\u6280\u80FD\u66F4\u65B0";
     case "skill-removed":
@@ -7634,6 +7756,9 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const [newDocDir, setNewDocDir] = (0, import_react12.useState)("");
   const [newDocName, setNewDocName] = (0, import_react12.useState)("");
   const [showNewDoc, setShowNewDoc] = (0, import_react12.useState)(false);
+  const [newFolderParent, setNewFolderParent] = (0, import_react12.useState)("");
+  const [newFolderName, setNewFolderName] = (0, import_react12.useState)("");
+  const [showNewFolder, setShowNewFolder] = (0, import_react12.useState)(false);
   const [newProject, setNewProject] = (0, import_react12.useState)({ name: "", category: "", owner: "", goal: "", next: "" });
   const [showNewProject, setShowNewProject] = (0, import_react12.useState)(false);
   const [deliveryPick, setDeliveryPick] = (0, import_react12.useState)({});
@@ -7757,6 +7882,9 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     setReconfiguring(false);
     setSettingsOpen(false);
     setShowNewDoc(false);
+    setShowNewFolder(false);
+    setNewFolderParent("");
+    setNewFolderName("");
     setShowNewProject(false);
     setSearching(false);
     setBusy(false);
@@ -8240,6 +8368,47 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       if (aliveRef.current) setBusy(false);
     }
   }, [newDocDir, newDocName, reloadAll, openDoc, handleOpFailure]);
+  const createFolder = (0, import_react12.useCallback)(async () => {
+    if (metaRef.current?.readOnly || metaRef.current?.lockConflict) {
+      setError("\u5F53\u524D\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF0C\u65E0\u6CD5\u65B0\u5EFA\u6587\u4EF6\u5939\u3002");
+      return;
+    }
+    const name2 = newFolderName.trim();
+    if (!name2) {
+      setError("\u8BF7\u586B\u5199\u65B0\u6587\u4EF6\u5939\u540D\u79F0\u3002");
+      return;
+    }
+    if (busyRef.current) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const gen = genRef.current;
+    try {
+      const res = await api3("/folder/create", { method: "POST", body: { parent: newFolderParent, name: name2 } });
+      if (!aliveRef.current || gen !== genRef.current) return;
+      setShowNewFolder(false);
+      setNewFolderName("");
+      setNotice(`\u5DF2\u521B\u5EFA\u6587\u4EF6\u5939\uFF1A${res?.rel || name2}`);
+      await reloadAll("folder-create");
+    } catch (e) {
+      if (aliveRef.current && gen === genRef.current) handleOpFailure(e);
+    } finally {
+      if (aliveRef.current) setBusy(false);
+    }
+  }, [newFolderParent, newFolderName, reloadAll, handleOpFailure]);
+  const openNewFolderDialog = (0, import_react12.useCallback)(() => {
+    if (metaRef.current?.readOnly || metaRef.current?.lockConflict) {
+      setError("\u5F53\u524D\u77E5\u8BC6\u5E93\u4E3A\u53EA\u8BFB\u6A21\u5F0F\uFF0C\u65E0\u6CD5\u65B0\u5EFA\u6587\u4EF6\u5939\u3002");
+      return;
+    }
+    const cur = editorRef.current;
+    const currentDir = cur?.rel && cur.rel.includes("/") ? cur.rel.slice(0, cur.rel.lastIndexOf("/")) : "";
+    setNewFolderParent(currentDir);
+    setNewFolderName("");
+    setError(null);
+    setNotice(null);
+    setShowNewFolder(true);
+  }, []);
   const moveDoc = (0, import_react12.useCallback)(async (rel, toDir, newName) => {
     const cur = editorRef.current;
     if (cur && cur.dirty) {
@@ -9047,6 +9216,23 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
                 "aria-expanded": showNewDoc,
                 "data-nkb-toggle-new-doc": ""
               }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+              IconButton3,
+              {
+                label: showNewFolder ? "\u5173\u95ED\u65B0\u5EFA\u6587\u4EF6\u5939" : "\u65B0\u5EFA\u6587\u4EF6\u5939",
+                icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconFolderOpenRegular, { size: 16 }),
+                variant: "outline",
+                size: "sm",
+                onClick: () => {
+                  if (showNewFolder) setShowNewFolder(false);
+                  else openNewFolderDialog();
+                },
+                disabled: readOnly,
+                "aria-expanded": showNewFolder,
+                title: readOnly ? "\u53EA\u8BFB\u77E5\u8BC6\u5E93\u4E0D\u80FD\u65B0\u5EFA\u6587\u4EF6\u5939" : "\u5728\u5F53\u524D\u77E5\u8BC6\u5E93\u5185\u65B0\u5EFA\u7A7A\u6587\u4EF6\u5939",
+                "data-nkb-toggle-new-folder": ""
+              }
             )
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "nkb-library__tools", children: [
@@ -9206,6 +9392,68 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
                 if (e.key === "Enter") {
                   e.preventDefault();
                   void createDoc();
+                }
+              },
+              disabled: busy,
+              autoComplete: "off",
+              spellCheck: false
+            }
+          )
+        ] })
+      }
+    ),
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+      Dialog2,
+      {
+        open: showNewFolder && !readOnly,
+        onClose: () => {
+          if (!busy) setShowNewFolder(false);
+        },
+        title: "\u65B0\u5EFA\u6587\u4EF6\u5939",
+        description: "\u5728\u5F53\u524D\u77E5\u8BC6\u5E93\u5185\u65B0\u5EFA\u4E00\u4E2A\u7A7A\u6587\u4EF6\u5939\uFF0C\u968F\u540E\u53EF\u5728\u300C\u65B0\u5EFA\u6587\u6863\u300D\u6216\u300C\u79FB\u52A8\u6587\u6863\u300D\u4E2D\u9009\u62E9\u5B83\u3002",
+        size: "md",
+        footer: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "outline", onClick: () => setShowNewFolder(false), disabled: busy, "data-nkb-new-folder-cancel": "", children: "\u53D6\u6D88" }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+            Button3,
+            {
+              variant: "primary",
+              onClick: () => void createFolder(),
+              disabled: busy || !newFolderName.trim(),
+              loading: busy,
+              icon: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(import_dsh_client_ui_primitives13.IconPlusOutlineRegular, { size: 15 }),
+              "data-nkb-new-folder-create": "",
+              children: "\u521B\u5EFA\u6587\u4EF6\u5939"
+            }
+          )
+        ] }),
+        children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "wb-form wb-form--wide", "data-nkb-new-folder": "", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+            Select,
+            {
+              variant: "field",
+              label: "\u6240\u5728\u4F4D\u7F6E",
+              ariaLabel: "\u65B0\u6587\u4EF6\u5939\u6240\u5728\u4F4D\u7F6E",
+              value: newFolderParent,
+              onChange: setNewFolderParent,
+              options: buildDirOptions(allDirs, newFolderParent),
+              triggerData: { "data-nkb-new-folder-parent": "" },
+              disabled: busy
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+            Input3,
+            {
+              label: "\u6587\u4EF6\u5939\u540D\u79F0",
+              placeholder: "\u6587\u4EF6\u5939\u540D\u79F0\uFF0C\u4F8B\u5982 \u4EBA\u8BBE\u6A21\u677F",
+              "aria-label": "\u65B0\u6587\u4EF6\u5939\u540D\u79F0",
+              "data-nkb-new-folder-name": "",
+              value: newFolderName,
+              onChange: (e) => setNewFolderName(e.target.value),
+              onKeyDown: (e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void createFolder();
                 }
               },
               disabled: busy,

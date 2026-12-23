@@ -299,7 +299,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
   const [tagError, setTagError] = useState<string | null>(null)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [prepCollapsed, setPrepCollapsed] = useState(false)
-  const [previewTab, setPreviewTab] = useState<'text' | 'pages'>('text')
+  const [previewTab, setPreviewTab] = useState<'text' | 'pages'>('pages')
   const [pageIndex, setPageIndex] = useState(0)
   const [handoffState, setHandoffState] = useState<HandoffState>('idle')
   const [pageView, setPageView] = useState<StudioViewMode>('work')
@@ -795,7 +795,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
   const primaryLabel = activeTask === 'generate' && runState === 'running'
     ? (isArticle ? '正在生成长文成稿…' : '正在生成笔记成稿…')
     : executionReady
-      ? (isArticle ? '生成长文成稿' : '生成笔记成稿')
+      ? (isArticle ? '生成长文成稿' : '生成笔记')
       : 'AI 执行未就绪'
   const rewriteLabel = activeTask === 'rewrite' && runState === 'running' ? '正在改写正文…' : '智能改写'
   const primaryDisabled = !generate.ready || !executionReady || runState === 'running' || !state.topic.trim()
@@ -837,7 +837,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                 onClick={() => update({ workMode: 'wizard' })}
               >
                 <Glyph name="wand" size={12} />
-                <span>爆款复刻</span>
+                <span>参考复刻</span>
               </button>
               <button
                 type="button"
@@ -846,7 +846,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                 onClick={() => update({ workMode: 'advanced' })}
               >
                 <Glyph name="sparkles" size={12} />
-                <span>灵感创作</span>
+                <span>原创笔记</span>
               </button>
             </div>
             <div className="social-studio-mode-switch no996-topbarSeg" role="group" aria-label="内容模式">
@@ -856,7 +856,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                 aria-pressed={state.mode === 'image_text'}
                 onClick={() => update({ mode: 'image_text' })}
               >
-                图文
+                图文笔记
               </button>
               <button
                 type="button"
@@ -876,8 +876,8 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
               ariaLabel="创作模式"
               value={state.workMode}
               options={[
-                { value: 'wizard', label: '爆款复刻' },
-                { value: 'advanced', label: '灵感创作' },
+                { value: 'wizard', label: '参考复刻' },
+                { value: 'advanced', label: '原创笔记' },
               ]}
               onChange={(value) => update({ workMode: value as WorkMode })}
             />
@@ -886,7 +886,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
               ariaLabel="内容模式"
               value={state.mode}
               options={[
-                { value: 'image_text', label: '图文' },
+                { value: 'image_text', label: '图文笔记' },
                 { value: 'article', label: '长文章' },
               ]}
               onChange={(value) => update({ mode: value as XhsContentMode })}
@@ -956,7 +956,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                       <p>对标爆款 → 拆解大纲 → 生成成稿</p>
                     </div>
                     <button type="button" className="xhs-btn xhs-btn--secondary xhs-btn--compact" onClick={() => update({ workMode: 'advanced' })}>
-                      回到灵感创作
+                      回到原创笔记
                     </button>
                   </div>
                   <ol className="no996-benchmark__steps">
@@ -992,7 +992,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                     </p>
                     <div className="no996-benchmark__actions">
                       <button type="button" className="xhs-btn xhs-btn--secondary xhs-btn--compact" onClick={() => update({ workMode: 'advanced' })}>
-                        返回灵感创作
+                        返回原创笔记
                       </button>
                       {runState === 'running' ? (
                         <button type="button" className="xhs-btn xhs-btn--secondary xhs-btn--compact" onClick={() => abortRef.current?.abort()}>
@@ -1058,6 +1058,11 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                         </button>
                       </div>
                       <div className="xhs-pane__body">
+                        <details className="xhs-moreFold">
+                          <summary>
+                            <span>参考与素材引用（可选）</span>
+                            <small>{selectedProduct?.label || selectedPersona?.label || `${selectedMaterials.length} 份素材`}</small>
+                          </summary>
                         <StudioSection title="参考笔记" {...withSubtitle('引用当前空间的产品、人设与素材（可选）')} badge="可选">
                           <StudioFormField
                             label="产品引用"
@@ -1176,8 +1181,9 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                             ) : null}
                           </div>
                         </StudioSection>
+                        </details>
 
-                        <StudioSection title="创作要求" {...withSubtitle('主题、目标读者与表达风格')}>
+                        <StudioSection title="写一条原创笔记" {...withSubtitle('先写下主题；目标读者、结构与风格可选')}>
                           <StudioFormField
                             label="我想写的主题或灵感"
                             required
@@ -1203,6 +1209,13 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                               onChange={(event) => update({ topic: event.target.value })}
                             />
                           </StudioFormField>
+                          </StudioSection>
+                          <details className="xhs-moreFold">
+                            <summary>
+                              <span>更多创作定制（可选）</span>
+                              <small>目标读者、风格、结构、角度与配图数量</small>
+                            </summary>
+                            <StudioSection title="风格与结构" className="xhs-flatSection">
 
                           <div className="xhs-two-col">
                             <StudioFormField label="创作目标">
@@ -1329,7 +1342,13 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                             ) : null}
                           </div>
                         </StudioSection>
+                          </details>
 
+                        <details className="xhs-moreFold">
+                          <summary>
+                            <span>背景资料与补充要求（可选）</span>
+                            <small>{state.referenceText.trim() || state.creativeRequirements.trim() ? '已填写' : '参考素材、语气与合规'}</small>
+                          </summary>
                         <StudioSection title="素材" {...withSubtitle('背景资料、补充要求与手写上下文')}>
                           <StudioFormField label="长文本参考素材 / 背景资料">
                             <textarea
@@ -1481,6 +1500,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                             </div>
                           ) : null}
                         </StudioSection>
+                        </details>
                       </div>
                     </aside>
                   ) : null}
@@ -1716,7 +1736,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                               </article>
                             ) : (
                               <article className="xhs-page-card xhs-page-card--outline">
-                                <span className="xhs-badge">配图占位 {safePageIndex + 1}</span>
+                                <span className="xhs-badge">配图大纲 {safePageIndex + 1} · 仅文字</span>
                                 <p className="xhs-page-card__outline">
                                   {outlinePageText
                                     || '这一页还没有配图文字大纲；可先在「标题正文」里生成或手写文字大纲（仅文字，不生成图片）。'}
@@ -1737,7 +1757,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                                 onClick={() => setPageIndex(index)}
                               >
                                 <span className="xhs-thumb__no">{String(index + 1).padStart(2, '0')}</span>
-                                <span className="xhs-thumb__label">{index === 0 ? '封面' : `配图 ${index + 1}`}</span>
+                                <span className="xhs-thumb__label">{index === 0 ? '封面' : `大纲 ${index + 1}`}</span>
                               </button>
                             ))}
                           </div>

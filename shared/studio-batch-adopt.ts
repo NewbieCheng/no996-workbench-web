@@ -245,6 +245,10 @@ function productHubDraft(
   rowId: string,
 ): Record<string, unknown> {
   const next = { ...existing }
+  // 只有卖点提炼的「建议/原文」成对结果能作为草稿卖点候选。知识母文档、
+  // 结构化洞察与自由输入识别都有各自的确认/校验入口，不能把整段文本或
+  // JSON 误写成卖点。
+  if (candidate.actionId !== 'product-hub:generate') return next
   const prefix = `batch-${rowId.replace(/[^A-Za-z0-9._-]/g, '-')}`
   const existingPoints = Array.isArray(existing.sellingPoints)
     ? existing.sellingPoints.filter(isRecord).slice(0, 8).map((item, index) => ({
@@ -254,7 +258,7 @@ function productHubDraft(
       }))
     : []
   const items = candidateItems(candidate)
-  const generated = candidate.actionId === 'product-hub:generate' && items.length >= 3 && items.length <= 5
+  const generated = items.length >= 3 && items.length <= 5
     ? items.map((item, index) => {
         const match = item.match(/^建议：([\s\S]*?)\n原文：([\s\S]*)$/)
         return {

@@ -22,20 +22,113 @@ import type {
 } from '../../types.ts'
 import { POSITION_CHAPTERS } from './options.ts'
 import type {
+  AcceptedExtractionField,
   AnalysisDoc,
   AnalysisMeta,
   AnalysisStep,
+  ExtractionFieldKey,
   ExtractState,
+  InsightReport,
   PositionChapterDraft,
   PositionReport,
   ProductAnalysisState,
+  ProductArtifactKey,
   ProductHubForm,
+  ProductIntakeState,
   ProductListRow,
   VerifiedKnowledgeDoc,
 } from './types.ts'
 
+/** 与官方动作 productText 上限一致；原始输入只作为来源保存，不另行截断语义。 */
+export const PRODUCT_INTAKE_LIMIT = 6000
+
+const INSIGHT_CORE_LIMITS: Readonly<Record<'audience' | 'needs' | 'scenarios' | 'valueProposition', number>> = {
+  audience: 1200,
+  needs: 1200,
+  scenarios: 1200,
+  valueProposition: 1200,
+}
+
+const INSIGHT_COMMUNICATION_LIMITS: Readonly<Record<
+  'scenarios' | 'valueSellingPoints' | 'purchaseBarriers' | 'decisionBarriers' | 'priority' | 'mainline',
+  number
+>> = {
+  scenarios: 1500,
+  valueSellingPoints: 1500,
+  purchaseBarriers: 1500,
+  decisionBarriers: 1500,
+  priority: 1500,
+  mainline: 1500,
+}
+
+const EXTRACTION_FIELD_KEYS: readonly ExtractionFieldKey[] = ['name', 'specs', 'price', 'certificates', 'sellingPoint']
+const ARTIFACT_KEYS: readonly ProductArtifactKey[] = ['knowledge', 'insights', 'points']
+
 export function emptyAnalysis(): ProductAnalysisState {
   return { knowledge: null, insights: null, position: null, positionConfirmed: false, activeStep: 0 }
+}
+
+function reportText(raw: unknown, max: number): string | undefined {
+  if (typeof raw !== 'string') return undefined
+  const text = raw.trim()
+  return text ? text.slice(0, max) : undefined
+}
+
+/**
+ * 归一化已校验的结构化洞察字段（用于持久化草稿的边界保护）。
+ * 只保留已知键；未知键与空值丢弃，缺省的维度不补造。
+ */
+export function normalizeInsightReport(raw: unknown): InsightReport | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const value = raw as Record<string, unknown>
+  const report: {
+    core?: Record<string, string>
+    priorityAudiences?: Array<{ name: string; needs: string; pains: string }>
+    communication?: Record<string, string>
+  } = {}
+  if (value.core && typeof value.core === 'object' && !Array.isArray(value.core)) {
+    const rawCore = value.core as Record<string, unknown>
+    const core: Record<string, string> = {}
+    for (const key of Object.keys(INSIGHT_CORE_LIMITS) as Array<keyof typeof INSIGHT_CORE_LIMITS>) {
+      const text = reportText(rawCore[key], INSIGHT_CORE_LIMITS[key])
+      if (text) core[key] = text
+    }
+    if (Object.keys(core).length > 0) report.core = core
+  }
+  if (Array.isArray(value.priorityAudiences)) {
+    const audiences: Array<{ name: string; needs: string; pains: string }> = []
+    for (const rawItem of value.priorityAudiences.slice(0, 5)) {
+      if (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem)) continue
+      const item = rawItem as Record<string, unknown>
+      const name = reportText(item.name, 80)
+      const needs = reportText(item.needs, 600)
+      const pains = reportText(item.pains, 600)
+      if (!name || !needs || !pains) continue
+      audiences.push({ name, needs, pains })
+    }
+    if (audiences.length > 0) report.priorityAudiences = audiences
+  }
+  if (value.communication && typeof value.communication === 'object' && !Array.isArray(value.communication)) {
+    const rawCommunication = value.communication as Record<string, unknown>
+    const communication: Record<string, string> = {}
+    for (const key of Object.keys(INSIGHT_COMMUNICATION_LIMITS) as Array<keyof typeof INSIGHT_COMMUNICATION_LIMITS>) {
+      const text = reportText(rawCommunication[key], INSIGHT_COMMUNICATION_LIMITS[key])
+      if (text) communication[key] = text
+    }
+    if (Object.keys(communication).length > 0) report.communication = communication
+  }
+  return report as InsightReport
+}
+
+/** 解析官方识别动作回传的单条候选 JSON；字段与原文依据必须再次通过校验。 */
+export function parseInsightReportItem(raw: string): InsightReport | null {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  return normalizeInsightReport(parsed)
 }
 
 export function normalizeAnalysisMeta(raw: unknown): AnalysisMeta {
@@ -62,6 +155,7 @@ export function normalizeAnalysisDoc(raw: unknown): AnalysisDoc | null {
   const content = typeof value.content === 'string' ? value.content.slice(0, 9000) : ''
   if (!content.trim()) return null
   const confirmed = value.confirmed === true
+  const report = normalizeInsightReport(value.report)
   return {
     content,
     origin: value.origin === 'manual' ? 'manual' : 'ai',
@@ -71,6 +165,7 @@ export function normalizeAnalysisDoc(raw: unknown): AnalysisDoc | null {
       ? { confirmedAt: value.confirmedAt }
       : {}),
     ...(value.stale === true ? { stale: true } : {}),
+    ...(report ? { report } : {}),
   }
 }
 
@@ -238,6 +333,9 @@ export function buildProductFactsText(form: ProductForm): string {
     form.specs.trim() ? `规格参数：${form.specs.trim()}` : '',
     form.price.trim() ? `价格口径：${form.price.trim()}` : '',
     form.certificates.trim() ? `证书/资质：${form.certificates.trim()}` : '',
+    (form as ProductHubForm).intake?.text?.trim()
+      ? `原始产品资料（未改写）：\n${(form as ProductHubForm).intake!.text.trim()}`
+      : '',
     ...form.sellingPoints.flatMap((point) => [
       point.text.trim() ? `核心卖点：${point.text.trim()}` : '',
       point.evidence.trim() ? `卖点依据：${point.evidence.trim()}` : '',
@@ -380,6 +478,62 @@ export function knowledgeDocOf(form: ProductForm): VerifiedKnowledgeDoc | null {
   return extractVerifiedKnowledgeDoc((form as ProductHubForm).knowledgeDoc)
 }
 
+function normalizeAcceptedFields(raw: unknown): AcceptedExtractionField[] {
+  if (!Array.isArray(raw)) return []
+  const fields: AcceptedExtractionField[] = []
+  for (const item of raw.slice(0, 24)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const record = item as Record<string, unknown>
+    if (typeof record.field !== 'string' || !EXTRACTION_FIELD_KEYS.includes(record.field as ExtractionFieldKey)) continue
+    if (typeof record.value !== 'string' || !record.value.trim() || typeof record.quote !== 'string' || !record.quote.trim()) continue
+    fields.push({
+      field: record.field as ExtractionFieldKey,
+      value: record.value.trim().slice(0, 400),
+      quote: record.quote.trim().slice(0, 400),
+    })
+  }
+  return fields
+}
+
+/** 原始自由输入与用户已确认的字段依据；未填写/无效时返回 null。 */
+export function normalizeProductIntake(raw: unknown): ProductIntakeState | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const value = raw as Record<string, unknown>
+  const text = typeof value.text === 'string' ? value.text.slice(0, PRODUCT_INTAKE_LIMIT) : ''
+  if (!text.trim()) return null
+  const updatedAt = typeof value.updatedAt === 'number' && Number.isFinite(value.updatedAt) ? value.updatedAt : 0
+  const lastRaw = value.lastAccepted
+  let lastAccepted: ProductIntakeState['lastAccepted']
+  if (lastRaw && typeof lastRaw === 'object' && !Array.isArray(lastRaw)) {
+    const record = lastRaw as Record<string, unknown>
+    const fields = normalizeAcceptedFields(record.fields)
+    if (fields.length > 0) {
+      lastAccepted = {
+        at: typeof record.at === 'number' && Number.isFinite(record.at) ? record.at : 0,
+        ...(typeof record.sessionId === 'string' && record.sessionId
+          ? { sessionId: record.sessionId.slice(0, 200) }
+          : {}),
+        ...(typeof record.receiptId === 'string' && record.receiptId
+          ? { receiptId: record.receiptId.slice(0, 200) }
+          : {}),
+        fields,
+      }
+    }
+  }
+  return { text, updatedAt, ...(lastAccepted ? { lastAccepted } : {}) }
+}
+
+export function normalizeArtifactDocs(raw: unknown): Partial<Record<ProductArtifactKey, VerifiedKnowledgeDoc>> | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const record = raw as Record<string, unknown>
+  const out: Partial<Record<ProductArtifactKey, VerifiedKnowledgeDoc>> = {}
+  for (const key of ARTIFACT_KEYS) {
+    const doc = extractVerifiedKnowledgeDoc(record[key])
+    if (doc) out[key] = doc
+  }
+  return Object.keys(out).length > 0 ? out : null
+}
+
 /** Normalize any persisted/history snapshot into a bounded ProductForm draft. */
 export function normalizeProductForm(raw: unknown): ProductHubForm {
   const value = raw && typeof raw === 'object' ? (raw as Partial<ProductHubForm>) : {}
@@ -411,6 +565,8 @@ export function normalizeProductForm(raw: unknown): ProductHubForm {
     if (materialRefIds.length >= 100) break
   }
   const knowledgeDoc = extractVerifiedKnowledgeDoc(value.knowledgeDoc)
+  const intake = normalizeProductIntake(value.intake)
+  const artifactDocs = normalizeArtifactDocs(value.artifactDocs)
   const analysis = normalizeAnalysisState(value.analysis)
   return {
     name: textOf(value.name, PRODUCT_LIMITS.name),
@@ -422,6 +578,8 @@ export function normalizeProductForm(raw: unknown): ProductHubForm {
     masterDocRef: knowledgeDoc ? knowledgeDoc.rel : '',
     materialRefIds,
     ...(knowledgeDoc ? { knowledgeDoc } : {}),
+    ...(intake ? { intake } : {}),
+    ...(artifactDocs ? { artifactDocs } : {}),
     ...(value.analysis !== undefined ? { analysis } : {}),
   }
 }
@@ -477,6 +635,9 @@ export function historySummaryOf(form: ProductHubForm): string {
   if (form.price.trim()) parts.push('含价格口径')
   if (form.materialRefIds.length > 0) parts.push(`引用 ${form.materialRefIds.length} 项素材`)
   if (form.knowledgeDoc) parts.push('含已验证知识库原件')
+  if (form.intake?.text.trim()) parts.push('含原始输入')
+  const archivedArtifacts = normalizeArtifactDocs(form.artifactDocs)
+  if (archivedArtifacts) parts.push(`独立归档 ${Object.keys(archivedArtifacts).length} 份`)
   if (form.analysis) {
     const analysis = normalizeAnalysisState(form.analysis)
     if (analysis.knowledge || analysis.insights || analysis.position) {

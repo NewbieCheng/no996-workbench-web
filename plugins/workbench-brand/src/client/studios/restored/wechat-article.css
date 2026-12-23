@@ -2123,3 +2123,124 @@ html.dark .no996-restored.no996-restored--wechat .no996-article-preview {
     width: 100%;
   }
 }
+
+/* 快捷写作：首屏只留一个输入，低频定制收进折叠。 */
+.no996-restored.no996-restored--wechat .wx-compactHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.no996-restored.no996-restored--wechat .wx-inputModes {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--muted);
+}
+
+.no996-restored.no996-restored--wechat .wx-inputModes button {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted-foreground);
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.no996-restored.no996-restored--wechat .wx-inputModes button:hover {
+  color: var(--foreground);
+}
+
+.no996-restored.no996-restored--wechat .wx-inputModes button.is-active {
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.no996-restored.no996-restored--wechat .wx-inputModes button:focus-visible,
+.no996-restored.no996-restored--wechat .wx-moreFold > summary:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.no996-restored.no996-restored--wechat .wx-bodyCompose {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.no996-restored.no996-restored--wechat .wx-bodyInput {
+  min-height: 280px;
+  line-height: 1.7;
+}
+
+.no996-restored.no996-restored--wechat .wx-moreFold {
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+}
+
+.no996-restored.no996-restored--wechat .wx-moreFold > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.no996-restored.no996-restored--wechat .wx-moreFold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.no996-restored.no996-restored--wechat .wx-moreFold > summary::before {
+  content: '+';
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.no996-restored.no996-restored--wechat .wx-moreFold[open] > summary::before {
+  content: '−';
+}
+
+.no996-restored.no996-restored--wechat .wx-foldMeta {
+  color: var(--muted-foreground);
+  font-weight: 400;
+  font-size: 11.5px;
+}
+
+.no996-restored.no996-restored--wechat .wx-moreFold[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.no996-restored.no996-restored--wechat .wx-moreFold > .ns-ui-section {
+  margin-top: 10px;
+}
+
+.no996-restored.no996-restored--wechat .wx-stage.is-previewOnly {
+  grid-template-columns: minmax(0, 1fr);
+}
