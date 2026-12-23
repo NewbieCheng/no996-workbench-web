@@ -1714,8 +1714,8 @@ body[data-ds-dark-theme] .no996-l4-topbar__popover {
 `;
 
 // src/client/SidebarRoot.tsx
-var import_react11 = require("react");
-var import_dsh_client_ui_primitives10 = require("@deepseek-ai/dsh-client-ui-primitives");
+var import_react12 = require("react");
+var import_dsh_client_ui_primitives9 = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // ../../node_modules/lucide-react/dist/esm/createLucideIcon.mjs
 var import_react3 = require("react");
@@ -5712,33 +5712,48 @@ function SidebarWorkspacesTab({
 }
 
 // src/client/sidebar/SidebarFooter.tsx
-var import_dsh_client_ui_primitives8 = require("@deepseek-ai/dsh-client-ui-primitives");
+var import_react11 = require("react");
+var import_react_dom5 = require("react-dom");
 var import_jsx_runtime13 = require("react/jsx-runtime");
 function SidebarFooter({ wide, customized, onResetLayout, renderSlot }) {
+  const launcher = (0, import_react11.useRef)(null);
+  const [menu, setMenu] = (0, import_react11.useState)(null);
+  (0, import_react11.useEffect)(() => {
+    const root = launcher.current;
+    const doc = root.ownerDocument;
+    const sync = () => {
+      const anchor = root.querySelector('[style*="anchor-name"]')?.style.getPropertyValue("anchor-name");
+      const target = anchor && Array.from(doc.body.children).find(
+        (el) => el instanceof HTMLElement && el.getAttribute("role") === "menu" && el.style.getPropertyValue("position-anchor") === anchor
+      );
+      setMenu(target instanceof HTMLElement ? target : null);
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(doc.body, { childList: true });
+    sync();
+    return () => observer.disconnect();
+  }, []);
   return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "no996-l4-sidebar__footer", children: [
     /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }),
     /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "no996-l4-sidebar__footerRow", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "no996-l4-sidebar__footerActions", children: renderSlot("sidebar.footer.action", { wide }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "no996-l4-sidebar__footerRight", children: [
-        wide && customized ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(import_dsh_client_ui_primitives8.Tooltip, { label: "\u6062\u590D\u9ED8\u8BA4\u6392\u5E8F", side: "top", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
-          "button",
-          {
-            type: "button",
-            className: "no996-l4-resetIconBtn",
-            "aria-label": "\u6062\u590D\u9ED8\u8BA4\u6392\u5E8F",
-            onClick: onResetLayout,
-            children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(RotateCcw, { size: 14, strokeWidth: 1.75, "aria-hidden": "true" })
-          }
-        ) }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "no996-l4-sidebar__settingsSlot", children: renderSlot("sidebar.settings", { wide }) })
-      ] })
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { ref: launcher, className: "no996-l4-sidebar__settingsSlot", style: { width: "100%" }, children: renderSlot("sidebar.settings", { wide }) }),
+      menu && (0, import_react_dom5.createPortal)(
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { style: { display: "grid", gap: 6, padding: "8px 10px", flexShrink: 0, borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
+          renderSlot("sidebar.footer.action", { wide: true }),
+          customized && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("button", { type: "button", role: "menuitem", onClick: onResetLayout, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(RotateCcw, { size: 14, "aria-hidden": "true" }),
+            " \u6062\u590D\u9ED8\u8BA4\u6392\u5E8F"
+          ] })
+        ] }),
+        menu
+      )
     ] })
   ] });
 }
 
 // src/client/sidebar/SidebarTopbar.tsx
-var import_react_dom5 = require("react-dom");
-var import_dsh_client_ui_primitives9 = require("@deepseek-ai/dsh-client-ui-primitives");
+var import_react_dom6 = require("react-dom");
+var import_dsh_client_ui_primitives8 = require("@deepseek-ai/dsh-client-ui-primitives");
 var import_jsx_runtime14 = require("react/jsx-runtime");
 function SidebarTopbar({
   wide,
@@ -5771,10 +5786,10 @@ function SidebarTopbar({
   onOpenNativeSettings
 }) {
   if (typeof document === "undefined") return null;
-  return (0, import_react_dom5.createPortal)(
+  return (0, import_react_dom6.createPortal)(
     /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: "no996-l4-topbar", "data-no996-l4-topbar": "", "aria-label": "\u9876\u90E8\u5DE5\u5177\u680F", children: [
       /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__left", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives9.Tooltip, { label: wide ? "\u6536\u8D77\u4FA7\u8FB9\u680F" : "\u5C55\u5F00\u4FA7\u8FB9\u680F", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives8.Tooltip, { label: wide ? "\u6536\u8D77\u4FA7\u8FB9\u680F" : "\u5C55\u5F00\u4FA7\u8FB9\u680F", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
           "button",
           {
             type: "button",
@@ -5844,7 +5859,7 @@ function SidebarTopbar({
       ] }) }),
       /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__right", children: [
         /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { ref: splitMenuRef, className: "no996-l4-topbar__splitGroup", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives9.Tooltip, { label: "\u5C55\u5F00 / \u6536\u8D77\u53F3\u4FA7\u5206\u5C4F\u5BF9\u8BDD", side: "bottom", align: "end", portal: true, disabled: splitMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives8.Tooltip, { label: "\u5C55\u5F00 / \u6536\u8D77\u53F3\u4FA7\u5206\u5C4F\u5BF9\u8BDD", side: "bottom", align: "end", portal: true, disabled: splitMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
             "button",
             {
               type: "button",
@@ -5904,7 +5919,7 @@ function SidebarTopbar({
             )
           ] }) : null
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives9.Tooltip, { label: "\u56DE\u5230\u603B\u63A7\u53F0", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives8.Tooltip, { label: "\u56DE\u5230\u603B\u63A7\u53F0", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
           "button",
           {
             type: "button",
@@ -5915,7 +5930,7 @@ function SidebarTopbar({
           }
         ) }),
         /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { ref: settingsMenuRef, className: "no996-l4-topbar__settingsWrap", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives9.Tooltip, { label: "\u663E\u793A\u4E0E\u8BBE\u7F6E", side: "bottom", align: "end", portal: true, disabled: settingsMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives8.Tooltip, { label: "\u663E\u793A\u4E0E\u8BBE\u7F6E", side: "bottom", align: "end", portal: true, disabled: settingsMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
             "button",
             {
               type: "button",
@@ -6012,7 +6027,7 @@ function shouldRestoreCollapsedSidebar(input) {
 
 // src/client/SidebarRoot.tsx
 var import_jsx_runtime15 = require("react/jsx-runtime");
-var useIsomorphicLayoutEffect = typeof window !== "undefined" ? import_react11.useLayoutEffect : import_react11.useEffect;
+var useIsomorphicLayoutEffect = typeof window !== "undefined" ? import_react12.useLayoutEffect : import_react12.useEffect;
 function SidebarRoot({
   collapsed = false,
   width = 248,
@@ -6039,33 +6054,33 @@ function SidebarRoot({
   const useBundles = useInstalledBundles ?? ((selector) => selector([]));
   const installedBundles = useBundles((snapshot) => snapshot);
   const activePanelId = usePanelInfo((info) => info.activePanelId);
-  const deliveryState = (0, import_react11.useSyncExternalStore)(subscribeDeliveries, getDeliveryState, getDeliveryState);
+  const deliveryState = (0, import_react12.useSyncExternalStore)(subscribeDeliveries, getDeliveryState, getDeliveryState);
   const unreadByPage = deliveryState.unreadByPage;
-  const [activeTab, setActiveTab] = (0, import_react11.useState)(() => readActiveTab());
-  const [layout, setLayout] = (0, import_react11.useState)(() => readSidebarLayout());
-  const [seenExtIds, setSeenExtIds] = (0, import_react11.useState)(() => readSeenExtensionIds());
-  const [draggingId, setDraggingId] = (0, import_react11.useState)(null);
-  const [dropIndicator, setDropIndicator] = (0, import_react11.useState)(null);
-  const [noticeOpen, setNoticeOpen] = (0, import_react11.useState)(false);
-  const [viewMenuOpen, setViewMenuOpen] = (0, import_react11.useState)(false);
-  const [settingsMenuOpen, setSettingsMenuOpen] = (0, import_react11.useState)(false);
-  const [splitMenuOpen, setSplitMenuOpen] = (0, import_react11.useState)(false);
-  const [spaceMenuOpen, setSpaceMenuOpen] = (0, import_react11.useState)(false);
-  const [searchOpen, setSearchOpen] = (0, import_react11.useState)(false);
-  const [searchQuery, setSearchQuery] = (0, import_react11.useState)("");
-  const [searchIndex, setSearchIndex] = (0, import_react11.useState)(0);
+  const [activeTab, setActiveTab] = (0, import_react12.useState)(() => readActiveTab());
+  const [layout, setLayout] = (0, import_react12.useState)(() => readSidebarLayout());
+  const [seenExtIds, setSeenExtIds] = (0, import_react12.useState)(() => readSeenExtensionIds());
+  const [draggingId, setDraggingId] = (0, import_react12.useState)(null);
+  const [dropIndicator, setDropIndicator] = (0, import_react12.useState)(null);
+  const [noticeOpen, setNoticeOpen] = (0, import_react12.useState)(false);
+  const [viewMenuOpen, setViewMenuOpen] = (0, import_react12.useState)(false);
+  const [settingsMenuOpen, setSettingsMenuOpen] = (0, import_react12.useState)(false);
+  const [splitMenuOpen, setSplitMenuOpen] = (0, import_react12.useState)(false);
+  const [spaceMenuOpen, setSpaceMenuOpen] = (0, import_react12.useState)(false);
+  const [searchOpen, setSearchOpen] = (0, import_react12.useState)(false);
+  const [searchQuery, setSearchQuery] = (0, import_react12.useState)("");
+  const [searchIndex, setSearchIndex] = (0, import_react12.useState)(0);
   const useScheme = useColorScheme ?? ((selector) => selector("light"));
   const themeMode = useScheme((scheme) => scheme);
-  const viewMenuRef = (0, import_react11.useRef)(null);
-  const settingsMenuRef = (0, import_react11.useRef)(null);
-  const splitMenuRef = (0, import_react11.useRef)(null);
-  const spaceMenuRef = (0, import_react11.useRef)(null);
-  const searchWrapRef = (0, import_react11.useRef)(null);
-  const scrollerRef = (0, import_react11.useRef)(null);
-  const searchInputRef = (0, import_react11.useRef)(null);
+  const viewMenuRef = (0, import_react12.useRef)(null);
+  const settingsMenuRef = (0, import_react12.useRef)(null);
+  const splitMenuRef = (0, import_react12.useRef)(null);
+  const spaceMenuRef = (0, import_react12.useRef)(null);
+  const searchWrapRef = (0, import_react12.useRef)(null);
+  const scrollerRef = (0, import_react12.useRef)(null);
+  const searchInputRef = (0, import_react12.useRef)(null);
   const spaceInfo = useSidebarSpaceInfo();
-  const restoredCollapseRef = (0, import_react11.useRef)(false);
-  const toggleSidebarRef = (0, import_react11.useRef)(toggleSidebar);
+  const restoredCollapseRef = (0, import_react12.useRef)(false);
+  const toggleSidebarRef = (0, import_react12.useRef)(toggleSidebar);
   toggleSidebarRef.current = toggleSidebar;
   useIsomorphicLayoutEffect(() => {
     if (typeof window === "undefined") return void 0;
@@ -6086,35 +6101,35 @@ function SidebarRoot({
     window.addEventListener("resize", tryRestore);
     return () => window.removeEventListener("resize", tryRestore);
   }, [collapsed]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     const stopDeliveryPolling = startDeliveryPolling();
     return stopDeliveryPolling;
   }, []);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     const onDeliveryChange = () => {
       void refreshDeliveries();
     };
     window.addEventListener(STUDIO_DELIVERY_EVENT, onDeliveryChange);
     return () => window.removeEventListener(STUDIO_DELIVERY_EVENT, onDeliveryChange);
   }, []);
-  const openSearchShortcut = (0, import_react11.useCallback)(() => {
+  const openSearchShortcut = (0, import_react12.useCallback)(() => {
     setSearchOpen(true);
     setSearchIndex(0);
     requestAnimationFrame(() => searchInputRef.current?.focus());
   }, []);
   useSearchShortcut(openSearchShortcut);
-  const applyThemeMode = (0, import_react11.useCallback)((mode) => {
+  const applyThemeMode = (0, import_react12.useCallback)((mode) => {
     setThemePreference?.(mode);
     setSettingsMenuOpen(false);
   }, [setThemePreference]);
-  const closeAllMenus = (0, import_react11.useCallback)(() => {
+  const closeAllMenus = (0, import_react12.useCallback)(() => {
     setViewMenuOpen(false);
     setSettingsMenuOpen(false);
     setSplitMenuOpen(false);
     setSpaceMenuOpen(false);
     setSearchOpen(false);
   }, []);
-  const onOutsidePointerDown = (0, import_react11.useCallback)((target) => {
+  const onOutsidePointerDown = (0, import_react12.useCallback)((target) => {
     if (viewMenuOpen && viewMenuRef.current && !viewMenuRef.current.contains(target)) {
       setViewMenuOpen(false);
     }
@@ -6136,7 +6151,7 @@ function SidebarRoot({
     onOutsidePointerDown,
     onEscape: closeAllMenus
   });
-  const handleOpenNativeSettings = (0, import_react11.useCallback)(() => {
+  const handleOpenNativeSettings = (0, import_react12.useCallback)(() => {
     if (openNativeSettings) {
       openNativeSettings();
       return;
@@ -6152,43 +6167,43 @@ function SidebarRoot({
       cancelable: true
     }));
   }, [openNativeSettings]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     writeSidebarLayout(layout);
   }, [layout]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     writeActiveTab(activeTab);
   }, [activeTab]);
-  const grouped = (0, import_react11.useMemo)(() => resolveGroupedPanels(panels, layout), [panels, layout]);
-  const collapsedSet = (0, import_react11.useMemo)(() => new Set(layout.collapsedBuckets), [layout.collapsedBuckets]);
-  const dynamicExtPanels = (0, import_react11.useMemo)(
+  const grouped = (0, import_react12.useMemo)(() => resolveGroupedPanels(panels, layout), [panels, layout]);
+  const collapsedSet = (0, import_react12.useMemo)(() => new Set(layout.collapsedBuckets), [layout.collapsedBuckets]);
+  const dynamicExtPanels = (0, import_react12.useMemo)(
     () => panels.filter((entry) => !isSidebarPanelHidden(entry) && isDynamicExtensionPanel(entry)),
     [panels]
   );
-  const unseenExtSet = (0, import_react11.useMemo)(
+  const unseenExtSet = (0, import_react12.useMemo)(
     () => new Set(dynamicExtPanels.filter((entry) => !seenExtIds.includes(entry.id)).map((entry) => entry.id)),
     [dynamicExtPanels, seenExtIds]
   );
-  const configOnlyBundles = (0, import_react11.useMemo)(() => {
+  const configOnlyBundles = (0, import_react12.useMemo)(() => {
     const panelNames = new Set(panels.map((p) => p.label.toLowerCase()));
     return installedBundles.filter((bundle) => {
       if (bundle.name === "@newbiecheng/dsh-no996-editor" && panels.some((p) => p.id === "no996-openfilm")) return false;
       return !panelNames.has(bundle.label.toLowerCase());
     });
   }, [installedBundles, panels]);
-  (0, import_react11.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     if (unseenExtSet.size === 0) return;
     setLayout((prev) => {
       if (!prev.collapsedBuckets.includes("extensions")) return prev;
       return { ...prev, collapsedBuckets: prev.collapsedBuckets.filter((id) => id !== "extensions") };
     });
   }, [unseenExtSet]);
-  const handleSelectPanel = (0, import_react11.useCallback)((id) => {
+  const handleSelectPanel = (0, import_react12.useCallback)((id) => {
     if (isDynamicExtensionPanel({ id, order: 0, label: panels.find((p) => p.id === id)?.label ?? id })) {
       setSeenExtIds((prev) => markExtensionSeen(prev, id));
     }
     selectPanel?.(id);
   }, [panels, selectPanel]);
-  const openPanelEntry = (0, import_react11.useCallback)((entry) => {
+  const openPanelEntry = (0, import_react12.useCallback)((entry) => {
     const pageId = studioPageIdForPanel(entry);
     const unread = unreadCountForPanel(entry, unreadByPage);
     if (pageId && unread > 0) {
@@ -6200,21 +6215,21 @@ function SidebarRoot({
     }
     handleSelectPanel(entry.id);
   }, [deliveryState.deliveries, unreadByPage, handleSelectPanel]);
-  const openWorkbench = (0, import_react11.useCallback)(() => {
+  const openWorkbench = (0, import_react12.useCallback)(() => {
     setActiveTab("workbench");
     selectPanel?.("no996.workbench");
   }, [selectPanel]);
-  const handleToggleBucket = (0, import_react11.useCallback)((bucketId) => {
+  const handleToggleBucket = (0, import_react12.useCallback)((bucketId) => {
     setLayout((prev) => toggleBucketCollapsed(prev, bucketId));
   }, []);
-  const handleResetLayout = (0, import_react11.useCallback)(() => {
+  const handleResetLayout = (0, import_react12.useCallback)(() => {
     setLayout(createEmptyLayout());
   }, []);
-  const clearDrag = (0, import_react11.useCallback)(() => {
+  const clearDrag = (0, import_react12.useCallback)(() => {
     setDraggingId(null);
     setDropIndicator(null);
   }, []);
-  const commitMove = (0, import_react11.useCallback)(
+  const commitMove = (0, import_react12.useCallback)(
     (sourceId, bucket2, targetId, position) => {
       setLayout((prev) => movePanelItem(panels, prev, sourceId, bucket2, targetId, position));
       clearDrag();
@@ -6293,7 +6308,7 @@ function SidebarRoot({
         onDragEnd: clearDrag,
         onDragOver: (event) => handleRowDragOver(event, bucket2, entry.id),
         onDrop: (event) => handleRowDrop(event, bucket2, entry.id),
-        children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives10.Tooltip, { label: entry.label, side: "right", portal: true, disabled: wide, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+        children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives9.Tooltip, { label: entry.label, side: "right", portal: true, disabled: wide, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
           "button",
           {
             type: "button",
@@ -6337,7 +6352,7 @@ function SidebarRoot({
     );
   };
   const normalizedQuery = normalizeSearchQuery(searchQuery);
-  const searchResults = (0, import_react11.useMemo)(() => {
+  const searchResults = (0, import_react12.useMemo)(() => {
     const bucketLabels = new Map(SIDEBAR_BUCKETS.map((b) => [b.id, b.label]));
     const flat = [];
     for (const bucket2 of SIDEBAR_BUCKETS) {
@@ -6367,7 +6382,7 @@ function SidebarRoot({
     }
     return flat;
   }, [grouped, normalizedQuery, unseenExtSet, configOnlyBundles, unreadByPage]);
-  const selectSearchResult = (0, import_react11.useCallback)((result) => {
+  const selectSearchResult = (0, import_react12.useCallback)((result) => {
     openPanelEntry({ id: result.id, label: result.label });
     setSearchOpen(false);
     setSearchQuery("");
@@ -6422,7 +6437,7 @@ function SidebarRoot({
                 ]
               }
             ),
-            isExt ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives10.Tooltip, { label: "\u7BA1\u7406\u6216\u5B89\u88C5\u63D2\u4EF6", side: "right", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+            isExt ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives9.Tooltip, { label: "\u7BA1\u7406\u6216\u5B89\u88C5\u63D2\u4EF6", side: "right", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
               "button",
               {
                 type: "button",

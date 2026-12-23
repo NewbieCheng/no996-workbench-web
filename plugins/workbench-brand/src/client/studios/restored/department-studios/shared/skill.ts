@@ -24,6 +24,19 @@ export async function createDepartmentSession(cfg:PanelConfig) {
   return sessionId
 }
 
+export async function submitDepartmentRequest(sessionId:string, text:string, signal:AbortSignal) {
+  const {cursor}=await nativeRpc<{cursor:number}>('session/state',{request:{sessionId}},signal)
+  await nativeRpc('session/prompt',{request:{sessionId,requestId:crypto.randomUUID(),mode:'queue',content:[{type:'text',text}]}},signal)
+  for (;;) {
+    const {reason}=await nativeRpc<{reason:string}>('session/wait',{
+      request:{sessionId,timeoutMs:15000,maxMessages:100,afterSeq:cursor}
+    },signal)
+    if(reason==='idle')return
+    if(reason==='input-required')throw Error('请打开 AI 对话补充信息，再点击「核验上次调用」读取回复。')
+    if(reason!=='timeout')throw Error('暂时无法获取进度，请稍后核验上次调用。')
+  }
+}
+
 type EventRecord={event:Parameters<typeof verifyDirectStudioTurn>[0][number]}
 export async function verifyDepartmentResult(cfg:PanelConfig, sessionId:string, request:string) {
   const skill=BUNDLED_TEAM_SKILLS.find(s=>s.id===cfg.skillId&&s.presetId===cfg.presetId)
@@ -34,9 +47,9 @@ export async function verifyDepartmentResult(cfg:PanelConfig, sessionId:string, 
   if(page.hasMore)throw Error('会话记录不完整，无法核验')
   const events=page.records.map(r=>r.event).sort((a,b)=>a.seq-b.seq)
   const end=events.findIndex(e=>e.type==='turn/end')
-  if(end<0)return '尚未收到完整结果，请确认已发送并等待会话结束。'
+  if(end<0)throw Error('尚未收到完整结果，请稍后再核验。')
   const pin={name:skill.id,contentHash:await studioDigest(skill.content.trim())}
   const result=await verifyDirectStudioTurn(events.slice(0,end+1),pin,request)
   if(!result.text)throw Error('技能已加载，但未收到正文，请查看会话。')
-  return `已核验 /${skill.id} 调用和首轮模型回复，请在专属会话查看内容。`
+  return result.text
 }

@@ -496,6 +496,8 @@ test('Studio bridge on real official DSH Web Host: ordinary baseline, fresh text
         && outcome1.items.map((item) => item.text).join('\n') === expectedLines1.join('\n'),
       { text: outcome1.text, items: outcome1.items },
     )
+    check('first generation leaves the dock closed', opened.length === 0, opened)
+    bridge.openProcess()
     const firstDock = opened.at(-1)
     check(
       'first click opened the right dock to the exact new sessionId',
@@ -596,6 +598,8 @@ test('Studio bridge on real official DSH Web Host: ordinary baseline, fresh text
         && outcome2.text !== outcome1.text,
       { text: outcome2.text, items: outcome2.items },
     )
+    check('second generation does not switch the dock', opened.length === openedBeforeSecond, opened)
+    bridge.openProcess()
     check(
       'second click opened the right dock to the second exact new sessionId',
       opened.length === openedBeforeSecond + 1 && opened.at(-1)?.target === outcome2.sessionId && opened.at(-1)?.presentation === 'dock',

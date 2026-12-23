@@ -340,7 +340,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
   const [introSource, setIntroSource] = useState<string[]>(() => Array(12).fill(''))
   const [introEditIndex, setIntroEditIndex] = useState<number | null>(null)
   const [introEditValue, setIntroEditValue] = useState('')
-  const [chatOpen, setChatOpen] = useState(false)
   const [personaRefId, setPersonaRefId] = useState<string>(() => initPersonaRef(context))
   const [productRefId, setProductRefId] = useState<string>(() => initProductRef(context))
   const [materialIds, setMaterialIds] = useState<string[]>(() => initMaterialIds(context))
@@ -755,7 +754,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
         sourceTitle: template.title,
       })
       setTemplatePickerOpen(false)
-      setChatOpen(false)
       notify(actions, `已把模板「${template.title}」复制为新的本地角色草稿；知识库原模板未修改。编辑后请通过「更多」保存到知识库，归档回读成功后才成为正式角色。`, 'ok')
     } catch (error) {
       notify(actions, error instanceof Error && error.message ? error.message : '复制模板失败，请稍后重试。', 'error')
@@ -3133,16 +3131,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
               <IconChevronDown size={14} />
               <span>切换人设</span>
             </button>
-            <button
-              type="button"
-              className="persona-btn persona-btn--outline persona-btn--sm"
-              aria-pressed={chatOpen}
-              data-persona-chat-toggle=""
-              title={chatOpen ? '隐藏官方 AI 对话' : '展开官方 AI 对话'}
-              onClick={() => setChatOpen((open) => !open)}
-            >
-              {chatOpen ? '隐藏 AI 对话' : 'AI 对话'}
-            </button>
+            {aiAssistant}
             <button
               type="button"
               className="persona-btn persona-btn--primary persona-btn--sm"
@@ -3537,25 +3526,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
             )}
           </div>
         )}
-
-        {chatOpen ? (
-          <aside className="persona-chat-drawer" aria-label="AI 助手与对话">
-            <div className="persona-chat-drawer__head">
-              <span>AI 对话</span>
-              <button
-                type="button"
-                className="persona-btn persona-btn--ghost persona-btn--sm"
-                aria-label="隐藏 AI 对话"
-                onClick={() => setChatOpen(false)}
-              >
-                隐藏
-              </button>
-            </div>
-            <div className="persona-chat-drawer__slot" data-persona-assistant-slot="">
-              {aiAssistant}
-            </div>
-          </aside>
-        ) : null}
 
         {introEditIndex !== null ? (
           <StudioModalOverlay

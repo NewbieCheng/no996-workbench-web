@@ -27,34 +27,26 @@ async function runSkill(button,name){
  const requested=p.waitForRequest(r=>r.url().endsWith('/api/skills/list') && !!r.postDataJSON()?.payload?.args?.request?.sessionId)
  await p.getByText(button,{exact:true}).first().click()
  const {sessionId}=(await requested).postDataJSON().payload.args.request
- await p.getByText(/已填入专属会话草稿/).first().waitFor({timeout:6000}).catch(async()=>{
+ const output=p.locator('[data-department-result]')
+ await output.waitFor({timeout:10000}).catch(async()=>{
    throw Error((await p.locator('[role=status]').allTextContents()).join(' ').slice(0,300))
  })
- await p.evaluate(async({sessionId,text})=>{
-   async function rpc(method,request){
-     const rpcId=crypto.randomUUID()
-     const res=await fetch('/api/'+method,{method:'POST',headers:{'content-type':'application/json'},
-       body:JSON.stringify({type:'client-request',rpcId,method,payload:{args:{request}}})})
-     const {result}=await res.json()
-     if(!result?.ok)throw Error(method+' failed')
-     return result.value
-   }
-   await rpc('session/prompt',{sessionId,requestId:crypto.randomUUID(),mode:'queue',content:[{type:'text',text}]})
-   await rpc('session/wait',{sessionId,timeoutMs:12000,maxMessages:100,afterSeq:0})
- },{sessionId,text})
+ assert.match(await output.innerText(),/STUDIO_PROBE_PLAIN_REPLY/)
+ assert.equal(await p.locator('[data-no996-chat-panel]:visible').count(),0)
+ assert.equal(await p.locator('.no996-restored h1:visible').count(),1)
+ assert.ok(await p.locator('.no996-restored h1:visible').evaluate(el=>el.offsetHeight<32))
  assert.ok((await fs.readFile(resolve(home,'probe/probe-events.jsonl'),'utf8')).split('\n').filter(Boolean)
    .map(line=>JSON.parse(line)).some(e=>e.sessionId===sessionId&&e.incomingText===text&&e.reply.startsWith('STUDIO_PROBE_PLAIN_REPLY')))
- await p.getByText('核验上次调用',{exact:true}).click()
- await p.getByText(`已核验 /${name}`,{exact:false}).first().waitFor({timeout:5000}).catch(async()=>{
-   throw Error((await p.locator('[role=status]').allTextContents()).join(' ').slice(0,300))
- })
+ await p.locator('.no996-restored').getByText('AI 对话',{exact:true}).click()
+ await p.locator('[data-no996-chat-panel]').waitFor()
+ await p.locator('[data-no996-chat-action="close"]').click()
  console.log(name,'已核验加载正文和离线回复')
 }
 try{
  host=await startWorkbenchService({repoRoot,dataRoot:resolve(home,'space'),port:0,
    extraPatches:[resolve('tests/local/rework/studio-host/studio-probe.patch.yml')],
    envForSpace:()=>({NO996_STUDIO_PROBE_OUT:resolve(home,'probe'),NO996_TELEMETRY_DISABLED:'1'})})
- await p.goto(host.bootstrapUrl,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>assert.fail('工作台入口加载失败'))
+ await p.goto(host.bootstrapUrl,{waitUntil:'domcontentloaded',timeout:45000}).catch(()=>assert.fail('工作台入口加载失败'))
  await p.getByText('合规审核',{exact:true}).first().click()
  const f=p.locator('.dept-review')
  const click=s=>f.locator(s).click()
@@ -84,8 +76,14 @@ try{
  await p.getByRole('tab',{name:/历史/}).first().click()
  await p.getByText('恢复到创作',{exact:true}).first().click()
  assert.equal(await brief.inputValue(),'测试产品：茶叶，渠道为门店联营。')
+ await p.getByText('建立人设',{exact:true}).first().click()
+ const personaChat=p.locator('[data-persona-chat-toggle]')
+ await personaChat.waitFor()
+ assert.equal(await p.locator('[data-no996-chat-panel]:visible').count(),0)
+ await personaChat.click()
+ await p.locator('[data-no996-chat-panel]').waitFor()
  assert.deepEqual(errors,[])
- console.log('合规预审、导出、AI 会话草稿与历史恢复通过')
+ console.log('合规预审、导出、页内生成、手动打开 AI 对话与历史恢复通过')
 } finally {
  await b.close()
  await host?.close()

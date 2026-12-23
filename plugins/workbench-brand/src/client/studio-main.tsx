@@ -5,12 +5,12 @@
  * asks to continue in the native conversation. No model request is issued here
  * and no chat/input UI is recreated.
  */
-import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react'
-import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StudioHost, type StudioActions, type StudioHandoff, type StudioPageId } from './studios/index.ts'
 import { createStudioExecutionBridge, type StudioExecutionBridge } from './studios/studio-execution-bridge.ts'
-import { readRootSessions } from './stage3/api.ts'
+import { PersonaAssistantHost } from './studio-persona-assistant.tsx'
 import { StudioRunStatusBar } from './studios/StudioRunStatusBar.tsx'
+import { useStudioStyle } from './studios/useStudioStyle.ts'
 import { createStudioStorage } from './studio-storage.ts'
 import { createSerializedRunPersister } from './studio-run-persist.ts'
 import type { NativeChatDockHandle } from './chat/index.ts'
@@ -49,25 +49,6 @@ export interface StudioPanelProps {
   studioStorage?: StudioStorage | null
   /** Same-origin knowledge client; injectable for isolated UI tests. Loads only after click. */
   knowledgeClient?: StudioKnowledgeClient | null
-  /** Official runtime-injected renderer for the optional persona chat drawer. */
-  renderSlot?: (key: string, owner?: Record<string, unknown>) => ReactNode
-  /** Official framework-wired Session provider supplied by the slot runtime. */
-  SessionProvider?: ComponentType<{ readonly session?: SessionReference; readonly children?: ReactNode }>
-  /** Official session controller used to bind a temporary API-backed persona session. */
-  sessions?: {
-    readonly list?: {
-      getSnapshot?(): {
-        readonly ids?: readonly string[]
-        readonly byId?: Readonly<Record<string, unknown>>
-      }
-      subscribe?(listener: () => void): (() => void) | void
-    }
-    retain?(target: string, options: {
-      readonly source: 'no996ChatDock'
-      readonly facets: { readonly conversation: true }
-    }): SessionReference
-    fork?(opts: { sessionId: string }): Promise<string>
-  } | null
 }
 
 const EMPTY_KNOWLEDGE_BUCKETS: KnowledgeReferenceBuckets = {
@@ -100,10 +81,8 @@ export function StudioPanel({
   writeDraft,
   studioStorage,
   knowledgeClient,
-  renderSlot,
-  SessionProvider,
-  sessions,
 }: StudioPanelProps) {
+  useStudioStyle()
   const storage = useMemo(() => studioStorage ?? createStudioStorage(), [studioStorage])
   const defaultKnowledgeClient = useMemo(() => createStudioKnowledgeClient(), [])
   const resolvedKnowledgeClient = knowledgeClient ?? defaultKnowledgeClient
@@ -111,73 +90,6 @@ export function StudioPanel({
   const [knowledgeState, setKnowledgeState] = useState<{ key: string; buckets: KnowledgeReferenceBuckets }>(
     () => ({ key: knowledgeKey, buckets: getKnowledgeSessionBuckets(knowledgeKey) ?? EMPTY_KNOWLEDGE_BUCKETS }),
   )
-  const [assistantSession, setAssistantSession] = useState<SessionReference | null>(null)
-
-  // Optional collapsible persona drawer embeds the official conversation via a
-  // temporary API-backed session; it never writes formal persona records.
-  useEffect(() => {
-    if (pageId !== 'persona' || !renderSlot || !SessionProvider
-      || !sessions || typeof sessions.retain !== 'function') {
-      setAssistantSession(null)
-      return undefined
-    }
-    let disposed = false
-    let syncing = false
-    let reference: SessionReference | null = null
-    const releaseReference = (): void => {
-      if (!reference) return
-      const previous = reference
-      reference = null
-      try { previous.release() } catch { /* already released */ }
-    }
-    const sync = async (): Promise<void> => {
-      if (disposed || syncing) return
-      syncing = true
-      try {
-        const storageKey = `no996.persona.assistant.${spaceId ?? 'default'}`
-        let target = ''
-        try { target = sessionStorage.getItem(storageKey) || '' } catch { /* session storage unavailable */ }
-        if (!target) {
-          const root = readRootSessions(sessions)[0]?.id ?? ''
-          if (sessions.fork && root) {
-            try {
-              target = await sessions.fork({ sessionId: root })
-              try { sessionStorage.setItem(storageKey, target) } catch { /* ignore */ }
-            } catch {
-              target = root
-            }
-          } else {
-            target = root
-          }
-        }
-        if (disposed || !target) return
-        if (reference && reference.sessionId === target) return
-        releaseReference()
-        try {
-          const next = sessions.retain!(target, {
-            source: 'no996ChatDock',
-            facets: { conversation: true },
-          })
-          reference = next
-          setAssistantSession(next)
-          Promise.resolve(next.ready).catch(() => { /* retain error leaves the slot empty */ })
-        } catch {
-          setAssistantSession(null)
-        }
-      } finally {
-        syncing = false
-      }
-    }
-    void sync()
-    const unsubscribe = sessions.list?.subscribe?.(() => void sync())
-    return () => {
-      disposed = true
-      try { if (typeof unsubscribe === 'function') unsubscribe() } catch { /* already disposed */ }
-      releaseReference()
-      setAssistantSession(null)
-    }
-  }, [pageId, renderSlot, SessionProvider, sessions, spaceId])
-
   // Never render the previous space's references for even one frame while a
   // space switch is propagating into this component.
   const knowledgeBuckets = knowledgeState.key === knowledgeKey
@@ -320,13 +232,7 @@ export function StudioPanel({
           />
         ) : null}
         <StudioHost pageId={pageId} context={context} actions={actions} aiAssistant={
-          pageId === 'persona' && SessionProvider && assistantSession
-            ? (
-              <SessionProvider key={assistantSession.sessionId} session={assistantSession}>
-                {renderSlot?.('no996.studio.persona.assistant', {})}
-              </SessionProvider>
-            )
-            : undefined
+          pageId === 'persona' && chatDock ? <PersonaAssistantHost bridge={bridge} /> : null
         } />
       </StudioTopbarExtrasProvider>
     </div>

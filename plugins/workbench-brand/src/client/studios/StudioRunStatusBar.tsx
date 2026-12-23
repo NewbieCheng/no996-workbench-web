@@ -214,14 +214,14 @@ export function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }
         ) : null}
       </div>
       <div className="no996-runBar__actions">
-        <button
+        {snap.sessionId && pageId !== 'persona' && <button
           type="button"
           className="no996-runBar__btn"
           onClick={() => bridge.openProcess('dock')}
         >
           <PanelRightOpen size={13} aria-hidden="true" />
-          <span>{snap.phase === 'running' ? '展开执行过程' : '查看右侧过程'}</span>
-        </button>
+          <span>AI 对话</span>
+        </button>}
         {snap.phase === 'running' ? (
           <button
             type="button"

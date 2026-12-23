@@ -53,7 +53,6 @@ import { Stage3ComposerHost } from './stage3/Stage3ComposerHost.tsx'
 import { Stage3NativeDockEntry } from './stage3/Stage3NativeDockEntry.tsx'
 import { registerNativeChat, type NativeChatDockHandle } from './chat/index.ts'
 import { setSessionPanelHostRefs } from './chat/sessionPanelBridge.ts'
-import { PersonaAssistantHost } from './studio-persona-assistant.tsx'
 import { Briefcase, ListTodo, ShieldCheck } from 'lucide-react'
 import { DepartmentSkillStudio } from './studios/restored/DepartmentSkillStudio.tsx'
 import { STUDIO_PAGES, StudioIcon, findStudioPage, type StudioPageId } from './studios/index.ts'
@@ -503,43 +502,21 @@ export function apply(ctx: any): void {
   //     the Studio directory. No host chat/model UI is recreated by these pages.
   for (const page of STUDIO_PAGES) {
     const key = studioKey(page.pageId)
-    // 建立人设 can optionally reveal the official conversation in a collapsible drawer.
-    const assistantSlot = 'no996.studio.persona.assistant'
-    const isPersona = page.pageId === 'persona'
     ctx.effect(() => {
-      const uiWorkspace = readService('uiWorkspace')
-      const sessions = readService('sessions')
       const disposeMain = ctx.slots.inject('main', () => ctx.slots.register({
         name: 'main',
         key,
-        children: isPersona ? {
-          [assistantSlot]: {
-            kind: 'single',
-            scope: 'session',
-            inject: {
-              openWorkspace: (workspaceId: string) => uiWorkspace?.openWorkspace?.(workspaceId),
-            },
-          },
-        } : undefined,
         inject: () => ({
           pageId: page.pageId,
           openWorkbench,
           openConversation,
           openStudio,
           chatDock,
-          sessions,
           spaceId: nav.getSnapshot().spaceId,
           writeDraft: writeConversationDraft,
         }),
       }, StudioPanel))
-      const disposeAssistant = isPersona
-        ? ctx.slots.inject(assistantSlot, () =>
-          ctx.slots.register({ name: assistantSlot }, PersonaAssistantHost))
-        : undefined
-      return () => {
-        disposeAssistant?.()
-        disposeMain?.()
-      }
+      return disposeMain
     }, `no996-workbench-brand: studio ${page.pageId}`)
   }
 

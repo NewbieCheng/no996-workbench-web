@@ -265,11 +265,6 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
         const officialSessionId: string = created.sessionId
         sessionId = officialSessionId
         emit({ sessionId, message: '已创建官方会话，正在准备提交任务…' })
-        // The right-hand panel is opened to the exact new session created for
-        // this run. It never guesses the most recent unrelated conversation.
-        if (chatDock) {
-          chatDock.open({ presentation: 'dock', target: officialSessionId, label: recipe.label })
-        }
         if (routableModel) {
           await rpc(
             'session/selectModel',
@@ -324,8 +319,8 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
             runId: requestId,
             requestId,
             message: reason === 'timeout'
-              ? '任务仍在右侧官方会话执行中；可展开查看过程或取消本次等待。'
-              : '任务仍在右侧官方会话执行中。',
+              ? '仍在生成，可打开 AI 对话查看进度或取消等待。'
+              : '正在生成…',
           })
         }
 
@@ -335,14 +330,14 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
           emit({
             phase: 'processing',
             sessionId,
-            message: '右侧官方会话正在等待你的确认或补充；处理后可在该会话继续。',
+            message: '请打开 AI 对话确认或补充信息。',
           })
           return {
             status: 'processing',
             receiptId: requestId,
             sessionId: officialSessionId,
             ...metadata,
-            message: '官方会话需要你的确认或补充，请展开右侧栏处理。当前尚未回填结果。',
+            message: '请打开 AI 对话确认或补充信息，当前尚未回填结果。',
           }
         }
 
@@ -350,7 +345,7 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
         const verified=await verifyStudioResult(prepared,page)
         controller.signal.throwIfAborted()
         evidence={...evidence,...verified.evidence}
-        emit({phase:'completed',finishedAt:Date.now(),message:`${prepared.action.label}已通过 Skill 与输出校验。`})
+        emit({phase:'completed',finishedAt:Date.now(),message:`${prepared.action.label}已完成`})
         return {status:'completed',receiptId:requestId,sessionId:officialSessionId,items:verified.items,text:verified.text,seq:verified.seq,turn:verified.turn}
       } catch (error) {
         if (input.actionId) evidence={...evidence,validation:controller.signal.aborted?'cancelled':'failed'}
@@ -400,7 +395,7 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
     },
     openProcess: (presentation = 'dock') => {
       const target = snapshot.sessionId ?? undefined
-      if (chatDock) chatDock.open({ presentation, ...(target ? { target } : {}), label: recipe.label })
+      if (chatDock && target) chatDock.open({ presentation, target, label: recipe.label })
     },
     openSession: (sessionId, label = recipe.label) => {
       if (!chatDock || !sessionId) return false

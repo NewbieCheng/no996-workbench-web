@@ -100,6 +100,8 @@ test('bridge uses a fresh official session, one prompt, cursor wait, and verifie
     assert.equal(call.args.request.afterSeq, 5)
     assert.equal(call.args.request.maxMessages, 100)
   }
+  assert.equal(opened.length, 0)
+  bridge.openProcess()
   assert.equal(opened[0].target, 'session-fresh')
   assert.equal(bridge.getSnapshot().phase, 'completed')
   const inspection = await bridge.inspectSession('session-fresh')

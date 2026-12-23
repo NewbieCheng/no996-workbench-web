@@ -1,10 +1,45 @@
-/**
- * Optional collapsible official conversation for 建立人设.
- * Reuses the official `no996.stage3.composer` slot verbatim (transcript + composer),
- * never a second chat implementation or sender.
- */
-import { Stage3ComposerHost, type Stage3ComposerHostProps } from './stage3/Stage3ComposerHost.tsx'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { nativeRpc } from './stage3/api.ts'
+import { getStudioRecipe } from './studios/studio-recipes.ts'
+import type { StudioExecutionBridge } from './studios/studio-execution-bridge.ts'
 
-export function PersonaAssistantHost(props: Stage3ComposerHostProps) {
-  return <Stage3ComposerHost {...props} showTranscript suppressHero />
+export function PersonaAssistantHost({ bridge }: { bridge: StudioExecutionBridge }) {
+  const run = useSyncExternalStore(bridge.subscribe, bridge.getSnapshot, bridge.getSnapshot)
+  const [opening, setOpening] = useState(false)
+  const [error, setError] = useState('')
+  const conversation = useRef<string | null>(null)
+  const pending = useRef<AbortController | null>(null)
+  useEffect(() => () => { pending.current?.abort() }, [bridge])
+
+  async function open() {
+    const controller = new AbortController()
+    pending.current = controller
+    setOpening(true)
+    setError('')
+    try {
+      if (!run.sessionId && !conversation.current) {
+        const { sessionId } = await nativeRpc<{ sessionId: string }>('session/create', {
+          request: { agentPreset: getStudioRecipe('persona').presetId },
+        }, controller.signal)
+        if (controller.signal.aborted) return
+        conversation.current = sessionId
+      }
+      const current = bridge.getSnapshot()
+      const target = current.sessionId ?? conversation.current
+      if (!target || (!current.sessionId && current.phase === 'running') || !bridge.openSession(target)) {
+        throw Error('会话尚未就绪，请重试')
+      }
+    } catch {
+      if (!controller.signal.aborted) setError('无法打开对话，请重试')
+    } finally {
+      setOpening(false)
+    }
+  }
+
+  return <>
+    <button type="button" className="persona-btn persona-btn--outline persona-btn--sm"
+      data-persona-chat-toggle="" disabled={opening || (run.phase === 'running' && !run.sessionId)}
+      onClick={open}>{opening ? '打开中…' : 'AI 对话'}</button>
+    {error && <span role="alert">{error}</span>}
+  </>
 }

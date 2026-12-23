@@ -1,8 +1,5 @@
-/**
- * Controlled sidebar footer: additive footer actions, conditional reset-layout
- * action and the official settings slot.
- */
-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { RotateCcw } from '../icons.tsx'
 
 export interface SidebarFooterProps {
@@ -13,30 +10,43 @@ export interface SidebarFooterProps {
 }
 
 export function SidebarFooter({ wide, customized, onResetLayout, renderSlot }: SidebarFooterProps) {
+  const launcher = useRef<HTMLDivElement>(null)
+  const [menu, setMenu] = useState<HTMLElement | null>(null)
+
+  // The native launcher portals its menu outside the sidebar and has no menu-item slot.
+  useEffect(() => {
+    const root = launcher.current!
+    const doc = root.ownerDocument
+    const sync = () => {
+      // DSH rc.4 uses CSS anchors, not aria-controls, for the portaled card.
+      const anchor = root.querySelector<HTMLElement>('[style*="anchor-name"]')?.style.getPropertyValue('anchor-name')
+      const target = anchor && Array.from(doc.body.children).find(el =>
+        el instanceof HTMLElement && el.getAttribute('role') === 'menu' &&
+        el.style.getPropertyValue('position-anchor') === anchor,
+      )
+      setMenu(target instanceof HTMLElement ? target : null)
+    }
+    const observer = new MutationObserver(sync)
+    observer.observe(doc.body, { childList: true })
+    sync()
+    return () => observer.disconnect()
+  }, [])
+
   return (
     <div className="no996-l4-sidebar__footer">
       <div className="no996-l4-sidebar__divider" role="separator" />
       <div className="no996-l4-sidebar__footerRow">
-        <div className="no996-l4-sidebar__footerActions">
-          {renderSlot('sidebar.footer.action', { wide })}
+        <div ref={launcher} className="no996-l4-sidebar__settingsSlot" style={{ width: '100%' }}>
+          {renderSlot('sidebar.settings', { wide })}
         </div>
-        <div className="no996-l4-sidebar__footerRight">
-          {wide && customized ? (
-            <Tooltip label="恢复默认排序" side="top" portal>
-              <button
-                type="button"
-                className="no996-l4-resetIconBtn"
-                aria-label="恢复默认排序"
-                onClick={onResetLayout}
-              >
-                <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </Tooltip>
-          ) : null}
-          <div className="no996-l4-sidebar__settingsSlot">
-            {renderSlot('sidebar.settings', { wide })}
-          </div>
-        </div>
+        {menu && createPortal(
+          <div style={{ display: 'grid', gap: 6, padding: '8px 10px', flexShrink: 0, borderTop: '1px solid var(--dsw-alias-border-l1)' }}>
+            {renderSlot('sidebar.footer.action', { wide: true })}
+            {customized && <button type="button" role="menuitem" onClick={onResetLayout}>
+              <RotateCcw size={14} aria-hidden="true" /> 恢复默认排序
+            </button>}
+          </div>, menu,
+        )}
       </div>
     </div>
   )

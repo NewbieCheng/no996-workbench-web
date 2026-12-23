@@ -24,7 +24,7 @@ export function DepartmentSkillStudio(props: DepartmentSkillStudioProps) {
 }
 
 function DepartmentWorkspace(props: DepartmentSkillStudioProps) {
-  useRestoredStyle(`${restoredCss}\n${visualCss}`)
+  useRestoredStyle(props.kind, `${restoredCss}\n${visualCss}`)
   const isLegal = props.kind === 'legal-review'
   const cfg = isLegal ? legal : business
   const storage = useMemo(() => createStudioStorage(), [])
@@ -56,9 +56,9 @@ function DepartmentWorkspace(props: DepartmentSkillStudioProps) {
           {isLegal && <RestoredTopbarButton onClick={() => setLocal(true)}>本地预审</RestoredTopbarButton>}
           {props.openWorkbench && <RestoredTopbarButton onClick={props.openWorkbench}>总控台</RestoredTopbarButton>}
           <RestoredTopbarButton onClick={session.copy}><Copy size={13} />复制指令</RestoredTopbarButton>
-          {session.last && props.chatDock && <RestoredTopbarButton onClick={() => session.last && session.open(session.last.sessionId)}>打开会话</RestoredTopbarButton>}
-          <RestoredTopbarButton primary disabled={session.busy || history.saving} onClick={session.submit}>
-            <Send size={13} /><span>{session.busy ? '准备中…' : cfg.primaryCta}</span>
+          {session.last && props.chatDock && <RestoredTopbarButton onClick={() => session.last && session.open(session.last.sessionId)}>AI 对话</RestoredTopbarButton>}
+          <RestoredTopbarButton primary disabled={session.busy || history.saving} onClick={() => { setView('work'); void session.submit() }}>
+            <Send size={13} /><span>{session.busy ? '处理中…' : cfg.primaryCta}</span>
           </RestoredTopbarButton>
         </>}
       />
@@ -67,6 +67,10 @@ function DepartmentWorkspace(props: DepartmentSkillStudioProps) {
           <RestoredTopbarStatus tone={session.status.error ? 'error' : 'info'}>{session.status.text}</RestoredTopbarStatus>
           {session.last && <RestoredTopbarButton disabled={session.busy} onClick={session.verify}>核验上次调用</RestoredTopbarButton>}
         </div>}
+        {view === 'work' && session.result && <section data-department-result="" style={{width:'100%',maxWidth:920,margin:'16px auto',padding:18,background:'var(--card)',border:'1px solid var(--border)',borderRadius:12}}>
+          <strong>{isLegal ? '复核结果' : '提案结果'}</strong>
+          <div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',lineHeight:1.7,marginTop:10}}>{session.result}</div>
+        </section>}
         {view === 'history' ? <StudioHistoryView
           pageLabel={cfg.title} entries={history.entries} status={history.status} error={history.error}
           saving={history.saving} conflict={history.conflict}
