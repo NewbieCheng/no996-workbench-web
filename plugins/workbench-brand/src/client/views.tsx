@@ -40,22 +40,6 @@ export function HeroBrandMark({ size = 34 }: { size?: number }) {
   )
 }
 
-/** Compact composer shortcut to the workbench panel; leaves native composer intact. */
-export function ComposerBrandButton({ openWorkbench }: { openWorkbench: () => void }) {
-  return (
-    <button
-      type="button"
-      className="no996-wb__composerBtn"
-      data-no996-brand-entry="composer"
-      aria-label="打开总控台"
-      title="打开总控台"
-      onClick={openWorkbench}
-    >
-      <BrandSymbol size={16} />
-    </button>
-  )
-}
-
 export interface WorkbenchHomeProps extends Stage3HomeProps {
   /** Optional shell controller used to expose the stable space id to the home/3D layers. */
   nav?: NavController

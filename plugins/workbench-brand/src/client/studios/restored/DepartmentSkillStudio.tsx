@@ -28,6 +28,7 @@ import {
   type StudioHistoryEntry,
   type StudioViewMode,
 } from './shared/history.tsx'
+import { copyTextToClipboard } from '../clipboard.ts'
 import restoredCss from './shared/restored.css'
 import visualCss from './visual-studios.css'
 
@@ -179,10 +180,10 @@ export function DepartmentSkillStudio({
 
   const handleCopyPrompt = async () => {
     const text = compilePrompt(cfg, currentDraft)
-    try {
-      await navigator.clipboard?.writeText(text)
+    const copied = await copyTextToClipboard(text)
+    if (copied.ok) {
       setStatusMsg({ tone: 'ok', text: '指令已复制' })
-    } catch {
+    } else {
       setStatusMsg({ tone: 'warn', text: '复制失败，请手动复制' })
     }
   }
@@ -220,14 +221,22 @@ export function DepartmentSkillStudio({
         chatDock.open({ target: sessionId, presentation: 'dock', label: cfg.title })
         const wrote = writeDraft?.(sessionId, promptText)
         if (!wrote) {
-          try { await navigator.clipboard?.writeText(promptText) } catch { /* ignore */ }
-          setStatusMsg({ tone: 'ok', text: '已打开专属会话并复制指令，请粘贴发送' })
+          const copied = await copyTextToClipboard(promptText)
+          setStatusMsg(
+            copied.ok
+              ? { tone: 'ok', text: '已打开专属会话并复制指令，请粘贴发送' }
+              : { tone: 'warn', text: '已打开专属会话，但复制失败，请手动复制草稿区的指令后发送' },
+          )
         } else {
           setStatusMsg({ tone: 'ok', text: '已填入专属会话草稿，确认后发送' })
         }
       } else {
-        try { await navigator.clipboard?.writeText(promptText) } catch { /* ignore */ }
-        setStatusMsg({ tone: 'ok', text: '已保存记录并复制指令，请前往对话发送' })
+        const copied = await copyTextToClipboard(promptText)
+        setStatusMsg(
+          copied.ok
+            ? { tone: 'ok', text: '已保存记录并复制指令，请前往对话发送' }
+            : { tone: 'warn', text: '已保存记录，但复制失败，请手动复制草稿区的指令后前往对话发送' },
+        )
         openConversation?.()
       }
     } catch (err) {

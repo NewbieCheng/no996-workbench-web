@@ -7,10 +7,10 @@
  * caller shows a truthful "not connected yet" note and never pretends a page
  * opened. Entries never send a prompt, dispatch a member or write a task.
  *
- * Studio (the right-hand side of the boundary) only accepts canonical ids:
- * `position` and `posters`. Legacy panel ids `product-position` and
- * `template-posters` are normalized at this boundary before any event, hook
- * call or recommendation leaves this module.
+ * Studio (the right-hand side of the boundary) only accepts canonical ids.
+ * 产品定位 (`position`) has been merged into 产品中心 (`product-hub`), so legacy
+ * `product-position`, `position` and `template-posters` ids are normalized at
+ * this boundary before any event, hook call or recommendation leaves this module.
  */
 import type { Stage3Role } from './api.ts'
 
@@ -37,7 +37,6 @@ export const PAGE_TABS: Readonly<Record<string, string>> = Object.freeze({
   posters: '模板海报',
   'poster-remake': '海报复刻',
   'detail-page': '电商详情页',
-  position: '产品定位',
   titles: '爆款标题',
   'video-script': '视频脚本',
   'live-script': '直播脚本',
@@ -50,7 +49,8 @@ export const PAGE_TABS: Readonly<Record<string, string>> = Object.freeze({
 
 /** Legacy panel/route ids → canonical Studio page ids. */
 export const PAGE_ID_ALIASES: Readonly<Record<string, string>> = Object.freeze({
-  'product-position': 'position',
+  'product-position': 'product-hub',
+  position: 'product-hub',
   'template-posters': 'posters',
 })
 
@@ -137,9 +137,9 @@ export function relatedPagesForRole(role: Stage3Role): RolePageEntry[] {
     pushPages(pages, ['titles', /社媒|朋友圈/.test(text) ? 'moments' : 'wechat-article'], seen)
   } else if (category === 'plan') {
     if (/数据|反馈|复盘|运营/.test(name)) pushPages(pages, ['moments', 'wechat-article'], seen)
-    if (/渠道|投放|创意|验证/.test(name)) pushPages(pages, ['titles', 'position'], seen)
-    if (/产品|定位|策划|研究|卖点/.test(name)) pushPages(pages, ['product-hub', 'position'], seen)
-    pushPages(pages, ['position', 'product-hub'], seen)
+    if (/渠道|投放|创意|验证/.test(name)) pushPages(pages, ['titles', 'product-hub'], seen)
+    if (/产品|定位|策划|研究|卖点/.test(name)) pushPages(pages, ['product-hub'], seen)
+    pushPages(pages, ['product-hub'], seen)
   } else {
     pushPages(pages, ['product-hub'], seen)
   }

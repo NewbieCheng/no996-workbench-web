@@ -1,28 +1,21 @@
 /**
  * Embeddable host for the studio module.
  *
- * - `pageId` picks a registered page; `null` renders the 17-page directory.
- * - All 17 business pages render their own local-draft workspace; unknown ids
+ * - `pageId` picks a registered page; `null` renders the visible-page directory.
+ * - All registered business pages (the 16 visible pages plus the legacy merged
+ *   `position` route) render the single restored implementation; unknown ids
  *   render an honest error panel. `StudioPlaceholder` remains for future
  *   planned pages added to the registry.
  * - The stylesheet is injected once per mounted host tree and removed on
  *   unmount (or pass `injectStyle={false}` when the shell owns `STUDIOS_CSS`).
  */
 import { useId } from 'react'
-import { STUDIO_GROUPS, STUDIO_PAGES, findStudioPage } from './pages.ts'
-import { StudioFrame } from './StudioFrame.tsx'
+import { STUDIO_GROUPS, STUDIO_NAV_PAGES, findStudioPage } from './pages.ts'
 import { StudioPlaceholder } from './StudioPlaceholder.tsx'
-import { TitlesStudio } from './TitlesStudio.tsx'
-import { MomentsStudio } from './MomentsStudio.tsx'
-import { DigitalHumanStudio, MaterialsStudio, VoiceStudio } from './pages/media.tsx'
-import { PersonaStudio, PositionStudio, ProductHubStudio } from './pages/foundation.tsx'
-import { DetailPageStudio, PosterRemakeStudio, PostersStudio, ProductImagesStudio } from './pages/visual.tsx'
-import { CopyStudio, LiveScriptStudio, VideoScriptStudio, WechatStudio, XiaohongshuStudio } from './pages/content.tsx'
 import { RestoredTitlesStudio } from './restored/titles.tsx'
 import { RestoredMomentsStudio } from './restored/moments.tsx'
 import { RestoredVideoScriptStudio, RestoredLiveScriptStudio } from './restored/script-lab.tsx'
 import { RestoredPersonaStudio } from './restored/persona.tsx'
-import { RestoredPositionStudio } from './restored/position.tsx'
 import { RestoredXiaohongshuStudio } from './restored/xiaohongshu.tsx'
 import { RestoredWechatStudio } from './restored/wechat-article.tsx'
 import { RestoredVoiceStudio } from './restored/voice.tsx'
@@ -40,11 +33,11 @@ import { StudioIcon } from './icons.tsx'
 import { useStudioStyle } from './useStudioStyle.ts'
 import type { StudioActions, StudioHostProps, StudioPageProps } from './types.ts'
 
-function StudioDirectory({ actions, injectStyle = true }: StudioPageProps) {
+export function StudioDirectory({ actions, injectStyle = true }: StudioPageProps) {
   useStudioStyle(injectStyle)
   const titleId = useId()
-  const ready = STUDIO_PAGES.filter((page) => page.status === 'ready')
-  const planned = STUDIO_PAGES.filter((page) => page.status === 'planned')
+  const ready = STUDIO_NAV_PAGES.filter((page) => page.status === 'ready')
+  const planned = STUDIO_NAV_PAGES.filter((page) => page.status === 'planned')
   const groups = [...STUDIO_GROUPS].sort((a, b) => a.order - b.order)
 
   return (
@@ -68,8 +61,8 @@ function StudioDirectory({ actions, injectStyle = true }: StudioPageProps) {
             </h1>
             <p className="no996-studio__sub">
               {planned.length === 0
-                ? `共 ${STUDIO_PAGES.length} 个创作页，均已装配本地草稿；未连接真实执行时只做本地输入与官方对话交接，不会伪造结果、登录、保存正式数据或发布内容。`
-                : `共 ${STUDIO_PAGES.length} 个创作页：${ready.length} 个已可用，${planned.length} 个为占位。所有页面都不会直接调用模型、登录、保存正式数据或发布内容。`}
+                ? `共 ${STUDIO_NAV_PAGES.length} 个创作页，均已装配本地草稿；未连接真实执行时只做本地输入与官方对话交接，不会伪造结果、登录、保存正式数据或发布内容。`
+                : `共 ${STUDIO_NAV_PAGES.length} 个创作页：${ready.length} 个已可用，${planned.length} 个为占位。所有页面都不会直接调用模型、登录、保存正式数据或发布内容。`}
             </p>
           </div>
         </div>
@@ -83,7 +76,7 @@ function StudioDirectory({ actions, injectStyle = true }: StudioPageProps) {
       </header>
 
       {groups.map((group) => {
-        const entries = STUDIO_PAGES.filter((page) => page.group === group.id)
+        const entries = STUDIO_NAV_PAGES.filter((page) => page.group === group.id)
         if (entries.length === 0) return null
         return (
           <section
@@ -140,14 +133,14 @@ function StudioDirectory({ actions, injectStyle = true }: StudioPageProps) {
 
       <p className="no996-studio__directoryFoot" data-studio-directory-foot="">
         {planned.length === 0
-          ? `全部 ${STUDIO_PAGES.length} 个创作页已装配：${ready.map((page) => page.label).join('、')}。所有页面只保存本地内存草稿，不自动生成、提交或发布。`
+          ? `全部 ${STUDIO_NAV_PAGES.length} 个创作页已装配：${ready.map((page) => page.label).join('、')}。所有页面只保存本地内存草稿，不自动生成、提交或发布。`
           : `已可用：${ready.map((page) => page.label).join('、')}。其余 ${planned.length} 页只保留入口与占位说明，尚未实现业务交互。`}
       </p>
     </section>
   )
 }
 
-export function StudioMissing({
+function StudioMissing({
   rawId,
   actions,
   injectStyle = true,
@@ -181,7 +174,7 @@ export function StudioMissing({
   )
 }
 
-export function StudioHost({ pageId, context, actions, injectStyle = true }: StudioHostProps) {
+export function StudioHost({ pageId, context, actions, injectStyle = true, aiAssistant }: StudioHostProps) {
   if (pageId === null) {
     return <StudioDirectory actions={actions} injectStyle={injectStyle} />
   }
@@ -208,13 +201,15 @@ export function StudioHost({ pageId, context, actions, injectStyle = true }: Stu
     return <RestoredExtensionStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'persona') {
-    return <RestoredPersonaStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredPersonaStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} aiAssistant={aiAssistant} />
   }
   if (page.pageId === 'product-hub') {
     return <RestoredProductHubStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'position') {
-    return <RestoredPositionStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
+    // 产品定位 is merged into 产品中心 (product-hub); keep legacy links working
+    // while routing them to the merged page and its own history scope.
+    return <RestoredProductHubStudio key={`${restoredScopeKey}:merged`} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'product-images') {
     return <RestoredProductImagesStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
@@ -245,5 +240,3 @@ export function StudioHost({ pageId, context, actions, injectStyle = true }: Stu
   }
   return <StudioPlaceholder page={page} actions={actions} injectStyle={injectStyle} />
 }
-
-export { StudioDirectory, StudioFrame, StudioPlaceholder, TitlesStudio, MomentsStudio }

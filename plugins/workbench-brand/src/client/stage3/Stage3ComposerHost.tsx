@@ -35,6 +35,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
         readonly showTranscript?: boolean
         readonly previewOpen?: boolean
         readonly view?: Stage3ConversationView
+        /** Embedded assistant column: skip the workspace-picker hero for a blank temporary session. */
+        readonly suppressHero?: boolean
         readonly onPromptSubmitted?: (sessionId: string) => void
         readonly onRunStateChange?: (state: Stage3RunState) => void
       }
@@ -76,6 +78,7 @@ export function Stage3ComposerHost({
   showTranscript = false,
   previewOpen = false,
   view = 'chat',
+  suppressHero = false,
   onPromptSubmitted,
   onRunStateChange,
 }: Stage3ComposerHostProps) {
@@ -170,7 +173,7 @@ export function Stage3ComposerHost({
   const active = !session?.blank && !session?.awaitingFirstTurn || Boolean(session?.running)
   const shellPhase = active ? 'active' : session?.promptAttempted ? 'engaging' : 'blank'
   const settling = wantTranscript && shellPhase === 'blank' && session?.openState === 'loading'
-  const hero = wantTranscript && shellPhase === 'blank' && session?.openState === 'open'
+  const hero = !suppressHero && wantTranscript && shellPhase === 'blank' && session?.openState === 'open'
   const phase = !wantTranscript ? 'active' : settling ? 'settling' : hero ? 'hero' : 'active'
 
   return renderFactorySlot('conversation.content', {

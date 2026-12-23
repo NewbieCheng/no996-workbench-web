@@ -10,9 +10,10 @@
   --no996-article-ink: var(--no996-article-color, var(--foreground));
 }
 
-body[data-ds-dark-theme] .no996-restored.no996-restored--wechat {
-  --no996-phone-frame: rgba(255, 255, 255, 0.16);
-  --no996-phone-screen: var(--dsw-alias-bg-layer-1, #111316);
+body[data-ds-dark-theme] .no996-restored.no996-restored--wechat,
+html.dark .no996-restored.no996-restored--wechat {
+  --no996-phone-frame: color-mix(in srgb, var(--foreground) 16%, transparent);
+  --no996-phone-screen: var(--card);
 }
 
 .no996-restored.no996-restored--wechat .no996-glyph {
@@ -1021,8 +1022,9 @@ body[data-ds-dark-theme] .no996-restored.no996-restored--wechat {
   color: var(--foreground);
 }
 
-body[data-ds-dark-theme] .no996-restored.no996-restored--wechat .no996-article-preview {
-  --no996-article-ink: color-mix(in srgb, var(--no996-article-color, #ffffff) 55%, #ffffff);
+body[data-ds-dark-theme] .no996-restored.no996-restored--wechat .no996-article-preview,
+html.dark .no996-restored.no996-restored--wechat .no996-article-preview {
+  --no996-article-ink: color-mix(in srgb, var(--no996-article-color, var(--foreground)) 62%, var(--foreground));
 }
 
 .no996-restored.no996-restored--wechat .no996-article-preview.is-clean {
@@ -1161,7 +1163,7 @@ body[data-ds-dark-theme] .no996-restored.no996-restored--wechat .no996-article-p
   border: 7px solid var(--no996-phone-frame);
   border-radius: 28px;
   background: var(--no996-phone-frame);
-  box-shadow: 0 22px 46px -24px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 22px 46px -24px color-mix(in srgb, var(--foreground) 45%, transparent);
   overflow: hidden;
 }
 
@@ -1267,7 +1269,7 @@ body[data-ds-dark-theme] .no996-restored.no996-restored--wechat .no996-article-p
   border: 7px solid var(--no996-phone-frame);
   border-radius: 28px;
   background: var(--no996-phone-frame);
-  box-shadow: 0 22px 46px -24px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 22px 46px -24px color-mix(in srgb, var(--foreground) 45%, transparent);
   overflow: hidden;
 }
 
@@ -1423,8 +1425,8 @@ body[data-ds-dark-theme] .no996-restored.no996-restored--wechat .no996-article-p
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));
   background:
-    radial-gradient(circle at 32% 30%, color-mix(in srgb, #fff 55%, transparent) 0%, transparent 42%),
-    linear-gradient(135deg, color-mix(in srgb, #2e7d32 42%, var(--card)), color-mix(in srgb, #7bc47f 42%, var(--card)));
+    radial-gradient(circle at 32% 30%, color-mix(in srgb, var(--card) 55%, transparent) 0%, transparent 42%),
+    linear-gradient(135deg, color-mix(in srgb, var(--primary) 42%, var(--card)), color-mix(in srgb, var(--primary) 22%, var(--card)));
 }
 
 .no996-restored.no996-restored--wechat .no996-xhs-author__text {
@@ -1710,5 +1712,414 @@ body[data-ds-dark-theme] .no996-restored.no996-restored--wechat .no996-article-p
 
   .no996-restored.no996-restored--wechat .no996-benchmark {
     padding: 13px;
+  }
+}
+
+/* ==========================================================================
+ * Quick-create workspace: left writing brief / right edit + preview.
+ * Shared `.ns-ui-*` primitives supply sections, form fields, action bars and
+ * close buttons; this block only arranges the two-page split and dock drawer.
+ * ========================================================================== */
+
+.no996-restored.no996-restored--wechat .wx-redesign {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 官方悬浮 AI 对话框安全区：128–148px。 */
+.no996-restored.no996-restored--wechat .wx-page__body {
+  padding-bottom: 24px;
+}
+
+.no996-restored.no996-restored--wechat .ns-ui-action-bar {
+  --ns-ui-action-safe: 12px;
+  padding-bottom: 12px;
+}
+
+.no996-restored.no996-restored--wechat .wx-persistAlert {
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--destructive) 30%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--destructive) 6%, var(--card));
+  color: var(--destructive);
+}
+
+.no996-restored.no996-restored--wechat .wx-work {
+  display: grid;
+  grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
+  gap: var(--restored-gap);
+  align-items: start;
+  min-width: 0;
+}
+
+.no996-restored.no996-restored--wechat .wx-prep {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.no996-restored.no996-restored--wechat .wx-prepHead {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.no996-restored.no996-restored--wechat .wx-prepTitle {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.no996-restored.no996-restored--wechat .wx-prepDesc {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.no996-restored.no996-restored--wechat .wx-prep .ns-ui-section {
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.no996-restored.no996-restored--wechat .wx-prep .ns-ui-section + .ns-ui-section {
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+}
+
+.no996-restored.no996-restored--wechat .wx-prep .ns-ui-section__body {
+  gap: 10px;
+}
+
+.no996-restored.no996-restored--wechat .wx-prep .ns-ui-section__title {
+  font-size: 13.5px;
+}
+
+.no996-restored.no996-restored--wechat .wx-prep .ssc-input,
+.no996-restored.no996-restored--wechat .wx-prep .ssc-textarea {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.no996-restored.no996-restored--wechat .wx-prep .ssc-input {
+  height: 34px;
+  padding: 6px 10px;
+}
+
+.no996-restored.no996-restored--wechat .wx-prep .ssc-textarea {
+  padding: 8px 10px;
+  min-height: 68px;
+}
+
+.no996-restored.no996-restored--wechat .wx-textareaWrap {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.no996-restored.no996-restored--wechat .wx-countRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.no996-restored.no996-restored--wechat .wx-refClear {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.no996-restored.no996-restored--wechat .wx-chipX {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.no996-restored.no996-restored--wechat .wx-chipX:hover:not(:disabled) {
+  border: 0;
+  background: color-mix(in srgb, var(--destructive) 14%, transparent);
+  color: var(--destructive);
+}
+
+.no996-restored.no996-restored--wechat .wx-subpanel {
+  min-width: 0;
+}
+
+.no996-restored.no996-restored--wechat .wx-subpanel .ns-ui-section {
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--muted) 28%, var(--card));
+}
+
+.no996-restored.no996-restored--wechat .wx-subpanel .ns-ui-section__title {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.no996-restored.no996-restored--wechat .wx-subpanel .ns-ui-section__body {
+  gap: 8px;
+}
+
+.no996-restored.no996-restored--wechat .wx-candidateList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.no996-restored.no996-restored--wechat .wx-candidate {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.no996-restored.no996-restored--wechat .wx-candidateActions {
+  justify-content: flex-start;
+  gap: 6px;
+  margin-top: 0;
+  padding: 0;
+  border-top: 0;
+}
+
+.no996-restored.no996-restored--wechat .wx-candidateActions .ssc-hint {
+  margin-right: auto;
+}
+
+.no996-restored.no996-restored--wechat .wx-prepActions {
+  min-width: 0;
+}
+
+.no996-restored.no996-restored--wechat .wx-prepActions .ns-ui-action-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px 0 12px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+  margin-top: 0;
+}
+
+.no996-restored.no996-restored--wechat .wx-prepActions .ssc-action-hint {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.no996-restored.no996-restored--wechat .wx-stage {
+  display: grid;
+  grid-template-columns: minmax(300px, var(--wx-editor-width, 480px)) 12px minmax(0, 1fr);
+  align-items: stretch;
+  min-width: 0;
+}
+
+.no996-restored.no996-restored--wechat .wx-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 520px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.no996-restored.no996-restored--wechat .wx-panelHead {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 42%, var(--card));
+}
+
+.no996-restored.no996-restored--wechat .wx-panelTitle {
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+}
+
+.no996-restored.no996-restored--wechat .wx-settingsBtn {
+  margin-left: auto;
+}
+
+.no996-restored.no996-restored--wechat .wx-panelBody {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.no996-restored.no996-restored--wechat .wx-editorBody {
+  padding: 14px;
+}
+
+.no996-restored.no996-restored--wechat .wx-editorBody .no996-wechat-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 100%;
+}
+
+.no996-restored.no996-restored--wechat .wx-previewBody {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 14px 12px 20px;
+}
+
+.no996-restored.no996-restored--wechat .wx-stage .no996-restored__colDivider {
+  align-self: stretch;
+  margin: 0;
+  --restored-divider-accent: var(--primary);
+}
+
+/* 排版设置抽屉（二级入口） */
+.no996-restored.no996-restored--wechat .wx-drawerLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  justify-content: flex-end;
+  background: color-mix(in srgb, var(--foreground) 28%, transparent);
+}
+
+.no996-restored.no996-restored--wechat .wx-drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(384px, 94vw);
+  height: 100%;
+  border-left: 1px solid var(--border);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: -18px 0 48px -20px color-mix(in srgb, var(--foreground) 38%, transparent);
+  animation: wx-drawer-in 160ms ease-out;
+}
+
+@keyframes wx-drawer-in {
+  from {
+    transform: translateX(18px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.no996-restored.no996-restored--wechat .wx-drawerHead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.no996-restored.no996-restored--wechat .wx-drawerTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--foreground);
+}
+
+.no996-restored.no996-restored--wechat .wx-drawerBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.no996-restored.no996-restored--wechat .wx-drawerActions {
+  flex: none;
+  padding: 12px 16px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+}
+
+@media (max-width: 1180px) {
+  .no996-restored.no996-restored--wechat .wx-work {
+    grid-template-columns: minmax(280px, 320px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .no996-restored.no996-restored--wechat .wx-work {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .no996-restored.no996-restored--wechat .wx-prep {
+    width: 100%;
+    padding: 14px;
+  }
+
+  .no996-restored.no996-restored--wechat .wx-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .no996-restored.no996-restored--wechat .wx-stage .no996-restored__colDivider {
+    display: none;
+  }
+
+  .no996-restored.no996-restored--wechat .wx-panel {
+    width: 100%;
+    min-height: 0;
+  }
+
+  .no996-restored.no996-restored--wechat .wx-editorBody .editor-body-input {
+    min-height: 220px;
+  }
+}
+
+@media (max-width: 560px) {
+  .no996-restored.no996-restored--wechat .wx-prep {
+    padding: 12px;
+  }
+
+  .no996-restored.no996-restored--wechat .wx-editorBody {
+    padding: 10px;
+  }
+
+  .no996-restored.no996-restored--wechat .wx-previewBody {
+    padding: 10px 8px 16px;
+  }
+
+  .no996-restored.no996-restored--wechat .wx-drawer {
+    width: 100%;
   }
 }

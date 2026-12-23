@@ -1,0 +1,97 @@
+/**
+ * 视觉创作页共享受控外壳：顶栏 / 分栏容器与历史视图。
+ *
+ * 只接收展示 props 与回调；草稿、执行与历史写入由页面 / Hook 负责。
+ */
+import { useId, type ReactNode } from 'react'
+import restoredCss from '../shared/restored.css'
+import visualCss from '../visual-studios.css'
+import {
+  RestoredBody,
+  RestoredHeader,
+  RestoredRoot,
+  RestoredTopbarButton,
+  useRestoredStyle,
+} from '../shared/restored.tsx'
+import { StudioHistoryView } from '../shared/history.tsx'
+import type { VisualPageId } from '../../pages/visual-model.ts'
+import type { VisualDraftController, VisualHistoryActions } from './config.ts'
+export function VisualShell({
+  pageId,
+  title,
+  leading,
+  compact,
+  connected,
+  reason,
+  saving = false,
+  onSaveDraft,
+  onBack,
+  children,
+}: {
+  pageId: VisualPageId
+  title: string
+  leading: ReactNode
+  compact?: ReactNode
+  connected: boolean
+  reason?: string
+  saving?: boolean
+  onSaveDraft: () => void
+  onBack?: () => void
+  children: ReactNode
+}) {
+  const titleId = useId()
+  useRestoredStyle('visual-studios', `${restoredCss}\n${visualCss}`)
+  return (
+    <RestoredRoot pageId={pageId} labelledBy={titleId}>
+      <RestoredHeader
+        title={title}
+        titleId={titleId}
+        aiStatus={connected ? 'ready' : 'unavailable'}
+        aiStatusTitle={connected ? '已连接 AI 执行' : (reason || '未连接 AI 执行')}
+        leading={leading}
+        compact={compact}
+        actions={
+          <RestoredTopbarButton onClick={onSaveDraft} disabled={saving} aria-busy={saving || undefined}>
+            {saving ? '正在保存…' : '保存草稿'}
+          </RestoredTopbarButton>
+        }
+        onBack={onBack}
+      />
+      <RestoredBody>
+        <div className="rv-wrap">{children}</div>
+      </RestoredBody>
+    </RestoredRoot>
+  )
+}
+
+export function VisualHistoryView<T extends object>({
+  pageLabel,
+  draft,
+  historyActions,
+  onSaveCurrent,
+}: {
+  readonly pageLabel: string
+  readonly draft: VisualDraftController<T>
+  readonly historyActions: VisualHistoryActions<T>
+  readonly onSaveCurrent: () => void
+}) {
+  const history = draft.history
+  return (
+    <StudioHistoryView
+      pageLabel={pageLabel}
+      entries={history.entries}
+      status={history.status}
+      error={history.error}
+      saving={history.saving}
+      conflict={history.conflict}
+      onSaveCurrent={onSaveCurrent}
+      onRetry={() => void history.reload()}
+      onRestore={historyActions.restoreEntry}
+      onAdopt={(entry) => void historyActions.adoptEntry(entry)}
+      onContinue={historyActions.handleContinue}
+      onReference={(entry) => void historyActions.handleReference(entry)}
+      onDelete={(id) => void historyActions.handleDelete(id)}
+      onClear={() => void historyActions.handleClear()}
+    />
+  )
+}

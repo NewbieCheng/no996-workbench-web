@@ -3,7 +3,7 @@
    surfaces follow official --dsw-* aliases in light and dark themes. */
 
 :where(.no996-wb, .no996-brand-mark, .no996-brand-symbol, .no996-brand-name,
-  .no996-wb__composerBtn, .no996-nav-settings, .no996-nav-editor) {
+  .no996-nav-settings, .no996-nav-editor) {
   --no996-accent: #C44812;
   --no996-accent-hover: #A63A0D;
   --no996-accent-soft: color-mix(in srgb, #E96228 11%, transparent);
@@ -15,7 +15,7 @@
 }
 
 body[data-ds-dark-theme] :where(.no996-wb, .no996-brand-mark, .no996-brand-symbol, .no996-brand-name,
-  .no996-wb__composerBtn, .no996-nav-settings, .no996-nav-editor) {
+  .no996-nav-settings, .no996-nav-editor) {
   --no996-accent: #FF8A4C;
   --no996-accent-hover: #FFA66E;
   --no996-accent-soft: color-mix(in srgb, #FF8A4C 14%, transparent);
@@ -167,27 +167,6 @@ canvas[data-home-whale] {
   color: var(--dsw-alias-label-primary);
   letter-spacing: 0.01em;
   white-space: nowrap;
-}
-
-/* Composer shortcut (lives inside the native composer row). */
-.no996-wb__composerBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--dsw-radius-m, 10px);
-  background: transparent;
-  cursor: pointer;
-  transition: background-color 140ms ease, transform 140ms ease;
-}
-.no996-wb__composerBtn:hover { background: var(--dsw-alias-interactive-bg-hover); }
-.no996-wb__composerBtn:active { transform: scale(0.94); }
-.no996-wb__composerBtn:focus-visible {
-  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #C44812));
-  outline-offset: 2px;
 }
 
 /* Alibaba PuHuiTi 3.0 — served locally by @no996/workbench-brand Host route */
@@ -342,7 +321,6 @@ select[class*="selectInput"]::picker-icon {
 .no996-about__actions { display: flex; justify-content: flex-end; margin-top: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .no996-wb__composerBtn,
   :where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button {
     transition-duration: .01ms !important;
   }

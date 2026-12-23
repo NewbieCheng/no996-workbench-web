@@ -4,6 +4,7 @@
  * All controls are local-only custom elements (no native selects, no
  * dependencies): unified topbar buttons, binding pills, status pills and an
  * accessible custom dropdown/select used both in the topbar and in forms.
+ * Pure class/option/menu-placement logic lives in `./shell/controls-model.ts`.
  */
 import {
   useCallback,
@@ -16,13 +17,28 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react'
+import {
+  computeSelectMenuPlacement,
+  edgeActiveOptionIndex,
+  enabledOptionIndexes,
+  initialActiveOptionIndex,
+  moveActiveOptionIndex,
+  openMenuActiveOptionIndex,
+  restoredSelectRootClass,
+  restoredTopbarBindClass,
+  restoredTopbarButtonClass,
+  restoredTopbarStatusClass,
+  selectedOptionIndex,
+  type RestoredButtonVariant,
+  type RestoredSelectVariant,
+} from './shell/controls-model.ts'
 
 /* ------------------------------------------------------------------ */
 /* Topbar buttons / pills                                              */
 /* ------------------------------------------------------------------ */
 
 export interface RestoredTopbarButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  readonly variant?: 'default' | 'primary'
+  readonly variant?: RestoredButtonVariant
 }
 
 export function RestoredTopbarButton({
@@ -35,9 +51,7 @@ export function RestoredTopbarButton({
   return (
     <button
       type={type}
-      className={`no996-restored__topbarBtn${
-        variant === 'primary' ? ' no996-restored__topbarBtn--primary' : ''
-      }${className ? ` ${className}` : ''}`}
+      className={restoredTopbarButtonClass(variant, className)}
       {...rest}
     >
       {children}
@@ -67,7 +81,7 @@ export function RestoredTopbarBind({
   ariaPressed,
   disabled,
 }: RestoredTopbarBindProps) {
-  const classes = `no996-restored__topbarBind${active ? ' is-on' : ''}${className ? ` ${className}` : ''}`
+  const classes = restoredTopbarBindClass(active, className)
   if (onClick) {
     return (
       <button
@@ -101,7 +115,7 @@ export interface RestoredTopbarStatusProps {
 export function RestoredTopbarStatus({ children, className = '', title, role = 'status' }: RestoredTopbarStatusProps) {
   return (
     <span
-      className={`no996-restored__topbarStatus${className ? ` ${className}` : ''}`}
+      className={restoredTopbarStatusClass(className)}
       title={title}
       role={role}
     >
@@ -129,7 +143,7 @@ export interface RestoredSelectProps {
   readonly disabled?: boolean
   readonly className?: string
   /** `topbar` = compact toolbar dropdown, `field` = form-width, `inline` = inline inside a pill. */
-  readonly variant?: 'topbar' | 'field' | 'inline'
+  readonly variant?: RestoredSelectVariant
   readonly placeholder?: string
   readonly title?: string
 }
@@ -158,12 +172,10 @@ export function RestoredSelect({
   const [open, setOpen] = useState(false)
   const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null)
 
-  const enabledIndexes = options
-    .map((option, index) => (option.disabled ? -1 : index))
-    .filter((index) => index >= 0)
-  const selectedIndex = options.findIndex((option) => option.value === value)
+  const enabledIndexes = enabledOptionIndexes(options)
+  const selectedIndex = selectedOptionIndex(options, value)
   const selected = selectedIndex >= 0 ? options[selectedIndex] : null
-  const [activeIndex, setActiveIndex] = useState(selectedIndex >= 0 ? selectedIndex : -1)
+  const [activeIndex, setActiveIndex] = useState(() => initialActiveOptionIndex(options, value))
 
   const close = useCallback((focusTrigger = false) => {
     setOpen(false)
@@ -189,22 +201,19 @@ export function RestoredSelect({
     const trigger = triggerRef.current
     if (!trigger || typeof window === 'undefined') return null
     const rect = trigger.getBoundingClientRect()
-    const viewportWidth = window.innerWidth
-    const viewportHeight = window.innerHeight
-    const width = Math.min(Math.max(rect.width, 168), viewportWidth - 16)
-    const left = Math.max(8, Math.min(rect.left, viewportWidth - width - 8))
-    const below = viewportHeight - rect.bottom - 8
-    const above = rect.top - 8
-    const openUp = below < 200 && above > below
-    const maxHeight = Math.max(120, Math.min(268, openUp ? above : below))
+    const { left, width, maxHeight, top, bottom } = computeSelectMenuPlacement(
+      rect,
+      window.innerWidth,
+      window.innerHeight,
+    )
     return {
       position: 'fixed',
       left,
       width,
       minWidth: width,
       right: 'auto',
-      top: openUp ? 'auto' : Math.round(rect.bottom + 6),
-      bottom: openUp ? Math.round(viewportHeight - rect.top + 6) : 'auto',
+      top,
+      bottom,
       maxHeight,
       maxWidth: 'none',
     }
@@ -224,24 +233,14 @@ export function RestoredSelect({
 
   const openMenu = () => {
     if (disabled) return
-    const initial = selectedIndex >= 0 && !options[selectedIndex]?.disabled
-      ? selectedIndex
-      : (enabledIndexes[0] ?? -1)
-    setActiveIndex(initial)
+    setActiveIndex(openMenuActiveOptionIndex(options, value))
     setMenuStyle(variant === 'field' ? positionMenu() : null)
     setOpen(true)
   }
 
   const moveActive = (step: 1 | -1) => {
     if (enabledIndexes.length === 0) return
-    const currentPos = enabledIndexes.indexOf(activeIndex)
-    const nextPos =
-      currentPos < 0
-        ? step > 0
-          ? 0
-          : enabledIndexes.length - 1
-        : (currentPos + step + enabledIndexes.length) % enabledIndexes.length
-    setActiveIndex(enabledIndexes[nextPos] ?? -1)
+    setActiveIndex(moveActiveOptionIndex(enabledIndexes, activeIndex, step))
   }
 
   const choose = (index: number) => {
@@ -265,7 +264,7 @@ export function RestoredSelect({
     if (event.key === 'Home' || event.key === 'End') {
       if (!open) return
       event.preventDefault()
-      const next = event.key === 'Home' ? enabledIndexes[0] : enabledIndexes[enabledIndexes.length - 1]
+      const next = edgeActiveOptionIndex(enabledIndexes, event.key === 'Home' ? 'first' : 'last')
       if (next != null) setActiveIndex(next)
       return
     }
@@ -291,9 +290,7 @@ export function RestoredSelect({
   return (
     <div
       ref={rootRef}
-      className={`no996-restored-select no996-restored-select--${variant}${open ? ' is-open' : ''}${
-        disabled ? ' is-disabled' : ''
-      }${className ? ` ${className}` : ''}`}
+      className={restoredSelectRootClass(variant, open, disabled, className)}
       data-no996-select={variant}
     >
       <button

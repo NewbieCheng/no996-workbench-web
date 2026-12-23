@@ -30,12 +30,12 @@ const CHROME_PATH = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 
 test('panel ids and board events map to canonical Studio page background only', () => {
   assert.equal(studioPageIdFromPanelId('no996.studio.titles'), 'titles')
-  assert.equal(studioPageIdFromPanelId('no996.studio.product-position'), 'position')
+  assert.equal(studioPageIdFromPanelId('no996.studio.product-position'), 'product-hub')
   assert.equal(studioPageIdFromPanelId('no996.studio.template-posters'), 'posters')
   assert.equal(studioPageIdFromPanelId('no996.workbench'), null)
   assert.equal(studioPageIdFromPanelId('no996.studio.unknown-page'), null)
   assert.equal(studioPageIdFromPanelId(null), null)
-  assert.equal(studioPanelIdForPage('product-position'), 'no996.studio.position')
+  assert.equal(studioPanelIdForPage('product-position'), 'no996.studio.product-hub')
   assert.equal(studioPanelIdForPage('template-posters'), 'no996.studio.posters')
   assert.equal(studioPanelIdForPage('unknown-page'), null)
   assert.equal(studioPanelIdForPage(null), null)
@@ -57,7 +57,7 @@ test('panel ids and board events map to canonical Studio page background only', 
   // Board event detail: legacy aliases normalize, blanks are ignored, unknown pages rejected.
   assert.deepEqual(
     parseBoardDispatchSource({ pageId: 'product-position', roleId: ' product-planning ', templateId: ' ecommerce-launch ', source: 'node', ignored: 'x' }),
-    { pageId: 'position', roleId: 'product-planning', templateId: 'ecommerce-launch', source: 'node' },
+    { pageId: 'product-hub', roleId: 'product-planning', templateId: 'ecommerce-launch', source: 'node' },
   )
   assert.equal(parseBoardDispatchSource({ pageId: 'template-posters' })?.pageId, 'posters')
   assert.equal(parseBoardDispatchSource({ pageId: 'nope' }), null)
@@ -72,12 +72,12 @@ test('panel ids and board events map to canonical Studio page background only', 
   let memory = rememberBoardDispatchSource(titlesMemory, {
     pageId: 'product-position', roleId: 'product-planning', templateId: 'ecommerce-launch', source: 'node',
   })
-  assert.equal(memory.pageId, 'position')
-  memory = applyStudioPanelChange(memory, 'no996.studio.position')
-  assert.equal(memory.pageId, 'position')
+  assert.equal(memory.pageId, 'product-hub')
+  memory = applyStudioPanelChange(memory, 'no996.studio.product-hub')
+  assert.equal(memory.pageId, 'product-hub')
   assert.deepEqual(studioDispatchContextFromMemory(memory), {
-    pageId: 'position',
-    pageLabel: '产品定位',
+    pageId: 'product-hub',
+    pageLabel: '产品中心',
     templateId: 'ecommerce-launch',
     roleId: 'product-planning',
     references: [],
@@ -93,12 +93,12 @@ test('panel ids and board events map to canonical Studio page background only', 
     references: [],
   })
   // Returning to the old page without a new board event must not revive its source.
-  const backToPosition = applyStudioPanelChange(postersMemory, 'no996.studio.position')
-  assert.equal(backToPosition.pageId, 'position')
+  const backToPosition = applyStudioPanelChange(postersMemory, 'no996.studio.product-hub')
+  assert.equal(backToPosition.pageId, 'product-hub')
   assert.equal(backToPosition.board, undefined)
   assert.deepEqual(studioDispatchContextFromMemory(backToPosition), {
-    pageId: 'position',
-    pageLabel: '产品定位',
+    pageId: 'product-hub',
+    pageLabel: '产品中心',
     references: [],
   })
 
@@ -397,16 +397,16 @@ test('real client apply() feeds current/last Studio page and board source into S
         activePanelId: window.__brandDispatchTest.panelInfo.getSnapshot().activePanelId,
       }
     })
-    assert.equal(boardEvent.activePanelId, 'no996.studio.position')
+    assert.equal(boardEvent.activePanelId, 'no996.studio.product-hub')
     assert.equal(boardEvent.defaultPrevented, true, 'existing Studio navigation still prevents unhandled event default')
     await page.evaluate(() => { window.__brandDispatchTest.layout.selectPanel('no996.workbench') })
     await openDispatchDialog(page)
-    assert.equal(await page.locator('[data-stage3-dispatch-page]').inputValue(), '产品定位')
+    assert.equal(await page.locator('[data-stage3-dispatch-page]').inputValue(), '产品中心')
     assert.equal(await page.locator('[data-stage3-dispatch-project]').inputValue(), '')
     assert.equal(await page.locator('[data-stage3-dispatch-action]').inputValue(), '')
     const positionPreview = await page.locator('[data-stage3-dispatch-preview]').innerText()
-    assert.match(positionPreview, /- 页面：产品定位/)
-    assert.match(positionPreview, /- 页面标识：position/)
+    assert.match(positionPreview, /- 页面：产品中心/)
+    assert.match(positionPreview, /- 页面标识：product-hub/)
     assert.match(positionPreview, /- 模板参考：ecommerce-launch（仅作背景，不改变收件人）/)
     assert.match(positionPreview, /- 岗位参考：product-planning（仅作背景参考，不改变收件人；收件人始终是团队主管）/)
     assert.match(positionPreview, /将发给：团队主管|收件人：团队主管/)

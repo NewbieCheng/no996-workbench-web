@@ -7,6 +7,7 @@
  * explicitly authorized adapter supplied by the host.
  */
 
+import type { ReactNode } from 'react'
 import type { StudioPageId } from '../../../../../shared/studio-actions.ts'
 export type { StudioPageId }
 
@@ -416,6 +417,8 @@ export interface StudioPageProps {
 
 export interface StudioHostProps extends StudioPageProps {
   readonly pageId: StudioPageId | null
+  /** Official conversation component mounted in the collapsible persona chat drawer. */
+  readonly aiAssistant?: ReactNode
 }
 
 /* ---------- View-state shapes shared by StudioPage and StudioWorkspace ---------- */

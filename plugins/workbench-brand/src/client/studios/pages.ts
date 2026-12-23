@@ -36,7 +36,7 @@ type PageInput = [
 const INPUTS: readonly PageInput[] = [
   [
     'persona',
-    '人设账号卡',
+    '建立人设',
     'persona',
     'foundation',
     'ready',
@@ -108,7 +108,7 @@ const INPUTS: readonly PageInput[] = [
   ],
   [
     'video-script',
-    '视频脚本',
+    '短视频创作',
     'video',
     'copy',
     'ready',
@@ -126,7 +126,7 @@ const INPUTS: readonly PageInput[] = [
   ],
   [
     'xiaohongshu',
-    '小红书工坊',
+    '小红书快捷创作',
     'xiaohongshu',
     'copy',
     'ready',
@@ -135,7 +135,7 @@ const INPUTS: readonly PageInput[] = [
   ],
   [
     'wechat-article',
-    '公众号工坊',
+    '公众号快捷创作',
     'wechat',
     'copy',
     'ready',
@@ -144,7 +144,7 @@ const INPUTS: readonly PageInput[] = [
   ],
   [
     'moments',
-    '朋友圈运营',
+    '朋友圈快捷创作',
     'moments',
     'copy',
     'ready',
@@ -203,6 +203,23 @@ export const STUDIO_PAGES: readonly StudioPageDefinition[] = INPUTS.map(
   }),
 )
 
+/**
+ * Legacy pages that keep a main-panel route and storage history for old links
+ * and deliveries but are merged into another surface and therefore no longer
+ * offered as standalone navigation/creation entries. 产品定位 is reachable via
+ * 产品中心 (product-hub).
+ */
+const MERGED_NAV_PAGE_IDS: ReadonlySet<StudioPageId> = new Set(['position'])
+
+/** Whether a Studio page still has its own visible navigation/directory entry. */
+export function isStudioNavPage(pageId: StudioPageId): boolean {
+  return !MERGED_NAV_PAGE_IDS.has(pageId)
+}
+
+/** Visible business navigation list; legacy merged pages stay in STUDIO_PAGES only. */
+export const STUDIO_NAV_PAGES: readonly StudioPageDefinition[] = STUDIO_PAGES
+  .filter((page) => isStudioNavPage(page.pageId))
+
 export const STUDIO_PAGE_IDS: readonly StudioPageId[] = STUDIO_PAGES.map((page) => page.pageId)
 
 export const READY_STUDIO_PAGE_IDS: readonly StudioPageId[] = STUDIO_PAGES
@@ -222,7 +239,7 @@ export function getStudioPage(pageId: StudioPageId): StudioPageDefinition {
 }
 
 export function pagesForGroup(group: StudioGroupId): readonly StudioPageDefinition[] {
-  return STUDIO_PAGES.filter((page) => page.group === group)
+  return STUDIO_NAV_PAGES.filter((page) => page.group === group)
 }
 
 export function isStudioPageReady(pageId: StudioPageId): boolean {

@@ -1,4 +1,5 @@
 import { submitStudioAction } from '../studio-action.ts'
+import { copyTextToClipboard } from '../clipboard.ts'
 import {
   useCallback,
   useEffect,
@@ -213,35 +214,6 @@ function normalizeTitlesDraft(raw: unknown, maxLen: number): TitlesDraft {
 
 function scopeKeyOf(context: StudioContext | undefined): string {
   return [context?.spaceId ?? '', context?.projectId ?? '', context?.projectName ?? ''].join('::')
-}
-
-async function copyText(text: string): Promise<boolean> {
-  const value = text.trim()
-  if (!value) return false
-  try {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(value)
-      return true
-    }
-  } catch {
-    // Fall through to the selection-based fallback.
-  }
-  if (typeof document === 'undefined') return false
-  try {
-    const area = document.createElement('textarea')
-    area.value = value
-    area.setAttribute('readonly', '')
-    area.style.position = 'fixed'
-    area.style.top = '-9999px'
-    area.style.opacity = '0'
-    document.body.appendChild(area)
-    area.select()
-    const ok = document.execCommand('copy')
-    area.remove()
-    return ok
-  } catch {
-    return false
-  }
 }
 
 export function RestoredTitlesStudio(props: StudioPageProps) {
@@ -796,8 +768,8 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
   }
 
   const handleCopy = async (item: ManualTitleItem): Promise<void> => {
-    const ok = await copyText(item.text)
-    if (!ok) {
+    const result = await copyTextToClipboard(item.text.trim())
+    if (!result.ok) {
       notify(actions, '复制失败，请手动选取文字复制。', 'error')
       return
     }
@@ -809,8 +781,8 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
 
   const handleCopyAll = async (): Promise<void> => {
     if (items.length === 0) return
-    const ok = await copyText(items.map((item, index) => `${index + 1}. ${item.text}`).join('\n'))
-    if (!ok) {
+    const result = await copyTextToClipboard(items.map((item, index) => `${index + 1}. ${item.text}`).join('\n').trim())
+    if (!result.ok) {
       notify(actions, '复制失败，请手动选取文字复制。', 'error')
       return
     }

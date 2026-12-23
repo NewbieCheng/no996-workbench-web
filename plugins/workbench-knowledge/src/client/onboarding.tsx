@@ -8,7 +8,7 @@
  * touched; every async request is aborted and every poll timer is cleared when
  * the flow unmounts or moves on.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
 import {
   Banner,
@@ -16,9 +16,6 @@ import {
   Chip,
   Input,
   Pressable,
-  SkeletonRows,
-  StatsStrip,
-  type Tone,
 } from '../../../../shared/workbench-ui/client/ui'
 import {
   createApiClient,
@@ -27,6 +24,39 @@ import {
   isAbortError,
   isApiError,
 } from '../../../../shared/workbench-ui/client/api'
+import {
+  STAGE_KEYS,
+  defaultModeFor,
+  deriveOnboardingViewStage,
+  deriveProgressFail,
+  inspectionReadOnly,
+  isRestrictedPermission,
+  isRootLocked,
+  modeLabel,
+  permissionLabel,
+  permissionTone,
+  rootOf,
+  welcomePermissionOf,
+  type CopyFeedback,
+  type InitMode,
+  type InspectPhase,
+  type Intent,
+  type RunParams,
+  type Stage,
+} from './knowledge/onboarding-model'
+import {
+  IconCheck,
+  IconChevronLeft,
+  IconFolder,
+  IconShield,
+  LocationBar,
+  StatStripFor,
+} from './knowledge/onboarding/shared'
+import { DoneView } from './knowledge/onboarding/views/done'
+import { ProgressView } from './knowledge/onboarding/views/progress'
+import { RestrictedView } from './knowledge/onboarding/views/restricted'
+import { ScanningView } from './knowledge/onboarding/views/scanning'
+import { WelcomeView } from './knowledge/onboarding/views/welcome'
 
 /* ------------------------------- contract ------------------------------- */
 
@@ -54,125 +84,6 @@ const RUN_TIMEOUT_MS = 30000
 const COPY_TIMEOUT_MS = 180000
 const JOB_TIMEOUT_MS = 15000
 
-/* --------------------------------- types -------------------------------- */
-
-type Stage = 'welcome' | 'inspect' | 'confirm' | 'progress' | 'done'
-type InspectPhase = 'choose' | 'scanning' | 'restricted'
-type Intent = 'init' | 'connect' | 'change'
-type InitMode = 'standard' | 'index'
-type CopyFeedback = { key: string; ok: boolean } | null
-type RunParams = { dataRoot: string; mode: InitMode; readOnly: boolean }
-type ProgressFail = { message: string; action?: string } | null
-
-/* --------------------------------- utils -------------------------------- */
-
-const PERMISSION_LABEL: Record<string, string> = {
-  readwrite: '可读写',
-  readonly: '只读',
-  locked: '已锁定',
-  denied: '无权限',
-  missing: '目录尚未创建',
-}
-
-function permissionLabel(permission: string): string {
-  return PERMISSION_LABEL[permission] || (permission ? permission : '未知')
-}
-
-function permissionTone(permission: string): Tone {
-  if (permission === 'readwrite') return 'ok'
-  if (permission === 'readonly' || permission === 'locked') return 'warn'
-  if (permission === 'denied') return 'danger'
-  return 'neutral'
-}
-
-function isRestrictedPermission(permission: string): boolean {
-  return permission === 'readonly' || permission === 'locked' || permission === 'denied'
-}
-
-function rootOf(meta: any): string {
-  if (!meta || typeof meta !== 'object') return ''
-  for (const key of ['root', 'dataRoot', 'libraryRoot']) {
-    const value = meta[key]
-    if (typeof value === 'string' && value.trim()) return value.trim()
-  }
-  if (meta.library && typeof meta.library.root === 'string' && meta.library.root.trim()) return meta.library.root.trim()
-  return ''
-}
-
-function baseName(path: string): string {
-  const cleaned = String(path || '').trim().replace(/[\\/]+$/, '')
-  if (!cleaned) return ''
-  if (/^[A-Za-z]:$/.test(cleaned)) return cleaned
-  const parts = cleaned.split(/[\\/]/)
-  return parts[parts.length - 1] || cleaned
-}
-
-function isRootLocked(meta: any): boolean {
-  if (!meta || typeof meta !== 'object') return false
-  if (meta.rootLocked === true) return true
-  if (meta.settingsEditable === false) return true
-  const source = meta.rootSource == null ? '' : String(meta.rootSource)
-  return source === 'config' || source.startsWith('env')
-}
-
-function fallbackMetaPermission(meta: any): { label: string; tone: Tone; summary: string } {
-  const summary = typeof meta?.permissionSummary === 'string' ? meta.permissionSummary : ''
-  if (typeof meta?.permission === 'string' && PERMISSION_LABEL[meta.permission]) {
-    return { label: permissionLabel(meta.permission), tone: permissionTone(meta.permission), summary }
-  }
-  if (meta?.lockConflict === true) return { label: '已锁定', tone: 'warn', summary }
-  if (meta?.readOnly === true || meta?.mode === 'readonly') return { label: '只读', tone: 'warn', summary }
-  if (meta?.readOnly === false || meta?.mode === 'readwrite') return { label: '可读写', tone: 'ok', summary }
-  if (typeof meta?.permissionSummary === 'string' && meta.permissionSummary.trim()) {
-    return { label: '权限受限', tone: 'warn', summary }
-  }
-  return { label: '状态未知', tone: 'neutral', summary }
-}
-
-function defaultModeFor(info: any, readOnly: boolean): InitMode {
-  if (readOnly) return 'index'
-  const recommended = String(info?.recommendedMode ?? '')
-  if (recommended === 'index' || recommended === 'readonly') return 'index'
-  if (recommended === 'standard' || recommended === 'attach' || recommended === 'copy') return 'standard'
-  return info?.plan?.mode === 'index' ? 'index' : 'standard'
-}
-
-function modeLabel(mode: string): string {
-  return mode === 'index' ? '保留原有结构' : '标准知识库'
-}
-
-function numText(value: unknown): string {
-  return typeof value === 'number' && Number.isFinite(value) ? String(value) : '—'
-}
-
-function logTime(at: unknown): string {
-  if (typeof at !== 'string' || !at) return ''
-  const date = new Date(at)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-}
-
-function humanAction(action: unknown): string | undefined {
-  if (typeof action !== 'string') return undefined
-  const text = action.trim()
-  if (!text) return undefined
-  return /[\u4e00-\u9fff]/.test(text) || /\s/.test(text) ? text : undefined
-}
-
-function restrictedBanner(permission: string): string {
-  if (permission === 'readonly') {
-    return '该目录为只读，不能写入原位置。可以「只读使用」（索引与配置保存在工作台数据目录，不写入原目录），或「复制并导入」到新位置后再初始化。'
-  }
-  if (permission === 'locked') {
-    return '该目录正被另一个工作台实例占用（已锁定），暂时不能写入原位置。可以「复制并导入」到新位置后再初始化，或重新选择目录。'
-  }
-  if (permission === 'denied') {
-    return '当前身份无权写入该目录，不能写入原位置。请重新选择目录，或将可读取的内容「复制并导入」到有权限的新位置。'
-  }
-  return '该目录暂时无法写入原位置。可以「复制并导入」到新位置后再初始化，或重新选择目录。'
-}
-
 async function copyTextToClipboard(text: string): Promise<boolean> {
   if (!text) return false
   try {
@@ -188,286 +99,6 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
     }
   } catch { /* ignore */ }
   return false
-}
-
-/* --------------------------------- icons -------------------------------- */
-
-function SvgIcon({ size = 16, className, children }: { size?: number; className?: string; children: ReactNode }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >{children}</svg>
-  )
-}
-
-function IconChevronLeft({ size = 15 }: { size?: number }) {
-  return <SvgIcon size={size}><path d="M15 6l-6 6 6 6" /></SvgIcon>
-}
-
-function IconChevronDown({ size = 14 }: { size?: number }) {
-  return <SvgIcon size={size}><path d="M6 9l6 6 6-6" /></SvgIcon>
-}
-
-function IconFolder({ size = 16 }: { size?: number }) {
-  return (
-    <SvgIcon size={size}>
-      <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v8.3a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
-    </SvgIcon>
-  )
-}
-
-function IconCopy({ size = 15 }: { size?: number }) {
-  return (
-    <SvgIcon size={size}>
-      <rect x="9" y="9" width="11" height="11" rx="2" />
-      <path d="M5 15V6a2 2 0 0 1 2-2h9" />
-    </SvgIcon>
-  )
-}
-
-function IconCheck({ size = 15 }: { size?: number }) {
-  return <SvgIcon size={size}><path d="M5 12.5l4.2 4.2L19 7" /></SvgIcon>
-}
-
-function IconCheckCircle({ size = 32 }: { size?: number }) {
-  return (
-    <SvgIcon size={size}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M8 12.3l2.8 2.8L16 9.6" />
-    </SvgIcon>
-  )
-}
-
-function IconShield({ size = 15 }: { size?: number }) {
-  return (
-    <SvgIcon size={size}>
-      <path d="M12 3.5l7 2.6v5.3c0 4.2-2.9 7.2-7 9.1-4.1-1.9-7-4.9-7-9.1V6.1z" />
-      <path d="M9 12l2.2 2.2 4-4.2" />
-    </SvgIcon>
-  )
-}
-
-function IconRefresh({ size = 15 }: { size?: number }) {
-  return (
-    <SvgIcon size={size}>
-      <path d="M20 12a8 8 0 1 1-2.4-5.7" />
-      <path d="M20 4.5v4.2h-4.2" />
-    </SvgIcon>
-  )
-}
-
-function IconChat({ size = 16 }: { size?: number }) {
-  return (
-    <SvgIcon size={size}>
-      <path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.4A7.5 7.5 0 1 1 20 11.5z" />
-    </SvgIcon>
-  )
-}
-
-function IconAlert({ size = 15 }: { size?: number }) {
-  return (
-    <SvgIcon size={size}>
-      <path d="M12 4.2l8.2 14.6H3.8z" />
-      <path d="M12 9.6v4.2" />
-      <path d="M12 16.3v.1" />
-    </SvgIcon>
-  )
-}
-
-function BookGlyph({ size = 30 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 6.6C10.6 5.4 8.5 4.9 5 4.9v12.7c3.5 0 5.6.5 7 1.7 1.4-1.2 3.5-1.7 7-1.7V4.9c-3.5 0-5.6.5-7 1.7Z" />
-      <path d="M12 6.6v12.7" />
-      <path d="M7.8 8.7c1 0 1.8.1 2.5.4M7.8 11.5c1 0 1.8.1 2.5.4M13.7 9.1c.7-.3 1.5-.4 2.5-.4M13.7 11.9c.7-.3 1.5-.4 2.5-.4" />
-    </svg>
-  )
-}
-
-/* ----------------------------- shared pieces ----------------------------- */
-
-function CopyPathButton({
-  copyKey,
-  text,
-  copyState,
-  onCopy,
-}: {
-  copyKey: string
-  text: string
-  copyState: CopyFeedback
-  onCopy: (key: string, text: string) => void
-}) {
-  const active = copyState && copyState.key === copyKey ? copyState : null
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="nkb-ob-copybtn"
-      icon={active ? (active.ok ? <IconCheck size={14} /> : <IconAlert size={14} />) : <IconCopy size={14} />}
-      onClick={() => onCopy(copyKey, text)}
-      aria-label={active ? (active.ok ? '已复制到剪贴板' : '复制失败，请手动复制路径') : '复制知识库位置'}
-      data-nkb-ob-copy={copyKey}
-    >{active ? (active.ok ? '已复制' : '复制失败') : '复制'}</Button>
-  )
-}
-
-/**
- * One compact, self-contained location bar: the folder, its full path and the
- * actions that belong to it (copy / change) live in the same bordered row.
- * Clicking the path area opens the same "change location" flow as the button.
- */
-function LocationBar({
-  root,
-  copyKey,
-  copyState,
-  onCopy,
-  onPickLocation,
-  onEditLocation,
-  picking = false,
-  disabled = false,
-  changeLabel = '更换',
-}: {
-  root: string
-  copyKey: string
-  copyState: CopyFeedback
-  onCopy: (key: string, text: string) => void
-  onPickLocation?: () => void
-  onEditLocation?: () => void
-  picking?: boolean
-  disabled?: boolean
-  changeLabel?: string
-}) {
-  const change = onPickLocation || onEditLocation
-  return (
-    <div className={`nkb-ob-location ${disabled || picking ? 'is-busy' : ''}`.trim()} data-nkb-ob-location="">
-      <Pressable
-        type="button"
-        className="nkb-ob-location__main"
-        onClick={onPickLocation || onEditLocation}
-        disabled={!change || disabled || picking}
-        title={change ? (onPickLocation ? '点击打开系统文件夹选择' : '点击手动填写路径') : root || undefined}
-        data-nkb-ob-location-open=""
-      >
-        <span className="nkb-ob-location__icon" aria-hidden="true"><IconFolder size={15} /></span>
-        <span className="nkb-ob-location__path" title={root || undefined}>{root || '尚未选择文件夹'}</span>
-      </Pressable>
-      <span className="nkb-ob-location__actions">
-        {root ? (
-          <CopyPathButton copyKey={copyKey} text={root} copyState={copyState} onCopy={onCopy} />
-        ) : null}
-        {onPickLocation ? (
-          <Button
-            variant="outline"
-            size="sm"
-            icon={<IconFolder size={14} />}
-            onClick={onPickLocation}
-            loading={picking}
-            disabled={disabled || picking}
-            data-nkb-ob-location-pick=""
-          >{changeLabel}</Button>
-        ) : onEditLocation ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onEditLocation}
-            disabled={disabled || picking}
-            data-nkb-ob-location-edit=""
-          >{changeLabel}</Button>
-        ) : null}
-      </span>
-    </div>
-  )
-}
-
-function StatStripFor({ info }: { info: any }) {
-  const stats = info?.stats && typeof info.stats === 'object' ? info.stats : {}
-  return (
-    <StatsStrip
-      items={[
-        { key: 'totalFiles', value: numText(stats.totalFiles), label: '发现文件' },
-        { key: 'indexable', value: numText(stats.indexable), label: '可索引' },
-        { key: 'excluded', value: numText(stats.excluded), label: '排除' },
-      ]}
-    />
-  )
-}
-
-/* ------------------------------- welcome -------------------------------- */
-
-function WelcomeView({
-  root,
-  permission,
-  rootLocked,
-  copyState,
-  onCopy,
-  onInit,
-  onConnect,
-  onChangeRoot,
-}: {
-  root: string
-  permission: { label: string; tone: Tone; summary: string }
-  rootLocked: boolean
-  copyState: CopyFeedback
-  onCopy: (key: string, text: string) => void
-  onInit: () => void
-  onConnect: () => void
-  onChangeRoot: () => void
-}) {
-  const noRoot = !root
-  return (
-    <div className="nkb-ob-welcome" data-nkb-ob-welcome="">
-      <div className="nkb-ob-welcome__glyph"><BookGlyph size={30} /></div>
-      <h1 className="nkb-ob-welcome__title">欢迎使用知识库</h1>
-      <p className="nkb-ob-welcome__lead">选一个本地文件夹作为知识库。普通 Markdown 笔记文件夹可以直接使用，不必先整理成标准目录。</p>
-      <div className="nkb-ob-welcome__actions">
-        <Button variant="primary" size="lg" onClick={onInit} data-nkb-action="setup-root" data-nkb-ob-init="">选择文件夹作为知识库</Button>
-        <Button variant="outline" size="lg" onClick={onConnect} data-nkb-connect-root="">连接已有知识库</Button>
-      </div>
-      <div className="nkb-ob-welcome__meta">
-        <div className="nkb-ob-meta-row">
-          <span className="nkb-ob-meta-label">当前位置</span>
-          <span className={`nkb-ob-path ${noRoot ? 'is-empty' : ''}`.trim()} title={root || undefined}>{root || '尚未设置知识库位置'}</span>
-          {root ? <CopyPathButton copyKey="welcome-root" text={root} copyState={copyState} onCopy={onCopy} /> : null}
-        </div>
-        <div className="nkb-ob-meta-row">
-          <span className="nkb-ob-meta-label">权限状态</span>
-          {noRoot
-            ? <Chip tone="neutral">未选择位置</Chip>
-            : <Chip tone={permission.tone}>{permission.label}</Chip>}
-          {!noRoot && permission.summary ? <span className="nkb-ob-meta-hint">{permission.summary}</span> : null}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="nkb-ob-meta-change"
-            onClick={onChangeRoot}
-            disabled={rootLocked}
-            title={rootLocked ? '当前位置由工作台启动配置或环境变量指定，不能在此更改。' : undefined}
-            data-nkb-change-root=""
-          >{root ? '更改位置' : '选择位置'}</Button>
-        </div>
-        {rootLocked ? <p className="nkb-ob-hint">当前知识库位置由工作台或环境变量指定，不能在此更改。</p> : null}
-      </div>
-    </div>
-  )
 }
 
 /* -------------------------------- choose -------------------------------- */
@@ -558,133 +189,6 @@ function ChooseView({
           </div>
         ) : null}
       </div>
-    </div>
-  )
-}
-
-/* ------------------------------- scanning ------------------------------- */
-
-function ScanningView({ dataRoot }: { dataRoot: string }) {
-  return (
-    <div className="nkb-ob-scanning" data-nkb-ob-scanning="" role="status" aria-live="polite">
-      <div className="nkb-ob-scanning__head">
-        <span className="wb-spinner nkb-ob-spinner" aria-hidden="true" />
-        <div className="nkb-ob-head">
-          <h1 className="nkb-ob-title">正在检查目录</h1>
-          <p className="nkb-ob-lead">正在只读扫描目录结构、文件类型与可用权限，不会写入任何内容。</p>
-        </div>
-      </div>
-      <p className="nkb-ob-path">{dataRoot}</p>
-      <SkeletonRows rows={3} label="正在扫描目录…" />
-    </div>
-  )
-}
-
-/* ------------------------------ restricted ------------------------------ */
-
-function RestrictedView({
-  info,
-  copyTarget,
-  copyError,
-  copySuggested,
-  copying,
-  copyState,
-  onCopyTargetChange,
-  onCopy,
-  onSubmitCopy,
-  onUseSuggested,
-  onReselect,
-  onReadOnlyUse,
-}: {
-  info: any
-  copyTarget: string
-  copyError: string | null
-  copySuggested: string | null
-  copying: boolean
-  copyState: CopyFeedback
-  onCopyTargetChange: (value: string) => void
-  onCopy: (key: string, text: string) => void
-  onSubmitCopy: () => void
-  onUseSuggested: () => void
-  onReselect: () => void
-  onReadOnlyUse: () => void
-}) {
-  const permission = String(info?.permission ?? '')
-  const root = typeof info?.root === 'string' ? info.root : ''
-  const kindLabel = typeof info?.kindLabel === 'string' ? info.kindLabel : ''
-  const summary = info?.permissions && typeof info.permissions.summary === 'string' ? info.permissions.summary : ''
-  const canReadOnly = permission === 'readonly'
-  const suggestion = typeof info?.copyTarget === 'string' ? info.copyTarget : ''
-  const bannerTone: 'warn' | 'error' = permission === 'denied' ? 'error' : 'warn'
-  return (
-    <div className="nkb-ob-restricted" data-nkb-ob-restricted={permission}>
-      <header className="nkb-ob-head">
-        <h1 className="nkb-ob-title">该目录不能直接写入</h1>
-        <p className="nkb-ob-lead">检查已完成。原位置暂时无法写入，请选择下面的方式继续；不会修改、移动或删除原目录中的任何文件。</p>
-      </header>
-      <LocationBar
-        root={root}
-        copyKey="restricted-root"
-        copyState={copyState}
-        onCopy={onCopy}
-        onEditLocation={onReselect}
-        disabled={copying}
-        changeLabel="重新选择"
-      />
-      <div className="nkb-ob-chips">
-        <Chip tone={permissionTone(permission)}>{permissionLabel(permission)}</Chip>
-        {kindLabel ? <Chip>{kindLabel}</Chip> : null}
-      </div>
-      <Banner tone={bannerTone} role="alert" data-nkb-permission-warning="">{restrictedBanner(permission)}</Banner>
-      {summary ? <p className="nkb-ob-hint">{summary}</p> : null}
-      <StatStripFor info={info} />
-      <section className="nkb-ob-section nkb-ob-copy" aria-label="复制并导入">
-        <h2 className="nkb-ob-section-title">复制并导入到新位置</h2>
-        <p className="nkb-ob-hint">复制会读取当前目录并写入一份副本到新位置，再在新位置初始化知识库；不会修改原目录中的文件。</p>
-        <Input
-          label="目标目录（可确认或修改）"
-          value={copyTarget}
-          onChange={(event) => onCopyTargetChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              onSubmitCopy()
-            }
-          }}
-          placeholder="可写的目标目录绝对路径"
-          hint={suggestion
-            ? '已填入检查建议的目标位置，可在此修改。'
-            : '检查结果未给出建议目标，请手动填写可写的目标目录绝对路径。'}
-          disabled={copying}
-          autoComplete="off"
-          spellCheck={false}
-          data-nkb-copy-target=""
-        />
-        {copySuggested ? (
-          <div className="nkb-ob-suggest" role="status">
-            <span className="nkb-ob-suggest__text">建议目标：<span className="nkb-ob-mono">{copySuggested}</span></span>
-            <Button variant="ghost" size="sm" onClick={onUseSuggested} disabled={copying} data-nkb-ob-use-suggested="">使用建议路径</Button>
-          </div>
-        ) : null}
-        {copyError ? <Banner tone="error" role="alert" data-nkb-copy-error="">{copyError}</Banner> : null}
-        <div className="nkb-ob-actions">
-          <Button
-            variant="primary"
-            icon={<IconCopy size={15} />}
-            onClick={onSubmitCopy}
-            loading={copying}
-            disabled={copying}
-            data-nkb-copy-import=""
-          >复制并导入</Button>
-          {canReadOnly ? (
-            <Button variant="outline" onClick={onReadOnlyUse} disabled={copying} data-nkb-use-readonly="">只读使用</Button>
-          ) : null}
-          <Button variant="ghost" onClick={onReselect} disabled={copying} data-nkb-reselect="">重新选择目录</Button>
-        </div>
-        {canReadOnly ? (
-          <p className="nkb-ob-hint">只读使用：索引与配置保存在工作台数据目录，不向原目录写入任何内容，仍可检索并在对话中调用。</p>
-        ) : null}
-      </section>
     </div>
   )
 }
@@ -955,286 +459,6 @@ function ConfirmView({
         <span className="nkb-ob-hint">{readOnly ? '只建立索引，不写入原目录。' : '确认后才会开始写入缺失的目录、配置或索引。'}</span>
       </div>
         </div>
-      </div>
-    </div>
-  )
-}
-
-/* -------------------------------- progress ------------------------------ */
-
-const STAGE_KEYS = ['permission', 'config', 'index', 'verify'] as const
-type StageKey = typeof STAGE_KEYS[number]
-const STAGE_LABEL: Record<string, string> = {
-  permission: '检查权限',
-  config: '准备配置',
-  index: '建立索引',
-  verify: '校验结果',
-  done: '完成',
-  error: '出错',
-}
-const STAGE_STEPS: { key: StageKey; label: string }[] = [
-  { key: 'permission', label: '检查权限' },
-  { key: 'config', label: '准备配置' },
-  { key: 'index', label: '建立索引' },
-  { key: 'verify', label: '校验结果' },
-]
-
-function ProgressView({
-  job,
-  lastStage,
-  readOnly,
-  mode,
-  logsOpen,
-  onToggleLogs,
-  fail,
-  retrying,
-  canRetry,
-  onRetry,
-  onBack,
-}: {
-  job: any
-  lastStage: string
-  readOnly: boolean
-  mode: InitMode
-  logsOpen: boolean
-  onToggleLogs: () => void
-  fail: ProgressFail
-  retrying: boolean
-  canRetry: boolean
-  onRetry: () => void
-  onBack: () => void
-}) {
-  const rawStage = typeof job?.stage === 'string' ? job.stage : ''
-  const effectiveStage = (STAGE_KEYS as readonly string[]).includes(rawStage) ? rawStage : lastStage
-  const currentIdx = (STAGE_KEYS as readonly string[]).indexOf(effectiveStage)
-  const isDoneJob = job?.state === 'done' && !fail
-  const isError = Boolean(fail) || job?.state === 'error'
-  const total = typeof job?.total === 'number' && Number.isFinite(job.total) ? job.total : null
-  const processed = typeof job?.processed === 'number' && Number.isFinite(job.processed) ? job.processed : null
-  const hasTotal = total !== null && total > 0
-  const processedSafe = processed !== null ? processed : 0
-  const percent = hasTotal && total !== null
-    ? Math.max(0, Math.min(100, Math.round((processedSafe / total) * 100)))
-    : null
-  const logs: any[] = Array.isArray(job?.logs) ? job.logs : []
-  const jobState = fail ? 'error' : typeof job?.state === 'string' ? job.state : 'pending'
-  const jobStage = rawStage || lastStage || ''
-  const heading = fail
-    ? (readOnly ? '只读索引未完成' : '初始化未完成')
-    : readOnly ? '正在以只读方式建立索引' : mode === 'index' ? '正在建立索引' : '正在初始化知识库'
-  const lead = fail
-    ? '任务没有完成。可以重试同一方案，或返回修改后重新开始。'
-    : typeof job?.label === 'string' && job.label
-      ? job.label
-      : '正在处理，请保持页面打开。'
-
-  return (
-    <div
-      className="nkb-ob-progress"
-      data-nkb-progress=""
-      data-nkb-job-state={jobState}
-      data-nkb-job-stage={jobStage}
-      data-nkb-ob-progress-state={fail ? 'error' : 'running'}
-    >
-      <header className="nkb-ob-head">
-        <h1 className="nkb-ob-title">{heading}</h1>
-        <p className="nkb-ob-lead">{lead}</p>
-      </header>
-
-      <ol className="nkb-ob-steps" aria-label="初始化阶段">
-        {STAGE_STEPS.map((step, index) => {
-          let stateClass = ''
-          if (isDoneJob || index < currentIdx) stateClass = 'is-done'
-          else if (index === currentIdx) stateClass = isError ? 'is-error' : 'is-active'
-          return (
-            <li
-              key={step.key}
-              className={`nkb-ob-step ${stateClass}`.trim()}
-              aria-current={index === currentIdx ? 'step' : undefined}
-              data-nkb-ob-step={step.key}
-            >
-              <span className="nkb-ob-step__dot" aria-hidden="true">{isDoneJob || index < currentIdx ? <IconCheck size={11} /> : index + 1}</span>
-              <span className="nkb-ob-step__label">{step.label}</span>
-            </li>
-          )
-        })}
-      </ol>
-
-      {fail ? (
-        <Banner tone="error" role="alert" data-nkb-job-error="">
-          {fail.action ? `${fail.message} 建议：${fail.action}` : fail.message}
-        </Banner>
-      ) : (
-        <div className="nkb-ob-progress__meter">
-          <div
-            className={`nkb-ob-progress__bar ${hasTotal ? '' : 'is-indeterminate'}`.trim()}
-            role="progressbar"
-            aria-label="索引进度"
-            aria-valuemin={0}
-            aria-valuemax={hasTotal ? 100 : undefined}
-            aria-valuenow={hasTotal && percent !== null ? percent : undefined}
-          >
-            <span className="nkb-ob-progress__fill" style={hasTotal && percent !== null ? { width: `${percent}%` } : undefined} />
-          </div>
-          <p className="nkb-ob-progress__count" aria-live="polite">
-            {!job
-              ? '正在启动任务…'
-              : hasTotal && percent !== null
-                ? `已处理 ${processedSafe} / ${total} 个文件 · ${percent}%`
-                : processed !== null
-                  ? `已处理 ${processedSafe} 个文件`
-                  : '正在准备索引任务…'}
-          </p>
-        </div>
-      )}
-
-      {logs.length > 0 || !fail ? (
-        <div className="nkb-ob-logs">
-          <div className="nkb-ob-logs__head">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onToggleLogs}
-              aria-expanded={logsOpen}
-              aria-controls="nkb-ob-job-logs"
-              data-nkb-job-log=""
-              icon={(
-                <span className={`nkb-ob-logs__chev ${logsOpen ? 'is-open' : ''}`.trim()} aria-hidden="true">
-                  <IconChevronDown size={14} />
-                </span>
-              )}
-            >{logsOpen ? '收起日志' : `查看日志（${logs.length}）`}</Button>
-          </div>
-          {logsOpen ? (
-            <div id="nkb-ob-job-logs" className="nkb-ob-logs__list" data-nkb-job-logs="" aria-label="任务日志">
-              {logs.length === 0 ? <p className="nkb-ob-hint">暂无日志。</p> : logs.map((entry: any, index: number) => {
-                const level = entry?.level === 'error' ? 'error' : entry?.level === 'warn' ? 'warn' : 'info'
-                const message = typeof entry === 'string'
-                  ? entry
-                  : typeof entry?.message === 'string' ? entry.message : ''
-                const at = typeof entry?.at === 'string' ? logTime(entry.at) : ''
-                const stageName = typeof entry?.stage === 'string'
-                  ? STAGE_LABEL[entry.stage] || entry.stage
-                  : ''
-                return (
-                  <div key={index} className={`nkb-ob-log nkb-ob-log--${level}`} data-nkb-job-log-entry="">
-                    {(at || stageName) ? (
-                      <span className="nkb-ob-log__meta">{at}{stageName ? ` [${stageName}]` : ''}</span>
-                    ) : null}
-                    <span className="nkb-ob-log__msg">{message}</span>
-                  </div>
-                )
-              })}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      {fail ? (
-        <div className="nkb-ob-actions">
-          <Button
-            variant="primary"
-            icon={<IconRefresh size={15} />}
-            onClick={onRetry}
-            loading={retrying}
-            disabled={!canRetry || retrying}
-            data-nkb-job-retry=""
-          >重试</Button>
-          <Button variant="ghost" onClick={onBack} disabled={retrying} data-nkb-back-confirm="">返回修改</Button>
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
-/* ---------------------------------- done -------------------------------- */
-
-function DoneView({
-  info,
-  fallbackRoot,
-  readOnlyFallback,
-  warning,
-  actionError,
-  acting,
-  copyState,
-  onCopy,
-  onEnter,
-  onChat,
-  onOpenConversation,
-}: {
-  info: any
-  fallbackRoot: string
-  readOnlyFallback: boolean
-  warning: string | null
-  actionError: string | null
-  acting: 'enter' | 'chat' | null
-  copyState: CopyFeedback
-  onCopy: (key: string, text: string) => void
-  onEnter: () => void
-  onChat: () => void
-  onOpenConversation?: () => void
-}) {
-  const data = info && typeof info === 'object' ? info : {}
-  const root = rootOf(data) || fallbackRoot || ''
-  const rawName = typeof data.name === 'string' && data.name.trim() ? data.name.trim() : ''
-  const name = rawName || baseName(root) || '当前知识库'
-  const docsCount = typeof data.docsCount === 'number' && Number.isFinite(data.docsCount) ? data.docsCount : null
-  const readOnly = data.readOnly === true || data.mode === 'readonly' || data.lockConflict === true || readOnlyFallback
-  const indexing = data.indexing === true
-  const statusText = indexing ? '正在索引' : readOnly ? '只读可用' : '索引已就绪'
-  const statusTone: Tone = indexing ? 'accent' : readOnly ? 'warn' : 'ok'
-  return (
-    <div className="nkb-ob-done" data-nkb-onboarding-done="">
-      <div className="nkb-ob-done__glyph" aria-hidden="true"><IconCheckCircle size={32} /></div>
-      <h1 className="nkb-ob-done__title">知识库已就绪</h1>
-      <p className="nkb-ob-done__lead">「{name}」{readOnly ? '已建立只读索引，可以检索并在对话中调用。' : '已完成初始化，可以检索并在对话中调用。'}</p>
-      <dl className="nkb-ob-facts nkb-ob-facts--done">
-        <div className="nkb-ob-fact">
-          <dt>知识库名称</dt>
-          <dd>{name}</dd>
-        </div>
-        <div className="nkb-ob-fact">
-          <dt>已索引文档</dt>
-          <dd className="nkb-ob-num">{docsCount !== null ? `${docsCount} 篇` : '—'}</dd>
-        </div>
-        <div className="nkb-ob-fact">
-          <dt>索引状态</dt>
-          <dd><Chip tone={statusTone}>{statusText}</Chip></dd>
-        </div>
-        <div className="nkb-ob-fact nkb-ob-fact--location">
-          <dt>知识库位置</dt>
-          <dd>
-            <LocationBar root={root} copyKey="done-root" copyState={copyState} onCopy={onCopy} />
-          </dd>
-        </div>
-      </dl>
-      {readOnly ? (
-        <Banner tone="warn" role="status" className="nkb-ob-done__note" data-nkb-ob-readonly-note="">
-          当前为只读模式：可以检索并在对话中调用知识库内容，但不会修改、移动或删除原目录中的文件，也不会向原目录写入任何内容。
-        </Banner>
-      ) : null}
-      {warning ? <Banner tone="warn" role="status">{warning}</Banner> : null}
-      {actionError ? <Banner tone="error" role="alert">{actionError}</Banner> : null}
-      <div className="nkb-ob-done__actions">
-        <Button
-          variant="primary"
-          size="lg"
-          onClick={onEnter}
-          loading={acting === 'enter'}
-          disabled={acting !== null}
-          data-nkb-enter-library=""
-        >进入知识库</Button>
-        {onOpenConversation ? (
-          <Button
-            variant="outline"
-            size="lg"
-            icon={<IconChat size={16} />}
-            onClick={onChat}
-            loading={acting === 'chat'}
-            disabled={acting !== null}
-            data-nkb-enable-conversation=""
-          >在对话中启用</Button>
-        ) : null}
       </div>
     </div>
   )
@@ -1748,32 +972,9 @@ export function KnowledgeOnboarding(props: KnowledgeOnboardingProps): JSX.Elemen
   /* --------------------------------- render ----------------------------- */
 
   const permission = readOnlyUse || String(inspect?.permission ?? '') === 'readonly'
-  const jobFailed = stage === 'progress' && job?.state === 'error'
-  const progressFail: ProgressFail = stage !== 'progress'
-    ? null
-    : jobFailed
-      ? {
-          message: typeof job?.error?.message === 'string' && job.error.message
-            ? job.error.message
-            : '任务执行失败，请重试。',
-          action: humanAction(job?.error?.action),
-        }
-      : pollError
-        ? { message: pollError }
-        : runError
-          ? { message: runError }
-          : null
-
-  let viewStage: 'welcome' | 'choose' | 'scanning' | 'confirm' | 'progress' | 'done' | 'error' = 'welcome'
-  if (stage === 'welcome') viewStage = 'welcome'
-  else if (stage === 'inspect') viewStage = inspectPhase === 'scanning' ? 'scanning' : 'choose'
-  else if (stage === 'confirm') viewStage = 'confirm'
-  else if (stage === 'progress') viewStage = progressFail ? 'error' : 'progress'
-  else if (stage === 'done') viewStage = 'done'
-
-  const welcomePermission = rootPath
-    ? fallbackMetaPermission(meta)
-    : { label: '未选择位置', tone: 'neutral' as Tone, summary: '' }
+  const progressFail = deriveProgressFail(stage, job, pollError, runError)
+  const viewStage = deriveOnboardingViewStage(stage, inspectPhase, progressFail)
+  const welcomePermission = welcomePermissionOf(rootPath, meta)
   const restricted = stage === 'inspect' && inspectPhase === 'restricted'
   const noPicker = typeof pickDirectory !== 'function'
   const currentRun = runParamsRef.current
@@ -1911,8 +1112,4 @@ export function KnowledgeOnboarding(props: KnowledgeOnboardingProps): JSX.Elemen
       </div>
     </div>
   )
-}
-
-function inspectionReadOnly(info: any): boolean {
-  return String(info?.permission ?? '') === 'readonly'
 }

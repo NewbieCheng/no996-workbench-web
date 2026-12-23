@@ -11,6 +11,7 @@
     "workbench:start": "node scripts/start-workbench.mjs",
     "build": "node scripts/build-workbench.mjs",
     "workbench:build": "node scripts/build-workbench.mjs",
+    "workbench:watch": "node scripts/watch-workbench.mjs",
     "memory:backup": "node scripts/memory-backup.mjs",
     "typecheck": "tsc -p tsconfig.local.json --noEmit --pretty false && tsc -p plugins/workbench-views/tsconfig.json --noEmit --pretty false",
     "test:local": "node scripts/test-local.mjs",

@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   catalogReadiness,
-  getProviderOverview,
   overviewStatus,
   providerStatuses,
   routableModelCount,
@@ -11,6 +10,14 @@ import {
   type ProviderStatus,
   type ProviderSubscription,
 } from '../stage3/providers-api.ts'
+import { ProviderGlyph } from './panels/ProviderGlyph.tsx'
+import {
+  checkChipLabel,
+  providerReadinessFacts,
+  providerRouteFacts,
+  providerStatusText,
+} from './panels/providers-model.ts'
+import { useProviderOverview } from './panels/useProviderOverview.ts'
 
 /** Mount metadata for the shell owner: one settings entry, no second provider panel. */
 export const PROVIDERS_SECTION_ID = 'no996-providers'
@@ -29,49 +36,6 @@ export interface ProvidersSectionProps {
   initialExpanded?: ProviderSubscription['id'] | null
 }
 
-function useProviderOverview(snapshot?: ProviderOverview | null) {
-  const injected = snapshot !== undefined
-  const [overview, setOverview] = useState<ProviderOverview | null>(injected ? (snapshot ?? null) : null)
-  const [loading, setLoading] = useState(!injected)
-  const [error, setError] = useState<string | null>(null)
-  const [refreshKey, setRefreshKey] = useState(0)
-  const sequence = useRef(0)
-
-  useEffect(() => {
-    if (injected) return undefined
-    const current = ++sequence.current
-    const controller = new AbortController()
-    let alive = true
-    setLoading(true)
-    setError(null)
-    void getProviderOverview(controller.signal)
-      .then((next) => {
-        if (!alive || current !== sequence.current) return
-        setOverview(next)
-      })
-      .catch((loadError) => {
-        if (!alive || current !== sequence.current) return
-        setOverview(null)
-        // Transport errors are already sanitized by the read-only adapter.
-        setError(loadError instanceof Error ? loadError.message.slice(0, 160) : '读取官方模型状态失败')
-      })
-      .finally(() => {
-        if (alive && current === sequence.current) setLoading(false)
-      })
-    return () => {
-      alive = false
-      controller.abort()
-    }
-  }, [refreshKey, injected])
-
-  const refresh = useCallback(() => {
-    if (injected) return
-    setRefreshKey((value) => value + 1)
-  }, [injected])
-
-  return { overview, loading, error, refresh }
-}
-
 /** Simple additive section icon; does not shadow official settings icons. */
 export function ProvidersIcon() {
   return (
@@ -80,54 +44,6 @@ export function ProvidersIcon() {
       <path d="M14 11.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" />
     </svg>
   )
-}
-
-function ProviderGlyph({ id }: { id: ProviderSubscription['id'] }) {
-  if (id === 'codex-subscription') {
-    return (
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false" data-providers-glyph={id}>
-        <path d="M10 2.4l1.9 5.7 5.7 1.9-5.7 1.9L10 17.6l-1.9-5.7L2.4 10l5.7-1.9L10 2.4z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-      </svg>
-    )
-  }
-  if (id === 'opencode-go') {
-    return (
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false" data-providers-glyph={id}>
-        <path d="M7.2 5.4 2.8 10l4.4 4.6M12.8 5.4 17.2 10l-4.4 4.6M11.2 4.4 8.8 15.6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    )
-  }
-  return (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false" data-providers-glyph={id}>
-      <path d="M10 3.2c3.6 0 6.3 2.2 6.3 5.6 0 3.8-3.1 7.9-6.3 7.9-3.1 0-6.3-3.9-6.3-7.6 0-3.5 2.5-5.9 6.3-5.9z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M6.7 9.5c1.1.7 2.3 1 3.5 1s2.3-.3 3.3-.9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function statusText(loading: boolean, error: string | null, overview: ProviderOverview | null): string {
-  if (error) return `无法读取官方模型状态：${error}`
-  if (!overview) return loading ? '正在读取官方只读接口…' : '尚未读取官方模型状态。'
-  const status = overviewStatus(overview)
-  if (status === 'error') return '官方只读接口全部失败：无法确认任何供应商状态，未伪造空列表或成功。'
-  if (status === 'partial') return '官方只读接口部分失败：失败项单列；未知项不当作未安装、未登录或 0 额度。'
-  return loading ? '已读取官方只读状态，正在刷新…' : '已读取官方只读状态；状态只代表官方目录/路由返回值。'
-}
-
-function checkChipLabel(check: ProviderStatus['live'], kind: 'live' | 'directory' | 'catalog'): string {
-  if (kind === 'live') {
-    if (check.state === 'present') return 'live 路由已见'
-    if (check.state === 'absent') return '未见 live 路由'
-    return 'live 路由未知'
-  }
-  if (kind === 'directory') {
-    if (check.state === 'present') return '目录可见'
-    if (check.state === 'absent') return '目录未见'
-    return '目录未知'
-  }
-  if (check.state === 'present') return '目录有模型'
-  if (check.state === 'absent') return '目录未列模型'
-  return '目录模型未知'
 }
 
 function ProviderRow({
@@ -206,18 +122,12 @@ function ProviderRow({
       {expanded ? (
         <div className="no996-providers__detail" id={detailId} data-providers-detail={status.id}>
           <dl className="no996-providers__subFacts">
-            <div>
-              <dt>实时路由</dt>
-              <dd data-providers-fact="live">{status.live.text}</dd>
-            </div>
-            <div>
-              <dt>可配置目录</dt>
-              <dd data-providers-fact="directory">{status.directory.text}</dd>
-            </div>
-            <div>
-              <dt>目录模型</dt>
-              <dd data-providers-fact="catalog">{status.catalog.text}</dd>
-            </div>
+            {providerRouteFacts(status).map((fact) => (
+              <div key={fact.key}>
+                <dt>{fact.label}</dt>
+                <dd data-providers-fact={fact.key}>{fact.text}</dd>
+              </div>
+            ))}
             <div>
               <dt>目录模型明细</dt>
               <dd data-providers-models={status.id}>
@@ -237,40 +147,12 @@ function ProviderRow({
                 )}
               </dd>
             </div>
-            <div>
-              <dt>默认配置</dt>
-              <dd data-providers-fact="default">
-                {status.defaultSelected ? '官方默认配置名指向此路由（不代表已连接或可调用）。' : '官方默认配置名未指向此路由。'}
-              </dd>
-            </div>
-            <div>
-              <dt>安装/启用</dt>
-              <dd data-providers-fact="installed">官方公开只读接口未暴露；请在官方「插件」页核对，本页不判断已安装或未安装。</dd>
-            </div>
-            <div>
-              <dt>配置状态</dt>
-              <dd data-providers-fact="configured">官方只读接口未暴露逐供应商配置状态；请在官方设置「模型」中查看与管理。</dd>
-            </div>
-            <div>
-              <dt>凭据</dt>
-              <dd data-providers-fact="credential">本面板不读取、不展示凭据；请在官方设置「模型」中管理。</dd>
-            </div>
-            <div>
-              <dt>可用性/调用</dt>
-              <dd data-providers-fact="availability">未验证；路由或目录存在不代表调用一定成功，本页不发起模型请求。</dd>
-            </div>
-            <div>
-              <dt>授权/登录</dt>
-              <dd data-providers-fact="authorization">官方公开接口未暴露；本面板不判断是否已登录或已授权。</dd>
-            </div>
-            <div>
-              <dt>额度/用量</dt>
-              <dd data-providers-fact="quota">官方公开接口未暴露；本面板不查询、不推算额度。</dd>
-            </div>
-            <div>
-              <dt>静态兼容登记</dt>
-              <dd data-providers-fact="compatibility">兼容性：用户本机实测默认通过（静态登记），不代表当前已安装、已登录、可用或有额度。</dd>
-            </div>
+            {providerReadinessFacts(status).map((fact) => (
+              <div key={fact.key}>
+                <dt>{fact.label}</dt>
+                <dd data-providers-fact={fact.key}>{fact.text}</dd>
+              </div>
+            ))}
           </dl>
           {status.sourceIssues.length > 0 ? (
             <div className="no996-providers__warn" data-providers-provider-errors={status.id}>
@@ -411,7 +293,7 @@ export function ProvidersSection({
       </div>
 
       <div className="no996-providers__status" role="status" aria-live="polite" data-providers-status-text="">
-        {statusText(loading, error, overview)}
+        {providerStatusText(loading, error, overview)}
       </div>
 
       {error || allFailed ? (

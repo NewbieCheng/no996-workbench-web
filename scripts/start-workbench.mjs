@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { localNodePath } from './local-node.mjs'
+import { startWorkbenchWatch } from './watch-workbench.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_PORT = 40986
@@ -26,6 +27,7 @@ const HELP = `不加班 AI 工作台 V3.0
   --port <n>               唯一用户入口端口（默认 ${DEFAULT_PORT}，仅监听 127.0.0.1；显式指定被占用时报错）
   --no-open                不自动打开浏览器；一次性入口写入 <数据根>/open-url.txt（凭据不写日志）
   --no-build               跳过自有插件构建（使用已有 lib 产物）
+  --no-watch               关闭开发期 Client 热更新监听（默认开启：保存 src/client 即自动重建并由官方 HMR 替换）
   --disable-plugin <id>    停用指定自有插件（可重复；id 如 no996-workbench-brand / memory / knowledge / business）
   --baseline               不加载任何自有插件（仅官方 Web + L0 配置，用于升级/回退对照）
   --no-auto-enter          打开控制面空间选择页，不自动进入默认空间
@@ -45,7 +47,7 @@ function fail(message, code = 1) {
 function parseArgs(argv) {
   const options = {
     home: undefined, port: undefined, noOpen: false, noBuild: false,
-    disabledPlugins: [], baseline: false, autoEnter: true, help: false,
+    noWatch: false, disabledPlugins: [], baseline: false, autoEnter: true, help: false,
   }
   const readValue = (arg, i, flag) => {
     const eq = arg.indexOf('=')
@@ -59,6 +61,7 @@ function parseArgs(argv) {
     if (arg === '-h' || arg === '--help') options.help = true
     else if (arg === '--no-open') options.noOpen = true
     else if (arg === '--no-build') options.noBuild = true
+    else if (arg === '--no-watch') options.noWatch = true
     else if (arg === '--baseline') options.baseline = true
     else if (arg === '--no-auto-enter') options.autoEnter = false
     else if (arg === '--home' || arg.startsWith('--home=')) {
@@ -112,10 +115,12 @@ if (!options.noBuild) {
 }
 
 let service
+let stopWatch
 let closing = false
 async function shutdown(signal) {
   if (closing) return
   closing = true
+  try { stopWatch?.() } catch { /* watcher already disposed */ }
   if (service) {
     try { await service.close() } catch (error) { console.error(`[workbench] 关闭时出现错误：${error?.message ?? error}`) }
   }
@@ -156,6 +161,9 @@ try {
   console.log(`入口：${service.controlUrl}`)
   console.log(`默认空间：${service.defaultSpaceId ?? '（无）'} · 数据根：${service.dataRoot}`)
   console.log(`自有插件：${service.pluginSummary.rows.map((row) => row.id).join(', ') || '未加载（baseline）'}`)
+  if (!options.noWatch && !options.baseline) {
+    stopWatch = startWorkbenchWatch({ log: (message, isError) => isError ? console.error(message) : console.log(message) })
+  }
   if (!options.autoEnter) console.log('首屏：空间选择页（--no-auto-enter）')
   if (options.noOpen) console.log(`已禁用自动打开浏览器；一次性受控入口在：${openFile}`)
   console.log('按 Ctrl+C 停止工作台（只回收本应用拥有的官方 Host 进程）。')

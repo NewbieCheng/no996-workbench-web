@@ -2,10 +2,12 @@ import type { StudioDomain } from '../studio-domain.ts'
 
 const common = ['topic', 'platform', 'goal', 'productText', 'personaText']
 const persona = [...common, 'mode', 'profile', 'modules', 'selectedPositioning', 'selectedPackaging']
+const personaConversation = [...persona, 'conversation', 'version', 'targetText']
 const position = [...common, 'productName', 'productType', 'specs', 'answers']
 const target = ['targetItemId', 'targetText']
 const basics = ['productName', 'productType', 'specs']
 const modules = ['advantages', 'audience', 'positioning', 'packaging', 'redlines']
+const personaIntro = ['所属行业', '职业身份', '核心产品/服务', '业务特色', '年龄段', '客户单次消费水平', '地域', '职业特征', '现状', '困扰', '需求', '障碍']
 const chapters = Array.from({length: 6}, (_, i) => `chapter-${i + 1}`)
 
 function invalid(): never {
@@ -35,11 +37,24 @@ function sections(data: unknown, keys: string[], max: number, min: number) {
   const record = exact(data, keys)
   return unique(keys.map(key => value(record[key], max, min)))
 }
+const validatePersona = (data: unknown) => sections(data, modules, 500, 4)
 
 export const strategyDomain: Record<string, StudioDomain> = {
   'persona:generate': {
     inputs: persona, required: ['profile'],
-    validate: data => sections(data, modules, 500, 4),
+    validate: validatePersona,
+  },
+  'persona:build': {
+    inputs: personaConversation, required: ['profile'],
+    validate: validatePersona,
+  },
+  'persona:profile': {
+    inputs: personaConversation, required: ['profile'],
+    validate: validatePersona,
+  },
+  'persona:intro': {
+    inputs: personaConversation, required: ['profile'],
+    validate: data => sections(data, personaIntro, 4000, 2),
   },
   'persona:rewrite': {
     inputs: [...persona, ...target], required: target,
@@ -57,7 +72,7 @@ export const strategyDomain: Record<string, StudioDomain> = {
     },
   },
   'product-hub:generate': {
-    inputs: ['topic', 'platform', 'goal', 'productText', 'price', 'specs', 'certificates', 'sellingPoints'],
+    inputs: ['topic', 'platform', 'goal', 'productText', 'price', 'specs', 'certificates', 'sellingPoints', 'targetText'],
     required: ['productText'],
     validate(data, input) {
       const {points} = exact(data, ['points'])
@@ -73,6 +88,22 @@ export const strategyDomain: Record<string, StudioDomain> = {
       })
       unique(suggestions)
       return items
+    },
+  },
+  'product-hub:knowledge': {
+    inputs: ['topic', 'platform', 'goal', 'productText', 'price', 'specs', 'certificates', 'sellingPoints'],
+    required: ['productText'],
+    validate(data) {
+      const {document} = exact(data, ['document'])
+      return [value(document, 9000, 120)]
+    },
+  },
+  'product-hub:insights': {
+    inputs: ['topic', 'platform', 'goal', 'productText', 'targetText'],
+    required: ['productText', 'targetText'],
+    validate(data) {
+      const {document} = exact(data, ['document'])
+      return [value(document, 9000, 120)]
     },
   },
   'position:generate': {

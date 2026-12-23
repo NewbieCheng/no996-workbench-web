@@ -1,0 +1,586 @@
+/**
+ * 产品中心的纯逻辑：三阶段分析归一化、定位章节解析、草稿归一化与归档 Markdown。
+ *
+ * 不依赖 React、DOM 或宿主；页面只负责编辑、事件与持久化交互。
+ */
+import {
+  MAX_SELLING_POINTS,
+  PRODUCT_LIMITS,
+  findReference,
+  type ProductForm,
+  type SellingPoint,
+} from '../../pages/foundation-model.ts'
+import {
+  StudioKnowledgeError,
+  type StudioKnowledgeVerifiedDocument,
+} from '../../../studio-knowledge.ts'
+import type { StudioHistoryEntry } from '../shared/history.tsx'
+import type {
+  StudioExecutionOutcome,
+  StudioPageProps,
+  StudioReference,
+} from '../../types.ts'
+import { POSITION_CHAPTERS } from './options.ts'
+import type {
+  AnalysisDoc,
+  AnalysisMeta,
+  AnalysisStep,
+  ExtractState,
+  PositionChapterDraft,
+  PositionReport,
+  ProductAnalysisState,
+  ProductHubForm,
+  ProductListRow,
+  VerifiedKnowledgeDoc,
+} from './types.ts'
+
+export function emptyAnalysis(): ProductAnalysisState {
+  return { knowledge: null, insights: null, position: null, positionConfirmed: false, activeStep: 0 }
+}
+
+export function normalizeAnalysisMeta(raw: unknown): AnalysisMeta {
+  const metaRaw = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
+  const generatedAt =
+    typeof metaRaw.generatedAt === 'number' && Number.isFinite(metaRaw.generatedAt) ? metaRaw.generatedAt : 0
+  const mode =
+    metaRaw.mode === 'rewrite' || metaRaw.mode === 'generate' || metaRaw.mode === 'knowledge' || metaRaw.mode === 'insights'
+      ? metaRaw.mode
+      : undefined
+  return {
+    generatedAt,
+    ...(typeof metaRaw.receiptId === 'string' && metaRaw.receiptId ? { receiptId: metaRaw.receiptId.slice(0, 200) } : {}),
+    ...(typeof metaRaw.sessionId === 'string' && metaRaw.sessionId ? { sessionId: metaRaw.sessionId.slice(0, 200) } : {}),
+    ...(typeof metaRaw.turn === 'number' && Number.isFinite(metaRaw.turn) ? { turn: metaRaw.turn } : {}),
+    ...(typeof metaRaw.seq === 'number' && Number.isFinite(metaRaw.seq) ? { seq: metaRaw.seq } : {}),
+    ...(mode ? { mode } : {}),
+  }
+}
+
+export function normalizeAnalysisDoc(raw: unknown): AnalysisDoc | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const value = raw as Record<string, unknown>
+  const content = typeof value.content === 'string' ? value.content.slice(0, 9000) : ''
+  if (!content.trim()) return null
+  const confirmed = value.confirmed === true
+  return {
+    content,
+    origin: value.origin === 'manual' ? 'manual' : 'ai',
+    meta: normalizeAnalysisMeta(value.meta),
+    confirmed,
+    ...(confirmed && typeof value.confirmedAt === 'number' && Number.isFinite(value.confirmedAt)
+      ? { confirmedAt: value.confirmedAt }
+      : {}),
+    ...(value.stale === true ? { stale: true } : {}),
+  }
+}
+
+export function chapterIdOf(index: number): string {
+  return `chapter-${index}`
+}
+
+export function chapterIndexOf(raw: string): number | null {
+  const text = raw
+    .replace(/^[\s#>*_`~-]+/, '')
+    .replace(/[*_`~\s]+$/, '')
+    .trim()
+  if (!text) return null
+  for (const spec of POSITION_CHAPTERS) {
+    if (text.includes(spec.title)) return spec.index
+  }
+  const cnMap: Readonly<Record<string, number>> = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 }
+  const match = text.match(
+    /^(?:第\s*([一二三四五六\d]+)\s*章|([一二三四五六\d]+)\s*[、.．:：)）]|(\d{1,2})\s*[、.．:：)）])/,
+  )
+  const token = match?.[1] ?? match?.[2] ?? match?.[3]
+  if (!token) {
+    const bare = text.match(/^(\d{1,2})\s+/)
+    if (bare) {
+      const number = Number(bare[1])
+      return Number.isInteger(number) && number >= 1 && number <= 6 ? number : null
+    }
+    return null
+  }
+  if (cnMap[token]) return cnMap[token]
+  const number = Number(token)
+  return Number.isInteger(number) && number >= 1 && number <= 6 ? number : null
+}
+
+export function looksLikeChapterHeading(line: string): boolean {
+  const trimmed = line.trim()
+  if (!trimmed || trimmed.length > 100) return false
+  if (/^#{1,6}\s+/.test(trimmed)) return true
+  if (/^(?:\*\*|__)?\s*(?:第\s*[一二三四五六\d]+\s*章|[一二三四五六\d]+\s*[、.．:：)）]|\d{1,2}\s*[、.．:：)）])/.test(trimmed)) {
+    return true
+  }
+  const bare = trimmed.replace(/^[*#_\s]+|[*#_\s：:]+$/g, '')
+  return POSITION_CHAPTERS.some((spec) => bare === spec.title)
+}
+
+export function parsePositionChapters(rawText: string): PositionChapterDraft[] {
+  const buckets = new Map<number, string[]>()
+  for (const spec of POSITION_CHAPTERS) buckets.set(spec.index, [])
+  const preamble: string[] = []
+  let current: number | null = null
+  for (const line of rawText.split(/\r?\n/)) {
+    const index = looksLikeChapterHeading(line) ? chapterIndexOf(line) : null
+    if (index !== null) {
+      current = index
+      continue
+    }
+    if (current === null) preamble.push(line)
+    else buckets.get(current)!.push(line)
+  }
+  let chapters: PositionChapterDraft[] = POSITION_CHAPTERS.map((spec) => ({
+    id: chapterIdOf(spec.index),
+    title: spec.title,
+    content: buckets.get(spec.index)!.join('\n').trim(),
+    origin: 'ai' as const,
+  }))
+  if (!chapters.some((chapter) => chapter.content.trim().length > 0)) {
+    const full = rawText.trim()
+    return POSITION_CHAPTERS.map((spec) => ({
+      id: chapterIdOf(spec.index),
+      title: spec.title,
+      content: spec.index === 1 ? full : '',
+      origin: 'ai' as const,
+    }))
+  }
+  const preambleText = preamble.join('\n').trim()
+  if (preambleText) {
+    const first = chapters[0]!
+    chapters[0] = {
+      ...first,
+      content: first.content ? `${preambleText}\n\n${first.content}` : preambleText,
+    }
+  }
+  return chapters
+}
+
+export function composePositionReportText(chapters: readonly PositionChapterDraft[]): string {
+  return chapters
+    .filter((chapter) => chapter.content.trim())
+    .map((chapter) => `## ${chapter.title}\n\n${chapter.content.trim()}`)
+    .join('\n\n')
+}
+
+export function normalizePositionReport(raw: unknown): PositionReport | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const value = raw as Record<string, unknown>
+  const rawText = typeof value.rawText === 'string' ? value.rawText.slice(0, 90000) : ''
+  let chapters: PositionChapterDraft[]
+  const rawChapters = Array.isArray(value.chapters) ? value.chapters.slice(0, 12) : []
+  if (rawChapters.length > 0) {
+    const byId = new Map<string, { content: string; origin: PositionChapterDraft['origin'] }>()
+    for (const item of rawChapters) {
+      if (!item || typeof item !== 'object') continue
+      const record = item as Record<string, unknown>
+      const id = typeof record.id === 'string' ? record.id : typeof record.key === 'string' ? record.key : ''
+      if (!/^chapter-[1-6]$/.test(id)) continue
+      const content = typeof record.content === 'string' ? record.content.slice(0, 30000) : ''
+      const origin = record.origin === 'manual' ? 'manual' : 'ai'
+      byId.set(id, { content, origin })
+    }
+    chapters = POSITION_CHAPTERS.map((spec) => {
+      const id = chapterIdOf(spec.index)
+      const found = byId.get(id)
+      return { id, title: spec.title, content: found?.content ?? '', origin: found?.origin ?? 'ai' }
+    })
+  } else if (rawText.trim()) {
+    chapters = parsePositionChapters(rawText)
+  } else {
+    return null
+  }
+  if (!chapters.some((chapter) => chapter.content.trim().length > 0)) return null
+  return {
+    chapters,
+    rawText: rawText.trim() ? rawText : composePositionReportText(chapters),
+    meta: normalizeAnalysisMeta(value.meta),
+  }
+}
+
+export function normalizeAnalysisState(raw: unknown): ProductAnalysisState {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return emptyAnalysis()
+  const value = raw as Record<string, unknown>
+  const knowledge = normalizeAnalysisDoc(value.knowledge)
+  const insights = normalizeAnalysisDoc(value.insights)
+  const position = normalizePositionReport(value.position)
+  const positionConfirmed = value.positionConfirmed === true && Boolean(position)
+  const wanted: AnalysisStep = value.activeStep === 2 ? 2 : value.activeStep === 1 ? 1 : 0
+  let activeStep: AnalysisStep = 0
+  if (wanted >= 1 && knowledge?.confirmed) activeStep = 1
+  if (wanted === 2 && knowledge?.confirmed && insights?.confirmed) activeStep = 2
+  return {
+    knowledge,
+    insights,
+    position,
+    positionConfirmed,
+    activeStep,
+    ...(positionConfirmed &&
+    typeof value.positionConfirmedAt === 'number' &&
+    Number.isFinite(value.positionConfirmedAt)
+      ? { positionConfirmedAt: value.positionConfirmedAt }
+      : {}),
+    ...(value.positionStale === true && position ? { positionStale: true } : {}),
+  }
+}
+
+export function confirmedCountOf(analysis: ProductAnalysisState): number {
+  return [analysis.knowledge?.confirmed, analysis.insights?.confirmed, analysis.positionConfirmed].filter(Boolean).length
+}
+
+export function clampText(text: string, limit: number): string {
+  return text.length <= limit ? text : `${text.slice(0, Math.max(0, limit - 14))}…（已按上限截断）`
+}
+
+export function buildProductFactsText(form: ProductForm): string {
+  return [
+    form.name.trim() ? `产品名称：${form.name.trim()}` : '',
+    form.specs.trim() ? `规格参数：${form.specs.trim()}` : '',
+    form.price.trim() ? `价格口径：${form.price.trim()}` : '',
+    form.certificates.trim() ? `证书/资质：${form.certificates.trim()}` : '',
+    ...form.sellingPoints.flatMap((point) => [
+      point.text.trim() ? `核心卖点：${point.text.trim()}` : '',
+      point.evidence.trim() ? `卖点依据：${point.evidence.trim()}` : '',
+    ]),
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+/** 已确认的上游文档原文，随阶段 2/3 的真实执行请求传递（targetText ≤ 20000）。 */
+export function confirmedUpstreamText(analysis: ProductAnalysisState, limit = 20000): string {
+  const parts: string[] = []
+  if (analysis.knowledge?.confirmed && analysis.knowledge.content.trim()) {
+    parts.push(`【已确认的产品知识母文档】\n${analysis.knowledge.content.trim()}`)
+  }
+  if (analysis.insights?.confirmed && analysis.insights.content.trim()) {
+    parts.push(`【已确认的用户画像与消费场景】\n${analysis.insights.content.trim()}`)
+  }
+  return clampText(parts.join('\n\n'), limit)
+}
+
+/** 定位结论请求的 productText 上限 6000：产品事实在前，已确认上游文档在后。 */
+export function positioningProductText(form: ProductHubForm, analysis: ProductAnalysisState): string {
+  const base = buildProductFactsText(form)
+  const upstream = confirmedUpstreamText(analysis, 20000)
+  return clampText([base, upstream].filter(Boolean).join('\n\n'), 6000)
+}
+
+export function analysisMetaOf(outcome: StudioExecutionOutcome, mode: AnalysisMeta['mode']): AnalysisMeta {
+  return {
+    generatedAt: Date.now(),
+    ...(outcome.receiptId ? { receiptId: outcome.receiptId } : {}),
+    ...(outcome.sessionId ? { sessionId: outcome.sessionId } : {}),
+    ...(outcome.turn !== undefined ? { turn: outcome.turn } : {}),
+    ...(outcome.seq !== undefined ? { seq: outcome.seq } : {}),
+    ...(mode ? { mode } : {}),
+  }
+}
+
+export function outcomeIssueOf(
+  outcome: StudioExecutionOutcome,
+  noun: string,
+): { readonly state: ExtractState; readonly message: string; readonly tone: 'error' | 'info' } | null {
+  if (outcome.status === 'completed') return null
+  if (outcome.status === 'cancelled') {
+    return {
+      state: 'cancelled',
+      message: outcome.message || outcome.error || `已取消本次${noun}；现有内容未改变。`,
+      tone: 'info',
+    }
+  }
+  if (outcome.status === 'failed' || outcome.status === 'rejected') {
+    return {
+      state: 'error',
+      message: `执行失败：${outcome.error || outcome.message || '请查看右侧会话。'}`,
+      tone: 'error',
+    }
+  }
+  return {
+    state: 'pending',
+    message: outcome.message || outcome.error || '官方执行尚未完成回填，请查看右侧会话；当前内容未被修改。',
+    tone: 'info',
+  }
+}
+
+export function formatAnalysisTime(timestamp: number | undefined): string {
+  if (!timestamp) return ''
+  try {
+    return new Date(timestamp).toLocaleString('zh-CN', { hour12: false })
+  } catch {
+    return ''
+  }
+}
+
+/** 用户选择「直接手写」时给出的空骨架，只含章节结构，不含任何 AI 结果或事实。 */
+export function manualStageSkeleton(step: 0 | 1, form: ProductHubForm): string {
+  const name = form.name.trim() || '未命名产品'
+  if (step === 0) {
+    return [
+      `# 《${name}产品知识母文档》`,
+      '',
+      '## 0. 文档信息',
+      '',
+      `- 产品名称：${form.name.trim() || '待补充'}`,
+      '- 文档类型：大健康产品知识母文档',
+      '- 文档状态：本人手写（未完成）',
+      '',
+      '## 1. 产品一页总览',
+      '',
+      '（待补充：只填写有原始资料依据的内容）',
+      '',
+      '## 16. 当前资料缺失',
+      '',
+      '（待补充）',
+      '',
+    ].join('\n')
+  }
+  return [
+    `# 《${name}产品用户洞察确认卡》`,
+    '',
+    '## 0. 文档信息',
+    '',
+    `- 产品名称：${form.name.trim() || '待补充'}`,
+    '- 分析依据：《产品知识母文档》',
+    '- 状态：本人手写（待企业确认）',
+    '',
+    '## 1. 一句话用户洞察',
+    '',
+    '（待补充）',
+    '',
+    '## 2. 核心用户画像',
+    '',
+    '（待补充：3–5 类）',
+    '',
+    '## 3. 核心消费场景',
+    '',
+    '（待补充：6–8 个）',
+    '',
+  ].join('\n')
+}
+
+export function textOf(value: unknown, maxLength: number): string {
+  return typeof value === 'string' ? value.slice(0, maxLength) : ''
+}
+
+export function extractVerifiedKnowledgeDoc(raw: unknown): VerifiedKnowledgeDoc | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const record = raw as Record<string, unknown>
+  const rel = typeof record.rel === 'string' ? record.rel.trim().slice(0, 1024) : ''
+  const hash = typeof record.hash === 'string' ? record.hash.trim().slice(0, 512) : ''
+  const libraryId = typeof record.libraryId === 'string' ? record.libraryId.trim().slice(0, 256) : ''
+  const revision = typeof record.revision === 'number' && Number.isFinite(record.revision) && record.revision >= 0
+    ? record.revision
+    : NaN
+  if (!rel || !hash || !libraryId || !Number.isFinite(revision)) return null
+  return { rel, hash, revision, libraryId }
+}
+
+export function knowledgeDocOf(form: ProductForm): VerifiedKnowledgeDoc | null {
+  return extractVerifiedKnowledgeDoc((form as ProductHubForm).knowledgeDoc)
+}
+
+/** Normalize any persisted/history snapshot into a bounded ProductForm draft. */
+export function normalizeProductForm(raw: unknown): ProductHubForm {
+  const value = raw && typeof raw === 'object' ? (raw as Partial<ProductHubForm>) : {}
+  const rawPoints = Array.isArray(value.sellingPoints) ? value.sellingPoints : []
+  const seen = new Set<string>()
+  const sellingPoints: SellingPoint[] = []
+  for (let index = 0; index < Math.min(rawPoints.length, MAX_SELLING_POINTS); index += 1) {
+    const item = rawPoints[index]
+    if (!item || typeof item !== 'object') continue
+    const record = item as { id?: unknown; text?: unknown; evidence?: unknown }
+    let id = typeof record.id === 'string' && record.id.trim()
+      ? record.id.trim().slice(0, 160)
+      : `sp-restored-${index + 1}`
+    while (seen.has(id)) id = `${id}-${index + 1}`
+    seen.add(id)
+    sellingPoints.push({
+      id,
+      text: textOf(record.text, PRODUCT_LIMITS.sellingPointText),
+      evidence: textOf(record.evidence, PRODUCT_LIMITS.sellingPointEvidence),
+    })
+  }
+  const rawMaterials = Array.isArray(value.materialRefIds) ? value.materialRefIds : []
+  const materialRefIds: string[] = []
+  for (const rawId of rawMaterials) {
+    if (typeof rawId !== 'string') continue
+    const id = rawId.trim().slice(0, 160)
+    if (!id || materialRefIds.includes(id)) continue
+    materialRefIds.push(id)
+    if (materialRefIds.length >= 100) break
+  }
+  const knowledgeDoc = extractVerifiedKnowledgeDoc(value.knowledgeDoc)
+  const analysis = normalizeAnalysisState(value.analysis)
+  return {
+    name: textOf(value.name, PRODUCT_LIMITS.name),
+    sellingPoints,
+    specs: textOf(value.specs, PRODUCT_LIMITS.specs),
+    price: textOf(value.price, PRODUCT_LIMITS.price),
+    certificates: textOf(value.certificates, PRODUCT_LIMITS.certificates),
+    // 只有已保存并回读验证的知识库回执才能作为母文档引用；旧的自由文本不作数。
+    masterDocRef: knowledgeDoc ? knowledgeDoc.rel : '',
+    materialRefIds,
+    ...(knowledgeDoc ? { knowledgeDoc } : {}),
+    ...(value.analysis !== undefined ? { analysis } : {}),
+  }
+}
+
+/** Only an explicit prefill may select materials; otherwise start with none. */
+export function explicitMaterialIdsOf(context: StudioPageProps['context']): string[] {
+  const raw = context?.prefill?.params?.materialIds ?? context?.prefill?.params?.materialRefIds ?? ''
+  if (typeof raw !== 'string' || !raw.trim()) return []
+  const tokens = raw.split(/[,\s，]+/).map((item) => item.trim()).filter(Boolean)
+  const available = new Set((context?.materials ?? []).map((ref) => ref.id))
+  const filtered = Array.isArray(context?.materials) ? tokens.filter((id) => available.has(id)) : tokens
+  return Array.from(new Set(filtered))
+}
+
+export function filledPointCount(form: ProductForm): number {
+  return form.sellingPoints.filter((point) => point.text.trim() || point.evidence.trim()).length
+}
+
+export function historyTitleOf(form: ProductHubForm): string {
+  return form.name.trim() || '产品草稿'
+}
+
+export function buildProductRows(input: {
+  readonly drafts: Readonly<Record<string, ProductForm | undefined>>
+  readonly versions: Readonly<Record<string, number | undefined>>
+  readonly filteredProducts: readonly StudioReference[]
+  readonly hostProducts: readonly StudioReference[]
+}): ProductListRow[] {
+  const { drafts, versions, filteredProducts, hostProducts } = input
+  return [
+    {
+      key: '__new__',
+      sourceId: '',
+      ref: null,
+      label: drafts.__new__?.name?.trim() || '新建产品草稿',
+      meta: `本地草稿 · 版本 v${versions.__new__ ?? 0}`,
+      status: '草稿',
+    },
+    ...filteredProducts.map((item) => ({
+      key: item.id,
+      sourceId: item.id,
+      ref: findReference(hostProducts, item.id),
+      label: item.label,
+      meta: `版本 v${versions[item.id] ?? 0}${item.version ? ` · ${item.version}` : ''}`,
+      status: drafts[item.id] ? '有草稿' : '产品档案',
+    })),
+  ]
+}
+
+export function historySummaryOf(form: ProductHubForm): string {
+  const parts = [`${filledPointCount(form)} 条卖点`]
+  if (form.specs.trim()) parts.push('含规格')
+  if (form.price.trim()) parts.push('含价格口径')
+  if (form.materialRefIds.length > 0) parts.push(`引用 ${form.materialRefIds.length} 项素材`)
+  if (form.knowledgeDoc) parts.push('含已验证知识库原件')
+  if (form.analysis) {
+    const analysis = normalizeAnalysisState(form.analysis)
+    if (analysis.knowledge || analysis.insights || analysis.position) {
+      parts.push(`三步分析 ${confirmedCountOf(analysis)}/3 已确认`)
+    }
+  }
+  return parts.join(' · ')
+}
+
+export function aiSourceOf(outcome: StudioExecutionOutcome): StudioHistoryEntry<ProductHubForm>['source'] {
+  return {
+    kind: 'ai',
+    ...(outcome.receiptId ? { runId: outcome.receiptId } : {}),
+    ...(outcome.sessionId ? { sessionId: outcome.sessionId } : {}),
+    ...(outcome.turn !== undefined ? { turn: outcome.turn } : {}),
+    ...(outcome.seq !== undefined ? { seq: outcome.seq } : {}),
+  }
+}
+
+export function archiveDefaultBaseName(rawName: string, fallback: string): string {
+  const base = (rawName.trim() || fallback)
+    .replace(/[\\/:*?"<>|\r\n]+/g, '_')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return base || fallback
+}
+
+export function verifiedDocFromReceipt(receipt: StudioKnowledgeVerifiedDocument): VerifiedKnowledgeDoc {
+  const doc = extractVerifiedKnowledgeDoc(receipt)
+  if (!doc) {
+    throw new StudioKnowledgeError('保存回执缺少位置、哈希、修订或知识库标识，无法确认写入结果。', 502, 'VERIFY_FAILED', 'retry')
+  }
+  return doc
+}
+
+export function describeKnowledgeError(error: unknown, mode: 'create' | 'update'): string {
+  const code = error && typeof error === 'object' && typeof (error as { code?: unknown }).code === 'string'
+    ? (error as { code: string }).code
+    : ''
+  const status = error && typeof error === 'object' && typeof (error as { status?: unknown }).status === 'number'
+    ? (error as { status: number }).status
+    : null
+  const action = mode === 'update' ? '更新知识库原件' : '保存到知识库'
+  switch (code) {
+    case 'HASH_CONFLICT':
+      return '知识库原件已被外部修改（HASH_CONFLICT），未覆盖原件；当前表单已保留，请先核对知识库原件再决定是否另存或更新。'
+    case 'LIBRARY_CHANGED':
+      return '保存期间知识库已切换（LIBRARY_CHANGED），未确认写入；当前表单已保留，请重新读取知识库后再保存。'
+    case 'VERIFY_FAILED':
+      return '保存后回读校验失败（VERIFY_FAILED），无法确认原件内容、哈希或修订一致；当前表单已保留，请核对知识库原件。'
+    case 'ALREADY_EXISTS':
+      return '目标目录下已存在同名知识库文档（ALREADY_EXISTS）；请修改目录或文件名，或打开原件后使用更新。当前表单已保留。'
+    case 'DOCUMENT_MISSING':
+    case 'DOCUMENT_NOT_FOUND':
+      return '知识库原件已不存在或当前知识库已变化，未更新；当前表单已保留。可另存为新的知识库文档。'
+    case 'NETWORK_ERROR':
+    case 'TIMEOUT':
+      return '连接不到当前空间的知识库服务（离线或服务不可用），未保存；当前表单已保留，请稍后重试。'
+    case 'ABORTED':
+      return '知识库请求已取消，未确认写入；当前表单已保留。'
+    default: {
+      const detail = error instanceof Error && error.message.trim()
+        ? error.message.trim()
+        : (status === 0 ? '连接不到当前空间的知识库服务（离线或服务不可用）' : '请稍后重试')
+      return `${action}失败${code ? `（${code}）` : ''}：${detail}；当前表单已保留。`
+    }
+  }
+}
+
+/** Deterministic Markdown archive built only from the current form facts. */
+export function buildProductArchiveMarkdown(form: ProductHubForm, productRef: StudioReference | null): string {
+  const name = form.name.trim() || '未命名产品'
+  const points = form.sellingPoints.filter((point) => point.text.trim() || point.evidence.trim())
+  const lines: string[] = [
+    `# ${name}`,
+    '',
+    '> 由产品中心草稿显式保存到当前空间知识库；未填写的字段保留为“待补充”，不自动推断或编造。',
+    '',
+    '## 基本信息',
+    `- 产品名称：${form.name.trim() || '（待补充）'}`,
+    '- 分类：（待补充；产品中心草稿没有独立分类字段，未作推断）',
+    `- 规格参数：${form.specs.trim() || '（待补充）'}`,
+    `- 价格口径：${form.price.trim() || '（待补充）'}`,
+    `- 证书 / 资质：${form.certificates.trim() || '（待补充）'}`,
+  ]
+  if (productRef) {
+    lines.push(
+      `- 来源产品引用：${productRef.label}（ID ${productRef.id}${productRef.version ? ` · 版本 ${productRef.version}` : ''}）`,
+    )
+  }
+  if (form.materialRefIds.length > 0) {
+    lines.push(`- 草稿引用素材 ID：${form.materialRefIds.join('、')}`)
+  }
+  if (form.knowledgeDoc) {
+    lines.push(`- 已验证知识库原件（更新前）：${form.knowledgeDoc.rel}`)
+  }
+  lines.push('', '## 核心卖点与依据')
+  if (points.length === 0) {
+    lines.push('- （待补充）')
+  } else {
+    points.forEach((point, index) => {
+      lines.push(`### ${index + 1}. ${point.text.trim() || '（卖点描述待补充）'}`)
+      lines.push(`- 依据：${point.evidence.trim() || '（待补充）'}`)
+    })
+  }
+  return `${lines.join('\n').trimEnd()}\n`
+}

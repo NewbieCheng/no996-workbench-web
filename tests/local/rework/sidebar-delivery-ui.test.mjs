@@ -46,17 +46,17 @@ function delivery(overrides = {}) {
 
 test('panel entries map to canonical studio page ids without guessing system panels', () => {
   assert.equal(studioPageIdForPanel({ id: 'no996.studio.posters', label: '模板海报' }), 'posters')
-  assert.equal(studioPageIdForPanel({ id: 'no996.studio.xiaohongshu', label: '小红书工坊' }), 'xiaohongshu')
+  assert.equal(studioPageIdForPanel({ id: 'no996.studio.xiaohongshu', label: '小红书快捷创作' }), 'xiaohongshu')
   // Chinese label fallback works even when the DSH id is not the studio prefix.
   assert.equal(studioPageIdForPanel({ id: 'some-plugin-panel', label: '模板海报' }), 'posters')
   assert.equal(studioPageIdForPanel({ id: 'other', label: ' 产品定位 ' }), 'position')
   // Legacy aliases normalize for both prefixed and unprefixed ids.
   assert.equal(studioPageIdForPanel({ id: 'no996.studio.template-posters', label: '模板海报' }), 'posters')
-  assert.equal(studioPageIdForPanel({ id: 'no996.studio.product-position', label: '产品定位' }), 'position')
+  assert.equal(studioPageIdForPanel({ id: 'no996.studio.product-position', label: '产品定位' }), 'product-hub')
   assert.equal(studioPageIdForPanel({ id: 'template-posters', label: '旧海报入口' }), 'posters')
-  assert.equal(studioPageIdForPanel({ id: 'product-position', label: '旧定位入口' }), 'position')
+  assert.equal(studioPageIdForPanel({ id: 'product-position', label: '旧定位入口' }), 'product-hub')
   assert.equal(normalizeStudioPageId('template-posters'), 'posters')
-  assert.equal(normalizeStudioPageId('product-position'), 'position')
+  assert.equal(normalizeStudioPageId('product-position'), 'product-hub')
 
   // System panels and unrelated/extensions entries are never matched by guesswork.
   assert.equal(studioPageIdForPanel({ id: 'no996.workbench', label: '总控台' }), null)
@@ -68,9 +68,9 @@ test('panel entries map to canonical studio page ids without guessing system pan
 })
 
 test('unread counts are per mapped page and stay zero for unrelated rows', () => {
-  const unreadByPage = { posters: 2, position: 1, memory: 9 }
+  const unreadByPage = { posters: 2, 'product-hub': 1, memory: 9 }
   assert.equal(unreadCountForPanel({ id: 'no996.studio.posters', label: '模板海报' }, unreadByPage), 2)
-  assert.equal(unreadCountForPanel({ id: 'legacy', label: '产品定位' }, unreadByPage), 1)
+  assert.equal(unreadCountForPanel({ id: 'no996.studio.product-position', label: '产品定位' }, unreadByPage), 1)
   assert.equal(unreadCountForPanel({ id: 'no996.studio.titles', label: '爆款标题' }, unreadByPage), 0)
   assert.equal(unreadCountForPanel({ id: 'no996-memory', label: '记忆' }, unreadByPage), 0)
   assert.equal(unreadCountForPanel({ id: 'no996.studio.posters', label: '模板海报' }, undefined), 0)
@@ -85,7 +85,7 @@ test('collapsed bucket total sums distinct studio pages only', () => {
     { id: 'no996.studio.titles', label: '爆款标题' },
     { id: 'no996-memory', label: '记忆' },
   ]
-  const unreadByPage = { posters: 2, position: 1, titles: 4, memory: 9 }
+  const unreadByPage = { posters: 2, 'product-hub': 1, titles: 4, memory: 9 }
   assert.equal(totalUnreadForEntries(entries, unreadByPage), 7)
   assert.equal(totalUnreadForEntries(entries, {}), 0)
   assert.equal(totalUnreadForEntries(entries, undefined), 0)

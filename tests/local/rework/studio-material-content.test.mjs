@@ -512,34 +512,24 @@ test(
       assert.equal(wechatInput.materials[0].content, m2Content)
       assert.equal(wechatInput.materials.some((item) => item.id === 'm1'), false)
 
-      /* position: both materials default to selected; cancel m2 before generating. */
-      const positionInput = await submitOnce(
+      /* product-hub (merged 产品定位): stage 1 runs the real knowledge Skill;
+         material refs stay as IDs only and never inject raw file content. */
+      const productInput = await submitOnce(
         {
-          pageId: 'position',
+          pageId: 'product-hub',
           materials,
           prefill: { productRefId: 'p1' },
         },
         async () => {
-          await page.waitForSelector('[data-restored-page="position"]')
-          await page.fill('input[placeholder="请选择或填写产品类型"]', '茶叶礼盒')
-          await page.fill('input[placeholder^="规格 / 版本 / 套餐"]', '基础版')
-          await page.fill('input[placeholder^="价格与收费方式"]', '2980 元 / 期')
-          await page.locator('.pp-disclose summary').first().click()
-          const cancelSecond = page.locator('.pp-material-item__btn', { hasText: '取消引用' }).nth(1)
-          await cancelSecond.click()
-          await page.waitForFunction(() => {
-            const button = document.querySelector('[aria-label="分析并生成定位报告"]')
-            return Boolean(button) && !button.disabled
-          })
-          await page.click('[aria-label="分析并生成定位报告"]')
+          await page.waitForSelector('[data-redesign-page="product-hub"]')
+          await page.fill('input[placeholder="例如：轻量陶瓷保温杯 450ml"]', '茶叶礼盒')
+          await page.locator('.ph-materialRow input[type="checkbox"]').nth(1).uncheck()
+          await page.click('[data-product-generate="0"]')
         },
       )
-      assert.equal(positionInput.pageId, 'position')
-      assert.deepEqual(positionInput.materials, [materials[0]], 'position forwards only still-selected refs')
-      assert.equal(positionInput.materials[0].content, m1Content)
-      assert.equal(positionInput.materials.some((item) => item.id === 'm2'), false)
-      assert.equal(positionInput.actionId,'position:generate')
-      assert.equal(JSON.parse(buildStudioPrompt({...positionInput,actionId:'position:generate'}).split('\n')[1]).references.at(-1).content,m1Content)
+      assert.equal(productInput.pageId, 'product-hub')
+      assert.equal(productInput.actionId, 'product-hub:knowledge')
+      assert.equal('materials' in productInput, false, 'product-hub must not inject raw material content')
 
       /* visual product-images: select only the first material chip via the UI. */
       const visualInput = await submitOnce(

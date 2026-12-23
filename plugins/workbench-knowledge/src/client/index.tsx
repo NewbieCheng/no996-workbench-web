@@ -62,7 +62,6 @@ import {
   TextArea,
 } from '../../../../shared/workbench-ui/client/ui'
 import {
-  ApiError,
   createApiClient,
   describeWorkbenchError,
   errorCodeOf,
@@ -93,6 +92,64 @@ import {
   type ChangeLogState,
   type KnowledgeCategory,
 } from './overview-model'
+import {
+  buildDirOptions,
+  canReconfigureRoot,
+  changeTypeLabel,
+  changeTypeTone,
+  clickableChangeRel,
+  countFiles,
+  derivePanelState,
+  deriveSideState,
+  editorModeOf,
+  editorStateFromDoc,
+  effectiveEditorView,
+  explainRootError,
+  filterSearchResultsByCategory,
+  filterSidebarFiles,
+  formatFullTime,
+  formatTime,
+  invalidSkillsOf,
+  isoFromMtime,
+  libKeyOf,
+  mergeChangeLog,
+  normalizeTemplateChildren,
+  panelEmptyLibrary,
+  panelOffline,
+  panelReadOnly,
+  pendingDraftsByProject,
+  shortHash,
+  skillHash,
+  skillIsValid,
+  skillSourceText,
+  walkDirs,
+  walkFiles,
+  buildSideProjectOptions,
+  type EditorState,
+  type TreeNode,
+} from './knowledge/model'
+import {
+  resolveLocalDocumentRel,
+  resolveLocalImageUrl,
+  resolveMentionRel,
+} from './knowledge/markdown-links'
+import {
+  friendlySplitOpenError,
+  readSeen,
+  recordPendingSplitFeedback,
+  requestKnowledgeIntent,
+  seenStorageKey,
+  setSidebarService,
+  sidebarRuntime,
+  subscribeKnowledgeIntent,
+  takePendingIntent,
+  takePendingSplitFeedback,
+  waitForSidebarSession,
+  waitSidebarDelay,
+  waitSidebarFrame,
+  writeSeen,
+  type Tab,
+} from './knowledge/sidebar-runtime'
 
 export const name = 'no996-workbench-knowledge-client'
 export const inject = ['slots', 'layout']
@@ -117,112 +174,6 @@ function errorStatus(error: unknown): number {
   return isApiError(error) ? error.status : 0
 }
 
-function explainRootError(code?: string | null): string | null {
-  if (!code || code === 'DATA_ROOT_UNCONFIGURED') return null
-  switch (code) {
-    case 'DATA_ROOT_REQUIRED': return '请填写知识库目录的绝对路径。'
-    case 'DATA_ROOT_NOT_ABSOLUTE': return '路径必须是绝对路径（例如 D:/知识库/超级AI助理）。'
-    case 'DATA_ROOT_UNSAFE': return '该路径不安全：不能是盘符根、用户主目录、DSH 数据根或记忆目录，也不能与记忆目录相互包含。'
-    case 'DATA_ROOT_CONFLICT_MEMORY': return '该路径与记忆数据目录冲突，请换一个独立目录。'
-    case 'ROOT_LOCKED': return '当前库根已由工作台启动参数或环境变量锁定，不能在面板内修改。'
-    default: return `该路径不可用（${code}）。`
-  }
-}
-
-function formatTime(iso?: string | null): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return String(iso)
-  return d.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
-}
-
-function formatFullTime(iso?: string | null): string {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return String(iso)
-  return d.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
-}
-
-function shortHash(hash?: string | null): string {
-  if (!hash) return '—'
-  const text = String(hash)
-  return text.length > 16 ? `${text.slice(0, 16)}…` : text
-}
-
-function libKeyOf(m: any): string {
-  return `${m?.configured ? '1' : '0'}|${m?.root ?? ''}|${m?.libraryId ?? ''}`
-}
-
-function canReconfigureRoot(meta: any): boolean {
-  if (!meta) return false
-  if (meta.settingsEditable === false) return false
-  if (meta.settingsEditable === true) return true
-  const source = meta.rootSource == null ? '' : String(meta.rootSource)
-  if (source === 'config' || source.startsWith('env')) return false
-  return source === 'settings' || source === 'workbench' || source === '' || !meta.configured
-}
-
-function walkFiles(nodes: any[], out: any[] = []): any[] {
-  if (!Array.isArray(nodes)) return out
-  for (const node of nodes) {
-    if (!node) continue
-    if (node.type === 'file') out.push(node)
-    else if (node.children) walkFiles(node.children, out)
-  }
-  return out
-}
-
-function walkDirs(nodes: any[], out: any[] = []): any[] {
-  if (!Array.isArray(nodes)) return out
-  for (const node of nodes) {
-    if (!node) continue
-    if (node.type === 'dir') { out.push(node); if (node.children) walkDirs(node.children, out) }
-  }
-  return out
-}
-
-function countFiles(node: any): number {
-  if (node.type === 'file') return 1
-  return ((node.children ?? []) as any[]).reduce((sum, child) => sum + countFiles(child), 0)
-}
-
-function normalizeTemplateChildren(value: any): string[] {
-  if (!Array.isArray(value)) return []
-  const out: string[] = []
-  for (const item of value) {
-    if (typeof item === 'string' && item.trim()) out.push(item.trim())
-    else if (item && typeof item === 'object' && typeof item.name === 'string' && item.name.trim()) out.push(item.name.trim())
-  }
-  return out
-}
-
-function changeTypeLabel(type: string): string {
-  switch (type) {
-    case 'added': return '新增'
-    case 'updated': return '更新'
-    case 'removed': return '删除'
-    case 'skill-updated': return '技能更新'
-    case 'skill-removed': return '技能移除'
-    default: return type || '变更'
-  }
-}
-
-function changeTypeTone(type: string): 'added' | 'updated' | 'removed' {
-  if (type === 'added') return 'added'
-  if (type === 'removed' || type === 'skill-removed') return 'removed'
-  return 'updated'
-}
-
-function compareChanges(a: any, b: any): number {
-  const ra = typeof a?.revision === 'number' ? a.revision : 0
-  const rb = typeof b?.revision === 'number' ? b.revision : 0
-  if (ra !== rb) return rb - ra
-  const ta = String(a?.at ?? '')
-  const tb = String(b?.at ?? '')
-  if (ta !== tb) return tb.localeCompare(ta)
-  return String(a?.rel ?? '').localeCompare(String(b?.rel ?? ''))
-}
-
 /* --------------------------- markdown reading ---------------------------- */
 
 const MARKDOWN_LABELS = {
@@ -243,78 +194,9 @@ const NOOP_FILE_DRAG: any = {
   reportFailure: () => {},
 }
 
-const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|svg|bmp|avif|ico)$/i
-const DOC_EXT_RE = /\.(md|markdown|txt)$/i
-
-function safeDecodeURI(value: string): string {
-  try { return decodeURIComponent(value) } catch { return value }
-}
-
-/**
- * Resolve a relative Markdown destination against the current document's
- * directory. Anything outside the library root (../ escape, absolute paths,
- * URLs with a protocol, drive letters) resolves to null and stays inert.
- */
-function normalizeDocRelative(fromRel: string, rawDestination: string): string | null {
-  if (typeof rawDestination !== 'string') return null
-  let value = rawDestination.trim()
-  if (!value) return null
-  const hashIndex = value.indexOf('#')
-  if (hashIndex >= 0) value = value.slice(0, hashIndex)
-  const queryIndex = value.indexOf('?')
-  if (queryIndex >= 0) value = value.slice(0, queryIndex)
-  if (!value) return null
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value)) return null
-  if (/^[\\/]/.test(value)) return null
-  value = safeDecodeURI(value).replace(/\\/g, '/')
-  if (!value || /^[\\/]/.test(value) || /^[a-zA-Z]:\//.test(value)) return null
-  const baseDir = fromRel.includes('/') ? fromRel.slice(0, fromRel.lastIndexOf('/')) : ''
-  const parts = baseDir ? baseDir.split('/').filter(Boolean) : []
-  for (const segment of value.split('/')) {
-    if (!segment || segment === '.') continue
-    if (segment === '..') {
-      if (parts.length === 0) return null
-      parts.pop()
-      continue
-    }
-    parts.push(segment)
-  }
-  if (parts.length === 0) return null
-  return parts.join('/')
-}
-
 function libraryRawUrl(rel: string): string {
   if (typeof window === 'undefined' || !window.location) return ''
   return new URL('/api/workbench-knowledge/raw?rel=' + encodeURIComponent(rel), window.location.origin).href
-}
-
-function resolveLocalImageUrl(fromRel: string, destination: string): string | undefined {
-  const rel = normalizeDocRelative(fromRel, destination)
-  if (!rel || !IMAGE_EXT_RE.test(rel)) return undefined
-  const url = libraryRawUrl(rel)
-  return url || undefined
-}
-
-function resolveLocalDocumentRel(fromRel: string, destination: string): string | null {
-  if (typeof destination !== 'string' || destination.trim().startsWith('#')) return null
-  const rel = normalizeDocRelative(fromRel, destination)
-  if (!rel || !DOC_EXT_RE.test(rel)) return null
-  return rel
-}
-
-function resolveMentionRel(fromRel: string, token: string, knownFiles?: ReadonlySet<string> | null): string | null {
-  if (typeof token !== 'string') return null
-  const trimmed = token.trim()
-  if (!trimmed || /\s/.test(trimmed) || !DOC_EXT_RE.test(trimmed)) return null
-  const rel = normalizeDocRelative(fromRel, trimmed)
-  if (!rel) return null
-  if (knownFiles && !knownFiles.has(rel)) return null
-  return rel
-}
-
-function isoFromMtime(value: unknown): string | null {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return null
-  try { return new Date(value).toISOString() } catch { return null }
 }
 
 function MarkdownReader({ rel, content, knownFiles, onOpenFile, emptyHint, className = '' }: {
@@ -334,11 +216,11 @@ function MarkdownReader({ rel, content, knownFiles, onOpenFile, emptyHint, class
     try { window.open(href, '_blank', 'noopener,noreferrer') } catch { /* ignore */ }
   }, [])
   const pathImages = useMemo(() => ({
-    resolve: (value: string) => resolveLocalImageUrl(rel, value),
+    resolve: (value: string) => resolveLocalImageUrl(rel, value, libraryRawUrl),
   }), [rel])
   const fileImages = useMemo(() => ({
     fileDrag: NOOP_FILE_DRAG,
-    resolve: (path: string) => resolveLocalImageUrl(rel, path),
+    resolve: (path: string) => resolveLocalImageUrl(rel, path, libraryRawUrl),
     labels: LIGHTBOX_LABELS,
   }), [rel])
   const fileMentions = useMemo(() => ({
@@ -384,161 +266,6 @@ const PANEL_KIND = 'no996-knowledge-panel'
 const PANEL_CONTENT_KEY = 'knowledge-panel'
 const NO_SESSION_SPLIT_MESSAGE = '请先新建或选择一个会话，再使用分屏阅读'
 
-const sidebarRuntime: {
-  service: any | null
-  pending: Set<() => void>
-  listeners: Set<() => void>
-} = { service: null, pending: new Set(), listeners: new Set() }
-
-function setSidebarService(service: any | null): void {
-  sidebarRuntime.service = service
-  for (const listener of [...sidebarRuntime.listeners]) {
-    try { listener() } catch { /* ignore */ }
-  }
-}
-
-let pendingSplitFeedback: { message: string; at: number } | null = null
-
-function takePendingSplitFeedback(): string | null {
-  if (!pendingSplitFeedback) return null
-  const { message, at } = pendingSplitFeedback
-  pendingSplitFeedback = null
-  return Date.now() - at <= 5000 ? message : null
-}
-
-/** Wait for the on-screen conversation session the right sidebar follows, bounded to ~1.5s. */
-function waitForSidebarSession(service: any): Promise<boolean> {
-  return new Promise((resolve) => {
-    let done = false
-    let timer: ReturnType<typeof setTimeout> | null = null
-    let unsubscribe: (() => void) | null = null
-    const current = () => {
-      try { return Boolean(service?.mounted?.getSnapshot?.()) } catch { return false }
-    }
-    const finish = (ok: boolean) => {
-      if (done) return
-      done = true
-      if (timer) clearTimeout(timer)
-      sidebarRuntime.pending.delete(cancel)
-      try { unsubscribe?.() } catch { /* ignore */ }
-      resolve(ok)
-    }
-    const cancel = () => finish(false)
-    sidebarRuntime.pending.add(cancel)
-    if (current()) { finish(true); return }
-    try {
-      const mounted = service?.mounted
-      if (mounted && typeof mounted.subscribe === 'function') {
-        unsubscribe = mounted.subscribe(() => { if (current()) finish(true) })
-      }
-    } catch { /* the timeout below reports the missing session */ }
-    if (current()) { finish(true); return }
-    timer = setTimeout(() => finish(current()), 1500)
-  })
-}
-
-function waitSidebarFrame(): Promise<void> {
-  return new Promise((resolve) => {
-    let done = false
-    let timer: ReturnType<typeof setTimeout> | null = null
-    let raf = 0
-    const finish = () => {
-      if (done) return
-      done = true
-      if (timer) clearTimeout(timer)
-      if (raf && typeof cancelAnimationFrame === 'function') {
-        try { cancelAnimationFrame(raf) } catch { /* ignore */ }
-      }
-      sidebarRuntime.pending.delete(cancel)
-      resolve()
-    }
-    const cancel = () => finish()
-    sidebarRuntime.pending.add(cancel)
-    if (typeof requestAnimationFrame === 'function') {
-      raf = requestAnimationFrame(() => {
-        raf = 0
-        timer = setTimeout(finish, 0)
-      })
-    } else {
-      timer = setTimeout(finish, 0)
-    }
-  })
-}
-
-function waitSidebarDelay(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    let done = false
-    let timer: ReturnType<typeof setTimeout> | null = null
-    const finish = () => {
-      if (done) return
-      done = true
-      if (timer) clearTimeout(timer)
-      sidebarRuntime.pending.delete(cancel)
-      resolve()
-    }
-    const cancel = () => finish()
-    sidebarRuntime.pending.add(cancel)
-    timer = setTimeout(finish, ms)
-  })
-}
-
-function friendlySplitOpenError(error: unknown): string {
-  if (error instanceof ApiError) return describeWorkbenchError(error, '无法在右侧栏打开阅读标签，请稍后重试。')
-  const message = error instanceof Error ? error.message : ''
-  if (message && /[\u4e00-\u9fff]/.test(message)) return message
-  return '无法在右侧栏打开阅读标签，请稍后重试。'
-}
-
-/* --------------------------- module-level intent ------------------------- */
-
-type Tab = 'home' | 'library' | 'projects' | 'skills' | 'recent'
-
-type KnowledgeIntent = {
-  projectId?: string | null
-  docRel?: string | null
-  tab?: Tab
-  at: number
-}
-
-let pendingIntent: KnowledgeIntent | null = null
-const intentSubscribers = new Set<() => void>()
-
-function requestKnowledgeIntent(intent?: { projectId?: string | null; docRel?: string | null; tab?: Tab }): void {
-  pendingIntent = { ...(intent ?? {}), at: Date.now() }
-  for (const listener of [...intentSubscribers]) {
-    try { listener() } catch { /* ignore */ }
-  }
-}
-
-/* --------------------------- per-session seen rev ------------------------ */
-
-const seenMemory = new Map<string, number>()
-
-function seenStorageKey(sessionId: string, libKey: string): string {
-  return `no996:knowledge:seen:${sessionId}:${libKey}`
-}
-
-function readSeen(key: string): number | null {
-  let raw: string | null = null
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) raw = window.localStorage.getItem(key)
-  } catch { raw = null }
-  if (raw === null || raw === undefined) {
-    const mem = seenMemory.get(key)
-    return typeof mem === 'number' && Number.isFinite(mem) ? mem : null
-  }
-  const n = Number(raw)
-  if (!Number.isFinite(n)) return null
-  return n
-}
-
-function writeSeen(key: string, revision: number): void {
-  seenMemory.set(key, revision)
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) window.localStorage.setItem(key, String(revision))
-  } catch { /* in-memory fallback already written */ }
-}
-
 /* --------------------------------- icons --------------------------------- */
 
 type IconProps = { size?: number }
@@ -552,17 +279,6 @@ function KnowledgeGlyph({ size = 18 }: IconProps) {
   )
 }
 /* --------------------------------- types --------------------------------- */
-
-type TreeNode = {
-  name: string; rel: string; type: 'dir' | 'file'; kind?: string; editable?: boolean; size?: number | null;
-  updatedAt?: string | null; skill?: string | null; children?: TreeNode[]
-}
-
-type EditorState = {
-  rel: string; content: string; saved: string; hash: string; editable: boolean; dirty: boolean;
-  loading: boolean; binary: boolean; tooLarge: boolean; conflict: boolean;
-  size?: number | null; updatedAt?: string | null
-}
 
 /* ------------------------------- setup view ------------------------------ */
 
@@ -919,14 +635,9 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
     )
   }
   const originalDir = editor.rel.includes('/') ? editor.rel.slice(0, editor.rel.lastIndexOf('/')) : ''
-  const mode: 'loading' | 'binary' | 'too-large' | 'unsupported' | 'locked' | 'editable' = editor.loading ? 'loading'
-    : editor.binary ? 'binary'
-      : editor.tooLarge ? 'too-large'
-        : !editor.editable ? 'unsupported'
-          : readOnly ? 'locked'
-            : 'editable'
+  const mode = editorModeOf(editor, readOnly)
   const canMove = mode === 'editable' && !editor.dirty
-  const effectiveView: 'read' | 'edit' = mode === 'editable' && editorView === 'edit' ? 'edit' : 'read'
+  const effectiveView = effectiveEditorView(mode, editorView)
   const updatedAt = editor.updatedAt ?? null
   const sizeText = typeof editor.size === 'number' && Number.isFinite(editor.size) ? fileSizeText(editor.size) : null
   const relParts = editor.rel.split('/')
@@ -970,11 +681,7 @@ function EditorPane({ editor, saving, busy, readOnly, saveError, notice, project
       setSplitBusy(false)
     }
   }
-  const moveDirOptions = (() => {
-    const options = [{ value: '', label: '知识库根目录' }, ...allDirs.map((d: any) => ({ value: String(d.rel), label: String(d.rel) }))]
-    if (moveDir && !allDirs.some((d: any) => d.rel === moveDir)) options.push({ value: moveDir, label: moveDir })
-    return options
-  })()
+  const moveDirOptions = buildDirOptions(allDirs, moveDir)
 
   return (
     <div className="nkb-editor" data-nkb-editor={editor.rel} data-nkb-editor-mode={mode} data-nkb-editor-view={effectiveView}>
@@ -1385,17 +1092,8 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   /* ------------------------------ change log ------------------------------- */
 
   const mergeChanges = useCallback((incoming: any[]) => {
-    if (!Array.isArray(incoming) || incoming.length === 0) return
-    const map = logMapRef.current
-    let added = false
-    for (const change of incoming) {
-      if (!change || typeof change !== 'object' || !change.type || !change.rel) continue
-      const key = `${change.revision ?? ''}|${change.type}|${change.rel}|${change.at ?? ''}`
-      if (!map.has(key)) { map.set(key, change); added = true }
-    }
-    if (!added) return
-    const merged = Array.from(map.values()).sort(compareChanges).slice(0, 300)
-    setChangeLog(merged)
+    const merged = mergeChangeLog(logMapRef.current, incoming)
+    if (merged) setChangeLog(merged)
   }, [])
 
   const fetchChangeHistory = useCallback(async (gen: number) => {
@@ -1437,18 +1135,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       if (!aliveRef.current || gen !== genRef.current || seq !== editorSyncSeqRef.current) return
       const now = editorRef.current
       if (!now || now.rel !== cur.rel || now.dirty) return
-      const binary = Boolean(doc.binary)
-      const tooLarge = Boolean(doc.tooLarge)
-      setEditor({
-        rel: doc.rel ?? cur.rel,
-        content: binary || tooLarge ? '' : (doc.content ?? ''),
-        saved: binary || tooLarge ? '' : (doc.content ?? ''),
-        hash: doc.hash ?? '',
-        editable: Boolean(doc.editable) && !binary && !tooLarge,
-        dirty: false, loading: false, binary, tooLarge, conflict: false,
-        size: typeof doc.size === 'number' ? doc.size : null,
-        updatedAt: isoFromMtime(doc.mtimeMs),
-      })
+      setEditor(editorStateFromDoc(doc, cur.rel))
     } catch (e) {
       if (!aliveRef.current || gen !== genRef.current || seq !== editorSyncSeqRef.current) return
       if (errorStatus(e) === 404) {
@@ -1724,18 +1411,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     try {
       const doc = await api('/document/read', { method: 'POST', body: { rel } })
       if (!aliveRef.current || gen !== genRef.current || seq !== openDocSeqRef.current) return
-      const binary = Boolean(doc.binary)
-      const tooLarge = Boolean(doc.tooLarge)
-      setEditor({
-        rel: doc.rel ?? rel,
-        content: binary || tooLarge ? '' : (doc.content ?? ''),
-        saved: binary || tooLarge ? '' : (doc.content ?? ''),
-        hash: doc.hash ?? '',
-        editable: Boolean(doc.editable) && !binary && !tooLarge,
-        dirty: false, loading: false, binary, tooLarge, conflict: false,
-        size: typeof doc.size === 'number' ? doc.size : null,
-        updatedAt: isoFromMtime(doc.mtimeMs),
-      })
+      setEditor(editorStateFromDoc(doc, rel))
     } catch (e) {
       if (!aliveRef.current || gen !== genRef.current || seq !== openDocSeqRef.current) return
       if (isAbortError(e)) return
@@ -1754,18 +1430,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
     try {
       const doc = await api('/document/read', { method: 'POST', body: { rel: cur.rel } })
       if (!aliveRef.current || gen !== genRef.current || seq !== openDocSeqRef.current) return
-      const binary = Boolean(doc.binary)
-      const tooLarge = Boolean(doc.tooLarge)
-      setEditor({
-        rel: doc.rel ?? cur.rel,
-        content: binary || tooLarge ? '' : (doc.content ?? ''),
-        saved: binary || tooLarge ? '' : (doc.content ?? ''),
-        hash: doc.hash ?? '',
-        editable: Boolean(doc.editable) && !binary && !tooLarge,
-        dirty: false, loading: false, binary, tooLarge, conflict: false,
-        size: typeof doc.size === 'number' ? doc.size : null,
-        updatedAt: isoFromMtime(doc.mtimeMs),
-      })
+      setEditor(editorStateFromDoc(doc, cur.rel))
       setEditorNotice('已重新载入磁盘版本。')
     } catch (e) {
       if (!aliveRef.current || gen !== genRef.current || seq !== openDocSeqRef.current) return
@@ -2052,16 +1717,15 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
 
   useEffect(() => {
     const onIntent = () => setIntentTick((t) => t + 1)
-    intentSubscribers.add(onIntent)
+    const unsubscribe = subscribeKnowledgeIntent(onIntent)
     onIntent()
-    return () => { intentSubscribers.delete(onIntent) }
+    return unsubscribe
   }, [])
 
   useEffect(() => {
     if (!meta || !meta.configured || !meta.initialized) return
-    const intent = pendingIntent
+    const intent = takePendingIntent()
     if (!intent) return
-    pendingIntent = null
     setReconfiguring(false)
     setShowSetup(false)
     setCategoryFilter('all')
@@ -2096,12 +1760,9 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const allFileRels = useMemo(() => new Set(allFiles.map((f: any) => String(f.rel))), [allFiles])
   const homeDoc = useMemo(() => allFiles.find((f) => f.rel === '00-总控台/README.md') ?? allFiles.find((f) => f.rel.startsWith('00-总控台/') && f.kind === 'document') ?? null, [allFiles])
   const projectOf = editor ? projects.find((p: any) => editor.rel.startsWith(`${p.rel}/`)) ?? null : null
-  const offline = Boolean(meta && meta.configured && meta.initialized && meta.missingRoot)
-  const readOnly = Boolean(meta?.readOnly || meta?.lockConflict)
-  const emptyLibrary = Boolean(
-    meta && meta.configured && meta.initialized &&
-      (typeof meta.docsCount === 'number' && Number.isFinite(meta.docsCount) ? meta.docsCount === 0 : tree.length === 0),
-  )
+  const offline = panelOffline(meta)
+  const readOnly = panelReadOnly(meta)
+  const emptyLibrary = panelEmptyLibrary(meta, tree)
   const scanError = meta?.lastScanError || null
   const overviewModel = useMemo(
     () => buildKnowledgeOverview({ meta, tree, projects, changeLog, changeLogState }),
@@ -2110,15 +1771,10 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   const filteredTree = useMemo(() => filterKnowledgeTree(tree, categoryFilter), [tree, categoryFilter])
   const visibleResults = useMemo(() => {
     if (results === null) return null
-    if (categoryFilter === 'all' || categoryFilter === 'projects' || categoryFilter === 'recent') return results
-    return results.filter((item: any) => knowledgeCategoryOfRel(item?.rel) === categoryFilter)
+    return filterSearchResultsByCategory(results, categoryFilter, knowledgeCategoryOfRel)
   }, [results, categoryFilter])
 
-  const panelState: 'loading' | 'error' | 'unconfigured' | 'uninitialized' | 'ready' = loading && !meta ? 'loading'
-    : !meta ? 'error'
-      : !meta.configured ? 'unconfigured'
-        : !meta.initialized ? 'uninitialized'
-          : 'ready'
+  const panelState = derivePanelState(meta, loading)
 
   useEffect(() => {
     if (panelState === 'unconfigured' || panelState === 'uninitialized') setOnboardingVisible(true)
@@ -2538,11 +2194,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
 
   /* ------------------------------ library tab ------------------------------ */
 
-  const newDocDirOptions = (() => {
-    const options = [{ value: '', label: '知识库根目录' }, ...allDirs.map((d: any) => ({ value: String(d.rel), label: String(d.rel) }))]
-    if (newDocDir && !allDirs.some((d: any) => d.rel === newDocDir)) options.push({ value: newDocDir, label: newDocDir })
-    return options
-  })()
+  const newDocDirOptions = buildDirOptions(allDirs, newDocDir)
 
   const renderLibrary = () => (
     <>
@@ -2957,13 +2609,9 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
       ) : (
         <div className="nkb-skill-list" data-nkb-skills="">
           {skills.map((s: any, index: number) => {
-            const valid = s.valid !== false && s.status !== 'invalid'
-            const hash = s.hash || s.packageHash || ''
-            const sourceText = typeof s.source === 'string'
-              ? s.source
-              : s.source?.kind === 'local'
-                ? `本地 · ${s.source.rel || s.rel}`
-                : (s.source?.kind || '本地')
+            const valid = skillIsValid(s)
+            const hash = skillHash(s)
+            const sourceText = skillSourceText(s)
             const files: string[] = Array.isArray(s.files) ? s.files : []
             return (
               <article
@@ -3012,12 +2660,8 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
   /* ------------------------------- recent tab ------------------------------ */
 
   const renderRecent = () => {
-    const pendingDrafts: any[] = []
-    for (const p of projects) {
-      const drafts: any[] = Array.isArray(p.drafts) ? p.drafts : []
-      for (const d of drafts) pendingDrafts.push({ ...d, projectId: p.id, projectName: p.name })
-    }
-    const invalidSkills = skills.filter((s: any) => s.valid === false || s.status === 'invalid')
+    const pendingDrafts = pendingDraftsByProject(projects)
+    const invalidSkills = invalidSkillsOf(skills)
     const failedReason = error || syncError || meta.lastScanError || null
     const lastSuccess = meta.lastScanAt || lastRefreshOkAt
     return (
@@ -3083,13 +2727,7 @@ function KnowledgePanel({ layout, openInSidebar, pickDirectory, openConversation
           ) : (
             <div className="nkb-changes" data-nkb-changes="" role="list">
               {changeLog.map((c: any) => {
-                let clickable: string | null = null
-                if (c.type === 'added' || c.type === 'updated') {
-                  if (allFiles.some((f) => f.rel === c.rel)) clickable = c.rel
-                } else if (c.type === 'skill-updated') {
-                  const skillMain = `${c.rel}/SKILL.md`
-                  if (allFiles.some((f) => f.rel === skillMain)) clickable = skillMain
-                }
+                const clickable = clickableChangeRel(c, allFiles)
                 const tone = changeTypeTone(c.type) === 'added' ? 'ok' : changeTypeTone(c.type) === 'removed' ? 'danger' : 'accent'
                 return (
                   <div key={`${c.revision ?? ''}|${c.type}|${c.rel}|${c.at ?? ''}`} className="nkb-change" role="listitem" data-nkb-change={c.rel} data-change-type={c.type}>
@@ -3483,35 +3121,17 @@ function KnowledgeSidebar({ sessionId, presentation, dismissOverlay, layout }: S
     : null
   const pinned: string[] = Array.isArray(binding?.pinned) ? binding.pinned : []
   const pinnedSet = new Set(pinned)
-  const readOnly = Boolean(meta?.readOnly || meta?.lockConflict)
-  const offline = Boolean(meta && meta.configured && meta.initialized && meta.missingRoot)
+  const readOnly = panelReadOnly(meta)
+  const offline = panelOffline(meta)
   const ready = Boolean(meta && meta.configured && meta.initialized)
   const currentRevision = typeof meta?.revision === 'number' ? meta.revision : null
   const showUpdate = Boolean(ready && currentRevision !== null && seenRevision !== null && currentRevision > seenRevision)
   const writeDisabled = busy || readOnly || offline
 
-  let sideState: string
-  if (!sid) sideState = 'no-session'
-  else if (failed && !meta) sideState = 'error'
-  else if (!meta) sideState = 'loading'
-  else if (!meta.configured || !meta.initialized) sideState = 'uninitialized'
-  else if (meta.missingRoot) sideState = 'offline'
-  else if (bindingError && !bindingRes) sideState = 'binding-error'
-  else if (!bindingRes) sideState = 'loading'
-  else if (boundProjectId && !boundProject) sideState = 'project-missing'
-  else if (boundProjectId) sideState = 'bound'
-  else sideState = 'unbound'
-
-  const filterText = pickerQuery.trim().toLowerCase()
-  const filteredFiles = filterText ? files.filter((f: any) => String(f.rel).toLowerCase().includes(filterText)) : files
+  const sideState = deriveSideState({ sid, failed, meta, bindingError, bindingRes, boundProjectId, boundProject })
+  const filteredFiles = filterSidebarFiles(files, pickerQuery)
   const draftsOfBound: any[] = boundProject && Array.isArray(boundProject.drafts) ? boundProject.drafts : []
-  const sideProjectOptions = [
-    { value: '', label: '未绑定项目' },
-    ...projects.map((p: any) => ({ value: String(p.id), label: String(p.name) })),
-  ]
-  if (boundProjectId && !projects.some((p: any) => p.id === boundProjectId)) {
-    sideProjectOptions.push({ value: boundProjectId, label: boundProject ? String(boundProject.name) : '（绑定项目已不存在）' })
-  }
+  const sideProjectOptions = buildSideProjectOptions(projects, boundProjectId, boundProject)
 
   return (
     <div
@@ -3885,7 +3505,7 @@ export function apply(ctx: any) {
     try { ctx.layout?.selectPanel?.(null) } catch { /* ignore */ }
     const hasSession = await waitForSidebarSession(service)
     if (!hasSession) {
-      pendingSplitFeedback = { message: NO_SESSION_SPLIT_MESSAGE, at: Date.now() }
+      recordPendingSplitFeedback(NO_SESSION_SPLIT_MESSAGE)
       try { ctx.layout?.selectPanel?.(PANEL_KEY) } catch { /* ignore */ }
       throw new Error(NO_SESSION_SPLIT_MESSAGE)
     }
@@ -3904,7 +3524,7 @@ export function apply(ctx: any) {
       }
     }
     const message = friendlySplitOpenError(lastError)
-    pendingSplitFeedback = { message, at: Date.now() }
+    recordPendingSplitFeedback(message)
     try { ctx.layout?.selectPanel?.(PANEL_KEY) } catch { /* ignore */ }
     throw new Error(message)
   }

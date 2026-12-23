@@ -61,7 +61,7 @@ export interface StudioDeliveryPending {
 }
 
 export const STUDIO_DELIVERY_PAGE_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  persona: '人设账号卡',
+  persona: '建立人设',
   'product-hub': '产品中心',
   'product-images': '产品细节图',
   posters: '模板海报',
@@ -69,11 +69,11 @@ export const STUDIO_DELIVERY_PAGE_LABELS: Readonly<Record<string, string>> = Obj
   'detail-page': '电商详情页',
   position: '产品定位',
   titles: '爆款标题',
-  'video-script': '视频脚本',
+  'video-script': '短视频创作',
   'live-script': '直播脚本',
-  xiaohongshu: '小红书工坊',
-  'wechat-article': '公众号工坊',
-  moments: '朋友圈运营',
+  xiaohongshu: '小红书快捷创作',
+  'wechat-article': '公众号快捷创作',
+  moments: '朋友圈快捷创作',
   copy: '通用文案',
   voice: '配音工坊',
   'digital-human': '数字人',

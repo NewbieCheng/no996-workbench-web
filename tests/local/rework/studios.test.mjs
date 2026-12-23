@@ -86,7 +86,7 @@ function seedDraft(pageId, context, mutate) {
 /* ------------------------------ registry ------------------------------ */
 
 const EXPECTED_ORDER = [
-  ['persona', '人设账号卡', 'foundation'],
+  ['persona', '建立人设', 'foundation'],
   ['product-hub', '产品中心', 'foundation'],
   ['product-images', '产品细节图', 'visual'],
   ['posters', '模板海报', 'visual'],
@@ -94,11 +94,11 @@ const EXPECTED_ORDER = [
   ['detail-page', '电商详情页', 'visual'],
   ['position', '产品定位', 'foundation'],
   ['titles', '爆款标题', 'copy'],
-  ['video-script', '视频脚本', 'copy'],
+  ['video-script', '短视频创作', 'copy'],
   ['live-script', '直播脚本', 'copy'],
-  ['xiaohongshu', '小红书工坊', 'copy'],
-  ['wechat-article', '公众号工坊', 'copy'],
-  ['moments', '朋友圈运营', 'copy'],
+  ['xiaohongshu', '小红书快捷创作', 'copy'],
+  ['wechat-article', '公众号快捷创作', 'copy'],
+  ['moments', '朋友圈快捷创作', 'copy'],
   ['copy', '爆款文案', 'copy'],
   ['voice', '配音工坊', 'media'],
   ['digital-human', '数字人', 'media'],
@@ -140,7 +140,7 @@ test('STUDIO_PAGES exposes the stable 17-page registry in business navigation or
   )
   assert.equal(pagesModule.findStudioPage('titles').label, '爆款标题')
   assert.equal(pagesModule.findStudioPage('missing'), undefined)
-  assert.equal(pagesModule.getStudioPage('moments').label, '朋友圈运营')
+  assert.equal(pagesModule.getStudioPage('moments').label, '朋友圈快捷创作')
   assert.throws(() => pagesModule.getStudioPage('missing'), /未知的创作页面/)
   assert.equal(pagesModule.isStudioPageReady('titles'), true)
   assert.equal(pagesModule.isStudioPageReady('posters'), true)
@@ -1109,8 +1109,10 @@ test('SSR all 17 registered pages render their own workspace, not a placeholder'
   for (const page of pagesModule.STUDIO_PAGES) {
     const html = renderHost({ pageId: page.pageId, context: freshContext(), injectStyle: false })
     assert.ok(html.includes('data-no996-studio-root=""'), `${page.pageId} missing root`)
-    assert.ok(html.includes(`data-studio-page="${page.pageId}"`), `${page.pageId} missing page marker`)
-    assert.ok(html.includes(page.label), `${page.pageId} missing label`)
+    // `position` is merged into 产品中心; old links render the product-hub workspace.
+    const renderedPageId = page.pageId === 'position' ? 'product-hub' : page.pageId
+    assert.ok(html.includes(`data-studio-page="${renderedPageId}"`), `${page.pageId} missing page marker`)
+    assert.ok(html.includes(page.label === '产品定位' ? '产品中心' : page.label), `${page.pageId} missing label`)
     assert.equal(html.includes('data-studio-placeholder="true"'), false, `${page.pageId} must not be a placeholder`)
     assert.equal(/已生成.*结果|已保存到当前空间/.test(html), false, `${page.pageId} must not claim completed AI work without an adapter`)
   }
@@ -1119,16 +1121,18 @@ test('SSR all 17 registered pages render their own workspace, not a placeholder'
 test('SSR directory lists all 17 ready pages without fake entries', () => {
   const html = renderHost({ pageId: null, context: freshContext() })
   assert.ok(html.includes('data-studio-directory=""'))
-  assert.ok(html.includes('data-studio-ready-count="17"'))
+  // 17 registered pages, 16 visible nav entries after merging 产品定位 into 产品中心.
+  assert.ok(html.includes('data-studio-ready-count="16"'))
   assert.ok(html.includes('data-studio-planned-count="0"'))
-  assert.ok(html.includes('共 17 个创作页，均已装配本地草稿'))
-  for (const page of pagesModule.STUDIO_PAGES) {
+  assert.ok(html.includes('共 16 个创作页，均已装配本地草稿'))
+  for (const page of pagesModule.STUDIO_NAV_PAGES) {
     assert.ok(html.includes(`data-studio-page-entry="${page.pageId}"`), `directory missing ${page.pageId}`)
     assert.ok(html.includes(page.label), `directory missing label ${page.label}`)
   }
+  assert.equal(html.includes('data-studio-page-entry="position"'), false, 'position nav merged into product-hub')
   assert.ok(html.includes('data-studio-page-status="ready"'))
   assert.equal(html.includes('data-studio-page-status="planned"'), false)
-  assert.ok(html.includes('全部 17 个创作页已装配'))
+  assert.ok(html.includes('全部 16 个创作页已装配'))
   // Without onSelectPage, entries are not fake buttons.
   assert.equal(/<button[^>]*data-studio-page-entry=/.test(html), false)
 
@@ -1299,6 +1303,7 @@ test('module exports the stable integration surface and bundles only its own fil
       input.startsWith('node_modules/zod/') || // shared panel-contract schemas
       input.startsWith('shared/') ||
       input === 'plugins/workbench-brand/src/client/studio-knowledge.ts' ||
+      input.startsWith('plugins/workbench-brand/src/client/studio-knowledge/') ||
       input === 'plugins/workbench-brand/src/client/studio-storage.ts' ||
       input === 'plugins/workbench-brand/src/client/stage3/api.ts' ||
       input === 'plugins/workbench-brand/src/client/stage3/providers-api.ts'

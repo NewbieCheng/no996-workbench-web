@@ -4,24 +4,20 @@ import {
   getTeamProjection,
   getTemplates,
   readRootSessions,
-  type NativeMember,
-  type NativeTask,
   type SessionSummaryLite,
 } from '../stage3/api.ts'
 import {
   describeDataError,
-  findPresetRole,
-  formatTimestamp,
   isAbortError,
-  memberDisplayName,
   normalizeStage3State,
   normalizeTemplates,
   sessionOptionLabel,
-  taskDisplayTitle,
-  taskStatusLabel,
   totalRoleCount,
   type TemplateBrief,
 } from './model.ts'
+import { AdoptedTemplateCard, CapabilityPresetsCard, TeamProjectionSnapshot } from './panels/AgentsCards.tsx'
+import { ACTIVE_CAPABILITY_PRESETS } from './panels/agents-config.ts'
+import { agentsStatusText, type AdoptedView, type ProjectionView } from './panels/agents-model.ts'
 
 export interface AgentsPanelProps {
   openWorkbench: () => void
@@ -29,56 +25,6 @@ export interface AgentsPanelProps {
   sessions?: any
   uiWorkspace?: { openSession?: (sessionId: string) => void } | null
 }
-
-interface AdoptedView {
-  adoptedTemplateId: string | null
-  updatedAt: string | null
-  presetIds: string[]
-}
-
-interface ProjectionView {
-  enabled: boolean
-  tasks: NativeTask[]
-  members: NativeMember[]
-}
-
-const ACTIVE_CAPABILITY_PRESETS = [
-  {
-    id: 'no996-team-lead',
-    name: '团队主管',
-    role: '编排与派工',
-    summary: '创建共享任务板、分派子成员并汇总最终交付。',
-    badge: '主控',
-  },
-  {
-    id: 'no996-text',
-    name: '文本创作',
-    role: '文案 / 标题 / 脚本',
-    summary: '执行 37 个创作工坊文本 Skill 并输出结构化候选稿。',
-    badge: '文本',
-  },
-  {
-    id: 'no996-image',
-    name: '视觉生图',
-    role: 'Codex 生图与修图',
-    summary: '通过 dsh-codex-subscription 调用 codex_image_generate 出图并核验附件回执。',
-    badge: '生图',
-  },
-  {
-    id: 'no996-review',
-    name: '独立审核',
-    role: '合规与验收复核',
-    summary: '对文案、脚本与交付物执行独立事实核查与风险退回。',
-    badge: '审核',
-  },
-  {
-    id: 'openfilm-video-editing',
-    name: '视频剪辑',
-    role: '视频创作台联动',
-    summary: '来自 @newbiecheng/dsh-no996-editor 预设，联动「视频创作台」面板制作成片。',
-    badge: '视频',
-  },
-] as const
 
 /**
  * Additive, read-only "智能体" panel. Reuses the stage-3 same-origin APIs and
@@ -211,15 +157,7 @@ export function AgentsPanel({ openWorkbench, openConversation, sessions, uiWorks
     openConversation()
   }
 
-  const statusText = bootLoading
-    ? '正在读取当前空间的组织模板与采用状态…'
-    : bootError
-      ? '组织模板与采用状态读取失败，可使用下方重试。'
-      : adoptedTemplate
-        ? `当前已采用：${adoptedTemplate.name} · ${adoptedTemplate.roles.length} 个岗位预设`
-        : templates.length > 0
-          ? `共 ${templates.length} 套组织模板 · ${roleTotal} 个岗位预设；当前空间尚未采用模板`
-          : '当前空间没有返回组织模板'
+  const statusText = agentsStatusText({ bootLoading, bootError, adoptedTemplate, templates, roleTotal })
 
   return (
     <section
@@ -265,64 +203,14 @@ export function AgentsPanel({ openWorkbench, openConversation, sessions, uiWorks
         ) : null}
 
         <div className="no996-side-grid no996-side-grid--two">
-          <section className="no996-side-card" aria-labelledby="no996-side-adopted-title" data-no996-side-adopted={adopted?.adoptedTemplateId ?? 'none'}>
-            <div className="no996-side-cardHead">
-              <h2 id="no996-side-adopted-title" className="no996-side-cardTitle">当前已采用组织</h2>
-              <span className="no996-side-tag">{adoptedTemplate ? '已采用' : '未采用'}</span>
-            </div>
-            {bootLoading && adopted === null ? (
-              <p className="no996-side-muted">正在读取采用状态…</p>
-            ) : bootError ? (
-              <p className="no996-side-muted">暂时无法读取采用状态；重试后可在此显示当前空间的已采用模板。</p>
-            ) : adoptedTemplate ? (
-              <>
-                <h3 className="no996-side-subTitle" data-no996-side-adopted-name={adoptedTemplate.id}>{adoptedTemplate.name}</h3>
-                {adoptedTemplate.tagline ? <p className="no996-side-cardText">{adoptedTemplate.tagline}</p> : null}
-                <dl className="no996-side-facts">
-                  <div><dt>岗位预设数量</dt><dd>{adoptedTemplate.roles.length} 个岗位</dd></div>
-                  <div><dt>已登记预设 ID</dt><dd>{adopted?.presetIds.length ?? 0} 个</dd></div>
-                  <div><dt>采用更新时间</dt><dd>{formatTimestamp(adopted?.updatedAt) || '未提供'}</dd></div>
-                  <div><dt>说明</dt><dd>已采用仅表示岗位预设可用，不代表成员已创建或正在运行。</dd></div>
-                </dl>
-                <p className="no996-side-note">平面指挥、3D 工位与工作群三种视图共用这份组织与同一条原生主会话，可在首页切换查看。</p>
-              </>
-            ) : adopted?.adoptedTemplateId ? (
-              <div className="no996-side-empty" data-no996-side-adopted-missing="">
-                <strong>已记录的模板未出现在当前模板列表中</strong>
-                <p>记录的模板 ID：<code className="no996-side-code">{adopted.adoptedTemplateId}</code>。本页不会猜测其岗位内容。</p>
-              </div>
-            ) : (
-              <div className="no996-side-empty" data-no996-side-adopted-empty="">
-                <strong>当前空间尚未采用任何组织模板</strong>
-                <p>可以在首页预览五套组织架构，确认后再采用并生成岗位预设；本页不会自动采用或创建成员。</p>
-                <button type="button" className="no996-side-btn no996-side-btn--small" onClick={openWorkbench} data-no996-side-action="adopt-in-home">
-                  去首页预览并采用
-                </button>
-              </div>
-            )}
-          </section>
-
-          <section className="no996-side-card" aria-labelledby="no996-side-templates-title" data-no996-side-templates={ACTIVE_CAPABILITY_PRESETS.length}>
-            <div className="no996-side-cardHead">
-              <h2 id="no996-side-templates-title" className="no996-side-cardTitle">当前生效能力预设</h2>
-              <span className="no996-side-tag">5 项预设</span>
-            </div>
-            <p className="no996-side-cardText">
-              工作台已统一收口为 5 个原生能力预设；真实成员、任务与审批由官方 Agent Teams 提供，总控台三视图共享同一份状态。
-            </p>
-            <ul className="no996-side-list">
-              {ACTIVE_CAPABILITY_PRESETS.map((preset) => (
-                <li key={preset.id} className="no996-side-item" data-no996-side-preset={preset.id}>
-                  <div className="no996-side-itemHead">
-                    <strong>{preset.name}</strong>
-                    <span className="no996-side-tag no996-side-tag--quiet">{preset.badge} · {preset.role}</span>
-                  </div>
-                  <p className="no996-side-itemText">{preset.summary}</p>
-                  <code className="no996-side-code">{preset.id}</code>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <AdoptedTemplateCard
+            bootLoading={bootLoading}
+            bootError={bootError}
+            adopted={adopted}
+            adoptedTemplate={adoptedTemplate}
+            onOpenWorkbench={openWorkbench}
+          />
+          <CapabilityPresetsCard presets={ACTIVE_CAPABILITY_PRESETS} />
         </div>
 
         <section className="no996-side-card" aria-labelledby="no996-side-team-title" data-no996-side-team-section="">
@@ -380,68 +268,12 @@ export function AgentsPanel({ openWorkbench, openConversation, sessions, uiWorks
               ) : projection === null ? (
                 <p className="no996-side-muted" role="status" data-no996-side-team="loading">等待读取官方团队投影…</p>
               ) : projection.enabled ? (
-                <div className="no996-side-team" data-no996-side-team="enabled">
-                  <dl className="no996-side-facts no996-side-facts--three">
-                    <div><dt>官方投影成员数</dt><dd>{projection.members.length} 位</dd></div>
-                    <div><dt>官方投影任务数</dt><dd>{projection.tasks.length} 条</dd></div>
-                    <div><dt>观察来源</dt><dd>当前根会话的只读快照</dd></div>
-                  </dl>
-
-                  <h3 className="no996-side-subTitle">成员（官方 subagentCatalog）</h3>
-                  {projection.members.length === 0 ? (
-                    <p className="no996-side-emptyText" data-no996-side-members-empty="">官方投影已启用，但当前没有返回成员目录。</p>
-                  ) : (
-                    <ul className="no996-side-list">
-                      {projection.members.map((member) => {
-                        const matched = findPresetRole(templates, member.agentPreset)
-                        const presetText = matched
-                          ? `${matched.templateName} · ${matched.roleName}`
-                          : member.agentPreset
-                            ? `未映射到当前岗位预设（${member.agentPreset}）`
-                            : '官方投影未提供岗位预设标识（agentPreset 缺失）'
-                return (
-                          <li key={member.id} className="no996-side-item no996-side-item--row" data-no996-side-member={member.id} data-no996-side-member-preset={member.agentPreset ?? ''}>
-                            <div className="no996-side-itemGrow">
-                              <strong>{memberDisplayName(member)}</strong>
-                              <span className="no996-side-itemMeta">{presetText}</span>
-                              <code className="no996-side-code no996-side-code--id">{member.id}</code>
-                            </div>
-                            <button
-                              type="button"
-                              className="no996-side-btn no996-side-btn--small"
-                              onClick={() => openMember(member.id)}
-                              data-no996-side-open-member={member.id}
-                            >
-                              打开成员会话
-                            </button>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                  {memberNavError ? <p className="no996-side-alert" role="alert">{memberNavError}</p> : null}
-
-                  <h3 className="no996-side-subTitle">任务（官方 agentTeam.tasks）</h3>
-                  {projection.tasks.length === 0 ? (
-                    <p className="no996-side-emptyText" data-no996-side-tasks-empty="">官方投影已启用，但当前没有返回任务记录。</p>
-                  ) : (
-                    <ul className="no996-side-list">
-                      {projection.tasks.map((task) => (
-                        <li key={task.id} className="no996-side-item no996-side-item--row" data-no996-side-task={task.id} data-no996-side-task-status={task.status ?? 'unknown'}>
-                          <div className="no996-side-itemGrow">
-                            <strong>{taskDisplayTitle(task)}</strong>
-                            <span className="no996-side-itemMeta">
-                              {taskStatusLabel(task.status)}
-                              {task.ownerName ? ` · 负责人 ${task.ownerName}` : ''}
-                            </span>
-                          </div>
-                          <span className="no996-side-tag no996-side-tag--quiet">{taskStatusLabel(task.status)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <p className="no996-side-note">以上均为官方投影的只读快照，不显示进度百分比，也不表示任务由本页启动或完成。</p>
-                </div>
+                <TeamProjectionSnapshot
+                  projection={projection}
+                  templates={templates}
+                  memberNavError={memberNavError}
+                  onOpenMember={openMember}
+                />
               ) : (
                 <div className="no996-side-empty" data-no996-side-team="disabled">
                   <strong>该原生主会话当前没有启用官方 Agent Teams 团队投影</strong>

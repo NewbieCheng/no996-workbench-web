@@ -4,11 +4,296 @@ var __export = (target, all) => {
     __defProp(target, name2, { get: all[name2], enumerable: true });
 };
 
-// src/host.js
-import { existsSync as existsSync2, mkdirSync as mkdirSync2, readFileSync, renameSync as renameSync2, unlinkSync, writeFileSync } from "node:fs";
-import { randomUUID as randomUUID5 } from "node:crypto";
+// src/server/contract.js
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname as dirname3, isAbsolute, join as join5, parse as parsePath, resolve as resolve3 } from "node:path";
+import { dirname, isAbsolute, join, parse as parsePath, resolve } from "node:path";
+var PLUGIN_NAME = "no996-workbench-memory";
+var PLUGIN_ID = "no996-workbench-memory";
+var PLUGIN_VERSION = "0.2.0";
+var API_PREFIX = "/api/workbench-memory";
+var DATA_ROOT_ENV = "WORKBENCH_MEMORY_DATA_ROOT";
+var FALLBACK_DATA_ROOT_ENV = "WORKBENCH_DATA_ROOT";
+var SETTINGS_DIR_ENV = "NO996_MEMORY_SETTINGS_DIR";
+var SETTINGS_FILE_NAME = "no996-workbench-memory.json";
+var SETTINGS_DSH_SUBDIR = "plugin-data";
+var PRINCIPAL_ID = "local-owner";
+var KNOWLEDGE_SEGMENT = "\u8D85\u7EA7AI\u52A9\u7406";
+var ROOT_ERROR_TEXT = {
+  DATA_ROOT_UNCONFIGURED: "\u5F53\u524D Host \u5C1A\u672A\u914D\u7F6E\u8BB0\u5FC6\u6570\u636E\u6839\u3002",
+  DATA_ROOT_NOT_ABSOLUTE: "\u6570\u636E\u6839\u5FC5\u987B\u662F\u7EDD\u5BF9\u8DEF\u5F84\u3002",
+  DATA_ROOT_UNSAFE: "\u6570\u636E\u6839\u4E0D\u80FD\u662F\u76D8\u7B26\u6839\u3001\u7528\u6237\u4E3B\u76EE\u5F55\u6216 DSH_HOME \u672C\u8EAB\u3002",
+  DATA_ROOT_INSIDE_MYBRAIN: "\u6570\u636E\u6839\u4E0D\u80FD\u4F4D\u4E8E MyBrain \u6295\u5F71\u76EE\u5F55\u5185\u3002",
+  DATA_ROOT_INSIDE_ENGINE: "\u6570\u636E\u6839\u4E0D\u80FD\u4F4D\u4E8E workbench/memory-engine \u5185\u3002",
+  DATA_ROOT_INSIDE_KNOWLEDGE: "\u6570\u636E\u6839\u4E0D\u80FD\u4F4D\u4E8E\u77E5\u8BC6\u5E93\u6839\uFF08\u8D85\u7EA7AI\u52A9\u7406 / .no996 \u72B6\u6001\uFF09\u5185\u3002",
+  SETTINGS_DIR_NOT_ABSOLUTE: "\u8BBE\u7F6E\u76EE\u5F55\u5FC5\u987B\u662F\u7EDD\u5BF9\u8DEF\u5F84\u3002",
+  SETTINGS_DIR_UNSAFE: "\u8BBE\u7F6E\u76EE\u5F55\u4E0D\u80FD\u662F\u76D8\u7B26\u6839\u3002",
+  SETTINGS_READ_FAILED: "\u8BFB\u53D6\u63D2\u4EF6\u8BBE\u7F6E\u6587\u4EF6\u5931\u8D25\u3002",
+  SETTINGS_INVALID: "\u63D2\u4EF6\u8BBE\u7F6E\u6587\u4EF6\u5185\u5BB9\u4E0D\u5408\u6CD5\u3002"
+};
+function samePath(a, b) {
+  const left = resolve(a);
+  const right = resolve(b);
+  return process.platform === "win32" ? left.toLowerCase() === right.toLowerCase() : left === right;
+}
+function normalizeSegment(segment, platform) {
+  return platform === "win32" ? segment.toLowerCase() : segment;
+}
+function pathSegments(root, platform) {
+  return resolve(root).split(/[\\/]+/).filter(Boolean).map((segment) => normalizeSegment(segment, platform));
+}
+function resolveSettingsLocation(env = process.env, platform = process.platform) {
+  const explicit = typeof env?.[SETTINGS_DIR_ENV] === "string" ? env[SETTINGS_DIR_ENV].trim() : "";
+  if (explicit) {
+    if (!isAbsolute(explicit)) {
+      return { dir: null, file: null, source: "explicit", error: "SETTINGS_DIR_NOT_ABSOLUTE" };
+    }
+    const dir = resolve(explicit);
+    if (parsePath(dir).root === dir) {
+      return { dir: null, file: null, source: "explicit", error: "SETTINGS_DIR_UNSAFE" };
+    }
+    return { dir, file: join(dir, SETTINGS_FILE_NAME), source: "explicit", error: null };
+  }
+  const dshHome = typeof env?.DSH_HOME === "string" ? env.DSH_HOME.trim() : "";
+  if (dshHome) {
+    if (!isAbsolute(dshHome)) {
+      return { dir: null, file: null, source: "dsh-home", error: "SETTINGS_DIR_NOT_ABSOLUTE" };
+    }
+    const home = resolve(dshHome);
+    const dir = join(home, SETTINGS_DSH_SUBDIR);
+    return { dir, file: join(dir, SETTINGS_FILE_NAME), source: "dsh-home", error: null };
+  }
+  return { dir: null, file: null, source: null, error: null };
+}
+function readPersistedRoot(location) {
+  if (!location?.file) return { dataRoot: null, code: location?.error ?? null };
+  let raw;
+  try {
+    raw = readFileSync(location.file, "utf8");
+  } catch (error62) {
+    if (error62 && error62.code === "ENOENT") return { dataRoot: null, code: null };
+    return { dataRoot: null, code: "SETTINGS_READ_FAILED" };
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { dataRoot: null, code: "SETTINGS_INVALID" };
+    if (typeof parsed.dataRoot !== "string" || parsed.dataRoot.trim().length === 0) return { dataRoot: null, code: "SETTINGS_INVALID" };
+    return { dataRoot: parsed.dataRoot.trim(), code: null };
+  } catch {
+    return { dataRoot: null, code: "SETTINGS_INVALID" };
+  }
+}
+function knowledgeMarkerInAncestors(root) {
+  let cursor = resolve(root);
+  for (; ; ) {
+    try {
+      if (existsSync(join(cursor, ".no996", "knowledge-state.json"))) return true;
+    } catch {
+    }
+    const parent = dirname(cursor);
+    if (parent === cursor) return false;
+    cursor = parent;
+  }
+}
+function validateDataRoot(raw, env = process.env, platform = process.platform) {
+  if (typeof raw !== "string" || raw.trim().length === 0) {
+    return { ok: false, code: "DATA_ROOT_NOT_ABSOLUTE" };
+  }
+  const value = raw.trim();
+  if (value.includes("\0")) {
+    return { ok: false, code: "DATA_ROOT_UNSAFE" };
+  }
+  if (!isAbsolute(value)) {
+    return { ok: false, code: "DATA_ROOT_NOT_ABSOLUTE" };
+  }
+  let root;
+  try {
+    root = resolve(value);
+  } catch {
+    return { ok: false, code: "DATA_ROOT_UNSAFE" };
+  }
+  const parsed = parsePath(root);
+  if (parsed.root === root) {
+    return { ok: false, code: "DATA_ROOT_UNSAFE" };
+  }
+  try {
+    if (samePath(root, homedir())) {
+      return { ok: false, code: "DATA_ROOT_UNSAFE" };
+    }
+  } catch {
+  }
+  const dshHome = typeof env?.DSH_HOME === "string" ? env.DSH_HOME.trim() : "";
+  if (dshHome && isAbsolute(dshHome) && samePath(root, dshHome)) {
+    return { ok: false, code: "DATA_ROOT_UNSAFE" };
+  }
+  const segments = pathSegments(root, platform);
+  if (segments.includes(normalizeSegment("MyBrain", platform))) {
+    return { ok: false, code: "DATA_ROOT_INSIDE_MYBRAIN" };
+  }
+  const workbench = normalizeSegment("workbench", platform);
+  const memoryEngine = normalizeSegment("memory-engine", platform);
+  for (let index = 0; index < segments.length - 1; index += 1) {
+    if (segments[index] === workbench && segments[index + 1] === memoryEngine) {
+      return { ok: false, code: "DATA_ROOT_INSIDE_ENGINE" };
+    }
+  }
+  if (segments.includes(normalizeSegment(KNOWLEDGE_SEGMENT, platform))) {
+    return { ok: false, code: "DATA_ROOT_INSIDE_KNOWLEDGE" };
+  }
+  if (knowledgeMarkerInAncestors(root)) {
+    return { ok: false, code: "DATA_ROOT_INSIDE_KNOWLEDGE" };
+  }
+  return { ok: true, root };
+}
+function resolveRootState(config2, env, platform, settingsLocation) {
+  let raw = "";
+  let source = null;
+  let pinned = false;
+  if (typeof config2?.dataRoot === "string" && config2.dataRoot.trim().length > 0) {
+    raw = config2.dataRoot.trim();
+    source = "config";
+    pinned = true;
+  } else if (typeof env?.[DATA_ROOT_ENV] === "string" && env[DATA_ROOT_ENV].trim().length > 0) {
+    raw = env[DATA_ROOT_ENV].trim();
+    source = `env:${DATA_ROOT_ENV}`;
+    pinned = true;
+  } else if (typeof env?.[FALLBACK_DATA_ROOT_ENV] === "string" && env[FALLBACK_DATA_ROOT_ENV].trim().length > 0) {
+    raw = env[FALLBACK_DATA_ROOT_ENV].trim();
+    source = `env:${FALLBACK_DATA_ROOT_ENV}`;
+    pinned = true;
+  } else if (settingsLocation) {
+    const persisted = readPersistedRoot(settingsLocation);
+    if (persisted.dataRoot !== null) {
+      raw = persisted.dataRoot;
+      source = "settings";
+      pinned = false;
+    } else if (persisted.code) {
+      return { configured: false, root: null, source: null, code: persisted.code, pinned: false };
+    } else {
+      return {
+        configured: false,
+        root: null,
+        source: null,
+        code: settingsLocation.error ?? "DATA_ROOT_UNCONFIGURED",
+        pinned: false
+      };
+    }
+  } else {
+    return { configured: false, root: null, source: null, code: "DATA_ROOT_UNCONFIGURED", pinned: false };
+  }
+  const validated = validateDataRoot(raw, env, platform);
+  if (!validated.ok) {
+    return { configured: false, root: null, source, code: validated.code, pinned };
+  }
+  return { configured: true, root: validated.root, source, code: null, pinned };
+}
+function resolveDataRoot(config2 = {}, env = process.env, platform = process.platform) {
+  const state = resolveRootState(config2, env, platform, resolveSettingsLocation(env, platform));
+  return { configured: state.configured, root: state.root, source: state.source, code: state.code };
+}
+function buildMeta({ resolution, settingsLocation, readOnly = false, nativeHooksActive = false, hasAuto = false }) {
+  const configured = Boolean(resolution.configured);
+  const rootLocked = Boolean(resolution.pinned) || readOnly;
+  const storeReady = Boolean(settingsLocation?.dir) && !settingsLocation?.error;
+  return {
+    plugin: { id: PLUGIN_ID, version: PLUGIN_VERSION, name: PLUGIN_NAME },
+    configured,
+    dataRoot: configured ? resolution.root : null,
+    rootSource: resolution.source,
+    rootError: resolution.code,
+    principalId: configured ? PRINCIPAL_ID : null,
+    rootPinned: Boolean(resolution.pinned),
+    rootLocked,
+    settingsEditable: !rootLocked && storeReady,
+    settingsStoreAvailable: Boolean(settingsLocation?.dir),
+    settingsStoreSource: settingsLocation?.source ?? null,
+    settingsStoreError: settingsLocation?.error ?? null,
+    nativeTurnInjection: nativeHooksActive && configured && Boolean(hasAuto),
+    crossHomeSharing: false,
+    capabilities: {
+      brainRoutes: configured,
+      engineRoutes: configured,
+      proposalReview: configured,
+      documentSave: configured,
+      traceRead: configured,
+      nativeRecall: nativeHooksActive && configured,
+      shortNotes: nativeHooksActive && configured,
+      knowledgeLink: nativeHooksActive && configured
+    },
+    paths: {
+      myBrain: "MyBrain/",
+      engineState: "workbench/memory-engine/state.json",
+      searchIndex: "workbench/brain/search-index.sqlite"
+    }
+  };
+}
+
+// src/server/http.js
+var MAX_BODY_BYTES = 64 * 1024;
+function jsonHeaders() {
+  return {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
+  };
+}
+function sendJson(response, status, body, extraHeaders) {
+  if (response.writableEnded) return;
+  response.writeHead(status, { ...jsonHeaders(), ...extraHeaders ?? {} });
+  response.end(JSON.stringify(body));
+}
+function sendError(response, status, code, message, action = "none") {
+  sendJson(response, status, { error: { code, message, action } });
+}
+function readBody(request) {
+  return new Promise((resolveBody, rejectBody) => {
+    const chunks = [];
+    let size = 0;
+    let settled = false;
+    request.on("data", (chunk) => {
+      if (settled) return;
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        settled = true;
+        rejectBody(Object.assign(new Error("request body too large"), { code: "BODY_TOO_LARGE" }));
+        request.resume();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on("end", () => {
+      if (settled) return;
+      settled = true;
+      resolveBody(Buffer.concat(chunks));
+    });
+    request.on("error", (error62) => {
+      if (settled) return;
+      settled = true;
+      rejectBody(error62);
+    });
+  });
+}
+async function parseJsonBody(request) {
+  const raw = await readBody(request);
+  if (raw.length === 0) return { ok: true, body: void 0 };
+  try {
+    return { ok: true, body: JSON.parse(raw.toString("utf8")) };
+  } catch {
+    return { ok: false };
+  }
+}
+function routeOf(pathname) {
+  const path = typeof pathname === "string" ? pathname : "";
+  if (path === API_PREFIX || path === `${API_PREFIX}/`) return { kind: "api-root", sub: "", rest: "" };
+  if (path === `${API_PREFIX}/meta`) return { kind: "meta", sub: "meta", rest: "" };
+  if (path === `${API_PREFIX}/config`) return { kind: "config", sub: "config", rest: "" };
+  if (!path.startsWith(`${API_PREFIX}/`)) return { kind: "unknown", sub: "", rest: "" };
+  const sub = path.slice(API_PREFIX.length + 1);
+  if (sub.startsWith("brain/")) return { kind: "brain", sub, rest: sub.slice("brain/".length) };
+  if (sub.startsWith("engine/")) return { kind: "engine", sub, rest: sub.slice("engine/".length) };
+  if (sub.startsWith("auto/")) return { kind: "auto", sub, rest: sub.slice("auto/".length) };
+  return { kind: "unknown", sub, rest: "" };
+}
 
 // ../../server/brain/errors.ts
 var BrainError = class extends Error {
@@ -60,21 +345,21 @@ function corrupted(message = "\u8BB0\u5FC6\u5E93\u72B6\u6001\u6587\u4EF6\u635F\u
 // ../../server/brain/fs.ts
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, open, readFile, rename, rm } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname as dirname2, join as join2, resolve as resolve2 } from "node:path";
 function sha256Hex(text) {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 function brainPaths(rootDir) {
-  const resolvedRoot = resolve(rootDir);
-  const myBrain = join(resolvedRoot, "MyBrain");
-  const stateDir = join(myBrain, ".brain");
+  const resolvedRoot = resolve2(rootDir);
+  const myBrain = join2(resolvedRoot, "MyBrain");
+  const stateDir = join2(myBrain, ".brain");
   return {
     rootDir: resolvedRoot,
     myBrain,
     stateDir,
-    statePath: join(stateDir, "state.json"),
-    tombstonesDir: join(stateDir, "tombstones"),
-    memoryDir: join(myBrain, "memory")
+    statePath: join2(stateDir, "state.json"),
+    tombstonesDir: join2(stateDir, "tombstones"),
+    memoryDir: join2(myBrain, "memory")
   };
 }
 async function syncDirectory(dirPath) {
@@ -91,7 +376,7 @@ async function syncDirectory(dirPath) {
   }
 }
 async function atomicWriteFile(filePath, data) {
-  const dir = dirname(filePath);
+  const dir = dirname2(filePath);
   await mkdir(dir, { recursive: true });
   const tmp = `${filePath}.${process.pid}.${randomBytes(6).toString("hex")}.tmp`;
   let handle;
@@ -195,7 +480,7 @@ ${doc.body}`;
 // ../../server/brain/service.ts
 import { randomBytes as randomBytes2, randomUUID as randomUUID2 } from "node:crypto";
 import { mkdir as mkdir2, readdir } from "node:fs/promises";
-import { join as join2 } from "node:path";
+import { join as join3 } from "node:path";
 
 // ../../node_modules/zod/v4/classic/external.js
 var external_exports = {};
@@ -20738,9 +21023,9 @@ function createInitialState(params) {
 
 // ../../server/brain/search-index.ts
 import { DatabaseSync } from "node:sqlite";
-import { closeSync, existsSync, openSync, readSync, renameSync, rmSync } from "node:fs";
+import { closeSync, existsSync as existsSync2, openSync, readSync, renameSync, rmSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { dirname as dirname2 } from "node:path";
+import { dirname as dirname3 } from "node:path";
 import { mkdirSync } from "node:fs";
 var INDEX_SCHEMA_VERSION = 1;
 function indexText(input2) {
@@ -20758,7 +21043,7 @@ function buildFtsQuery(query) {
   return parts.join(" AND ");
 }
 function openReadable(indexPath) {
-  if (!existsSync(indexPath)) return null;
+  if (!existsSync2(indexPath)) return null;
   if (!hasSqliteHeader(indexPath)) return null;
   try {
     const db = new DatabaseSync(indexPath, { readOnly: true });
@@ -20787,7 +21072,7 @@ function hasSqliteHeader(indexPath) {
   }
 }
 function memoryIndexStatus(indexPath) {
-  if (!existsSync(indexPath)) return "not_built";
+  if (!existsSync2(indexPath)) return "not_built";
   const db = openReadable(indexPath);
   if (!db) return "dirty";
   try {
@@ -20817,7 +21102,7 @@ function readMemoryIndexRevision(indexPath) {
   }
 }
 function rebuildMemoryIndex(indexPath, docs, meta3 = {}) {
-  mkdirSync(dirname2(indexPath), { recursive: true });
+  mkdirSync(dirname3(indexPath), { recursive: true });
   const temp = `${indexPath}.${process.pid}.${randomUUID()}.tmp`;
   const db = new DatabaseSync(temp);
   let indexed = 0;
@@ -20864,7 +21149,7 @@ function rebuildMemoryIndex(indexPath, docs, meta3 = {}) {
   return { ok: true, indexed, excludedPrivate, indexPath };
 }
 function searchMemoryIndex(indexPath, query, limit = 20) {
-  if (!existsSync(indexPath)) return { ok: false, error: "INDEX_MISSING" };
+  if (!existsSync2(indexPath)) return { ok: false, error: "INDEX_MISSING" };
   if (!hasSqliteHeader(indexPath)) return { ok: false, error: "INDEX_CORRUPT" };
   const ftsQuery = buildFtsQuery(query);
   if (!ftsQuery) return { ok: true, hits: [] };
@@ -21324,7 +21609,7 @@ var BrainLibrary = class {
     }
     for (const name2 of entries) {
       if (/\.(json|md)\.[0-9]+\.[0-9a-f]{12}\.tmp$/.test(name2)) {
-        await removeFileIfExists(join2(dir, name2));
+        await removeFileIfExists(join3(dir, name2));
       }
     }
   }
@@ -21378,7 +21663,7 @@ var BrainLibrary = class {
         if (!name2.endsWith(".json")) continue;
         const base = name2.slice(0, -".json".length);
         if (!BrainDocumentIdSchema.safeParse(base).success) continue;
-        const content = await readTextIfExists(join2(paths.tombstonesDir, name2));
+        const content = await readTextIfExists(join3(paths.tombstonesDir, name2));
         if (content === null) continue;
         let parsedFile;
         try {
@@ -21401,7 +21686,7 @@ var BrainLibrary = class {
         }
       }
       for (const tombstone of Object.values(state.tombstones)) {
-        const tombstonePath = join2(paths.tombstonesDir, `${tombstone.id}.json`);
+        const tombstonePath = join3(paths.tombstonesDir, `${tombstone.id}.json`);
         const existing = await readTextIfExists(tombstonePath);
         if (existing === null) {
           await atomicWriteFile(
@@ -21414,11 +21699,11 @@ var BrainLibrary = class {
       if (this.pruneTickets()) needsSave = true;
       for (const id of Object.keys(state.tombstones)) {
         if (BrainDocumentIdSchema.safeParse(id).success) {
-          await removeFileIfExists(join2(paths.memoryDir, `${id}.md`));
+          await removeFileIfExists(join3(paths.memoryDir, `${id}.md`));
         }
       }
       for (const doc of Object.values(state.documents)) {
-        await writeIfChanged(join2(paths.memoryDir, `${doc.id}.md`), renderDocumentMarkdown(doc));
+        await writeIfChanged(join3(paths.memoryDir, `${doc.id}.md`), renderDocumentMarkdown(doc));
       }
       if (needsSave) {
         await atomicWriteFile(paths.statePath, JSON.stringify(state));
@@ -21506,10 +21791,10 @@ var BrainLibrary = class {
     }
     try {
       for (const doc of project ?? []) {
-        await writeIfChanged(join2(this.paths.memoryDir, `${doc.id}.md`), renderDocumentMarkdown(doc));
+        await writeIfChanged(join3(this.paths.memoryDir, `${doc.id}.md`), renderDocumentMarkdown(doc));
       }
       for (const id of removeDocs ?? []) {
-        await removeFileIfExists(join2(this.paths.memoryDir, `${id}.md`));
+        await removeFileIfExists(join3(this.paths.memoryDir, `${id}.md`));
       }
     } catch (error62) {
       this.loaded = false;
@@ -22166,7 +22451,7 @@ ${bodyText}`;
         lastHash: head.hash
       };
       await atomicWriteFile(
-        join2(this.paths.tombstonesDir, `${head.id}.json`),
+        join3(this.paths.tombstonesDir, `${head.id}.json`),
         JSON.stringify({ version: 1, ...tombstone }, null, 2)
       );
       state.tombstones[head.id] = tombstone;
@@ -22808,7 +23093,7 @@ async function handleBrainRoute(ctx) {
 // ../../server/memory-engine/index.ts
 import { randomUUID as randomUUID3 } from "node:crypto";
 import { readFile as readFile2 } from "node:fs/promises";
-import { join as join3, resolve as resolve2 } from "node:path";
+import { join as join4, resolve as resolve3 } from "node:path";
 
 // ../../shared/memory-engine-contract.ts
 var MEMORY_ENGINE_ID = "no996-memory-engine";
@@ -22989,9 +23274,9 @@ var MemoryPluginHeartbeatSchema = external_exports.object({
   heartbeatAt: external_exports.string().datetime()
 }).strict();
 function memoryEnginePaths(rootDir) {
-  const root = resolve2(rootDir);
-  const dir = join3(root, "workbench", "memory-engine");
-  return { dir, statePath: join3(dir, "state.json") };
+  const root = resolve3(rootDir);
+  const dir = join4(root, "workbench", "memory-engine");
+  return { dir, statePath: join4(dir, "state.json") };
 }
 function defaultSettings2(now) {
   return {
@@ -23062,7 +23347,7 @@ function createMemoryEngine(options) {
   let closed = false;
   async function pluginHeartbeatFresh() {
     try {
-      const raw = await readFile2(join3(paths.dir, "plugin-status.json"), "utf8");
+      const raw = await readFile2(join4(paths.dir, "plugin-status.json"), "utf8");
       const parsed = MemoryPluginHeartbeatSchema.safeParse(JSON.parse(raw));
       if (!parsed.success) return false;
       const age = Date.now() - Date.parse(parsed.data.heartbeatAt);
@@ -23607,10 +23892,675 @@ async function handleMemoryRoute(ctx) {
   }
 }
 
+// src/server/http-adapter.js
+function createMemoryHttpHandler({
+  connection,
+  readOnly = false,
+  getMeta,
+  handleConfig,
+  beginRequest,
+  handleAuto
+}) {
+  return async function handler(request, response, peer) {
+    try {
+      const admission = peer ? { peer } : connection.admit(request);
+      if ("rejection" in admission) {
+        const status = admission.rejection;
+        sendError(response, status, status === 401 ? "UNAUTHENTICATED" : "FORBIDDEN", "\u672A\u6388\u6743\u7684\u8BF7\u6C42", status === 401 ? "reconnect" : "none");
+        return;
+      }
+      const admittedPeer = admission.peer;
+      if (!admittedPeer || admittedPeer.principal?.kind !== "owner" || admittedPeer.signal?.aborted) {
+        sendError(response, 403, "FORBIDDEN", "\u4EC5\u5DF2\u8BA4\u8BC1\u7684 owner \u53EF\u4EE5\u8BBF\u95EE\u8BB0\u5FC6\u5E93");
+        return;
+      }
+      const url2 = new URL(request.url ?? "/", "http://dsh.invalid");
+      const route = routeOf(url2.pathname);
+      const method = String(request.method ?? "GET").toUpperCase();
+      if (route.kind === "api-root") {
+        if (method !== "GET") {
+          sendJson(response, 405, { error: { code: "METHOD_NOT_ALLOWED", message: "\u8BF7\u4F7F\u7528 GET /meta", action: "none" } }, { allow: "GET" });
+          return;
+        }
+        sendJson(response, 200, getMeta());
+        return;
+      }
+      if (route.kind === "meta") {
+        if (method !== "GET") {
+          sendJson(response, 405, { error: { code: "METHOD_NOT_ALLOWED", message: "\u8BF7\u4F7F\u7528 GET", action: "none" } }, { allow: "GET" });
+          return;
+        }
+        sendJson(response, 200, getMeta());
+        return;
+      }
+      if (route.kind === "config" && method !== "POST") {
+        sendJson(response, 405, { error: { code: "METHOD_NOT_ALLOWED", message: "\u8BF7\u4F7F\u7528 POST /config", action: "none" } }, { allow: "POST" });
+        return;
+      }
+      if (route.kind === "unknown") {
+        sendError(response, 404, "NOT_FOUND", "\u63A5\u53E3\u4E0D\u5B58\u5728");
+        return;
+      }
+      if (readOnly && method !== "GET" && !(route.kind === "engine" && route.sub === "engine/traces")) {
+        sendError(response, 403, "READ_ONLY", "\u5F53\u524D\u63D2\u4EF6\u914D\u7F6E\u4E3A\u53EA\u8BFB\u6A21\u5F0F");
+        return;
+      }
+      let body;
+      if (method !== "GET" && method !== "HEAD") {
+        try {
+          const parsed = await parseJsonBody(request);
+          if (!parsed.ok) {
+            sendError(response, 400, "INVALID_INPUT", "\u8BF7\u6C42\u4F53\u5FC5\u987B\u662F\u5408\u6CD5 JSON");
+            return;
+          }
+          body = parsed.body;
+        } catch (error62) {
+          if (error62 && error62.code === "BODY_TOO_LARGE") {
+            sendError(response, 413, "BODY_TOO_LARGE", "\u8BF7\u6C42\u4F53\u8D85\u8FC7 64 KiB \u4E0A\u9650");
+            return;
+          }
+          sendError(response, 400, "INVALID_INPUT", "\u65E0\u6CD5\u8BFB\u53D6\u8BF7\u6C42\u4F53");
+          return;
+        }
+      }
+      if (route.kind === "config") {
+        await handleConfig(request, response, body);
+        return;
+      }
+      const lease = await beginRequest();
+      if (!lease) {
+        sendError(response, 503, "PLUGIN_DISPOSED", "\u8BB0\u5FC6\u63D2\u4EF6\u5DF2\u505C\u6B62\u3002", "none");
+        return;
+      }
+      try {
+        const { runtime } = lease;
+        const { resolution, brain, engine, auto } = runtime;
+        if (!resolution.configured || !brain || !engine) {
+          sendError(
+            response,
+            503,
+            resolution.code ?? "DATA_ROOT_UNCONFIGURED",
+            ROOT_ERROR_TEXT[resolution.code] ?? "\u8BB0\u5FC6\u6570\u636E\u6839\u672A\u8FDE\u63A5\uFF1A\u8BF7\u914D\u7F6E\u6570\u636E\u6839\u7EDD\u5BF9\u8DEF\u5F84\u6216\u7531 Host \u6CE8\u5165\u73AF\u5883\u53D8\u91CF\u3002",
+            "setup"
+          );
+          return;
+        }
+        let result = null;
+        if (route.kind === "auto") {
+          if (!auto) {
+            sendError(response, 503, "AUTO_UNAVAILABLE", "\u81EA\u52A8\u8BB0\u5FC6\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA", "retry");
+            return;
+          }
+          result = await handleAuto(method, route.rest, body, url2, runtime);
+        } else if (route.kind === "brain") {
+          result = await handleBrainRoute({ method, path: `/brain/${route.rest}`, body, service: brain });
+        } else if (route.kind === "engine") {
+          result = await handleMemoryRoute({ method, path: `/memory/${route.rest}`, body, service: engine });
+        }
+        if (result === null) {
+          sendError(response, 404, "NOT_FOUND", "\u63A5\u53E3\u4E0D\u5B58\u5728\u6216\u65B9\u6CD5\u4E0D\u53D7\u652F\u6301");
+          return;
+        }
+        sendJson(response, result.status, result.body);
+      } finally {
+        lease.end();
+      }
+    } catch (error62) {
+      if (!response.headersSent && !response.writableEnded) {
+        sendError(response, 500, "INTERNAL_ERROR", "\u8BB0\u5FC6\u63D2\u4EF6\u5904\u7406\u8BF7\u6C42\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5", "wait");
+      } else if (!response.writableEnded) {
+        response.end();
+      }
+    }
+  };
+}
+
+// src/server/auto.js
+function searchTerms(query) {
+  const text = String(query ?? "").slice(0, 2e3);
+  const words = /* @__PURE__ */ new Set();
+  const clauses = text.split(/[，。？！；：、\n\r,?!;:]+/);
+  for (const clause of clauses) {
+    if (words.size >= 24) break;
+    let latinAdded = 0;
+    for (const match of clause.matchAll(/[A-Za-z0-9][A-Za-z0-9._-]{1,30}/g)) {
+      if (latinAdded >= 2) break;
+      const word = match[0].toLowerCase();
+      if (words.has(word)) continue;
+      words.add(word);
+      latinAdded += 1;
+    }
+    let chineseAdded = 0;
+    for (const match of clause.matchAll(/[\u3400-\u9fff]{2,}/g)) {
+      const run = match[0];
+      for (let i = 0; i < run.length - 1 && chineseAdded < 3 && words.size < 24; i++) {
+        const pair = run.slice(i, i + 2);
+        if (words.has(pair)) continue;
+        if (/什么|怎么|如何|哪些|哪个|我们|你们|应该|可以|需要|一下|这个|那个|是否|能否|请问|使用|要求|说明|根据|知识库|有什么|规范吗|不要|猜测|编造/.test(pair)) continue;
+        words.add(pair);
+        chineseAdded += 1;
+      }
+    }
+  }
+  return [...words];
+}
+function createKnowledgeProvider(getService) {
+  let wrappedKnowledgeSource = null;
+  let wrappedKnowledge = null;
+  return function knowledgeProvider() {
+    try {
+      const service = typeof getService === "function" ? getService() : getService;
+      if (!service) return null;
+      if (wrappedKnowledgeSource === service) return wrappedKnowledge;
+      wrappedKnowledgeSource = service;
+      wrappedKnowledge = {
+        async search(query, options = {}) {
+          const limit = Math.min(Math.max(Number(options?.limit) || 5, 1), 10);
+          const rawScope = options?.scope;
+          const searchOptions = rawScope !== void 0 ? { limit, scope: rawScope } : { limit };
+          const ranked = /* @__PURE__ */ new Map();
+          let base = null;
+          let anyAvailable = false;
+          const run = typeof service.search === "function" ? service.search.bind(service) : service.searchAuthorized.bind(service);
+          const inputs = [String(query ?? "").slice(0, 200), ...searchTerms(query)];
+          for (const term of inputs) {
+            if (!term) continue;
+            let result = null;
+            try {
+              result = await run(term, searchOptions);
+            } catch {
+              result = null;
+            }
+            if (!result) continue;
+            base = base ?? result;
+            if (result.available) anyAvailable = true;
+            for (const item of result.items ?? []) {
+              if (!item?.id) continue;
+              const key = item.rel || item.id;
+              const points = Number.isFinite(Number(item.score)) ? Number(item.score) : 1;
+              const previous = ranked.get(key);
+              if (previous) {
+                previous.points += points;
+                previous.hits += 1;
+              } else {
+                ranked.set(key, { item, points, hits: 1 });
+              }
+            }
+          }
+          const items = [...ranked.values()].sort((a, b) => b.hits - a.hits || b.points - a.points || String(a.item.rel ?? a.item.id).localeCompare(String(b.item.rel ?? b.item.id))).slice(0, limit).map((entry) => entry.item);
+          return { ...base ?? { items: [] }, available: anyAvailable || Boolean(base?.available), items };
+        },
+        resolve: (ref, options) => {
+          const runResolve = typeof service.resolve === "function" ? service.resolve.bind(service) : service.resolveAuthorized.bind(service);
+          return options && typeof options === "object" && options.scope !== void 0 ? runResolve(ref, options) : runResolve(ref);
+        },
+        offerCollection: (input2) => service.offerCollection(input2),
+        getSessionBinding: (sessionId) => typeof service.getSessionBinding === "function" ? service.getSessionBinding(sessionId) : { projectId: null, pinned: [] }
+      };
+      return wrappedKnowledge;
+    } catch {
+      return null;
+    }
+  };
+}
+async function readAutoOverview(auto, options = {}) {
+  const {
+    sessionId = "",
+    limit = 10,
+    knowledgeProvider,
+    nativeTurnInjection = false,
+    now = () => (/* @__PURE__ */ new Date()).toISOString()
+  } = options;
+  const [status, settings, state] = await Promise.all([auto.status(), auto.getSettings(), auto.listState()]);
+  const sid = typeof sessionId === "string" ? sessionId.trim() : "";
+  const max = Math.min(Math.max(Number.isFinite(Number(limit)) ? Math.floor(Number(limit)) : 10, 1), 30);
+  const turns = state.turns.filter((row) => !sid || row.sessionId === sid).slice(-max).reverse();
+  const notes = state.notes.filter((row) => !sid || row.sessionId === sid).slice(-15).reverse();
+  const receipts = state.receipts.filter((row) => !sid || row.sessionId === sid).slice(-15).reverse();
+  const activeTurn = sid ? [...state.turns].reverse().find((row) => row.sessionId === sid && ["claimed", "assembled", "carried"].includes(row.status)) ?? null : null;
+  let knowledgeAvailable = false;
+  try {
+    const provider = knowledgeProvider?.();
+    knowledgeAvailable = Boolean(provider && typeof provider.search === "function" && typeof provider.resolve === "function");
+  } catch {
+    knowledgeAvailable = false;
+  }
+  return {
+    configured: true,
+    native: true,
+    nativeTurnInjection: Boolean(nativeTurnInjection),
+    settings,
+    status,
+    paused: Boolean(
+      sid && (Array.isArray(state.pendingPauses) && state.pendingPauses.some((row) => row.sessionId === sid) || activeTurn?.paused)
+    ),
+    aggregateEnabled: Boolean(
+      sid && Array.isArray(state.sessions) && state.sessions.some((row) => row.sessionId === sid && row.aggregate === true)
+    ),
+    knowledgeAvailable,
+    activeTurn,
+    turns,
+    notes,
+    receipts,
+    sources: state.sources,
+    degraded: Boolean(state.degraded),
+    lastErrorCode: state.lastErrorCode ?? null,
+    observedAt: now()
+  };
+}
+async function handleAutoRoute({ method, rest, body, url: url2, auto, knowledgeProvider, nativeTurnInjection = false }) {
+  const bad = (message) => ({ status: 400, body: { error: { code: "INVALID_INPUT", message, action: "none" } } });
+  const overview = (sessionId, limit) => readAutoOverview(auto, { sessionId, limit, knowledgeProvider, nativeTurnInjection });
+  if (rest === "overview" && method === "GET") {
+    return {
+      status: 200,
+      body: await overview(url2.searchParams.get("sessionId") ?? "", url2.searchParams.get("limit") ?? 10)
+    };
+  }
+  if (rest === "status" && method === "GET") {
+    const result = await overview(url2.searchParams.get("sessionId") ?? "", 1);
+    return {
+      status: 200,
+      body: {
+        ...result.status,
+        configured: true,
+        nativeTurnInjection: result.nativeTurnInjection,
+        paused: result.paused,
+        settings: result.settings,
+        knowledgeAvailable: result.knowledgeAvailable
+      }
+    };
+  }
+  if (method !== "POST") return null;
+  const payload = body && typeof body === "object" && !Array.isArray(body) ? body : {};
+  if (rest === "settings") {
+    const result = await auto.saveSettings(payload);
+    return { status: 200, body: { ...result, settings: result.settings } };
+  }
+  if (rest === "pause") {
+    if (typeof payload.sessionId !== "string" || !payload.sessionId.trim() || typeof payload.paused !== "boolean") {
+      return bad("\u8BF7\u63D0\u4F9B { sessionId, paused }");
+    }
+    const sessionId = payload.sessionId.trim();
+    if (payload.paused) await auto.pauseNext({ sessionId });
+    else if (typeof auto.resumeNext === "function") await auto.resumeNext(sessionId);
+    else await auto.resumeNext?.({ sessionId });
+    return { status: 200, body: { sessionId, paused: payload.paused } };
+  }
+  if (rest === "aggregate") {
+    if (typeof payload.sessionId !== "string" || !payload.sessionId.trim() || typeof payload.enabled !== "boolean") {
+      return bad("\u8BF7\u63D0\u4F9B { sessionId, enabled }");
+    }
+    const result = await auto.setSessionAggregate({ sessionId: payload.sessionId.trim(), enabled: payload.enabled });
+    return { status: 200, body: { sessionId: result.sessionId, enabled: result.aggregate } };
+  }
+  if (rest === "revalidate") {
+    const result = await auto.revalidateSources();
+    return { status: 200, body: { sources: result } };
+  }
+  if (rest === "restore") {
+    const ref = payload.ref ?? payload.sourceKey ?? payload.id ?? payload.rel;
+    if (typeof ref !== "string" || !ref.trim()) return bad("\u8BF7\u63D0\u4F9B\u8981\u91CD\u65B0\u786E\u8BA4\u7684\u77E5\u8BC6\u6765\u6E90 ref");
+    const result = await auto.restoreSource(ref.trim());
+    return {
+      status: result?.restored ? 200 : 409,
+      body: result?.restored ? result : {
+        ...result,
+        error: {
+          code: "SOURCE_NOT_RESTORED",
+          message: "\u6765\u6E90\u4ECD\u4E0D\u53EF\u7528\u6216\u7248\u672C\u5C1A\u672A\u786E\u8BA4\uFF0C\u6682\u505C\u53EC\u56DE\u4FDD\u6301\u4E0D\u53D8",
+          action: "none"
+        }
+      }
+    };
+  }
+  return null;
+}
+
+// src/server/native-bridge.js
+import { randomUUID as randomUUID4 } from "node:crypto";
+
+// src/native.js
+var MEMORY_CONTEXT_NAME = "no996.memory.recall";
+var MEMORY_CONTEXT_OPEN = "<workbench_memory_context>";
+function textOfContent(content) {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.filter((block) => block && block.type === "text" && typeof block.text === "string").map((block) => block.text).join("\n");
+}
+function textOfMessage(message) {
+  return textOfContent(message && message.content);
+}
+function attachmentRefs(content) {
+  if (!Array.isArray(content)) return [];
+  const refs = [];
+  for (const block of content) {
+    if (!block || block.type !== "image" && block.type !== "file") continue;
+    const attachment = block.attachment;
+    if (!attachment || typeof attachment !== "object") continue;
+    const attachmentId = attachment.attachmentId ?? attachment.id;
+    if (typeof attachmentId !== "string" || attachmentId.length === 0) continue;
+    refs.push({
+      attachmentId,
+      name: typeof attachment.name === "string" ? attachment.name : null,
+      mediaType: attachment.mediaType ?? attachment.mimeType ?? null,
+      bytes: Number.isFinite(attachment.bytes) ? attachment.bytes : null
+    });
+  }
+  return refs;
+}
+function isSubagentSession(session) {
+  const header = session && session.header;
+  if (!header) return false;
+  return Boolean(
+    header.origin || header.parentSession || header.isSeeded || (Number(header.delegationDepth) || 0) > 0
+  );
+}
+function runtimeContextSection(message, name2 = MEMORY_CONTEXT_NAME) {
+  const source = message && message.source;
+  if (!source || source.kind !== "runtime-context") return null;
+  const sections = Array.isArray(source.sections) ? source.sections : [];
+  const hit = sections.find((section) => section && section.name === name2);
+  if (!hit || typeof hit.text !== "string" || !hit.text) return null;
+  return hit.text;
+}
+function toolResultProjection(event, calls) {
+  if (!event || event.type !== "tool/result" || !event.data) return null;
+  const message = event.data.message || {};
+  const callId = message.toolCallId ?? (message.source && message.source.callId) ?? null;
+  const call = callId ? calls.get(String(callId)) : null;
+  return {
+    toolName: call?.name ?? "unknown",
+    callId: callId ? String(callId) : null,
+    isError: message.isError === true || Boolean(event.data.error),
+    errorText: (typeof event.data.error === "string" ? event.data.error : event.data.error?.reason) ?? (typeof event.data.error?.message === "string" ? event.data.error.message : null),
+    contentText: textOfMessage(message),
+    attachments: attachmentRefs(message.content),
+    meta: event.data.meta ?? null
+  };
+}
+function turnEndKind(reason) {
+  return reason && typeof reason.kind === "string" ? reason.kind : "unknown";
+}
+
+// src/server/native-bridge.js
+function deriveKnowledgeScope({ memoryScope, kbBinding, sessionId, turn } = {}) {
+  const scope = memoryScope && typeof memoryScope === "object" ? memoryScope : {};
+  const reasonOf = (fallback) => typeof kbBinding?.reason === "string" && kbBinding.reason.trim() ? kbBinding.reason.trim().slice(0, 200) : fallback;
+  if (!kbBinding || kbBinding.available === false) {
+    return { adoptProjectId: null, knowledgeScope: null, knowledgeSkipReason: reasonOf("BINDING_UNAVAILABLE") };
+  }
+  if (kbBinding.enabled === false) {
+    return { adoptProjectId: null, knowledgeScope: null, knowledgeSkipReason: reasonOf("SESSION_DISABLED") };
+  }
+  const kbProjectId = typeof kbBinding.projectId === "string" && kbBinding.projectId.trim() ? kbBinding.projectId.trim() : null;
+  const pinned = Array.isArray(kbBinding.pinned) ? [...new Set(kbBinding.pinned.filter((rel) => typeof rel === "string" && rel.trim()).map((rel) => rel.trim()))] : [];
+  const memoryProjectId = typeof scope.projectId === "string" && scope.projectId.trim() ? scope.projectId.trim() : null;
+  if (memoryProjectId && kbProjectId && memoryProjectId !== kbProjectId) {
+    return { adoptProjectId: null, knowledgeScope: null, knowledgeSkipReason: "SCOPE_MISMATCH" };
+  }
+  const nextKnowledgeScope = {};
+  const effectiveProjectId = memoryProjectId ?? kbProjectId;
+  if (effectiveProjectId) nextKnowledgeScope.projectId = effectiveProjectId;
+  if (pinned.length > 0) nextKnowledgeScope.rels = pinned;
+  const kbLibraryId = typeof kbBinding.libraryId === "string" && kbBinding.libraryId.trim() ? kbBinding.libraryId.trim() : null;
+  if (kbLibraryId) {
+    nextKnowledgeScope.libraryId = kbLibraryId;
+    nextKnowledgeScope.sessionId = sessionId;
+    const turnNumber = typeof turn === "number" ? turn : turn?.turn;
+    if (typeof turnNumber === "number") nextKnowledgeScope.turn = turnNumber;
+  }
+  return {
+    adoptProjectId: kbProjectId && !memoryProjectId ? kbProjectId : null,
+    knowledgeScope: Object.keys(nextKnowledgeScope).length > 0 ? nextKnowledgeScope : null,
+    knowledgeSkipReason: null
+  };
+}
+function scheduleWithdrawSnapshot(session, seq) {
+  const timer = setTimeout(() => {
+    try {
+      const nodes = session?.surface?.nodes;
+      if (!Array.isArray(nodes) || !nodes.includes(seq)) return;
+      if (typeof session.append !== "function") return;
+      session.append(
+        "user/message",
+        {
+          id: randomUUID4(),
+          role: "user",
+          content: [{ type: "text", text: "[\u5DE5\u4F5C\u53F0\u5DF2\u64A4\u56DE\u4E0A\u8F6E\u7684\u81EA\u52A8\u8BB0\u5FC6\u4E0A\u4E0B\u6587\uFF1B\u4EC5\u4EE5\u5F53\u524D\u8F6E\u65B0\u5FEB\u7167\u4E3A\u51C6\u3002]" }],
+          source: { kind: "runtime-context", form: "recall" }
+        },
+        { surfaceOp: { op: "replace", startSeq: seq, endSeq: seq }, sourceEventSeqs: [seq] }
+      );
+    } catch {
+    }
+  }, 0);
+  timer.unref?.();
+}
+function retireExistingMemorySnapshots(session) {
+  try {
+    const nodes = session?.surface?.nodes;
+    if (!Array.isArray(nodes) || typeof session.snapshotEvents !== "function") return;
+    const events = session.snapshotEvents() ?? [];
+    for (const event of events) {
+      if (event?.type !== "user/message" || !nodes.includes(event.seq)) continue;
+      const section = runtimeContextSection(event.data, MEMORY_CONTEXT_NAME);
+      if (section && section.includes(MEMORY_CONTEXT_OPEN)) scheduleWithdrawSnapshot(session, event.seq);
+    }
+  } catch {
+  }
+}
+function createNativeBridge({ withRuntime, knowledgeProvider, getWorkspaceRoot, getSpaceId }) {
+  const claims = /* @__PURE__ */ new Map();
+  const calls = /* @__PURE__ */ new Map();
+  const assistantTexts = /* @__PURE__ */ new Map();
+  const toolResults = /* @__PURE__ */ new Map();
+  const carriedSeqs = /* @__PURE__ */ new Map();
+  function fire(promise2) {
+    Promise.resolve(promise2).catch(() => void 0);
+  }
+  function clear() {
+    claims.clear();
+    calls.clear();
+    assistantTexts.clear();
+    toolResults.clear();
+    carriedSeqs.clear();
+  }
+  function prepareClaim(agent, message, turn) {
+    const session = agent?.session;
+    if (!session || isSubagentSession(session) || !message || message.source?.kind !== "user") return;
+    const sessionId = String(session.id);
+    const userText = textOfMessage(message).slice(0, 8e3);
+    if (!userText.trim()) return;
+    const userMessageId = String(message.id ?? `${turn}:${message.seq ?? "message"}`);
+    const workspaceDir = getWorkspaceRoot(session);
+    const pending = withRuntime(async (runtime) => {
+      let binding = null;
+      try {
+        binding = await runtime.engine.getBinding(sessionId);
+      } catch {
+        binding = null;
+      }
+      const scope = { ...binding?.scope ?? {} };
+      let knowledgeScope = null;
+      let knowledgeSkipReason = null;
+      try {
+        const kb = knowledgeProvider();
+        if (kb) {
+          let kbBinding = null;
+          try {
+            kbBinding = await kb.getSessionBinding(sessionId);
+          } catch {
+            kbBinding = { projectId: null, pinned: [], available: false, reason: "BINDING_UNAVAILABLE" };
+          }
+          const derived2 = deriveKnowledgeScope({ memoryScope: scope, kbBinding, sessionId, turn });
+          if (derived2.adoptProjectId) scope.projectId = derived2.adoptProjectId;
+          knowledgeScope = derived2.knowledgeScope;
+          knowledgeSkipReason = derived2.knowledgeSkipReason;
+        }
+      } catch {
+        knowledgeSkipReason = knowledgeSkipReason ?? "BINDING_UNAVAILABLE";
+      }
+      const result = await runtime.auto.beginClaim({
+        sessionId,
+        turn,
+        userMessageId,
+        spaceId: getSpaceId(),
+        workspaceDir,
+        binding: scope,
+        ...knowledgeScope ? { knowledgeScope } : {},
+        ...knowledgeSkipReason ? { knowledgeSkipReason } : {},
+        text: userText,
+        isSubagent: false,
+        isReplay: false
+      });
+      return {
+        ...result,
+        binding: scope,
+        ...knowledgeScope ? { knowledgeScope } : {},
+        ...knowledgeSkipReason ? { knowledgeSkipReason } : {}
+      };
+    });
+    const record2 = { sessionId, turn, userMessageId, userText, pending, admitted: false };
+    claims.set(sessionId, record2);
+    calls.delete(sessionId);
+    assistantTexts.delete(sessionId);
+    toolResults.delete(sessionId);
+    carriedSeqs.delete(sessionId);
+    fire(
+      pending.then((result) => {
+        if (!result) return;
+        record2.admitted = result.admitted !== false;
+        record2.paused = Boolean(result.paused);
+      })
+    );
+  }
+  function observeSessionEvent(session, event) {
+    if (!session || !event || isSubagentSession(session)) return;
+    const sessionId = String(session.id);
+    const type = event.type;
+    if (type === "assistant/message") {
+      const text = textOfMessage(event.data?.message);
+      if (text) assistantTexts.set(sessionId, text);
+      const blocks = event.data?.message?.content;
+      if (Array.isArray(blocks)) {
+        let sessionCalls = calls.get(sessionId);
+        if (!sessionCalls) {
+          sessionCalls = /* @__PURE__ */ new Map();
+          calls.set(sessionId, sessionCalls);
+        }
+        for (const block of blocks) {
+          if (block?.type === "tool-call" && block.id) {
+            sessionCalls.set(String(block.id), { name: String(block.name ?? "unknown"), arguments: block.arguments });
+          }
+        }
+      }
+      return;
+    }
+    if (type === "tool/call") {
+      let sessionCalls = calls.get(sessionId);
+      if (!sessionCalls) {
+        sessionCalls = /* @__PURE__ */ new Map();
+        calls.set(sessionId, sessionCalls);
+      }
+      if (event.data?.callId) {
+        sessionCalls.set(String(event.data.callId), { name: String(event.data.name ?? "unknown"), arguments: event.data.arguments });
+      }
+      return;
+    }
+    if (type === "tool/result") {
+      const projection = toolResultProjection(event, calls.get(sessionId) ?? /* @__PURE__ */ new Map());
+      if (projection) {
+        const list = toolResults.get(sessionId) ?? [];
+        list.push(projection);
+        toolResults.set(sessionId, list);
+      }
+      return;
+    }
+    if (type === "user/message") {
+      const section = runtimeContextSection(event.data, MEMORY_CONTEXT_NAME);
+      if (!section) return;
+      const seq = String(event.seq ?? "");
+      if (carriedSeqs.get(sessionId) === seq) return;
+      carriedSeqs.set(sessionId, seq);
+      const claim2 = claims.get(sessionId);
+      if (!claim2) return;
+      claim2.snapshotSeq = event.seq;
+      fire(
+        claim2.pending.then((result) => {
+          if (!result?.turnKey) return;
+          return withRuntime(
+            (runtime) => runtime.auto.markCarried({ turnKey: result.turnKey, sessionId, runtimeContextText: section })
+          );
+        })
+      );
+      return;
+    }
+    if (type === "turn/end") {
+      const claim2 = claims.get(sessionId);
+      if (!claim2 || claim2.turn !== event.data?.turn) return;
+      claims.delete(sessionId);
+      if (Number.isInteger(claim2.snapshotSeq)) scheduleWithdrawSnapshot(session, claim2.snapshotSeq);
+      const reasonKind = turnEndKind(event.data?.reason);
+      const assistantText = assistantTexts.get(sessionId) ?? "";
+      const results = toolResults.get(sessionId) ?? [];
+      fire(
+        claim2.pending.then((result) => {
+          if (!result?.turnKey) return;
+          return withRuntime(
+            (runtime) => runtime.auto.completeTurn({
+              turnKey: result.turnKey,
+              sessionId,
+              turn: claim2.turn,
+              reasonKind,
+              userText: claim2.userText,
+              assistantText,
+              toolResults: results.map((row) => ({
+                ...row,
+                attachments: row.attachments ?? []
+              }))
+            })
+          );
+        })
+      );
+    }
+  }
+  async function assembleNative(session, assembly) {
+    const sessionId = String(session.id);
+    const claim2 = claims.get(sessionId);
+    if (!claim2) return assembly;
+    const result = await claim2.pending;
+    if (!result?.turnKey || result.paused || result.admitted === false) return assembly;
+    const recalled = await withRuntime(
+      (runtime) => runtime.auto.assemble({
+        turnKey: result.turnKey,
+        sessionId,
+        text: claim2.userText,
+        binding: result.binding ?? {}
+      })
+    );
+    if (!recalled || !recalled.block) return assembly;
+    const contexts = Array.isArray(assembly?.contexts) ? assembly.contexts : null;
+    if (!contexts) return assembly;
+    const existing = contexts.find((entry) => entry && entry.name === MEMORY_CONTEXT_NAME);
+    if (existing) {
+      existing.text = recalled.block;
+      existing.interpolate = false;
+    } else {
+      contexts.push({ name: MEMORY_CONTEXT_NAME, text: recalled.block, interpolate: false });
+    }
+    return assembly;
+  }
+  return { prepareClaim, observeSessionEvent, assembleNative, clear };
+}
+
+// src/server/runtime.js
+import { join as join6 } from "node:path";
+
 // ../../server/memory-engine/auto.ts
-import { createHash as createHash2, randomUUID as randomUUID4 } from "node:crypto";
+import { createHash as createHash2, randomUUID as randomUUID5 } from "node:crypto";
 import { readFile as readFile3 } from "node:fs/promises";
-import { join as join4 } from "node:path";
+import { join as join5 } from "node:path";
 
 // ../../shared/knowledge-bridge-contract.ts
 var KNOWLEDGE_COLLECTION_DIR = "03-\u6536\u96C6\u7BB1/03-\u804A\u5929\u8BB0\u5F55";
@@ -24127,7 +25077,7 @@ function memoryAutomationPaths(rootDir) {
   const legacy = memoryEnginePaths(rootDir);
   return {
     dir: legacy.dir,
-    statePath: join4(legacy.dir, MEMORY_AUTO_STATE_FILENAME),
+    statePath: join5(legacy.dir, MEMORY_AUTO_STATE_FILENAME),
     legacyStatePath: legacy.statePath
   };
 }
@@ -25773,7 +26723,7 @@ ${raw.excerpt}`)) continue;
         title = target.title;
         if (target.body.trim() === body) {
           const duplicate = {
-            id: `${MEMORY_AUTO_CANDIDATE_PREFIX}${randomUUID4()}`,
+            id: `${MEMORY_AUTO_CANDIDATE_PREFIX}${randomUUID5()}`,
             turnKey: turn.turnKey,
             sessionId: turn.sessionId,
             bindingKey: turn.bindingKey,
@@ -25799,7 +26749,7 @@ ${raw.excerpt}`)) continue;
         sourceKind: "conversation",
         sourceText: userText,
         rationale: `No996 Memory Engine v${MEMORY_ENGINE_VERSION}\uFF1A\u68C0\u6D4B\u5230\u5BF9\u65E2\u6709\u5199\u4F5C\u89C4\u5219\u7684\u4FEE\u6B63\uFF0C\u4EC5\u751F\u6210\u5F85\u786E\u8BA4\u66F4\u65B0\u63D0\u6848\uFF1B\u672A\u4FEE\u6539\u6B63\u5F0F\u8BB0\u5FC6\u3002`,
-        requestId: randomUUID4()
+        requestId: randomUUID5()
       } : {
         type: "rule",
         title,
@@ -25815,11 +26765,11 @@ ${raw.excerpt}`)) continue;
         sourceKind: "conversation",
         sourceText: userText,
         rationale: `No996 Memory Engine v${MEMORY_ENGINE_VERSION}\uFF1A\u68C0\u6D4B\u5230\u5199\u4F5C\u504F\u597D\uFF0C\u751F\u6210\u5F85\u786E\u8BA4\u63D0\u6848\uFF1B\u672A\u5199\u5165\u6B63\u5F0F\u8BB0\u5FC6\uFF0C\u4E5F\u672A\u81EA\u52A8\u66F4\u65B0\u4EF7\u683C/\u89C4\u683C\u7B49\u4E8B\u5B9E\u3002`,
-        requestId: randomUUID4()
+        requestId: randomUUID5()
       };
       const created = await options.brain.proposalCreate(request);
       const candidate = {
-        id: `${MEMORY_AUTO_CANDIDATE_PREFIX}${randomUUID4()}`,
+        id: `${MEMORY_AUTO_CANDIDATE_PREFIX}${randomUUID5()}`,
         turnKey: turn.turnKey,
         sessionId: turn.sessionId,
         bindingKey: turn.bindingKey,
@@ -25834,7 +26784,7 @@ ${raw.excerpt}`)) continue;
       return clone2(candidate);
     } catch {
       const degraded = {
-        id: `${MEMORY_AUTO_CANDIDATE_PREFIX}${randomUUID4()}`,
+        id: `${MEMORY_AUTO_CANDIDATE_PREFIX}${randomUUID5()}`,
         turnKey: turn.turnKey,
         sessionId: turn.sessionId,
         bindingKey: turn.bindingKey,
@@ -25972,7 +26922,7 @@ ${raw.excerpt}`)) continue;
         const createdAt = nowIso2;
         const expiresAt = addDaysIso(createdAt, st.settings.retentionDays);
         note = {
-          id: `${MEMORY_AUTO_NOTE_PREFIX}${randomUUID4()}`,
+          id: `${MEMORY_AUTO_NOTE_PREFIX}${randomUUID5()}`,
           kind: "rule-short-note",
           spaceId: turn.spaceId,
           workspaceDir: turn.workspaceDir,
@@ -25998,7 +26948,7 @@ ${raw.excerpt}`)) continue;
         turn,
         value.toolResults,
         userText,
-        `${MEMORY_AUTO_RECEIPT_PREFIX}${randomUUID4()}`,
+        `${MEMORY_AUTO_RECEIPT_PREFIX}${randomUUID5()}`,
         nowIso2
       );
       for (const receipt of receipts) {
@@ -26366,455 +27316,18 @@ ${raw.excerpt}`)) continue;
   };
 }
 
-// src/native.js
-var MEMORY_CONTEXT_NAME = "no996.memory.recall";
-var MEMORY_CONTEXT_OPEN = "<workbench_memory_context>";
-function textOfContent(content) {
-  if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return "";
-  return content.filter((block) => block && block.type === "text" && typeof block.text === "string").map((block) => block.text).join("\n");
-}
-function textOfMessage(message) {
-  return textOfContent(message && message.content);
-}
-function attachmentRefs(content) {
-  if (!Array.isArray(content)) return [];
-  const refs = [];
-  for (const block of content) {
-    if (!block || block.type !== "image" && block.type !== "file") continue;
-    const attachment = block.attachment;
-    if (!attachment || typeof attachment !== "object") continue;
-    const attachmentId = attachment.attachmentId ?? attachment.id;
-    if (typeof attachmentId !== "string" || attachmentId.length === 0) continue;
-    refs.push({
-      attachmentId,
-      name: typeof attachment.name === "string" ? attachment.name : null,
-      mediaType: attachment.mediaType ?? attachment.mimeType ?? null,
-      bytes: Number.isFinite(attachment.bytes) ? attachment.bytes : null
-    });
-  }
-  return refs;
-}
-function isSubagentSession(session) {
-  const header = session && session.header;
-  if (!header) return false;
-  return Boolean(
-    header.origin || header.parentSession || header.isSeeded || (Number(header.delegationDepth) || 0) > 0
-  );
-}
-function runtimeContextSection(message, name2 = MEMORY_CONTEXT_NAME) {
-  const source = message && message.source;
-  if (!source || source.kind !== "runtime-context") return null;
-  const sections = Array.isArray(source.sections) ? source.sections : [];
-  const hit = sections.find((section) => section && section.name === name2);
-  if (!hit || typeof hit.text !== "string" || !hit.text) return null;
-  return hit.text;
-}
-function toolResultProjection(event, calls) {
-  if (!event || event.type !== "tool/result" || !event.data) return null;
-  const message = event.data.message || {};
-  const callId = message.toolCallId ?? (message.source && message.source.callId) ?? null;
-  const call = callId ? calls.get(String(callId)) : null;
-  return {
-    toolName: call?.name ?? "unknown",
-    callId: callId ? String(callId) : null,
-    isError: message.isError === true || Boolean(event.data.error),
-    errorText: (typeof event.data.error === "string" ? event.data.error : event.data.error?.reason) ?? (typeof event.data.error?.message === "string" ? event.data.error.message : null),
-    contentText: textOfMessage(message),
-    attachments: attachmentRefs(message.content),
-    meta: event.data.meta ?? null
-  };
-}
-function turnEndKind(reason) {
-  return reason && typeof reason.kind === "string" ? reason.kind : "unknown";
-}
-
-// src/host.js
-var name = "no996-workbench-memory";
-var inject = ["webServer", "connection"];
-var PLUGIN_ID = "no996-workbench-memory";
-var PLUGIN_VERSION = "0.2.0";
-var API_PREFIX = "/api/workbench-memory";
-var DATA_ROOT_ENV = "WORKBENCH_MEMORY_DATA_ROOT";
-var FALLBACK_DATA_ROOT_ENV = "WORKBENCH_DATA_ROOT";
-var SETTINGS_DIR_ENV = "NO996_MEMORY_SETTINGS_DIR";
-var SETTINGS_FILE_NAME = "no996-workbench-memory.json";
-var SETTINGS_DSH_SUBDIR = "plugin-data";
-var PRINCIPAL_ID = "local-owner";
-var MAX_BODY_BYTES = 64 * 1024;
-var KNOWLEDGE_SEGMENT = "\u8D85\u7EA7AI\u52A9\u7406";
-var ROOT_ERROR_TEXT = {
-  DATA_ROOT_UNCONFIGURED: "\u5F53\u524D Host \u5C1A\u672A\u914D\u7F6E\u8BB0\u5FC6\u6570\u636E\u6839\u3002",
-  DATA_ROOT_NOT_ABSOLUTE: "\u6570\u636E\u6839\u5FC5\u987B\u662F\u7EDD\u5BF9\u8DEF\u5F84\u3002",
-  DATA_ROOT_UNSAFE: "\u6570\u636E\u6839\u4E0D\u80FD\u662F\u76D8\u7B26\u6839\u3001\u7528\u6237\u4E3B\u76EE\u5F55\u6216 DSH_HOME \u672C\u8EAB\u3002",
-  DATA_ROOT_INSIDE_MYBRAIN: "\u6570\u636E\u6839\u4E0D\u80FD\u4F4D\u4E8E MyBrain \u6295\u5F71\u76EE\u5F55\u5185\u3002",
-  DATA_ROOT_INSIDE_ENGINE: "\u6570\u636E\u6839\u4E0D\u80FD\u4F4D\u4E8E workbench/memory-engine \u5185\u3002",
-  DATA_ROOT_INSIDE_KNOWLEDGE: "\u6570\u636E\u6839\u4E0D\u80FD\u4F4D\u4E8E\u77E5\u8BC6\u5E93\u6839\uFF08\u8D85\u7EA7AI\u52A9\u7406 / .no996 \u72B6\u6001\uFF09\u5185\u3002",
-  SETTINGS_DIR_NOT_ABSOLUTE: "\u8BBE\u7F6E\u76EE\u5F55\u5FC5\u987B\u662F\u7EDD\u5BF9\u8DEF\u5F84\u3002",
-  SETTINGS_DIR_UNSAFE: "\u8BBE\u7F6E\u76EE\u5F55\u4E0D\u80FD\u662F\u76D8\u7B26\u6839\u3002",
-  SETTINGS_READ_FAILED: "\u8BFB\u53D6\u63D2\u4EF6\u8BBE\u7F6E\u6587\u4EF6\u5931\u8D25\u3002",
-  SETTINGS_INVALID: "\u63D2\u4EF6\u8BBE\u7F6E\u6587\u4EF6\u5185\u5BB9\u4E0D\u5408\u6CD5\u3002"
-};
-function samePath(a, b) {
-  const left = resolve3(a);
-  const right = resolve3(b);
-  return process.platform === "win32" ? left.toLowerCase() === right.toLowerCase() : left === right;
-}
-function normalizeSegment(segment, platform) {
-  return platform === "win32" ? segment.toLowerCase() : segment;
-}
-function pathSegments(root, platform) {
-  return resolve3(root).split(/[\\/]+/).filter(Boolean).map((segment) => normalizeSegment(segment, platform));
-}
-function resolveSettingsLocation(env = process.env, platform = process.platform) {
-  const explicit = typeof env?.[SETTINGS_DIR_ENV] === "string" ? env[SETTINGS_DIR_ENV].trim() : "";
-  if (explicit) {
-    if (!isAbsolute(explicit)) {
-      return { dir: null, file: null, source: "explicit", error: "SETTINGS_DIR_NOT_ABSOLUTE" };
-    }
-    const dir = resolve3(explicit);
-    if (parsePath(dir).root === dir) {
-      return { dir: null, file: null, source: "explicit", error: "SETTINGS_DIR_UNSAFE" };
-    }
-    return { dir, file: join5(dir, SETTINGS_FILE_NAME), source: "explicit", error: null };
-  }
-  const dshHome = typeof env?.DSH_HOME === "string" ? env.DSH_HOME.trim() : "";
-  if (dshHome) {
-    if (!isAbsolute(dshHome)) {
-      return { dir: null, file: null, source: "dsh-home", error: "SETTINGS_DIR_NOT_ABSOLUTE" };
-    }
-    const home = resolve3(dshHome);
-    const dir = join5(home, SETTINGS_DSH_SUBDIR);
-    return { dir, file: join5(dir, SETTINGS_FILE_NAME), source: "dsh-home", error: null };
-  }
-  return { dir: null, file: null, source: null, error: null };
-}
-function readPersistedRoot(location) {
-  if (!location?.file) return { dataRoot: null, code: location?.error ?? null };
-  let raw;
-  try {
-    raw = readFileSync(location.file, "utf8");
-  } catch (error62) {
-    if (error62 && error62.code === "ENOENT") return { dataRoot: null, code: null };
-    return { dataRoot: null, code: "SETTINGS_READ_FAILED" };
-  }
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { dataRoot: null, code: "SETTINGS_INVALID" };
-    if (typeof parsed.dataRoot !== "string" || parsed.dataRoot.trim().length === 0) return { dataRoot: null, code: "SETTINGS_INVALID" };
-    return { dataRoot: parsed.dataRoot.trim(), code: null };
-  } catch {
-    return { dataRoot: null, code: "SETTINGS_INVALID" };
-  }
-}
-function knowledgeMarkerInAncestors(root) {
-  let cursor = resolve3(root);
-  for (; ; ) {
-    try {
-      if (existsSync2(join5(cursor, ".no996", "knowledge-state.json"))) return true;
-    } catch {
-    }
-    const parent = dirname3(cursor);
-    if (parent === cursor) return false;
-    cursor = parent;
-  }
-}
-function validateDataRoot(raw, env = process.env, platform = process.platform) {
-  if (typeof raw !== "string" || raw.trim().length === 0) {
-    return { ok: false, code: "DATA_ROOT_NOT_ABSOLUTE" };
-  }
-  const value = raw.trim();
-  if (value.includes("\0")) {
-    return { ok: false, code: "DATA_ROOT_UNSAFE" };
-  }
-  if (!isAbsolute(value)) {
-    return { ok: false, code: "DATA_ROOT_NOT_ABSOLUTE" };
-  }
-  let root;
-  try {
-    root = resolve3(value);
-  } catch {
-    return { ok: false, code: "DATA_ROOT_UNSAFE" };
-  }
-  const parsed = parsePath(root);
-  if (parsed.root === root) {
-    return { ok: false, code: "DATA_ROOT_UNSAFE" };
-  }
-  try {
-    if (samePath(root, homedir())) {
-      return { ok: false, code: "DATA_ROOT_UNSAFE" };
-    }
-  } catch {
-  }
-  const dshHome = typeof env?.DSH_HOME === "string" ? env.DSH_HOME.trim() : "";
-  if (dshHome && isAbsolute(dshHome) && samePath(root, dshHome)) {
-    return { ok: false, code: "DATA_ROOT_UNSAFE" };
-  }
-  const segments = pathSegments(root, platform);
-  if (segments.includes(normalizeSegment("MyBrain", platform))) {
-    return { ok: false, code: "DATA_ROOT_INSIDE_MYBRAIN" };
-  }
-  const workbench = normalizeSegment("workbench", platform);
-  const memoryEngine = normalizeSegment("memory-engine", platform);
-  for (let index = 0; index < segments.length - 1; index += 1) {
-    if (segments[index] === workbench && segments[index + 1] === memoryEngine) {
-      return { ok: false, code: "DATA_ROOT_INSIDE_ENGINE" };
-    }
-  }
-  if (segments.includes(normalizeSegment(KNOWLEDGE_SEGMENT, platform))) {
-    return { ok: false, code: "DATA_ROOT_INSIDE_KNOWLEDGE" };
-  }
-  if (knowledgeMarkerInAncestors(root)) {
-    return { ok: false, code: "DATA_ROOT_INSIDE_KNOWLEDGE" };
-  }
-  return { ok: true, root };
-}
-function resolveRootState(config2, env, platform, settingsLocation) {
-  let raw = "";
-  let source = null;
-  let pinned = false;
-  if (typeof config2?.dataRoot === "string" && config2.dataRoot.trim().length > 0) {
-    raw = config2.dataRoot.trim();
-    source = "config";
-    pinned = true;
-  } else if (typeof env?.[DATA_ROOT_ENV] === "string" && env[DATA_ROOT_ENV].trim().length > 0) {
-    raw = env[DATA_ROOT_ENV].trim();
-    source = `env:${DATA_ROOT_ENV}`;
-    pinned = true;
-  } else if (typeof env?.[FALLBACK_DATA_ROOT_ENV] === "string" && env[FALLBACK_DATA_ROOT_ENV].trim().length > 0) {
-    raw = env[FALLBACK_DATA_ROOT_ENV].trim();
-    source = `env:${FALLBACK_DATA_ROOT_ENV}`;
-    pinned = true;
-  } else if (settingsLocation) {
-    const persisted = readPersistedRoot(settingsLocation);
-    if (persisted.dataRoot !== null) {
-      raw = persisted.dataRoot;
-      source = "settings";
-      pinned = false;
-    } else if (persisted.code) {
-      return { configured: false, root: null, source: null, code: persisted.code, pinned: false };
-    } else {
-      return {
-        configured: false,
-        root: null,
-        source: null,
-        code: settingsLocation.error ?? "DATA_ROOT_UNCONFIGURED",
-        pinned: false
-      };
-    }
-  } else {
-    return { configured: false, root: null, source: null, code: "DATA_ROOT_UNCONFIGURED", pinned: false };
-  }
-  const validated = validateDataRoot(raw, env, platform);
-  if (!validated.ok) {
-    return { configured: false, root: null, source, code: validated.code, pinned };
-  }
-  return { configured: true, root: validated.root, source, code: null, pinned };
-}
-function resolveDataRoot(config2 = {}, env = process.env, platform = process.platform) {
-  const state = resolveRootState(config2, env, platform, resolveSettingsLocation(env, platform));
-  return { configured: state.configured, root: state.root, source: state.source, code: state.code };
-}
-function jsonHeaders() {
-  return {
-    "content-type": "application/json; charset=utf-8",
-    "cache-control": "no-store",
-    "x-content-type-options": "nosniff"
-  };
-}
-function sendJson(response, status, body, extraHeaders) {
-  if (response.writableEnded) return;
-  response.writeHead(status, { ...jsonHeaders(), ...extraHeaders ?? {} });
-  response.end(JSON.stringify(body));
-}
-function sendError(response, status, code, message, action = "none") {
-  sendJson(response, status, { error: { code, message, action } });
-}
-function readBody(request) {
-  return new Promise((resolveBody, rejectBody) => {
-    const chunks = [];
-    let size = 0;
-    let settled = false;
-    request.on("data", (chunk) => {
-      if (settled) return;
-      size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
-        settled = true;
-        rejectBody(Object.assign(new Error("request body too large"), { code: "BODY_TOO_LARGE" }));
-        request.resume();
-        return;
-      }
-      chunks.push(chunk);
-    });
-    request.on("end", () => {
-      if (settled) return;
-      settled = true;
-      resolveBody(Buffer.concat(chunks));
-    });
-    request.on("error", (error62) => {
-      if (settled) return;
-      settled = true;
-      rejectBody(error62);
-    });
-  });
-}
-async function parseJsonBody(request) {
-  const raw = await readBody(request);
-  if (raw.length === 0) return { ok: true, body: void 0 };
-  try {
-    return { ok: true, body: JSON.parse(raw.toString("utf8")) };
-  } catch {
-    return { ok: false };
-  }
-}
-function closeRuntime(runtime) {
-  try {
-    runtime?.auto?.close?.();
-    runtime?.engine?.close();
-  } catch {
-  }
-}
-function writeSettings(file2, dataRoot) {
-  const dir = dirname3(file2);
-  try {
-    mkdirSync2(dir, { recursive: true });
-    const temp = `${file2}.${process.pid}.${Date.now()}.tmp`;
-    try {
-      writeFileSync(temp, `${JSON.stringify({ version: 1, dataRoot }, null, 2)}
-`, "utf8");
-      renameSync2(temp, file2);
-    } catch (error62) {
-      try {
-        unlinkSync(temp);
-      } catch {
-      }
-      throw error62;
-    }
-  } catch {
-    throw Object.assign(new Error("\u65E0\u6CD5\u4FDD\u5B58\u63D2\u4EF6\u8BBE\u7F6E\u6587\u4EF6"), { code: "SETTINGS_WRITE_FAILED" });
-  }
-}
-function snapshotSettingsFile(file2) {
-  try {
-    return { exists: true, text: readFileSync(file2, "utf8") };
-  } catch {
-    return { exists: false, text: null };
-  }
-}
-function restoreSettingsFile(file2, previous) {
-  try {
-    if (previous.exists) writeFileSync(file2, previous.text, "utf8");
-    else unlinkSync(file2);
-  } catch {
-  }
-}
-function apply(ctx, config2 = {}) {
-  const configSnapshot = config2 && typeof config2 === "object" ? { ...config2 } : {};
-  const env = process.env;
-  const platform = process.platform;
-  const settingsLocation = resolveSettingsLocation(env, platform);
-  let nativeHooksActive = false;
-  function closeAuto(auto) {
-    try {
-      auto?.close?.();
-    } catch {
-    }
-  }
-  let wrappedKnowledgeSource = null;
-  let wrappedKnowledge = null;
-  function searchTerms(query) {
-    const text = String(query ?? "").slice(0, 2e3);
-    const words = /* @__PURE__ */ new Set();
-    const clauses = text.split(/[，。？！；：、\n\r,?!;:]+/);
-    for (const clause of clauses) {
-      if (words.size >= 24) break;
-      let latinAdded = 0;
-      for (const match of clause.matchAll(/[A-Za-z0-9][A-Za-z0-9._-]{1,30}/g)) {
-        if (latinAdded >= 2) break;
-        const word = match[0].toLowerCase();
-        if (words.has(word)) continue;
-        words.add(word);
-        latinAdded += 1;
-      }
-      let chineseAdded = 0;
-      for (const match of clause.matchAll(/[\u3400-\u9fff]{2,}/g)) {
-        const run = match[0];
-        for (let i = 0; i < run.length - 1 && chineseAdded < 3 && words.size < 24; i++) {
-          const pair = run.slice(i, i + 2);
-          if (words.has(pair)) continue;
-          if (/什么|怎么|如何|哪些|哪个|我们|你们|应该|可以|需要|一下|这个|那个|是否|能否|请问|使用|要求|说明|根据|知识库|有什么|规范吗|不要|猜测|编造/.test(pair)) continue;
-          words.add(pair);
-          chineseAdded += 1;
-        }
-      }
-    }
-    return [...words];
-  }
-  function knowledgeProvider() {
-    try {
-      const service = ctx.get("no996KnowledgeV1") ?? null;
-      if (!service) return null;
-      if (wrappedKnowledgeSource === service) return wrappedKnowledge;
-      wrappedKnowledgeSource = service;
-      wrappedKnowledge = {
-        async search(query, options = {}) {
-          const limit = Math.min(Math.max(Number(options?.limit) || 5, 1), 10);
-          const rawScope = options?.scope;
-          const searchOptions = rawScope !== void 0 ? { limit, scope: rawScope } : { limit };
-          const ranked = /* @__PURE__ */ new Map();
-          let base = null;
-          let anyAvailable = false;
-          const run = typeof service.search === "function" ? service.search.bind(service) : service.searchAuthorized.bind(service);
-          const inputs = [String(query ?? "").slice(0, 200), ...searchTerms(query)];
-          for (const term of inputs) {
-            if (!term) continue;
-            let result = null;
-            try {
-              result = await run(term, searchOptions);
-            } catch {
-              result = null;
-            }
-            if (!result) continue;
-            base = base ?? result;
-            if (result.available) anyAvailable = true;
-            for (const item of result.items ?? []) {
-              if (!item?.id) continue;
-              const key = item.rel || item.id;
-              const points = Number.isFinite(Number(item.score)) ? Number(item.score) : 1;
-              const previous = ranked.get(key);
-              if (previous) {
-                previous.points += points;
-                previous.hits += 1;
-              } else {
-                ranked.set(key, { item, points, hits: 1 });
-              }
-            }
-          }
-          const items = [...ranked.values()].sort((a, b) => b.hits - a.hits || b.points - a.points || String(a.item.rel ?? a.item.id).localeCompare(String(b.item.rel ?? b.item.id))).slice(0, limit).map((entry) => entry.item);
-          return { ...base ?? { items: [] }, available: anyAvailable || Boolean(base?.available), items };
-        },
-        resolve: (ref, options) => {
-          const runResolve = typeof service.resolve === "function" ? service.resolve.bind(service) : service.resolveAuthorized.bind(service);
-          return options && typeof options === "object" && options.scope !== void 0 ? runResolve(ref, options) : runResolve(ref);
-        },
-        offerCollection: (input2) => service.offerCollection(input2),
-        getSessionBinding: (sessionId) => typeof service.getSessionBinding === "function" ? service.getSessionBinding(sessionId) : { projectId: null, pinned: [] }
-      };
-      return wrappedKnowledge;
-    } catch {
-      return null;
-    }
-  }
-  function createRuntime(resolution) {
+// src/server/runtime.js
+function createRuntimeFactory({ allowWrites, env, knowledgeProvider }) {
+  return function createRuntime(resolution) {
     if (!resolution.configured) return { resolution, brain: null, engine: null, auto: null };
     try {
       const brain = createBrainService({
         rootDir: resolution.root,
         principalId: PRINCIPAL_ID,
-        searchIndexPath: join5(resolution.root, "workbench", "brain", "search-index.sqlite")
+        searchIndexPath: join6(resolution.root, "workbench", "brain", "search-index.sqlite")
       });
       const engine = createMemoryEngine({ rootDir: resolution.root, brain });
-      const auto = configSnapshot.allowWrites === false ? null : createMemoryAutomation({
+      const auto = allowWrites === false ? null : createMemoryAutomation({
         rootDir: resolution.root,
         brain,
         spaceId: env.NO996_SPACE_ID || "default",
@@ -26831,21 +27344,29 @@ function apply(ctx, config2 = {}) {
         auto: null
       };
     }
+  };
+}
+function closeRuntime(runtime) {
+  try {
+    runtime?.auto?.close?.();
+    runtime?.engine?.close();
+  } catch {
   }
-  let current = createRuntime(resolveRootState(configSnapshot, env, platform, settingsLocation));
+}
+function createRequestGate() {
   let disposed = false;
   let activeRequests = 0;
   let rebinding = false;
   const rebindWaiters = [];
   const swapWaiters = [];
   const configWaiters = [];
-  async function beginRequest() {
+  async function acquire(getRuntime) {
     while (rebinding && !disposed) {
       await new Promise((resolveWait) => rebindWaiters.push(resolveWait));
     }
     if (disposed) return null;
     activeRequests += 1;
-    const runtime = current;
+    const runtime = typeof getRuntime === "function" ? getRuntime() : getRuntime;
     let ended = false;
     return {
       runtime,
@@ -26873,45 +27394,102 @@ function apply(ctx, config2 = {}) {
     for (const wake of rebindWaiters.splice(0)) wake();
     for (const wake of configWaiters.splice(0)) wake();
   }
-  const meta3 = () => {
-    const { resolution } = current;
-    const configured = Boolean(resolution.configured);
-    const rootLocked = Boolean(resolution.pinned) || configSnapshot.allowWrites === false;
-    const storeReady = Boolean(settingsLocation.dir) && !settingsLocation.error;
-    return {
-      plugin: { id: PLUGIN_ID, version: PLUGIN_VERSION, name },
-      configured,
-      dataRoot: configured ? resolution.root : null,
-      rootSource: resolution.source,
-      rootError: resolution.code,
-      principalId: configured ? PRINCIPAL_ID : null,
-      rootPinned: Boolean(resolution.pinned),
-      rootLocked,
-      settingsEditable: !rootLocked && storeReady,
-      settingsStoreAvailable: Boolean(settingsLocation.dir),
-      settingsStoreSource: settingsLocation.source,
-      settingsStoreError: settingsLocation.error,
-      nativeTurnInjection: nativeHooksActive && configured && Boolean(current.runtime?.auto ?? current.auto),
-      crossHomeSharing: false,
-      capabilities: {
-        brainRoutes: configured,
-        engineRoutes: configured,
-        proposalReview: configured,
-        documentSave: configured,
-        traceRead: configured,
-        nativeRecall: nativeHooksActive && configured,
-        shortNotes: nativeHooksActive && configured,
-        knowledgeLink: nativeHooksActive && configured
-      },
-      paths: {
-        myBrain: "MyBrain/",
-        engineState: "workbench/memory-engine/state.json",
-        searchIndex: "workbench/brain/search-index.sqlite"
+  function dispose() {
+    disposed = true;
+    for (const wake of rebindWaiters.splice(0)) wake();
+    for (const wake of configWaiters.splice(0)) wake();
+    for (const wake of swapWaiters.splice(0)) wake();
+  }
+  return { acquire, beginRebind, endRebind, dispose, isDisposed: () => disposed };
+}
+
+// src/server/settings-store.js
+import { mkdirSync as mkdirSync2, readFileSync as readFileSync2, renameSync as renameSync2, unlinkSync, writeFileSync } from "node:fs";
+import { dirname as dirname4 } from "node:path";
+function writeSettings(file2, dataRoot) {
+  const dir = dirname4(file2);
+  try {
+    mkdirSync2(dir, { recursive: true });
+    const temp = `${file2}.${process.pid}.${Date.now()}.tmp`;
+    try {
+      writeFileSync(temp, `${JSON.stringify({ version: 1, dataRoot }, null, 2)}
+`, "utf8");
+      renameSync2(temp, file2);
+    } catch (error62) {
+      try {
+        unlinkSync(temp);
+      } catch {
       }
-    };
-  };
+      throw error62;
+    }
+  } catch {
+    throw Object.assign(new Error("\u65E0\u6CD5\u4FDD\u5B58\u63D2\u4EF6\u8BBE\u7F6E\u6587\u4EF6"), { code: "SETTINGS_WRITE_FAILED" });
+  }
+}
+function snapshotSettingsFile(file2) {
+  try {
+    return { exists: true, text: readFileSync2(file2, "utf8") };
+  } catch {
+    return { exists: false, text: null };
+  }
+}
+function restoreSettingsFile(file2, previous) {
+  try {
+    if (previous.exists) writeFileSync(file2, previous.text, "utf8");
+    else unlinkSync(file2);
+  } catch {
+  }
+}
+
+// src/host.js
+var name = PLUGIN_NAME;
+var inject = ["webServer", "connection"];
+function apply(ctx, config2 = {}) {
+  const configSnapshot = config2 && typeof config2 === "object" ? { ...config2 } : {};
+  const env = process.env;
+  const platform = process.platform;
+  const settingsLocation = resolveSettingsLocation(env, platform);
+  const readOnly = configSnapshot.allowWrites === false;
+  let nativeHooksActive = false;
+  const knowledgeProvider = createKnowledgeProvider(() => ctx.get("no996KnowledgeV1") ?? null);
+  const createRuntime = createRuntimeFactory({
+    allowWrites: configSnapshot.allowWrites,
+    env,
+    knowledgeProvider
+  });
+  let current = createRuntime(resolveRootState(configSnapshot, env, platform, settingsLocation));
+  const gate = createRequestGate();
+  async function beginRequest() {
+    return gate.acquire(() => current);
+  }
+  function withRuntime(work) {
+    return (async () => {
+      const lease = await beginRequest();
+      if (!lease) return null;
+      try {
+        const { runtime } = lease;
+        if (!runtime.auto || !runtime.engine || !runtime.brain) return null;
+        return await work(runtime);
+      } finally {
+        lease.end();
+      }
+    })();
+  }
+  const bridge = createNativeBridge({
+    withRuntime,
+    knowledgeProvider,
+    getWorkspaceRoot: (session) => String(session?.header?.cwd ?? current.resolution.root ?? "."),
+    getSpaceId: () => env.NO996_SPACE_ID || "default"
+  });
+  const meta3 = () => buildMeta({
+    resolution: current.resolution,
+    settingsLocation,
+    readOnly,
+    nativeHooksActive,
+    hasAuto: Boolean(current.runtime?.auto ?? current.auto)
+  });
   async function handleConfig(request, response, body) {
-    if (configSnapshot.allowWrites === false) {
+    if (readOnly) {
       sendError(response, 403, "READ_ONLY", "\u5F53\u524D\u63D2\u4EF6\u914D\u7F6E\u4E3A\u53EA\u8BFB\u6A21\u5F0F");
       return;
     }
@@ -26949,9 +27527,9 @@ function apply(ctx, config2 = {}) {
       sendError(response, 400, validated.code, ROOT_ERROR_TEXT[validated.code] ?? "\u6570\u636E\u6839\u4E0D\u5408\u6CD5\u3002", "none");
       return;
     }
-    await beginRebind();
+    await gate.beginRebind();
     try {
-      if (disposed) {
+      if (gate.isDisposed()) {
         sendError(response, 503, "PLUGIN_DISPOSED", "\u8BB0\u5FC6\u63D2\u4EF6\u5DF2\u505C\u6B62\u3002", "none");
         return;
       }
@@ -26967,11 +27545,7 @@ function apply(ctx, config2 = {}) {
         }
         const old = current;
         current = next;
-        claims.clear();
-        calls.clear();
-        assistantTexts.clear();
-        toolResults.clear();
-        carriedSeqs.clear();
+        bridge.clear();
         closeRuntime(old);
         sendJson(response, 200, { ok: true, ...meta3() });
       } catch (error62) {
@@ -26983,483 +27557,31 @@ function apply(ctx, config2 = {}) {
         }
       }
     } finally {
-      endRebind();
+      gate.endRebind();
     }
   }
-  const claims = /* @__PURE__ */ new Map();
-  const calls = /* @__PURE__ */ new Map();
-  const assistantTexts = /* @__PURE__ */ new Map();
-  const toolResults = /* @__PURE__ */ new Map();
-  const carriedSeqs = /* @__PURE__ */ new Map();
-  function fire(promise2) {
-    Promise.resolve(promise2).catch(() => void 0);
-  }
-  function withRuntime(work) {
-    return (async () => {
-      const lease = await beginRequest();
-      if (!lease) return null;
-      try {
-        const { runtime } = lease;
-        if (!runtime.auto || !runtime.engine || !runtime.brain) return null;
-        return await work(runtime);
-      } finally {
-        lease.end();
-      }
-    })();
-  }
-  function prepareClaim(agent, message, turn) {
-    const session = agent && agent.session;
-    if (!session || isSubagentSession(session) || !message || message.source?.kind !== "user") return;
-    const sessionId = String(session.id);
-    const userText = textOfMessage(message).slice(0, 8e3);
-    if (!userText.trim()) return;
-    const userMessageId = String(message.id ?? `${turn}:${message.seq ?? "message"}`);
-    const workspaceDir = String(session.header?.cwd ?? current.resolution.root ?? ".");
-    const pending = withRuntime(async (runtime) => {
-      let binding = null;
-      try {
-        binding = await runtime.engine.getBinding(sessionId);
-      } catch {
-        binding = null;
-      }
-      const scope = { ...binding?.scope ?? {} };
-      let knowledgeScope = null;
-      let knowledgeSkipReason = null;
-      try {
-        const kb = knowledgeProvider();
-        if (kb) {
-          let kbBinding = null;
-          try {
-            kbBinding = await kb.getSessionBinding(sessionId);
-          } catch {
-            kbBinding = { projectId: null, pinned: [], available: false, reason: "BINDING_UNAVAILABLE" };
-          }
-          if (!kbBinding || kbBinding.available === false) {
-            knowledgeSkipReason = typeof kbBinding?.reason === "string" && kbBinding.reason.trim() ? kbBinding.reason.trim().slice(0, 200) : "BINDING_UNAVAILABLE";
-          } else if (kbBinding.enabled === false) {
-            knowledgeSkipReason = typeof kbBinding.reason === "string" && kbBinding.reason.trim() ? kbBinding.reason.trim().slice(0, 200) : "SESSION_DISABLED";
-          } else {
-            const kbProjectId = typeof kbBinding.projectId === "string" && kbBinding.projectId.trim() ? kbBinding.projectId.trim() : null;
-            const pinned = Array.isArray(kbBinding.pinned) ? [...new Set(kbBinding.pinned.filter((rel) => typeof rel === "string" && rel.trim()).map((rel) => rel.trim()))] : [];
-            const memoryProjectId = typeof scope.projectId === "string" && scope.projectId.trim() ? scope.projectId.trim() : null;
-            if (memoryProjectId && kbProjectId && memoryProjectId !== kbProjectId) {
-              knowledgeSkipReason = "SCOPE_MISMATCH";
-            } else {
-              if (kbProjectId && !memoryProjectId) scope.projectId = kbProjectId;
-              const effectiveProjectId = memoryProjectId ?? kbProjectId;
-              const nextKnowledgeScope = {};
-              if (effectiveProjectId) nextKnowledgeScope.projectId = effectiveProjectId;
-              if (pinned.length > 0) nextKnowledgeScope.rels = pinned;
-              const kbLibraryId = typeof kbBinding.libraryId === "string" && kbBinding.libraryId.trim() ? kbBinding.libraryId.trim() : null;
-              if (kbLibraryId) {
-                nextKnowledgeScope.libraryId = kbLibraryId;
-                nextKnowledgeScope.sessionId = sessionId;
-                const turnNumber = typeof turn === "number" ? turn : turn?.turn;
-                if (typeof turnNumber === "number") nextKnowledgeScope.turn = turnNumber;
-              }
-              if (Object.keys(nextKnowledgeScope).length > 0) knowledgeScope = nextKnowledgeScope;
-            }
-          }
-        }
-      } catch {
-        knowledgeSkipReason = knowledgeSkipReason ?? "BINDING_UNAVAILABLE";
-      }
-      const result = await runtime.auto.beginClaim({
-        sessionId,
-        turn,
-        userMessageId,
-        spaceId: env.NO996_SPACE_ID || "default",
-        workspaceDir,
-        binding: scope,
-        ...knowledgeScope ? { knowledgeScope } : {},
-        ...knowledgeSkipReason ? { knowledgeSkipReason } : {},
-        text: userText,
-        isSubagent: false,
-        isReplay: false
-      });
-      return {
-        ...result,
-        binding: scope,
-        ...knowledgeScope ? { knowledgeScope } : {},
-        ...knowledgeSkipReason ? { knowledgeSkipReason } : {}
-      };
-    });
-    const record2 = { sessionId, turn, userMessageId, userText, pending, admitted: false };
-    claims.set(sessionId, record2);
-    calls.delete(sessionId);
-    assistantTexts.delete(sessionId);
-    toolResults.delete(sessionId);
-    carriedSeqs.delete(sessionId);
-    fire(
-      pending.then((result) => {
-        if (!result) return;
-        record2.admitted = result.admitted !== false;
-        record2.paused = Boolean(result.paused);
-      })
-    );
-  }
-  function observeSessionEvent(session, event) {
-    if (!session || !event || isSubagentSession(session)) return;
-    const sessionId = String(session.id);
-    const type = event.type;
-    if (type === "assistant/message") {
-      const text = textOfMessage(event.data?.message);
-      if (text) assistantTexts.set(sessionId, text);
-      const blocks = event.data?.message?.content;
-      if (Array.isArray(blocks)) {
-        let sessionCalls = calls.get(sessionId);
-        if (!sessionCalls) {
-          sessionCalls = /* @__PURE__ */ new Map();
-          calls.set(sessionId, sessionCalls);
-        }
-        for (const block of blocks) {
-          if (block?.type === "tool-call" && block.id) {
-            sessionCalls.set(String(block.id), { name: String(block.name ?? "unknown"), arguments: block.arguments });
-          }
-        }
-      }
-      return;
-    }
-    if (type === "tool/call") {
-      let sessionCalls = calls.get(sessionId);
-      if (!sessionCalls) {
-        sessionCalls = /* @__PURE__ */ new Map();
-        calls.set(sessionId, sessionCalls);
-      }
-      if (event.data?.callId) {
-        sessionCalls.set(String(event.data.callId), { name: String(event.data.name ?? "unknown"), arguments: event.data.arguments });
-      }
-      return;
-    }
-    if (type === "tool/result") {
-      const projection = toolResultProjection(event, calls.get(sessionId) ?? /* @__PURE__ */ new Map());
-      if (projection) {
-        const list = toolResults.get(sessionId) ?? [];
-        list.push(projection);
-        toolResults.set(sessionId, list);
-      }
-      return;
-    }
-    if (type === "user/message") {
-      const section = runtimeContextSection(event.data, MEMORY_CONTEXT_NAME);
-      if (!section) return;
-      const seq = String(event.seq ?? "");
-      if (carriedSeqs.get(sessionId) === seq) return;
-      carriedSeqs.set(sessionId, seq);
-      const claim2 = claims.get(sessionId);
-      if (!claim2) return;
-      claim2.snapshotSeq = event.seq;
-      fire(
-        claim2.pending.then((result) => {
-          if (!result?.turnKey) return;
-          return withRuntime(
-            (runtime) => runtime.auto.markCarried({ turnKey: result.turnKey, sessionId, runtimeContextText: section })
-          );
-        })
-      );
-      return;
-    }
-    if (type === "turn/end") {
-      const claim2 = claims.get(sessionId);
-      if (!claim2 || claim2.turn !== event.data?.turn) return;
-      claims.delete(sessionId);
-      if (Number.isInteger(claim2.snapshotSeq)) scheduleWithdrawSnapshot(session, claim2.snapshotSeq);
-      const reasonKind = turnEndKind(event.data?.reason);
-      const assistantText = assistantTexts.get(sessionId) ?? "";
-      const results = toolResults.get(sessionId) ?? [];
-      const sessionCalls = calls.get(sessionId) ?? /* @__PURE__ */ new Map();
-      fire(
-        claim2.pending.then((result) => {
-          if (!result?.turnKey) return;
-          return withRuntime(
-            (runtime) => runtime.auto.completeTurn({
-              turnKey: result.turnKey,
-              sessionId,
-              turn: claim2.turn,
-              reasonKind,
-              userText: claim2.userText,
-              assistantText,
-              toolResults: results.map((row) => ({
-                ...row,
-                attachments: row.attachments ?? []
-              }))
-            })
-          );
-        })
-      );
-    }
-  }
-  function scheduleWithdrawSnapshot(session, seq) {
-    const timer = setTimeout(() => {
-      try {
-        const nodes = session?.surface?.nodes;
-        if (!Array.isArray(nodes) || !nodes.includes(seq)) return;
-        if (typeof session.append !== "function") return;
-        session.append(
-          "user/message",
-          {
-            id: randomUUID5(),
-            role: "user",
-            content: [{ type: "text", text: "[\u5DE5\u4F5C\u53F0\u5DF2\u64A4\u56DE\u4E0A\u8F6E\u7684\u81EA\u52A8\u8BB0\u5FC6\u4E0A\u4E0B\u6587\uFF1B\u4EC5\u4EE5\u5F53\u524D\u8F6E\u65B0\u5FEB\u7167\u4E3A\u51C6\u3002]" }],
-            source: { kind: "runtime-context", form: "recall" }
-          },
-          { surfaceOp: { op: "replace", startSeq: seq, endSeq: seq }, sourceEventSeqs: [seq] }
-        );
-      } catch {
-      }
-    }, 0);
-    timer.unref?.();
-  }
-  function retireExistingMemorySnapshots(session) {
-    try {
-      const nodes = session?.surface?.nodes;
-      if (!Array.isArray(nodes) || typeof session.snapshotEvents !== "function") return;
-      const events = session.snapshotEvents() ?? [];
-      for (const event of events) {
-        if (event?.type !== "user/message" || !nodes.includes(event.seq)) continue;
-        const section = runtimeContextSection(event.data, MEMORY_CONTEXT_NAME);
-        if (section && section.includes(MEMORY_CONTEXT_OPEN)) scheduleWithdrawSnapshot(session, event.seq);
-      }
-    } catch {
-    }
-  }
-  async function autoOverview(auto, sessionId, limit = 10) {
-    const [status, settings, state] = await Promise.all([auto.status(), auto.getSettings(), auto.listState()]);
-    const sid = typeof sessionId === "string" ? sessionId.trim() : "";
-    const max = Math.min(Math.max(Number.isFinite(Number(limit)) ? Math.floor(Number(limit)) : 10, 1), 30);
-    const turns = state.turns.filter((row) => !sid || row.sessionId === sid).slice(-max).reverse();
-    const notes = state.notes.filter((row) => !sid || row.sessionId === sid).slice(-15).reverse();
-    const receipts = state.receipts.filter((row) => !sid || row.sessionId === sid).slice(-15).reverse();
-    const activeTurn = sid ? [...state.turns].reverse().find((row) => row.sessionId === sid && ["claimed", "assembled", "carried"].includes(row.status)) ?? null : null;
-    let knowledgeAvailable = false;
-    try {
-      const provider = knowledgeProvider();
-      knowledgeAvailable = Boolean(provider && typeof provider.search === "function" && typeof provider.resolve === "function");
-    } catch {
-      knowledgeAvailable = false;
-    }
-    return {
-      configured: true,
-      native: true,
-      nativeTurnInjection: Boolean(nativeHooksActive),
-      settings,
-      status,
-      paused: Boolean(
-        sid && (Array.isArray(state.pendingPauses) && state.pendingPauses.some((row) => row.sessionId === sid) || activeTurn?.paused)
-      ),
-      aggregateEnabled: Boolean(
-        sid && Array.isArray(state.sessions) && state.sessions.some((row) => row.sessionId === sid && row.aggregate === true)
-      ),
-      knowledgeAvailable,
-      activeTurn,
-      turns,
-      notes,
-      receipts,
-      sources: state.sources,
-      degraded: Boolean(state.degraded),
-      lastErrorCode: state.lastErrorCode ?? null,
-      observedAt: (/* @__PURE__ */ new Date()).toISOString()
-    };
-  }
-  async function handleAuto(method, rest, body, url2, runtime) {
-    const { auto } = runtime;
-    const bad = (message) => ({ status: 400, body: { error: { code: "INVALID_INPUT", message, action: "none" } } });
-    if (rest === "overview" && method === "GET") {
-      return {
-        status: 200,
-        body: await autoOverview(auto, url2.searchParams.get("sessionId") ?? "", url2.searchParams.get("limit") ?? 10)
-      };
-    }
-    if (rest === "status" && method === "GET") {
-      const result = await autoOverview(auto, url2.searchParams.get("sessionId") ?? "", 1);
-      return { status: 200, body: { ...result.status, configured: true, nativeTurnInjection: result.nativeTurnInjection, paused: result.paused, settings: result.settings, knowledgeAvailable: result.knowledgeAvailable } };
-    }
-    if (method !== "POST") return null;
-    const payload = body && typeof body === "object" && !Array.isArray(body) ? body : {};
-    if (rest === "settings") {
-      const result = await auto.saveSettings(payload);
-      return { status: 200, body: { ...result, settings: result.settings } };
-    }
-    if (rest === "pause") {
-      if (typeof payload.sessionId !== "string" || !payload.sessionId.trim() || typeof payload.paused !== "boolean") {
-        return bad("\u8BF7\u63D0\u4F9B { sessionId, paused }");
-      }
-      const sessionId = payload.sessionId.trim();
-      if (payload.paused) await auto.pauseNext({ sessionId });
-      else if (typeof auto.resumeNext === "function") await auto.resumeNext(sessionId);
-      else await auto.resumeNext?.({ sessionId });
-      return { status: 200, body: { sessionId, paused: payload.paused } };
-    }
-    if (rest === "aggregate") {
-      if (typeof payload.sessionId !== "string" || !payload.sessionId.trim() || typeof payload.enabled !== "boolean") {
-        return bad("\u8BF7\u63D0\u4F9B { sessionId, enabled }");
-      }
-      const result = await auto.setSessionAggregate({ sessionId: payload.sessionId.trim(), enabled: payload.enabled });
-      return { status: 200, body: { sessionId: result.sessionId, enabled: result.aggregate } };
-    }
-    if (rest === "revalidate") {
-      const result = await auto.revalidateSources();
-      return { status: 200, body: { sources: result } };
-    }
-    if (rest === "restore") {
-      const ref = payload.ref ?? payload.sourceKey ?? payload.id ?? payload.rel;
-      if (typeof ref !== "string" || !ref.trim()) return bad("\u8BF7\u63D0\u4F9B\u8981\u91CD\u65B0\u786E\u8BA4\u7684\u77E5\u8BC6\u6765\u6E90 ref");
-      const result = await auto.restoreSource(ref.trim());
-      return { status: result?.restored ? 200 : 409, body: result?.restored ? result : { ...result, error: { code: "SOURCE_NOT_RESTORED", message: "\u6765\u6E90\u4ECD\u4E0D\u53EF\u7528\u6216\u7248\u672C\u5C1A\u672A\u786E\u8BA4\uFF0C\u6682\u505C\u53EC\u56DE\u4FDD\u6301\u4E0D\u53D8", action: "none" } } };
-    }
-    return null;
-  }
-  async function assembleNative(session, assembly) {
-    const sessionId = String(session.id);
-    const claim2 = claims.get(sessionId);
-    if (!claim2) return assembly;
-    const result = await claim2.pending;
-    if (!result?.turnKey || result.paused || result.admitted === false) return assembly;
-    const recalled = await withRuntime(
-      (runtime) => runtime.auto.assemble({
-        turnKey: result.turnKey,
-        sessionId,
-        text: claim2.userText,
-        binding: result.binding ?? {}
-      })
-    );
-    if (!recalled || !recalled.block) return assembly;
-    const contexts = Array.isArray(assembly?.contexts) ? assembly.contexts : null;
-    if (!contexts) return assembly;
-    const existing = contexts.find((entry) => entry && entry.name === MEMORY_CONTEXT_NAME);
-    if (existing) {
-      existing.text = recalled.block;
-      existing.interpolate = false;
-    } else {
-      contexts.push({ name: MEMORY_CONTEXT_NAME, text: recalled.block, interpolate: false });
-    }
-    return assembly;
-  }
-  async function handler(request, response, peer) {
-    try {
-      const admission = peer ? { peer } : ctx.connection.admit(request);
-      if ("rejection" in admission) {
-        const status = admission.rejection;
-        sendError(response, status, status === 401 ? "UNAUTHENTICATED" : "FORBIDDEN", "\u672A\u6388\u6743\u7684\u8BF7\u6C42", status === 401 ? "reconnect" : "none");
-        return;
-      }
-      const admittedPeer = admission.peer;
-      if (!admittedPeer || admittedPeer.principal?.kind !== "owner" || admittedPeer.signal?.aborted) {
-        sendError(response, 403, "FORBIDDEN", "\u4EC5\u5DF2\u8BA4\u8BC1\u7684 owner \u53EF\u4EE5\u8BBF\u95EE\u8BB0\u5FC6\u5E93");
-        return;
-      }
-      const url2 = new URL(request.url ?? "/", "http://dsh.invalid");
-      const pathname = url2.pathname;
-      const method = String(request.method ?? "GET").toUpperCase();
-      if (pathname === API_PREFIX || pathname === `${API_PREFIX}/`) {
-        if (method !== "GET") {
-          sendJson(response, 405, { error: { code: "METHOD_NOT_ALLOWED", message: "\u8BF7\u4F7F\u7528 GET /meta", action: "none" } }, { allow: "GET" });
-          return;
-        }
-        sendJson(response, 200, meta3());
-        return;
-      }
-      if (pathname === `${API_PREFIX}/meta`) {
-        if (method !== "GET") {
-          sendJson(response, 405, { error: { code: "METHOD_NOT_ALLOWED", message: "\u8BF7\u4F7F\u7528 GET", action: "none" } }, { allow: "GET" });
-          return;
-        }
-        sendJson(response, 200, meta3());
-        return;
-      }
-      const isConfig = pathname === `${API_PREFIX}/config`;
-      if (isConfig && method !== "POST") {
-        sendJson(response, 405, { error: { code: "METHOD_NOT_ALLOWED", message: "\u8BF7\u4F7F\u7528 POST /config", action: "none" } }, { allow: "POST" });
-        return;
-      }
-      const sub = pathname.startsWith(`${API_PREFIX}/`) ? pathname.slice(API_PREFIX.length + 1) : "";
-      const isBrain = sub.startsWith("brain/");
-      const isEngine = sub.startsWith("engine/");
-      const isAuto = sub.startsWith("auto/");
-      if (!isConfig && !isBrain && !isEngine && !isAuto) {
-        sendError(response, 404, "NOT_FOUND", "\u63A5\u53E3\u4E0D\u5B58\u5728");
-        return;
-      }
-      if (configSnapshot.allowWrites === false && method !== "GET" && !(isEngine && sub === "engine/traces")) {
-        sendError(response, 403, "READ_ONLY", "\u5F53\u524D\u63D2\u4EF6\u914D\u7F6E\u4E3A\u53EA\u8BFB\u6A21\u5F0F");
-        return;
-      }
-      let body;
-      if (method !== "GET" && method !== "HEAD") {
-        try {
-          const parsed = await parseJsonBody(request);
-          if (!parsed.ok) {
-            sendError(response, 400, "INVALID_INPUT", "\u8BF7\u6C42\u4F53\u5FC5\u987B\u662F\u5408\u6CD5 JSON");
-            return;
-          }
-          body = parsed.body;
-        } catch (error62) {
-          if (error62 && error62.code === "BODY_TOO_LARGE") {
-            sendError(response, 413, "BODY_TOO_LARGE", "\u8BF7\u6C42\u4F53\u8D85\u8FC7 64 KiB \u4E0A\u9650");
-            return;
-          }
-          sendError(response, 400, "INVALID_INPUT", "\u65E0\u6CD5\u8BFB\u53D6\u8BF7\u6C42\u4F53");
-          return;
-        }
-      }
-      if (isConfig) {
-        await handleConfig(request, response, body);
-        return;
-      }
-      const lease = await beginRequest();
-      if (!lease) {
-        sendError(response, 503, "PLUGIN_DISPOSED", "\u8BB0\u5FC6\u63D2\u4EF6\u5DF2\u505C\u6B62\u3002", "none");
-        return;
-      }
-      try {
-        const { runtime } = lease;
-        const { resolution, brain, engine, auto } = runtime;
-        if (!resolution.configured || !brain || !engine) {
-          sendError(
-            response,
-            503,
-            resolution.code ?? "DATA_ROOT_UNCONFIGURED",
-            ROOT_ERROR_TEXT[resolution.code] ?? "\u8BB0\u5FC6\u6570\u636E\u6839\u672A\u8FDE\u63A5\uFF1A\u8BF7\u914D\u7F6E\u6570\u636E\u6839\u7EDD\u5BF9\u8DEF\u5F84\u6216\u7531 Host \u6CE8\u5165\u73AF\u5883\u53D8\u91CF\u3002",
-            "setup"
-          );
-          return;
-        }
-        let result = null;
-        if (isAuto) {
-          if (!auto) {
-            sendError(response, 503, "AUTO_UNAVAILABLE", "\u81EA\u52A8\u8BB0\u5FC6\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA", "retry");
-            return;
-          }
-          result = await handleAuto(method, sub.slice("auto/".length), body, url2, runtime);
-        } else if (isBrain) {
-          const rest = sub.slice("brain/".length);
-          result = await handleBrainRoute({ method, path: `/brain/${rest}`, body, service: brain });
-        } else {
-          const rest = sub.slice("engine/".length);
-          result = await handleMemoryRoute({ method, path: `/memory/${rest}`, body, service: engine });
-        }
-        if (result === null) {
-          sendError(response, 404, "NOT_FOUND", "\u63A5\u53E3\u4E0D\u5B58\u5728\u6216\u65B9\u6CD5\u4E0D\u53D7\u652F\u6301");
-          return;
-        }
-        sendJson(response, result.status, result.body);
-      } finally {
-        lease.end();
-      }
-    } catch (error62) {
-      if (!response.headersSent && !response.writableEnded) {
-        sendError(response, 500, "INTERNAL_ERROR", "\u8BB0\u5FC6\u63D2\u4EF6\u5904\u7406\u8BF7\u6C42\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5", "wait");
-      } else if (!response.writableEnded) {
-        response.end();
-      }
-    }
-  }
+  const handler = createMemoryHttpHandler({
+    connection: ctx.connection,
+    readOnly,
+    getMeta: meta3,
+    handleConfig,
+    beginRequest,
+    handleAuto: (method, rest, body, url2, runtime) => handleAutoRoute({
+      method,
+      rest,
+      body,
+      url: url2,
+      auto: runtime.auto,
+      knowledgeProvider,
+      nativeTurnInjection: nativeHooksActive
+    })
+  });
   if (typeof ctx.on === "function") {
     nativeHooksActive = true;
     ctx.effect(
       () => ctx.on("agent/inbox/claimed", ({ agent, message, turn } = {}) => {
         try {
-          prepareClaim(agent, message, turn);
+          bridge.prepareClaim(agent, message, turn);
         } catch {
         }
       }),
@@ -27472,7 +27594,7 @@ function apply(ctx, config2 = {}) {
           const agent = info?.agent;
           const session = agent?.session ?? info?.session;
           if (!session || isSubagentSession(session)) return assembly;
-          return await assembleNative(session, assembly);
+          return await bridge.assembleNative(session, assembly);
         } catch {
           return assembly;
         }
@@ -27482,7 +27604,7 @@ function apply(ctx, config2 = {}) {
     ctx.effect(
       () => ctx.on("session/event", (session, event) => {
         try {
-          observeSessionEvent(session, event);
+          bridge.observeSessionEvent(session, event);
         } catch {
         }
       }),
@@ -27508,19 +27630,15 @@ function apply(ctx, config2 = {}) {
     }),
     "workbench-memory: authenticated API routes"
   );
-  ctx.effect(() => () => {
-    disposed = true;
-    nativeHooksActive = false;
-    claims.clear();
-    calls.clear();
-    assistantTexts.clear();
-    toolResults.clear();
-    carriedSeqs.clear();
-    for (const wake of rebindWaiters.splice(0)) wake();
-    for (const wake of configWaiters.splice(0)) wake();
-    for (const wake of swapWaiters.splice(0)) wake();
-    closeRuntime(current);
-  }, "workbench-memory: release memory engine timers");
+  ctx.effect(
+    () => () => {
+      gate.dispose();
+      nativeHooksActive = false;
+      bridge.clear();
+      closeRuntime(current);
+    },
+    "workbench-memory: release memory engine timers"
+  );
 }
 export {
   API_PREFIX,

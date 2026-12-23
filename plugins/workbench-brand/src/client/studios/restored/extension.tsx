@@ -19,9 +19,8 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
 } from 'react'
-import type { StudioExecutionInput, StudioPageProps, StudioReference } from '../types.ts'
+import type { StudioPageProps } from '../types.ts'
 import {
   RestoredBody,
   RestoredHeader,
@@ -44,531 +43,50 @@ import {
 import sharedCss from './shared/restored.css'
 import extensionCss from './extension.css'
 import { submitStudioAction } from '../studio-action.ts'
+import { Glyph } from './extension/icons.tsx'
+import { TutorialIllustration } from './extension/tutorial.tsx'
+import {
+  MIN_COMMENTS_OPTIONS,
+  MIN_LIKES_OPTIONS,
+  PLATFORMS,
+  STRATEGY_OPTIONS,
+  TAB_ORDER,
+  TUTORIAL_STEPS,
+  clampLimit,
+  defaultSortFor,
+  extensionSummaryOf,
+  extensionTitleOf,
+  labelOf,
+  nextTabFor,
+  normalizeExtensionDraft,
+  platformFilterFieldsFor,
+  sortOptionsFor,
+  switchPlatformPatch,
+  timeOptionsFor,
+  tutorialStepAt,
+  type CaptureMode,
+  type ExtensionDraft,
+  type ExtensionRunState,
+  type ExtensionTab,
+  type HandoffState,
+  type MaterialViewMode,
+  type PlatformFilterFieldId,
+  type PlatformId,
+  type SelectOption,
+  type TutorialStepId,
+} from './extension/options.ts'
+import {
+  filterMaterialEntries,
+  materialTextOf,
+  normalizeMaterials,
+  pruneActiveKey,
+  pruneSelectedKeys,
+  selectedMaterialEntries,
+  setMaterialSelected,
+} from './extension/materials.ts'
+import { buildMaterialHandoff, buildOrganizeRequest } from './extension/requests.ts'
 
 const EXTENSION_CSS = `${sharedCss}\n${extensionCss}`
-
-/* ------------------------------------------------------------------ */
-/* Small dependency-free icons (the main-branch lucide icons redrawn)  */
-/* ------------------------------------------------------------------ */
-
-type GlyphName =
-  | 'puzzle'
-  | 'search'
-  | 'link'
-  | 'layers'
-  | 'download'
-  | 'refresh'
-  | 'checkCircle'
-  | 'alert'
-  | 'shield'
-  | 'folder'
-  | 'arrowRight'
-  | 'arrowLeft'
-  | 'book'
-  | 'external'
-  | 'chevronDown'
-  | 'grid'
-  | 'list'
-  | 'sparkles'
-  | 'trash'
-  | 'check'
-  | 'plug'
-  | 'user'
-
-const ICON_BODIES: Record<GlyphName, ReactNode> = {
-  puzzle: (
-    <path d="M9.5 4.5a2.5 2.5 0 0 1 5 0V6H17a2 2 0 0 1 2 2v2.5h-1.5a2.5 2.5 0 0 0 0 5H19V18a2 2 0 0 1-2 2h-3.5v-1.5a2.5 2.5 0 0 0-5 0V20H6a2 2 0 0 1-2-2v-3.5h1.5a2.5 2.5 0 0 0 0-5H4V8a2 2 0 0 1 2-2h3.5V4.5Z" />
-  ),
-  search: (
-    <>
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.2-3.2" />
-    </>
-  ),
-  link: (
-    <>
-      <path d="M9 15 15 9" />
-      <path d="M11 6 12.5 4.5a4.5 4.5 0 0 1 6.4 6.4L17.5 12.5" />
-      <path d="M13 18 11.5 19.5a4.5 4.5 0 0 1-6.4-6.4L6.5 11.5" />
-    </>
-  ),
-  layers: (
-    <>
-      <path d="m12 3 9 5-9 5-9-5 9-5Z" />
-      <path d="m3 12 9 5 9-5" />
-      <path d="m3 16 9 5 9-5" />
-    </>
-  ),
-  download: (
-    <>
-      <path d="M12 3v12" />
-      <path d="m7 11 5 5 5-5" />
-      <path d="M4 20h16" />
-    </>
-  ),
-  refresh: (
-    <>
-      <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8" />
-      <path d="M4 4v4h4" />
-      <path d="M4 13a8 8 0 0 0 14.3 4.9L20 16" />
-      <path d="M20 20v-4h-4" />
-    </>
-  ),
-  checkCircle: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="m8.5 12.5 2.4 2.4 4.6-5" />
-    </>
-  ),
-  alert: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v5" />
-      <path d="M12 16.5h.01" />
-    </>
-  ),
-  shield: (
-    <>
-      <path d="M12 3 5 6v5c0 4.4 2.9 8.1 7 9.5 4.1-1.4 7-5.1 7-9.5V6l-7-3Z" />
-      <path d="m9 12 2 2 4-4" />
-    </>
-  ),
-  folder: (
-    <>
-      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
-      <path d="M3 11h18" />
-    </>
-  ),
-  arrowRight: (
-    <>
-      <path d="M4 12h15" />
-      <path d="m13 6 6 6-6 6" />
-    </>
-  ),
-  arrowLeft: (
-    <>
-      <path d="M20 12H5" />
-      <path d="m11 6-6 6 6 6" />
-    </>
-  ),
-  book: (
-    <>
-      <path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4Z" />
-      <path d="M5 16h13" />
-      <path d="M9 8h5" />
-    </>
-  ),
-  external: (
-    <>
-      <path d="M14 4h6v6" />
-      <path d="M20 4 11 13" />
-      <path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />
-    </>
-  ),
-  chevronDown: <path d="m6 9 6 6 6-6" />,
-  grid: (
-    <>
-      <rect x="4" y="4" width="7" height="7" rx="1.5" />
-      <rect x="13" y="4" width="7" height="7" rx="1.5" />
-      <rect x="4" y="13" width="7" height="7" rx="1.5" />
-      <rect x="13" y="13" width="7" height="7" rx="1.5" />
-    </>
-  ),
-  list: (
-    <>
-      <path d="M8 6h12" />
-      <path d="M8 12h12" />
-      <path d="M8 18h12" />
-      <path d="M4 6h.01" />
-      <path d="M4 12h.01" />
-      <path d="M4 18h.01" />
-    </>
-  ),
-  sparkles: (
-    <>
-      <path d="m12 3 1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3Z" />
-      <path d="m19 15.5.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" />
-    </>
-  ),
-  trash: (
-    <>
-      <path d="M4 7h16" />
-      <path d="M9 7V4h6v3" />
-      <path d="m6 7 1 13h10l1-13" />
-      <path d="M10 11v5" />
-      <path d="M14 11v5" />
-    </>
-  ),
-  check: <path d="m5 12.5 4.5 4.5L19 7" />,
-  plug: (
-    <>
-      <path d="M9 3v5" />
-      <path d="M15 3v5" />
-      <path d="M7 8h10v3a5 5 0 0 1-10 0V8Z" />
-      <path d="M12 16v5" />
-    </>
-  ),
-  user: (
-    <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
-    </>
-  ),
-}
-
-function Glyph({ name, size = 14 }: { readonly name: GlyphName; readonly size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {ICON_BODIES[name]}
-    </svg>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* Static configuration (main-branch labels, local-only controls)      */
-/* ------------------------------------------------------------------ */
-
-type ExtensionTab = 'install' | 'capture' | 'materials'
-type CaptureMode = 'keyword' | 'links'
-type MaterialViewMode = 'grid' | 'list'
-type HandoffState = 'idle' | 'sending' | 'done' | 'error'
-
-const TAB_ORDER: readonly ExtensionTab[] = ['install', 'capture', 'materials']
-
-type PlatformId = 'xiaohongshu' | 'douyin' | 'bilibili'
-
-interface PlatformDef {
-  readonly id: PlatformId
-  readonly name: string
-  readonly mark: string
-  readonly tag: string
-  readonly accent: string
-}
-
-const PLATFORMS: readonly PlatformDef[] = [
-  { id: 'xiaohongshu', name: '小红书', mark: '红', tag: '图文与生活笔记', accent: '#ff2442' },
-  { id: 'douyin', name: '抖音', mark: '抖', tag: '短视频与热榜', accent: 'var(--foreground)' },
-  { id: 'bilibili', name: 'B站', mark: 'B', tag: '中长视频与弹幕', accent: '#00aeec' },
-]
-
-interface SelectOption {
-  readonly value: string
-  readonly label: string
-}
-
-const STRATEGY_OPTIONS: readonly SelectOption[] = [
-  { value: 'auto', label: '智能混合' },
-  { value: 'api', label: 'API 极速采集（推荐）' },
-  { value: 'rpa', label: 'RPA 真实页面采集' },
-]
-
-const XHS_SORT_OPTIONS: readonly SelectOption[] = [
-  { value: 'most_liked', label: '最多点赞' },
-  { value: 'general', label: '综合排序' },
-  { value: 'latest', label: '最新发布' },
-]
-
-const DOUYIN_SORT_OPTIONS: readonly SelectOption[] = [
-  { value: 'most-liked', label: '最多点赞' },
-  { value: 'latest', label: '最新发布' },
-  { value: 'comprehensive', label: '综合排序' },
-]
-
-const BILIBILI_SORT_OPTIONS: readonly SelectOption[] = [
-  { value: 'click', label: '最多播放' },
-  { value: 'pubdate', label: '最新发布' },
-  { value: 'stow', label: '最多收藏' },
-  { value: 'dm', label: '最多弹幕' },
-  { value: '', label: '综合排序' },
-]
-
-const STANDARD_TIME_OPTIONS: readonly SelectOption[] = [
-  { value: 'all', label: '不限时间' },
-  { value: 'one-day', label: '一天内' },
-  { value: 'one-week', label: '一周内' },
-  { value: 'half-year', label: '半年内' },
-]
-
-const BILIBILI_TIME_OPTIONS: readonly SelectOption[] = [
-  { value: 'all', label: '不限时间' },
-  { value: 'one-day', label: '一天内' },
-  { value: 'one-week', label: '一周内' },
-  { value: 'one-month', label: '一月内' },
-]
-
-const MIN_LIKES_OPTIONS: readonly SelectOption[] = [
-  { value: 'any', label: '不限点赞' },
-  { value: '100', label: '至少 100 赞' },
-  { value: '500', label: '至少 500 赞' },
-  { value: '1000', label: '至少 1000 赞' },
-  { value: '5000', label: '至少 5000 赞' },
-  { value: '10000', label: '至少 10000 赞' },
-]
-
-const MIN_COMMENTS_OPTIONS: readonly SelectOption[] = [
-  { value: 'any', label: '不限评论' },
-  { value: '10', label: '至少 10 条评论' },
-  { value: '50', label: '至少 50 条评论' },
-  { value: '100', label: '至少 100 条评论' },
-  { value: '500', label: '至少 500 条评论' },
-]
-
-const XHS_NOTE_TYPE_OPTIONS: readonly SelectOption[] = [
-  { value: 'all', label: '不限笔记形式' },
-  { value: 'video', label: '仅视频笔记' },
-  { value: 'image-text', label: '仅图文笔记' },
-]
-
-const XHS_SEARCH_RANGE_OPTIONS: readonly SelectOption[] = [
-  { value: 'all', label: '不限搜索范围' },
-  { value: 'recently-viewed', label: '已看过' },
-  { value: 'not-viewed', label: '未看过' },
-  { value: 'following', label: '已关注' },
-]
-
-const DOUYIN_CONTENT_TYPE_OPTIONS: readonly SelectOption[] = [
-  { value: 'all', label: '不限内容形式' },
-  { value: 'video', label: '视频' },
-  { value: 'image-text', label: '图文' },
-]
-
-const DOUYIN_DURATION_OPTIONS: readonly SelectOption[] = [
-  { value: 'all', label: '不限时长' },
-  { value: 'under-one-minute', label: '1分钟以下' },
-  { value: 'one-to-five-minutes', label: '1–5分钟' },
-  { value: 'over-five-minutes', label: '5分钟以上' },
-]
-
-const BILIBILI_DURATION_OPTIONS: readonly SelectOption[] = [
-  { value: 'all', label: '全部时长' },
-  { value: '1', label: '10 分钟以下' },
-  { value: '2', label: '10–30 分钟' },
-  { value: '3', label: '30–60 分钟' },
-  { value: '4', label: '60 分钟以上' },
-]
-
-function sortOptionsFor(platform: PlatformId): readonly SelectOption[] {
-  if (platform === 'xiaohongshu') return XHS_SORT_OPTIONS
-  if (platform === 'douyin') return DOUYIN_SORT_OPTIONS
-  return BILIBILI_SORT_OPTIONS
-}
-
-function timeOptionsFor(platform: PlatformId): readonly SelectOption[] {
-  return platform === 'bilibili' ? BILIBILI_TIME_OPTIONS : STANDARD_TIME_OPTIONS
-}
-
-function defaultSortFor(platform: PlatformId): string {
-  if (platform === 'xiaohongshu') return 'most_liked'
-  if (platform === 'douyin') return 'most-liked'
-  return 'click'
-}
-
-function labelOf(options: readonly SelectOption[], value: string): string {
-  return options.find((option) => option.value === value)?.label ?? '默认'
-}
-
-function clampLimit(raw: string): number {
-  const parsed = Number.parseInt(raw, 10)
-  if (!Number.isFinite(parsed)) return 5
-  return Math.min(50, Math.max(1, parsed))
-}
-
-const TUTORIAL_STEPS = [
-  { id: 'open', num: '01', navTitle: '进入扩展程序页', title: '进入扩展程序页', hint: '打开扩展管理', badge: '', badgeTone: '', body: '点击浏览器右上角扩展拼图图标，找到【管理扩展】；或在浏览器地址栏输入' },
-  { id: 'devmode', num: '02', navTitle: '打开开发者模式', title: '打开开发者模式', hint: '开启开发模式', badge: '开发者模式', badgeTone: 'blue', body: '在扩展程序页面右上角开启【开发者模式】开关，页面上会出现安装本地插件需要用到的操作按钮。' },
-  { id: 'drag', num: '03', navTitle: '拖拽安装插件', title: '拖拽安装插件（或解压加载）', hint: 'ZIP 拖拽 / 解压加载', badge: '支持拖拽 ZIP', badgeTone: 'indigo', body: '将下载好的压缩包直接拖拽至扩展程序页面中央区域，松开鼠标即可自动完成安装。' },
-  { id: 'sync', num: '04', navTitle: '连接并同步账号', title: '连接并同步账号', hint: '返回工作台检测', badge: '待接入', badgeTone: 'amber', body: '安装完成后返回工作台刷新页面，工作台会尝试探测扩展连接并读取平台登录态。本阶段尚未接入扩展通信、版本校验与账号同步，本页不会发起任何探测。' },
-] as const
-
-type TutorialStepId = (typeof TUTORIAL_STEPS)[number]['id']
-
-interface ExtensionDraft {
-  readonly tab: ExtensionTab
-  readonly tutorialStep: TutorialStepId
-  readonly captureMode: CaptureMode
-  readonly keyword: string
-  readonly platform: PlatformId
-  readonly limitInput: string
-  readonly strategy: string
-  readonly sortType: string
-  readonly publishTime: string
-  readonly minLikes: string
-  readonly minComments: string
-  readonly xhsNoteType: string
-  readonly xhsSearchRange: string
-  readonly douyinContentType: string
-  readonly douyinDuration: string
-  readonly bilibiliDuration: string
-  readonly urlInput: string
-  readonly query: string
-  readonly onlySelected: boolean
-  readonly viewMode: MaterialViewMode
-  readonly selectedKeys: readonly string[]
-  readonly activeKey: string | null
-  readonly organizedText: string
-}
-
-type ExtensionRunState = 'idle' | 'running' | 'pending' | 'cancelled' | 'error' | 'done'
-
-function pickOption(options: readonly SelectOption[], value: string, fallback: string): string {
-  return options.some((option) => option.value === value) ? value : fallback
-}
-
-function normalizeExtensionDraft(raw: unknown, validMaterialKeys: ReadonlySet<string>): ExtensionDraft {
-  const value = raw && typeof raw === 'object' ? (raw as Partial<ExtensionDraft>) : {}
-  const tab: ExtensionTab = value.tab === 'capture' || value.tab === 'materials' ? value.tab : 'install'
-  const tutorialStep: TutorialStepId = TUTORIAL_STEPS.some((step) => step.id === value.tutorialStep)
-    ? (value.tutorialStep as TutorialStepId)
-    : 'open'
-  const platform: PlatformId =
-    value.platform === 'douyin' || value.platform === 'bilibili' ? value.platform : 'xiaohongshu'
-  const sortOptions = sortOptionsFor(platform)
-  const timeOptions = timeOptionsFor(platform)
-  const rawKeys = Array.isArray(value.selectedKeys) ? value.selectedKeys : []
-  const selectedKeys = Array.from(
-    new Set(
-      rawKeys.filter(
-        (key): key is string => typeof key === 'string' && validMaterialKeys.has(key),
-      ),
-    ),
-  )
-    .sort()
-    .slice(0, 500)
-  const activeKey =
-    typeof value.activeKey === 'string' && validMaterialKeys.has(value.activeKey) ? value.activeKey : null
-  const limitDigits =
-    typeof value.limitInput === 'string' ? value.limitInput.replace(/[^\d]/g, '').slice(0, 2) : ''
-  return {
-    tab,
-    tutorialStep,
-    captureMode: value.captureMode === 'links' ? 'links' : 'keyword',
-    keyword: typeof value.keyword === 'string' ? value.keyword.slice(0, 80) : '',
-    platform,
-    limitInput: limitDigits || '5',
-    strategy: pickOption(STRATEGY_OPTIONS, typeof value.strategy === 'string' ? value.strategy : '', 'auto'),
-    sortType: pickOption(sortOptions, typeof value.sortType === 'string' ? value.sortType : '', defaultSortFor(platform)),
-    publishTime: pickOption(timeOptions, typeof value.publishTime === 'string' ? value.publishTime : '', 'all'),
-    minLikes: pickOption(MIN_LIKES_OPTIONS, typeof value.minLikes === 'string' ? value.minLikes : '', 'any'),
-    minComments: pickOption(MIN_COMMENTS_OPTIONS, typeof value.minComments === 'string' ? value.minComments : '', 'any'),
-    xhsNoteType: pickOption(XHS_NOTE_TYPE_OPTIONS, typeof value.xhsNoteType === 'string' ? value.xhsNoteType : '', 'all'),
-    xhsSearchRange: pickOption(
-      XHS_SEARCH_RANGE_OPTIONS,
-      typeof value.xhsSearchRange === 'string' ? value.xhsSearchRange : '',
-      'all',
-    ),
-    douyinContentType: pickOption(
-      DOUYIN_CONTENT_TYPE_OPTIONS,
-      typeof value.douyinContentType === 'string' ? value.douyinContentType : '',
-      'all',
-    ),
-    douyinDuration: pickOption(
-      DOUYIN_DURATION_OPTIONS,
-      typeof value.douyinDuration === 'string' ? value.douyinDuration : '',
-      'all',
-    ),
-    bilibiliDuration: pickOption(
-      BILIBILI_DURATION_OPTIONS,
-      typeof value.bilibiliDuration === 'string' ? value.bilibiliDuration : '',
-      'all',
-    ),
-    urlInput: typeof value.urlInput === 'string' ? value.urlInput.slice(0, 20000) : '',
-    query: typeof value.query === 'string' ? value.query.slice(0, 100) : '',
-    onlySelected: Boolean(value.onlySelected),
-    viewMode: value.viewMode === 'list' ? 'list' : 'grid',
-    selectedKeys,
-    activeKey,
-    organizedText: typeof value.organizedText === 'string' ? value.organizedText.slice(0, 20000) : '',
-  }
-}
-
-function extensionTitleOf(data: ExtensionDraft): string {
-  const keyword = data.keyword.trim()
-  if (keyword) return `采集与素材 · ${keyword.slice(0, 30)}`
-  if (data.selectedKeys.length > 0) return `素材整理 · ${data.selectedKeys.length} 条引用`
-  return '采集与素材草稿'
-}
-
-function extensionSummaryOf(data: ExtensionDraft): string {
-  const tabLabel = data.tab === 'capture' ? '爆款采集' : data.tab === 'materials' ? '素材库' : '安装与状态'
-  return `${tabLabel} · 已选 ${data.selectedKeys.length} 条素材引用`
-}
-
-/* ------------------------------------------------------------------ */
-/* Host material references (same sanitising rules as the current page) */
-/* ------------------------------------------------------------------ */
-
-interface MaterialEntry {
-  readonly key: string
-  readonly id: string
-  readonly label: string
-  readonly version: string
-  readonly hint: string
-  readonly ref: StudioReference
-}
-
-interface NormalizedMaterials {
-  readonly entries: readonly MaterialEntry[]
-  readonly invalidCount: number
-  readonly duplicateCount: number
-}
-
-/** Unique per ID + version; identical references are shown once. */
-function materialKeyOf(id: string, version: string): string {
-  return version ? `${id}@${version}` : id
-}
-
-function normalizeMaterials(input: readonly StudioReference[] | undefined): NormalizedMaterials {
-  if (!Array.isArray(input)) return { entries: [], invalidCount: 0, duplicateCount: 0 }
-  const seen = new Set<string>()
-  const entries: MaterialEntry[] = []
-  let invalidCount = 0
-  let duplicateCount = 0
-  for (const item of input) {
-    if (!item || typeof item !== 'object') {
-      invalidCount += 1
-      continue
-    }
-    const id = typeof item.id === 'string' ? item.id.trim().slice(0, 120) : ''
-    const label = typeof item.label === 'string' ? item.label.trim().slice(0, 120) : ''
-    if (!id || !label) {
-      invalidCount += 1
-      continue
-    }
-    const version = typeof item.version === 'string' ? item.version.trim().slice(0, 40) : ''
-    const hint = typeof item.hint === 'string' ? item.hint.trim().slice(0, 240) : ''
-    const key = materialKeyOf(id, version)
-    if (seen.has(key)) {
-      duplicateCount += 1
-      continue
-    }
-    seen.add(key)
-    entries.push({ key, id, label, version, hint, ref: item })
-  }
-  return { entries, invalidCount, duplicateCount }
-}
-
-function matchesQuery(entry: MaterialEntry, query: string): boolean {
-  const needle = query.trim().toLowerCase()
-  if (!needle) return true
-  return [entry.label, entry.id, entry.version, entry.hint].some((text) =>
-    text.toLowerCase().includes(needle),
-  )
-}
-
-function materialTextOf(entry: MaterialEntry): string {
-  return `${entry.label}（ID：${entry.id}，版本：${entry.version || '未标注'}）${entry.hint ? `：${entry.hint}` : ''}`
-}
 
 function gradientClass(index: number): string {
   const slot = ((index % 5) + 5) % 5
@@ -577,112 +95,6 @@ function gradientClass(index: number): string {
 
 function initialOf(label: string): string {
   return label.trim().slice(0, 1) || '·'
-}
-
-/* ------------------------------------------------------------------ */
-/* Presentational helpers                                              */
-/* ------------------------------------------------------------------ */
-
-function BrowserMock({ children }: { readonly children: ReactNode }) {
-  return (
-    <div className="rext-browserMock" aria-hidden="true">
-      <div className="rext-browserBar">
-        <span className="rext-trafficDot rext-trafficDot--r" />
-        <span className="rext-trafficDot rext-trafficDot--y" />
-        <span className="rext-trafficDot rext-trafficDot--g" />
-        <span className="rext-browserAddress">
-          <span>chrome://extensions/</span>
-          <Glyph name="puzzle" size={12} />
-        </span>
-      </div>
-      <div className="rext-browserBody">{children}</div>
-    </div>
-  )
-}
-
-function TutorialIllustration({ step }: { readonly step: TutorialStepId }) {
-  if (step === 'open') {
-    return (
-      <BrowserMock>
-        <div className="rext-mockRow">
-          <div className="rext-mockSkeleton">
-            <span />
-            <span />
-            <span />
-          </div>
-          <div className="rext-mockMenu">
-            <span className="rext-mockMenuItem">已安装扩展</span>
-            <span className="rext-mockMenuItem">选项与权限</span>
-            <span className="rext-mockMenuHighlight">
-              <Glyph name="puzzle" size={13} /> 管理扩展
-            </span>
-          </div>
-        </div>
-      </BrowserMock>
-    )
-  }
-  if (step === 'devmode') {
-    return (
-      <BrowserMock>
-        <div className="rext-mockRow rext-mockRow--between">
-          <span className="rext-mockTitle">
-            <Glyph name="puzzle" size={15} /> 扩展程序
-          </span>
-          <span className="rext-mockSwitchWrap">
-            开发者模式
-            <span className="rext-mockSwitch">
-              <span />
-            </span>
-          </span>
-        </div>
-        <div className="rext-mockChips">
-          <span className="rext-mockChip is-primary">加载已解压的扩展程序</span>
-          <span className="rext-mockChip">打包扩展程序</span>
-          <span className="rext-mockChip">更新</span>
-        </div>
-      </BrowserMock>
-    )
-  }
-  if (step === 'drag') {
-    return (
-      <BrowserMock>
-        <div className="rext-dropWrap">
-          <div className="rext-dropzone">
-            <span className="rext-puzzleTile">
-              <Glyph name="puzzle" size={20} />
-            </span>
-            <strong>将 ZIP 拖入此处松开自动安装</strong>
-            <span>支持 Chrome / Edge / 360 / QQ 等 Chromium 浏览器</span>
-          </div>
-          <div className="rext-zipFloat">
-            <Glyph name="folder" size={18} />
-            <span>
-              <strong>zhiyuan-extension.zip</strong>
-              <small>拖拽安装示意</small>
-            </span>
-          </div>
-        </div>
-      </BrowserMock>
-    )
-  }
-  return (
-    <BrowserMock>
-      <div className="rext-syncMock">
-        <div className="rext-syncMockHead">
-          <span className="rext-mockTitle">
-            <Glyph name="plug" size={15} /> 扩展连接检测
-          </span>
-          <span className="rext-pill rext-pill--accent">待接入</span>
-        </div>
-        {['扩展通信与版本校验', '平台账号登录态', '本机素材采集'].map((label) => (
-          <div key={label} className="rext-syncMockRow">
-            <span>{label}</span>
-            <span className="rext-syncMockState">未接入</span>
-          </div>
-        ))}
-      </div>
-    </BrowserMock>
-  )
 }
 
 interface SelectFieldProps {
@@ -762,9 +174,10 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
   const linkCount = urlInput.split('\n').filter((line) => line.trim().length > 0).length
 
   const selectPlatform = (next: PlatformId): void => {
-    setPlatform(next)
-    setSortType(defaultSortFor(next))
-    setPublishTime('all')
+    const patch = switchPlatformPatch(next)
+    setPlatform(patch.platform)
+    setSortType(patch.sortType)
+    setPublishTime(patch.publishTime)
   }
 
   /* ---------------- materials tab: host references only ---------------- */
@@ -794,17 +207,8 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
   // Host references can disappear between renders; prune stale local choices.
   useEffect(() => {
     const valid = new Set(entries.map((entry) => entry.key))
-    setSelectedKeys((previous) => {
-      if (previous.size === 0) return previous
-      let changed = false
-      const next = new Set<string>()
-      for (const key of previous) {
-        if (valid.has(key)) next.add(key)
-        else changed = true
-      }
-      return changed ? next : previous
-    })
-    setActiveKey((previous) => (previous && valid.has(previous) ? previous : null))
+    setSelectedKeys((previous) => pruneSelectedKeys(previous, valid))
+    setActiveKey((previous) => pruneActiveKey(previous, valid))
   }, [entries])
 
   const snapshot = useMemo<ExtensionDraft>(() => ({
@@ -859,7 +263,6 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
   const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot])
   const latestDraft = useRef(snapshotJson)
   latestDraft.current = snapshotJson
-  const actionId = organizedText.trim() ? 'extension:rewrite' : 'extension:generate'
   const initialSnapshotJsonRef = useRef(snapshotJson)
 
   const applyDraft = useCallback((raw: unknown): ExtensionDraft => {
@@ -956,16 +359,13 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
   }, [snapshotJson, snapshot, history.status, history.conflict, composing, context?.studioStorage, persistSnapshot])
 
   const selectedEntries = useMemo(
-    () => entries.filter((entry) => selectedKeys.has(entry.key)),
+    () => selectedMaterialEntries(entries, selectedKeys),
     [entries, selectedKeys],
   )
-  const searchedEntries = useMemo(
-    () => entries.filter((entry) => matchesQuery(entry, query)),
-    [entries, query],
+  const visibleEntries = useMemo(
+    () => filterMaterialEntries(entries, query, onlySelected, selectedKeys),
+    [entries, query, onlySelected, selectedKeys],
   )
-  const visibleEntries = onlySelected
-    ? searchedEntries.filter((entry) => selectedKeys.has(entry.key))
-    : searchedEntries
   const activeEntry = activeKey
     ? entries.find((entry) => entry.key === activeKey) ?? null
     : null
@@ -973,13 +373,7 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
   const activeSelected = activeEntry ? selectedKeys.has(activeEntry.key) : false
 
   const toggleSelected = (key: string, checked: boolean): void => {
-    setSelectedKeys((previous) => {
-      if (previous.has(key) === checked) return previous
-      const next = new Set(previous)
-      if (checked) next.add(key)
-      else next.delete(key)
-      return next
-    })
+    setSelectedKeys((previous) => setMaterialSelected(previous, key, checked))
     setHandoffState('idle')
     setHandoffMessage('')
   }
@@ -996,7 +390,7 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
 
   const runHandoff = async (): Promise<void> => {
     if (handoffBusyRef.current) return
-    const chosen = entries.filter((entry) => selectedKeys.has(entry.key))
+    const chosen = selectedMaterialEntries(entries, selectedKeys)
     if (chosen.length === 0) {
       setHandoffState('error')
       setHandoffMessage('请先勾选至少一条素材引用，再仅带到 AI 对话。')
@@ -1005,20 +399,15 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
     handoffBusyRef.current = true
     setHandoffState('sending')
     setHandoffMessage('正在把显式勾选的素材引用交给宿主…')
-    const itemText = (entry: MaterialEntry): string =>
-      `${entry.label}（ID：${entry.id}，版本：${entry.version || '未标注'}）${entry.hint ? `：${entry.hint}` : ''}`
-    const draftText = [
-      `素材引用清单（来自「采集与素材」页，仅包含显式勾选的 ${chosen.length} 条）：`,
-      ...chosen.map((entry) => `- ${itemText(entry)}`),
-    ].join('\n')
+    const payload = buildMaterialHandoff(chosen)
     const ok = await handoffDraft(actions, {
       pageId: 'extension',
       methodId: 'extension',
       title: '采集与素材 · 素材引用',
-      draftText,
+      draftText: payload.draftText,
       context,
-      items: chosen.map((entry) => ({ id: entry.key, text: itemText(entry) })),
-      selectedItemIds: chosen.map((entry) => entry.key),
+      items: payload.items,
+      selectedItemIds: payload.selectedItemIds,
     })
     handoffBusyRef.current = false
     if (ok) {
@@ -1139,7 +528,7 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
 
   const handleOrganize = async (): Promise<void> => {
     if (runState === 'running') return
-    const chosen = entries.filter((entry) => selectedKeys.has(entry.key))
+    const chosen = selectedMaterialEntries(entries, selectedKeys)
     if (chosen.length === 0) {
       notify(actions, '请先勾选至少一条素材引用，再让 AI 整理文本。', 'warning')
       return
@@ -1157,54 +546,14 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
     abortRef.current = controller
     setRunState('running')
     setRunMessage('正在整理所选素材的文本说明…')
-    const platformName = PLATFORMS.find((item) => item.id === platform)?.name ?? platform
-    const selectedText = chosen.map((entry) => `- ${materialTextOf(entry).replace(/[\r\n]+/g,' ')}`).join('\n')
     const previousText = organizedText.trim()
-    const params: Record<string, string> = {
-      captureMode,
-      platform: platformName,
-      keyword: keyword.trim(),
-      limit: String(clampLimit(limitInput)),
-      strategy,
-      sortType,
-      publishTime,
-      minLikes,
-      minComments,
-      links: urlInput.trim(),
-      selectedMaterials: selectedText,
-      query: query.trim(),
+    const { input } = buildOrganizeRequest({
+      draft: snapshot,
+      chosen,
       projectName: context?.projectName?.trim() ?? '',
-    }
-    const goalLabelText = '素材引用文本整理（仅文本）'
-    const form = {
-      topic: keyword.trim() || chosen.map((entry) => entry.label).join('、') || '素材整理',
-      productRefId: '',
-      productText: '',
-      personaRefId: '',
-      personaText: '',
-      goal: goalLabelText,
-      platform: platformName,
-      params,
-    }
-    const input: StudioExecutionInput = {
-      pageId: 'extension',
-      actionId,
-      methodId: 'extension',
-      mode: previousText ? 'rewrite' : 'generate',
-      form,
-      product: null,
-      persona: null,
-      ...(chosen.length > 0 ? { materials: chosen.map((entry) => entry.ref) } : {}),
-      goal: 'organize-materials',
-      goalLabel: goalLabelText,
-      platform: platformName,
-      params,
       projectId: context?.projectId ?? null,
       spaceId: context?.spaceId ?? null,
-      ...(previousText
-        ? { targetItemId: 'extension:organized', targetText: previousText }
-        : {}),
-    }
+    })
     try {
       const outcome = await submitStudioAction(adapter, input, {
         signal: controller.signal,
@@ -1295,15 +644,9 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
 
   /* ---------------- keyboard plumbing ---------------- */
   const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    const current = TAB_ORDER.indexOf(tab)
-    let nextIndex = -1
-    if (event.key === 'ArrowRight') nextIndex = (current + 1) % TAB_ORDER.length
-    else if (event.key === 'ArrowLeft') nextIndex = (current - 1 + TAB_ORDER.length) % TAB_ORDER.length
-    else if (event.key === 'Home') nextIndex = 0
-    else if (event.key === 'End') nextIndex = TAB_ORDER.length - 1
-    else return
+    const next = nextTabFor(tab, event.key)
+    if (!next) return
     event.preventDefault()
-    const next = TAB_ORDER[nextIndex]
     setTab(next)
     const target = event.currentTarget.querySelector<HTMLButtonElement>(`[data-rext-tab="${next}"]`)
     target?.focus()
@@ -1316,8 +659,18 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
   }
 
   const goTutorialStep = (offset: number): void => {
-    const nextIndex = Math.min(TUTORIAL_STEPS.length - 1, Math.max(0, tutorialIndex + offset))
-    setTutorialStep(TUTORIAL_STEPS[nextIndex].id)
+    setTutorialStep(tutorialStepAt(tutorialStep, offset))
+  }
+
+  const platformFilterControls: Record<
+    PlatformFilterFieldId,
+    { readonly value: string; readonly onChange: (value: string) => void }
+  > = {
+    xhsNoteType: { value: xhsNoteType, onChange: setXhsNoteType },
+    xhsSearchRange: { value: xhsSearchRange, onChange: setXhsSearchRange },
+    douyinContentType: { value: douyinContentType, onChange: setDouyinContentType },
+    douyinDuration: { value: douyinDuration, onChange: setDouyinDuration },
+    bilibiliDuration: { value: bilibiliDuration, onChange: setBilibiliDuration },
   }
 
   const studioReady = context?.execution?.status().state === 'ready'
@@ -1870,46 +1223,18 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
                           options={MIN_COMMENTS_OPTIONS}
                           onChange={setMinComments}
                         />
-                        {platform === 'xiaohongshu' ? (
-                          <>
+                        {platformFilterFieldsFor(platform).map((field) => {
+                          const control = platformFilterControls[field.id]
+                          return (
                             <SelectField
-                              label="笔记"
-                              value={xhsNoteType}
-                              options={XHS_NOTE_TYPE_OPTIONS}
-                              onChange={setXhsNoteType}
+                              key={field.id}
+                              label={field.label}
+                              value={control.value}
+                              options={field.options}
+                              onChange={control.onChange}
                             />
-                            <SelectField
-                              label="范围"
-                              value={xhsSearchRange}
-                              options={XHS_SEARCH_RANGE_OPTIONS}
-                              onChange={setXhsSearchRange}
-                            />
-                          </>
-                        ) : null}
-                        {platform === 'douyin' ? (
-                          <>
-                            <SelectField
-                              label="内容形式"
-                              value={douyinContentType}
-                              options={DOUYIN_CONTENT_TYPE_OPTIONS}
-                              onChange={setDouyinContentType}
-                            />
-                            <SelectField
-                              label="视频时长"
-                              value={douyinDuration}
-                              options={DOUYIN_DURATION_OPTIONS}
-                              onChange={setDouyinDuration}
-                            />
-                          </>
-                        ) : null}
-                        {platform === 'bilibili' ? (
-                          <SelectField
-                            label="视频时长"
-                            value={bilibiliDuration}
-                            options={BILIBILI_DURATION_OPTIONS}
-                            onChange={setBilibiliDuration}
-                          />
-                        ) : null}
+                          )
+                        })}
                       </div>
                       <p className="rext-settingsNote">
                         调整条件不会触发采集。

@@ -22,13 +22,12 @@ const RESTORED_DIR = `${STUDIOS_DIR}/restored`
 
 const RESTORED_PAGES = [
   ['titles', 'RestoredTitlesStudio', '爆款标题'],
-  ['moments', 'RestoredMomentsStudio', '朋友圈运营'],
-  ['video-script', 'RestoredVideoScriptStudio', '视频脚本'],
+  ['moments', 'RestoredMomentsStudio', '朋友圈快捷创作'],
+  ['video-script', 'RestoredVideoScriptStudio', '短视频创作'],
   ['live-script', 'RestoredLiveScriptStudio', '直播脚本'],
-  ['persona', 'RestoredPersonaStudio', '人设账号卡'],
-  ['position', 'RestoredPositionStudio', '产品定位'],
-  ['xiaohongshu', 'RestoredXiaohongshuStudio', '小红书工坊'],
-  ['wechat-article', 'RestoredWechatStudio', '公众号工坊'],
+  ['persona', 'RestoredPersonaStudio', '建立人设'],
+  ['xiaohongshu', 'RestoredXiaohongshuStudio', '小红书快捷创作'],
+  ['wechat-article', 'RestoredWechatStudio', '公众号快捷创作'],
   ['voice', 'RestoredVoiceStudio', '配音工坊'],
   ['digital-human', 'RestoredDigitalHumanStudio', '数字人'],
   ['extension', 'RestoredExtensionStudio', '采集与素材'],
@@ -83,7 +82,9 @@ test('all 17 studios omit obsolete draft footers with and without AI handoff', (
   for (const pageId of ids) {
     for (const actions of [undefined, connected]) {
       const html = renderHost({ pageId, context: { spaceId: 'footer-test' }, actions })
-      assert.ok(html.includes(`data-studio-page="${pageId}"`), pageId)
+      // `position` now merges into 产品中心 and renders the product-hub workspace.
+      const renderedPageId = pageId === 'position' ? 'product-hub' : pageId
+      assert.ok(html.includes(`data-studio-page="${renderedPageId}"`), pageId)
       assert.doesNotMatch(html, /本地草稿预览|本地草稿状态|未连接任何后端|不调用模型或后端|第一阶段仅界面复原|persona-footnote|pp-footnote|no996-restored__footnote|slr-note--foot/, pageId)
       if (actions) assert.doesNotMatch(html, /已提供「带到 AI 对话」|本页仅保存本地草稿|AI 对话暂不可用/, pageId)
     }
@@ -229,14 +230,13 @@ test('all restored pages share one main-branch topbar, centered body and drag ha
     'video-script': 'script-lab',
     'live-script': 'script-lab',
     persona: 'persona',
-    position: 'position',
     xiaohongshu: 'xiaohongshu',
     'wechat-article': 'wechat-article',
     voice: 'voice',
     'digital-human': 'digital-human',
     extension: 'extension',
   }
-  const dividerPages = new Set(['persona', 'video-script', 'xiaohongshu', 'wechat-article', 'voice', 'digital-human'])
+  const dividerPages = new Set(['video-script', 'xiaohongshu', 'wechat-article', 'voice', 'digital-human'])
 
   for (const [pageId, file] of Object.entries(pageFiles)) {
     const tsx = read(`${RESTORED_DIR}/${file}.tsx`)
@@ -293,13 +293,8 @@ test('all restored pages share one main-branch topbar, centered body and drag ha
   // Topbar controls are built from shared components instead of per-page
   // button/pill/select markup. No page may render native selects/options.
   for (const [file, token] of [
-    ['persona', 'RestoredTopbarBind'],
     ['persona', 'RestoredTopbarButton'],
     ['persona', 'RestoredSelect'],
-    ['position', 'RestoredTopbarButton'],
-    ['position', 'RestoredTopbarBind'],
-    ['position', 'RestoredTopbarStatus'],
-    ['position', 'RestoredSelect'],
     ['titles', 'RestoredTopbarBind'],
     ['titles', 'RestoredTopbarStatus'],
     ['titles', 'RestoredSelect'],

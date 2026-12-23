@@ -51,7 +51,7 @@ export interface ContentPageMeta {
 export const CONTENT_PAGE_META: Readonly<Record<ContentPageId, ContentPageMeta>> = {
   'video-script': {
     pageId: 'video-script',
-    label: '视频脚本',
+    label: '短视频创作',
     methodLabel: '短视频分镜脚本',
     draftNoun: '分镜脚本',
     generateLabel: '生成脚本',
@@ -65,14 +65,14 @@ export const CONTENT_PAGE_META: Readonly<Record<ContentPageId, ContentPageMeta>>
   },
   xiaohongshu: {
     pageId: 'xiaohongshu',
-    label: '小红书工坊',
+    label: '小红书快捷创作',
     methodLabel: '小红书图文笔记',
     draftNoun: '笔记',
     generateLabel: '生成笔记',
   },
   'wechat-article': {
     pageId: 'wechat-article',
-    label: '公众号工坊',
+    label: '公众号快捷创作',
     methodLabel: '公众号长文',
     draftNoun: '文章',
     generateLabel: '生成提纲',

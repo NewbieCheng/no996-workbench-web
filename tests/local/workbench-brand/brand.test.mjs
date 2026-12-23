@@ -287,9 +287,10 @@ test('apply registers public slots, official theme layer, style and first-run la
     const bySlot = (name) => state.registrations.filter((entry) => entry.options.name === name)
     assert.ok(state.registrations.length >= 16, 'official additive slots plus studio entries stay registered')
     // Only additive list/keyed slots plus the two intentionally shadowed brand singles.
+    // The composer "总控台" shortcut is intentionally removed from every dialog.
     const allowedSlots = new Set([
       'sidebar.brand.mark', 'sidebar.brand.name', 'sidebar.panellist', 'sidebar.footer.action',
-      'main', 'conversation.input.right', 'settings.section', 'settings.section.icon', 'shell.overlay',
+      'main', 'settings.section', 'settings.section.icon', 'shell.overlay',
     ])
     for (const entry of state.registrations) {
       assert.ok(allowedSlots.has(entry.options.name), `unexpected slot registration: ${entry.options.name}`)
@@ -364,10 +365,7 @@ test('apply registers public slots, official theme layer, style and first-run la
     assert.equal(typeof mainByKey.get('no996.projects').component, 'function')
     assert.equal(typeof projectsInjected.openKnowledge, 'function')
     assert.equal(typeof projectsInjected.openWorkbench, 'function')
-    const composer = bySlot('conversation.input.right')
-    assert.equal(composer.length, 1)
-    assert.equal(composer[0].options.id, 'no996-workbench.open')
-    assert.equal(typeof composer[0].options.inject().openWorkbench, 'function')
+    assert.equal(bySlot('conversation.input.right').length, 0, 'no composer 总控台 shortcut in any dialog')
     const settings = bySlot('settings.section')
     assert.equal(settings.length, 2)
     const brandSettings = settings.find((entry) => entry.options.id === 'no996-brand')

@@ -1,11 +1,11 @@
 /**
- * 朋友圈运营 · 主分支视觉复原（直连官方 AI 文本执行 + 空间业务存储）。
+ * 朋友圈运营 · 快捷创作（直连官方 AI 文本执行 + 空间业务存储）。
  *
- * 保留 main 分支的「周目标壳 + 七日轨 + 月历 + 当天目标卡 + 周排期计划
- * 工作台 + 排期设置 + 当天文案卡片」结构。用户可手写排期与文案；主按钮
- * 通过 `context.execution.submit` 直接执行官方文本任务，只有 completed 且
- * 有有效文本时才会回填页面；其余状态如实显示。`handoffDraft` 只作为显式的
- * 次级「仅带到 AI 对话」入口保留。草稿与历史走宿主注入的空间业务存储。
+ * 布局收敛为「左侧人设/产品与发圈想法 + 右侧周计划/当天文案」两栏。
+ * 排期使用统一数据表格，顶栏与底部继续复用共享页面壳和官方悬浮输入框安全区。
+ * 业务逻辑不变：用户可手写排期与文案；主按钮通过 `context.execution.submit`
+ * 直接执行官方文本任务，只有 completed 且有有效文本时才会回填页面；其余状态
+ * 如实显示。`handoffDraft` 只作为显式的次级「仅带到 AI 对话」入口保留。
  */
 import {
   useCallback,
@@ -18,7 +18,6 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import {
-  ArrowLeft,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -29,11 +28,11 @@ import {
   Plus,
   Sparkles,
   Trash2,
-  X,
 } from 'lucide-react'
 import restoredCss from './shared/restored.css'
 import momentsCss from './moments.css'
 import { submitStudioAction } from '../studio-action.ts'
+import { copyTextToClipboard } from '../clipboard.ts'
 import {
   RestoredBody,
   RestoredHeader,
@@ -54,6 +53,13 @@ import {
   useStudioDeliveryHistoryFocus,
   type StudioHistoryEntry,
 } from './shared/history.tsx'
+import {
+  StudioActionBar,
+  StudioCloseButton,
+  StudioDataTable,
+  StudioFormField,
+  StudioSection,
+} from './shared/studio-ui.tsx'
 import type { StudioContext, StudioExecutionInput, StudioPageProps, StudioReference } from '../types.ts'
 
 /* ---------- 本地日期与周范围工具（纯函数，SSR 安全） ---------- */
@@ -180,7 +186,7 @@ interface WeekConfigState {
   readonly coreTasks: string
 }
 
-type MomentsView = 'overview' | 'plan' | 'config' | 'day'
+type MomentsView = 'plan' | 'day'
 
 interface MomentsDraft {
   readonly anchorWeekStart: string
@@ -202,35 +208,6 @@ function validRefId(refs: readonly StudioReference[] | undefined, candidate: str
 
 function scopeKeyOf(context: StudioContext | undefined): string {
   return [context?.spaceId ?? '', context?.projectId ?? '', context?.projectName ?? ''].join('::')
-}
-
-async function copyText(text: string): Promise<boolean> {
-  const value = text.trim()
-  if (!value) return false
-  try {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(value)
-      return true
-    }
-  } catch {
-    // Fall through to the selection-based fallback.
-  }
-  if (typeof document === 'undefined') return false
-  try {
-    const area = document.createElement('textarea')
-    area.value = value
-    area.setAttribute('readonly', '')
-    area.style.position = 'fixed'
-    area.style.top = '-9999px'
-    area.style.opacity = '0'
-    document.body.appendChild(area)
-    area.select()
-    const ok = document.execCommand('copy')
-    area.remove()
-    return ok
-  } catch {
-    return false
-  }
 }
 
 /* ---------- 草稿规范化 ---------- */
@@ -440,9 +417,7 @@ function WeekCalendarPanel({
         <button type="button" className="mm-iconBtn" aria-label="下个月" onClick={() => shiftMonth(1)}>
           <ChevronRight size={15} aria-hidden="true" />
         </button>
-        <button type="button" className="mm-iconBtn mm-calPanel__close" aria-label="关闭日历" onClick={onClose}>
-          <X size={15} aria-hidden="true" />
-        </button>
+        <StudioCloseButton className="mm-calPanel__close" label="关闭日历" onClick={onClose} />
       </div>
       <div className="mm-calPanel__weekdays" aria-hidden="true">
         {['一', '二', '三', '四', '五', '六', '日'].map((label) => (
@@ -521,42 +496,42 @@ function PlanItemForm({ mode, initial, submitLabel, onSubmit, onCancel }: PlanIt
   return (
     <form className="mm-form" onSubmit={handleSubmit}>
       <div className="mm-form__row">
-        <div className="mm-field">
-          <label htmlFor={`${uid}-direction`}>内容方向</label>
+        <StudioFormField label="内容方向">
           <RestoredSelect
             id={`${uid}-direction`}
+            ariaLabel="内容方向"
             variant="field"
             value={direction}
             options={directionSelectOptions}
             onChange={(value) => setDirection(value)}
           />
-        </div>
-        <div className="mm-field">
-          <label htmlFor={`${uid}-topic`}>选题</label>
+        </StudioFormField>
+        <StudioFormField label="选题">
           <input
             id={`${uid}-topic`}
             className="mm-input"
             type="text"
+            aria-label="选题"
             value={topic}
             maxLength={120}
             placeholder="例如：下午三点的一杯新茶"
             onChange={(event) => setTopic(event.target.value)}
           />
-        </div>
+        </StudioFormField>
       </div>
-      <div className="mm-field">
-        <label htmlFor={`${uid}-capture`}>拍摄建议（可选）</label>
+      <StudioFormField label="拍摄建议（可选）">
         <input
           id={`${uid}-capture`}
           className="mm-input"
           type="text"
+          aria-label="拍摄建议（可选）"
           value={capture}
           maxLength={120}
           placeholder="例如：窗边自然光，拍茶杯与手写便签"
           onChange={(event) => setCapture(event.target.value)}
         />
-      </div>
-      <div className="mm-form__actions">
+      </StudioFormField>
+      <StudioActionBar className="mm-form__actions">
         {onCancel ? (
           <button type="button" className="mm-btn mm-btn--ghost" onClick={onCancel}>
             取消
@@ -566,7 +541,7 @@ function PlanItemForm({ mode, initial, submitLabel, onSubmit, onCancel }: PlanIt
           {initial ? <Check size={13} aria-hidden="true" /> : <Plus size={13} aria-hidden="true" />}
           {submitLabel}
         </button>
-      </div>
+      </StudioActionBar>
     </form>
   )
 }
@@ -607,28 +582,28 @@ function ContentCard({ item, onSave, onRemove, onCopy }: ContentCardProps) {
       </header>
       {editing ? (
         <div className="mm-form">
-          <div className="mm-field">
-            <label htmlFor={`${uid}-edit-topic`}>选题 / 主题</label>
+          <StudioFormField label="选题 / 主题">
             <input
               id={`${uid}-edit-topic`}
               className="mm-input"
               type="text"
+              aria-label="选题 / 主题"
               value={topic}
               maxLength={120}
               onChange={(event) => setTopic(event.target.value)}
             />
-          </div>
-          <div className="mm-field">
-            <label htmlFor={`${uid}-edit-body`}>朋友圈正文</label>
+          </StudioFormField>
+          <StudioFormField label="朋友圈正文">
             <textarea
               id={`${uid}-edit-body`}
               className="mm-textarea"
+              aria-label="朋友圈正文"
               rows={5}
               value={body}
               onChange={(event) => setBody(event.target.value)}
             />
-          </div>
-          <div className="mm-form__actions">
+          </StudioFormField>
+          <StudioActionBar className="mm-form__actions">
             <button type="button" className="mm-btn mm-btn--ghost" onClick={() => setEditing(false)}>
               取消
             </button>
@@ -636,13 +611,13 @@ function ContentCard({ item, onSave, onRemove, onCopy }: ContentCardProps) {
               <Check size={13} aria-hidden="true" />
               保存修改
             </button>
-          </div>
+          </StudioActionBar>
         </div>
       ) : (
         <p className="mm-contentCard__body">{item.body}</p>
       )}
       {!editing ? (
-        <footer className="mm-contentCard__foot">
+        <StudioActionBar className="mm-contentCard__foot">
           <span className="mm-contentCard__current">
             {item.origin === 'ai' ? 'AI 回填文本' : '手写草稿'} · 顺序 {String(item.publishOrder).padStart(2, '0')}
           </span>
@@ -664,7 +639,7 @@ function ContentCard({ item, onSave, onRemove, onCopy }: ContentCardProps) {
               删除
             </button>
           </div>
-        </footer>
+        </StudioActionBar>
       ) : null}
     </article>
   )
@@ -695,7 +670,8 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
   const range = useMemo(() => weekRange(anchorWeekStart), [anchorWeekStart])
   const weekDatesSet = useMemo(() => new Set(range.dates), [range.dates])
 
-  const [view, setView] = useState<MomentsView>('overview')
+  const [view, setView] = useState<MomentsView>('plan')
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [calOpen, setCalOpen] = useState(false)
   const [todayKey, setTodayKey] = useState('')
   const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
@@ -1502,8 +1478,8 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
   }
 
   const copyContent = async (item: CopyItem): Promise<void> => {
-    const ok = await copyText(item.body)
-    if (!ok) {
+    const result = await copyTextToClipboard(item.body.trim())
+    if (!result.ok) {
       notify(actions, '复制失败，请手动选取文字复制。', 'error')
       return
     }
@@ -1604,12 +1580,13 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
     </p>
   ) : null
 
-  const primaryButton = (
+  const runActions = (
     idleLabel: string,
     disabled: boolean,
     runMode: MomentsRunMode,
     handoffDisabled: boolean,
     hint?: string,
+    options?: { readonly primary?: boolean; readonly handoff?: boolean; readonly cancel?: boolean },
   ) => {
     const busy = runState === 'running'
     const directTitle = !studioReady
@@ -1617,12 +1594,15 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
       : disabled
         ? hint
         : '直接执行官方 AI 文本任务并回填本页'
+    const isPrimary = options?.primary !== false
+    const showHandoff = options?.handoff !== false
+    const showCancel = options?.cancel !== false
     return (
-      <div className="mm-runGroup" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <div className="mm-runGroup">
         <button
           type="button"
-          className="mm-btn mm-btn--primary"
-          data-moments-primary=""
+          className={`mm-btn ${isPrimary ? 'mm-btn--primary' : 'mm-btn--soft'}`}
+          {...(isPrimary ? { 'data-moments-primary': '' } : {})}
           data-moments-run-state={runState}
           disabled={!studioReady || busy || disabled}
           aria-busy={busy || undefined}
@@ -1632,428 +1612,447 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
           <Sparkles size={14} aria-hidden="true" />
           <span>{busy ? '正在生成文本…' : idleLabel}</span>
         </button>
-        {busy ? (
+        {busy && showCancel ? (
           <button type="button" className="mm-btn mm-btn--ghost" onClick={() => abortRef.current?.abort()}>
             取消执行
           </button>
         ) : null}
-        <button
-          type="button"
-          className="mm-btn mm-btn--ghost"
-          data-moments-handoff=""
-          data-handoff-state={handoffAvailable ? handoffState : 'unavailable'}
-          disabled={!handoffAvailable || handoffDisabled || handoffState === 'sending' || busy}
-          title={!handoffAvailable ? '宿主未提供 AI 对话交接能力' : '仅把当前草稿带到官方 AI 对话，不自动发送'}
-          onClick={() => void handleHandoff(runMode === 'rewrite' ? 'rewrite' : 'generate', runMode === 'rewrite' ? revision : undefined)}
-        >
-          {handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
-        </button>
+        {showHandoff ? (
+          <button
+            type="button"
+            className="mm-btn mm-btn--ghost"
+            data-moments-handoff=""
+            data-handoff-state={handoffAvailable ? handoffState : 'unavailable'}
+            disabled={!handoffAvailable || handoffDisabled || handoffState === 'sending' || busy}
+            title={!handoffAvailable ? '宿主未提供 AI 对话交接能力' : '仅把当前草稿带到官方 AI 对话，不自动发送'}
+            onClick={() => void handleHandoff(runMode === 'rewrite' ? 'rewrite' : 'generate', runMode === 'rewrite' ? revision : undefined)}
+          >
+            {handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
+          </button>
+        ) : null}
       </div>
     )
   }
+  const planColumns = [
+    {
+      key: 'date',
+      label: '日期',
+      width: '104px',
+      render: (item: PlanItem) => (
+        <span className="mm-tableDate">
+          <strong>{weekdayName(item.date)}</strong>
+          <span>{formatDayLabel(item.date)}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'order',
+      label: '顺序',
+      width: '64px',
+      align: 'center' as const,
+      render: (item: PlanItem) => <span className="mm-orderTag">{String(item.publishOrder).padStart(2, '0')}</span>,
+    },
+    {
+      key: 'direction',
+      label: '内容方向',
+      width: '112px',
+      render: (item: PlanItem) => <span className="mm-dirTag">{item.contentDirection}</span>,
+    },
+    {
+      key: 'topic',
+      label: '选题',
+      render: (item: PlanItem) => <span className="mm-topicText">{item.topic}</span>,
+    },
+    {
+      key: 'capture',
+      label: '拍摄建议',
+      render: (item: PlanItem) => <span className="mm-captureText">{item.captureSuggestion || '—'}</span>,
+    },
+  ]
 
-  const renderOverview = () => {
-    const focusEmpty = focusPlanItems.length === 0 && focusCopyItems.length === 0
-    return (
-      <div className="mm-overview">
-        <div className="mm-shell">
-          <header className="mm-chrome">
-            <div className="mm-chrome__left">
-              <button type="button" className="mm-iconBtn" aria-label="上一周" onClick={() => shiftAnchorWeek(-1)}>
-                <ChevronLeft size={16} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="mm-weekTrigger"
-                aria-expanded={calOpen}
-                aria-controls={`${uid}-calendar`}
-                onClick={() => setCalOpen((open) => !open)}
-              >
-                <CalendarDays size={16} aria-hidden="true" />
-                <span>{formatWeekLabel(range.weekStart, range.weekEnd)}</span>
-              </button>
-              <button type="button" className="mm-iconBtn" aria-label="下一周" onClick={() => shiftAnchorWeek(1)}>
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="mm-chrome__right">
-              <ProgressRing value={scheduledDays} max={7} label={`本地排期 ${scheduledDays}/7 天`} />
-              <span className="mm-progressText">
-                本地排期 {scheduledDays}/7 天 · 文案 {weekCopyItems.length} 条
-              </span>
-              <span className={`mm-badge${confirmed ? ' mm-badge--accent' : ''}`}>
-                {confirmed ? (
-                  <>
-                    <CheckCircle2 size={11} aria-hidden="true" />
-                    已确认本地排期
-                  </>
-                ) : (
-                  '本地草稿'
-                )}
-              </span>
-              <button type="button" className="mm-btn mm-btn--sm" onClick={() => setView('plan')}>
-                查看计划
-              </button>
-              <button type="button" className="mm-btn mm-btn--sm mm-btn--ghost" onClick={() => setView('config')}>
-                排期设置
-              </button>
-            </div>
-          </header>
+  const renderLeftPanel = () => (
+    <aside className="mm-left" aria-label="发圈输入与排期设置">
+      <header className="mm-leftHead">
+        <h2 className="mm-leftTitle">发圈输入</h2>
+        <p className="mm-leftDesc">先选人设与产品，再写下本周想发的内容与素材。</p>
+      </header>
 
-          {calOpen ? (
-            <div id={`${uid}-calendar`}>
-              <WeekCalendarPanel
-                activeDate={activeDate}
-                anchorWeekStart={range.weekStart}
-                datesWithItems={datesWithItems}
-                todayKey={todayKey}
-                onPickDate={pickCalendarDate}
-                onClose={() => setCalOpen(false)}
-              />
-            </div>
-          ) : null}
+      <StudioSection title="人设与产品" className="mm-flatSection">
+        <div className="mm-grid2">
+          <StudioFormField label="人设">
+            <RestoredSelect
+              id={`${uid}-persona`}
+              ariaLabel="关联人设"
+              variant="field"
+              value={config.personaRefId}
+              options={personaOptions}
+              onChange={(value) => {
+                setConfig((current) => ({ ...current, personaRefId: value }))
+                setHandoffState('idle')
+              }}
+            />
+          </StudioFormField>
+          <StudioFormField label="产品">
+            <RestoredSelect
+              id={`${uid}-product`}
+              ariaLabel="关联产品"
+              variant="field"
+              value={config.productRefId}
+              options={productOptions}
+              onChange={(value) => {
+                setConfig((current) => ({ ...current, productRefId: value }))
+                setHandoffState('idle')
+              }}
+            />
+          </StudioFormField>
+        </div>
+        <div className="mm-grid2">
+          <StudioFormField label="发圈目标">
+            <RestoredSelect
+              id={`${uid}-goal`}
+              ariaLabel="发圈目标"
+              variant="field"
+              value={config.goal}
+              options={method.goals}
+              onChange={(value) => {
+                setConfig((current) => ({ ...current, goal: value }))
+                setHandoffState('idle')
+              }}
+            />
+          </StudioFormField>
+          <StudioFormField label="活动 / 主题名称">
+            <input
+              id={`${uid}-activity`}
+              className="mm-input"
+              type="text"
+              aria-label="活动 / 主题名称"
+              value={config.activityName}
+              maxLength={80}
+              placeholder="例如：新品到店体验周"
+              onChange={(event) => {
+                setConfig((current) => ({ ...current, activityName: event.target.value }))
+                setHandoffState('idle')
+              }}
+            />
+          </StudioFormField>
+        </div>
+        <p className="mm-fieldHint">
+          {products.length === 0 && personas.length === 0
+            ? '当前空间暂未提供可选的产品或人设引用；引用只作为草稿上下文，不会自动读取资料。'
+            : '产品、人设引用只作为草稿上下文，随草稿保存并在你主动执行时提交给 AI；本页不会自动读取资料。'}
+        </p>
+      </StudioSection>
 
-          <div className="mm-rail" role="tablist" aria-label="本周七天" onKeyDown={handleDayKeys}>
-            {range.dates.map((date) => {
-              const selected = date === activeDate
-              const dayHasPlan = planItems.some((item) => item.date === date)
-              const dayHasCopy = copyItems.some((item) => item.date === date)
-              return (
+      <StudioSection title="发圈想法与素材" className="mm-flatSection">
+        <StudioFormField label="经营目标 / 发圈想法">
+          <textarea
+            id={`${uid}-purpose`}
+            className="mm-textarea"
+            aria-label="经营目标 / 发圈想法"
+            rows={4}
+            value={config.businessPurpose}
+            placeholder="例如：让老客知道新品到店，并愿意周末来体验。"
+            onChange={(event) => {
+              setConfig((current) => ({ ...current, businessPurpose: event.target.value }))
+              setHandoffState('idle')
+            }}
+          />
+        </StudioFormField>
+        <StudioFormField label="核心任务 / 可用素材">
+          <textarea
+            id={`${uid}-tasks`}
+            className="mm-textarea"
+            aria-label="核心任务 / 可用素材"
+            rows={3}
+            value={config.coreTasks}
+            placeholder="例如：突出新品卖点、收集真实反馈、引导私信预约。"
+            onChange={(event) => {
+              setConfig((current) => ({ ...current, coreTasks: event.target.value }))
+              setHandoffState('idle')
+            }}
+          />
+        </StudioFormField>
+      </StudioSection>
+
+      <StudioSection
+        title="排期设置"
+        badge="可选"
+        className="mm-flatSection"
+        actions={
+          <button
+            type="button"
+            className="mm-textBtn"
+            aria-expanded={settingsOpen}
+            aria-controls={`${uid}-settings`}
+            onClick={() => setSettingsOpen((open) => !open)}
+          >
+            {settingsOpen ? '收起设置' : '展开设置'}
+          </button>
+        }
+      >
+        {settingsOpen ? (
+          <div id={`${uid}-settings`} className="mm-settings">
+            <StudioFormField label="规划模式">
+              <div className="no996-seg no996-seg--fill" role="radiogroup" aria-label="规划模式">
                 <button
-                  key={date}
                   type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  tabIndex={selected ? 0 : -1}
-                  data-mm-day={date}
-                  className={`mm-rail__node${selected ? ' is-active' : ''}${dayHasCopy ? ' is-ready' : ''}`}
-                  onClick={() => selectDate(date)}
+                  role="radio"
+                  aria-checked={config.mode === 'daily'}
+                  className={config.mode === 'daily' ? 'is-active' : ''}
+                  onClick={() => {
+                    setConfig((current) => ({ ...current, mode: 'daily' }))
+                    setHandoffState('idle')
+                  }}
                 >
-                  <span className="mm-rail__weekday">{weekdayShort(date)}</span>
-                  <span className="mm-rail__date">{formatDayLabel(date)}</span>
-                  <span className="mm-rail__mark" aria-hidden="true">
-                    {dayHasCopy ? (
-                      <Check size={11} />
-                    ) : dayHasPlan ? (
-                      <span className="mm-rail__dot" />
-                    ) : null}
-                  </span>
+                  日常经营周
                 </button>
-              )
-            })}
-          </div>
-
-          <section className="mm-focus" aria-label={`${weekdayName(activeDate)} ${formatDayLabel(activeDate)} 的发圈目标`}>
-            <header className="mm-focus__head">
-              <div>
-                <h2 className="mm-focus__title">
-                  {weekdayName(activeDate)} {formatDayLabel(activeDate)}
-                </h2>
-                <p className="mm-focus__subtitle">今天的发圈目标</p>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={config.mode === 'theme'}
+                  className={config.mode === 'theme' ? 'is-active' : ''}
+                  onClick={() => {
+                    setConfig((current) => ({ ...current, mode: 'theme' }))
+                    setHandoffState('idle')
+                  }}
+                >
+                  主题推广周
+                </button>
               </div>
-              <span className={`mm-status${focusEmpty ? ' is-empty' : ''}`}>{focusStatus}</span>
-            </header>
+            </StudioFormField>
+            <p className="mm-fieldHint">
+              {config.mode === 'theme'
+                ? '围绕一个产品、活动或主题，按认知—验证—行动的节奏安排一周内容。'
+                : '围绕日常经营目标，在专业价值、用户互动、业务证明与真人生活之间安排一周内容。'}
+            </p>
 
-            {focusEmpty ? (
-              <p className="mm-focus__empty">
-                当天还没有排期。可以添加一条本地排期，或到「排期设置」用 AI 生成周计划（仅文本）。
-              </p>
+            <StudioFormField label="发布节奏">
+              <div className="mm-publishModes" role="radiogroup" aria-label="发布节奏">
+                <label className={`mm-publishOption${!config.splitByDay ? ' is-active' : ''}`}>
+                  <input
+                    type="radio"
+                    name={`${uid}-publish`}
+                    checked={!config.splitByDay}
+                    onChange={() => {
+                      setConfig((current) => ({ ...current, splitByDay: false }))
+                      setHandoffState('idle')
+                    }}
+                  />
+                  <span>
+                    <strong>按周平均安排</strong>
+                    <small>先定一周发几条，由排期内容自行分配日期。</small>
+                  </span>
+                </label>
+                <label className={`mm-publishOption${config.splitByDay ? ' is-active' : ''}`}>
+                  <input
+                    type="radio"
+                    name={`${uid}-publish`}
+                    checked={config.splitByDay}
+                    onChange={() => {
+                      setConfig((current) => ({ ...current, splitByDay: true }))
+                      setHandoffState('idle')
+                    }}
+                  />
+                  <span>
+                    <strong>按天指定条数</strong>
+                    <small>为周一到周日分别填写每天的发布条数。</small>
+                  </span>
+                </label>
+              </div>
+            </StudioFormField>
+
+            {!config.splitByDay ? (
+              <div className="mm-weeklyRow">
+                <label htmlFor={`${uid}-perweek`}>每周发布</label>
+                <input
+                  id={`${uid}-perweek`}
+                  type="number"
+                  min={1}
+                  max={28}
+                  aria-label="每周发布条数"
+                  className="mm-input mm-number"
+                  value={config.perWeek}
+                  onChange={(event) => {
+                    const value = Math.max(1, Math.min(28, Number(event.target.value) || 1))
+                    setConfig((current) => ({ ...current, perWeek: value }))
+                    setHandoffState('idle')
+                  }}
+                />
+                <span>条</span>
+              </div>
             ) : (
-              <ul className="mm-items">
-                {focusPlanItems.map((item) => (
-                  <li key={item.id} className="mm-item">
-                    <div className="mm-item__head">
-                      <div className="mm-item__meta">
-                        <span className="mm-item__order">发布顺序 {String(item.publishOrder).padStart(2, '0')}</span>
-                        <span className="mm-item__direction">{item.contentDirection}</span>
-                      </div>
-                      <div className="mm-item__actions">
-                        <button
-                          type="button"
-                          className="mm-btn mm-btn--sm mm-btn--ghost"
-                          onClick={() => {
-                            setEditingPlanId(item.id)
-                            setView('plan')
-                          }}
-                        >
-                          <Pencil size={12} aria-hidden="true" />
-                          编辑
-                        </button>
-                        <button
-                          type="button"
-                          className="mm-btn mm-btn--sm mm-btn--ghost mm-btn--danger"
-                          onClick={() => removePlanItem(item.id)}
-                        >
-                          <Trash2 size={12} aria-hidden="true" />
-                          删除
-                        </button>
-                      </div>
-                    </div>
-                    <p className="mm-item__topic">{item.topic}</p>
-                    {item.captureSuggestion ? (
-                      <p className="mm-item__capture">拍摄建议：{item.captureSuggestion}</p>
-                    ) : null}
-                  </li>
+              <div className="mm-publishDays">
+                {WEEKDAY_ORDER.map((label, index) => (
+                  <label key={label} className="mm-publishDay">
+                    <span>{label}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={4}
+                      className="mm-input mm-number"
+                      aria-label={`${label}发布条数`}
+                      value={config.perDay[index] ?? 1}
+                      onChange={(event) => {
+                        const value = Math.max(0, Math.min(4, Number(event.target.value) || 0))
+                        setConfig((current) => {
+                          const next = [...current.perDay]
+                          next[index] = value
+                          return { ...current, perDay: next }
+                        })
+                        setHandoffState('idle')
+                      }}
+                    />
+                  </label>
                 ))}
-                {focusCopyItems.map((item) => (
-                  <li key={item.id} className="mm-item">
-                    <div className="mm-item__meta">
-                      <span className="mm-item__order">文案 {String(item.publishOrder).padStart(2, '0')}</span>
-                      <span className="mm-item__direction">已写文案</span>
-                    </div>
-                    <p className="mm-item__topic">{item.topic}</p>
-                    <p className="mm-item__capture">{item.body}</p>
-                  </li>
-                ))}
-              </ul>
+              </div>
             )}
+          </div>
+        ) : (
+          <p className="mm-fieldHint">
+            {modeLabel} · {publishLabel}。展开可调整规划模式与发布节奏。
+          </p>
+        )}
+      </StudioSection>
 
-            {addPlanOpen ? (
+      <StudioActionBar className="mm-leftActions">
+        {runActions(
+          '生成周计划',
+          !canRunGenerate,
+          'generate',
+          !canHandoffBase,
+          '请先填写经营目标/核心任务，或添加一条本地排期或文案草稿',
+        )}
+      </StudioActionBar>
+      {runStatus()}
+      {handoffStatus()}
+    </aside>
+  )
+
+  const renderPlan = () => {
+    const editingItem = editingPlanId ? planItems.find((item) => item.id === editingPlanId) ?? null : null
+    const activeRowKey = focusPlanItems[0]?.id ?? ''
+    return (
+      <div className="mm-planBody">
+        {editingItem ? (
+          <StudioSection
+            title={`编辑排期 · ${weekdayName(editingItem.date)} ${formatDayLabel(editingItem.date)}`}
+            className="mm-editSection"
+            actions={<StudioCloseButton label="关闭排期编辑" onClick={() => setEditingPlanId(null)} />}
+          >
+            <PlanItemForm
+              key={editingItem.id}
+              mode={config.mode}
+              initial={editingItem}
+              submitLabel="保存修改"
+              onSubmit={(data) => updatePlanItem(editingItem.id, data)}
+              onCancel={() => setEditingPlanId(null)}
+            />
+          </StudioSection>
+        ) : null}
+
+        <StudioSection
+          title="本周排期"
+          badge={`${weekPlanItems.length} 条`}
+          className="mm-tableSection"
+          actions={
+            <button
+              type="button"
+              className="mm-btn mm-btn--sm"
+              aria-expanded={addPlanOpen}
+              onClick={() => {
+                setAddPlanOpen((open) => !open)
+                setEditingPlanId(null)
+              }}
+            >
+              <Plus size={13} aria-hidden="true" />
+              {addPlanOpen ? '收起添加' : '添加当天排期'}
+            </button>
+          }
+        >
+          {addPlanOpen ? (
+            <div className="mm-inlineForm">
+              <p className="mm-fieldHint">
+                添加到 {weekdayName(activeDate)} {formatDayLabel(activeDate)}
+              </p>
               <PlanItemForm
                 mode={config.mode}
                 submitLabel="添加排期"
                 onSubmit={(data) => addPlanItem(activeDate, data)}
                 onCancel={() => setAddPlanOpen(false)}
               />
-            ) : null}
-
-            <div className="mm-focus__actions">
-              <button
-                type="button"
-                className="mm-btn mm-btn--sm"
-                aria-expanded={addPlanOpen}
-                onClick={() => setAddPlanOpen((open) => !open)}
-              >
-                <Plus size={13} aria-hidden="true" />
-                添加当天排期
-              </button>
-              {focusEmpty ? (
-                <button type="button" className="mm-btn mm-btn--sm" onClick={() => setView('config')}>
-                  <Sparkles size={13} aria-hidden="true" />
-                  设置本周计划
+            </div>
+          ) : null}
+          <StudioDataTable<PlanItem>
+            columns={planColumns}
+            rows={weekPlanItems}
+            rowKey={(item) => item.id}
+            emptyText="本周还没有排期。可以添加当天排期，或生成周计划（仅文本）。"
+            selectedKey={activeRowKey}
+            onRowClick={(item) => selectDate(item.date)}
+            actions={(item) => (
+              <div className="mm-rowActions">
+                <button
+                  type="button"
+                  className="mm-btn mm-btn--sm mm-btn--ghost"
+                  onClick={() => {
+                    setActiveDate(item.date)
+                    setEditingPlanId(item.id)
+                    setAddPlanOpen(false)
+                  }}
+                >
+                  <Pencil size={12} aria-hidden="true" />
+                  编辑
                 </button>
-              ) : (
-                <button type="button" className="mm-btn mm-btn--sm" onClick={() => setView('day')}>
-                  写当天文案（{focusCopyItems.length}）
+                <button
+                  type="button"
+                  className="mm-btn mm-btn--sm mm-btn--ghost mm-btn--danger"
+                  onClick={() => removePlanItem(item.id)}
+                >
+                  <Trash2 size={12} aria-hidden="true" />
+                  删除
                 </button>
-              )}
-              {primaryButton(
-                '生成周计划',
-                !canRunGenerate,
-                'generate',
-                !canHandoffBase,
-                '请先填写经营目标/核心任务，或添加一条本地排期或文案草稿',
-              )}
-            </div>
-            {runStatus()}
-            {handoffStatus()}
-          </section>
-        </div>
-      </div>
-    )
-  }
-
-  const renderPlan = () => (
-    <div className="mm-plan">
-      <div className="mm-subhead">
-        <div>
-          <h2>本周排期计划</h2>
-          <p>按天编辑选题、内容方向与拍摄建议。确认排期不会自动发布。</p>
-        </div>
-        <button type="button" className="mm-btn mm-btn--sm" onClick={() => setView('overview')}>
-          <ArrowLeft size={13} aria-hidden="true" />
-          返回总览
-        </button>
-      </div>
-
-      <section className="mm-planShell">
-        <header className="mm-summary">
-          <div className="mm-summary__row">
-            <span className="mm-badge mm-badge--accent">{modeLabel}</span>
-            {confirmed ? (
-              <span className="mm-badge">
-                <CheckCircle2 size={11} aria-hidden="true" />
-                已确认本地排期
-              </span>
-            ) : (
-              <span className="mm-badge">本地草稿</span>
-            )}
-          </div>
-          <p className={`mm-summary__purpose${config.businessPurpose.trim() ? '' : ' is-empty'}`}>
-            {config.businessPurpose.trim() ||
-              '尚未填写经营目标，可在「排期设置」中补充，或直接把修改意见交给 AI 重排（仅文本）。'}
-          </p>
-          <div className="mm-summary__chips">
-            {config.coreTasks.trim() ? <span className="mm-summary__chip">{config.coreTasks.trim()}</span> : null}
-            {selectedProduct ? <span className="mm-summary__chip">{selectedProduct.label}</span> : null}
-            {selectedPersona ? <span className="mm-summary__chip">人设：{selectedPersona.label}</span> : null}
-            {config.activityName.trim() ? (
-              <span className="mm-summary__chip">活动：{config.activityName.trim()}</span>
-            ) : null}
-            <span className="mm-summary__chip">{goalLabel}</span>
-            <span className="mm-summary__chip">{publishLabel}</span>
-          </div>
-        </header>
-
-        <div className="mm-divider" />
-
-        <section className="mm-section">
-          <header className="mm-section__head">
-            <div>
-              <h3 className="mm-section__title">本周排期</h3>
-              <p className="mm-section__desc">
-                按天安排发布顺序、内容方向与选题；本地手写内容不会自动提交或发布。
-              </p>
-            </div>
-          </header>
-
-          <div className="mm-deck">
-            <div className="mm-deck__rail" role="tablist" aria-label="选择日期" onKeyDown={handleDayKeys}>
-              {range.dates.map((date) => {
-                const selected = date === activeDate
-                const hasItems = planItems.some((item) => item.date === date)
-                return (
-                  <button
-                    key={date}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    tabIndex={selected ? 0 : -1}
-                    data-mm-day={date}
-                    className={`mm-deck__chip${selected ? ' is-active' : ''}`}
-                    onClick={() => selectDate(date)}
-                  >
-                    <span>{weekdayShort(date)}</span>
-                    {hasItems ? <span className="mm-deck__dot" aria-hidden="true" /> : null}
-                  </button>
-                )
-              })}
-            </div>
-
-            <div className="mm-deck__panel" role="tabpanel">
-              <header className="mm-deck__head">
-                <div>
-                  <span className="mm-deck__weekday">{weekdayName(activeDate)}</span>
-                  <span className="mm-deck__date">{formatDayLabel(activeDate)}</span>
-                </div>
-              </header>
-
-              {focusPlanItems.length === 0 ? (
-                <p className="mm-deck__empty">
-                  当天暂无排期。添加一条本地排期，或在下方输入修改意见让 AI 重排（仅文本）。
-                </p>
-              ) : (
-                <ul className="mm-items">
-                  {focusPlanItems.map((item) => (
-                    <li key={item.id} className={`mm-item${editingPlanId === item.id ? ' is-editing' : ''}`}>
-                      {editingPlanId === item.id ? (
-                        <PlanItemForm
-                          key={item.id}
-                          mode={config.mode}
-                          initial={item}
-                          submitLabel="保存"
-                          onSubmit={(data) => updatePlanItem(item.id, data)}
-                          onCancel={() => setEditingPlanId(null)}
-                        />
-                      ) : (
-                        <>
-                          <div className="mm-item__head">
-                            <div className="mm-item__meta">
-                              <span className="mm-item__order">
-                                发布顺序 {String(item.publishOrder).padStart(2, '0')}
-                              </span>
-                              <span className="mm-item__direction">{item.contentDirection}</span>
-                            </div>
-                            <div className="mm-item__actions">
-                              <button
-                                type="button"
-                                className="mm-btn mm-btn--sm mm-btn--ghost"
-                                onClick={() => setEditingPlanId(item.id)}
-                              >
-                                <Pencil size={12} aria-hidden="true" />
-                                编辑
-                              </button>
-                              <button
-                                type="button"
-                                className="mm-btn mm-btn--sm mm-btn--ghost mm-btn--danger"
-                                onClick={() => removePlanItem(item.id)}
-                              >
-                                <Trash2 size={12} aria-hidden="true" />
-                                删除
-                              </button>
-                            </div>
-                          </div>
-                          <p className="mm-item__topic">{item.topic}</p>
-                          {item.captureSuggestion ? (
-                            <p className="mm-item__capture">拍摄建议：{item.captureSuggestion}</p>
-                          ) : null}
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <div className="mm-deck__add">
-                {addPlanOpen ? (
-                  <PlanItemForm
-                    mode={config.mode}
-                    submitLabel="添加排期"
-                    onSubmit={(data) => addPlanItem(activeDate, data)}
-                    onCancel={() => setAddPlanOpen(false)}
-                  />
-                ) : (
-                  <button type="button" className="mm-btn mm-btn--sm" onClick={() => setAddPlanOpen(true)}>
-                    <Plus size={13} aria-hidden="true" />
-                    添加当天排期
-                  </button>
-                )}
               </div>
-            </div>
-
-            <div className="mm-deck__nav">
-              <button type="button" className="mm-btn mm-btn--sm mm-btn--ghost" onClick={() => stepActiveDate(-1)}>
-                <ChevronLeft size={14} aria-hidden="true" />
-                上一天
-              </button>
-              <span className="mm-deck__counter" aria-live="polite">
-                第 {activeIndex + 1} / 7 天
-              </span>
-              <button type="button" className="mm-btn mm-btn--sm mm-btn--ghost" onClick={() => stepActiveDate(1)}>
-                下一天
-                <ChevronRight size={14} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <div className="mm-divider" />
-
-        <section className="mm-section mm-revise">
-          <h3 className="mm-section__title">调整本周计划</h3>
-          <p className="mm-section__desc">把修改意见交给 AI 重排（仅文本），或先在上方手动编辑本地排期。</p>
-          <label className="mm-srOnly" htmlFor={`${uid}-revision`}>
-            调整意见
-          </label>
-          <textarea
-            id={`${uid}-revision`}
-            className="mm-textarea"
-            rows={3}
-            value={revision}
-            placeholder="例如：周三想突出新品到店，周末减少发布频次。"
-            onChange={(event) => {
-              setRevision(event.target.value)
-              setHandoffState('idle')
-            }}
+            )}
           />
-          <div className="mm-actions">
-            {primaryButton(
+          <p className="mm-fieldHint">按天确认发布顺序、内容方向与选题；确认排期仅保存在本地页面，不会自动发布或创建定时任务。</p>
+        </StudioSection>
+
+        <StudioSection title="调整本周计划" className="mm-reviseSection">
+          <StudioFormField
+            label="调整意见"
+            hint="把修改意见交给 AI 重排（仅文本），或先在上方表格里手动编辑本地排期。"
+          >
+            <textarea
+              id={`${uid}-revision`}
+              className="mm-textarea"
+              aria-label="调整意见"
+              rows={3}
+              value={revision}
+              placeholder="例如：周三想突出新品到店，周末减少发布频次。"
+              onChange={(event) => {
+                setRevision(event.target.value)
+                setHandoffState('idle')
+              }}
+            />
+          </StudioFormField>
+          <StudioActionBar className="mm-reviseActions">
+            {runActions(
               '按意见重排周计划',
               !revision.trim() || (!weekPlanItems.length && !weekCopyItems.length),
               'rewrite',
-              !revision.trim() || !canHandoffBase,
+              true,
               !revision.trim() ? '请先填写调整意见' : '请先添加一条本周排期或文案草稿',
+              { handoff: false, primary: false, cancel: false },
             )}
+            <button
+              type="button"
+              className="mm-btn mm-btn--ghost"
+              data-moments-rewrite-handoff=""
+              disabled={!handoffAvailable || !revision.trim() || !canHandoffBase || handoffState === 'sending' || runState === 'running'}
+              onClick={() => void handleHandoff('rewrite', revision)}
+            >
+              {handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
+            </button>
             <button
               type="button"
               className="mm-btn"
@@ -2066,413 +2065,259 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
               {confirmed ? <Check size={13} aria-hidden="true" /> : <CheckCircle2 size={13} aria-hidden="true" />}
               {confirmed ? '已确认本地排期' : '确认本地排期'}
             </button>
-          </div>
-          {runStatus()}
-          {handoffStatus()}
-        </section>
-      </section>
-    </div>
-  )
-
-  const renderConfig = () => (
-    <div className="mm-config">
-      <div className="mm-subhead">
-        <div>
-          <h2>排期设置 · {formatWeekLabel(range.weekStart, range.weekEnd)}</h2>
-          <p>先确定本周的规划模式、发布节奏与经营目标。</p>
-        </div>
-        <button type="button" className="mm-btn mm-btn--sm" onClick={() => setView('overview')}>
-          <ArrowLeft size={13} aria-hidden="true" />
-          返回总览
-        </button>
+          </StudioActionBar>
+        </StudioSection>
       </div>
-
-      <form
-        className="mm-configCard"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (studioReady && canRunGenerate && runState !== 'running') void handleRun('generate')
-        }}
-      >
-        <section className="mm-section">
-          <h3 className="mm-section__title">规划模式</h3>
-          <div className="mm-seg" role="radiogroup" aria-label="规划模式">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={config.mode === 'daily'}
-              className={config.mode === 'daily' ? 'is-active' : ''}
-              onClick={() => {
-                setConfig((current) => ({ ...current, mode: 'daily' }))
-                setHandoffState('idle')
-              }}
-            >
-              日常经营周
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={config.mode === 'theme'}
-              className={config.mode === 'theme' ? 'is-active' : ''}
-              onClick={() => {
-                setConfig((current) => ({ ...current, mode: 'theme' }))
-                setHandoffState('idle')
-              }}
-            >
-              主题推广周
-            </button>
-          </div>
-          <p className="mm-section__desc">
-            {config.mode === 'theme'
-              ? '围绕一个产品、活动或主题，按认知—验证—行动的节奏安排一周内容。'
-              : '围绕日常经营目标，在专业价值、用户互动、业务证明与真人生活之间安排一周内容。'}
-          </p>
-
-          <div className="mm-form__row">
-            <div className="mm-field">
-              <label htmlFor={`${uid}-product`}>关联产品</label>
-              <RestoredSelect
-                id={`${uid}-product`}
-                variant="field"
-                value={config.productRefId}
-                options={productOptions}
-                onChange={(value) => {
-                  setConfig((current) => ({ ...current, productRefId: value }))
-                  setHandoffState('idle')
-                }}
-              />
-            </div>
-            <div className="mm-field">
-              <label htmlFor={`${uid}-persona`}>关联人设</label>
-              <RestoredSelect
-                id={`${uid}-persona`}
-                variant="field"
-                value={config.personaRefId}
-                options={personaOptions}
-                onChange={(value) => {
-                  setConfig((current) => ({ ...current, personaRefId: value }))
-                  setHandoffState('idle')
-                }}
-              />
-            </div>
-            <div className="mm-field">
-              <label htmlFor={`${uid}-goal`}>发圈目标</label>
-              <RestoredSelect
-                id={`${uid}-goal`}
-                variant="field"
-                value={config.goal}
-                options={method.goals}
-                onChange={(value) => {
-                  setConfig((current) => ({ ...current, goal: value }))
-                  setHandoffState('idle')
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="mm-field">
-            <label htmlFor={`${uid}-activity`}>活动 / 主题名称</label>
-            <input
-              id={`${uid}-activity`}
-              className="mm-input"
-              type="text"
-              value={config.activityName}
-              maxLength={80}
-              placeholder="例如：新品到店体验周"
-              onChange={(event) => {
-                setConfig((current) => ({ ...current, activityName: event.target.value }))
-                setHandoffState('idle')
-              }}
-            />
-          </div>
-          <p className="mm-fieldHint">
-            {products.length === 0 && personas.length === 0
-              ? '当前空间暂未提供可选的产品或人设引用；引用只作为草稿上下文，不会自动读取资料。'
-              : '产品、人设引用只作为草稿上下文，随草稿保存并在你主动执行时提交给 AI；本页不会自动读取资料。'}
-          </p>
-        </section>
-
-        <div className="mm-divider" />
-
-        <section className="mm-section">
-          <h3 className="mm-section__title">发布节奏</h3>
-          <div className="mm-publishModes" role="radiogroup" aria-label="发布节奏">
-            <label className={`mm-publishOption${!config.splitByDay ? ' is-active' : ''}`}>
-              <input
-                type="radio"
-                name={`${uid}-publish`}
-                checked={!config.splitByDay}
-                onChange={() => {
-                  setConfig((current) => ({ ...current, splitByDay: false }))
-                  setHandoffState('idle')
-                }}
-              />
-              <span>
-                <strong>按周平均安排</strong>
-                <small>先定一周发几条，由排期内容自行分配日期。</small>
-              </span>
-            </label>
-            <label className={`mm-publishOption${config.splitByDay ? ' is-active' : ''}`}>
-              <input
-                type="radio"
-                name={`${uid}-publish`}
-                checked={config.splitByDay}
-                onChange={() => {
-                  setConfig((current) => ({ ...current, splitByDay: true }))
-                  setHandoffState('idle')
-                }}
-              />
-              <span>
-                <strong>按天指定条数</strong>
-                <small>为周一到周日分别填写每天的发布条数。</small>
-              </span>
-            </label>
-          </div>
-          {!config.splitByDay ? (
-            <div className="mm-weeklyRow">
-              <label htmlFor={`${uid}-perweek`}>每周发布</label>
-              <input
-                id={`${uid}-perweek`}
-                type="number"
-                min={1}
-                max={28}
-                className="mm-input mm-number"
-                value={config.perWeek}
-                onChange={(event) => {
-                  const value = Math.max(1, Math.min(28, Number(event.target.value) || 1))
-                  setConfig((current) => ({ ...current, perWeek: value }))
-                  setHandoffState('idle')
-                }}
-              />
-              <span>条</span>
-            </div>
-          ) : (
-            <div className="mm-publishDays">
-              {WEEKDAY_ORDER.map((label, index) => (
-                <label key={label} className="mm-publishDay">
-                  <span>{label}</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={4}
-                    className="mm-input mm-number"
-                    aria-label={`${label}发布条数`}
-                    value={config.perDay[index] ?? 1}
-                    onChange={(event) => {
-                      const value = Math.max(0, Math.min(4, Number(event.target.value) || 0))
-                      setConfig((current) => {
-                        const next = [...current.perDay]
-                        next[index] = value
-                        return { ...current, perDay: next }
-                      })
-                      setHandoffState('idle')
-                    }}
-                  />
-                </label>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <div className="mm-divider" />
-
-        <section className="mm-section">
-          <h3 className="mm-section__title">本周经营目标</h3>
-          <div className="mm-field">
-            <label htmlFor={`${uid}-purpose`}>经营目标</label>
-            <textarea
-              id={`${uid}-purpose`}
-              className="mm-textarea"
-              rows={3}
-              value={config.businessPurpose}
-              placeholder="例如：让老客知道新品到店，并愿意周末来体验。"
-              onChange={(event) => {
-                setConfig((current) => ({ ...current, businessPurpose: event.target.value }))
-                setHandoffState('idle')
-              }}
-            />
-          </div>
-          <div className="mm-field">
-            <label htmlFor={`${uid}-tasks`}>核心任务</label>
-            <textarea
-              id={`${uid}-tasks`}
-              className="mm-textarea"
-              rows={3}
-              value={config.coreTasks}
-              placeholder="例如：突出新品卖点、收集真实反馈、引导私信预约。"
-              onChange={(event) => {
-                setConfig((current) => ({ ...current, coreTasks: event.target.value }))
-                setHandoffState('idle')
-              }}
-            />
-          </div>
-        </section>
-
-        <div className="mm-actions">
-          <button type="button" className="mm-btn" onClick={() => setView('overview')}>
-            返回总览
-          </button>
-          {primaryButton(
-            '生成周计划',
-            !canRunGenerate,
-            'generate',
-            !canHandoffBase,
-            '请先填写经营目标或核心任务，或添加本地排期/文案草稿',
-          )}
-        </div>
-        {runStatus()}
-        {handoffStatus()}
-      </form>
-    </div>
-  )
+    )
+  }
 
   const renderDay = () => (
-    <div className="mm-day">
-      <div className="mm-subhead">
-        <div>
-          <h2>当天文案</h2>
-          <p>可手动编辑、复制，或用 AI 生成/改写文案文本；AI 只返回文本，不会自动发布或创建定时任务。</p>
-        </div>
-        <div className="mm-subhead__actions">
-          <span className="mm-count">当天 {focusCopyItems.length} 条</span>
-          <button type="button" className="mm-btn mm-btn--sm" onClick={() => setView('overview')}>
-            <ArrowLeft size={13} aria-hidden="true" />
-            返回总览
-          </button>
-        </div>
-      </div>
+    <div className="mm-dayBody">
+      <StudioSection title="当天文案" badge={`${focusCopyItems.length} 条`} className="mm-copySection">
+        <p className="mm-fieldHint">
+          可手动编辑、复制，或用 AI 生成/改写文案文本；AI 只返回文本，不会自动发布或创建定时任务。
+        </p>
+        {focusCopyItems.length === 0 ? (
+          <div className="mm-empty">
+            <strong>当天还没有文案草稿</strong>
+            <span>可以在下方写下一条朋友圈正文，或返回周计划生成当天文案文本。</span>
+          </div>
+        ) : (
+          <div className="mm-copyList">
+            {focusCopyItems.map((item) => (
+              <ContentCard
+                key={item.id}
+                item={item}
+                onSave={saveCopyItem}
+                onRemove={removeCopyItem}
+                onCopy={(content) => void copyContent(content)}
+              />
+            ))}
+          </div>
+        )}
+      </StudioSection>
 
-      <div className="mm-banner">
-        <span className="mm-banner__weekday">{weekdayName(activeDate)}</span>
-        <span className="mm-banner__date">{formatDayLabel(activeDate)}</span>
-      </div>
-
-      {focusCopyItems.length === 0 ? (
-        <div className="mm-empty">
-          <strong>当天还没有文案草稿</strong>
-          <span>可以在下方写下一条朋友圈正文，或返回总览用 AI 生成当天文案文本。</span>
-        </div>
-      ) : (
-        <div className="mm-contentList">
-          {focusCopyItems.map((item) => (
-            <ContentCard
-              key={item.id}
-              item={item}
-              onSave={saveCopyItem}
-              onRemove={removeCopyItem}
-              onCopy={(content) => void copyContent(content)}
+      <StudioSection title="写一条朋友圈文案草稿" className="mm-composeSection">
+        <form className="mm-form" onSubmit={addCopyItem}>
+          <StudioFormField label="选题 / 主题">
+            <input
+              id={`${uid}-copy-topic`}
+              className="mm-input"
+              type="text"
+              aria-label="选题 / 主题"
+              value={copyTopic}
+              maxLength={120}
+              placeholder={focusPlanItems[0]?.topic ?? '例如：下午三点的一杯新茶'}
+              onChange={(event) => setCopyTopic(event.target.value)}
             />
-          ))}
-        </div>
-      )}
-
-      <form className="mm-compose" onSubmit={addCopyItem}>
-        <h3 className="mm-compose__title">写一条朋友圈文案草稿</h3>
-        <div className="mm-field">
-          <label htmlFor={`${uid}-copy-topic`}>选题 / 主题</label>
-          <input
-            id={`${uid}-copy-topic`}
-            className="mm-input"
-            type="text"
-            value={copyTopic}
-            maxLength={120}
-            placeholder={focusPlanItems[0]?.topic ?? '例如：下午三点的一杯新茶'}
-            onChange={(event) => setCopyTopic(event.target.value)}
-          />
-        </div>
-        <div className="mm-field">
-          <label htmlFor={`${uid}-copy-body`}>朋友圈正文</label>
-          <textarea
-            id={`${uid}-copy-body`}
-            className="mm-textarea"
-            rows={5}
-            value={copyBody}
-            placeholder="写下这条朋友圈的正文草稿…"
-            onChange={(event) => setCopyBody(event.target.value)}
-          />
-        </div>
-        <div className="mm-actions">
-          <button type="submit" className="mm-btn mm-btn--soft" disabled={!copyBody.trim()}>
-            <Plus size={13} aria-hidden="true" />
-            添加文案草稿
-          </button>
-          {primaryButton(
-            '生成当天文案',
-            !canRunDay,
-            'day',
-            !canHandoffBase,
-            '请先填写经营目标/核心任务，或添加当天排期',
-          )}
-        </div>
-        {runStatus()}
-        {handoffStatus()}
-      </form>
+          </StudioFormField>
+          <StudioFormField label="朋友圈正文">
+            <textarea
+              id={`${uid}-copy-body`}
+              className="mm-textarea"
+              aria-label="朋友圈正文"
+              rows={5}
+              value={copyBody}
+              placeholder="写下这条朋友圈的正文草稿…"
+              onChange={(event) => setCopyBody(event.target.value)}
+            />
+          </StudioFormField>
+          <StudioActionBar className="mm-composeActions">
+            <button type="submit" className="mm-btn mm-btn--soft" disabled={!copyBody.trim()}>
+              <Plus size={13} aria-hidden="true" />
+              添加文案草稿
+            </button>
+            {runActions(
+              '生成当天文案',
+              !canRunDay,
+              'day',
+              !canHandoffBase,
+              '请先填写经营目标/核心任务，或添加当天排期',
+              { handoff: false, primary: false, cancel: false },
+            )}
+          </StudioActionBar>
+        </form>
+      </StudioSection>
     </div>
   )
 
   return (
     <RestoredRoot pageId="moments" className="mm-page" labelledBy={`${uid}-title`}>
-      <RestoredHeader
-        title="朋友圈运营"
-        titleId={`${uid}-title`}
-        leading={
-          <StudioViewSwitch
-            view={pageView}
-            onChange={setPageView}
-            historyCount={history.entries.length}
-            ariaLabel="朋友圈运营视图"
-          />
-        }
-        compact={
-          <StudioViewCompactSelect
-            view={pageView}
-            onChange={setPageView}
-            historyCount={history.entries.length}
-            ariaLabel="朋友圈运营视图"
-          />
-        }
-        actions={headActions}
-        onBack={actions?.onBack}
-      />
-
-      <RestoredBody defaultWidth={1000} minWidth={720} innerClassName="mm-page__body">
-        {pageView === 'history' ? (
-          <div role="tabpanel" aria-label="朋友圈运营历史">
-            <StudioHistoryView
-              pageLabel="朋友圈运营"
-              entries={history.entries}
-              status={history.status}
-              error={history.error}
-              saving={history.saving}
-              conflict={history.conflict}
-              onSaveCurrent={() => void saveCurrentVersion()}
-              onRetry={() => void history.reload()}
-              onRestore={restoreEntry}
-              onAdopt={(entry) => void adoptEntry(entry)}
-              onContinue={handleContinue}
-              onReference={(entry) => void handleReference(entry)}
-              onDelete={(id) => void handleDeleteEntry(id)}
-              onClear={() => void handleClearHistory()}
+      <div className="mm-redesign" data-redesign-page="moments">
+        <RestoredHeader
+          title="朋友圈快捷创作"
+          titleId={`${uid}-title`}
+          leading={
+            <StudioViewSwitch
+              view={pageView}
+              onChange={setPageView}
+              historyCount={history.entries.length}
+              ariaLabel="朋友圈运营视图"
             />
-          </div>
-        ) : (
-          <div
-            style={{ display: 'contents' }}
-            onCompositionStart={() => setComposing(true)}
-            onCompositionEnd={() => setComposing(false)}
-          >
-            {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
-              <p role="alert" className="mm-fieldHint" data-moments-persist-error="">
-                草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
-              </p>
-            ) : null}
-            {view === 'overview' ? renderOverview() : null}
-            {view === 'plan' ? renderPlan() : null}
-            {view === 'config' ? renderConfig() : null}
-            {view === 'day' ? renderDay() : null}
-          </div>
-        )}
-      </RestoredBody>
+          }
+          compact={
+            <StudioViewCompactSelect
+              view={pageView}
+              onChange={setPageView}
+              historyCount={history.entries.length}
+              ariaLabel="朋友圈运营视图"
+            />
+          }
+          actions={headActions}
+          onBack={actions?.onBack}
+        />
+
+        <RestoredBody defaultWidth={1200} minWidth={720} className="mm-page__body">
+          {pageView === 'history' ? (
+            <div role="tabpanel" aria-label="朋友圈运营历史">
+              <StudioHistoryView
+                pageLabel="朋友圈运营"
+                entries={history.entries}
+                status={history.status}
+                error={history.error}
+                saving={history.saving}
+                conflict={history.conflict}
+                onSaveCurrent={() => void saveCurrentVersion()}
+                onRetry={() => void history.reload()}
+                onRestore={restoreEntry}
+                onAdopt={(entry) => void adoptEntry(entry)}
+                onContinue={handleContinue}
+                onReference={(entry) => void handleReference(entry)}
+                onDelete={(id) => void handleDeleteEntry(id)}
+                onClear={() => void handleClearHistory()}
+              />
+            </div>
+          ) : (
+            <div
+              className="mm-workWrap"
+              onCompositionStart={() => setComposing(true)}
+              onCompositionEnd={() => setComposing(false)}
+            >
+              {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
+                <p role="alert" className="mm-fieldHint" data-moments-persist-error="">
+                  草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
+                </p>
+              ) : null}
+              <div className="mm-workspace">
+                {renderLeftPanel()}
+                <section className="mm-right" aria-label="周计划与当天文案结果">
+                  <header className="mm-resultsHead">
+                    <div className="mm-chrome__left">
+                      <button type="button" className="mm-iconBtn" aria-label="上一周" onClick={() => shiftAnchorWeek(-1)}>
+                        <ChevronLeft size={16} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="mm-weekTrigger"
+                        aria-expanded={calOpen}
+                        aria-controls={`${uid}-calendar`}
+                        onClick={() => setCalOpen((open) => !open)}
+                      >
+                        <CalendarDays size={15} aria-hidden="true" />
+                        <span>{formatWeekLabel(range.weekStart, range.weekEnd)}</span>
+                      </button>
+                      <button type="button" className="mm-iconBtn" aria-label="下一周" onClick={() => shiftAnchorWeek(1)}>
+                        <ChevronRight size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="mm-chrome__right">
+                      <ProgressRing value={scheduledDays} max={7} label={`本地排期 ${scheduledDays}/7 天`} />
+                      <span className="mm-progressText">
+                        本地排期 {scheduledDays}/7 天 · 文案 {weekCopyItems.length} 条
+                      </span>
+                      <span className={`mm-badge${confirmed ? ' mm-badge--accent' : ''}`}>
+                        {confirmed ? (
+                          <>
+                            <CheckCircle2 size={11} aria-hidden="true" />
+                            已确认本地排期
+                          </>
+                        ) : (
+                          '本地草稿'
+                        )}
+                      </span>
+                    </div>
+                  </header>
+
+                  {calOpen ? (
+                    <div id={`${uid}-calendar`} className="mm-calWrap">
+                      <WeekCalendarPanel
+                        activeDate={activeDate}
+                        anchorWeekStart={range.weekStart}
+                        datesWithItems={datesWithItems}
+                        todayKey={todayKey}
+                        onPickDate={pickCalendarDate}
+                        onClose={() => setCalOpen(false)}
+                      />
+                    </div>
+                  ) : null}
+
+                  <div className="mm-dayRail" role="tablist" aria-label="本周七天" onKeyDown={handleDayKeys}>
+                    {range.dates.map((date) => {
+                      const selected = date === activeDate
+                      const dayHasPlan = planItems.some((item) => item.date === date)
+                      const dayHasCopy = copyItems.some((item) => item.date === date)
+                      return (
+                        <button
+                          key={date}
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          tabIndex={selected ? 0 : -1}
+                          data-mm-day={date}
+                          className={`mm-dayRail__node${selected ? ' is-active' : ''}${dayHasCopy ? ' is-ready' : ''}`}
+                          onClick={() => selectDate(date)}
+                        >
+                          <span className="mm-dayRail__weekday">{weekdayShort(date)}</span>
+                          <span className="mm-dayRail__date">{formatDayLabel(date)}</span>
+                          <span className="mm-dayRail__mark" aria-hidden="true">
+                            {dayHasCopy ? (
+                              <Check size={11} />
+                            ) : dayHasPlan ? (
+                              <span className="mm-dayRail__dot" />
+                            ) : null}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  <div className="mm-resultsBar">
+                    <div className="no996-seg" role="tablist" aria-label="结果视图">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={view === 'plan'}
+                        className={view === 'plan' ? 'is-active' : ''}
+                        onClick={() => setView('plan')}
+                      >
+                        周计划
+                        <span className="mm-tabCount">{weekPlanItems.length}</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={view === 'day'}
+                        className={view === 'day' ? 'is-active' : ''}
+                        onClick={() => setView('day')}
+                      >
+                        当天文案
+                        <span className="mm-tabCount">{focusCopyItems.length}</span>
+                      </button>
+                    </div>
+                    <span className={`mm-status${view === 'day' && focusStatus === '未安排' ? ' is-empty' : ''}`}>
+                      {view === 'plan'
+                        ? `${modeLabel} · ${publishLabel}`
+                        : `${weekdayName(activeDate)} ${formatDayLabel(activeDate)} · ${focusStatus}`}
+                    </span>
+                  </div>
+
+                  {view === 'plan' ? renderPlan() : renderDay()}
+                </section>
+              </div>
+            </div>
+          )}
+        </RestoredBody>
+      </div>
     </RestoredRoot>
   )
 }

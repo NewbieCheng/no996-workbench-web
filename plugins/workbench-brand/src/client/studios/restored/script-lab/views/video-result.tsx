@@ -1,0 +1,207 @@
+/**
+ * 视频脚本结果卡片的受控头部、视图页签与拆解内容。
+ */
+import { StudioFormField, StudioSection, StudioSteps } from '../../shared/studio-ui.tsx'
+import { Icon } from '../icons.tsx'
+import {
+  durationLabelOf,
+  resolveStructures,
+  splitStructureText,
+  structureSummaryLines,
+} from '../model.ts'
+import type { ScriptDraftConfig } from '../types.ts'
+import { withSectionHint } from './section-hint.ts'
+
+export type ScriptOutputTab = 'script' | 'storyboard' | 'breakdown'
+
+export interface OutputTabOption {
+  readonly id: ScriptOutputTab
+  readonly label: string
+}
+
+export interface VideoResultHeaderProps {
+  readonly productLabel: string
+  readonly config: ScriptDraftConfig
+  readonly resultOrigin: 'manual' | 'ai'
+  readonly segmentsCount: number
+  readonly outputTabs: readonly OutputTabOption[]
+  readonly activeOutputTab: ScriptOutputTab
+  readonly resultHint: string
+  readonly onSelectTab: (tab: ScriptOutputTab) => void
+  readonly onAddSegment: () => void
+  readonly onOpenPrompter: () => void
+  readonly onCopyAll: () => void
+}
+
+export function VideoResultHeader({
+  productLabel,
+  config,
+  resultOrigin,
+  segmentsCount,
+  outputTabs,
+  activeOutputTab,
+  resultHint,
+  onSelectTab,
+  onAddSegment,
+  onOpenPrompter,
+  onCopyAll,
+}: VideoResultHeaderProps) {
+  return (
+    <>
+      <div className="slr-output__head">
+        <div className="slr-tabs" role="tablist" aria-label="结果视图">
+          {outputTabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              className={activeOutputTab === tab.id ? 'is-active' : ''}
+              aria-selected={activeOutputTab === tab.id}
+              onClick={() => onSelectTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <div className="slr-output__actions">
+          <button
+            type="button"
+            className="slr-btn slr-btn--sm slr-btn--primary"
+            onClick={onAddSegment}
+          >
+            <Icon name="plus" size={13} />
+            添加分镜
+          </button>
+          <button
+            type="button"
+            className="slr-btn slr-btn--sm"
+            disabled={!segmentsCount}
+            onClick={onOpenPrompter}
+          >
+            <Icon name="expand" size={13} />
+            全屏提词器
+          </button>
+          <button
+            type="button"
+            className="slr-btn slr-btn--sm"
+            disabled={!segmentsCount}
+            onClick={onCopyAll}
+          >
+            <Icon name="copy" size={13} />
+            复制全文
+          </button>
+        </div>
+      </div>
+
+      <div className="slr-output__meta">
+        <strong>{productLabel}</strong>
+        <span>
+          目标 {config.goal} · 平台 {config.platform} · {durationLabelOf('video', config.durationSec)}
+        </span>
+        <span className="slr-badge slr-badge--local">
+          {resultOrigin === 'ai' ? 'AI 结果已回填' : '本地草稿'}
+        </span>
+        <span className="slr-badge">{resultOrigin === 'ai' ? '可继续手动编辑' : '手动编辑'}</span>
+        {segmentsCount ? <span className="slr-badge slr-badge--warn">{segmentsCount} 段分镜</span> : null}
+      </div>
+      <p className="slr-output__hint">{resultHint}</p>
+    </>
+  )
+}
+
+export interface VideoBreakdownViewProps {
+  readonly config: ScriptDraftConfig
+}
+
+export function VideoBreakdownView({ config }: VideoBreakdownViewProps) {
+  const videoStructures = resolveStructures('video', config.goal)
+  const selectedVideoStructure = videoStructures.find((item) => item.id === config.structureId) ?? videoStructures[0]
+  const isCustomVideoStructure = config.structureId === 'custom'
+  const customVideoNames = splitStructureText(config.customStructure)
+  const breakdownLines = structureSummaryLines(config)
+  return (
+    <div className="slr-breakdown-view">
+      <StudioSection
+        title="参考稿拆解"
+        {...withSectionHint('结构参考，非生成结果；当前不显示伪造的时间码与指标')}
+        badge="拆解参考"
+      >
+        <StudioSteps
+          steps={breakdownLines.length
+            ? breakdownLines.map((line) => line.name)
+            : ['选择结构后查看拆解']}
+          active={-1}
+        />
+        <div className="slr-breakdown" role="region" aria-label="结构拆解">
+          <div className="slr-breakdown__head">
+            <b>
+              {isCustomVideoStructure
+                ? `自定义结构（${customVideoNames.length} 段）`
+                : selectedVideoStructure
+                  ? `${selectedVideoStructure.name}：${selectedVideoStructure.summary}`
+                  : '未选择结构'}
+            </b>
+            <span>按当前结构说明每一段做什么；不等同于对参考稿的逐段识读。</span>
+          </div>
+          {breakdownLines.length ? (
+            <ol className="slr-breakdown__list">
+              {breakdownLines.map((seg, index) => (
+                <li key={`${seg.name}-${index}`} className="slr-breakdown__item">
+                  <span className="slr-breakdown__name">
+                    {String(index + 1).padStart(2, '0')} {seg.name}
+                  </span>
+                  <span className="slr-breakdown__purpose">{seg.purpose}</span>
+                  {typeof seg.share === 'number' ? (
+                    <span className="slr-breakdown__share">{Math.round(seg.share * 100)}%</span>
+                  ) : (
+                    <span className="slr-breakdown__share">参考</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="slr-breakdown__purpose">
+              {isCustomVideoStructure ? '在左侧输入环节名称，或点快捷添加。' : '选择「自定义」后可自定义环节。'}
+            </p>
+          )}
+        </div>
+        <p className="slr-form__group-hint">
+          把参考稿贴到左侧「参考口播全文」，再对照下面的素材生成自己的口播稿；不会复制参考稿中的身份、数字与措辞。
+        </p>
+      </StudioSection>
+
+      <StudioSection title="素材对照" {...withSectionHint('借什么表达机制 → 换成我哪份材料')} badge="原创材料">
+        <StudioFormField label="参考稿（仅用于拆解）">
+          <div className="slr-quote">
+            {config.refCompetitor.trim()
+              ? <p>{config.refCompetitor.trim()}</p>
+              : <p className="slr-quote__empty">尚未填写参考稿；请在左侧「爆款复刻」的参考稿区粘贴全文。</p>}
+          </div>
+        </StudioFormField>
+        <StudioFormField label="我的素材（主题 / 人群 / 卖点 / 痛点）">
+          <ul className="slr-mapping">
+            {config.product.trim() ? (
+              <li><b>主题</b><span>{config.product.trim()}</span></li>
+            ) : null}
+            {config.audience.trim() ? (
+              <li><b>人群</b><span>{config.audience.trim()}</span></li>
+            ) : null}
+            {config.sellingPoints.trim() ? (
+              <li><b>卖点</b><span>{config.sellingPoints.trim()}</span></li>
+            ) : null}
+            {config.pain.trim() ? (
+              <li><b>痛点</b><span>{config.pain.trim()}</span></li>
+            ) : null}
+            {!config.product.trim() && !config.audience.trim() && !config.sellingPoints.trim() && !config.pain.trim() ? (
+              <li>
+                <span className="slr-quote__empty">
+                  尚未填写自己的素材；可先在左侧填写主题，或在「更多设置」补充人群、卖点与痛点。
+                </span>
+              </li>
+            ) : null}
+          </ul>
+        </StudioFormField>
+      </StudioSection>
+    </div>
+  )
+}

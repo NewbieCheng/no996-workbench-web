@@ -11,8 +11,8 @@ const points = [
 ]
 const chapters = Object.fromEntries(Array.from({length: 6}, (_, i) => [`chapter-${6-i}`, `第${6-i}章建议先访谈通勤人群，再确认需求。`]))
 
-test('strategy: all five actions use closed object schemas and declare required fields', () => {
-  assert.equal(Object.keys(strategyDomain).length, 5)
+test('strategy: all actions use closed object schemas and declare required fields', () => {
+  assert.equal(Object.keys(strategyDomain).length, 10)
   for (const {inputs,required,validate} of Object.values(strategyDomain)) {
     assert.ok(required.length && required.every(k => inputs.includes(k)))
     assert.equal(inputs.length, new Set(inputs).size)
@@ -26,6 +26,17 @@ test('persona: fixed module order despite shuffled output and no silent remappin
   const {validate} = strategyDomain['persona:generate']
   assert.deepEqual(validate(persona, {}), [persona.advantages,persona.audience,persona.positioning,persona.packaging,persona.redlines])
   for (const invalid of [{...persona, name:'多一个字段'}, {...persona,packaging:persona.advantages+'！'}, {...persona,audience:' '}]) {
+    assert.throws(() => validate(invalid, {}), /INVALID_OUTPUT/)
+  }
+})
+
+test('persona:intro: exact 12 ordered Chinese fields with bounded length', () => {
+  const {validate} = strategyDomain['persona:intro']
+  const keys = ['所属行业','职业身份','核心产品/服务','业务特色','年龄段','客户单次消费水平','地域','职业特征','现状','困扰','需求','障碍']
+  const card = Object.fromEntries(keys.map((key, i) => [key, `待补充：缺少第${i + 1}项证据`]))
+  assert.deepEqual(validate(card, {}), Object.values(card))
+  const missing = {...card}; delete missing['障碍']
+  for (const invalid of [{...card, 备注:'多一个字段'}, missing, {...card, 需求:'一'}, {...card, 需求:'甲'.repeat(4001)}]) {
     assert.throws(() => validate(invalid, {}), /INVALID_OUTPUT/)
   }
 })

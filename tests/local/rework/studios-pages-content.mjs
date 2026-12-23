@@ -1,35 +1,34 @@
 /**
- * Rework 15.09/15.10/15.11/15.12/15.14 (task 11): content studio pages tests.
+ * Content studio pages tests (rework task 11, migrated for E1 legacy consolidation).
  *
- * Offline only: pure model/contract tests, SSR renders of the real components,
- * and real-browser interaction evidence against a synthetic local adapter.
- * No DSH launch, no model calls, no network beyond 127.0.0.1, no persistent
- * browser storage and no real platform uploads/publishing.
+ * The legacy pages/content*.tsx renderer was removed. Pure contracts stay on
+ * the shared pages/content-model.ts module; render/SSR coverage now targets the
+ * active restored pages through StudioHost (the only production path).
+ * Offline only: synthetic adapters, no DSH launch, no model calls, no network.
  */
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
-import { createServer } from 'node:http'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
-import test, { after, before } from 'node:test'
+import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
-import { chromium } from 'playwright-core'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(here, '../../..')
 const require = createRequire(resolve(repoRoot, 'package.json'))
 const read = (relative) => readFileSync(resolve(repoRoot, relative), 'utf8')
-const CONTENT_DIR = 'plugins/workbench-brand/src/client/studios/pages'
+const STUDIOS_DIR = 'plugins/workbench-brand/src/client/studios'
+const RESTORED_DIR = `${STUDIOS_DIR}/restored`
 
 const model = await import('../../../plugins/workbench-brand/src/client/studios/pages/content-model.ts')
 const pagesModule = await import('../../../plugins/workbench-brand/src/client/studios/pages.ts')
 
-/* ------------------------------ SSR bundle ------------------------------ */
+/* ------------------------------ host bundle ------------------------------ */
 
-async function loadContentBundle() {
+async function loadHostBundle() {
   const result = await build({
-    entryPoints: [resolve(repoRoot, `${CONTENT_DIR}/content.tsx`)],
+    entryPoints: [resolve(repoRoot, `${STUDIOS_DIR}/index.ts`)],
     bundle: true,
     write: false,
     format: 'cjs',
@@ -41,20 +40,16 @@ async function loadContentBundle() {
     metafile: true,
     logLevel: 'silent',
   })
-  const code = result.outputFiles[0].text
   const module = { exports: {} }
-  new Function('require', 'module', 'exports', code)(require, module, module.exports)
+  new Function('require', 'module', 'exports', result.outputFiles[0].text)(require, module, module.exports)
   const inputs = Object.keys(result.metafile.inputs).map((entry) => entry.replace(/\\/g, '/'))
   return { exports: module.exports, inputs }
 }
 
-const contentUi = await loadContentBundle()
+const studioUi = await loadHostBundle()
 const React = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
-
-function ssrRender(component, props) {
-  return renderToStaticMarkup(React.createElement(component, props))
-}
+const renderHost = (props) => renderToStaticMarkup(React.createElement(studioUi.exports.StudioHost, props))
 
 /* ------------------------------ helpers ------------------------------ */
 
@@ -88,23 +83,9 @@ function readyAdapter(overrides = {}) {
   }
 }
 
-function pageTitle(state) {
-  return model.CONTENT_PAGE_META[state.pageId].label
-}
-
-const CONTENT_SOURCES = [
-  'content.tsx',
-  'content-model.ts',
-  'content-session.ts',
-  'content-shared.tsx',
-  'content-styles.ts',
-  'content-video.tsx',
-  'content-social.tsx',
-]
-
 /* ============================== pure / static ============================== */
 
-test('content pages expose five distinct content-creation modes without network or persistence APIs', () => {
+test('content pages expose five distinct content-creation modes on shared models and restored renderers', () => {
   assert.deepEqual([...model.CONTENT_PAGE_IDS], [
     'video-script',
     'live-script',
@@ -127,28 +108,40 @@ test('content pages expose five distinct content-creation modes without network 
   const labels = model.CONTENT_PAGE_IDS.map((id) => model.CONTENT_PAGE_META[id].methodLabel)
   assert.equal(new Set(labels).size, labels.length)
 
-  for (const file of CONTENT_SOURCES) {
-    const source = read(`${CONTENT_DIR}/${file}`)
-    assert.ok(source.length > 0, `${file} should not be empty`)
-    assert.equal(/(fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|sessionStorage|indexedDB|document\.cookie)/.test(source), false, `${file} must not call network or persistence APIs`)
-    assert.equal(/https?:\/\//.test(source), false, `${file} must not embed network URLs`)
+  const contentSources = [
+    'pages/content-model.ts',
+    'restored/script-lab.tsx',
+    'restored/xiaohongshu.tsx',
+    'restored/wechat-article.tsx',
+    'restored/copy-studio.tsx',
+  ]
+  for (const relative of contentSources) {
+    const source = read(`${STUDIOS_DIR}/${relative}`)
+    assert.ok(source.length > 0, `${relative} should not be empty`)
+    assert.equal(
+      /(\bfetch\s*\(|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b|\bsendBeacon\b|\blocalStorage\.|\bsessionStorage\.|\bindexedDB\.|document\.cookie)/.test(source),
+      false,
+      `${relative} must not call network or persistence APIs`,
+    )
+    assert.equal(/https?:\/\//.test(source), false, `${relative} must not embed network URLs`)
   }
 
-  const entry = read(`${CONTENT_DIR}/content.tsx`)
-  for (const name of ['VideoScriptStudio', 'LiveScriptStudio', 'XiaohongshuStudio', 'WechatStudio', 'CopyStudio']) {
-    assert.match(entry, new RegExp(`export function ${name}\\(`), `missing export ${name}`)
+  const restoredEntries = [
+    ['script-lab.tsx', ['RestoredVideoScriptStudio', 'RestoredLiveScriptStudio']],
+    ['xiaohongshu.tsx', ['RestoredXiaohongshuStudio']],
+    ['wechat-article.tsx', ['RestoredWechatStudio']],
+    ['copy-studio.tsx', ['RestoredCopyStudio']],
+  ]
+  for (const [file, names] of restoredEntries) {
+    const source = read(`${RESTORED_DIR}/${file}`)
+    for (const name of names) {
+      assert.match(source, new RegExp(`export function ${name}\\(`), `missing restored entry ${name}`)
+    }
+    assert.ok(source.includes("from './shared/restored.tsx'"), `${file} reuses the shared restored shell`)
   }
-  const structureSource = `${read(`${CONTENT_DIR}/content-video.tsx`)}\n${read(`${CONTENT_DIR}/content-social.tsx`)}`
-  assert.ok(structureSource.includes('StudioFrame'), 'pages must embed the shared StudioFrame')
-  assert.ok(structureSource.includes('ContentWorkspaceSection'), 'workspace must reuse shared studio styles')
-  const css = read(`${CONTENT_DIR}/content-styles.ts`)
-  assert.ok(css.includes('.no996-studio__contentBlocks'))
-  assert.ok(css.includes('@media (max-width: 560px)'))
-  assert.ok(css.includes('data-ds-dark-theme'))
-  assert.equal(/no996-studio/.test(css), true)
-  // Shared base CSS (loaded through StudioFrame) owns the reduced-motion rules.
-  const baseCss = read('plugins/workbench-brand/src/client/studios/studios.css')
-  assert.ok(baseCss.includes('@media (prefers-reduced-motion: reduce)'))
+  for (const relative of contentSources.filter((entry) => entry.startsWith('restored/'))) {
+    assert.ok(studioUi.inputs.some((input) => input.endsWith(`/studios/${relative}`)), `${relative} is bundled by the host entry`)
+  }
 })
 
 test('default content states are empty and only derive from explicit context/prefill', () => {
@@ -752,7 +745,7 @@ test('handoff and execution inputs stay honest, structured per mode and scoped',
 
   const input = model.buildContentExecutionInput({ state: video, context: ctx, mode: 'generate' })
   assert.equal(input.pageId, 'video-script')
-  assert.equal(input.presetId, 'content-creation')
+  assert.equal(input.actionId, 'video-script:generate')
   assert.equal(input.methodId, 'video-script')
   assert.equal(input.mode, 'generate')
   assert.equal(input.product.id, 'p1')
@@ -770,6 +763,7 @@ test('handoff and execution inputs stay honest, structured per mode and scoped',
     targetBlockId: shotId,
   })
   assert.equal(rewriteInput.mode, 'rewrite')
+  assert.equal(rewriteInput.actionId, 'video-script:rewrite')
   assert.equal(rewriteInput.targetItemId, shotId)
   assert.equal(rewriteInput.targetText, '口播A')
   assert.match(rewriteInput.params.sectionContext, /镜头 1/)
@@ -947,1541 +941,56 @@ test('reference pruning, versions, conflicts and labels stay honest', () => {
   }
 })
 
-/* ============================== SSR renders ============================== */
+/* ============================== restored SSR ============================== */
 
-const SSR_PAGES = [
-  ['video-script', 'VideoScriptStudio'],
-  ['live-script', 'LiveScriptStudio'],
-  ['xiaohongshu', 'XiaohongshuStudio'],
-  ['wechat-article', 'WechatStudio'],
-  ['copy', 'CopyStudio'],
+const RESTORED_CONTENT_PAGES = [
+  ['video-script', '短视频创作', ['data-script-primary', 'data-script-handoff', '分镜表', '口播稿']],
+  ['live-script', '直播脚本', ['data-script-primary', 'data-script-handoff', '本场商品（手写清单）']],
+  ['xiaohongshu', '小红书快捷创作', ['data-studio-field="topic"', '创作要求', '笔记标题', '话题标签']],
+  ['wechat-article', '公众号快捷创作', ['data-studio-field="topic"', '写作要求', '文章编辑', '公众号 · PC']],
+  ['copy', '爆款文案', ['data-copy-adapter-reason', '产出预览', '主题 / 产品名称']],
 ]
 
-test('SSR renders the five pages disconnected with StudioFrame, explicit not-connected state and mode-specific fields', () => {
-  for (const [pageId, exportName] of SSR_PAGES) {
-    const Component = contentUi.exports[exportName]
-    assert.equal(typeof Component, 'function', `missing SSR component ${exportName}`)
-    const context = fullContext(freshSpaceId(`ssr-${pageId}`))
-    const html = ssrRender(Component, { context })
-    assert.ok(html.includes(`data-studio-page="${pageId}"`), `${pageId} uses StudioFrame page id`)
-    assert.ok(html.includes(`data-studio-content-page="${pageId}"`))
-    assert.ok(html.includes('未连接 AI 执行'), `${pageId} shows honest disconnected state`)
-    assert.ok(html.includes('带到 AI 对话'), `${pageId} offers handoff as primary when disconnected`)
-    assert.equal(html.includes('data-studio-action="generate"'), false, `${pageId} must not show generate when disconnected`)
-    assert.ok(html.includes('仅内存草稿'))
-    assert.ok(html.includes('未保存到正式数据'))
-    assert.ok(html.includes('刷新'))
-    assert.ok(html.includes('data-studio-save-version'))
-    assert.ok(html.includes('data-studio-disclosure'))
-    assert.ok(html.includes('aria-expanded="false"'), `${pageId} keeps secondary params collapsed`)
-    assert.ok(html.includes('data-studio-field="topic"'))
-  }
-
-  const checks = {
-    'video-script': [
-      'data-studio-shot-add',
-      'data-studio-field="duration-target"',
-      '视频主题',
-      '期望时长',
-      '15 秒',
-      '60 秒',
-      '产品',
-      '人设',
-      '文字脚本 · 不是视频文件',
-    ],
-    'live-script': [
-      'data-studio-live-segment-add',
-      'data-studio-live-product-add',
-      '商品顺序',
-      '流程段落',
-      '开场',
-      '讲解',
-      '互动',
-      '转场',
-      '收尾',
-      '直播主题或商品',
-    ],
-    xiaohongshu: [
-      'data-studio-xhs-view="edit"',
-      'data-studio-xhs-view="preview"',
-      'data-studio-xhs-title',
-      'data-studio-xhs-tag-input',
-      'data-studio-xhs-image-notes',
-      '账号人设',
-      '配图建议（仅文字，不生成图片）',
-      '不登录平台',
-    ],
-    'wechat-article': [
-      'data-studio-wechat-outline-add',
-      'data-studio-wechat-confirm-outline',
-      '参考资料',
-      '文章主题',
-      '当前：提纲阶段',
-      '不自动群发',
-      'data-studio-field="material-text"',
-    ],
-    copy: [
-      'data-studio-field="scenario"',
-      '请选择投放场景（必填）',
-      'data-studio-copy-title',
-      'data-studio-copy-paragraph-add',
-      'data-studio-copy-title-btn',
-      'data-studio-copy-body-btn',
-      'data-studio-copy-all-btn',
-      '投放场景',
-      '通用营销文案方法尚未核验授权',
-    ],
-  }
-  for (const [pageId, needles] of Object.entries(checks)) {
-    const Component = contentUi.exports[SSR_PAGES.find(([id]) => id === pageId)[1]]
-    const html = ssrRender(Component, { context: fullContext(freshSpaceId(`ssr-mode-${pageId}`)) })
+test('restored content pages render through StudioHost disconnected with honest local-only states', () => {
+  for (const [pageId, label, needles] of RESTORED_CONTENT_PAGES) {
+    const html = renderHost({ pageId, context: fullContext(freshSpaceId(`restored-${pageId}`)) })
+    assert.ok(html.includes('data-no996-studio-root=""'), `${pageId} keeps the studio root`)
+    assert.ok(html.includes('data-no996-restored=""'), `${pageId} renders the restored implementation`)
+    assert.ok(html.includes(`data-studio-page="${pageId}"`), `${pageId} restored page marker`)
+    assert.ok(html.includes(label), `${pageId} shows its restored label ${label}`)
+    assert.equal(html.includes('data-studio-placeholder='), false, `${pageId} is not a placeholder`)
+    assert.equal(html.includes('data-studio-missing=""'), false, `${pageId} is not a missing-page panel`)
+    assert.equal(html.includes('data-studio-content-page'), false, `${pageId} no longer renders the removed legacy renderer`)
     for (const needle of needles) {
-      assert.ok(html.includes(needle), `${pageId} SSR should include ${needle}`)
+      assert.ok(html.includes(needle), `${pageId} restored SSR should include ${needle}`)
     }
-  }
-
-  // Live page must not render video shot controls or shot copy.
-  const liveHtml = ssrRender(contentUi.exports.LiveScriptStudio, {
-    context: fullContext(freshSpaceId('ssr-live-mode-only')),
-  })
-  assert.equal(liveHtml.includes('data-studio-shot'), false)
-  assert.equal(liveHtml.includes('画面建议'), false)
-  assert.equal(liveHtml.includes('口播'), false)
-  assert.equal(liveHtml.includes('镜头'), false)
-  // WeChat default SSR stays in outline stage (article editor not shown yet).
-  const wechatHtml = ssrRender(contentUi.exports.WechatStudio, {
-    context: fullContext(freshSpaceId('ssr-wechat-outline-only')),
-  })
-  assert.equal(wechatHtml.includes('data-studio-wechat-title'), false)
-  assert.equal(wechatHtml.includes('data-studio-wechat-section-add'), false)
-  // XHS default SSR is edit view; preview markup only appears after toggle.
-  const xhsHtml = ssrRender(contentUi.exports.XiaohongshuStudio, {
-    context: fullContext(freshSpaceId('ssr-xhs-edit-only')),
-  })
-  assert.equal(xhsHtml.includes('data-studio-xhs-preview'), false)
-  // Copy default scenario is the explicit required placeholder.
-  const copyHtml = ssrRender(contentUi.exports.CopyStudio, {
-    context: fullContext(freshSpaceId('ssr-copy-placeholder')),
-  })
-  assert.match(copyHtml, /<option value="" selected="">请选择投放场景（必填）<\/option>/)
-})
-
-test('SSR connected state shows honest generate labels; unavailable adapter stays disconnected', () => {
-  const expected = {
-    'video-script': ['VideoScriptStudio', '生成脚本'],
-    'live-script': ['LiveScriptStudio', '生成直播流程'],
-    xiaohongshu: ['XiaohongshuStudio', '生成笔记'],
-    'wechat-article': ['WechatStudio', '生成提纲'],
-    copy: ['CopyStudio', '生成文案'],
-  }
-  for (const [pageId, [exportName, label]] of Object.entries(expected)) {
-    const Component = contentUi.exports[exportName]
-    const connectedHtml = ssrRender(Component, {
-      context: fullContext(freshSpaceId(`ssr-conn-${pageId}`), { execution: readyAdapter() }),
-    })
-    assert.ok(connectedHtml.includes('已连接 AI 执行'))
-    assert.ok(connectedHtml.includes('data-studio-action="generate"'))
-    assert.ok(connectedHtml.includes(label), `${pageId} generate label ${label}`)
-    assert.ok(connectedHtml.includes('带到 AI 对话'))
-
-    for (const invalid of [
-      { id: 'unconfigured', status: () => ({ state: 'unconfigured', reason: '尚未授权。' }), submit: async () => ({}) },
-      { id: 'broken', status: () => { throw new Error('status failed') }, submit: async () => ({}) },
-    ]) {
-      const html = ssrRender(Component, {
-        context: fullContext(freshSpaceId(`ssr-bad-${pageId}`), { execution: invalid }),
-      })
-      assert.ok(html.includes('未连接 AI 执行'))
-      assert.equal(html.includes('data-studio-action="generate"'), false)
-    }
-  }
-
-  // WeChat connected generate label follows the current stage.
-  const wechatState = {
-    ...model.createDefaultContentState('wechat-article', fullContext('ssr-wechat-label')),
-    form: { ...model.createDefaultContentState('wechat-article', fullContext('ssr-wechat-label')).form, topic: 'T' },
-  }
-  assert.equal(model.contentGenerateLabel(wechatState), '生成提纲')
-  assert.equal(model.contentGenerateLabel({ ...wechatState, stage: 'article' }), '生成正文')
-})
-
-/* ============================== browser harness ============================== */
-
-const CHROME_PATH = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-
-const HARNESS_ENTRY = `
-import React from 'react'
-import { createRoot } from 'react-dom/client'
-import * as Content from './plugins/workbench-brand/src/client/studios/pages/content.tsx'
-
-const COMPONENTS = {
-  'video-script': Content.VideoScriptStudio,
-  'live-script': Content.LiveScriptStudio,
-  xiaohongshu: Content.XiaohongshuStudio,
-  'wechat-article': Content.WechatStudio,
-  copy: Content.CopyStudio,
-}
-
-let root = null
-
-window.__renderWith = (props) => {
-  if (!root) root = createRoot(document.getElementById('root'))
-  const Component = COMPONENTS[props.pageId]
-  if (!Component) throw new Error('unknown content page ' + props.pageId)
-  root.render(React.createElement(Component, {
-    context: props.context,
-    actions: props.actions,
-    injectStyle: props.injectStyle !== false,
-  }))
-}
-
-window.__unmount = () => {
-  if (root) {
-    root.unmount()
-    root = null
-  }
-}
-
-window.__configure = (opts) => {
-  const calls = { handoff: [], notify: [], submits: [], aborted: 0 }
-  window.__calls = calls
-  let adapter = null
-  if (opts.adapter === 'ready') {
-    adapter = {
-      id: 'browser-synthetic-adapter',
-      status: () => ({ state: 'ready' }),
-      submit: (input, options) => {
-        calls.submits.push(JSON.parse(JSON.stringify(input)))
-        options.signal.addEventListener('abort', () => { calls.aborted += 1 })
-        const behavior = opts.submitBehavior || 'pending'
-        const texts = Array.isArray(opts.resultTexts)
-          ? opts.resultTexts
-          : (opts.resultText ? [opts.resultText] : ['执行返回内容'])
-        if (behavior === 'completed') {
-          return new Promise((resolveSubmit) => {
-            setTimeout(() => resolveSubmit({
-              status: 'completed',
-              receiptId: opts.receiptId || 'receipt-browser',
-              items: texts.map((text) => ({ text })),
-            }), opts.delayMs ?? 25)
-          })
-        }
-        if (behavior === 'failed') return Promise.reject(new Error('browser failure'))
-        if (behavior === 'accepted') return Promise.resolve({ status: 'accepted', receiptId: 'r-accepted' })
-        if (behavior === 'manual') {
-          return new Promise((resolveSubmit) => {
-            calls.resolveSubmit = (outcome) => resolveSubmit(outcome)
-          })
-        }
-        return new Promise(() => {})
-      },
-    }
-  }
-  const bring = opts.handoff === 'missing'
-    ? undefined
-    : opts.handoff === 'reject'
-      ? () => Promise.reject(new Error('host said no'))
-      : (handoff) => { calls.handoff.push(handoff) }
-  const context = { ...(opts.context || {}) }
-  if (adapter) context.execution = adapter
-  if (opts.timeoutMs) context.executionTimeoutMs = opts.timeoutMs
-  window.__pageId = opts.pageId
-  window.__context = context
-  window.__actions = {
-    bringToConversation: bring,
-    notify: (message, tone) => calls.notify.push({ message, tone }),
-    onBack: () => calls.notify.push({ message: 'back', tone: 'info' }),
-  }
-  window.__renderWith({ pageId: window.__pageId, context, actions: window.__actions })
-}
-
-window.__setContext = (patch) => {
-  window.__context = { ...window.__context, ...patch }
-  window.__renderWith({ pageId: window.__pageId, context: window.__context, actions: window.__actions })
-}
-`
-
-let server = null
-let baseUrl = ''
-let browser = null
-let browserSetupError = null
-
-before(async () => {
-  try {
-    if (!existsSync(CHROME_PATH)) {
-      browserSetupError = new Error(`Chrome not found at ${CHROME_PATH}`)
-      return
-    }
-    const result = await build({
-      stdin: {
-        contents: HARNESS_ENTRY,
-        resolveDir: repoRoot,
-        loader: 'tsx',
-        sourcefile: 'content-browser-harness.tsx',
-      },
-      bundle: true,
-      write: false,
-      format: 'iife',
-      platform: 'browser',
-      target: 'es2020',
-      jsx: 'automatic',
-      loader: { '.css': 'text' },
-      define: { 'process.env.NODE_ENV': '"production"' },
-      logLevel: 'silent',
-    })
-    const bundleCode = result.outputFiles[0].text
-    server = createServer((request, response) => {
-      if (request.url === '/bundle.js') {
-        response.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' })
-        response.end(bundleCode)
-        return
-      }
-      if (request.url === '/') {
-        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-        response.end('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>content studio test</title></head><body><div id="root"></div><script src="/bundle.js"></script></body></html>')
-        return
-      }
-      response.writeHead(404)
-      response.end('not found')
-    })
-    await new Promise((resolveListen) => server.listen(0, '127.0.0.1', resolveListen))
-    const address = server.address()
-    baseUrl = `http://127.0.0.1:${address.port}`
-    browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true, args: ['--no-sandbox'] })
-  } catch (error) {
-    browserSetupError = error
+    assert.match(html, /未就绪|未连接|未提供|待接入|仅带到 AI 对话/, `${pageId} states an honest disconnected boundary`)
+    assert.doesNotMatch(html, /已生成成功|生成成功|发布成功|已发布|保存成功/, `${pageId} never claims fake completion`)
+    assert.doesNotMatch(html, /<(img|video|audio|canvas|progress)\b/i, `${pageId} renders no fabricated media`)
   }
 })
 
-after(async () => {
-  try {
-    await browser?.close()
-  } finally {
-    if (server) await new Promise((resolveClose) => server.close(resolveClose))
+test('restored content pages stay on the restored path with a ready adapter and never auto-send', () => {
+  const calls = []
+  const actions = {
+    bringToConversation: (handoff) => {
+      calls.push(handoff)
+      return true
+    },
+    notify: () => {},
   }
-})
-
-async function openPage(t, viewport = { width: 1280, height: 900 }) {
-  if (browserSetupError) {
-    t.skip(`browser setup unavailable: ${browserSetupError.message}`)
-    return null
+  for (const [pageId, label] of RESTORED_CONTENT_PAGES) {
+    const html = renderHost({
+      pageId,
+      context: fullContext(freshSpaceId(`restored-ready-${pageId}`), { execution: readyAdapter() }),
+      actions,
+    })
+    assert.ok(html.includes('data-no996-restored=""'), `${pageId} stays restored when connected`)
+    assert.ok(html.includes(`data-studio-page="${pageId}"`), `${pageId} page marker when connected`)
+    assert.ok(html.includes(label), `${pageId} label when connected`)
+    assert.ok(html.includes('生成'), `${pageId} exposes its generate action when connected`)
+    assert.equal(html.includes('data-studio-content-page'), false, `${pageId} must not fall back to the removed renderer`)
+    assert.doesNotMatch(html, /已生成成功|生成成功|发布成功|已发布|保存成功/, `${pageId} SSR never claims completion`)
   }
-  const context = await browser.newContext({ viewport })
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseUrl })
-  const page = await context.newPage()
-  const errors = []
-  page.on('pageerror', (error) => errors.push(String(error)))
-  await page.goto(baseUrl)
-  await page.waitForFunction(() => typeof window.__configure === 'function')
-  return { context, page, errors }
-}
-
-async function configure(page, options) {
-  await page.evaluate((opts) => window.__configure(opts), options)
-}
-
-async function readClipboard(page) {
-  return page.evaluate(() => navigator.clipboard.readText())
-}
-
-function contentContext(spaceId, projectId = 'proj-a', extra = {}) {
-  return fullContext(spaceId, {
-    projectId,
-    projectName: projectId === 'proj-a' ? '春茶上新' : '另一项目',
-    ...extra,
-  })
-}
-
-/* ------------------------------ browser tests ------------------------------ */
-
-test('video-script disconnected: validation, duration 15/60, shot ordering, rewrite handoff, versions and memory-only return', async (t) => {
-  const session = await openPage(t)
-  if (!session) return
-  const { context, page, errors } = session
-  try {
-    await configure(page, {
-      pageId: 'video-script',
-      context: contentContext('sp-browser-video'),
-      handoff: 'resolve',
-    })
-    await page.waitForSelector('[data-studio-content-page="video-script"]')
-    assert.match(await page.textContent('[data-studio-connection]'), /未连接 AI 执行/)
-    assert.equal(await page.locator('[data-studio-action="generate"]').count(), 0)
-    assert.ok(await page.locator('[data-studio-empty]').count() >= 1)
-
-    // Required topic blocks handoff and moves focus.
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-form-error]')
-    assert.match(await page.textContent('[data-studio-form-error]'), /请先填写「视频主题」/)
-    assert.equal(await page.evaluate(() => window.__calls.handoff.length), 0)
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-studio-field')), 'topic')
-
-    await page.fill('[data-studio-field="topic"]', '春季新茶 15 秒脚本')
-    assert.equal(await page.getAttribute('[data-studio-disclosure]', 'aria-expanded'), 'false')
-    assert.equal(await page.locator('[data-studio-params]').isVisible(), false)
-    await page.click('[data-studio-disclosure]')
-    assert.equal(await page.getAttribute('[data-studio-disclosure]', 'aria-expanded'), 'true')
-    assert.equal(await page.locator('[data-studio-params]').isVisible(), true)
-    await page.selectOption('[data-studio-param="platform"]', 'douyin')
-    await page.fill('[data-studio-param="extra"]', '口吻自然，不夸大')
-
-    // References can be selected and cancelled.
-    await page.selectOption('[data-studio-field="product-ref"]', 'p1')
-    await page.waitForSelector('[data-studio-ref="product"]')
-    assert.match(await page.textContent('[data-studio-ref="product"]'), /春茶礼盒/)
-    await page.click('[data-studio-clear-ref="product"]')
-    assert.equal(await page.locator('[data-studio-ref="product"]').count(), 0)
-    assert.equal(await page.inputValue('[data-studio-field="product-ref"]'), '')
-    await page.fill('[data-studio-field="product-text"]', '手写产品补充')
-    await page.selectOption('[data-studio-field="persona-ref"]', 'a1')
-    await page.waitForSelector('[data-studio-ref="persona"]')
-    assert.match(await page.textContent('[data-studio-ref="persona"]'), /茶店老板/)
-
-    await page.click('[data-studio-shot-add]')
-    await page.click('[data-studio-shot-add]')
-    const shots = page.locator('[data-studio-shot]')
-    assert.equal(await shots.count(), 2)
-    const id0 = await shots.nth(0).getAttribute('data-studio-shot')
-    const id1 = await shots.nth(1).getAttribute('data-studio-shot')
-    assert.ok(id0 && id1 && id0 !== id1)
-    await page.fill(`[data-studio-shot-duration="${id0}"]`, '3')
-    await page.fill(`[data-studio-shot-visual="${id0}"]`, '画面A')
-    await page.fill(`[data-studio-shot-spoken="${id0}"]`, '口播一')
-    await page.fill(`[data-studio-shot-duration="${id1}"]`, '3')
-    await page.fill(`[data-studio-shot-visual="${id1}"]`, '画面B')
-    await page.fill(`[data-studio-shot-spoken="${id1}"]`, '口播二')
-    assert.equal(await page.getAttribute('[data-studio-total-duration]', 'data-studio-total-duration'), '6')
-    await page.waitForSelector('[data-studio-duration-warning]')
-
-    await page.selectOption('[data-studio-field="duration-target"]', '15')
-    assert.equal(await page.getAttribute('[data-studio-expected-duration]', 'data-studio-expected-duration'), '15')
-    assert.match(await page.textContent('[data-studio-duration-warning]'), /期望 15 秒/)
-    await page.selectOption('[data-studio-field="duration-target"]', '60')
-    assert.match(await page.textContent('[data-studio-duration-warning]'), /期望 60 秒/)
-    // Switching duration keeps the existing shots.
-    assert.equal(await page.locator('[data-studio-shot]').count(), 2)
-
-    await page.fill(`[data-studio-shot-duration="${id0}"]`, '30')
-    await page.fill(`[data-studio-shot-duration="${id1}"]`, '30')
-    await page.waitForSelector('[data-studio-duration-ok]')
-    assert.equal(await page.locator('[data-studio-duration-warning]').count(), 0)
-    assert.match(await page.textContent(`[data-studio-shot-time="${id1}"]`), /0:30–1:00/)
-
-    // Reordering changes time ranges and keeps manual edits.
-    await page.click(`[data-studio-shot-up="${id1}"]`)
-    await page.waitForFunction(
-      (first) => document.querySelectorAll('[data-studio-shot]')[0]?.getAttribute('data-studio-shot') === first,
-      id1,
-    )
-    assert.match(await page.textContent(`[data-studio-shot-time="${id1}"]`), /0:00–0:30/)
-    await page.fill(`[data-studio-shot-spoken="${id1}"]`, '口播二（改）')
-    assert.equal(await page.inputValue(`[data-studio-shot-spoken="${id1}"]`), '口播二（改）')
-
-    // Segment-only rewrite handoff.
-    await page.click(`[data-studio-shot-rewrite="${id1}"]`)
-    await page.waitForSelector('[data-studio-rewrite-handoff]')
-    assert.match(await page.textContent('[data-studio-rewrite-handoff]'), /未连接 AI 执行/)
-    assert.match(await page.textContent('[data-studio-rewrite-handoff]'), /只/)
-    await page.click('[data-studio-rewrite-handoff-go]')
-    await page.waitForSelector('[data-studio-workspace-handoff="done"]')
-    let handoffCalls = await page.evaluate(() => window.__calls.handoff)
-    assert.equal(handoffCalls.length, 1)
-    assert.equal(handoffCalls[0].mode, 'rewrite')
-    assert.equal(handoffCalls[0].pageId, 'video-script')
-    assert.equal(handoffCalls[0].presetId, 'content-creation')
-    assert.equal(handoffCalls[0].methodId, 'video-script')
-    assert.equal(handoffCalls[0].items.length, 1)
-    assert.equal(handoffCalls[0].items[0].id, id1)
-    assert.equal(handoffCalls[0].items[0].text, '口播二（改）')
-    assert.equal(handoffCalls[0].targetItemId, id1)
-    assert.equal(handoffCalls[0].draftText.includes('口播一'), false)
-    assert.equal(handoffCalls[0].draftText.includes('口播二（改）'), true)
-    assert.equal(await page.inputValue(`[data-studio-shot-spoken="${id1}"]`), '口播二（改）')
-
-    // Full draft handoff.
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-handoff-state="done"]')
-    handoffCalls = await page.evaluate(() => window.__calls.handoff)
-    assert.equal(handoffCalls.length, 2)
-    const mainHandoff = handoffCalls[1]
-    assert.equal(mainHandoff.mode, 'generate')
-    assert.equal(mainHandoff.pageId, 'video-script')
-    assert.equal(mainHandoff.presetId, 'content-creation')
-    assert.equal(mainHandoff.methodId, 'video-script')
-    assert.equal(mainHandoff.items.length, 2)
-    assert.ok(mainHandoff.draftText.includes('视频主题：春季新茶 15 秒脚本'))
-    assert.ok(mainHandoff.draftText.includes('产品：手写产品补充'))
-    assert.ok(mainHandoff.draftText.includes('人设：茶店老板（v2）'))
-    assert.ok(mainHandoff.draftText.includes('分镜脚本（仅文字，不是视频文件）'))
-    assert.ok(mainHandoff.draftText.includes('画面建议：画面A'))
-    assert.ok(mainHandoff.draftText.includes('发布场景标注（仅标注，不发布）：抖音'))
-    assert.ok(mainHandoff.draftText.includes('补充要求：口吻自然，不夸大'))
-    assert.equal(await page.locator('[data-studio-origin="execution"]').count(), 0)
-
-    // Local versions with overwrite confirmation and Esc focus return.
-    await page.click('[data-studio-save-version]')
-    await page.waitForSelector('[data-studio-version]')
-    assert.match(await page.textContent('[data-studio-version]'), /版本 1/)
-    await page.fill(`[data-studio-shot-spoken="${id1}"]`, '版本后修改')
-    await page.locator('[data-studio-restore-version]').nth(0).click()
-    await page.waitForSelector('[data-studio-restore-confirm]')
-    assert.equal(await page.inputValue(`[data-studio-shot-spoken="${id1}"]`), '版本后修改')
-    await page.click('[data-studio-restore-cancel]')
-    assert.equal(await page.locator('[data-studio-restore-confirm]').count(), 0)
-    await page.locator('[data-studio-restore-version]').nth(0).click()
-    await page.waitForSelector('[data-studio-restore-confirm]')
-    await page.keyboard.press('Escape')
-    await page.waitForFunction(() => !document.querySelector('[data-studio-restore-confirm]'))
-    assert.equal(await page.inputValue(`[data-studio-shot-spoken="${id1}"]`), '版本后修改')
-    await page.locator('[data-studio-restore-version]').nth(0).click()
-    await page.waitForSelector('[data-studio-restore-confirm]')
-    await page.click('[data-studio-restore-accept]')
-    await page.waitForFunction(
-      (id) => document.querySelector(`[data-studio-shot-spoken="${id}"]`)?.value === '口播二（改）',
-      id1,
-    )
-
-    // Leaving and re-entering the same scope restores the in-memory draft.
-    await page.evaluate(() => window.__unmount())
-    await page.waitForFunction(() => !document.querySelector('[data-studio-content-page]'))
-    await configure(page, {
-      pageId: 'video-script',
-      context: contentContext('sp-browser-video'),
-      handoff: 'resolve',
-    })
-    await page.waitForSelector('[data-studio-content-page="video-script"]')
-    assert.equal(await page.inputValue('[data-studio-field="topic"]'), '春季新茶 15 秒脚本')
-    assert.equal(await page.locator('[data-studio-shot]').count(), 2)
-    assert.equal(await page.inputValue(`[data-studio-shot-spoken="${id1}"]`), '口播二（改）')
-    assert.equal(await page.locator('[data-studio-handoff-state="done"]').count(), 0)
-
-    // A different project starts empty; returning restores the first project's draft.
-    await page.evaluate(() => window.__setContext({ projectId: 'proj-b', projectName: '另一项目' }))
-    await page.waitForFunction(() => document.querySelector('[data-studio-field="topic"]')?.value === '')
-    assert.equal(await page.locator('[data-studio-shot]').count(), 0)
-    await page.evaluate(() => window.__setContext({ projectId: 'proj-a', projectName: '春茶上新' }))
-    await page.waitForFunction(() => document.querySelector('[data-studio-field="topic"]')?.value === '春季新茶 15 秒脚本')
-    assert.equal(await page.locator('[data-studio-shot]').count(), 2)
-
-    // Reloading drops the memory-only draft.
-    await page.reload()
-    await page.waitForFunction(() => typeof window.__configure === 'function')
-    await configure(page, {
-      pageId: 'video-script',
-      context: contentContext('sp-browser-video'),
-      handoff: 'resolve',
-    })
-    await page.waitForSelector('[data-studio-content-page="video-script"]')
-    assert.equal(await page.inputValue('[data-studio-field="topic"]'), '')
-    assert.equal(await page.locator('[data-studio-shot]').count(), 0)
-    assert.deepEqual(errors, [])
-  } finally {
-    await context.close()
-  }
-})
-
-test('live-script disconnected: product order, flow segments, no video fields, rewrite and page-switch isolation', async (t) => {
-  const session = await openPage(t)
-  if (!session) return
-  const { context, page, errors } = session
-  try {
-    const ctx = contentContext('sp-browser-live')
-    await configure(page, { pageId: 'live-script', context: ctx, handoff: 'resolve' })
-    await page.waitForSelector('[data-studio-content-page="live-script"]')
-    assert.match(await page.textContent('[data-studio-connection]'), /未连接 AI 执行/)
-    assert.equal(await page.locator('[data-studio-action="generate"]').count(), 0)
-
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-form-error]')
-    assert.match(await page.textContent('[data-studio-form-error]'), /请先填写「直播主题或商品」/)
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-studio-field')), 'topic')
-    await page.fill('[data-studio-field="topic"]', '春季新茶专场直播')
-    await page.selectOption('[data-studio-field="duration-minutes"]', '90')
-    await page.selectOption('[data-studio-field="pace"]', 'compact')
-
-    // Product order: validation, duplicates, reorder, edit, delete.
-    await page.click('[data-studio-live-product-add]')
-    await page.waitForSelector('[data-studio-live-product-error]')
-    assert.match(await page.textContent('[data-studio-live-product-error]'), /先填写商品名称/)
-    await page.fill('[data-studio-live-product-input]', '商品甲')
-    await page.fill('[data-studio-live-product-note-input]', '主推')
-    await page.click('[data-studio-live-product-add]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-live-product]').length === 1)
-    await page.fill('[data-studio-live-product-input]', '商品乙')
-    await page.fill('[data-studio-live-product-note-input]', '开场首先讲')
-    await page.click('[data-studio-live-product-add]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-live-product]').length === 2)
-    await page.fill('[data-studio-live-product-input]', '商品甲')
-    await page.click('[data-studio-live-product-add]')
-    await page.waitForSelector('[data-studio-live-product-error]')
-    assert.match(await page.textContent('[data-studio-live-product-error]'), /已在顺序中/)
-    assert.equal(await page.locator('[data-studio-live-product]').count(), 2)
-    const productIds = await page.locator('[data-studio-live-product]').evaluateAll((els) => els.map((el) => el.getAttribute('data-studio-live-product')))
-    await page.click(`[data-studio-live-product-up="${productIds[1]}"]`)
-    await page.waitForFunction(
-      (first) => document.querySelectorAll('[data-studio-live-product]')[0]?.getAttribute('data-studio-live-product') === first,
-      productIds[1],
-    )
-    assert.equal(await page.inputValue(`[data-studio-live-product-name="${productIds[1]}"]`), '商品乙')
-    await page.fill(`[data-studio-live-product-note="${productIds[0]}"]`, '第二个讲')
-    assert.equal(await page.locator('[data-studio-live-product]').first().getAttribute('data-studio-live-product'), productIds[1])
-    assert.equal(await page.locator('[data-studio-live-product]').nth(1).getAttribute('data-studio-live-product'), productIds[0])
-    assert.equal(await page.inputValue(`[data-studio-live-product-name="${productIds[0]}"]`), '商品甲')
-
-    // Flow segments (opening/explanation/interaction/transition/closing).
-    await page.click('[data-studio-live-segment-add]')
-    await page.click('[data-studio-live-segment-add]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-live-segment]').length === 2)
-    const segIds = await page.locator('[data-studio-live-segment]').evaluateAll((els) => els.map((el) => el.getAttribute('data-studio-live-segment')))
-    assert.equal(await page.inputValue(`[data-studio-live-segment-stage="${segIds[0]}"]`), 'unclassified')
-    await page.selectOption(`[data-studio-live-segment-stage="${segIds[0]}"]`, 'opening')
-    await page.fill(`[data-studio-live-segment-heading="${segIds[0]}"]`, '开场问候')
-    await page.fill(`[data-studio-live-segment-text="${segIds[0]}"]`, '欢迎来到直播间，今晚聊春茶')
-    await page.fill(`[data-studio-live-segment-minutes="${segIds[0]}"]`, '5')
-    await page.selectOption(`[data-studio-live-segment-stage="${segIds[1]}"]`, 'closing')
-    await page.fill(`[data-studio-live-segment-heading="${segIds[1]}"]`, '收尾答疑')
-    await page.fill(`[data-studio-live-segment-text="${segIds[1]}"]`, '感谢观看，最后回答两个问题')
-    await page.fill(`[data-studio-live-segment-minutes="${segIds[1]}"]`, '7')
-    assert.equal(await page.getAttribute('[data-studio-live-total-minutes]', 'data-studio-live-total-minutes'), '12')
-    assert.match(await page.textContent('[data-studio-live-summary]'), /计划 90 分钟/)
-    assert.match(await page.textContent('[data-studio-live-summary]'), /节奏：紧凑/)
-    await page.click(`[data-studio-live-segment-up="${segIds[1]}"]`)
-    await page.waitForFunction(
-      (first) => document.querySelectorAll('[data-studio-live-segment]')[0]?.getAttribute('data-studio-live-segment') === first,
-      segIds[1],
-    )
-    const liveText = await page.locator('[data-studio-content-page]').innerText()
-    assert.equal(/画面建议|口播|镜头/.test(liveText), false, 'live page must not render video shot fields')
-
-    // Disconnected rewrite handoff for one segment only.
-    await page.click(`[data-studio-live-segment-rewrite="${segIds[1]}"]`)
-    await page.waitForSelector('[data-studio-rewrite-handoff]')
-    await page.click('[data-studio-rewrite-handoff-go]')
-    await page.waitForSelector('[data-studio-workspace-handoff="done"]')
-    let handoffCalls = await page.evaluate(() => window.__calls.handoff)
-    assert.equal(handoffCalls.length, 1)
-    assert.equal(handoffCalls[0].mode, 'rewrite')
-    assert.equal(handoffCalls[0].pageId, 'live-script')
-    assert.equal(handoffCalls[0].methodId, 'live-script')
-    assert.equal(handoffCalls[0].items.length, 1)
-    assert.equal(handoffCalls[0].items[0].id, segIds[1])
-    assert.equal(handoffCalls[0].draftText.includes('欢迎来到直播间'), false)
-    assert.ok(handoffCalls[0].draftText.includes('收尾答疑'))
-
-    // Full draft handoff has products and flow, and no shot structure.
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-handoff-state="done"]')
-    handoffCalls = await page.evaluate(() => window.__calls.handoff)
-    assert.equal(handoffCalls.length, 2)
-    assert.equal(handoffCalls[1].mode, 'generate')
-    assert.ok(handoffCalls[1].draftText.includes('直播主题或商品：春季新茶专场直播'))
-    assert.ok(handoffCalls[1].draftText.includes('商品顺序：'))
-    assert.ok(handoffCalls[1].draftText.includes('1. 商品乙（开场首先讲）'))
-    assert.ok(handoffCalls[1].draftText.includes('2. 商品甲（第二个讲）'))
-    assert.ok(handoffCalls[1].draftText.includes('｜收尾《收尾答疑》'))
-    assert.ok(handoffCalls[1].draftText.includes('｜开场《开场问候》'))
-    assert.ok(handoffCalls[1].draftText.includes('不创建直播'))
-    assert.equal(handoffCalls[1].draftText.includes('镜头'), false)
-
-    // Local version summary works for live.
-    await page.click('[data-studio-save-version]')
-    await page.waitForSelector('[data-studio-version]')
-    assert.match(await page.textContent('[data-studio-version]'), /2 个流程段落 · 2 个商品/)
-
-    // Switching between video and live keeps each page's own draft.
-    await page.evaluate(() => window.__unmount())
-    await configure(page, { pageId: 'video-script', context: ctx, handoff: 'resolve' })
-    await page.waitForSelector('[data-studio-content-page="video-script"]')
-    assert.equal(await page.inputValue('[data-studio-field="topic"]'), '')
-    await page.fill('[data-studio-field="topic"]', '视频侧草稿主题')
-    await page.evaluate(() => window.__unmount())
-    await configure(page, { pageId: 'live-script', context: ctx, handoff: 'resolve' })
-    await page.waitForSelector('[data-studio-content-page="live-script"]')
-    assert.equal(await page.inputValue('[data-studio-field="topic"]'), '春季新茶专场直播')
-    assert.equal(await page.locator('[data-studio-live-product]').count(), 2)
-    assert.equal(await page.locator('[data-studio-live-segment]').count(), 2)
-    await page.evaluate(() => window.__unmount())
-    await configure(page, { pageId: 'video-script', context: ctx, handoff: 'resolve' })
-    await page.waitForSelector('[data-studio-content-page="video-script"]')
-    assert.equal(await page.inputValue('[data-studio-field="topic"]'), '视频侧草稿主题')
-    assert.equal(await page.locator('[data-studio-shot]').count(), 0)
-    assert.deepEqual(errors, [])
-  } finally {
-    await context.close()
-  }
-})
-
-test('xiaohongshu disconnected: edit/preview, tags, long text, ref-switch confirmation, permission withdrawal and rewrite handoff', async (t) => {
-  const session = await openPage(t)
-  if (!session) return
-  const { context, page, errors } = session
-  try {
-    await configure(page, {
-      pageId: 'xiaohongshu',
-      context: contentContext('sp-browser-xhs'),
-      handoff: 'resolve',
-    })
-    await page.waitForSelector('[data-studio-content-page="xiaohongshu"]')
-    assert.match(await page.textContent('[data-studio-connection]'), /未连接 AI 执行/)
-    assert.equal(await page.locator('input[type="file"]').count(), 0, 'no upload control exists on the note page')
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-form-error]')
-    assert.match(await page.textContent('[data-studio-form-error]'), /请先填写「主题或素材」/)
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-studio-field')), 'topic')
-
-    await page.fill('[data-studio-field="topic"]', '工位冷泡茶')
-    await page.fill('[data-studio-xhs-title]', '工位冷泡茶，我为什么只回购这一盒')
-    // Two paragraphs; reorder, long text, manual edit.
-    await page.click('[data-studio-xhs-paragraph-add]')
-    await page.click('[data-studio-xhs-paragraph-add]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-xhs-paragraph]').length === 2)
-    const pIds = await page.locator('[data-studio-xhs-paragraph]').evaluateAll((els) => els.map((el) => el.getAttribute('data-studio-xhs-paragraph')))
-    const longText = `第一段：${'冷泡四小时的后感记录与工位场景。'.repeat(20)}`
-    await page.fill(`[data-studio-xhs-paragraph-text="${pIds[0]}"]`, longText)
-    await page.fill(`[data-studio-xhs-paragraph-text="${pIds[1]}"]`, '第二段：先说结论，再说适合谁。')
-    await page.click(`[data-studio-xhs-paragraph-up="${pIds[1]}"]`)
-    await page.waitForFunction(
-      (first) => document.querySelectorAll('[data-studio-xhs-paragraph]')[0]?.getAttribute('data-studio-xhs-paragraph') === first,
-      pIds[1],
-    )
-    assert.equal(await page.locator('[data-studio-xhs-paragraph]').count(), 2)
-    await page.click(`[data-studio-xhs-paragraph-delete="${pIds[0]}"]`)
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-xhs-paragraph]').length === 1)
-    const remainingId = await page.locator('[data-studio-xhs-paragraph]').first().getAttribute('data-studio-xhs-paragraph')
-    assert.equal(remainingId, pIds[1])
-
-    // Tags validation, normalization, duplicate guard, over-length guard, delete.
-    await page.click('[data-studio-xhs-tag-add]')
-    await page.waitForSelector('[data-studio-xhs-tag-error]')
-    assert.match(await page.textContent('[data-studio-xhs-tag-error]'), /先输入一个话题词/)
-    await page.fill('[data-studio-xhs-tag-input]', '#工位茶')
-    await page.click('[data-studio-xhs-tag-add]')
-    await page.waitForSelector('[data-studio-xhs-tag="工位茶"]')
-    await page.fill('[data-studio-xhs-tag-input]', '工位茶')
-    await page.click('[data-studio-xhs-tag-add]')
-    await page.waitForSelector('[data-studio-xhs-tag-error]')
-    assert.match(await page.textContent('[data-studio-xhs-tag-error]'), /已经在列表里/)
-    await page.fill('[data-studio-xhs-tag-input]', '一二三四五六七八九十一二三四五六七')
-    await page.click('[data-studio-xhs-tag-add]')
-    assert.match(await page.textContent('[data-studio-xhs-tag-error]'), /16 字以内/)
-    await page.fill('[data-studio-xhs-tag-input]', '冷泡茶')
-    await page.click('[data-studio-xhs-tag-add]')
-    await page.waitForSelector('[data-studio-xhs-tag="冷泡茶"]')
-    await page.click('[data-studio-xhs-tag-remove="工位茶"]')
-    await page.waitForFunction(() => !document.querySelector('[data-studio-xhs-tag="工位茶"]'))
-    assert.equal(await page.locator('[data-studio-xhs-tag]').count(), 1)
-    await page.fill('[data-studio-xhs-image-notes]', '封面用礼盒与冷泡瓶平铺，第二张放工位桌面')
-
-    // Preview toggle shows offline layout with an explicit not-published banner.
-    await page.click('[data-studio-xhs-view="preview"]')
-    await page.waitForSelector('[data-studio-xhs-preview]')
-    const previewText = await page.textContent('[data-studio-xhs-preview]')
-    assert.ok(previewText.includes('工位冷泡茶，我为什么只回购这一盒'))
-    assert.ok(previewText.includes('第二段：先说结论，再说适合谁。'))
-    assert.ok(previewText.includes('#冷泡茶'))
-    assert.ok(previewText.includes('封面用礼盒与冷泡瓶平铺'))
-    assert.match(previewText, /未登录平台、未发布、未上传/)
-    assert.match(previewText, /配图建议只是文字/)
-    await page.click('[data-studio-xhs-view="edit"]')
-    await page.waitForSelector('[data-studio-xhs-title]')
-    assert.equal(await page.inputValue('[data-studio-xhs-title]'), '工位冷泡茶，我为什么只回购这一盒')
-
-    // Persona switch keeps content; product/material switches require confirmation.
-    await page.selectOption('[data-studio-field="persona-ref"]', 'a1')
-    await page.waitForSelector('[data-studio-ref="persona"]')
-    assert.equal(await page.inputValue('[data-studio-xhs-title]'), '工位冷泡茶，我为什么只回购这一盒')
-    await page.selectOption('[data-studio-field="product-ref"]', 'p1')
-    await page.waitForSelector('[data-studio-xhs-ref-confirm]')
-    assert.match(await page.textContent('[data-studio-xhs-ref-confirm]'), /保留当前标题、正文、标签和配图建议文字/)
-    assert.equal(await page.inputValue('[data-studio-field="product-ref"]'), '')
-    await page.click('[data-studio-xhs-ref-confirm-cancel]')
-    assert.equal(await page.locator('[data-studio-xhs-ref-confirm]').count(), 0)
-    assert.equal(await page.inputValue('[data-studio-field="product-ref"]'), '')
-    await page.selectOption('[data-studio-field="product-ref"]', 'p1')
-    await page.waitForSelector('[data-studio-xhs-ref-confirm]')
-    await page.click('[data-studio-xhs-ref-confirm-accept]')
-    await page.waitForSelector('[data-studio-ref="product"]')
-    assert.equal(await page.inputValue('[data-studio-field="product-ref"]'), 'p1')
-    assert.equal(await page.inputValue('[data-studio-xhs-title]'), '工位冷泡茶，我为什么只回购这一盒')
-    assert.equal(await page.inputValue(`[data-studio-xhs-paragraph-text="${remainingId}"]`), '第二段：先说结论，再说适合谁。')
-
-    await page.selectOption('[data-studio-material-select]', 'm1')
-    await page.waitForSelector('[data-studio-xhs-ref-confirm]')
-    await page.click('[data-studio-xhs-ref-confirm-accept]')
-    await page.waitForSelector('[data-studio-material-chip="m1"]')
-    await page.selectOption('[data-studio-material-select]', 'm2')
-    await page.waitForSelector('[data-studio-xhs-ref-confirm]')
-    await page.click('[data-studio-xhs-ref-confirm-accept]')
-    await page.waitForSelector('[data-studio-material-chip="m2"]')
-    // Host withdraws material permission: refs are removed, hand-written content stays.
-    await page.evaluate(() => window.__setContext({ materials: [] }))
-    await page.waitForFunction(() => !document.querySelector('[data-studio-material-chip]'))
-    await page.waitForSelector('[data-studio-local-notice]')
-    assert.match(await page.textContent('[data-studio-local-notice]'), /不可用|取消引用/)
-    assert.equal(await page.inputValue('[data-studio-xhs-title]'), '工位冷泡茶，我为什么只回购这一盒')
-    assert.equal(await page.inputValue(`[data-studio-xhs-paragraph-text="${remainingId}"]`), '第二段：先说结论，再说适合谁。')
-    assert.equal(await page.locator('[data-studio-xhs-tag="冷泡茶"]').count(), 1)
-
-    // Single paragraph rewrite handoff contains only the selected paragraph.
-    await page.click(`[data-studio-xhs-paragraph-rewrite="${remainingId}"]`)
-    await page.waitForSelector('[data-studio-rewrite-handoff]')
-    await page.click('[data-studio-rewrite-handoff-go]')
-    await page.waitForSelector('[data-studio-workspace-handoff="done"]')
-    let handoffCalls = await page.evaluate(() => window.__calls.handoff)
-    assert.equal(handoffCalls.length, 1)
-    assert.equal(handoffCalls[0].mode, 'rewrite')
-    assert.equal(handoffCalls[0].pageId, 'xiaohongshu')
-    assert.equal(handoffCalls[0].presetId, 'content-creation')
-    assert.equal(handoffCalls[0].methodId, 'xiaohongshu')
-    assert.deepEqual(handoffCalls[0].items.map((item) => item.id), [remainingId])
-    assert.equal(handoffCalls[0].draftText.includes('第一段：'), false)
-    assert.ok(handoffCalls[0].draftText.includes('第二段：先说结论'))
-
-    // Full note handoff.
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-handoff-state="done"]')
-    handoffCalls = await page.evaluate(() => window.__calls.handoff)
-    assert.equal(handoffCalls.length, 2)
-    assert.equal(handoffCalls[1].mode, 'generate')
-    const xhsHandoff = handoffCalls[1]
-    assert.ok(xhsHandoff.draftText.includes('笔记标题：工位冷泡茶，我为什么只回购这一盒'))
-    assert.ok(xhsHandoff.draftText.includes('第二段：先说结论'))
-    assert.ok(xhsHandoff.draftText.includes('话题标签：#冷泡茶'))
-    assert.ok(xhsHandoff.draftText.includes('配图建议（仅文字，不生成或上传图片）'))
-    assert.ok(xhsHandoff.draftText.includes('不登录平台'))
-    assert.equal(await page.locator('[data-studio-origin="execution"]').count(), 0)
-
-    // Save a local version, leave and re-enter (memory restored), verify version summary.
-    await page.click('[data-studio-save-version]')
-    await page.waitForSelector('[data-studio-version]')
-    assert.match(await page.textContent('[data-studio-version]'), /1 段正文 · 1 个标签/)
-    await page.evaluate(() => window.__unmount())
-    await configure(page, {
-      pageId: 'xiaohongshu',
-      context: contentContext('sp-browser-xhs'),
-      handoff: 'resolve',
-    })
-    await page.waitForSelector('[data-studio-content-page="xiaohongshu"]')
-    assert.equal(await page.inputValue('[data-studio-xhs-title]'), '工位冷泡茶，我为什么只回购这一盒')
-    assert.equal(await page.locator('[data-studio-xhs-paragraph]').count(), 1)
-    assert.equal(await page.locator('[data-studio-xhs-tag="冷泡茶"]').count(), 1)
-    assert.deepEqual(errors, [])
-  } finally {
-    await context.close()
-  }
-})
-
-test('wechat-article disconnected: outline → article, multi-section edits, copy format, permission withdrawal, versions and rewrite', async (t) => {
-  const session = await openPage(t)
-  if (!session) return
-  const { context, page, errors } = session
-  try {
-    await configure(page, {
-      pageId: 'wechat-article',
-      context: contentContext('sp-browser-wechat'),
-      handoff: 'resolve',
-    })
-    await page.waitForSelector('[data-studio-content-page="wechat-article"]')
-    assert.equal(await page.getAttribute('[data-studio-content-page="wechat-article"]', 'data-studio-wechat-stage'), 'outline')
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-form-error]')
-    assert.match(await page.textContent('[data-studio-form-error]'), /请先填写「文章主题」/)
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-studio-field')), 'topic')
-
-    await page.fill('[data-studio-field="topic"]', '春季新茶长文主题')
-    await page.selectOption('[data-studio-material-select]', 'm1')
-    await page.waitForSelector('[data-studio-material-chip="m1"]')
-    await page.fill('[data-studio-field="material-text"]', '已核对配料表；个人建议单独标注')
-    await page.selectOption('[data-studio-field="product-ref"]', 'p1')
-    await page.selectOption('[data-studio-field="persona-ref"]', 'a1')
-    await page.click('[data-studio-disclosure]')
-    await page.fill('[data-studio-param="extra"]', '事实与建议分开，不编造出处')
-
-    // Confirming an empty outline stays in outline stage and shows an error.
-    await page.click('[data-studio-wechat-confirm-outline]')
-    await page.waitForSelector('[data-studio-wechat-outline-error]')
-    assert.match(await page.textContent('[data-studio-wechat-outline-error]'), /至少写一条提纲/)
-    assert.equal(await page.getAttribute('[data-studio-content-page="wechat-article"]', 'data-studio-wechat-stage'), 'outline')
-
-    await page.click('[data-studio-wechat-outline-add]')
-    await page.click('[data-studio-wechat-outline-add]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-wechat-outline-item]').length === 2)
-    const outlineIds = await page.locator('[data-studio-wechat-outline-item]').evaluateAll((els) => els.map((el) => el.getAttribute('data-studio-wechat-outline-item')))
-    await page.fill(`[data-studio-wechat-outline-text="${outlineIds[0]}"]`, '开头场景')
-    await page.fill(`[data-studio-wechat-outline-text="${outlineIds[1]}"]`, '产品事实')
-    await page.click(`[data-studio-wechat-outline-up="${outlineIds[1]}"]`)
-    await page.waitForFunction(
-      (first) => document.querySelectorAll('[data-studio-wechat-outline-item]')[0]?.getAttribute('data-studio-wechat-outline-item') === first,
-      outlineIds[1],
-    )
-    await page.click('[data-studio-wechat-confirm-outline]')
-    await page.waitForSelector('[data-studio-content-page="wechat-article"][data-studio-wechat-stage="article"]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-wechat-section]').length === 2)
-    const sectionIds = await page.locator('[data-studio-wechat-section]').evaluateAll((els) => els.map((el) => el.getAttribute('data-studio-wechat-section')))
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-heading="${sectionIds[0]}"]`), '产品事实')
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-body="${sectionIds[0]}"]`), '')
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-heading="${sectionIds[1]}"]`), '开头场景')
-    assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute('data-studio-wechat-title')), true)
-    assert.match(await page.textContent('[data-studio-local-notice]'), /小节框架/)
-
-    // Independent edits for title, lead, sections and ending.
-    await page.fill('[data-studio-wechat-title]', '冷泡茶的长文')
-    await page.fill('[data-studio-wechat-lead]', '导语：下午三点，换一种喝茶方式。')
-    await page.fill(`[data-studio-wechat-section-heading="${sectionIds[0]}"]`, '事实：配料与冲泡')
-    await page.fill(`[data-studio-wechat-section-body="${sectionIds[0]}"]`, '第一节正文：配料表已核对。')
-    await page.fill(`[data-studio-wechat-section-body="${sectionIds[1]}"]`, '第二节正文：办公室场景分享。')
-    await page.click('[data-studio-wechat-section-add]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-wechat-section]').length === 3)
-    const thirdSectionId = (await page.locator('[data-studio-wechat-section]').evaluateAll((els) => els.map((el) => el.getAttribute('data-studio-wechat-section'))))[2]
-    await page.fill(`[data-studio-wechat-section-heading="${thirdSectionId}"]`, '建议：适合谁')
-    await page.fill(`[data-studio-wechat-section-body="${thirdSectionId}"]`, '第三节正文：个人建议，仅供参考。')
-    await page.fill('[data-studio-wechat-ending]', '结尾：你更喜欢热泡还是冷泡？')
-    assert.equal(await page.locator('[data-studio-wechat-section]').count(), 3)
-
-    // Copy formatted draft text via the real clipboard.
-    await page.click('[data-studio-wechat-copy-format]')
-    await page.waitForSelector('[data-studio-copy-feedback="ok"]')
-    assert.match(await page.textContent('[data-studio-copy-feedback]'), /已复制排版文本/)
-    const formattedClipboard = (await readClipboard(page)).replace(/\r\n/g, '\n')
-    assert.match(formattedClipboard, /^# 冷泡茶的长文/)
-    assert.ok(formattedClipboard.includes('导语：下午三点'))
-    assert.ok(formattedClipboard.includes('## 事实：配料与冲泡'))
-    assert.ok(formattedClipboard.includes('第一节正文：配料表已核对。'))
-    assert.ok(formattedClipboard.includes('## 建议：适合谁'))
-    assert.ok(formattedClipboard.includes('结尾：你更喜欢热泡还是冷泡？'))
-
-    // Preview is collapsed by default and does not replace the editor.
-    await page.click('[data-studio-wechat-preview-toggle]')
-    await page.waitForSelector('[data-studio-wechat-preview]')
-    assert.equal(await page.getAttribute('[data-studio-wechat-preview-toggle]', 'aria-expanded'), 'true')
-    const previewText = await page.textContent('[data-studio-wechat-preview]')
-    assert.ok(previewText.includes('冷泡茶的长文'))
-    assert.ok(previewText.includes('第三节正文：个人建议，仅供参考。'))
-    assert.match(previewText, /非最终发布样式/)
-    await page.click('[data-studio-wechat-preview-toggle]')
-    await page.waitForFunction(() => !document.querySelector('[data-studio-wechat-preview]'))
-
-    // Disconnected rewrite handoff for one section only.
-    await page.click(`[data-studio-wechat-section-rewrite="${sectionIds[1]}"]`)
-    await page.waitForSelector('[data-studio-rewrite-handoff]')
-    await page.click('[data-studio-rewrite-handoff-go]')
-    await page.waitForSelector('[data-studio-workspace-handoff="done"]')
-    let handoffCalls = await page.evaluate(() => window.__calls.handoff)
-    assert.equal(handoffCalls.length, 1)
-    assert.equal(handoffCalls[0].mode, 'rewrite')
-    assert.equal(handoffCalls[0].pageId, 'wechat-article')
-    assert.equal(handoffCalls[0].presetId, 'content-creation')
-    assert.equal(handoffCalls[0].methodId, 'wechat-article')
-    assert.equal(handoffCalls[0].items.length, 1)
-    assert.equal(handoffCalls[0].items[0].id, sectionIds[1])
-    assert.equal(handoffCalls[0].items[0].text, '第二节正文：办公室场景分享。')
-    assert.ok(handoffCalls[0].draftText.includes('小节 2《开头场景》'))
-    assert.equal(handoffCalls[0].draftText.includes('第一节正文'), false)
-
-    // Back to outline, edit outline and add one item; reconfirm must not overwrite manual edits.
-    await page.click('[data-studio-wechat-back-outline]')
-    await page.waitForSelector('[data-studio-content-page="wechat-article"][data-studio-wechat-stage="outline"]')
-    await page.fill(`[data-studio-wechat-outline-text="${outlineIds[0]}"]`, '开头场景（提纲改）')
-    await page.click('[data-studio-wechat-outline-add]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-wechat-outline-item]').length === 3)
-    const extraOutlineId = (await page.locator('[data-studio-wechat-outline-item]').evaluateAll((els) => els.map((el) => el.getAttribute('data-studio-wechat-outline-item'))))[2]
-    await page.fill(`[data-studio-wechat-outline-text="${extraOutlineId}"]`, '补充：保存与冲泡')
-    await page.click('[data-studio-wechat-confirm-outline]')
-    await page.waitForSelector('[data-studio-content-page="wechat-article"][data-studio-wechat-stage="article"]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-wechat-section]').length === 4)
-    assert.match(await page.textContent('[data-studio-local-notice]'), /1 个正文小节框架/)
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-heading="${sectionIds[0]}"]`), '事实：配料与冲泡')
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-body="${sectionIds[0]}"]`), '第一节正文：配料表已核对。')
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-heading="${sectionIds[1]}"]`), '开头场景')
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-body="${sectionIds[1]}"]`), '第二节正文：办公室场景分享。')
-    const sectionTitles = await page.locator('[data-studio-wechat-section-heading]').evaluateAll((els) => els.map((el) => el.value))
-    assert.deepEqual(sectionTitles.slice(-2), ['建议：适合谁', '补充：保存与冲泡'])
-
-    // Permission withdrawal removes the material chip but preserves article content.
-    await page.evaluate(() => window.__setContext({ materials: [] }))
-    await page.waitForFunction(() => !document.querySelector('[data-studio-material-chip]'))
-    assert.match(await page.textContent('[data-studio-local-notice]'), /不可用|取消引用/)
-    assert.equal(await page.inputValue('[data-studio-wechat-title]'), '冷泡茶的长文')
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-body="${sectionIds[0]}"]`), '第一节正文：配料表已核对。')
-
-    // Local versions: conflict confirmation, cancel via button and Esc, then restore.
-    await page.click('[data-studio-save-version]')
-    await page.waitForSelector('[data-studio-version]')
-    assert.match(await page.textContent('[data-studio-version]'), /4 个小节/)
-    await page.fill('[data-studio-wechat-title]', '版本后的人工修改')
-    await page.fill(`[data-studio-wechat-section-body="${sectionIds[0]}"]`, '版本后的人工正文')
-    await page.locator('[data-studio-restore-version]').nth(0).click()
-    await page.waitForSelector('[data-studio-restore-confirm]')
-    assert.equal(await page.inputValue('[data-studio-wechat-title]'), '版本后的人工修改')
-    await page.click('[data-studio-restore-cancel]')
-    assert.equal(await page.locator('[data-studio-restore-confirm]').count(), 0)
-    await page.locator('[data-studio-restore-version]').nth(0).click()
-    await page.waitForSelector('[data-studio-restore-confirm]')
-    await page.keyboard.press('Escape')
-    await page.waitForFunction(() => !document.querySelector('[data-studio-restore-confirm]'))
-    assert.equal(await page.inputValue('[data-studio-wechat-title]'), '版本后的人工修改')
-    await page.locator('[data-studio-restore-version]').nth(0).click()
-    await page.waitForSelector('[data-studio-restore-confirm]')
-    await page.click('[data-studio-restore-accept]')
-    await page.waitForFunction(() => document.querySelector('[data-studio-wechat-title]')?.value === '冷泡茶的长文')
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-body="${sectionIds[0]}"]`), '第一节正文：配料表已核对。')
-
-    // Full article handoff uses article-stage draft text; memory return keeps stage/content.
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-handoff-state="done"]')
-    handoffCalls = await page.evaluate(() => window.__calls.handoff)
-    assert.equal(handoffCalls.length, 2)
-    assert.ok(handoffCalls[1].draftText.includes('当前阶段：正文草稿'))
-    assert.ok(handoffCalls[1].draftText.includes('文章标题：冷泡茶的长文'))
-    assert.ok(handoffCalls[1].draftText.includes('导语：导语：下午三点'))
-    assert.ok(handoffCalls[1].draftText.includes('小节 1《事实：配料与冲泡》'))
-    assert.ok(handoffCalls[1].draftText.includes('结尾：你更喜欢热泡还是冷泡？'))
-    assert.ok(handoffCalls[1].draftText.includes('不自动群发'))
-    await page.evaluate(() => window.__unmount())
-    await configure(page, {
-      pageId: 'wechat-article',
-      context: contentContext('sp-browser-wechat'),
-      handoff: 'resolve',
-    })
-    await page.waitForSelector('[data-studio-content-page="wechat-article"][data-studio-wechat-stage="article"]')
-    assert.equal(await page.inputValue('[data-studio-wechat-title]'), '冷泡茶的长文')
-    assert.equal(await page.locator('[data-studio-wechat-section]').count(), 4)
-    assert.deepEqual(errors, [])
-  } finally {
-    await context.close()
-  }
-})
-
-test('wechat-article connected: outline generation appends execution items, then article generation appends without overwriting', async (t) => {
-  const session = await openPage(t)
-  if (!session) return
-  const { context, page, errors } = session
-  try {
-    await configure(page, {
-      pageId: 'wechat-article',
-      context: contentContext('sp-browser-wechat-connected'),
-      adapter: 'ready',
-      submitBehavior: 'manual',
-    })
-    await page.waitForSelector('[data-studio-action="generate"]')
-    assert.match(await page.textContent('[data-studio-action="generate"]'), /生成提纲/)
-    await page.fill('[data-studio-field="topic"]', 'connected 长文')
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-exec-state="submitting"]')
-    await page.evaluate(() => {
-      window.__calls.resolveSubmit({
-        status: 'completed',
-        receiptId: 'receipt-outline',
-        items: [{ text: '提纲甲' }, { text: '提纲乙' }],
-      })
-    })
-    await page.waitForSelector('[data-studio-exec-state="completed"]')
-    assert.match(await page.textContent('[data-studio-exec-state="completed"]'), /追加 2 条到草稿/)
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-wechat-outline-item]').length === 2)
-    assert.equal(await page.locator('[data-studio-origin="execution"]').count(), 2)
-    let submits = await page.evaluate(() => window.__calls.submits)
-    assert.equal(submits.length, 1)
-    assert.equal(submits[0].pageId, 'wechat-article')
-    assert.equal(submits[0].presetId, 'content-creation')
-    assert.equal(submits[0].methodId, 'wechat-article')
-    assert.equal(submits[0].mode, 'generate')
-    assert.equal(submits[0].params.stage, 'outline')
-
-    await page.click('[data-studio-wechat-confirm-outline]')
-    await page.waitForSelector('[data-studio-content-page="wechat-article"][data-studio-wechat-stage="article"]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-wechat-section]').length === 2)
-    const sectionIds = await page.locator('[data-studio-wechat-section]').evaluateAll((els) => els.map((el) => el.getAttribute('data-studio-wechat-section')))
-    await page.fill(`[data-studio-wechat-section-body="${sectionIds[0]}"]`, '人工正文一')
-    await page.fill(`[data-studio-wechat-section-body="${sectionIds[1]}"]`, '人工正文二')
-    assert.match(await page.textContent('[data-studio-action="generate"]'), /生成正文/)
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-exec-state="submitting"]')
-    await page.evaluate(() => {
-      window.__calls.resolveSubmit({
-        status: 'completed',
-        receiptId: 'receipt-article',
-        items: [{ text: '执行返回的正文段落' }],
-      })
-    })
-    await page.waitForSelector('[data-studio-exec-state="completed"]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-wechat-section]').length === 3)
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-body="${sectionIds[0]}"]`), '人工正文一')
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-body="${sectionIds[1]}"]`), '人工正文二')
-    const newSectionId = (await page.locator('[data-studio-wechat-section]').evaluateAll((els) => els.map((el) => el.getAttribute('data-studio-wechat-section'))))[2]
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-body="${newSectionId}"]`), '执行返回的正文段落')
-    assert.equal(await page.locator(`[data-studio-wechat-section="${newSectionId}"]`).getAttribute('data-studio-origin'), 'execution')
-    submits = await page.evaluate(() => window.__calls.submits)
-    assert.equal(submits.length, 2)
-    assert.equal(submits[1].params.stage, 'article')
-    assert.equal(await page.locator('[data-studio-action="generate"]').count(), 1)
-
-    // Redoing one section title/body through the authorized adapter only replaces that section body.
-    const firstSectionId = sectionIds[0]
-    await page.click(`[data-studio-wechat-section-rewrite="${firstSectionId}"]`)
-    await page.waitForSelector('[data-studio-rewrite-pending]')
-    await page.evaluate(() => {
-      window.__calls.resolveSubmit({
-        status: 'completed',
-        receiptId: 'receipt-rewrite',
-        items: [{ text: '重做后的小节正文' }],
-      })
-    })
-    await page.waitForSelector('[data-studio-rewrite-proposal]')
-    assert.equal(await page.textContent('[data-studio-rewrite-original]'), '人工正文一')
-    assert.equal(await page.textContent('[data-studio-rewrite-suggestion]'), '重做后的小节正文')
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-body="${firstSectionId}"]`), '人工正文一')
-    await page.click('[data-studio-rewrite-accept]')
-    await page.waitForFunction(
-      (id) => document.querySelector(`[data-studio-wechat-section-body="${id}"]`)?.value === '重做后的小节正文',
-      firstSectionId,
-    )
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-heading="${firstSectionId}"]`), '提纲甲')
-    assert.equal(await page.inputValue(`[data-studio-wechat-section-body="${sectionIds[1]}"]`), '人工正文二')
-    const allSubmits = await page.evaluate(() => window.__calls.submits)
-    assert.equal(allSubmits.length, 3)
-    assert.equal(allSubmits[2].mode, 'rewrite')
-    assert.equal(allSubmits[2].pageId, 'wechat-article')
-    assert.equal(allSubmits[2].targetItemId, firstSectionId)
-    assert.equal(allSubmits[2].targetText, '人工正文一')
-    assert.deepEqual(errors, [])
-  } finally {
-    await context.close()
-  }
-})
-
-test('copy disconnected: scenario required, title/body separate copy, scenario switch preserves draft and handoff', async (t) => {
-  const session = await openPage(t)
-  if (!session) return
-  const { context, page, errors } = session
-  try {
-    await configure(page, {
-      pageId: 'copy',
-      context: contentContext('sp-browser-copy'),
-      handoff: 'resolve',
-    })
-    await page.waitForSelector('[data-studio-content-page="copy"]')
-    assert.equal(await page.inputValue('[data-studio-field="scenario"]'), '')
-    assert.match(await page.textContent('[data-studio-connection]'), /未连接 AI 执行/)
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-form-error]')
-    assert.match(await page.textContent('[data-studio-form-error]'), /请先填写「主题或产品」/)
-    assert.equal(await page.evaluate(() => window.__calls.handoff.length), 0)
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-studio-field')), 'topic')
-
-    await page.fill('[data-studio-field="topic"]', '春季新茶礼盒')
-    await page.click('[data-studio-primary]')
-    await page.waitForFunction(() => document.querySelector('[data-studio-form-error]')?.textContent?.includes('投放场景'))
-    assert.match(await page.textContent('[data-studio-form-error]'), /请先选择「投放场景」/)
-    assert.equal(await page.evaluate(() => window.__calls.handoff.length), 0)
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-studio-field')), 'scenario')
-    await page.selectOption('[data-studio-field="scenario"]', 'general')
-    await page.waitForFunction(() => !document.querySelector('[data-studio-form-error]'))
-
-    await page.fill('[data-studio-copy-title]', '下午三点，换一杯冷泡茶')
-    await page.click('[data-studio-copy-paragraph-add]')
-    await page.click('[data-studio-copy-paragraph-add]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-copy-paragraph]').length === 2)
-    const pIds = await page.locator('[data-studio-copy-paragraph]').evaluateAll((els) => els.map((el) => el.getAttribute('data-studio-copy-paragraph')))
-    await page.fill(`[data-studio-copy-paragraph-text="${pIds[0]}"]`, '第一段正文：不甜不腻。')
-    await page.fill(`[data-studio-copy-paragraph-text="${pIds[1]}"]`, '第二段正文：办公室也能泡。')
-    await page.click(`[data-studio-copy-paragraph-up="${pIds[1]}"]`)
-    await page.waitForFunction(
-      (first) => document.querySelectorAll('[data-studio-copy-paragraph]')[0]?.getAttribute('data-studio-copy-paragraph') === first,
-      pIds[1],
-    )
-
-    // Copy title, body and both separately.
-    const normalizeClipboard = (value) => value.replace(/\r\n/g, '\n')
-    await page.click('[data-studio-copy-title-btn]')
-    await page.waitForSelector('[data-studio-copy-feedback="ok"]')
-    assert.equal(await readClipboard(page), '下午三点，换一杯冷泡茶')
-    await page.click('[data-studio-copy-body-btn]')
-    await page.waitForFunction(() => document.querySelector('[data-studio-copy-feedback]')?.textContent?.includes('已复制正文'))
-    assert.equal(normalizeClipboard(await readClipboard(page)), '第二段正文：办公室也能泡。\n\n第一段正文：不甜不腻。')
-    await page.click('[data-studio-copy-all-btn]')
-    await page.waitForFunction(() => document.querySelector('[data-studio-copy-feedback]')?.textContent?.includes('已复制标题与正文'))
-    assert.equal(normalizeClipboard(await readClipboard(page)), '下午三点，换一杯冷泡茶\n\n第二段正文：办公室也能泡。\n\n第一段正文：不甜不腻。')
-
-    // Switching scenario preserves the original draft and does not promise results.
-    await page.selectOption('[data-studio-field="scenario"]', 'moments')
-    await page.waitForSelector('[data-studio-local-notice]')
-    assert.match(await page.textContent('[data-studio-local-notice]'), /原稿保留/)
-    assert.match(await page.textContent('[data-studio-local-notice]'), /不会因此改写文案或承诺效果/)
-    assert.equal(await page.inputValue('[data-studio-copy-title]'), '下午三点，换一杯冷泡茶')
-    assert.equal(await page.inputValue(`[data-studio-copy-paragraph-text="${pIds[1]}"]`), '第二段正文：办公室也能泡。')
-    assert.equal(await page.inputValue(`[data-studio-copy-paragraph-text="${pIds[0]}"]`), '第一段正文：不甜不腻。')
-
-    // Single paragraph rewrite handoff only includes that paragraph.
-    await page.click(`[data-studio-copy-paragraph-rewrite="${pIds[1]}"]`)
-    await page.waitForSelector('[data-studio-rewrite-handoff]')
-    await page.click('[data-studio-rewrite-handoff-go]')
-    await page.waitForSelector('[data-studio-workspace-handoff="done"]')
-    let handoffCalls = await page.evaluate(() => window.__calls.handoff)
-    assert.equal(handoffCalls.length, 1)
-    assert.equal(handoffCalls[0].mode, 'rewrite')
-    assert.equal(handoffCalls[0].pageId, 'copy')
-    assert.equal(handoffCalls[0].presetId, 'content-creation')
-    assert.equal(handoffCalls[0].methodId, 'copy')
-    assert.deepEqual(handoffCalls[0].items.map((item) => item.id), [pIds[1]])
-    assert.equal(handoffCalls[0].draftText.includes('第一段正文'), false)
-    assert.ok(handoffCalls[0].draftText.includes('第二段正文：办公室也能泡。'))
-
-    // Full draft handoff uses the current scenario and structured title/body.
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-handoff-state="done"]')
-    handoffCalls = await page.evaluate(() => window.__calls.handoff)
-    assert.equal(handoffCalls.length, 2)
-    const copyHandoff = handoffCalls[1]
-    assert.equal(copyHandoff.mode, 'generate')
-    assert.ok(copyHandoff.draftText.includes('投放场景：朋友圈'))
-    assert.ok(copyHandoff.draftText.includes('标题：下午三点，换一杯冷泡茶'))
-    assert.ok(copyHandoff.draftText.includes('第二段正文：办公室也能泡。'))
-    assert.ok(copyHandoff.draftText.includes('第一段正文：不甜不腻。'))
-    assert.ok(copyHandoff.draftText.includes('通用营销文案草稿'))
-    assert.ok(copyHandoff.draftText.includes('不会发布到任何渠道'))
-    assert.equal(handoffCalls[1].items.length, 2)
-    assert.equal(await page.locator('[data-studio-origin="execution"]').count(), 0)
-
-    // Memory-only return preserves the copy draft.
-    await page.evaluate(() => window.__unmount())
-    await configure(page, {
-      pageId: 'copy',
-      context: contentContext('sp-browser-copy'),
-      handoff: 'resolve',
-    })
-    await page.waitForSelector('[data-studio-content-page="copy"]')
-    assert.equal(await page.inputValue('[data-studio-copy-title]'), '下午三点，换一杯冷泡茶')
-    assert.equal(await page.inputValue('[data-studio-field="scenario"]'), 'moments')
-    assert.deepEqual(errors, [])
-  } finally {
-    await context.close()
-  }
-})
-
-test('copy connected: duplicate-submit guard, Esc cancel, append on completion and per-paragraph rewrite compare/stale/cancel', async (t) => {
-  const session = await openPage(t)
-  if (!session) return
-  const { context, page, errors } = session
-  try {
-    // 1. Duplicate click guard + Esc cancellation keeps input.
-    await configure(page, {
-      pageId: 'copy',
-      context: contentContext('sp-browser-copy-1'),
-      adapter: 'ready',
-      submitBehavior: 'pending',
-      timeoutMs: 5000,
-    })
-    await page.waitForSelector('[data-studio-action="generate"]')
-    await page.fill('[data-studio-field="topic"]', '重复提交测试')
-    await page.selectOption('[data-studio-field="scenario"]', 'general')
-    await page.evaluate(() => {
-      const button = document.querySelector('[data-studio-primary]')
-      button.click()
-      button.click()
-      button.click()
-    })
-    await page.waitForSelector('[data-studio-exec-state="submitting"]')
-    assert.equal(await page.evaluate(() => window.__calls.submits.length), 1, 'rapid clicks must submit once')
-    assert.equal(await page.locator('[data-studio-primary]').isDisabled(), true)
-    assert.equal(await page.locator('[data-studio-cancel]').count(), 1)
-    await page.keyboard.press('Escape')
-    await page.waitForSelector('[data-studio-exec-state="cancelled"]')
-    assert.match(await page.textContent('[data-studio-exec-state="cancelled"]'), /已取消本次提交/)
-    assert.equal(await page.evaluate(() => window.__calls.aborted >= 1), true)
-    assert.equal(await page.inputValue('[data-studio-field="topic"]'), '重复提交测试')
-    await page.waitForFunction(() => document.activeElement?.hasAttribute('data-studio-primary'))
-    assert.equal(await page.evaluate(() => window.__calls.submits[0].pageId), 'copy')
-    assert.equal(await page.evaluate(() => window.__calls.submits[0].presetId), 'content-creation')
-    assert.equal(await page.evaluate(() => window.__calls.submits[0].methodId), 'copy')
-    assert.equal(await page.evaluate(() => window.__calls.submits[0].params.scenario), 'general')
-
-    // 2. Completed execution appends without overwriting a paragraph edited while waiting.
-    await configure(page, {
-      pageId: 'copy',
-      context: contentContext('sp-browser-copy-2'),
-      adapter: 'ready',
-      submitBehavior: 'completed',
-      delayMs: 80,
-      resultTexts: ['执行返回文案'],
-      receiptId: 'receipt-copy-2',
-    })
-    await page.waitForSelector('[data-studio-action="generate"]')
-    await page.fill('[data-studio-field="topic"]', '结果追加测试')
-    await page.selectOption('[data-studio-field="scenario"]', 'ecommerce')
-    await page.click('[data-studio-copy-paragraph-add]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-copy-paragraph]').length === 1)
-    const manualId = await page.locator('[data-studio-copy-paragraph]').first().getAttribute('data-studio-copy-paragraph')
-    await page.fill(`[data-studio-copy-paragraph-text="${manualId}"]`, '手写不被覆盖')
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-exec-state="submitting"]')
-    await page.fill(`[data-studio-copy-paragraph-text="${manualId}"]`, '手写编辑中')
-    await page.waitForSelector('[data-studio-exec-state="completed"]')
-    assert.match(await page.textContent('[data-studio-exec-state="completed"]'), /追加 1 条到草稿/)
-    assert.equal(await page.locator('[data-studio-copy-paragraph]').count(), 2)
-    assert.equal(await page.inputValue(`[data-studio-copy-paragraph-text="${manualId}"]`), '手写编辑中')
-    const executionId = (await page.locator('[data-studio-copy-paragraph]').evaluateAll((els) => els.map((el) => el.getAttribute('data-studio-copy-paragraph'))))[1]
-    assert.equal(await page.inputValue(`[data-studio-copy-paragraph-text="${executionId}"]`), '执行返回文案')
-    assert.equal(await page.locator(`[data-studio-copy-paragraph="${executionId}"]`).getAttribute('data-studio-origin'), 'execution')
-    assert.equal(await page.locator(`[data-studio-copy-paragraph="${manualId}"]`).getAttribute('data-studio-origin'), 'manual')
-
-    // 3. Connected rewrite proposal: only accept replaces the selected paragraph.
-    await configure(page, {
-      pageId: 'copy',
-      context: contentContext('sp-browser-copy-3'),
-      adapter: 'ready',
-      submitBehavior: 'completed',
-      delayMs: 25,
-      resultTexts: ['更自然的正文'],
-      handoff: 'resolve',
-    })
-    await page.waitForSelector('[data-studio-action="generate"]')
-    await page.fill('[data-studio-field="topic"]', '改写对照')
-    await page.selectOption('[data-studio-field="scenario"]', 'wechat')
-    await page.click('[data-studio-copy-paragraph-add]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-copy-paragraph]').length === 1)
-    const rwId = await page.locator('[data-studio-copy-paragraph]').first().getAttribute('data-studio-copy-paragraph')
-    await page.fill(`[data-studio-copy-paragraph-text="${rwId}"]`, '原始正文')
-    await page.click(`[data-studio-copy-paragraph-rewrite="${rwId}"]`)
-    await page.waitForSelector('[data-studio-rewrite-proposal]')
-    assert.equal(await page.textContent('[data-studio-rewrite-original]'), '原始正文')
-    assert.equal(await page.textContent('[data-studio-rewrite-suggestion]'), '更自然的正文')
-    assert.equal(await page.inputValue(`[data-studio-copy-paragraph-text="${rwId}"]`), '原始正文', 'proposal must not auto-replace')
-    await page.click('[data-studio-rewrite-accept]')
-    await page.waitForFunction((id) => document.querySelector(`[data-studio-copy-paragraph-text="${id}"]`)?.value === '更自然的正文', rwId)
-    assert.match(await page.textContent('[data-studio-notice]'), /已用建议替换这一段/)
-    const submits = await page.evaluate(() => window.__calls.submits)
-    assert.equal(submits.length, 1)
-    assert.equal(submits[0].mode, 'rewrite')
-    assert.equal(submits[0].pageId, 'copy')
-    assert.equal(submits[0].targetItemId, rwId)
-    assert.equal(submits[0].targetText, '原始正文')
-
-    // 4. Late rewrite suggestion is ignored when the user edits the paragraph while waiting.
-    await configure(page, {
-      pageId: 'copy',
-      context: contentContext('sp-browser-copy-4'),
-      adapter: 'ready',
-      submitBehavior: 'completed',
-      delayMs: 90,
-      resultTexts: ['晚到的建议'],
-    })
-    await page.waitForSelector('[data-studio-action="generate"]')
-    await page.fill('[data-studio-field="topic"]', '改写过期')
-    await page.selectOption('[data-studio-field="scenario"]', 'moments')
-    await page.click('[data-studio-copy-paragraph-add]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-copy-paragraph]').length === 1)
-    const staleId = await page.locator('[data-studio-copy-paragraph]').first().getAttribute('data-studio-copy-paragraph')
-    await page.fill(`[data-studio-copy-paragraph-text="${staleId}"]`, '等待期间原稿')
-    await page.click(`[data-studio-copy-paragraph-rewrite="${staleId}"]`)
-    await page.waitForSelector('[data-studio-rewrite-pending]')
-    await page.fill(`[data-studio-copy-paragraph-text="${staleId}"]`, '人工改过')
-    await page.waitForSelector('[data-studio-rewrite-state="stale"]')
-    assert.match(await page.textContent('[data-studio-rewrite-state="stale"]'), /已被修改/)
-    assert.equal(await page.inputValue(`[data-studio-copy-paragraph-text="${staleId}"]`), '人工改过')
-    await page.click('[data-studio-rewrite-dismiss]')
-    await page.waitForFunction(() => !document.querySelector('[data-studio-rewrite-state]'))
-
-    // 5. Escape cancels a pending rewrite and keeps the original paragraph.
-    await configure(page, {
-      pageId: 'copy',
-      context: contentContext('sp-browser-copy-5'),
-      adapter: 'ready',
-      submitBehavior: 'pending',
-    })
-    await page.waitForSelector('[data-studio-action="generate"]')
-    await page.fill('[data-studio-field="topic"]', '改写取消')
-    await page.selectOption('[data-studio-field="scenario"]', 'private')
-    await page.click('[data-studio-copy-paragraph-add]')
-    await page.waitForFunction(() => document.querySelectorAll('[data-studio-copy-paragraph]').length === 1)
-    const cancelId = await page.locator('[data-studio-copy-paragraph]').first().getAttribute('data-studio-copy-paragraph')
-    await page.fill(`[data-studio-copy-paragraph-text="${cancelId}"]`, '待改写正文')
-    await page.click(`[data-studio-copy-paragraph-rewrite="${cancelId}"]`)
-    await page.waitForSelector('[data-studio-rewrite-pending]')
-    await page.keyboard.press('Escape')
-    await page.waitForFunction(() => !document.querySelector('[data-studio-rewrite-pending]'))
-    assert.match(await page.textContent('[data-studio-exec-state="cancelled"]'), /已取消改写提交/)
-    assert.equal(await page.inputValue(`[data-studio-copy-paragraph-text="${cancelId}"]`), '待改写正文')
-    assert.equal(await page.evaluate(() => window.__calls.aborted >= 1), true)
-    assert.deepEqual(errors, [])
-  } finally {
-    await context.close()
-  }
-})
-
-test('copy connected error states: failure, accepted, timeout and handoff errors stay honest and keep input', async (t) => {
-  const session = await openPage(t)
-  if (!session) return
-  const { context, page, errors } = session
-  try {
-    const waitFreshCopy = async () => {
-      await page.waitForSelector('[data-studio-content-page="copy"]')
-      await page.waitForFunction(() => document.querySelector('[data-studio-field="topic"]')?.value === '')
-    }
-
-    // Failed submission keeps input and fabricates no paragraph.
-    await configure(page, {
-      pageId: 'copy',
-      context: contentContext('sp-browser-copy-err-1'),
-      adapter: 'ready',
-      submitBehavior: 'failed',
-    })
-    await waitFreshCopy()
-    await page.fill('[data-studio-field="topic"]', '失败保留输入')
-    await page.selectOption('[data-studio-field="scenario"]', 'general')
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-exec-state="failed"]')
-    assert.match(await page.textContent('[data-studio-exec-state="failed"]'), /执行失败：browser failure/)
-    assert.equal(await page.inputValue('[data-studio-field="topic"]'), '失败保留输入')
-    assert.equal(await page.locator('[data-studio-copy-paragraph]').count(), 0)
-
-    // Accepted without content stays accepted; no fake progress/content appears.
-    await configure(page, {
-      pageId: 'copy',
-      context: contentContext('sp-browser-copy-err-2'),
-      adapter: 'ready',
-      submitBehavior: 'accepted',
-    })
-    await waitFreshCopy()
-    await page.fill('[data-studio-field="topic"]', '仅受理测试')
-    await page.selectOption('[data-studio-field="scenario"]', 'wechat')
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-exec-state="accepted"]')
-    assert.match(await page.textContent('[data-studio-exec-state="accepted"]'), /不会显示虚构进度/)
-    assert.equal(await page.inputValue('[data-studio-field="topic"]'), '仅受理测试')
-    assert.equal(await page.locator('[data-studio-copy-paragraph]').count(), 0)
-
-    // Timeout aborts the adapter and keeps the draft input.
-    await configure(page, {
-      pageId: 'copy',
-      context: contentContext('sp-browser-copy-err-3'),
-      adapter: 'ready',
-      submitBehavior: 'pending',
-      timeoutMs: 80,
-    })
-    await waitFreshCopy()
-    await page.fill('[data-studio-field="topic"]', '超时测试')
-    await page.selectOption('[data-studio-field="scenario"]', 'moments')
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-exec-state="timeout"]')
-    assert.match(await page.textContent('[data-studio-exec-state="timeout"]'), /执行超时/)
-    assert.equal(await page.evaluate(() => window.__calls.aborted >= 1), true)
-    assert.equal(await page.inputValue('[data-studio-field="topic"]'), '超时测试')
-    assert.equal(await page.locator('[data-studio-copy-paragraph]').count(), 0)
-
-    // Missing host callback and host rejection are reported honestly.
-    await configure(page, {
-      pageId: 'copy',
-      context: contentContext('sp-browser-copy-err-4'),
-      handoff: 'missing',
-    })
-    await waitFreshCopy()
-    await page.fill('[data-studio-field="topic"]', '缺少回调测试')
-    await page.selectOption('[data-studio-field="scenario"]', 'general')
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-handoff-state="error"]')
-    assert.match(await page.textContent('[data-studio-handoff-state="error"]'), /宿主未提供「带到 AI 对话」入口/)
-    assert.match(await page.textContent('[data-studio-handoff-state="error"]'), /草稿已保留/)
-    assert.equal(await page.inputValue('[data-studio-field="topic"]'), '缺少回调测试')
-
-    await configure(page, {
-      pageId: 'copy',
-      context: contentContext('sp-browser-copy-err-5'),
-      handoff: 'reject',
-    })
-    await waitFreshCopy()
-    await page.fill('[data-studio-field="topic"]', '宿主拒绝测试')
-    await page.selectOption('[data-studio-field="scenario"]', 'general')
-    await page.click('[data-studio-primary]')
-    await page.waitForSelector('[data-studio-handoff-state="error"]')
-    assert.match(await page.textContent('[data-studio-handoff-state="error"]'), /交给宿主失败：host said no/)
-    assert.match(await page.textContent('[data-studio-handoff-state="error"]'), /草稿已保留/)
-    assert.equal(await page.inputValue('[data-studio-field="topic"]'), '宿主拒绝测试')
-    assert.deepEqual(errors, [])
-  } finally {
-    await context.close()
-  }
-})
-
-test('narrow 390px, dark theme and reduced-motion checks hold across all five content pages', async (t) => {
-  const session = await openPage(t, { width: 390, height: 844 })
-  if (!session) return
-  const { context, page, errors } = session
-  try {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    const pages = [
-      ['video-script', 'video-script'],
-      ['live-script', 'live-script'],
-      ['xiaohongshu', 'xiaohongshu'],
-      ['wechat-article', 'wechat-article'],
-      ['copy', 'copy'],
-    ]
-    for (const [pageId] of pages) {
-      await configure(page, {
-        pageId,
-        context: contentContext(`sp-browser-layout-${pageId}`),
-        handoff: 'resolve',
-      })
-      await page.waitForSelector(`[data-studio-content-page="${pageId}"]`)
-      // Add a little representative content to exercise wrapping.
-      await page.fill('[data-studio-field="topic"]', '这是一个用于 390px 窄屏与长文本换行检查的较长主题文字，确保卡片不会横向溢出')
-      if (pageId === 'video-script') {
-        await page.click('[data-studio-shot-add]')
-        await page.fill('[data-studio-shot-spoken]', '口播长文本'.repeat(30))
-      }
-      if (pageId === 'live-script') {
-        await page.fill('[data-studio-live-product-input]', '很长的商品名称用于窄屏换行检查')
-        await page.click('[data-studio-live-product-add]')
-        await page.click('[data-studio-live-segment-add]')
-      }
-      if (pageId === 'xiaohongshu') {
-        await page.click('[data-studio-xhs-paragraph-add]')
-        await page.fill('[data-studio-xhs-paragraph-text]', '长正文'.repeat(80))
-      }
-      if (pageId === 'wechat-article') {
-        await page.click('[data-studio-wechat-outline-add]')
-        await page.fill('[data-studio-wechat-outline-text]', '提纲长文本'.repeat(20))
-      }
-      if (pageId === 'copy') {
-        await page.click('[data-studio-copy-paragraph-add]')
-        await page.fill('[data-studio-copy-paragraph-text]', '正文长文本'.repeat(60))
-      }
-      const overflow = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
-        bodyScrollWidth: document.body.scrollWidth,
-      }))
-      assert.ok(
-        overflow.scrollWidth <= overflow.innerWidth + 1,
-        `${pageId} 390px page must not overflow horizontally: ${JSON.stringify(overflow)}`,
-      )
-      assert.ok(overflow.bodyScrollWidth <= overflow.innerWidth + 1, `${pageId} 390px body must not overflow`)
-
-      const motion = await page.evaluate(() => {
-        const root = document.querySelector('.no996-studio')
-        const button = root?.querySelector('button')
-        const style = button ? getComputedStyle(button) : null
-        return {
-          transitionDuration: style?.transitionDuration ?? '',
-          animationDuration: style?.animationDuration ?? '',
-        }
-      })
-      assert.ok(
-        ['0.01ms', '0s', '1e-05s'].includes(motion.transitionDuration),
-        `${pageId} respects reduced motion: ${motion.transitionDuration}`,
-      )
-
-      // Light/dark token switch is driven by the shared theme attribute.
-      const lightCard = await page.evaluate(() => getComputedStyle(document.querySelector('.no996-studio')).getPropertyValue('--st-card').trim())
-      await page.evaluate(() => document.body.setAttribute('data-ds-dark-theme', ''))
-      const darkCard = await page.evaluate(() => getComputedStyle(document.querySelector('.no996-studio')).getPropertyValue('--st-card').trim())
-      assert.notEqual(lightCard, darkCard, `${pageId} dark theme token must change`)
-      assert.ok(darkCard.length > 0)
-      await page.evaluate(() => document.body.removeAttribute('data-ds-dark-theme'))
-      await page.evaluate(() => window.__unmount())
-      await page.waitForFunction(() => !document.querySelector('[data-studio-content-page]'))
-    }
-    assert.deepEqual(errors, [])
-  } finally {
-    await context.close()
-  }
+  assert.equal(calls.length, 0, 'SSR rendering must never trigger bringToConversation')
 })

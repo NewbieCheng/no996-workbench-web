@@ -10,23 +10,12 @@
  *   - Compact RotateCcw reset button in the footer (only when customized)
  *   - 64px collapsed icon rail + seamless Light & Dark official theme sync
  */
-import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent } from 'react'
 import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import {
-  Bell,
-  Check,
-  ChevronDown,
-  LayoutGrid,
-  MessageSquare,
-  PanelRight,
   Plus,
   Puzzle,
-  RotateCcw,
-  Search,
-  Settings,
   UnifiedGroupIcon,
-  X,
   renderUnifiedPanelIcon,
 } from './icons.tsx'
 import {
@@ -50,6 +39,15 @@ import {
   type SidebarPanelEntry,
 } from './model.ts'
 import { StudioDeliveryOverlay } from './StudioDeliveryOverlay.tsx'
+import { ROW_BADGES, readActiveTab, writeActiveTab, type InstalledExtensionBundle, type SidebarSpaceInfo, type SidebarTabId } from './sidebar/sidebar-config.ts'
+import { adjacentMoveTarget, dropPositionAt, resolveDraggedId, type DropIndicator } from './sidebar/drag.ts'
+import { matchesSearchQuery, normalizeSearchQuery, stepSearchIndex } from './sidebar/search.ts'
+import { useDismissableLayers, useSearchShortcut, useSidebarSpaceInfo } from './sidebar/hooks.ts'
+import { ChevronIcon } from './sidebar/chrome-icons.tsx'
+import { SidebarHeader } from './sidebar/SidebarHeader.tsx'
+import { SidebarWorkspacesTab } from './sidebar/SidebarWorkspacesTab.tsx'
+import { SidebarFooter } from './sidebar/SidebarFooter.tsx'
+import { SidebarTopbar } from './sidebar/SidebarTopbar.tsx'
 import {
   getDeliveryState,
   refreshDeliveries,
@@ -59,33 +57,7 @@ import {
 } from '../../../../shared/workbench-delivery-store.ts'
 import { STUDIO_DELIVERY_EVENT } from '../../../../shared/studio-delivery.ts'
 
-export type SidebarTabId = 'workbench' | 'workspaces'
-
-const TAB_STORAGE_KEY = 'no996.l4.sidebar.tab.v1'
-
-function readActiveTab(): SidebarTabId {
-  try {
-    if (typeof localStorage === 'undefined') return 'workbench'
-    return localStorage.getItem(TAB_STORAGE_KEY) === 'workspaces' ? 'workspaces' : 'workbench'
-  } catch {
-    return 'workbench'
-  }
-}
-
-function writeActiveTab(tab: SidebarTabId): void {
-  try {
-    if (typeof localStorage === 'undefined') return
-    localStorage.setItem(TAB_STORAGE_KEY, tab)
-  } catch {
-    // Ignore storage errors.
-  }
-}
-
-export interface InstalledExtensionBundle {
-  readonly name: string
-  readonly label: string
-  readonly enabled: boolean
-}
+export type { InstalledExtensionBundle, SidebarTabId } from './sidebar/sidebar-config.ts'
 
 export interface SidebarRootProps {
   collapsed?: boolean
@@ -108,48 +80,6 @@ export interface SidebarRootProps {
   renderSlot: (name: string, props?: Record<string, unknown>, options?: Record<string, unknown>) => any
   renderFactorySlot: (name: string, props?: Record<string, unknown>) => any
   sectionHookContext: Record<string, unknown>
-}
-
-interface DropIndicator {
-  bucket: SidebarBucketId
-  targetId: string | null
-  position: 'before' | 'after'
-}
-
-const ROW_BADGES = new Map<string, 'new' | 'beta'>([
-  ['产品定位', 'new'],
-  ['小红书工坊', 'beta'],
-  ['公众号工坊', 'beta'],
-  ['朋友圈运营', 'new'],
-  ['采集与素材', 'beta'],
-])
-
-function CollapseIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2.2" y="2.8" width="13.6" height="12.4" rx="2.4" />
-      <path d="M6.8 2.8v12.4" />
-    </svg>
-  )
-}
-
-function ChevronIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      className={`no996-l4-bucket__chevron${open ? ' is-open' : ''}`}
-      width="13"
-      height="13"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M4.2 6.2 8 10l3.8-3.8" />
-    </svg>
-  )
 }
 
 export function SidebarRoot({
@@ -191,7 +121,6 @@ export function SidebarRoot({
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false)
   const [splitMenuOpen, setSplitMenuOpen] = useState(false)
   const [spaceMenuOpen, setSpaceMenuOpen] = useState(false)
-  const [spaceInfo, setSpaceInfo] = useState<{ spaceId: string; label: string; controlOrigin: string } | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchIndex, setSearchIndex] = useState(0)
@@ -204,6 +133,7 @@ export function SidebarRoot({
   const searchWrapRef = useRef<HTMLDivElement | null>(null)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
+  const spaceInfo: SidebarSpaceInfo | null = useSidebarSpaceInfo()
 
   // One read-only poll for this mounted sidebar. Its disposer is returned to
   // React so no timer/listener outlives the shell.
@@ -221,76 +151,49 @@ export function SidebarRoot({
     return () => window.removeEventListener(STUDIO_DELIVERY_EVENT, onDeliveryChange)
   }, [])
 
-  useEffect(() => {
-    let active = true
-    fetch('/local/v1/space/context', { credentials: 'same-origin', cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data || data.ok !== true || !data.spaceId) return
-        setSpaceInfo({
-          spaceId: String(data.spaceId),
-          label: String(data.label || data.spaceId),
-          controlOrigin: String(data.controlOrigin || ''),
-        })
-      })
-      .catch(() => {})
-    return () => { active = false }
+  const openSearchShortcut = useCallback(() => {
+    setSearchOpen(true)
+    setSearchIndex(0)
+    requestAnimationFrame(() => searchInputRef.current?.focus())
   }, [])
-
-  useEffect(() => {
-    const onGlobalKey = (event: globalThis.KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !event.altKey && !event.shiftKey) {
-        event.preventDefault()
-        setSearchOpen(true)
-        setSearchIndex(0)
-        requestAnimationFrame(() => searchInputRef.current?.focus())
-      }
-    }
-    document.addEventListener('keydown', onGlobalKey)
-    return () => document.removeEventListener('keydown', onGlobalKey)
-  }, [])
+  useSearchShortcut(openSearchShortcut)
 
   const applyThemeMode = useCallback((mode: 'light' | 'dark') => {
     setThemePreference?.(mode)
     setSettingsMenuOpen(false)
   }, [setThemePreference])
 
-  useEffect(() => {
-    if (!viewMenuOpen && !settingsMenuOpen && !splitMenuOpen && !spaceMenuOpen && !searchOpen) return undefined
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node
-      if (viewMenuOpen && viewMenuRef.current && !viewMenuRef.current.contains(target)) {
-        setViewMenuOpen(false)
-      }
-      if (settingsMenuOpen && settingsMenuRef.current && !settingsMenuRef.current.contains(target)) {
-        setSettingsMenuOpen(false)
-      }
-      if (splitMenuOpen && splitMenuRef.current && !splitMenuRef.current.contains(target)) {
-        setSplitMenuOpen(false)
-      }
-      if (spaceMenuOpen && spaceMenuRef.current && !spaceMenuRef.current.contains(target)) {
-        setSpaceMenuOpen(false)
-      }
-      if (searchOpen && searchWrapRef.current && !searchWrapRef.current.contains(target)) {
-        setSearchOpen(false)
-      }
+  const closeAllMenus = useCallback(() => {
+    setViewMenuOpen(false)
+    setSettingsMenuOpen(false)
+    setSplitMenuOpen(false)
+    setSpaceMenuOpen(false)
+    setSearchOpen(false)
+  }, [])
+
+  const onOutsidePointerDown = useCallback((target: Node) => {
+    if (viewMenuOpen && viewMenuRef.current && !viewMenuRef.current.contains(target)) {
+      setViewMenuOpen(false)
     }
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setViewMenuOpen(false)
-        setSettingsMenuOpen(false)
-        setSplitMenuOpen(false)
-        setSpaceMenuOpen(false)
-        setSearchOpen(false)
-      }
+    if (settingsMenuOpen && settingsMenuRef.current && !settingsMenuRef.current.contains(target)) {
+      setSettingsMenuOpen(false)
     }
-    document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
+    if (splitMenuOpen && splitMenuRef.current && !splitMenuRef.current.contains(target)) {
+      setSplitMenuOpen(false)
+    }
+    if (spaceMenuOpen && spaceMenuRef.current && !spaceMenuRef.current.contains(target)) {
+      setSpaceMenuOpen(false)
+    }
+    if (searchOpen && searchWrapRef.current && !searchWrapRef.current.contains(target)) {
+      setSearchOpen(false)
     }
   }, [viewMenuOpen, settingsMenuOpen, splitMenuOpen, spaceMenuOpen, searchOpen])
+
+  useDismissableLayers({
+    anyOpen: viewMenuOpen || settingsMenuOpen || splitMenuOpen || spaceMenuOpen || searchOpen,
+    onOutsidePointerDown,
+    onEscape: closeAllMenus,
+  })
 
   const handleOpenNativeSettings = useCallback(() => {
     if (openNativeSettings) {
@@ -409,20 +312,20 @@ export function SidebarRoot({
     event.stopPropagation()
     event.dataTransfer.dropEffect = 'move'
     const rect = event.currentTarget.getBoundingClientRect()
-    const position = event.clientY - rect.top < rect.height / 2 ? 'before' : 'after'
+    const position = dropPositionAt(event.clientY, rect.top, rect.height)
     setDropIndicator({ bucket, targetId, position })
   }
 
   const handleRowDrop = (event: DragEvent<HTMLDivElement>, bucket: SidebarBucketId, targetId: string) => {
     event.preventDefault()
     event.stopPropagation()
-    const sourceId = draggingId || event.dataTransfer.getData('text/plain')
+    const sourceId = resolveDraggedId(draggingId, event.dataTransfer.getData('text/plain'))
     if (!sourceId || sourceId === targetId) {
       clearDrag()
       return
     }
     const rect = event.currentTarget.getBoundingClientRect()
-    const position = event.clientY - rect.top < rect.height / 2 ? 'before' : 'after'
+    const position = dropPositionAt(event.clientY, rect.top, rect.height)
     commitMove(sourceId, bucket, targetId, position)
   }
 
@@ -435,7 +338,7 @@ export function SidebarRoot({
 
   const handleBucketDrop = (event: DragEvent<HTMLElement>, bucket: SidebarBucketId) => {
     event.preventDefault()
-    const sourceId = draggingId || event.dataTransfer.getData('text/plain')
+    const sourceId = resolveDraggedId(draggingId, event.dataTransfer.getData('text/plain'))
     if (!sourceId) {
       clearDrag()
       return
@@ -446,12 +349,9 @@ export function SidebarRoot({
   const handleRowKeyDown = (event: KeyboardEvent<HTMLButtonElement>, bucket: SidebarBucketId, id: string) => {
     if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
     const items = grouped[bucket]
-    const idx = items.findIndex((item) => item.id === id)
-    if (idx < 0) return
-    const targetIdx = event.key === 'ArrowUp' ? idx - 1 : idx + 1
-    if (targetIdx < 0 || targetIdx >= items.length) return
+    const target = adjacentMoveTarget(items, id, event.key === 'ArrowUp' ? -1 : 1)
+    if (!target) return
     event.preventDefault()
-    const target = items[targetIdx]
     commitMove(id, bucket, target.id, event.key === 'ArrowUp' ? 'before' : 'after')
   }
 
@@ -522,7 +422,7 @@ export function SidebarRoot({
     )
   }
 
-  const normalizedQuery = searchQuery.trim().toLowerCase()
+  const normalizedQuery = normalizeSearchQuery(searchQuery)
 
   const searchResults = useMemo(() => {
     const bucketLabels = new Map<SidebarBucketId, string>(SIDEBAR_BUCKETS.map((b) => [b.id, b.label]))
@@ -536,7 +436,7 @@ export function SidebarRoot({
     }> = []
     for (const bucket of SIDEBAR_BUCKETS) {
       for (const entry of grouped[bucket.id]) {
-        if (!normalizedQuery || entry.label.toLowerCase().includes(normalizedQuery) || (bucketLabels.get(bucket.id) ?? '').toLowerCase().includes(normalizedQuery)) {
+        if (matchesSearchQuery(normalizedQuery, entry.label, bucketLabels.get(bucket.id) ?? '')) {
           flat.push({
             id: entry.id,
             label: entry.label,
@@ -549,7 +449,7 @@ export function SidebarRoot({
       }
     }
     for (const bundle of configOnlyBundles) {
-      if (!normalizedQuery || bundle.label.toLowerCase().includes(normalizedQuery) || bundle.name.toLowerCase().includes(normalizedQuery) || '插件拓展'.includes(normalizedQuery)) {
+      if (matchesSearchQuery(normalizedQuery, bundle.label, bundle.name, '插件拓展')) {
         flat.push({
           id: 'plugins',
           label: `${bundle.label}（配置）`,
@@ -673,6 +573,81 @@ export function SidebarRoot({
 
   const coreDropTarget = draggingId !== null && dropIndicator?.bucket === 'core' && dropIndicator.targetId === null
 
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setSearchIndex((i) => stepSearchIndex(i, searchResults.length, 1))
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setSearchIndex((i) => stepSearchIndex(i, searchResults.length, -1))
+    } else if (event.key === 'Enter' && searchResults[searchIndex]) {
+      event.preventDefault()
+      selectSearchResult(searchResults[searchIndex])
+    } else if (event.key === 'Escape') {
+      setSearchOpen(false)
+      setSearchQuery('')
+      searchInputRef.current?.blur()
+    }
+  }
+
+  const clearSearch = () => {
+    setSearchQuery('')
+    setSearchIndex(0)
+    searchInputRef.current?.focus()
+  }
+
+  const activePanelLabel = activePanelId
+    ? (panels.find((entry) => entry.id === activePanelId)?.label ?? '当前页')
+    : null
+
+  const searchPanel = searchOpen ? (
+    <div className="no996-l4-cmd__panel" role="listbox" aria-label="搜索结果">
+      <div className="no996-l4-cmd__head">
+        <span>{normalizedQuery ? `匹配到 ${searchResults.length} 项` : '快速跳转'}</span>
+        <span className="no996-l4-cmd__hint">↑↓ 选择 · Enter 打开</span>
+      </div>
+      <div className="no996-l4-cmd__list">
+        {searchResults.length > 0 ? (
+          searchResults.map((item, idx) => (
+            <button
+              key={item.id}
+              type="button"
+              role="option"
+              aria-selected={idx === searchIndex}
+              aria-label={item.unread > 0 ? `${item.label}，${item.unread} 项未读` : item.label}
+              className={`no996-l4-cmd__item${idx === searchIndex ? ' is-active' : ''}`}
+              data-delivery-page-id={item.studioPageId ?? undefined}
+              onMouseEnter={() => setSearchIndex(idx)}
+              onClick={() => selectSearchResult(item)}
+            >
+              <span className="no996-l4-cmd__itemIcon" aria-hidden="true">
+                {renderUnifiedPanelIcon(item.label, 15) ?? renderFactorySlot('sidebar.panel.icon', { id: item.id, size: 15, active: idx === searchIndex })}
+              </span>
+              <span className="no996-l4-cmd__itemLabel">{item.label}</span>
+              {item.unread > 0 ? (
+                <span
+                  className="no996-l4-unread no996-l4-cmd__unread"
+                  data-delivery-unread={item.unread}
+                  data-delivery-page-id={item.studioPageId ?? undefined}
+                  aria-label={`${item.unread} 项未读`}
+                >
+                  {item.unread}
+                </span>
+              ) : item.badge ? (
+                <span className={`no996-l4-badge no996-l4-badge--${item.badge}`}>
+                  {item.badge === 'new' ? 'NEW' : 'BETA'}
+                </span>
+              ) : null}
+              <span className="no996-l4-cmd__itemGroup">{item.group}</span>
+            </button>
+          ))
+        ) : (
+          <div className="no996-l4-cmd__empty">未找到与「{searchQuery}」匹配的工具或页面</div>
+        )}
+      </div>
+    </div>
+  ) : null
+
   return (
     <aside
       className={`no996-l4-sidebar${wide ? ' is-wide' : ' is-rail'}${drawer ? ' is-drawer' : ''}`}
@@ -683,99 +658,17 @@ export function SidebarRoot({
       aria-label="导航"
     >
       {/* Header: Brand logo (click -> 总控台) + compact view dropdown */}
-      <div className="no996-l4-sidebar__header" data-window-drag="true">
-        {wide ? (
-          <>
-            <Tooltip label="回到总控台" side="bottom" portal>
-              <button
-                type="button"
-                className="no996-l4-sidebar__brand"
-                aria-label="回到总控台"
-                onClick={openWorkbench}
-              >
-                {renderSlot('sidebar.brand.mark', { size: 24 })}
-                {renderSlot('sidebar.brand.name', {})}
-              </button>
-            </Tooltip>
-            <div className="no996-l4-headerActions">
-              <div ref={viewMenuRef} className="no996-l4-viewSelect">
-                <button
-                  type="button"
-                  className={`no996-l4-viewSelect__trigger${viewMenuOpen ? ' is-open' : ''}`}
-                  aria-haspopup="menu"
-                  aria-expanded={viewMenuOpen}
-                  aria-label="切换模式"
-                  onClick={() => setViewMenuOpen((v) => !v)}
-                >
-                  {activeTab === 'workbench'
-                    ? <LayoutGrid className="no996-l4-viewSelect__leadIcon" size={13} strokeWidth={1.8} aria-hidden="true" />
-                    : <MessageSquare className="no996-l4-viewSelect__leadIcon" size={13} strokeWidth={1.8} aria-hidden="true" />}
-                  <span>{activeTab === 'workbench' ? '工作台' : '超级对话'}</span>
-                  <ChevronDown className="no996-l4-viewSelect__caret" size={12.5} strokeWidth={1.85} aria-hidden="true" />
-                </button>
-                {viewMenuOpen ? (
-                  <div className="no996-l4-viewSelect__menu" role="menu" aria-label="切换模式">
-                    <button
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={activeTab === 'workbench'}
-                      className={`no996-l4-viewSelect__item${activeTab === 'workbench' ? ' is-selected' : ''}`}
-                      onClick={() => { setActiveTab('workbench'); setViewMenuOpen(false) }}
-                    >
-                      <span className="no996-l4-viewSelect__itemLeft">
-                        <span className="no996-l4-viewSelect__itemIcon" aria-hidden="true">
-                          <LayoutGrid size={14} strokeWidth={1.8} />
-                        </span>
-                        <span className="no996-l4-viewSelect__itemText">
-                          <span className="no996-l4-viewSelect__itemTitle">工作台</span>
-                          <span className="no996-l4-viewSelect__itemSub">总控、工具与插件</span>
-                        </span>
-                      </span>
-                      {activeTab === 'workbench' ? <Check className="no996-l4-viewSelect__check" size={14} strokeWidth={2.1} aria-hidden="true" /> : null}
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={activeTab === 'workspaces'}
-                      className={`no996-l4-viewSelect__item${activeTab === 'workspaces' ? ' is-selected' : ''}`}
-                      onClick={() => { setActiveTab('workspaces'); setViewMenuOpen(false) }}
-                    >
-                      <span className="no996-l4-viewSelect__itemLeft">
-                        <span className="no996-l4-viewSelect__itemIcon" aria-hidden="true">
-                          <MessageSquare size={14} strokeWidth={1.8} />
-                        </span>
-                        <span className="no996-l4-viewSelect__itemText">
-                          <span className="no996-l4-viewSelect__itemTitle">超级对话</span>
-                          <span className="no996-l4-viewSelect__itemSub">对话、目录与历史</span>
-                        </span>
-                      </span>
-                      {activeTab === 'workspaces' ? <Check className="no996-l4-viewSelect__check" size={14} strokeWidth={2.1} aria-hidden="true" /> : null}
-                    </button>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          </>
-        ) : (
-          <Tooltip label="展开侧边栏" side="right" portal>
-            <button
-              type="button"
-              data-sidebar-toggle="true"
-              className="no996-l4-sidebar__toggle"
-              aria-label="展开侧边栏"
-              onClick={() => toggleSidebar?.()}
-            >
-              <span className="no996-l4-sidebar__railMark" aria-hidden="true">
-                {renderSlot('sidebar.brand.mark', { size: 24 })}
-              </span>
-              <span className="no996-l4-sidebar__toggleGlyph" aria-hidden="true">
-                <CollapseIcon size={17} />
-              </span>
-              {renderSlot('sidebar.toggle.badge', {})}
-            </button>
-          </Tooltip>
-        )}
-      </div>
+      <SidebarHeader
+        wide={wide}
+        activeTab={activeTab}
+        viewMenuOpen={viewMenuOpen}
+        viewMenuRef={viewMenuRef}
+        onToggleViewMenu={() => setViewMenuOpen((v) => !v)}
+        onSelectTab={(tab) => { setActiveTab(tab); setViewMenuOpen(false) }}
+        onOpenWorkbench={openWorkbench}
+        onToggleSidebar={toggleSidebar}
+        renderSlot={renderSlot}
+      />
 
       {/* Tab 1: Workbench navigation */}
       <div
@@ -804,339 +697,75 @@ export function SidebarRoot({
       </div>
 
       {/* Tab 2: Full-height native DSH workspaces & space switcher */}
-      {wide ? (
-        <div
-          className="no996-l4-workspacesTab"
-          role="tabpanel"
-          aria-label="超级对话"
-          hidden={activeTab !== 'workspaces'}
-        >
-          <div ref={spaceMenuRef} className="no996-l4-spaceSwitch">
-            <button
-              type="button"
-              className="no996-l4-spaceSwitch__btn"
-              aria-haspopup="menu"
-              aria-expanded={spaceMenuOpen}
-              onClick={() => setSpaceMenuOpen((v) => !v)}
-            >
-              <span className="no996-l4-spaceSwitch__dot" aria-hidden="true" />
-              <span className="no996-l4-spaceSwitch__label">{spaceInfo?.label ?? '默认空间'}</span>
-              <ChevronDown className={`no996-l4-spaceSwitch__caret${spaceMenuOpen ? ' is-open' : ''}`} size={13} strokeWidth={1.85} aria-hidden="true" />
-            </button>
-            {spaceMenuOpen ? (
-              <div className="no996-l4-spaceSwitch__menu" role="menu" aria-label="工作空间">
-                <div className="no996-l4-spaceSwitch__meta">
-                  <strong>{spaceInfo?.label ?? '默认空间'}</strong>
-                  <span>{spaceInfo?.spaceId ?? 'space-main'}</span>
-                </div>
-                {spaceInfo?.controlOrigin ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="no996-l4-spaceSwitch__item"
-                    onClick={() => {
-                      setSpaceMenuOpen(false)
-                      window.location.href = spaceInfo.controlOrigin
-                    }}
-                  >
-                    切换 / 管理空间
-                  </button>
-                ) : (
-                  <div className="no996-l4-spaceSwitch__hint">当前为单空间模式</div>
-                )}
-              </div>
-            ) : null}
-          </div>
-          <div className="no996-l4-workspaces">
-            {renderSlot('sidebar.workspaces', {
-              wide,
-              expandSidebar: () => { if (collapsed) toggleSidebar?.() },
-            }, { hookContext: sectionHookContext })}
-          </div>
-        </div>
-      ) : null}
+      <SidebarWorkspacesTab
+        wide={wide}
+        active={activeTab === 'workspaces'}
+        spaceInfo={spaceInfo}
+        spaceMenuOpen={spaceMenuOpen}
+        spaceMenuRef={spaceMenuRef}
+        onToggleSpaceMenu={() => setSpaceMenuOpen((v) => !v)}
+        onManageSpaces={(controlOrigin) => {
+          setSpaceMenuOpen(false)
+          window.location.href = controlOrigin
+        }}
+        collapsed={collapsed}
+        onExpandSidebar={toggleSidebar}
+        renderSlot={renderSlot}
+        sectionHookContext={sectionHookContext}
+      />
 
       {/* Footer: 关于我们 + subtle reset icon (only when customized) + native 设置 */}
-      <div className="no996-l4-sidebar__footer">
-        <div className="no996-l4-sidebar__divider" role="separator" />
-        <div className="no996-l4-sidebar__footerRow">
-          <div className="no996-l4-sidebar__footerActions">
-            {renderSlot('sidebar.footer.action', { wide })}
-          </div>
-          <div className="no996-l4-sidebar__footerRight">
-            {wide && layout.customized ? (
-              <Tooltip label="恢复默认排序" side="top" portal>
-                <button
-                  type="button"
-                  className="no996-l4-resetIconBtn"
-                  aria-label="恢复默认排序"
-                  onClick={handleResetLayout}
-                >
-                  <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              </Tooltip>
-            ) : null}
-            <div className="no996-l4-sidebar__settingsSlot">
-              {renderSlot('sidebar.settings', { wide })}
-            </div>
-          </div>
-        </div>
-      </div>
+      <SidebarFooter
+        wide={wide}
+        customized={layout.customized}
+        onResetLayout={handleResetLayout}
+        renderSlot={renderSlot}
+      />
 
       {/* Slim 38px global topbar matching main branch Image 7 */}
-      {typeof document !== 'undefined'
-        ? createPortal(
-            <header className="no996-l4-topbar" data-no996-l4-topbar="" aria-label="顶部工具栏">
-              <div className="no996-l4-topbar__left">
-                <Tooltip label={wide ? '收起侧边栏' : '展开侧边栏'} side="bottom" portal>
-                  <button
-                    type="button"
-                    className="no996-l4-topbar__iconBtn"
-                    aria-label={wide ? '收起侧边栏' : '展开侧边栏'}
-                    onClick={() => toggleSidebar?.()}
-                  >
-                    <CollapseIcon size={15} />
-                  </button>
-                </Tooltip>
-                <div className="no996-l4-topbar__noticeWrap">
-                  <button
-                    type="button"
-                    className="no996-l4-topbar__noticeBtn"
-                    aria-expanded={noticeOpen}
-                    onClick={() => setNoticeOpen((v) => !v)}
-                  >
-                    <Bell size={14} strokeWidth={1.75} aria-hidden="true" />
-                    <span>公告</span>
-                  </button>
-                  {noticeOpen ? (
-                    <div className="no996-l4-topbar__popover" role="status">
-                      <strong>工作台公告</strong>
-                      <p>当前为「今天不加班 AI」桌面端 L4 侧栏版本，支持浅/深色切换、双标签页工作区与拖拽排序。</p>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-              <div className="no996-l4-topbar__center">
-                <div ref={searchWrapRef} className={`no996-l4-cmd${searchOpen ? ' is-open' : ''}`}>
-                  <div className="no996-l4-cmd__bar" onClick={() => { setSearchOpen(true); searchInputRef.current?.focus() }}>
-                    <Search className="no996-l4-cmd__icon" size={13.5} strokeWidth={1.8} aria-hidden="true" />
-                    <input
-                      ref={searchInputRef}
-                      type="text"
-                      className="no996-l4-cmd__input"
-                      value={searchQuery}
-                      placeholder="搜索工具、页面或插件…"
-                      aria-label="全局搜索"
-                      aria-expanded={searchOpen}
-                      aria-autocomplete="list"
-                      onFocus={() => setSearchOpen(true)}
-                      onChange={(event) => {
-                        setSearchQuery(event.target.value)
-                        setSearchIndex(0)
-                        setSearchOpen(true)
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === 'ArrowDown') {
-                          event.preventDefault()
-                          setSearchIndex((i) => (searchResults.length ? (i + 1) % searchResults.length : 0))
-                        } else if (event.key === 'ArrowUp') {
-                          event.preventDefault()
-                          setSearchIndex((i) => (searchResults.length ? (i - 1 + searchResults.length) % searchResults.length : 0))
-                        } else if (event.key === 'Enter' && searchResults[searchIndex]) {
-                          event.preventDefault()
-                          selectSearchResult(searchResults[searchIndex])
-                        } else if (event.key === 'Escape') {
-                          setSearchOpen(false)
-                          setSearchQuery('')
-                          searchInputRef.current?.blur()
-                        }
-                      }}
-                    />
-                    {searchQuery ? (
-                      <button
-                        type="button"
-                        className="no996-l4-cmd__clear"
-                        aria-label="清空搜索"
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          setSearchQuery('')
-                          setSearchIndex(0)
-                          searchInputRef.current?.focus()
-                        }}
-                      >
-                        <X size={12.5} strokeWidth={1.9} aria-hidden="true" />
-                      </button>
-                    ) : (
-                      <kbd className="no996-l4-cmd__kbd">Ctrl K</kbd>
-                    )}
-                  </div>
-                  {searchOpen ? (
-                    <div className="no996-l4-cmd__panel" role="listbox" aria-label="搜索结果">
-                      <div className="no996-l4-cmd__head">
-                        <span>{normalizedQuery ? `匹配到 ${searchResults.length} 项` : '快速跳转'}</span>
-                        <span className="no996-l4-cmd__hint">↑↓ 选择 · Enter 打开</span>
-                      </div>
-                      <div className="no996-l4-cmd__list">
-                        {searchResults.length > 0 ? (
-                          searchResults.map((item, idx) => (
-                            <button
-                              key={item.id}
-                              type="button"
-                              role="option"
-                              aria-selected={idx === searchIndex}
-                              aria-label={item.unread > 0 ? `${item.label}，${item.unread} 项未读` : item.label}
-                              className={`no996-l4-cmd__item${idx === searchIndex ? ' is-active' : ''}`}
-                              data-delivery-page-id={item.studioPageId ?? undefined}
-                              onMouseEnter={() => setSearchIndex(idx)}
-                              onClick={() => selectSearchResult(item)}
-                            >
-                              <span className="no996-l4-cmd__itemIcon" aria-hidden="true">
-                                {renderUnifiedPanelIcon(item.label, 15) ?? renderFactorySlot('sidebar.panel.icon', { id: item.id, size: 15, active: idx === searchIndex })}
-                              </span>
-                              <span className="no996-l4-cmd__itemLabel">{item.label}</span>
-                              {item.unread > 0 ? (
-                                <span
-                                  className="no996-l4-unread no996-l4-cmd__unread"
-                                  data-delivery-unread={item.unread}
-                                  data-delivery-page-id={item.studioPageId ?? undefined}
-                                  aria-label={`${item.unread} 项未读`}
-                                >
-                                  {item.unread}
-                                </span>
-                              ) : item.badge ? (
-                                <span className={`no996-l4-badge no996-l4-badge--${item.badge}`}>
-                                  {item.badge === 'new' ? 'NEW' : 'BETA'}
-                                </span>
-                              ) : null}
-                              <span className="no996-l4-cmd__itemGroup">{item.group}</span>
-                            </button>
-                          ))
-                        ) : (
-                          <div className="no996-l4-cmd__empty">未找到与「{searchQuery}」匹配的工具或页面</div>
-                        )}
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-              <div className="no996-l4-topbar__right">
-                <div ref={splitMenuRef} className="no996-l4-topbar__splitGroup">
-                  <Tooltip label="展开 / 收起右侧分屏对话" side="bottom" align="end" portal disabled={splitMenuOpen}>
-                    <button
-                      type="button"
-                      className="no996-l4-topbar__iconBtn no996-l4-topbar__splitMain"
-                      aria-label="展开或收起右侧分屏对话"
-                      onClick={() => (toggleSplitChat ? toggleSplitChat() : openSplitChat?.('sidebar'))}
-                    >
-                      <PanelRight size={15} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                  </Tooltip>
-                  <button
-                    type="button"
-                    className="no996-l4-topbar__splitCaret"
-                    aria-label="更多分屏选项"
-                    aria-haspopup="menu"
-                    aria-expanded={splitMenuOpen}
-                    onClick={() => setSplitMenuOpen((v) => !v)}
-                  >
-                    <ChevronDown size={12} strokeWidth={2} aria-hidden="true" />
-                  </button>
-                  {splitMenuOpen ? (
-                    <div className="no996-l4-topbar__menu" role="menu" aria-label="对话显示方式">
-                      <div className="no996-l4-topbar__menuLabel">
-                        AI 分屏对话{activePanelId ? ` · ${panels.find((p) => p.id === activePanelId)?.label ?? '当前页'}` : ''}
-                      </div>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="no996-l4-topbar__menuItem"
-                        onClick={() => { setSplitMenuOpen(false); openSplitChat?.('sidebar') }}
-                      >
-                        <span>右侧分屏停靠</span>
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="no996-l4-topbar__menuItem"
-                        onClick={() => { setSplitMenuOpen(false); openSplitChat?.('float') }}
-                      >
-                        <span>独立悬浮窗</span>
-                      </button>
-                      <div className="no996-l4-topbar__menuSep" role="separator" />
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="no996-l4-topbar__menuItem"
-                        onClick={() => { setSplitMenuOpen(false); void createAndOpenSplitChat?.() }}
-                      >
-                        <span>新建并分屏</span>
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-                <Tooltip label="回到总控台" side="bottom" portal>
-                  <button
-                    type="button"
-                    className="no996-l4-topbar__iconBtn"
-                    aria-label="回到总控台"
-                    onClick={openWorkbench}
-                  >
-                    <LayoutGrid size={15} strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                </Tooltip>
-                <div ref={settingsMenuRef} className="no996-l4-topbar__settingsWrap">
-                  <Tooltip label="显示与设置" side="bottom" align="end" portal disabled={settingsMenuOpen}>
-                    <button
-                      type="button"
-                      className="no996-l4-topbar__iconBtn"
-                      aria-label="显示与设置"
-                      aria-haspopup="menu"
-                      aria-expanded={settingsMenuOpen}
-                      onClick={() => setSettingsMenuOpen((v) => !v)}
-                    >
-                      <Settings size={15} strokeWidth={1.75} aria-hidden="true" />
-                    </button>
-                  </Tooltip>
-                  {settingsMenuOpen ? (
-                    <div className="no996-l4-topbar__menu" role="menu" aria-label="显示主题与设置">
-                      <div className="no996-l4-topbar__menuLabel">显示主题</div>
-                      <button
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={themeMode === 'light'}
-                        className={`no996-l4-topbar__menuItem${themeMode === 'light' ? ' is-selected' : ''}`}
-                        onClick={() => applyThemeMode('light')}
-                      >
-                        <span>浅色</span>
-                        {themeMode === 'light' ? <span className="no996-l4-topbar__check">✓</span> : null}
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={themeMode === 'dark'}
-                        className={`no996-l4-topbar__menuItem${themeMode === 'dark' ? ' is-selected' : ''}`}
-                        onClick={() => applyThemeMode('dark')}
-                      >
-                        <span>深色</span>
-                        {themeMode === 'dark' ? <span className="no996-l4-topbar__check">✓</span> : null}
-                      </button>
-                      <div className="no996-l4-topbar__menuSep" role="separator" />
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className="no996-l4-topbar__menuItem"
-                        onClick={() => { setSettingsMenuOpen(false); handleOpenNativeSettings() }}
-                      >
-                        <span>打开完整设置</span>
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            </header>,
-            document.body,
-          )
-        : null}
+      <SidebarTopbar
+        wide={wide}
+        onToggleSidebar={toggleSidebar}
+        noticeOpen={noticeOpen}
+        onToggleNotice={() => setNoticeOpen((v) => !v)}
+        searchOpen={searchOpen}
+        searchQuery={searchQuery}
+        searchWrapRef={searchWrapRef}
+        searchInputRef={searchInputRef}
+        onOpenSearch={() => { setSearchOpen(true); searchInputRef.current?.focus() }}
+        onSearchInputFocus={() => setSearchOpen(true)}
+        onSearchQueryChange={(value) => {
+          setSearchQuery(value)
+          setSearchIndex(0)
+          setSearchOpen(true)
+        }}
+        onSearchKeyDown={handleSearchKeyDown}
+        onClearSearch={clearSearch}
+        searchPanel={searchPanel}
+        onOpenWorkbench={openWorkbench}
+        activePanelLabel={activePanelLabel}
+        splitMenuOpen={splitMenuOpen}
+        splitMenuRef={splitMenuRef}
+        onToggleSplitMenu={() => setSplitMenuOpen((v) => !v)}
+        onToggleSplitChat={toggleSplitChat}
+        onOpenSplitChat={(destination) => {
+          setSplitMenuOpen(false)
+          openSplitChat?.(destination)
+        }}
+        onCreateAndOpenSplitChat={() => {
+          setSplitMenuOpen(false)
+          void createAndOpenSplitChat?.()
+        }}
+        themeMode={themeMode}
+        onApplyThemeMode={applyThemeMode}
+        settingsMenuOpen={settingsMenuOpen}
+        settingsMenuRef={settingsMenuRef}
+        onToggleSettingsMenu={() => setSettingsMenuOpen((v) => !v)}
+        onOpenNativeSettings={() => {
+          setSettingsMenuOpen(false)
+          handleOpenNativeSettings()
+        }}
+      />
 
       {/* Fixed bottom-right task completion notice, portaled to body. It only
           projects store state and never renders a chat composer. */}

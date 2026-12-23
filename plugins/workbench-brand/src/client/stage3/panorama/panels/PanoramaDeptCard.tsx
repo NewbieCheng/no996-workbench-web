@@ -1,0 +1,104 @@
+import { ChevronDown, ChevronUp, Wrench } from 'lucide-react'
+import { GlassPanel } from '../../../design-kit/index.ts'
+import {
+  getDepartmentSkillsById,
+  getDepartmentSkillsByName,
+  type DepartmentSkillDef,
+} from '../../../../../../../shared/department-skills.ts'
+import type { OrchestrationAgentNode, OrchestrationDepartment } from '../../orchestration/types.ts'
+import { NODE_STATUS_COLOR, clampProgress, deptHasRunning } from './model.ts'
+
+export interface PanoramaDeptCardProps {
+  readonly dept: OrchestrationDepartment
+  readonly agents: readonly OrchestrationAgentNode[]
+  readonly collapsed: boolean
+  readonly focusedRoleId: string
+  readonly onToggle: (deptId: string) => void
+  readonly onOpenSkills: (skillDef: DepartmentSkillDef) => void
+  readonly onSelectRole: (roleId: string, trigger?: HTMLElement | null) => void
+}
+
+export function PanoramaDeptCard({
+  dept,
+  agents,
+  collapsed,
+  focusedRoleId,
+  onToggle,
+  onOpenSkills,
+  onSelectRole,
+}: PanoramaDeptCardProps) {
+  const hasRunning = deptHasRunning(agents)
+  const deptSkillDef = getDepartmentSkillsById(dept.id) ?? getDepartmentSkillsByName(dept.name)
+  return (
+    <GlassPanel className={`no996-pano__deptCard${hasRunning ? ' is-running' : ''}`}>
+      <div className="no996-pano__deptHead">
+        <span className="no996-pano__deptBadge" style={{ '--dept-accent': dept.accent } as any} aria-hidden="true">
+          {dept.badgeChar}
+        </span>
+        <div className="no996-pano__deptTitleWrap">
+          <strong>{dept.name}</strong>
+        </div>
+        {deptSkillDef ? (
+          <button
+            type="button"
+            className="no996-pano__skillCountBtn"
+            data-pano-dept-skills={deptSkillDef.id}
+            onClick={() => onOpenSkills(deptSkillDef)}
+            title={`查看「${deptSkillDef.name}」绑定的 ${deptSkillDef.skills.length} 个真实 Skill`}
+            aria-label={`${deptSkillDef.name}绑定 ${deptSkillDef.skills.length} 个 Skill`}
+          >
+            <Wrench size={10} strokeWidth={2.2} aria-hidden="true" />
+            <span>{deptSkillDef.skills.length}</span>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="no996-pano__collapseIconBtn"
+          onClick={() => onToggle(dept.id)}
+          title={collapsed ? '展开岗位' : '收起岗位'}
+          aria-label={collapsed ? `展开${dept.name}岗位` : `收起${dept.name}岗位`}
+        >
+          {collapsed ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+        </button>
+      </div>
+
+      {!collapsed && agents.length > 0 ? (
+        <div className="no996-pano__roleList">
+          {agents.map((agent) => {
+            const dotColor = NODE_STATUS_COLOR[agent.status] ?? NODE_STATUS_COLOR.idle
+            const isActive = agent.status === 'running' || agent.status === 'handoff'
+            const progress = clampProgress(agent.progress)
+            return (
+              <button
+                key={agent.roleId}
+                type="button"
+                className={`no996-pano__roleBtn${focusedRoleId === agent.roleId ? ' is-selected' : ''}`}
+                onClick={(e) => onSelectRole(agent.roleId, e.currentTarget)}
+                title={`${agent.name} · ${agent.currentAction}`}
+              >
+                <span className="no996-pano__roleTop">
+                  <span className="no996-pano__roleName">
+                    <span
+                      className={`no996-pano__statusDot${isActive ? ' is-pulse' : ''}`}
+                      style={{ '--dot-color': dotColor } as any}
+                    />
+                    {agent.name}
+                  </span>
+                </span>
+                <span className="no996-pano__roleAction">{agent.currentAction}</span>
+                {progress > 0 ? (
+                  <span className="no996-pano__progressTrack" aria-hidden="true">
+                    <span
+                      className={`no996-pano__progressFill${isActive ? ' is-running' : ''}`}
+                      style={{ width: `${progress}%`, background: dotColor }}
+                    />
+                  </span>
+                ) : null}
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+    </GlassPanel>
+  )
+}

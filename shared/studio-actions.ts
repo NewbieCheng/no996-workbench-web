@@ -27,7 +27,7 @@ export function studioPage(pageId: StudioPageId) {
   return id === null ? {label:'通用文案', outputSlotKeys:['copyDraft']} : PAGE_REGISTRY[id]
 }
 
-type Output = 'persona' | 'selling-points' | 'position' | 'titles' | 'segment' | 'script' |
+type Output = 'persona' | 'selling-points' | 'position' | 'knowledge' | 'insights' | 'titles' | 'segment' | 'script' |
   'article' | 'angles' | 'outline' | 'week' | 'day' | 'copy' | 'speech' | 'dialogue' |
   'materials' | 'visual-plan' | 'field' | 'review'
 type Reference = 'product' | 'persona' | 'materials'
@@ -92,7 +92,12 @@ function local(pageId:StudioPageId,key:string,label:string) {
 
 ai('persona','generate','分析人设定位','persona','persona-positioning')
 ai('persona','rewrite','改写人设模块','field')
+ai('persona','build','对话补全简易人设','persona','persona-build')
+ai('persona','profile','生成完整人设档案','persona','persona-profile')
+ai('persona','intro','一句话生成人设卡','persona')
 ai('product-hub','generate','提炼产品卖点','selling-points','product-selling-points')
+ai('product-hub','knowledge','生成产品知识母文档','knowledge','product-knowledge')
+ai('product-hub','insights','生成用户画像与消费场景','insights','product-insights')
 ai('position','generate','生成产品定位','position','product-positioning')
 ai('position','rewrite','改写定位章节','field')
 ai('titles','generate','生成标题','titles','viral-titles')

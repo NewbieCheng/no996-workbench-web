@@ -134,11 +134,47 @@ export const STUDIO_SKILLS = [
     "outputContract": "week"
   },
   {
+    "name": "no996-studio-persona-build",
+    "version": "1.0.0",
+    "contentHash": "39bb1bdd18a9f786f283a6ccd7c9085b44877187d730192e83ff02f16db6fe10",
+    "provider": "runtime",
+    "actionId": "persona:build",
+    "capability": "strategy",
+    "requiredTools": [
+      "skill"
+    ],
+    "outputContract": "persona"
+  },
+  {
+    "name": "no996-studio-persona-intro",
+    "version": "1.0.0",
+    "contentHash": "2b41cdd5137c843ce74360f9f19c3a2614a4b6afc0053dcad824709c17f608d5",
+    "provider": "runtime",
+    "actionId": "persona:intro",
+    "capability": "strategy",
+    "requiredTools": [
+      "skill"
+    ],
+    "outputContract": "persona"
+  },
+  {
     "name": "no996-studio-persona-positioning",
     "version": "1.0.0",
     "contentHash": "20123a608e2de032f1b91d1fa6411914c9d69ac936b5c54946d86965bf8f1c57",
     "provider": "runtime",
     "actionId": "persona:generate",
+    "capability": "strategy",
+    "requiredTools": [
+      "skill"
+    ],
+    "outputContract": "persona"
+  },
+  {
+    "name": "no996-studio-persona-profile",
+    "version": "1.0.0",
+    "contentHash": "dcd4dac3dcac4a3aa547973f2bcc8165842cf5ae91f869ae1f7759a278efb477",
+    "provider": "runtime",
+    "actionId": "persona:profile",
     "capability": "strategy",
     "requiredTools": [
       "skill"
@@ -242,6 +278,30 @@ export const STUDIO_SKILLS = [
     "outputContract": "field"
   },
   {
+    "name": "no996-studio-product-insights",
+    "version": "1.0.0",
+    "contentHash": "8004e8d0ddda4b9732a9a6f9ffd242371c86ff8c9f008cda03431b8acfe9c197",
+    "provider": "runtime",
+    "actionId": "product-hub:insights",
+    "capability": "strategy",
+    "requiredTools": [
+      "skill"
+    ],
+    "outputContract": "insights"
+  },
+  {
+    "name": "no996-studio-product-knowledge",
+    "version": "1.0.0",
+    "contentHash": "faf10b20010b9177722f99558dfcaf1a2a8e568cf3ebcbe63f9b7f30cbed9df2",
+    "provider": "runtime",
+    "actionId": "product-hub:knowledge",
+    "capability": "strategy",
+    "requiredTools": [
+      "skill"
+    ],
+    "outputContract": "knowledge"
+  },
+  {
     "name": "no996-studio-product-positioning",
     "version": "1.0.0",
     "contentHash": "acc3a33e4ce6c5132d238e238929e94aba856489d4bf685136f36749dfd9417c",
@@ -256,7 +316,7 @@ export const STUDIO_SKILLS = [
   {
     "name": "no996-studio-product-selling-points",
     "version": "1.0.0",
-    "contentHash": "6d755b28039f3b0d600f4a8a2d64f49103a477ea73e07776cd623e5a4e9965d6",
+    "contentHash": "40dfb853767dfd3d142f229f9227fbc80e41428f8a7c54d7ab86fe141a0e64ec",
     "provider": "runtime",
     "actionId": "product-hub:generate",
     "capability": "strategy",

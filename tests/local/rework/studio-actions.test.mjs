@@ -28,7 +28,7 @@ test('preserve 17 studio keys and distinguish each atomic mode',()=>{
     }
   }
   const expected={
-    persona:'generate rewrite','product-hub':'generate',position:'generate rewrite',titles:'generate rewrite',
+    persona:'generate rewrite build profile intro','product-hub':'generate knowledge insights',position:'generate rewrite',titles:'generate rewrite',
     'video-script':'generate rewrite','live-script':'generate rewrite',xiaohongshu:'generate rewrite angles outline',
     'wechat-article':'generate rewrite angles outline',moments:'generate rewrite day',copy:'generate review',
     voice:'rewrite split','digital-human':'rewrite',extension:'generate rewrite',

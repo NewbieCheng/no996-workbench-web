@@ -12,7 +12,7 @@ function decode(id, fields, data) {
 
 test('all page action bindings are complete and no page can send a prompt directly',()=>{
   const actions=STUDIO_ACTIONS.filter(a=>a.kind==='skill-ai')
-  assert.equal(actions.length,37)
+  assert.equal(actions.length,42)
   assert.equal(STUDIO_SKILLS.length,actions.length)
   for (const {actionId} of actions) {
     const {route}=resolveStudioAction(actionId,STUDIO_SKILLS)
@@ -57,5 +57,21 @@ test('organizing includes exactly the selected rows and cannot impersonate colle
   const input={selectedMaterials,targetItemId:'extension:organized',targetText:rows.join('\n')}
   for (const bad of [entries,entries.slice(1),entries.toReversed(),[{...entries[0],summary:'已采集素材'},entries[1]]]) {
     assert.throws(()=>decode('extension:rewrite',input,{entries:bad}),/INVALID_OUTPUT/)
+  }
+})
+
+test('persona:intro binds the 12-field card contract and rejects extra, missing or empty values',()=>{
+  const {action}=resolveStudioAction('persona:intro',STUDIO_SKILLS)
+  assert.equal(action.skillName,'no996-studio-persona-intro')
+  assert.equal(action.skillVersion,'1.0.0')
+  assert.equal(action.capability,'strategy')
+  assert.equal(action.output,'persona')
+  assert.equal(action.label,'一句话生成人设卡')
+  const keys=['所属行业','职业身份','核心产品/服务','业务特色','年龄段','客户单次消费水平','地域','职业特征','现状','困扰','需求','障碍']
+  const card=Object.fromEntries(keys.map((key,i)=>[key,`待补充：缺少第${i+1}项证据`]))
+  assert.deepEqual(decode('persona:intro',{profile:'{"行业":"通勤杯"}'},card),Object.values(card))
+  const missing={...card}; delete missing['障碍']
+  for (const bad of [{...card,额外:'字段'},missing,{...card,需求:'一'},{...card,需求:'甲'.repeat(4001)},{...card,需求:card['现状']}]) {
+    assert.throws(()=>decode('persona:intro',{profile:'{}'},bad),/INVALID_OUTPUT/)
   }
 })

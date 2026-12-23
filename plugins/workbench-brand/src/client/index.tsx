@@ -11,7 +11,6 @@
  *   own registrations and are never hidden or re-registered here.
  * - `shell.overlay`: the sidebar preference editor opened from blank sidebar
  *   context menu (settings section renders the same editor embedded)
- * - `conversation.input.right`: compact shortcut back to the workbench
  * - `settings.section` / `settings.section.icon`: additive 「自定义侧栏」 and
  *   「预装与扩展插件」 sections; official settings remain untouched
  * - `ctx.theme.overrideTokens` for the official orange alias layer
@@ -46,15 +45,17 @@ import { NavController } from './sidebar/nav-controller.ts'
 import { navEntryById, type NavIconKey } from './sidebar/nav.ts'
 import { NavEditorOverlay, SidebarSettingsSection } from './sidebar/NavEditor.tsx'
 import { BRAND_TITLE, PANEL_ID, THEME_SOURCE, TOKEN_OVERRIDES } from './tokens'
-import { BrandName, ComposerBrandButton, HeroBrandMark, WorkbenchHome } from './views.tsx'
+import { BrandName, HeroBrandMark, WorkbenchHome } from './views.tsx'
 import { ChaseHeroFrame } from './ChaseHeroFrame.tsx'
 import { Stage3ComposerHost } from './stage3/Stage3ComposerHost.tsx'
 import { Stage3NativeDockEntry } from './stage3/Stage3NativeDockEntry.tsx'
 import { registerNativeChat, type NativeChatDockHandle } from './chat/index.ts'
 import { setSessionPanelHostRefs } from './chat/sessionPanelBridge.ts'
+import { PersonaAssistantHost } from './studio-persona-assistant.tsx'
 import { Briefcase, ShieldCheck } from 'lucide-react'
 import { DepartmentSkillStudio } from './studios/restored/DepartmentSkillStudio.tsx'
 import { STUDIO_PAGES, StudioIcon, findStudioPage, type StudioPageId } from './studios/index.ts'
+import { isStudioNavPage } from './studios/pages.ts'
 import { platformIconForPanelId } from './design-kit/index.ts'
 import { StudioPanel } from './studio-main.tsx'
 import { BUSINESS_PAGE_EVENT, normalizeBusinessPageId } from './stage3/boardEntries.ts'
@@ -407,6 +408,9 @@ export function apply(ctx: any): void {
       nav.visibleIds().forEach((id, index) => {
         const entry = navEntryById(id, nav.catalog)
         if (!entry) return
+        // Pages merged into another surface (for example 产品定位 -> 产品中心)
+        // keep their legacy main route but no longer own a sidebar row.
+        if (entry.studioPageId && !isStudioNavPage(entry.studioPageId)) return
         const platformIcon = platformIconForPanelId(entry.id, 18)
         const icon = platformIcon
           ? (props: { size?: number; active?: boolean }) => platformIconForPanelId(entry.id, props.size ?? 18)
@@ -485,19 +489,44 @@ export function apply(ctx: any): void {
   //     the Studio directory. No host chat/model UI is recreated by these pages.
   for (const page of STUDIO_PAGES) {
     const key = studioKey(page.pageId)
-    ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
-      name: 'main',
-      key,
-      inject: () => ({
-        pageId: page.pageId,
-        openWorkbench,
-        openConversation,
-        openStudio,
-        chatDock,
-        spaceId: nav.getSnapshot().spaceId,
-        writeDraft: writeConversationDraft,
-      }),
-    }, StudioPanel)), `no996-workbench-brand: studio ${page.pageId}`)
+    // 建立人设 can optionally reveal the official conversation in a collapsible drawer.
+    const assistantSlot = 'no996.studio.persona.assistant'
+    const isPersona = page.pageId === 'persona'
+    ctx.effect(() => {
+      const uiWorkspace = readService('uiWorkspace')
+      const sessions = readService('sessions')
+      const disposeMain = ctx.slots.inject('main', () => ctx.slots.register({
+        name: 'main',
+        key,
+        children: isPersona ? {
+          [assistantSlot]: {
+            kind: 'single',
+            scope: 'session',
+            inject: {
+              openWorkspace: (workspaceId: string) => uiWorkspace?.openWorkspace?.(workspaceId),
+            },
+          },
+        } : undefined,
+        inject: () => ({
+          pageId: page.pageId,
+          openWorkbench,
+          openConversation,
+          openStudio,
+          chatDock,
+          sessions,
+          spaceId: nav.getSnapshot().spaceId,
+          writeDraft: writeConversationDraft,
+        }),
+      }, StudioPanel))
+      const disposeAssistant = isPersona
+        ? ctx.slots.inject(assistantSlot, () =>
+          ctx.slots.register({ name: assistantSlot }, PersonaAssistantHost))
+        : undefined
+      return () => {
+        disposeAssistant?.()
+        disposeMain?.()
+      }
+    }, `no996-workbench-brand: studio ${page.pageId}`)
   }
 
   for (const dept of [
@@ -608,16 +637,7 @@ export function apply(ctx: any): void {
     }
   }, 'no996-workbench-brand: studio dispatch context memory')
 
-  // 5. Lightweight composer shortcut (additive list entry).
-  ctx.effect(() => ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
-    name: 'conversation.input.right',
-    id: 'no996-workbench.open',
-    order: 900,
-    label: () => '总控台',
-    inject: () => ({ openWorkbench }),
-  }, ComposerBrandButton)), 'no996-workbench-brand: composer shortcut')
-
-  // 6. Sidebar editor modal (opened from blank sidebar right-click) and its
+  // 5. Sidebar editor modal (opened from blank sidebar right-click) and its
   //    official context-menu listener; both removed with the plugin.
   ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay',
@@ -639,7 +659,7 @@ export function apply(ctx: any): void {
     return () => document.removeEventListener('contextmenu', onContextMenu)
   }, 'no996-workbench-brand: sidebar blank context menu')
 
-  // 7. Additive settings section 「自定义侧栏」 (same editor, embedded) +
+  // 6. Additive settings section 「自定义侧栏」 (same editor, embedded) +
   //    「预装与扩展插件」 (replaces retired 「模型接入」); official settings stay.
   ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',

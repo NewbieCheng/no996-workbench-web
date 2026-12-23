@@ -85,7 +85,7 @@ test('compileTeamDispatchInstruction emits context, checklist and only authorize
   assert.ok(text.includes('收件人：团队主管'))
   assert.ok(text.includes('- 项目：通勤杯新品'))
   assert.ok(text.includes('- 页面：产品定位'))
-  assert.ok(text.includes('- 页面标识：position'))
+  assert.ok(text.includes('- 页面标识：product-hub'))
   assert.ok(text.includes('- 动作：生成定位草案'))
   assert.ok(text.includes('- 模板参考：电商上新（仅作背景，不改变收件人）'))
   assert.ok(text.includes('- 岗位参考：文案专员（仅作背景参考，不改变收件人；收件人始终是团队主管）'))
@@ -262,17 +262,17 @@ test('resolveAgentEntry returns only truthful root/member targets and never fall
 /* -------------------------------------------------------------------------- */
 
 test('board entries normalize legacy ids to canonical Studio ids before any event or hook', () => {
-  assert.deepEqual(PAGE_ID_ALIASES, { 'product-position': 'position', 'template-posters': 'posters' })
-  const canonical = ['product-hub', 'product-images', 'posters', 'poster-remake', 'detail-page', 'position', 'titles', 'video-script', 'live-script', 'xiaohongshu', 'wechat-article', 'moments', 'voice', 'digital-human']
+  assert.deepEqual(PAGE_ID_ALIASES, { 'product-position': 'product-hub', position: 'product-hub', 'template-posters': 'posters' })
+  const canonical = ['product-hub', 'product-images', 'posters', 'poster-remake', 'detail-page', 'titles', 'video-script', 'live-script', 'xiaohongshu', 'wechat-article', 'moments', 'voice', 'digital-human']
   for (const id of canonical) assert.ok(Object.hasOwn(PAGE_TABS, id), `missing canonical page ${id}`)
   for (const stale of ['product-position', 'template-posters']) {
     assert.equal(Object.hasOwn(PAGE_TABS, stale), false, `${stale} must not stay in PAGE_TABS`)
     assert.equal(normalizeBusinessPageId(stale), PAGE_ID_ALIASES[stale])
     assert.equal(businessPageLabel(stale), PAGE_TABS[PAGE_ID_ALIASES[stale]])
   }
-  assert.equal(normalizeBusinessPageId(' position '), 'position')
+  assert.equal(normalizeBusinessPageId(' position '), 'product-hub')
   assert.equal(normalizeBusinessPageId('unknown-page'), 'unknown-page')
-  assert.equal(businessPageLabel('position'), '产品定位')
+  assert.equal(businessPageLabel('position'), '产品中心')
   assert.equal(businessPageLabel('posters'), '模板海报')
 
   // Role recommendations already carry canonical ids and matching labels.
@@ -282,7 +282,7 @@ test('board entries normalize legacy ids to canonical Studio ids before any even
   const planPages = relatedPagesForRole(planRole)
   assert.ok(posterPages.some(page => page.pageId === 'posters'))
   assert.ok(!posterPages.some(page => page.pageId === 'template-posters'))
-  assert.ok(planPages.some(page => page.pageId === 'position'))
+  assert.ok(planPages.some(page => page.pageId === 'product-hub'))
   assert.ok(!planPages.some(page => page.pageId === 'product-position'))
   for (const pages of [posterPages, planPages]) {
     assert.ok(pages.length <= 4)
@@ -315,15 +315,15 @@ test('board entries normalize legacy ids to canonical Studio ids before any even
     assert.equal(openBusinessPage('product-position', context), false)
     assert.equal(dispatched.length, 1)
     assert.equal(dispatched[0].type, BUSINESS_PAGE_EVENT)
-    assert.deepEqual(dispatched[0].detail, { pageId: 'position', ...context })
+    assert.deepEqual(dispatched[0].detail, { pageId: 'product-hub', ...context })
     fakeWindow.__no996OpenBusinessPage = (detail) => { hooked.push(detail); return true }
     assert.equal(openBusinessPage('template-posters', context), true)
     assert.deepEqual(hooked, [{ pageId: 'posters', ...context }])
 
     // The real Studio event listener accepts canonical ids from board entries and prevents default.
-    listener = (event) => { if (event.detail.pageId === 'position') event.preventDefault() }
+    listener = (event) => { if (event.detail.pageId === 'product-hub') event.preventDefault() }
     assert.equal(openBusinessPage('product-position', context), true)
-    assert.equal(dispatched.at(-1).detail.pageId, 'position')
+    assert.equal(dispatched.at(-1).detail.pageId, 'product-hub')
     listener = null
   } finally {
     if (originalWindow === undefined) delete globalThis.window
@@ -587,7 +587,7 @@ test('dispatch dialog opens without RPC, sends one exact initialize request whil
     assert.match(previewText, /快速创作（quick）/)
     assert.match(previewText, /- 项目：通勤杯新品/)
     assert.match(previewText, /- 页面：产品定位/)
-    assert.match(previewText, /- 页面标识：position/)
+    assert.match(previewText, /- 页面标识：product-hub/)
     assert.match(previewText, /- 动作：写标题/)
     assert.match(previewText, /- 模板参考：电商上新/)
     assert.match(previewText, /- 岗位参考：文案专员/)
