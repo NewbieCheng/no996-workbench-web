@@ -24540,7 +24540,8 @@ var PAGE_IDS2 = /* @__PURE__ */ new Set([
   "copy",
   "voice",
   "digital-human",
-  "extension"
+  "extension",
+  "dept-legal-review"
 ]);
 function linkStudioResult(entry, scope, runId) {
   if (!runId) return;
