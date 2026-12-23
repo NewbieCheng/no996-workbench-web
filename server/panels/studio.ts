@@ -27,7 +27,7 @@ const PAGE_IDS = new Set([
   'persona', 'product-hub', 'product-images', 'posters', 'poster-remake',
   'detail-page', 'position', 'titles', 'video-script', 'live-script',
   'xiaohongshu', 'wechat-article', 'moments', 'copy', 'voice',
-  'digital-human', 'extension', 'dept-legal-review',
+  'digital-human', 'extension',
 ])
 
 type JsonRecord = Record<string, unknown>

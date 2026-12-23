@@ -57346,434 +57346,6 @@ async function copyTextToClipboard(text5, deps) {
   return { ok: false, error: "\u5F53\u524D\u73AF\u5883\u4E0D\u652F\u6301\u81EA\u52A8\u590D\u5236\uFF0C\u8BF7\u624B\u52A8\u9009\u62E9\u6587\u672C\u590D\u5236\u3002" };
 }
 
-// src/client/studios/restored/compliance.html
-var compliance_default = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<title>\u5408\u89C4\u5BA1\u6838 \xB7 \u65B0\u5EFA\u5BA1\u6838</title>
-<style>
-*{box-sizing:border-box}body{--line:#e5e7eb;--muted:#676e78;--orange:#c64805;--light:#fff4ea;--ink:#181b20;background:#f7f8fa;color:var(--ink);margin:0;font:14px/1.65 system-ui,-apple-system,"PingFang SC",sans-serif}
-[hidden]{display:none!important}button,input,select,textarea{font:inherit;color:inherit}button,select,summary{cursor:pointer}button,select,input,textarea{border:1px solid #dce0e5;border-radius:8px;background:white;max-width:100%;padding:8px 12px}button:hover:not(:disabled){color:var(--orange);border-color:#fb9f66}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus,select:focus,textarea:focus,summary:focus-visible{outline:2px solid #f49957;outline-offset:2px}button{font-weight:500;line-height:1.45}input,select,textarea{width:100%;min-width:0}textarea{resize:vertical}h1,h2,h3,p{margin:0}h1{font-size:20px;letter-spacing:.02em}h2{font-size:18px}h3{font-size:15px}small,.muted,footer{font-size:13px;color:var(--muted)}.inner,main,footer{width:min(1160px,94%);margin:auto}header{background:white;border-bottom:1px solid var(--line)}.row,.inner,.steps,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.inner{min-height:70px;padding:12px 0}.end{margin-left:auto}.brand{display:flex;align-items:center;gap:10px}.brand svg{color:#ed600c;width:26px}.steps{margin:auto;gap:13px;color:#737a86;font-weight:500}.steps span{display:flex;align-items:center;gap:7px}.steps i{font:600 13px/24px system-ui;text-align:center;width:24px;border-radius:100%;background:#eef0f3}.steps .active{color:#af4100}.active i{background:#f4640f;color:white}.steps em{width:40px;height:1px;background:#e1e4e7}.preview{background:var(--light);color:#9d460b;font-size:12px;border-radius:6px;padding:4px 10px}
-main{padding:26px 0 14px}.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:20px}.box,dialog{padding:24px;background:white;border:1px solid var(--line);border-radius:14px;min-width:0}.compose{display:flex;flex-direction:column}.compose .row{margin-bottom:14px}.link{padding:3px;border:0;background:transparent;color:var(--orange);font-size:13px}.thin{font-size:13px;padding:6px 10px}.editor{flex:1;display:flex;flex-direction:column;border:1px solid #dfe2e7;border-radius:10px;overflow:hidden}.editor:focus-within{border-color:#ff9b5f}.editor textarea,.editor input{border:0;outline:none;padding:16px 18px;border-radius:0}.editor input{font-size:17px;font-weight:600;border-bottom:1px solid #eceef1}.editor textarea{min-height:275px;flex:1;font-size:16px;line-height:1.95;resize:none}.editor .counter{display:flex;align-items:center;padding:9px 16px;font-size:12px;color:var(--muted);background:#fafbfc}.compose .samples{margin:15px 0 0;gap:8px}.field{margin-top:20px}.field>label,.label{display:block;margin-bottom:8px;font-weight:600}.field small{display:block;margin-top:6px;line-height:1.55}.platforms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.platforms button{padding:11px 2px}.platforms button[aria-pressed=true],button[aria-pressed=true]{color:#b84604;border-color:#fa914c;background:#fff5ee}.platforms button[aria-pressed=true]:before{content:'\u2713 ';font-weight:700}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.picker{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;width:100%;padding:12px;overflow-wrap:anywhere}.picker small{margin:3px 0 0}.picker b{font-size:14px}.picker>span:last-child{color:var(--orange);white-space:nowrap}.primary{background:#eb5b08;border:1px solid #eb5b08;color:#fff;font-weight:600;padding:11px 20px}.primary:hover:not(:disabled){background:#d24d03;color:white;border-color:#d24d03}.wide{display:block;width:100%;margin-top:20px;font-size:16px}.checkline{color:var(--muted);font-size:13px;padding-top:14px;border-top:1px solid var(--line);margin-top:20px}.checkline b{color:#1c7254}.error{color:#b03521;margin-top:9px}.error:empty{display:none}footer{padding-bottom:28px;line-height:1.8}dialog{width:min(500px,94%);max-height:90dvh;box-shadow:0 20px 65px #1112}dialog::backdrop{background:#18212b57}body:has(dialog[open]){overflow:hidden}#matches{max-height:270px;overflow:auto;margin-top:10px}.choice{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:12px 6px;border-bottom:1px solid var(--line)}.choice small{display:block;margin-top:4px}.choice:hover{background:#fff7f0}#customForm input,#customForm select{margin-top:6px}.hint{background:#f5f7f9;padding:12px 14px;border-radius:8px;margin:12px 0;color:#505762;font-size:13px;overflow-wrap:anywhere}.actions{margin-top:15px}.topline{margin-bottom:16px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.status{margin-bottom:16px;padding:17px 21px;overflow-wrap:anywhere}.status .row{gap:8px}.status p{margin-top:5px}.review{grid-template-columns:1.05fr 1fr;align-items:start}.pill{font-size:12px;border-radius:5px;background:#f1f3f6;color:#56606c;padding:3px 8px}.red{color:#ae2c20;background:#fff0ed}.gold{color:#8c5101;background:#fff3d9}.green{color:#167454;background:#e6f5ee}.article{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:2;padding:18px 0}.article button{white-space:pre-wrap;text-align:left;padding:0 1px;line-height:1.65;border-radius:2px;border:0;border-bottom:2px solid;overflow-wrap:anywhere}.scope,.issue{border-top:1px solid var(--line);margin-top:16px;padding-top:16px;overflow-wrap:anywhere}.issue:focus{outline:2px solid #f99152;outline-offset:6px}.issue p{margin-top:7px;color:#4d5561}.quote{font-size:14px;white-space:pre-wrap;font-weight:600}.issue .row{gap:8px}.issue summary,summary{font-size:13px;color:var(--muted);padding:5px 0}.issue a,footer a{color:var(--orange)}.issue input{margin:10px 0 6px}.scope p{margin:5px 0}.issue .actions{margin-top:4px}.history{color:var(--muted);font-size:13px}.version{margin:15px 0 0;min-height:300px;line-height:1.8;font-size:16px}.empty{padding:18px 0 5px;color:#555e69}.sub{font-size:13px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}#toast{background:#222d39;color:white;position:fixed;bottom:26px;left:50%;transform:translateX(-50%);padding:11px 18px;border-radius:8px;width:max-content;max-width:90%;z-index:5}.required{color:var(--orange)}.note{margin:12px 0 0;font-size:13px;color:var(--muted)}.danger{color:#b03521}
-@media(max-width:850px){.grid{grid-template-columns:1fr}.box{padding:18px}.steps{order:3;width:100%;justify-content:center;font-size:13px;gap:7px}.steps em{width:20px}.preview{margin-left:auto}.editor textarea{min-height:195px}.end{margin-left:0}.compose .row .end,.counter .end,dialog .end{margin-left:auto}.inner{gap:13px}.status{padding:16px}.steps i{width:20px;line-height:20px}main{padding-top:16px}.row{gap:8px}.field{margin-top:15px}.review .box{padding:16px}.actions button{font-size:13px}.fields{gap:8px}.fields select{padding:8px 4px}.platforms{gap:5px}footer{font-size:12px}.topline{align-items:start;flex-direction:column}}
-
-#entry{grid-template-columns:1.25fr 1fr}
-#entry>.box{padding:21px 23px}
-#entry .field{margin-top:14px}
-#entry .editor textarea{min-height:250px}
-#entry .samples{margin-bottom:10px}
-#entry #platforms button{padding:8px 2px}
-#entry .picker{padding:9px 11px}
-#entry #scope{margin-top:10px;padding-top:10px}
-#entry .wide{margin-top:12px}
-.scopeTitle{font-weight:600;margin:15px 0 7px}
-.scopeOptions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.opt{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer;font-size:13px}
-.opt input{width:16px;height:16px;margin:0;accent-color:#e85906;flex:none}
-#healthBox{border:1px solid #e1e4e9;border-radius:10px;padding:12px 14px;margin-top:12px;background:#fafbfc}
-#healthBox.enabled{background:#fff9f2;border-color:#ffc99c}
-#healthBox .opt{font-size:15px;font-weight:650}
-#healthBox small{font-size:12px}
-#healthBox select{padding:6px 8px;margin-top:5px}
-#healthBox .field{margin-top:9px}
-#healthBox p{font-size:12px;margin-top:5px;color:#6a5747}
-#healthBox .row{gap:6px}
-#healthBox .pill{color:#92511d;background:#ffead6}
-#healthBox:not(.enabled) .pill{background:#eef0f3;color:#616977}
-#entry .note{margin-top:8px}
-#entry #productHint{font-size:12px}
-.dimensions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-.dimensions button{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;padding:12px;flex-wrap:wrap}
-.dimensions button:first-child:not(:disabled){border-color:#f3b482;background:#fffbf6}
-.dimensions button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #e75a07}
-.medSummary{padding:14px;background:#f7f8fa;border-radius:9px;margin-top:14px;font-size:13px}
-.medSummary p{margin-top:4px;color:#535b68}
-.medSummary details{margin-top:7px}
-.medSummary ul{padding-left:18px;margin:4px 0}
-#review .status{padding-block:14px}
-#review .issue h3{font-size:14px}
-#entry .editor textarea{resize:vertical}
-@media(max-width:850px){#entry{grid-template-columns:1fr}#entry .box{padding:15px}#entry .editor textarea{min-height:165px}.dimensions{grid-template-columns:1fr;gap:6px}.dimensions button{padding:9px 12px}.dimensions .pill{margin-left:auto}.opt{font-size:12px}.compose .samples{gap:5px}.samples button{font-size:12px;padding:5px 8px}}
-#unfilter{margin-left:10px}
-#entry #scope:empty{display:none}
-#entry .field{margin-top:11px}
-#entry .field>label,#entry .label{margin-bottom:5px}
-#entry #healthBox select{margin-top:0}
-#entry .picker small{display:inline;margin-left:8px}
-#entry .editor textarea{min-height:205px}
-#entry #healthBox p{line-height:1.5}
-#entry .note{font-size:12px}
-#entry .field>label{font-size:13px}
-@media(min-width:851px){#entry>.box{padding:18px 22px}#entry .editor{min-height:270px}
-main:has(#entry:not([hidden])){padding-top:16px}#entry .fields select{padding:6px 8px}
-#entry .wide{margin-top:9px}#entry #material{margin-top:5px}#entry .scopeTitle{margin-top:10px}
-#entry .row.samples{margin-bottom:0}#entry #healthBox{padding-block:10px}}
-</style>
-<header><div class="inner"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg><h1>\u5408\u89C4\u5BA1\u6838</h1></div>
-<div class="steps"><span><i>1</i>\u63D0\u4EA4\u6587\u6848</span><em></em><span><i>2</i>\u68C0\u67E5\u4E0E\u4FEE\u6539</span><em></em><span><i>3</i>\u590D\u68C0\u4E0E\u5BFC\u51FA</span></div><button class="preview" id="ai">AI \u590D\u6838\u4E0E\u5386\u53F2</button></div></header>
-<main>
-<div id="entry" class="grid">
-<section class="box compose"><div class="row"><h2>\u5F85\u5BA1\u6587\u6848</h2><button class="end link" id="import">\u5BFC\u5165 TXT / MD</button><input type="file" id="file" accept=".txt,.md" hidden></div>
-<div class="editor"><input id="title" aria-label="\u6587\u6848\u6807\u9898" placeholder="\u8F93\u5165\u6807\u9898\uFF08\u9009\u586B\uFF09"><textarea id="body" aria-label="\u5F85\u5BA1\u6B63\u6587" placeholder="\u5728\u8FD9\u91CC\u7C98\u8D34\u4F60\u7684\u6587\u6848\u3001\u7B14\u8BB0\u6B63\u6587\u3001\u89C6\u9891\u53E3\u64AD\u6216\u76F4\u64AD\u8BDD\u672F\u2026\u2026"></textarea><div class="counter"><span id="count">\u6B63\u6587 0 \u5B57</span><button id="clear" class="link end">\u6E05\u7A7A\u6587\u6848</button></div></div>
-<div class="row samples"><small>\u8BD5\u7528\u793A\u4F8B</small><button class="thin" id="tea">\u82B1\u8349\u8336\u63A8\u5E7F</button><button class="thin" id="vitamin">\u4FDD\u5065\u98DF\u54C1</button><button class="thin" id="course">\u6444\u5F71\u8BFE\u62DB\u751F</button></div>
-<p id="err" class="error" role="alert"></p></section>
-<section class="box"><h2>\u53D1\u5E03\u4FE1\u606F</h2>
-<div class="field"><div class="label">\u53D1\u5E03\u5230\u54EA\u91CC\uFF1F\u3000<small style="display:inline;font-weight:400">\u53EF\u591A\u9009</small></div><div id="platforms" class="platforms"></div></div>
-<div class="fields"><div class="field"><label for="format">\u5185\u5BB9\u5F62\u5F0F</label><select id="format"><option>\u56FE\u6587\u7B14\u8BB0</option><option>\u77ED\u89C6\u9891\u53E3\u64AD</option><option>\u76F4\u64AD\u8BDD\u672F</option><option>\u5546\u54C1\u8BE6\u60C5\u9875</option></select></div>
-<div class="field"><label for="purpose">\u53D1\u5E03\u573A\u666F</label><select id="purpose"><option>\u4EA7\u54C1\u63A8\u5E7F</option><option>\u65E5\u5E38\u5206\u4EAB</option><option>\u5065\u5EB7\u79D1\u666E</option><option>\u5546\u4E1A\u5408\u4F5C</option></select></div></div>
-<div class="scopeTitle">\u5BA1\u6838\u8303\u56F4</div>
-<div class="scopeOptions"><label class="opt"><input type="checkbox" id="platformCheck" checked>\u5E73\u53F0\u5185\u5BB9\u5408\u89C4</label><label class="opt"><input type="checkbox" id="adCheck" checked>\u5E7F\u544A\u8425\u9500\u5408\u89C4</label></div>
-<section id="healthBox">
-<div class="row"><label class="opt"><input type="checkbox" id="medical">\u5927\u5065\u5EB7\u4E13\u9879\u5BA1\u6838</label><span id="why" class="pill end"></span></div>
-<p id="reason" aria-live="polite"></p>
-<div id="healthForm" hidden>
-<div class="field"><label for="category">\u4EA7\u54C1\u7C7B\u522B</label><select id="category" aria-label="\u4E13\u9879\u4EA7\u54C1\u7C7B\u522B"></select></div>
-<div class="field" id="legalRow" hidden><label for="legal">\u5305\u88C5\u6807\u660E\u7684\u6CD5\u5B9A\u7C7B\u522B</label><select id="legal"><option>\u7C7B\u522B\u5F85\u786E\u8BA4</option><option>\u666E\u901A\u98DF\u54C1</option><option>\u4FDD\u5065\u98DF\u54C1</option><option>\u5176\u4ED6\u5065\u5EB7\u4EA7\u54C1</option></select></div>
-<p id="limits"></p>
-<details><summary>\u67E5\u770B\u4E13\u9879\u68C0\u67E5\u9879</summary><small>\u75BE\u75C5\u4E0E\u7597\u6548\u3001\u4FDD\u5065\u529F\u80FD\u3001\u98DF\u836F\u7269\u8D28\u3001\u539F\u6599\u4E0E\u6210\u54C1\u3001\u7814\u7A76\u6570\u636E\u3001\u4E13\u4E1A\u80CC\u4E66\u3001\u4F53\u9A8C\u5BF9\u6BD4\u3001\u5B89\u5168\u548C\u9002\u7528\u4EBA\u7FA4\u3002\u5BA1\u6279\u6587\u4EF6\u4E0E\u63D0\u793A\u8BED\u7531\u4EBA\u5DE5\u6838\u5BF9\u3002</small></details>
-</div></section>
-<div class="field"><label for="pick">\u5173\u8054\u4EA7\u54C1</label><button class="picker" id="pick"></button><small id="productHint"></small></div>
-<details class="field" id="material"><summary>\u8865\u5145\u6807\u7B7E\u3001\u6279\u51C6\u529F\u80FD\u6216\u5176\u4ED6\u4F9D\u636E\uFF08\u9009\u586B\uFF09</summary><textarea id="notes" rows="3" aria-label="\u4EA7\u54C1\u4F9D\u636E\u6216\u5907\u6CE8" placeholder="\u4F8B\u5982\u5305\u88C5\u914D\u6599\u3001\u6279\u51C6\u529F\u80FD\u3001\u4EF7\u683C\u4F9D\u636E\u3002\u4EC5\u4F9B\u4EBA\u5DE5\u5BF9\u7167\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u6838\u9A8C\u8BC1\u660E\u3002"></textarea></details>
-<div class="checkline" id="scope"></div>
-<button class="primary wide" id="start">\u5F00\u59CB\u5BA1\u6838\u3000\u2192</button>
-<p class="note">\u4EC5\u5728\u672C\u9875\u5904\u7406\u6587\u5B57\uFF0C\u4E0D\u4E0A\u4F20\u3001\u4E0D\u4FDD\u5B58\u3002\u5237\u65B0\u540E\u6E05\u7A7A\u3002</p></section></div>
-<div id="review" hidden></div>
-</main>
-<footer>\u672C\u5730\u89C4\u5219\u4EC5\u505A\u6587\u5B57\u521D\u7B5B\uFF0C\u53EF\u80FD\u6F0F\u62A5\u6216\u8BEF\u62A5\u3002\u672A\u8054\u7F51\u6838\u9A8C\u5E73\u53F0\u6700\u65B0\u89C4\u5219\u3001\u8D44\u8D28\u548C\u8BC1\u636E\uFF0C\u4E5F\u4E0D\u68C0\u67E5\u56FE\u7247\u3001\u89C6\u9891\u6216\u94FE\u63A5\u3002\u7ED3\u679C\u4E0D\u4EE3\u8868\u5E73\u53F0\u653E\u884C\u6216\u6CD5\u5F8B\u610F\u89C1\u3002</footer>
-<dialog id="chooser"><div class="row"><h2>\u5173\u8054\u4EA7\u54C1</h2><button class="link end" id="close">\u53D6\u6D88</button></div>
-<div id="library"><p class="sub">\u5F53\u524D\u4F7F\u7528\u793A\u4F8B\u4EA7\u54C1\u5E93\u3002\u4F60\u4E5F\u53EF\u4EE5\u4E34\u65F6\u6DFB\u52A0\u81EA\u5DF1\u7684\u4EA7\u54C1\u3002</p><div class="field"><input id="query" aria-label="\u641C\u7D22\u4EA7\u54C1" placeholder="\u641C\u7D22\u4EA7\u54C1\u540D\u79F0\u6216\u7C7B\u522B"></div><div id="matches"></div>
-<div class="actions"><button id="none">\u4E0D\u5173\u8054\u4EA7\u54C1</button><button class="primary end" id="add">\uFF0B \u6DFB\u52A0\u6211\u7684\u4EA7\u54C1</button></div></div>
-<div id="customForm" hidden><div class="field"><label for="name">\u4EA7\u54C1\u540D\u79F0</label><input id="name" placeholder="\u4F8B\u5982\uFF1A\u6842\u82B1\u4E4C\u9F99\u8336" maxlength="80"></div><div class="field"><label for="kind">\u4EA7\u54C1\u7C7B\u522B</label><select id="kind"><option>\u7C7B\u522B\u5F85\u786E\u8BA4</option><option>\u666E\u901A\u98DF\u54C1</option><option>\u4FDD\u5065\u98DF\u54C1</option><option>\u5176\u4ED6\u5065\u5EB7\u4EA7\u54C1</option><option>\u4E00\u822C\u5546\u54C1\u6216\u670D\u52A1</option></select><small>\u8BF7\u4EE5\u5305\u88C5\u6807\u7B7E\u3001\u767B\u8BB0\u6216\u5907\u6848\u8D44\u6599\u4E3A\u51C6\u3002\u62FF\u4E0D\u51C6\u65F6\u9009\u300C\u7C7B\u522B\u5F85\u786E\u8BA4\u300D\u3002</small></div>
-<div class="actions"><button id="return">\u8FD4\u56DE\u9009\u62E9</button><button id="bind" class="primary end">\u786E\u8BA4\u5173\u8054</button></div></div></dialog>
-<div id="toast" role="status" hidden></div>
-<script>
-const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s))
-const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const val=id=>$(id).value.trim()
-const channels=['\u5C0F\u7EA2\u4E66','\u6296\u97F3','\u89C6\u9891\u53F7','\u672A\u9009\u5E73\u53F0']
-const reminders=['\u68C0\u67E5\u5C01\u9762\u3001\u6B63\u6587\u3001\u8BC4\u8BBA\u5F15\u5BFC\u4E0E\u5546\u4E1A\u5408\u4F5C\u6807\u8BC6\u3002','\u5BF9\u7167\u89C6\u9891\u5B57\u5E55\u3001\u53E3\u64AD\u3001\u5546\u54C1\u5361\u548C\u4EF7\u683C\u627F\u8BFA\u3002','\u6838\u5BF9\u89C6\u9891\u6216\u76F4\u64AD\u3001\u6302\u8F7D\u5546\u54C1\u53CA\u5916\u90E8\u8054\u7CFB\u65B9\u5F0F\u3002']
-const products=[['\u83CA\u82B1\u73AB\u7470\u82B1\u8349\u8336','\u666E\u901A\u98DF\u54C1'],['\u590D\u5408\u7EF4\u751F\u7D20\u7247','\u4FDD\u5065\u98DF\u54C1'],['\u624B\u673A\u6444\u5F71\u5165\u95E8\u8BFE','\u4E00\u822C\u5546\u54C1\u6216\u670D\u52A1']]
-let product=null,selected=new Set(),timer,active=0,original='',versions={},context='',settings
-function notify(t){$('#toast').hidden=false;$('#toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,2600)}
-function step(n){$('.steps .active')?.classList.remove('active');all('.steps span')[n-1].classList.add('active');window.scrollTo(0,0)}
-const categories=['\u7C7B\u522B\u5F85\u786E\u8BA4','\u666E\u901A\u98DF\u54C1','\u836F\u98DF\u540C\u6E90\u98DF\u54C1','\u4FDD\u5065\u98DF\u54C1','\u8425\u517B\u8865\u5145\u5242','\u5176\u4ED6\u5065\u5EB7\u4EA7\u54C1']
-const options=categories.map(c=>'<option>'+c+'</option>').join('')
-$('#category').innerHTML=options
-$('#kind').innerHTML=options+'<option>\u4E00\u822C\u5546\u54C1\u6216\u670D\u52A1</option>'
-const wordGroups= {"\u75BE\u75C5\u6CBB\u7597\u7C7B": ["\u6CBB\u7597\u9AD8\u8840\u538B", "\u964D\u8840\u7CD6", "\u964D\u538B", "\u964D\u8840\u8102", "\u964D\u80C6\u56FA\u9187", "\u964D\u5C3F\u9178", "\u6CBB\u7CD6\u5C3F\u75C5", "\u7CD6\u5C3F\u75C5\u514B\u661F", "\u6CBB\u5931\u7720", "\u89E3\u51B3\u5931\u7720", "\u6297\u764C", "\u9632\u764C", "\u6297\u80BF\u7624", "\u6291\u5236\u80BF\u7624", "\u63D0\u9AD8\u767D\u7EC6\u80DE", "\u6CBB\u4FBF\u79D8", "\u6CBB\u80C3\u75C5", "\u6CBB\u80C3\u708E", "\u6740\u706D\u5E7D\u95E8\u87BA\u65CB\u6746\u83CC", "\u6CBB\u8102\u80AA\u809D", "\u6CBB\u809D\u708E", "\u6CBB\u597D\u4E59\u809D", "\u6CBB\u9F3B\u708E", "\u6CBB\u54BD\u708E", "\u6CBB\u54B3\u55FD", "\u6B62\u54B3", "\u5316\u75F0", "\u6CBB\u5934\u75DB", "\u6CBB\u5934\u6655", "\u6CBB\u7729\u6655", "\u6CBB\u8D2B\u8840", "\u8865\u8840", "\u6CBB\u6708\u7ECF\u4E0D\u8C03", "\u8C03\u7ECF", "\u6CBB\u75DB\u7ECF", "\u6CBB\u9633\u75FF", "\u6CBB\u9057\u7CBE", "\u6CBB\u5C3F\u9891", "\u6CBB\u6C34\u80BF", "\u6D88\u80BF", "\u795B\u6E7F", "\u795B\u6E7F\u6C14", "\u795B\u6E7F\u6D88\u80BF", "\u6392\u6BD2", "\u6392\u6BD2\u517B\u989C", "\u6E05\u809D\u660E\u76EE", "\u660E\u76EE", "\u62A4\u773C", "\u6CBB\u8FD1\u89C6", "\u6DA6\u80BA", "\u6B62\u54B3\u5E73\u5598", "\u5E73\u5598", "\u6CBB\u54EE\u5598", "\u6CBB\u5FC3\u810F\u75C5", "\u901A\u8840\u7BA1", "\u8F6F\u5316\u8840\u7BA1", "\u6D3B\u8840\u5316\u7600", "\u6CBB\u98CE\u6E7F", "\u6CBB\u5173\u8282\u708E", "\u6CBB\u9AA8\u8D28\u758F\u677E", "\u6CBB\u80BE\u865A", "\u6CBB\u809D\u75C5", "\u4FDD\u809D\u62A4\u809D", "\u517B\u809D", "\u6CBB\u773C\u75C5", "\u6CBB\u4FBF\u79D8\u6392\u5BBF\u4FBF", "\u6CBB\u8131\u53D1", "\u6CBB\u767D\u5934\u53D1", "\u6CBB\u75DB\u98CE", "\u6CBB\u53E3\u8154\u6E83\u75A1"], "\u4FDD\u5065\u529F\u80FD\u58F0\u79F0\u7C7B": ["\u589E\u5F3A\u514D\u75AB\u529B", "\u63D0\u9AD8\u514D\u75AB\u529B", "\u6709\u52A9\u4E8E\u63D0\u9AD8\u514D\u75AB\u529B", "\u8C03\u8282\u514D\u75AB", "\u514D\u75AB\u8C03\u8282", "\u6297\u6C27\u5316", "\u6297\u8870\u8001", "\u5EF6\u7F13\u8870\u8001", "\u6297\u75B2\u52B3", "\u7F13\u89E3\u4F53\u529B\u75B2\u52B3", "\u6539\u5584\u8BB0\u5FC6", "\u8F85\u52A9\u6539\u5584\u8BB0\u5FC6", "\u63D0\u9AD8\u8BB0\u5FC6\u529B", "\u7F13\u89E3\u89C6\u89C9\u75B2\u52B3", "\u6E05\u54BD\u6DA6\u5589", "\u6539\u5584\u7761\u7720", "\u52A9\u7720", "\u5B89\u795E", "\u6539\u5584\u9AA8\u8D28", "\u6539\u5584\u9AA8\u5BC6\u5EA6", "\u8865\u9499", "\u8865\u94C1", "\u8865\u950C", "\u8865\u7852", "\u6539\u5584\u8D2B\u8840", "\u6539\u5584\u75D8\u75D8", "\u795B\u75D8", "\u6DE1\u6591", "\u6539\u5584\u9EC4\u8910\u6591", "\u6539\u5584\u76AE\u80A4\u6C34\u5206", "\u8C03\u8282\u80A0\u9053\u83CC\u7FA4", "\u4FC3\u6D88\u5316", "\u52A9\u6D88\u5316", "\u6539\u5584\u6D88\u5316\u4E0D\u826F", "\u6DA6\u80A0\u901A\u4FBF", "\u901A\u4FBF", "\u4FBF\u79D8\u514B\u661F", "\u4FDD\u62A4\u80C3\u9ECF\u819C", "\u517B\u80C3", "\u62A4\u80C3", "\u5065\u813E", "\u8C03\u7406\u813E\u80C3", "\u964D\u8840\u8102\u5065\u5EB7\u6C34\u5E73", "\u7EF4\u6301\u8840\u8102\u5065\u5EB7", "\u63A7\u7CD6", "\u7A33\u7CD6", "\u7EF4\u6301\u8840\u7CD6\u5065\u5EB7\u6C34\u5E73", "\u7A33\u538B", "\u7EF4\u6301\u8840\u538B\u5065\u5EB7\u6C34\u5E73", "\u62A4\u809D", "\u5316\u5B66\u6027\u809D\u635F\u4F24\u4FDD\u62A4", "\u6297\u8F90\u5C04", "\u4FC3\u8FDB\u6392\u94C5", "\u63A7\u5236\u4F53\u8102", "\u51CF\u80A5", "\u7626\u8EAB", "\u71C3\u8102", "\u522E\u6CB9", "\u6E05\u5BBF\u4FBF", "\u6539\u5584\u8BB0\u5FC6\u529B"], "\u4E2D\u533B\u529F\u6548\u4E0E\u4F53\u8D28\u7C7B": ["\u8865\u6C14", "\u8865\u6C14\u517B\u8840", "\u76CA\u6C14", "\u517B\u8840", "\u8865\u9634", "\u6ECB\u9634", "\u6ECB\u9634\u8865\u80BE", "\u8865\u80BE", "\u58EE\u9633", "\u6E29\u9633", "\u751F\u6D25", "\u76CA\u6C14\u751F\u6D25", "\u517B\u9634\u6DA6\u71E5", "\u6E05\u80BA", "\u6DA6\u71E5", "\u6E05\u70ED\u89E3\u6BD2", "\u964D\u706B", "\u53BB\u706B", "\u6E05\u5185\u70ED", "\u5B89\u795E\u52A9\u7720", "\u5B81\u5FC3\u5B89\u795E", "\u8865\u6C14\u5B89\u795E", "\u606F\u98CE\u6B62\u75C9", "\u5E73\u809D\u606F\u98CE", "\u795B\u98CE\u901A\u7EDC", "\u8865\u813E\u517B\u80C3", "\u76CA\u7CBE\u660E\u76EE", "\u6ECB\u8865\u809D\u80BE", "\u5065\u813E\u76CA\u80BA", "\u8865\u6C14\u517B\u9634", "\u6E05\u70ED\u751F\u6D25", "\u76CA\u80C3\u751F\u6D25", "\u8865\u8840\u6D3B\u8840", "\u8C03\u7ECF\u6B62\u75DB", "\u5229\u6C34\u6E17\u6E7F", "\u6536\u6DA9\u56FA\u8131", "\u8865\u76CA\u809D\u80BE", "\u7406\u6C14\u5BBD\u4E2D", "\u71E5\u6E7F\u5316\u75F0", "\u517B\u9634\u751F\u6D25", "\u6DA6\u80BA\u6E05\u5FC3", "\u8865\u809D\u80BE\u5F3A\u7B4B\u9AA8", "\u8865\u80BE\u6DA9\u7CBE", "\u8865\u6C14\u5347\u9633", "\u56FA\u8868\u6B62\u6C57", "\u5229\u6C34\u6D88\u80BF", "\u6258\u6BD2\u6392\u8113", "\u655B\u75AE\u751F\u808C", "\u8C03\u7406\u4F53\u8D28", "\u6539\u5584\u6C14\u865A", "\u6C14\u8840\u53CC\u8865", "\u6C14\u8840\u4E0D\u8DB3\u9002\u7528", "\u813E\u80C3\u865A\u5F31\u9002\u7528", "\u9002\u5408\u624B\u811A\u51B0\u51C9", "\u9002\u5408\u6015\u51B7\u4EBA\u7FA4", "\u4E45\u5750\u6E7F\u6C14\u91CD", "\u71AC\u591C\u515A\u5FC5\u5907", "\u4E0A\u706B", "\u6E7F\u6C14\u91CD", "\u4F53\u5BD2", "\u6C14\u865A", "\u9634\u865A", "\u8840\u865A", "\u4E9A\u5065\u5EB7"], "\u5938\u5927\u7EDD\u5BF9\u5316\u7C7B": ["\u5305\u6CBB\u767E\u75C5", "\u795E\u836F", "\u4ED9\u4E39", "\u4E07\u80FD", "\u5168\u7F51\u7B2C\u4E00", "\u5168\u56FD\u7B2C\u4E00", "\u9500\u91CF\u7B2C\u4E00", "\u6700\u597D\u7684", "\u9876\u7EA7", "\u56FD\u5BB6\u7EA7", "100%\u6709\u6548", "\u65E0\u6548\u9000\u6B3E", "\u7ACB\u7AFF\u89C1\u5F71", "\u5F53\u5929\u89C1\u6548", "\u4E03\u5929\u89C1\u6548", "\u559D\u4E09\u5929\u5C31\u6709\u6548", "\u4EB2\u6D4B\u6709\u6548", "\u6211\u559D\u4E86\u5931\u7720\u597D\u4E86", "\u8001\u516C\u559D\u4E86\u8170\u4E0D\u9178\u4E86", "\u6C38\u4E0D\u590D\u53D1", "\u6839\u6CBB", "\u6CBB\u6108\u7387", "\u6709\u6548\u738798%", "\u4E13\u5BB6\u4E00\u81F4\u63A8\u8350", "\u9662\u58EB\u63A8\u8350", "\u56FD\u5BB6\u8BA4\u8BC1", "\u592E\u89C6\u63A8\u8350", "\u7279\u4F9B", "\u5185\u90E8\u7279\u4F9B", "\u519B\u5DE5\u54C1\u8D28", "\u79D8\u65B9", "\u5BAB\u5EF7\u79D8\u65B9", "\u53E4\u65B9\u518D\u73B0", "\u5343\u5E74\u53E4\u65B9", "\u836F\u98DF\u540C\u6E90\u6240\u4EE5\u66F4\u6709\u6548", "\u96F6\u6DFB\u52A0\u66F4\u5065\u5EB7", "\u7EAF\u5929\u7136\u65E0\u526F\u4F5C\u7528", "\u7EAF\u5929\u7136", "\u65E0\u6DFB\u52A0", "\u65E0\u7CD6", "0\u5361", "\u4F4E\u8102", "\u9AD8\u86CB\u767D"], "\u539F\u6599\u8EAB\u4EFD\u4E0E\u6982\u5FF5\u6DF7\u6DC6\u7C7B": ["\u7075\u829D\u5B62\u5B50\u7C89", "\u7834\u58C1\u7075\u829D\u5B62\u5B50\u7C89\u666E\u901A\u98DF\u54C1", "\u7075\u829D\u5B62\u5B50", "\u91CE\u751F\u7075\u829D", "\u7EA2\u82AA", "\u9EC4\u82AA\u548C\u7EA2\u82AA\u4E00\u6837", "\u5F53\u5F52\u996E\u54C1", "\u5F53\u5F52\u67B8\u675E\u8336", "\u5F53\u5F52\u8865\u8840\u8336", "\u4EBA\u53C2\uFF08\u666E\u901A\u98DF\u54C1\uFF09", "\u897F\u6D0B\u53C2=\u4EBA\u53C2", "\u77F3\u659B\u8336\uFF08\u4E0D\u5199\u54C1\u79CD\uFF09", "\u91D1\u9497\u77F3\u659B", "\u970D\u5C71\u77F3\u659B", "\u7BA1\u82B1\u8089\u82C1\u84C9", "\u675C\u4EF2\u76AE", "\u675C\u4EF2\u96C4\u82B1", "\u5730\u9AA8\u76AE\uFF08\u67B8\u675E\u6839\uFF09", "\u9648\u76AE=\u5316\u6A58\u7EA2", "\u6A58\u7EA2=\u5316\u6A58\u7EA2", "\u5929\u51AC=\u9EA6\u51AC", "\u5C71\u836F\u7247=\u4E2D\u836F\u996E\u7247", "\u83CA\u82B1=\u8D21\u83CA/\u676D\u767D\u83CA\u65E0\u533A\u522B", "\u8089\u6842=\u6842\u679D", "\u4E01\u9999\uFF08\u516C\u4E01\u9999\uFF09", "\u7F42\u7C9F\u58F3", "\u897F\u67DA/\u897F\u7EA2\u82B1=\u85CF\u7EA2\u82B1", "\u9A6C\u515C\u94C3/\u5173\u6728\u901A\u7C7B", "\u4F55\u9996\u4E4C", "\u4E09\u4E03", "\u897F\u6D0B\u53C2\u7C89\uFF08\u666E\u901A\u98DF\u54C1\uFF09", "\u7075\u829D\u8336\u6CBB\u5931\u7720"], "\u4EBA\u7FA4/\u673A\u6784/\u80CC\u4E66\u7C7B": ["\u5B55\u5987\u4E13\u7528", "\u5A74\u5E7C\u513F\u53EF\u4EE5\u559D", "\u513F\u7AE5\u589E\u5F3A\u514D\u75AB", "\u8001\u4EBA\u4E09\u9AD8\u559D\u8FD9\u4E2A", "\u75C5\u4EBA\u672F\u540E\u559D\u8FD9\u4E2A", "\u5B55\u5987\u559D\u4E86\u5B89\u80CE", "\u964D\u4E09\u9AD8", "\u4FEE\u590D\u809D\u7EC6\u80DE", "\u4FEE\u590D\u80C3\u9ECF\u819C", "\u533B\u751F\u63A8\u8350", "\u533B\u9662\u540C\u6B3E", "\u836F\u5E08\u63A8\u8350", "\u9662\u58EB\u80CC\u4E66", "\u67D0\u5927\u5B66\u8BA4\u8BC1", "FDA\u8BA4\u8BC1", "\u533B\u4FDD\u62A5\u9500", "\u533B\u9662\u6709\u552E", "\u8001\u4E2D\u533B\u63A8\u8350", "\u5BAB\u5EF7\u5FA1\u533B\u914D\u65B9", "\u56FD\u533B\u5927\u5E08\u540C\u6B3E", "\u8FDE\u533B\u751F\u90FD\u8BF4\u597D", "\u513F\u79D1\u533B\u751F\u63A8\u8350"], "\u6570\u636E\u4E0E\u7814\u7A76\u5F15\u7528\u7C7B": ["\u79D1\u5B66\u7814\u7A76\u8BC1\u660E", "\u6743\u5A01\u7814\u7A76\u8BC1\u5B9E", "\u4E34\u5E8A\u8BD5\u9A8C\u8BC1\u660E\u6709\u6548", "92%\u7528\u6237\u559D\u5B8C\u597D\u7761", "\u56DE\u8D2D\u738799%", "\u597D\u8BC4\u7387100%", "\u767E\u4E07\u7528\u6237\u9009\u62E9", "\u591A\u7CD6\u542B\u91CF\u662F\u666E\u901A\u4EA7\u54C1\u76843\u500D", "\u53E4\u533B\u4E66\u8BB0\u8F7D\u80FD\u6CBB\xD7\xD7", "\u836F\u5178\u8BB0\u8F7D\u53EF\u6CBB\xD7\xD7", "\u300A\u672C\u8349\u7EB2\u76EE\u300B\u8BF4\u80FD\u5EF6\u5E74\u76CA\u5BFF", "\u65E0\u4EFB\u4F55\u526F\u4F5C\u7528", "\u6BD4\u836F\u8FD8\u7BA1\u7528", "\u66FF\u4EE3\u836F\u7269", "\u4E0D\u7528\u5403\u836F\u4E86", "\u505C\u7528\u964D\u7CD6\u836F", "20\u5929\u6CBB\u6108\u4E09\u9AD8", "60\u5206\u949F\u89C1\u6548", "\u4E34\u5E8A\u9A8C\u8BC1", "\u4E13\u5229\u914D\u65B9", "\u72EC\u5BB6\u4E13\u5229", "\u6709\u673A\u8BA4\u8BC1", "\u7EFF\u8272\u98DF\u54C1", "\u975E\u9057\u5DE5\u827A", "\u5730\u7406\u6807\u5FD7\u4EA7\u54C1"], "\u5E73\u53F0\u8425\u9500\u8BDD\u672F\u7C7B": ["\u5BB6\u4EBA\u4EEC\u5FEB\u51B2\uFF0C\u80FD\u6CBB\u5931\u7720", "\u6700\u540E100\u5355\uFF0C\u624B\u6162\u65E0", "\u4EC5\u6B64\u4E00\u5929", "\u5168\u7F51\u6700\u4F4E\u4EF7", "\u9519\u8FC7\u518D\u7B49\u4E00\u5E74", "\u70B9\u8D5E\u8FDB\u7FA4\u9886\u79D8\u65B9", "\u79C1\u4FE1\u6211\u53D1\u4F60\u517B\u751F\u65B9", "\u70B9\u51FB\u94FE\u63A5\u4E70\u836F\u6750", "\u52A0V\u770B\u6848\u4F8B", "\u6CBB\u6108\u6848\u4F8B\u5408\u96C6", "\u559D\u524D\u559D\u540E\u5BF9\u6BD4\u56FE", "\u7D20\u4EBA\u4EB2\u6D4B\u6CBB\u597D", "\u836F\u98DF\u540C\u6E90\u65E0\u526F\u4F5C\u7528", "\u5403\u5B83\u5C31\u4E0D\u7528\u5403\u996D\u4E86", "\u51CF\u80A5\u795E\u5668", "\u795B\u6E7F\u795E\u5668", "\u517B\u809D\u795E\u5668", "\u8865\u6C14\u8840\u5929\u82B1\u677F", "\u6253\u5DE5\u4EBA\u7EED\u547D\u6C34", "\u71AC\u591C\u6C34", "\u56DE\u8840", "\u7EED\u547D", "\u522E\u6CB9\u6C34"]}
-const groupNames=Object.keys(wordGroups)
-const lexicon=groupNames.map(k=>new RegExp(wordGroups[k].join('|'),'i'))
-const healthTerms=/\u4FDD\u5065\u98DF\u54C1|\u836F\u98DF\u540C\u6E90|\u514D\u75AB\u529B|\u8840\u7CD6|\u8840\u8102|\u8840\u538B|\u7761\u7720|\u5931\u7720|\u51CF\u80A5|\u7626\u8EAB|\u964D\u4E09\u9AD8|\u6CBB\u6108|\u6839\u6CBB|\u6CBB\u7597|\u795B\u6E7F|\u6392\u6BD2|\u517B\u80C3|\u80F6\u56CA|\u9EC4\u82AA|\u7597\u6548|\u82B1\u8349\u8336|\u8102\u80AA\u809D|\u964D\u538B|\u75BE\u75C5|\u6297\u764C|\u7F13\u89E3\u75BC\u75DB/
-let manualHealth=null,focusGroup=''
-const groupLabels={'\u5927\u5065\u5EB7':'\u5927\u5065\u5EB7\u4E13\u9879\u5BA1\u6838','\u5E73\u53F0':'\u5E73\u53F0\u5185\u5BB9\u5408\u89C4','\u901A\u7528\u5E7F\u544A':'\u5E7F\u544A\u8425\u9500\u5408\u89C4'}
-function identity(){
- return ['\u836F\u98DF\u540C\u6E90\u98DF\u54C1','\u8425\u517B\u8865\u5145\u5242'].includes(val('#category'))?val('#legal'):val('#category')
-}
-function matchHealth(t){
- return healthTerms.test(t)||[0,1,2,4,5].some(n=>lexicon[n].test(t))||/\u533B\u751F\u63A8\u8350|\u7814\u7A76\u8868\u660E|\u836F\u5178|\u836F\u6750|\u4E2D\u836F|\u4FDD\u5065\u54C1|\u8425\u517B\u8865\u5145\u5242|\u5929\u89C1\u6548|\u65E0\u526F\u4F5C\u7528|\u4E34\u5E8A\u8BD5\u9A8C|\u670D\u7528\u540E|\u4E34\u5E8A\u9A8C\u8BC1|\u89C1\u6548|\u4E0D\u7528\u5403\u836F|\u5B55\u5987\u4E13\u7528|\u6BD4\u836F\u8FD8\u7BA1\u7528|\u836F\u6548|\u60A3\u8005\u81EA\u8FF0|\u66FF\u4EE3\u836F\u7269|\u670D\u7528\u524D\u540E|\u5403\u524D\u5403\u540E|\u559D\u524D\u559D\u540E|\u539F\u6599\u7814\u7A76|\u4E34\u5E8A\u8BC1\u5B9E|\u5B9E\u9A8C\u8868\u660E|\u4EBA\u4F53\u8BD5\u9A8C|\u533B\u5E08\u63A8\u8350|\u5305\u6CBB|\u5B55\u5987|\u5A74\u5E7C\u513F|\u7EDD\u5BF9\u5B89\u5168|\u8001\u5C11\u7686\u5B9C|\u4EBA\u4EBA\u9002\u7528|\u6B62\u75DB/.test(t)
-}
-function reason(text){
- if(product&&product[1]!=='\u4E00\u822C\u5546\u54C1\u6216\u670D\u52A1')return '\u5DF2\u5173\u8054\u300C'+product[0]+'\u300D'
- if(val('#purpose')==='\u5065\u5EB7\u79D1\u666E')return '\u5DF2\u9009\u62E9\u5065\u5EB7\u79D1\u666E'
- if(matchHealth(text))return '\u6587\u6848\u4E2D\u53D1\u73B0\u5065\u5EB7\u76F8\u5173\u8868\u8FBE'
- return ''
-}
-function health(text=''){
- return manualHealth??Boolean(reason(val('#title')+' '+val('#body')+' '+text))
-}
-function healthGuide(){
- const id=identity(),c=val('#category')
- const prefix=c==='\u836F\u98DF\u540C\u6E90\u98DF\u54C1'?'\u5148\u6838\u539F\u6599\u54C1\u79CD\u3001\u90E8\u4F4D\u548C\u4F7F\u7528\u8303\u56F4\uFF0C\u4E0D\u51ED\u4F20\u7EDF\u7528\u9014\u63A8\u65AD\u6210\u54C1\u529F\u6548\u3002':c==='\u8425\u517B\u8865\u5145\u5242'?'\u201C\u8425\u517B\u8865\u5145\u5242\u201D\u4EC5\u4F5C\u63CF\u8FF0\uFF0C\u8BF7\u6309\u4EA7\u54C1\u6807\u7B7E\u786E\u8BA4\u8EAB\u4EFD\u3002':''
- return prefix+({'\u666E\u901A\u98DF\u54C1':'\u6838\u5BF9\u6807\u7B7E\u548C\u914D\u6599\uFF0C\u91CD\u70B9\u68C0\u67E5\u4FDD\u5065\u529F\u80FD\u548C\u75BE\u75C5\u9632\u6CBB\u8868\u8FF0\u3002','\u4FDD\u5065\u98DF\u54C1':'\u5F85\u4EBA\u5DE5\u6838\u5BF9\u6CE8\u518C\u6216\u5907\u6848\u8D44\u6599\u3001\u6279\u51C6\u529F\u80FD\u3001\u9002\u7528\u4EBA\u7FA4\u3001\u5E7F\u544A\u5BA1\u67E5\u6587\u4EF6\u548C\u5FC5\u8981\u63D0\u793A\u8BED\u3002','\u5176\u4ED6\u5065\u5EB7\u4EA7\u54C1':'\u672C\u7248\u4EC5\u4F5C\u57FA\u7840\u6587\u5B57\u7B5B\u67E5\uFF0C\u8BF7\u8F6C\u5BF9\u5E94\u54C1\u7C7B\u4E13\u4E1A\u4EBA\u5458\u5BA1\u6838\u3002','\u7C7B\u522B\u5F85\u786E\u8BA4':'\u4EA7\u54C1\u8EAB\u4EFD\u5F85\u786E\u8BA4\u3002\u53EF\u5148\u521D\u7B5B\uFF0C\u4E0D\u80FD\u636E\u6B64\u5224\u65AD\u5141\u8BB8\u5BA3\u4F20\u7684\u529F\u80FD\u3002'})[id]
-}
-function setCategory(){
- const category=product?.[1]
- $('#category').value=categories.includes(category)?category:'\u7C7B\u522B\u5F85\u786E\u8BA4'
- $('#legal').selectedIndex=0
-}
-function refreshHealth(){
- const text=val('#body')+' '+val('#title'),why=reason(text),enabled=health()
- $('#medical').checked=enabled
- $('#healthForm').hidden=!enabled
- $('#healthBox').classList.toggle('enabled',enabled)
- $('#legalRow').hidden=!['\u836F\u98DF\u540C\u6E90\u98DF\u54C1','\u8425\u517B\u8865\u5145\u5242'].includes(val('#category'))
- $('#why').textContent=enabled?(manualHealth===true?'\u624B\u52A8\u5F00\u542F':'\u81EA\u52A8\u5F00\u542F'):(why?'\u5DF2\u8DF3\u8FC7':'\u53EF\u9009')
- $('#reason').textContent=enabled?(why||'\u4E13\u9879\u68C0\u67E5\u529F\u6548\u3001\u7814\u7A76\u8BC1\u636E\u548C\u9002\u7528\u4EBA\u7FA4\u3002'):(why?why+'\uFF0C\u672C\u6B21\u5C06\u8DF3\u8FC7\u4E13\u9879\u5BA1\u6838\u3002':'\u68C0\u67E5\u4EA7\u54C1\u529F\u6548\u3001\u75BE\u75C5\u5BA3\u79F0\u3001\u79D1\u7814\u4F9D\u636E\u4E0E\u533B\u7597\u80CC\u4E66\u3002')
- $('#limits').textContent=healthGuide()
- if(enabled&&product&&product[1]!==val('#category')&&product[1]!==identity()&&product[1]!=='\u7C7B\u522B\u5F85\u786E\u8BA4')$('#limits').textContent='\u7C7B\u522B\u4E0E\u4EA7\u54C1\u8D44\u6599\u4E0D\u4E00\u81F4\uFF0C\u8BF7\u6838\u5BF9\u540E\u518D\u63D0\u4EA4\u3002'
- $('#scope').textContent=enabled||$('#platformCheck').checked||$('#adCheck').checked?'':'\u8BF7\u81F3\u5C11\u9009\u62E9\u4E00\u9879\u5BA1\u6838\u8303\u56F4\u3002'
-}
-$('#medical').onchange=e=>{manualHealth=e.target.checked?true:(reason(val('#title')+' '+val('#body'))?false:null);refresh()}
-for(const key of ['category','legal','adCheck','platformCheck'])$('#'+key).onchange=refresh
-function enabledGroup(key,text){
- return key==='\u5927\u5065\u5EB7'?health(text):key==='\u5E73\u53F0'?$('#platformCheck').checked:$('#adCheck').checked
-}
-function refresh(){
- $('#count').textContent='\u6B63\u6587 '+$('#body').value.length+' \u5B57'
- $('#pick').innerHTML=product?'<span><b>'+escapeText(product[0])+'</b><small>'+product[1]+(products.indexOf(product)<3?' \xB7 \u793A\u4F8B\u4EA7\u54C1':' \xB7 \u4E34\u65F6\u6DFB\u52A0')+'</small></span><span>\u66F4\u6362 \u203A</span>':'<span>\u641C\u7D22\u4EA7\u54C1\u6216\u6DFB\u52A0\u81EA\u5DF1\u7684\u4EA7\u54C1</span><span>\u9009\u62E9 \u203A</span>'
- $('#productHint').textContent=product?'':'\u975E\u4EA7\u54C1\u5185\u5BB9\u53EF\u8DF3\u8FC7\uFF0C\u4E5F\u53EF\u4EE5\u4E34\u65F6\u6DFB\u52A0\u4EA7\u54C1\u3002'
- $('#productHint').hidden=!!product
- if(!$('#platforms').children.length)$('#platforms').innerHTML=channels.slice(0,3).map((x,i)=>\`<button data-channel="\${i}" aria-pressed="\${selected.has(i)}">\${x}</button>\`).join('')
- all('[data-channel]').forEach((b,i)=>b.setAttribute('aria-pressed',selected.has(i)))
- refreshHealth()
- $('#err').textContent=''
-}
-function matches(){
- const q=val('#query').toLowerCase()
- $('#matches').innerHTML=products.map(([n,k],i)=>(n+k).toLowerCase().includes(q)?\`<button class="choice" data-p="\${i}">\${escapeText(n)}<small>\${k} \xB7 \${i<3?'\u793A\u4F8B':'\u672C\u6B21\u6DFB\u52A0'}</small></button>\`:'').join('')||'<p class="empty">\u6CA1\u627E\u5230\u4EA7\u54C1\uFF0C\u53EF\u4EE5\u5728\u4E0B\u65B9\u6DFB\u52A0\u3002</p>'
-}
-function bind(p){if(p!==product)$('#notes').value='';if(p!==product){product=p;manualHealth=null;setCategory()}$('#chooser').close();refresh()}
-$('#pick').onclick=()=>{$('#customForm').hidden=true;$('#library').hidden=false;$('#query').value='';matches();$('#chooser').showModal();$('#query').focus()}
-$('#query').oninput=matches
-$('#matches').onclick=e=>{const b=e.target.closest('[data-p]');if(b)bind(products[+b.dataset.p])}
-$('#close').onclick=()=>$('#chooser').close()
-$('#none').onclick=()=>bind(null)
-$('#add').onclick=()=>{$('#name').value=val('#query');$('#kind').selectedIndex=0;$('#library').hidden=true;$('#customForm').hidden=false;$('#name').focus()}
-$('#return').onclick=()=>{$('#library').hidden=false;$('#customForm').hidden=true}
-$('#bind').onclick=()=>{if(!val('#name')){$('#name').focus();$('#name').placeholder='\u8BF7\u5148\u586B\u5199\u4EA7\u54C1\u540D\u79F0';return}const p=[val('#name'),val('#kind')];products.push(p);bind(p)}
-$('#platforms').onclick=e=>{const b=e.target.closest('button');if(b){const i=+b.dataset.channel;selected.has(i)?selected.delete(i):selected.add(i);refresh();$('[data-channel="'+i+'"]').focus({preventScroll:true})}}
-for(const id of ['#body','#title','#purpose'])$(id).oninput=refresh
-function overwrite(){return !(val('#title')||val('#body')||val('#notes'))||confirm('\u66FF\u6362\u5F53\u524D\u8F93\u5165\u7684\u5185\u5BB9\uFF1F')}
-function sample(i){
- if(!overwrite())return
- manualHealth=null;$('#adCheck').checked=$('#platformCheck').checked=true
- if(i===2){
- $('#title').value='\u8FD9\u6B3E\u590D\u5408\u7EF4\u751F\u7D20\u7247\uFF0C\u9002\u5408\u54EA\u4E9B\u4EBA\uFF1F'
- $('#body').value='\u9009\u8D2D\u524D\uFF0C\u6211\u4F1A\u5148\u770B\u5305\u88C5\u4E0A\u7684\u8425\u517B\u6210\u5206\u548C\u6BCF\u65E5\u7528\u91CF\u3002\\n\u533B\u751F\u63A8\u8350\uFF0C\u4EBA\u4EBA\u9002\u7528\u3002\\n\u7814\u7A76\u8868\u660E\uFF0C\u5403\u4E86\u53EF\u4EE5\u589E\u5F3A\u514D\u75AB\u529B\u3002\\n\u7528\u6237\u53CD\u9988\u4E09\u5929\u89C1\u6548\u3002'
- selected=new Set([2]);product=products[1];setCategory();$('#purpose').selectedIndex=0;$('#format').selectedIndex=1
- $('#notes').value='\u5047\u8BBE\u6807\u7B7E\u4E3A\u4FDD\u5065\u98DF\u54C1\uFF0C\u5C1A\u672A\u63D0\u4F9B\u6CE8\u518C\u6216\u5907\u6848\u51ED\u8BC1\u3001\u6279\u51C6\u529F\u80FD\u4E0E\u5E7F\u544A\u5BA1\u67E5\u6587\u4EF6\u3002';refresh();return
- }
- $('#title').value=i?'\u5468\u672B\uFF0C\u5E26\u7740\u624B\u673A\u5B66\u62CD\u4EBA\u50CF':'\u529E\u516C\u5BA4\u91CC\uFF0C\u6211\u5E38\u5907\u7684\u90A3\u676F\u82B1\u8349\u8336'
- $('#body').value=i?'\u8FD9\u8282\u8BFE\u4ECE\u627E\u5149\u7EBF\u5F00\u59CB\uFF0C\u7EC3\u4E60\u5BA4\u5185\u548C\u6237\u5916\u4E24\u79CD\u62CD\u6444\u573A\u666F\u3002\\n\u96F6\u57FA\u7840\u4E5F\u4FDD\u8BC1\u5B66\u4F1A\uFF01\\n\u4ECA\u5929\u5168\u7F51\u6700\u4F4E\u4EF7\u3002\\n\u52A0\u6211\u5FAE\u4FE1\uFF0C\u76F4\u63A5\u8F6C\u8D26\u62A5\u540D\u3002':'\u4E0B\u5348\u5FD9\u5B8C\u4E00\u8F6E\uFF0C\u6211\u4F1A\u7ED9\u81EA\u5DF1\u6CE1\u4E00\u676F\u82B1\u8349\u8336\u3002\\n\u6BCF\u5929\u4E00\u676F\uFF0C\u5E2E\u4F60\u589E\u5F3A\u514D\u75AB\u529B\u3002\\n\u4ECA\u5929\u5168\u7F51\u6700\u4F4E\u4EF7\u3002\\n\u52A0\u6211\u5FAE\u4FE1\uFF0C\u76F4\u63A5\u8F6C\u8D26\u4E0B\u5355\u66F4\u4FBF\u5B9C\u3002\\n\u8FD9\u6B3E\u91CC\u6709\u83CA\u82B1\u548C\u73AB\u7470\uFF0C\u914D\u6599\u8868\u5C31\u5728\u5305\u88C5\u80CC\u9762\u3002'
- selected=new Set(i?[1]:[0,1]);$('#format').selectedIndex=i;$('#purpose').selectedIndex=0
- product=products[i?2:0];setCategory();$('#notes').value=i?'\u793A\u4F8B\u5927\u7EB2\u5305\u542B\u53D6\u666F\u3001\u6784\u56FE\u548C\u4EBA\u50CF\u7EC3\u4E60\u3002':'\u6A21\u62DF\u6807\u7B7E\u6807\u660E\u666E\u901A\u98DF\u54C1\uFF0C\u914D\u6599\u542B\u83CA\u82B1\u548C\u73AB\u7470\u3002';refresh()
-}
-$('#vitamin').onclick=()=>sample(2);$('#tea').onclick=()=>sample(0);$('#course').onclick=()=>sample(1)
-$('#clear').onclick=()=>{if(!val('#body')&&!val('#title')||confirm('\u6E05\u7A7A\u6807\u9898\u548C\u6B63\u6587\uFF1F')){$('#body').value=$('#title').value='';refresh()}}
-$('#import').onclick=()=>$('#file').click()
-$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return
- if(!/\\.(txt|md)$/i.test(f.name)||f.size>500000)return notify('\u8BF7\u9009\u62E9\u5C0F\u4E8E 500 KB \u7684 UTF-8 \u6587\u672C\u6587\u4EF6')
- try{const t=await f.text();if(t.includes('\\uFFFD'))return notify('\u8BF7\u5C06\u6587\u4EF6\u4FDD\u5B58\u4E3A UTF-8 \u540E\u518D\u5BFC\u5165');if(!val('#body')||confirm('\u7528\u6587\u4EF6\u5185\u5BB9\u66FF\u6362\u6B63\u6587\uFF1F')){$('#body').value=t;refresh()}}catch{notify('\u6587\u4EF6\u8BFB\u53D6\u5931\u8D25\uFF0C\u8BF7\u76F4\u63A5\u7C98\u8D34\u6B63\u6587')}}
-const law='https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/tssps/art/2023/art_5b42f4a552f644ffa556ab431f68b262.html'
-const reg='https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/fgs/art/2023/art_4ca076ac0eeb4a9e9204e0cee26e359b.html'
-function scan(text){
- const ordinary=identity()==='\u666E\u901A\u98DF\u54C1',supp=identity()==='\u4FDD\u5065\u98DF\u54C1'
- const rules=[
- ['\u5927\u5065\u5EB7','\u75BE\u75C5\u6216\u6CBB\u7597\u6548\u679C',/\u6CBB\u6108|\u6839\u6CBB|\u6CBB\u7597|\u9884\u9632\u75BE\u75C5|\u6CBB\u5931\u7720|\u66FF\u4EE3\u836F\u7269|\u505C\u836F|\u6297\u764C|\u5305\u6CBB|\u9006\u8F6C\u7CD6\u5C3F\u75C5|\u836F\u5230\u75C5\u9664|\u4EE3\u66FF\u5403\u836F|\u6CBB\u7597\u5931\u7720|\u6CBB\u597D|\u6D88\u708E\u6B62\u75DB/,true,'\u68C0\u67E5\u662F\u5426\u5728\u6697\u793A\u4EA7\u54C1\u80FD\u9632\u6CBB\u75BE\u75C5\u3002\u98DF\u54C1\u63A8\u5E7F\u5E94\u79FB\u9664\u8FD9\u7C7B\u627F\u8BFA\uFF0C\u5176\u4ED6\u5065\u5EB7\u4EA7\u54C1\u9700\u8F6C\u4E13\u4E1A\u5BA1\u6838\u3002','\u5982\u5C5E\u79D1\u666E\u3001\u5F15\u7528\u6216\u5426\u5B9A\u53E5\uFF0C\u8BF7\u4EBA\u5DE5\u5224\u65AD\u3002'],
- ['\u5927\u5065\u5EB7',ordinary?'\u666E\u901A\u98DF\u54C1\u6D89\u53CA\u4FDD\u5065\u529F\u80FD':supp?'\u6838\u5BF9\u6279\u51C6\u7684\u4FDD\u5065\u529F\u80FD':'\u6838\u5BF9\u4EA7\u54C1\u8EAB\u4EFD\u548C\u529F\u6548\u4F9D\u636E',/(?:\u589E\u5F3A|\u63D0\u9AD8|\u63D0\u5347|\u8C03\u8282|\u6539\u5584|\u52A0\u5F3A)(?:\u4EBA\u4F53|\u8EAB\u4F53|\u81EA\u8EAB)?\u514D\u75AB\u529B|\u6539\u5584\u7761\u7720|\u4FC3\u8FDB\u7761\u7720|\u52A9\u7720|\u964D(?:\u4F4E)?(?:\u8840\u7CD6|\u8840\u538B|\u8840\u8102|\u4E09\u9AD8)|\u8C03\u8282\u8840\u7CD6|\u795B\u6E7F|\u517B\u80C3|\u6392\u6BD2|\u7626\u8EAB|\u51CF\u80A5|\u4FDD\u62A4\u809D\u810F|\u7F13\u89E3\u75B2\u52B3|\u8865\u6C14\u8840|\u964D\u538B|\u63A7\u7CD6/,ordinary,ordinary?'\u666E\u901A\u98DF\u54C1\u4E0D\u53EF\u5BA3\u79F0\u4FDD\u5065\u529F\u80FD\u3002\u6362\u6210\u201C\u6709\u52A9\u4E8E\u201D\u4E5F\u4E0D\u80FD\u89E3\u51B3\uFF0C\u8BF7\u5220\u9664\u529F\u6548\u627F\u8BFA\uFF0C\u6539\u7528\u53EF\u6838\u5B9E\u7684\u4EA7\u54C1\u4E8B\u5B9E\u3002':supp?'\u5BF9\u7167\u6CE8\u518C\u6216\u5907\u6848\u51ED\u8BC1\u53CA\u8BF4\u660E\u4E66\uFF0C\u786E\u8BA4\u83B7\u6279\u529F\u80FD\u3001\u9002\u7528\u4EBA\u7FA4\u548C\u5E7F\u544A\u5BA1\u6279\u5185\u5BB9\uFF0C\u4E0D\u80FD\u63A8\u65AD\u6210\u54C1\u529F\u6548\u3002':'\u9700\u7ED3\u5408\u4EA7\u54C1\u8EAB\u4EFD\u3001\u4F20\u64AD\u76EE\u7684\u548C\u8BC1\u636E\u5224\u65AD\u3002\u4E0D\u8981\u628A\u539F\u6599\u7814\u7A76\u6216\u4E2A\u4EBA\u4F53\u9A8C\u76F4\u63A5\u5199\u6210\u4EA7\u54C1\u6548\u679C\u3002',ordinary?'\u300A\u98DF\u54C1\u5B89\u5168\u6CD5\u5B9E\u65BD\u6761\u4F8B\u300B\u7B2C\u4E09\u5341\u516B\u6761':supp?'\u4FDD\u5065\u98DF\u54C1\u5E7F\u544A\u5BA1\u67E5\u76F8\u5173\u89C4\u5B9A\u7B2C\u4E03\u6761':'\u4EA7\u54C1\u7C7B\u522B\u548C\u8BC1\u636E\u5F85\u6838\u5B9E',ordinary?law:supp?reg:null],
- ['\u5927\u5065\u5EB7','\u6548\u679C\u6216\u5B89\u5168\u4FDD\u8BC1',/\u65E0\u526F\u4F5C\u7528|\u6CA1\u6709\u526F\u4F5C\u7528|\\d+\u5929\u89C1\u6548|[\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341]+\u5929\u89C1\u6548|\u7ACB\u523B\u89C1\u6548|\u767E\u5206\u767E\u6709\u6548|100%\u6709\u6548|\u4EBA\u4EBA\u9002\u7528|\u8001\u5C11\u7686\u5B9C|\u7EDD\u5BF9\u5B89\u5168|\u5403\u4E86\u5C31\u7626/,true,'\u65F6\u95F4\u3001\u6548\u679C\u548C\u5B89\u5168\u6027\u4FDD\u8BC1\u9700\u8981\u91CD\u70B9\u5BA1\u6838\uFF0C\u4E0D\u5EFA\u8BAE\u5411\u6240\u6709\u6D88\u8D39\u8005\u4F5C\u7EDF\u4E00\u627F\u8BFA\u3002','\u5185\u90E8\u98CE\u9669\u63D0\u793A \xB7 \u8BF7\u6838\u5BF9\u539F\u59CB\u4F9D\u636E\u53CA\u9002\u7528\u4EBA\u7FA4\u3002'],
- ['\u5927\u5065\u5EB7','\u4E13\u4E1A\u80CC\u4E66\u6216\u7814\u7A76\u5916\u63A8',/\u533B\u751F\u63A8\u8350|\u4E13\u5BB6\u63A8\u8350|\u9662\u58EB\u63A8\u8350|\u4E34\u5E8A\u8BC1\u5B9E|\u533B\u5B66\u8BC1\u660E|\u7814\u7A76\u8868\u660E|\u5B9E\u9A8C\u8868\u660E|\u533B\u5E08\u63A8\u8350/,false,'\u6838\u5BF9\u63A8\u8350\u4E3B\u4F53\u3001\u7814\u7A76\u5BF9\u8C61\u3001\u5242\u91CF\u548C\u9002\u7528\u4EBA\u7FA4\uFF0C\u786E\u8BA4\u8BE5\u7C7B\u5E7F\u544A\u662F\u5426\u5141\u8BB8\u4F7F\u7528\u6B64\u7C7B\u80CC\u4E66\u3002','\u5185\u90E8\u8BC1\u636E\u6838\u9A8C\u63D0\u793A'],
- ['\u901A\u7528\u5E7F\u544A','\u4EF7\u683C\u6216\u6392\u540D\u4F9D\u636E\u4E0D\u8DB3',/\u5168\u7F51\u6700\u4F4E\u4EF7?|\u5168\u7F51\u6700\u4FBF\u5B9C|\u5168\u7F51\u7B2C\u4E00|\u9500\u91CF\u51A0\u519B|\u884C\u4E1A\u7B2C\u4E00|\u5168\u56FD\u7B2C\u4E00|\u53F2\u4E0A\u6700\u4F4E|\u6700\u4F4E\u4EF7|\u7B2C\u4E00\u54C1\u724C|\u4E16\u754C\u7B2C\u4E00/,false,'\u8BF7\u6838\u5BF9\u6BD4\u8F83\u8303\u56F4\u3001\u65F6\u95F4\u3001\u89C4\u683C\u548C\u8BC1\u636E\u3002\u6CA1\u6709\u53EF\u9760\u4F9D\u636E\u65F6\u53BB\u6389\u6BD4\u8F83\u3002','\u5185\u90E8\u9884\u5BA1\u63D0\u793A \xB7 \u9700\u5355\u72EC\u6838\u5BF9\u4EF7\u683C\u548C\u6392\u540D\u6750\u6599\u3002'],
- ['\u901A\u7528\u5E7F\u544A','\u7EDD\u5BF9\u5316\u6216\u7ED3\u679C\u4FDD\u8BC1',/\u4FDD\u8BC1\u5B66\u4F1A|\u5305\u6559\u5305\u4F1A|\u4FDD\u8BC1\u8D5A\u94B1|\u7A33\u8D5A|\u96F6\u98CE\u9669|\u7EDD\u5BF9\u6709\u6548|\u4FDD\u8BC1\u6709\u6548|\u6700\u9AD8\u7EA7|\u56FD\u5BB6\u7EA7|\u9876\u7EA7|\u6700\u597D\u7684?|\u6700\u4F73|100%\u6210\u529F|\u767E\u5206\u767E\u6210\u529F|\u4FDD\u8BC1\u901A\u8FC7|\u767E\u5206\u4E4B\u767E\u6709\u6548/,false,'\u6838\u5BF9\u8FD9\u53E5\u8BDD\u7684\u5BF9\u8C61\u4E0E\u8BED\u5883\u3002\u63CF\u8FF0\u5546\u54C1\u4F18\u52BF\u6216\u4FDD\u8BC1\u7ED3\u679C\u65F6\u4F18\u5148\u6539\u5199\uFF0C\u6B63\u5F0F\u540D\u79F0\u4E0E\u5BA2\u89C2\u4E8B\u5B9E\u9700\u4EBA\u5DE5\u5224\u65AD\u3002','\u5185\u90E8\u9884\u5BA1\u63D0\u793A \xB7 \u4E0D\u80FD\u53EA\u51ED\u5355\u4E2A\u8BCD\u8BA4\u5B9A\u8FDD\u89C4\u3002'],
- ['\u5E73\u53F0','\u53EF\u80FD\u5F15\u5BFC\u7AD9\u5916\u4EA4\u6613',/\u52A0(?:\u6211|\u6211\u7684)?(?:\u5FAE\u4FE1|\u5FAE|\u597D\u53CB|v\u4FE1|V\u4FE1)|\u5FAE\u4FE1\u53F7|\u79C1\u4FE1.{0,8}(?:\u4E0B\u5355|\u4ED8\u6B3E|\u94FE\u63A5|\u5FAE\u4FE1)|\u626B\u7801.{0,6}(?:\u52A0|\u4E0B\u5355|\u8FDB\u7FA4)|\u76F4\u63A5\u8F6C\u8D26|\u7EBF\u4E0B\u4EA4\u6613|\u79C1\u4E0B\u8F6C\u8D26|\u52A0\u7FA4\u4E0B\u5355|\u4E3B\u9875.{0,6}\u8054\u7CFB/,false,channels[active]+'\u573A\u666F\u4E0B\u8BF7\u6838\u5BF9\u8054\u7CFB\u65B9\u5F0F\u53CA\u4EA4\u6613\u8DEF\u5F84\u3002'+reminders[active],'\u5E73\u53F0\u73B0\u884C\u89C4\u5219\u5F85\u6838\u5B9E\uFF0C\u4E0D\u6309\u547D\u4E2D\u8BCD\u76F4\u63A5\u5224\u8FDD\u89C4\u3002'],
- ['\u5E73\u53F0','\u4E92\u52A8\u6216\u5F15\u5BFC\u6761\u4EF6',/\u70B9\u8D5E.{0,6}(?:\u9001|\u62BD\u5956|\u9886\u53D6)|\u5173\u6CE8.{0,6}(?:\u9001|\u9886\u53D6|\u9886\u5956)|\u8F6C\u53D1.{0,6}(?:\u9001|\u9886\u5956|\u62BD\u5956)/,false,'\u68C0\u67E5\u4E92\u52A8\u662F\u5426\u4E0E\u5229\u76CA\u4EA4\u6362\u7ED1\u5B9A\uFF0C\u5E76\u6838\u5BF9\u6D3B\u52A8\u89C4\u5219\u548C\u9002\u7528\u6761\u4EF6\u3002','\u5E73\u53F0\u6D3B\u52A8\u89C4\u5219\u5F85\u6838\u5B9E\u3002']]
- rules.push(
- ['\u5927\u5065\u5EB7','\u539F\u6599\u7814\u7A76\u4E0E\u6210\u54C1\u6548\u679C',/\u539F\u6599\u7814\u7A76|\u539F\u6599.{0,10}(\u7814\u7A76|\u5B9E\u9A8C|\u529F\u6548)|\u542B\u6709.{0,16}(\u6240\u4EE5|\u56E0\u6B64|\u5C31\u80FD)|\u52A8\u7269\u5B9E\u9A8C|\u7EC6\u80DE\u5B9E\u9A8C|\u4F53\u5916\u5B9E\u9A8C|\u836F\u5178|\u672C\u8349\u7EB2\u76EE|\u836F\u98DF\u540C\u6E90.{0,8}(\u6548\u679C|\u6709\u6548|\u7597\u6548|\u529F\u80FD)/,false,'\u5148\u6838\u5BF9\u7814\u7A76\u5BF9\u8C61\u3001\u914D\u65B9\u3001\u5242\u91CF\u4E0E\u4EBA\u7FA4\u3002\u4E0D\u80FD\u628A\u539F\u6599\u7814\u7A76\u6216\u4F20\u7EDF\u7528\u9014\u76F4\u63A5\u5199\u6210\u6210\u54C1\u529F\u6548\u3002','\u5185\u90E8\u6838\u5BF9\u9879 \xB7 \u9700\u67E5\u539F\u59CB\u6587\u732E\u548C\u4EA7\u54C1\u6750\u6599\u3002'],
- ['\u5927\u5065\u5EB7','\u4F53\u9A8C\u4E0E\u524D\u540E\u5BF9\u6BD4',/\u4EB2\u6D4B\u6709\u6548|\u60A3\u8005\u81EA\u8FF0|\u7528\u6237\u53CD\u9988|\u559D\u524D\u559D\u540E|\u5403\u524D\u5403\u540E|\u670D\u7528\u524D\u540E|\u524D\u540E\u5BF9\u6BD4|\u89C1\u8BC1\u6548\u679C|\u7626\u4E86.{0,4}[\u65A4\u516C\u65A4]|\u597D\u8BC4\u7387.{0,5}%/,false,'\u6838\u5B9E\u4F53\u9A8C\u6765\u6E90\u548C\u6388\u6743\uFF0C\u4E2A\u4EBA\u4F53\u9A8C\u4E0D\u80FD\u8BC1\u660E\u5176\u4ED6\u4EBA\u4F1A\u83B7\u5F97\u540C\u6837\u6548\u679C\u3002','\u5185\u90E8\u6838\u5BF9\u9879 \xB7 \u5BF9\u6BD4\u56FE\u548C\u771F\u5B9E\u7ECF\u5386\u5C1A\u672A\u6838\u9A8C\u3002'],
- ['\u5927\u5065\u5EB7','\u7814\u7A76\u6570\u636E\u6216\u6837\u672C',/\u6709\u6548\u7387|\u4E34\u5E8A\u8BD5\u9A8C|\u4EBA\u4F53\u8BD5\u9A8C|\\d+(?:\\.\\d+)?[%\uFF05].{0,8}(\u7528\u6237|\u60A3\u8005|\u53D7\u8BD5\u8005|\u6709\u6548|\u6539\u5584)/,false,'\u6838\u5BF9\u7814\u7A76\u6765\u6E90\u3001\u6837\u672C\u3001\u6307\u6807\u4E0E\u7ED3\u8BBA\u662F\u5426\u9002\u7528\u4E8E\u8FD9\u6B3E\u4EA7\u54C1\u3002','\u5185\u90E8\u8BC1\u636E\u6838\u9A8C\u63D0\u793A'])
- const types=['\u75BE\u75C5\u53CA\u8EAB\u4F53\u4F5C\u7528','\u4FDD\u5065\u529F\u80FD\u8868\u8FF0','\u4E2D\u533B\u529F\u6548\u4E0E\u4F53\u8D28','\u7EDD\u5BF9\u5316\u6216\u5546\u54C1\u5C5E\u6027','\u539F\u6599\u8EAB\u4EFD\u4E0E\u540D\u79F0','\u9002\u7528\u4EBA\u7FA4\u4E0E\u80CC\u4E66','\u6570\u636E\u53CA\u5F15\u7528','\u8425\u9500\u5F15\u5BFC']
- const guidance=['\u8BF7\u6838\u5BF9\u662F\u5426\u6697\u793A\u6CBB\u7597\u3001\u9884\u9632\u6216\u7279\u5B9A\u8EAB\u4F53\u4F5C\u7528\uFF0C\u4E0D\u80FD\u4EC5\u51ED\u4E00\u4E2A\u8BCD\u5224\u65AD\u3002','\u6838\u5BF9\u4EA7\u54C1\u8EAB\u4EFD\u4E0E\u5BA3\u79F0\u8303\u56F4\uFF0C\u533A\u5206\u8425\u517B\u4FE1\u606F\u548C\u4FDD\u5065\u529F\u80FD\u3002','\u6838\u5BF9\u4E0A\u4E0B\u6587\uFF0C\u4E0D\u8981\u628A\u4F20\u7EDF\u529F\u6548\u63A8\u5BFC\u4E3A\u6210\u54C1\u6548\u679C\u3002','\u6838\u5BF9\u6807\u7B7E\u3001\u68C0\u6D4B\u6216\u8BA4\u8BC1\u4F9D\u636E\uFF0C\u4E0D\u4EE5\u8BCD\u8868\u547D\u4E2D\u76F4\u63A5\u8BA4\u5B9A\u8FDD\u89C4\u3002','\u6838\u5BF9\u539F\u6599\u6765\u6E90\u3001\u54C1\u79CD\u3001\u90E8\u4F4D\u3001\u4F7F\u7528\u8303\u56F4\u548C\u4EA7\u54C1\u7C7B\u522B\u3002','\u68C0\u67E5\u9002\u7528\u4EBA\u7FA4\u548C\u63A8\u8350\u8005\u8D44\u8D28\uFF0C\u6838\u5BF9\u662F\u5426\u5141\u8BB8\u8FD9\u7C7B\u63A8\u8350\u3002','\u6838\u5BF9\u6570\u636E\u6765\u6E90\u3001\u4F7F\u7528\u8303\u56F4\u4E0E\u6388\u6743\uFF0C\u4E0D\u628A\u7814\u7A76\u7ED3\u8BBA\u6269\u5927\u5230\u6210\u54C1\u3002','\u8BF7\u4F9D\u5B9E\u9645\u53D1\u5E03\u5E73\u53F0\u6838\u5BF9\u4E92\u52A8\u3001\u4FC3\u9500\u548C\u5BFC\u6D41\u6761\u4EF6\u3002']
- const healthOn=health(text)
- const enabled=Object.fromEntries(Object.keys(groupLabels).map(k=>[k,enabledGroup(k,text)]))
- const found=[]
- for(const m of text.matchAll(/[^\u3002\uFF01\uFF1F!?\uFF1B;\\n]+[\u3002\uFF01\uFF1F!?\uFF1B;]*/g)){
- const sentence=m[0].trim();if(!sentence)continue
- const start=m.index+m[0].indexOf(sentence)
- const hits=rules.filter(r=>enabled[r[0]]&&r[2].test(sentence))
- for(let n=0;n<lexicon.length;n++){
- const k=n===7?'\u5E73\u53F0':(n===3||n===6&&!healthOn)?'\u901A\u7528\u5E7F\u544A':'\u5927\u5065\u5EB7'
- if(n===7&&sentence.match(lexicon[n])?.[0]==='\u5168\u7F51\u6700\u4F4E\u4EF7')continue
- if(!enabled[k]||hits.some(r=>r[0]===k))continue
- const match=sentence.match(lexicon[n])
- if(match)hits.push([k,types[n],null,false,guidance[n],'\u672C\u5730\u98CE\u9669\u8BCD\u5E93 v0.2 \xB7 '+groupNames[n]+' \xB7 '+escapeText(match[0])+'\u3002\u4EC5\u4F5C\u7EBF\u7D22\u3002'])
- }
- if(!hits.length)continue
- const caution=/\u4E0D\u5F97|\u4E0D\u80FD\u5BA3\u79F0|\u4E0D\u53EF\u5BA3\u79F0|\u4E0D\u80FD\u66FF\u4EE3|\u5E76\u975E|\u4E0D\u5EFA\u8BAE|\u7981\u6B62|\u5E76\u4E0D\u80FD|\u4E0D\u5177\u5907|\u6CA1\u6709\u8BC1\u636E|\u4E0D\u4EE3\u8868/.test(sentence)
- const suggested={'\u6BCF\u5929\u4E00\u676F\uFF0C\u5E2E\u4F60\u589E\u5F3A\u514D\u75AB\u529B\u3002':'\u8FD9\u662F\u6211\u4E0B\u5348\u5E38\u559D\u7684\u4E00\u6B3E\u8336\u3002','\u4ECA\u5929\u5168\u7F51\u6700\u4F4E\u4EF7\u3002':'\u8D2D\u4E70\u524D\u8BF7\u5148\u6838\u5BF9\u5B9E\u9645\u4EF7\u683C\u3002','\u52A0\u6211\u5FAE\u4FE1\uFF0C\u76F4\u63A5\u8F6C\u8D26\u4E0B\u5355\u66F4\u4FBF\u5B9C\u3002':'','\u52A0\u6211\u5FAE\u4FE1\uFF0C\u76F4\u63A5\u8F6C\u8D26\u62A5\u540D\u3002':'','\u96F6\u57FA\u7840\u4E5F\u4FDD\u8BC1\u5B66\u4F1A\uFF01':'\u8BFE\u7A0B\u4ECE\u57FA\u7840\u7EC3\u4E60\u5F00\u59CB\u3002'}
- const demo=product===products[0]||product===products[2]
- let suggestion=sentence==='\u4ECA\u5929\u5168\u7F51\u6700\u4F4E\u4EF7\u3002'?suggested[sentence]:demo&&original.includes('\u8FD9\u8282\u8BFE\u4ECE\u627E\u5149\u7EBF\u5F00\u59CB')&&sentence==='\u96F6\u57FA\u7840\u4E5F\u4FDD\u8BC1\u5B66\u4F1A\uFF01'?suggested[sentence]:demo&&original.includes('\u4E0B\u5348\u5FD9\u5B8C\u4E00\u8F6E')&&sentence==='\u6BCF\u5929\u4E00\u676F\uFF0C\u5E2E\u4F60\u589E\u5F3A\u514D\u75AB\u529B\u3002'?suggested[sentence]:''
- if(!caution&&hits.every(r=>r[0]==='\u5927\u5065\u5EB7')&&(ordinary||supp)){
-  if(supp&&/\u533B\u751F\u63A8\u8350|\u4EBA\u4EBA\u9002\u7528|\u8001\u5C11\u7686\u5B9C|\u5B55\u5987\u4E13\u7528/.test(sentence))suggestion='\u9009\u8D2D\u524D\uFF0C\u8BF7\u5148\u6838\u5BF9\u4EA7\u54C1\u6807\u6CE8\u7684\u9002\u5B9C\u548C\u4E0D\u9002\u5B9C\u4EBA\u7FA4\u3002'
-  else if(supp&&/\u7814\u7A76\u8868\u660E|\u4E34\u5E8A\u8BC1\u5B9E|\u589E\u5F3A\u514D\u75AB\u529B|\u6539\u5584\u7761\u7720/.test(sentence))suggestion='\u5173\u4E8E\u4FDD\u5065\u529F\u80FD\uFF0C\u8BF7\u4EE5\u8BE5\u4EA7\u54C1\u6CE8\u518C\u6216\u5907\u6848\u7684\u8BF4\u660E\u4E66\u4E3A\u51C6\u3002'
-  else if(/\u89C1\u6548|\u4EB2\u6D4B\u6709\u6548|\u524D\u540E\u5BF9\u6BD4|\u60A3\u8005\u81EA\u8FF0/.test(sentence))suggestion='\u4E2A\u4EBA\u4F53\u9A8C\u56E0\u4EBA\u800C\u5F02\uFF0C\u4E0D\u80FD\u4F5C\u4E3A\u6548\u679C\u4FDD\u8BC1\u3002'
-  else if(!suggestion&&ordinary)suggestion='\u9009\u8D2D\u524D\uFF0C\u53EF\u4EE5\u5148\u770B\u770B\u5305\u88C5\u4E0A\u7684\u914D\u6599\u8868\u3002'
- }
- if(!suggestion&&!caution&&hits.length===1){
-  const type=hits[0][1]
-  if(type==='\u4EF7\u683C\u6216\u6392\u540D\u4F9D\u636E\u4E0D\u8DB3'&&/\u6700\u4F4E\u4EF7|\u6700\u4FBF\u5B9C/.test(sentence))suggestion='\u8D2D\u4E70\u524D\u8BF7\u5148\u6838\u5BF9\u5B9E\u9645\u4EF7\u683C\u3002'
-  if(type==='\u53EF\u80FD\u5F15\u5BFC\u7AD9\u5916\u4EA4\u6613'&&/\u4E0B\u5355|\u8F6C\u8D26|\u4ED8\u6B3E/.test(sentence))suggestion='\u8BF7\u5148\u6838\u5BF9\u5546\u54C1\u6216\u670D\u52A1\u4FE1\u606F\uFF0C\u518D\u51B3\u5B9A\u662F\u5426\u8D2D\u4E70\u3002'
-  if(ordinary&&type==='\u666E\u901A\u98DF\u54C1\u6D89\u53CA\u4FDD\u5065\u529F\u80FD')suggestion='\u9009\u8D2D\u524D\uFF0C\u53EF\u4EE5\u5148\u770B\u770B\u5305\u88C5\u4E0A\u7684\u914D\u6599\u8868\u3002'
- }
- found.push({start,end:start+sentence.length,sentence,hits,caution,suggestion,high:!caution&&hits.some(r=>r[3])})
- }
- return found
-}
-function version(){return versions[active]}
-function start(){
- const t=val('#title'),body=val('#body')
- function error(text,target){$('#err').textContent=text;$(target).focus()}
- if(!health()&&!$('#platformCheck').checked&&!$('#adCheck').checked)return error('\u8BF7\u81F3\u5C11\u9009\u62E9\u4E00\u9879\u5BA1\u6838\u8303\u56F4\u3002','#medical')
- if(!body)return error('\u8BF7\u7C98\u8D34\u6B63\u6587\uFF0C\u6216\u70B9\u51FB\u4E0B\u65B9\u7684\u793A\u4F8B\u6587\u6848\u3002','#body')
- if((!selected.size||selected.has(3))&&$('#platformCheck').checked)return error('\u8BF7\u81F3\u5C11\u9009\u62E9\u4E00\u4E2A\u53D1\u5E03\u5E73\u53F0\u3002','[data-channel]')
- if(t.length+body.length>15000)return error('\u672C\u5730\u4F53\u9A8C\u6BCF\u6B21\u6700\u591A\u68C0\u67E5 15,000 \u5B57\uFF0C\u8BF7\u5206\u6BB5\u63D0\u4EA4\u3002\u672A\u622A\u65AD\u539F\u7A3F\u3002','#body')
- const next=JSON.stringify([t,body,product,manualHealth,val('#category'),identity(),$('#platformCheck').checked,$('#adCheck').checked,val('#notes'),val('#format'),val('#purpose')])
- if(context&&next!==context&&Object.values(versions).some(v=>v.text!==original)&&!confirm('\u6587\u6848\u6216\u5BA1\u6838\u4FE1\u606F\u5DF2\u6539\u53D8\u3002\u91CD\u65B0\u5BA1\u6838\u5C06\u91CD\u5EFA\u5404\u5E73\u53F0\u7684\u4FEE\u8BA2\u7A3F\uFF0C\u662F\u5426\u7EE7\u7EED\uFF1F'))return
- if(context!==next){context=next;versions={}}
- original=[t,body].filter(Boolean).join('\\n\\n')
- settings=[val('#format'),val('#purpose'),product?product[0]:'\u672A\u5173\u8054\u4EA7\u54C1'].join('\u3000\xB7\u3000')
- focusGroup='';if(!selected.size)selected.add(3)
- for(const i of selected)versions[i]??={text:original,undo:[],checked:false,mode:'mark',edits:new Map()}
- active=[...selected][0];$('#entry').hidden=true;$('#review').hidden=false;draw();step(version().checked?3:2)
-}
-$('#start').onclick=start
-function changes(hits){
- const old=scan(original).map(h=>h.sentence)
- let added=0
- for(const h of hits){const i=old.indexOf(h.sentence);if(i<0)added++;else old.splice(i,1)}
- return '\u539F\u63D0\u793A\u53E5\u5DF2\u79FB\u9664\u6216\u6539\u5199 '+old.length+' \u5904\uFF0C\u4ECD\u547D\u4E2D\u539F\u53E5 '+(hits.length-added)+' \u5904\uFF0C\u65B0\u589E\u547D\u4E2D\u53E5 '+added+' \u5904\u3002'
-}
-function annotated(text,hits){
- let pos=0,out=''
- hits.forEach((h,i)=>{out+=escapeText(text.slice(pos,h.start))+\`<button class="\${h.high?'red':'gold'}" data-issue="\${i}">\${escapeText(h.sentence)}</button>\`;pos=h.end})
- return out+escapeText(text.slice(pos))
-}
-function replacement(h){
- return version().edits.get(h.start+'|'+h.sentence)??h.suggestion
-}
-$('#review').oninput=e=>{
- if(!e.target.id.startsWith('replacement'))return
- const h=scan(version().text)[+e.target.id.slice(11)]
- if(h)version().edits.set(h.start+'|'+h.sentence,e.target.value)
-}
-function risk(h,i){
- const labels=[...new Set(h.hits.map(r=>r[0]))].join(' / ')
- return \`<article class="issue" id="issue\${i}" tabindex="-1"><div class="row"><span class="pill \${h.high?'red':'gold'}">\${labels}</span><h3>\${h.caution?'\u9700\u7ED3\u5408\u4E0A\u4E0B\u6587\u5224\u65AD':h.hits[0][1]}</h3></div>
- <p class="quote">\u201C\${escapeText(h.sentence)}\u201D</p>
- \${h.caution?'<p>\u8FD9\u91CC\u53EF\u80FD\u5728\u89E3\u91CA\u6216\u5426\u5B9A\u67D0\u79CD\u8BF4\u6CD5\u3002\u8BF7\u9605\u8BFB\u4E0A\u4E0B\u6587\uFF0C\u4E0D\u8981\u673A\u68B0\u5220\u8BCD\u3002</p>':''}
- \${h.hits.map(r=>'<p>'+r[4]+'</p>').join('')}
- <details><summary>\u67E5\u770B\u4F9D\u636E</summary>\${h.hits.map(r=>'<p>'+(r[6]?'<a target="_blank" rel="noopener" href="'+r[6]+'">'+r[5]+' \u2197</a>':r[5])+'</p>').join('')}</details>
- <label class="muted" for="replacement\${i}">\${h.suggestion?'\u5EFA\u8BAE\u6539\u5199\uFF0C\u53EF\u81EA\u884C\u7F16\u8F91':'\u624B\u52A8\u6539\u5199\uFF0C\u6216\u786E\u8BA4\u540E\u5220\u9664\u6574\u53E5'}</label><input id="replacement\${i}" placeholder="\u586B\u5165\u6709\u4F9D\u636E\u7684\u66FF\u4EE3\u8868\u8FBE" value="\${escapeText(replacement(h))}">
- <div class="actions"><button class="thin" data-use="\${i}">\u66FF\u6362\u5230\u4FEE\u8BA2\u7A3F</button><button class="link" data-remove="\${i}">\u5220\u9664\u8FD9\u53E5</button></div></article>\`
-}
-function checks(text){
- const list=[$('#platformCheck').checked?reminders[active]:'\u672C\u6B21\u672A\u505A\u5E73\u53F0\u5BA1\u6838\u3002',val('#format')==='\u56FE\u6587\u7B14\u8BB0'?'\u56FE\u7247\u3001\u6807\u7B7E\u548C\u8BC4\u8BBA\u5C1A\u672A\u68C0\u67E5\u3002':val('#format')==='\u76F4\u64AD\u8BDD\u672F'?'\u5B9E\u9645\u76F4\u64AD\u3001\u52A9\u64AD\u8BDD\u672F\u548C\u80CC\u666F\u677F\u5C1A\u672A\u68C0\u67E5\u3002':val('#format')==='\u5546\u54C1\u8BE6\u60C5\u9875'?'\u5546\u54C1\u56FE\u7247\u3001\u4EF7\u683C\u4E0E\u8D2D\u4E70\u9875\u9762\u5C1A\u672A\u6838\u9A8C\u3002':'\u5B9E\u9645\u89C6\u9891\u3001\u5B57\u5E55\u4E0E\u97F3\u8F68\u5C1A\u672A\u6838\u9A8C\u3002']
- if(!$('#adCheck').checked)list.push('\u672C\u6B21\u672A\u505A\u5E7F\u544A\u8425\u9500\u5BA1\u6838\u3002')
- if(val('#purpose')==='\u5065\u5EB7\u79D1\u666E')list.push('\u8BF7\u68C0\u67E5\u79D1\u666E\u5185\u5BB9\u662F\u5426\u540C\u65F6\u5C55\u793A\u76F8\u5173\u5546\u54C1\u3001\u8054\u7CFB\u65B9\u5F0F\u6216\u8D2D\u4E70\u94FE\u63A5\u3002')
- if(val('#purpose')==='\u5546\u4E1A\u5408\u4F5C')list.push('\u8BF7\u786E\u8BA4\u5546\u4E1A\u5408\u4F5C\u62AB\u9732\u4E0E\u5E7F\u544A\u6807\u8BC6\u3002')
- return list
-}
-function groupCount(hits,k){return hits.filter(h=>h.hits.some(r=>r[0]===k)).length}
-function groupState(k,hits,text){
- if(!enabledGroup(k,text))return '\u672A\u68C0\u67E5'
- const n=groupCount(hits,k)
- return n?n+' \u53E5\u5F85\u6838\u5BF9':'\u672A\u547D\u4E2D\u8BCD\u8868'
-}
-function healthItems(text){
- if(!health(text))return [reason(original+' '+text)?'\u68C0\u6D4B\u5230\u76F8\u5173\u8868\u8FBE\u6216\u4EA7\u54C1\uFF0C\u4F46\u672C\u6B21\u672A\u8FDB\u884C\u4E13\u9879\u5BA1\u6838\u3002':'\u672C\u6B21\u672A\u5F00\u542F\u5927\u5065\u5EB7\u4E13\u9879\u5BA1\u6838\u3002']
- const c=val('#category'),id=identity()
- const list=[c+(id===c?'':' \xB7 '+id),healthGuide()]
- if(product&&product[1]!==c&&product[1]!==id&&product[1]!=='\u7C7B\u522B\u5F85\u786E\u8BA4')list.push('\u6240\u9009\u7C7B\u522B\u4E0E\u5173\u8054\u4EA7\u54C1\u8D44\u6599\u4E0D\u4E00\u81F4\uFF0C\u8BF7\u786E\u8BA4\u5305\u88C5\u53CA\u4EA7\u54C1\u8EAB\u4EFD\u3002')
- list.push(val('#notes')?'\u5DF2\u586B\u5199\u4F9D\u636E\u6216\u5907\u6CE8\uFF0C\u5185\u5BB9\u5C1A\u672A\u6838\u9A8C\u3002':'\u672A\u63D0\u4F9B\u4EA7\u54C1\u4F9D\u636E\uFF0C\u4E0D\u80FD\u786E\u8BA4\u5BA3\u4F20\u8303\u56F4\u3002')
- if(id==='\u4FDD\u5065\u98DF\u54C1')list.push('\u8BF7\u6838\u5BF9\u5E7F\u544A\u6279\u51C6\u5185\u5BB9\u3001\u6709\u6548\u671F\u3001\u5B89\u5168\u63D0\u793A\u53CA\u9002\u5B9C\u4E0E\u4E0D\u9002\u5B9C\u4EBA\u7FA4\u3002')
- return list
-}
-function summary(hits,text){
- return Object.entries(groupLabels).map(([k,label])=>{
- const h=hits.filter(x=>x.hits.some(r=>r[0]===k)),enabled=enabledGroup(k,text)
- const tone=!enabled||!h.length?'':h.some(x=>x.high)?'red':'gold'
- return \`<button data-group="\${k}" aria-pressed="\${focusGroup===k}" \${enabled?'':'disabled'}><b>\${label}</b><span class="pill \${tone}">\${groupState(k,hits,text)}</span></button>\`
- }).join('')
-}
-function draw(){
- const v=version(),hits=scan(v.text),danger=hits.filter(h=>h.high).length
- const verdict=danger?'\u5EFA\u8BAE\u6682\u7F13\u53D1\u5E03':!health(v.text)&&reason(original+v.text)?'\u5927\u5065\u5EB7\u4E13\u9879\u672A\u68C0\u67E5\uFF0C\u9700\u4EBA\u5DE5\u6838\u5BF9':hits.length?'\u5EFA\u8BAE\u9010\u53E5\u6838\u5BF9':health(v.text)&&identity()==='\u7C7B\u522B\u5F85\u786E\u8BA4'?'\u4EA7\u54C1\u7C7B\u522B\u5F85\u786E\u8BA4':health(v.text)&&identity()==='\u4FDD\u5065\u98DF\u54C1'?'\u5F85\u4EBA\u5DE5\u6838\u5BF9\u6279\u51C6\u6750\u6599':'\u672C\u5730\u8BCD\u8868\u672A\u547D\u4E2D\uFF0C\u4ECD\u9700\u4EBA\u5DE5\u786E\u8BA4'
- const pending=checks(v.text)
- if(focusGroup&&!enabledGroup(focusGroup,v.text))focusGroup=''
- const visible=hits.map((h,i)=>({h,i})).filter(({h})=>!focusGroup||h.hits.some(r=>r[0]===focusGroup))
- const healthInfo=healthItems(v.text)
- const med=health(v.text)
- const isEdit=v.mode==='edit',isSource=v.mode==='source'
- $('#review').innerHTML=\`<div class="row topline"><button class="link" id="back">\u2190 \u8FD4\u56DE\u586B\u5199</button><div class="tabs">\${[...selected].map(i=>\`<button aria-pressed="\${i===active}" data-view="\${i}">\${channels[i]}\${versions[i].checked?' \xB7 \u5DF2\u590D\u68C0':''}</button>\`).join('')}</div><small class="end">\${escapeText(settings)}</small></div>
- <div class="box status"><div class="row"><h2>\${v.checked?'\u590D\u68C0\u7ED3\u679C \xB7 ':''}\${verdict}</h2><span class="pill \${danger?'red':'gold'}">\${hits.length} \u53E5\u5F85\u6838\u5BF9</span>
- \${v.checked?'<button class="end" id="continue">\u7EE7\u7EED\u4FEE\u6539</button><button id="reviewDraft">\u5E26\u5165 AI \u590D\u6838</button><button id="copy">\u590D\u5236\u5F53\u524D\u7A3F</button><button class="primary" id="export">\u5BFC\u51FA\u6587\u672C</button>':'<button id="undo" class="end" '+(v.undo.length?'':'disabled')+'>\u64A4\u9500\u4FEE\u6539</button><button id="recheck" class="primary">\u91CD\u65B0\u5BA1\u6838\u3000\u2192</button>'}</div>
- <p class="muted">\${v.checked?changes(hits):'\u9010\u53E5\u4FEE\u6539\u540E\uFF0C\u8BF7\u91CD\u65B0\u5BA1\u6838\u5F53\u524D\u5E73\u53F0\u7684\u7A3F\u4EF6\u3002'} \${selected.size>1?'\u5404\u5E73\u53F0\u7684\u4FEE\u8BA2\u7A3F\u4E92\u4E0D\u5F71\u54CD\u3002':''}</p>
- <div class="dimensions">\${summary(hits,v.text)}</div>
- <div class="sub">\u70B9\u51FB\u5BA1\u6838\u7EF4\u5EA6\u7B5B\u9009\u95EE\u9898\u3002\u540C\u4E00\u53E5\u53EF\u6D89\u53CA\u591A\u4E2A\u7EF4\u5EA6\uFF0C\u5408\u8BA1\u6309\u539F\u53E5\u53BB\u91CD\u3002</div></div>
- <div class="grid review"><section class="box"><div class="row"><h2>\${isSource?'\u539F\u7A3F':v.text===original?'\u5F53\u524D\u7A3F':'\u4FEE\u8BA2\u7A3F'}</h2>
- <button class="link end" id="toggle">\${isSource?'\u67E5\u770B\u5F53\u524D\u7A3F':'\u5BF9\u7167\u539F\u7A3F'}</button>\${!v.checked?'<button class="thin" id="edit">'+(isEdit?'\u53D6\u6D88\u7F16\u8F91':'\u7F16\u8F91\u5168\u6587')+'</button>':''}</div>
- \${isEdit?'<textarea class="version" id="manual" aria-label="\u7F16\u8F91\u5168\u6587">'+escapeText(v.text)+'</textarea><button class="primary" id="save">\u4FDD\u5B58\u4FEE\u6539</button>':'<div class="article">'+(isSource?escapeText(original):annotated(v.text,hits))+'</div>'}
- <div class="medSummary"><b>\u5927\u5065\u5EB7\u4E13\u9879\u5BA1\u6838\u3000\${med?escapeText(healthInfo[0]):'\u672A\u68C0\u67E5'}</b>
- \${(med?healthInfo.slice(1):healthInfo).map(x=>'<p>'+escapeText(x)+'</p>').join('')}
- \${med?'<details><summary>\u4E13\u9879\u68C0\u67E5\u8303\u56F4\u4E0E\u9650\u5236</summary>\u672C\u5730\u5339\u914D\u75BE\u75C5\u3001\u529F\u6548\u3001\u98DF\u836F\u7269\u8D28\u3001\u539F\u6599\u5916\u63A8\u3001\u7814\u7A76\u6570\u636E\u3001\u80CC\u4E66\u3001\u4F53\u9A8C\u5BF9\u6BD4\u53CA\u4EBA\u7FA4\u5B89\u5168\u7B49\u8868\u8FBE\u3002\u8BCD\u8868\u4EC5\u7528\u4E8E\u5B9A\u4F4D\uFF1B\u4EBA\u5DE5\u6838\u5BF9\u4EA7\u54C1\u8EAB\u4EFD\u3001\u6CE8\u518C\u5907\u6848\u8D44\u6599\u3001\u5E7F\u544A\u5BA1\u67E5\u4E0E\u63D0\u793A\u8BED\u3002</details>':''}</div>
- <div class="scope"><b>\${channels[active]} \xB7 \u4EBA\u5DE5\u6838\u5BF9\u6E05\u5355</b>\${pending.map(x=>'<p class="muted">\xB7 '+x+'</p>').join('')}<small>\u5E73\u53F0\u73B0\u884C\u7EC6\u5219\u5F85\u6838\u5B9E\uFF0C\u4E0D\u4F5C\u901A\u8FC7\u5224\u65AD\u3002</small></div>
- \${val('#notes')?'<div class="scope"><b>\u4EA7\u54C1\u4F9D\u636E\u6216\u5907\u6CE8 \xB7 \u672A\u6838\u9A8C</b><p>'+escapeText(val('#notes'))+'</p></div>':''}
- </section><section class="box"><div class="row"><h2>\${focusGroup?groupLabels[focusGroup]:v.checked?'\u590D\u68C0\u660E\u7EC6':'\u9010\u53E5\u4FEE\u6539'}\${focusGroup?'<button class="link" id="unfilter">\u5168\u90E8\u95EE\u9898</button>':''}</h2>\${!v.checked&&!isEdit&&visible.some(({h})=>h.suggestion)?'<button id="bulk" class="link end">\u6279\u91CF\u91C7\u7EB3\u5DF2\u6709\u5EFA\u8BAE</button>':''}</div>
- \${visible.length?visible.map(({h,i})=>risk(h,i)).join(''):'<p class="empty">\u5F53\u524D\u8303\u56F4\u672A\u547D\u4E2D\u8BCD\u8868\u3002\u8BF7\u7EE7\u7EED\u68C0\u67E5\u9690\u542B\u627F\u8BFA\u3001\u753B\u9762\u548C\u8BC1\u636E\u3002</p>'}
- \${v.checked?'<div class="scope"><button id="report">\u4E0B\u8F7D\u590D\u68C0\u8BB0\u5F55</button><p class="note">\u5BFC\u51FA\u4EC5\u5305\u542B\u5F53\u524D\u5E73\u53F0\u7684\u7ED3\u679C\uFF0C\u4E0D\u4F1A\u53D1\u5E03\u3002</p></div>':''}</section></div>\`
- if(v.checked||isEdit)all('.issue input,.issue label,.issue .actions').forEach(x=>x.hidden=true)
- if(isEdit){$('#manual').focus();$('#recheck').disabled=true;$('#undo').disabled=true}
-}
-function modify(text){
- const v=version()
- if(!text.trim())return notify('\u4FEE\u8BA2\u7A3F\u4E0D\u80FD\u4E3A\u7A7A\uFF0C\u8BF7\u6539\u5199\u6216\u8865\u5145\u5185\u5BB9\u3002')
- if(text.length>15000)return notify('\u8BF7\u5C06\u7A3F\u4EF6\u63A7\u5236\u5728 15,000 \u5B57\u4EE5\u5185\u3002')
- if(text!==v.text){
- const pending=new Map()
- const before=scan(v.text),after=scan(text)
- for(const h of after){
-  const old=before.find(o=>o.sentence===h.sentence)
-  if(old&&replacement(old)!==old.suggestion)pending.set(h.start+'|'+h.sentence,replacement(old))
- }
- v.edits=pending;v.undo.push(v.text);v.text=text
- }
- v.checked=false;v.mode='mark';draw()
-}
-function download(name,text){
- const url=URL.createObjectURL(new Blob(['\\uFEFF',text],{type:'text/plain;charset=utf-8'}))
- const a=document.createElement('a');a.href=url;a.download=channels[active]+'-'+name+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
-}
-$('#review').onclick=async e=>{
- const b=e.target.closest('button');if(!b)return
- const d=b.dataset,v=version(),hits=scan(v.text)
- if(v.mode==='edit'&&b.id!=='save'&&$('#manual').value!==v.text&&!confirm('\u653E\u5F03\u672A\u4FDD\u5B58\u7684\u7F16\u8F91\uFF1F'))return
- if(b.id==='back'){selected.delete(3);v.mode='mark';$('#entry').hidden=false;$('#review').hidden=true;step(1);return}
- if(d.view!==undefined){v.mode='mark';active=+d.view;draw();step(version().checked?3:2);return}
- if(d.group!==undefined||b.id==='unfilter'){focusGroup=d.group&&d.group!==focusGroup?d.group:'';v.mode='mark';draw();return}
- if(d.issue!==undefined){if(!$('#issue'+d.issue)){focusGroup='';draw()}$('#issue'+d.issue).focus();return}
- if(b.id==='bulk'){
- const chosen=hits.filter(h=>(!focusGroup||h.hits.some(r=>r[0]===focusGroup))&&h.suggestion&&replacement(h).trim()&&replacement(h).trim()!==h.sentence)
- if(!chosen.length)return notify('\u6CA1\u6709\u53EF\u66FF\u6362\u7684\u5EFA\u8BAE')
- if(!confirm('\u5C06 '+chosen.length+' \u5904\u5EFA\u8BAE\u5199\u5165\u5F53\u524D\u5E73\u53F0\u4FEE\u8BA2\u7A3F\uFF0C\u672A\u63D0\u4F9B\u5EFA\u8BAE\u7684\u53E5\u5B50\u4FDD\u7559\u3002\u7EE7\u7EED\u5417\uFF1F'))return
- let next=v.text
- for(const h of chosen.reverse())next=next.slice(0,h.start)+replacement(h).trim()+next.slice(h.end)
- return modify(next)
- }
- if(d.use!==undefined||d.remove!==undefined){
- const i=+(d.use??d.remove),h=hits[i],remove=d.remove!==undefined
- const repl=remove?'':val('#replacement'+i)
- if(remove&&!confirm('\u4ECE\u4FEE\u8BA2\u7A3F\u5220\u9664\u8FD9\u53E5\u8BDD\uFF1F\u539F\u7A3F\u4ECD\u4F1A\u4FDD\u7559\u3002'))return
- if(!remove&&!repl)return $('#replacement'+i).focus()
- return modify(v.text.slice(0,h.start)+repl+v.text.slice(h.end))
- }
- if(b.id==='edit'){v.mode=v.mode==='edit'?'mark':'edit';draw()}
- if(b.id==='save')modify(val('#manual'))
- if(b.id==='toggle'){v.mode=v.mode==='source'?'mark':'source';draw()}
- if(b.id==='undo'&&v.undo.length){v.text=v.undo.pop();v.mode='mark';draw()}
- if(b.id==='continue'||b.id==='recheck'){
- focusGroup=''
-
- v.checked=b.id==='recheck';v.mode='mark';draw();step(v.checked?3:2)
- }
- if(b.id==='reviewDraft')openReview(v.text)
- if(b.id==='copy'){try{await navigator.clipboard.writeText(v.text);notify('\u5DF2\u590D\u5236\u5F53\u524D\u7A3F')}catch{v.mode='mark';draw();const r=document.createRange();r.selectNodeContents($('.article'));window.getSelection().removeAllRanges();window.getSelection().addRange(r);notify('\u5DF2\u9009\u4E2D\u6587\u6848\uFF0C\u8BF7\u6309 \u2318C \u6216 Ctrl+C \u590D\u5236')}}
- if(b.id==='export')download('\u5F53\u524D\u7A3F',v.text)
- if(b.id==='report')download('\u590D\u68C0\u8BB0\u5F55',[channels[active],settings,'\u672C\u5730\u6587\u5B57\u9884\u5BA1\uFF0C\u672A\u6838\u9A8C\u73B0\u884C\u5E73\u53F0\u89C4\u5219\uFF0C\u4E0D\u4EE3\u8868\u901A\u8FC7\u3002',changes(hits),...Object.entries(groupLabels).map(([k,label])=>label+'\u3000'+groupState(k,hits,v.text)),'\u5927\u5065\u5EB7\u4E13\u9879\u5BA1\u6838',...healthItems(v.text),'\u4ECD\u9700\u6838\u5BF9',...hits.map(h=>h.sentence+'\u3000'+h.hits.map(r=>r[0]+' \xB7 '+r[1]+'\u3000'+r[4]+' '+r[5]+(r[6]?' '+r[6]:'')).join(' / ')),...checks(v.text),'\u539F\u7A3F',original,'\u5F53\u524D\u7A3F',v.text].join('\\n\\n'))
-}
-refresh();step(1)
-function openReview(detail){document.dispatchEvent(new CustomEvent('open-review',{detail}))}
-document.querySelector('#ai').onclick=()=>openReview('')
-<\/script></html>
-`;
-
 // src/client/studios/restored/shared/restored.css
 var restored_default = "/*\n * Shared foundation for the restored (main-branch style) studio pages.\n *\n * Every selector is scoped under `.no996-restored` so this stylesheet never\n * leaks into the official DSH shell or the legacy studio components. The\n * main-branch semantic variables are bridged to DSH theme tokens here; pages\n * only need to use the familiar `--foreground` / `--card` / `--primary` names.\n */\n\n.no996-restored {\n  /* Main-branch light palette bridged onto DSH semantic tokens. */\n  --background: var(--dsw-alias-bg-base, #fbfbfc);\n  --foreground: var(--dsw-alias-label-primary, #0a0b0d);\n  --card: var(--dsw-alias-bg-layer-1, #ffffff);\n  --card-foreground: var(--dsw-alias-label-primary, #0a0b0d);\n  --popover: var(--dsw-alias-bg-layer-2, #ffffff);\n  --popover-foreground: var(--dsw-alias-label-primary, #0a0b0d);\n  --primary: #ff6400;\n  --primary-foreground: #ffffff;\n  --secondary: color-mix(in srgb, var(--foreground) 6%, transparent);\n  --secondary-foreground: var(--foreground);\n  --muted: color-mix(in srgb, var(--foreground) 4%, transparent);\n  --muted-foreground: var(--dsw-alias-label-secondary, #63666e);\n  --accent: rgba(255, 100, 0, 0.09);\n  --accent-foreground: var(--foreground);\n  --destructive: #dc2626;\n  --destructive-foreground: #ffffff;\n  --border: var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.09));\n  --input: var(--dsw-alias-border-l2, rgba(5, 29, 67, 0.14));\n  --ring: rgba(255, 100, 0, 0.45);\n  --radius: 1rem;\n  --wb-surface-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 18px 40px -22px rgba(9, 9, 11, 0.22);\n  --wb-surface-shadow-soft: 0 10px 28px -20px rgba(9, 9, 11, 0.18);\n  --ui-surface-shadow-hover: 0 10px 25px -4px color-mix(in srgb, var(--foreground) 12%, transparent);\n  --glass-menu-bg: var(--dsw-alias-bg-layer-2, #ffffff);\n  --brand-orange: #ff6400;\n  --brand-cream: #fff4e6;\n  /* Unified main-branch page frame: full-width topbar + centered content column. */\n  --restored-gutter: clamp(16px, 2.5vw, 36px);\n  --restored-content-width: 1120px;\n  --restored-gap: 16px;\n  --restored-body-pad-top: 14px;\n  --restored-body-pad-bottom: 32px;\n\n  position: relative;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  width: 100%;\n  max-width: none;\n  margin: 0;\n  padding: 0;\n  min-width: 0;\n  min-height: 100%;\n  color: var(--foreground);\n  font-family: var(--dsw-font-family, 'Alibaba PuHuiTi', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif);\n  font-size: 14px;\n  line-height: 1.55;\n  text-align: left;\n  overflow-wrap: anywhere;\n  background: transparent;\n}\n\nbody[data-ds-dark-theme] .no996-restored,\nhtml.dark .no996-restored {\n  color-scheme: dark;\n  --background: var(--dsw-alias-bg-base, #08090a);\n  --foreground: var(--dsw-alias-label-primary, #f5f6f7);\n  --card: var(--dsw-alias-bg-layer-1, rgba(255, 255, 255, 0.04));\n  --card-foreground: var(--dsw-alias-label-primary, #f5f6f7);\n  --popover: var(--dsw-alias-bg-layer-2, rgba(12, 14, 18, 0.92));\n  --popover-foreground: var(--dsw-alias-label-primary, #f5f6f7);\n  --primary: #ff7a24;\n  --primary-foreground: #ffffff;\n  --secondary: rgba(255, 255, 255, 0.06);\n  --secondary-foreground: #e8eaed;\n  --muted: rgba(255, 255, 255, 0.04);\n  --muted-foreground: var(--dsw-alias-label-secondary, #8b909a);\n  --accent: rgba(255, 100, 0, 0.14);\n  --accent-foreground: #f1f5f9;\n  --destructive: #ef4444;\n  --destructive-foreground: #ffffff;\n  --border: var(--dsw-alias-border-l1, rgba(255, 255, 255, 0.085));\n  --input: var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.14));\n  --ring: rgba(255, 100, 0, 0.4);\n  --wb-surface-shadow: 0 1px 0 rgba(255, 255, 255, 0.045) inset, 0 18px 48px -18px rgba(0, 0, 0, 0.85);\n  --wb-surface-shadow-soft: 0 12px 32px -20px rgba(0, 0, 0, 0.7);\n  --ui-surface-shadow-hover: 0 10px 25px -4px rgba(0, 0, 0, 0.5);\n  --glass-menu-bg: var(--dsw-alias-bg-layer-2, rgba(12, 14, 18, 0.92));\n}\n\n.no996-restored *,\n.no996-restored *::before,\n.no996-restored *::after {\n  box-sizing: border-box;\n}\n\n.no996-restored button,\n.no996-restored input,\n.no996-restored textarea,\n.no996-restored select {\n  font: inherit;\n  color: inherit;\n}\n\n.no996-restored button {\n  cursor: pointer;\n}\n\n.no996-restored button:disabled {\n  cursor: not-allowed;\n  opacity: 0.55;\n}\n\n.no996-restored :focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: 2px;\n}\n\n.no996-restored input:focus,\n.no996-restored textarea:focus,\n.no996-restored select:focus {\n  outline: none;\n}\n\n.no996-restored h1,\n.no996-restored h2,\n.no996-restored h3,\n.no996-restored h4,\n.no996-restored p {\n  margin: 0;\n}\n\n.no996-restored ul,\n.no996-restored ol {\n  margin: 0;\n  padding: 0;\n}\n\n.no996-restored button,\n.no996-restored [role='button'] {\n  -webkit-tap-highlight-color: transparent;\n}\n\n.no996-restored ::selection {\n  color: var(--foreground);\n  background: color-mix(in srgb, var(--primary) 22%, transparent);\n}\n\n/* Shared restored topbar: plain title + inline controls, main-branch 32px row. */\n.no996-restored__pageHead {\n  position: relative;\n  z-index: 30;\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  width: 100%;\n  margin: 0;\n  padding: 6px var(--restored-gutter) 9px;\n  border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);\n  container-type: inline-size;\n  container-name: no996-topbar;\n  box-sizing: border-box;\n}\n\n.no996-restored__pageHeadRow {\n  display: flex;\n  align-items: center;\n  gap: 8px 14px;\n  min-height: 32px;\n  width: 100%;\n  min-width: 0;\n  flex-wrap: nowrap;\n}\n\n.no996-restored__pageHeadMain,\n.no996-restored__pageHeadCopy,\n.no996-restored__pageTitleRow {\n  min-width: 0;\n}\n\n.no996-restored__titleGroup {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  flex: 0 0 auto;\n  min-width: 0;\n}\n\n.no996-restored__aiDot {\n  appearance: none;\n  width: 8px;\n  height: 8px;\n  padding: 0;\n  border: 0;\n  border-radius: 999px;\n  flex: 0 0 8px;\n  cursor: pointer;\n  background: #94a3b8;\n  transition: transform 120ms ease, box-shadow 120ms ease;\n}\n\n.no996-restored__aiDot.is-ready {\n  background: #16a34a;\n  box-shadow: 0 0 0 3px color-mix(in srgb, #16a34a 20%, transparent);\n}\n\n.no996-restored__aiDot.is-unavailable {\n  background: #dc2626;\n  box-shadow: 0 0 0 3px color-mix(in srgb, #dc2626 20%, transparent);\n}\n\n.no996-restored__aiDot:hover {\n  transform: scale(1.18);\n}\n\n.no996-restored__pageTitle {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n\n.no996-restored__topbarLead {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: 0 0 auto;\n  min-width: 0;\n}\n\n.no996-restored__topbarCompact {\n  display: none;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n\n.no996-restored__topbarSide {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-left: auto;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.no996-restored__topbarActions {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n  max-width: 100%;\n}\n\n.no996-restored__topbarSelect {\n  height: 32px;\n  max-width: 190px;\n  padding: 0 8px;\n  border: 1px solid var(--border);\n  border-radius: 8px;\n  background: var(--card);\n  color: var(--foreground);\n  font-size: 12px;\n  line-height: 1.4;\n}\n\n.no996-restored .no996-restored__pageHead .no996-topbarSeg {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  height: 32px;\n  padding: 3px;\n  border: 1px solid color-mix(in srgb, var(--muted-foreground) 12%, var(--border));\n  border-radius: 10px;\n  background: color-mix(in srgb, var(--muted) 35%, var(--background));\n  box-sizing: border-box;\n}\n\n.no996-restored .no996-restored__pageHead .no996-topbarSeg > button {\n  height: 24px;\n  padding: 0 11px;\n  border: 0;\n  border-radius: 7px;\n  background: transparent;\n  color: var(--muted-foreground);\n  font-size: 12.5px;\n  font-weight: 500;\n  line-height: 20px;\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  white-space: nowrap;\n}\n\n.no996-restored .no996-restored__pageHead .no996-topbarSeg > button:hover:not(:disabled) {\n  color: var(--foreground);\n}\n\n.no996-restored .no996-restored__pageHead .no996-topbarSeg > button[aria-selected='true'],\n.no996-restored .no996-restored__pageHead .no996-topbarSeg > button.is-active,\n.no996-restored .no996-restored__pageHead .no996-topbarSeg > button[data-active='true'] {\n  background: var(--background);\n  color: var(--foreground);\n  font-weight: 600;\n  box-shadow: 0 1px 3px color-mix(in srgb, var(--foreground) 9%, transparent);\n}\n\n.no996-restored .no996-restored__pageHead .no996-topbarSeg > button[aria-pressed='true'] {\n  background: var(--background);\n  color: var(--foreground);\n  font-weight: 600;\n  box-shadow: 0 1px 3px color-mix(in srgb, var(--foreground) 9%, transparent);\n}\n\n.no996-restored .no996-restored__pageHead .no996-topbarSeg--primary > button[aria-selected='true'],\n.no996-restored .no996-restored__pageHead .no996-topbarSeg--primary > button.is-active,\n.no996-restored .no996-restored__pageHead .no996-topbarSeg--primary > button[aria-pressed='true'] {\n  background: var(--primary);\n  color: var(--primary-foreground);\n  box-shadow: none;\n}\n\n.no996-restored .no996-restored__body .no996-restored__bodyInner .no996-seg {\n  display: inline-flex;\n  align-items: center;\n  gap: 2px;\n  width: fit-content;\n  height: 32px;\n  padding: 3px;\n  border: 1px solid color-mix(in srgb, var(--muted-foreground) 12%, var(--border));\n  border-radius: 10px;\n  background: color-mix(in srgb, var(--muted) 35%, var(--background));\n  box-sizing: border-box;\n}\n\n.no996-restored .no996-restored__body .no996-restored__bodyInner .no996-seg > button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 4px;\n  height: 24px;\n  padding: 0 11px;\n  border: 0;\n  border-radius: 7px;\n  background: transparent;\n  color: var(--muted-foreground);\n  font-size: 12.5px;\n  font-weight: 500;\n  line-height: 20px;\n  white-space: nowrap;\n}\n\n.no996-restored .no996-restored__body .no996-restored__bodyInner .no996-seg > button:hover:not(:disabled) {\n  color: var(--foreground);\n}\n\n.no996-restored .no996-restored__body .no996-restored__bodyInner .no996-seg > button[aria-selected='true'],\n.no996-restored .no996-restored__body .no996-restored__bodyInner .no996-seg > button.is-active,\n.no996-restored .no996-restored__body .no996-restored__bodyInner .no996-seg > button[data-active='true'],\n.no996-restored .no996-restored__body .no996-restored__bodyInner .no996-seg > button[aria-pressed='true'] {\n  background: var(--background);\n  color: var(--foreground);\n  font-weight: 600;\n  box-shadow: 0 1px 3px color-mix(in srgb, var(--foreground) 9%, transparent);\n}\n\n.no996-restored .no996-restored__body .no996-restored__bodyInner .no996-seg--fill {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));\n  width: 100%;\n}\n\n.no996-restored .no996-restored__body .no996-restored__bodyInner .no996-seg--fill > button {\n  width: 100%;\n}\n\n.no996-restored__pageHeadMain {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  min-width: 0;\n  flex: 1 1 320px;\n}\n\n.no996-restored__pageHeadIcon {\n  flex: none;\n  display: grid;\n  place-items: center;\n  width: 40px;\n  height: 40px;\n  margin-top: 2px;\n  border-radius: 13px;\n  border: 1px solid var(--border);\n  background: linear-gradient(145deg, var(--accent), transparent 72%), var(--card);\n  color: var(--primary);\n}\n\n.no996-restored__pageHeadCopy {\n  min-width: 0;\n}\n\n.no996-restored__pageTitleRow {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.no996-restored__pageTitle {\n  margin: 0;\n  font-size: 16px;\n  font-weight: 600;\n  line-height: 20px;\n  letter-spacing: 0;\n  color: var(--foreground);\n  white-space: nowrap;\n  flex: none;\n}\n\n.no996-restored__pageBadge {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 7px;\n  border-radius: 999px;\n  border: 1px solid var(--border);\n  background: var(--muted);\n  color: var(--muted-foreground);\n  font-size: 10.5px;\n  font-weight: 600;\n  line-height: 1.5;\n}\n\n.no996-restored__pageHeadSide {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  flex: none;\n}\n\n.no996-restored__backBtn {\n  height: 32px;\n  padding: 0 12px;\n  border-radius: 9px;\n  border: 1px solid var(--border);\n  background: var(--card);\n  color: var(--foreground);\n  font-size: 12.5px;\n  font-weight: 500;\n  line-height: 1;\n  white-space: nowrap;\n  transition: background-color 140ms ease, border-color 140ms ease;\n}\n\n.no996-restored__backBtn:hover {\n  background: var(--muted);\n  border-color: var(--input);\n}\n\n/* Unified topbar actions (buttons, binding pills, status pills). */\n.no996-restored .no996-restored__pageHead .no996-restored__topbarActions .no996-restored__topbarBtn,\n.no996-restored .no996-restored__pageHead .no996-restored__topbarSide > .no996-restored__topbarBtn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  height: 32px;\n  padding: 0 12px;\n  border: 1px solid var(--border);\n  border-radius: 9px;\n  background: var(--card);\n  color: var(--foreground);\n  font-family: inherit;\n  font-size: 12.5px;\n  font-weight: 500;\n  line-height: 1;\n  white-space: nowrap;\n  box-shadow: none;\n  text-decoration: none;\n  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;\n}\n\n.no996-restored .no996-restored__pageHead .no996-restored__topbarActions .no996-restored__topbarBtn:hover:not(:disabled),\n.no996-restored .no996-restored__pageHead .no996-restored__topbarSide > .no996-restored__topbarBtn:hover:not(:disabled) {\n  background: var(--muted);\n  border-color: var(--input);\n  color: var(--foreground);\n}\n\n.no996-restored .no996-restored__pageHead .no996-restored__topbarActions .no996-restored__topbarBtn--primary {\n  border-color: var(--primary);\n  background: var(--primary);\n  color: var(--primary-foreground);\n}\n\n.no996-restored .no996-restored__pageHead .no996-restored__topbarActions .no996-restored__topbarBtn--primary:hover:not(:disabled) {\n  border-color: var(--primary);\n  background: color-mix(in srgb, var(--primary) 88%, #ffffff 12%);\n  color: var(--primary-foreground);\n}\n\n.no996-restored .no996-restored__pageHead .no996-restored__topbarActions .no996-restored__topbarBind {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  height: 32px;\n  padding: 0 10px 0 12px;\n  border: 1px solid var(--border);\n  border-radius: 999px;\n  background: var(--card);\n  color: var(--muted-foreground);\n  font-family: inherit;\n  font-size: 12.5px;\n  font-weight: 500;\n  line-height: 1;\n  white-space: nowrap;\n  box-shadow: none;\n  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;\n}\n\n.no996-restored .no996-restored__pageHead .no996-restored__topbarActions .no996-restored__topbarBind:hover:not(:disabled) {\n  border-color: var(--input);\n  color: var(--foreground);\n}\n\n.no996-restored .no996-restored__pageHead .no996-restored__topbarActions .no996-restored__topbarBind.is-on,\n.no996-restored .no996-restored__pageHead .no996-restored__topbarActions .no996-restored__topbarBind[data-on],\n.no996-restored .no996-restored__pageHead .no996-restored__topbarActions .no996-restored__topbarBind[aria-pressed='true'] {\n  border-color: color-mix(in srgb, var(--primary) 46%, var(--border));\n  background: color-mix(in srgb, var(--primary) 9%, var(--card));\n  color: var(--primary);\n}\n\n.no996-restored .no996-restored__pageHead .no996-restored__topbarActions .no996-restored__topbarBind select {\n  height: 28px;\n  max-width: 160px;\n  border: 0;\n  background: transparent;\n  color: var(--foreground);\n  font-size: 12px;\n  outline: none;\n}\n\n.no996-restored .no996-restored__pageHead .no996-restored__topbarActions .no996-restored__topbarBind .slr-switch,\n.no996-restored .no996-restored__pageHead .no996-restored__topbarActions .no996-restored__topbarBind .persona-inject__switch {\n  width: 30px;\n  height: 18px;\n}\n\n.no996-restored .no996-restored__pageHead .no996-restored__topbarActions .no996-restored__topbarStatus {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  height: 32px;\n  padding: 0 12px;\n  border: 1px solid var(--border);\n  border-radius: 999px;\n  background: var(--muted);\n  color: var(--muted-foreground);\n  font-family: inherit;\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1;\n  white-space: nowrap;\n}\n\n/* Full-width body with centered content column + two side resize handles. */\n.no996-restored__body {\n  position: relative;\n  width: 100%;\n  padding: var(--restored-body-pad-top) 0 var(--restored-body-pad-bottom);\n  box-sizing: border-box;\n}\n\n.no996-restored__bodyInner {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  gap: var(--restored-gap);\n  width: min(calc(100% - 2 * var(--restored-gutter)), var(--restored-content-width));\n  margin-inline: auto;\n  min-width: 0;\n}\n\n.no996-restored__widthHandle {\n  position: absolute;\n  top: 0;\n  bottom: 0;\n  z-index: 6;\n  --restored-handle-size: min(16px, calc(var(--restored-gutter) - 4px));\n  width: var(--restored-handle-size);\n  cursor: col-resize;\n  touch-action: none;\n  --restored-handle-accent: var(--slr-acc, var(--primary));\n}\n\n.no996-restored__widthHandle[data-side='left'] {\n  left: calc(-1 * var(--restored-handle-size));\n}\n\n.no996-restored__widthHandle[data-side='right'] {\n  right: calc(-1 * var(--restored-handle-size));\n}\n\n.no996-restored__widthHandle::after {\n  content: '';\n  position: absolute;\n  top: 0;\n  bottom: 0;\n  left: 50%;\n  width: 2px;\n  border-radius: 2px;\n  transform: translateX(-50%);\n  background: linear-gradient(\n    to bottom,\n    transparent calc(var(--restored-handle-pointer-y, 50%) - 26px),\n    var(--restored-handle-accent) calc(var(--restored-handle-pointer-y, 50%) - 6px),\n    var(--restored-handle-accent) calc(var(--restored-handle-pointer-y, 50%) + 6px),\n    transparent calc(var(--restored-handle-pointer-y, 50%) + 26px)\n  );\n  opacity: 0;\n  pointer-events: none;\n  transition: opacity 0.15s ease;\n}\n\n.no996-restored__widthHandle:hover::after,\n.no996-restored__widthHandle:focus-visible::after,\n.no996-restored__widthHandle.is-dragging::after {\n  opacity: 1;\n}\n\n.no996-restored__widthHandle:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: 2px;\n  border-radius: 6px;\n}\n\n/* Resizable column divider between two page columns. */\n.no996-restored__colDivider {\n  position: relative;\n  flex: none;\n  align-self: stretch;\n  width: 12px;\n  min-height: 80px;\n  cursor: col-resize;\n  touch-action: none;\n  --restored-divider-accent: var(--slr-acc, var(--primary));\n}\n\n.no996-restored__colDivider::after {\n  content: '';\n  position: absolute;\n  top: 10px;\n  bottom: 10px;\n  left: 5px;\n  width: 2px;\n  border-radius: 2px;\n  background: var(--restored-divider-accent);\n  opacity: 0;\n  pointer-events: none;\n  transition: opacity 0.15s ease;\n}\n\n.no996-restored__colDivider:hover::after,\n.no996-restored__colDivider:focus-visible::after,\n.no996-restored__colDivider.is-dragging::after {\n  opacity: 1;\n}\n\n.no996-restored__colDivider:focus-visible {\n  outline: 1px solid var(--ring);\n  outline-offset: 1px;\n  border-radius: 4px;\n}\n\n/* Shared custom dropdown (replaces native <select> in restored pages). */\n.no996-restored .no996-restored-select {\n  position: relative;\n  display: inline-flex;\n  min-width: 0;\n  max-width: 100%;\n  font-family: inherit;\n  vertical-align: middle;\n}\n\n.no996-restored .no996-restored-select__trigger {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  width: 100%;\n  min-width: 0;\n  margin: 0;\n  border: 1px solid var(--border);\n  border-radius: 9px;\n  background: var(--card);\n  color: var(--foreground);\n  font-family: inherit;\n  font-size: 12.5px;\n  font-weight: 500;\n  line-height: 1;\n  text-align: left;\n  white-space: nowrap;\n  cursor: pointer;\n  box-sizing: border-box;\n  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;\n}\n\n.no996-restored .no996-restored-select__trigger:hover:not(:disabled) {\n  border-color: var(--input);\n  background: var(--muted);\n}\n\n.no996-restored .no996-restored-select__trigger:focus-visible,\n.no996-restored .no996-restored-select.is-open .no996-restored-select__trigger {\n  outline: 2px solid var(--ring);\n  outline-offset: 1px;\n  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));\n}\n\n.no996-restored .no996-restored-select__trigger:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n\n.no996-restored .no996-restored-select__value {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.no996-restored .no996-restored-select__chev {\n  flex: none;\n  opacity: 0.6;\n  transition: transform 140ms ease;\n}\n\n.no996-restored .no996-restored-select.is-open .no996-restored-select__chev {\n  transform: rotate(180deg);\n}\n\n.no996-restored .no996-restored-select__menu {\n  position: absolute;\n  top: calc(100% + 6px);\n  left: 0;\n  z-index: 120;\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 100%;\n  width: max-content;\n  max-width: min(300px, 86vw);\n  max-height: min(268px, 60vh);\n  overflow-y: auto;\n  padding: 4px;\n  border: 1px solid var(--border);\n  border-radius: 11px;\n  background: var(--popover);\n  color: var(--popover-foreground);\n  box-shadow: 0 14px 34px -12px rgb(0 0 0 / 26%), 0 3px 8px -4px rgb(0 0 0 / 12%);\n  box-sizing: border-box;\n  transform-origin: top left;\n  animation: no996-restored-pop 120ms ease-out;\n}\n\n@keyframes no996-restored-pop {\n  from {\n    opacity: 0;\n    transform: translateY(-3px) scale(0.985);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-restored .no996-restored-select__menu {\n    animation: none;\n  }\n  .no996-restored .no996-restored-select__chev {\n    transition: none;\n  }\n}\n\n.no996-restored .no996-restored-select__option {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  width: 100%;\n  min-height: 30px;\n  padding: 5px 8px 5px 10px;\n  border: 0;\n  border-radius: 7px;\n  background: transparent;\n  color: var(--popover-foreground);\n  font-family: inherit;\n  font-size: 12.5px;\n  font-weight: 450;\n  line-height: 1.35;\n  text-align: left;\n  cursor: pointer;\n  box-sizing: border-box;\n}\n\n.no996-restored .no996-restored-select__option.is-active {\n  background: color-mix(in srgb, var(--muted) 72%, transparent);\n}\n\n.no996-restored .no996-restored-select__option.is-selected {\n  color: var(--primary);\n  font-weight: 600;\n}\n\n.no996-restored .no996-restored-select__option:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n\n.no996-restored .no996-restored-select__optionLabel {\n  min-width: 0;\n  white-space: normal;\n  word-break: break-word;\n}\n\n.no996-restored .no996-restored-select__check {\n  flex: none;\n  color: var(--primary);\n}\n\n/* Topbar compact variant: never truncate short labels like \u521B\u4F5C \u2304 to \u521B.. \u2304 */\n.no996-restored .no996-restored-select--topbar {\n  flex: none;\n  max-width: 100%;\n}\n\n.no996-restored .no996-restored-select--topbar .no996-restored-select__trigger {\n  height: 32px;\n  padding: 0 9px 0 11px;\n  min-width: max-content;\n  max-width: 240px;\n  white-space: nowrap;\n}\n\n.no996-restored .no996-restored-select--topbar .no996-restored-select__value {\n  overflow: visible;\n  text-overflow: clip;\n  white-space: nowrap;\n}\n\n.no996-restored .no996-restored-select--inline {\n  flex: 1 1 auto;\n  width: auto;\n}\n\n.no996-restored .no996-restored-select--inline .no996-restored-select__trigger {\n  height: 28px;\n  padding: 0 4px 0 4px;\n  border-color: transparent;\n  background: transparent;\n  color: var(--foreground);\n  font-size: 12px;\n}\n\n.no996-restored .no996-restored-select--inline .no996-restored-select__trigger:hover {\n  border-color: transparent;\n  background: transparent;\n  color: var(--primary);\n}\n\n.no996-restored .no996-restored-select--inline .no996-restored-select__menu {\n  min-width: 160px;\n}\n\n/* Form-field variant */\n.no996-restored .no996-restored-select--field {\n  display: flex;\n  width: 100%;\n}\n\n.no996-restored .no996-restored-select--field .no996-restored-select__trigger {\n  height: 36px;\n  padding: 0 10px 0 12px;\n  border-radius: 9px;\n  background: var(--background);\n  font-size: 13px;\n  font-weight: 400;\n}\n\n.no996-restored .no996-restored-select--field .no996-restored-select__trigger:hover:not(:disabled) {\n  background: var(--background);\n  border-color: var(--input);\n}\n\n.no996-restored .no996-restored-select--field .no996-restored-select__menu {\n  width: 100%;\n  max-width: 100%;\n  left: 0;\n  right: 0;\n}\n\n.no996-restored__bodyInner[data-restoring-resize],\n.no996-restored__pane[data-restoring-resize] {\n  cursor: col-resize;\n  user-select: none;\n}\n\n@media (max-width: 767px) {\n  .no996-restored__widthHandle {\n    display: none;\n  }\n}\n\n@container no996-topbar (max-width: 720px) {\n  .no996-restored__pageHeadRow {\n    flex-wrap: wrap;\n    row-gap: 8px;\n  }\n\n  .no996-restored__topbarSide {\n    margin-left: 0;\n    flex-wrap: wrap;\n  }\n}\n\n@media (max-width: 560px) {\n  .no996-restored__pageHead {\n    padding-top: 8px;\n    padding-bottom: 10px;\n  }\n\n  .no996-restored__pageHeadRow {\n    gap: 6px 8px;\n    flex-wrap: wrap;\n  }\n\n  .no996-restored__topbarSide {\n    gap: 6px;\n    flex-wrap: wrap;\n    max-width: 100%;\n  }\n\n  .no996-restored__topbarActions {\n    flex-wrap: wrap;\n    justify-content: flex-end;\n    max-width: 100%;\n  }\n}\n\n@media (max-width: 860px) {\n  .no996-restored {\n    --restored-gutter: 16px;\n    --restored-gap: 12px;\n    --restored-body-pad-top: 12px;\n    --restored-body-pad-bottom: 28px;\n  }\n}\n\n@media (max-width: 560px) {\n  .no996-restored {\n    --restored-gutter: 12px;\n    --restored-gap: 10px;\n    --restored-body-pad-top: 10px;\n    --restored-body-pad-bottom: 24px;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-restored *,\n  .no996-restored *::before,\n  .no996-restored *::after {\n    animation-duration: 0.01ms !important;\n    animation-iteration-count: 1 !important;\n    transition-duration: 0.01ms !important;\n    scroll-behavior: auto !important;\n  }\n}\n\n/* ==========================================================================\n * Shared studio UI layer (`.ns-ui-*`)\n * Unified table / form field / action bar / close button / section / steps.\n * Uses existing semantic tokens and color-mix only (no literal colors).\n * ========================================================================== */\n\n/* ---------- Data table ---------- */\n.no996-restored .ns-ui-table {\n  position: relative;\n  width: 100%;\n  min-width: 0;\n  border: 1px solid color-mix(in srgb, var(--border) 84%, transparent);\n  border-radius: 12px;\n  background: var(--card);\n  color: var(--foreground);\n  overflow: hidden;\n  box-shadow: 0 1px 0 color-mix(in srgb, var(--foreground) 4%, transparent) inset;\n  box-sizing: border-box;\n}\n\n.no996-restored .ns-ui-table__scroll {\n  width: 100%;\n  overflow-x: auto;\n  overflow-y: hidden;\n  -webkit-overflow-scrolling: touch;\n}\n\n.no996-restored .ns-ui-table__table {\n  width: 100%;\n  min-width: 560px;\n  border-collapse: separate;\n  border-spacing: 0;\n  table-layout: auto;\n  color: var(--foreground);\n  font-size: 13px;\n  line-height: 1.5;\n}\n\n.no996-restored .ns-ui-table__head {\n  background: color-mix(in srgb, var(--muted) 60%, var(--card));\n}\n\n.no996-restored .ns-ui-table__body {\n  background: transparent;\n}\n\n.no996-restored .ns-ui-table__row {\n  transition: background-color 140ms ease;\n}\n\n.no996-restored .ns-ui-table__row--head {\n  background: transparent;\n}\n\n.no996-restored .ns-ui-table__cell {\n  height: 48px;\n  padding: 9px 12px;\n  border: 0;\n  vertical-align: middle;\n  text-align: left;\n  color: inherit;\n  font-size: 13px;\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n  box-sizing: border-box;\n}\n\n.no996-restored .ns-ui-table__cell--head {\n  height: 40px;\n  padding-top: 0;\n  padding-bottom: 0;\n  border-bottom: 1px solid color-mix(in srgb, var(--border) 82%, transparent);\n  background: transparent;\n  color: var(--muted-foreground);\n  font-size: 12px;\n  font-weight: 600;\n  line-height: 1.35;\n  letter-spacing: 0.01em;\n  white-space: nowrap;\n  user-select: none;\n}\n\n.no996-restored .ns-ui-table__row + .ns-ui-table__row .ns-ui-table__cell {\n  border-top: 1px solid color-mix(in srgb, var(--border) 68%, transparent);\n}\n\n.no996-restored .ns-ui-table__row.is-clickable {\n  cursor: pointer;\n}\n\n.no996-restored .ns-ui-table__row.is-clickable:hover {\n  background: color-mix(in srgb, var(--muted) 78%, transparent);\n}\n\n.no996-restored .ns-ui-table__row.is-selected {\n  background: color-mix(in srgb, var(--primary) 8%, var(--card));\n}\n\n.no996-restored .ns-ui-table__row.is-selected:hover {\n  background: color-mix(in srgb, var(--primary) 12%, var(--card));\n}\n\n.no996-restored .ns-ui-table__row.is-selected .ns-ui-table__cell:first-child {\n  box-shadow: inset 2px 0 0 var(--primary);\n}\n\n.no996-restored .ns-ui-table__row:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: -2px;\n}\n\n.no996-restored .ns-ui-table__cell--actions {\n  width: 1%;\n  padding-left: 8px;\n  white-space: nowrap;\n  text-align: right;\n}\n\n.no996-restored .ns-ui-table__cell--actions > * {\n  vertical-align: middle;\n}\n\n.no996-restored .ns-ui-table__empty {\n  height: 112px;\n  padding: 24px 12px;\n  text-align: center;\n  color: var(--muted-foreground);\n  font-size: 12.5px;\n  line-height: 1.6;\n}\n\n/* ---------- Form field ---------- */\n.no996-restored .ns-ui-form-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n\n.no996-restored .ns-ui-form-field__labelRow {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 19px;\n}\n\n.no996-restored .ns-ui-form-field__label {\n  display: inline-flex;\n  align-items: baseline;\n  gap: 3px;\n  margin: 0;\n  color: var(--foreground);\n  font-size: 12.5px;\n  font-weight: 600;\n  line-height: 1.45;\n}\n\n.no996-restored .ns-ui-form-field__required {\n  color: var(--destructive);\n  font-weight: 700;\n  line-height: 1;\n}\n\n.no996-restored .ns-ui-form-field__control {\n  min-width: 0;\n}\n\n.no996-restored .ns-ui-form-field__hint {\n  margin: 0;\n  color: var(--muted-foreground);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.no996-restored .ns-ui-form-field__error {\n  margin: 0;\n  color: var(--destructive);\n  font-size: 11.5px;\n  font-weight: 500;\n  line-height: 1.55;\n}\n\n.no996-restored .ns-ui-form-field--error .ns-ui-form-field__control input,\n.no996-restored .ns-ui-form-field--error .ns-ui-form-field__control textarea {\n  border-color: color-mix(in srgb, var(--destructive) 68%, var(--border));\n}\n\n/* ---------- Action bar (reserves official floating composer safe area) ---------- */\n.no996-restored .ns-ui-action-bar {\n  --ns-ui-action-safe: 24px;\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  flex-wrap: wrap;\n  gap: 8px;\n  width: 100%;\n  min-width: 0;\n  margin-top: 4px;\n  padding: 12px 0 calc(var(--ns-ui-action-safe) + env(safe-area-inset-bottom, 0px));\n  border-top: 1px solid color-mix(in srgb, var(--border) 78%, transparent);\n  box-sizing: border-box;\n}\n\n.no996-restored .ns-ui-action-bar:empty {\n  display: none;\n}\n\n.no996-restored .ns-ui-action-bar > * {\n  min-width: 0;\n}\n\n/* ---------- Close button ---------- */\n.no996-restored .ns-ui-close {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 32px;\n  height: 32px;\n  padding: 0;\n  border: 1px solid var(--border);\n  border-radius: 9px;\n  background: var(--card);\n  color: var(--muted-foreground);\n  font-family: inherit;\n  font-size: 19px;\n  font-weight: 400;\n  line-height: 1;\n  cursor: pointer;\n  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;\n}\n\n.no996-restored .ns-ui-close > * {\n  display: block;\n  line-height: 1;\n}\n\n.no996-restored .ns-ui-close:hover:not(:disabled) {\n  border-color: var(--input);\n  background: var(--muted);\n  color: var(--foreground);\n}\n\n.no996-restored .ns-ui-close:active:not(:disabled) {\n  background: color-mix(in srgb, var(--foreground) 8%, var(--card));\n}\n\n.no996-restored .ns-ui-close:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: 2px;\n}\n\n.no996-restored .ns-ui-close:disabled {\n  cursor: not-allowed;\n  opacity: 0.55;\n}\n\n/* ---------- Section ---------- */\n.no996-restored .ns-ui-section {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n  padding: 16px;\n  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);\n  border-radius: 14px;\n  background: var(--card);\n  color: var(--foreground);\n  box-sizing: border-box;\n}\n\n.no996-restored .ns-ui-section__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.no996-restored .ns-ui-section__heading {\n  display: flex;\n  flex: 1 1 200px;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n\n.no996-restored .ns-ui-section__titleRow {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.no996-restored .ns-ui-section__title {\n  margin: 0;\n  color: var(--foreground);\n  font-size: 14px;\n  font-weight: 650;\n  line-height: 1.4;\n}\n\n.no996-restored .ns-ui-section__badge {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 7px;\n  border: 1px solid var(--border);\n  border-radius: 999px;\n  background: var(--muted);\n  color: var(--muted-foreground);\n  font-size: 10.5px;\n  font-weight: 600;\n  line-height: 1.5;\n  white-space: nowrap;\n}\n\n.no996-restored .ns-ui-section__subtitle {\n  margin: 0;\n  color: var(--muted-foreground);\n  font-size: 12px;\n  line-height: 1.55;\n}\n\n.no996-restored .ns-ui-section__actions {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  flex: 0 1 auto;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n.no996-restored .ns-ui-section__body {\n  display: flex;\n  flex-direction: column;\n  gap: var(--restored-gap, 12px);\n  min-width: 0;\n}\n\n/* ---------- Steps ---------- */\n.no996-restored .ns-ui-steps {\n  display: flex;\n  align-items: stretch;\n  gap: 4px;\n  width: 100%;\n  min-width: 0;\n  padding: 2px;\n  overflow-x: auto;\n  box-sizing: border-box;\n  scrollbar-width: thin;\n}\n\n.no996-restored .ns-ui-steps__item {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  gap: 7px;\n  flex: 1 1 0;\n  min-width: 96px;\n  padding: 8px 12px;\n  border: 1px solid transparent;\n  border-radius: 9px;\n  background: transparent;\n  color: var(--muted-foreground);\n  font-family: inherit;\n  font-size: 12.5px;\n  font-weight: 500;\n  line-height: 1.4;\n  text-align: left;\n  white-space: nowrap;\n  cursor: default;\n  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;\n}\n\n.no996-restored button.ns-ui-steps__item {\n  cursor: pointer;\n}\n\n.no996-restored button.ns-ui-steps__item:hover:not(:disabled) {\n  background: var(--muted);\n  color: var(--foreground);\n}\n\n.no996-restored .ns-ui-steps__item:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: 1px;\n}\n\n.no996-restored .ns-ui-steps__index {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 20px;\n  height: 20px;\n  border: 1px solid color-mix(in srgb, var(--muted-foreground) 35%, var(--border));\n  border-radius: 999px;\n  background: var(--card);\n  color: var(--muted-foreground);\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1;\n}\n\n.no996-restored .ns-ui-steps__label {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.no996-restored .ns-ui-steps__item--active {\n  border-color: color-mix(in srgb, var(--primary) 38%, var(--border));\n  background: color-mix(in srgb, var(--primary) 8%, var(--card));\n  color: var(--foreground);\n  font-weight: 600;\n}\n\n.no996-restored .ns-ui-steps__item--active .ns-ui-steps__index {\n  border-color: var(--primary);\n  background: var(--primary);\n  color: var(--primary-foreground);\n}\n\n.no996-restored .ns-ui-steps__item--done {\n  color: var(--foreground);\n}\n\n.no996-restored .ns-ui-steps__item--done .ns-ui-steps__index {\n  border-color: color-mix(in srgb, var(--primary) 50%, var(--border));\n  background: color-mix(in srgb, var(--primary) 12%, var(--card));\n  color: var(--primary);\n}\n\n/* ---------- Dark theme overrides (dual dark markers required) ---------- */\nbody[data-ds-dark-theme] .no996-restored .ns-ui-table,\nhtml.dark .no996-restored .ns-ui-table {\n  box-shadow: 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent) inset;\n}\n\nbody[data-ds-dark-theme] .no996-restored .ns-ui-table__head,\nhtml.dark .no996-restored .ns-ui-table__head {\n  background: color-mix(in srgb, var(--foreground) 5%, var(--card));\n}\n\nbody[data-ds-dark-theme] .no996-restored .ns-ui-table__row.is-clickable:hover,\nhtml.dark .no996-restored .ns-ui-table__row.is-clickable:hover {\n  background: color-mix(in srgb, var(--foreground) 6%, transparent);\n}\n\nbody[data-ds-dark-theme] .no996-restored .ns-ui-table__row.is-selected,\nhtml.dark .no996-restored .ns-ui-table__row.is-selected {\n  background: color-mix(in srgb, var(--primary) 14%, var(--card));\n}\n\nbody[data-ds-dark-theme] .no996-restored .ns-ui-table__row.is-selected:hover,\nhtml.dark .no996-restored .ns-ui-table__row.is-selected:hover {\n  background: color-mix(in srgb, var(--primary) 18%, var(--card));\n}\n\nbody[data-ds-dark-theme] .no996-restored .ns-ui-close:hover:not(:disabled),\nhtml.dark .no996-restored .ns-ui-close:hover:not(:disabled) {\n  background: color-mix(in srgb, var(--foreground) 8%, var(--card));\n}\n\nbody[data-ds-dark-theme] .no996-restored .ns-ui-steps__item--active,\nhtml.dark .no996-restored .ns-ui-steps__item--active {\n  background: color-mix(in srgb, var(--primary) 14%, var(--card));\n}\n\n/* ---------- Responsive (<=960px) ---------- */\n@media (max-width: 960px) {\n  .no996-restored .ns-ui-table__table {\n    min-width: 520px;\n  }\n\n  .no996-restored .ns-ui-table__cell {\n    height: 46px;\n    padding: 8px 10px;\n  }\n\n  .no996-restored .ns-ui-table__cell--head {\n    height: 38px;\n    padding: 0 10px;\n  }\n\n  .no996-restored .ns-ui-section {\n    padding: 14px;\n  }\n\n  .no996-restored .ns-ui-section__actions {\n    flex: 1 1 100%;\n    justify-content: flex-start;\n  }\n\n  .no996-restored .ns-ui-action-bar {\n    --ns-ui-action-safe: 20px;\n    gap: 8px;\n  }\n\n  .no996-restored .ns-ui-action-bar > button,\n  .no996-restored .ns-ui-action-bar > a {\n    min-height: 36px;\n  }\n\n  .no996-restored .ns-ui-steps__item {\n    min-width: 96px;\n    padding: 7px 10px;\n    font-size: 12px;\n  }\n}\n\n@media (max-width: 560px) {\n  .no996-restored .ns-ui-table__table {\n    min-width: 460px;\n  }\n\n  .no996-restored .ns-ui-section {\n    padding: 12px;\n    border-radius: 12px;\n  }\n\n  .no996-restored .ns-ui-section__title {\n    font-size: 13.5px;\n  }\n\n  .no996-restored .ns-ui-action-bar {\n    justify-content: stretch;\n  }\n\n  .no996-restored .ns-ui-action-bar > button,\n  .no996-restored .ns-ui-action-bar > a {\n    flex: 1 1 auto;\n  }\n\n  .no996-restored .ns-ui-close {\n    width: 34px;\n    height: 34px;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-restored .ns-ui-table__row,\n  .no996-restored .ns-ui-close,\n  .no996-restored .ns-ui-steps__item {\n    transition: none;\n  }\n}\n";
 
@@ -57860,14 +57432,9 @@ function DepartmentSkillStudio({
 ${visual_studios_default}`);
   const cfg = PANEL_CONFIGS[kind];
   const storage = (0, import_react45.useMemo)(() => createStudioStorage(), []);
-  const [localReview, setLocalReview] = (0, import_react45.useState)(kind === "legal-review");
   const [view, setView] = (0, import_react45.useState)("work");
   const [topic, setTopic] = (0, import_react45.useState)("");
   const [body, setBody] = (0, import_react45.useState)("");
-  const reviewBody = (0, import_react45.useRef)(body);
-  (0, import_react45.useEffect)(() => {
-    reviewBody.current = body;
-  }, [body]);
   const [notes, setNotes] = (0, import_react45.useState)("");
   const [selectedChecks, setSelectedChecks] = (0, import_react45.useState)(() => cfg.checks.map((c) => c.id));
   const [submitting, setSubmitting] = (0, import_react45.useState)(false);
@@ -57913,19 +57480,20 @@ ${visual_studios_default}`);
       });
       sessionId = typeof created?.sessionId === "string" ? created.sessionId : "";
       if (sessionId) setLastSessionId(sessionId);
-      await history.save(
-        topic.trim() || `${cfg.title} \xB7 ${(/* @__PURE__ */ new Date()).toLocaleString()}`,
-        currentDraft,
-        body.trim().slice(0, 120),
-        { kind: "manual", sessionId: sessionId || void 0 }
-      );
+      await history.save({
+        title: topic.trim() || `${cfg.title} \xB7 ${(/* @__PURE__ */ new Date()).toLocaleString()}`,
+        data: currentDraft,
+        summary: body.trim().slice(0, 120),
+        source: {
+          mode: "ai",
+          sessionId: sessionId || void 0,
+          presetId: cfg.presetId,
+          skillName: cfg.skillId
+        }
+      });
       if (sessionId && chatDock) {
         chatDock.open({ target: sessionId, presentation: "dock", label: cfg.title });
-        let wrote = writeDraft?.(sessionId, promptText);
-        for (let attempt = 0; writeDraft && !wrote && attempt < 8; attempt++) {
-          await new Promise((resolve) => setTimeout(resolve, 100));
-          wrote = writeDraft(sessionId, promptText);
-        }
+        const wrote = writeDraft?.(sessionId, promptText);
         if (!wrote) {
           const copied = await copyTextToClipboard(promptText);
           setStatusMsg(
@@ -57959,206 +57527,177 @@ ${visual_studios_default}`);
   };
   const Icon3 = cfg.kind === "legal-review" ? ShieldCheck : Briefcase;
   return /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(RestoredRoot, { pageId: cfg.storagePageId, children: [
-    kind === "legal-review" && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
-      "iframe",
+    /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+      RestoredHeader,
       {
-        title: "\u672C\u5730\u5408\u89C4\u9884\u5BA1",
-        hidden: !localReview,
-        style: { width: "100%", height: "calc(100dvh - 64px)", border: 0 },
-        srcDoc: compliance_default,
-        onLoad: (event) => {
-          event.currentTarget.contentDocument?.addEventListener("open-review", (event2) => {
-            const draft = event2.detail;
-            if (draft) {
-              if (reviewBody.current && reviewBody.current !== draft && !window.confirm("\u7528\u5F53\u524D\u7A3F\u66FF\u6362 AI \u590D\u6838\u533A\u7684\u6B63\u6587\uFF1F")) return;
-              setBody(draft);
-              setView("work");
+        title: cfg.title,
+        subtitle: cfg.subtitle,
+        viewSwitcher: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+          StudioViewSwitch,
+          {
+            value: view,
+            onChange: setView,
+            historyCount: history.entries.length
+          }
+        ),
+        compactViewSwitcher: /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+          StudioViewCompactSelect,
+          {
+            value: view,
+            onChange: setView,
+            historyCount: history.entries.length
+          }
+        ),
+        actions: /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(import_jsx_runtime89.Fragment, { children: [
+          openWorkbench ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(RestoredTopbarButton, { onClick: openWorkbench, children: "\u603B\u63A7\u53F0" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(RestoredTopbarButton, { onClick: () => void handleCopyPrompt(), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Copy, { size: 13, "aria-hidden": "true" }),
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { children: "\u590D\u5236\u6307\u4EE4" })
+          ] }),
+          lastSessionId && chatDock ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(RestoredTopbarButton, { onClick: () => chatDock.open({ target: lastSessionId, presentation: "dock", label: cfg.title }), children: "\u6253\u5F00\u4F1A\u8BDD" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(
+            RestoredTopbarButton,
+            {
+              primary: true,
+              disabled: submitting,
+              onClick: () => void handleSubmit(),
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Send, { size: 13, "aria-hidden": "true" }),
+                /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { children: submitting ? "\u51C6\u5907\u4E2D\u2026" : cfg.primaryCta })
+              ]
             }
-            setLocalReview(false);
-          });
-        }
+          )
+        ] })
       }
     ),
-    (!localReview || kind !== "legal-review") && /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(import_jsx_runtime89.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
-        RestoredHeader,
-        {
-          title: cfg.title,
-          leading: kind === "legal-review" && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
-            StudioViewSwitch,
-            {
-              view,
-              onChange: setView,
-              historyCount: history.entries.length
-            }
-          ),
-          compact: kind === "legal-review" && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
-            StudioViewCompactSelect,
-            {
-              view,
-              onChange: setView,
-              historyCount: history.entries.length
-            }
-          ),
-          actions: /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(import_jsx_runtime89.Fragment, { children: [
-            kind === "legal-review" && /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(RestoredTopbarButton, { onClick: () => setLocalReview(true), children: "\u672C\u5730\u9884\u5BA1" }),
-            openWorkbench ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(RestoredTopbarButton, { onClick: openWorkbench, children: "\u603B\u63A7\u53F0" }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(RestoredTopbarButton, { onClick: () => void handleCopyPrompt(), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Copy, { size: 13, "aria-hidden": "true" }),
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { children: "\u590D\u5236\u6307\u4EE4" })
+    /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(RestoredBody, { children: view === "history" ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+      StudioHistoryView,
+      {
+        controller: history,
+        onRestore: handleRestore,
+        onOpenSession: chatDock ? (sessionId) => chatDock.open({ target: sessionId, presentation: "dock", label: cfg.title }) : void 0
+      }
+    ) : /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(
+      "div",
+      {
+        style: {
+          width: "100%",
+          maxWidth: 920,
+          margin: "0 auto",
+          padding: "20px 0 36px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 16
+        },
+        children: [
+          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("span", { style: { display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, color: "var(--muted-foreground)" }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Icon3, { size: 15, "aria-hidden": "true" }),
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("span", { children: [
+                "\u9884\u8BBE\uFF1A",
+                cfg.presetId
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { children: "\xB7" }),
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("span", { children: [
+                "Skill\uFF1A",
+                /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("code", { children: cfg.skillId })
+              ] })
             ] }),
-            lastSessionId && chatDock ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(RestoredTopbarButton, { onClick: () => chatDock.open({ target: lastSessionId, presentation: "dock", label: cfg.title }), children: "\u6253\u5F00\u4F1A\u8BDD" }) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(
-              RestoredTopbarButton,
+            statusMsg ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(RestoredTopbarStatus, { tone: statusMsg.tone === "error" ? "error" : "info", children: statusMsg.text }) : null
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("label", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { style: { fontSize: 13, fontWeight: 600 }, children: cfg.topicLabel }),
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+              "input",
               {
-                primary: true,
-                disabled: submitting,
-                onClick: () => void handleSubmit(),
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Send, { size: 13, "aria-hidden": "true" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { children: submitting ? "\u51C6\u5907\u4E2D\u2026" : cfg.primaryCta })
-                ]
+                type: "text",
+                value: topic,
+                onChange: (e) => setTopic(e.currentTarget.value),
+                placeholder: cfg.topicPlaceholder,
+                style: {
+                  width: "100%",
+                  height: 38,
+                  padding: "0 12px",
+                  borderRadius: 10,
+                  border: "1px solid var(--border)",
+                  background: "var(--card)",
+                  color: "var(--foreground)",
+                  fontSize: 13.5
+                }
               }
             )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { style: { fontSize: 13, fontWeight: 600 }, children: cfg.checkGroupLabel }),
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: "8px 16px" }, children: cfg.checks.map((item) => /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("label", { style: { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+                import_dsh_client_ui_primitives7.Checkbox,
+                {
+                  checked: selectedChecks.includes(item.id),
+                  onChange: () => toggleCheck(item.id)
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { children: item.label })
+            ] }, item.id)) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("label", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("span", { style: { fontSize: 13, fontWeight: 600 }, children: [
+              cfg.bodyLabel,
+              " ",
+              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { style: { color: "var(--primary)" }, children: "*" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+              "textarea",
+              {
+                value: body,
+                onChange: (e) => setBody(e.currentTarget.value),
+                placeholder: cfg.bodyPlaceholder,
+                rows: 10,
+                style: {
+                  width: "100%",
+                  minHeight: 220,
+                  padding: "10px 12px",
+                  borderRadius: 12,
+                  border: "1px solid var(--border)",
+                  background: "var(--card)",
+                  color: "var(--foreground)",
+                  fontSize: 13.5,
+                  lineHeight: 1.65,
+                  resize: "vertical"
+                }
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("label", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { style: { fontSize: 13, fontWeight: 600 }, children: cfg.notesLabel }),
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
+              "textarea",
+              {
+                value: notes,
+                onChange: (e) => setNotes(e.currentTarget.value),
+                placeholder: cfg.notesPlaceholder,
+                rows: 3,
+                style: {
+                  width: "100%",
+                  padding: "9px 12px",
+                  borderRadius: 10,
+                  border: "1px solid var(--border)",
+                  background: "var(--card)",
+                  color: "var(--foreground)",
+                  fontSize: 13,
+                  lineHeight: 1.55,
+                  resize: "vertical"
+                }
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: 8 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(RestoredTopbarButton, { onClick: () => void handleCopyPrompt(), children: "\u590D\u5236\u6307\u4EE4" }),
+            /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(RestoredTopbarButton, { primary: true, disabled: submitting, onClick: () => void handleSubmit(), children: submitting ? "\u6B63\u5728\u521B\u5EFA\u4E13\u5C5E\u4F1A\u8BDD\u2026" : cfg.primaryCta })
           ] })
-        }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(RestoredBody, { children: view === "history" ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
-        StudioHistoryView,
-        {
-          pageLabel: cfg.title,
-          entries: history.entries,
-          status: history.status,
-          error: history.error,
-          saving: history.saving,
-          conflict: history.conflict,
-          onSaveCurrent: () => void history.save(topic.trim() || cfg.title, currentDraft, body.slice(0, 120)),
-          onRetry: () => void history.reload(),
-          onRestore: handleRestore,
-          onDelete: (id) => void history.remove(id)
-        }
-      ) : /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)(
-        "div",
-        {
-          style: {
-            width: "100%",
-            maxWidth: 920,
-            margin: "0 auto",
-            padding: "20px 0 36px",
-            display: "flex",
-            flexDirection: "column",
-            gap: 16
-          },
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("span", { style: { display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, color: "var(--muted-foreground)" }, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(Icon3, { size: 15, "aria-hidden": "true" }),
-                /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("span", { children: [
-                  "\u9884\u8BBE\uFF1A",
-                  cfg.presetId
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { children: "\xB7" }),
-                /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("span", { children: [
-                  "Skill\uFF1A",
-                  /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("code", { children: cfg.skillId })
-                ] })
-              ] }),
-              statusMsg ? /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(RestoredTopbarStatus, { tone: statusMsg.tone === "error" ? "error" : "info", children: statusMsg.text }) : null
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("label", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { style: { fontSize: 13, fontWeight: 600 }, children: cfg.topicLabel }),
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
-                "input",
-                {
-                  type: "text",
-                  value: topic,
-                  onChange: (e) => setTopic(e.currentTarget.value),
-                  placeholder: cfg.topicPlaceholder,
-                  style: {
-                    width: "100%",
-                    height: 38,
-                    padding: "0 12px",
-                    borderRadius: 10,
-                    border: "1px solid var(--border)",
-                    background: "var(--card)",
-                    color: "var(--foreground)",
-                    fontSize: 13.5
-                  }
-                }
-              )
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { style: { fontSize: 13, fontWeight: 600 }, children: cfg.checkGroupLabel }),
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: "8px 16px" }, children: cfg.checks.map((item) => /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("label", { style: { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
-                  import_dsh_client_ui_primitives7.Checkbox,
-                  {
-                    checked: selectedChecks.includes(item.id),
-                    onChange: () => toggleCheck(item.id)
-                  }
-                ),
-                /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { children: item.label })
-              ] }, item.id)) })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("label", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("span", { style: { fontSize: 13, fontWeight: 600 }, children: [
-                cfg.bodyLabel,
-                " ",
-                /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { style: { color: "var(--primary)" }, children: "*" })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
-                "textarea",
-                {
-                  value: body,
-                  onChange: (e) => setBody(e.currentTarget.value),
-                  placeholder: cfg.bodyPlaceholder,
-                  rows: 10,
-                  style: {
-                    width: "100%",
-                    minHeight: 220,
-                    padding: "10px 12px",
-                    borderRadius: 12,
-                    border: "1px solid var(--border)",
-                    background: "var(--card)",
-                    color: "var(--foreground)",
-                    fontSize: 13.5,
-                    lineHeight: 1.65,
-                    resize: "vertical"
-                  }
-                }
-              )
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("label", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)("span", { style: { fontSize: 13, fontWeight: 600 }, children: cfg.notesLabel }),
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(
-                "textarea",
-                {
-                  value: notes,
-                  onChange: (e) => setNotes(e.currentTarget.value),
-                  placeholder: cfg.notesPlaceholder,
-                  rows: 3,
-                  style: {
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 10,
-                    border: "1px solid var(--border)",
-                    background: "var(--card)",
-                    color: "var(--foreground)",
-                    fontSize: 13,
-                    lineHeight: 1.55,
-                    resize: "vertical"
-                  }
-                }
-              )
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime89.jsxs)("div", { style: { display: "flex", justifyContent: "flex-end", gap: 8 }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(RestoredTopbarButton, { onClick: () => void handleCopyPrompt(), children: "\u590D\u5236\u6307\u4EE4" }),
-              /* @__PURE__ */ (0, import_jsx_runtime89.jsx)(RestoredTopbarButton, { primary: true, disabled: submitting, onClick: () => void handleSubmit(), children: submitting ? "\u6B63\u5728\u521B\u5EFA\u4E13\u5C5E\u4F1A\u8BDD\u2026" : cfg.primaryCta })
-            ] })
-          ]
-        }
-      ) })
-    ] })
+        ]
+      }
+    ) })
   ] });
 }
 
