@@ -32,29 +32,7 @@
 
 .no996-restored .vc-mobileSwitch {
   display: none;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--dsw-alias-bg-layer-2, #f3f4f6);
   width: fit-content;
-}
-
-.no996-restored .vc-mobileSwitch > button {
-  border: 0;
-  background: transparent;
-  padding: 7px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  color: var(--dsw-alias-label-secondary, #6b7280);
-  cursor: pointer;
-  text-align: center;
-}
-
-.no996-restored .vc-mobileSwitch > button.is-active {
-  background: var(--dsw-alias-bg-layer-1, #ffffff);
-  color: var(--dsw-alias-label-primary, #111827);
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .no996-restored .vc-layout {
@@ -146,29 +124,6 @@
   color: var(--dsw-alias-label-secondary, #6b7280);
 }
 
-.no996-restored .vc-check.wb-checkbox {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px 12px;
-  min-height: 0;
-  border-radius: 10px;
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--dsw-alias-label-primary, #111827);
-  background: var(--dsw-alias-bg-layer-2, #f5f6f8);
-  cursor: pointer;
-}
-
-.no996-restored .vc-check .wb-checkbox__input {
-  margin: 3px 0 0;
-  flex: none;
-}
-
-.no996-restored .vc-check .wb-checkbox__label {
-  color: inherit;
-}
-
 .no996-restored .vc-chatCard {
   display: flex;
   flex-direction: column;
@@ -220,50 +175,17 @@
   gap: 6px;
 }
 
-.no996-restored .vc-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 9px;
-  border: 1px solid var(--dsw-alias-separator-primary, rgba(17, 24, 39, 0.14));
-  background: var(--dsw-alias-bg-layer-1, #ffffff);
-  color: var(--dsw-alias-label-primary, #111827);
-  font-size: 13px;
-  line-height: 1;
-  font-weight: 550;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
-}
 
-.no996-restored .vc-btn:hover:not(:disabled) {
-  background: var(--dsw-alias-bg-layer-2, #f3f4f6);
-}
 
-.no996-restored .vc-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 
-.no996-restored .vc-btn--primary {
-  border-color: transparent;
-  background: var(--dsw-alias-brand-primary, #ff6400);
-  color: #ffffff;
-}
 
-.no996-restored .vc-btn--primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6400) 88%, #000000);
-}
 
-.no996-restored .vc-btn--sm {
-  height: 30px;
-  padding: 0 10px;
-  font-size: 12px;
-  border-radius: 8px;
-}
+
+
+
+
+
+
 
 .no996-restored .vc-linkBtn {
   align-self: flex-start;
@@ -501,7 +423,7 @@ html.dark .no996-restored .vc-message.is-success {
   background: var(--dsw-alias-bg-layer-2, #f3f4f6);
 }
 
-.no996-restored .vc-versionBtn.is-active {
+.no996-restored .vc-versionBtn[aria-pressed='true'] {
   border-color: var(--dsw-alias-brand-primary, #ff6400);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6400) 22%, transparent);
   color: var(--dsw-alias-label-primary, #111827);
@@ -553,11 +475,7 @@ html.dark .no996-restored .vc-message.is-success {
   gap: 6px;
 }
 
-.no996-restored .vc-viewer .vc-btn {
-  background: #ffffff;
-  color: #111827;
-  border-color: transparent;
-}
+
 
 .no996-restored .vc-viewerScroll {
   flex: 1;
@@ -592,20 +510,12 @@ html.dark .no996-restored .vc-message.is-success {
 }
 
 /* Legacy text-plan workbench stays reachable only through its explicit label. */
-.no996-restored .vc-legacyExit {
+.no996-restored .vc-legacyExitBar {
   position: fixed;
   right: 18px;
   bottom: 16px;
   z-index: 90;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(17, 24, 39, 0.14);
-  background: var(--dsw-alias-bg-layer-1, #ffffff);
-  color: var(--dsw-alias-label-primary, #111827);
-  font-size: 12px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
-  cursor: pointer;
+  display: flex;
 }
 
 @media (max-width: 900px) {
@@ -661,8 +571,7 @@ html.dark .no996-restored .vc-message.is-success {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .no996-restored .vc-btn,
   .no996-restored .vc-versionBtn {
-    transition: none;
-  }
+  transition: none;
+}
 }

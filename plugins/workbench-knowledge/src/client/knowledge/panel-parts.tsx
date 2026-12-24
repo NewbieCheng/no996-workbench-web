@@ -126,9 +126,8 @@ export function PanelLibraryRow({
       <div className="nkb-panel-item-side">
         {!initialized ? (
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="nkb-panel-init-btn"
             disabled={busy}
             onClick={() => onInit(lib)}
             data-nkb-panel-library-init={lib.id}
@@ -137,7 +136,6 @@ export function PanelLibraryRow({
           </Button>
         ) : (
           <MenuButton
-            className="nkb-panel-more"
             items={[
               {
                 key: 'manage',
@@ -158,7 +156,7 @@ export function PanelLibraryRow({
             ]}
             icon={<IconEllipsisOutlineRegular size={15} />}
             tooltip={`${lib.name} · 更多操作`}
-            variant="ghost"
+            variant="secondary"
             size="sm"
             align="end"
             menuWidth={184}

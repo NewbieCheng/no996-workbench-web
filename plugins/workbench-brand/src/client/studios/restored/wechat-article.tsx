@@ -31,7 +31,7 @@ import {
 import {
   acquireSharedStyle,
   Button,
-  Pressable,
+  Segmented,
   Select,
 } from '../../../../../../shared/workbench-ui/client/ui.tsx'
 import { copyTextToClipboard } from '../clipboard.ts'
@@ -70,7 +70,7 @@ import { WechatPreviewPanel } from './wechat/components/WechatPreviewPanel.tsx'
 import sharedCss from './shared/restored.css'
 import { studioBinding, submitStudioAction } from '../studio-action.ts'
 import wechatCss from './wechat-article.css'
-import wechatUiCss from './wechat/ui-adapt.css'
+import wechatUiCss from './shared/shared-controls.css'
 
 const WECHAT_STYLE = `${sharedCss}\n${wechatCss}\n${wechatUiCss}`
 
@@ -615,7 +615,6 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                 保存版本
               </Button>
               <Button
-                className="no996-restored__headReset"
                 disabled={runState === 'running'}
                 onClick={resetDraft}
                 icon={<Glyph name="reset" size={12} />}
@@ -662,22 +661,18 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                   <h2 className="wx-prepTitle" style={{ margin: 0 }}>
                     {inputMode === 'idea' ? '这篇文章想写什么？' : '粘贴你的文章'}
                   </h2>
-                  <div className="wx-inputModes" role="group" aria-label="写作方式">
-                    <Pressable
-                      className={inputMode === 'idea' ? 'is-active' : ''}
-                      aria-pressed={inputMode === 'idea'}
-                      onClick={() => setInputMode('idea')}
-                    >
-                      输入想法
-                    </Pressable>
-                    <Pressable
-                      className={inputMode === 'body' ? 'is-active' : ''}
-                      aria-pressed={inputMode === 'body'}
-                      onClick={() => setInputMode('body')}
-                    >
-                      已有正文
-                    </Pressable>
-                  </div>
+                  <Segmented<'idea' | 'body'>
+                    mode="toggle"
+                    appearance="toolbar"
+                    size="sm"
+                    ariaLabel="写作方式"
+                    value={inputMode}
+                    options={[
+                      { value: 'idea', label: '输入想法' },
+                      { value: 'body', label: '已有正文' },
+                    ]}
+                    onChange={setInputMode}
+                  />
                 </header>
 
                 {inputMode === 'body' ? (

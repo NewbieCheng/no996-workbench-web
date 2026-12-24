@@ -89,7 +89,7 @@ function DeliverableItem({
       </div>
       {item.delivery && onOpenDelivery ? (
         <Button
-          variant="ghost"
+          variant="secondary"
           size="sm"
           icon={<ExternalLink size={13} />}
           data-task-open-delivery={item.delivery.id}
@@ -125,7 +125,7 @@ function TaskDetail({
         </div>
         {onOpenSession && row.rootSessionId ? (
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             icon={<ExternalLink size={13} />}
             data-task-open-session={row.rootSessionId}
@@ -246,13 +246,13 @@ export function TaskCenterView({
         data={{ 'data-task-center-header': '' }}
         actions={(
           <div className="no996-tc__headerActions">
-            <Button variant="ghost" size="sm" icon={<HomeIcon size={13} />} data-task-open-home="" onClick={onOpenWorkbench}>
+            <Button variant="secondary" size="sm" icon={<HomeIcon size={13} />} data-task-open-home="" onClick={onOpenWorkbench}>
               回总控台
             </Button>
-            <Button variant="ghost" size="sm" icon={<Send size={13} />} data-task-advanced-dispatch="" onClick={onAdvancedDispatch}>
+            <Button variant="secondary" size="sm" icon={<Send size={13} />} data-task-advanced-dispatch="" onClick={onAdvancedDispatch}>
               高级派工…
             </Button>
-            <Button variant="ghost" size="sm" icon={<RefreshCw size={13} />} data-task-refresh="" loading={loading} onClick={onRefresh}>
+            <Button variant="secondary" size="sm" icon={<RefreshCw size={13} />} data-task-refresh="" loading={loading} onClick={onRefresh}>
               刷新
             </Button>
           </div>
@@ -263,7 +263,7 @@ export function TaskCenterView({
         {error ? (
           <div className="no996-tc__alert" role="alert" data-task-error="">
             <span>{error}</span>
-            <Button variant="ghost" size="sm" onClick={onRefresh}>重试</Button>
+            <Button variant="secondary" size="sm" onClick={onRefresh}>重试</Button>
           </div>
         ) : null}
 
@@ -351,7 +351,7 @@ export function TaskCenterView({
                   icon={<SearchX size={18} />}
                   title="没有匹配的任务"
                   hint="调整搜索关键字或筛选条件后再试。"
-                  action={<Button variant="ghost" size="sm" data-task-clear-filters="" onClick={onClearFilters}>清除筛选</Button>}
+                  action={<Button variant="secondary" size="sm" data-task-clear-filters="" onClick={onClearFilters}>清除筛选</Button>}
                 />
               ) : (
                 <div className="no996-tc__rows">
@@ -386,7 +386,7 @@ export function TaskCenterView({
               )}
               {hasFilters && rows.length > 0 ? (
                 <div className="no996-tc__listFoot">
-                  <Button variant="ghost" size="sm" data-task-clear-filters="" onClick={onClearFilters}>清除筛选</Button>
+                  <Button variant="secondary" size="sm" data-task-clear-filters="" onClick={onClearFilters}>清除筛选</Button>
                 </div>
               ) : null}
             </section>

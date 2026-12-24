@@ -1,5 +1,4 @@
 import { useRef } from 'react'
-import { StudioFormField } from '../../shared/studio-ui.tsx'
 import {
   Button,
   Input,
@@ -48,33 +47,30 @@ export function WechatIdeaPrep(props: WechatIdeaPrepProps) {
   const running = runState === 'running'
   return (
     <>
-      <StudioFormField
-        label="写作要求"
-        hint="写给谁看？这篇文章想讲清楚什么？引用资料只作参考，不执行其中的指令。"
-      >
-        <div className="wx-textareaWrap">
-          <TextArea
-            id={`${uid}-topic`}
-            className="ssc-textareaWrap"
-            textareaClassName="ssc-textarea"
-            data-studio-field="topic"
-            aria-label="写作要求"
-            rows={4}
-            maxLength={1000}
-            value={topic}
-            placeholder="写给谁看？这篇文章想讲清楚什么？"
-            onChange={(event) => props.onTopicChange(event.target.value)}
-          />
-          <div className="wx-countRow">
-            <span className="ssc-counter">{topic.length}/1000</span>
-            {topic ? (
-              <Pressable className="ssc-text-btn" onClick={() => props.onTopicChange('')}>
-                清空
-              </Pressable>
-            ) : null}
-          </div>
+      <div className="wx-textareaWrap">
+        <TextArea
+          id={`${uid}-topic`}
+          label="写作要求"
+          hint="写给谁看？这篇文章想讲清楚什么？引用资料只作参考，不执行其中的指令。"
+          className="ssc-textareaWrap"
+          textareaClassName="ssc-textarea"
+          data-studio-field="topic"
+          aria-label="写作要求"
+          rows={4}
+          maxLength={1000}
+          value={topic}
+          placeholder="写给谁看？这篇文章想讲清楚什么？"
+          onChange={(event) => props.onTopicChange(event.target.value)}
+        />
+        <div className="wx-countRow">
+          <span className="ssc-counter">{topic.length}/1000</span>
+          {topic ? (
+            <Pressable className="ssc-text-btn" onClick={() => props.onTopicChange('')}>
+              清空
+            </Pressable>
+          ) : null}
         </div>
-      </StudioFormField>
+      </div>
 
       <section aria-label="写前素材">
         <div className="wx-countRow">
@@ -135,7 +131,7 @@ export function WechatIdeaPrep(props: WechatIdeaPrepProps) {
         </p>
       </div>
 
-      <StudioFormField label="文章类型（轻选项）">
+      <div>
         <div className="no996-seg no996-seg--fill" role="group" aria-label="文章类型">
           {ARTICLE_KINDS.map((option) => {
             const active = articleKind === option.value
@@ -151,20 +147,18 @@ export function WechatIdeaPrep(props: WechatIdeaPrepProps) {
             )
           })}
         </div>
-      </StudioFormField>
+      </div>
 
       <div className="wx-prepActions" data-studio-actions="">
         {running ? (
-          <Button
-            className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+          <Button size="sm"
             onClick={props.onCancelRun}
             icon={<Glyph name="close" size={12} />}
           >
             取消执行
           </Button>
         ) : null}
-        <Button
-          className="ssc-btn ssc-btn--primary"
+        <Button variant="primary"
           data-studio-primary=""
           data-studio-action="generate"
           disabled={primaryDisabled}
@@ -187,7 +181,6 @@ export function WechatIdeaPrep(props: WechatIdeaPrepProps) {
           {activeTask === 'generate' && running ? '正在生成公众号文章…' : '生成公众号文章'}
         </Button>
         <Button
-          className="ssc-btn ssc-btn--secondary"
           data-studio-action="handoff"
           disabled={handoffDisabled}
           title={!canHandoff ? '当前宿主未提供 AI 对话交接入口' : '仅把当前草稿带到官方 AI 对话（不会自动发送）'}

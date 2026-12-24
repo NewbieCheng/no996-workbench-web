@@ -61,7 +61,7 @@ import { XhsPreviewPane } from './xiaohongshu/components/XhsPreviewPane.tsx'
 import { copyTextToClipboard } from '../clipboard.ts'
 import sharedCss from './shared/restored.css'
 import xhsCss from './xiaohongshu.css'
-import xhsUiCss from './xiaohongshu/ui-adapt.css'
+import xhsUiCss from './shared/shared-controls.css'
 
 export type { XhsRunTask } from './xiaohongshu/options.ts'
 export { XHS_STRUCTURE_OPTIONS } from './xiaohongshu/options.ts'
@@ -466,8 +466,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
               ]}
               onChange={(value) => update({ productRefId: value })}
             />
-            <Button
-              className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+            <Button size="sm"
               aria-expanded={libraryOpen}
               onClick={() => setLibraryOpen((open) => !open)}
               icon={<Glyph name="book" size={12} />}

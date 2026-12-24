@@ -100,8 +100,6 @@ export function MaterialsPanel({
           <span className="rext-pill">仅文本 · 可手动编辑</span>
         </div>
         <TextArea
-          className="rext-textareaField"
-          textareaClassName="rext-textarea"
           rows={4}
           value={organizedText}
           maxLength={20000}

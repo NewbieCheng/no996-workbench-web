@@ -38,7 +38,7 @@ export function AutoMemoryDetailView({ state, onRefresh }: { state: MemorySessio
       <div className="nwm-side nwm-act-detail wb-ui" data-nwm-side="auto-error" role="alert">
         <div className="nwm-side__error" data-nwm-side-error="">
           <p>无法读取记忆状态：{state.error}</p>
-          <Button variant="outline" size="sm" data-nwm-side-action="refresh" onClick={() => onRefresh?.()}>
+          <Button variant="secondary" size="sm" data-nwm-side-action="refresh" onClick={() => onRefresh?.()}>
             重试
           </Button>
         </div>
@@ -52,7 +52,7 @@ export function AutoMemoryDetailView({ state, onRefresh }: { state: MemorySessio
         {error ? (
           <div className="nwm-side__error" data-nwm-side-error="auto">
             <p>读取原生自动记忆失败：{error}</p>
-            <Button variant="outline" size="sm" data-nwm-side-action="refresh-auto" onClick={() => onRefresh?.()}>
+            <Button variant="secondary" size="sm" data-nwm-side-action="refresh-auto" onClick={() => onRefresh?.()}>
               重试
             </Button>
           </div>
@@ -77,7 +77,7 @@ export function AutoMemoryDetailView({ state, onRefresh }: { state: MemorySessio
       {state.autoError ? (
         <div className="nwm-side__error" data-nwm-side-error="auto" role="alert">
           <p>读取原生自动记忆失败：{state.autoError}（当前显示上次成功读取的数据）</p>
-          <Button variant="outline" size="sm" data-nwm-side-action="refresh-auto" onClick={() => onRefresh?.()}>
+          <Button variant="secondary" size="sm" data-nwm-side-action="refresh-auto" onClick={() => onRefresh?.()}>
             重试
           </Button>
         </div>
@@ -332,7 +332,7 @@ export function PendingDetailView({
       ) : null}
       {openMain ? (
         <div className="nwm-side__actions">
-          <Button variant="outline" size="sm" data-nwm-side-action="pending" onClick={() => openMain({ kind: 'pending' })}>
+          <Button variant="secondary" size="sm" data-nwm-side-action="pending" onClick={() => openMain({ kind: 'pending' })}>
             打开待审提案
           </Button>
         </div>

@@ -15,8 +15,7 @@ export function NavEditorFooter({ describedBy, onReset, onCancel, onCommit }: Na
   return (
     <footer className="no996-nav-editor__footer">
       <Button
-        variant="ghost"
-        className="no996-nav-editor__btn no996-nav-editor__btn--ghost"
+        variant="secondary"
         onClick={onReset}
         data-no996-nav-action="reset"
         icon={<RotateCcw size={14} strokeWidth={1.85} aria-hidden="true" />}
@@ -25,8 +24,7 @@ export function NavEditorFooter({ describedBy, onReset, onCancel, onCommit }: Na
       </Button>
       <span className="no996-nav-editor__footerEnd">
         <Button
-          variant="outline"
-          className="no996-nav-editor__btn"
+          variant="secondary"
           onClick={onCancel}
           data-no996-nav-action="cancel"
           icon={<X size={14} strokeWidth={1.9} aria-hidden="true" />}
@@ -35,7 +33,6 @@ export function NavEditorFooter({ describedBy, onReset, onCancel, onCommit }: Na
         </Button>
         <Button
           variant="primary"
-          className="no996-nav-editor__btn no996-nav-editor__btn--primary"
           onClick={onCommit}
           data-no996-nav-action="done"
           aria-describedby={describedBy}

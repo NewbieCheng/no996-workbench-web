@@ -42,7 +42,6 @@ export function ReferenceListEditor({
       <div className="rv-refAddRow">
         <Input
           type="text"
-          className="rv-input"
           containerClassName="rv-refNoteField"
           value={note}
           maxLength={MAX_REF_NOTE}
@@ -58,8 +57,7 @@ export function ReferenceListEditor({
         />
         <Button
           type="button"
-          className="rv-btn"
-          variant="outline"
+          variant="secondary"
           disabled={!note.trim() || entries.length >= MAX_REF_ENTRIES}
           icon={<Plus size={14} aria-hidden="true" />}
           onClick={() => { addEntry(note); setNote('') }}
@@ -68,8 +66,7 @@ export function ReferenceListEditor({
         </Button>
         <Button
           type="button"
-          className="rv-btn"
-          variant="outline"
+          variant="secondary"
           disabled={entries.length >= MAX_REF_ENTRIES}
           icon={<Upload size={13} aria-hidden="true" />}
           onClick={() => fileRef.current?.click()}
@@ -127,7 +124,6 @@ export function ReferenceListEditor({
               </div>
               <IconButton
                 type="button"
-                className="rv-iconBtn"
                 label="移除参考"
                 icon={<Trash2 size={13} aria-hidden="true" />}
                 onClick={() => onChange(entries.filter((item) => item.id !== entry.id))}

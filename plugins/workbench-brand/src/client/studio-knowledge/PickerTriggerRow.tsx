@@ -26,7 +26,7 @@ export function KnowledgePickerTriggerRow({
       {compact ? (
         <Button
           ref={triggerRef}
-          variant="ghost"
+          variant="secondary"
           size="sm"
           data-studio-knowledge-trigger=""
           aria-expanded={open ? 'true' : 'false'}

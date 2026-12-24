@@ -4,10 +4,6 @@
  * rules preserve their cascade while shared `.wb-*` controls stay styled.
  */
 import { acquireSharedStyle } from '../../../../../shared/workbench-ui/client/ui.tsx'
-import groupSharedCss from './group.shared-controls.css'
-
-export { groupSharedCss }
-
 export function acquireStage3SharedStyle(): () => void {
   const releaseShared = acquireSharedStyle()
   const sharedStyle = document.querySelector<HTMLStyleElement>('style[data-workbench-ui-shared]')

@@ -1,0 +1,30 @@
+/* Department form layout only: no control skin, no .wb-* selectors.
+   The single colour below is an auxiliary-text token (see migration report). */
+.no996-restored .dept-form {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 20px 0 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.no996-restored .dept-form-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.no996-restored .dept-form-meta-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--wb-fg-2);
+}
+.no996-restored .dept-result-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  margin-top: 10px;
+}

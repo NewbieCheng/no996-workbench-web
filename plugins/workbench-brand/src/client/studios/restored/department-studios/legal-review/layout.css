@@ -1,0 +1,43 @@
+/* Local-review layout only: spacing/grid/flex plus risk-hit domain highlighting.
+   No control skin, no .wb-* selectors, no --review-* tokens.
+   Colour declarations use --wb-* tokens only (see migration report). */
+.no996-restored .dept-local-review { display: flex; flex-direction: column; gap: 16px; width: 100%; min-width: 0; }
+.no996-restored .dept-local-review[hidden] { display: none; }
+.no996-restored .dept-entry-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; align-items: start; }
+.no996-restored .dept-entry-grid[hidden] { display: none; }
+.no996-restored .dept-revision-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 20px; align-items: start; }
+.no996-restored .dept-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.no996-restored .dept-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.no996-restored .dept-row-tight { gap: 8px; }
+.no996-restored .dept-push-end { margin-left: auto; }
+.no996-restored .dept-action-start { margin-right: auto; }
+.no996-restored .dept-fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.no996-restored .dept-full-width { width: 100%; display: flex; }
+.no996-restored .dept-full-width > * { flex: 1; }
+.no996-restored .dept-hint-text { color: var(--wb-fg-2); font-size: 13px; line-height: 1.55; margin: 0; }
+.no996-restored .dept-note-text { color: var(--wb-fg-2); font-size: 13px; margin: 8px 0 0; }
+.no996-restored .dept-error-text { color: var(--wb-danger); font-size: 13px; margin: 10px 0 0; }
+.no996-restored .dept-muted-text { color: var(--wb-fg-2); }
+.no996-restored .dept-article { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 2; padding: 18px 0; }
+.no996-restored .dept-risk-hit { display: inline; white-space: pre-wrap; text-align: left; padding: 0 1px; line-height: 1.65; border-radius: 2px; border-bottom: 2px solid currentColor; overflow-wrap: anywhere; font-weight: 500; }
+.no996-restored .dept-risk-hit--danger { color: var(--wb-danger); background: var(--wb-danger-soft); }
+.no996-restored .dept-risk-hit--warn { color: var(--wb-warn); background: var(--wb-warn-soft); }
+.no996-restored .dept-issue { margin-top: 16px; padding-top: 16px; overflow-wrap: anywhere; }
+.no996-restored .dept-issue:focus { outline: 2px solid var(--wb-accent); outline-offset: 6px; }
+.no996-restored .dept-issue-title { margin: 0; }
+.no996-restored .dept-quote-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 600; }
+.no996-restored .dept-copy-text { margin: 5px 0 0; overflow-wrap: anywhere; }
+.no996-restored .dept-scope-block { margin-top: 16px; overflow-wrap: anywhere; }
+.no996-restored .dept-details-block { margin-top: 12px; }
+.no996-restored .dept-health-box { margin-top: 12px; min-width: 0; }
+.no996-restored .dept-health-check { flex: 1; min-width: 0; }
+.no996-restored .dept-picker-main { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; text-align: left; }
+.no996-restored .dept-picker-meta { display: block; margin-top: 2px; color: var(--wb-fg-2); font-size: 12px; }
+.no996-restored .dept-picker-action { color: var(--wb-accent); white-space: nowrap; flex: none; }
+.no996-restored .dept-dialog-scroll { max-height: 270px; overflow: auto; }
+@media (max-width: 850px) {
+  .no996-restored .dept-entry-grid { grid-template-columns: 1fr; }
+  .no996-restored .dept-revision-grid { grid-template-columns: 1fr; }
+  .no996-restored .dept-fields-grid { gap: 8px; }
+  .no996-restored .dept-row { gap: 8px; }
+}

@@ -110,7 +110,7 @@ export function MemorySettingsView({
                       ) : meta?.rootLocked === false ? (
                         <div className="nwm-status__actions">
                           <Button
-                            variant="outline"
+                            variant="secondary"
                             size="sm"
                             data-nwm-action="edit-config"
                             onClick={() => {
@@ -206,7 +206,7 @@ export function MemorySettingsView({
                         aria-label="会话 ID"
                         spellCheck={false}
                       />
-                      <Button variant="outline" size="sm" data-nwm-action="lookup-binding" onClick={() => void lookupBinding()} disabled={bindingLoading}>
+                      <Button variant="secondary" size="sm" data-nwm-action="lookup-binding" onClick={() => void lookupBinding()} disabled={bindingLoading}>
                         {bindingLoading ? '查询中…' : '查询绑定'}
                       </Button>
                     </div>

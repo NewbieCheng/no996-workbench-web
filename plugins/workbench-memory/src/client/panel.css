@@ -138,12 +138,6 @@
   min-width: 0;
 }
 
-.nwm-overview > .wb-empty {
-  padding: 22px 4px;
-  align-items: flex-start;
-  text-align: left;
-}
-
 .nwm-ov-rows {
   margin-top: 16px;
 }
@@ -498,7 +492,7 @@
   background: var(--wb-hover);
 }
 
-.nwm-row.is-active {
+.nwm-row[aria-current="true"] {
   background: var(--wb-active);
   box-shadow: inset 3px 0 0 var(--wb-accent);
 }
@@ -2130,25 +2124,6 @@
 
 .nwm-root .nwm-traces--user .nwm-event-row__copy b {
   font-size: var(--wb-fs-base);
-}
-
-.nwm-root .nwm-turn-detail-toggle {
-  min-width: 64px;
-  color: var(--wb-muted);
-}
-
-.nwm-root .nwm-turn-detail-toggle::after {
-  content: '';
-  width: 6px;
-  height: 6px;
-  margin-left: 2px;
-  border-right: 1px solid currentColor;
-  border-bottom: 1px solid currentColor;
-  transform: rotate(45deg);
-}
-
-.nwm-root .nwm-turn-detail-toggle[aria-expanded='true']::after {
-  transform: rotate(225deg);
 }
 
 .nwm-root .nwm-turn-detail {

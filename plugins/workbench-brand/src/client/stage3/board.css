@@ -457,3 +457,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* SearchField shares the group search slot without growing vertically. */
+.no996-s3-wx__search {
+  flex: none;
+  min-width: 0;
+  max-width: none;
+}

@@ -57,7 +57,7 @@ export function DeveloperTracesView({
                         </p>
                       </div>
                       <Button
-                        variant="ghost"
+                        variant="secondary"
                         size="sm"
                         data-nwm-action="refresh-auto"
                         onClick={() => void loadAutoOverview(true)}
@@ -104,7 +104,7 @@ export function DeveloperTracesView({
                         role="alert"
                         data-nwm-auto-error=""
                         action={
-                          <Button variant="outline" size="sm" onClick={() => void loadAutoOverview(true)}>
+                          <Button variant="secondary" size="sm" onClick={() => void loadAutoOverview(true)}>
                             重试
                           </Button>
                         }
@@ -332,7 +332,7 @@ export function DeveloperTracesView({
                         </p>
                       </div>
                       <Button
-                        variant="ghost"
+                        variant="secondary"
                         size="sm"
                         onClick={() => void loadTraces()}
                         disabled={traceLoading}
@@ -459,7 +459,7 @@ export function DeveloperTracesView({
                         aria-label="会话 ID"
                         spellCheck={false}
                       />
-                      <Button variant="outline" size="sm" data-nwm-action="lookup-binding" onClick={() => void lookupBinding()} disabled={bindingLoading}>
+                      <Button variant="secondary" size="sm" data-nwm-action="lookup-binding" onClick={() => void lookupBinding()} disabled={bindingLoading}>
                         {bindingLoading ? '查询中…' : '查询绑定'}
                       </Button>
                     </div>

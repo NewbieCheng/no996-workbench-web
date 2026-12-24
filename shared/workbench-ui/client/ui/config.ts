@@ -8,8 +8,9 @@
 export type Tone = 'neutral' | 'accent' | 'ok' | 'warn' | 'danger'
 export type DataAttrs = Record<string, string | number | boolean | undefined>
 
-export type WbButtonVariant = 'primary' | 'outline' | 'ghost' | 'danger' | 'danger-ghost'
-export type WbButtonSize = 'md' | 'sm' | 'lg'
+export type WbButtonVariant = 'primary' | 'secondary'
+export type WbButtonTone = 'neutral' | 'danger'
+export type WbButtonSize = 'md' | 'sm'
 
 export type SelectOption = { value: string; label: string; disabled?: boolean }
 

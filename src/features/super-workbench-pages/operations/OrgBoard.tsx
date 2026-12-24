@@ -62,7 +62,7 @@ export function OrgBoard({ graph, selectedId, onSelect, label = '公司协作图
               <path
                 key={edge.id}
                 d={orgEdgePath(from, to, edge.kind)}
-                className={`operations-edge${edge.kind === 'return' ? ' is-return' : ''}${active ? ' is-active' : ''}`}
+                className={`operations-edge${edge.kind === 'return' ? ' is-return' : ''}${active ? ' is-current' : ''}`}
                 vectorEffect="non-scaling-stroke"
                 data-operations-edge={edge.id}
                 data-operations-edge-kind={edge.kind}

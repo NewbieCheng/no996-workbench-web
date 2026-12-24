@@ -1,10 +1,8 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { ShieldCheck } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Button,
   ConfirmDialog,
-  acquireSharedStyle,
 } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { StudioSteps } from '../../shared/studio-ui.tsx'
 import { StudioToastStack } from '../../shared/StudioToast.tsx'
 import { channels, initial, type Update } from './model.ts'
 import { reviewEngine } from './review-engine.ts'
@@ -24,7 +22,6 @@ import type { Version } from './revision-model.ts'
 import { ReviewEditor } from './ReviewEditor.tsx'
 import { ReviewSettings } from './ReviewSettings.tsx'
 import { RevisionPanel } from './RevisionPanel.tsx'
-import css from './review.css'
 
 export function LocalReview({ hidden, openReview }: { hidden: boolean; openReview: (draft?: string) => void }) {
   const [form, setForm] = useState(initial)
@@ -49,8 +46,6 @@ export function LocalReview({ hidden, openReview }: { hidden: boolean; openRevie
     const timer = setTimeout(() => setToast(''), 2600)
     return () => clearTimeout(timer)
   }, [toast])
-
-  useEffect(() => acquireSharedStyle(), [])
 
   const notify = (text: string) => setToast(text)
 
@@ -137,67 +132,43 @@ export function LocalReview({ hidden, openReview }: { hidden: boolean; openRevie
   }
 
   return (
-    <div className="dept-review wb-ui" hidden={hidden} ref={root}>
-      <style>{css}</style>
-      <header className="review-header">
-        <div className="inner review-inner">
-          <div className="brand">
-            <ShieldCheck aria-hidden="true" />
-            <h1 className="review-title">合规审核</h1>
-          </div>
-          <div className="steps">
-            {['提交文案', '检查与修改', '复检与导出'].map((label, index) => (
-              <Fragment key={label}>
-                {index > 0 && <em />}
-                <span className={step === index ? 'active' : ''}>
-                  <i>{index + 1}</i>
-                  {label}
-                </span>
-              </Fragment>
-            ))}
-          </div>
-          <Button id="ai" className="preview" variant="outline" size="sm" onClick={() => openReview()}>
-            AI 复核与历史
-          </Button>
-        </div>
-      </header>
-      <main className="review-main">
-        <div id="entry" hidden={!!version} className="grid">
-          <ReviewEditor
-            form={form}
-            update={update}
-            error={error}
-            notify={notify}
-            onImportText={importText}
-            onClear={clearDraft}
-            onApplySample={applySample}
-          />
-          <ReviewSettings form={form} update={update} engine={engine} start={start} />
-        </div>
-        {version && active !== null && (
-          <RevisionPanel
-            key={active}
-            engine={engine}
-            version={version}
-            update={(change) => updateVersion(active, change)}
-            active={active}
-            notes={form.notes}
-            openReview={openReview}
-            notify={notify}
-            onBack={back}
-            tabs={selected.map((index) => ({
-              index,
-              label: channels[index],
-              checked: Boolean(versions[index]?.checked),
-            }))}
-            onSelectPlatform={selectPlatform}
-            requestConfirm={requestConfirm}
-          />
-        )}
-      </main>
-      <footer className="review-footer">
+    <div className="dept-local-review" hidden={hidden} ref={root} data-local-review="">
+      <StudioSteps steps={['提交文案', '检查与修改', '复检与导出']} active={step} />
+      <div id="entry" hidden={!!version} className="dept-entry-grid">
+        <ReviewEditor
+          form={form}
+          update={update}
+          error={error}
+          notify={notify}
+          onImportText={importText}
+          onClear={clearDraft}
+          onApplySample={applySample}
+        />
+        <ReviewSettings form={form} update={update} engine={engine} start={start} />
+      </div>
+      {version && active !== null && (
+        <RevisionPanel
+          key={active}
+          engine={engine}
+          version={version}
+          update={(change) => updateVersion(active, change)}
+          active={active}
+          notes={form.notes}
+          openReview={openReview}
+          notify={notify}
+          onBack={back}
+          tabs={selected.map((index) => ({
+            index,
+            label: channels[index],
+            checked: Boolean(versions[index]?.checked),
+          }))}
+          onSelectPlatform={selectPlatform}
+          requestConfirm={requestConfirm}
+        />
+      )}
+      <p className="dept-hint-text">
         本地规则仅做文字初筛，可能漏报或误报。未联网核验平台最新规则、资质和证据，也不检查图片、视频或链接。结果不代表平台放行或法律意见。
-      </footer>
+      </p>
       <StudioToastStack
         items={
           toast

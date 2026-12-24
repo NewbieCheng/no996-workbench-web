@@ -1,147 +1,49 @@
-# 今天不加班 AI｜六页原型改造清单（AI 分批执行版）
+# 六工坊 UI 维护检查清单
 
-依据：2026-12-22 六页交互原型终版及随附的产品分析三步提示词；2026-12-23 对照正式工坊源码。以下是待办，不是已实测的上线报告。原型决定首屏看什么、按什么顺序操作；工作台决定组件、视觉、数据和实际能做什么。
+适用范围：`plugins/workbench-brand/src/client/studios/restored/` 下的建立人设 `persona`、产品中心 `product-hub`、朋友圈 `moments`、公众号 `wechat-article`、小红书 `xiaohongshu`、短视频 `video-script`。本清单用于这六页的日常改动与回归，不改变 pageId、导航位置、数据归属与官方对话边界。通用规范见[组件库手册](COMPONENT-LIBRARY.md)、[开发指南 4.8–4.9](DEVELOPER-GUIDE.md#48-前端页面与自有插件的可维护性规范强制)与 [UI 设计规范](UI-DESIGN-SPEC.md)。
 
-**目标：用户进入原来那个页面，少填几项、少切几次，就能完成原来那件事。** 保留六个 pageId 和导航位置，不新增快捷版路由，不并存两套编辑器。创建新稿时用精简默认视图；打开旧稿、历史或交付跳转时优先恢复对应内容，不强制回首页。
+## 1. 当前界面结构
 
-## 1. 先看成品应该是什么样
-
-| 工坊 | 首屏输入 | 主动作 | 结果放哪里 | 从首屏收起，不能删 |
-|---|---|---|---|---|
-| 建立人设 | 几句话自我介绍 | AI 补全人设 | 右侧三组档案，逐组核对 | 深度问卷、表达边界、档案与记忆 |
-| 产品中心 | 搜索或选一款产品 | 新建产品 / 继续分析，按状态突出一个 | 列表下三张档案摘要，点开看全文 | 完整表单、依据、定位章节、归档 |
-| 朋友圈 | 今天想发点什么？ | 生成朋友圈文案 | 下方并排比较文案，再看发布安排 | 周历、整周生成、重排、运营参数 |
-| 公众号 | 输入想法 / 已有正文 | 生成文章 / 直接排版 | 右侧同一篇文章编辑、排版预览 | 复刻向导、选题、大纲、设备设置 |
-| 小红书 | 原创笔记 / 参考复刻 | 生成笔记 / 拆解参考 | 右侧封面内页与标题、正文、标签 | 长文、详细结构、素材管理 |
-| 短视频 | 原创口播 / 爆款复刻 | 生成口播稿 / 先拆解 | 右侧口播优先，分镜与提词按需打开 | 目的、结构、篇幅、手机预览等 |
-
-**三种布局，不造六套壳。** 人设、公众号、小红书、短视频使用现有左右工作区；朋友圈采用上输入、下结果；产品中心采用上列表、下档案。共享的是间距、表单和操作方式，不强迫六页使用相同业务流程。
-
-## 2. 公共批次 B0｜一个负责人先做
-
-正式入口在 `plugins/workbench-brand/src/client/studios/`。下文相对路径以该目录下的 `restored/` 为根。先读 `AGENTS.md`、`docs/DEVELOPER-GUIDE.md`、`docs/UI-DESIGN-SPEC.md`；核对 `../pages.ts` 和当时实际挂载的组件。只读原型，不搬其 HTML、脚本、假账号、演示数据、整套侧栏或青绿色主题，不改 `src/features/` 离线预览。
-
-- [ ] **先列复用点。** 截取六页现状，逐页记下触发按钮 → 现有处理函数 → 草稿字段 → 实际结果 → 测试钩子。已有行为符合的项只调布局或直接勾选，不重写。先检查工作区并发修改，避免覆盖他人改动。
-- [ ] **保留外壳。** 继续使用 `RestoredRoot / RestoredHeader / RestoredBody` 及各页现有组合。历史、更多、资料、归档、记忆沿用 `StudioHistoryView`、`StudioTopbarExtras`、`StudioAssetMenu`，不再叠一排标题或资料卡。保持官方右侧分屏让宽，右侧成稿区不是聊天栏。
-- [ ] **复用表单。** 先用 `shared/workbench-ui/client/ui.tsx` 的 `Button/Input/TextArea/Select/Checkbox/Switch`、`studio-ui.tsx` 的 `StudioFormField/StudioActionBar`、`RestoredColumnDivider` 等共享控件；旧 `RestoredSelect` 等工坊控件包装器已删除。布局优先改页面作用域内的 `--slr-*` 样式；不改共享组件的默认行为。已有控件能组合就不新增。
-- [ ] **最多先抽两个展示片段。** 公众号、小红书各做一次对照后，仅当确有重复才抽「素材输入＋清空＋示例＋主动作」和「写前素材列表」。让页面传入字段、按钮、禁用原因和回调；组件不保存第二份正文、不请求模型、不管理历史。视频、朋友圈按需插入，不套通用业务配置引擎。
-- [ ] **统一精简规则。** 每个当前任务只突出一个主动作；示例只在点击后填入，已有内容先确认；有值的折叠项显示摘要和清除入口。必填项、失败原因、取消与重试不得藏进折叠区。保存失败或冲突用 `StudioToastStack` 提醒，保留解决入口。加载中防止连点，切换对象后旧结果不得覆盖新稿。
-- [ ] **统一视觉与窄屏。** 沿用品牌字阶、按钮、图标和浅深主题；正文不加宣传横幅、大插画和多层卡片。按可用容器宽度收缩；分屏放不下时改上下排列或输入/结果切换，返回保留内容。不按原型固定窗口宽度。
-
-## 3. 六张任务单｜每张均可独立派发
-
-### P1 · 建立人设 `persona`｜以已有轻量模式为主
-
-原型：`建立人设.html`。落点：`persona.tsx` → `RestoredPersonaStudio`、`persona/options.ts` 的 `INTRO_GROUPS`、`persona/components/`。
-
-- [ ] 顶栏显示当前人设、切换和新建；复用 `PersonaCreateDialogContent`。完整卡片选择区移入管理入口。所属业务仅展示已有真实关联，不能拿工作空间代替业务，也不新增分组存储。
-- [ ] 左侧留下自我介绍、示例、清空和 `persona:intro`。右侧直接按 `INTRO_GROUPS` 渲染个人基础信息、目标用户画像、用户特征，每组 4 项，不重建字段表。保留来源、待核实和手改状态，复用 `PersonaIntroFieldDialogContent`。
-- [ ] 组内编辑后再确认并前进，末组回到完整档案。进度只反映真实确认；若现有状态只有填写进度，就标“已填写”，不可冒充已确认。深度配置和 `PersonaArchiveDialogContent`、`PersonaMemoryPanelContent` 继续可达。确认人设不等于授权写入记忆。
-- [ ] **验收：** 新建甲 → 补全 → 手改消费水平 → 切乙再回甲 → 检查修改和来源 → 从原有创作页引用甲；取消候选不能覆盖原值，未授权不写记忆。
-
-### P2 · 产品中心 `product-hub`｜完整分析藏在摘要后
-
-原型：`产品中心-课程提示词版.html`。落点：`product-hub.tsx` → `RestoredProductHubStudio`、`product-hub/columns.tsx`、`product-hub/model.ts`。
-
-- [ ] 顶部数量、搜索、新建；列表优先名称、类别、规格、档案状态、操作。只映射已有字段，缺项用“未填写”或省列。选中一行在下方显示该产品档案、补充资料和来源摘录。空库直接引导新建，搜索无结果可清除条件。
-- [ ] 新建/补充弹层前置产品介绍和资料入口，暂存沿用原草稿。现有必填字段不能隐藏到无法提交；文件仅按现有读取能力处理，文件名不等于读取了正文。
-- [ ] 三张摘要依次为 **知识母文档 → 用户画像与消费场景 → 核心卖点**。分别复用 `product-hub:knowledge`、`product-hub:insights`、`product-hub:generate`。点击卡片打开原阶段详情，把 `StudioSteps`、手写、编辑、采用、依据与六章定位放在详情，不复制三份状态。未解锁卡展示原因和上一步入口。
-- [ ] 保留逐步确认、上游变更失效、定位结论及历史溯源。阶段确认仍叫“确认本阶段”；只有真正归档成功才说“已入库”。随附 `产品分析三步提示词原文.md` 仅核对阶段含义，本轮不替换 Skill、不搬离线任务导入导出流程。
-- [ ] **验收：** 建两款产品 → 搜索切换 → 第一款完成第 1 步再进入第 2 步 → 改母文档检查旧洞察不能直接确认 → 完成卖点采用和定位 → 刷新核对两款数据及归档状态独立。
-
-### P3 · 朋友圈 `moments`｜默认写一条，不先做一周计划
-
-原型：`朋友圈快捷创作.html`。落点：`moments.tsx` → `RestoredMomentsStudio`、`ContentCard`、`PlanItemForm`、`WeekCalendarPanel`。
-
-- [ ] 将发圈想法提到顶部，旁边放简短输入建议、套用/换一个；清空只清本次输入。人设和产品压为可切换摘要；未实际加载记忆就不显示“已读取”。
-- [ ] 主按钮复用 `runActions` 的 `day` 和 `canRunDay`。先确认素材确实写入当天生成读取的经营目标/核心任务等字段，不能只绑定手写正文 `copyBody`。若依赖当天排期，展示最小补充入口，不能暗建排期或退回整周生成。
-- [ ] 下方 `ContentCard` 按实际返回数展示：两条并排、一条满宽、更多可展开。保留编辑、复制、换一批和覆盖确认；只有真实候选才可采纳。若结果已是当天草稿，则使用“编辑草稿/安排时间”，不再重复插入。不得复制一条伪造 A/B 或写死风格。
-- [ ] 发布安排放在文案之后，沿用本地时间、编辑、移除、确认及周历。周计划、跨周、重排放到“周计划”次级入口。明确手动发布，不自动发送。
-- [ ] **验收：** 空周输入素材 → 当天生成或看到可操作的缺项提示 → 编辑复制 → 安排时间 → 切周再返回。换批取消不丢手改稿；检查其他日期未被改写、没有定时任务。
-
-### P4 · 公众号 `wechat-article`｜先写或直接排版
-
-原型：`公众号快捷创作.html`。落点：`wechat-article.tsx` → `RestoredWechatStudio`。建议作为共享输入区的第一张样板。
-
-- [ ] 左侧“输入想法”绑定 `state.topic`，写前素材沿用已有引用与背景资料，提供粘贴、移除、可用的文件入口。产品介绍/干货教程/观点分享仅映射已有选项或明确套入写作要求。选题 `AngleCandidates`、`OutlineBlocks` 和复刻向导收进更多，不强制走完。
-- [ ] “已有正文”直接编辑 `state.content` 并进入已有排版预览，不调用生成、不受 `topic` 为空或 AI 未就绪限制。两个入口只切输入方式，不覆盖原有文章/贴图类型；已有正文被替换前需确认。
-- [ ] 右侧用原预览和模板选择，编辑与预览共用正文。主题紧贴预览，设备、Web 排版等放设置；复制明确区分纯文本和带格式。插图位置、替换、删除、归档只接已验证的原动作；不拷贝原型自带排版引擎。
-- [ ] **验收：** 无模型且主题为空，粘贴正文仍能预览、切模板和复制；切回想法不丢稿。再用素材生成，拒绝覆盖保留旧文；改主题后旧选题和大纲过期提示仍有效。
-
-### P5 · 小红书 `xiaohongshu`｜图文预览优先
-
-原型：`小红书快捷创作.html`。落点：`xiaohongshu.tsx` → `RestoredXiaohongshuStudio`。沿用 P4 的输入和素材布局，不复制公众号组件整页。
-
-- [ ] 默认“原创笔记”：主题、写前素材、建议、结构及一个生成入口。原长文能力移入更多；“参考复刻”进入现有 `wizard` 流程，先展示所选参考和更换/移除，再展示自己的素材。保持 `xhsBinding` 的 angles、outline、generate、rewrite 各自语义。
-- [ ] 右侧以现有内容与预览为主，标题、正文、标签可编辑复制。有真实封面和内页时按 3:4 区域翻页，有多张再显示页码。只有 `OutlineBlocks` 时写“配图大纲”，按钮写“生成笔记”，不把文字提示当成图片。
-- [ ] 对照原型的参考库、整篇上传、首图封面及内页排序。只接现有可用来源和排序动作；没有完整图文能力时保留文字参考入口，列为差异，不新增本地假库或识图链路。
-- [ ] **验收：** 原创写稿 → 切参考 → 取消引用 → 回原创；草稿仍在。无图不显示假轮播，有图翻页不改正文。改素材后核对旧角度/大纲失效、拒绝改写不覆盖正文。
-
-### P6 · 短视频 `video-script`｜先读口播，再看分镜
-
-原型：`短视频创作.html`。落点：`script-lab.tsx` → `RestoredVideoScriptStudio`、`script-lab/views/input-form.tsx` → `ScriptInputForm`。**共享文件内的 `live-script` 不跟改。**
-
-- [ ] 保留原创口播/爆款复刻。人设、产品选择合成一行，自己要讲的内容为主输入；目的、叙事结构与篇幅折叠。先核对 `config.product` 的实际含义及必填校验，不把主题误当产品引用，不靠填入假产品解锁按钮。
-- [ ] 原创默认读 `VideoScriptRead`，分镜 `VideoStoryboard` 和 `VideoPhonePreview` 按需展开。复刻先放参考稿，再放自己的素材；沿用 `breakdown / script / storyboard`。仅有真实拆解及对应素材时展示对照；若现有执行一次返回多项，以切页呈现先后，不额外发两次请求。
-- [ ] 结果区保留编辑、复制正文、已有下载和 `TeleprompterOverlay`。提词只读当前口播，不混入画面说明、参考稿；退出恢复编辑位置。没有成稿时不提供空下载。
-- [ ] **验收：** 原创出稿 → 改一段 → 复制与提词核对 → 复刻查看拆解和分镜 → 切回原创；再打开直播脚本，确认输入、时间线、提词和历史无变化。
-
-## 4. 批量安排与合并条件
-
-| 顺序 | 可派发任务 | 交付条件 |
-|---|---|---|
-| B0 | 一人核对组件、状态、测试和截图基线 | 冻结共享文件负责人；没有复用缺口就不动共享层 |
-| B1 | P4 公众号先定输入样板；P1 人设、P2 产品可并行 | 确认一张左右布局、一个档案流程；核查原数据可读取 |
-| B2 | P5 复用 P4；P3、P6 同时只改各自页面 | 共享样式和抽取由 B0 负责人统一合入；不允许多人各建一份组件 |
-| B3 | 集成人员统一构建、回归、对照终版 | 六页验收逐项记录，其他工坊和分屏无回归，缺口单列 |
-
-**超出纯 UI 的分界线：** 固定返回两种朋友圈文风、自动发布、新增图片识别/生成/存储、独立参考库、无现成能力的富文本图文导出、强制更换课程提示词、增加持久化分组或另起 AI 调度均不在本批。若已存在等价能力就复用并实测；否则保留可用流程，报告“原型要求 / 当前能力 / 缺什么”，不做空按钮或假成功。
-
-### B3 必过检查
-
-- [ ] 每页都测：空态、已有草稿、生成中防重复、取消/失败恢复、手改后拒绝覆盖、历史恢复和原会话追溯。人工稿不伪造来源；无 AI 时手工编辑仍可用。保留 `data-*` 钩子；交互位置改变时更新测试步骤，不删业务断言。
-- [ ] 用临时 HOME 和合成数据走通：建人设与产品 → 在已有引用入口选择 → 生成或编辑 → 保存 → 刷新 → 切空间验证隔离。没有能力的页面不强塞引用。检查亮/暗、宽屏、820px、右侧分屏拖窄、键盘与弹窗焦点，按钮无遮挡、正文不横向溢出。
-- [ ] 改静态包后按仓库要求 `npm run build` 并重启对应测试 Host。优先跑下列现有测试；浏览器套件先核对仓库启动要求，跳过不算通过。刷新实际目标工作台检查，不以离线原型或替代端口代验。
-
-```sh
-node --test tests/local/rework/restored-studios.test.mjs tests/local/rework/studio-strategy-domain.test.mjs tests/local/rework/studio-social-domain.test.mjs tests/local/rework/studio-editorial-domain.test.mjs tests/local/rework/studio-scripts-domain.test.mjs
-node --test tests/local/rework/studio-restored-browser.test.mjs tests/local/rework/studio-social-actions-browser.test.mjs
-```
-
-- [ ] 每页回填：`任务号｜复用组件｜收起项的新入口｜实际触发动作｜通过/失败/未测｜截图与测试证据｜原型差异`。截图置于 `.verify/`，区分模拟、正式实测与未测。未验证生成或持久化时，不写“页面已可用”。
-
-### 可直接发给执行 AI
-
-> 按 `docs/SIX-STUDIO-UI-CHECKLIST.md` 执行指定批次及对应 P 编号。先读仓库规则，核对最新源码与 20261222 同名原型。仅在现有正式工坊重排 UI，已有功能符合就复用，不要重写。保留 pageId、状态、历史、权限、官方会话及执行链。不要动未分配页面、后端、提示词、预设或全局主题。遇到缺少真实动作的原型功能，记录差异并继续可做项。共享变更交 B0 负责人；每页按验收路径实测，最后报告改动、复用、证据和未测项。不要提交或推送。
-
-## 5. 执行记录｜2026-12-23
-
-本节区分已完成的源码改动、自动化验证与仍需真实宿主确认的事项。未修改共享 UI 层、后端、Skill/提示词、预设、全局主题或未分配的工坊页面；未提交或推送。
-
-### 5.1 六页落地情况
-
-| 任务 | 实际落点与复用 | 已完成的行为/精简 | 未执行或能力边界 |
+| 工坊 | 首屏输入与主动作 | 结果与次级入口 | 不可删减的能力 |
 |---|---|---|---|
-| P1 `persona` | `persona.tsx`、`persona.css`。沿用 `INTRO_GROUPS`、草稿字段、`PersonaIntroFieldDialogContent`、`PersonaCreateDialogContent`、归档/记忆组件。 | 右侧直接显示三组 12 项及各自真实的确认入口；来源、待填写、手改状态保留。顶栏显示当前人设，5 张模板卡与切换收进默认折叠的 `<details>`；历史与原会话入口保留。 | 未做 persona 浏览器交互回归。未新增多份自建人设的独立存储，仍是单草稿 + 模板 + 历史版本。 |
-| P2 `product-hub` | `product-hub.tsx`、`position.css`、新增纯展示 `product-hub/summary-cards.tsx`。复用原三阶段状态、表单、`StudioSteps`、原确认/归档/历史逻辑。 | 列表顶部有真实数量、搜索和空态/无结果处理；下方选中档案配三张摘要卡，点击定位原阶段详情，锁定卡给出原因和上一步入口。补充资料与来源摘录可展开；清晰区分阶段确认与归档入库。 | 列表仍只有 3 列（`product-hub-refactor` 断言原列结构），其余真实字段显示在档案详情；模型没有文件正文读取字段，未新增上传/解析。 |
-| P3 `moments` | `moments.tsx`、`moments.css`。复用 `runActions('day')`、`ContentCard`、`PlanItemForm`、`WeekCalendarPanel`、历史/持久化。 | 首屏是「今天想发点什么？」，主输入绑定真实 `businessPurpose`、`copyTopic` 等当天生成输入；主动作是当天文案。真实文案按条数排布/展开，发布安排在后；整周生成、重排与排期收进「周计划 / 排期」次级页签。 | 无具体发布时分字段或自动排程；未新增独立候选风格/假 A/B。完整浏览器回调与真实模型未实测。 |
-| P4 `wechat-article` | `wechat-article.tsx`、`wechat-article.css`。复用原 `state.topic/content/title`、素材/人设/产品引用、原预览渲染和设置抽屉。 | 默认仅留主题输入与主动作，其余设置、人设/产品/素材引用、角度与大纲收进「更多创作定制」；新增「已有正文」直接编辑 `state.content` 并进入原预览，不调用 AI、不受主题为空/AI 未就绪限制；切回保留正文。新增「复制纯文本」，只复制标题与正文，不含排版样式。 | 未增加富文本/带格式 HTML 复制，只提供诚实标明的纯文本复制。文件正文与插图后处理未有新增能力。 |
-| P5 `xiaohongshu` | `xiaohongshu.tsx`、`xiaohongshu.css`。复用现有 `wizard`、`xhsBinding`、素材表、`OutlineBlocks`、分页预览。 | 默认「原创笔记 / 图文笔记 / 分页图文」，只留主题主输入；参考引用、风格结构/角度、背景素材/语气折叠为次级区。主按钮改「生成笔记」；大纲页面与缩略图改标「配图大纲」，继续明确是 CSS/文字占位而非图片。 | 未接参考库、整篇上传、真实 AI 识图/生图、真实封面内页排序或富文本导出；目前是本地文字/CSS 占位预览。 |
-| P6 `video-script` | `script-lab.tsx`、`script-lab.css`、`script-lab/` 下 `views/input-form.tsx`、`views/video-result.tsx`、`icons.tsx`、`teleprompter.tsx`。沿用原 `config.product`、提交回调、口播/分镜/拆解视图与提词器。 | 原创主输入仍是真实产品或主题字段；真实引用摘要、可选设定默认折叠；默认口播稿占满结果区，分镜 tab 保留，手机预览按需展开。复刻仍先拆解。增加「复制正文」「下载」仅取口播，提词器 video 模式不注入画面说明/参考稿。 | `live-script` 的文案/时间线/提词/历史不跟改（由现有测试覆盖）；隐藏折叠的设定在窄屏可用但未对真实宿主暗色/右侧分屏拖窄做实测。 |
+| 建立人设 | 几句话自我介绍，AI 补全人设 | 右侧三组档案逐项核对，编辑入口保留 | 模板/切换、完整档案、深度字段、候选、归档与记忆提案 |
+| 产品中心 | 搜索或选产品，新建产品/继续分析 | 列表下三张摘要，点开进入原阶段详情 | 完整表单、三阶段分析、依据、定位章节、归档 |
+| 朋友圈 | 今天想发什么，生成当天文案 | 下方比较文案，发布安排在后 | 周计划/跨周、重排、编辑复制、手动发布 |
+| 公众号 | 输入想法生成或编辑已有正文 | 右侧同一篇文章的编辑与预览 | 素材/人设/产品引用、选题与提纲、模板、纯文本复制 |
+| 小红书 | 原创笔记或参考复刻 | 右侧标题、正文、标签与预览 | 原创/复刻切换、平台限制、角度/提纲、素材管理 |
+| 短视频 | 原创口播或爆款复刻 | 口播稿优先，分镜与手机预览按需展开 | 拆解、输入设定、复制/下载、提词器；直播脚本不受连带影响 |
 
-### 5.2 本轮直接验证结果
+三种布局并存：人设、公众号、小红书、短视频使用左右工作区；朋友圈上输入下结果；产品中心上列表下档案。共享的是控件、间距与排版，不强迫六页使用同一业务流程。
 
-- **类型检查**：`npm run typecheck` 通过。
-- **静态 / domain / component / SSR**：定向批次 **91/91 通过**，包括 `restored-studios`、`persona-components-refactor`、`persona-refactor`、`product-hub-refactor`、`script-lab-views-refactor`、`script-lab-refactor`、`studio-copy-pilot`、`studio-strategy-domain`、`studio-social-domain`、`studio-editorial-domain`、`studio-scripts-domain`、`studio-legacy-consolidation`。
-- **浏览器回归（loopback + 合成数据 + 注入存储/假适配器，不是模型实测）**：
-  - `studio-social-actions-browser.test.mjs`：**3/3 通过**，覆盖公众号/小红书角度与配图大纲的回填、显式采用、过期提示、持久化恢复，以及公众号已有正文编辑/预览/切换保留/不提交。
-  - `studio-material-content.test.mjs`：**5/5 通过**，含选中素材引用只携有效内容进入原提交链。
-  - `studio-restored-browser.test.mjs`：**8/9 通过**；知识库选择跨页面 remount 断言已按新增空表格文本调整通过。失败项为未改动范围的 `titles`（「restored titles … persists history」期望 2 条、实际 1 条），未在本批 UI 文件中找到变动来源，保留报告不掩饰。
-- **构建产物**：`node scripts/build-workbench.mjs workbench-brand` 成功，已更新 `plugins/workbench-brand/lib/client.js` 与 source map；未重建其他插件，未重启正在运行的工作台宿主，因此尚未在真实宿主页面刷新验证这些构建产物。
-- **视觉证据**：`.verify/six-studios/` 保存六页在 1480px 与 820px 下的合成数据截图（仅浅色）。六页加载后均无 page error，1480 与 820 的 `scrollWidth === clientWidth`。`.verify/p6-video/` 另含视频历史种子/复刻/折叠等子代理临时验证截图；临时脚本不作为正式测试套件。独立截图 harness 没有完整宿主令牌，暗色与真实 DSH 右侧分屏拖宽不在已验证声明内。
+## 2. 改动前检查
 
-### 5.3 后续务必在真实宿主补验
+- [ ] **保留页面外壳。** 使用 `RestoredRoot / RestoredHeader / RestoredBody`（`RestoredRoot` 自带 `.wb-ui`）；历史、更多、资料、归档、记忆入口沿用 `StudioHistoryView`、`StudioTopbarExtras`、`StudioAssetMenu`，不叠第二排标题、资料卡或自造顶栏。
+- [ ] **只用公共控件。** `Button / IconButton / Pressable / Input / TextArea / SearchField / Select / Segmented / Checkbox / CheckboxGroup / Switch` 与 `Dialog / ConfirmDialog / SideSheet / Banner / EmptyState / SkeletonRows / Chip` 从 `shared/workbench-ui/client/ui.tsx` 导入；`Button` 仅 `variant=primary|secondary`、`tone=neutral|danger`、`size=md|sm`，`IconButton` 只留 `tone/size` 与必填 `label`；多选组用 `CheckboxGroup`。工坊组合仅用 `studio-ui.tsx` 的 `StudioDataTable / StudioActionBar / StudioSection / StudioSteps`。已有控件能组合就不新增，不恢复任何工坊控件包装器。
+- [ ] **样式有边界。** `shared/workbench-ui/client/tokens.css` 是控件外观唯一来源；页面/领域 CSS 只写布局与领域可视化，不写 `.wb-*` 外观覆盖、不给有皮肤的公共控件挂领域皮肤类、不用裸 `button/input/textarea/select` 重置；自定义行/卡/链接式按钮用 `Pressable` + 领域类。`*.shared-controls.css` 只保留布局适配。颜色沿用语义 token 并同时覆盖亮/暗与 `html.dark`、`body[data-ds-dark-theme]`。
+- [ ] **一个当前任务突出一个主动作。** 示例只在显式选用后填入，已有内容先确认覆盖；折叠项有值时显示摘要和清除入口；必填项、失败原因、取消与重试不得藏进折叠区。
+- [ ] **状态如实。** 没有真实数据/能力时不显示假候选、假进度、假回执或假下载；加载用内容区 `SkeletonRows`，失败用 `Banner` + 重试并保留输入；空态用 `EmptyState`；草稿保存失败/同步冲突/瞬态提示走右下角 `StudioToastStack`，不在正文顶部堆常驻警告条。加载期间防连点，切换对象后迟到结果不得覆盖新稿。
+- [ ] **布局与响应式。** 沿用品牌字阶、图标与主题；正文不加宣传横幅、大插画或多层卡片。按容器宽度收缩；分屏放不下时改上下排列或输入/结果切换并保留内容，不按固定原型宽度写死。`960px`/`700px` 是桌面窄窗口，手机端不适配（待定）。
 
-1. 重启/重新加载已部署工作台后确认 `lib/client.js` 实际生效，并用合成数据走一遍六页的主路径（尤其朋友圈 `day`、产品三阶段、视频与小红书折叠展开后的提交）。
-2. 在真实 DSH 主题/官方右侧分屏中检查暗色、820px、窄右栏下折叠摘要、弹层焦点以及悬浮输入框不遮挡底部按钮；当前独立截图没有完整宿主 CSS，不能代替。
-3. 真实模型调用未执行，均为静态/适配器/本地存储与截图层面的验证。
+## 3. 六页回归重点
+
+- **建立人设**：草稿按空间/项目/页面隔离；模板切换不覆盖已有输入或先确认；逐组确认与“已填写/已确认”如实区分；候选未采用不覆盖原稿，采用一次只产生一个版本；归档与记忆提案须显式触发，确认人设不等于授权写记忆。记忆写入只走 MyBrain 既有通道。
+- **产品中心**：列表/搜索/空态来自真实产品快照；三张摘要依次对应知识母文档、用户画像与消费场景、核心卖点，点击打开原阶段详情而非复制状态；上游修改后旧洞察/结论失效或重新校验；“确认本阶段”与真正归档入库分开表述；源资料读取能力不足时不伪造文件正文。
+- **朋友圈**：当天生成绑定真实当天输入字段，不拿手写正文冒充已读排期；真实候选才可采纳/编辑/复制/换一批，换批取消不丢手改稿；发布安排保留本地时间、编辑、移除与覆盖确认；周计划/跨周/重排走次级入口，不新增自动发送或定时任务。
+- **公众号**：已有正文可直接编辑与预览，不调用 AI，不受主题为空或 AI 未就绪限制；素材/主题/设置变化后旧角度与大纲过期提示仍有效；模板、排版预览与编辑共用正文；复制仅承诺已实现的形式，不伪造富文本导出或插图能力。
+- **小红书**：原创笔记与参考复刻入口分离，复刻保留所选参考与更换/移除；保留平台标题/正文/标签限制与真实角度、提纲规则；只有文字/配图大纲时明确标注，不冒充真实封面内页或轮播；无真实图片能力时不提供假图片操作。
+- **短视频**：原创口播输入绑定真实产品/主题字段，不靠假产品解锁；原创默认口播优先，分镜与手机预览按需展开；复刻保留拆解→成稿的先后与真实结果，不额外重复请求；复制/下载/提词器只取当前口播稿，提词器退出释放计时与滚动锁并恢复编辑位置；`live-script` 不随视频工坊改动连带回归。
+
+## 4. 验收与证据
+
+- [ ] `npm run typecheck` 通过；改公共层或面板登记后跑 `npm run test:panel-reuse`、`npm run test:panel-reuse -- --panel <id>`、`npm run test:architecture`；按影响页运行相关回归，例如：
+  ```sh
+  node --experimental-strip-types --test \
+    tests/local/rework/restored-studios.test.mjs \
+    tests/local/rework/studio-strategy-domain.test.mjs \
+    tests/local/rework/studio-social-domain.test.mjs \
+    tests/local/rework/studio-editorial-domain.test.mjs \
+    tests/local/rework/studio-scripts-domain.test.mjs
+  node --test tests/local/rework/studio-restored-browser.test.mjs tests/local/rework/studio-social-actions-browser.test.mjs
+  ```
+- [ ] 修改静态前端后 `npm run build`（预览包另跑 `node scripts/build-workbench.mjs workbench-views`），重启对应 Host 并刷新实际工作台。临时 `--home` + 合成数据走主路径，核对亮/暗、宽屏与 `820px`、右侧分屏拖窄、键盘、弹层焦点、空态/失败/取消、空间切换隔离，以及底部按钮不被悬浮输入框遮挡。
+- [ ] 记录每项证据：`页面｜变更点｜复用组件/入口｜通过/失败/未测｜截图或日志位置`。纯 Node/SSR、静态门禁或构建成功不替代浏览器视觉与真实模型/Host 验收；未测项如实单列，不伪造成功。保留现有 `data-*` 钩子与业务断言，交互位置改变时更新测试步骤而不是删除断言。

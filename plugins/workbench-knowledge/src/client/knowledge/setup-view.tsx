@@ -131,7 +131,7 @@ export function SetupView({ meta, mode = 'setup', onDone, onCancel, onBack }: {
             {onBack ? (
               <div>
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   icon={<IconChevronLeftOutlineRegular size={15} />}
                   onClick={onBack}
@@ -146,7 +146,7 @@ export function SetupView({ meta, mode = 'setup', onDone, onCancel, onBack }: {
             </p>
           </div>
           {onCancel ? (
-            <Button variant="ghost" size="sm" onClick={onCancel} disabled={busy !== null} data-nkb-setup-cancel="">取消</Button>
+            <Button variant="secondary" size="sm" onClick={onCancel} disabled={busy !== null} data-nkb-setup-cancel="">取消</Button>
           ) : null}
         </div>
         {rootErrorText ? <Banner tone="warn" role="alert" data-nkb-root-error="">{rootErrorText}</Banner> : null}
@@ -165,7 +165,7 @@ export function SetupView({ meta, mode = 'setup', onDone, onCancel, onBack }: {
             disabled={rootLocked || busy !== null}
           />
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={() => void runPreview()}
             disabled={busy !== null || !(rootInput.trim() || meta?.root)}
             data-nkb-preview-btn=""

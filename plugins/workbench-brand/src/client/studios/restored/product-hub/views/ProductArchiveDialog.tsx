@@ -2,9 +2,7 @@
  * 产品档案知识库归档确认弹窗：创建/更新两态、回执字段与原文预览。
  * 受控视图；确认与取消由页面注入。
  */
-import { StudioCloseButton, StudioFormField } from '../../shared/studio-ui.tsx'
-import { StudioModalOverlay } from '../../shared/StudioToast.tsx'
-import { Button, Input } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { Button, Dialog, Input } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import {
   PRODUCT_ARCHIVE_DIR_PLACEHOLDER,
   PRODUCT_ARCHIVE_NAME_PLACEHOLDER,
@@ -31,21 +29,14 @@ export function ProductArchiveDialog(props: {
     archiveDir, archiveName, knowledgeError, archiveBusy, onDirChange, onNameChange, onCancel, onConfirm,
   } = props
   return (
-    <StudioModalOverlay
-      label={archiveTarget === 'legacy'
+    <Dialog
+      open={true}
+      title={archiveTarget === 'legacy'
         ? (archiveMode === 'update' ? '更新知识库原件确认' : '归档入库确认')
         : `独立档案归档确认：${activeArtifactTitle}`}
-      dataAttr={{ 'data-knowledge-dialog': archiveMode, 'data-artifact-target': archiveTarget }}
       onClose={onCancel}
+      closeLabel="关闭知识库保存对话框"
     >
-      <div className="ph-dialogHead">
-        <h3 className="ph-dialogTitle">
-          {archiveTarget === 'legacy'
-            ? (archiveMode === 'update' ? '更新知识库原件（归档更新）' : '保存到知识库（归档入库）')
-            : `${archiveMode === 'update' ? '更新归档' : '归档入库'}：${activeArtifactTitle}`}
-        </h3>
-        <StudioCloseButton onClick={onCancel} label="关闭知识库保存对话框" />
-      </div>
       {archiveMode === 'update' && activeArchiveDoc ? (
         <div className="ph-dialogText">
           <p>将使用已保存的已验证回执更新同一原件，不会静默覆盖：</p>
@@ -58,41 +49,31 @@ export function ProductArchiveDialog(props: {
         </div>
       ) : (
         <>
-          <StudioFormField
+          <Input
             label="目标目录（相对当前空间知识库）"
             hint="推荐：02-项目资料；可改成你确认的目标目录。"
-          >
-            <Input
-              className="ph-plainInput"
-              containerClassName="ph-plainField"
-              inputClassName="rv-input"
-              type="text"
-              data-knowledge-dir=""
-              aria-label="知识库目标目录"
-              value={archiveDir}
-              placeholder={PRODUCT_ARCHIVE_DIR_PLACEHOLDER}
-              onChange={(event) => onDirChange(event.currentTarget.value)}
-            />
-          </StudioFormField>
-          <StudioFormField label="文件名">
-            <Input
-              className="ph-plainInput"
-              containerClassName="ph-plainField"
-              inputClassName="rv-input"
-              type="text"
-              data-knowledge-name=""
-              aria-label="知识库文件名"
-              value={archiveName}
-              placeholder={PRODUCT_ARCHIVE_NAME_PLACEHOLDER}
-              onChange={(event) => onNameChange(event.currentTarget.value)}
-            />
-          </StudioFormField>
+            type="text"
+            data-knowledge-dir=""
+            aria-label="知识库目标目录"
+            value={archiveDir}
+            placeholder={PRODUCT_ARCHIVE_DIR_PLACEHOLDER}
+            onChange={(event) => onDirChange(event.currentTarget.value)}
+          />
+          <Input
+            label="文件名"
+            type="text"
+            data-knowledge-name=""
+            aria-label="知识库文件名"
+            value={archiveName}
+            placeholder={PRODUCT_ARCHIVE_NAME_PLACEHOLDER}
+            onChange={(event) => onNameChange(event.currentTarget.value)}
+          />
         </>
       )}
       <div>
         <div className="ph-dialogLabel">内容预览</div>
         <pre
-          className="rv-outputPre"
+          className="ph-dialogPreview"
           data-knowledge-preview=""
           style={{ maxHeight: 200, overflow: 'auto', margin: 0, whiteSpace: 'pre-wrap' }}
         >
@@ -111,8 +92,7 @@ export function ProductArchiveDialog(props: {
       ) : null}
       <div className="ph-stageActions ph-dialogActions">
         <Button
-          variant="outline"
-          className="rv-btn"
+          variant="secondary"
           data-knowledge-cancel=""
           disabled={archiveBusy}
           onClick={onCancel}
@@ -121,7 +101,6 @@ export function ProductArchiveDialog(props: {
         </Button>
         <Button
           variant="primary"
-          className="rv-primaryBtn"
           data-knowledge-confirm=""
           disabled={archiveBusy}
           onClick={onConfirm}
@@ -133,6 +112,6 @@ export function ProductArchiveDialog(props: {
               : '确认归档入库'}
         </Button>
       </div>
-    </StudioModalOverlay>
+    </Dialog>
   )
 }

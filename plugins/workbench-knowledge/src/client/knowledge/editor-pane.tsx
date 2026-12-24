@@ -137,7 +137,7 @@ export function EditorPane({ editor, meta, saving, busy, readOnly, saveError, no
         <div className="nkb-editor__actions">
           {projectOf && onSetDelivery ? (
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={onSetDelivery}
               disabled={busy || readOnly || editor.loading || editor.dirty}
@@ -169,7 +169,7 @@ export function EditorPane({ editor, meta, saving, busy, readOnly, saveError, no
           />
           {openInSidebar ? (
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               icon={<IconCompareSplitOutlineRegular size={15} />}
               onClick={() => void handleSplit()}
@@ -225,7 +225,7 @@ export function EditorPane({ editor, meta, saving, busy, readOnly, saveError, no
           tone="error"
           role="alert"
           data-nkb-split-error=""
-          action={<Button variant="ghost" size="sm" onClick={() => setSplitError(null)} data-nkb-dismiss-split-error="">关闭</Button>}
+          action={<Button variant="secondary" size="sm" onClick={() => setSplitError(null)} data-nkb-dismiss-split-error="">关闭</Button>}
         >
           {splitError}
         </Banner>
@@ -237,7 +237,7 @@ export function EditorPane({ editor, meta, saving, busy, readOnly, saveError, no
           tone="warn"
           role="alert"
           data-nkb-conflict=""
-          action={<Button variant="outline" size="sm" onClick={onReload} data-nkb-reload-disk="">重新载入磁盘版本（放弃草稿）</Button>}
+          action={<Button variant="secondary" size="sm" onClick={onReload} data-nkb-reload-disk="">重新载入磁盘版本（放弃草稿）</Button>}
         >
           <strong>保存冲突（409）：</strong>文件已被外部修改，你的草稿仍保留在这里，未覆盖磁盘版本。
         </Banner>
@@ -276,7 +276,7 @@ export function EditorPane({ editor, meta, saving, busy, readOnly, saveError, no
         <>
           <TextArea
             containerClassName="nkb-editor__field"
-            className="nkb-editor__textarea"
+            rows={16}
             value={editor.content}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => {
@@ -292,7 +292,7 @@ export function EditorPane({ editor, meta, saving, busy, readOnly, saveError, no
           <div className="nkb-editor__foot">
             <span className="nkb-editor__hint">支持 Markdown / YAML Frontmatter；保存前会校验文件哈希，外部修改会产生 409 冲突而不会覆盖。Ctrl/⌘+S 保存。</span>
             <div className="nkb-editor__footactions">
-              <Button variant="ghost" size="sm" onClick={onDiscard} disabled={saving || busy || !editor.dirty} data-nkb-discard="">放弃更改</Button>
+              <Button variant="secondary" size="sm" onClick={onDiscard} disabled={saving || busy || !editor.dirty} data-nkb-discard="">放弃更改</Button>
               <Button variant="primary" size="sm" onClick={onSave} disabled={saving || busy || !editor.dirty} data-nkb-save="">
                 {saving ? '保存中…' : '保存文档'}
               </Button>
@@ -308,7 +308,7 @@ export function EditorPane({ editor, meta, saving, busy, readOnly, saveError, no
         size="md"
         footer={(
           <>
-            <Button variant="outline" onClick={() => setMoveOpen(false)} disabled={moving} data-nkb-move-cancel="">取消</Button>
+            <Button variant="secondary" onClick={() => setMoveOpen(false)} disabled={moving} data-nkb-move-cancel="">取消</Button>
             <Button
               variant="primary"
               onClick={() => void submitMove()}

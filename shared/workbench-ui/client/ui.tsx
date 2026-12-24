@@ -52,6 +52,7 @@ import {
 } from './ui/base.tsx'
 import {
   Checkbox as CheckboxImpl,
+  CheckboxGroup as CheckboxGroupImpl,
   Input as InputImpl,
   SearchField as SearchFieldImpl,
   Switch as SwitchImpl,
@@ -76,7 +77,7 @@ export const SHARED_CSS = sharedCss
 export type { Tone, DataAttrs, SelectOption } from './ui/config.ts'
 export type { HeaderTab } from './ui/layout.tsx'
 export type { SegmentedOption, StatItem, WbButtonProps } from './ui/base.tsx'
-export type { WbCheckboxProps, WbInputProps, WbSwitchProps, WbTextAreaProps } from './ui/forms.tsx'
+export type { WbCheckboxGroupOption, WbCheckboxGroupProps, WbCheckboxProps, WbInputProps, WbSwitchProps, WbTextAreaProps } from './ui/forms.tsx'
 export type { MenuItemDef } from './ui/menu.tsx'
 
 export const PageShell = PageShellImpl
@@ -90,6 +91,7 @@ export const SearchField = SearchFieldImpl
 export const Input = InputImpl
 export const TextArea = TextAreaImpl
 export const Checkbox = CheckboxImpl
+export const CheckboxGroup = CheckboxGroupImpl
 export const Switch = SwitchImpl
 export const MenuButton = MenuButtonImpl
 export const StatsStrip = StatsStripImpl

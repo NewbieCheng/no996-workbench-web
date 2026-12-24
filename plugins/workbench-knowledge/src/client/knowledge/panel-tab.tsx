@@ -393,7 +393,7 @@ export function KnowledgePanelTab({
             tone="warn"
             role="status"
             data-nkb-panel-stale=""
-            action={<Button variant="ghost" size="sm" onClick={() => refreshRef.current('poll')} data-nkb-panel-retry="">重试</Button>}
+            action={<Button variant="secondary" size="sm" onClick={() => refreshRef.current('poll')} data-nkb-panel-retry="">重试</Button>}
           >
             状态刷新失败：{loadError}
           </Banner>
@@ -408,7 +408,7 @@ export function KnowledgePanelTab({
             tone="error"
             role="alert"
             data-nkb-panel-error=""
-            action={<Button variant="ghost" size="sm" onClick={() => setActionError(null)} data-nkb-panel-error-dismiss="">关闭</Button>}
+            action={<Button variant="secondary" size="sm" onClick={() => setActionError(null)} data-nkb-panel-error-dismiss="">关闭</Button>}
           >
             {actionError}
           </Banner>
@@ -428,7 +428,7 @@ export function KnowledgePanelTab({
             <Banner
               tone="error"
               role="alert"
-              action={<Button variant="ghost" size="sm" onClick={() => refreshRef.current('initial')} data-nkb-panel-retry="">重试</Button>}
+              action={<Button variant="secondary" size="sm" onClick={() => refreshRef.current('initial')} data-nkb-panel-retry="">重试</Button>}
             >
               无法读取知识库：{loadError}
             </Banner>
@@ -456,7 +456,7 @@ export function KnowledgePanelTab({
                       初始化知识库
                     </Button>
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       icon={<IconFolderOpenRegular size={14} />}
                       loading={onboardingBusy === 'connect'}
@@ -489,7 +489,7 @@ export function KnowledgePanelTab({
               {filteredLibraries.length === 0 ? (
                 <div className="nkb-panel-nomatch" data-nkb-panel-no-match="">
                   <p>没有匹配「{query.trim()}」的知识库。</p>
-                  <Button variant="ghost" size="sm" onClick={() => setQuery('')}>清除搜索</Button>
+                  <Button variant="secondary" size="sm" onClick={() => setQuery('')}>清除搜索</Button>
                 </div>
               ) : (
                 <div className="nkb-panel-list" role="radiogroup" aria-label="可用知识库">
@@ -536,7 +536,6 @@ export function KnowledgePanelTab({
           <Button
             variant="primary"
             size="sm"
-            className="nkb-panel-foot-btn"
             icon={<IconPlusOutlineRegular size={14} />}
             loading={onboardingBusy === 'init'}
             disabled={onboardingBusy !== null}
@@ -546,9 +545,8 @@ export function KnowledgePanelTab({
             添加知识库
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="nkb-panel-foot-btn"
             icon={<IconFolderOpenRegular size={14} />}
             loading={onboardingBusy === 'connect'}
             disabled={onboardingBusy !== null}
@@ -559,9 +557,8 @@ export function KnowledgePanelTab({
           </Button>
         </div>
         <Button
-          variant="ghost"
+          variant="secondary"
           size="sm"
-          className="nkb-panel-manage"
           icon={<IconSettingsOutlineRegular size={14} />}
           disabled={!canManage}
           title={canManage ? '打开知识库管理页' : '当前界面无法打开知识库管理页'}

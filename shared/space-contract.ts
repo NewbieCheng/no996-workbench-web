@@ -104,6 +104,35 @@ export interface SpaceFailure {
   readonly message: string
 }
 
+const SPACE_START_FAILURE_SYMBOL = Symbol.for('no996.space.startFailure')
+
+/**
+ * 构造可由运行时工厂抛出的“可安全展示”的启动失败。
+ * SpaceManager 只透传带此标记的 code/message；普通异常仍收敛为通用启动失败，
+ * 避免把内部路径、命令输出或凭据带到控制面/浏览器。
+ */
+export function createSpaceStartFailure(failure: SpaceFailure): Error {
+  const error = new Error(failure.message)
+  Object.defineProperty(error, SPACE_START_FAILURE_SYMBOL, {
+    value: { code: failure.code, message: failure.message },
+    enumerable: false,
+    writable: false,
+    configurable: false,
+  })
+  return error
+}
+
+/** 读取运行时工厂抛出的脱敏启动失败；未标记或格式异常时返回 null。 */
+export function readSpaceStartFailure(error: unknown): SpaceFailure | null {
+  if (error === null || typeof error !== 'object') return null
+  const raw = (error as Record<PropertyKey, unknown>)[SPACE_START_FAILURE_SYMBOL]
+  if (raw === null || typeof raw !== 'object') return null
+  const candidate = raw as { code?: unknown; message?: unknown }
+  if (typeof candidate.code !== 'string' || !/^SPACE_[A-Z_]+$/.test(candidate.code)) return null
+  if (typeof candidate.message !== 'string' || candidate.message.length === 0 || candidate.message.length > 600) return null
+  return { code: candidate.code as SpaceErrorCode, message: candidate.message }
+}
+
 /** 仅后端持有；前端与日志不得原样返回。 */
 export interface SpaceRuntimePaths {
   readonly spaceDir: string

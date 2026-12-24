@@ -63,7 +63,7 @@ export function PersonaArchiveCard(props: {
               aria-selected={active}
               aria-controls={`${uid}-intro-panel`}
               tabIndex={active ? 0 : -1}
-              className={`persona-intro-tab${active ? ' is-active' : ''}`}
+              className="persona-intro-tab"
               data-persona-intro-tab={tabIndex}
               data-persona-intro-tab-active={active ? 'true' : undefined}
               onClick={() => onTabChange(tabIndex)}
@@ -140,10 +140,10 @@ export function PersonaArchiveCard(props: {
                       </span>
                     ) : null}
                     <Button
-                      variant="ghost"
+                      variant="secondary"
                       size="sm"
-                      className="persona-intro-field__edit"
                       aria-label={`编辑${field.label}`}
+                      data-persona-field-edit={index}
                       onClick={() => onEditField(index, value)}
                     >
                       {value ? '编辑' : '填写'}
@@ -164,19 +164,20 @@ export function PersonaArchiveCard(props: {
                   ? `还差 ${group.fields.length - stats.filled} 项未填写或待补充；补齐真实信息后再确认本组。`
                   : `本组已填写 ${stats.filled}/4 项；确认后本组四项才标为已确认。`}
             </p>
-            <Button
-              variant={allGroupConfirmed ? 'outline' : 'primary'}
-              size="sm"
-              className={`persona-btn persona-btn--sm persona-intro-group__confirm${allGroupConfirmed ? ' persona-btn--outline' : ' persona-btn--primary'}`}
-              data-persona-confirm-group=""
-              data-persona-confirm-group-index={groupIndex}
-              disabled={allGroupConfirmed}
-              onClick={() => onConfirmGroup(groupIndex)}
-            >
-              {allGroupConfirmed
-                ? '本组已确认'
-                : groupIndex === INTRO_GROUPS.length - 1 ? '确认本组' : '确认本组并继续'}
-            </Button>
+            <div className="persona-intro-group__confirmWrap">
+              <Button
+                variant={allGroupConfirmed ? 'secondary' : 'primary'}
+                size="sm"
+                data-persona-confirm-group=""
+                data-persona-confirm-group-index={groupIndex}
+                disabled={allGroupConfirmed}
+                onClick={() => onConfirmGroup(groupIndex)}
+              >
+                {allGroupConfirmed
+                  ? '本组已确认'
+                  : groupIndex === INTRO_GROUPS.length - 1 ? '确认本组' : '确认本组并继续'}
+              </Button>
+            </div>
           </div>
         </section>
       </div>

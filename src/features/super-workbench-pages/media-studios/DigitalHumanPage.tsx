@@ -115,7 +115,7 @@ export function DigitalHumanPage(props: SuperPageProps) {
           <li key={item.id}>
             <Pressable
               type="button"
-              className={`media-studios-dh-step${index === step ? ' is-active' : ''}${index < step ? ' is-done' : ''}`}
+              className={`media-studios-dh-step${index < step ? ' is-done' : ''}`}
               aria-current={index === step ? 'step' : undefined}
               data-media-studios-dh-step={item.id}
               onClick={() => goStep(index)}
@@ -198,7 +198,6 @@ export function DigitalHumanPage(props: SuperPageProps) {
                 <Input
                   id="media-studios-dh-rate"
                   type="range"
-                  className="media-studios-range-shell"
                   min={RATE_MIN}
                   max={RATE_MAX}
                   step="0.1"
@@ -221,8 +220,6 @@ export function DigitalHumanPage(props: SuperPageProps) {
               <p className="media-studios-panel-lede">写下这段示例口播，再选择画面比例与背景色调；右侧预览会即时使用第一句作为字幕。</p>
               <Field label="口播文稿" hint={`${chars} / 160 字 · 约 ${duration}`}>
                 <TextArea
-                  className="media-studios-textarea-shell"
-                  textareaClassName="media-studios-textarea"
                   rows={5}
                   value={script}
                   maxLength={160}
@@ -236,7 +233,6 @@ export function DigitalHumanPage(props: SuperPageProps) {
               <Field label="画面比例" hint={ratioInfo.hint}>
                 <Segmented
                   ariaLabel="数字人画面比例"
-                  className="media-studios-seg"
                   value={ratio}
                   options={DIGITAL_HUMAN_RATIOS.map((item) => ({
                     value: item.id,

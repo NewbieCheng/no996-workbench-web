@@ -46,13 +46,13 @@ export function PanoramaMiniBar({
         </Pressable>
       ) : null}
       {hasFinalReport ? (
-        <Button variant="primary" size="sm" className="pano-btn--xs" onClick={onOpenReport}>
+        <Button variant="primary" size="sm" onClick={onOpenReport}>
           <Sparkles size={12} />
           成果汇报
         </Button>
       ) : null}
       {!railOpen ? (
-        <Button variant="outline" size="sm" className="pano-btn--xs pano-btn--glass" onClick={onShowRail}>
+        <Button variant="secondary" size="sm" onClick={onShowRail}>
           <PanelRightOpen size={12} />
           审阅与日志
           {pendingReviews > 0 ? <Chip tone="warn">{pendingReviews}</Chip> : null}

@@ -35,7 +35,7 @@ import type {
 } from '../types.ts'
 import restoredCss from './shared/restored.css'
 import personaCss from './persona.css'
-import personaControlsCss from './persona/shared-controls.css'
+import personaControlsCss from './shared/shared-controls.css'
 import { Button, acquireSharedStyle } from '../../../../../../shared/workbench-ui/client/ui.tsx'
 import {
   RestoredBody,
@@ -681,9 +681,8 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
               <strong className="persona-header-current__name">{catalog.currentPersonaTitle}</strong>
             </span>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
-              className="persona-btn persona-btn--outline persona-btn--sm"
               data-persona-switch=""
               aria-expanded={templatePickerOpen}
               aria-controls={`${uid}-templates`}
@@ -701,7 +700,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
             <Button
               variant="primary"
               size="sm"
-              className="persona-btn persona-btn--primary persona-btn--sm"
               data-persona-new=""
               onClick={() => createNewDraft()}
             >

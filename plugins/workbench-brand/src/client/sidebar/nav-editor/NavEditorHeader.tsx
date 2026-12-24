@@ -39,7 +39,6 @@ export function NavEditorHeader({ mode, headingId, dirty, visibleCount, onClose 
           <IconButton
             label="关闭自定义侧栏"
             icon={<X size={16} strokeWidth={1.9} aria-hidden="true" />}
-            className="no996-nav-editor__closeBtn"
             title="关闭"
             data-no996-nav-close=""
             onClick={onClose}

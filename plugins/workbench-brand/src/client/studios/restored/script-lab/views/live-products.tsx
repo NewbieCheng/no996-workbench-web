@@ -46,8 +46,7 @@ export function LiveProductsEditor({
                 placeholder="卖点 / 价格 / 库存备注（可选）"
                 onChange={(event) => onUpdateProduct?.(product.id, { note: event.target.value })}
               />
-              <Button
-                className="slr-btn slr-btn--sm slr-btn--danger"
+              <Button tone="danger" size="sm"
                 aria-label={`删除第 ${index + 1} 个商品`}
                 onClick={() => onRemoveProduct?.(product.id)}
               >
@@ -61,7 +60,7 @@ export function LiveProductsEditor({
         <p className="slr-products__empty">还没有商品。可手动添加本场要讲的产品。</p>
       )}
       <div>
-        <Button className="slr-btn slr-btn--sm" onClick={onAddProduct}>
+        <Button size="sm" onClick={onAddProduct}>
           <Icon name="plus" size={13} />
           添加商品
         </Button>

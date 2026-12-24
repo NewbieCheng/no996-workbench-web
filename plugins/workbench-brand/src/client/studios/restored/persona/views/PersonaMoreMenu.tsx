@@ -32,7 +32,7 @@ export function PersonaMoreMenu(props: {
   return (
     <div ref={moreMenuRef} className="persona-more-wrap">
       <Button
-        variant="ghost"
+        variant="secondary"
         size="sm"
         aria-label="更多操作"
         aria-haspopup="menu"
@@ -64,31 +64,33 @@ export function PersonaMoreMenu(props: {
               }}
             />
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            role="menuitem"
-            className="persona-more-menu__item persona-btn persona-btn--ghost persona-btn--sm"
-            disabled={savingVersion || historyStatus !== 'ready'}
-            title={
-              historyStatus !== 'ready'
-                ? '当前未连接可用的业务存储，无法保存为历史版本'
-                : '保存为当前空间的创作草稿历史；不写入知识库或正式档案'
-            }
-            onClick={onSaveDraft}
-          >
-            <span>{savingVersion ? '保存中…' : '保存草稿'}</span>
-          </Button>
+          <div className="persona-more-menu__itemWrap">
+            <Button
+              variant="secondary"
+              size="sm"
+              role="menuitem"
+              disabled={savingVersion || historyStatus !== 'ready'}
+              title={
+                historyStatus !== 'ready'
+                  ? '当前未连接可用的业务存储，无法保存为历史版本'
+                  : '保存为当前空间的创作草稿历史；不写入知识库或正式档案'
+              }
+              onClick={onSaveDraft}
+            >
+              <span>{savingVersion ? '保存中…' : '保存草稿'}</span>
+            </Button>
+          </div>
           <div className="persona-more-menu__divider" />
-          <Button
-            variant="ghost"
-            size="sm"
-            role="menuitem"
-            className="persona-more-menu__item persona-btn persona-btn--ghost persona-btn--sm"
-            onClick={onOpenHistory}
-          >
-            <span>查看完整历史</span>
-          </Button>
+          <div className="persona-more-menu__itemWrap">
+            <Button
+              variant="secondary"
+              size="sm"
+              role="menuitem"
+              onClick={onOpenHistory}
+            >
+              <span>查看完整历史</span>
+            </Button>
+          </div>
         </div>
       ) : null}
     </div>

@@ -68,11 +68,10 @@ export function CandidateCard({
             onChange={(event) => setDraft(event.target.value)}
           />
           <div className="mm-form__actions">
-            <Button className="mm-btn mm-btn--sm mm-btn--ghost" disabled={disabled} onClick={() => setEditing(false)}>
+            <Button size="sm" disabled={disabled} onClick={() => setEditing(false)}>
               取消
             </Button>
-            <Button
-              className="mm-btn mm-btn--sm mm-btn--soft"
+            <Button size="sm"
               disabled={disabled || !draft.trim()}
               onClick={finishEdit}
               icon={<Check size={12} aria-hidden="true" />}
@@ -92,12 +91,10 @@ export function CandidateCard({
             aria-label={`采纳${kindLabel}`}
             onChange={onToggleAdopt}
             label={adopted ? '已采纳' : '采纳'}
-            className="mm-contentCard__current"
             containerClassName="mm-checkboxField"
           />
           <div className="mm-contentCard__actions">
-            <Button
-              className="mm-btn mm-btn--sm mm-btn--ghost"
+            <Button size="sm"
               disabled={disabled}
               onClick={() => {
                 setDraft(body)
@@ -107,8 +104,7 @@ export function CandidateCard({
             >
               编辑
             </Button>
-            <Button
-              className="mm-btn mm-btn--sm mm-btn--ghost"
+            <Button size="sm"
               disabled={disabled}
               onClick={onCopy}
               icon={<Copy size={12} aria-hidden="true" />}

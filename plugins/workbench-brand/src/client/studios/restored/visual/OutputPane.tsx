@@ -60,8 +60,7 @@ export function OutputPane({
           {result.phase === 'done' && copyValue ? (
             <Button
               type="button"
-              className="rv-btn rv-btn--sm"
-              variant="outline"
+              variant="secondary"
               size="sm"
               icon={<Copy size={12} aria-hidden="true" />}
               onClick={() => onCopy(copyValue)}
@@ -69,7 +68,7 @@ export function OutputPane({
               复制文字
             </Button>
           ) : null}
-          <Button type="button" className="rv-btn rv-btn--sm" variant="outline" size="sm" onClick={onSaveDraft} disabled={saving}>
+          <Button type="button" variant="secondary" size="sm" onClick={onSaveDraft} disabled={saving}>
             {saving ? '正在保存…' : '保存草稿'}
           </Button>
         </div>
@@ -80,7 +79,7 @@ export function OutputPane({
           <span className="rv-idleIcon" aria-hidden="true"><Sparkles size={20} /></span>
           <p className="rv-idleTitle">正在执行…</p>
           <p className="rv-idleDesc">正在通过当前空间官方会话处理，请稍候。取消不会清空已填写的需求。</p>
-          <Button type="button" className="rv-btn" variant="outline" onClick={onCancel}>取消执行</Button>
+          <Button type="button" variant="secondary" onClick={onCancel}>取消执行</Button>
         </div>
       ) : result.phase === 'pending' ? (
         <div className="rv-idleCanvas" role="status" aria-live="polite">
@@ -123,7 +122,7 @@ export function OutputPane({
           {rewrite.phase === 'running' ? (
             <div className="rv-actions" role="status" aria-live="polite" data-visual-rewrite-state="running">
               <span className="rv-notice">{rewrite.message}</span>
-              <Button type="button" className="rv-btn rv-btn--sm" variant="outline" size="sm" onClick={onCancel}>取消执行</Button>
+              <Button type="button" variant="secondary" size="sm" onClick={onCancel}>取消执行</Button>
             </div>
           ) : rewrite.phase === 'pending' ? (
             <p
@@ -167,7 +166,6 @@ export function OutputPane({
                   {field.multiline ? (
                     <TextArea
                       id={inputId}
-                      className="rv-textarea"
                       rows={field.key === 'aiPlan' || field.key.endsWith(':copy') ? 3 : 2}
                       value={field.value}
                       maxLength={field.maxLength}
@@ -179,7 +177,6 @@ export function OutputPane({
                     <Input
                       id={inputId}
                       type="text"
-                      className="rv-input"
                       value={field.value}
                       maxLength={field.maxLength}
                       disabled={rewriteRunning}
@@ -193,8 +190,7 @@ export function OutputPane({
                     ) : <span />}
                     <Button
                       type="button"
-                      className="rv-btn rv-btn--sm"
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       data-visual-rewrite-target={field.key}
                       disabled={stale || rewriteRunning || !field.value.trim()}
@@ -212,7 +208,6 @@ export function OutputPane({
           <div className="rv-actions">
             <Button
               type="button"
-              className="rv-primaryBtn"
               variant="primary"
               style={{ height: 34 }}
               onClick={onAdopt}

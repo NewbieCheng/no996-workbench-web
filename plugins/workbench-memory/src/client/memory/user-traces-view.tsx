@@ -145,9 +145,8 @@ export function UserTracesView({
                                     {itemTitles.length > 0 ? <small>{itemTitles.slice(0, 3).join('、')}</small> : null}
                                   </span>
                                   <Button
-                                    variant="ghost"
+                                    variant="secondary"
                                     size="sm"
-                                    className="nwm-turn-detail-toggle"
                                     aria-expanded={isOpen}
                                     aria-controls={detailId}
                                     onClick={() =>

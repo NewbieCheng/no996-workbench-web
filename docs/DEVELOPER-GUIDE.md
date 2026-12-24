@@ -2,8 +2,6 @@
 
 > 本指南整合了项目架构、DSH 原生接口大表、二次开发标准步骤、高频 Bug 排查表与异常提 Issue 流程。**无论人类协作者还是 AI 编程助手，动手改代码前必须先查本指南。**
 
-> **项目、作品、人设与工作群**：见 [重构方案和逐页调用表](WORKBENCH-NEXT-STEP-PLAN.md#pages)。该文区分源码现状与拟新增方法，未落地的接口不可当成 DSH 现有能力调用。
-
 ---
 
 ## 1. 协作者 & AI 必读顺序（防踩坑铁律）
@@ -148,9 +146,9 @@ npm start (scripts/start-workbench.mjs)
 1. **先决定面板身份与目录。** 创作页在 `plugins/workbench-brand/src/client/studios/pages.ts` 登记稳定 `pageId`、`StudioHost` 分发；业务代码放 `studios/restored/<业务名>/`，入口同名 `*.tsx` 只做组合，视图放 `components/` 或 `views/`，交互/异步/取消放 `hooks/`，纯规则放 `model.ts`/`options.ts`/`examples.ts`/`columns.tsx`。不要新建 `ui08`、`stage4`、`restored2` 等编号/批次目录。
 2. **复用共享壳与公共控件。**
    - 顶栏：`RestoredHeader` + `StudioTopbarExtras` + `StudioAssetMenu`（知识库/归档/记忆提案收进顶栏二级菜单，禁止堆在正文顶部）
-   - 报错提示：统一走右下角 `StudioToastStack`（禁止顶部挂红横幅）
-   - 标准按钮/输入/文本域/选择/复选/确认框优先 `shared/workbench-ui/client/ui.tsx`（`Button`、`IconButton`、`Pressable`、`Input`、`TextArea`、`SearchField`、`Select`、`Checkbox`、`Segmented`、`MenuButton`、`Dialog`、`ConfirmDialog`、`SideSheet`、`Banner`、`EmptyState`、`SkeletonRows`）；创作页壳/历史/表格/步骤/操作栏用 `studios/restored/shared/`。专用原生能力（文件选择、提词器、画布、官方聊天等）保留并登记例外。
-3. **登记与门禁。** 在 `plugins/workbench-brand/src/client/index.tsx` 注册 `sidebar.panellist` 与 `main`；在 `config/panel-registry.json` 新增面板条目（`strict: true`、`migrated: true`、`baseline` 违规 0、登记 `compositeSlots`），再运行 `npm run test:panel-reuse -- --panel <id>`、`npm run test:architecture`、`npm run typecheck`。未登记新页面或出现未豁免原生控件会非零退出，详见 4.9。
+   - 报错提示：瞬态提示/保存失败走右下角 `StudioToastStack`；加载用内容区 `SkeletonRows`，错误用 `Banner` + 重试并保留输入，空态用 `EmptyState`，不在正文顶部堆常驻红框。
+   - 标准按钮/输入/文本域/搜索/选择/分段/复选/开关/弹层统一从 `shared/workbench-ui/client/ui.tsx` 导入（`Button`、`IconButton`、`Pressable`、`Input`、`TextArea`、`SearchField`、`Select`、`Segmented`、`Checkbox`、`CheckboxGroup`、`Switch`、`MenuButton`、`Dialog`、`ConfirmDialog`、`SideSheet`、`Banner`、`EmptyState`、`SkeletonRows`、`Chip`）；创作页外壳、历史、表格、步骤、操作栏用 `studios/restored/shared/restored.tsx`、`history.tsx`、`studio-ui.tsx`。`Button` 仅 `variant=primary|secondary`、`tone=neutral|danger`、`size=md|sm`，`IconButton` 只留 `tone/size` 与必填 `label`；多选组用 `CheckboxGroup`；`Segmented` 支持 `appearance="toolbar"` 与 `mode="toggle"`（可 `allowClear`）。领域行/卡式可点击元素用 `Pressable` + 领域类。专用原生能力（文件选择、提词器、画布、官方聊天等）保留并登记例外。
+3. **登记与门禁。** 在 `plugins/workbench-brand/src/client/index.tsx` 注册 `sidebar.panellist` 与 `main`；在 `config/panel-registry.json` 新增面板条目（`strict: true`、`migrated: true`、零违规 `baseline`、登记 `compositeSlots`），再运行 `npm run test:panel-reuse -- --panel <id>`、`npm run test:architecture`、`npm run typecheck`。未登记新页面或出现未豁免原生控件/皮肤违规会非零退出，详见 4.9。
 4. **标准 AI 动作。** 先在 `shared/studio-actions.ts` 登记，走 `studio-action.ts` 和 `studio-execution-bridge.ts`，保存版本时记录 `source`。生成不必展开右栏；用户查看时才用 `chatDock.open({ target: sessionId, presentation: 'dock' })` 打开精确会话。打开会话不代表已写回页面。**禁止自写聊天窗口或第二发送器。**
 
 ### 4.2 新增一个内置 npm DSH 插件（2 步）
@@ -173,7 +171,7 @@ npm start (scripts/start-workbench.mjs)
    - 默认对话：总控台按空间恢复或创建主管，确认 Team 后挂载官方输入框。主管通过原生工具创建共享任务，按需复用或创建总参谋、调度员与六部门员工。普通聊天不自动升级；手动关闭后可在总控台恢复。团队已开启不代表模型已经派工，必须核对任务、成员与实际交付。
    - 高级派工：前端 `Stage3Home.tsx` → `POST /local/v1/stage3/initialize`（固定架构派工）或 `batch/preview|confirm`（批量计划）→ 后端调用官方 `agentTeams` / `subagents`。该路径要求空白主管，不得在官方消息发送后重复调用。
    - 平面指挥（`BoardCanvas`）、3D 空间（`Stage3Island`）、工作群（`GroupWork`）共用同一份 `OrchestrationSnapshot` 与 `runtimeStatus.ts` **7 态状态模型**（严格区分「模型此刻在跑」与「有待办任务」）。
-   - **演示模式**：点击总控台左下角「演示模式」开启，可切换剧本或「替换剧本 JSON」（存 `localStorage`）。未来不需要演示模式时：删除 `orchestration/demoScenarios.ts` 与 `demoEngine.ts`，移除 `Stage3Home.tsx` 中 `demoEnabled` 分支即可，正式能力 100% 保留。
+   - **演示模式**：入口收在总控台「更多」分组，用户版默认不显示；演示与正式模式共用唯一官方悬浮输入框（`no996.stage3.composer`），演示数据与真实任务/回执/历史物理隔离。
 
 ### 4.4 修改侧边栏、顶栏、设置页与主题
 - 容器、顶栏、搜索、主题切换、打开设置弹窗在 `plugins/workbench-sidebar/src/client/`。
@@ -202,7 +200,7 @@ npm start (scripts/start-workbench.mjs)
 
 **记忆与知识库双模式：** [用户模式 / 开发者模式设计](MEMORY-KNOWLEDGE-MODES.md) 定义了日常视图、齿轮设置入口、开发者高级信息的边界与首次初始化的 16 条可编辑默认记忆规则；两插件统一复用 `shared/workbench-ui/client/ui-mode.tsx`，不要各自另写模式状态或文案。
 
-**适用范围**：所有自有 `plugins/workbench-*` 的页面、设置分区、总控台/侧栏、业务面板、样式与前端纯逻辑，以及记忆、知识库、商务审核等内置业务插件。第三方安装的扩展插件、DSH 官方源码和生成的团队预设包不属于改造范围；只通过公开插槽/API 适配，不复制或重写其内部实现。新增功能从第一行就按本节组织；存量巨石页面按 [工作台可维护性审计与重构任务书](STUDIO-MAINTAINABILITY-PLAN.md) 分批治理，不再在旧文件里继续堆新功能。
+**适用范围**：所有自有 `plugins/workbench-*` 的页面、设置分区、总控台/侧栏、业务面板、样式与前端纯逻辑，以及记忆、知识库、商务审核等内置业务插件。第三方安装的扩展插件、DSH 官方源码和生成的团队预设包不属于改造范围；只通过公开插槽/API 适配，不复制或重写其内部实现。新增功能从第一行就按本节组织；存量文件按[前端可维护性规范](STUDIO-MAINTAINABILITY-PLAN.md)增量治理，不再在长入口里继续堆新功能。
 
 #### 4.8.1 单一职责与目录分层
 
@@ -221,12 +219,13 @@ npm start (scripts/start-workbench.mjs)
 - 页面入口只负责组合，不把表单、列表、弹窗、请求、归一化全写在一个文件；不要把巨石换名成 `useMegaPage.ts`，也不要把整个 context 和几十个 setter 打包传给视图。
 - 纯逻辑优先放 `model.ts` / `options.ts` / `examples.ts`；跨端校验已有 `shared/studio-domains/` 时以它为准，前端不复制第二份枚举。
 - 数据、状态、执行、存储、权限只能来自现有宿主上下文与已授权 API；配置只描述展示与业务选项，不得开启权限、替换服务或读取密钥。示例/演示数据与真实结果、历史、附件回执必须物理分离。
-- 新页面或新功能先查现有公共层，再决定是否新增：`shared/workbench-ui/client/`（记忆、知识库、设置通用控件）、`studios/restored/shared/studio-ui.tsx`（表格、字段、操作栏、分区、步骤）、`studios/restored/shared/history.tsx`（历史与交付定位）、`studios/clipboard.ts`（剪贴板成功/降级/失败结果）、`studios/shared/controls.tsx`（选择器/顶栏控件）。只有至少两个真实消费者、契约稳定后才提升为公共组件；平台差异用变体/受控 props 保留，不造“大一统”数据模型。
+- 新页面或新功能先查现有公共层，再决定是否新增：`shared/workbench-ui/client/ui.tsx` 与 `ui/*`（通用控件、样式注入）、`studios/restored/shared/restored.tsx` 与 `shell/`（页面外壳）、`studio-ui.tsx`（表格、操作栏、分区、步骤）、`history.tsx` 与 `history/`（历史与交付定位）、`studios/clipboard.ts`（复制成功/降级/失败结果）。只有至少两个真实消费者、契约稳定后才提升为公共组件；平台差异用变体/受控 props 保留，不造“大一统”数据模型。
 - 复制统一调用 `copyTextToClipboard` 并按 `.ok` 判断，页面自己保留业务提示；空白文本是否 trim 由调用方决定，不能改变稿件换行。表格优先扩展已有泛型组件；弹窗只在 Esc、遮罩、焦点恢复、滚动锁语义一致时复用，全屏提词器等有独立生命周期的交互单独保留。
 
 #### 4.8.2 样式与资产归属
 
 - CSS 跟随组件/页面归属，禁止一个业务页新增对其他业务页 CSS 的依赖；跨页共享前先列选择器消费者并核对加载顺序。样式必须使用作用域根类与语义令牌（`--dsw-*` / `--s3-*` / `--wb-*` / `--slr-*`），同时覆盖 `html.dark` 与 `body[data-ds-dark-theme]`；不得改 `:root`、第三方类或脆弱哈希类名。
+- 控件皮肤归公共层：`shared/workbench-ui/client/tokens.css` 是唯一外观来源；`--wb-*` 只在 `.wb-ui` 作用域，工坊 `RestoredRoot` 已带 `wb-ui`。领域 CSS 只写布局与领域可视化，不用 `.wb-*` 覆盖外观、不给有皮肤的公共控件挂领域皮肤类、不做裸 `button/input/textarea/select` 重置；`Pressable` 无皮肤，可挂领域类实现行/卡/图标芯片，`*.shared-controls.css` 只保留布局适配。`button-skin` 与 `control-skin` 当前均零存量，新增违规即失败，不保留历史豁免。
 - 动态样式/监听/定时器/订阅随组件卸载或 `ctx.effect` 释放；不新增浏览器持久化（如 `localStorage`）作为业务数据的第二存储源。静态构建产物只由 `npm run build` 生成，不手改 `lib/client.js` / 打包后的 `index.js`。
 
 #### 4.8.3 文件规模、评审与测试门槛
@@ -239,15 +238,15 @@ npm start (scripts/start-workbench.mjs)
   2. 复用已有控件/工具；新增公共抽象有至少两个真实调用方和清晰契约。
   3. 纯逻辑有单元测试；关键交互有 SSR/浏览器行为测试，至少覆盖空态、失败、取消/重试、作用域切换或竞态（适用时）；源码字符串断言只用于稳定边界，不代替行为测试。
   4. `npm run typecheck`、相关测试通过；修改自有静态前端后运行 `npm run build` 并重启对应 Host 刷新验证。未测/已知失败单独列出，不能把模拟结果写成真实模型或附件成功。
-  5. 旧实现已删除或明确标记兼容导出，不保留两套同时写入的副本；公开入口、历史键、`pageId + spaceId + projectId` 隔离、官方聊天/唯一输入框、权限与所有既有交付链路保持兼容。
-- **重构任务执行规则**：每次只迁移一个职责边界；先补/核对行为保护与基线，再移动代码、删除旧实现；测试若断言旧文件位置，应更新为对真实归属的准确断言，不得靠注释关键字或删除断言“修绿”。并发 AI 先声明写入范围，公共层/构建产物由集成人单写；未经授权不提交、不推送。详细审计、批次和验收命令见 [可维护性任务书](STUDIO-MAINTAINABILITY-PLAN.md)。
+  5. 迁移后删除旧实现或只保留薄 facade/明确的兼容导出，不保留两套同时写入的副本；公开入口、历史键、`pageId + spaceId + projectId` 隔离、官方聊天/唯一输入框、权限与所有既有交付链路保持兼容。
+- **重构任务执行规则**：每次只迁移一个职责边界；先补/核对行为保护与基线，再移动代码、删除旧实现；测试若断言旧文件位置，应更新为对真实归属的准确断言，不得靠注释关键字或删除断言“修绿”。并发 AI 先声明写入范围，公共层/构建产物由集成人单写；未经授权不提交、不推送。执行边界与验证命令见 [前端可维护性规范](STUDIO-MAINTAINABILITY-PLAN.md)。
 
 ### 4.9 面板登记、复用率与架构门禁
 
-全量迁移后仍在持续强制执行的工具（实现：`scripts/architecture/`，说明见 [scripts/architecture/README.md](../scripts/architecture/README.md)）：
+持续强制执行的复用与架构门禁（实现：`scripts/architecture/`，说明见 [scripts/architecture/README.md](../scripts/architecture/README.md)）：
 
 ```sh
-npm run test:panel-reuse                       # 全量 56 面板：生产 28 + 离线预览 28 分榜
+npm run test:panel-reuse                       # 全量面板：生产与离线预览分榜
 npm run test:panel-reuse -- --panel <id>       # 单面板；未知 id 非零退出
 npm run test:panel-reuse -- --panel <id> --json
 npm run test:architecture                      # 面板登记 + 依赖/循环/文件规模 + 全量面板复用 + 未归属生产 UI 全局守卫
@@ -255,13 +254,15 @@ npm run typecheck
 npm run build                                  # 生产插件；预览包另跑 node scripts/build-workbench.mjs workbench-views
 ```
 
-- **登记来源只有一处**：`config/panel-registry.json`。它登记 17 个创作页、9 个业务/资料/部门面板、2 个设置分区、1 个开发预览宿主和 27 个离线预览页；创作页 ID 从 `studios/pages.ts`、预览 ID 从 `src/features/super-workbench-pages/*/register.tsx` 默认导出自动发现并双向核对，脚本无法解析的真实 slot 注册也会报未登记。
-- **两项复用率分别过线**：① 标准基础组件复用率 = 实际解析到 `shared/workbench-ui/client/ui.tsx`（或其 `ui/*` 实现）控件符号的调用点 ÷ 全部标准控件调用点；原生 `button/input/textarea/select/option` 及从其他来源导入的同类控件/包装器都计入分母，仅用颜色变量、`createElement` 绕过或同名本地组件不计分子。② 业务组合组件复用率按登记的 `compositeSlots` 用 AST 核验真实调用点；无适用位置时记 `N/A` 并填写原因，不伪造 100%。
-- **严格基线与当前结果**：56 个面板（生产 28 + 预览 28）全部标记 `strict: true` / `migrated: true` / `legacy: false`，违规基线均为 0；当前合计标准控件 3609/3610 = 99.97%（生产 1447/1448 = 99.93%，唯一例外为 `legal` 中已审批、到期 2027-06-30 的隐藏 `input[type=file]`；离线预览 2162/2162 = 100%），业务组合 61/61 = 100% 且 36 个预览面板 + 8 个生产面板如实 N/A。新增/迁移面板必须两项指标 100%（或说明 N/A），不能带违规债务；历史 `legacy` 机制仅保留用于未来经批准的过渡，不得把严格面板降级为 legacy。
-- **未归属生产 UI 全局守卫**：`test:architecture` 额外扫描 `plugins/**/src/client/**` 与 `src/features/super-workbench*/**` 中不属于任何登记面板的 TS/TSX 生产 UI（排除 `.d.ts`、测试/规格文件），要求原生控件与非公共包装器违规为 0；受保护左栏 `plugins/workbench-sidebar/src/client/**` 作为固定只读基线豁免，其余未归属文件不得新增控件违规（结果见 JSON `globalReuse`）。
-- **架构基线**：`config/architecture-baseline.json` 冻结依赖、模块循环与超 1000 行文件快照；当前依赖违规 1（仅受保护左栏到 `design-kit/PlatformIcons` 的历史深引，无新增）、模块循环 0、超长文件基线 41 → 当前 39（0 新增、0 继续增长）。抽取迁移 CSS 到 `*.shared-controls.css`、拆分 helper 而不刷新基线；禁止用 `scripts/architecture/update-baseline.mjs` 掩盖回归。
-- **真实执行与未测边界**：`npm run typecheck` 与 `npm run build`（含 `workbench-views` 单独构建）已通过；纯 Node/SSR 回归 91 文件 614 项中 612 通过，2 项为 Windows 环境限制（`persona-knowledge-backend.test.mjs` 的 libuv `!_wcsnicmp` 崩溃、`studio-official-host.test.mjs` 的临时目录 `EPERM`）。浏览器/Playwright、真实模型调用与真实 Host 验收未执行，不得以 SSR/静态门禁替代这些验收。
-- **新面板流程**：先查 `docs/COMPONENT-LIBRARY.md` 与 `shared/workbench-ui/client/ui.tsx` → 按业务建目录/登记路由 → 在 `config/panel-registry.json` 登记 ID、入口、roots、`compositeSlots`、例外（若确需）与 0 违规基线 → 运行逐面板与架构检查 → `npm run typecheck`、相关纯 Node/SSR 测试、`npm run build`（及 views 单独构建）。浏览器视觉/键盘/深浅主题/窄屏验收需另行获得授权。
+- **登记来源只有一处**：`config/panel-registry.json`。创作页 ID 从 `studios/pages.ts`、预览 ID 从 `src/features/super-workbench-pages/*/register.tsx` 自动发现并双向核对；脚本无法解析的真实 slot 注册也会报未登记。当前数量、面板清单与例外以该文件及门禁输出为准，不在文档里写死。
+- **两项复用率分别过线**：① 标准基础组件复用率 = 实际解析到 `shared/workbench-ui/client/ui.tsx` 或其 `ui/*` 实现控件符号的调用点 ÷ 全部标准控件调用点；原生 `button/input/textarea/select/option` 及从其他来源导入的同类控件/包装器都计入分母，仅用颜色变量、`createElement` 绕过或同名本地组件不计分子。② 业务组合组件复用率按登记的 `compositeSlots` 用 AST 核验真实调用点；无适用位置时记 `N/A` 并填写原因，不伪造 100%。
+- **按钮皮肤（`button-skin`）**：公共 `Button`/`IconButton`/`MenuButton` 不得携带领域 `*btn*` 类，`variant/tone/size` 只允许 `primary|secondary`、`neutral|danger`、`md|sm`（`baseline.buttonSkin` 缺省 0）；领域行/卡式可点击元素用 `Pressable` + 领域类。验收为零违规，新增违规立即失败。
+- **控件皮肤覆盖（`control-skin`）**：领域 CSS 不得以 `.wb-*` 选择器设置非布局属性、把领域皮肤类挂到有皮肤的公共控件上（交叉引用）、或做元素级 `button/input/textarea/select` 重置；纯布局声明放行，`Pressable` 作为无皮肤原语豁免。`*.shared-controls.css` 只保留布局适配，不承载控件皮肤。当前所有登记面板及未归属生产 CSS 均 **零存量**：逐面板 `baseline.controlSkin` 为 0、全局基线为空，新增违规即失败，不再保留历史豁免；扫描口径与纯布局属性白名单以 `scripts/architecture/lib/control-skin.mjs` 为准。
+- **严格基线**：已登记面板全部要求 `strict: true` / `migrated: true` / `legacy: false`，未豁免违规与缺失组合位为 0；新增/迁移面板两项复用率必须 100%（或如实说明 `N/A`），不能带违规债务。`legacy` 机制仅为未来经审批的过渡保留，不得把严格面板降级为 legacy。
+- **未归属生产 UI 全局守卫**：`test:architecture` 额外扫描 `plugins/**/src/client/**` 与 `src/features/super-workbench*/**` 中不属于任何登记面板的 TS/TSX 生产 UI（排除 `.d.ts`、测试/规格文件），要求原生控件、非公共包装器与控件皮肤覆盖门禁通过；受保护只读左栏 `plugins/workbench-sidebar/src/client/**` 为固定豁免，其余未归属文件必须零违规（结果见 JSON `globalReuse`）。
+- **架构基线**：`config/architecture-baseline.json` 冻结依赖、模块循环与超 1000 行文件快照；当前状态以该文件与 `test:architecture` 输出为准，不在文档中复制易变计数。新增违规或超长文件增长先修代码/样式；`node scripts/architecture/update-baseline.mjs` 只能在人工评审后使用，禁止自动刷新掩盖回归。
+- **验证层级与边界**：静态门禁、`npm run typecheck`、纯 Node/SSR 测试与 `npm run build`（含 `workbench-views` 单独构建）只证明对应层；浏览器视觉/键盘焦点/深浅主题/窄屏与真实模型或真实 Host 验收需另行授权，并以隔离临时 `--home` 与合成数据的实际结果记录。环境导致的测试失败如实单列，不写成通过。
+- **新面板流程**：先查 `docs/COMPONENT-LIBRARY.md` 与 `shared/workbench-ui/client/ui.tsx` → 按业务建目录/登记路由 → 在 `config/panel-registry.json` 登记 ID、入口、roots、`compositeSlots`、例外（若确需）与零违规基线 → 运行逐面板与架构检查 → `npm run typecheck`、相关纯 Node/SSR 测试、`npm run build`（及 views 单独构建）。浏览器视觉/键盘/深浅主题/窄屏验收需另行获得授权。
 
 ---
 
@@ -277,7 +278,7 @@ npm run build
 npm run typecheck
 #   现覆盖 shared/server（tsconfig.local.json）、workbench-views 与 workbench-brand 三个 tsconfig
 
-# 2.1 阶段一工程门禁（逐面板复用率 / 面板登记 / 依赖方向 / 文件规模）
+# 2.1 复用率与架构门禁（逐面板复用率 / 面板登记 / 依赖方向 / 文件规模 / 控件皮肤）
 npm run test:panel-reuse
 npm run test:panel-reuse -- --panel legal --json
 npm run test:panel-reuse -- --panel unknown-id   # 预期非零退出

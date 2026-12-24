@@ -60,13 +60,14 @@ export function InstallPanel({
                   <span className="rext-summaryLabel">素材引用</span>
                   <strong className="rext-summaryValue">{entriesCount} 条</strong>
                   <span className="rext-summaryDesc">仅来自当前空间宿主上下文；没有本地采集或导入的素材。</span>
-                  <Button
-                    className="rext-btn rext-btn--outline rext-btn--sm rext-summaryAction"
-                    variant="outline"
-                    onClick={onViewMaterials}
-                  >
-                    查看素材库 <Glyph name="arrowRight" size={12} />
-                  </Button>
+                  <div className="rext-summaryAction">
+                    <Button size="sm"
+                      variant="secondary"
+                      onClick={onViewMaterials}
+                    >
+                      查看素材库 <Glyph name="arrowRight" size={12} />
+                    </Button>
+                  </div>
                 </div>
               </article>
             </div>
@@ -95,15 +96,15 @@ export function InstallPanel({
                       当前不会探测浏览器扩展；安装包下载、版本校验与连接检测将在第二阶段接入，本页不会伪造已安装状态。
                     </p>
                     <Button
-                      className="rext-btn rext-btn--outline rext-btn--full"
-                      variant="outline"
+                      style={{ width: '100%' }}
+                      variant="secondary"
                       disabled
                       aria-describedby={`${uid}-install-note`}
                     >
                       <Glyph name="refresh" size={13} /> 检测安装状态（待接入）
                     </Button>
                     <Button
-                      className="rext-btn rext-btn--primary rext-btn--full"
+                      style={{ width: '100%' }}
                       variant="primary"
                       disabled
                       aria-describedby={`${uid}-install-note`}
@@ -229,9 +230,8 @@ export function InstallPanel({
                       ) : null}
 
                       <div className="rext-stepPager">
-                        <Button
-                          className="rext-btn rext-btn--outline rext-btn--sm"
-                          variant="outline"
+                        <Button size="sm"
+                          variant="secondary"
                           disabled={tutorialIndex <= 0}
                           onClick={() => onSelectTutorialStep(tutorialStepAt(tutorialStep, -1))}
                         >
@@ -240,9 +240,8 @@ export function InstallPanel({
                         <span className="rext-stepCounter" aria-live="polite">
                           第 {tutorialIndex + 1} / {TUTORIAL_STEPS.length} 步
                         </span>
-                        <Button
-                          className="rext-btn rext-btn--outline rext-btn--sm"
-                          variant="outline"
+                        <Button size="sm"
+                          variant="secondary"
                           disabled={tutorialIndex >= TUTORIAL_STEPS.length - 1}
                           onClick={() => onSelectTutorialStep(tutorialStepAt(tutorialStep, 1))}
                         >
@@ -259,7 +258,7 @@ export function InstallPanel({
                         返回工作台刷新页面，接入后即可复用浏览器登录态直接采集作品；当前阶段仅展示安装指引，检测与同步待接入。
                       </p>
                     </div>
-                    <Button className="rext-btn rext-btn--primary" variant="primary" disabled>
+                    <Button variant="primary" disabled>
                       <Glyph name="refresh" size={14} /> 检测连接状态（待接入）
                     </Button>
                   </div>

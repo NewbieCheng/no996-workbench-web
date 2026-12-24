@@ -23,9 +23,7 @@ export function PersonaIntroCard(props: {
       </div>
       <div className="persona-intro-card__body">
         <TextArea
-          className="persona-plain-textarea"
-          containerClassName="persona-plain-field"
-          textareaClassName="persona-intro-card__input"
+          rows={7}
           aria-label="自我介绍"
           data-persona-intro-input=""
           value={introText}
@@ -35,24 +33,24 @@ export function PersonaIntroCard(props: {
         />
         <div className="persona-intro-card__row">
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
-            className="persona-btn persona-btn--ghost persona-btn--sm persona-intro-card__clear"
             onClick={onClear}
           >
             清空
           </Button>
         </div>
-        <Button
-          variant="primary"
-          className="persona-btn persona-btn--primary persona-intro-card__submit"
-          data-persona-generate=""
-          disabled={aiState === 'running'}
-          onClick={onGenerate}
-        >
-          <IconSparkles size={16} />
-          <span>{aiState === 'running' ? '正在补全…' : 'AI 补全人设'}</span>
-        </Button>
+        <div className="persona-intro-card__submitRow">
+          <Button
+            variant="primary"
+            data-persona-generate=""
+            disabled={aiState === 'running'}
+            onClick={onGenerate}
+          >
+            <IconSparkles size={16} />
+            <span>{aiState === 'running' ? '正在补全…' : 'AI 补全人设'}</span>
+          </Button>
+        </div>
         <p className="persona-intro-card__status" role="status">{aiMessage}</p>
       </div>
     </section>

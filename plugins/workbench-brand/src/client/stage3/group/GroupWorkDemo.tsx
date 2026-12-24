@@ -45,6 +45,7 @@ export function GroupWorkDemo({
         <div className="no996-s3-wx__list" role="list">
           <Pressable
             role="listitem"
+            aria-pressed={!selectedDemoAgent}
             className={`no996-s3-wx__row${!selectedDemoAgent ? ' is-active' : ''}`}
             onClick={() => onSelectGroupRole?.('')}
           >
@@ -70,6 +71,7 @@ export function GroupWorkDemo({
                 key={agent.roleId}
                 role="listitem"
                 data-stage3-group-demo-member={agent.roleId}
+                aria-pressed={active}
                 className={`no996-s3-wx__row${active ? ' is-active' : ''}`}
                 onClick={() => {
                   onSelectRole(agent.roleId)

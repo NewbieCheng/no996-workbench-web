@@ -178,13 +178,13 @@ export function AgentsPanel({ openWorkbench, openConversation, sessions, uiWorks
             </p>
           </div>
           <div className="no996-side-actions">
-            <Button variant="outline" className="no996-side-btn" onClick={refreshAll} disabled={bootLoading} data-no996-side-refresh="agents">
+            <Button variant="secondary" onClick={refreshAll} disabled={bootLoading} data-no996-side-refresh="agents">
               {bootLoading ? '读取中…' : '刷新只读状态'}
             </Button>
-            <Button variant="outline" className="no996-side-btn" onClick={openWorkbench} data-no996-side-action="open-workbench">
+            <Button variant="secondary" onClick={openWorkbench} data-no996-side-action="open-workbench">
               回到首页
             </Button>
-            <Button variant="primary" className="no996-side-btn no996-side-btn--primary" onClick={openConversation} data-no996-side-action="open-conversation">
+            <Button variant="primary" onClick={openConversation} data-no996-side-action="open-conversation">
               进入原生对话
             </Button>
           </div>
@@ -196,7 +196,7 @@ export function AgentsPanel({ openWorkbench, openConversation, sessions, uiWorks
           <div className="no996-side-alert" role="alert" data-no996-side-error="agents">
             <span>{bootError}</span>
             <span className="no996-side-alertHint">阶段三业务路由可能尚未接线，或业务插件已在本空间停用；本页不会用示例模板代替真实数据。</span>
-            <Button variant="outline" className="no996-side-btn no996-side-btn--small" onClick={() => setBootKey((value) => value + 1)} data-no996-side-retry="agents">
+            <Button size="sm" variant="secondary" onClick={() => setBootKey((value) => value + 1)} data-no996-side-retry="agents">
               重试
             </Button>
           </div>
@@ -216,9 +216,8 @@ export function AgentsPanel({ openWorkbench, openConversation, sessions, uiWorks
         <section className="no996-side-card" aria-labelledby="no996-side-team-title" data-no996-side-team-section="">
           <div className="no996-side-cardHead">
             <h2 id="no996-side-team-title" className="no996-side-cardTitle">官方 Agent Teams · 只读观察</h2>
-            <Button
-              variant="outline"
-              className="no996-side-btn no996-side-btn--small"
+            <Button size="sm"
+              variant="secondary"
               onClick={() => setProjectionKey((value) => value + 1)}
               disabled={projectionLoading || !sessionId}
               data-no996-side-refresh="team-projection"
@@ -234,7 +233,7 @@ export function AgentsPanel({ openWorkbench, openConversation, sessions, uiWorks
             <div className="no996-side-empty" data-no996-side-team="unbound">
               <strong>还没有可观察的原生主会话</strong>
               <p>打开原生对话并开始会话后，这里才会读取该空间最近根会话的官方 Agent Teams 投影。本页不会预填成员、任务或进度。</p>
-              <Button variant="outline" className="no996-side-btn no996-side-btn--small" onClick={openConversation} data-no996-side-action="team-open-conversation">
+              <Button size="sm" variant="secondary" onClick={openConversation} data-no996-side-action="team-open-conversation">
                 进入原生对话
               </Button>
             </div>
@@ -244,8 +243,6 @@ export function AgentsPanel({ openWorkbench, openConversation, sessions, uiWorks
                 variant="field"
                 label="观察的原生根会话"
                 ariaLabel="观察的原生根会话"
-                className="no996-side-field"
-                triggerClassName="no996-side-select"
                 triggerData={{ 'data-no996-side-session-select': '' }}
                 value={sessionId}
                 options={sessionsList.map((row) => ({ value: row.id, label: sessionOptionLabel(row) }))}
@@ -256,7 +253,7 @@ export function AgentsPanel({ openWorkbench, openConversation, sessions, uiWorks
                 <div className="no996-side-alert" role="alert" data-no996-side-error="team-projection">
                   <span>{projectionError}</span>
                   <span className="no996-side-alertHint">官方投影当前不可用；本页不会显示占位成员或示例任务。</span>
-                  <Button variant="outline" className="no996-side-btn no996-side-btn--small" onClick={() => setProjectionKey((value) => value + 1)} data-no996-side-retry="team-projection">
+                  <Button size="sm" variant="secondary" onClick={() => setProjectionKey((value) => value + 1)} data-no996-side-retry="team-projection">
                     重试
                   </Button>
                 </div>

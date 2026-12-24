@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom'
 import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import { Button } from './base.tsx'
 import { DEFAULT_MENU_WIDTH } from './config.ts'
-import type { DataAttrs, WbButtonSize, WbButtonVariant } from './config.ts'
+import type { DataAttrs, WbButtonSize, WbButtonTone, WbButtonVariant } from './config.ts'
 import { menuPopupStyle } from './model.ts'
 
 export type MenuItemDef = {
@@ -25,7 +25,8 @@ export function MenuButton({
   items,
   icon,
   label,
-  variant = 'ghost',
+  variant = 'secondary',
+  tone = 'neutral',
   size = 'md',
   tooltip,
   triggerData,
@@ -38,6 +39,7 @@ export function MenuButton({
   icon?: ReactNode
   label?: ReactNode
   variant?: WbButtonVariant
+  tone?: WbButtonTone
   size?: WbButtonSize
   tooltip?: string
   triggerData?: DataAttrs
@@ -125,6 +127,7 @@ export function MenuButton({
     <Button
       ref={triggerRef}
       variant={variant}
+      tone={tone}
       size={size}
       icon={icon}
       className={`${label === undefined || label === null ? '' : ''} ${className}`.trim()}

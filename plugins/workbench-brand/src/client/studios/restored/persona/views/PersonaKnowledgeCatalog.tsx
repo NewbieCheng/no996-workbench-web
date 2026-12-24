@@ -49,7 +49,7 @@ export function PersonaKnowledgeCatalog(props: {
     return (
       <div className="persona-knowledge-status" data-persona-knowledge-status="error" role="alert">
         <p>读取当前知识库的人设与模板失败：{catalogError}</p>
-        <Button variant="outline" size="sm" className="persona-btn persona-btn--outline persona-btn--sm" onClick={() => onRefresh()}>
+        <Button variant="secondary" size="sm" onClick={() => onRefresh()}>
           重试读取
         </Button>
       </div>
@@ -63,7 +63,7 @@ export function PersonaKnowledgeCatalog(props: {
             ? '当前知识库尚未初始化，暂时没有可读取的角色或模板；未写入任何默认模板。'
             : '当前知识库暂不可用（目录离线或已切换），没有可读取的角色或模板；未写入任何文件。'}
         </p>
-        <Button variant="outline" size="sm" className="persona-btn persona-btn--outline persona-btn--sm" onClick={() => onRefresh()}>
+        <Button variant="secondary" size="sm" onClick={() => onRefresh()}>
           重新读取知识库
         </Button>
       </div>
@@ -80,7 +80,7 @@ export function PersonaKnowledgeCatalog(props: {
       {templateInitState === 'failed' ? (
         <div className="persona-knowledge-warning" data-persona-template-init-error="" role="alert">
           <p>默认模板初始化失败：{templateInitError} 未覆盖任何已有文件，也未创建内置卡片；可稍后重试。</p>
-          <Button variant="outline" size="sm" className="persona-btn persona-btn--outline persona-btn--sm" onClick={() => onRefresh()}>
+          <Button variant="secondary" size="sm" onClick={() => onRefresh()}>
             重试初始化模板
           </Button>
         </div>
@@ -103,7 +103,7 @@ export function PersonaKnowledgeCatalog(props: {
         <strong>正式角色</strong>
         <span>{roleList.length} 个</span>
         {personaPreference ? (
-          <Button variant="ghost" size="sm" className="persona-btn persona-btn--ghost persona-btn--sm" data-persona-clear-current="" onClick={onClearCurrent}>
+          <Button variant="secondary" size="sm" data-persona-clear-current="" onClick={onClearCurrent}>
             取消当前人设
           </Button>
         ) : null}
@@ -120,7 +120,7 @@ export function PersonaKnowledgeCatalog(props: {
             return (
               <Pressable
                 key={role.rel}
-                className={`persona-card-tile persona-knowledge-card${active ? ' is-active' : ''}`}
+                className="persona-card-tile persona-knowledge-card"
                 data-persona-role={role.rel}
                 aria-pressed={active}
                 disabled={personaActionBusy}
@@ -144,7 +144,7 @@ export function PersonaKnowledgeCatalog(props: {
       <div className="persona-knowledge-head">
         <strong>人设模板</strong>
         <span>{templateList.length} 个</span>
-        <Button variant="ghost" size="sm" className="persona-btn persona-btn--ghost persona-btn--sm" data-persona-knowledge-refresh="" onClick={() => onRefresh(false)}>
+        <Button variant="secondary" size="sm" data-persona-knowledge-refresh="" onClick={() => onRefresh(false)}>
           刷新列表
         </Button>
       </div>

@@ -50,39 +50,10 @@
 }
 
 .no996-restored .no996-history__search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   flex: 1 1 260px;
   max-width: 380px;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--card);
-  color: var(--muted-foreground);
-  transition: border-color 140ms ease, box-shadow 140ms ease;
-}
-
-.no996-restored .no996-history__search:focus-within {
-  border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
-}
-
-.no996-restored .no996-history__search input {
-  appearance: none;
   min-width: 0;
-  flex: 1;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--foreground);
-  font-size: 13px;
 }
-
-.no996-restored .no996-history__search input::placeholder { color: var(--muted-foreground); }
 
 .no996-restored .no996-history__status {
   display: inline-flex;
@@ -347,33 +318,8 @@
 }
 
 /* Result actions sit on the top-right line above the title, never below it. */
-.no996-restored .no996-history__actions .wb-btn {
-  height: 30px;
-  padding: 0 9px;
-  gap: 5px;
-  border-radius: 8px;
-  font-size: 12px;
-}
 
-.no996-restored .no996-history__delete.wb-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--muted-foreground);
-  cursor: pointer;
-  transition: color 130ms ease, background-color 130ms ease;
-}
 
-.no996-restored .no996-history__delete.wb-icon-btn:hover {
-  background: color-mix(in srgb, var(--destructive) 8%, transparent);
-  color: var(--destructive);
-}
 
 .no996-restored .no996-history__rule {
   height: 1px;

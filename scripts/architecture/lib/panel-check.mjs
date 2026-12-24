@@ -4,6 +4,7 @@
 import path from 'node:path'
 import { listFiles, relOf } from './core.mjs'
 import { validateAdapters, scanFileReuse, evaluateCompositeSlot } from './reuse.mjs'
+import { collectDomainControlClasses, evaluateControlSkin } from './control-skin.mjs'
 
 function isExcluded(rel, excludes) {
   return excludes.some((ex) => {
@@ -21,6 +22,20 @@ export function collectPanelFiles(project, panel, computedEntry = null) {
       const rel = relOf(project.root, abs)
       if (isExcluded(rel, excludes)) continue
       if (/\.(?:ts|tsx|js|jsx|mjs|cjs)$/.test(rel) && !rel.endsWith('.d.ts')) files.add(abs)
+    }
+  }
+  return [...files].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+}
+
+export function collectPanelCssFiles(project, panel, computedEntry = null) {
+  const roots = computedEntry?.resolvedRoots ?? panel.roots ?? []
+  const excludes = panel.excludes ?? []
+  const files = new Set()
+  for (const root of roots) {
+    for (const abs of listFiles(project.root, root, { extensions: ['.css'] })) {
+      const rel = relOf(project.root, abs)
+      if (isExcluded(rel, excludes)) continue
+      if (rel.endsWith('.css')) files.add(abs)
     }
   }
   return [...files].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
@@ -82,6 +97,26 @@ export function evaluatePanel(project, panel, registry, computedEntry = null, op
     baseline: panel.baseline?.standard ?? null,
   }
 
+  // Button skin budget (parallel sub-violation; never flips approved status).
+  // Baseline defaults to 0, so migrated panels are zero-tolerance by default.
+  const buttonSkinSites = allSites.filter((s) => s.buttonSkin)
+  const buttonSkin = {
+    violations: buttonSkinSites.length,
+    baseline: panel.baseline?.buttonSkin?.violations ?? 0,
+    sites: buttonSkinSites,
+  }
+
+  // Control-skin budget: domain CSS must not restyle shared controls.
+  // Baseline defaults to 0; recorded debt is only-decrease (see control-skin.mjs).
+  const cssFiles = collectPanelCssFiles(project, panel, computedEntry)
+  const domainClasses = collectDomainControlClasses(project, files)
+  const controlSkinSites = evaluateControlSkin(project, cssFiles, domainClasses)
+  const controlSkin = {
+    violations: controlSkinSites.length,
+    baseline: panel.baseline?.controlSkin?.violations ?? 0,
+    sites: controlSkinSites,
+  }
+
   // Composite metric
   const slots = Array.isArray(panel.compositeSlots) ? panel.compositeSlots : []
   const slotResults = []
@@ -141,6 +176,12 @@ export function evaluatePanel(project, panel, registry, computedEntry = null, op
   if (compositeNumerator < base.composite.numerator) {
     issues.push(`composite reuse numerator regressed: current ${compositeNumerator} < baseline ${base.composite.numerator}`)
   }
+  if (buttonSkin.violations > buttonSkin.baseline) {
+    issues.push(`button skin violations grew: current ${buttonSkin.violations} > baseline ${buttonSkin.baseline}`)
+  }
+  if (controlSkin.violations > controlSkin.baseline) {
+    issues.push(`control skin violations grew: current ${controlSkin.violations} > baseline ${controlSkin.baseline}`)
+  }
 
   return {
     id: panel.id,
@@ -157,6 +198,8 @@ export function evaluatePanel(project, panel, registry, computedEntry = null, op
     baseline: base,
     standard,
     composite,
+    buttonSkin,
+    controlSkin,
     issues,
     ok: issues.length === 0,
   }
@@ -180,6 +223,25 @@ export function formatPanelHuman(result, maxViolations = 20) {
   lines.push(`  before: 标准控件 ${b.standard.numerator}/${b.standard.denominator} 违规=${b.standard.violations} | 业务组合 ${b.composite.numerator}/${b.composite.denominator} 缺失=${b.composite.missing}`)
   const s = result.standard
   lines.push(`  after : 标准控件 ${s.denominator === 0 ? `N/A${s.reason ? ` (${s.reason})` : ''}` : `${s.numerator}/${s.denominator} = ${pct(s.percent)} 违规=${s.violations.length} 豁免=${s.exemptionCount}`} | 业务组合 ${result.composite.status === 'N/A' ? `N/A (${result.composite.reason})` : `${result.composite.numerator}/${result.composite.denominator} = ${pct(result.composite.percent)} 缺失=${result.composite.missing}`}`)
+  if (result.buttonSkin) {
+    lines.push(`  button-skin: 违规=${result.buttonSkin.violations} 基线=${result.buttonSkin.baseline}`)
+    for (const v of result.buttonSkin.sites.slice(0, maxViolations)) {
+      const skin = v.buttonSkin
+      const detail = [
+        skin.classes.length ? `classes=[${skin.classes.join(' ')}]` : '',
+        skin.variants.length ? `variant=[${skin.variants.join(' ')}]` : '',
+        skin.tones.length ? `tone=[${skin.tones.join(' ')}]` : '',
+        skin.sizes.length ? `size=[${skin.sizes.join(' ')}]` : '',
+      ].filter(Boolean).join(' ')
+      lines.push(`    button-skin ${v.file}:${v.line}:${v.column} <${v.tag}> ${detail}`)
+    }
+  }
+  if (result.controlSkin) {
+    lines.push(`  control-skin: 违规=${result.controlSkin.violations} 基线=${result.controlSkin.baseline}`)
+    for (const v of result.controlSkin.sites.slice(0, maxViolations)) {
+      lines.push(`    control-skin ${v.file}:${v.line} ${v.rule} ${v.selector} { ${v.props.join(', ')} }`)
+    }
+  }
   for (const slot of result.composite.slots) {
     const locs = slot.locations && slot.locations.length > 0
       ? slot.locations.slice(0, 3).map((l) => `${l.file}:${l.line}`).join(', ') + (slot.locations.length > 3 ? ` +${slot.locations.length - 3}` : '')
@@ -216,5 +278,7 @@ export function summarize(results) {
     failed: results.filter((r) => !r.ok).length,
     standard: { numerator: num, denominator: den, percent: den === 0 ? null : Number(((num / den) * 100).toFixed(2)), violations },
     composite: { numerator: cNum, denominator: cDen, percent: cDen === 0 ? null : Number(((cNum / cDen) * 100).toFixed(2)), naPanels: results.filter((r) => r.composite.status === 'N/A').length },
+    buttonSkin: { violations: results.reduce((sum, r) => sum + (r.buttonSkin?.violations ?? 0), 0) },
+    controlSkin: { violations: results.reduce((sum, r) => sum + (r.controlSkin?.violations ?? 0), 0) },
   }
 }

@@ -1,16 +1,17 @@
 import type { StudioReference } from '../../../types.ts'
 import type { XhsRunState } from '../useXhsTextRuns.ts'
+import { X } from 'lucide-react'
 import {
   Button,
+  IconButton,
   Input,
   Pressable,
+  Segmented,
   Select,
   TextArea,
 } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import {
   StudioActionBar,
-  StudioCloseButton,
-  StudioFormField,
   StudioSection,
 } from '../../shared/studio-ui.tsx'
 import { Glyph } from '../glyphs.tsx'
@@ -100,26 +101,22 @@ export function XhsFormPane(props: XhsFormPaneProps) {
 
         {isReferenceMode ? (
           <StudioSection title="参考笔记" badge="只借鉴结构">
-            <StudioFormField
+            <TextArea
+              id={`${uid}-reference`}
               label="参考笔记"
               hint="粘贴整篇笔记（标题、正文、话题与每页图片文字），或从参考库选择；人设与产品在页头切换，换产品后新稿只用当前选择。"
-            >
-              <TextArea
-                id={`${uid}-reference`}
-                className="xhs-textareaWrap"
-                textareaClassName="xhs-textarea"
-                data-studio-field="reference"
-                aria-label="参考笔记全文"
-                rows={5}
-                maxLength={12000}
-                value={state.referenceText}
-                placeholder="粘贴整篇参考笔记：标题、正文、话题和每页图片文字…"
-                onChange={(event) => props.onUpdate({ referenceText: event.target.value, breakdownBlocks: [] })}
-              />
-            </StudioFormField>
+              className="xhs-textareaWrap"
+              textareaClassName="xhs-textarea"
+              data-studio-field="reference"
+              aria-label="参考笔记全文"
+              rows={5}
+              maxLength={12000}
+              value={state.referenceText}
+              placeholder="粘贴整篇参考笔记：标题、正文、话题和每页图片文字…"
+              onChange={(event) => props.onUpdate({ referenceText: event.target.value, breakdownBlocks: [] })}
+            />
             <div className="xhs-formRow">
-              <Button
-                className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+              <Button size="sm"
                 aria-expanded={libraryOpen}
                 onClick={props.onToggleLibrary}
               >
@@ -128,37 +125,37 @@ export function XhsFormPane(props: XhsFormPaneProps) {
               <span className="xhs-hint">先拆解结构，再用你自己的想法与素材复刻，不照搬身份与经历。</span>
             </div>
             {materials.length > 0 ? (
-              <StudioFormField label="已有参考素材（可选）">
-                <Select
-                  id={`${uid}-ref-material-add`}
-                  variant="field"
-                  ariaLabel="添加参考素材"
-                  value=""
-                  options={[
-                    {
-                      value: '',
-                      label: availableMaterials.length > 0 ? '选择一份已有参考素材…' : '已选择全部素材',
-                    },
-                    ...availableMaterials.map((ref) => ({
-                      value: ref.id,
-                      label: `${ref.label}${ref.version ? ` · ${ref.version}` : ''}`,
-                    })),
-                  ]}
-                  onChange={(value) => {
-                    if (value) props.onAddMaterial(value)
-                  }}
-                />
-              </StudioFormField>
+              <Select
+                id={`${uid}-ref-material-add`}
+                label="已有参考素材（可选）"
+                variant="field"
+                ariaLabel="添加参考素材"
+                value=""
+                options={[
+                  {
+                    value: '',
+                    label: availableMaterials.length > 0 ? '选择一份已有参考素材…' : '已选择全部素材',
+                  },
+                  ...availableMaterials.map((ref) => ({
+                    value: ref.id,
+                    label: `${ref.label}${ref.version ? ` · ${ref.version}` : ''}`,
+                  })),
+                ]}
+                onChange={(value) => {
+                  if (value) props.onAddMaterial(value)
+                }}
+              />
             ) : null}
             {selectedMaterials.length > 0 ? (
               <div className="xhs-chip-row">
                 {selectedMaterials.map((ref) => (
                   <span key={ref.id} className="xhs-tag-chip">
                     <span>{ref.label}</span>
-                    <StudioCloseButton
+                    <IconButton
                       label={`取消素材引用：${ref.label}`}
                       onClick={() => props.onRemoveMaterial(ref.id)}
-                      className="xhs-chip-close"
+                      icon={<X size={14} aria-hidden="true" />}
+                      size="sm"
                     />
                   </span>
                 ))}
@@ -190,7 +187,7 @@ export function XhsFormPane(props: XhsFormPaneProps) {
         ) : null}
 
         <StudioSection title="想法与素材">
-          <StudioFormField label="这篇笔记想分享什么？" required>
+          <>
             <div className="xhs-field-meta">
               <span className="xhs-counter">{state.topic.length}/1000</span>
               {state.topic ? (
@@ -199,6 +196,8 @@ export function XhsFormPane(props: XhsFormPaneProps) {
             </div>
             <TextArea
               id={`${uid}-topic`}
+              label={<>这篇笔记想分享什么？ <span aria-hidden="true">*</span></>}
+              required
               className="xhs-textareaWrap"
               textareaClassName="xhs-textarea"
               data-studio-field="topic"
@@ -209,11 +208,13 @@ export function XhsFormPane(props: XhsFormPaneProps) {
               placeholder="写下你想分享的内容…"
               onChange={(event) => props.onUpdate({ topic: event.target.value })}
             />
-          </StudioFormField>
+          </>
 
-          <StudioFormField label="写前素材" hint="粘贴客户提问、聊天记录、会议纪要或产品资料；只填真实材料。">
+          <>
             <TextArea
               id={`${uid}-material`}
+              label="写前素材"
+              hint="粘贴客户提问、聊天记录、会议纪要或产品资料；只填真实材料。"
               className="xhs-textareaWrap"
               textareaClassName="xhs-textarea"
               data-studio-field="materialText"
@@ -225,7 +226,7 @@ export function XhsFormPane(props: XhsFormPaneProps) {
               onChange={(event) => props.onUpdate({ materialText: event.target.value })}
             />
             <div className="xhs-formRow">
-              <Button className="xhs-btn xhs-btn--secondary xhs-btn--compact" onClick={props.onAppendMaterialSegment}>
+              <Button size="sm" onClick={props.onAppendMaterialSegment}>
                 添加一段
               </Button>
               <label className="xhs-btn xhs-btn--secondary xhs-btn--compact" htmlFor={`${uid}-material-file`}>
@@ -246,7 +247,7 @@ export function XhsFormPane(props: XhsFormPaneProps) {
               />
               <span className="xhs-hint">文本文件（.txt/.md）会追加为素材文字。</span>
             </div>
-          </StudioFormField>
+          </>
 
           <div className="xhs-field-block">
             <span className="xhs-label">输入建议</span>
@@ -256,8 +257,7 @@ export function XhsFormPane(props: XhsFormPaneProps) {
                   {starter}
                 </Pressable>
               ))}
-              <Button
-                className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+              <Button size="sm"
                 data-studio-action="angles"
                 disabled={anglesDisabled}
                 title={!executionReady ? (executionReason || '当前 AI 执行未就绪') : !state.topic.trim() ? '请先写下想法' : '根据当前想法生成 3 条输入建议'}
@@ -284,28 +284,28 @@ export function XhsFormPane(props: XhsFormPaneProps) {
 
           <div className="xhs-field-block">
             <span className="xhs-label" id={`${uid}-structure-label`}>笔记结构</span>
-            <div className="xhs-segment" role="group" aria-labelledby={`${uid}-structure-label`}>
-              {XHS_STRUCTURE_OPTIONS.map((option) => {
-                const active = state.structure === option.value
-                return (
-                  <Pressable
-                    key={option.label}
-                    className={active ? 'is-active' : ''}
-                    aria-pressed={active}
-                    onClick={() => props.onUpdate({ structure: option.value })}
-                  >
-                    {option.label}
-                  </Pressable>
-                )
-              })}
-            </div>
+            <Segmented
+              mode="toggle"
+              appearance="toolbar"
+              size="sm"
+              wrap
+              ariaLabel="笔记结构"
+              value={state.structure}
+              options={XHS_STRUCTURE_OPTIONS.map((option) => ({
+                value: option.value,
+                label: option.label,
+              }))}
+              onChange={(value) => props.onUpdate({ structure: value })}
+            />
             <p className="xhs-hint">默认自动匹配：由技能按主题在问题痛点、清单干货、经验复盘、对比避坑与案例拆解中选择。</p>
           </div>
 
-          <StudioFormField label="配图数量（页）" hint="含封面；逐页生成真实图片，单页可单独重试。">
+          <div>
             <div className="xhs-number">
               <Input
                 id={`${uid}-image-count`}
+                label="配图数量（页）"
+                hint="含封面；逐页生成真实图片，单页可单独重试。"
                 className="xhs-inputWrap"
                 containerClassName="xhs-numberField"
                 inputClassName="xhs-input"
@@ -323,14 +323,13 @@ export function XhsFormPane(props: XhsFormPaneProps) {
               />
               <span aria-hidden="true">页</span>
             </div>
-          </StudioFormField>
+          </div>
         </StudioSection>
 
         <div className="xhs-actions-wrap" data-studio-actions="">
           <StudioActionBar className="xhs-actions">
             {runningText ? (
-              <Button
-                className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+              <Button size="sm"
                 onClick={props.onCancelRun}
                 icon={<Glyph name="close" size={12} />}
               >
@@ -339,8 +338,7 @@ export function XhsFormPane(props: XhsFormPaneProps) {
             ) : null}
             {isReferenceMode ? (
               <>
-                <Button
-                  className="xhs-btn xhs-btn--primary"
+                <Button variant="primary"
                   data-studio-primary=""
                   data-studio-action="outline"
                   disabled={outlineDisabled}
@@ -351,7 +349,6 @@ export function XhsFormPane(props: XhsFormPaneProps) {
                   {activeTask === 'outline' && runningText ? '正在拆解参考…' : primaryLabel}
                 </Button>
                 <Button
-                  className="xhs-btn xhs-btn--secondary"
                   data-studio-action="generate"
                   disabled={referenceGenerateDisabled}
                   title={state.breakdownBlocks.length === 0 ? '请先完成拆解预览' : '用你自己的想法与素材生成图文'}
@@ -362,8 +359,7 @@ export function XhsFormPane(props: XhsFormPaneProps) {
                 </Button>
               </>
             ) : (
-              <Button
-                className="xhs-btn xhs-btn--primary"
+              <Button variant="primary"
                 data-studio-primary=""
                 data-studio-action="generate"
                 disabled={primaryDisabled}
@@ -381,7 +377,6 @@ export function XhsFormPane(props: XhsFormPaneProps) {
               </Button>
             )}
             <Button
-              className="xhs-btn xhs-btn--secondary"
               data-studio-action="rewrite"
               disabled={rewriteDisabled}
               title={!executionReady ? (executionReason || '当前 AI 执行未就绪') : !state.content.trim() ? '请先填写正文或先生成初稿' : '只改写正文，保留标题、标签与已有图片'}
@@ -391,7 +386,6 @@ export function XhsFormPane(props: XhsFormPaneProps) {
               {activeTask === 'rewrite' && runningText ? '正在改写正文…' : '智能改写正文'}
             </Button>
             <Button
-              className="xhs-btn xhs-btn--secondary"
               data-studio-action="handoff"
               disabled={!canHandoff || handoffState === 'sending' || runningText}
               title={!canHandoff ? '当前宿主未提供 AI 对话交接入口' : '仅把当前草稿带到官方 AI 对话（不会自动发送）'}
@@ -401,7 +395,6 @@ export function XhsFormPane(props: XhsFormPaneProps) {
               {handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
             </Button>
             <Button
-              className="xhs-btn xhs-btn--secondary"
               disabled={runningText}
               onClick={props.onResetDraft}
               icon={<Glyph name="reset" size={12} />}

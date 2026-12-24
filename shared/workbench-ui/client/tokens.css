@@ -2,7 +2,9 @@
  * Semantic tokens follow the host theme and the 今天不加班 brand override
  * (--dsw-alias-*). Never target :root, body or host-owned selectors.
  * Both plugin bundles import this file as text and inject it inside their own
- * <style data-plugin="..."> element. */
+ * <style data-plugin="..."> element.
+
+ * 范围说明：手机端不做适配（待定）；960px/700px 断点仅用于桌面窄窗口，详见 docs/UI-CONSOLIDATION-REVIEW.md。 */
 
 .wb-ui {
   --wb-bg: var(--dsw-alias-bg-base, #fbfbfc);
@@ -236,10 +238,6 @@
   min-width: 0;
 }
 
-.wb-topbar__actions .wb-btn {
-  height: 36px;
-}
-
 /* ------------------------------- buttons ------------------------------ */
 
 .wb-btn {
@@ -272,7 +270,8 @@
   transform: translateY(0.5px);
 }
 
-.wb-btn:disabled {
+.wb-btn:disabled,
+.wb-seg__item:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -285,11 +284,6 @@
   gap: 5px;
 }
 
-.wb-btn--lg {
-  height: 40px;
-  padding: 0 18px;
-}
-
 .wb-btn--icon {
   width: var(--wb-control-h);
   padding: 0;
@@ -300,12 +294,16 @@
   width: var(--wb-control-h-sm);
 }
 
-.wb-btn__icon {
+.wb-btn__icon,
+.wb-btn__label {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: none;
+  min-width: 0;
 }
+.wb-btn__icon { flex: none; }
+.wb-btn__label { gap: 6px; }
+.wb-btn--sm .wb-btn__label { gap: 5px; }
 
 .wb-btn--primary {
   background: var(--wb-accent);
@@ -320,49 +318,74 @@
   color: var(--wb-on-accent);
 }
 
-.wb-btn--outline {
+.wb-btn--secondary {
   background: var(--wb-surface);
   border-color: var(--wb-border-strong);
   color: var(--wb-fg);
 }
 
-.wb-btn--outline:hover:not(:disabled) {
+.wb-btn--secondary:hover:not(:disabled) {
   background: var(--wb-surface-2);
   border-color: var(--wb-border-stronger);
 }
 
-.wb-btn--ghost {
-  background: transparent;
-  border-color: transparent;
-  color: var(--wb-fg-2);
-}
-
-.wb-btn--ghost:hover:not(:disabled) {
-  background: var(--wb-hover);
-  color: var(--wb-fg);
-}
-
-.wb-btn--danger {
+/* tone=danger modifies either hierarchy; it is not a third style. */
+.wb-btn--primary.wb-btn--danger {
   background: var(--wb-danger);
   border-color: var(--wb-danger);
   color: #ffffff;
   font-weight: 600;
 }
 
-.wb-btn--danger:hover:not(:disabled) {
+.wb-btn--primary.wb-btn--danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--wb-danger) 88%, #000);
   border-color: color-mix(in srgb, var(--wb-danger) 88%, #000);
 }
 
-.wb-btn--danger-ghost {
-  background: transparent;
-  border-color: transparent;
+.wb-btn--secondary.wb-btn--danger {
+  border-color: var(--wb-danger);
   color: var(--wb-danger);
 }
 
-.wb-btn--danger-ghost:hover:not(:disabled) {
+.wb-btn--secondary.wb-btn--danger:hover:not(:disabled) {
+  background: var(--wb-danger-soft);
+  border-color: var(--wb-danger);
+  color: var(--wb-danger);
+}
+
+/* Icon-only and toolbar secondary buttons stay quiet (transparent). */
+.wb-icon-btn.wb-btn--secondary,
+.wb-toolbar .wb-btn--secondary,
+.wb-topbar__actions .wb-btn--secondary {
+  background: transparent;
+  border-color: transparent;
+  color: var(--wb-fg-2);
+}
+
+.wb-icon-btn.wb-btn--secondary:hover:not(:disabled),
+.wb-toolbar .wb-btn--secondary:hover:not(:disabled),
+.wb-topbar__actions .wb-btn--secondary:hover:not(:disabled) {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.wb-icon-btn.wb-btn--danger,
+.wb-toolbar .wb-btn--secondary.wb-btn--danger,
+.wb-topbar__actions .wb-btn--secondary.wb-btn--danger {
+  color: var(--wb-danger);
+}
+
+.wb-icon-btn.wb-btn--danger:hover:not(:disabled),
+.wb-toolbar .wb-btn--secondary.wb-btn--danger:hover:not(:disabled),
+.wb-topbar__actions .wb-btn--secondary.wb-btn--danger:hover:not(:disabled) {
   background: var(--wb-danger-soft);
   color: var(--wb-danger);
+}
+
+/* Compact density: containers opt in once instead of buttons overriding height. */
+.wb-density-compact {
+  --wb-control-h: var(--wb-control-h-sm);
+  --wb-control-h-sm: 26px;
 }
 
 .wb-spinner {
@@ -479,11 +502,6 @@
   box-shadow: 0 1px 3px rgba(9, 11, 17, 0.08);
 }
 
-.wb-seg__item:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .wb-seg--sm {
   height: var(--wb-control-h-sm);
   padding: 2px;
@@ -496,17 +514,11 @@
   border-radius: 6px;
   font-size: 12px;
 }
+.wb-seg--toolbar { height: 32px; padding: 3px; border-color: var(--wb-border-strong); background: color-mix(in srgb, var(--wb-surface-2) 60%, var(--wb-bg)); } .wb-seg--toolbar .wb-seg__item { height: 24px; padding: 0 11px; border-radius: 7px; } .wb-seg--wrap { flex-wrap: wrap; height: auto; }
 
 /* ------------------------------- toolbar ------------------------------ */
 
-.wb-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
+.wb-toolbar,
 .wb-filters {
   display: flex;
   align-items: center;
@@ -722,12 +734,12 @@
   border-color: var(--wb-danger);
   background: var(--wb-danger);
 }
+.wb-checkbox-group { margin: 0; padding: 0; border: 0; min-width: 0; } .wb-checkbox-group__legend { padding: 0; margin-bottom: 6px; color: var(--wb-fg-2); font-size: var(--wb-fs-sm); font-weight: 500; line-height: 1.4; } .wb-checkbox-group__required { margin-left: 2px; color: var(--wb-danger); }
+.wb-checkbox-group__options { display: flex; flex-direction: column; align-items: flex-start; gap: 2px 16px; min-width: 0; } .wb-checkbox-group--row .wb-checkbox-group__options, .wb-checkbox-group--wrap .wb-checkbox-group__options { flex-direction: row; }
+.wb-checkbox-group--row .wb-checkbox-group__options { align-items: center; } .wb-checkbox-group--wrap .wb-checkbox-group__options { flex-wrap: wrap; align-items: center; } .wb-checkbox-group--grid .wb-checkbox-group__options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .wb-checkbox-group .wb-field__hint, .wb-checkbox-group .wb-field__error { margin-top: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .wb-checkbox__input,
-  .wb-checkbox__input::after {
-    transition: none;
-  }
+  .wb-checkbox__input, .wb-checkbox__input::after { transition: none; }
 }
 
 .wb-input {
@@ -1273,13 +1285,7 @@
 
 /* ------------------------------- surfaces ----------------------------- */
 
-.wb-panel {
-  background: var(--wb-surface);
-  border: 1px solid var(--wb-border);
-  border-radius: var(--wb-radius-lg);
-  min-width: 0;
-}
-
+.wb-panel,
 .wb-surface {
   background: var(--wb-surface);
   border: 1px solid var(--wb-border);
@@ -1484,11 +1490,6 @@ button.wb-stat:hover {
   to { background-position: -200% 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wb-skeleton { animation: none; }
-  .wb-select__menu,
-  .wb-menu { animation: none; }
-}
 
 /* ------------------------------ info help ----------------------------- */
 
@@ -1540,7 +1541,8 @@ button.wb-stat:hover {
   margin: 0 0 6px;
 }
 
-.wb-help__panel p:last-child {
+.wb-help__panel p:last-child,
+.wb-help__row:last-child {
   margin-bottom: 0;
 }
 
@@ -1549,10 +1551,6 @@ button.wb-stat:hover {
   align-items: baseline;
   gap: 8px;
   margin: 0 0 6px;
-}
-
-.wb-help__row:last-child {
-  margin-bottom: 0;
 }
 
 /* ------------------------------- list head ---------------------------- */
@@ -1709,10 +1707,6 @@ button.wb-stat:hover {
   to { transform: none; opacity: 1; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wb-sheet,
-  .wb-sheet__scrim { animation: none; }
-}
 
 /* ------------------------------ responsive ---------------------------- */
 
@@ -1873,4 +1867,8 @@ button.wb-stat:hover {
   .wb-mode-card__note {
     text-align: left;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-skeleton, .wb-select__menu, .wb-menu, .wb-sheet, .wb-sheet__scrim { animation: none; }
 }

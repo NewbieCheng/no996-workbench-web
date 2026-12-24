@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useRef, useState } from 'react'
-import { Button, Pressable, TextArea } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { Button, EmptyState, Pressable, Segmented, TextArea } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { StudioActionBar, StudioSection } from '../../shared/studio-ui.tsx'
 import { copyTextToClipboard } from '../../../clipboard.ts'
 import { groupLabels } from './model.ts'
 import type { Engine } from './review-engine.ts'
@@ -164,28 +165,24 @@ export function RevisionPanel({
   }
 
   return (
-    <div id="review" ref={panel}>
-      <div className="row topline">
-        <Button id="back" variant="ghost" size="sm" onClick={() => guard(onBack)}>
+    <div id="review" ref={panel} className="dept-stack">
+      <div className="dept-row">
+        <Button id="back" variant="secondary" size="sm" onClick={() => guard(onBack)}>
           ← 返回填写
         </Button>
-        <div className="tabs">
-          {tabs.map((tab) => (
-            <Button
-              key={tab.index}
-              className="tab"
-              variant="ghost"
-              size="sm"
-              aria-pressed={active === tab.index}
-              data-view={tab.index}
-              onClick={() => guard(() => onSelectPlatform(tab.index))}
-            >
-              {tab.label}
-              {tab.checked ? ' · 已复检' : ''}
-            </Button>
-          ))}
-        </div>
-        <small className="end review-small">{engine.settings}</small>
+        <Segmented
+          mode="tabs"
+          size="sm"
+          ariaLabel="发布平台"
+          value={String(active)}
+          options={tabs.map((tab) => ({
+            value: String(tab.index),
+            label: tab.checked ? `${tab.label} · 已复检` : tab.label,
+            data: { 'data-view': String(tab.index) },
+          }))}
+          onChange={(value) => guard(() => onSelectPlatform(Number(value)))}
+        />
+        <small className="dept-hint-text dept-push-end">{engine.settings}</small>
       </div>
       <RiskReport
         engine={engine}
@@ -199,8 +196,7 @@ export function RevisionPanel({
           <>
             <Button
               id="continue"
-              variant="outline"
-              className="end"
+              variant="secondary"
               onClick={() =>
                 guard(() => {
                   update({ checked: false })
@@ -211,12 +207,12 @@ export function RevisionPanel({
             >
               继续修改
             </Button>
-            <Button id="reviewDraft" variant="outline" onClick={() => guard(() => openReview(text))}>
+            <Button id="reviewDraft" variant="secondary" onClick={() => guard(() => openReview(text))}>
               带入 AI 复核
             </Button>
             <Button
               id="copy"
-              variant="outline"
+              variant="secondary"
               onClick={() =>
                 guard(() => {
                   void copyDraft()
@@ -233,8 +229,7 @@ export function RevisionPanel({
           <>
             <Button
               id="undo"
-              variant="outline"
-              className="end"
+              variant="secondary"
               disabled={editing || !undo.length}
               onClick={() => guard(handleUndo)}
             >
@@ -257,51 +252,55 @@ export function RevisionPanel({
           </>
         )}
       </RiskReport>
-      <div className="grid review">
-        <section className="box">
-          <div className="row">
-            <h2 className="box-title">{source ? '原稿' : text === engine.original ? '当前稿' : '修订稿'}</h2>
-            <Button
-              id="toggle"
-              variant="ghost"
-              size="sm"
-              className="end"
-              onClick={() => guard(() => setSource(!source))}
-            >
-              {source ? '查看当前稿' : '对照原稿'}
-            </Button>
-            {!checked && (
+      <div className="dept-revision-grid">
+        <StudioSection
+          title={source ? '原稿' : text === engine.original ? '当前稿' : '修订稿'}
+          actions={(
+            <>
               <Button
-                id="edit"
-                variant="outline"
+                id="toggle"
+                variant="secondary"
                 size="sm"
-                onClick={() =>
-                  guard(() => {
-                    setSource(false)
-                    setManual(editing ? null : text)
-                  })
-                }
+                onClick={() => guard(() => setSource(!source))}
               >
-                {editing ? '取消编辑' : '编辑全文'}
+                {source ? '查看当前稿' : '对照原稿'}
               </Button>
-            )}
-          </div>
+              {!checked && (
+                <Button
+                  id="edit"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    guard(() => {
+                      setSource(false)
+                      setManual(editing ? null : text)
+                    })
+                  }
+                >
+                  {editing ? '取消编辑' : '编辑全文'}
+                </Button>
+              )}
+            </>
+          )}
+        >
           {editing ? (
             <>
               <TextArea
                 autoFocus
                 id="manual"
                 aria-label="编辑全文"
+                rows={12}
                 value={manual ?? ''}
                 onChange={(event) => setManual(event.target.value)}
-                textareaClassName="version-textarea"
               />
-              <Button variant="primary" id="save" onClick={() => modify((manual ?? '').trim())}>
-                保存修改
-              </Button>
+              <StudioActionBar>
+                <Button variant="primary" id="save" onClick={() => modify((manual ?? '').trim())}>
+                  保存修改
+                </Button>
+              </StudioActionBar>
             </>
           ) : (
-            <div className="article">
+            <div className="dept-article">
               {source ? (
                 engine.original
               ) : (
@@ -310,7 +309,7 @@ export function RevisionPanel({
                     <Fragment key={hit.start}>
                       {text.slice(index ? hits[index - 1].end : 0, hit.start)}
                       <Pressable
-                        className={'risk-hit ' + (hit.high ? 'red' : 'gold')}
+                        className={'dept-risk-hit ' + (hit.high ? 'dept-risk-hit--danger' : 'dept-risk-hit--warn')}
                         data-issue={index}
                         onClick={() => selectIssue(index)}
                       >
@@ -323,52 +322,55 @@ export function RevisionPanel({
               )}
             </div>
           )}
-          <div className="medSummary">
+          <div className="dept-scope-block">
             <b>大健康专项审核　{medical ? healthInfo[0] : '未检查'}</b>
             {healthInfo.slice(medical ? 1 : 0).map((line) => (
-              <p key={line} className="scope-copy">
+              <p key={line} className="dept-copy-text">
                 {line}
               </p>
             ))}
             {medical && (
-              <details>
+              <details className="dept-details-block">
                 <summary>专项检查范围与限制</summary>
-                <p className="scope-copy">
+                <p className="dept-copy-text">
                   本地匹配疾病、功效、食药物质、原料外推、研究数据、背书、体验对比及人群安全等表达。词表仅用于定位；人工核对产品身份、注册备案资料、广告审查与提示语。
                 </p>
               </details>
             )}
           </div>
-          <div className="scope">
+          <div className="dept-scope-block">
             <b>{engine.channel} · 人工核对清单</b>
             {engine.checks().map((line) => (
-              <p key={line} className="muted scope-copy">
+              <p key={line} className="dept-copy-text dept-muted-text">
                 · {line}
               </p>
             ))}
-            <small className="review-small">平台现行细则待核实，不作通过判断。</small>
+            <small className="dept-hint-text">平台现行细则待核实，不作通过判断。</small>
           </div>
           {notes && (
-            <div className="scope">
+            <div className="dept-scope-block">
               <b>产品依据或备注 · 未核验</b>
-              <p className="scope-copy">{notes}</p>
+              <p className="dept-copy-text">{notes}</p>
             </div>
           )}
-        </section>
-        <section className="box">
-          <div className="row">
-            <h2 className="box-title">{group ? groupLabels[group] : checked ? '复检明细' : '逐句修改'}</h2>
-            {group && (
-              <Button id="unfilter" variant="ghost" size="sm" onClick={() => guard(() => setGroup(''))}>
-                全部问题
-              </Button>
-            )}
-            {!checked && !editing && visible.some((hit) => hit.suggestion) && (
-              <Button id="bulk" variant="ghost" size="sm" className="end" onClick={() => guard(bulk)}>
-                批量采纳已有建议
-              </Button>
-            )}
-          </div>
+        </StudioSection>
+        <StudioSection
+          title={group ? groupLabels[group] : checked ? '复检明细' : '逐句修改'}
+          actions={(
+            <>
+              {group && (
+                <Button id="unfilter" variant="secondary" size="sm" onClick={() => guard(() => setGroup(''))}>
+                  全部问题
+                </Button>
+              )}
+              {!checked && !editing && visible.some((hit) => hit.suggestion) && (
+                <Button id="bulk" variant="secondary" size="sm" onClick={() => guard(bulk)}>
+                  批量采纳已有建议
+                </Button>
+              )}
+            </>
+          )}
+        >
           {visible.map((hit) => (
             <RiskItem
               key={issueKey(hit)}
@@ -382,17 +384,19 @@ export function RevisionPanel({
             />
           ))}
           {!visible.length && (
-            <p className="empty">当前范围未命中词表。请继续检查隐含承诺、画面和证据。</p>
+            <EmptyState compact title="当前范围未命中词表。请继续检查隐含承诺、画面和证据。" />
           )}
           {checked && (
-            <div className="scope">
-              <Button id="report" variant="outline" onClick={() => guard(exportReport)}>
-                下载复检记录
-              </Button>
-              <p className="note">导出仅包含当前平台的结果，不会发布。</p>
+            <div className="dept-scope-block">
+              <StudioActionBar>
+                <Button id="report" variant="secondary" onClick={() => guard(exportReport)}>
+                  下载复检记录
+                </Button>
+              </StudioActionBar>
+              <p className="dept-note-text">导出仅包含当前平台的结果，不会发布。</p>
             </div>
           )}
-        </section>
+        </StudioSection>
       </div>
     </div>
   )

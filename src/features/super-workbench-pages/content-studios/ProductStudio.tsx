@@ -140,7 +140,7 @@ export function ProductHubStudio(props: SuperPageProps) {
   const actions = (
     <>
       <ConfirmButton
-        className="content-studios-btn content-studios-btn-ghost"
+
         confirmLabel="再点一次确认重置"
         icon={<RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />}
         onArm={() => announce('再次点击将恢复示例内容，本页手动修改会被清除。')}
@@ -148,8 +148,7 @@ export function ProductHubStudio(props: SuperPageProps) {
       >
         重置示例
       </ConfirmButton>
-      <Button
-        className="content-studios-btn content-studios-btn-primary"
+      <Button variant="primary"
         icon={<FilePenLine size={15} strokeWidth={1.75} aria-hidden="true" />}
         onClick={citeDraft}
       >
@@ -256,7 +255,7 @@ export function ProductHubStudio(props: SuperPageProps) {
               key={item.id}
               role="tab"
               id={`${tabBase}-${item.id}`}
-              className={tab === item.id ? 'is-active' : ''}
+              className={`content-studios-tab${tab === item.id ? ' is-current' : ''}`}
               aria-selected={tab === item.id}
               aria-controls={`${tabBase}-panel`}
               tabIndex={tab === item.id ? 0 : -1}
@@ -281,7 +280,6 @@ export function ProductHubStudio(props: SuperPageProps) {
               <Input
                 containerClassName="content-studios-field"
                 label="产品名"
-                className="content-studios-input"
                 value={data.name}
                 onChange={(event) => patch({ name: event.target.value })}
                 placeholder="产品全名"
@@ -289,7 +287,6 @@ export function ProductHubStudio(props: SuperPageProps) {
               <Input
                 containerClassName="content-studios-field"
                 label="品类"
-                className="content-studios-input"
                 value={data.category}
                 onChange={(event) => patch({ category: event.target.value })}
                 placeholder="例如：无糖冷泡茶（袋泡）"
@@ -297,7 +294,6 @@ export function ProductHubStudio(props: SuperPageProps) {
               <Input
                 containerClassName="content-studios-field"
                 label="规格"
-                className="content-studios-input"
                 value={data.spec}
                 onChange={(event) => patch({ spec: event.target.value })}
                 placeholder="净含量、包装方式与每盒数量"
@@ -305,7 +301,6 @@ export function ProductHubStudio(props: SuperPageProps) {
               <Input
                 containerClassName="content-studios-field"
                 label="建议零售价"
-                className="content-studios-input"
                 value={data.price}
                 onChange={(event) => patch({ price: event.target.value })}
                 placeholder="写清价格口径；正式定价以真实资料为准"
@@ -313,7 +308,6 @@ export function ProductHubStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="配方与成分"
-                className="content-studios-textarea"
                 value={data.ingredients}
                 onChange={(event) => patch({ ingredients: event.target.value })}
                 rows={2}
@@ -322,7 +316,6 @@ export function ProductHubStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="工艺与冲泡"
-                className="content-studios-textarea"
                 value={data.craft}
                 onChange={(event) => patch({ craft: event.target.value })}
                 rows={2}
@@ -336,7 +329,6 @@ export function ProductHubStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="适用人群"
-                className="content-studios-textarea"
                 value={data.audience}
                 onChange={(event) => patch({ audience: event.target.value })}
                 rows={2}
@@ -353,15 +345,13 @@ export function ProductHubStudio(props: SuperPageProps) {
                     <li className="content-studios-point-row" key={index}>
                       <span className="content-studios-point-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                       <Input
-                        className="content-studios-input"
-                        type="text"
+                                type="text"
                         value={point}
                         aria-label={`核心卖点 ${index + 1}`}
                         placeholder="一个具体、可验证的卖点"
                         onChange={(event) => updatePoint(index, event.target.value)}
                       />
                       <IconButton
-                        className="content-studios-icon-btn"
                         label={`移除卖点 ${index + 1}`}
                         icon={<Trash2 size={15} strokeWidth={1.75} aria-hidden="true" />}
                         disabled={data.sellingPoints.length <= 1}
@@ -372,7 +362,6 @@ export function ProductHubStudio(props: SuperPageProps) {
                 </ol>
                 <div className="content-studios-point-tools">
                   <Button
-                    className="content-studios-btn content-studios-btn-soft"
                     icon={<Plus size={15} strokeWidth={1.75} aria-hidden="true" />}
                     onClick={addPoint}
                   >
@@ -385,7 +374,6 @@ export function ProductHubStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="表达注意 / 禁用词"
-                className="content-studios-textarea"
                 value={data.caution}
                 onChange={(event) => patch({ caution: event.target.value })}
                 rows={3}
@@ -399,7 +387,6 @@ export function ProductHubStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="产品母文档"
-                className="content-studios-textarea"
                 value={data.masterDoc}
                 onChange={(event) => patch({ masterDoc: event.target.value })}
                 rows={13}
@@ -459,7 +446,7 @@ export function PositionStudio(props: SuperPageProps) {
   const actions = (
     <>
       <ConfirmButton
-        className="content-studios-btn content-studios-btn-ghost"
+
         confirmLabel="再点一次确认重置"
         icon={<RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />}
         onArm={() => announce('再次点击将恢复示例内容，本页手动修改会被清除。')}
@@ -467,8 +454,7 @@ export function PositionStudio(props: SuperPageProps) {
       >
         重置示例
       </ConfirmButton>
-      <Button
-        className="content-studios-btn content-studios-btn-primary"
+      <Button variant="primary"
         icon={<FilePenLine size={15} strokeWidth={1.75} aria-hidden="true" />}
         onClick={citeDraft}
       >
@@ -559,7 +545,7 @@ export function PositionStudio(props: SuperPageProps) {
               key={item.id}
               role="tab"
               id={`${tabBase}-${item.id}`}
-              className={tab === item.id ? 'is-active' : ''}
+              className={`content-studios-tab${tab === item.id ? ' is-current' : ''}`}
               aria-selected={tab === item.id}
               aria-controls={`${tabBase}-panel`}
               tabIndex={tab === item.id ? 0 : -1}
@@ -584,7 +570,6 @@ export function PositionStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="核心人群"
-                className="content-studios-textarea"
                 value={data.coreAudience}
                 onChange={(event) => patch({ coreAudience: event.target.value })}
                 rows={3}
@@ -593,7 +578,6 @@ export function PositionStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="人群痛点"
-                className="content-studios-textarea"
                 value={data.painPoints}
                 onChange={(event) => patch({ painPoints: event.target.value })}
                 rows={3}
@@ -607,7 +591,6 @@ export function PositionStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="典型场景"
-                className="content-studios-textarea"
                 value={data.scenes}
                 onChange={(event) => patch({ scenes: event.target.value })}
                 rows={3}
@@ -617,7 +600,6 @@ export function PositionStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="现有替代方案"
-                className="content-studios-textarea"
                 value={data.alternatives}
                 onChange={(event) => patch({ alternatives: event.target.value })}
                 rows={3}
@@ -631,7 +613,6 @@ export function PositionStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="差异点"
-                className="content-studios-textarea"
                 value={data.differences}
                 onChange={(event) => patch({ differences: event.target.value })}
                 rows={4}
@@ -641,7 +622,6 @@ export function PositionStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="支撑证据"
-                className="content-studios-textarea"
                 value={data.proof}
                 onChange={(event) => patch({ proof: event.target.value })}
                 rows={4}
@@ -656,7 +636,6 @@ export function PositionStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label={<><span>一句话定位</span><em>{data.claim.length}/60</em></>}
-                className="content-studios-textarea"
                 value={data.claim}
                 onChange={(event) => patch({ claim: event.target.value })}
                 rows={3}
@@ -667,7 +646,6 @@ export function PositionStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="表达边界 / 合规提醒"
-                className="content-studios-textarea"
                 value={data.guardrail}
                 onChange={(event) => patch({ guardrail: event.target.value })}
                 rows={3}

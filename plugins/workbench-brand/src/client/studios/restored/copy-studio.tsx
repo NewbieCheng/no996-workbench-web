@@ -18,7 +18,6 @@ import {
 import { submitStudioAction } from '../studio-action.ts'
 import restoredCss from './shared/restored.css'
 import visualCss from './visual-studios.css'
-import copyControlsCss from './copy/controls.css'
 import {
   RestoredBody,
   RestoredColumnDivider,
@@ -71,7 +70,7 @@ export function RestoredCopyStudio(props: StudioPageProps) {
 function CopySession({ context, actions, injectStyle = true }: StudioPageProps) {
   const titleId = useId()
   useEffect(() => acquireSharedStyle(), [])
-  useRestoredStyle('copy-studio', injectStyle ? `${restoredCss}\n${visualCss}\n${copyControlsCss}` : '')
+  useRestoredStyle('copy-studio', injectStyle ? `${restoredCss}\n${visualCss}` : '')
 
   const products = context?.products ?? []
   const personas = context?.personas ?? []
@@ -612,7 +611,7 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
         }
         compact={<StudioViewCompactSelect view={view} onChange={setView} historyCount={history.entries.length} ariaLabel="爆款文案视图" />}
         actions={
-          <Button variant="outline" disabled={history.saving} onClick={() => void saveCurrentVersion()}>
+          <Button variant="secondary" disabled={history.saving} onClick={() => void saveCurrentVersion()}>
             {history.saving ? '正在保存…' : '保存版本'}
           </Button>
         }
@@ -655,7 +654,6 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
                     <Input
                       id={`${titleId}-topic`}
                       type="text"
-                      className="rv-input"
                       value={topic}
                       onChange={(e) => {
                         setTopic(e.currentTarget.value)
@@ -668,8 +666,6 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
                     <label className="rv-label" htmlFor={`${titleId}-selling`}><span>核心卖点</span></label>
                     <TextArea
                       id={`${titleId}-selling`}
-                      className="rv-textareaField"
-                      textareaClassName="rv-textarea"
                       value={sellingPoints}
                       onChange={(e) => {
                         setSellingPoints(e.currentTarget.value)
@@ -684,7 +680,6 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
                       <Input
                         id={`${titleId}-audience`}
                         type="text"
-                        className="rv-input"
                         value={audience}
                         onChange={(e) => {
                           setAudience(e.currentTarget.value)
@@ -698,7 +693,6 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
                       <Input
                         id={`${titleId}-extra`}
                         type="text"
-                        className="rv-input"
                         value={extra}
                         onChange={(e) => {
                           setExtra(e.currentTarget.value)
@@ -780,7 +774,6 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
                   ) : null}
                   <div className="rv-actions">
                     <Button
-                      className="rv-primaryBtn"
                       variant="primary"
                       disabled={!connected || running}
                       aria-busy={running || undefined}
@@ -791,14 +784,13 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
                       <span>{running ? '生成中…' : '立即生成'}</span>
                     </Button>
                     {running ? (
-                      <Button type="button" className="rv-btn" variant="outline" onClick={() => abortRef.current?.abort()}>
+                      <Button type="button" variant="secondary" onClick={() => abortRef.current?.abort()}>
                         取消执行
                       </Button>
                     ) : null}
                     {actions?.bringToConversation ? (
                       <Button
-                        className="rv-btn"
-                        variant="outline"
+                        variant="secondary"
                         disabled={!promptPreview.trim() || handoffState === 'sending' || running}
                         title="仅把当前草稿带入官方 AI 对话，不会自动发送"
                         onClick={() => void handleHandoff()}
@@ -824,9 +816,8 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
                     <span>{output ? 'AI 生成文案' : '产出预览'}</span>
                   </h2>
                   {output ? (
-                    <Button
-                      className="rv-btn rv-btn--sm"
-                      variant="outline"
+                    <Button size="sm"
+                      variant="secondary"
                       onClick={() => {
                         if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
                           void navigator.clipboard.writeText(output).then(() => setNotice('已复制'))

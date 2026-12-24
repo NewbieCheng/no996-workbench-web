@@ -23,13 +23,12 @@ export function PersonaDocumentDraftEditor(props: {
           </p>
         </div>
         <div className="persona-document-draft__actions">
-          <Button variant="ghost" size="sm" className="persona-btn persona-btn--ghost persona-btn--sm" onClick={onNewDraft}>
+          <Button variant="secondary" size="sm" onClick={onNewDraft}>
             新建空白草稿
           </Button>
           <Button
             variant="primary"
             size="sm"
-            className="persona-btn persona-btn--primary persona-btn--sm"
             data-persona-document-archive=""
             onClick={onOpenArchive}
             disabled={archiveBusy}
@@ -39,9 +38,7 @@ export function PersonaDocumentDraftEditor(props: {
         </div>
       </header>
       <TextArea
-        className="persona-plain-textarea"
-        containerClassName="persona-plain-field"
-        textareaClassName="persona-document-draft__input"
+        rows={18}
         aria-label="角色草稿 Markdown"
         data-persona-document-input=""
         value={documentDraft.content}

@@ -42,6 +42,7 @@ export function ViewMenu({
         ref={triggerRef}
         id={`no996-s3-tab-${lastDisplayMode}`}
         data-stage3-mode-tab={lastDisplayMode}
+        data-active={mode !== 'team' ? 'true' : 'false'}
         className={`no996-s3__mode${mode !== 'team' ? ' is-active' : ''}`}
         aria-haspopup="menu"
         aria-expanded={open}

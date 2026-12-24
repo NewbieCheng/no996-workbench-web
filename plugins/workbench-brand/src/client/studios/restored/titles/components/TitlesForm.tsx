@@ -127,7 +127,7 @@ export function TitlesForm(props: TitlesFormProps) {
               key={option}
               role="radio"
               aria-checked={platform === option}
-              className={`tl-pill${platform === option ? ' is-active' : ''}`}
+              className="tl-pill"
               onClick={() => props.onPlatformChange(option)}
             >
               {option}
@@ -262,9 +262,8 @@ export function TitlesForm(props: TitlesFormProps) {
 
       <div className="tl-submitSection">
         <div className="tl-submitBar">
-          <Button
+          <Button variant="primary"
             type="submit"
-            className="tl-primary"
             data-titles-primary=""
             data-handoff-state={handoffAvailable ? handoffState : 'unavailable'}
             disabled={primaryDisabled}
@@ -276,7 +275,6 @@ export function TitlesForm(props: TitlesFormProps) {
           </Button>
           {selectedId && studioReady ? (
             <Button
-              className="tl-btn"
               disabled={runState === 'running'}
               onClick={props.onGenerateRewrite}
             >
@@ -284,14 +282,13 @@ export function TitlesForm(props: TitlesFormProps) {
             </Button>
           ) : null}
           <Button
-            className="tl-btn tl-btn--ghost"
             disabled={!handoffAvailable || !canHandoff || handoffState === 'sending' || runState === 'running'}
             onClick={props.onHandoff}
           >
             {handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
           </Button>
           {runState === 'running' ? (
-            <Button className="tl-btn tl-btn--ghost" onClick={props.onCancelRun}>
+            <Button onClick={props.onCancelRun}>
               取消执行
             </Button>
           ) : null}

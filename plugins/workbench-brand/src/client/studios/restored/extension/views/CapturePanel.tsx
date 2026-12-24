@@ -67,11 +67,8 @@ export function CapturePanel({
                 {/* Core keyword input + disabled primary action */}
                 <div className="rext-searchRow">
                   <div className="rext-inputWrap">
-                    <span className="rext-inputIcon" aria-hidden="true">
-                      <Glyph name="search" size={17} />
-                    </span>
                     <Input
-                      className="rext-input rext-input--lg"
+                      icon={<Glyph name="search" size={17} />}
                       type="search"
                       value={capture.keyword}
                       maxLength={80}
@@ -81,7 +78,6 @@ export function CapturePanel({
                     />
                   </div>
                   <Button
-                    className="rext-btn rext-btn--primary rext-btn--lg"
                     variant="primary"
                     disabled
                     aria-describedby={captureDisabledId}
@@ -137,7 +133,7 @@ export function CapturePanel({
                   className="wb-capture-settings"
                   aria-label="采集条件"
                 >
-                  <Button
+                  <Pressable
                     className="wb-capture-settings__head"
                     aria-expanded={capture.settingsOpen}
                     aria-controls={settingsBodyId}
@@ -152,7 +148,7 @@ export function CapturePanel({
                     <span className="wb-capture-settings__chevron" aria-hidden="true">
                       <Glyph name="chevronDown" size={16} />
                     </span>
-                  </Button>
+                  </Pressable>
 
                   {capture.settingsOpen ? (
                     <div className="wb-capture-settings__body" id={settingsBodyId}>
@@ -160,7 +156,6 @@ export function CapturePanel({
                         <label className="wb-capture-settings-field wb-capture-settings-field--limit">
                           <span className="wb-capture-settings-label">条数</span>
                           <Input
-                            className="rext-input rext-input--sm"
                             type="number"
                             inputMode="numeric"
                             min={1}
@@ -262,8 +257,6 @@ export function CapturePanel({
                   <span className="rext-pill">支持多行批量</span>
                 </div>
                 <TextArea
-                  className="rext-textareaField"
-                  textareaClassName="rext-textarea"
                   rows={4}
                   value={capture.urlInput}
                   maxLength={20000}
@@ -277,16 +270,14 @@ export function CapturePanel({
                   <span>链接只保留在本页输入框，不会发送到网络</span>
                 </div>
                 <div className="rext-formActions">
-                  <Button
-                    className="rext-btn rext-btn--outline rext-btn--sm"
-                    variant="outline"
+                  <Button size="sm"
+                    variant="secondary"
                     disabled={!capture.urlInput}
                     onClick={() => onPatch({ urlInput: '' })}
                   >
                     清空输入
                   </Button>
                   <Button
-                    className="rext-btn rext-btn--primary"
                     variant="primary"
                     disabled
                     aria-describedby={`${uid}-links-note`}
@@ -311,9 +302,8 @@ export function CapturePanel({
                   当前阶段未连接扩展与采集服务，本页不会生成示例作品、下载链接或采集回执。已有素材引用来自宿主上下文，可在素材库查看。
                 </p>
               </div>
-              <Button
-                className="rext-btn rext-btn--outline rext-btn--sm"
-                variant="outline"
+              <Button size="sm"
+                variant="secondary"
                 onClick={onViewMaterials}
               >
                 查看素材库{entriesCount ? `（${entriesCount}）` : ''}

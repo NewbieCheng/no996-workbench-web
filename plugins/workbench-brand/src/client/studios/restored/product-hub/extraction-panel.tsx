@@ -79,9 +79,6 @@ export function ProductIntakePanel(props: ProductIntakePanelProps) {
         只映射已有可保存字段，每条候选附原文依据；原始输入会保留在本产品草稿中。
       </p>
       <TextArea
-        className="ph-plainTextarea"
-        containerClassName="ph-plainField"
-        textareaClassName="rv-textarea ph-intakeText"
         rows={4}
         value={text}
         maxLength={maxLength}
@@ -94,7 +91,6 @@ export function ProductIntakePanel(props: ProductIntakePanelProps) {
       <div className="ph-intakeActions">
         <Button
           variant="primary"
-          className="rv-primaryBtn"
           disabled={!connected || running || Boolean(blockedReason) || !text.trim()}
           title={extractTitle}
           onClick={onExtract}
@@ -104,7 +100,7 @@ export function ProductIntakePanel(props: ProductIntakePanelProps) {
           <span>{running ? '识别中…' : '识别产品信息'}</span>
         </Button>
         {running ? (
-          <Button variant="outline" className="rv-btn" onClick={onCancel} data-product-extract-cancel="">
+          <Button variant="secondary" onClick={onCancel} data-product-extract-cancel="">
             取消识别
           </Button>
         ) : null}
@@ -112,7 +108,7 @@ export function ProductIntakePanel(props: ProductIntakePanelProps) {
       </div>
       {runState !== 'idle' || runMessage ? (
         <p
-          className="rv-notice ph-run"
+          className="ph-run"
           role={runState === 'error' ? 'alert' : 'status'}
           aria-live="polite"
           data-product-extract-state={runState}
@@ -125,8 +121,8 @@ export function ProductIntakePanel(props: ProductIntakePanelProps) {
           <div className="ph-subHead">
             <h4 className="ph-subTitle">识别字段候选（{candidates.length}）· 尚未写入草稿</h4>
             <span className="ph-extractBulk">
-              <Button variant="outline" size="sm" className="rv-btn rv-btn--sm" onClick={() => onSelectAll(true)}>全选</Button>
-              <Button variant="outline" size="sm" className="rv-btn rv-btn--sm" onClick={() => onSelectAll(false)}>取消全选</Button>
+              <Button variant="secondary" size="sm" onClick={() => onSelectAll(true)}>全选</Button>
+              <Button variant="secondary" size="sm" onClick={() => onSelectAll(false)}>取消全选</Button>
             </span>
           </div>
           <p className="ph-hint">
@@ -143,19 +139,14 @@ export function ProductIntakePanel(props: ProductIntakePanelProps) {
                 data-extract-candidate={candidate.field}
                 data-extract-candidate-id={candidate.id}
               >
-                <div className="rv-screenHead">
+                <div className="ph-itemHead">
                   <Checkbox
                     checked={candidate.selected}
                     onChange={() => onToggle(candidate.id)}
                     aria-label={`选择识别字段 ${fieldLabel} ${index + 1}`}
-                    className="rv-checkRow"
-                    containerClassName="ph-plainCheckbox"
                     label={<span className="ph-extractField">{fieldLabel}</span>}
                   />
                   <Input
-                    className="ph-plainInput"
-                    containerClassName="ph-plainField"
-                    inputClassName="rv-input"
                     type="text"
                     value={candidate.value}
                     maxLength={EXTRACTION_VALUE_LIMITS[candidate.field]}
@@ -180,14 +171,13 @@ export function ProductIntakePanel(props: ProductIntakePanelProps) {
           <div className="ph-stageActions">
             <Button
               variant="primary"
-              className="rv-primaryBtn"
               disabled={selectedCount === 0}
               onClick={onApply}
               data-product-extract-apply=""
             >
               确认写入所选（{selectedCount}）
             </Button>
-            <Button variant="outline" className="rv-btn" onClick={onDismiss} data-product-extract-dismiss="">
+            <Button variant="secondary" onClick={onDismiss} data-product-extract-dismiss="">
               放弃候选
             </Button>
             <span className="ph-hint">写入只影响勾选字段；原始输入保持不变。</span>

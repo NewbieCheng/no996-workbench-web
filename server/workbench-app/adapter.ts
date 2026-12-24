@@ -9,7 +9,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
-import { normalizeDisabledPlugins } from '../../shared/space-contract.ts'
+import { createSpaceStartFailure, normalizeDisabledPlugins } from '../../shared/space-contract.ts'
 import type { ControlEntryGrant, SpaceInstance, SpaceRuntimeFactory, SpaceStartRequest } from '../../shared/space-contract.ts'
 import { startOfficialHost } from '../native/index.ts'
 import { seedLocalDevModels } from './dev-models-seed.ts'
@@ -89,6 +89,40 @@ export interface RuntimeAdapterEvent {
 
 function yamlSingle(value: string): string {
   return `'${value.replace(/'/g, "''")}'`
+}
+
+const REQUIRED_BUNDLE_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  'no996-workbench-memory': '记忆',
+  'no996-workbench-knowledge': '知识库',
+  'no996-workbench-team-presets': '团队预设',
+  'no996-codex-subscription': 'Codex 订阅',
+  'no996-video-editor': '视频创作台',
+})
+
+const BUNDLE_FAILURE_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  'registration-cli-failed': '插件登记命令失败',
+  'registration-timeout': '插件登记超时',
+  'registration-cli-not-found': '插件登记工具不可用',
+  'registration-exception': '插件登记异常',
+  'bundle-not-registered': '登记后仍未生效',
+  'dependency-missing': '插件依赖未登记',
+  'not-installed': '插件资源缺失',
+  'not-built-or-missing-entry': '插件入口未构建',
+  'invalid-package-json': '插件清单无效',
+})
+
+interface RequiredBundleFailure {
+  readonly id: string
+  readonly code: string
+}
+
+/** 生成可读且脱敏的核心插件不可用原因：只含固定 id/短码/中文说明，不含路径或命令输出。 */
+function describeRequiredBundleFailures(failures: readonly RequiredBundleFailure[]): string {
+  const parts = failures.map(({ id, code }) => {
+    const label = REQUIRED_BUNDLE_LABELS[id] ?? id
+    return `${label}（${id}，${code}：${BUNDLE_FAILURE_LABELS[code] ?? '插件暂不可用'}）`
+  })
+  return `工作台核心插件暂不可用：${parts.join('、')}。已停止进入该空间，请稍后重试；若持续失败，请查看工作台日志，或在官方插件页停用不需要的插件后重试。`
 }
 
 export interface ResolvedPluginRow {
@@ -248,6 +282,9 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
   const globalDisabledSet = new Set(globalDisabledIds)
   const disableAll = options.disableAllPlugins === true
   const managedIds = new Set([...WORKBENCH_BUNDLE_PLUGIN_IDS, ...(options.bundlePluginIds ?? [])])
+  const requiredIds = new Set(WORKBENCH_BUNDLE_PLUGIN_IDS)
+  // 必装判定只覆盖本次显式装配的默认核心插件；调用方额外传入的 bundlePluginIds 属可选扩展。
+  const requiredSpecIds = new Set(specs.map((spec) => spec.id).filter((id) => requiredIds.has(id)))
 
   // 同步基线摘要/兼容视图：只看全局选项（disabled 记为 skipped），不随空间策略变化。
   const discovered = disableAll
@@ -264,7 +301,9 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
     // 预览配置可能使用旧别名；以实际包名归一，避免同一 Host 从两个入口激活。
     if (row.packageName && WORKBENCH_BUNDLE_PLUGIN_IDS.includes(row.packageName)) managedIds.add(row.id)
     if (managedIds.has(row.id) && row.packageName !== null) {
-      for (const patch of row.patchPaths) managedPatches.add(realpathSync(patch))
+      // 与下方 patch 比较统一用 native 解析：同一 patch 可能经 Windows junction
+      // 传入，JS 版 realpathSync 会保留链接自身导致集合比对落空、重复装载受管 patch。
+      for (const patch of row.patchPaths) managedPatches.add(realpathSync.native(patch))
       if (bundleCandidates.some(entry => entry.packageName === row.packageName)) continue
       const id = WORKBENCH_BUNDLE_PLUGIN_IDS.includes(row.packageName) ? row.packageName : row.id
       bundleCandidates.push({ id, packageName: row.packageName, pluginDir: row.dir })
@@ -372,7 +411,39 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
 
       for (const outcome of outcomes) {
         if (outcome.action === 'failed') {
-          options.onEvent?.({ type: 'plugin-skipped', spaceId: request.spaceId, detail: `${outcome.id}:bundle-registration-failed` })
+          // 仅附带内部短码 reason（如 bundle-not-registered/registration-exception）便于诊断；
+          // 长串 addFailure（含路径/命令输出）不写入此 detail，避免本机路径外泄。
+          const reasonCode = outcome.failureCode
+            ?? (outcome.reason !== undefined && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(outcome.reason) ? outcome.reason : null)
+          options.onEvent?.({ type: 'plugin-skipped', spaceId: request.spaceId, detail: `${outcome.id}:bundle-registration-failed${reasonCode === null ? '' : `:${reasonCode}`}` })
+        }
+      }
+      if (!disableAll) {
+        const requiredFailures: RequiredBundleFailure[] = []
+        for (const skipped of resolvedAll.skipped) {
+          if (requiredSpecIds.has(skipped.id) && !effectiveDisabled.has(skipped.id)) {
+            requiredFailures.push({ id: skipped.id, code: skipped.reason })
+          }
+        }
+        const outcomeById = new Map(outcomes.map((outcome) => [outcome.id, outcome]))
+        for (const entry of bundleCandidates) {
+          if (!requiredIds.has(entry.id) || effectiveDisabled.has(entry.id)) continue
+          const outcome = outcomeById.get(entry.id)
+          if (outcome === undefined) {
+            requiredFailures.push({ id: entry.id, code: 'registration-exception' })
+          } else if (outcome.action === 'failed') {
+            if (outcome.ignoredFailure === undefined) {
+              requiredFailures.push({ id: entry.id, code: outcome.failureCode ?? 'registration-exception' })
+            }
+          } else if (!outcome.installed) {
+            requiredFailures.push({ id: entry.id, code: outcome.failureCode ?? 'dependency-missing' })
+          }
+        }
+        if (requiredFailures.length > 0) {
+          const summary = requiredFailures.map(({ id, code }) => `${id}:${code}`).join(',')
+          options.onEvent?.({ type: 'bundle-failed', spaceId: request.spaceId, detail: `startup-blocked:${summary}`.slice(0, 640) })
+          // 不启动半残官方 Host：控制面激活会收到可读、脱敏、可重试的启动失败。
+          throw createSpaceStartFailure({ code: 'SPACE_START_FAILED', message: describeRequiredBundleFailures(requiredFailures) })
         }
       }
       // CLI 失败也可能已部分写入 profile。绝不再用绝对路径加载受管包。
@@ -383,7 +454,7 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
       const patches: string[] = []
       for (const patch of basePatches) {
         if (!existsSync(patch)) throw new Error(`PNP_NATIVE_BASE_PATCH_MISSING: ${patch}`)
-        if (!managedPatches.has(realpathSync(patch))) patches.push(patch)
+        if (!managedPatches.has(realpathSync.native(patch))) patches.push(patch)
       }
       const runtimeDir = join(request.workbench, '.runtime', request.spaceId.replace(/[^A-Za-z0-9._-]/g, '_'))
       if (overlayRows.length > 0) {
@@ -403,7 +474,7 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
       for (const extra of options.extraPatches ?? []) {
         const resolved = resolve(repoRoot, extra)
         if (!existsSync(resolved)) throw new Error(`PNP_NATIVE_EXTRA_PATCH_MISSING: ${resolved}`)
-        if (!managedPatches.has(realpathSync(resolved))) patches.push(resolved)
+        if (!managedPatches.has(realpathSync.native(resolved))) patches.push(resolved)
       }
 
       const extraEnv = options.envForSpace?.(request) ?? {}

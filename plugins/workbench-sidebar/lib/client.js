@@ -2911,7 +2911,9 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
  * Semantic tokens follow the host theme and the \u4ECA\u5929\u4E0D\u52A0\u73ED brand override
  * (--dsw-alias-*). Never target :root, body or host-owned selectors.
  * Both plugin bundles import this file as text and inject it inside their own
- * <style data-plugin="..."> element. */
+ * <style data-plugin="..."> element.
+
+ * \u8303\u56F4\u8BF4\u660E\uFF1A\u624B\u673A\u7AEF\u4E0D\u505A\u9002\u914D\uFF08\u5F85\u5B9A\uFF09\uFF1B960px/700px \u65AD\u70B9\u4EC5\u7528\u4E8E\u684C\u9762\u7A84\u7A97\u53E3\uFF0C\u8BE6\u89C1 docs/UI-CONSOLIDATION-REVIEW.md\u3002 */
 
 .wb-ui {
   --wb-bg: var(--dsw-alias-bg-base, #fbfbfc);
@@ -3145,10 +3147,6 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   min-width: 0;
 }
 
-.wb-topbar__actions .wb-btn {
-  height: 36px;
-}
-
 /* ------------------------------- buttons ------------------------------ */
 
 .wb-btn {
@@ -3181,7 +3179,8 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   transform: translateY(0.5px);
 }
 
-.wb-btn:disabled {
+.wb-btn:disabled,
+.wb-seg__item:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -3194,11 +3193,6 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   gap: 5px;
 }
 
-.wb-btn--lg {
-  height: 40px;
-  padding: 0 18px;
-}
-
 .wb-btn--icon {
   width: var(--wb-control-h);
   padding: 0;
@@ -3209,12 +3203,16 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   width: var(--wb-control-h-sm);
 }
 
-.wb-btn__icon {
+.wb-btn__icon,
+.wb-btn__label {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: none;
+  min-width: 0;
 }
+.wb-btn__icon { flex: none; }
+.wb-btn__label { gap: 6px; }
+.wb-btn--sm .wb-btn__label { gap: 5px; }
 
 .wb-btn--primary {
   background: var(--wb-accent);
@@ -3229,49 +3227,74 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   color: var(--wb-on-accent);
 }
 
-.wb-btn--outline {
+.wb-btn--secondary {
   background: var(--wb-surface);
   border-color: var(--wb-border-strong);
   color: var(--wb-fg);
 }
 
-.wb-btn--outline:hover:not(:disabled) {
+.wb-btn--secondary:hover:not(:disabled) {
   background: var(--wb-surface-2);
   border-color: var(--wb-border-stronger);
 }
 
-.wb-btn--ghost {
-  background: transparent;
-  border-color: transparent;
-  color: var(--wb-fg-2);
-}
-
-.wb-btn--ghost:hover:not(:disabled) {
-  background: var(--wb-hover);
-  color: var(--wb-fg);
-}
-
-.wb-btn--danger {
+/* tone=danger modifies either hierarchy; it is not a third style. */
+.wb-btn--primary.wb-btn--danger {
   background: var(--wb-danger);
   border-color: var(--wb-danger);
   color: #ffffff;
   font-weight: 600;
 }
 
-.wb-btn--danger:hover:not(:disabled) {
+.wb-btn--primary.wb-btn--danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--wb-danger) 88%, #000);
   border-color: color-mix(in srgb, var(--wb-danger) 88%, #000);
 }
 
-.wb-btn--danger-ghost {
-  background: transparent;
-  border-color: transparent;
+.wb-btn--secondary.wb-btn--danger {
+  border-color: var(--wb-danger);
   color: var(--wb-danger);
 }
 
-.wb-btn--danger-ghost:hover:not(:disabled) {
+.wb-btn--secondary.wb-btn--danger:hover:not(:disabled) {
+  background: var(--wb-danger-soft);
+  border-color: var(--wb-danger);
+  color: var(--wb-danger);
+}
+
+/* Icon-only and toolbar secondary buttons stay quiet (transparent). */
+.wb-icon-btn.wb-btn--secondary,
+.wb-toolbar .wb-btn--secondary,
+.wb-topbar__actions .wb-btn--secondary {
+  background: transparent;
+  border-color: transparent;
+  color: var(--wb-fg-2);
+}
+
+.wb-icon-btn.wb-btn--secondary:hover:not(:disabled),
+.wb-toolbar .wb-btn--secondary:hover:not(:disabled),
+.wb-topbar__actions .wb-btn--secondary:hover:not(:disabled) {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.wb-icon-btn.wb-btn--danger,
+.wb-toolbar .wb-btn--secondary.wb-btn--danger,
+.wb-topbar__actions .wb-btn--secondary.wb-btn--danger {
+  color: var(--wb-danger);
+}
+
+.wb-icon-btn.wb-btn--danger:hover:not(:disabled),
+.wb-toolbar .wb-btn--secondary.wb-btn--danger:hover:not(:disabled),
+.wb-topbar__actions .wb-btn--secondary.wb-btn--danger:hover:not(:disabled) {
   background: var(--wb-danger-soft);
   color: var(--wb-danger);
+}
+
+/* Compact density: containers opt in once instead of buttons overriding height. */
+.wb-density-compact {
+  --wb-control-h: var(--wb-control-h-sm);
+  --wb-control-h-sm: 26px;
 }
 
 .wb-spinner {
@@ -3388,11 +3411,6 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   box-shadow: 0 1px 3px rgba(9, 11, 17, 0.08);
 }
 
-.wb-seg__item:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .wb-seg--sm {
   height: var(--wb-control-h-sm);
   padding: 2px;
@@ -3405,17 +3423,11 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   border-radius: 6px;
   font-size: 12px;
 }
+.wb-seg--toolbar { height: 32px; padding: 3px; border-color: var(--wb-border-strong); background: color-mix(in srgb, var(--wb-surface-2) 60%, var(--wb-bg)); } .wb-seg--toolbar .wb-seg__item { height: 24px; padding: 0 11px; border-radius: 7px; } .wb-seg--wrap { flex-wrap: wrap; height: auto; }
 
 /* ------------------------------- toolbar ------------------------------ */
 
-.wb-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
+.wb-toolbar,
 .wb-filters {
   display: flex;
   align-items: center;
@@ -3631,12 +3643,12 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   border-color: var(--wb-danger);
   background: var(--wb-danger);
 }
+.wb-checkbox-group { margin: 0; padding: 0; border: 0; min-width: 0; } .wb-checkbox-group__legend { padding: 0; margin-bottom: 6px; color: var(--wb-fg-2); font-size: var(--wb-fs-sm); font-weight: 500; line-height: 1.4; } .wb-checkbox-group__required { margin-left: 2px; color: var(--wb-danger); }
+.wb-checkbox-group__options { display: flex; flex-direction: column; align-items: flex-start; gap: 2px 16px; min-width: 0; } .wb-checkbox-group--row .wb-checkbox-group__options, .wb-checkbox-group--wrap .wb-checkbox-group__options { flex-direction: row; }
+.wb-checkbox-group--row .wb-checkbox-group__options { align-items: center; } .wb-checkbox-group--wrap .wb-checkbox-group__options { flex-wrap: wrap; align-items: center; } .wb-checkbox-group--grid .wb-checkbox-group__options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .wb-checkbox-group .wb-field__hint, .wb-checkbox-group .wb-field__error { margin-top: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .wb-checkbox__input,
-  .wb-checkbox__input::after {
-    transition: none;
-  }
+  .wb-checkbox__input, .wb-checkbox__input::after { transition: none; }
 }
 
 .wb-input {
@@ -4182,13 +4194,7 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
 
 /* ------------------------------- surfaces ----------------------------- */
 
-.wb-panel {
-  background: var(--wb-surface);
-  border: 1px solid var(--wb-border);
-  border-radius: var(--wb-radius-lg);
-  min-width: 0;
-}
-
+.wb-panel,
 .wb-surface {
   background: var(--wb-surface);
   border: 1px solid var(--wb-border);
@@ -4393,11 +4399,6 @@ button.wb-stat:hover {
   to { background-position: -200% 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wb-skeleton { animation: none; }
-  .wb-select__menu,
-  .wb-menu { animation: none; }
-}
 
 /* ------------------------------ info help ----------------------------- */
 
@@ -4449,7 +4450,8 @@ button.wb-stat:hover {
   margin: 0 0 6px;
 }
 
-.wb-help__panel p:last-child {
+.wb-help__panel p:last-child,
+.wb-help__row:last-child {
   margin-bottom: 0;
 }
 
@@ -4458,10 +4460,6 @@ button.wb-stat:hover {
   align-items: baseline;
   gap: 8px;
   margin: 0 0 6px;
-}
-
-.wb-help__row:last-child {
-  margin-bottom: 0;
 }
 
 /* ------------------------------- list head ---------------------------- */
@@ -4618,10 +4616,6 @@ button.wb-stat:hover {
   to { transform: none; opacity: 1; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wb-sheet,
-  .wb-sheet__scrim { animation: none; }
-}
 
 /* ------------------------------ responsive ---------------------------- */
 
@@ -4783,6 +4777,10 @@ button.wb-stat:hover {
     text-align: left;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-skeleton, .wb-select__menu, .wb-menu, .wb-sheet, .wb-sheet__scrim { animation: none; }
+}
 `;
 
 // ../../shared/workbench-ui/client/ui/model.ts
@@ -4790,6 +4788,7 @@ function buttonClassName(input) {
   return [
     "wb-btn",
     `wb-btn--${input.variant}`,
+    input.tone === "danger" ? "wb-btn--danger" : "",
     input.size === "md" ? "" : `wb-btn--${input.size}`,
     input.iconOnly ? "wb-btn--icon" : "",
     input.className ?? ""
@@ -4805,7 +4804,8 @@ var import_react4 = require("react");
 var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
 var import_jsx_runtime3 = require("react/jsx-runtime");
 var Button = (0, import_react4.forwardRef)(function Button2({
-  variant = "ghost",
+  variant = "secondary",
+  tone = "neutral",
   size = "md",
   icon,
   loading = false,
@@ -4815,16 +4815,16 @@ var Button = (0, import_react4.forwardRef)(function Button2({
   ...rest
 }, ref) {
   const iconOnly = (children === void 0 || children === null) && icon !== void 0;
-  const classes = buttonClassName({ variant, size, iconOnly, className });
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { ref, type: "button", className: classes, disabled: disabled || loading, ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:50:5:button", children: [
-    loading ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-spinner", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:51:18:span" }) : icon ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-btn__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:51:78:span", children: icon }) : null,
-    children !== void 0 && children !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-btn__label", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:52:54:span", children }) : null
+  const classes = buttonClassName({ variant, tone, size, iconOnly, className });
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { ref, type: "button", className: classes, disabled: disabled || loading, ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:53:5:button", children: [
+    loading ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-spinner", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:54:18:span" }) : icon ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-btn__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:54:78:span", children: icon }) : null,
+    children !== void 0 && children !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-btn__label", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:55:54:span", children }) : null
   ] });
 });
 var IconButton = (0, import_react4.forwardRef)(function IconButton2({
   label,
   icon,
-  variant = "ghost",
+  tone = "neutral",
   size = "md",
   className = "",
   tooltipSide = "bottom",
@@ -4834,7 +4834,8 @@ var IconButton = (0, import_react4.forwardRef)(function IconButton2({
     Button,
     {
       ref,
-      variant,
+      variant: "secondary",
+      tone,
       size,
       icon,
       "aria-label": label,
@@ -4849,7 +4850,7 @@ var Pressable = (0, import_react4.forwardRef)(function Pressable2({
   type = "button",
   ...rest
 }, ref) {
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { ref, type, className: `wb-pressable ${className}`.trim(), ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:92:10:button" });
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { ref, type, className: `wb-pressable ${className}`.trim(), ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:96:10:button" });
 });
 function Chip({
   tone = "neutral",
@@ -4857,7 +4858,7 @@ function Chip({
   title,
   className = ""
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: chipClassName(tone, className), title, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:225:10:span", children });
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: chipClassName(tone, className), title, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:243:10:span", children });
 }
 
 // ../../shared/workbench-ui/client/ui/forms.tsx
@@ -4974,7 +4975,7 @@ var Checkbox = (0, import_react5.forwardRef)(function Checkbox2({
     /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
       "label",
       {
-        className: `wb-checkbox ${disabled ? "is-disabled" : ""} ${className}`.trim(),
+        className: ["wb-checkbox", disabled ? "is-disabled" : "", className].filter(Boolean).join(" "),
         htmlFor: checkboxId,
         "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/forms.tsx:188:7:label",
         children: [

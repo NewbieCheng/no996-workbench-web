@@ -10,7 +10,7 @@ import { TEAM_ARCHITECTURES, type TeamArchitecture } from '../../../../../shared
 import { TEAM_LEAD_PRESET } from '../../../../../shared/team-presets.ts'
 import { Stage3Island } from './Stage3Island.tsx'
 import { Pressable } from '../../../../../shared/workbench-ui/client/ui.tsx'
-import { acquireStage3SharedStyle, groupSharedCss } from './sharedUiLayer.ts'
+import { acquireStage3SharedStyle } from './sharedUiLayer.ts'
 import { BoardCanvas } from './boardCanvas.tsx'
 import { RoleDetail } from './boardDetail.tsx'
 import { GroupWork, TeamWork } from './groupWork.tsx'
@@ -306,7 +306,7 @@ function SpaceHome({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, di
     alive.current = true
     const releaseShared = acquireStage3SharedStyle()
     const style = document.createElement('style')
-    style.textContent = boardCss + '\n' + groupCss + '\n' + groupSharedCss
+    style.textContent = boardCss + '\n' + groupCss
     document.head.appendChild(style)
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const sync = () => setReduced(motion.matches)

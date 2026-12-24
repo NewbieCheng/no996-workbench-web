@@ -12,7 +12,7 @@ import {
 } from 'react'
 import restoredCss from './shared/restored.css'
 import titlesCss from './titles.css'
-import titlesUiCss from './titles/ui-adapt.css'
+import titlesUiCss from './shared/shared-controls.css'
 import {
   RestoredBody,
   RestoredHeader,

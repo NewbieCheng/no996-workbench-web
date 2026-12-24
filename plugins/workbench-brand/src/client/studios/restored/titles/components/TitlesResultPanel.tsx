@@ -51,14 +51,13 @@ export function TitlesResultPanel(props: TitlesResultPanelProps) {
         {tabs}
         <div className="tl-result__actions">
           <Button
-            className="tl-btn"
             disabled={items.length === 0}
             onClick={props.onCopyAll}
             icon={<Copy size={13} aria-hidden="true" />}
           >
             复制全部
           </Button>
-          <Button className="tl-btn tl-btn--ghost" onClick={props.onResetAll}>
+          <Button onClick={props.onResetAll}>
             重置全部
           </Button>
         </div>
@@ -110,12 +109,11 @@ export function TitlesResultPanel(props: TitlesResultPanelProps) {
                               />
                               <div className="tl-editForm__actions">
                                 <Button
-                                  className="tl-btn tl-btn--ghost"
                                   onClick={props.onCancelEdit}
                                 >
                                   取消
                                 </Button>
-                                <Button type="submit" className="tl-btn" icon={<Check size={13} aria-hidden="true" />}>
+                                <Button type="submit" icon={<Check size={13} aria-hidden="true" />}>
                                   保存
                                 </Button>
                               </div>
@@ -184,13 +182,15 @@ export function TitlesResultPanel(props: TitlesResultPanelProps) {
                 placeholder={method.itemPlaceholder}
                 onChange={(event) => props.onNewTitleChange(event.target.value)}
               />
-              <Button
-                type="submit"
-                className="tl-btn tl-btn--add"
-                icon={<Plus size={14} aria-hidden="true" />}
-              >
-                {method.addLabel}
-              </Button>
+              <div className="tl-addWrap">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  icon={<Plus size={14} aria-hidden="true" />}
+                >
+                  {method.addLabel}
+                </Button>
+              </div>
             </div>
             {items.length > 0 && <p className="tl-fieldHint">手写标题未保存，刷新或切换项目前请先复制。</p>}
           </form>
@@ -209,7 +209,6 @@ export function TitlesResultPanel(props: TitlesResultPanelProps) {
               </div>
               <IconButton
                 label="放大查看标题进化图"
-                className="tl-iconBtn tl-iconBtn--square"
                 title="放大查看"
                 onClick={props.onOpenZoom}
                 icon={<Maximize2 size={15} aria-hidden="true" />}

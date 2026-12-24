@@ -5,11 +5,10 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import restoredCss from './shared/restored.css'
-import visualCss from './visual-studios.css'
 // position.css 同时承载产品中心 .ph-* 布局样式，保留引入；深入定位六章 UI 已删除。
 import positionCss from './position.css'
-import productHubCss from './product-hub/shared-controls.css'
-import { Button, acquireSharedStyle } from '../../../../../../shared/workbench-ui/client/ui.tsx'
+import productHubCss from './shared/shared-controls.css'
+import { Button, Dialog, acquireSharedStyle } from '../../../../../../shared/workbench-ui/client/ui.tsx'
 import {
   RestoredBody,
   RestoredHeader,
@@ -26,10 +25,9 @@ import {
   type StudioHistoryEntry,
   type StudioViewMode,
 } from './shared/history.tsx'
-import { StudioModalOverlay, StudioToastStack } from './shared/StudioToast.tsx'
+import { StudioToastStack } from './shared/StudioToast.tsx'
 import {
   StudioActionBar,
-  StudioCloseButton,
   StudioSteps,
 } from './shared/studio-ui.tsx'
 import {
@@ -106,7 +104,7 @@ import { ProductArchiveDialog } from './product-hub/views/ProductArchiveDialog.t
 export function RestoredProductHubStudio({ context, actions, injectStyle = true }: StudioPageProps) {
   const titleId = useId()
   useEffect(() => acquireSharedStyle(), [])
-  useRestoredStyle('product-hub', injectStyle === false ? '' : `${restoredCss}\n${visualCss}\n${positionCss}\n${productHubCss}`)
+  useRestoredStyle('product-hub', injectStyle === false ? '' : `${restoredCss}\n${positionCss}\n${productHubCss}`)
 
   const scopeKey = useMemo(
     () => studioScopeKey('product-hub', { spaceId: context?.spaceId, projectId: context?.projectId }),
@@ -516,7 +514,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
         }
         compact={<StudioViewCompactSelect view={view} onChange={setView} historyCount={history.entries.length} ariaLabel="产品中心视图" />}
         actions={
-          <Button variant="outline" size="sm" onClick={startNewProduct}>
+          <Button variant="secondary" size="sm" onClick={startNewProduct}>
             + 新建产品
           </Button>
         }
@@ -537,7 +535,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
           }] : []}
         />
         <div
-          className="rv-wrap ph-wrap"
+          className="ph-wrap"
           data-redesign-page="product-hub"
           onCompositionStart={() => setComposing(true)}
           onCompositionEnd={() => setComposing(false)}
@@ -590,20 +588,19 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                 onOpenSupplement={openSupplement}
                 onOpenSource={() => setSourceOpen(true)}
               />
-              {notice ? <p className="rv-notice ph-notice" role="status" aria-live="polite">{notice}</p> : null}
+              {notice ? <p className="ph-notice" role="status" aria-live="polite">{notice}</p> : null}
               <StudioActionBar className="ph-actionBar">
                 <span className="ph-hint ph-actionHint" data-product-ai-state={docRun.connected ? 'ready' : 'unavailable'}>
                   {docRun.connected
                     ? 'AI 执行已就绪：三阶段结果均由当前空间官方会话真实生成并回填，本页不伪造模型输出。'
                     : docRun.aiReason}
                 </span>
-                <Button variant="primary" className="rv-primaryBtn" onClick={() => handleSaveClick()}>
+                <Button variant="primary" onClick={() => handleSaveClick()}>
                   保存为历史版本
                 </Button>
                 {actions?.bringToConversation ? (
                   <Button
-                    variant="outline"
-                    className="rv-btn"
+                    variant="secondary"
                     disabled={runState === 'running'}
                     onClick={() => void handleHandoff()}
                   >
@@ -611,7 +608,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                   </Button>
                 ) : null}
                 {runState === 'running' ? (
-                  <Button variant="outline" className="rv-btn" onClick={cancelRun}>
+                  <Button variant="secondary" onClick={cancelRun}>
                     取消执行
                   </Button>
                 ) : null}
@@ -680,17 +677,12 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
           ) : null}
 
           {stageOpen ? (
-            <StudioModalOverlay
-              label={`${form.name.trim() || '产品'} · ${ARTIFACT_TITLES[analysis.activeStep]}`}
-              dataAttr={{ 'data-product-stage-dialog': String(analysis.activeStep) }}
+            <Dialog
+              open={true}
+              title={`${form.name.trim() || '产品'} · ${ARTIFACT_TITLES[analysis.activeStep]}`}
               onClose={() => setStageOpen(false)}
+              closeLabel="关闭阶段详情"
             >
-              <div className="ph-dialogHead">
-                <h3 className="ph-dialogTitle">
-                  {form.name.trim() || '产品'} / {ANALYSIS_STEP_LABELS[analysis.activeStep]}
-                </h3>
-                <StudioCloseButton onClick={() => setStageOpen(false)} label="关闭阶段详情" />
-              </div>
               <StudioSteps
                 steps={ANALYSIS_STEP_LABELS}
                 active={analysis.activeStep}
@@ -698,7 +690,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
               />
               {runState !== 'idle' || runMessage ? (
                 <p
-                  className="rv-notice ph-run"
+                  className="ph-run"
                   role={runState === 'error' ? 'alert' : 'status'}
                   aria-live="polite"
                   data-product-extract-state={runState}
@@ -774,7 +766,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                   onDismissCandidates={selling.dismissCandidates}
                 />
               ) : null}
-            </StudioModalOverlay>
+            </Dialog>
           ) : null}
 
           {archive.archiveOpen ? (

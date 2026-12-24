@@ -16,7 +16,7 @@ import {
   SKELETON_ROW_MIN_WIDTH,
   SKELETON_ROW_STEP,
 } from './config.ts'
-import type { SelectOption, Tone, WbButtonSize, WbButtonVariant } from './config.ts'
+import type { SelectOption, Tone, WbButtonSize, WbButtonTone, WbButtonVariant } from './config.ts'
 
 export type PopupRect = { left: number; right: number; top: number; bottom: number; width: number }
 export type PopupViewport = { width: number; height: number }
@@ -28,6 +28,7 @@ export type WbBannerTone = 'info' | 'ok' | 'warn' | 'error'
 
 export function buttonClassName(input: {
   variant: WbButtonVariant
+  tone?: WbButtonTone
   size: WbButtonSize
   iconOnly: boolean
   className?: string
@@ -35,6 +36,7 @@ export function buttonClassName(input: {
   return [
     'wb-btn',
     `wb-btn--${input.variant}`,
+    input.tone === 'danger' ? 'wb-btn--danger' : '',
     input.size === 'md' ? '' : `wb-btn--${input.size}`,
     input.iconOnly ? 'wb-btn--icon' : '',
     input.className ?? '',
@@ -52,6 +54,18 @@ export function bannerClassName(tone: WbBannerTone, className = ''): string {
 
 export function segmentedClassName(size: 'md' | 'sm', className = ''): string {
   return `wb-seg ${size === 'sm' ? 'wb-seg--sm' : ''} ${className}`.trim()
+}
+
+export function segmentedVariantClassName(input: {
+  appearance?: 'default' | 'toolbar'
+  mode?: 'tabs' | 'toggle'
+  wrap?: boolean
+}): string {
+  return [
+    input.appearance === 'toolbar' ? 'wb-seg--toolbar' : '',
+    input.mode === 'toggle' ? 'wb-seg--toggle' : '',
+    input.wrap ? 'wb-seg--wrap' : '',
+  ].filter(Boolean).join(' ')
 }
 
 export function segmentedItemClassName(active: boolean): string {

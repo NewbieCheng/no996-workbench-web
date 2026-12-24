@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Download, ExternalLink, Maximize2, RefreshCw, ShieldAlert, Square } from 'lucide-react'
 import type { StudioActions, StudioContext } from '../../types.ts'
-import { Button, Checkbox, Pressable } from '../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { Button, Checkbox, Pressable, Segmented } from '../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { RestoredBody, RestoredHeader, RestoredRoot } from '../shared/restored.tsx'
 import { isTallImage, visualTwoPaneCopy } from './config.ts'
 import { downloadFileName, formatImageBytes } from './receipts.ts'
@@ -88,15 +88,14 @@ function ImageViewer({ viewer, onClose }: { readonly viewer: ViewerState; readon
         <span className="vc-viewerActions">
           <Button
             type="button"
-            className="vc-btn vc-btn--sm"
-            variant="outline"
+            variant="secondary"
             size="sm"
             icon={<Download size={13} aria-hidden="true" />}
             onClick={() => { downloadVerifiedImage(image, nameBase, version) }}
           >
             下载原图
           </Button>
-          <Button type="button" className="vc-btn vc-btn--sm" variant="outline" size="sm" data-vc-viewer-close="" onClick={onClose}>关闭（Esc）</Button>
+          <Button type="button" variant="secondary" size="sm" data-vc-viewer-close="" onClick={onClose}>关闭（Esc）</Button>
         </span>
       </div>
       <div className="vc-viewerScroll">
@@ -222,7 +221,6 @@ export function VisualTwoPane({
       </ul>
       {session.gateRequired ? (
         <Checkbox
-          className="vc-check"
           checked={session.confirmRights}
           data-vc-action="confirm-rights"
           onChange={(checked) => session.setConfirmRights(checked)}
@@ -244,7 +242,6 @@ export function VisualTwoPane({
           {!session.sessionId ? (
             <Button
               type="button"
-              className="vc-btn vc-btn--primary"
               variant="primary"
               data-vc-action="start"
               onClick={session.startOrOpen}
@@ -260,7 +257,6 @@ export function VisualTwoPane({
           ) : (
             <Button
               type="button"
-              className="vc-btn vc-btn--primary"
               variant="primary"
               data-vc-action="open-dock"
               onClick={session.openDock}
@@ -272,8 +268,7 @@ export function VisualTwoPane({
           {session.sessionId && session.running ? (
             <Button
               type="button"
-              className="vc-btn"
-              variant="outline"
+              variant="secondary"
               data-vc-action="cancel"
               onClick={session.cancelRun}
               icon={<Square size={12} aria-hidden="true" />}
@@ -310,8 +305,7 @@ export function VisualTwoPane({
         <div className="vc-resultActions">
           <Button
             type="button"
-            className="vc-btn vc-btn--sm"
-            variant="outline"
+            variant="secondary"
             size="sm"
             data-vc-action="refresh"
             onClick={session.refresh}
@@ -323,8 +317,7 @@ export function VisualTwoPane({
           </Button>
           <Button
             type="button"
-            className="vc-btn vc-btn--sm"
-            variant="outline"
+            variant="secondary"
             size="sm"
             data-vc-action="download"
             onClick={handleDownload}
@@ -335,8 +328,7 @@ export function VisualTwoPane({
           </Button>
           <Button
             type="button"
-            className="vc-btn vc-btn--sm"
-            variant="outline"
+            variant="secondary"
             size="sm"
             data-vc-action="fullscreen"
             onClick={openViewer}
@@ -503,8 +495,7 @@ export function VisualTwoPane({
                 {viewingReference && selectedResult ? (
                   <Button
                     type="button"
-                    className="vc-btn vc-btn--sm"
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     data-vc-action="back-to-result"
                     onClick={() => setSelectedReferenceId(null)}
@@ -556,25 +547,18 @@ export function VisualTwoPane({
             data-vc-session={session.sessionId ? 'bound' : 'none'}
             data-vc-running={session.running ? 'true' : 'false'}
           >
-            <div className="vc-mobileSwitch" role="group" aria-label="切换查看成品或官方对话">
-              <Pressable
-                type="button"
-                className={mobilePane === 'result' ? 'is-active' : ''}
-                aria-pressed={mobilePane === 'result'}
-                data-vc-mobile-tab="result"
-                onClick={() => setMobilePane('result')}
-              >
-                看成品
-              </Pressable>
-              <Pressable
-                type="button"
-                className={mobilePane === 'chat' ? 'is-active' : ''}
-                aria-pressed={mobilePane === 'chat'}
-                data-vc-mobile-tab="chat"
-                onClick={() => setMobilePane('chat')}
-              >
-                官方对话
-              </Pressable>
+            <div className="vc-mobileSwitch">
+              <Segmented
+                value={mobilePane}
+                options={[
+                  { value: 'result', label: '看成品', data: { 'data-vc-mobile-tab': 'result' } },
+                  { value: 'chat', label: '官方对话', data: { 'data-vc-mobile-tab': 'chat' } },
+                ]}
+                onChange={setMobilePane}
+                ariaLabel="切换查看成品或官方对话"
+                size="sm"
+                mode="toggle"
+              />
             </div>
             <div className="vc-layout">
               {chatPane}

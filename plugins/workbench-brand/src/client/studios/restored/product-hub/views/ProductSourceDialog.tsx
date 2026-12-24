@@ -1,9 +1,7 @@
 /**
  * 产品资料摘录弹窗（只读展示当前事实来源与已验证原件）。
  */
-import { StudioCloseButton } from '../../shared/studio-ui.tsx'
-import { StudioModalOverlay } from '../../shared/StudioToast.tsx'
-import { Button } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { Button, Dialog } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import type { StudioReference } from '../../../types.ts'
 import { buildProductFactsText } from '../model.ts'
 import type { ProductHubForm, VerifiedKnowledgeDoc } from '../types.ts'
@@ -21,15 +19,12 @@ export function ProductSourceDialog(props: {
     selectedProductRef, materialSourceText, knowledgeDoc, knowledgeMessage, form, onClose, onArchiveCreate,
   } = props
   return (
-    <StudioModalOverlay
-      label="产品资料摘录"
-      dataAttr={{ 'data-product-source-dialog': '' }}
+    <Dialog
+      open={true}
+      title="产品资料摘录"
       onClose={onClose}
+      closeLabel="关闭资料摘录"
     >
-      <div className="ph-dialogHead">
-        <h3 className="ph-dialogTitle">产品资料</h3>
-        <StudioCloseButton onClick={onClose} label="关闭资料摘录" />
-      </div>
       <div className="ph-sourceBody">
         <p>
           <span className="ph-sourceKey">产品档案</span>
@@ -52,8 +47,7 @@ export function ProductSourceDialog(props: {
       {knowledgeMessage ? <p className="ph-hint">{knowledgeMessage}</p> : null}
       <div className="ph-stageActions ph-dialogActions">
         <Button
-          variant="outline"
-          className="rv-btn"
+          variant="secondary"
           onClick={onArchiveCreate}
           data-product-archive-open=""
         >
@@ -61,12 +55,11 @@ export function ProductSourceDialog(props: {
         </Button>
         <Button
           variant="primary"
-          className="rv-primaryBtn"
           onClick={onClose}
         >
           关闭
         </Button>
       </div>
-    </StudioModalOverlay>
+    </Dialog>
   )
 }

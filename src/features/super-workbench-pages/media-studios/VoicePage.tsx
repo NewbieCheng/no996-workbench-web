@@ -188,8 +188,6 @@ export function VoicePage(props: SuperPageProps) {
             <div className="media-studios-paper">
               <TextArea
                 id="media-studios-voice-text"
-                className="media-studios-paper-shell"
-                textareaClassName="media-studios-paper-input"
                 value={text}
                 spellCheck={false}
                 aria-label="配音文稿（可编辑，与共享草稿同步）"
@@ -262,7 +260,7 @@ export function VoicePage(props: SuperPageProps) {
               {VOICE_OPTIONS.map((item) => {
                 const active = item.id === voiceId
                 return (
-                  <div key={item.id} className={`media-studios-voice-row${active ? ' is-active' : ''}`}>
+                  <div key={item.id} className={`media-studios-voice-row${active ? ' is-current' : ''}`}>
                     <Pressable
                       type="button"
                       className="media-studios-voice-main"
@@ -338,7 +336,6 @@ export function VoicePage(props: SuperPageProps) {
               <Input
                 id="media-studios-voice-rate"
                 type="range"
-                className="media-studios-range-shell"
                 min={VOICE_RANGES.rate.min}
                 max={VOICE_RANGES.rate.max}
                 step={VOICE_RANGES.rate.step}
@@ -356,7 +353,6 @@ export function VoicePage(props: SuperPageProps) {
               <Input
                 id="media-studios-voice-volume"
                 type="range"
-                className="media-studios-range-shell"
                 min={VOICE_RANGES.volume.min}
                 max={VOICE_RANGES.volume.max}
                 step={VOICE_RANGES.volume.step}
@@ -374,7 +370,6 @@ export function VoicePage(props: SuperPageProps) {
               <Input
                 id="media-studios-voice-pitch"
                 type="range"
-                className="media-studios-range-shell"
                 min={VOICE_RANGES.pitch.min}
                 max={VOICE_RANGES.pitch.max}
                 step={VOICE_RANGES.pitch.step}

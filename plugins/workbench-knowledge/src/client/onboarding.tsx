@@ -134,7 +134,7 @@ function ChooseView({
           <h1 className="nkb-ob-title">{intent === 'connect' ? '连接已有知识库' : '选择知识库位置'}</h1>
           <p className="nkb-ob-lead">选一个已有文件夹作为知识库，里面是普通的 Markdown 笔记也可以。下一步只读检查并确认，确认前不会写入任何内容。</p>
         </header>
-        <Button className="nkb-ob-back" variant="ghost" size="sm" icon={<IconChevronLeft size={15} />} onClick={onBack} data-nkb-ob-back="">返回</Button>
+        <Button variant="secondary" size="sm" icon={<IconChevronLeft size={15} />} onClick={onBack} data-nkb-ob-back="">返回</Button>
       </div>
       <div className="nkb-ob-choose__body">
         <div className="nkb-ob-picker">
@@ -159,7 +159,7 @@ function ChooseView({
           <div className="nkb-ob-picker__actions">
             {hasPicker ? (
               <Button
-                variant="outline"
+                variant="secondary"
                 icon={<IconFolder size={15} />}
                 onClick={onPick}
                 loading={picking}
@@ -180,7 +180,7 @@ function ChooseView({
         {inspectError ? <Banner tone="error" role="alert" data-nkb-ob-inspect-error="">{inspectError}</Banner> : null}
         {currentRoot && pathInput.trim() !== currentRoot ? (
           <div className="nkb-ob-actions">
-            <Button variant="ghost" size="sm" onClick={onUseCurrent} disabled={picking} data-nkb-ob-use-current="">填入当前库位置</Button>
+            <Button variant="secondary" size="sm" onClick={onUseCurrent} disabled={picking} data-nkb-ob-use-current="">填入当前库位置</Button>
           </div>
         ) : null}
       </div>
@@ -254,7 +254,7 @@ function ConfirmView({
           <h1 className="nkb-ob-title">{title}</h1>
           <p className="nkb-ob-lead">请确认以下检查结果与初始化方式。确认后才会开始写入配置或建立索引。</p>
         </header>
-        <Button className="nkb-ob-back" variant="ghost" size="sm" icon={<IconChevronLeft size={15} />} onClick={onBack} disabled={submitting} data-nkb-ob-back="">返回</Button>
+        <Button variant="secondary" size="sm" icon={<IconChevronLeft size={15} />} onClick={onBack} disabled={submitting} data-nkb-ob-back="">返回</Button>
       </div>
 
       {copiedNotice ? <Banner tone="ok" role="status" data-nkb-ob-copied-notice="">{copiedNotice}</Banner> : null}
@@ -464,7 +464,6 @@ function ConfirmView({
       <div className="nkb-ob-confirm__actions">
         <Button
           variant="primary"
-          size="lg"
           onClick={onSubmit}
           loading={submitting}
           disabled={submitting}

@@ -4,7 +4,11 @@
  * 共享顶栏外壳（RestoredHeader）仍由页面入口组合；页签、下拉与人设开关
  * 使用公共 workbench-ui 的标准控件，保留既有源码契约要求的顶栏外壳。
  */
-import { Button, Select } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
+import {
+  Button,
+  Pressable,
+  Select,
+} from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { RestoredHeader } from '../../shared/restored.tsx'
 import { Icon } from '../icons.tsx'
 import type { PageView, ScriptMode } from '../types.ts'
@@ -15,11 +19,14 @@ export interface ScriptViewTabsProps {
 }
 
 export function ScriptViewTabs({ view, onViewChange }: ScriptViewTabsProps) {
+  const workVariant = view === 'work' ? 'primary' : 'secondary'
+  const historyVariant = view === 'history' ? 'primary' : 'secondary'
   return (
-    <div className="slr-tabs no996-topbarSeg" role="tablist" aria-label="页面视图">
+    <div className="slr-tabs" role="tablist" aria-label="页面视图">
       <Button
         role="tab"
-        className="slr-tab"
+        size="sm"
+        variant={workVariant}
         aria-selected={view === 'work'}
         onClick={() => onViewChange('work')}
       >
@@ -27,7 +34,8 @@ export function ScriptViewTabs({ view, onViewChange }: ScriptViewTabsProps) {
       </Button>
       <Button
         role="tab"
-        className="slr-tab"
+        size="sm"
+        variant={historyVariant}
         aria-selected={view === 'history'}
         onClick={() => onViewChange('history')}
       >
@@ -75,12 +83,11 @@ export function ScriptPageHeader({
             { value: 'work', label: '创作' },
             { value: 'history', label: '历史' },
           ]}
-          triggerClassName="slr-compact-select"
           onChange={(value) => onViewChange(value as PageView)}
         />
       }
       actions={
-        <Button
+        <Pressable
           className={`slr-persona${personaOn ? ' is-on' : ''}`}
           aria-pressed={personaOn}
           aria-label={personaOn ? '已选用人设，点击关闭' : '未选用人设，点击开启'}
@@ -91,7 +98,7 @@ export function ScriptPageHeader({
           <Icon name="user" size={14} />
           <span>{personaOn ? '已附加人设' : '未附加人设'}</span>
           <span className="slr-switch" aria-hidden="true" />
-        </Button>
+        </Pressable>
       }
     />
   )

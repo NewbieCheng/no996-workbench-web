@@ -116,7 +116,7 @@ export function ProgressView({
         <div className="nkb-ob-logs">
           <div className="nkb-ob-logs__head">
             <Button
-              variant="ghost"
+              variant="secondary"
               size="sm"
               onClick={onToggleLogs}
               aria-expanded={logsOpen}
@@ -164,7 +164,7 @@ export function ProgressView({
             disabled={!canRetry || retrying}
             data-nkb-job-retry=""
           >重试</Button>
-          <Button variant="ghost" onClick={onBack} disabled={retrying} data-nkb-back-confirm="">返回修改</Button>
+          <Button variant="secondary" onClick={onBack} disabled={retrying} data-nkb-back-confirm="">返回修改</Button>
         </div>
       ) : null}
     </div>

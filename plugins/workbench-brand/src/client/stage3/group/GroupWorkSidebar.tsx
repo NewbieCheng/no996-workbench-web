@@ -54,6 +54,7 @@ export function GroupWorkSidebar({
       <div className="no996-s3-wx__list" role="list">
         <Pressable
           role="listitem"
+          aria-pressed={!activeContinuable && !activeGroupRoleId}
           className={`no996-s3-wx__row${!activeContinuable && !activeGroupRoleId ? ' is-active' : ''}`}
           onClick={() => onSelectGroupRole?.('')}
         >

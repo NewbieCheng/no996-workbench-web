@@ -122,7 +122,6 @@ export function PosterRemakePage(props: SuperPageProps) {
             <Field label="参考构图" hint={layoutInfo.hint}>
               <Segmented
                 ariaLabel="参考构图布局"
-                className="media-studios-seg"
                 value={layout}
                 options={REMAKE_LAYOUTS.map((item) => ({
                   value: item.id,
@@ -158,8 +157,6 @@ export function PosterRemakePage(props: SuperPageProps) {
             </Field>
             <Field label="主标题" hint={`${title.length} / 12`}>
               <Input
-                className="media-studios-input-shell"
-                inputClassName="media-studios-input"
                 type="text"
                 value={title}
                 maxLength={12}
@@ -169,8 +166,6 @@ export function PosterRemakePage(props: SuperPageProps) {
             </Field>
             <Field label="副标题" hint={`${subtitle.length} / 22`}>
               <Input
-                className="media-studios-input-shell"
-                inputClassName="media-studios-input"
                 type="text"
                 value={subtitle}
                 maxLength={22}
@@ -180,8 +175,6 @@ export function PosterRemakePage(props: SuperPageProps) {
             </Field>
             <Field label="产品名" hint="显示在样张角标">
               <Input
-                className="media-studios-input-shell"
-                inputClassName="media-studios-input"
                 type="text"
                 value={product}
                 maxLength={10}

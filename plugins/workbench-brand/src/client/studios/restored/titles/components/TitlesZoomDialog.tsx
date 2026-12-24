@@ -20,7 +20,6 @@ export function TitlesZoomDialog({ titleId, onClose }: { readonly titleId: strin
           </div>
           <IconButton
             label="关闭放大视图"
-            className="tl-iconBtn tl-iconBtn--square"
             autoFocus
             onClick={onClose}
             icon={<X size={16} aria-hidden="true" />}

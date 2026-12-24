@@ -24,7 +24,7 @@ export function PanoramaDeptSkillsDialog({
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {activeDeptSkills && onOpenPanel && (activeDeptSkills.id === 'dept-legal' || activeDeptSkills.id === 'dept-biz') ? (
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => {
                 const targetPanel = activeDeptSkills.id === 'dept-legal'

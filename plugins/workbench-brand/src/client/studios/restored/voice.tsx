@@ -7,7 +7,7 @@
  * 合成、参考音色、克隆与试听等未接入能力继续如实标注为「待接入」。
  * `handoffDraft` 仅作为次级显式「仅带到 AI 对话」入口保留。
  */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { StudioExecutionInput, StudioPageProps } from '../types.ts'
 import {
   acquireSharedStyle,
@@ -15,6 +15,7 @@ import {
   IconButton,
   Input,
   Pressable,
+  Segmented,
   Select,
   TextArea,
 } from '../../../../../../shared/workbench-ui/client/ui.tsx'
@@ -35,7 +36,7 @@ import {
 } from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
 import voiceCss from './voice.css'
-import voiceSharedCss from './voice.shared-controls.css'
+import voiceSharedCss from './shared/shared-controls.css'
 import { submitStudioAction } from '../studio-action.ts'
 import {
   CUSTOM_TONE,
@@ -128,12 +129,6 @@ function Glyph({ name, size = 16 }: { readonly name: GlyphName; readonly size?: 
 
 function formatCount(value: number): string {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-}
-
-function rangeFill(value: number, min: number, max: number): CSSProperties {
-  const pct =
-    max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 0
-  return { '--rv-range-fill': `${pct}%` } as CSSProperties
 }
 
 export function RestoredVoiceStudio(props: StudioPageProps) {
@@ -720,7 +715,7 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                 <div className="rv-ms-editor-wrap">
                   <TextArea containerClassName="rv-ms-textareaWrap"
                     id={`${uid}-manuscript`}
-                    className="rv-ms-textareaField" textareaClassName="rv-ms-textarea"
+                    textareaClassName="rv-ms-textarea"
                     value={manuscript}
                     onChange={(event) => updateManuscript(event.target.value)}
                     maxLength={TTS_INPUT_MAX}
@@ -739,16 +734,14 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                     aria-label="文稿工具（仅本地处理）"
                   >
                     <Button
-                      type="button"
-                      className="rv-tool-btn" variant="ghost"
+                      type="button" variant="secondary"
                       onClick={() => updateManuscript(DEMO_MANUSCRIPT)}
                     >
                       <Glyph name="sparkle" size={14} />
                       <span>填入示例文稿</span>
                     </Button>
                     <Button
-                      type="button"
-                      className="rv-tool-btn" variant="ghost"
+                      type="button" variant="secondary"
                       onClick={() =>
                         updateManuscript(
                           manuscript.replace(/^(?=[^\r\n]*\S)[ \t\u3000]*/gm, '　　'),
@@ -760,8 +753,7 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                       <span>自动缩进</span>
                     </Button>
                     <Button
-                      type="button"
-                      className="rv-tool-btn" variant="ghost"
+                      type="button" variant="secondary"
                       onClick={() =>
                         updateManuscript(
                           manuscript
@@ -776,8 +768,7 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                       <span>去除空行</span>
                     </Button>
                     <Button
-                      type="button"
-                      className="rv-tool-btn" variant="ghost"
+                      type="button" variant="secondary"
                       onClick={() => updateManuscript(sanitizeMarkdown(manuscript))}
                       disabled={!manuscript.trim()}
                     >
@@ -785,17 +776,15 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                       <span>清理 Markdown 符号</span>
                     </Button>
                     <Button
-                      type="button"
-                      className="rv-tool-btn" variant="ghost"
+                      type="button" variant="secondary"
                       onClick={undoManuscript}
                       disabled={undoStack.length === 0}
                     >
                       <Glyph name="undo" size={14} />
                       <span>撤销上一步</span>
                     </Button>
-                    <Button
-                      type="button"
-                      className="rv-tool-btn rv-tool-btn--danger" variant="ghost"
+                    <Button tone="danger"
+                      type="button" variant="secondary"
                       onClick={() => updateManuscript('')}
                       disabled={!manuscript}
                     >
@@ -807,8 +796,7 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
 
                 <div className="rv-ms-bar">
                   <Button
-                    type="button"
-                    className="rv-ms-btn" variant="ghost"
+                    type="button" variant="secondary"
                     aria-expanded={toolsOpen}
                     aria-controls={`${uid}-tools`}
                     onClick={() => setToolsOpen((open) => !open)}
@@ -818,8 +806,7 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                     <Glyph name={toolsOpen ? 'chevron-up' : 'chevron-down'} size={14} />
                   </Button>
                   <Button
-                    type="button"
-                    className="rv-ms-btn" variant="ghost"
+                    type="button" variant="secondary"
                     onClick={() => void saveCurrentVersion()}
                     disabled={!manuscript.trim() || history.saving}
                     title={
@@ -846,11 +833,15 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                   aria-label="试听预览：未连接音频合成服务"
                   data-no-audio="true"
                 >
-                  <IconButton
-                    className="rv-player-play" label="试听（待接入音频合成）" icon={<Glyph name="play" size={18} />}
+                  <Pressable
+                    type="button"
+                    className="rv-player-play"
+                    aria-label="试听（待接入音频合成）"
                     disabled
                     title="未连接音频合成服务，无法试听或播放"
-                  />
+                  >
+                    <Glyph name="play" size={18} />
+                  </Pressable>
                   <div className="rv-player-meta">
                     <b>试听预览</b>
                     <small>未连接音频合成 · 暂无音频（视觉占位）</small>
@@ -875,38 +866,27 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
             />
 
             <aside className="rv-card rv-dock" aria-label="配音设置">
-              <div className="rv-dock-tabs no996-seg no996-seg--fill" role="tablist" aria-label="配音方式">
-                <Pressable
-                  type="button"
-                  role="tab"
-                  aria-selected={dubMode === 'direct'}
-                  aria-controls={`${uid}-dock-body`}
-                  className="rv-dock-tab"
-                  data-active={dubMode === 'direct' ? 'true' : undefined}
-                  onClick={() => setDubMode('direct')}
-                >
-                  初级配音
-                </Pressable>
-                <Pressable
-                  type="button"
-                  role="tab"
-                  aria-selected={dubMode === 'advanced'}
-                  aria-controls={`${uid}-dock-body`}
-                  className="rv-dock-tab"
-                  data-active={dubMode === 'advanced' ? 'true' : undefined}
-                  onClick={() => setDubMode('advanced')}
-                >
-                  高级配音
-                </Pressable>
+              <div className="rv-dock-tabs">
+                <Segmented
+                  value={dubMode}
+                  options={[
+                    { value: 'direct', label: '初级配音' },
+                    { value: 'advanced', label: '高级配音' },
+                  ]}
+                  onChange={(value) => setDubMode(value as DubMode)}
+                  ariaLabel="配音方式"
+                  size="sm"
+                  mode="tabs"
+                />
               </div>
 
               <div className="rv-dock-body" id={`${uid}-dock-body`} role="tabpanel">
                 <div className="rv-picker">
                   <div className="rv-picker-head">
                     <h3>{dubMode === 'advanced' ? '全局音色' : '音色选择'}</h3>
-                    <Button
+                    <Pressable
                       type="button"
-                      className="rv-clone-entry" variant="ghost"
+                      className="rv-clone-entry"
                       disabled
                       title="克隆我的声音（待接入）：第一阶段不录音、不上传、不创建音色"
                     >
@@ -915,7 +895,7 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                       </span>
                       <Glyph name="mic" size={13} />
                       <span>克隆我的声音</span>
-                    </Button>
+                    </Pressable>
                   </div>
                   <div
                     className="rv-picker-empty"
@@ -941,8 +921,7 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                 >
                   <div className="rv-settings-head">
                     <h3>高级设置</h3>
-                    <IconButton
-                      className="rv-collapse-btn" label={settingsCollapsed ? '展开高级设置' : '收起高级设置'} icon={<Glyph name={settingsCollapsed ? 'chevron-up' : 'chevron-down'} size={16} />}
+                    <IconButton label={settingsCollapsed ? '展开高级设置' : '收起高级设置'} icon={<Glyph name={settingsCollapsed ? 'chevron-up' : 'chevron-down'} size={16} />}
                       aria-expanded={!settingsCollapsed}
                       aria-controls={`${uid}-settings-body`}
                       title={settingsCollapsed ? '展开高级设置' : '收起高级设置'}
@@ -970,7 +949,6 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                         {tone === CUSTOM_TONE ? (
                           <Input
                             type="text"
-                            className="rv-input"
                             value={instruction}
                             maxLength={100}
                             aria-label="自定义语气描述"
@@ -992,13 +970,12 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                       <div className="rv-slider-item">
                         <label htmlFor={`${uid}-rate`}>语速</label>
                         <Input
-                          id={`${uid}-rate`} className="rv-rangeShell"
+                          id={`${uid}-rate`}
                           type="range"
                           min={RATE.min}
                           max={RATE.max}
                           step={RATE.step}
                           value={rate}
-                          style={rangeFill(rate, RATE.min, RATE.max)}
                           onChange={(event) => setRate(Number(event.target.value))}
                         />
                         <output htmlFor={`${uid}-rate`}>{rate.toFixed(1)}×</output>
@@ -1006,13 +983,12 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                       <div className="rv-slider-item">
                         <label htmlFor={`${uid}-volume`}>音量</label>
                         <Input
-                          id={`${uid}-volume`} className="rv-rangeShell"
+                          id={`${uid}-volume`}
                           type="range"
                           min={VOLUME.min}
                           max={VOLUME.max}
                           step={VOLUME.step}
                           value={volume}
-                          style={rangeFill(volume, VOLUME.min, VOLUME.max)}
                           onChange={(event) => setVolume(Number(event.target.value))}
                         />
                         <output htmlFor={`${uid}-volume`}>{volume}</output>
@@ -1020,13 +996,12 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                       <div className="rv-slider-item">
                         <label htmlFor={`${uid}-pitch`}>音调</label>
                         <Input
-                          id={`${uid}-pitch`} className="rv-rangeShell"
+                          id={`${uid}-pitch`}
                           type="range"
                           min={PITCH.min}
                           max={PITCH.max}
                           step={PITCH.step}
                           value={pitch}
-                          style={rangeFill(pitch, PITCH.min, PITCH.max)}
                           onChange={(event) => setPitch(Number(event.target.value))}
                         />
                         <output htmlFor={`${uid}-pitch`}>{pitch.toFixed(1)}×</output>
@@ -1069,7 +1044,7 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     <Button
                       type="button"
-                      className="rv-cta" variant="primary"
+                      variant="primary"
                       data-voice-primary=""
                       data-voice-run-state={runState}
                       disabled={!studioReady || runState === 'running' || !manuscript.trim()}
@@ -1093,16 +1068,14 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                     </Button>
                     {runState === 'running' ? (
                       <Button
-                        type="button"
-                        className="rv-btn-outline" variant="outline"
+                        type="button" variant="secondary"
                         onClick={() => abortRef.current?.abort()}
                       >
                         取消执行
                       </Button>
                     ) : null}
                     <Button
-                      type="button"
-                      className="rv-btn-outline" variant="outline"
+                      type="button" variant="secondary"
                       data-voice-handoff=""
                       disabled={!canHandoff || handoffBusy || runState === 'running' || !manuscript.trim()}
                       onClick={() => void handleHandoff()}
@@ -1213,8 +1186,7 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
                 </p>
               </div>
               <Button
-                type="button"
-                className="rv-btn-outline" variant="outline"
+                type="button" variant="secondary"
                 disabled
                 title="待接入：未连接音色目录，无法刷新音色列表"
               >
@@ -1231,16 +1203,14 @@ export function RestoredVoiceStudio(props: StudioPageProps) {
               </p>
               <div className="rv-empty__actions">
                 <Button
-                  type="button"
-                  className="rv-btn-outline" variant="outline"
+                  type="button" variant="secondary"
                   disabled
                   title="待接入：第一阶段不录音、不上传、不创建音色"
                 >
                   去克隆声音（待接入）
                 </Button>
                 <Button
-                  type="button"
-                  className="rv-btn-ghost" variant="ghost"
+                  type="button" variant="secondary"
                   onClick={() => setPageView('work')}
                 >
                   返回创作

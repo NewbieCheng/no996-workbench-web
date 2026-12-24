@@ -63,8 +63,8 @@ export function HistoryToolbar({
           <span>{saving ? '正在保存…' : '保存当前版本'}</span>
         </Button>
         {onClear && hasEntries ? (
-          <Button
-            variant="danger-ghost"
+          <Button tone="danger"
+            variant="secondary"
             size="sm"
             onClick={onClear}
             title="清空本页历史版本，不影响当前草稿和原会话"

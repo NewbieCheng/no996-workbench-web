@@ -140,9 +140,8 @@ export function CopyPathButton({
   const active = copyState && copyState.key === copyKey ? copyState : null
   return (
     <Button
-      variant="ghost"
+      variant="secondary"
       size="sm"
-      className="nkb-ob-copybtn"
       icon={active ? (active.ok ? <IconCheck size={14} /> : <IconAlert size={14} />) : <IconCopy size={14} />}
       onClick={() => onCopy(copyKey, text)}
       aria-label={active ? (active.ok ? '已复制到剪贴板' : '复制失败，请手动复制路径') : '复制知识库位置'}
@@ -197,7 +196,7 @@ export function LocationBar({
         ) : null}
         {onPickLocation ? (
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             icon={<IconFolder size={14} />}
             onClick={onPickLocation}
@@ -207,7 +206,7 @@ export function LocationBar({
           >{changeLabel}</Button>
         ) : onEditLocation ? (
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={onEditLocation}
             disabled={disabled || picking}

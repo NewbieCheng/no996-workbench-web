@@ -169,8 +169,6 @@ export function ExtensionPage(props: SuperPageProps) {
 
           <Field label="素材归档文件夹" hint="仅页内文本，不创建真实目录">
             <Input
-              className="media-studios-input-shell"
-              inputClassName="media-studios-input"
               type="text"
               value={folderNote}
               maxLength={40}
@@ -280,7 +278,7 @@ export function ExtensionPage(props: SuperPageProps) {
               <span data-media-studios-ext-progress>第 {step + 1} / {steps.length} 步</span>
               <div className="media-studios-progress-dots" aria-hidden="true">
                 {steps.map((_, index) => (
-                  <i key={index} className={index < step ? 'is-done' : index === step ? 'is-on' : ''} />
+                  <i key={index} className={index < step ? 'is-done' : index === step ? 'is-current' : ''} />
                 ))}
               </div>
             </div>
@@ -293,7 +291,7 @@ export function ExtensionPage(props: SuperPageProps) {
               return (
                 <li
                   key={`${browserId}-${index}`}
-                  className={`media-studios-ext-step${active ? ' is-active' : ''}${done ? ' is-done' : ''}`}
+                  className={`media-studios-ext-step${active ? ' is-current' : ''}${done ? ' is-done' : ''}`}
                   data-media-studios-ext-step-item={index}
                 >
                   <Pressable

@@ -64,16 +64,17 @@ export function DoneView({
         </div>
       </dl>
       {readOnly ? (
-        <Banner tone="warn" role="status" className="nkb-ob-done__note" data-nkb-ob-readonly-note="">
-          当前为只读模式：可以检索并在对话中调用知识库内容，但不会修改、移动或删除原目录中的文件，也不会向原目录写入任何内容。
-        </Banner>
+        <div className="nkb-ob-done__note">
+          <Banner tone="warn" role="status" data-nkb-ob-readonly-note="">
+            当前为只读模式：可以检索并在对话中调用知识库内容，但不会修改、移动或删除原目录中的文件，也不会向原目录写入任何内容。
+          </Banner>
+        </div>
       ) : null}
       {warning ? <Banner tone="warn" role="status">{warning}</Banner> : null}
       {actionError ? <Banner tone="error" role="alert">{actionError}</Banner> : null}
       <div className="nkb-ob-done__actions">
         <Button
           variant="primary"
-          size="lg"
           onClick={onEnter}
           loading={acting === 'enter'}
           disabled={acting !== null}
@@ -81,8 +82,7 @@ export function DoneView({
         >进入知识库</Button>
         {onOpenConversation ? (
           <Button
-            variant="outline"
-            size="lg"
+            variant="secondary"
             icon={<IconChat size={16} />}
             onClick={onChat}
             loading={acting === 'chat'}

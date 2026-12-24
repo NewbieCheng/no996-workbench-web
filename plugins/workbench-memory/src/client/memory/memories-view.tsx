@@ -206,7 +206,7 @@ export function MemoriesView({
                               : '换个关键词，或清除范围/状态筛选后再试。'
                           }
                           action={
-                            <Button variant="outline" size="sm" onClick={clearSearchAndFilters}>
+                            <Button variant="secondary" size="sm" onClick={clearSearchAndFilters}>
                               清除搜索与筛选
                             </Button>
                           }
@@ -307,7 +307,7 @@ export function MemoriesView({
                             </div>
                             <div className="nwm-detail__actions">
                               <Button
-                                variant="outline"
+                                variant="secondary"
                                 size="sm"
                                 onClick={() => startEdit(selectedDoc)}
                                 icon={<IconEditOutlineRegular size={15} />}
@@ -315,7 +315,7 @@ export function MemoriesView({
                                 编辑 / 改范围
                               </Button>
                               <Button
-                                variant="outline"
+                                variant="secondary"
                                 size="sm"
                                 onClick={() => void openHistory(selectedDoc.id)}
                                 disabled={historyLoading}

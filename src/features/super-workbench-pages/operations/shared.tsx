@@ -80,7 +80,7 @@ export function MissionTabs({ active, children }: { readonly active: MissionTabI
             <PreviewPageLink
               key={tab.id}
               pageId={tab.id}
-              className={`operations-tab ${selected ? 'is-active' : ''}`}
+              className={`operations-tab ${selected ? 'is-current' : ''}`}
               ariaCurrent={selected ? 'page' : undefined}
             >
               {tab.label}

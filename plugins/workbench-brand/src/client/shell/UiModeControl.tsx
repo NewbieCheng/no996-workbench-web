@@ -5,7 +5,8 @@
  *   点击写回 `no996.workbench.ui-mode.global.v1`，不参与鉴权、不写业务数据。
  * - 宽栏渲染清晰的两项分段（aria-pressed），窄栏/折叠态渲染单个图标按钮，
  *   标题与 aria-label 说明当前模式及下一模式；全部走通用工作台公共控件
- *   Button / IconButton（无原生 select，也不手写原生按钮样式）。
+ *   Button / IconButton（无原生 select，也不手写原生按钮样式），选中态由
+ *   Button 的 variant 表达，页面 CSS 只保留容器排布。
  * - 样式在同目录 ui-mode-control.css，由插件入口并入已有的
  *   `<style data-no996-brand>` 注入（见 README / 接入说明）。
  */
@@ -51,9 +52,8 @@ export function UiModeControl({
       <IconButton
         label={`当前${MODE_LABELS[mode]}，点击切换到${MODE_LABELS[next]}`}
         icon={<Icon size={15} aria-hidden="true" />}
-        variant="ghost"
         size="sm"
-        className={['no996-ui-mode-toggle', className].filter(Boolean).join(' ')}
+        className={className}
         data-no996-ui-mode-control=""
         data-no996-ui-mode={mode}
         title={`${SWITCH_TITLE} 当前：${MODE_LABELS[mode]}；点击切换到${MODE_LABELS[next]}。`}
@@ -78,9 +78,8 @@ export function UiModeControl({
           return (
             <Button
               key={option.value}
-              variant="ghost"
+              variant={active ? 'primary' : 'secondary'}
               size="sm"
-              className={`no996-ui-mode__option${active ? ' is-active' : ''}`}
               data-no996-ui-mode-option={option.value}
               aria-pressed={active}
               aria-label={`${option.label}：${option.description}`}

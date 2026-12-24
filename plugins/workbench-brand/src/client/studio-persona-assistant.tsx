@@ -38,7 +38,7 @@ export function PersonaAssistantHost({ bridge }: { bridge: StudioExecutionBridge
   }
 
   return <>
-    <Button variant="outline" size="sm" className="persona-btn persona-btn--outline persona-btn--sm"
+    <Button variant="secondary" size="sm"
       data-persona-chat-toggle="" disabled={opening || (run.phase === 'running' && !run.sessionId)}
       onClick={open}>{opening ? '打开中…' : 'AI 对话'}</Button>
     {error && <span role="alert">{error}</span>}

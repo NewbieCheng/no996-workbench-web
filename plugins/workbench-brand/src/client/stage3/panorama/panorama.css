@@ -504,23 +504,13 @@
   display: flex;
 }
 
-.no996-pano__chainNode .no996-glass-panel.is-active {
+.no996-pano__chainNode[data-pano-active='true'] .no996-glass-panel {
   border-color: color-mix(in srgb, var(--s3-ink) 22%, var(--pano-card-border));
 }
 
 .no996-pano__chainNode .no996-pano__hubCard {
   width: 100%;
   height: 100%;
-}
-
-button.no996-pano__hubCard {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
 }
 
 /* Legacy shared-board rules kept for compatibility with the old class names. */
@@ -562,7 +552,7 @@ button.no996-pano__hubCard {
   min-width: 0;
 }
 
-.no996-pano__hubCard.is-active {
+.no996-pano__chainNode[data-pano-active='true'] .no996-pano__hubCard {
   border-color: color-mix(in srgb, var(--s3-ink) 24%, var(--pano-card-border)) !important;
 }
 
@@ -982,14 +972,10 @@ button.no996-pano__hubCard {
   color: var(--s3-ink);
   font: inherit;
   text-align: left;
-}
-
-button.no996-pano__recentItem {
-  cursor: pointer;
   transition: border-color 130ms ease, background-color 130ms ease;
 }
 
-button.no996-pano__recentItem:hover {
+.no996-pano__recentItem.is-interactive:hover {
   border-color: color-mix(in srgb, var(--s3-accent) 42%, var(--pano-card-border));
   background: color-mix(in srgb, var(--s3-surface) 96%, transparent);
 }
@@ -1364,7 +1350,6 @@ button.no996-pano__recentItem:hover {
   outline-offset: 1px;
 }
 
-.pano-widgets__btn.is-active,
 .pano-widgets__btn.is-primary {
   color: var(--s3-ink);
   border-color: color-mix(in srgb, var(--s3-accent) 50%, var(--pano-card-border));
@@ -1747,7 +1732,7 @@ button.no996-pano__recentItem:hover {
   border-color: color-mix(in srgb, var(--s3-accent) 42%, var(--pano-card-border));
 }
 
-.pano-widget__teamNode.is-active {
+.pano-widget__teamNode[data-active='true'] {
   border-color: color-mix(in srgb, var(--pano-emerald) 42%, var(--pano-card-border));
 }
 
@@ -1852,7 +1837,7 @@ button.no996-pano__recentItem:hover {
   padding: 0 11px;
 }
 
-.no996-s3__widgetSlot .pano-widgets__menuTrigger.is-active {
+.no996-s3__widgetSlot .pano-widgets__menuTrigger[data-active='true'] {
   border-color: color-mix(in srgb, var(--s3-accent) 48%, var(--s3-border));
   color: var(--s3-accent);
 }

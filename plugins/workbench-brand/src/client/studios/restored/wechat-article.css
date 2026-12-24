@@ -42,25 +42,9 @@ html.dark .no996-restored.no996-restored--wechat {
   flex-wrap: wrap;
 }
 
-.no996-restored.no996-restored--wechat .no996-restored__headReset {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  border-radius: 9px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--muted-foreground);
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.4;
-  transition: background-color 140ms ease, color 140ms ease;
-}
 
-.no996-restored.no996-restored--wechat .no996-restored__headReset:hover {
-  background: var(--muted);
-  color: var(--foreground);
-}
+
+
 
 .no996-restored.no996-restored--wechat .no996-restored__toolbar {
   display: flex;
@@ -92,36 +76,7 @@ html.dark .no996-restored.no996-restored--wechat {
   white-space: nowrap;
 }
 
-/* ---------- Segmented controls / badges ---------- */
-.no996-restored.no996-restored--wechat .social-studio-stage-view-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-  background: color-mix(in srgb, var(--muted) 38%, transparent);
-}
-
-.no996-restored.no996-restored--wechat .social-studio-stage-view-switch button {
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  padding: 4px 10px;
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--muted-foreground);
-  white-space: nowrap;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-
-.no996-restored.no996-restored--wechat .social-studio-stage-view-switch button.is-active {
-  background: var(--card);
-  color: var(--foreground);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 10%, transparent);
-}
-
+/* ---------- Theme swatches / badges ---------- */
 .no996-restored.no996-restored--wechat .ssc-theme-dots {
   display: flex;
   align-items: center;
@@ -144,7 +99,7 @@ html.dark .no996-restored.no996-restored--wechat {
   transform: scale(1.08);
 }
 
-.no996-restored.no996-restored--wechat .ssc-theme-dot.is-active {
+.no996-restored.no996-restored--wechat .ssc-theme-dot[aria-pressed='true'] {
   border-color: var(--foreground);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 34%, transparent);
 }
@@ -520,96 +475,6 @@ html.dark .no996-restored.no996-restored--wechat {
   color: var(--destructive);
 }
 
-.no996-restored.no996-restored--wechat .ssc-style-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 6px;
-}
-
-.no996-restored.no996-restored--wechat .ssc-style-card {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  padding: 7px 8px;
-  border-radius: 11px;
-  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-  background: color-mix(in srgb, var(--muted) 34%, var(--card));
-  color: var(--foreground);
-  text-align: left;
-  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
-}
-
-.no996-restored.no996-restored--wechat .ssc-style-card:hover {
-  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
-  background: color-mix(in srgb, var(--muted) 52%, var(--card));
-}
-
-.no996-restored.no996-restored--wechat .ssc-style-card.is-active {
-  border-color: color-mix(in srgb, var(--primary) 78%, var(--border));
-  background: color-mix(in srgb, var(--primary) 10%, var(--card));
-  color: color-mix(in srgb, var(--primary) 85%, var(--foreground));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 22%, transparent);
-}
-
-.no996-restored.no996-restored--wechat .ssc-style-card__head {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  font-weight: 700;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.no996-restored.no996-restored--wechat .ssc-style-card__sub {
-  display: block;
-  font-size: 10px;
-  line-height: 1.35;
-  color: var(--muted-foreground);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.no996-restored.no996-restored--wechat .ssc-segment {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  width: 100%;
-  padding: 2px;
-  border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
-  background: color-mix(in srgb, var(--muted) 40%, transparent);
-}
-
-.no996-restored.no996-restored--wechat .ssc-segment button {
-  flex: 1 1 0;
-  min-width: 0;
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  padding: 4px 4px;
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--muted-foreground);
-  white-space: nowrap;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-
-.no996-restored.no996-restored--wechat .ssc-segment button.is-active {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  box-shadow: 0 3px 8px -5px color-mix(in srgb, var(--primary) 70%, transparent);
-}
-
-.no996-restored.no996-restored--wechat .ssc-segment--soft button.is-active {
-  background: var(--card);
-  color: var(--primary);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--foreground) 10%, transparent);
-}
-
 .no996-restored.no996-restored--wechat .ssc-number {
   position: relative;
   display: flex;
@@ -630,68 +495,21 @@ html.dark .no996-restored.no996-restored--wechat {
 }
 
 /* ---------- Buttons ---------- */
-.no996-restored.no996-restored--wechat .ssc-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-  border-radius: 11px;
-  border: 1px solid transparent;
-  padding: 7px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: center;
-  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease;
-}
 
-.no996-restored.no996-restored--wechat .ssc-btn--primary {
-  min-height: 36px;
-  border-color: color-mix(in srgb, var(--primary) 82%, transparent);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-weight: 700;
-  box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--primary) 85%, transparent);
-}
 
-.no996-restored.no996-restored--wechat .ssc-btn--primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--primary) 88%, var(--foreground));
-}
 
-.no996-restored.no996-restored--wechat .ssc-btn--secondary {
-  border-color: var(--border);
-  background: color-mix(in srgb, var(--card) 72%, var(--muted));
-  color: var(--foreground);
-  font-weight: 600;
-}
 
-.no996-restored.no996-restored--wechat .ssc-btn--secondary:hover:not(:disabled) {
-  background: var(--muted);
-  border-color: var(--input);
-}
 
-.no996-restored.no996-restored--wechat .ssc-btn--ai {
-  width: 100%;
-  border-color: color-mix(in srgb, var(--primary) 22%, transparent);
-  background: color-mix(in srgb, var(--primary) 8%, var(--card));
-  color: var(--primary);
-  font-weight: 600;
-  flex-wrap: wrap;
-  row-gap: 2px;
-}
 
-.no996-restored.no996-restored--wechat .ssc-btn--compact {
-  padding: 5px 10px;
-  border-radius: 9px;
-  font-size: 11.5px;
-}
 
-.no996-restored.no996-restored--wechat .ssc-btn__pending {
-  font-size: 10px;
-  font-weight: 500;
-  opacity: 0.8;
-}
+
+
+
+
+
+
+
+
 
 .no996-restored.no996-restored--wechat .ssc-spinner {
   width: 12px;
@@ -752,68 +570,6 @@ html.dark .no996-restored.no996-restored--wechat {
   color: var(--muted-foreground);
 }
 
-.no996-restored.no996-restored--wechat .ssc-switches {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 6px;
-  border-top: 1px dashed color-mix(in srgb, var(--border) 80%, transparent);
-}
-
-.no996-restored.no996-restored--wechat .ssc-switch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.no996-restored.no996-restored--wechat .ssc-switch-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--foreground);
-}
-
-.no996-restored.no996-restored--wechat .ssc-switch-label .no996-glyph {
-  color: var(--primary);
-}
-
-.no996-restored.no996-restored--wechat .ssc-switch {
-  position: relative;
-  flex: none;
-  width: 34px;
-  height: 19px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid var(--input);
-  background: color-mix(in srgb, var(--muted) 70%, var(--background));
-  transition: background-color 140ms ease, border-color 140ms ease;
-}
-
-.no996-restored.no996-restored--wechat .ssc-switch__knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: var(--card);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--foreground) 25%, transparent);
-  transition: transform 140ms ease;
-}
-
-.no996-restored.no996-restored--wechat .ssc-switch.is-on {
-  border-color: color-mix(in srgb, var(--primary) 65%, transparent);
-  background: var(--primary);
-}
-
-.no996-restored.no996-restored--wechat .ssc-switch.is-on .ssc-switch__knob {
-  transform: translateX(15px);
-  background: var(--primary-foreground);
-}
-
 /* ---------- Actions ---------- */
 .no996-restored.no996-restored--wechat .ssc-actions {
   display: flex;
@@ -829,14 +585,7 @@ html.dark .no996-restored.no996-restored--wechat {
   gap: 6px;
 }
 
-.no996-restored.no996-restored--wechat .ssc-actions-row .ssc-btn {
-  padding: 6px 7px;
-  font-size: 10.5px;
-  line-height: 1.35;
-  border-radius: 9px;
-  flex-wrap: wrap;
-  row-gap: 2px;
-}
+
 
 .no996-restored.no996-restored--wechat .ssc-action-hint {
   margin: 0;
@@ -1845,23 +1594,6 @@ html.dark .no996-restored.no996-restored--wechat .no996-article-preview {
   font-size: 15px;
 }
 
-.no996-restored.no996-restored--wechat .wx-chipX {
-  flex: none;
-  width: 19px;
-  height: 19px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted-foreground);
-  font-size: 12px;
-}
-
-.no996-restored.no996-restored--wechat .wx-chipX:hover:not(:disabled) {
-  border: 0;
-  background: color-mix(in srgb, var(--destructive) 14%, transparent);
-  color: var(--destructive);
-}
-
 .no996-restored.no996-restored--wechat .wx-subpanel {
   min-width: 0;
 }
@@ -1965,9 +1697,7 @@ html.dark .no996-restored.no996-restored--wechat .no996-article-preview {
   line-height: 1.4;
 }
 
-.no996-restored.no996-restored--wechat .wx-settingsBtn {
-  margin-left: auto;
-}
+
 
 .no996-restored.no996-restored--wechat .wx-panelBody {
   flex: 1 1 auto;
@@ -2134,40 +1864,6 @@ html.dark .no996-restored.no996-restored--wechat .no996-article-preview {
   min-width: 0;
 }
 
-.no996-restored.no996-restored--wechat .wx-inputModes {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--muted);
-}
-
-.no996-restored.no996-restored--wechat .wx-inputModes button {
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted-foreground);
-  padding: 4px 10px;
-  font: inherit;
-  font-size: 12px;
-  line-height: 1.5;
-  cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-
-.no996-restored.no996-restored--wechat .wx-inputModes button:hover {
-  color: var(--foreground);
-}
-
-.no996-restored.no996-restored--wechat .wx-inputModes button.is-active {
-  background: var(--card);
-  color: var(--foreground);
-  font-weight: 600;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 10%, transparent);
-}
-
-.no996-restored.no996-restored--wechat .wx-inputModes button:focus-visible,
 .no996-restored.no996-restored--wechat .wx-moreFold > summary:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
   outline-offset: 2px;

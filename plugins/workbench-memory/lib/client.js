@@ -41,7 +41,7 @@ var import_react11 = require("react");
 var import_dsh_client_ui_primitives13 = require("@deepseek-ai/dsh-client-ui-primitives");
 
 // src/client/panel.css
-var panel_default = "/* No996 Workbench Memory \u2014 \u8BB0\u5FC6 UI v3.\n * Scoped to the memory surfaces (.nwm-root, .nwm-side, .nwm-input, each with\n * .wb-ui). Colors, radii, type scale and control sizes come from the shared\n * --wb-* tokens; no raw color literals and no global element/root overrides. */\n\n/* ------------------------------- page shell ------------------------------ */\n\n.nwm-root {\n  height: 100%;\n  min-height: 0;\n  min-width: 0;\n  background: var(--wb-bg);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: var(--wb-line);\n}\n\n.nwm-shell {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  height: 100%;\n  overflow: hidden;\n}\n\n.nwm-body {\n  min-width: 0;\n}\n\n.nwm-root :where(code) {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11.5px;\n}\n\n.nwm-muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-eyebrow {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-weight: 500;\n  letter-spacing: 0.02em;\n}\n\n.nwm-mono {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-badge--muted {\n  color: var(--wb-muted);\n}\n\n.nwm-section {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n  padding: 18px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-section-head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-section-head > div:first-child {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nwm-section-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nwm-section-head p {\n  margin: 0;\n  max-width: 84ch;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-section-head__actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.nwm-subsection {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.nwm-subsection__head h3 {\n  margin: 0 0 2px;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-subsection__head p {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n/* --------------------------------- overview ------------------------------ */\n\n.nwm-overview {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.nwm-overview > .wb-empty {\n  padding: 22px 4px;\n  align-items: flex-start;\n  text-align: left;\n}\n\n.nwm-ov-rows {\n  margin-top: 16px;\n}\n\n/* --------------------------------- loading ------------------------------- */\n\n.nwm-loading {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.nwm-skeleton-stats {\n  display: flex;\n  align-items: stretch;\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-stat {\n  flex: 1 1 0;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 18px 24px;\n  border-left: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-stat:first-child {\n  border-left: 0;\n  padding-left: 2px;\n}\n\n.nwm-skeleton-rows {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nwm-skeleton-row {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  padding: 14px 6px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-row__lines {\n  flex: 1 1 auto;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-loading__text {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-loading--entries {\n  flex: 1 1 auto;\n  min-height: 0;\n  gap: 12px;\n}\n\n.nwm-skeleton-toolbar {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-skeleton-workspace {\n  flex: 1 1 auto;\n  min-height: 0;\n  display: grid;\n  grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-list {\n  display: flex;\n  flex-direction: column;\n  border-right: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-skeleton-list .nwm-skeleton-row {\n  align-items: flex-start;\n}\n\n.nwm-skeleton-detail {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  padding: 18px 2px 20px 24px;\n  min-width: 0;\n}\n\n.nwm-skeleton-detail__meta {\n  display: flex;\n  gap: 6px;\n}\n\n/* ------------------------------- state views ----------------------------- */\n\n.nwm-state {\n  flex: 1 1 auto;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 280px;\n  padding: 24px 12px 48px;\n}\n\n.nwm-guide .wb-empty {\n  max-width: 46ch;\n}\n\n/* --------------------------------- updates ------------------------------- */\n\n.nwm-updates {\n  display: flex;\n  flex-direction: column;\n  gap: 18px;\n  min-width: 0;\n}\n\n.nwm-update-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-update-row {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2px;\n  width: 100%;\n  padding: 10px 6px;\n  border-bottom: 1px solid var(--wb-border);\n  color: var(--wb-fg);\n  transition: background 0.14s ease;\n}\n\n.nwm-update-row:hover {\n  background: var(--wb-hover);\n}\n\n.nwm-update-row__title {\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-update-row__meta {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-update-item {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  padding: 10px 4px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-update-item:last-child {\n  border-bottom: 0;\n}\n\n.nwm-update-item__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-update-item__kind {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.nwm-update-item__time {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-update-item__summary {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n/* -------------------------------- memories ------------------------------- */\n\n.nwm-memories {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  gap: 10px;\n  min-width: 0;\n  min-height: 0;\n}\n\n.nwm-toolbar {\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n\n.nwm-search {\n  flex: 1 1 240px;\n  max-width: 560px;\n  min-width: 200px;\n}\n\n.nwm-search-spinner {\n  flex: none;\n  color: var(--wb-muted);\n}\n\n.nwm-filters {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-scope-help {\n  align-self: center;\n}\n\n.nwm-reset {\n  padding: 0 4px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-chip-clear {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  margin-left: 3px;\n  padding: 0;\n  border: 0;\n  border-radius: 50%;\n  background: transparent;\n  color: inherit;\n  cursor: pointer;\n  opacity: 0.7;\n}\n\n.nwm-chip-clear:hover {\n  background: var(--wb-hover);\n  opacity: 1;\n}\n\n.nwm-list__head {\n  flex: none;\n  padding: 0 2px;\n}\n\n.nwm-list-mode {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.nwm-filter-chip {\n  display: inline-flex;\n  align-items: center;\n}\n\n.nwm-workspace {\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  display: grid;\n  grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-workspace--detail-only {\n  grid-template-columns: minmax(0, 1fr);\n}\n\n.nwm-workspace--empty {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  border-top: 0;\n  padding: 20px 0;\n}\n\n.nwm-workspace--narrow {\n  grid-template-columns: minmax(0, 1fr);\n}\n\n.nwm-empty-stage {\n  width: 100%;\n  max-width: 460px;\n}\n\n.nwm-list {\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  border-right: 1px solid var(--wb-border);\n}\n\n.nwm-workspace--narrow .nwm-list,\n.nwm-workspace--detail-only .nwm-list {\n  border-right: 0;\n}\n\n.nwm-list__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-row {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  width: 100%;\n  padding: 18px 18px 17px 20px;\n  border-bottom: 1px solid var(--wb-border);\n  color: var(--wb-fg);\n  transition: background 0.14s ease;\n}\n\n.nwm-row:hover {\n  background: var(--wb-hover);\n}\n\n.nwm-row.is-active {\n  background: var(--wb-active);\n  box-shadow: inset 3px 0 0 var(--wb-accent);\n}\n\n.nwm-row__top {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n.nwm-row__title {\n  min-width: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nwm-row__rev {\n  flex: none;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-row__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n}\n\n.nwm-row__snippet {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-row__foot {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 10px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-row__match {\n  color: var(--wb-fg-2);\n  overflow-wrap: anywhere;\n}\n\n.nwm-detail {\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  padding: 14px 4px 28px 26px;\n}\n\n.nwm-detail__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 16px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-detail__title {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-detail__title h2 {\n  margin: 2px 0 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-xl);\n  font-weight: 600;\n  line-height: 1.3;\n  overflow-wrap: anywhere;\n}\n\n.nwm-detail__back {\n  margin: 0 0 0 -6px;\n}\n\n.nwm-detail__actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.nwm-detail__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-detail > .nwm-detail__badges {\n  margin-top: 10px;\n}\n\n.nwm-kv {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 0 24px;\n  margin: 14px 0 0;\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-kv--compact {\n  margin-top: 0;\n  border-top: 0;\n  border-bottom: 0;\n}\n\n.nwm-kv > div {\n  display: grid;\n  grid-template-columns: 96px minmax(0, 1fr);\n  align-items: baseline;\n  gap: 10px;\n  min-width: 0;\n  padding: 10px 0;\n  border-bottom: 1px solid var(--wb-border);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-kv > div:last-child,\n.nwm-kv--compact > div {\n  border-bottom: 0;\n}\n\n.nwm-kv--compact > div {\n  padding: 5px 0;\n}\n\n.nwm-kv__wide {\n  grid-column: 1 / -1;\n}\n\n.nwm-kv dt {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  font-weight: 500;\n}\n\n.nwm-kv dd {\n  margin: 0;\n  min-width: 0;\n  color: var(--wb-fg);\n  overflow-wrap: anywhere;\n}\n\n.nwm-kv dd code {\n  color: var(--wb-fg-2);\n}\n\n.nwm-tags {\n  display: inline-flex;\n  flex-wrap: wrap;\n  gap: 5px;\n}\n\n.nwm-tag {\n  display: inline-flex;\n  align-items: center;\n  padding: 1px 7px;\n  border-radius: var(--wb-radius-sm);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: 12px;\n  line-height: 1.7;\n}\n\n.nwm-body,\n.nwm-sources {\n  margin-top: 18px;\n  min-width: 0;\n}\n\n.nwm-body h3,\n.nwm-sources h3,\n.nwm-history h3 {\n  margin: 0 0 8px;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-body pre {\n  margin: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: 1.7;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-body .wb-empty__hint,\n.nwm-sources p {\n  margin: 0;\n}\n\n.nwm-sources {\n  padding-top: 14px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-sources ul {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.nwm-sources li {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-sources .nwm-status__meta {\n  margin-top: 8px;\n}\n\n.nwm-history {\n  margin-top: 16px;\n  padding-top: 14px;\n  border-top: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-history__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin-bottom: 6px;\n}\n\n.nwm-history__head h3 {\n  margin: 0;\n}\n\n.nwm-history ol {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-history li {\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-history li:last-child {\n  border-bottom: 0;\n}\n\n.nwm-history summary {\n  display: flex;\n  align-items: baseline;\n  flex-wrap: wrap;\n  gap: 6px 10px;\n  padding: 9px 2px;\n  cursor: pointer;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-history__rev {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-history__title {\n  color: var(--wb-fg);\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}\n\n.nwm-history__note {\n  color: var(--wb-fg-2);\n  overflow-wrap: anywhere;\n}\n\n.nwm-history__body {\n  margin: 0 0 10px;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------- proposals ------------------------------- */\n\n.nwm-proposals,\n.nwm-traces,\n.nwm-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.nwm-proposals > .nwm-section:first-child,\n.nwm-traces > .nwm-section:first-child {\n  border-top: 0;\n  padding-top: 2px;\n}\n\n.nwm-proposal-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-proposal {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  padding: 16px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-proposal:first-child {\n  border-top: 0;\n  padding-top: 2px;\n}\n\n.nwm-proposal__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 14px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-proposal__head h3 {\n  margin: 2px 0 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nwm-proposal__meta {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 14px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.55;\n}\n\n.nwm-proposal__rationale {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-quote {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  margin: 0;\n  padding: 8px 12px;\n  border-left: 2px solid var(--wb-accent);\n  border-radius: 0 8px 8px 0;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  overflow-wrap: anywhere;\n}\n\n.nwm-quote span {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-diff {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.nwm-diff__row {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.nwm-diff__field {\n  color: var(--wb-fg-2);\n  font-size: 12px;\n  font-weight: 600;\n}\n\n.nwm-diff__cols {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-diff__cols > div {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n\n.nwm-diff__label {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-diff pre {\n  margin: 0;\n  padding: 8px 10px;\n  border-radius: 8px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-diff__before {\n  border-left: 2px solid color-mix(in srgb, var(--wb-danger) 45%, transparent);\n}\n\n.nwm-diff__after {\n  border-left: 2px solid color-mix(in srgb, var(--wb-ok) 45%, transparent);\n}\n\n.nwm-proposal__body {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nwm-proposal__body pre {\n  margin: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: 1.65;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-proposal__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-root .nwm-proposal--user .nwm-proposal__body pre {\n  padding: 0;\n  border: 0;\n  background: transparent;\n  font-size: var(--wb-fs-base);\n  line-height: 1.65;\n}\n\n.nwm-root .nwm-proposal__why {\n  min-width: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-root .nwm-proposal__why > summary {\n  cursor: pointer;\n  line-height: 1.6;\n}\n\n.nwm-root .nwm-proposal__why-body {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding-top: 8px;\n}\n\n.nwm-root .nwm-proposal__why-body p {\n  margin: 0;\n  color: var(--wb-fg-2);\n  line-height: 1.65;\n  overflow-wrap: anywhere;\n}\n\n.nwm-reviewed {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-reviewed li {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  padding: 9px 0;\n  border-bottom: 1px solid var(--wb-border);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-reviewed li:last-child {\n  border-bottom: 0;\n}\n\n.nwm-reviewed__title {\n  color: var(--wb-fg);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n/* --------------------------------- traces -------------------------------- */\n\n.nwm-trace-total {\n  margin: 0;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-trace-list,\n.nwm-auto-turn-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-trace,\n.nwm-auto-turn {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 14px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-trace.is-intent-target,\n.nwm-auto-turn.is-intent-target {\n  padding-left: 12px;\n  border-radius: 8px;\n  background: var(--wb-active);\n  box-shadow: inset 3px 0 0 var(--wb-accent);\n}\n\n.nwm-trace__head,\n.nwm-auto-turn__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-trace__id {\n  color: var(--wb-muted);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  word-break: break-all;\n}\n\n.nwm-auto-turn__ids {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-turn__facts {\n  margin: 0;\n  padding: 6px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n}\n\n.nwm-auto-turn__aggregate {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-turn__aggregate-label {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-trace-items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n}\n\n.nwm-trace-items li {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  font-size: var(--wb-fs-sm);\n  min-width: 0;\n}\n\n.nwm-trace-reasons {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-trace-empty {\n  margin: 0;\n}\n\n.nwm-binding-form {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-binding-input {\n  flex: 1 1 260px;\n  max-width: 520px;\n}\n\n/* --------------------------- native auto evidence ------------------------ */\n\n.nwm-auto-policy {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n}\n\n.nwm-auto-policy__badges {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.nwm-auto-chain {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-chain__step {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 8px;\n  border-radius: var(--wb-radius-sm);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  line-height: 1.6;\n  white-space: nowrap;\n}\n\n.nwm-auto-chain__step b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-auto-chain__step--assembled {\n  color: var(--wb-fg);\n}\n\n.nwm-auto-chain__step--carried,\n.nwm-auto-chain__step--referenced {\n  background: var(--wb-ok-soft);\n  color: var(--wb-ok);\n}\n\n.nwm-auto-chain__step--carried b,\n.nwm-auto-chain__step--referenced b {\n  color: var(--wb-ok);\n}\n\n.nwm-auto-chain__arrow {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.nwm-auto-item {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n  padding: 7px 0 7px 10px;\n  border-left: 2px solid var(--wb-border);\n}\n\n.nwm-auto-item__head {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.nwm-auto-item__title {\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-item__meta {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-code,\n.nwm-auto-item__id {\n  color: var(--wb-muted);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.nwm-auto-empty-line {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-reason {\n  padding: 7px 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-auto-reason--warn {\n  border-color: color-mix(in srgb, var(--wb-warn) 28%, transparent);\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n}\n\n.nwm-auto-reason--danger {\n  border-color: color-mix(in srgb, var(--wb-danger) 28%, transparent);\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n}\n\n.nwm-auto-reason--muted {\n  color: var(--wb-muted);\n}\n\n.nwm-auto-aggregate {\n  display: inline-flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: 11.5px;\n}\n\n.nwm-auto-form {\n  display: flex;\n  flex-direction: column;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-auto-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  min-width: 0;\n  padding: 14px 2px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-auto-row__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n\n.nwm-auto-row__copy b {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-auto-row__copy small {\n  color: var(--wb-muted);\n  font-size: 12px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-days {\n  flex: none;\n  width: 96px;\n}\n\n.nwm-auto-form__actions {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  padding-top: 12px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-form__actions > .nwm-muted {\n  flex: 1 1 240px;\n  font-size: 12px;\n}\n\n/* -------------------------------- settings ------------------------------- */\n\n.nwm-status {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-status__card {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 16px 20px;\n  border-left: 1px solid var(--wb-border);\n  background: var(--wb-surface);\n}\n\n.nwm-status__card:first-child {\n  border-left: 0;\n  padding-left: 16px;\n}\n\n.nwm-status__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-status__label {\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.nwm-path {\n  display: block;\n  padding: 8px 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-bg);\n  color: var(--wb-fg);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-status__meta {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 12px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-status__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-stats {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 14px;\n  color: var(--wb-fg-2);\n  font-size: 12.5px;\n}\n\n.nwm-stats b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-pills {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n}\n\n.nwm-title-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n/* ------------------------------- setup form ------------------------------ */\n\n.nwm-setup {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n  max-width: 720px;\n  padding: 18px 0 8px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-setup__text {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n}\n\n.nwm-setup__form {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  max-width: 720px;\n  min-width: 0;\n}\n\n.nwm-setup__hint {\n  margin: 0;\n  font-size: 12px;\n}\n\n.nwm-form__actions {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-sheet-form {\n  min-width: 0;\n}\n\n.nwm-form-note {\n  margin: 0;\n  font-size: 12px;\n}\n\n/* --------------------- conversation session panel summary ---------------- */\n\n.nwm-side {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: var(--wb-line);\n}\n\n/* Native session-panel activity rows own the outer look; the plugin only\n   styles the expanded drawer and its compact native action button. */\n.nwm-act-actions {\n  display: inline-flex;\n  align-items: center;\n  min-width: 0;\n}\n\n.nwm-act-goto {\n  display: grid;\n  place-items: center;\n  flex: none;\n  width: 16px;\n  height: 20px;\n  color: var(--dsw-alias-label-tertiary, var(--wb-muted));\n  pointer-events: none;\n}\n\n.nwm-act-icon-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border: 0;\n  border-radius: var(--dsw-radius-xs, 4px);\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary, var(--wb-muted));\n  cursor: pointer;\n}\n\n@media (hover: hover) {\n  .nwm-act-icon-btn:hover:not(:disabled) {\n    color: var(--dsw-alias-label-primary, var(--wb-fg));\n  }\n}\n\n.nwm-act-icon-btn:focus-visible {\n  outline: 2px solid var(--dsw-alias-state-business-primary, var(--wb-accent));\n  outline-offset: -2px;\n}\n\n.nwm-act-icon-btn:disabled {\n  opacity: 0.45;\n  cursor: default;\n}\n\n.nwm-side.nwm-act-detail {\n  gap: 6px;\n  min-width: 0;\n  padding: 4px 6px 8px 30px;\n  color: var(--dsw-alias-label-secondary, var(--wb-fg-2));\n  font-size: 12px;\n  line-height: 18px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-act-detail .nwm-side__items li {\n  padding: 4px 0;\n  border: 0;\n  border-top: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1, var(--wb-border)) 70%, transparent);\n  border-radius: 0;\n  background: transparent;\n}\n\n.nwm-act-detail .nwm-side__items li:first-child {\n  border-top: 0;\n  padding-top: 0;\n}\n\n.nwm-act-detail .nwm-side__items li:last-child {\n  padding-bottom: 0;\n}\n\n.nwm-act-detail .nwm-side__actions {\n  padding-top: 4px;\n}\n\n.nwm-side__loading {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 12px 2px;\n  color: var(--wb-muted);\n  font-size: 12px;\n}\n\n.nwm-side__empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  padding: 4px 0 10px;\n  min-width: 0;\n}\n\n.nwm-side__empty-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-side__muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__chain-status {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding: 0 0 10px;\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-side__block {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 10px 0;\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-side__label {\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n  font-weight: 600;\n  letter-spacing: 0.01em;\n}\n\n.nwm-side__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n}\n\n.nwm-side__warn {\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--wb-warn) 28%, transparent);\n  border-radius: 8px;\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__error {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--wb-danger) 28%, transparent);\n  border-radius: 8px;\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__error p {\n  flex: 1 1 160px;\n  margin: 0;\n}\n\n.nwm-side__row {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.nwm-side__row > span:first-child {\n  flex: none;\n  color: var(--wb-muted);\n}\n\n.nwm-side__row > span:last-child {\n  min-width: 0;\n  text-align: right;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__footnote {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__stats {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 12px;\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n}\n\n.nwm-side__stats b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-side__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.nwm-side__items li {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n  padding: 4px 0;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n}\n\n.nwm-side__item-title {\n  font-size: 12px;\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__reason {\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__pause {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-side__actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  padding-top: 10px;\n}\n\n.nwm-side__switch {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 24px;\n  align-self: flex-start;\n  color: var(--wb-fg);\n  font-size: 12px;\n}\n\n.nwm-side__legacy {\n  min-width: 0;\n  padding: 8px 0;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-side__legacy > summary {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  font-weight: 500;\n  cursor: pointer;\n  user-select: none;\n}\n\n.nwm-side__legacy-body {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding-top: 6px;\n  min-width: 0;\n}\n\n.nwm-side__restore-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-auto-note__row {\n  display: flex;\n  gap: 6px;\n  min-width: 0;\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.nwm-auto-note__key {\n  flex: none;\n  min-width: 2.8em;\n  color: var(--wb-muted);\n}\n\n.nwm-auto-note__row > span:last-child {\n  min-width: 0;\n  color: var(--wb-fg);\n  overflow-wrap: anywhere;\n}\n\n/* -------------------- composer input row: session toggle ----------------- */\n\n.nwm-input {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 100%;\n  vertical-align: middle;\n  font-family: inherit;\n}\n\n.nwm-input__toggle {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  box-sizing: border-box;\n  flex: none;\n  width: 30px;\n  height: 30px;\n  padding: 0;\n  border: 0;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--wb-ok);\n  cursor: pointer;\n  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;\n}\n\n.nwm-input__toggle:hover:not(:disabled) {\n  background: var(--wb-hover);\n}\n\n.nwm-input__toggle:disabled {\n  cursor: default;\n  opacity: 0.9;\n  /* Let the native Tooltip anchor (the wrapper span) receive hover events even\n     while the button itself is disabled. */\n  pointer-events: none;\n}\n\n.nwm-input__toggle.is-paused {\n  color: var(--wb-warn);\n}\n\n.nwm-input__toggle.is-error {\n  color: var(--wb-danger);\n}\n\n.nwm-input__toggle.is-unconfigured {\n  color: var(--wb-danger);\n}\n\n.nwm-input__toggle.is-off {\n  color: var(--wb-muted);\n}\n\n.nwm-input__toggle.is-busy {\n  opacity: 0.6;\n}\n\n.nwm-input__toggle > svg {\n  display: block;\n  flex: none;\n}\n\n.nwm-sr {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n/* --------------------------- interface mode UI --------------------------- */\n\n.nwm-ov-head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n  padding: 2px 0 12px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-ov-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-lg);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nwm-ov-head p {\n  margin: 4px 0 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-pending-link {\n  align-self: flex-start;\n  margin-top: 10px;\n  padding: 0;\n  color: var(--wb-accent);\n  font-size: var(--wb-fs-sm);\n  font-weight: 500;\n}\n\n.nwm-traces--user {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n}\n\n.nwm-auto-intro {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 16px;\n  flex-wrap: wrap;\n  min-width: 0;\n  padding: 16px 18px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--wb-surface);\n}\n\n.nwm-root .nwm-auto-intro {\n  align-items: center;\n  padding: 18px 20px;\n  border-radius: var(--wb-radius-lg);\n}\n\n.nwm-root .nwm-traces--user .nwm-section-title {\n  font-size: 17px;\n}\n\n.nwm-auto-intro__copy {\n  min-width: 0;\n}\n\n.nwm-auto-intro__copy .nwm-section-title {\n  font-size: var(--wb-fs-md);\n}\n\n.nwm-auto-intro__copy p {\n  margin: 4px 0 0;\n}\n\n.nwm-auto-intro__control {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: none;\n  padding-top: 2px;\n}\n\n.nwm-auto-intro__state {\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-event-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-event-row {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n  min-width: 0;\n  padding: 11px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-event-row:first-child {\n  border-top: 0;\n  padding-top: 2px;\n}\n\n.nwm-event-row__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.nwm-event-row__copy b {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  font-weight: 500;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-event-row__copy small,\n.nwm-event-row__time {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nwm-event-row__time {\n  flex: none;\n  padding-top: 2px;\n  white-space: nowrap;\n}\n\n.nwm-root .nwm-traces--user .nwm-learning-row,\n.nwm-root .nwm-traces--user .nwm-usage-row {\n  display: grid;\n  grid-template-columns: 100px minmax(0, 1fr) auto;\n  align-items: center;\n  gap: 14px;\n  padding: 13px 4px;\n}\n\n.nwm-root .nwm-traces--user .nwm-usage-row-wrap {\n  display: block;\n  padding: 0;\n}\n\n.nwm-root .nwm-traces--user .nwm-event-row__time {\n  font-size: var(--wb-fs-sm);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-root .nwm-traces--user .nwm-event-row__copy b {\n  font-size: var(--wb-fs-base);\n}\n\n.nwm-root .nwm-turn-detail-toggle {\n  min-width: 64px;\n  color: var(--wb-muted);\n}\n\n.nwm-root .nwm-turn-detail-toggle::after {\n  content: '';\n  width: 6px;\n  height: 6px;\n  margin-left: 2px;\n  border-right: 1px solid currentColor;\n  border-bottom: 1px solid currentColor;\n  transform: rotate(45deg);\n}\n\n.nwm-root .nwm-turn-detail-toggle[aria-expanded='true']::after {\n  transform: rotate(225deg);\n}\n\n.nwm-root .nwm-turn-detail {\n  margin-left: 118px;\n  padding: 12px 20px 16px 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n}\n\n.nwm-root .nwm-turn-evidence {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n\n.nwm-fold {\n  min-width: 0;\n  padding: 12px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-fold > summary {\n  cursor: pointer;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n  line-height: 1.6;\n  list-style-position: inside;\n}\n\n.nwm-fold[open] > summary {\n  margin-bottom: 12px;\n  color: var(--wb-fg);\n}\n\n.nwm-auto-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nwm-settings > .wb-mode-card {\n  margin-bottom: 14px;\n}\n\n.nwm-settings-simple {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nwm-settings-simple__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding-top: 4px;\n}\n\n.nwm-root .nwm-mode-fold .wb-mode-card {\n  margin-top: 12px;\n}\n\n/* ------------------------------- responsive ------------------------------ */\n\n@media (max-width: 1120px) {\n  .nwm-status {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n\n  .nwm-status__card--root {\n    grid-column: 1 / -1;\n    border-left: 0;\n  }\n}\n\n@media (max-width: 960px) {\n  .nwm-workspace {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-list {\n    border-right: 0;\n  }\n\n  .nwm-detail {\n    padding: 10px 2px 24px;\n  }\n\n  .nwm-skeleton-workspace {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-skeleton-list {\n    border-right: 0;\n    border-bottom: 1px solid var(--wb-border);\n  }\n\n  .nwm-skeleton-detail {\n    padding: 14px 2px 20px;\n  }\n}\n\n@media (max-width: 700px) {\n  .nwm-status {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-status__card {\n    border-left: 0;\n    padding: 12px 14px;\n  }\n\n  .nwm-status__card + .nwm-status__card {\n    border-top: 1px solid var(--wb-border);\n  }\n\n  .nwm-kv {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-diff__cols {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-auto-row {\n    flex-wrap: wrap;\n    align-items: flex-start;\n  }\n\n  .nwm-skeleton-stats {\n    flex-direction: column;\n  }\n\n  .nwm-skeleton-stat {\n    border-left: 0;\n    padding: 12px 2px;\n  }\n\n  .nwm-skeleton-stat + .nwm-skeleton-stat {\n    border-top: 1px solid var(--wb-border);\n  }\n\n  .nwm-detail__head {\n    padding-bottom: 2px;\n  }\n\n  .nwm-section-head {\n    gap: 8px;\n  }\n}\n\n@media (max-width: 620px) {\n  .nwm-root .nwm-traces--user .nwm-learning-row,\n  .nwm-root .nwm-traces--user .nwm-usage-row {\n    grid-template-columns: minmax(0, 1fr) auto;\n    gap: 3px 9px;\n  }\n\n  .nwm-root .nwm-traces--user .nwm-event-row__time {\n    grid-column: 1 / -1;\n  }\n\n  .nwm-root .nwm-auto-intro {\n    align-items: flex-start;\n    padding: 14px;\n  }\n\n  .nwm-root .nwm-auto-intro__state {\n    display: none;\n  }\n\n  .nwm-root .nwm-turn-detail {\n    margin-left: 0;\n    padding-right: 0;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .nwm-row,\n  .nwm-update-row,\n  .nwm-input__toggle {\n    transition: none;\n  }\n}\n";
+var panel_default = '/* No996 Workbench Memory \u2014 \u8BB0\u5FC6 UI v3.\n * Scoped to the memory surfaces (.nwm-root, .nwm-side, .nwm-input, each with\n * .wb-ui). Colors, radii, type scale and control sizes come from the shared\n * --wb-* tokens; no raw color literals and no global element/root overrides. */\n\n/* ------------------------------- page shell ------------------------------ */\n\n.nwm-root {\n  height: 100%;\n  min-height: 0;\n  min-width: 0;\n  background: var(--wb-bg);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: var(--wb-line);\n}\n\n.nwm-shell {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  height: 100%;\n  overflow: hidden;\n}\n\n.nwm-body {\n  min-width: 0;\n}\n\n.nwm-root :where(code) {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11.5px;\n}\n\n.nwm-muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-eyebrow {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-weight: 500;\n  letter-spacing: 0.02em;\n}\n\n.nwm-mono {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-badge--muted {\n  color: var(--wb-muted);\n}\n\n.nwm-section {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n  padding: 18px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-section-head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-section-head > div:first-child {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nwm-section-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nwm-section-head p {\n  margin: 0;\n  max-width: 84ch;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-section-head__actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.nwm-subsection {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n}\n\n.nwm-subsection__head h3 {\n  margin: 0 0 2px;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-subsection__head p {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n/* --------------------------------- overview ------------------------------ */\n\n.nwm-overview {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.nwm-ov-rows {\n  margin-top: 16px;\n}\n\n/* --------------------------------- loading ------------------------------- */\n\n.nwm-loading {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.nwm-skeleton-stats {\n  display: flex;\n  align-items: stretch;\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-stat {\n  flex: 1 1 0;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 18px 24px;\n  border-left: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-stat:first-child {\n  border-left: 0;\n  padding-left: 2px;\n}\n\n.nwm-skeleton-rows {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.nwm-skeleton-row {\n  display: flex;\n  align-items: center;\n  gap: 14px;\n  padding: 14px 6px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-row__lines {\n  flex: 1 1 auto;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-loading__text {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-loading--entries {\n  flex: 1 1 auto;\n  min-height: 0;\n  gap: 12px;\n}\n\n.nwm-skeleton-toolbar {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-skeleton-workspace {\n  flex: 1 1 auto;\n  min-height: 0;\n  display: grid;\n  grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-skeleton-list {\n  display: flex;\n  flex-direction: column;\n  border-right: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-skeleton-list .nwm-skeleton-row {\n  align-items: flex-start;\n}\n\n.nwm-skeleton-detail {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  padding: 18px 2px 20px 24px;\n  min-width: 0;\n}\n\n.nwm-skeleton-detail__meta {\n  display: flex;\n  gap: 6px;\n}\n\n/* ------------------------------- state views ----------------------------- */\n\n.nwm-state {\n  flex: 1 1 auto;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  min-height: 280px;\n  padding: 24px 12px 48px;\n}\n\n.nwm-guide .wb-empty {\n  max-width: 46ch;\n}\n\n/* --------------------------------- updates ------------------------------- */\n\n.nwm-updates {\n  display: flex;\n  flex-direction: column;\n  gap: 18px;\n  min-width: 0;\n}\n\n.nwm-update-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-update-row {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 2px;\n  width: 100%;\n  padding: 10px 6px;\n  border-bottom: 1px solid var(--wb-border);\n  color: var(--wb-fg);\n  transition: background 0.14s ease;\n}\n\n.nwm-update-row:hover {\n  background: var(--wb-hover);\n}\n\n.nwm-update-row__title {\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-update-row__meta {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-update-item {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  padding: 10px 4px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-update-item:last-child {\n  border-bottom: 0;\n}\n\n.nwm-update-item__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-update-item__kind {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.nwm-update-item__time {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-update-item__summary {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n/* -------------------------------- memories ------------------------------- */\n\n.nwm-memories {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  gap: 10px;\n  min-width: 0;\n  min-height: 0;\n}\n\n.nwm-toolbar {\n  flex: none;\n  align-items: center;\n  gap: 8px;\n}\n\n.nwm-search {\n  flex: 1 1 240px;\n  max-width: 560px;\n  min-width: 200px;\n}\n\n.nwm-search-spinner {\n  flex: none;\n  color: var(--wb-muted);\n}\n\n.nwm-filters {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-scope-help {\n  align-self: center;\n}\n\n.nwm-reset {\n  padding: 0 4px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-chip-clear {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 16px;\n  height: 16px;\n  margin-left: 3px;\n  padding: 0;\n  border: 0;\n  border-radius: 50%;\n  background: transparent;\n  color: inherit;\n  cursor: pointer;\n  opacity: 0.7;\n}\n\n.nwm-chip-clear:hover {\n  background: var(--wb-hover);\n  opacity: 1;\n}\n\n.nwm-list__head {\n  flex: none;\n  padding: 0 2px;\n}\n\n.nwm-list-mode {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.nwm-filter-chip {\n  display: inline-flex;\n  align-items: center;\n}\n\n.nwm-workspace {\n  flex: 1 1 auto;\n  min-height: 0;\n  min-width: 0;\n  display: grid;\n  grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-workspace--detail-only {\n  grid-template-columns: minmax(0, 1fr);\n}\n\n.nwm-workspace--empty {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  border-top: 0;\n  padding: 20px 0;\n}\n\n.nwm-workspace--narrow {\n  grid-template-columns: minmax(0, 1fr);\n}\n\n.nwm-empty-stage {\n  width: 100%;\n  max-width: 460px;\n}\n\n.nwm-list {\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  border-right: 1px solid var(--wb-border);\n}\n\n.nwm-workspace--narrow .nwm-list,\n.nwm-workspace--detail-only .nwm-list {\n  border-right: 0;\n}\n\n.nwm-list__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-row {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  width: 100%;\n  padding: 18px 18px 17px 20px;\n  border-bottom: 1px solid var(--wb-border);\n  color: var(--wb-fg);\n  transition: background 0.14s ease;\n}\n\n.nwm-row:hover {\n  background: var(--wb-hover);\n}\n\n.nwm-row[aria-current="true"] {\n  background: var(--wb-active);\n  box-shadow: inset 3px 0 0 var(--wb-accent);\n}\n\n.nwm-row__top {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n.nwm-row__title {\n  min-width: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nwm-row__rev {\n  flex: none;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-row__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n}\n\n.nwm-row__snippet {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-row__foot {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 10px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-row__match {\n  color: var(--wb-fg-2);\n  overflow-wrap: anywhere;\n}\n\n.nwm-detail {\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  padding: 14px 4px 28px 26px;\n}\n\n.nwm-detail__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 16px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-detail__title {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-detail__title h2 {\n  margin: 2px 0 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-xl);\n  font-weight: 600;\n  line-height: 1.3;\n  overflow-wrap: anywhere;\n}\n\n.nwm-detail__back {\n  margin: 0 0 0 -6px;\n}\n\n.nwm-detail__actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.nwm-detail__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-detail > .nwm-detail__badges {\n  margin-top: 10px;\n}\n\n.nwm-kv {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 0 24px;\n  margin: 14px 0 0;\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-kv--compact {\n  margin-top: 0;\n  border-top: 0;\n  border-bottom: 0;\n}\n\n.nwm-kv > div {\n  display: grid;\n  grid-template-columns: 96px minmax(0, 1fr);\n  align-items: baseline;\n  gap: 10px;\n  min-width: 0;\n  padding: 10px 0;\n  border-bottom: 1px solid var(--wb-border);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-kv > div:last-child,\n.nwm-kv--compact > div {\n  border-bottom: 0;\n}\n\n.nwm-kv--compact > div {\n  padding: 5px 0;\n}\n\n.nwm-kv__wide {\n  grid-column: 1 / -1;\n}\n\n.nwm-kv dt {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  font-weight: 500;\n}\n\n.nwm-kv dd {\n  margin: 0;\n  min-width: 0;\n  color: var(--wb-fg);\n  overflow-wrap: anywhere;\n}\n\n.nwm-kv dd code {\n  color: var(--wb-fg-2);\n}\n\n.nwm-tags {\n  display: inline-flex;\n  flex-wrap: wrap;\n  gap: 5px;\n}\n\n.nwm-tag {\n  display: inline-flex;\n  align-items: center;\n  padding: 1px 7px;\n  border-radius: var(--wb-radius-sm);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: 12px;\n  line-height: 1.7;\n}\n\n.nwm-body,\n.nwm-sources {\n  margin-top: 18px;\n  min-width: 0;\n}\n\n.nwm-body h3,\n.nwm-sources h3,\n.nwm-history h3 {\n  margin: 0 0 8px;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-body pre {\n  margin: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: 1.7;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-body .wb-empty__hint,\n.nwm-sources p {\n  margin: 0;\n}\n\n.nwm-sources {\n  padding-top: 14px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-sources ul {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.nwm-sources li {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-sources .nwm-status__meta {\n  margin-top: 8px;\n}\n\n.nwm-history {\n  margin-top: 16px;\n  padding-top: 14px;\n  border-top: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-history__head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  margin-bottom: 6px;\n}\n\n.nwm-history__head h3 {\n  margin: 0;\n}\n\n.nwm-history ol {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-history li {\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-history li:last-child {\n  border-bottom: 0;\n}\n\n.nwm-history summary {\n  display: flex;\n  align-items: baseline;\n  flex-wrap: wrap;\n  gap: 6px 10px;\n  padding: 9px 2px;\n  cursor: pointer;\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-history__rev {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-history__title {\n  color: var(--wb-fg);\n  font-weight: 500;\n  overflow-wrap: anywhere;\n}\n\n.nwm-history__note {\n  color: var(--wb-fg-2);\n  overflow-wrap: anywhere;\n}\n\n.nwm-history__body {\n  margin: 0 0 10px;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------- proposals ------------------------------- */\n\n.nwm-proposals,\n.nwm-traces,\n.nwm-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n}\n\n.nwm-proposals > .nwm-section:first-child,\n.nwm-traces > .nwm-section:first-child {\n  border-top: 0;\n  padding-top: 2px;\n}\n\n.nwm-proposal-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-proposal {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  padding: 16px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-proposal:first-child {\n  border-top: 0;\n  padding-top: 2px;\n}\n\n.nwm-proposal__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px 14px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-proposal__head h3 {\n  margin: 2px 0 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-md);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.nwm-proposal__meta {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 14px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.55;\n}\n\n.nwm-proposal__rationale {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-quote {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  margin: 0;\n  padding: 8px 12px;\n  border-left: 2px solid var(--wb-accent);\n  border-radius: 0 8px 8px 0;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n  overflow-wrap: anywhere;\n}\n\n.nwm-quote span {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-diff {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n}\n\n.nwm-diff__row {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.nwm-diff__field {\n  color: var(--wb-fg-2);\n  font-size: 12px;\n  font-weight: 600;\n}\n\n.nwm-diff__cols {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n  min-width: 0;\n}\n\n.nwm-diff__cols > div {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n\n.nwm-diff__label {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-diff pre {\n  margin: 0;\n  padding: 8px 10px;\n  border-radius: 8px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  line-height: 1.6;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-diff__before {\n  border-left: 2px solid color-mix(in srgb, var(--wb-danger) 45%, transparent);\n}\n\n.nwm-diff__after {\n  border-left: 2px solid color-mix(in srgb, var(--wb-ok) 45%, transparent);\n}\n\n.nwm-proposal__body {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n\n.nwm-proposal__body pre {\n  margin: 0;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface);\n  color: var(--wb-fg);\n  font-family: var(--wb-font);\n  font-size: var(--wb-fs-base);\n  line-height: 1.65;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.nwm-proposal__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-root .nwm-proposal--user .nwm-proposal__body pre {\n  padding: 0;\n  border: 0;\n  background: transparent;\n  font-size: var(--wb-fs-base);\n  line-height: 1.65;\n}\n\n.nwm-root .nwm-proposal__why {\n  min-width: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-root .nwm-proposal__why > summary {\n  cursor: pointer;\n  line-height: 1.6;\n}\n\n.nwm-root .nwm-proposal__why-body {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding-top: 8px;\n}\n\n.nwm-root .nwm-proposal__why-body p {\n  margin: 0;\n  color: var(--wb-fg-2);\n  line-height: 1.65;\n  overflow-wrap: anywhere;\n}\n\n.nwm-reviewed {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-reviewed li {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  padding: 9px 0;\n  border-bottom: 1px solid var(--wb-border);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-reviewed li:last-child {\n  border-bottom: 0;\n}\n\n.nwm-reviewed__title {\n  color: var(--wb-fg);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n/* --------------------------------- traces -------------------------------- */\n\n.nwm-trace-total {\n  margin: 0;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-trace-list,\n.nwm-auto-turn-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-trace,\n.nwm-auto-turn {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 14px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-trace.is-intent-target,\n.nwm-auto-turn.is-intent-target {\n  padding-left: 12px;\n  border-radius: 8px;\n  background: var(--wb-active);\n  box-shadow: inset 3px 0 0 var(--wb-accent);\n}\n\n.nwm-trace__head,\n.nwm-auto-turn__head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px 12px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-trace__id {\n  color: var(--wb-muted);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  word-break: break-all;\n}\n\n.nwm-auto-turn__ids {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-turn__facts {\n  margin: 0;\n  padding: 6px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n}\n\n.nwm-auto-turn__aggregate {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-turn__aggregate-label {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-trace-items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n}\n\n.nwm-trace-items li {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  font-size: var(--wb-fs-sm);\n  min-width: 0;\n}\n\n.nwm-trace-reasons {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-trace-empty {\n  margin: 0;\n}\n\n.nwm-binding-form {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.nwm-binding-input {\n  flex: 1 1 260px;\n  max-width: 520px;\n}\n\n/* --------------------------- native auto evidence ------------------------ */\n\n.nwm-auto-policy {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 12px 14px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n}\n\n.nwm-auto-policy__badges {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.nwm-auto-chain {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-chain__step {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 8px;\n  border-radius: var(--wb-radius-sm);\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  line-height: 1.6;\n  white-space: nowrap;\n}\n\n.nwm-auto-chain__step b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-auto-chain__step--assembled {\n  color: var(--wb-fg);\n}\n\n.nwm-auto-chain__step--carried,\n.nwm-auto-chain__step--referenced {\n  background: var(--wb-ok-soft);\n  color: var(--wb-ok);\n}\n\n.nwm-auto-chain__step--carried b,\n.nwm-auto-chain__step--referenced b {\n  color: var(--wb-ok);\n}\n\n.nwm-auto-chain__arrow {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.nwm-auto-item {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n  padding: 7px 0 7px 10px;\n  border-left: 2px solid var(--wb-border);\n}\n\n.nwm-auto-item__head {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.nwm-auto-item__title {\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-item__meta {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n}\n\n.nwm-auto-code,\n.nwm-auto-item__id {\n  color: var(--wb-muted);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n}\n\n.nwm-auto-empty-line {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-reason {\n  padding: 7px 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.55;\n}\n\n.nwm-auto-reason--warn {\n  border-color: color-mix(in srgb, var(--wb-warn) 28%, transparent);\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n}\n\n.nwm-auto-reason--danger {\n  border-color: color-mix(in srgb, var(--wb-danger) 28%, transparent);\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n}\n\n.nwm-auto-reason--muted {\n  color: var(--wb-muted);\n}\n\n.nwm-auto-aggregate {\n  display: inline-flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  font-size: 11.5px;\n}\n\n.nwm-auto-form {\n  display: flex;\n  flex-direction: column;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-auto-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  min-width: 0;\n  padding: 14px 2px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-auto-row__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n}\n\n.nwm-auto-row__copy b {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-auto-row__copy small {\n  color: var(--wb-muted);\n  font-size: 12px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-auto-days {\n  flex: none;\n  width: 96px;\n}\n\n.nwm-auto-form__actions {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  padding-top: 12px;\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-auto-form__actions > .nwm-muted {\n  flex: 1 1 240px;\n  font-size: 12px;\n}\n\n/* -------------------------------- settings ------------------------------- */\n\n.nwm-status {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  border-top: 1px solid var(--wb-border);\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-status__card {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 16px 20px;\n  border-left: 1px solid var(--wb-border);\n  background: var(--wb-surface);\n}\n\n.nwm-status__card:first-child {\n  border-left: 0;\n  padding-left: 16px;\n}\n\n.nwm-status__head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-status__label {\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.nwm-path {\n  display: block;\n  padding: 8px 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: 8px;\n  background: var(--wb-bg);\n  color: var(--wb-fg);\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-status__meta {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 12px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-status__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-stats {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 14px;\n  color: var(--wb-fg-2);\n  font-size: 12.5px;\n}\n\n.nwm-stats b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-pills {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n}\n\n.nwm-title-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n/* ------------------------------- setup form ------------------------------ */\n\n.nwm-setup {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n  max-width: 720px;\n  padding: 18px 0 8px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-setup__text {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n}\n\n.nwm-setup__form {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  max-width: 720px;\n  min-width: 0;\n}\n\n.nwm-setup__hint {\n  margin: 0;\n  font-size: 12px;\n}\n\n.nwm-form__actions {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n  flex-wrap: wrap;\n}\n\n.nwm-sheet-form {\n  min-width: 0;\n}\n\n.nwm-form-note {\n  margin: 0;\n  font-size: 12px;\n}\n\n/* --------------------- conversation session panel summary ---------------- */\n\n.nwm-side {\n  display: flex;\n  flex-direction: column;\n  gap: 0;\n  min-width: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  line-height: var(--wb-line);\n}\n\n/* Native session-panel activity rows own the outer look; the plugin only\n   styles the expanded drawer and its compact native action button. */\n.nwm-act-actions {\n  display: inline-flex;\n  align-items: center;\n  min-width: 0;\n}\n\n.nwm-act-goto {\n  display: grid;\n  place-items: center;\n  flex: none;\n  width: 16px;\n  height: 20px;\n  color: var(--dsw-alias-label-tertiary, var(--wb-muted));\n  pointer-events: none;\n}\n\n.nwm-act-icon-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 24px;\n  height: 24px;\n  padding: 0;\n  border: 0;\n  border-radius: var(--dsw-radius-xs, 4px);\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary, var(--wb-muted));\n  cursor: pointer;\n}\n\n@media (hover: hover) {\n  .nwm-act-icon-btn:hover:not(:disabled) {\n    color: var(--dsw-alias-label-primary, var(--wb-fg));\n  }\n}\n\n.nwm-act-icon-btn:focus-visible {\n  outline: 2px solid var(--dsw-alias-state-business-primary, var(--wb-accent));\n  outline-offset: -2px;\n}\n\n.nwm-act-icon-btn:disabled {\n  opacity: 0.45;\n  cursor: default;\n}\n\n.nwm-side.nwm-act-detail {\n  gap: 6px;\n  min-width: 0;\n  padding: 4px 6px 8px 30px;\n  color: var(--dsw-alias-label-secondary, var(--wb-fg-2));\n  font-size: 12px;\n  line-height: 18px;\n  overflow-wrap: anywhere;\n}\n\n.nwm-act-detail .nwm-side__items li {\n  padding: 4px 0;\n  border: 0;\n  border-top: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1, var(--wb-border)) 70%, transparent);\n  border-radius: 0;\n  background: transparent;\n}\n\n.nwm-act-detail .nwm-side__items li:first-child {\n  border-top: 0;\n  padding-top: 0;\n}\n\n.nwm-act-detail .nwm-side__items li:last-child {\n  padding-bottom: 0;\n}\n\n.nwm-act-detail .nwm-side__actions {\n  padding-top: 4px;\n}\n\n.nwm-side__loading {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 12px 2px;\n  color: var(--wb-muted);\n  font-size: 12px;\n}\n\n.nwm-side__empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  padding: 4px 0 10px;\n  min-width: 0;\n}\n\n.nwm-side__empty-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-base);\n  font-weight: 600;\n}\n\n.nwm-side__muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__chain-status {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding: 0 0 10px;\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-side__block {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 10px 0;\n  border-bottom: 1px solid var(--wb-border);\n  min-width: 0;\n}\n\n.nwm-side__label {\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n  font-weight: 600;\n  letter-spacing: 0.01em;\n}\n\n.nwm-side__badges {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 5px;\n}\n\n.nwm-side__warn {\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--wb-warn) 28%, transparent);\n  border-radius: 8px;\n  background: var(--wb-warn-soft);\n  color: var(--wb-warn);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__error {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--wb-danger) 28%, transparent);\n  border-radius: 8px;\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n  font-size: 11.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__error p {\n  flex: 1 1 160px;\n  margin: 0;\n}\n\n.nwm-side__row {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 10px;\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.nwm-side__row > span:first-child {\n  flex: none;\n  color: var(--wb-muted);\n}\n\n.nwm-side__row > span:last-child {\n  min-width: 0;\n  text-align: right;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__footnote {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: 11px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__stats {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 12px;\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n}\n\n.nwm-side__stats b {\n  color: var(--wb-fg);\n  font-weight: 600;\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-side__items {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.nwm-side__items li {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  min-width: 0;\n  padding: 4px 0;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n}\n\n.nwm-side__item-title {\n  font-size: 12px;\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__reason {\n  color: var(--wb-fg-2);\n  font-size: 11.5px;\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nwm-side__pause {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-side__actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n  padding-top: 10px;\n}\n\n.nwm-side__switch {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 24px;\n  align-self: flex-start;\n  color: var(--wb-fg);\n  font-size: 12px;\n}\n\n.nwm-side__legacy {\n  min-width: 0;\n  padding: 8px 0;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-side__legacy > summary {\n  color: var(--wb-muted);\n  font-size: 11.5px;\n  font-weight: 500;\n  cursor: pointer;\n  user-select: none;\n}\n\n.nwm-side__legacy-body {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding-top: 6px;\n  min-width: 0;\n}\n\n.nwm-side__restore-row {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n.nwm-auto-note__row {\n  display: flex;\n  gap: 6px;\n  min-width: 0;\n  font-size: 11.5px;\n  line-height: 1.5;\n}\n\n.nwm-auto-note__key {\n  flex: none;\n  min-width: 2.8em;\n  color: var(--wb-muted);\n}\n\n.nwm-auto-note__row > span:last-child {\n  min-width: 0;\n  color: var(--wb-fg);\n  overflow-wrap: anywhere;\n}\n\n/* -------------------- composer input row: session toggle ----------------- */\n\n.nwm-input {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 100%;\n  vertical-align: middle;\n  font-family: inherit;\n}\n\n.nwm-input__toggle {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  box-sizing: border-box;\n  flex: none;\n  width: 30px;\n  height: 30px;\n  padding: 0;\n  border: 0;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--wb-ok);\n  cursor: pointer;\n  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;\n}\n\n.nwm-input__toggle:hover:not(:disabled) {\n  background: var(--wb-hover);\n}\n\n.nwm-input__toggle:disabled {\n  cursor: default;\n  opacity: 0.9;\n  /* Let the native Tooltip anchor (the wrapper span) receive hover events even\n     while the button itself is disabled. */\n  pointer-events: none;\n}\n\n.nwm-input__toggle.is-paused {\n  color: var(--wb-warn);\n}\n\n.nwm-input__toggle.is-error {\n  color: var(--wb-danger);\n}\n\n.nwm-input__toggle.is-unconfigured {\n  color: var(--wb-danger);\n}\n\n.nwm-input__toggle.is-off {\n  color: var(--wb-muted);\n}\n\n.nwm-input__toggle.is-busy {\n  opacity: 0.6;\n}\n\n.nwm-input__toggle > svg {\n  display: block;\n  flex: none;\n}\n\n.nwm-sr {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n/* --------------------------- interface mode UI --------------------------- */\n\n.nwm-ov-head {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n  padding: 2px 0 12px;\n  border-bottom: 1px solid var(--wb-border);\n}\n\n.nwm-ov-title {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-lg);\n  font-weight: 600;\n  line-height: 1.4;\n}\n\n.nwm-ov-head p {\n  margin: 4px 0 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.6;\n}\n\n.nwm-pending-link {\n  align-self: flex-start;\n  margin-top: 10px;\n  padding: 0;\n  color: var(--wb-accent);\n  font-size: var(--wb-fs-sm);\n  font-weight: 500;\n}\n\n.nwm-traces--user {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n}\n\n.nwm-auto-intro {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 16px;\n  flex-wrap: wrap;\n  min-width: 0;\n  padding: 16px 18px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--wb-surface);\n}\n\n.nwm-root .nwm-auto-intro {\n  align-items: center;\n  padding: 18px 20px;\n  border-radius: var(--wb-radius-lg);\n}\n\n.nwm-root .nwm-traces--user .nwm-section-title {\n  font-size: 17px;\n}\n\n.nwm-auto-intro__copy {\n  min-width: 0;\n}\n\n.nwm-auto-intro__copy .nwm-section-title {\n  font-size: var(--wb-fs-md);\n}\n\n.nwm-auto-intro__copy p {\n  margin: 4px 0 0;\n}\n\n.nwm-auto-intro__control {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: none;\n  padding-top: 2px;\n}\n\n.nwm-auto-intro__state {\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.nwm-event-list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n}\n\n.nwm-event-row {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n  min-width: 0;\n  padding: 11px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-event-row:first-child {\n  border-top: 0;\n  padding-top: 2px;\n}\n\n.nwm-event-row__copy {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.nwm-event-row__copy b {\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  font-weight: 500;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.nwm-event-row__copy small,\n.nwm-event-row__time {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.nwm-event-row__time {\n  flex: none;\n  padding-top: 2px;\n  white-space: nowrap;\n}\n\n.nwm-root .nwm-traces--user .nwm-learning-row,\n.nwm-root .nwm-traces--user .nwm-usage-row {\n  display: grid;\n  grid-template-columns: 100px minmax(0, 1fr) auto;\n  align-items: center;\n  gap: 14px;\n  padding: 13px 4px;\n}\n\n.nwm-root .nwm-traces--user .nwm-usage-row-wrap {\n  display: block;\n  padding: 0;\n}\n\n.nwm-root .nwm-traces--user .nwm-event-row__time {\n  font-size: var(--wb-fs-sm);\n  font-variant-numeric: tabular-nums;\n}\n\n.nwm-root .nwm-traces--user .nwm-event-row__copy b {\n  font-size: var(--wb-fs-base);\n}\n\n.nwm-root .nwm-turn-detail {\n  margin-left: 118px;\n  padding: 12px 20px 16px 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.65;\n}\n\n.nwm-root .nwm-turn-evidence {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n\n.nwm-fold {\n  min-width: 0;\n  padding: 12px 0;\n  border-top: 1px solid var(--wb-border);\n}\n\n.nwm-fold > summary {\n  cursor: pointer;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n  line-height: 1.6;\n  list-style-position: inside;\n}\n\n.nwm-fold[open] > summary {\n  margin-bottom: 12px;\n  color: var(--wb-fg);\n}\n\n.nwm-auto-settings {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nwm-settings > .wb-mode-card {\n  margin-bottom: 14px;\n}\n\n.nwm-settings-simple {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n.nwm-settings-simple__actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-wrap: wrap;\n  padding-top: 4px;\n}\n\n.nwm-root .nwm-mode-fold .wb-mode-card {\n  margin-top: 12px;\n}\n\n/* ------------------------------- responsive ------------------------------ */\n\n@media (max-width: 1120px) {\n  .nwm-status {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n\n  .nwm-status__card--root {\n    grid-column: 1 / -1;\n    border-left: 0;\n  }\n}\n\n@media (max-width: 960px) {\n  .nwm-workspace {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-list {\n    border-right: 0;\n  }\n\n  .nwm-detail {\n    padding: 10px 2px 24px;\n  }\n\n  .nwm-skeleton-workspace {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-skeleton-list {\n    border-right: 0;\n    border-bottom: 1px solid var(--wb-border);\n  }\n\n  .nwm-skeleton-detail {\n    padding: 14px 2px 20px;\n  }\n}\n\n@media (max-width: 700px) {\n  .nwm-status {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-status__card {\n    border-left: 0;\n    padding: 12px 14px;\n  }\n\n  .nwm-status__card + .nwm-status__card {\n    border-top: 1px solid var(--wb-border);\n  }\n\n  .nwm-kv {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-diff__cols {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .nwm-auto-row {\n    flex-wrap: wrap;\n    align-items: flex-start;\n  }\n\n  .nwm-skeleton-stats {\n    flex-direction: column;\n  }\n\n  .nwm-skeleton-stat {\n    border-left: 0;\n    padding: 12px 2px;\n  }\n\n  .nwm-skeleton-stat + .nwm-skeleton-stat {\n    border-top: 1px solid var(--wb-border);\n  }\n\n  .nwm-detail__head {\n    padding-bottom: 2px;\n  }\n\n  .nwm-section-head {\n    gap: 8px;\n  }\n}\n\n@media (max-width: 620px) {\n  .nwm-root .nwm-traces--user .nwm-learning-row,\n  .nwm-root .nwm-traces--user .nwm-usage-row {\n    grid-template-columns: minmax(0, 1fr) auto;\n    gap: 3px 9px;\n  }\n\n  .nwm-root .nwm-traces--user .nwm-event-row__time {\n    grid-column: 1 / -1;\n  }\n\n  .nwm-root .nwm-auto-intro {\n    align-items: flex-start;\n    padding: 14px;\n  }\n\n  .nwm-root .nwm-auto-intro__state {\n    display: none;\n  }\n\n  .nwm-root .nwm-turn-detail {\n    margin-left: 0;\n    padding-right: 0;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .nwm-row,\n  .nwm-update-row,\n  .nwm-input__toggle {\n    transition: none;\n  }\n}\n';
 
 // ../../shared/workbench-ui/client/ui.tsx
 var import_react5 = require("react");
@@ -53,7 +53,9 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
  * Semantic tokens follow the host theme and the \u4ECA\u5929\u4E0D\u52A0\u73ED brand override
  * (--dsw-alias-*). Never target :root, body or host-owned selectors.
  * Both plugin bundles import this file as text and inject it inside their own
- * <style data-plugin="..."> element. */
+ * <style data-plugin="..."> element.
+
+ * \u8303\u56F4\u8BF4\u660E\uFF1A\u624B\u673A\u7AEF\u4E0D\u505A\u9002\u914D\uFF08\u5F85\u5B9A\uFF09\uFF1B960px/700px \u65AD\u70B9\u4EC5\u7528\u4E8E\u684C\u9762\u7A84\u7A97\u53E3\uFF0C\u8BE6\u89C1 docs/UI-CONSOLIDATION-REVIEW.md\u3002 */
 
 .wb-ui {
   --wb-bg: var(--dsw-alias-bg-base, #fbfbfc);
@@ -287,10 +289,6 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   min-width: 0;
 }
 
-.wb-topbar__actions .wb-btn {
-  height: 36px;
-}
-
 /* ------------------------------- buttons ------------------------------ */
 
 .wb-btn {
@@ -323,7 +321,8 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   transform: translateY(0.5px);
 }
 
-.wb-btn:disabled {
+.wb-btn:disabled,
+.wb-seg__item:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -336,11 +335,6 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   gap: 5px;
 }
 
-.wb-btn--lg {
-  height: 40px;
-  padding: 0 18px;
-}
-
 .wb-btn--icon {
   width: var(--wb-control-h);
   padding: 0;
@@ -351,12 +345,16 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   width: var(--wb-control-h-sm);
 }
 
-.wb-btn__icon {
+.wb-btn__icon,
+.wb-btn__label {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: none;
+  min-width: 0;
 }
+.wb-btn__icon { flex: none; }
+.wb-btn__label { gap: 6px; }
+.wb-btn--sm .wb-btn__label { gap: 5px; }
 
 .wb-btn--primary {
   background: var(--wb-accent);
@@ -371,49 +369,74 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   color: var(--wb-on-accent);
 }
 
-.wb-btn--outline {
+.wb-btn--secondary {
   background: var(--wb-surface);
   border-color: var(--wb-border-strong);
   color: var(--wb-fg);
 }
 
-.wb-btn--outline:hover:not(:disabled) {
+.wb-btn--secondary:hover:not(:disabled) {
   background: var(--wb-surface-2);
   border-color: var(--wb-border-stronger);
 }
 
-.wb-btn--ghost {
-  background: transparent;
-  border-color: transparent;
-  color: var(--wb-fg-2);
-}
-
-.wb-btn--ghost:hover:not(:disabled) {
-  background: var(--wb-hover);
-  color: var(--wb-fg);
-}
-
-.wb-btn--danger {
+/* tone=danger modifies either hierarchy; it is not a third style. */
+.wb-btn--primary.wb-btn--danger {
   background: var(--wb-danger);
   border-color: var(--wb-danger);
   color: #ffffff;
   font-weight: 600;
 }
 
-.wb-btn--danger:hover:not(:disabled) {
+.wb-btn--primary.wb-btn--danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--wb-danger) 88%, #000);
   border-color: color-mix(in srgb, var(--wb-danger) 88%, #000);
 }
 
-.wb-btn--danger-ghost {
-  background: transparent;
-  border-color: transparent;
+.wb-btn--secondary.wb-btn--danger {
+  border-color: var(--wb-danger);
   color: var(--wb-danger);
 }
 
-.wb-btn--danger-ghost:hover:not(:disabled) {
+.wb-btn--secondary.wb-btn--danger:hover:not(:disabled) {
+  background: var(--wb-danger-soft);
+  border-color: var(--wb-danger);
+  color: var(--wb-danger);
+}
+
+/* Icon-only and toolbar secondary buttons stay quiet (transparent). */
+.wb-icon-btn.wb-btn--secondary,
+.wb-toolbar .wb-btn--secondary,
+.wb-topbar__actions .wb-btn--secondary {
+  background: transparent;
+  border-color: transparent;
+  color: var(--wb-fg-2);
+}
+
+.wb-icon-btn.wb-btn--secondary:hover:not(:disabled),
+.wb-toolbar .wb-btn--secondary:hover:not(:disabled),
+.wb-topbar__actions .wb-btn--secondary:hover:not(:disabled) {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.wb-icon-btn.wb-btn--danger,
+.wb-toolbar .wb-btn--secondary.wb-btn--danger,
+.wb-topbar__actions .wb-btn--secondary.wb-btn--danger {
+  color: var(--wb-danger);
+}
+
+.wb-icon-btn.wb-btn--danger:hover:not(:disabled),
+.wb-toolbar .wb-btn--secondary.wb-btn--danger:hover:not(:disabled),
+.wb-topbar__actions .wb-btn--secondary.wb-btn--danger:hover:not(:disabled) {
   background: var(--wb-danger-soft);
   color: var(--wb-danger);
+}
+
+/* Compact density: containers opt in once instead of buttons overriding height. */
+.wb-density-compact {
+  --wb-control-h: var(--wb-control-h-sm);
+  --wb-control-h-sm: 26px;
 }
 
 .wb-spinner {
@@ -530,11 +553,6 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   box-shadow: 0 1px 3px rgba(9, 11, 17, 0.08);
 }
 
-.wb-seg__item:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .wb-seg--sm {
   height: var(--wb-control-h-sm);
   padding: 2px;
@@ -547,17 +565,11 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   border-radius: 6px;
   font-size: 12px;
 }
+.wb-seg--toolbar { height: 32px; padding: 3px; border-color: var(--wb-border-strong); background: color-mix(in srgb, var(--wb-surface-2) 60%, var(--wb-bg)); } .wb-seg--toolbar .wb-seg__item { height: 24px; padding: 0 11px; border-radius: 7px; } .wb-seg--wrap { flex-wrap: wrap; height: auto; }
 
 /* ------------------------------- toolbar ------------------------------ */
 
-.wb-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
+.wb-toolbar,
 .wb-filters {
   display: flex;
   align-items: center;
@@ -773,12 +785,12 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
   border-color: var(--wb-danger);
   background: var(--wb-danger);
 }
+.wb-checkbox-group { margin: 0; padding: 0; border: 0; min-width: 0; } .wb-checkbox-group__legend { padding: 0; margin-bottom: 6px; color: var(--wb-fg-2); font-size: var(--wb-fs-sm); font-weight: 500; line-height: 1.4; } .wb-checkbox-group__required { margin-left: 2px; color: var(--wb-danger); }
+.wb-checkbox-group__options { display: flex; flex-direction: column; align-items: flex-start; gap: 2px 16px; min-width: 0; } .wb-checkbox-group--row .wb-checkbox-group__options, .wb-checkbox-group--wrap .wb-checkbox-group__options { flex-direction: row; }
+.wb-checkbox-group--row .wb-checkbox-group__options { align-items: center; } .wb-checkbox-group--wrap .wb-checkbox-group__options { flex-wrap: wrap; align-items: center; } .wb-checkbox-group--grid .wb-checkbox-group__options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .wb-checkbox-group .wb-field__hint, .wb-checkbox-group .wb-field__error { margin-top: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .wb-checkbox__input,
-  .wb-checkbox__input::after {
-    transition: none;
-  }
+  .wb-checkbox__input, .wb-checkbox__input::after { transition: none; }
 }
 
 .wb-input {
@@ -1324,13 +1336,7 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
 
 /* ------------------------------- surfaces ----------------------------- */
 
-.wb-panel {
-  background: var(--wb-surface);
-  border: 1px solid var(--wb-border);
-  border-radius: var(--wb-radius-lg);
-  min-width: 0;
-}
-
+.wb-panel,
 .wb-surface {
   background: var(--wb-surface);
   border: 1px solid var(--wb-border);
@@ -1535,11 +1541,6 @@ button.wb-stat:hover {
   to { background-position: -200% 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wb-skeleton { animation: none; }
-  .wb-select__menu,
-  .wb-menu { animation: none; }
-}
 
 /* ------------------------------ info help ----------------------------- */
 
@@ -1591,7 +1592,8 @@ button.wb-stat:hover {
   margin: 0 0 6px;
 }
 
-.wb-help__panel p:last-child {
+.wb-help__panel p:last-child,
+.wb-help__row:last-child {
   margin-bottom: 0;
 }
 
@@ -1600,10 +1602,6 @@ button.wb-stat:hover {
   align-items: baseline;
   gap: 8px;
   margin: 0 0 6px;
-}
-
-.wb-help__row:last-child {
-  margin-bottom: 0;
 }
 
 /* ------------------------------- list head ---------------------------- */
@@ -1760,10 +1758,6 @@ button.wb-stat:hover {
   to { transform: none; opacity: 1; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wb-sheet,
-  .wb-sheet__scrim { animation: none; }
-}
 
 /* ------------------------------ responsive ---------------------------- */
 
@@ -1925,6 +1919,10 @@ button.wb-stat:hover {
     text-align: left;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-skeleton, .wb-select__menu, .wb-menu, .wb-sheet, .wb-sheet__scrim { animation: none; }
+}
 `;
 
 // ../../shared/workbench-ui/client/ui/config.ts
@@ -1946,6 +1944,7 @@ function buttonClassName(input) {
   return [
     "wb-btn",
     `wb-btn--${input.variant}`,
+    input.tone === "danger" ? "wb-btn--danger" : "",
     input.size === "md" ? "" : `wb-btn--${input.size}`,
     input.iconOnly ? "wb-btn--icon" : "",
     input.className ?? ""
@@ -1960,6 +1959,13 @@ function bannerClassName(tone, className = "") {
 }
 function segmentedClassName(size, className = "") {
   return `wb-seg ${size === "sm" ? "wb-seg--sm" : ""} ${className}`.trim();
+}
+function segmentedVariantClassName(input) {
+  return [
+    input.appearance === "toolbar" ? "wb-seg--toolbar" : "",
+    input.mode === "toggle" ? "wb-seg--toggle" : "",
+    input.wrap ? "wb-seg--wrap" : ""
+  ].filter(Boolean).join(" ");
 }
 function segmentedItemClassName(active) {
   return `wb-seg__item ${active ? "is-active" : ""}`.trim();
@@ -2021,7 +2027,8 @@ var import_react = require("react");
 var import_dsh_client_ui_primitives = require("@deepseek-ai/dsh-client-ui-primitives");
 var import_jsx_runtime = require("react/jsx-runtime");
 var Button = (0, import_react.forwardRef)(function Button2({
-  variant = "ghost",
+  variant = "secondary",
+  tone = "neutral",
   size = "md",
   icon,
   loading = false,
@@ -2031,16 +2038,16 @@ var Button = (0, import_react.forwardRef)(function Button2({
   ...rest
 }, ref) {
   const iconOnly = (children === void 0 || children === null) && icon !== void 0;
-  const classes = buttonClassName({ variant, size, iconOnly, className });
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { ref, type: "button", className: classes, disabled: disabled || loading, ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:50:5:button", children: [
-    loading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-spinner", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:51:18:span" }) : icon ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-btn__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:51:78:span", children: icon }) : null,
-    children !== void 0 && children !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-btn__label", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:52:54:span", children }) : null
+  const classes = buttonClassName({ variant, tone, size, iconOnly, className });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { ref, type: "button", className: classes, disabled: disabled || loading, ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:53:5:button", children: [
+    loading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-spinner", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:54:18:span" }) : icon ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-btn__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:54:78:span", children: icon }) : null,
+    children !== void 0 && children !== null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-btn__label", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:55:54:span", children }) : null
   ] });
 });
 var IconButton = (0, import_react.forwardRef)(function IconButton2({
   label,
   icon,
-  variant = "ghost",
+  tone = "neutral",
   size = "md",
   className = "",
   tooltipSide = "bottom",
@@ -2050,7 +2057,8 @@ var IconButton = (0, import_react.forwardRef)(function IconButton2({
     Button,
     {
       ref,
-      variant,
+      variant: "secondary",
+      tone,
       size,
       icon,
       "aria-label": label,
@@ -2065,7 +2073,7 @@ var Pressable = (0, import_react.forwardRef)(function Pressable2({
   type = "button",
   ...rest
 }, ref) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { ref, type, className: `wb-pressable ${className}`.trim(), ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:92:10:button" });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { ref, type, className: `wb-pressable ${className}`.trim(), ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:96:10:button" });
 });
 function Segmented({
   value,
@@ -2074,35 +2082,43 @@ function Segmented({
   ariaLabel,
   size = "md",
   disabled = false,
+  appearance = "default",
+  mode = "tabs",
+  wrap = false,
+  allowClear = false,
   className = ""
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: segmentedClassName(size, className), role: "tablist", "aria-label": ariaLabel, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:123:5:div", children: options.map((option) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+  const isToggle = mode === "toggle";
+  const classes = [segmentedClassName(size), segmentedVariantClassName({ appearance, mode, wrap }), className].filter(Boolean).join(" ");
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: classes, role: isToggle ? "group" : "tablist", "aria-label": ariaLabel, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:137:5:div", children: options.map((option) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
     "button",
     {
       type: "button",
-      role: "tab",
-      "aria-selected": option.value === value,
+      role: isToggle ? void 0 : "tab",
+      "aria-selected": isToggle ? void 0 : option.value === value,
+      "aria-pressed": isToggle ? option.value === value : void 0,
       disabled: disabled || option.disabled,
       title: option.title,
       className: segmentedItemClassName(option.value === value),
       onClick: () => {
         if (option.value !== value) onChange(option.value);
+        else if (isToggle && allowClear) onChange("");
       },
       ...option.data ?? {},
-      "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:125:9:button",
+      "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:139:9:button",
       children: option.label
     },
     option.value
   )) });
 }
 function StatsStrip({ items, className = "" }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-stats ${className}`.trim(), "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:156:5:div", children: items.map((item) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-stats ${className}`.trim(), "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:174:5:div", children: items.map((item) => {
     const content = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-stat__value", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:160:13:span", children: item.value }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-stat__label", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:161:13:span", children: item.label }),
-      item.hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-stat__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:162:26:span", children: item.hint }) : null
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-stat__value", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:178:13:span", children: item.value }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-stat__label", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:179:13:span", children: item.label }),
+      item.hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-stat__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:180:26:span", children: item.hint }) : null
     ] });
-    return item.onClick ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "wb-stat", onClick: item.onClick, ...item.data ?? {}, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:166:11:button", children: content }, item.key) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-stat", ...item.data ?? {}, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:170:11:div", children: content }, item.key);
+    return item.onClick ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: "wb-stat", onClick: item.onClick, ...item.data ?? {}, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:184:11:button", children: content }, item.key) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-stat", ...item.data ?? {}, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:188:11:div", children: content }, item.key);
   }) });
 }
 function NavRow({
@@ -2115,15 +2131,15 @@ function NavRow({
   className = ""
 }) {
   const content = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:196:7:span", children: icon }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "wb-navrow__main", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:197:7:span", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__title", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:198:9:span", children: title }),
-      hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:199:17:span", children: hint }) : null
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:214:7:span", children: icon }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "wb-navrow__main", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:215:7:span", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__title", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:216:9:span", children: title }),
+      hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:217:17:span", children: hint }) : null
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__count", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:201:7:span", children: count !== void 0 && count !== null ? count : "" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__chevron", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:202:7:span", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconChevronRightOutlineRegular, { size: 16 }) })
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__count", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:219:7:span", children: count !== void 0 && count !== null ? count : "" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-navrow__chevron", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:220:7:span", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconChevronRightOutlineRegular, { size: 16 }) })
   ] });
-  return onClick ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: `wb-navrow ${className}`.trim(), onClick, ...data ?? {}, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:206:5:button", children: content }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-navrow ${className}`.trim(), ...data ?? {}, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:208:5:div", children: content });
+  return onClick ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", className: `wb-navrow ${className}`.trim(), onClick, ...data ?? {}, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:224:5:button", children: content }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-navrow ${className}`.trim(), ...data ?? {}, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:226:5:div", children: content });
 }
 function Chip({
   tone = "neutral",
@@ -2131,7 +2147,7 @@ function Chip({
   title,
   className = ""
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: chipClassName(tone, className), title, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:225:10:span", children });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: chipClassName(tone, className), title, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:243:10:span", children });
 }
 function Banner({
   tone = "info",
@@ -2142,10 +2158,10 @@ function Banner({
   ...rest
 }) {
   const icon = tone === "info" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconInfoOutlineRegular, { size: 15 }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconWarningOutlineRegular, { size: 15 });
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: bannerClassName(tone, className), role, ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:244:5:div", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-banner__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:245:7:span", children: icon }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-banner__text", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:246:7:span", children }),
-    action ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-banner__action", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:247:17:span", children: action }) : null
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: bannerClassName(tone, className), role, ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:263:5:div", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-banner__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:264:7:span", children: icon }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-banner__text", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:265:7:span", children }),
+    action ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-banner__action", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:266:17:span", children: action }) : null
   ] });
 }
 function EmptyState({
@@ -2157,11 +2173,11 @@ function EmptyState({
   className = "",
   ...rest
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `wb-empty ${compact ? "wb-empty--compact" : ""} ${className}`.trim(), ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:269:5:div", children: [
-    icon ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-empty__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:270:15:span", children: icon }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-empty__title", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:271:7:p", children: title }),
-    hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-empty__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:272:15:p", children: hint }) : null,
-    action ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-empty__action", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:273:17:div", children: action }) : null
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: `wb-empty ${compact ? "wb-empty--compact" : ""} ${className}`.trim(), ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:288:5:div", children: [
+    icon ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "wb-empty__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:289:15:span", children: icon }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-empty__title", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:290:7:p", children: title }),
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "wb-empty__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:291:15:p", children: hint }) : null,
+    action ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-empty__action", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:292:17:div", children: action }) : null
   ] });
 }
 function Skeleton({
@@ -2171,7 +2187,7 @@ function Skeleton({
   className = ""
 }) {
   const style = skeletonStyle({ width, height, radius });
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-skeleton ${className}`.trim(), style, "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:290:10:div" });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `wb-skeleton ${className}`.trim(), style, "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:309:10:div" });
 }
 function SkeletonRows({
   rows = DEFAULT_SKELETON_ROWS,
@@ -2179,7 +2195,7 @@ function SkeletonRows({
   widths,
   className = ""
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { role: "status", "aria-live": "polite", "aria-label": label, className: `wb-skeleton-rows ${className}`.trim(), "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:305:5:div", children: Array.from({ length: rows }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-skeleton wb-skeleton-row", style: { width: skeletonRowWidth(index, widths) }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:307:9:div" }, index)) });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { role: "status", "aria-live": "polite", "aria-label": label, className: `wb-skeleton-rows ${className}`.trim(), "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:324:5:div", children: Array.from({ length: rows }, (_, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-skeleton wb-skeleton-row", style: { width: skeletonRowWidth(index, widths) }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:326:9:div" }, index)) });
 }
 function InfoHelp({
   label,
@@ -2198,10 +2214,10 @@ function InfoHelp({
           event.stopPropagation();
         }
       },
-      "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:323:5:details",
+      "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:342:5:details",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("summary", { "aria-label": label, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:334:7:summary", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconInfoOutlineRegular, { size: 15 }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-help__panel", role: "note", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:337:7:div", children })
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("summary", { "aria-label": label, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:353:7:summary", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_dsh_client_ui_primitives.IconInfoOutlineRegular, { size: 15 }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "wb-help__panel", role: "note", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/base.tsx:356:7:div", children })
       ]
     }
   );
@@ -2321,7 +2337,7 @@ var Checkbox = (0, import_react2.forwardRef)(function Checkbox2({
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
       "label",
       {
-        className: `wb-checkbox ${disabled ? "is-disabled" : ""} ${className}`.trim(),
+        className: ["wb-checkbox", disabled ? "is-disabled" : "", className].filter(Boolean).join(" "),
         htmlFor: checkboxId,
         "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/forms.tsx:188:7:label",
         children: [
@@ -2351,7 +2367,7 @@ var Checkbox = (0, import_react2.forwardRef)(function Checkbox2({
 });
 function Switch2({ className = "", label = "", ...rest }) {
   const OfficialSwitch = DshPrimitives.Switch;
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `wb-switch ${className}`.trim(), "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/forms.tsx:237:5:span", children: OfficialSwitch ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(OfficialSwitch, { ...rest, label }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: `wb-switch ${className}`.trim(), "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/forms.tsx:334:5:span", children: OfficialSwitch ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(OfficialSwitch, { ...rest, label }) : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
     "button",
     {
       type: "button",
@@ -2363,7 +2379,7 @@ function Switch2({ className = "", label = "", ...rest }) {
       onClick: () => {
         if (!rest.disabled) rest.onChange(!rest.checked);
       },
-      "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/forms.tsx:241:13:button",
+      "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/forms.tsx:338:13:button",
       children: label
     }
   ) });
@@ -2398,13 +2414,14 @@ function PageHeader({
       {
         label: back.label,
         icon: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(import_dsh_client_ui_primitives3.IconChevronLeftOutlineRegular, { size: 18 }),
-        className: "wb-topbar__back wb-btn--sm",
+        size: "sm",
+        className: "wb-topbar__back",
         onClick: back.onClick,
         ...back.data ?? {}
       }
     ) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h1", { className: "wb-topbar__title", id: titleId, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/layout.tsx:70:9:h1", children: title }),
-    tabs && tabs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "wb-topbar__tabs", role: "tablist", "aria-label": tabsLabel, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/layout.tsx:72:11:div", children: tabs.map((tab) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("h1", { className: "wb-topbar__title", id: titleId, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/layout.tsx:71:9:h1", children: title }),
+    tabs && tabs.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "wb-topbar__tabs", role: "tablist", "aria-label": tabsLabel, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/layout.tsx:73:11:div", children: tabs.map((tab) => /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
       "button",
       {
         type: "button",
@@ -2416,15 +2433,15 @@ function PageHeader({
           if (tab.key !== activeTab) onTabChange?.(tab.key);
         },
         ...tab.data ?? {},
-        "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/layout.tsx:74:15:button",
+        "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/layout.tsx:75:15:button",
         children: [
           tab.label,
-          tab.count !== void 0 && tab.count !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `wb-tab__count ${tab.hot ? "is-hot" : ""}`.trim(), "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/layout.tsx:86:19:span", children: tab.count }) : null
+          tab.count !== void 0 && tab.count !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: `wb-tab__count ${tab.hot ? "is-hot" : ""}`.trim(), "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/layout.tsx:87:19:span", children: tab.count }) : null
         ]
       },
       tab.key
     )) }) : null,
-    actions ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "wb-topbar__actions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/layout.tsx:92:20:div", children: actions }) : null
+    actions ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "wb-topbar__actions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/layout.tsx:93:20:div", children: actions }) : null
   ] }) });
 }
 function PageBody({
@@ -2433,7 +2450,7 @@ function PageBody({
   children,
   ...rest
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: `wb-page__body ${fill ? "wb-page__body--fill" : ""} ${className}`.trim(), ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/layout.tsx:109:5:div", children });
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: `wb-page__body ${fill ? "wb-page__body--fill" : ""} ${className}`.trim(), ...rest, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui/layout.tsx:110:5:div", children });
 }
 
 // ../../shared/workbench-ui/client/ui/overlays.tsx
@@ -2753,20 +2770,20 @@ function Select({
       },
       onKeyDown: onTriggerKeyDown,
       ...triggerData ?? {},
-      "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:330:5:button",
+      "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:332:5:button",
       children: [
-        variant !== "field" && label ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "wb-select__label", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:354:39:span", children: label }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "wb-select__value", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:355:7:span", children: selected ? selected.label : placeholder }),
+        variant !== "field" && label ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "wb-select__label", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:356:39:span", children: label }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "wb-select__value", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:357:7:span", children: selected ? selected.label : placeholder }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(import_dsh_client_ui_primitives6.IconChevronDownOutlineRegular, { size: 14, className: "wb-select__chevron", "aria-hidden": "true" })
       ]
     }
   );
-  const field = variant === "field" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${className}`.trim(), "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:361:5:div", children: [
-    label ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "wb-field__label", id: labelId, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:362:16:span", children: label }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "wb-select-wrap wb-select-wrap--field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:363:7:div", children: trigger }),
-    hint ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "wb-field__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:364:15:p", children: hint }) : null,
-    error ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "wb-field__error", role: "alert", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:365:16:p", children: error }) : null
-  ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: `wb-select-wrap ${className}`.trim(), "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:368:5:div", children: trigger });
+  const field = variant === "field" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${className}`.trim(), "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:363:5:div", children: [
+    label ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "wb-field__label", id: labelId, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:364:16:span", children: label }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "wb-select-wrap wb-select-wrap--field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:365:7:div", children: trigger }),
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "wb-field__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:366:15:p", children: hint }) : null,
+    error ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "wb-field__error", role: "alert", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:367:16:p", children: error }) : null
+  ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: `wb-select-wrap ${className}`.trim(), "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:370:5:div", children: trigger });
   return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
     field,
     open ? (0, import_react_dom3.createPortal)(
@@ -2780,7 +2797,7 @@ function Select({
           className: "wb-ui wb-select__menu",
           style: menuStyle,
           ...menuData ?? {},
-          "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:375:9:div",
+          "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:377:9:div",
           children: optionsList.map((option, index) => {
             const isSelected = option.value === value;
             const isActive = index === activeIndex;
@@ -2801,9 +2818,9 @@ function Select({
                 },
                 onClick: () => choose(index),
                 ...optionData ? optionData(option, index) : {},
-                "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:388:15:button",
+                "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:390:15:button",
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "wb-select__option-label", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:403:17:span", children: option.label }),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "wb-select__option-label", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/shared/workbench-ui/client/ui.tsx:405:17:span", children: option.label }),
                   isSelected ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(import_dsh_client_ui_primitives6.IconCheckOutlineRegular, { size: 14, className: "wb-select__option-check", "aria-hidden": "true" }) : null
                 ]
               },
@@ -3439,7 +3456,7 @@ function MemoryOverview({
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/overview.tsx:169:11:p", children: "\u6309\u5206\u7C7B\u67E5\u770B\u548C\u4FEE\u6539\u8BB0\u5FC6\uFF0C\u8BA9 AI \u4E86\u89E3\u4F60\u7684\u4E60\u60EF\u548C\u4E1A\u52A1\u3002" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button3, { variant: "outline", size: "sm", "data-nwm-stat": "entries", onClick: onOpenEntries, children: "\u5168\u90E8\u8BB0\u5FC6" })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button3, { variant: "secondary", size: "sm", "data-nwm-stat": "entries", onClick: onOpenEntries, children: "\u5168\u90E8\u8BB0\u5FC6" })
     ] }),
     !developer && pendingCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(Pressable3, { className: "wb-link nwm-pending-link", "data-nwm-stat": "pending", onClick: onOpenPending, children: [
       "\u6709 ",
@@ -3453,7 +3470,7 @@ function MemoryOverview({
         icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives7.IconDatabaseOutlineRegular, { size: 18 }),
         title: "\u8FD8\u6CA1\u6709\u6B63\u5F0F\u8BB0\u5FC6",
         hint: "\u70B9\u51FB\u300C\u65B0\u5EFA\u7B2C\u4E00\u6761\u8BB0\u5FC6\u300D\u624B\u52A8\u5199\u5165\uFF0C\u6216\u7B49\u5F85\u5BF9\u8BDD\u4EA7\u751F\u7684\u63D0\u6848\u8FDB\u5165\u300C\u5F85\u786E\u8BA4\u300D\u3002",
-        action: canCreate ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button3, { variant: "outline", size: "sm", onClick: onStartCreate, children: "\u65B0\u5EFA\u7B2C\u4E00\u6761\u8BB0\u5FC6" }) : void 0,
+        action: canCreate ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button3, { variant: "secondary", size: "sm", onClick: onStartCreate, children: "\u65B0\u5EFA\u7B2C\u4E00\u6761\u8BB0\u5FC6" }) : void 0,
         "data-nwm-overview-empty": ""
       }
     ) : null,
@@ -3579,8 +3596,8 @@ function MemoryUpdatesView({
         /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "nwm-muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/overview.tsx:365:11:p", children: "\u6B63\u5F0F\u8BB0\u5FC6\u7684\u4FEE\u6539\u65F6\u95F4\u3001\u5386\u53F2\u7248\u672C\u4E0E\u5B66\u4E60\u6765\u6E90\uFF1B\u53EC\u56DE\u8BB0\u5F55\u4E0D\u7B49\u4E8E\u4FEE\u6539\u3002" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "nwm-section-head__actions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/overview.tsx:367:9:div", children: [
-        onBack ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button3, { variant: "outline", size: "sm", onClick: onBack, children: "\u8FD4\u56DE\u6761\u76EE\u5217\u8868" }) : null,
-        onRetry ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button3, { variant: "ghost", size: "sm", onClick: onRetry, icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives7.IconRefreshOutlineRegular, { size: 15 }), children: "\u5237\u65B0" }) : null
+        onBack ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button3, { variant: "secondary", size: "sm", onClick: onBack, children: "\u8FD4\u56DE\u6761\u76EE\u5217\u8868" }) : null,
+        onRetry ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Button3, { variant: "secondary", size: "sm", onClick: onRetry, icon: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(import_dsh_client_ui_primitives7.IconRefreshOutlineRegular, { size: 15 }), children: "\u5237\u65B0" }) : null
       ] })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "nwm-subsection", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/overview.tsx:381:7:section", children: [
@@ -4548,7 +4565,7 @@ function AutoMemoryDetailView({ state, onRefresh }) {
         "\u65E0\u6CD5\u8BFB\u53D6\u8BB0\u5FC6\u72B6\u6001\uFF1A",
         state.error
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "outline", size: "sm", "data-nwm-side-action": "refresh", onClick: () => onRefresh?.(), children: "\u91CD\u8BD5" })
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "secondary", size: "sm", "data-nwm-side-action": "refresh", onClick: () => onRefresh?.(), children: "\u91CD\u8BD5" })
     ] }) });
   }
   if (!state.auto) {
@@ -4558,7 +4575,7 @@ function AutoMemoryDetailView({ state, onRefresh }) {
         "\u8BFB\u53D6\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u5931\u8D25\uFF1A",
         error
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "outline", size: "sm", "data-nwm-side-action": "refresh-auto", onClick: () => onRefresh?.(), children: "\u91CD\u8BD5" })
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "secondary", size: "sm", "data-nwm-side-action": "refresh-auto", onClick: () => onRefresh?.(), children: "\u91CD\u8BD5" })
     ] }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "nwm-side__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/activity-detail-views.tsx:60:11:p", children: "\u6B63\u5728\u7B49\u5F85\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u72B6\u6001\u2026" }) });
   }
   const auto = state.auto;
@@ -4587,7 +4604,7 @@ function AutoMemoryDetailView({ state, onRefresh }) {
         state.autoError,
         "\uFF08\u5F53\u524D\u663E\u793A\u4E0A\u6B21\u6210\u529F\u8BFB\u53D6\u7684\u6570\u636E\uFF09"
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "outline", size: "sm", "data-nwm-side-action": "refresh-auto", onClick: () => onRefresh?.(), children: "\u91CD\u8BD5" })
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "secondary", size: "sm", "data-nwm-side-action": "refresh-auto", onClick: () => onRefresh?.(), children: "\u91CD\u8BD5" })
     ] }) : null,
     state.pauseError ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "nwm-side__error", role: "alert", "data-nwm-side-error": "pause", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/activity-detail-views.tsx:86:9:div", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("p", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/activity-detail-views.tsx:87:11:p", children: [
       "\u6682\u505C\u5F00\u5173\u4FDD\u5B58\u5931\u8D25\uFF1A",
@@ -4771,7 +4788,7 @@ function PendingDetailView({
         " \u6761"
       ] })
     ] }) : null,
-    openMain ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "nwm-side__actions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/activity-detail-views.tsx:334:9:div", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "outline", size: "sm", "data-nwm-side-action": "pending", onClick: () => openMain({ kind: "pending" }), children: "\u6253\u5F00\u5F85\u5BA1\u63D0\u6848" }) }) : null,
+    openMain ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "nwm-side__actions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/activity-detail-views.tsx:334:9:div", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Button3, { variant: "secondary", size: "sm", "data-nwm-side-action": "pending", onClick: () => openMain({ kind: "pending" }), children: "\u6253\u5F00\u5F85\u5BA1\u63D0\u6848" }) }) : null,
     /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("p", { className: "nwm-side__footnote", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/activity-detail-views.tsx:340:7:p", children: [
       "\u5F53\u524D\u4F1A\u8BDD ID\uFF1A",
       sessionId || "\u2014"
@@ -4851,7 +4868,7 @@ function SetupView({
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h2", { className: "nwm-section-title", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/setup-view.tsx:41:11:h2", children: locked ? "\u8BB0\u5FC6\u6570\u636E\u6839\u7531 Host \u9501\u5B9A" : meta?.configured ? "\u66F4\u6539\u8BB0\u5FC6\u6570\u636E\u6839" : "\u8FDE\u63A5\u8BB0\u5FC6\u6570\u636E\u6839" }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "nwm-muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/setup-view.tsx:44:11:p", children: locked ? "\u5F53\u524D\u6570\u636E\u6839\u7531 Host \u914D\u7F6E\u884C\u6216\u73AF\u5883\u53D8\u91CF\u6307\u5B9A\uFF0C\u9762\u677F\u53EA\u8BFB\u5C55\u793A\u6765\u6E90\u4E0E\u539F\u56E0\u3002" : "\u4FDD\u5B58\u540E\u7531 Host \u6821\u9A8C\u5E76\u5199\u5165\u63D2\u4EF6\u8BBE\u7F6E\uFF1B\u4E0D\u4F1A\u590D\u5236\u6216\u5220\u9664\u5DF2\u6709\u6570\u636E\u3002" })
       ] }),
-      onCancel ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button3, { variant: "ghost", size: "sm", onClick: onCancel, disabled: busy, children: "\u53D6\u6D88" }) : null
+      onCancel ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Button3, { variant: "secondary", size: "sm", onClick: onCancel, disabled: busy, children: "\u53D6\u6D88" }) : null
     ] }),
     locked ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "nwm-setup__text", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/setup-view.tsx:59:11:p", children: "\u5F53\u524D\u6570\u636E\u6839\u7531 Host \u914D\u7F6E\u884C\u6216\u73AF\u5883\u53D8\u91CF\u6307\u5B9A\uFF0C\u63D2\u4EF6\u9762\u677F\u53EA\u8BFB\u5C55\u793A\u6765\u6E90\u4E0E\u539F\u56E0\uFF0C\u4E0D\u80FD\u5728\u8FD9\u91CC\u4FEE\u6539\uFF1B\u8BF7\u8C03\u6574\u542F\u52A8\u53C2\u6570\u6216\u73AF\u5883\u53D8\u91CF\u540E\u91CD\u542F\u5F53\u524D\u7A7A\u95F4 Host\u3002" }),
@@ -5753,7 +5770,7 @@ function SourcesDetail({ sessionId }) {
             /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "nwm-side__restore-row", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/activity-views.tsx:147:17:div", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
               Button3,
               {
-                variant: "outline",
+                variant: "secondary",
                 size: "sm",
                 "data-nwm-action": "restore-source",
                 "data-nwm-restore-ref": restoreRef || void 0,
@@ -5844,7 +5861,7 @@ function RunActivityContent({ sessionId, itemId, openMain }) {
         openMain ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "nwm-side__actions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/activity-views.tsx:258:9:div", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
           Button3,
           {
-            variant: "outline",
+            variant: "secondary",
             size: "sm",
             "data-nwm-side-action": "provenance",
             onClick: () => openMain({
@@ -6197,7 +6214,7 @@ function MemoriesView({
         icon: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_dsh_client_ui_primitives11.IconSearchOutlineRegular, { size: 20 }),
         title: "\u6CA1\u6709\u5339\u914D\u7684\u8BB0\u5FC6",
         hint: categoryFilter !== "all" ? `\u5F53\u524D\u5206\u7C7B\u300C${memoryCategoryLabel(categoryFilter)}\u300D\u5185\u6CA1\u6709\u5339\u914D\uFF1B\u53EF\u4EE5\u6E05\u9664\u5206\u7C7B\u9650\u5B9A\u6216\u6362\u5173\u952E\u8BCD\u3002` : "\u6362\u4E2A\u5173\u952E\u8BCD\uFF0C\u6216\u6E05\u9664\u8303\u56F4/\u72B6\u6001\u7B5B\u9009\u540E\u518D\u8BD5\u3002",
-        action: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Button3, { variant: "outline", size: "sm", onClick: clearSearchAndFilters, children: "\u6E05\u9664\u641C\u7D22\u4E0E\u7B5B\u9009" })
+        action: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(Button3, { variant: "secondary", size: "sm", onClick: clearSearchAndFilters, children: "\u6E05\u9664\u641C\u7D22\u4E0E\u7B5B\u9009" })
       }
     ) : documents.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
       EmptyState2,
@@ -6278,7 +6295,7 @@ function MemoriesView({
             /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
               Button3,
               {
-                variant: "outline",
+                variant: "secondary",
                 size: "sm",
                 onClick: () => startEdit(selectedDoc),
                 icon: /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_dsh_client_ui_primitives11.IconEditOutlineRegular, { size: 15 }),
@@ -6288,7 +6305,7 @@ function MemoriesView({
             /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
               Button3,
               {
-                variant: "outline",
+                variant: "secondary",
                 size: "sm",
                 onClick: () => void openHistory(selectedDoc.id),
                 disabled: historyLoading,
@@ -6539,7 +6556,7 @@ function ProposalsView({ uiMode, reviewError, pendingProposals, reviewedProposal
                 /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
                   Button3,
                   {
-                    variant: "outline",
+                    variant: "secondary",
                     size: "md",
                     "data-nwm-action": "overwrite",
                     onClick: () => void reviewProposal(proposal, "accept", "overwrite"),
@@ -6562,7 +6579,7 @@ function ProposalsView({ uiMode, reviewError, pendingProposals, reviewedProposal
                 /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
                   Button3,
                   {
-                    variant: "ghost",
+                    variant: "secondary",
                     size: "md",
                     "data-nwm-action": "reject",
                     onClick: () => void reviewProposal(proposal, "reject"),
@@ -6639,7 +6656,7 @@ function DeveloperTracesView({
         /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
           Button3,
           {
-            variant: "ghost",
+            variant: "secondary",
             size: "sm",
             "data-nwm-action": "refresh-auto",
             onClick: () => void loadAutoOverview(true),
@@ -6692,7 +6709,7 @@ function DeveloperTracesView({
           tone: "error",
           role: "alert",
           "data-nwm-auto-error": "",
-          action: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => void loadAutoOverview(true), children: "\u91CD\u8BD5" }),
+          action: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button3, { variant: "secondary", size: "sm", onClick: () => void loadAutoOverview(true), children: "\u91CD\u8BD5" }),
           children: [
             "\u8BFB\u53D6\u539F\u751F\u81EA\u52A8\u8BB0\u5FC6\u5931\u8D25\uFF1A",
             autoError,
@@ -6907,7 +6924,7 @@ function DeveloperTracesView({
         /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
           Button3,
           {
-            variant: "ghost",
+            variant: "secondary",
             size: "sm",
             onClick: () => void loadTraces(),
             disabled: traceLoading,
@@ -7019,7 +7036,7 @@ function DeveloperTracesView({
             spellCheck: false
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button3, { variant: "outline", size: "sm", "data-nwm-action": "lookup-binding", onClick: () => void lookupBinding(), disabled: bindingLoading, children: bindingLoading ? "\u67E5\u8BE2\u4E2D\u2026" : "\u67E5\u8BE2\u7ED1\u5B9A" })
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button3, { variant: "secondary", size: "sm", "data-nwm-action": "lookup-binding", onClick: () => void lookupBinding(), disabled: bindingLoading, children: bindingLoading ? "\u67E5\u8BE2\u4E2D\u2026" : "\u67E5\u8BE2\u7ED1\u5B9A" })
       ] }),
       bindingError ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Banner2, { tone: "error", role: "alert", children: bindingError }) : null,
       bindingResult ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("dl", { className: "nwm-kv nwm-kv--compact", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/developer-traces-view.tsx:472:23:dl", children: [
@@ -7163,9 +7180,8 @@ function UserTracesView({
                 /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
                   Button3,
                   {
-                    variant: "ghost",
+                    variant: "secondary",
                     size: "sm",
-                    className: "nwm-turn-detail-toggle",
                     "aria-expanded": isOpen,
                     "aria-controls": detailId,
                     onClick: () => setExpandedTurnKeys((current) => {
@@ -7178,9 +7194,9 @@ function UserTracesView({
                   }
                 )
               ] }),
-              isOpen ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { id: detailId, className: "nwm-turn-detail", "data-nwm-turn-detail": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:166:35:div", children: [
+              isOpen ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { id: detailId, className: "nwm-turn-detail", "data-nwm-turn-detail": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:165:35:div", children: [
                 /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(AutoOutcomeNote, { turn }),
-                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("ul", { className: "nwm-turn-evidence", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:168:37:ul", children: buildTurnUsageEvidence(turn).map((line) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("li", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:170:41:li", children: line }, line)) })
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("ul", { className: "nwm-turn-evidence", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:167:37:ul", children: buildTurnUsageEvidence(turn).map((line) => /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("li", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:169:41:li", children: line }, line)) })
               ] }) : null
             ]
           },
@@ -7194,12 +7210,12 @@ function UserTracesView({
         }
       ) : null
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("details", { className: "nwm-fold", "data-nwm-advanced": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:187:21:details", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("summary", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:188:23:summary", children: "\u9AD8\u7EA7\u8BBE\u7F6E" }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "nwm-auto-settings", "data-workbench-memory-auto-settings": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:189:23:section", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nwm-section-head", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:190:25:div", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:191:27:div", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { className: "nwm-section-title", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:192:29:h2", children: "\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E" }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "nwm-muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:193:29:p", children: "\u8FD9\u4E9B\u8BBE\u7F6E\u53EA\u5F71\u54CD\u4E4B\u540E\u7684\u5BF9\u8BDD\uFF0C\u4E0D\u4F1A\u5220\u9664\u5DF2\u7ECF\u4FDD\u5B58\u7684\u8BB0\u5FC6\u3002" })
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("details", { className: "nwm-fold", "data-nwm-advanced": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:186:21:details", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("summary", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:187:23:summary", children: "\u9AD8\u7EA7\u8BBE\u7F6E" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "nwm-auto-settings", "data-workbench-memory-auto-settings": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:188:23:section", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "nwm-section-head", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:189:25:div", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:190:27:div", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { className: "nwm-section-title", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:191:29:h2", children: "\u81EA\u52A8\u8BB0\u5FC6\u8BBE\u7F6E" }),
+          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "nwm-muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/user-traces-view.tsx:192:29:p", children: "\u8FD9\u4E9B\u8BBE\u7F6E\u53EA\u5F71\u54CD\u4E4B\u540E\u7684\u5BF9\u8BDD\uFF0C\u4E0D\u4F1A\u5220\u9664\u5DF2\u7ECF\u4FDD\u5B58\u7684\u8BB0\u5FC6\u3002" })
         ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
           AutoSettingsFormView,
@@ -7302,7 +7318,7 @@ function MemorySettingsView({
                 /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
                   Button3,
                   {
-                    variant: "outline",
+                    variant: "secondary",
                     size: "sm",
                     "data-nwm-action": "edit-config",
                     onClick: () => {
@@ -7399,7 +7415,7 @@ function MemorySettingsView({
               spellCheck: false
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "outline", size: "sm", "data-nwm-action": "lookup-binding", onClick: () => void lookupBinding(), disabled: bindingLoading, children: bindingLoading ? "\u67E5\u8BE2\u4E2D\u2026" : "\u67E5\u8BE2\u7ED1\u5B9A" })
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Button3, { variant: "secondary", size: "sm", "data-nwm-action": "lookup-binding", onClick: () => void lookupBinding(), disabled: bindingLoading, children: bindingLoading ? "\u67E5\u8BE2\u4E2D\u2026" : "\u67E5\u8BE2\u7ED1\u5B9A" })
         ] }),
         bindingError ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(Banner2, { tone: "error", role: "alert", children: bindingError }) : null,
         bindingResult ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("dl", { className: "nwm-kv nwm-kv--compact", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-memory/src/client/memory/settings-view.tsx:219:23:dl", children: [
@@ -7498,7 +7514,7 @@ function MemoryEditorSheet({ editor, setEditor, editorError, setEditorError, sav
         /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(
           Button3,
           {
-            variant: "outline",
+            variant: "secondary",
             size: "md",
             onClick: () => {
               if (saving) return;
@@ -8498,7 +8514,7 @@ function MemoryPanel() {
                   {
                     tone: "error",
                     role: "alert",
-                    action: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button3, { variant: "outline", size: "sm", onClick: () => void refreshData(true), children: "\u91CD\u8BD5" }),
+                    action: /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button3, { variant: "secondary", size: "sm", onClick: () => void refreshData(true), children: "\u91CD\u8BD5" }),
                     children: [
                       "\u5237\u65B0\u5931\u8D25\uFF1A",
                       loadError

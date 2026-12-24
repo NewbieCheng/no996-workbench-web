@@ -46,9 +46,8 @@ export function NavEditorStatus({
           <span className="no996-nav-editor__alertCopy">
             读取当前空间标识失败：{spaceError}。未取得稳定空间 ID 前不会读取或写入其他空间的偏好。
           </span>
-          <Button
-            variant="outline"
-            className="no996-nav-editor__btn no996-nav-editor__btn--small"
+          <Button size="sm"
+            variant="secondary"
             onClick={onRetrySpace}
             icon={<RotateCcw size={13} strokeWidth={1.9} aria-hidden="true" />}
           >
@@ -66,9 +65,8 @@ export function NavEditorStatus({
         <div className="no996-nav-editor__alert" role="alert" id={errorId} data-no996-nav-save-error="">
           <AlertCircle size={16} strokeWidth={1.85} className="no996-nav-editor__alertIcon" aria-hidden="true" />
           <span className="no996-nav-editor__alertCopy">{saveError}。草稿与当前生效布局均已保留。</span>
-          <Button
-            variant="outline"
-            className="no996-nav-editor__btn no996-nav-editor__btn--small"
+          <Button size="sm"
+            variant="secondary"
             onClick={onRetrySave}
             icon={<RotateCcw size={13} strokeWidth={1.9} aria-hidden="true" />}
           >

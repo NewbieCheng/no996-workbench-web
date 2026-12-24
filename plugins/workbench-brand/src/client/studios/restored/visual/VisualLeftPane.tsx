@@ -48,7 +48,6 @@ export function VisualLeftPane({
         <div className="rv-actions">
           <Button
             type="button"
-            className="rv-primaryBtn"
             variant="primary"
             disabled={running || !studioReady}
             title={
@@ -64,13 +63,12 @@ export function VisualLeftPane({
             {running ? '执行中…' : !studioReady ? 'AI 执行未就绪' : '生成文字方案'}
           </Button>
           {running ? (
-            <Button type="button" className="rv-btn" variant="outline" onClick={onCancel}>取消执行</Button>
+            <Button type="button" variant="secondary" onClick={onCancel}>取消执行</Button>
           ) : null}
           {handoffAvailable ? (
             <Button
               type="button"
-              className="rv-btn"
-              variant="outline"
+              variant="secondary"
               disabled={running || handoffState === 'sending'}
               onClick={onHandoff}
             >

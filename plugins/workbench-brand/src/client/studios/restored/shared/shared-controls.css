@@ -1,0 +1,169 @@
+/*
+ * workbench-ui 共享控件布局适配层（restored 工坊共用，单一文件）。
+ *
+ * 这里只保留域内布局：
+ * 1) 让旧工坊的网格/弹性布局通过 display: contents 忽略共享控件包装层；
+ * 2) 保留父级排布所需的宽度、伸缩、网格定位、间距与隐藏声明。
+ *
+ * 控件外观（按钮、输入、文本域、复选框、下拉、滑杆）统一由
+ * shared/workbench-ui/client/tokens.css 的公共控件与令牌提供。
+ * 本文件不得再写颜色、边框、背景、字体、内边距、高度、阴影、过渡等皮肤覆盖。
+ */
+
+/* ----------------------------- product-hub ----------------------------- */
+/* 隐藏的附件选择器由按钮触发，包装层不占据空间。 */
+.no996-restored .ph-fileInputHidden {
+  display: none;
+}
+
+/* -------------------------------- moments ------------------------------ */
+.no996-restored .mm-textareaWrap > .mm-textarea {
+  width: 100%;
+  min-width: 0;
+}
+
+.no996-restored .mm-checkboxField {
+  gap: 0;
+}
+
+.no996-restored .mm-planTime {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.no996-restored .mm-inputField {
+  display: inline-flex;
+  gap: 0;
+  min-width: 0;
+}
+
+/* -------------------------------- titles ------------------------------- */
+.no996-restored .tl-inlineFieldWrap {
+  grid-area: 1 / 1;
+  display: block;
+  gap: 0;
+  min-width: 0;
+}
+
+.no996-restored .tl-composer__field {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0;
+}
+
+/* -------------------------------- wechat ------------------------------- */
+.no996-restored.no996-restored--wechat .editor-titleField {
+  gap: 0;
+  min-width: 0;
+}
+
+.no996-restored.no996-restored--wechat .editor-bodyField {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0;
+}
+
+.no996-restored.no996-restored--wechat .ssc-fileHiddenField,
+.no996-restored.no996-restored--wechat .ssc-fileHidden {
+  display: none;
+}
+
+/* ----------------------------- xiaohongshu ----------------------------- */
+.no996-restored.no996-restored--xhs .xhs-bodyField {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0;
+}
+
+.no996-restored.no996-restored--xhs .xhs-numberField {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0;
+}
+
+.no996-restored.no996-restored--xhs .xhs-tagRowField {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0;
+}
+
+.no996-restored.no996-restored--xhs .xhs-fileHiddenField,
+.no996-restored.no996-restored--xhs .xhs-fileHidden {
+  display: none;
+}
+
+/* ------------------------------ script-lab ----------------------------- */
+/* 旧 chip/tab 等行内按钮允许随容器收缩；尺寸与换行交给公共控件。 */
+.no996-restored.slr-root .slr-chip,
+.no996-restored.slr-root .slr-link,
+.no996-restored.slr-root .slr-context-chip--toggle,
+.no996-restored.slr-root .slr-quick button,
+.no996-restored.slr-root .slr-modes button,
+.no996-restored.slr-root .slr-output .slr-tabs button {
+  flex-shrink: 1;
+}
+
+.no996-restored.slr-root .slr-control {
+  display: contents;
+}
+
+.no996-restored.slr-root .slr-range,
+.no996-restored.slr-root .slr-prompter__control input[type='range'] {
+  flex: none;
+}
+
+.no996-restored.slr-root .slr-persona {
+  justify-content: center;
+}
+
+.no996-restored.slr-root .slr-ck label {
+  align-items: start;
+}
+
+/* ---------------------------- digital-human ---------------------------- */
+/* Shared Checkbox inside the local portrait-authorization pill. */
+.no996-restored .rdh-auth-pill > .wb-field {
+  display: contents;
+}
+
+.no996-restored .rdh-auth-pill .wb-checkbox__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Shared TextArea shell: .rdh-script-textarea stays on the native textarea. */
+.no996-restored .rdh-script-editor-wrap > .rdh-script-textareaWrap {
+  flex: 1 1 auto;
+  gap: 0;
+}
+
+/* ------------------------------ extension ------------------------------ */
+.no996-restored.no996-restored--extension .rext-inputWrap > .wb-field {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 行内复选：标签参与原有布局。 */
+.no996-restored.no996-restored--extension .rext-rowCheck .wb-checkbox__label {
+  display: contents;
+}
+
+/* --------------------------------- voice ------------------------------- */
+.no996-restored .rv-slider-item > .wb-field {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Shared TextArea shell: .rv-ms-textarea stays on the native textarea. */
+.no996-restored .rv-ms-editor-wrap > .rv-ms-textareaWrap {
+  flex: 1 1 auto;
+  gap: 0;
+}
+
+.no996-restored .rv-dock:has(.wb-select[aria-expanded='true']) {
+  overflow: visible;
+}

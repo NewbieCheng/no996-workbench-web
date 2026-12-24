@@ -135,7 +135,7 @@ export function HistoryWorkspace<T>({
         <div className="no996-history__alert" role="alert">
           <span>{error}。当前草稿仍保留，不会显示为已保存。</span>
           {onRetry ? (
-            <Button variant="ghost" size="sm" onClick={onRetry} data-studio-history-retry="">
+            <Button variant="secondary" size="sm" onClick={onRetry} data-studio-history-retry="">
               重试读取
             </Button>
           ) : null}

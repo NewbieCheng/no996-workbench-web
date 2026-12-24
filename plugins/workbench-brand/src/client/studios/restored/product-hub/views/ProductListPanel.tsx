@@ -44,9 +44,8 @@ export function ProductListPanel(props: {
         <>
           {pendingSeedCount > 0 ? (
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
-              className="rv-btn rv-btn--sm"
               disabled={seedImporting}
               onClick={onImportSeeds}
               data-product-import-seeds=""
@@ -55,7 +54,7 @@ export function ProductListPanel(props: {
               <span>{seedImporting ? '导入中…' : `导入示例产品（${pendingSeedCount}）`}</span>
             </Button>
           ) : null}
-          <Button variant="outline" size="sm" className="rv-btn rv-btn--sm" onClick={onNewProduct}>
+          <Button variant="secondary" size="sm" onClick={onNewProduct}>
             <Plus size={12} aria-hidden="true" />
             <span>新建产品</span>
           </Button>
@@ -63,19 +62,15 @@ export function ProductListPanel(props: {
       }
     >
       <div className="ph-listToolbar">
-        <div className="ph-searchWrap">
-          <Search size={14} aria-hidden="true" />
-          <Input
-            className="ph-plainInput"
-            containerClassName="ph-plainField"
-            inputClassName="rv-input ph-search"
-            type="search"
-            value={query}
-            onChange={(event) => onQueryChange(event.currentTarget.value)}
-            placeholder="搜索产品名称、编号或草稿名…"
-            aria-label="搜索产品"
-          />
-        </div>
+        <Input
+          containerClassName="ph-searchField"
+          icon={<Search size={14} aria-hidden="true" />}
+          type="search"
+          value={query}
+          onChange={(event) => onQueryChange(event.currentTarget.value)}
+          placeholder="搜索产品名称、编号或草稿名…"
+          aria-label="搜索产品"
+        />
         <span className="ph-listCount" data-product-list-count="">
           {query.trim()
             ? `匹配 ${filteredCount} / ${hostCount} 款产品`
@@ -83,9 +78,8 @@ export function ProductListPanel(props: {
         </span>
         {query.trim() ? (
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="rv-btn rv-btn--sm"
             onClick={() => onQueryChange('')}
             data-product-search-clear=""
           >
@@ -102,8 +96,7 @@ export function ProductListPanel(props: {
           </div>
           {pendingSeedCount > 0 ? (
             <Button
-              variant="outline"
-              className="rv-btn"
+              variant="secondary"
               disabled={seedImporting}
               onClick={onImportSeeds}
               data-product-import-seeds-empty=""
@@ -112,7 +105,7 @@ export function ProductListPanel(props: {
               <span>{seedImporting ? '导入中…' : '导入示例产品'}</span>
             </Button>
           ) : null}
-          <Button variant="primary" className="rv-primaryBtn" onClick={onNewProduct}>
+          <Button variant="primary" onClick={onNewProduct}>
             <Plus size={13} aria-hidden="true" />
             <span>新建产品</span>
           </Button>
@@ -124,7 +117,7 @@ export function ProductListPanel(props: {
             <strong>没有匹配的产品</strong>
             <p>未找到与「{query.trim()}」匹配的产品；可清除搜索查看全部。</p>
           </div>
-          <Button variant="outline" className="rv-btn" onClick={() => onQueryChange('')}>
+          <Button variant="secondary" onClick={() => onQueryChange('')}>
             清除搜索
           </Button>
         </div>

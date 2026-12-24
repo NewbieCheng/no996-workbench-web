@@ -111,7 +111,7 @@ function VideoScriptStudio(props: SuperPageProps) {
   const actions = (
     <>
       <ConfirmButton
-        className="content-studios-btn content-studios-btn-ghost"
+
         confirmLabel="再点一次确认重置"
         icon={<RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />}
         onArm={() => announce('再次点击将恢复示例脚本与成片条件，本页手动修改会被清除。')}
@@ -119,8 +119,7 @@ function VideoScriptStudio(props: SuperPageProps) {
       >
         重置示例
       </ConfirmButton>
-      <Button
-        className="content-studios-btn content-studios-btn-primary"
+      <Button variant="primary"
         icon={<FilePenLine size={15} strokeWidth={1.75} aria-hidden="true" />}
         onClick={citeDraft}
       >
@@ -144,7 +143,6 @@ function VideoScriptStudio(props: SuperPageProps) {
             onChange={choosePlatform}
             options={VIDEO_PLATFORMS.map((item) => ({ value: item, label: item }))}
             size="sm"
-            className="content-studios-segmented content-studios-segmented-sm"
           />
         </div>
         <div className="content-studios-aside-field">
@@ -155,7 +153,6 @@ function VideoScriptStudio(props: SuperPageProps) {
             onChange={chooseRatio}
             options={VIDEO_RATIOS.map((item) => ({ value: item.id, label: item.id }))}
             size="sm"
-            className="content-studios-segmented content-studios-segmented-sm"
           />
           <small className="content-studios-field-hint">当前：{VIDEO_RATIOS.find((item) => item.id === ratio)?.label}</small>
         </div>
@@ -189,7 +186,6 @@ function VideoScriptStudio(props: SuperPageProps) {
           <Input
             containerClassName="content-studios-field content-studios-field-wide"
             label="脚本标题"
-            className="content-studios-input"
             value={data.title}
             onChange={(event) => setData((previous) => ({ ...previous, title: event.target.value }))}
             placeholder="这支视频想让谁记住什么"
@@ -197,7 +193,6 @@ function VideoScriptStudio(props: SuperPageProps) {
           <TextArea
             containerClassName="content-studios-field content-studios-field-wide"
             label="本条目标"
-            className="content-studios-textarea"
             value={data.goal}
             onChange={(event) => setData((previous) => ({ ...previous, goal: event.target.value }))}
             rows={2}
@@ -223,7 +218,7 @@ function VideoScriptStudio(props: SuperPageProps) {
               return (
                 <article
                   key={shot.id}
-                  className={`content-studios-card content-studios-shot-card ${isActive ? 'is-active' : ''}`.trim()}
+                  className={`content-studios-card content-studios-shot-card${isActive ? ' is-current' : ''}`.trim()}
                   onFocusCapture={() => {
                     if (!isActive) setActive(index)
                   }}
@@ -251,8 +246,7 @@ function VideoScriptStudio(props: SuperPageProps) {
                     <Input
                       containerClassName="content-studios-field"
                       label="镜头名称"
-                      className="content-studios-input"
-                      value={shot.title}
+                                value={shot.title}
                       onChange={(event) => patchShot(shot.id, { title: event.target.value })}
                       placeholder="这一镜承担什么任务"
                     />
@@ -263,8 +257,7 @@ function VideoScriptStudio(props: SuperPageProps) {
                       <div className="content-studios-number-wrap">
                         <Input
                           id={`${idBase}-${shot.id}-duration`}
-                          className="content-studios-input content-studios-number-input"
-                          type="number"
+                              type="number"
                           inputMode="numeric"
                           min={0}
                           max={600}
@@ -279,8 +272,7 @@ function VideoScriptStudio(props: SuperPageProps) {
                     <TextArea
                       containerClassName="content-studios-field content-studios-field-wide"
                       label="画面 / 动作"
-                      className="content-studios-textarea"
-                      value={shot.visual}
+                                value={shot.visual}
                       onChange={(event) => patchShot(shot.id, { visual: event.target.value })}
                       rows={2}
                       placeholder="镜头里看到什么、人物做什么、屏幕出现什么字"
@@ -288,8 +280,7 @@ function VideoScriptStudio(props: SuperPageProps) {
                     <TextArea
                       containerClassName="content-studios-field content-studios-field-wide"
                       label="口播文案"
-                      className="content-studios-textarea"
-                      value={shot.line}
+                                value={shot.line}
                       onChange={(event) => patchShot(shot.id, { line: event.target.value })}
                       rows={3}
                       placeholder="这一镜真正说出口的话"
@@ -297,8 +288,7 @@ function VideoScriptStudio(props: SuperPageProps) {
                     <Input
                       containerClassName="content-studios-field content-studios-field-wide"
                       label="字幕关键词"
-                      className="content-studios-input"
-                      value={shot.subtitle}
+                                value={shot.subtitle}
                       onChange={(event) => patchShot(shot.id, { subtitle: event.target.value })}
                       placeholder="画面底部出现的短字幕"
                     />
@@ -317,14 +307,12 @@ function VideoScriptStudio(props: SuperPageProps) {
             </div>
             <div className="content-studios-preview-nav">
               <IconButton
-                className="content-studios-icon-btn"
                 label="上一镜"
                 icon={<ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />}
                 disabled={activeIndex <= 0}
                 onClick={() => previewShot(activeIndex - 1)}
               />
               <IconButton
-                className="content-studios-icon-btn"
                 label="下一镜"
                 icon={<ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />}
                 disabled={activeIndex >= data.shots.length - 1}
@@ -437,7 +425,7 @@ function LiveScriptStudio(props: SuperPageProps) {
   const actions = (
     <>
       <ConfirmButton
-        className="content-studios-btn content-studios-btn-ghost"
+
         confirmLabel="再点一次确认重置"
         icon={<RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />}
         onArm={() => announce('再次点击将恢复示例直播稿与提词条件，本页手动修改会被清除。')}
@@ -445,8 +433,7 @@ function LiveScriptStudio(props: SuperPageProps) {
       >
         重置示例
       </ConfirmButton>
-      <Button
-        className="content-studios-btn content-studios-btn-primary"
+      <Button variant="primary"
         icon={<FilePenLine size={15} strokeWidth={1.75} aria-hidden="true" />}
         onClick={citeDraft}
       >
@@ -470,7 +457,6 @@ function LiveScriptStudio(props: SuperPageProps) {
             onChange={choosePlatform}
             options={LIVE_PLATFORMS.map((item) => ({ value: item, label: item }))}
             size="sm"
-            className="content-studios-segmented content-studios-segmented-sm"
           />
         </div>
         <div className="content-studios-aside-field">
@@ -481,7 +467,6 @@ function LiveScriptStudio(props: SuperPageProps) {
             onChange={choosePrompterSize}
             options={PROMPTER_SIZES.map((item) => ({ value: item.value, label: item.label }))}
             size="sm"
-            className="content-studios-segmented content-studios-segmented-sm"
           />
         </div>
         <p className="content-studios-aside-foot"><Clock3 size={13} strokeWidth={1.75} aria-hidden="true" /> 总时长 {totalMinutes} 分钟 · 共 {data.segments.length} 个段落</p>
@@ -514,7 +499,6 @@ function LiveScriptStudio(props: SuperPageProps) {
           <Input
             containerClassName="content-studios-field content-studios-field-wide"
             label="直播主题"
-            className="content-studios-input"
             value={data.title}
             onChange={(event) => setData((previous) => ({ ...previous, title: event.target.value }))}
             placeholder="这场直播叫什么、主要讲什么"
@@ -522,7 +506,6 @@ function LiveScriptStudio(props: SuperPageProps) {
           <TextArea
             containerClassName="content-studios-field content-studios-field-wide"
             label="本场目标"
-            className="content-studios-textarea"
             value={data.goal}
             onChange={(event) => setData((previous) => ({ ...previous, goal: event.target.value }))}
             rows={2}
@@ -548,7 +531,7 @@ function LiveScriptStudio(props: SuperPageProps) {
               return (
                 <article
                   key={segment.id}
-                  className={`content-studios-card content-studios-shot-card ${isActive ? 'is-active' : ''}`.trim()}
+                  className={`content-studios-card content-studios-shot-card${isActive ? ' is-current' : ''}`.trim()}
                   onFocusCapture={() => {
                     if (!isActive) setActive(index)
                   }}
@@ -576,8 +559,7 @@ function LiveScriptStudio(props: SuperPageProps) {
                     <Input
                       containerClassName="content-studios-field"
                       label="段落名称"
-                      className="content-studios-input"
-                      value={segment.name}
+                                value={segment.name}
                       onChange={(event) => patchSegment(segment.id, { name: event.target.value })}
                       placeholder="这一段要完成什么"
                     />
@@ -588,8 +570,7 @@ function LiveScriptStudio(props: SuperPageProps) {
                       <div className="content-studios-number-wrap">
                         <Input
                           id={`${idBase}-${segment.id}-minutes`}
-                          className="content-studios-input content-studios-number-input"
-                          type="number"
+                              type="number"
                           inputMode="numeric"
                           min={0}
                           max={240}
@@ -604,8 +585,7 @@ function LiveScriptStudio(props: SuperPageProps) {
                     <TextArea
                       containerClassName="content-studios-field content-studios-field-wide"
                       label="画面 / 动作"
-                      className="content-studios-textarea"
-                      value={segment.visual}
+                                value={segment.visual}
                       onChange={(event) => patchSegment(segment.id, { visual: event.target.value })}
                       rows={2}
                       placeholder="主播在做什么、镜头给到什么、画面出现什么字"
@@ -613,8 +593,7 @@ function LiveScriptStudio(props: SuperPageProps) {
                     <TextArea
                       containerClassName="content-studios-field content-studios-field-wide"
                       label="讲解文案"
-                      className="content-studios-textarea"
-                      value={segment.talk}
+                                value={segment.talk}
                       onChange={(event) => patchSegment(segment.id, { talk: event.target.value })}
                       rows={4}
                       hint="按口语写，短句优先；这里只作提词稿，不会自动播报。"
@@ -623,8 +602,7 @@ function LiveScriptStudio(props: SuperPageProps) {
                     <TextArea
                       containerClassName="content-studios-field content-studios-field-wide"
                       label="互动提示"
-                      className="content-studios-textarea"
-                      value={segment.interaction}
+                                value={segment.interaction}
                       onChange={(event) => patchSegment(segment.id, { interaction: event.target.value })}
                       rows={2}
                       placeholder="让观众回复数字或二选一的问题；不连接真实评论区"
@@ -644,14 +622,12 @@ function LiveScriptStudio(props: SuperPageProps) {
             </div>
             <div className="content-studios-preview-nav">
               <IconButton
-                className="content-studios-icon-btn"
                 label="上一段"
                 icon={<ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />}
                 disabled={activeIndex <= 0}
                 onClick={() => previewSegment(activeIndex - 1)}
               />
               <IconButton
-                className="content-studios-icon-btn"
                 label="下一段"
                 icon={<ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />}
                 disabled={activeIndex >= data.segments.length - 1}
@@ -683,7 +659,7 @@ function LiveScriptStudio(props: SuperPageProps) {
               return (
                 <li key={segment.id}>
                   <Pressable
-                    className={isActive ? 'is-active' : ''}
+                    className={`content-studios-rundown-item${isActive ? ' is-current' : ''}`}
                     aria-pressed={isActive}
                     onClick={() => previewSegment(index)}
                   >

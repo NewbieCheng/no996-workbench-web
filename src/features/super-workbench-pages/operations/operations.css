@@ -68,14 +68,8 @@ html.dark .operations {
 .operations h3,
 .operations h4,
 .operations p { margin: 0; }
-.operations button,
-.operations a,
-.operations select,
-.operations input,
-.operations textarea { font: inherit; color: inherit; }
-.operations button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.operations button:disabled { cursor: not-allowed; opacity: .48; }
-.operations a { text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.operations a { font: inherit; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.operations .wb-pressable:disabled { opacity: .48; }
 .operations :where(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--operations-accent); outline-offset: 2px; }
 .operations svg { flex: none; }
 .operations ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -111,9 +105,9 @@ html.dark .operations {
 .operations .operations-btn-primary { border-color: transparent; background: linear-gradient(135deg, color-mix(in srgb, var(--operations-accent) 84%, #ffb066), var(--operations-accent)); color: var(--operations-on-accent); box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--operations-accent) 72%, transparent); }
 .operations .operations-btn-primary:hover:not(:disabled) { border-color: transparent; background: linear-gradient(135deg, color-mix(in srgb, var(--operations-accent) 78%, #ffb066), color-mix(in srgb, var(--operations-accent) 88%, #000000)); color: var(--operations-on-accent); }
 .operations .operations-btn-soft { background: var(--operations-accent-soft); border-color: color-mix(in srgb, var(--operations-accent) 20%, transparent); color: var(--operations-tone); }
-.operations .operations-btn-ghost { background: transparent; box-shadow: none; }
-.operations .operations-btn-danger { background: var(--operations-danger-soft); border-color: color-mix(in srgb, var(--operations-danger) 26%, transparent); color: var(--operations-danger); }
-.operations .operations-btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--operations-danger) 18%, transparent); border-color: color-mix(in srgb, var(--operations-danger) 42%, transparent); color: var(--operations-danger); }
+
+
+
 .operations .operations-icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; padding: 0; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--operations-muted); transition: background .16s ease, color .16s ease; }
 .operations .operations-icon-btn:hover { background: var(--operations-hover); color: var(--operations-ink); }
 .operations .operations-mini-btn { height: 23px; padding: 0 7px; border: 1px solid var(--operations-line); border-radius: 8px; background: var(--operations-surface); color: var(--operations-muted); font-size: 9.5px; font-weight: 600; white-space: nowrap; }
@@ -124,7 +118,7 @@ html.dark .operations {
 .operations .operations-chip-btn:hover { border-color: color-mix(in srgb, var(--operations-accent) 26%, transparent); background: var(--operations-accent-soft); color: var(--operations-tone); }
 .operations .operations-chipbtn { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border-radius: 99px; border: 1px solid transparent; background: transparent; color: var(--operations-muted); font-size: 11.5px; font-weight: 600; white-space: nowrap; transition: background .16s ease, border-color .16s ease, color .16s ease; }
 .operations .operations-chipbtn:hover { background: var(--operations-hover); color: var(--operations-ink); }
-.operations .operations-chipbtn.is-active { border-color: color-mix(in srgb, var(--operations-accent) 22%, transparent); background: var(--operations-accent-soft); color: var(--operations-tone); }
+.operations .operations-chipbtn.is-current { border-color: color-mix(in srgb, var(--operations-accent) 22%, transparent); background: var(--operations-accent-soft); color: var(--operations-tone); }
 
 .operations .operations-pill { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 3px 9px; border-radius: 99px; font-size: 10.5px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
 .operations .operations-tone-ok { background: var(--operations-ok-soft); color: var(--operations-ok); }
@@ -149,10 +143,10 @@ html.dark .operations {
 .operations .operations-tabs { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding: 3px; overflow-x: auto; border-radius: 15px; border: 1px solid var(--operations-line); background: color-mix(in srgb, var(--operations-surface-soft) 78%, transparent); }
 .operations .operations-tab { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 13px; border-radius: 11px; color: var(--operations-muted); font-size: 12.5px; font-weight: 600; white-space: nowrap; transition: background .16s ease, color .16s ease, box-shadow .16s ease; }
 .operations .operations-tab:hover { background: var(--operations-hover); color: var(--operations-ink); }
-.operations .operations-tab.is-active { color: var(--operations-tone); font-weight: 700; background: linear-gradient(180deg, var(--operations-surface), color-mix(in srgb, var(--operations-accent) 10%, var(--operations-surface))); box-shadow: 0 6px 14px -10px color-mix(in srgb, var(--operations-accent) 55%, transparent), 0 0 0 1px color-mix(in srgb, var(--operations-accent) 22%, transparent); }
+.operations .operations-tab.is-current { color: var(--operations-tone); font-weight: 700; background: linear-gradient(180deg, var(--operations-surface), color-mix(in srgb, var(--operations-accent) 10%, var(--operations-surface))); box-shadow: 0 6px 14px -10px color-mix(in srgb, var(--operations-accent) 55%, transparent), 0 0 0 1px color-mix(in srgb, var(--operations-accent) 22%, transparent); }
 .operations .operations-segment { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 11px; border: 1px solid var(--operations-line); background: var(--operations-surface-soft); }
-.operations .operations-segment button { height: 26px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: var(--operations-muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
-.operations .operations-segment button.is-active { background: var(--operations-surface); color: var(--operations-tone); box-shadow: 0 4px 10px -8px rgba(24, 35, 52, .45), 0 0 0 1px var(--operations-line); }
+.operations .operations-segment .operations-segment-item { height: 26px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; color: var(--operations-muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.operations .operations-segment .operations-segment-item.is-current { background: var(--operations-surface); color: var(--operations-tone); box-shadow: 0 4px 10px -8px rgba(24, 35, 52, .45), 0 0 0 1px var(--operations-line); }
 .operations .operations-project-pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px 4px 9px; border-radius: 12px; border: 1px solid var(--operations-line); background: var(--operations-surface); color: var(--operations-tone); }
 .operations .operations-project-pill > span { display: flex; flex-direction: column; line-height: 1.25; }
 .operations .operations-project-pill small { color: var(--operations-muted); font-size: 9px; }
@@ -170,8 +164,8 @@ html.dark .operations {
 .operations .operations-edges { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .operations .operations-edge { fill: none; stroke: color-mix(in srgb, var(--operations-muted) 46%, transparent); stroke-width: 1.5; stroke-linecap: round; transition: stroke .16s ease, stroke-width .16s ease; }
 .operations .operations-edge.is-return { stroke: var(--operations-accent); stroke-width: 1.7; stroke-dasharray: 6 5; }
-.operations .operations-edge.is-active { stroke: color-mix(in srgb, var(--operations-accent) 76%, var(--operations-ink)); stroke-width: 2; }
-.operations .operations-edge.is-return.is-active { stroke: var(--operations-accent); }
+.operations .operations-edge.is-current { stroke: color-mix(in srgb, var(--operations-accent) 76%, var(--operations-ink)); stroke-width: 2; }
+.operations .operations-edge.is-return.is-current { stroke: var(--operations-accent); }
 .operations .operations-edge-label { fill: var(--operations-tone); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--operations-surface); stroke-width: 4px; stroke-linejoin: round; }
 
 .operations .operations-node { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 8px; padding: 7px 11px; transform: translate(-50%, -50%); border-radius: 15px; border: 1px solid var(--operations-line); background: color-mix(in srgb, var(--operations-surface) 94%, #ffffff); color: var(--operations-ink); white-space: nowrap; box-shadow: 0 8px 18px -14px rgba(24, 35, 52, .4), 0 1px 0 var(--operations-sheen) inset; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease; }
@@ -223,9 +217,6 @@ html.dark .operations .operations-node-commander { background: linear-gradient(1
 .operations .operations-command-bar:focus-within { border-color: color-mix(in srgb, var(--operations-accent) 46%, var(--operations-line-strong)); box-shadow: 0 0 0 3px var(--operations-accent-soft), var(--operations-shadow-soft); }
 .operations .operations-command-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .operations .operations-command-title { color: var(--operations-muted); font-size: 12px; font-weight: 600; }
-.operations .operations-command-shell { border: 0; border-radius: 0; background: transparent; }
-.operations .operations-command-input { width: 100%; min-height: 46px; padding: 2px; border: 0; outline: none; background: transparent; color: var(--operations-ink); font-size: 13.5px; line-height: 1.65; resize: vertical; }
-.operations .operations-command-input::placeholder { color: var(--operations-muted); opacity: .82; }
 .operations .operations-command-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .operations .operations-command-chips { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .operations .operations-command-count { margin-left: auto; color: var(--operations-muted); font-size: 10.5px; white-space: nowrap; }
@@ -244,53 +235,7 @@ html.dark .operations .operations-node-commander { background: linear-gradient(1
 .operations .operations-panel-note { color: var(--operations-muted); font-size: 10.5px; line-height: 1.65; }
 .operations .operations-panel-note.is-fixed { padding: 8px 9px; border-radius: 10px; background: var(--operations-surface-soft); }
 .operations .operations-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
-.operations .operations-field > .wb-field__label { color: var(--operations-muted); font-size: 10.5px; font-weight: 600; line-height: 1.5; }
-.operations .operations-field .wb-input {
-  width: 100%;
-  height: 34px;
-  padding: 0 9px;
-  border-radius: 10px;
-  border: 1px solid var(--operations-line-strong);
-  background: var(--operations-surface);
-  color: var(--operations-ink);
-  font-size: 12px;
-}
-.operations .operations-field .wb-input__el {
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  outline: none;
-  background: transparent;
-  color: var(--operations-ink);
-  font-size: 12px;
-  box-shadow: none;
-}
-.operations .operations-field .wb-select {
-  width: 100%;
-  height: 34px;
-  padding: 0 9px;
-  gap: 6px;
-  border-radius: 10px;
-  border: 1px solid var(--operations-line-strong);
-  background: var(--operations-surface);
-  color: var(--operations-ink);
-  font-size: 12px;
-  outline: none;
-}
-.operations .operations-field .wb-select:hover:not(:disabled):not([aria-expanded="true"]):not(:focus-visible) { border-color: var(--operations-line-strong); }
-.operations .operations-field .wb-select__value { color: var(--operations-ink); }
-.operations .operations-field .wb-select__chevron { color: var(--operations-muted); }
-.operations .operations-field .wb-input:focus-within,
-.operations .operations-field .wb-select:focus-visible,
-.operations .operations-field .wb-select[aria-expanded="true"] {
-  border-color: color-mix(in srgb, var(--operations-accent) 52%, var(--operations-line-strong));
-  box-shadow: 0 0 0 3px var(--operations-accent-soft);
-}
 .operations .operations-field-row { display: flex; align-items: flex-end; gap: 7px; width: 100%; }
-.operations .operations-check { display: flex; align-items: center; gap: 6px; min-height: 0; padding: 0; color: var(--operations-muted); font-size: 11px; line-height: 1.5; cursor: pointer; }
-.operations .operations-check input { width: 14px; height: 14px; margin: 0; accent-color: var(--operations-accent); }
 .operations .operations-edge-form { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .operations .operations-edge-list { display: flex; flex-direction: column; gap: 4px; max-height: 220px; margin: 0; padding: 0 2px 0 0; overflow-y: auto; list-style: none; }
 .operations .operations-edge-item { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--operations-line); background: color-mix(in srgb, var(--operations-surface) 70%, transparent); font-size: 10.5px; }
@@ -409,13 +354,13 @@ html.dark .operations .operations-iso-sign { filter: brightness(.68) saturate(.8
 .operations .operations-channel-list { display: flex; flex: 1; flex-direction: column; gap: 3px; min-height: 0; padding: 2px; overflow-y: auto; }
 .operations .operations-channel { position: relative; display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 8px; border: 1px solid transparent; border-radius: 14px; background: transparent; text-align: left; transition: background .16s ease, border-color .16s ease; }
 .operations .operations-channel:hover { background: var(--operations-hover); }
-.operations .operations-channel.is-active { border-color: color-mix(in srgb, var(--operations-accent) 18%, transparent); background: linear-gradient(120deg, var(--operations-accent-soft), color-mix(in srgb, var(--operations-accent) 4%, var(--operations-surface))); box-shadow: 0 8px 18px -16px color-mix(in srgb, var(--operations-accent) 65%, transparent); }
-.operations .operations-channel.is-active::before { content: ''; position: absolute; top: 10px; bottom: 10px; left: -1px; width: 3px; border-radius: 99px; background: var(--operations-accent); }
+.operations .operations-channel.is-current { border-color: color-mix(in srgb, var(--operations-accent) 18%, transparent); background: linear-gradient(120deg, var(--operations-accent-soft), color-mix(in srgb, var(--operations-accent) 4%, var(--operations-surface))); box-shadow: 0 8px 18px -16px color-mix(in srgb, var(--operations-accent) 65%, transparent); }
+.operations .operations-channel.is-current::before { content: ''; position: absolute; top: 10px; bottom: 10px; left: -1px; width: 3px; border-radius: 99px; background: var(--operations-accent); }
 .operations .operations-channel.is-compact { justify-content: center; padding: 7px 4px; }
 .operations .operations-channel-copy { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.3; }
 .operations .operations-channel-copy b { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .operations .operations-channel-copy small { color: var(--operations-muted); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.operations .operations-channel.is-active .operations-channel-copy b { color: var(--operations-tone); font-weight: 700; }
+.operations .operations-channel.is-current .operations-channel-copy b { color: var(--operations-tone); font-weight: 700; }
 .operations .operations-channel-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--operations-accent); color: #ffffff; font-size: 10px; font-weight: 800; }
 .operations .operations-group-ava { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 12px; color: #ffffff; background: linear-gradient(145deg, color-mix(in srgb, var(--operations-accent) 78%, #ffb066), var(--operations-accent)); box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--operations-accent) 72%, transparent), inset 0 1px 0 rgba(255, 255, 255, .32); }
 .operations .operations-group-ava.is-large { width: 38px; height: 38px; border-radius: 13px; }
@@ -486,12 +431,9 @@ html.dark .operations .operations-iso-sign { filter: brightness(.68) saturate(.8
 .operations .operations-mention:hover { background: var(--operations-accent-soft); color: var(--operations-tone); }
 .operations .operations-composer-row { display: flex; align-items: flex-end; gap: 7px; }
 .operations .operations-composer-field { flex: 1; min-width: 0; }
-.operations .operations-composer-shell { border: 0; border-radius: 0; background: transparent; }
-.operations .operations-composer-row textarea { flex: 1; min-width: 0; min-height: 36px; max-height: 108px; padding: 8px 4px; border: 0; outline: none; background: transparent; color: var(--operations-ink); font-size: 12.5px; line-height: 1.55; resize: none; }
-.operations .operations-composer-row textarea::placeholder { color: var(--operations-muted); opacity: .82; }
 .operations .operations-attach-btn { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border-radius: 11px; border: 1px solid var(--operations-line); background: var(--operations-surface-soft); color: var(--operations-muted); transition: background .16s ease, border-color .16s ease, color .16s ease; }
 .operations .operations-attach-btn:hover,
-.operations .operations-attach-btn.is-on { border-color: color-mix(in srgb, var(--operations-accent) 26%, transparent); background: var(--operations-accent-soft); color: var(--operations-tone); }
+.operations .operations-attach-btn.is-attached { border-color: color-mix(in srgb, var(--operations-accent) 26%, transparent); background: var(--operations-accent-soft); color: var(--operations-tone); }
 .operations .operations-send-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 5px; height: 34px; padding: 0 13px; border: 0; border-radius: 11px; background: linear-gradient(135deg, color-mix(in srgb, var(--operations-accent) 84%, #ffb066), var(--operations-accent)); color: #ffffff; font-size: 12px; font-weight: 700; box-shadow: 0 10px 18px -12px color-mix(in srgb, var(--operations-accent) 72%, transparent); transition: transform .16s ease, filter .16s ease; }
 .operations .operations-send-btn:hover { filter: brightness(1.04); transform: translateY(-1px); }
 .operations .operations-draft-attach { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--operations-line); }

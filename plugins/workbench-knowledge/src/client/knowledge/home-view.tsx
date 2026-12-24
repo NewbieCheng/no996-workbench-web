@@ -61,7 +61,7 @@ export function HomeView(props: HomeViewProps) {
           {homeDoc ? (
             <div className="nkb-home-doc">
               <span className="nkb-mono nkb-home-doc__path" title={homeDoc.rel}>{homeDoc.rel}</span>
-              <Button variant="outline" size="sm" onClick={() => void openDoc(homeDoc.rel)} data-nkb-open-home-doc="">打开总控台说明</Button>
+              <Button variant="secondary" size="sm" onClick={() => void openDoc(homeDoc.rel)} data-nkb-open-home-doc="">打开总控台说明</Button>
             </div>
           ) : (
             <div className="nkb-home-doc">
@@ -85,7 +85,7 @@ export function HomeView(props: HomeViewProps) {
       <section className="nkb-home-projects" data-nkb-home-projects="">
         <div className="nkb-section-head">
           <h2 className="wb-section-title">项目目标与最新交付</h2>
-          <Button variant="ghost" size="sm" onClick={() => switchTab('projects')} data-nkb-go-projects="">查看全部项目 ›</Button>
+          <Button variant="secondary" size="sm" onClick={() => switchTab('projects')} data-nkb-go-projects="">查看全部项目 ›</Button>
         </div>
         {projects.length === 0 ? (
           <div className="nkb-panel" data-nkb-home-projects-empty="">
@@ -93,7 +93,7 @@ export function HomeView(props: HomeViewProps) {
               compact
               title="还没有项目"
               hint="创建项目后，这里会显示项目目标与最新交付。"
-              action={<Button variant="outline" size="sm" onClick={() => switchTab('projects')} data-nkb-home-projects-empty-go="">前往业务项目</Button>}
+              action={<Button variant="secondary" size="sm" onClick={() => switchTab('projects')} data-nkb-home-projects-empty-go="">前往业务项目</Button>}
             />
           </div>
         ) : (
@@ -137,7 +137,7 @@ export function HomeView(props: HomeViewProps) {
           <div className="nkb-section-head">
             <h2 className="wb-section-title">11 大知识板块</h2>
             {!readOnly ? (
-              <Button variant="ghost" size="sm" onClick={() => void expandSubdirs()} disabled={expanding || busy} data-nkb-expand-templates="">{expanding ? '补充中…' : '补充二级目录模板'}</Button>
+              <Button variant="secondary" size="sm" onClick={() => void expandSubdirs()} disabled={expanding || busy} data-nkb-expand-templates="">{expanding ? '补充中…' : '补充二级目录模板'}</Button>
             ) : null}
           </div>
           <div className="nkb-board-grid">

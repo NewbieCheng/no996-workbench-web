@@ -91,13 +91,13 @@ export function ProjectsPanel({ openKnowledge, openWorkbench }: ProjectsPanelPro
             </p>
           </div>
           <div className="no996-side-actions">
-            <Button variant="outline" className="no996-side-btn" onClick={retry} disabled={loading} data-no996-side-refresh="projects">
+            <Button variant="secondary" onClick={retry} disabled={loading} data-no996-side-refresh="projects">
               {loading ? '读取中…' : '刷新项目摘要'}
             </Button>
-            <Button variant="outline" className="no996-side-btn" onClick={openKnowledgePanel} data-no996-side-action="open-knowledge">
+            <Button variant="secondary" onClick={openKnowledgePanel} data-no996-side-action="open-knowledge">
               打开知识库面板
             </Button>
-            <Button variant="primary" className="no996-side-btn no996-side-btn--primary" onClick={openWorkbench} data-no996-side-action="open-workbench">
+            <Button variant="primary" onClick={openWorkbench} data-no996-side-action="open-workbench">
               回到首页
             </Button>
           </div>

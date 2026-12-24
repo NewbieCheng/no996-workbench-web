@@ -88,16 +88,14 @@ export function WechatPreviewPanel(props: WechatPreviewPanelProps) {
       <header className="wx-panelHead">
         <span className="wx-panelTitle">文章预览</span>
         <span className="no996-preview-badge">公众号</span>
-        <Button
-          className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+        <Button size="sm"
           aria-pressed={previewEditing}
           onClick={props.onToggleEditing}
           icon={<Glyph name={previewEditing ? 'book' : 'wand'} size={12} />}
         >
           {previewEditing ? '预览' : '编辑'}
         </Button>
-        <Button
-          className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+        <Button size="sm"
           onClick={() => imageFileRef.current?.click()}
           icon={<Glyph name="image" size={12} />}
         >
@@ -131,18 +129,16 @@ export function WechatPreviewPanel(props: WechatPreviewPanelProps) {
             event.target.value = ''
           }}
         />
-        <Button
-          className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+        <Button size="sm"
           onClick={props.onCopyMarkdown}
           icon={<Glyph name="clipboard" size={12} />}
         >
           复制 Markdown
         </Button>
-        <Button className="ssc-btn ssc-btn--secondary ssc-btn--compact" onClick={props.onCopyPlain}>
+        <Button size="sm" onClick={props.onCopyPlain}>
           复制纯文本
         </Button>
-        <Button
-          className="ssc-btn ssc-btn--primary ssc-btn--compact"
+        <Button variant="primary" size="sm"
           data-studio-action="copy-wechat"
           onClick={props.onCopyWechat}
           icon={<Glyph name="send" size={12} />}
@@ -161,7 +157,7 @@ export function WechatPreviewPanel(props: WechatPreviewPanelProps) {
         {THEMES.map((theme) => (
           <Pressable
             key={theme.key}
-            className={`ssc-theme-dot${themeKey === theme.key ? ' is-active' : ''}`}
+            className="ssc-theme-dot"
             style={{ backgroundColor: theme.color }}
             aria-label={`排版风格：${theme.name}`}
             aria-pressed={themeKey === theme.key}

@@ -82,8 +82,7 @@
 .no996-space-switcher__trigger:hover {
   background-color: var(--dsw-alias-interactive-bg-hover, rgba(120, 90, 60, .08));
 }
-.no996-space-switcher__trigger:focus-visible,
-.no996-space-switcher button:focus-visible {
+.no996-space-switcher__trigger:focus-visible {
   outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #c44812));
   outline-offset: -2px;
 }

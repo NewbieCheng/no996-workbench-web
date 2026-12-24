@@ -58,7 +58,7 @@ export function ProjectsSummaryBody({
           <div className="no996-side-alert" role="alert">
             <span>{loadError.message}</span>
             <span className="no996-side-alertHint">{loadError.hint}</span>
-            <Button variant="outline" className="no996-side-btn no996-side-btn--small" onClick={onRetry} data-no996-side-retry="projects">
+            <Button size="sm" variant="secondary" onClick={onRetry} data-no996-side-retry="projects">
               重试
             </Button>
           </div>
@@ -74,7 +74,7 @@ export function ProjectsSummaryBody({
               <div className="no996-side-empty" data-no996-side-projects-empty="">
                 <strong>知识库当前没有项目</strong>
                 <p>项目和资料由知识库统一管理；可以在知识库面板中创建项目，随后这里会读取同一份真实摘要。本页不会显示示例项目。</p>
-                <Button variant="outline" className="no996-side-btn no996-side-btn--small" onClick={onOpenKnowledge} data-no996-side-action="empty-open-knowledge">
+                <Button size="sm" variant="secondary" onClick={onOpenKnowledge} data-no996-side-action="empty-open-knowledge">
                   打开知识库面板
                 </Button>
               </div>

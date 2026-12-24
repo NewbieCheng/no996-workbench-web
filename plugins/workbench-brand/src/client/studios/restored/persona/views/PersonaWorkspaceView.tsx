@@ -68,9 +68,8 @@ export function PersonaWorkspaceView(props: {
         <div className="persona-history-view" data-persona-history-view="">
           <div className="persona-history-view__head">
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
-              className="persona-btn persona-btn--outline persona-btn--sm"
               onClick={onCloseHistory}
             >
               ← 返回人设编辑

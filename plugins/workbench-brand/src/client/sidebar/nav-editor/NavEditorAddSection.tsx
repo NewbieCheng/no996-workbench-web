@@ -39,9 +39,8 @@ export function NavEditorAddSection({ generatedId, addableEntries, onAdd }: NavE
                 <strong>{entry.label}</strong>
                 <small>{entry.description}</small>
               </span>
-              <Button
-                variant="outline"
-                className="no996-nav-editor__btn no996-nav-editor__btn--small no996-nav-editor__btn--add"
+              <Button size="sm"
+                variant="secondary"
                 data-no996-nav-add={entry.id}
                 onClick={() => onAdd(entry.id)}
                 icon={<Plus size={13} strokeWidth={2} aria-hidden="true" />}

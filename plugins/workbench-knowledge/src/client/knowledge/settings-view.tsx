@@ -81,7 +81,7 @@ export function KnowledgeSettingsView(props: KnowledgeSettingsViewProps) {
               data-nkb-settings-open-library=""
             >打开资料库</Button>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={startReconfigureFromSettings}
               disabled={!reconfigureAllowed}
@@ -89,7 +89,7 @@ export function KnowledgeSettingsView(props: KnowledgeSettingsViewProps) {
               {...(!reconfigureAllowed ? { 'data-nkb-reconfigure-locked': '' } : {})}
             >更换知识库位置…</Button>
             {uiMode === 'user' ? (
-              <Button variant="ghost" size="sm" onClick={closeSettings} data-nkb-settings-return="">返回知识库</Button>
+              <Button variant="secondary" size="sm" onClick={closeSettings} data-nkb-settings-return="">返回知识库</Button>
             ) : null}
           </div>
           {!reconfigureAllowed ? (
@@ -109,7 +109,7 @@ export function KnowledgeSettingsView(props: KnowledgeSettingsViewProps) {
                 <p className="nkb-panel__note">开发者信息：平台查看器、同步方式、扫描时间、修订与资料库位置来源。</p>
               </div>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 icon={<IconRefreshOutlineRegular size={15} />}
                 onClick={() => void syncNow()}
@@ -170,7 +170,7 @@ export function KnowledgeSettingsView(props: KnowledgeSettingsViewProps) {
             ) : null}
             <div className="nkb-settings__actions">
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 onClick={() => switchTab('recent')}
                 data-nkb-settings-open-recent=""

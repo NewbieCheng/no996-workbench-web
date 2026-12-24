@@ -168,7 +168,7 @@ export function MemoryOverview({
           <h2 className="nwm-ov-title">AI 已记住 {entriesLabel} 条信息</h2>
           <p>按分类查看和修改记忆，让 AI 了解你的习惯和业务。</p>
         </div>
-        <Button variant="outline" size="sm" data-nwm-stat="entries" onClick={onOpenEntries}>
+        <Button variant="secondary" size="sm" data-nwm-stat="entries" onClick={onOpenEntries}>
           全部记忆
         </Button>
       </div>
@@ -187,7 +187,7 @@ export function MemoryOverview({
           hint="点击「新建第一条记忆」手动写入，或等待对话产生的提案进入「待确认」。"
           action={
             canCreate ? (
-              <Button variant="outline" size="sm" onClick={onStartCreate}>
+              <Button variant="secondary" size="sm" onClick={onStartCreate}>
                 新建第一条记忆
               </Button>
             ) : undefined
@@ -366,12 +366,12 @@ export function MemoryUpdatesView({
         </div>
         <div className="nwm-section-head__actions">
           {onBack ? (
-            <Button variant="outline" size="sm" onClick={onBack}>
+            <Button variant="secondary" size="sm" onClick={onBack}>
               返回条目列表
             </Button>
           ) : null}
           {onRetry ? (
-            <Button variant="ghost" size="sm" onClick={onRetry} icon={<IconRefreshOutlineRegular size={15} />}>
+            <Button variant="secondary" size="sm" onClick={onRetry} icon={<IconRefreshOutlineRegular size={15} />}>
               刷新
             </Button>
           ) : null}

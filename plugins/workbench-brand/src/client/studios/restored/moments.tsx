@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import restoredCss from './shared/restored.css'
 import momentsCss from './moments.css'
-import momentsUiCss from './moments/ui-adapt.css'
+import momentsUiCss from './shared/shared-controls.css'
 import { submitStudioAction } from '../studio-action.ts'
 import { copyTextToClipboard } from '../clipboard.ts'
 import {
@@ -50,7 +50,6 @@ import {
   StudioViewSwitch,
   useStudioDeliveryHistoryFocus,
 } from './shared/history.tsx'
-import { StudioFormField } from './shared/studio-ui.tsx'
 import type { StudioExecutionInput, StudioPageProps, StudioReference } from '../types.ts'
 import {
   IDEA_MAX_LENGTH,
@@ -540,57 +539,54 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
                   </header>
 
                   <div className="mm-grid2">
-                    <StudioFormField label="人设（可选）">
-                      <Select
-                        id={`${uid}-persona`}
-                        ariaLabel="关联人设"
-                        variant="field"
-                        value={personaRefId}
-                        options={personaOptions}
-                        onChange={(value) => {
-                          setPersonaRefId(value)
-                          setHandoffState('idle')
-                        }}
-                      />
-                    </StudioFormField>
-                    <StudioFormField label="产品（可不关联）">
-                      <Select
-                        id={`${uid}-product`}
-                        ariaLabel="关联产品"
-                        variant="field"
-                        value={productRefId}
-                        options={productOptions}
-                        onChange={(value) => {
-                          setProductRefId(value)
-                          setHandoffState('idle')
-                        }}
-                      />
-                    </StudioFormField>
+                    <Select
+                      id={`${uid}-persona`}
+                      label="人设（可选）"
+                      ariaLabel="关联人设"
+                      variant="field"
+                      value={personaRefId}
+                      options={personaOptions}
+                      onChange={(value) => {
+                        setPersonaRefId(value)
+                        setHandoffState('idle')
+                      }}
+                    />
+                    <Select
+                      id={`${uid}-product`}
+                      label="产品（可不关联）"
+                      ariaLabel="关联产品"
+                      variant="field"
+                      value={productRefId}
+                      options={productOptions}
+                      onChange={(value) => {
+                        setProductRefId(value)
+                        setHandoffState('idle')
+                      }}
+                    />
                   </div>
 
                   <div className="mm-hero__grid">
                     <div className="mm-hero__input">
-                      <StudioFormField label="素材输入" hint="写下今天的经历、一个观点，或直接粘贴一段素材；一次生成日常分享与观点表达两版。">
-                        <TextArea
-                          ref={ideaInputRef}
-                          id={`${uid}-idea`}
-                          className="mm-textareaWrap"
-                          textareaClassName="mm-textarea mm-hero__textarea"
-                          aria-label="朋友圈素材"
-                          data-moments-idea-input=""
-                          rows={5}
-                          maxLength={IDEA_MAX_LENGTH}
-                          value={idea}
-                          placeholder="写下今天的经历、一个观点，或者直接粘贴一段素材…"
-                          onChange={(event) => {
-                            setIdea(event.target.value)
-                            setHandoffState('idle')
-                          }}
-                        />
-                      </StudioFormField>
+                      <TextArea
+                        ref={ideaInputRef}
+                        id={`${uid}-idea`}
+                        label="素材输入"
+                        hint="写下今天的经历、一个观点，或直接粘贴一段素材；一次生成日常分享与观点表达两版。"
+                        className="mm-textareaWrap"
+                        textareaClassName="mm-textarea mm-hero__textarea"
+                        aria-label="朋友圈素材"
+                        data-moments-idea-input=""
+                        rows={5}
+                        maxLength={IDEA_MAX_LENGTH}
+                        value={idea}
+                        placeholder="写下今天的经历、一个观点，或者直接粘贴一段素材…"
+                        onChange={(event) => {
+                          setIdea(event.target.value)
+                          setHandoffState('idle')
+                        }}
+                      />
                       <div className="mm-hero__meta">
-                        <Button
-                          className="mm-btn mm-btn--sm mm-btn--ghost"
+                        <Button size="sm"
                           data-moments-idea-clear=""
                           disabled={!idea || running}
                           onClick={clearIdea}
@@ -611,11 +607,10 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
                       </div>
                       <p className="mm-ideaSide__tip">{MOMENTS_TIPS[tipIndex]}</p>
                       <div className="mm-ideaSide__actions">
-                        <Button className="mm-btn mm-btn--sm mm-btn--ghost" disabled={running} onClick={applyExample}>
+                        <Button size="sm" disabled={running} onClick={applyExample}>
                           套用示例
                         </Button>
-                        <Button
-                          className="mm-btn mm-btn--sm mm-btn--ghost"
+                        <Button size="sm"
                           disabled={running}
                           onClick={() => setTipIndex((index) => (index + 1) % MOMENTS_TIPS.length)}
                           icon={<RefreshCw size={12} aria-hidden="true" />}
@@ -628,8 +623,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
 
                   <div className="mm-hero__actions">
                     <div className="mm-runGroup">
-                      <Button
-                        className="mm-btn mm-btn--primary"
+                      <Button variant="primary"
                         data-moments-primary=""
                         data-moments-run-state={runState}
                         disabled={!canGenerate}
@@ -641,12 +635,11 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
                         {running ? '正在生成两版文案…' : '生成朋友圈文案'}
                       </Button>
                       {running ? (
-                        <Button className="mm-btn mm-btn--ghost" onClick={() => abortRef.current?.abort()}>
+                        <Button onClick={() => abortRef.current?.abort()}>
                           取消执行
                         </Button>
                       ) : null}
                       <Button
-                        className="mm-btn mm-btn--ghost"
                         data-moments-handoff=""
                         data-handoff-state={handoffAvailable ? handoffState : 'unavailable'}
                         disabled={!canHandoff || handoffState === 'sending' || running}
@@ -697,8 +690,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
                         {candidates.length > 0 ? `${candidates.length} 版文案` : '填写素材后生成两版'}
                       </span>
                       <span style={{ marginLeft: 'auto' }}>
-                        <Button
-                          className="mm-btn mm-btn--sm mm-btn--ghost"
+                        <Button size="sm"
                           disabled={!idea.trim() || running}
                           title={!idea.trim() ? '先写下一点想法吧' : '重新生成两版，保留已采纳安排'}
                           onClick={() => void handleGenerate()}
@@ -787,8 +779,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
                               {item.body}
                             </span>
                           </div>
-                          <Button
-                            className="mm-btn mm-btn--sm mm-btn--ghost mm-btn--danger"
+                          <Button tone="danger" size="sm"
                             aria-label="移除安排"
                             title="移除安排"
                             disabled={running}

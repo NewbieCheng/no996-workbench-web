@@ -20,7 +20,7 @@ import {
 import { StudioActionBar } from './shared/studio-ui.tsx'
 import restoredCss from './shared/restored.css'
 import scriptLabCss from './script-lab.css'
-import scriptLabSharedCss from './script-lab.shared-controls.css'
+import scriptLabSharedCss from './shared/shared-controls.css'
 import { StudioToastStack } from './shared/StudioToast.tsx'
 import { Icon } from './script-lab/icons.tsx'
 import { TeleprompterOverlay } from './script-lab/teleprompter.tsx'
@@ -265,6 +265,8 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
   }
   const productLabel = config.product.trim() || '未填写主题'
   const canHandoff = handoffAvailable && Boolean(config.product.trim() || material.trim() || segments.length > 0)
+  const originalVariant = viewMode === 'original' ? 'primary' : 'secondary'
+  const referenceVariant = viewMode === 'reference' ? 'primary' : 'secondary'
   const videoPrimaryLabel = breakdownRunning
     ? '正在拆解参考稿…'
     : running
@@ -351,7 +353,8 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                 <div className="slr-modes" role="tablist" aria-label="创作模式">
                   <Button
                     role="tab"
-                    className={viewMode === 'original' ? 'is-active' : ''}
+                    size="sm"
+                    variant={originalVariant}
                     aria-selected={viewMode === 'original'}
                     onClick={() => setViewMode('original')}
                   >
@@ -360,7 +363,8 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                   </Button>
                   <Button
                     role="tab"
-                    className={viewMode === 'reference' ? 'is-active' : ''}
+                    size="sm"
+                    variant={referenceVariant}
                     aria-selected={viewMode === 'reference'}
                     onClick={() => setViewMode('reference')}
                   >
@@ -455,14 +459,12 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                     <StudioActionBar className="slr-actions">
                       {running ? (
                         <Button
-                          className="slr-btn"
                           onClick={() => abortRef.current?.abort()}
                         >
                           取消执行
                         </Button>
                       ) : null}
                       <Button
-                        className="slr-btn"
                         data-script-handoff=""
                         disabled={!canHandoff || handoffState === 'sending' || running}
                         title={
@@ -477,8 +479,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                         <Icon name="copy" size={13} />
                         {handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
                       </Button>
-                      <Button
-                        className="slr-btn slr-btn--primary"
+                      <Button variant="primary"
                         data-studio-primary=""
                         data-script-primary=""
                         disabled={videoPrimaryDisabled}

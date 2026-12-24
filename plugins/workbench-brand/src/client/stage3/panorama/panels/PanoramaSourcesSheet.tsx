@@ -26,7 +26,7 @@ export function PanoramaSourcesSheet({ open, onClose, sources, onOpenPanel }: Pa
               <Chip tone={src.connected ? 'ok' : 'warn'}>{src.connected ? '已连接' : '未连接'}</Chip>
               {src.panelId && onOpenPanel ? (
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   icon={<ExternalLink size={13} />}
                   onClick={() => { onClose(); onOpenPanel(src.panelId!) }}

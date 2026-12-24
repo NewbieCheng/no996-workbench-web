@@ -67,10 +67,10 @@ export function HistoryReader<T>({
               {deliveryReadLabel(selectedEntry, selectedDeliveryLive)}
             </span>
           </div>
-          <div className="no996-history__actions" aria-label="当前版本操作">
+          <div className="no996-history__actions wb-density-compact" aria-label="当前版本操作">
           {onContinue && selectedEntry.source?.sessionId ? (
             <Button
-              variant="ghost"
+              variant="secondary"
               size="sm"
               onClick={() => onContinue(selectedEntry)}
               title="回到执行这次任务的原始会话继续沟通"
@@ -82,7 +82,7 @@ export function HistoryReader<T>({
           ) : null}
           {onReference ? (
             <Button
-              variant="ghost"
+              variant="secondary"
               size="sm"
               onClick={() => onReference(selectedEntry)}
               title="引用这条成果中的内容"
@@ -105,7 +105,7 @@ export function HistoryReader<T>({
             </Button>
           ) : null}
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             onClick={() => onRestore(selectedEntry)}
             title="恢复为当前页面的创作副本，不修改原历史版本"
@@ -114,12 +114,11 @@ export function HistoryReader<T>({
             <RotateCcw size={13} strokeWidth={1.8} aria-hidden="true" />
             <span>恢复到创作</span>
           </Button>
-          <IconButton
+          <IconButton tone="danger"
+            data-history-action="delete"
             label="删除历史记录"
             icon={<Trash2 size={14} strokeWidth={1.8} aria-hidden="true" />}
-            variant="danger-ghost"
             size="sm"
-            className="no996-history__delete"
             title="删除这条历史记录"
             onClick={() => onDelete(selectedEntry.id)}
           />

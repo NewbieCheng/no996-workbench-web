@@ -108,6 +108,7 @@ function main() {
     console.log(`面板数: ${summary.panels} (生产 ${evaluation.production.length} / 预览 ${evaluation.preview.length}) 通过 ${summary.passed} / 失败 ${summary.failed} / 登记表问题 ${validation.issues.length}`)
     console.log(`标准控件复用率(合计, 仅参考不抵消): ${summary.standard.numerator}/${summary.standard.denominator} = ${summary.standard.percent ?? 'N/A'}% 违规=${summary.standard.violations}`)
     console.log(`业务组合复用率(合计, 仅参考不抵消): ${summary.composite.numerator}/${summary.composite.denominator} = ${summary.composite.percent ?? 'N/A'}% N/A面板=${summary.composite.naPanels}`)
+    console.log(`控件皮肤覆盖(逐面板合计, 含共享文件重复计数; 当前违规 ${summary.controlSkin?.violations ?? 0}，基线 0 零容忍)`)
     console.log(`结论: ${allOk ? 'PASS' : 'FAIL'}`)
   }
   process.exit(allOk ? 0 : 1)

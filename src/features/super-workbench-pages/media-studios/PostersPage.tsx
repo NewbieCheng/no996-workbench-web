@@ -153,8 +153,6 @@ export function PostersPage(props: SuperPageProps) {
             </div>
             <Field label="主标题" hint={`${copy.title.length} / 12`}>
               <Input
-                className="media-studios-input-shell"
-                inputClassName="media-studios-input"
                 type="text"
                 value={copy.title}
                 maxLength={12}
@@ -164,8 +162,6 @@ export function PostersPage(props: SuperPageProps) {
             </Field>
             <Field label="副标题" hint={`${copy.subtitle.length} / 20`}>
               <Input
-                className="media-studios-input-shell"
-                inputClassName="media-studios-input"
                 type="text"
                 value={copy.subtitle}
                 maxLength={20}
@@ -176,8 +172,6 @@ export function PostersPage(props: SuperPageProps) {
             <Field label="角标文案" hint="可关闭显示">
               <div className="media-studios-inline-field">
                 <Input
-                  className="media-studios-input-shell"
-                  inputClassName="media-studios-input"
                   type="text"
                   value={copy.badge}
                   maxLength={10}
@@ -197,7 +191,6 @@ export function PostersPage(props: SuperPageProps) {
             <Field label="画幅尺寸" hint={ART_SIZE_OPTIONS.find((item) => item.value === size)?.hint}>
               <Segmented
                 ariaLabel="海报画幅"
-                className="media-studios-seg"
                 value={size}
                 options={ART_SIZE_OPTIONS.map((item) => ({
                   value: item.value,

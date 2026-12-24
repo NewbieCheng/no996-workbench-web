@@ -60,7 +60,7 @@ export function PersonaStudio(props: PersonaStudioProps) {
   const actions = (
     <>
       <ConfirmButton
-        className="content-studios-btn content-studios-btn-ghost"
+
         confirmLabel="再点一次确认重置"
         icon={<RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />}
         onArm={() => announce('再次点击将恢复示例内容，本页手动修改会被清除。')}
@@ -68,8 +68,7 @@ export function PersonaStudio(props: PersonaStudioProps) {
       >
         重置示例
       </ConfirmButton>
-      <Button
-        className="content-studios-btn content-studios-btn-primary"
+      <Button variant="primary"
         icon={<FilePenLine size={15} strokeWidth={1.75} aria-hidden="true" />}
         onClick={citeDraft}
       >
@@ -181,7 +180,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <Input
                 containerClassName="content-studios-field"
                 label="账号名"
-                className="content-studios-input"
                 value={archive.account}
                 onChange={(event) => setArchive((previous) => ({ ...previous, account: event.target.value }))}
                 placeholder="例如：阿澄的工位茶单"
@@ -189,7 +187,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <Input
                 containerClassName="content-studios-field"
                 label="身份背景"
-                className="content-studios-input"
                 value={archive.identity}
                 onChange={(event) => setArchive((previous) => ({ ...previous, identity: event.target.value }))}
                 placeholder="用一句话说清你是谁、凭什么由你来说"
@@ -197,7 +194,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <Input
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="一句话定位"
-                className="content-studios-input"
                 value={archive.tagline}
                 onChange={(event) => setArchive((previous) => ({ ...previous, tagline: event.target.value }))}
                 placeholder="读者记住你的那句话"
@@ -205,7 +201,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <Input
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="目标读者"
-                className="content-studios-input"
                 value={archive.audience}
                 onChange={(event) => setArchive((previous) => ({ ...previous, audience: event.target.value }))}
                 placeholder="年龄、处境与正在面对的问题"
@@ -213,7 +208,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="受众痛点"
-                className="content-studios-textarea"
                 value={archive.painPoints}
                 onChange={(event) => setArchive((previous) => ({ ...previous, painPoints: event.target.value }))}
                 rows={2}
@@ -222,7 +216,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="品牌故事 / 经历"
-                className="content-studios-textarea"
                 value={archive.brandStory}
                 onChange={(event) => setArchive((previous) => ({ ...previous, brandStory: event.target.value }))}
                 rows={4}
@@ -231,7 +224,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="口头禅"
-                className="content-studios-textarea"
                 value={archive.catchphrases}
                 onChange={(event) => setArchive((previous) => ({ ...previous, catchphrases: event.target.value }))}
                 rows={2}
@@ -240,7 +232,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="内容栏目"
-                className="content-studios-textarea"
                 value={archive.columns}
                 onChange={(event) => setArchive((previous) => ({ ...previous, columns: event.target.value }))}
                 rows={2}
@@ -249,7 +240,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="代表样例"
-                className="content-studios-textarea"
                 value={archive.sample}
                 onChange={(event) => setArchive((previous) => ({ ...previous, sample: event.target.value }))}
                 rows={4}
@@ -259,7 +249,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="写作边界 / 不说什么"
-                className="content-studios-textarea"
                 value={archive.boundaries}
                 onChange={(event) => setArchive((previous) => ({ ...previous, boundaries: event.target.value }))}
                 rows={3}
@@ -327,7 +316,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <Input
                 containerClassName="content-studios-field"
                 label="账号名"
-                className="content-studios-input"
                 value={card.account}
                 onChange={(event) => setCard((previous) => ({ ...previous, account: event.target.value }))}
                 placeholder="例如：阿澄的工位茶单"
@@ -335,7 +323,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <Input
                 containerClassName="content-studios-field"
                 label="语气关键词"
-                className="content-studios-input"
                 value={card.voice}
                 onChange={(event) => setCard((previous) => ({ ...previous, voice: event.target.value }))}
                 placeholder="例如：先给结论，再讲体感"
@@ -343,7 +330,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <Input
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="一句话定位"
-                className="content-studios-input"
                 value={card.tagline}
                 onChange={(event) => setCard((previous) => ({ ...previous, tagline: event.target.value }))}
                 placeholder="读者记住你的那句话"
@@ -351,7 +337,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <Input
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="目标读者"
-                className="content-studios-input"
                 value={card.audience}
                 onChange={(event) => setCard((previous) => ({ ...previous, audience: event.target.value }))}
                 placeholder="你为哪一群人的哪个时刻写作"
@@ -359,7 +344,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <Input
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="内容支柱"
-                className="content-studios-input"
                 value={card.pillars}
                 onChange={(event) => setCard((previous) => ({ ...previous, pillars: event.target.value }))}
                 placeholder="用 · 分隔固定栏目，例如：周一工位茶单 · 周三配料表拆解"
@@ -367,7 +351,6 @@ export function PersonaStudio(props: PersonaStudioProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="写作边界 / 不说什么"
-                className="content-studios-textarea"
                 value={card.boundaries}
                 onChange={(event) => setCard((previous) => ({ ...previous, boundaries: event.target.value }))}
                 rows={3}

@@ -98,7 +98,7 @@ export function DetailPage(props: SuperPageProps) {
           <li key={item.id}>
             <Pressable
               type="button"
-              className={`media-studios-step-btn${index === step ? ' is-active' : ''}${index < step ? ' is-done' : ''}`}
+              className={`media-studios-step-btn${index < step ? ' is-done' : ''}`}
               aria-current={index === step ? 'step' : undefined}
               data-media-studios-detail-step={item.id}
               onClick={() => goStep(index)}
@@ -175,27 +175,27 @@ export function DetailPage(props: SuperPageProps) {
               <div className="media-studios-form-grid">
                 <label className="media-studios-field">
                   <span className="media-studios-field-head"><span>首屏主标题</span><small>{copy.heroTitle.length} / 12</small></span>
-                  <Input className="media-studios-input-shell" inputClassName="media-studios-input" type="text" value={copy.heroTitle} maxLength={12} aria-label="首屏主标题" onChange={(event) => updateCopy('heroTitle', event.target.value)} />
+                  <Input type="text" value={copy.heroTitle} maxLength={12} aria-label="首屏主标题" onChange={(event) => updateCopy('heroTitle', event.target.value)} />
                 </label>
                 <label className="media-studios-field">
                   <span className="media-studios-field-head"><span>首屏副标题</span><small>{copy.heroSubtitle.length} / 24</small></span>
-                  <Input className="media-studios-input-shell" inputClassName="media-studios-input" type="text" value={copy.heroSubtitle} maxLength={24} aria-label="首屏副标题" onChange={(event) => updateCopy('heroSubtitle', event.target.value)} />
+                  <Input type="text" value={copy.heroSubtitle} maxLength={24} aria-label="首屏副标题" onChange={(event) => updateCopy('heroSubtitle', event.target.value)} />
                 </label>
                 <label className="media-studios-field">
                   <span className="media-studios-field-head"><span>卖点分屏标题</span><small>{copy.textureTitle.length} / 12</small></span>
-                  <Input className="media-studios-input-shell" inputClassName="media-studios-input" type="text" value={copy.textureTitle} maxLength={12} aria-label="卖点分屏标题" onChange={(event) => updateCopy('textureTitle', event.target.value)} />
+                  <Input type="text" value={copy.textureTitle} maxLength={12} aria-label="卖点分屏标题" onChange={(event) => updateCopy('textureTitle', event.target.value)} />
                 </label>
                 <label className="media-studios-field">
                   <span className="media-studios-field-head"><span>规格说明标题</span><small>{copy.specTitle.length} / 12</small></span>
-                  <Input className="media-studios-input-shell" inputClassName="media-studios-input" type="text" value={copy.specTitle} maxLength={12} aria-label="规格说明标题" onChange={(event) => updateCopy('specTitle', event.target.value)} />
+                  <Input type="text" value={copy.specTitle} maxLength={12} aria-label="规格说明标题" onChange={(event) => updateCopy('specTitle', event.target.value)} />
                 </label>
                 <label className="media-studios-field media-studios-field--wide">
                   <span className="media-studios-field-head"><span>卖点分屏正文</span><small>{copy.textureBody.length} / 60</small></span>
-                  <TextArea className="media-studios-textarea-shell" textareaClassName="media-studios-textarea" rows={2} value={copy.textureBody} maxLength={60} aria-label="卖点分屏正文" onChange={(event) => updateCopy('textureBody', event.target.value)} />
+                  <TextArea rows={2} value={copy.textureBody} maxLength={60} aria-label="卖点分屏正文" onChange={(event) => updateCopy('textureBody', event.target.value)} />
                 </label>
                 <label className="media-studios-field media-studios-field--wide">
                   <span className="media-studios-field-head"><span>规格说明正文</span><small>{copy.specBody.length} / 60</small></span>
-                  <TextArea className="media-studios-textarea-shell" textareaClassName="media-studios-textarea" rows={2} value={copy.specBody} maxLength={60} aria-label="规格说明正文" onChange={(event) => updateCopy('specBody', event.target.value)} />
+                  <TextArea rows={2} value={copy.specBody} maxLength={60} aria-label="规格说明正文" onChange={(event) => updateCopy('specBody', event.target.value)} />
                 </label>
               </div>
             </div>

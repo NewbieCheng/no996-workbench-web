@@ -123,7 +123,7 @@ export function TitlesView(props: SuperPageProps) {
   const actions = (
     <>
       <ConfirmButton
-        className="content-studios-btn content-studios-btn-ghost"
+
         confirmLabel="再点一次确认重置"
         icon={<RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />}
         onArm={() => announce('再次点击将清空本页自定义标题、选中与引用记录（不改动共享草稿）。')}
@@ -131,8 +131,7 @@ export function TitlesView(props: SuperPageProps) {
       >
         重置练习
       </ConfirmButton>
-      <Button
-        className="content-studios-btn content-studios-btn-primary"
+      <Button variant="primary"
         disabled={!selected}
         icon={<FilePenLine size={15} strokeWidth={1.75} aria-hidden="true" />}
         onClick={() => {
@@ -164,7 +163,7 @@ export function TitlesView(props: SuperPageProps) {
           <p className="content-studios-muted-line">还没有引用。点击候选卡选中后「引用到草稿」，或在卡片右下角直接引用。</p>
         )}
         {referenced.length > 0 ? (
-          <Button className="content-studios-btn content-studios-btn-ghost content-studios-btn-block" onClick={clearReferences}>
+          <Button style={{ width: '100%' }} onClick={clearReferences}>
             清空引用清单记录
           </Button>
         ) : null}
@@ -204,7 +203,6 @@ export function TitlesView(props: SuperPageProps) {
         <TextArea
           containerClassName="content-studios-field content-studios-field-wide"
           label={<><span>主题与背景</span><em>{topic.length}/120</em></>}
-          className="content-studios-textarea"
           value={topic}
           onChange={(event) => setTopic(event.target.value)}
           rows={2}
@@ -225,7 +223,6 @@ export function TitlesView(props: SuperPageProps) {
           onChange={chooseFilter}
           options={filterOptions}
           size="sm"
-          className="content-studios-segmented content-studios-segmented-sm"
         />
       </div>
 
@@ -233,7 +230,6 @@ export function TitlesView(props: SuperPageProps) {
         <label className="content-studios-sr-only" htmlFor={customInputId}>补充一条自己的标题</label>
         <Input
           id={customInputId}
-          className="content-studios-input"
           type="text"
           value={customInput}
           maxLength={40}
@@ -242,7 +238,6 @@ export function TitlesView(props: SuperPageProps) {
         />
         <Button
           type="submit"
-          className="content-studios-btn content-studios-btn-soft"
           icon={<Plus size={15} strokeWidth={1.75} aria-hidden="true" />}
         >
           加入候选
@@ -278,8 +273,7 @@ export function TitlesView(props: SuperPageProps) {
                 <span className={`content-studios-ref-state ${isReferenced ? 'is-done' : ''}`}>
                   {isReferenced ? '已引用到草稿' : '尚未引用'}
                 </span>
-                <Button
-                  className="content-studios-btn content-studios-btn-soft content-studios-btn-small"
+                <Button size="sm"
                   onClick={() => citeCandidate(candidate)}
                 >
                   {isReferenced ? '再次引用' : '引用到草稿'}
@@ -300,7 +294,6 @@ export function TitlesView(props: SuperPageProps) {
         <div className="content-studios-pick-actions">
           {selected ? (
             <Button
-              className="content-studios-btn content-studios-btn-ghost"
               onClick={() => {
                 setSelectedId(null)
                 announce('已取消选中，已引用的内容不会从共享草稿中移除。')
@@ -309,8 +302,7 @@ export function TitlesView(props: SuperPageProps) {
               取消选择
             </Button>
           ) : null}
-          <Button
-            className="content-studios-btn content-studios-btn-primary"
+          <Button variant="primary"
             disabled={!selected}
             icon={<FilePenLine size={15} strokeWidth={1.75} aria-hidden="true" />}
             onClick={() => {

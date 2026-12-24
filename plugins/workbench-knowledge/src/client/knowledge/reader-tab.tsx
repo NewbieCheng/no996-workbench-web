@@ -90,7 +90,7 @@ export function ReaderTab(props: any) {
             tone="error"
             role="alert"
             data-nkb-reader-error=""
-            action={<Button variant="outline" size="sm" onClick={() => setReloadTick((t) => t + 1)}>重试</Button>}
+            action={<Button variant="secondary" size="sm" onClick={() => setReloadTick((t) => t + 1)}>重试</Button>}
           >{error}</Banner>
         ) : doc?.binary ? (
           <EmptyState compact title="二进制或非文本文件" hint="该文件无法在侧栏预览，请用本地应用打开原文件。" />

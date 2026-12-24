@@ -26,7 +26,7 @@ import {
 } from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
 import extensionCss from './extension.css'
-import extensionSharedCss from './extension.shared-controls.css'
+import extensionSharedCss from './shared/shared-controls.css'
 import { Glyph } from './extension/icons.tsx'
 import { nextTabFor, type ExtensionTab } from './extension/options.ts'
 import { useExtensionDraftState } from './extension/hooks/use-extension-draft.ts'
@@ -53,6 +53,8 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
   const { history, pageView, setPageView, tab, setTab } = draft
   const { runState, runMessage, handoffState, handoffMessage, abortRef } = pageActions
   const studioReady = context?.execution?.status().state === 'ready'
+  const keywordModeVariant = draft.capture.captureMode === 'keyword' ? 'primary' : 'secondary'
+  const linksModeVariant = draft.capture.captureMode === 'links' ? 'primary' : 'secondary'
 
   /* ---------------- keyboard plumbing ---------------- */
   const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
@@ -147,29 +149,28 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
               </span>
             ) : null}
             {tab === 'capture' ? (
-              <div className="rext-segment no996-topbarSeg" role="group" aria-label="采集方式">
-                <Pressable
-                  type="button"
-                  className={draft.capture.captureMode === 'keyword' ? 'is-active' : ''}
+              <div className="rext-segment" role="group" aria-label="采集方式">
+                <Button
+                  size="sm"
+                  variant={keywordModeVariant}
                   aria-pressed={draft.capture.captureMode === 'keyword'}
                   onClick={() => draft.patchCapture({ captureMode: 'keyword' })}
                 >
                   <Glyph name="search" size={12} /> 关键词抓取
-                </Pressable>
-                <Pressable
-                  type="button"
-                  className={draft.capture.captureMode === 'links' ? 'is-active' : ''}
+                </Button>
+                <Button
+                  size="sm"
+                  variant={linksModeVariant}
                   aria-pressed={draft.capture.captureMode === 'links'}
                   onClick={() => draft.patchCapture({ captureMode: 'links' })}
                 >
                   <Glyph name="link" size={12} /> 链接采集
-                </Pressable>
+                </Button>
               </div>
             ) : null}
             {tab === 'materials' ? (
-              <Button
-                className="rext-btn rext-btn--outline rext-btn--sm"
-                variant="outline"
+              <Button size="sm"
+                variant="secondary"
                 disabled
                 title="插件素材导入将在第二阶段接入"
               >

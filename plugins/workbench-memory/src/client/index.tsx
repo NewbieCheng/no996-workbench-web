@@ -1131,7 +1131,7 @@ function MemoryPanel() {
                   tone="error"
                   role="alert"
                   action={
-                    <Button variant="outline" size="sm" onClick={() => void refreshData(true)}>
+                    <Button variant="secondary" size="sm" onClick={() => void refreshData(true)}>
                       重试
                     </Button>
                   }

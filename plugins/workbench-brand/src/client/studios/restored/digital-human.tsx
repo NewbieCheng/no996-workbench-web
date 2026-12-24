@@ -27,7 +27,7 @@ import {
 } from './shared/history.tsx'
 import sharedCss from './shared/restored.css'
 import digitalHumanCss from './digital-human.css'
-import digitalHumanSharedCss from './digital-human.shared-controls.css'
+import digitalHumanSharedCss from './shared/shared-controls.css'
 import { submitStudioAction } from '../studio-action.ts'
 import {
   RAIL_PREVIEW_CHARS,
@@ -772,7 +772,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
         }
         actions={
           <>
-            <Button variant="outline" onClick={() => void saveCurrentVersion()} disabled={history.saving}>
+            <Button variant="secondary" onClick={() => void saveCurrentVersion()} disabled={history.saving}>
               {history.saving ? '正在保存…' : '保存版本'}
             </Button>
             <span className="rdh-save-status" role="status">
@@ -867,8 +867,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                       </Pressable>
                     </div>
                     <Button
-                      type="button"
-                      className="rdh-nav-btn" variant="ghost"
+                      type="button" variant="secondary"
                       disabled
                       title="底模设置待接入：当前不上传人物视频、不修改素材或高级参数"
                     >
@@ -956,7 +955,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                             <div className="rdh-monitor-actions">
                               <Button
                                 type="button"
-                                className="rdh-dropzone-cta" variant="outline"
+                                variant="primary"
                                 disabled
                                 title="待接入：第一阶段不上传素材或读取本地视频"
                               >
@@ -965,7 +964,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                               </Button>
                               <Button
                                 type="button"
-                                className="rdh-dropzone-cta rdh-dropzone-cta--ghost" variant="ghost"
+                                variant="secondary"
                                 disabled
                                 title="待接入：不载入示例素材"
                               >
@@ -986,7 +985,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                             <div className="rdh-monitor-actions">
                               <Button
                                 type="button"
-                                className="rdh-dropzone-cta rdh-dropzone-cta--ghost" variant="ghost"
+                                variant="secondary"
                                 disabled
                                 title="待接入：不载入示例成片"
                               >
@@ -1019,8 +1018,6 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                         title="仅本地声明，不上传素材；上传与合成尚未接入"
                       >
                         <Checkbox
-                          containerClassName="rdh-auth-checkField"
-                          className="rdh-auth-check"
                           checked={portraitAuthorized}
                           onChange={(checked) => {
                             setPortraitAuthorized(checked)
@@ -1090,7 +1087,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                       </div>
                       <Button
                         type="button"
-                        className="rdh-chip-btn rdh-chip-btn--muted" variant="ghost"
+                        variant="secondary"
                         disabled
                         title="参考音色待接入：未连接音色目录，无法选择或试听"
                       >
@@ -1107,7 +1104,6 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                         <TextArea
                           containerClassName="rdh-script-textareaWrap"
                           ref={textareaRef}
-                          className="rdh-script-textareaField"
                           textareaClassName="rdh-script-textarea"
                           value={activeSegment?.text ?? ''}
                           maxLength={SCRIPT_MAX}
@@ -1136,7 +1132,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                         <div className="rdh-script-actions">
                           <Button
                             type="button"
-                            className="rdh-chip-btn" variant="ghost"
+                            variant="secondary"
                             aria-expanded={toolsOpen}
                             aria-controls={`${uid}-tools`}
                             onClick={() => setToolsOpen((open) => !open)}
@@ -1150,8 +1146,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                           </Button>
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             <Button
-                              type="button"
-                              className="rdh-primary-btn" variant="primary"
+                              type="button" variant="primary"
                               data-rdh-primary=""
                               data-rdh-run-state={runState}
                               disabled={!studioReady || runState === 'running' || !hasAnyScript}
@@ -1168,17 +1163,15 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                               <span>{runState === 'running' ? '正在生成文本…' : 'AI 改写当前台词（仅文本）'}</span>
                             </Button>
                             {runState === 'running' ? (
-                              <Button
-                                type="button"
-                                className="rdh-btn-outline rdh-btn-sm" variant="outline"
+                              <Button size="sm"
+                                type="button" variant="secondary"
                                 onClick={() => abortRef.current?.abort()}
                               >
                                 取消执行
                               </Button>
                             ) : null}
-                            <Button
-                              type="button"
-                              className="rdh-btn-outline rdh-btn-sm" variant="outline"
+                            <Button size="sm"
+                              type="button" variant="secondary"
                               data-rdh-handoff=""
                               disabled={!canHandoff || handoffBusy || runState === 'running' || !hasAnyScript}
                               onClick={() => void handleHandoff()}
@@ -1197,8 +1190,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                           aria-label="文案工具（仅本地编辑与待接入项）"
                         >
                           <Button
-                            type="button"
-                            className="rdh-tool-btn" variant="ghost"
+                            type="button" variant="secondary"
                             onClick={applySplit}
                             disabled={!activeSegment?.text.trim()}
                           >
@@ -1206,8 +1198,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                             <span>按空行拆为多段</span>
                           </Button>
                           <Button
-                            type="button"
-                            className="rdh-tool-btn" variant="ghost"
+                            type="button" variant="secondary"
                             onClick={() => updateActiveText('')}
                             disabled={!activeSegment?.text}
                           >
@@ -1218,8 +1209,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                             仅本地编辑；导入与示例待接入
                           </span>
                           <Button
-                            type="button"
-                            className="rdh-tool-btn" variant="ghost"
+                            type="button" variant="secondary"
                             disabled
                             title="待接入：第一阶段不读取本地文档"
                           >
@@ -1227,8 +1217,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                             <span>导入文档 · 待接入</span>
                           </Button>
                           <Button
-                            type="button"
-                            className="rdh-tool-btn" variant="ghost"
+                            type="button" variant="secondary"
                             disabled
                             title="待接入：不读取历史任务或脚本创作"
                           >
@@ -1236,8 +1225,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                             <span>从脚本创作历史导入 · 待接入</span>
                           </Button>
                           <Button
-                            type="button"
-                            className="rdh-tool-btn" variant="ghost"
+                            type="button" variant="secondary"
                             disabled
                             title="待接入：不载入示例素材"
                           >
@@ -1290,8 +1278,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                         </div>
                         <div className="rdh-import-more">
                           <Button
-                            type="button"
-                            className="rdh-import-more-btn" variant="ghost"
+                            type="button" variant="secondary"
                             disabled
                             title="待接入：不读取公网音频地址"
                           >
@@ -1300,8 +1287,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                           </Button>
                           <span className="rdh-import-sep" aria-hidden="true" />
                           <Button
-                            type="button"
-                            className="rdh-import-more-btn" variant="ghost"
+                            type="button" variant="secondary"
                             disabled
                             title="待接入：不提供示例音频"
                           >
@@ -1319,8 +1305,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                         <div className="rdh-script-actions">
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             <Button
-                              type="button"
-                              className="rdh-primary-btn" variant="primary"
+                              type="button" variant="primary"
                               data-rdh-primary=""
                               data-rdh-run-state={runState}
                               disabled={!studioReady || runState === 'running' || !hasAnyScript}
@@ -1337,17 +1322,15 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                               <span>{runState === 'running' ? '正在生成文本…' : 'AI 改写当前台词（仅文本）'}</span>
                             </Button>
                             {runState === 'running' ? (
-                              <Button
-                                type="button"
-                                className="rdh-btn-outline rdh-btn-sm" variant="outline"
+                              <Button size="sm"
+                                type="button" variant="secondary"
                                 onClick={() => abortRef.current?.abort()}
                               >
                                 取消执行
                               </Button>
                             ) : null}
-                            <Button
-                              type="button"
-                              className="rdh-btn-outline rdh-btn-sm" variant="outline"
+                            <Button size="sm"
+                              type="button" variant="secondary"
                               data-rdh-handoff=""
                               disabled={!canHandoff || handoffBusy || runState === 'running' || !hasAnyScript}
                               onClick={() => void handleHandoff()}
@@ -1376,14 +1359,12 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                   </Pressable>
                   <div className="rdh-timeline-actions">
                     <IconButton
-                      className="rdh-icon-btn"
                       label="历史版本"
                       icon={<Glyph name="history" size={14} />}
                       onClick={() => setPageView('history')}
                       title="历史版本"
                     />
                     <IconButton
-                      className="rdh-icon-btn"
                       label="展开口播段落"
                       icon={<Glyph name="chevron-up" size={14} />}
                       onClick={() => setTimelineCollapsed(false)}
@@ -1402,9 +1383,8 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                       </span>
                     </div>
                     <div className="rdh-timeline-actions">
-                      <Button
-                        type="button"
-                        className="rdh-btn-outline rdh-btn-sm" variant="outline"
+                      <Button size="sm"
+                        type="button" variant="secondary"
                         disabled
                         title="待接入：没有已成片片段，无法合并成片"
                       >
@@ -1412,21 +1392,18 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                         <span>合并成片（待接入）</span>
                       </Button>
                       <IconButton
-                        className="rdh-icon-btn"
                         label="历史版本"
                         icon={<Glyph name="history" size={14} />}
                         onClick={() => setPageView('history')}
                         title="历史版本"
                       />
                       <IconButton
-                        className="rdh-icon-btn rdh-icon-btn--primary"
                         label="增加口播段"
                         icon={<Glyph name="plus" size={14} />}
                         onClick={addSegment}
                         title="增加口播段"
                       />
                       <IconButton
-                        className="rdh-icon-btn"
                         label="收起口播段落"
                         icon={<Glyph name="chevron-down" size={14} />}
                         onClick={() => setTimelineCollapsed(true)}
@@ -1474,7 +1451,6 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                           </Pressable>
                           <div className="rdh-segment-ops">
                             <IconButton
-                              className="rdh-seg-op"
                               label={`将第 ${index + 1} 段前移`}
                               icon={<Glyph name="chevron-left" size={13} />}
                               disabled={index === 0}
@@ -1482,7 +1458,6 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                               title={index === 0 ? '已在最前' : '前移'}
                             />
                             <IconButton
-                              className="rdh-seg-op"
                               label={`将第 ${index + 1} 段后移`}
                               icon={<Glyph name="chevron-right" size={13} />}
                               disabled={index === segments.length - 1}
@@ -1492,7 +1467,7 @@ export function RestoredDigitalHumanStudio(props: StudioPageProps) {
                               }
                             />
                             <IconButton
-                              className="rdh-seg-op rdh-seg-op--danger"
+                              tone="danger"
                               label={`删除第 ${index + 1} 段`}
                               icon={<Glyph name="trash" size={13} />}
                               disabled={segments.length <= 1}

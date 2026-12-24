@@ -247,7 +247,7 @@ export function GroupPage({ appearance, notify }: SuperPageProps) {
                 return (
                   <Pressable
                     key={item.id}
-                    className={`operations-channel${active ? ' is-active' : ''}${collapsed ? ' is-compact' : ''}`}
+                    className={`operations-channel${active ? ' is-current' : ''}${collapsed ? ' is-compact' : ''}`}
                     aria-pressed={active}
                     aria-label={`${item.label}：${item.sub}`}
                     title={`${item.label} · ${item.sub}`}
@@ -315,9 +315,9 @@ export function GroupPage({ appearance, notify }: SuperPageProps) {
                 </div>
               </div>
               <div className="operations-chat-tools" role="group" aria-label="消息筛选与交接流程">
-                <Pressable className={`operations-chipbtn${filter === 'all' ? ' is-active' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>全部消息</Pressable>
-                <Pressable className={`operations-chipbtn${filter === 'mentions' ? ' is-active' : ''}`} aria-pressed={filter === 'mentions'} onClick={() => setFilter('mentions')}>@我</Pressable>
-                <Pressable className={`operations-chipbtn${showFlow ? ' is-active' : ''}`} aria-pressed={showFlow} onClick={() => setShowFlow((value) => !value)}>
+                <Pressable className={`operations-chipbtn${filter === 'all' ? ' is-current' : ''}`} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>全部消息</Pressable>
+                <Pressable className={`operations-chipbtn${filter === 'mentions' ? ' is-current' : ''}`} aria-pressed={filter === 'mentions'} onClick={() => setFilter('mentions')}>@我</Pressable>
+                <Pressable className={`operations-chipbtn${showFlow ? ' is-current' : ''}`} aria-pressed={showFlow} onClick={() => setShowFlow((value) => !value)}>
                   <ListTree size={13} aria-hidden="true" />交接流程
                 </Pressable>
                 <Pressable className="operations-icon-btn" onClick={restore} aria-label="恢复离线示例消息" title="恢复离线示例消息">
@@ -397,7 +397,7 @@ export function GroupPage({ appearance, notify }: SuperPageProps) {
                 </div>
                 <div className="operations-composer-row">
                   <Pressable
-                    className={`operations-attach-btn${attach ? ' is-on' : ''}`}
+                    className={`operations-attach-btn${attach ? ' is-attached' : ''}`}
                     onClick={toggleAttach}
                     aria-label={attach ? '移除示例附件' : '添加示例附件（不会读取真实文件）'}
                     aria-pressed={Boolean(attach)}
@@ -408,7 +408,6 @@ export function GroupPage({ appearance, notify }: SuperPageProps) {
                   <TextArea
                     ref={composerRef}
                     containerClassName="operations-composer-field"
-                    className="operations-composer-shell"
                     rows={1}
                     value={groupDraft}
                     onChange={(event) => setGroupDraft(event.target.value)}

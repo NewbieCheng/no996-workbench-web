@@ -447,6 +447,14 @@ export function validateRegistry(project, registry, options = {}) {
       if (!comp || !isNonNegativeInt(comp.numerator) || !isNonNegativeInt(comp.denominator) || !isNonNegativeInt(comp.missing) || comp.numerator > comp.denominator) {
         issues.push(`${where}: baseline.composite must be {numerator, denominator, missing} non-negative integers with numerator <= denominator`)
       }
+      const skinBaseline = panel.baseline.buttonSkin
+      if (skinBaseline !== undefined && (!skinBaseline || typeof skinBaseline !== 'object' || !isNonNegativeInt(skinBaseline.violations))) {
+        issues.push(`${where}: baseline.buttonSkin must be {violations} non-negative integer when present (absent means 0)`)
+      }
+      const controlSkinBaseline = panel.baseline.controlSkin
+      if (controlSkinBaseline !== undefined && (!controlSkinBaseline || typeof controlSkinBaseline !== 'object' || !isNonNegativeInt(controlSkinBaseline.violations))) {
+        issues.push(`${where}: baseline.controlSkin must be {violations} non-negative integer when present (absent means 0)`)
+      }
     }
     const isPreview = panel.kind === 'preview' || panel.kind === 'preview-host'
     if (!isPreview) {

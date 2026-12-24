@@ -20,7 +20,6 @@ import {
   type EdgeGeom,
 } from './panels/model.ts'
 import panoramaCss from './panorama.css'
-import panoramaSharedCss from './panorama.shared-controls.css'
 
 export interface PanoramaCanvasProps {
   readonly snapshot: OrchestrationSnapshot
@@ -87,7 +86,7 @@ export function PanoramaCanvas({
     const releaseShared = acquireSharedStyle()
     const style = document.createElement('style')
     style.setAttribute('data-no996-panorama', '')
-    style.textContent = panoramaCss + '\n' + panoramaSharedCss
+    style.textContent = panoramaCss
     document.head.appendChild(style)
     return () => {
       style.remove()

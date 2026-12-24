@@ -32,6 +32,12 @@ export const OFFICIAL_WEB_PROFILE = 'web'
 /** 单次 `dsh plugin --profile web add` 的时间预算，与官方 profile 写锁等待上限一致。 */
 export const DEFAULT_PLUGIN_ADD_TIMEOUT_MS = 120_000
 
+/** 每个需要登记/修复的受管 bundle 的最大尝试次数（含首次），避免无限重试。 */
+export const DEFAULT_BUNDLE_REGISTRATION_ATTEMPTS = 2
+
+/** 重试前的短暂等待（毫秒），缓解 Windows 文件占用/锁释放竞态；测试可传 0。 */
+export const DEFAULT_BUNDLE_RETRY_DELAY_MS = 100
+
 const MAX_OUTPUT_CHARS = 16_000
 
 export interface ManagedBundleEntry {
@@ -88,7 +94,22 @@ export interface BundleRegistrationOutcome {
   /** 保留原有诊断字段；受管包不允许从 overlay 二次加载。 */
   readonly overlayFallback: false
   readonly reason?: string
+  /** action=failed 时：脱敏失败分类（不含路径/原始命令输出），供启动门生成可读错误。 */
+  readonly failureCode?: BundleFailureCode
+  /**
+   * action=failed 时：该失败发生在主动停用（用户官方停用 / 空间策略 / 基线）的 bundle 上，
+   * 不应阻断空间启动；非主动停用的失败不带此字段。
+   */
+  readonly ignoredFailure?: 'user-disabled' | 'policy-disabled' | 'baseline'
 }
+
+export type BundleFailureCode =
+  | 'registration-cli-failed'
+  | 'registration-timeout'
+  | 'registration-cli-not-found'
+  | 'registration-exception'
+  | 'bundle-not-registered'
+  | 'dependency-missing'
 
 export interface EnsureManagedBundlesInput {
   readonly repoRoot: string
@@ -104,6 +125,10 @@ export interface EnsureManagedBundlesInput {
   /** `--baseline`：不登记新 bundle；仅对已登记的受管 bundle 取消选择，回到官方原版启动。 */
   readonly disableAll: boolean
   readonly timeoutMs?: number
+  /** 每个需要登记/修复的 bundle 最多尝试次数（默认 2：批量失败后逐包重试一次），限制在 1..4。 */
+  readonly maxAttempts?: number
+  /** 重试间隔毫秒（默认 100，测试可设 0）。 */
+  readonly retryDelayMs?: number
   readonly runAdd?: OfficialPluginAddRunner
   readonly onEvent?: (event: ManagedBundleEvent) => void
 }
@@ -119,6 +144,16 @@ function normalizePathKey(path: string): string {
 
 function samePath(a: string, b: string): boolean {
   return normalizePathKey(a) === normalizePathKey(b)
+}
+
+/**
+ * 解析链接/路径的真实目标。
+ * 必须用 `realpathSync.native`：Windows junction（目录联接）下 JS 版
+ * `realpathSync` 返回链接自身路径，而 native 版返回真实目标（已实测）。
+ * 用 JS 版会把健康的 junction 误判为 `linkValid=false`，进而移除受管 bundle。
+ */
+function resolveRealTarget(path: string): string {
+  return realpathSync.native(path)
 }
 
 /** 按包名拆路径，兼容 `@scope/name`。 */
@@ -158,7 +193,7 @@ export function inspectProfileBundle(profileDir: string, entry: ManagedBundleEnt
     const moduleDir = packageNodeModulesPath(profileDir, entry.packageName)
     const manifestPath = join(moduleDir, 'package.json')
     if (existsSync(manifestPath)) {
-      linkTarget = realpathSync(moduleDir)
+      linkTarget = resolveRealTarget(moduleDir)
       const installedManifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'))
       const nameMatches = isRecord(installedManifest) && installedManifest.name === entry.packageName
       // Respect user-installed npm registry versions (e.g. dsh-codex-subscription 3.5.1)
@@ -167,7 +202,7 @@ export function inspectProfileBundle(profileDir: string, entry: ManagedBundleEnt
       if (!isLocalSpec && dependencySpec !== null) {
         linkValid = nameMatches
       } else {
-        const expected = realpathSync(entry.pluginDir)
+        const expected = resolveRealTarget(entry.pluginDir)
         linkValid = samePath(linkTarget, expected) && nameMatches
       }
     }
@@ -175,6 +210,53 @@ export function inspectProfileBundle(profileDir: string, entry: ManagedBundleEnt
     linkValid = false
   }
   return { profileDir, packageName: entry.packageName, installed, dependencySpec, enabled, linkValid, linkTarget }
+}
+
+/**
+ * 受损 bundle 的一次性恢复标记状态。
+ *
+ * 背景：Windows junction 误判修复之前，健康 bundle 曾被写回逻辑移出
+ * `dsh.profile.bundles`（链接“失效”→失败→移除选择）。修复后该状态与
+ * 用户在官方 UI 主动停用完全同形；用本标记文件区分：
+ * - 标记不存在（旧 profile 首次被修复版打开）：把已安装、链接健康但未启用的
+ *   受管包记为待恢复，重新启用一次；
+ * - 标记存在：仅待恢复列表中的包被重新启用，官方 UI 的停用选择保持不变；
+ * - 运行期再次因链接失效移除已启用选择时，把该包加入待恢复列表，链接 repaired 后恢复。
+ */
+const BUNDLE_REPAIR_FILE = '.workbench-bundle-repair.json'
+
+interface BundleRepairState {
+  initialized: boolean
+  pending: Set<string>
+}
+
+function readBundleRepairState(profileDir: string): BundleRepairState {
+  const file = join(profileDir, BUNDLE_REPAIR_FILE)
+  if (!existsSync(file)) return { initialized: false, pending: new Set() }
+  try {
+    const raw = JSON.parse(readFileSync(file, 'utf8')) as { pendingRestoreIds?: unknown }
+    const pending = new Set(
+      Array.isArray(raw.pendingRestoreIds)
+        ? raw.pendingRestoreIds.filter((value): value is string => typeof value === 'string')
+        : [],
+    )
+    return { initialized: true, pending }
+  } catch {
+    // 标记损坏时不再触发一次性恢复，避免覆盖用户停用选择。
+    return { initialized: true, pending: new Set() }
+  }
+}
+
+function writeBundleRepairState(profileDir: string, pending: ReadonlySet<string>): void {
+  try {
+    writeFileSync(
+      join(profileDir, BUNDLE_REPAIR_FILE),
+      `${JSON.stringify({ version: 1, pendingRestoreIds: [...pending].sort() }, null, 2)}\n`,
+      { encoding: 'utf8', mode: 0o600 },
+    )
+  } catch {
+    // 只读 profile：恢复标记写失败不应阻断登记主流程。
+  }
 }
 
 function writeJsonAtomic(path: string, value: unknown): void {
@@ -242,6 +324,16 @@ function describeAddFailure(result: OfficialPluginAddResult, dshHome: string, re
   const tail = sanitizeForEvent(result.output, dshHome, repoRoot)
   if (tail !== '') parts.push(tail.length > 420 ? `…${tail.slice(-420)}` : tail)
   return parts.join(' ').slice(0, 600)
+}
+
+/** 将官方 CLI 失败归类为脱敏短码；原始输出只留在内部事件 detail。 */
+function classifyAddFailure(result: OfficialPluginAddResult): BundleFailureCode {
+  if (result.timedOut) return 'registration-timeout'
+  if (result.error === 'OFFICIAL_CLI_NOT_FOUND') return 'registration-cli-not-found'
+  if (result.error !== undefined && (result.error.startsWith('RUNNER_ERROR') || result.error.startsWith('SPAWN_FAILED'))) {
+    return 'registration-exception'
+  }
+  return 'registration-cli-failed'
 }
 
 /**
@@ -353,6 +445,8 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
   const repoRoot = resolve(input.repoRoot)
   const entries = [...input.entries]
   const timeoutMs = input.timeoutMs ?? DEFAULT_PLUGIN_ADD_TIMEOUT_MS
+  const maxAttempts = Math.max(1, Math.min(4, Math.floor(input.maxAttempts ?? DEFAULT_BUNDLE_REGISTRATION_ATTEMPTS)))
+  const retryDelayMs = Math.max(0, Math.floor(input.retryDelayMs ?? DEFAULT_BUNDLE_RETRY_DELAY_MS))
   return withProfileHomeLock(dshHome, async () => {
     const profileDir = join(dshHome, 'profiles', OFFICIAL_WEB_PROFILE)
     const disabled = new Set(input.disabledIds)
@@ -368,13 +462,30 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
       if (!input.disableAll && (!state.installed || !state.linkValid)) toAdd.push(entry)
     }
 
-    let addFailure: string | null = null
-    if (toAdd.length > 0) {
-      let result: OfficialPluginAddResult
+    const repairState = readBundleRepairState(profileDir)
+    let repairDirty = false
+    if (!repairState.initialized) {
+      if (!input.disableAll) {
+        for (const entry of entries) {
+          const initial = initialStates.get(entry.id)
+          if (initial?.installed && initial.linkValid && !initial.enabled && !disabled.has(entry.id)) {
+            repairState.pending.add(entry.id)
+            repairDirty = true
+          }
+        }
+      }
+      repairState.initialized = true
+      repairDirty = true
+    }
+
+    const addFailures = new Map<string, { detail: string; code: BundleFailureCode }>()
+    const pendingForAdd = new Set(toAdd.map((entry) => entry.id))
+
+    const invokeAdd = async (targets: readonly ManagedBundleEntry[]): Promise<OfficialPluginAddResult> => {
       try {
-        result = await runAdd({ repoRoot, dshHome, pluginDirs: toAdd.map((entry) => entry.pluginDir), timeoutMs })
+        return await runAdd({ repoRoot, dshHome, pluginDirs: targets.map((entry) => entry.pluginDir), timeoutMs })
       } catch (error) {
-        result = {
+        return {
           ok: false,
           exitCode: null,
           timedOut: false,
@@ -382,44 +493,35 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
           error: `RUNNER_ERROR: ${error instanceof Error ? error.message : String(error)}`,
         }
       }
-      if (!result.ok && toAdd.length > 1) {
-        // 批量登记失败时降级为逐包重试，避免单个外部包异常阻断记忆/知识库/预设等核心包。
-        const perEntryFailures: string[] = []
-        for (const entry of toAdd) {
-          let single: OfficialPluginAddResult
-          try {
-            single = await runAdd({ repoRoot, dshHome, pluginDirs: [entry.pluginDir], timeoutMs })
-          } catch (error) {
-            single = {
-              ok: false,
-              exitCode: null,
-              timedOut: false,
-              output: '',
-              error: `RUNNER_ERROR: ${error instanceof Error ? error.message : String(error)}`,
-            }
-          }
-          if (!single.ok) {
-            const detail = describeAddFailure(single, dshHome, repoRoot)
-            perEntryFailures.push(`${entry.id}: ${detail}`)
-            input.onEvent?.({
-              type: 'bundle-failed',
-              id: entry.id,
-              packageName: entry.packageName,
-              detail,
-            })
-          }
+    }
+
+    const attemptAdd = async (targets: readonly ManagedBundleEntry[]): Promise<void> => {
+      const result = await invokeAdd(targets)
+      if (!result.ok) {
+        const failure = { detail: describeAddFailure(result, dshHome, repoRoot), code: classifyAddFailure(result) }
+        for (const entry of targets) addFailures.set(entry.id, failure)
+      }
+      // 以 profile 实际落盘结果为准：CLI 可能返回成功但未真正登记，也可能失败但已部分写入。
+      for (const entry of targets) {
+        const state = inspectProfileBundle(profileDir, entry)
+        if (state.installed && state.linkValid) {
+          pendingForAdd.delete(entry.id)
+          addFailures.delete(entry.id)
         }
-        if (perEntryFailures.length > 0) {
-          addFailure = perEntryFailures.join(' | ').slice(0, 600)
+      }
+    }
+
+    if (toAdd.length > 0) {
+      // 第 1 次：一次批量调用（正常路径只执行一次官方 CLI）。
+      await attemptAdd(toAdd)
+      // 仍有未生效条目时逐包重试（默认共 2 次尝试），隔离单个外部包异常并避免无限循环。
+      for (let attempt = 2; attempt <= maxAttempts && pendingForAdd.size > 0; attempt += 1) {
+        if (retryDelayMs > 0) await new Promise((done) => setTimeout(done, retryDelayMs))
+        const pendingEntries = toAdd.filter((entry) => pendingForAdd.has(entry.id))
+        for (const entry of pendingEntries) {
+          if (!pendingForAdd.has(entry.id)) continue
+          await attemptAdd([entry])
         }
-      } else if (!result.ok) {
-        addFailure = describeAddFailure(result, dshHome, repoRoot)
-        input.onEvent?.({
-          type: 'bundle-failed',
-          id: toAdd.map((entry) => entry.id).join(','),
-          packageName: toAdd.map((entry) => entry.packageName).join(','),
-          detail: addFailure,
-        })
       }
     }
 
@@ -429,7 +531,7 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
       const initial = initialStates.get(entry.id)
       if (initial === undefined) continue
       const isDisabled = input.disableAll || disabled.has(entry.id)
-      const shouldRestore = !input.disableAll && !isDisabled && restore.has(entry.id)
+      const shouldRestore = !input.disableAll && !isDisabled && (restore.has(entry.id) || repairState.pending.has(entry.id))
       const attempted = toAdd.some((item) => item.id === entry.id)
       let state = inspectProfileBundle(profileDir, entry)
 
@@ -444,9 +546,13 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
         } else if (!isDisabled && (shouldRestore || (attempted && !userDisabled)) && !state.enabled) {
           // 首装默认启用，或恢复原先启用的受损链接。用户主动停用过的选择保持不变。
           if (writeProfileBundleSelection(profileDir, entry.packageName, true)) {
-            input.onEvent?.({ type: 'bundle-enabled', id: entry.id, packageName: entry.packageName, detail: shouldRestore ? 'policy-restored' : 'default-enabled' })
+            input.onEvent?.({ type: 'bundle-enabled', id: entry.id, packageName: entry.packageName, detail: restore.has(entry.id) ? 'policy-restored' : repairState.pending.has(entry.id) ? 'repair-restored' : 'default-enabled' })
           }
           state = inspectProfileBundle(profileDir, entry)
+        }
+        if (state.enabled && repairState.pending.has(entry.id)) {
+          repairState.pending.delete(entry.id)
+          repairDirty = true
         }
         let action: BundleRegistrationOutcome['action'] = 'none'
         if (attempted) action = initial.installed ? 'repaired' : 'added'
@@ -473,11 +579,28 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
       // 未登记成功 / 链接仍失效。若 profile 仍选中了坏 bundle，先移出选择，避免官方 Host 启动时加载失败。
       if (state.enabled) {
         try {
-          writeProfileBundleSelection(profileDir, entry.packageName, false)
+          const removed = writeProfileBundleSelection(profileDir, entry.packageName, false)
           state = inspectProfileBundle(profileDir, entry)
+          if (removed) {
+            // 记住这次移除是系统行为而非用户停用，链接修复后自动恢复该包。
+            repairState.pending.add(entry.id)
+            repairDirty = true
+          }
         } catch {
           // 只读/损坏 manifest：交由后续官方 Host 启动失败明确暴露，不伪造成功。
         }
+      }
+      const failure = addFailures.get(entry.id)
+      const reason = failure?.detail ?? (attempted ? 'bundle-not-registered' : 'dependency-missing')
+      const failureCode: BundleFailureCode = failure?.code ?? (attempted ? 'bundle-not-registered' : 'dependency-missing')
+      const userDisabled = initial.installed && !initial.enabled && !shouldRestore
+      const ignoredFailure: BundleRegistrationOutcome['ignoredFailure'] = isDisabled
+        ? (input.disableAll ? 'baseline' : 'policy-disabled')
+        : userDisabled
+          ? 'user-disabled'
+          : undefined
+      if (!input.disableAll) {
+        input.onEvent?.({ type: 'bundle-failed', id: entry.id, packageName: entry.packageName, detail: reason })
       }
       outcomes.push({
         id: entry.id,
@@ -486,9 +609,11 @@ export async function ensureManagedBundles(input: EnsureManagedBundlesInput): Pr
         installed: state.installed,
         enabled: state.enabled,
         overlayFallback: false,
-        reason: input.disableAll ? 'baseline' : (addFailure ?? (attempted ? 'bundle-not-registered' : 'dependency-missing')),
+        reason: input.disableAll ? 'baseline' : reason,
+        ...(input.disableAll ? {} : { failureCode, ...(ignoredFailure === undefined ? {} : { ignoredFailure }) }),
       })
     }
+    if (repairDirty) writeBundleRepairState(profileDir, repairState.pending)
     return outcomes
   })
 }

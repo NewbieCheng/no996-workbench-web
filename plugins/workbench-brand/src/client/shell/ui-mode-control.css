@@ -15,71 +15,21 @@
   font-size: 11.5px;
   line-height: 1;
   white-space: nowrap;
+  transition: color 140ms ease;
+}
+
+.no996-ui-mode:has(:focus-visible) .no996-ui-mode__label {
+  color: var(--no996-fg, var(--dsw-alias-label-primary));
 }
 
 .no996-ui-mode__track {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  height: 30px;
-  padding: 2px;
-  border: 1px solid var(--no996-border, var(--dsw-alias-border-l1));
-  border-radius: 999px;
-  background: var(--no996-secondary, var(--dsw-alias-interactive-bg-hover));
-}
-
-.no996-ui-mode .no996-ui-mode__option {
-  height: 24px;
-  min-width: 44px;
-  padding: 0 7px;
-  gap: 0;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--no996-muted-fg, var(--dsw-alias-label-secondary));
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 500;
-  line-height: 1;
-  box-shadow: none;
-}
-
-.no996-ui-mode .no996-ui-mode__option:hover:not(:disabled) {
-  background: var(--fg-8, var(--dsw-alias-interactive-bg-hover));
-  color: var(--no996-fg, var(--dsw-alias-label-primary));
-}
-
-.no996-ui-mode .no996-ui-mode__option.is-active,
-.no996-ui-mode .no996-ui-mode__option[aria-pressed="true"] {
-  border-color: var(--no996-border, var(--dsw-alias-border-l1));
-  background: var(--no996-card, var(--dsw-alias-bg-layer-1));
-  color: var(--no996-fg, var(--dsw-alias-label-primary));
-  font-weight: 600;
-  box-shadow: 0 1px 3px var(--glass-shadow, transparent);
-}
-
-.no996-ui-mode .no996-ui-mode__option:focus-visible {
-  outline: 2px solid var(--no996-ring, var(--dsw-alias-brand-primary));
-  outline-offset: 1px;
-}
-
-.no996-ui-mode-toggle {
-  color: var(--no996-muted-fg, var(--dsw-alias-label-secondary));
-}
-
-.no996-ui-mode-toggle.wb-icon-btn {
-  width: 28px;
-  height: 28px;
-}
-
-.no996-ui-mode-toggle:hover:not(:disabled) {
-  background: var(--fg-8, var(--dsw-alias-interactive-bg-hover));
-  color: var(--no996-fg, var(--dsw-alias-label-primary));
+  gap: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .no996-ui-mode .no996-ui-mode__option,
-  .no996-ui-mode-toggle {
+  .no996-ui-mode__label {
     transition-duration: 0.01ms;
   }
 }

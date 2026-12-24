@@ -104,17 +104,6 @@
   flex: 1 1 auto;
 }
 
-.nkb-ob .nkb-ob-back {
-  flex: none;
-  margin-top: -4px;
-  margin-right: -6px;
-  color: var(--wb-fg-2);
-}
-
-.nkb-ob .nkb-ob-back:hover:not(:disabled) {
-  color: var(--wb-fg);
-}
-
 .nkb-ob-head {
   display: flex;
   flex-direction: column;
@@ -321,16 +310,9 @@
   margin-left: auto;
 }
 
-.nkb-ob .nkb-ob-copybtn {
-  flex: none;
-  height: 26px;
-  padding: 0 7px;
-  color: var(--wb-fg-2);
-}
 
-.nkb-ob .nkb-ob-copybtn:hover:not(:disabled) {
-  color: var(--wb-fg);
-}
+
+
 
 /* -------------------------------- choose -------------------------------- */
 
@@ -707,16 +689,9 @@
   flex: none;
 }
 
-.nkb-ob .nkb-ob-location .nkb-ob-copybtn {
-  height: 28px;
-  padding: 0 6px;
-  gap: 4px;
-  color: var(--wb-fg-2);
-}
 
-.nkb-ob .nkb-ob-location .wb-btn {
-  height: 28px;
-}
+
+
 
 /* -------------------------------- modes --------------------------------- */
 
@@ -746,7 +721,7 @@
   background: var(--wb-surface-2);
 }
 
-.nkb-ob .nkb-ob-mode.is-active {
+.nkb-ob .nkb-ob-mode[aria-checked="true"] {
   border-color: var(--wb-accent);
   background: color-mix(in srgb, var(--wb-accent) 6%, var(--wb-surface));
 }
@@ -771,7 +746,7 @@
   transition: background 0.14s ease, border-color 0.14s ease;
 }
 
-.nkb-ob-mode.is-active .nkb-ob-mode__radio {
+.nkb-ob-mode[aria-checked="true"] .nkb-ob-mode__radio {
   border-color: var(--wb-accent);
   background: var(--wb-accent);
   color: var(--wb-on-accent);
@@ -974,12 +949,12 @@
   color: var(--wb-ok);
 }
 
-.nkb-ob-step.is-active {
+.nkb-ob-step[aria-current="step"] {
   color: var(--wb-fg);
   font-weight: 600;
 }
 
-.nkb-ob-step.is-active .nkb-ob-step__dot {
+.nkb-ob-step[aria-current="step"] .nkb-ob-step__dot {
   border-color: var(--wb-accent);
   background: var(--wb-accent-soft);
   color: var(--wb-accent);
@@ -1178,8 +1153,7 @@
   grid-template-columns: 88px minmax(0, 1fr);
 }
 
-.nkb-ob-done__note,
-.nkb-ob-done .wb-banner {
+.nkb-ob-done__note {
   width: 100%;
   max-width: 540px;
   text-align: left;
@@ -1395,25 +1369,6 @@
 
 .nkb-ob--compact .wb-stats {
   flex-direction: column;
-}
-
-.nkb-ob--compact .wb-stat {
-  padding: 9px 2px;
-  border-left: 0;
-  border-top: 1px solid var(--wb-border);
-}
-
-.nkb-ob--compact .wb-stat:first-child {
-  border-top: 0;
-  padding-top: 4px;
-}
-
-.nkb-ob--compact .wb-stat__value {
-  font-size: 22px;
-}
-
-.nkb-ob--compact .wb-stat__label {
-  font-size: 13px;
 }
 
 .nkb-ob--compact .nkb-ob-fact,

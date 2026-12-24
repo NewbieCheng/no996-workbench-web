@@ -29,15 +29,16 @@ export function VisualStudioEntry({ pageId, title, context, actions, legacy }: V
   if (mode === 'legacy') {
     return (
       <div className="no996-restored vc-legacyWrap">
-        <Button
-          type="button"
-          className="vc-legacyExit"
-          variant="outline"
-          data-visual-return-two-pane=""
-          onClick={() => setMode('two-pane')}
-        >
-          ← 返回新版两边式
-        </Button>
+        <div className="vc-legacyExitBar">
+          <Button
+            type="button"
+            variant="secondary"
+            data-visual-return-two-pane=""
+            onClick={() => setMode('two-pane')}
+          >
+            ← 返回新版两边式
+          </Button>
+        </div>
         {legacy}
       </div>
     )

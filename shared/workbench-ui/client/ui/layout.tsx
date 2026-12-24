@@ -62,7 +62,8 @@ export function PageHeader({
           <IconButton
             label={back.label}
             icon={<IconChevronLeftOutlineRegular size={18} />}
-            className="wb-topbar__back wb-btn--sm"
+            size="sm"
+            className="wb-topbar__back"
             onClick={back.onClick}
             {...(back.data ?? {})}
           />

@@ -186,7 +186,7 @@ export const Checkbox = forwardRef<HTMLInputElement, WbCheckboxProps>(function C
   return (
     <div className={`wb-field wb-checkbox-field ${error ? 'has-error' : ''} ${containerClassName}`.trim()}>
       <label
-        className={`wb-checkbox ${disabled ? 'is-disabled' : ''} ${className}`.trim()}
+        className={['wb-checkbox', disabled ? 'is-disabled' : '', className].filter(Boolean).join(' ')}
         htmlFor={checkboxId}
       >
         <input
@@ -208,6 +208,103 @@ export const Checkbox = forwardRef<HTMLInputElement, WbCheckboxProps>(function C
     </div>
   )
 })
+
+export interface WbCheckboxGroupOption {
+  value: string
+  label: ReactNode
+  hint?: ReactNode
+  disabled?: boolean
+}
+
+export type WbCheckboxGroupProps = {
+  value: readonly string[]
+  options: readonly WbCheckboxGroupOption[]
+  onChange: (next: readonly string[]) => void
+  label?: ReactNode
+  hint?: ReactNode
+  error?: ReactNode
+  required?: boolean
+  layout?: 'stack' | 'row' | 'wrap' | 'grid'
+  columns?: number
+  id?: string
+  className?: string
+  containerClassName?: string
+}
+
+/**
+ * Controlled multi-select group over {@link Checkbox}. With `label` it renders
+ * a fieldset/legend pair (callers are expected to pass `label`); without one
+ * it falls back to a `role="group" aria-label="选项组"` container so the group
+ * always has an accessible name source. Callback values always follow
+ * `options` order, regardless of click order.
+ */
+export function CheckboxGroup({
+  value,
+  options,
+  onChange,
+  label,
+  hint,
+  error,
+  required = false,
+  layout = 'stack',
+  columns,
+  id,
+  className = '',
+  containerClassName = '',
+}: WbCheckboxGroupProps) {
+  const groupId = useFieldId(id)
+  const hintId = hint ? `${groupId}-hint` : undefined
+  const errorId = error ? `${groupId}-error` : undefined
+  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
+  const groupClassName = `wb-checkbox-group wb-checkbox-group--${layout} ${className}`.trim()
+  const toggle = (optionValue: string, checked: boolean) => {
+    const next = new Set(value)
+    if (checked) next.add(optionValue)
+    else next.delete(optionValue)
+    onChange(options.map((option) => option.value).filter((optionValue) => next.has(optionValue)))
+  }
+  const optionsNode = (
+    <div
+      className="wb-checkbox-group__options"
+      style={layout === 'grid' ? { gridTemplateColumns: `repeat(${columns ?? 3}, minmax(0, 1fr))` } : undefined}
+    >
+      {options.map((option) => (
+        <Checkbox
+          key={option.value}
+          id={`${groupId}-${option.value.replace(/[^A-Za-z0-9_-]/g, '-')}`}
+          checked={value.includes(option.value)}
+          disabled={option.disabled}
+          label={option.label}
+          hint={option.hint}
+          onChange={(checked) => toggle(option.value, checked)}
+        />
+      ))}
+    </div>
+  )
+  const hintNode = hint ? <p id={hintId} className="wb-field__hint">{hint}</p> : null
+  const errorNode = error ? <p id={errorId} className="wb-field__error" role="alert">{error}</p> : null
+  return (
+    <div className={`wb-field ${error ? 'has-error' : ''} ${containerClassName}`.trim()}>
+      {label !== undefined && label !== null ? (
+        <fieldset id={groupId} className={groupClassName} aria-describedby={describedBy}>
+          <legend className="wb-checkbox-group__legend">
+            {label}
+            {required ? <span aria-hidden="true" className="wb-checkbox-group__required">*</span> : null}
+          </legend>
+          {optionsNode}
+          {hintNode}
+          {errorNode}
+        </fieldset>
+      ) : (
+        <div id={groupId} role="group" aria-label="选项组" className={groupClassName} aria-describedby={describedBy}>
+          {optionsNode}
+          {hintNode}
+          {errorNode}
+        </div>
+      )}
+    </div>
+  )
+}
 
 export type WbSwitchProps = {
   checked: boolean

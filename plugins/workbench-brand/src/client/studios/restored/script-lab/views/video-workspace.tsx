@@ -31,8 +31,7 @@ function VideoSegmentTools({
 }: VideoSegmentToolsProps) {
   return (
     <div className="slr-story__tools">
-      <Button
-        className="slr-btn slr-btn--sm"
+      <Button size="sm"
         onClick={(event) => {
           event.stopPropagation()
           onCopy(seg.spoken.trim() || seg.name.trim())
@@ -41,8 +40,7 @@ function VideoSegmentTools({
         <Icon name="copy" size={13} />
         复制
       </Button>
-      <Button
-        className="slr-btn slr-btn--sm"
+      <Button size="sm"
         disabled={!rewriteAvailable || running}
         title={
           !rewriteAvailable
@@ -61,8 +59,7 @@ function VideoSegmentTools({
       </Button>
       {!rewriteAvailable ? <span className="slr-flag slr-flag--muted">换一版需 AI 执行就绪</span> : null}
       <span className="slr-timechip">可手动编辑</span>
-      <Button
-        className="slr-btn slr-btn--sm slr-btn--danger"
+      <Button tone="danger" size="sm"
         aria-label={`删除第 ${index + 1} 段`}
         onClick={(event) => {
           event.stopPropagation()
@@ -128,6 +125,7 @@ export function VideoPhonePreview({
             {segments.map((seg, index) => (
               <Pressable
                 key={seg.id}
+                className="slr-phone__barDot"
                 style={{ flex: 1 }}
                 data-on={index === active || undefined}
                 aria-label={`跳到第 ${index + 1} 段：${seg.name.trim() || '未命名分镜'}`}
@@ -147,13 +145,13 @@ export function VideoPhonePreview({
             <p className="slr-phone__cap slr-phone__cap--compact">添加分镜后，这里会显示当前段口播。</p>
           </div>
           <div className="slr-phone__bar" aria-hidden="true">
-            <span />
+            <span className="slr-phone__barDot slr-phone__barDot--static" />
           </div>
         </div>
       )}
       <div className="slr-phone__play">
-        <Button
-          className={`slr-btn slr-btn--sm slr-phone__play-btn${playing ? ' slr-phone__play-btn--active' : ''}`}
+        <Button size="sm"
+          variant={playing ? 'primary' : 'secondary'}
           aria-pressed={playing}
           disabled={segments.length < 2}
           title={segments.length < 2 ? '至少两段分镜后可预演节奏' : '本地预演节奏（不代表真实时长）'}
@@ -205,7 +203,7 @@ export function VideoScriptRead({
             手动添加一条分镜，或填好左侧主题后点击「生成视频脚本」。
             {product.trim() ? ` 当前主题：${product.trim()}。` : ' 当前还没有填写主题。'}
           </p>
-          <Button className="slr-btn slr-btn--sm slr-btn--primary" onClick={onAdd}>
+          <Button variant="primary" size="sm" onClick={onAdd}>
             <Icon name="plus" size={13} />
             添加分镜
           </Button>
@@ -305,7 +303,7 @@ export function VideoStoryboard({
             手动添加一条分镜，或填好左侧主题后点击「生成视频脚本」。
             {product.trim() ? ` 当前主题：${product.trim()}。` : ' 当前还没有填写主题。'}
           </p>
-          <Button className="slr-btn slr-btn--sm slr-btn--primary" onClick={onAdd}>
+          <Button variant="primary" size="sm" onClick={onAdd}>
             <Icon name="plus" size={13} />
             添加分镜
           </Button>
@@ -385,7 +383,7 @@ export function VideoStoryboard({
           <div className="slr-storyboard__foot">
             <span className="slr-timechip">点选一行可在「口播稿」里预览该段</span>
             {!rewriteAvailable ? <span className="slr-flag slr-flag--muted">换一版需 AI 执行就绪</span> : null}
-            <Button className="slr-btn slr-btn--sm slr-btn--primary" onClick={onAdd}>
+            <Button variant="primary" size="sm" onClick={onAdd}>
               <Icon name="plus" size={13} />
               添加分镜
             </Button>

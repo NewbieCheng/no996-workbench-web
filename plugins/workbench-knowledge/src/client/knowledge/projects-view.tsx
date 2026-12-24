@@ -64,7 +64,7 @@ export function ProjectsView(props: ProjectsViewProps) {
         return (
           <div className="nkb-project-detail" data-nkb-project-detail="">
             <Pressable className="nkb-project-back" onClick={closeProjectDetail} data-nkb-project-back="">← 返回项目大厅</Pressable>
-            <EmptyState compact title="项目已不存在" hint="该项目可能已从知识库中移除，返回后可刷新查看。 " action={<Button variant="outline" size="sm" onClick={closeProjectDetail} data-nkb-project-back-empty="">返回项目大厅</Button>} />
+            <EmptyState compact title="项目已不存在" hint="该项目可能已从知识库中移除，返回后可刷新查看。 " action={<Button variant="secondary" size="sm" onClick={closeProjectDetail} data-nkb-project-back-empty="">返回项目大厅</Button>} />
           </div>
         )
       }
@@ -169,7 +169,7 @@ export function ProjectsView(props: ProjectsViewProps) {
           <section className="nkb-project-manage" data-nkb-project-manage="">
             <h3>项目管理</h3>
             <div className="nkb-row">
-              <Button variant="outline" size="sm" onClick={() => void openDoc(`${p.rel}/00-项目说明/README.md`)} data-nkb-edit-project-doc={p.id}>编辑项目说明</Button>
+              <Button variant="secondary" size="sm" onClick={() => void openDoc(`${p.rel}/00-项目说明/README.md`)} data-nkb-edit-project-doc={p.id}>编辑项目说明</Button>
             </div>
             <div className="nkb-delivery-row">
               <Select
@@ -183,7 +183,7 @@ export function ProjectsView(props: ProjectsViewProps) {
                 size="sm"
               />
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={busy || readOnly || !picked}
                 onClick={() => void setDelivery(p.id, picked)}
@@ -216,7 +216,7 @@ export function ProjectsView(props: ProjectsViewProps) {
         size="lg"
         footer={(
           <>
-            <Button variant="outline" onClick={() => setShowNewProject(false)} disabled={busy} data-nkb-project-cancel="">取消</Button>
+            <Button variant="secondary" onClick={() => setShowNewProject(false)} disabled={busy} data-nkb-project-cancel="">取消</Button>
             <Button
               variant="primary"
               onClick={() => void createProject()}
@@ -362,7 +362,7 @@ export function ProjectsView(props: ProjectsViewProps) {
         ) : hallProjects.length === 0 ? (
           <div className="nkb-project-nomatch" data-nkb-projects-nomatch="">
             <p className="nkb-muted">没有匹配的项目。</p>
-            <Button variant="ghost" size="sm" onClick={() => { setProjectCategoryFilter('全部'); setProjectQuery('') }} data-nkb-project-clear-filter="">查看全部</Button>
+            <Button variant="secondary" size="sm" onClick={() => { setProjectCategoryFilter('全部'); setProjectQuery('') }} data-nkb-project-clear-filter="">查看全部</Button>
           </div>
         ) : (
           <div className="nkb-project-deck" data-nkb-projects="">

@@ -85,125 +85,37 @@ html.dark .no996-restored.mm-page {
 
 /* ── 通用按钮 / 表单控件 ── */
 
-.no996-restored .mm-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  max-width: 100%;
-  min-height: 36px;
-  padding: 7px 13px;
-  border: 1px solid var(--mm-line);
-  border-radius: 9px;
-  background: var(--mm-surface);
-  color: var(--foreground);
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.4;
-  text-align: center;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, filter 140ms ease;
-}
 
-.no996-restored .mm-btn:hover:not(:disabled) {
-  background: var(--mm-soft);
-  border-color: color-mix(in srgb, var(--mm-accent) 32%, var(--mm-line));
-}
 
-.no996-restored .mm-btn:disabled {
-  opacity: 0.55;
-}
 
-.no996-restored .mm-btn--sm {
-  min-height: 30px;
-  padding: 5px 9px;
-  font-size: 11.5px;
-  border-radius: 8px;
-}
 
-.no996-restored .mm-btn--ghost {
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted-foreground);
-}
 
-.no996-restored .mm-btn--ghost:hover:not(:disabled) {
-  background: var(--mm-soft);
-  border-color: transparent;
-  color: var(--foreground);
-}
 
-.no996-restored .mm-btn--danger:hover:not(:disabled) {
-  color: var(--destructive);
-  border-color: color-mix(in srgb, var(--destructive) 35%, var(--mm-line));
-}
 
-.no996-restored .mm-btn--soft {
-  border-color: color-mix(in srgb, var(--mm-accent) 30%, var(--mm-line));
-  background: var(--mm-soft);
-  color: var(--mm-accent);
-  font-weight: 600;
-}
 
-.no996-restored .mm-btn--soft:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--mm-accent) 18%, var(--mm-surface));
-  border-color: color-mix(in srgb, var(--mm-accent) 45%, var(--mm-line));
-}
 
-.no996-restored .mm-btn--primary {
-  border-color: transparent;
-  background: var(--mm-accent);
-  color: var(--mm-on-accent);
-  font-weight: 600;
-}
 
-.no996-restored .mm-btn--primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--mm-accent) 86%, var(--foreground));
-  border-color: transparent;
-}
 
-.no996-restored .mm-btn--primary:disabled {
-  border: 1px solid var(--mm-line);
-  background: var(--muted);
-  color: var(--muted-foreground);
-  opacity: 1;
-}
 
-.no996-restored .mm-textBtn {
-  padding: 2px 0;
-  border: 0;
-  background: transparent;
-  color: var(--mm-accent);
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.4;
-  white-space: nowrap;
-}
 
-.no996-restored .mm-textBtn:hover {
-  color: color-mix(in srgb, var(--mm-accent) 80%, var(--foreground));
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
 
-.no996-restored .mm-iconBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted-foreground);
-  transition: background-color 140ms ease, color 140ms ease;
-}
 
-.no996-restored .mm-iconBtn:hover:not(:disabled) {
-  background: var(--mm-soft);
-  color: var(--foreground);
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 .no996-restored .mm-input,
 .no996-restored .mm-textarea {
@@ -362,10 +274,6 @@ html.dark .no996-restored.mm-page {
   min-width: 0;
 }
 
-.no996-restored .mm-hero__input .ns-ui-form-field {
-  gap: 6px;
-}
-
 .no996-restored .mm-hero__textarea {
   min-height: 132px;
   padding: 12px 14px;
@@ -448,11 +356,7 @@ html.dark .no996-restored.mm-page {
   min-width: 0;
 }
 
-.no996-restored .mm-hero__actions .mm-runGroup .mm-btn--primary {
-  min-height: 40px;
-  padding: 9px 16px;
-  font-size: 13px;
-}
+
 
 .no996-restored .mm-statusRegion {
   display: grid;
@@ -510,10 +414,6 @@ html.dark .no996-restored.mm-page {
   border: 1px solid var(--mm-line);
   border-radius: 14px;
   background: var(--mm-surface);
-}
-
-.no996-restored .mm-profilePanel .ns-ui-form-field {
-  gap: 6px;
 }
 
 .no996-restored .mm-left {
@@ -593,58 +493,6 @@ html.dark .no996-restored.mm-page {
   gap: 8px;
   flex-wrap: wrap;
   min-width: 0;
-}
-
-.no996-restored .mm-publishModes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.no996-restored .mm-publishOption {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--mm-line);
-  border-radius: 10px;
-  background: var(--background);
-  color: var(--foreground);
-  cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease;
-}
-
-.no996-restored .mm-publishOption.is-active {
-  border-color: color-mix(in srgb, var(--mm-accent) 45%, var(--mm-line));
-  background: var(--mm-soft);
-}
-
-.no996-restored .mm-publishOption input[type='radio'] {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  margin: 2px 0 0;
-  accent-color: var(--mm-accent);
-}
-
-.no996-restored .mm-publishOption > span {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-}
-
-.no996-restored .mm-publishOption strong {
-  color: var(--foreground);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.no996-restored .mm-publishOption small {
-  color: var(--muted-foreground);
-  font-size: 11px;
-  line-height: 1.5;
 }
 
 .no996-restored .mm-weeklyRow {
@@ -955,85 +803,6 @@ html.dark .no996-restored.mm-page {
   background: var(--mm-accent);
 }
 
-/* ── 七日轨（与统一表格同一边框语言） ── */
-
-.no996-restored .mm-dayRail {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  border: 1px solid var(--mm-line);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--card);
-  min-width: 0;
-}
-
-.no996-restored .mm-dayRail__node {
-  position: relative;
-  display: grid;
-  gap: 2px;
-  justify-items: center;
-  align-content: center;
-  min-width: 0;
-  min-height: 58px;
-  padding: 7px 2px 9px;
-  border: 0;
-  border-left: 1px solid color-mix(in srgb, var(--mm-line) 76%, transparent);
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted-foreground);
-  line-height: 1.2;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-
-.no996-restored .mm-dayRail__node:first-child {
-  border-left: 0;
-}
-
-.no996-restored .mm-dayRail__node:hover {
-  background: var(--mm-soft);
-}
-
-.no996-restored .mm-dayRail__node.is-active {
-  background: var(--mm-soft);
-  color: var(--mm-accent);
-  font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--mm-accent);
-}
-
-.no996-restored .mm-dayRail__weekday {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.no996-restored .mm-dayRail__date {
-  color: var(--foreground);
-  font-family: var(--mm-serif);
-  font-size: clamp(13px, 1.5vw, 16px);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.no996-restored .mm-dayRail__node.is-active .mm-dayRail__date {
-  color: var(--mm-accent);
-}
-
-.no996-restored .mm-dayRail__mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 12px;
-  color: var(--mm-accent);
-}
-
-.no996-restored .mm-dayRail__dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--mm-accent);
-}
-
 /* ── 结果切换 ── */
 
 .no996-restored .mm-resultsBar {
@@ -1255,13 +1024,6 @@ html.dark .no996-restored.mm-page {
   border-top: 1px solid color-mix(in srgb, var(--mm-line) 80%, transparent);
 }
 
-.no996-restored .mm-contentCard__current {
-  color: var(--muted-foreground);
-  font-size: 11px;
-  line-height: 1.5;
-  margin-right: auto;
-}
-
 .no996-restored .mm-contentCard__actions {
   display: flex;
   flex-wrap: wrap;
@@ -1344,9 +1106,7 @@ html.dark .no996-restored.mm-page {
   padding: 14px 12px;
 }
 
-.no996-restored .mm-scheduleSection .mm-empty .mm-btn {
-  margin-top: 4px;
-}
+
 
 /* ── 响应式：工作区按可用宽度（含分屏拖窄）折行 ── */
 
@@ -1395,10 +1155,6 @@ html.dark .no996-restored.mm-page {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .no996-restored .mm-publishModes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .no996-restored .mm-chrome__right {
     width: 100%;
     margin-left: 0;
@@ -1406,11 +1162,6 @@ html.dark .no996-restored.mm-page {
 }
 
 @media (max-width: 640px) {
-  .no996-restored .mm-dayRail__node {
-    min-height: 64px;
-    padding: 8px 1px 10px;
-  }
-
   .no996-restored .mm-chrome__left {
     width: 100%;
   }
@@ -1435,15 +1186,11 @@ html.dark .no996-restored.mm-page {
     align-items: stretch;
   }
 
-  .no996-restored .mm-hero__actions .mm-runGroup,
-  .no996-restored .mm-scheduleActions .mm-btn {
-    width: 100%;
-  }
+  .no996-restored .mm-hero__actions .mm-runGroup {
+  width: 100%;
+}
 
-  .no996-restored .mm-hero__actions .mm-btn,
-  .no996-restored .mm-scheduleActions .mm-btn {
-    flex: 1 1 auto;
-  }
+  
 
   .no996-restored .mm-leftActions .mm-runGroup,
   .no996-restored .mm-reviseActions .mm-runGroup,
@@ -1451,11 +1198,7 @@ html.dark .no996-restored.mm-page {
     width: 100%;
   }
 
-  .no996-restored .mm-leftActions .mm-btn,
-  .no996-restored .mm-reviseActions .mm-btn,
-  .no996-restored .mm-composeActions .mm-btn {
-    flex: 1 1 auto;
-  }
+  
 }
 
 @media (max-width: 460px) {

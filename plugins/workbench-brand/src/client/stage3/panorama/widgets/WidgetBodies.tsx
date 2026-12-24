@@ -71,17 +71,17 @@ export function ReviewsWidgetBody({
             <span className="no996-pano__reviewSub">{rev.subtitle}</span>
             {rev.status === 'pending' && onDecideReview && isDemo ? (
               <div className="no996-pano__reviewActions">
-                <Button variant="primary" size="sm" className="pano-btn--xs" onClick={() => onDecideReview(rev.id, 'approved')}>
+                <Button variant="primary" size="sm" onClick={() => onDecideReview(rev.id, 'approved')}>
                   <CheckCircle2 size={12} />
                   拍板通过
                 </Button>
-                <Button variant="outline" size="sm" className="pano-btn--xs" onClick={() => onDecideReview(rev.id, 'rejected')}>
+                <Button variant="secondary" size="sm" onClick={() => onDecideReview(rev.id, 'rejected')}>
                   退回修改
                 </Button>
               </div>
             ) : (
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <Button variant="ghost" size="sm" className="pano-btn--xs" onClick={() => openReview(rev)}>
+                <Button variant="secondary" size="sm" onClick={() => openReview(rev)}>
                   {onOpenTaskCenter ? '查看任务' : '查看详情'}
                   <ChevronRight size={12} />
                 </Button>
@@ -130,9 +130,8 @@ export function RecentTasksWidgetBody({ isDemo, recentTasks, onOpenTaskCenter }:
         </strong>
         {onOpenTaskCenter ? (
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
-            className="pano-btn--xs"
             data-pano-open-task-center=""
             onClick={() => onOpenTaskCenter({})}
             title="打开任务中心查看全部任务"
@@ -230,6 +229,7 @@ export function TeamWidgetBody({ snapshot, onSelectRole }: TeamWidgetBodyProps) 
             <Pressable
               key={node.id}
               className={`pano-widget__teamNode${node.active ? ' is-active' : ''}`}
+              data-active={node.active ? 'true' : 'false'}
               data-pano-team-node={node.id}
               disabled={snapshot.source === 'live' && !node.roleId}
               onClick={() => onSelectRole(node.roleId ?? node.id)}
@@ -375,7 +375,7 @@ export function LogsWidgetBody({
                   {log.detail ? <div>{log.detail}</div> : null}
                   {log.target ? (
                     <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                      <Button variant="ghost" size="sm" className="pano-btn--xs" onClick={() => openTarget(log.target)}>
+                      <Button variant="secondary" size="sm" onClick={() => openTarget(log.target)}>
                         {log.target.kind === 'role' ? '查看岗位详情' : '打开对应面板'}
                         <ChevronRight size={11} />
                       </Button>

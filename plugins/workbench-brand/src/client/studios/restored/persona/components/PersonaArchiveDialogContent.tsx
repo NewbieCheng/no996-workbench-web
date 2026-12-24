@@ -1,4 +1,4 @@
-import { StudioActionBar, StudioCloseButton, StudioFormField } from '../../shared/studio-ui.tsx'
+import { StudioActionBar } from '../../shared/studio-ui.tsx'
 import { Button, Input } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import type { VerifiedKnowledgeDoc } from '../types.ts'
 
@@ -31,12 +31,6 @@ export function PersonaArchiveDialogContent({
 }) {
   return (
     <>
-      <div className="persona-dialog-head">
-        <h3 className="persona-dialog-title">
-          {archiveMode === 'update' ? '更新知识库原件' : '保存到知识库'}
-        </h3>
-        <StudioCloseButton onClick={onCancel} label="关闭知识库归档对话框" />
-      </div>
       {archiveMode === 'update' && knowledgeDoc ? (
         <div className="persona-dialog-copy">
           <p>将使用已保存的已验证回执更新同一原件，不会静默覆盖：</p>
@@ -51,37 +45,27 @@ export function PersonaArchiveDialogContent({
         </div>
       ) : (
         <>
-          <StudioFormField
+          <Input
+            id={`${uid}-knowledge-dir`}
             label="目标目录（相对当前空间知识库）"
             hint="推荐：01-关于我/01-个人档案；可改成你确认的目标目录。"
-          >
-            <Input
-              id={`${uid}-knowledge-dir`}
-              className="persona-plain-input"
-              containerClassName="persona-plain-field"
-              inputClassName="persona-input"
-              type="text"
-              data-knowledge-dir
-              aria-label="知识库目标目录"
-              value={archiveDir}
-              placeholder="01-关于我/01-个人档案"
-              onChange={(event) => onDirChange(event.currentTarget.value)}
-            />
-          </StudioFormField>
-          <StudioFormField label="文件名">
-            <Input
-              id={`${uid}-knowledge-name`}
-              className="persona-plain-input"
-              containerClassName="persona-plain-field"
-              inputClassName="persona-input"
-              type="text"
-              data-knowledge-name
-              aria-label="知识库文件名"
-              value={archiveName}
-              placeholder="人设账号卡草稿.md"
-              onChange={(event) => onNameChange(event.currentTarget.value)}
-            />
-          </StudioFormField>
+            type="text"
+            data-knowledge-dir
+            aria-label="知识库目标目录"
+            value={archiveDir}
+            placeholder="01-关于我/01-个人档案"
+            onChange={(event) => onDirChange(event.currentTarget.value)}
+          />
+          <Input
+            id={`${uid}-knowledge-name`}
+            label="文件名"
+            type="text"
+            data-knowledge-name
+            aria-label="知识库文件名"
+            value={archiveName}
+            placeholder="人设账号卡草稿.md"
+            onChange={(event) => onNameChange(event.currentTarget.value)}
+          />
         </>
       )}
       <div className="persona-dialog-block">
@@ -100,9 +84,8 @@ export function PersonaArchiveDialogContent({
       ) : null}
       <StudioActionBar className="persona-dialog-actions">
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
-          className="persona-btn persona-btn--outline persona-btn--sm"
           data-knowledge-cancel
           disabled={archiveBusy}
           onClick={onCancel}
@@ -112,7 +95,6 @@ export function PersonaArchiveDialogContent({
         <Button
           variant="primary"
           size="sm"
-          className="persona-btn persona-btn--primary persona-btn--sm"
           data-knowledge-confirm
           disabled={archiveBusy}
           onClick={onConfirm}

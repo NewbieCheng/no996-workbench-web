@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore, type ComponentType, type ReactNode } from 'react'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
-import { Button } from '../../../../shared/workbench-ui/client/ui.tsx'
+import { Banner, Button, SkeletonRows } from '../../../../shared/workbench-ui/client/ui.tsx'
 import { BrandSymbol } from './shell/brand-logo.tsx'
 import type { NavController } from './sidebar/nav-controller.ts'
 import { BRAND_TITLE } from './tokens'
@@ -59,17 +59,38 @@ export interface WorkbenchHomeProps extends Stage3HomeProps {
 const noSubscription = () => () => {}
 const noSnapshot = () => null
 
-/** Never initialize a temporary `host` lead before the space identity arrives. */
+/**
+ * Never initialize a temporary `host` lead before the space identity arrives.
+ * The single space-context initialization trigger lives in index.tsx
+ * (`ctx.effect` -> `nav.refreshSpace()`); this view only subscribes.
+ */
 export function WorkbenchHome({ nav, ...props }: WorkbenchHomeProps) {
   useBrandTitle()
   const snapshot = useSyncExternalStore(nav?.subscribe ?? noSubscription, nav?.getSnapshot ?? noSnapshot, noSnapshot)
   const spaceId = snapshot?.spaceId ?? props.spaceId ?? null
-  useEffect(() => {
-    if (nav && !spaceId && snapshot?.spaceStatus === 'idle') void nav.refreshSpace()
-  }, [nav, spaceId, snapshot?.spaceStatus])
-  if (nav && !spaceId) return snapshot?.spaceStatus === 'error'
-    ? <div role="alert">无法确认当前空间，暂未连接团队。<Button variant="outline" size="sm" onClick={() => void nav.refreshSpace()}>重试</Button></div>
-    : <div role="status">正在连接工作空间…</div>
+  // Guard retained: do not render Stage3Home until the space identity arrives.
+  // The pending/error states are local to this content container (skeleton or
+  // banner + retry), never a bare full-page connection screen.
+  if (nav && !spaceId) {
+    return (
+      <div style={{ container: 'no996-stage / inline-size', height: '100%', minWidth: 0, width: '100%' }}>
+        <div style={{ padding: 16 }}>
+          {snapshot?.spaceStatus === 'error' ? (
+            <>
+              <Banner tone="error" role="alert">
+                {snapshot.spaceError ?? '无法确认当前空间，暂未连接团队。'}
+              </Banner>
+              <div style={{ marginTop: 8 }}>
+                <Button variant="secondary" size="sm" onClick={() => void nav.refreshSpace()}>重试</Button>
+              </div>
+            </>
+          ) : (
+            <SkeletonRows label="正在连接工作空间…" />
+          )}
+        </div>
+      </div>
+    )
+  }
   return (
     <div style={{ container: 'no996-stage / inline-size', height: '100%', minWidth: 0, width: '100%' }}>
       <Stage3Home {...props} spaceId={spaceId} />

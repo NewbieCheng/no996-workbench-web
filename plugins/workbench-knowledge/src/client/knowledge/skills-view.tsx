@@ -61,7 +61,7 @@ export function SkillsView(props: SkillsViewProps) {
         ) : visibleSkills.length === 0 ? (
           <div className="nkb-project-nomatch" data-nkb-skills-nomatch="">
             <p className="nkb-muted">没有匹配的技能。</p>
-            <Button variant="ghost" size="sm" onClick={() => { setSkillCategoryFilter('全部'); setSkillQuery('') }} data-nkb-skill-clear-filter="">清除筛选</Button>
+            <Button variant="secondary" size="sm" onClick={() => { setSkillCategoryFilter('全部'); setSkillQuery('') }} data-nkb-skill-clear-filter="">清除筛选</Button>
           </div>
         ) : (
           <div className="nkb-skill-grid" data-nkb-skills="">
@@ -113,7 +113,7 @@ export function SkillsView(props: SkillsViewProps) {
                       {s.example ? <p>“{String(s.example)}”</p> : <p className="nkb-muted">暂无使用示例。</p>}
                       <p className="nkb-muted">原技能名　{s.name || title}</p>
                       <div className="nkb-row">
-                        <Button variant="ghost" size="sm" onClick={() => void openDoc(`${s.rel}/SKILL.md`)} data-nkb-open-skill={s.rel}>查看 SKILL.md</Button>
+                        <Button variant="secondary" size="sm" onClick={() => void openDoc(`${s.rel}/SKILL.md`)} data-nkb-open-skill={s.rel}>查看 SKILL.md</Button>
                       </div>
                     </div>
                   </details>

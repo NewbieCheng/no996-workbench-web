@@ -142,7 +142,7 @@ export function KnowledgeOverview({
                   data-nkb-empty-new-doc=""
                 >新建第一份文档</Button>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => onOpenEntry('projects')}
                   data-nkb-empty-new-project=""
@@ -178,12 +178,12 @@ export function KnowledgeOverview({
       <details className="nkb-ov-more" data-nkb-more="">
         <summary>更多入口（总控台 · 技能库）</summary>
         <div className="nkb-ov-more__body">
-          <Button variant="ghost" size="sm" onClick={onOpenHome} data-nkb-more-home="">总控台</Button>
-          <Button variant="ghost" size="sm" onClick={onOpenSkills} data-nkb-more-skills="">
+          <Button variant="secondary" size="sm" onClick={onOpenHome} data-nkb-more-home="">总控台</Button>
+          <Button variant="secondary" size="sm" onClick={onOpenSkills} data-nkb-more-skills="">
             技能库{model.skillsCount !== null ? `（${model.skillsCount} 项本地收录）` : ''}
           </Button>
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             icon={<IconSearchOutlineRegular size={14} />}
             onClick={onSearch}
@@ -232,7 +232,7 @@ export function KnowledgeUnconfiguredView({
               <div className="nkb-guide__path-row">
                 <span className={`nkb-guide__path ${hasRoot ? '' : 'is-empty'}`} data-nkb-guide-root="">{hasRoot ? root : '尚未选择知识库位置'}</span>
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   onClick={onChangeRoot}
                   disabled={rootLocked}
@@ -260,7 +260,7 @@ export function KnowledgeUnconfiguredView({
             <div className="nkb-guide__step-body">
               <div className="nkb-guide__actions">
                 <Button variant="primary" data-nkb-action="setup-root" onClick={onInit}>初始化知识库</Button>
-                <Button variant="outline" onClick={onConnect} data-nkb-connect-root="">连接已有知识库</Button>
+                <Button variant="secondary" onClick={onConnect} data-nkb-connect-root="">连接已有知识库</Button>
               </div>
               <span className="nkb-guide__hint">继续前会先只读检查目录并展示影响，确认后才会写入。</span>
             </div>

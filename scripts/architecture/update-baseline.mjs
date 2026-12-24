@@ -44,14 +44,17 @@ function main() {
         ...panel,
         strict: false,
         migrated: false,
-        baseline: { standard: { numerator: 0, denominator: 0, violations: 0 }, composite: { numerator: 0, denominator: 0, missing: 0 } },
+        baseline: { standard: { numerator: 0, denominator: 0, violations: 0 }, composite: { numerator: 0, denominator: 0, missing: 0 }, buttonSkin: { violations: 0 }, controlSkin: { violations: 0 } },
       }
       const fresh = evaluatePanel(project, zeroed, registry, validation.computed.get(panel.id) ?? null)
       const hardIssues = fresh.issues.filter((issue) => !issue.includes('grew') && !issue.includes('regressed'))
-      if ((panel.strict === true || panel.migrated === true) && (fresh.standard.violations.length > 0 || fresh.composite.missing > 0)) {
-        console.error(`[update-baseline] strict panel '${panel.id}' has violations=${fresh.standard.violations.length}, composite missing=${fresh.composite.missing}; refusing to write a non-zero strict baseline.`)
+      if ((panel.strict === true || panel.migrated === true) && (fresh.standard.violations.length > 0 || fresh.composite.missing > 0 || fresh.buttonSkin.violations > 0)) {
+        console.error(`[update-baseline] strict panel '${panel.id}' has violations=${fresh.standard.violations.length}, composite missing=${fresh.composite.missing}, buttonSkin=${fresh.buttonSkin.violations}; refusing to write a non-zero strict baseline.`)
         process.exit(1)
       }
+      // controlSkin is a recorded only-decrease debt budget (like oversized
+      // files): recording the current count is the reviewed step; the gate
+      // then fails any growth. New overrides must still be migrated, not recorded.
       if (fresh.standard.denominator === 0 && fresh.standard.baseline.violations > 0) {
         console.error(`[update-baseline] panel '${panel.id}' has no applicable standard control sites`)
         process.exit(1)
@@ -72,8 +75,10 @@ function main() {
           denominator: fresh.composite.denominator,
           missing: fresh.composite.missing,
         },
+        buttonSkin: { violations: fresh.buttonSkin.violations },
+        controlSkin: { violations: fresh.controlSkin.violations },
       }
-      console.log(`panel ${panel.id}: standard ${panel.baseline.standard.numerator}/${panel.baseline.standard.denominator} violations=${panel.baseline.standard.violations}; composite ${panel.baseline.composite.numerator}/${panel.baseline.composite.denominator}${fresh.composite.status === 'N/A' ? ' (N/A)' : ''}`)
+      console.log(`panel ${panel.id}: standard ${panel.baseline.standard.numerator}/${panel.baseline.standard.denominator} violations=${panel.baseline.standard.violations}; composite ${panel.baseline.composite.numerator}/${panel.baseline.composite.denominator}${fresh.composite.status === 'N/A' ? ' (N/A)' : ''}; buttonSkin=${panel.baseline.buttonSkin.violations}; controlSkin=${panel.baseline.controlSkin.violations}`)
     }
     fs.writeFileSync(path.join(root, REGISTRY_PATH), `${JSON.stringify(registry, null, 2)}\n`, 'utf8')
     console.log(`wrote ${REGISTRY_PATH}`)

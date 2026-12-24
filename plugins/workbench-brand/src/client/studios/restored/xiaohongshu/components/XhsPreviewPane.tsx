@@ -1,14 +1,12 @@
 import type { KeyboardEvent } from 'react'
+import { X } from 'lucide-react'
 import {
   Button,
+  IconButton,
   Input,
   Pressable,
   TextArea,
 } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
-import {
-  StudioCloseButton,
-  StudioFormField,
-} from '../../shared/studio-ui.tsx'
 import { Glyph } from '../glyphs.tsx'
 import {
   XHS_TAG_LENGTH_MAX,
@@ -65,8 +63,7 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
         <span className="xhs-preview-badge">
           {pages.length ? `${donePageCount}/${pages.length} 页图片已核验` : '图文草稿'}
         </span>
-        <Button
-          className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+        <Button size="sm"
           disabled={!state.title.trim() && !state.content.trim()}
           title={!state.title.trim() && !state.content.trim() ? '先有标题或正文再存入参考库' : '把当前笔记确认存入参考库，供参考复刻选取'}
           onClick={props.onSaveReferenceToLibrary}
@@ -122,8 +119,7 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
                   ) : currentPage.status === 'failed' ? (
                     <>
                       <p className="xhs-hint xhs-hint--warn" role="alert">{currentPage.error || '本页图片生成失败。'}</p>
-                      <Button
-                        className="xhs-btn xhs-btn--primary xhs-btn--compact"
+                      <Button variant="primary" size="sm"
                         disabled={!executionReady || runState === 'running'}
                         onClick={() => props.onRunPageImage(safeActivePage)}
                       >
@@ -135,8 +131,7 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
                   ) : (
                     <>
                       <p className="xhs-hint">本页图片尚未生成（文字大纲不算图片）。</p>
-                      <Button
-                        className="xhs-btn xhs-btn--primary xhs-btn--compact"
+                      <Button variant="primary" size="sm"
                         disabled={!executionReady || runState === 'running'}
                         title={!imageBindingReady ? '生图动作尚未注册（xiaohongshu:image），点击将如实标记失败原因' : '只生成当前这一页图片'}
                         onClick={() => props.onRunPageImage(safeActivePage)}
@@ -157,8 +152,7 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
                   {state.title.trim() || '生成后这里按封面、内页顺序翻页预览真实图片。'}
                 </p>
                 <p className="xhs-hint">点击左侧「生成小红书图文」一次发起；也可以在填写标题与正文后按当前文案生成。</p>
-                <Button
-                  className="xhs-btn xhs-btn--primary xhs-btn--compact"
+                <Button variant="primary" size="sm"
                   disabled={!state.title.trim() && !state.content.trim()}
                   onClick={props.onBuildPagesFromCurrent}
                 >
@@ -170,8 +164,7 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
 
           {pages.length > 0 ? (
             <div className="xhs-pager">
-              <Button
-                className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+              <Button size="sm"
                 aria-label="上一页"
                 disabled={safeActivePage <= 0}
                 onClick={props.onPrevPage}
@@ -186,13 +179,13 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
                   <Pressable
                     key={`${page.caption.slice(0, 8)}-${index}`}
                     tabIndex={-1}
-                    className={`xhs-dot${index === safeActivePage ? ' is-active' : ''}${page.status === 'failed' ? ' is-failed' : ''}`}
+                    aria-pressed={index === safeActivePage}
+                    className={`xhs-dot${page.status === 'failed' ? ' is-failed' : ''}`}
                     onClick={() => props.onSelectPage(index)}
                   />
                 ))}
               </span>
-              <Button
-                className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+              <Button size="sm"
                 aria-label="下一页"
                 disabled={safeActivePage >= pages.length - 1}
                 onClick={props.onNextPage}
@@ -203,8 +196,7 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
           ) : null}
 
           <div className="xhs-formRow xhs-viewerActions">
-            <Button
-              className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+            <Button size="sm"
               disabled={!currentPage || currentPage.status === 'running' || runState === 'running'}
               title={currentPage?.status === 'done' ? '只重新生成当前这一页图片' : '生成当前这一页图片'}
               onClick={() => props.onRunPageImage(safeActivePage)}
@@ -212,31 +204,27 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
             >
               {currentPage?.status === 'done' ? '更换图片' : '生成本页图片'}
             </Button>
-            <Button
-              className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+            <Button size="sm"
               aria-expanded={editOpen}
               disabled={!currentPage}
               onClick={props.onToggleEditOpen}
             >
               编辑图文
             </Button>
-            <Button
-              className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+            <Button size="sm"
               disabled={!currentPage}
               onClick={props.onCopyPageText}
             >
               复制本页文案
             </Button>
-            <Button
-              className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+            <Button size="sm"
               disabled={!currentPage || currentPage.status !== 'done' || !currentUrl}
               title={currentPage?.status === 'done' && currentUrl ? '下载本页已核验的真实图片' : '本页图片核验完成后可下载'}
               onClick={props.onDownloadCurrentPage}
             >
               导出本页 PNG
             </Button>
-            <Button
-              className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+            <Button size="sm"
               disabled={!state.title.trim() && !state.content.trim()}
               onClick={props.onCopyNoteText}
             >
@@ -246,51 +234,47 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
 
           {editOpen && currentPage ? (
             <section className="xhs-editPanel" aria-label="编辑图文">
-              <StudioFormField
+              <TextArea
+                id={`${uid}-page-caption`}
                 label="图片副标题（当前页）"
                 hint="修改当前页图片文字，笔记标题、正文和话题由整篇共用；改文字不会自动重绘图片，需要时点「更换图片」。"
-              >
-                <TextArea
-                  id={`${uid}-page-caption`}
-                  className="xhs-textareaWrap"
-                  textareaClassName="xhs-textarea"
-                  data-studio-field="pageCaption"
-                  aria-label="当前页图片副标题"
-                  rows={2}
-                  maxLength={500}
-                  value={currentPage.caption}
-                  placeholder="这一页图片上的短句…"
-                  onChange={(event) => props.onUpdatePageCaption(event.target.value)}
-                />
-              </StudioFormField>
+                className="xhs-textareaWrap"
+                textareaClassName="xhs-textarea"
+                data-studio-field="pageCaption"
+                aria-label="当前页图片副标题"
+                rows={2}
+                maxLength={500}
+                value={currentPage.caption}
+                placeholder="这一页图片上的短句…"
+                onChange={(event) => props.onUpdatePageCaption(event.target.value)}
+              />
               <Pressable className="xhs-text-btn" onClick={props.onCloseEdit}>关闭编辑</Pressable>
             </section>
           ) : null}
         </div>
 
         <div className="xhs-editor">
-          <StudioFormField
+          <Input
+            id={`${uid}-title`}
+            type="text"
             label="笔记标题"
             hint={`${state.title.length}/${XHS_TITLE_MAX} 字 · ${persistNote} · 未发布`}
-          >
-            <Input
-              id={`${uid}-title`}
-              type="text"
-              className="xhs-inputWrap"
-              inputClassName="xhs-title-input"
-              data-studio-field="title"
-              aria-label="笔记标题"
-              value={state.title}
-              maxLength={XHS_TITLE_MAX}
-              placeholder="输入笔记标题，例如：租房百元逆袭"
-              onChange={(event) => props.onUpdate({ title: event.target.value })}
-            />
-          </StudioFormField>
+            className="xhs-inputWrap"
+            inputClassName="xhs-title-input"
+            data-studio-field="title"
+            aria-label="笔记标题"
+            value={state.title}
+            maxLength={XHS_TITLE_MAX}
+            placeholder="输入笔记标题，例如：租房百元逆袭"
+            onChange={(event) => props.onUpdate({ title: event.target.value })}
+          />
 
-          <StudioFormField label="正文" hint="用「## 小标题」分段，空行分段；逐页图片按段落顺序对应。">
+          <>
             <div className="xhs-body-wrap">
               <TextArea
                 id={`${uid}-body`}
+                label="正文"
+                hint="用「## 小标题」分段，空行分段；逐页图片按段落顺序对应。"
                 className="xhs-bodyWrap"
                 containerClassName="xhs-bodyField"
                 textareaClassName="xhs-body-input"
@@ -306,16 +290,14 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
               <span>逐页图片按正文段落顺序对应</span>
               <span>{state.content.length} 字</span>
             </div>
-          </StudioFormField>
+          </>
 
-          <StudioFormField
-            label="话题标签"
-            hint={`${state.tags.length}/${XHS_TAG_MAX} · 可手动添加，最多 ${XHS_TAG_MAX} 个`}
-            error={tagError ?? undefined}
-          >
+          <div role="group" aria-label="话题标签">
             <div className="xhs-tag-row">
               <Input
                 type="text"
+                hint={`${state.tags.length}/${XHS_TAG_MAX} · 可手动添加，最多 ${XHS_TAG_MAX} 个`}
+                error={tagError ?? undefined}
                 className="xhs-inputWrap xhs-tagInputWrap"
                 containerClassName="xhs-tagRowField"
                 inputClassName="xhs-input"
@@ -333,8 +315,7 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
                   }
                 }}
               />
-              <Button
-                className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+              <Button size="sm"
                 onClick={props.onAddTag}
               >
                 添加
@@ -345,10 +326,11 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
                 {state.tags.map((tag, index) => (
                   <span key={tag} className="xhs-tag-chip">
                     <span>#{tag}</span>
-                    <StudioCloseButton
+                    <IconButton
                       label={`移除话题：${tag}`}
                       onClick={() => props.onRemoveTag(index)}
-                      className="xhs-chip-close"
+                      icon={<X size={14} aria-hidden="true" />}
+                      size="sm"
                     />
                   </span>
                 ))}
@@ -356,7 +338,7 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
             ) : (
               <p className="xhs-hint">还没有话题标签。可手动添加，最多 {XHS_TAG_MAX} 个。</p>
             )}
-          </StudioFormField>
+          </div>
         </div>
       </div>
     </section>

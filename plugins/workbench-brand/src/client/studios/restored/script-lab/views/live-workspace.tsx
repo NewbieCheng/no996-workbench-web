@@ -48,7 +48,7 @@ export function LiveTimelinePanel({
               手动添加一个直播环节，或填好上方主题后点击「生成直播脚本」。
               {product.trim() ? ` 本场主题：${product.trim()}。` : ''}
             </p>
-            <Button className="slr-btn slr-btn--sm slr-btn--primary" onClick={onAdd}>
+            <Button variant="primary" size="sm" onClick={onAdd}>
               <Icon name="plus" size={13} />
               添加环节
             </Button>
@@ -166,22 +166,19 @@ export function LivePrompterPanel({
             </div>
           </div>
           <div className="slr-pm__foot">
-            <Button
-              className="slr-btn slr-btn--sm"
+            <Button size="sm"
               disabled={active === 0}
               onClick={onPrevChapter}
             >
               上一章
             </Button>
-            <Button
-              className="slr-btn slr-btn--sm"
+            <Button size="sm"
               disabled={active >= segments.length - 1}
               onClick={onNextChapter}
             >
               下一章
             </Button>
-            <Button
-              className="slr-btn slr-btn--sm"
+            <Button size="sm"
               disabled={!rewriteAvailable || running}
               title={
                 !rewriteAvailable
@@ -195,8 +192,7 @@ export function LivePrompterPanel({
               <Icon name="refresh" size={13} />
               换一版
             </Button>
-            <Button
-              className="slr-btn slr-btn--sm"
+            <Button size="sm"
               aria-pressed={playing}
               disabled={segments.length < 2}
               title={segments.length < 2 ? '至少两章后可预演流程' : '本地预演流程（不代表真实时长）'}
@@ -205,22 +201,19 @@ export function LivePrompterPanel({
               <Icon name={playing ? 'pause' : 'play'} size={13} />
               {playing ? '暂停预演' : '预演流程'}
             </Button>
-            <Button
-              className="slr-btn slr-btn--sm"
+            <Button size="sm"
               onClick={onOpenPrompter}
             >
               <Icon name="expand" size={13} />
               全屏提词器
             </Button>
-            <Button
-              className="slr-btn slr-btn--sm"
+            <Button size="sm"
               onClick={() => onCopy(current.spoken.trim() || current.name.trim())}
             >
               <Icon name="copy" size={13} />
               复制本章
             </Button>
-            <Button
-              className="slr-btn slr-btn--sm slr-btn--danger"
+            <Button tone="danger" size="sm"
               aria-label={`删除第 ${active + 1} 章`}
               onClick={() => onRemove(current.id)}
             >
@@ -234,7 +227,7 @@ export function LivePrompterPanel({
         <div className="slr-pm__empty">
           <h3>还没有直播章节</h3>
           <p>手动添加一个环节开始编辑，或填好上方主题后点击「生成直播脚本」。</p>
-          <Button className="slr-btn slr-btn--sm slr-btn--primary" onClick={onAdd}>
+          <Button variant="primary" size="sm" onClick={onAdd}>
             <Icon name="plus" size={13} />
             添加环节
           </Button>

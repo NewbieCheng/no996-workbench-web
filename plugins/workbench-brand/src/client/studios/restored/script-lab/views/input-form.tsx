@@ -3,10 +3,11 @@
  *
  * 只按 props 展示配置并回传补丁，不持有执行、保存、历史或提词器状态。
  */
-import { StudioFormField, StudioSection } from '../../shared/studio-ui.tsx'
+import { StudioSection } from '../../shared/studio-ui.tsx'
 import {
   Button,
   Input,
+  Pressable,
   TextArea,
 } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import {
@@ -196,8 +197,8 @@ export function ScriptInputForm({
         <b>{productRefLabel || (prefillProduct ? `预填「${prefillProduct}」` : '未关联')}</b>
       </span>
       {onTogglePersona ? (
-        <Button
-          className={`slr-context-chip slr-context-chip--toggle${personaOn ? ' is-on' : ''}`}
+        <Pressable
+          className="slr-context-chip slr-context-chip--toggle"
           aria-pressed={personaOn}
           title={personaOn ? '点击关闭人设附加；不会删除人设档案' : '点击开启人设附加：本次执行会附带可用的人设引用或人设文本'}
           onClick={onTogglePersona}
@@ -205,7 +206,7 @@ export function ScriptInputForm({
           <Icon name="user" size={12} />
           <span>人设</span>
           <b>{personaOn ? (personaRefLabel || (prefillPersona ? `预填「${prefillPersona}」` : '已附加（未关联资料）')) : '未附加'}</b>
-        </Button>
+        </Pressable>
       ) : (
         <span
           className={`slr-context-chip${personaOn ? ' slr-context-chip--real' : ''}`}
@@ -225,14 +226,14 @@ export function ScriptInputForm({
         <span>时长</span>
         <div className="slr-pills">
           {durations.map((item) => (
-            <Button
+            <Pressable
               key={item.seconds}
               className="slr-chip"
               aria-pressed={config.durationSec === item.seconds}
               onClick={() => onConfigChange({ durationSec: item.seconds })}
             >
               {item.label}
-            </Button>
+            </Pressable>
           ))}
         </div>
       </div>
@@ -240,7 +241,7 @@ export function ScriptInputForm({
         <span>目标</span>
         <div className="slr-pills">
           {goals.map((goal) => (
-            <Button
+            <Pressable
               key={goal}
               className="slr-chip"
               aria-pressed={config.goal === goal}
@@ -248,7 +249,7 @@ export function ScriptInputForm({
               onClick={() => selectGoal(goal)}
             >
               {goal}
-            </Button>
+            </Pressable>
           ))}
         </div>
       </div>
@@ -256,7 +257,7 @@ export function ScriptInputForm({
         <span>平台</span>
         <div className="slr-pills">
           {platforms.map((platform) => (
-            <Button
+            <Pressable
               key={platform}
               className="slr-chip"
               aria-pressed={config.platform === platform}
@@ -264,7 +265,7 @@ export function ScriptInputForm({
               onClick={() => onConfigChange({ platform })}
             >
               {platform}
-            </Button>
+            </Pressable>
           ))}
         </div>
       </div>
@@ -272,7 +273,7 @@ export function ScriptInputForm({
         <span>结构</span>
         <div className="slr-pills">
           {structures.map((structure) => (
-            <Button
+            <Pressable
               key={structure.id}
               className="slr-chip"
               aria-pressed={config.structureId === structure.id}
@@ -281,22 +282,22 @@ export function ScriptInputForm({
             >
               {structure.name}
               {structure.recommended ? <em className="slr-chip__rec">推荐</em> : null}
-            </Button>
+            </Pressable>
           ))}
-          <Button
+          <Pressable
             className="slr-chip"
             aria-pressed={isCustom}
             onClick={() => onConfigChange({ structureId: 'custom' })}
           >
             自定义
-          </Button>
-          <Button
+          </Pressable>
+          <Pressable
             className="slr-link"
             aria-expanded={breakdownOpen}
             onClick={onToggleBreakdown}
           >
             {breakdownOpen ? '收起结构拆解' : isVideo ? '结构拆解' : '结构预览'}
-          </Button>
+          </Pressable>
         </div>
       </div>
     </div>
@@ -324,9 +325,9 @@ export function ScriptInputForm({
         {quickSegments
           .filter((name) => !customNames.includes(name))
           .map((name) => (
-            <Button key={name} onClick={() => addCustomSegment(name)}>
+            <Pressable key={name} className="slr-quick__btn" onClick={() => addCustomSegment(name)}>
               +{name}
-            </Button>
+            </Pressable>
           ))}
       </div>
     </div>
@@ -407,32 +408,27 @@ export function ScriptInputForm({
           {...withSectionHint('粘贴完整参考稿，先拆解开头、转折和结尾；只学表达机制，不照抄原句')}
           badge="拆解参考"
         >
-          <StudioFormField
+          <TextArea
             label="参考口播全文"
             hint="拆解只读取结构，不把参考稿里的事实、身份与数字写进你的成稿。"
-          >
-            <TextArea
-              containerClassName="slr-control"
-              textareaClassName="slr-textarea"
-              aria-label="参考口播全文"
-              rows={4}
-              maxLength={1200}
-              value={config.refCompetitor}
-              placeholder="粘贴完整参考稿，先拆解开头、转折和结尾。"
-              onChange={(event) => onConfigChange({ refCompetitor: event.target.value })}
-            />
-          </StudioFormField>
+            containerClassName="slr-control"
+            textareaClassName="slr-textarea"
+            aria-label="参考口播全文"
+            rows={4}
+            maxLength={1200}
+            value={config.refCompetitor}
+            placeholder="粘贴完整参考稿，先拆解开头、转折和结尾。"
+            onChange={(event) => onConfigChange({ refCompetitor: event.target.value })}
+          />
           <div className="slr-form__actions">
-            <Button
-              className="slr-btn slr-btn--sm"
+            <Button size="sm"
               title="把本地示例参考稿填进上方文本框（仅示例，请换成你自己的参考稿）"
               onClick={() => onConfigChange({ refCompetitor: VIDEO_REFERENCE_EXAMPLE })}
             >
               载入参考稿
             </Button>
             {onBreakdown ? (
-              <Button
-                className="slr-btn slr-btn--sm slr-btn--primary"
+              <Button variant="primary" size="sm"
                 disabled={!executionReady || breakdownRunning || !config.refCompetitor.trim()}
                 title={
                   !executionReady
@@ -448,21 +444,18 @@ export function ScriptInputForm({
             ) : null}
             {breakdownReady ? <span className="slr-form__group-hint">已拆解；对照右侧「参考稿拆解」，再写自己的素材生成口播稿。</span> : null}
           </div>
-          <StudioFormField
+          <TextArea
             label="你自己的样稿（可选）"
             hint="只学节奏与语气，不照抄。"
-          >
-            <TextArea
-              containerClassName="slr-control"
-              textareaClassName="slr-textarea"
-              aria-label="你自己的样稿"
-              rows={2}
-              maxLength={1200}
-              value={config.refGood}
-              placeholder="可选；贴一段你满意的脚本"
-              onChange={(event) => onConfigChange({ refGood: event.target.value })}
-            />
-          </StudioFormField>
+            containerClassName="slr-control"
+            textareaClassName="slr-textarea"
+            aria-label="你自己的样稿"
+            rows={2}
+            maxLength={1200}
+            value={config.refGood}
+            placeholder="可选；贴一段你满意的脚本"
+            onChange={(event) => onConfigChange({ refGood: event.target.value })}
+          />
         </StudioSection>
       ) : null}
 
@@ -473,8 +466,9 @@ export function ScriptInputForm({
       >
         {contextLine}
         {isVideo ? (
-          <StudioFormField label="我的观点与素材">
+          <>
             <TextArea
+              label="我的观点与素材"
               containerClassName="slr-control"
               textareaClassName="slr-textarea"
               aria-label="这条视频想讲什么"
@@ -485,8 +479,7 @@ export function ScriptInputForm({
               onChange={(event) => onMaterialChange?.(event.target.value)}
             />
             <div className="slr-form__actions">
-              <Button
-                className="slr-btn slr-btn--sm"
+              <Button size="sm"
                 onClick={() => {
                   const lines = ['观点：', '案例或经历：', '想讲给谁听：'].filter((line) => !material.includes(line))
                   if (!onMaterialChange || lines.length === 0) return
@@ -495,8 +488,7 @@ export function ScriptInputForm({
               >
                 添加素材
               </Button>
-              <Button
-                className="slr-btn slr-btn--sm"
+              <Button size="sm"
                 disabled={!material.trim() && !config.product.trim()}
                 onClick={() => {
                   onMaterialChange?.('')
@@ -505,8 +497,7 @@ export function ScriptInputForm({
               >
                 清空
               </Button>
-              <Button
-                className="slr-btn slr-btn--sm"
+              <Button size="sm"
                 title="把本地示例素材填进上方文本框（仅示例，请改成你自己的内容）"
                 onClick={() => {
                   onMaterialChange?.(VIDEO_MATERIAL_EXAMPLE)
@@ -516,31 +507,31 @@ export function ScriptInputForm({
                 套用示例
               </Button>
             </div>
-          </StudioFormField>
+          </>
         ) : null}
-        <StudioFormField label={isVideo ? '要推的产品或主题' : '要卖的产品或主题'} required>
-          <div className="slr-box">
-            <span className="slr-box__tag">{isVideo ? '竖屏 9:16' : '直播中'}</span>
-            <Input
-              containerClassName="slr-control"
-              inputClassName="slr-box__input"
-              value={config.product}
-              maxLength={60}
-              autoComplete="off"
-              aria-label={isVideo ? '要推的产品或主题' : '要卖的产品或主题'}
-              placeholder={isVideo ? '输入要推的产品或主题，例如：儿童保温杯' : '输入本场要卖的产品或主题，例如：秋冬护手霜'}
-              onChange={(event) => onConfigChange({ product: event.target.value })}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                  event.preventDefault()
-                  onGenerate()
-                }
-              }}
-            />
-            {!hideActions ? (
+        <div className="slr-box">
+          <span className="slr-box__tag">{isVideo ? '竖屏 9:16' : '直播中'}</span>
+          <Input
+            label={<>{isVideo ? '要推的产品或主题' : '要卖的产品或主题'} <span aria-hidden="true">*</span></>}
+            required
+            containerClassName="slr-box__control"
+            inputClassName="slr-box__input"
+            value={config.product}
+            maxLength={60}
+            autoComplete="off"
+            aria-label={isVideo ? '要推的产品或主题' : '要卖的产品或主题'}
+            placeholder={isVideo ? '输入要推的产品或主题，例如：儿童保温杯' : '输入本场要卖的产品或主题，例如：秋冬护手霜'}
+            onChange={(event) => onConfigChange({ product: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                onGenerate()
+              }
+            }}
+          />
+          {!hideActions ? (
               <Button
                 type="submit"
-                className="slr-box__go"
                 data-studio-primary=""
                 data-script-primary=""
                 disabled={primaryDisabled}
@@ -556,18 +547,16 @@ export function ScriptInputForm({
                 {primaryLabel}
               </Button>
             ) : null}
-          </div>
-        </StudioFormField>
+        </div>
 
         {!hideActions ? (
           <div className="slr-form__actions">
             {running ? (
-              <Button className="slr-btn slr-btn--sm" onClick={onCancel}>
+              <Button size="sm" onClick={onCancel}>
                 取消执行
               </Button>
             ) : null}
-            <Button
-              className="slr-btn slr-btn--sm"
+            <Button size="sm"
               data-script-handoff=""
               disabled={!canHandoff || handoffSending || running}
               title={
@@ -603,16 +592,16 @@ export function ScriptInputForm({
               <div className="slr-basic__row" role="group" aria-label="创作目的">
                 <span>目的</span>
                 <div className="slr-pills">
-                  <Button
+                  <Pressable
                     className="slr-chip"
                     aria-pressed={purposeAuto}
                     title="不预设目的，由技能根据你的素材判断这条视频该达成什么"
                     onClick={() => onPurposeAutoChange?.(true)}
                   >
                     自动判断
-                  </Button>
+                  </Pressable>
                   {goals.map((goal) => (
-                    <Button
+                    <Pressable
                       key={goal}
                       className="slr-chip"
                       aria-pressed={!purposeAuto && config.goal === goal}
@@ -623,7 +612,7 @@ export function ScriptInputForm({
                       }}
                     >
                       {goal}
-                    </Button>
+                    </Pressable>
                   ))}
                 </div>
               </div>
@@ -631,12 +620,12 @@ export function ScriptInputForm({
                 <span>结构</span>
                 <div className="slr-pills">
                   {purposeAuto ? (
-                    <Button className="slr-chip" aria-pressed={config.structureId === 'auto'} onClick={() => onConfigChange({ structureId: 'auto' })}>
+                    <Pressable className="slr-chip" aria-pressed={config.structureId === 'auto'} onClick={() => onConfigChange({ structureId: 'auto' })}>
                       自动判断
-                    </Button>
+                    </Pressable>
                   ) : null}
                   {structures.map((structure) => (
-                    <Button
+                    <Pressable
                       key={structure.id}
                       className="slr-chip"
                       aria-pressed={!purposeAuto && config.structureId === structure.id}
@@ -648,9 +637,9 @@ export function ScriptInputForm({
                     >
                       {structure.name}
                       {structure.recommended ? <em className="slr-chip__rec">推荐</em> : null}
-                    </Button>
+                    </Pressable>
                   ))}
-                  <Button
+                  <Pressable
                     className="slr-chip"
                     aria-pressed={isCustom}
                     onClick={() => {
@@ -659,17 +648,17 @@ export function ScriptInputForm({
                     }}
                   >
                     自定义
-                  </Button>
-                  <Button className="slr-link" aria-expanded={breakdownOpen} onClick={onToggleBreakdown}>
+                  </Pressable>
+                  <Pressable className="slr-link" aria-expanded={breakdownOpen} onClick={onToggleBreakdown}>
                     {breakdownOpen ? '收起结构拆解' : '结构拆解'}
-                  </Button>
+                  </Pressable>
                 </div>
               </div>
               <div className="slr-basic__row" role="group" aria-label="成稿篇幅">
                 <span>成稿篇幅</span>
                 <div className="slr-pills">
                   {(['auto', 'short', 'deep'] as VideoLengthMode[]).map((mode) => (
-                    <Button
+                    <Pressable
                       key={mode}
                       className="slr-chip"
                       aria-pressed={videoLengthMode === mode}
@@ -683,7 +672,7 @@ export function ScriptInputForm({
                       onClick={() => onConfigChange({ durationSec: videoDurationForLengthMode(mode) })}
                     >
                       {videoLengthLabel(mode)}
-                    </Button>
+                    </Pressable>
                   ))}
                 </div>
               </div>
@@ -720,43 +709,43 @@ export function ScriptInputForm({
           <div className="slr-exs">
             <span>输入建议：</span>
             {VIDEO_SUGGESTIONS.map((suggestion) => (
-              <Button
+              <Pressable
                 key={suggestion}
                 className="slr-link"
                 title="把这条建议填进上方素材框，可继续改写"
                 onClick={() => onMaterialChange?.(material.trim() ? `${material.trimEnd()}\n${suggestion}` : suggestion)}
               >
                 {suggestion}
-              </Button>
+              </Pressable>
             ))}
             <span className="slr-exs__spacer" />
-            <Button className="slr-link" onClick={onReset}>
+            <Pressable className="slr-link" onClick={onReset}>
               重置
-            </Button>
+            </Pressable>
           </div>
         ) : null}
         {!isVideo ? (
         <div className="slr-exs">
           <span>试试：</span>
           {examples.map((example) => (
-            <Button
+            <Pressable
               key={example}
               className="slr-link"
               onClick={() => onConfigChange({ product: example })}
             >
               {example}
-            </Button>
+            </Pressable>
           ))}
           <span className="slr-exs__spacer" />
-          <Button className="slr-link" onClick={onReset}>
+          <Pressable className="slr-link" onClick={onReset}>
             重置
-          </Button>
+          </Pressable>
         </div>
         ) : null}
 
         <div className="slr-adv">
           <div className="slr-struct__line">
-            <Button
+            <Pressable
               className="slr-chip slr-chip--adv"
               aria-expanded={advancedOpen}
               onClick={onToggleAdvanced}
@@ -765,7 +754,7 @@ export function ScriptInputForm({
               {advancedOpen
                 ? `收起更多设置${changedCount ? `（已填 ${changedCount} 项）` : ''}`
                 : `更多设置（选填）${changedCount ? ` · 已填 ${changedCount} 项` : ''}`}
-            </Button>
+            </Pressable>
             <span className="slr-form__group-hint">留空的字段将由接入后的 Agent 推断，写了的不会被覆盖。</span>
           </div>
 

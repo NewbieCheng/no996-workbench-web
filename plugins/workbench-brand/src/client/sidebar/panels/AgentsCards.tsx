@@ -55,7 +55,7 @@ export function AdoptedTemplateCard({
         <div className="no996-side-empty" data-no996-side-adopted-empty="">
           <strong>当前空间尚未采用任何组织模板</strong>
           <p>可以在首页预览五套组织架构，确认后再采用并生成岗位预设；本页不会自动采用或创建成员。</p>
-          <Button variant="outline" className="no996-side-btn no996-side-btn--small" onClick={onOpenWorkbench} data-no996-side-action="adopt-in-home">
+          <Button size="sm" variant="secondary" onClick={onOpenWorkbench} data-no996-side-action="adopt-in-home">
             去首页预览并采用
           </Button>
         </div>
@@ -120,9 +120,8 @@ export function TeamMembersList({
                 <span className="no996-side-itemMeta">{memberPresetLabel(member, templates)}</span>
                 <code className="no996-side-code no996-side-code--id">{member.id}</code>
               </div>
-              <Button
-                variant="outline"
-                className="no996-side-btn no996-side-btn--small"
+              <Button size="sm"
+                variant="secondary"
                 onClick={() => onOpenMember(member.id)}
                 data-no996-side-open-member={member.id}
               >

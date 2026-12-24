@@ -129,7 +129,6 @@ export function TeamPage({ appearance, notify }: SuperPageProps) {
         lede={`共 ${TEAM_MEMBERS.length} 位虚构成员，用于展示岗位职责与协作关系。`}
         action={(
           <Button
-            className="operations-btn operations-btn-soft"
             onClick={() => notify('仅预览：不会邀请成员、创建会话或修改真实团队。')}
             aria-label="邀请成员（仅预览）"
             icon={<Plus size={15} aria-hidden="true" />}
@@ -173,8 +172,7 @@ export function TeamPage({ appearance, notify }: SuperPageProps) {
           </ul>
         </div>
         <div className="operations-detail-actions">
-          <Button
-            className="operations-btn operations-btn-primary"
+          <Button variant="primary"
             onClick={() => notify(`仅预览：不会派出任务、创建会话或启动成员「${member.role}」；当前团队为虚构示例。`)}
           >
             @ 派活（预览）
@@ -203,7 +201,6 @@ export function RolesPage({ appearance, notify }: SuperPageProps) {
         lede={`预设决定如何执行，派活时再选择项目；共 ${ROLE_TEMPLATES.length} 个示例模板。`}
         action={(
           <Button
-            className="operations-btn operations-btn-soft"
             onClick={() => notify('仅预览：不会新建岗位预设、创建成员或启动会话。')}
             aria-label="新建岗位预设（仅预览）"
             icon={<Plus size={15} aria-hidden="true" />}
@@ -247,8 +244,7 @@ export function RolesPage({ appearance, notify }: SuperPageProps) {
           </ul>
         </div>
         <div className="operations-detail-actions">
-          <Button
-            className="operations-btn operations-btn-primary"
+          <Button variant="primary"
             onClick={() => notify(`仅预览：不会使用预设「${role.name}」创建成员、预设或运行会话；派活时再选择项目。`)}
             icon={<Sparkles size={14} aria-hidden="true" />}
           >
@@ -276,7 +272,6 @@ export function ProjectsPage({ appearance, scope, notify }: SuperPageProps) {
         lede={`按项目组织任务、对话和参考资料；当前示例空间：${scope.spaceLabel}。`}
         action={(
           <Button
-            className="operations-btn operations-btn-soft"
             onClick={() => notify('仅预览：不会创建、归档或修改真实项目，也不会关联真实目录。')}
             aria-label="新建项目（仅预览）"
             icon={<Plus size={15} aria-hidden="true" />}
@@ -319,8 +314,7 @@ export function ProjectsPage({ appearance, scope, notify }: SuperPageProps) {
           ]}
         />
         <div className="operations-detail-actions">
-          <Button
-            className="operations-btn operations-btn-primary"
+          <Button variant="primary"
             onClick={() => notify(`仅预览：不会修改项目「${project.name}」、归档状态或真实工作区关联。`)}
           >
             编辑项目（预览）
@@ -396,8 +390,7 @@ export function TasksPage({ appearance, notify }: SuperPageProps) {
           </ol>
         </div>
         <div className="operations-detail-actions">
-          <Button
-            className="operations-btn operations-btn-primary"
+          <Button variant="primary"
             onClick={() => notify(`仅预览：不会修改任务「${task.title}」的状态、阶段或负责人，也不会通知任何成员。`)}
           >
             更新任务状态（预览）

@@ -43,7 +43,8 @@ export function ProductStageSummaries(props: {
         return (
           <article
             key={item.step}
-            className={`ph-summaryCard${item.active ? ' is-active' : ''}${item.locked ? ' is-locked' : ''}`}
+            className={`ph-summaryCard${item.locked ? ' is-locked' : ''}`}
+            data-product-summary-active={item.active ? 'true' : undefined}
             data-product-summary={item.step}
             data-product-summary-state={item.stateTone}
             data-product-summary-key={stateId}

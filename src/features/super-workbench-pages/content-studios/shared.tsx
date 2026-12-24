@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   Check,
   CircleDot,
@@ -113,17 +113,20 @@ export function PageShell({
         <span className="content-studios-feedback" role="status" aria-live="polite">
           <Info size={13} strokeWidth={1.75} aria-hidden="true" /><span>{feedback}</span>
         </span>
-        <Button
-          className="content-studios-btn content-studios-btn-ghost content-studios-aside-toggle"
-          aria-expanded={asideOpen}
-          aria-controls={asideId}
-          onClick={() => setAsideOpen((value) => !value)}
-          icon={asideOpen
-            ? <PanelRightClose size={15} strokeWidth={1.75} aria-hidden="true" />
-            : <PanelRightOpen size={15} strokeWidth={1.75} aria-hidden="true" />}
-        >
-          {asideOpen ? '收起条件栏' : '展开条件栏'}
-        </Button>
+        <span className="content-studios-aside-toggle-wrap">
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-expanded={asideOpen}
+            aria-controls={asideId}
+            onClick={() => setAsideOpen((value) => !value)}
+            icon={asideOpen
+              ? <PanelRightClose size={15} strokeWidth={1.75} aria-hidden="true" />
+              : <PanelRightOpen size={15} strokeWidth={1.75} aria-hidden="true" />}
+          >
+            {asideOpen ? '收起条件栏' : '展开条件栏'}
+          </Button>
+        </span>
       </div>
 
       <div className="content-studios-grid" data-aside={asideOpen ? 'open' : 'closed'}>
@@ -169,6 +172,7 @@ export interface ConfirmButtonProps {
   readonly children: ReactNode
   readonly confirmLabel: string
   readonly className?: string
+  readonly style?: CSSProperties
   readonly icon?: ReactNode
   readonly onArm?: () => void
   readonly onConfirm: () => void
@@ -179,6 +183,7 @@ export function ConfirmButton({
   children,
   confirmLabel,
   className,
+  style,
   icon,
   onArm,
   onConfirm,
@@ -186,7 +191,9 @@ export function ConfirmButton({
   const [armed, setArmed] = useState(false)
   return (
     <Button
-      className={`${className ?? 'content-studios-btn content-studios-btn-ghost'} ${armed ? 'is-armed' : ''}`.trim()}
+      tone={armed ? 'danger' : 'neutral'}
+      className={className}
+      style={style}
       data-armed={armed ? 'true' : 'false'}
       aria-live="polite"
       icon={armed ? undefined : icon}
@@ -226,8 +233,8 @@ export function DraftReferenceCard({ draft, setDraft, assistant, announce }: Dra
         </p>
       )}
       <div className="content-studios-aside-actions">
-        <Button
-          className="content-studios-btn content-studios-btn-primary content-studios-btn-block"
+        <Button variant="primary"
+          style={{ width: '100%' }}
           icon={<MessageCircle size={15} strokeWidth={1.75} aria-hidden="true" />}
           onClick={() => {
             assistant.openPanel()
@@ -238,7 +245,7 @@ export function DraftReferenceCard({ draft, setDraft, assistant, announce }: Dra
         </Button>
         {trimmed ? (
           <ConfirmButton
-            className="content-studios-btn content-studios-btn-ghost content-studios-btn-block"
+            style={{ width: '100%' }}
             confirmLabel="再点一次清空草稿"
             onArm={() => announce('再次点击将清空共享草稿，只影响本地内存。')}
             onConfirm={() => {
@@ -329,7 +336,7 @@ export function ChoiceChips<T extends string>({
         return (
           <Pressable
             key={option.value}
-            className={`content-studios-choice ${active ? 'is-active' : ''}`.trim()}
+            className={`content-studios-choice${active ? ' is-current' : ''}`.trim()}
             aria-pressed={active}
             data-choice={option.value}
             onClick={() => {

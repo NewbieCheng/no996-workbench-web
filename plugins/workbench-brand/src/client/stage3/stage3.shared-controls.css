@@ -1,36 +1,15 @@
-/* Shared workbench-ui control adaptations extracted from the legacy oversized sheet. */
+/* Shared workbench-ui control adaptations extracted from the legacy oversized sheet.
+   Layout alignment only: control appearance stays owned by shared tokens.css. */
 
-/* ---------- Shared control bridge (migrated native controls) ---------- */
-.no996-s3__demoBarLoop.wb-checkbox {
-  min-height: 0;
-  gap: 4px;
-}
-
-.no996-s3__dispatchNewRound .wb-checkbox {
+/* ---------- Shared control bridge: multi-line checkbox alignment ---------- */
+.no996-s3__dispatchNewRound .wb-checkbox,
+.no996-s3__dispatchRef .wb-checkbox {
   align-items: flex-start;
-  min-height: 0;
   gap: 6px;
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--s3-ink);
-}
-
-.no996-s3__dispatchNewRound .wb-checkbox__label,
-.no996-s3__dispatchRef .wb-checkbox__label {
-  color: inherit;
 }
 
 .no996-s3__dispatchRef {
   gap: 0;
-}
-
-.no996-s3__dispatchRef .wb-checkbox {
-  align-items: flex-start;
-  min-height: 0;
-  gap: 6px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--s3-ink);
 }
 
 .no996-s3__dispatchRef.is-disabled {

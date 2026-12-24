@@ -160,47 +160,6 @@ export function StudioDataTable<T>(props: {
 }
 
 /* ------------------------------------------------------------------ */
-/* Form field                                                          */
-/* ------------------------------------------------------------------ */
-
-export function StudioFormField(props: {
-  label: string
-  required?: boolean
-  hint?: string
-  error?: string
-  children: React.ReactNode
-  className?: string
-}): React.ReactElement {
-  const { label, required = false, hint, error, children, className } = props
-
-  return (
-    <div
-      className={joinClassNames('ns-ui-form-field', error && 'ns-ui-form-field--error has-error', className)}
-      data-invalid={error ? '' : undefined}
-    >
-      <div className="ns-ui-form-field__labelRow">
-        <label className="ns-ui-form-field__label">
-          {label}
-          {required ? (
-            <span className="ns-ui-form-field__required" aria-hidden="true">
-              *
-            </span>
-          ) : null}
-        </label>
-      </div>
-      <div className="ns-ui-form-field__control">{children}</div>
-      {error ? (
-        <p className="ns-ui-form-field__error" role="alert">
-          {error}
-        </p>
-      ) : hint ? (
-        <p className="ns-ui-form-field__hint">{hint}</p>
-      ) : null}
-    </div>
-  )
-}
-
-/* ------------------------------------------------------------------ */
 /* Action bar                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -213,28 +172,6 @@ export function StudioActionBar(props: {
     <div className={joinClassNames('ns-ui-action-bar', className)} data-ns-ui="action-bar">
       {children}
     </div>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* Close button                                                        */
-/* ------------------------------------------------------------------ */
-
-export function StudioCloseButton(props: {
-  onClick: () => void
-  label?: string
-  className?: string
-}): React.ReactElement {
-  const { onClick, label = '关闭', className } = props
-  return (
-    <Pressable
-      className={joinClassNames('ns-ui-close', className)}
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
-      <span aria-hidden="true">×</span>
-    </Pressable>
   )
 }
 

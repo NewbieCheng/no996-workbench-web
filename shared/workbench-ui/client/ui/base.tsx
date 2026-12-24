@@ -14,13 +14,14 @@ import {
   Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import { DEFAULT_SKELETON_ROWS } from './config.ts'
-import type { DataAttrs, Tone, WbButtonSize, WbButtonVariant } from './config.ts'
+import type { DataAttrs, Tone, WbButtonSize, WbButtonTone, WbButtonVariant } from './config.ts'
 import {
   bannerClassName,
   buttonClassName,
   chipClassName,
   segmentedClassName,
   segmentedItemClassName,
+  segmentedVariantClassName,
   skeletonRowWidth,
   skeletonStyle,
 } from './model.ts'
@@ -29,13 +30,15 @@ import {
 
 export type WbButtonProps = {
   variant?: WbButtonVariant
+  tone?: WbButtonTone
   size?: WbButtonSize
   icon?: ReactNode
   loading?: boolean
 } & ButtonHTMLAttributes<HTMLButtonElement>
 
 export const Button = forwardRef<HTMLButtonElement, WbButtonProps>(function Button({
-  variant = 'ghost',
+  variant = 'secondary',
+  tone = 'neutral',
   size = 'md',
   icon,
   loading = false,
@@ -45,7 +48,7 @@ export const Button = forwardRef<HTMLButtonElement, WbButtonProps>(function Butt
   ...rest
 }: WbButtonProps, ref) {
   const iconOnly = (children === undefined || children === null) && icon !== undefined
-  const classes = buttonClassName({ variant, size, iconOnly, className })
+  const classes = buttonClassName({ variant, tone, size, iconOnly, className })
   return (
     <button ref={ref} type="button" className={classes} disabled={disabled || loading} {...rest}>
       {loading ? <span className="wb-spinner" aria-hidden="true" /> : icon ? <span className="wb-btn__icon" aria-hidden="true">{icon}</span> : null}
@@ -57,13 +60,13 @@ export const Button = forwardRef<HTMLButtonElement, WbButtonProps>(function Butt
 export const IconButton = forwardRef<HTMLButtonElement, {
   label: string
   icon: ReactNode
-  variant?: WbButtonVariant
+  tone?: WbButtonTone
   size?: WbButtonSize
   tooltipSide?: 'top' | 'bottom' | 'left' | 'right'
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'aria-label'>>(function IconButton({
   label,
   icon,
-  variant = 'ghost',
+  tone = 'neutral',
   size = 'md',
   className = '',
   tooltipSide = 'bottom',
@@ -72,7 +75,8 @@ export const IconButton = forwardRef<HTMLButtonElement, {
   const button = (
     <Button
       ref={ref}
-      variant={variant}
+      variant="secondary"
+      tone={tone}
       size={size}
       icon={icon}
       aria-label={label}
@@ -109,6 +113,10 @@ export function Segmented<T extends string>({
   ariaLabel,
   size = 'md',
   disabled = false,
+  appearance = 'default',
+  mode = 'tabs',
+  wrap = false,
+  allowClear = false,
   className = '',
 }: {
   value: T
@@ -117,20 +125,30 @@ export function Segmented<T extends string>({
   ariaLabel: string
   size?: 'md' | 'sm'
   disabled?: boolean
+  appearance?: 'default' | 'toolbar'
+  mode?: 'tabs' | 'toggle'
+  wrap?: boolean
+  allowClear?: boolean
   className?: string
 }) {
+  const isToggle = mode === 'toggle'
+  const classes = [segmentedClassName(size), segmentedVariantClassName({ appearance, mode, wrap }), className].filter(Boolean).join(' ')
   return (
-    <div className={segmentedClassName(size, className)} role="tablist" aria-label={ariaLabel}>
+    <div className={classes} role={isToggle ? 'group' : 'tablist'} aria-label={ariaLabel}>
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
-          role="tab"
-          aria-selected={option.value === value}
+          role={isToggle ? undefined : 'tab'}
+          aria-selected={isToggle ? undefined : option.value === value}
+          aria-pressed={isToggle ? option.value === value : undefined}
           disabled={disabled || option.disabled}
           title={option.title}
           className={segmentedItemClassName(option.value === value)}
-          onClick={() => { if (option.value !== value) onChange(option.value) }}
+          onClick={() => {
+            if (option.value !== value) onChange(option.value)
+            else if (isToggle && allowClear) onChange('' as T)
+          }}
           {...(option.data ?? {})}
         >
           {option.label}
@@ -233,12 +251,13 @@ export function Banner({
   className = '',
   ...rest
 }: {
+  id?: string
   tone?: 'info' | 'ok' | 'warn' | 'error'
   children: ReactNode
   action?: ReactNode
   role?: 'alert' | 'status'
   className?: string
-} & DataAttrs) {
+} & Record<`data-${string}`, DataAttrs[string]>) {
   const icon = tone === 'info' ? <IconInfoOutlineRegular size={15} /> : <IconWarningOutlineRegular size={15} />
   return (
     <div className={bannerClassName(tone, className)} role={role} {...rest}>

@@ -106,8 +106,8 @@ export function PanoramaKpiGrid({
             <strong>{item.value}{item.unit}</strong>
           </Pressable>
         ))}
-        <Button variant="ghost" size="sm" className="pano-btn--iconSm" icon={<ChevronDown size={13} />} onClick={() => onChangeDisplayState('expanded')} title="展开卡片" aria-label="展开指标卡片" />
-        <Button variant="ghost" size="sm" className="pano-btn--iconSm" icon={<X size={12} />} onClick={() => onChangeDisplayState('hidden')} title="隐藏" aria-label="隐藏指标栏" />
+        <Button variant="secondary" size="sm" icon={<ChevronDown size={13} />} onClick={() => onChangeDisplayState('expanded')} title="展开卡片" aria-label="展开指标卡片" />
+        <Button variant="secondary" size="sm" icon={<X size={12} />} onClick={() => onChangeDisplayState('hidden')} title="隐藏" aria-label="隐藏指标栏" />
       </div>
     )
   }

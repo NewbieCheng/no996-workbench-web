@@ -61,7 +61,7 @@ export function StudioAssetMenu({
   return (
     <div ref={wrapRef} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }} data-knowledge-actions="">
       <Button
-        variant="ghost"
+        variant="secondary"
         size="sm"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -130,7 +130,7 @@ export function StudioAssetMenu({
                     更新知识库原件
                   </Button>
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     role="menuitem"
                     style={{ width: '100%', justifyContent: 'center' }}
@@ -142,7 +142,7 @@ export function StudioAssetMenu({
                 </>
               ) : (
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   role="menuitem"
                   style={{ width: '100%', justifyContent: 'center' }}
@@ -194,7 +194,7 @@ export function StudioAssetMenu({
                   仅创建待本人确认的提案；不会自动审核、写入正式记忆或注入。
                 </p>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   role="menuitem"
                   style={{ width: '100%', justifyContent: 'center' }}

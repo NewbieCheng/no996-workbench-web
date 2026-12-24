@@ -108,8 +108,7 @@ export function VideoWorkspaceView({
         <>
           <div className="slr-video-view__bar">
             <span className="slr-video-view__bar-label">当前口播稿</span>
-            <Button
-              className="slr-btn slr-btn--sm"
+            <Button size="sm"
               aria-expanded={phonePreviewOpen}
               title={phonePreviewOpen ? '收起竖屏手机预览，专注编辑口播稿' : '按当前分镜口播展开竖屏手机预览'}
               onClick={onTogglePhonePreview}

@@ -52,20 +52,18 @@ export function LiveResultHeader({
         <p className="slr-resultHead__hint">{hint}</p>
       </div>
       <div className="slr-resultHead__actions">
-        <Button className="slr-btn slr-btn--sm slr-btn--primary" onClick={onAddSegment}>
+        <Button variant="primary" size="sm" onClick={onAddSegment}>
           <Icon name="plus" size={13} />
           添加环节
         </Button>
-        <Button
-          className="slr-btn slr-btn--sm"
+        <Button size="sm"
           disabled={!segmentsCount}
           onClick={onOpenPrompter}
         >
           <Icon name="expand" size={13} />
           全屏提词器
         </Button>
-        <Button
-          className="slr-btn slr-btn--sm"
+        <Button size="sm"
           disabled={!segmentsCount}
           onClick={onCopyAll}
         >

@@ -79,7 +79,6 @@ export function PanelsPage(props: SuperPageProps) {
               extra={
                 <Segmented
                   ariaLabel="模板分类"
-                  className="media-studios-seg"
                   value={category}
                   options={PANEL_CATEGORY_ORDER.map((id) => ({
                     value: id,
@@ -140,8 +139,6 @@ export function PanelsPage(props: SuperPageProps) {
             </ol>
             <Field label="目标项目">
               <Input
-                className="media-studios-input-shell"
-                inputClassName="media-studios-input"
                 type="text"
                 value={project}
                 maxLength={40}
@@ -152,7 +149,6 @@ export function PanelsPage(props: SuperPageProps) {
             <Field label="交付形式" hint="只是草稿里的说明">
               <Segmented<PanelDeliverable>
                 ariaLabel="交付形式"
-                className="media-studios-seg"
                 value={deliverable}
                 options={PANEL_DELIVERABLES.map((item) => ({
                   value: item.value,
@@ -164,8 +160,6 @@ export function PanelsPage(props: SuperPageProps) {
             </Field>
             <Field label="本次要求" hint={`${requirement.trim().length} 字`}>
               <TextArea
-                className="media-studios-textarea-shell"
-                textareaClassName="media-studios-textarea"
                 rows={3}
                 value={requirement}
                 maxLength={160}

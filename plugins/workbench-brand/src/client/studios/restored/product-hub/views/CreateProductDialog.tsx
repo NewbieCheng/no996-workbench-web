@@ -1,9 +1,7 @@
 /**
  * 新建产品弹窗：粘贴介绍或添加资料，交给页面创建草稿/进入阶段分析。
  */
-import { StudioCloseButton } from '../../shared/studio-ui.tsx'
-import { StudioModalOverlay } from '../../shared/StudioToast.tsx'
-import { Button, Input, TextArea } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { Button, Dialog, Input, TextArea } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { PRODUCT_CREATE_PLACEHOLDER } from '../examples.ts'
 
 export function CreateProductDialog(props: {
@@ -22,23 +20,17 @@ export function CreateProductDialog(props: {
     onCreateDraft, onStartAnalysis, onClose,
   } = props
   return (
-    <StudioModalOverlay
-      label="新建产品"
-      dataAttr={{ 'data-product-create-dialog': '' }}
+    <Dialog
+      open={true}
+      title="新建产品"
       onClose={onClose}
+      closeLabel="关闭新建产品"
     >
-      <div className="ph-dialogHead">
-        <h3 className="ph-dialogTitle">新建产品</h3>
-        <StudioCloseButton onClick={onClose} label="关闭新建产品" />
-      </div>
       <p className="ph-hint">
         像给新同事介绍产品一样，说说产品名称、给谁用、有什么特点。也可以直接粘贴产品介绍。
       </p>
       <TextArea
         id="product-create-text"
-        className="ph-plainTextarea"
-        containerClassName="ph-plainField"
-        textareaClassName="rv-textarea"
         rows={7}
         value={createText}
         maxLength={maxLength}
@@ -48,8 +40,7 @@ export function CreateProductDialog(props: {
       />
       <div className="ph-stageActions">
         <Button
-          variant="outline"
-          className="rv-btn"
+          variant="secondary"
           onClick={() => createFileRef.current?.click()}
           data-product-create-upload=""
         >
@@ -79,8 +70,7 @@ export function CreateProductDialog(props: {
       </p>
       <div className="ph-stageActions ph-dialogActions">
         <Button
-          variant="outline"
-          className="rv-btn"
+          variant="secondary"
           onClick={onCreateDraft}
           data-product-create-draft=""
         >
@@ -88,13 +78,12 @@ export function CreateProductDialog(props: {
         </Button>
         <Button
           variant="primary"
-          className="rv-primaryBtn"
           onClick={onStartAnalysis}
           data-product-create-analyze=""
         >
           开始三步分析
         </Button>
       </div>
-    </StudioModalOverlay>
+    </Dialog>
   )
 }

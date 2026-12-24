@@ -62,18 +62,16 @@ export function ProductProfilePanel(props: {
         </dl>
         <div className="ph-profileActions">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="rv-btn rv-btn--sm"
             onClick={onOpenSupplement}
             data-product-open-supplement=""
           >
             补充资料
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="rv-btn rv-btn--sm"
             onClick={onOpenSource}
             data-product-open-source=""
           >

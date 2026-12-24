@@ -39,25 +39,22 @@ export function MaterialDetailView({
               /* Main-branch detail stage: rail + preview stage */
               <div className="wb-material-detail-wrap" data-rext-material-detail={activeEntry.key}>
                 <div className="wb-material-detail-toolbar">
-                  <Button
-                    className="rext-btn rext-btn--ghost rext-btn--sm"
-                    variant="ghost"
+                  <Button size="sm"
+                    variant="secondary"
                     onClick={onCloseDetail}
                   >
                     <Glyph name="arrowLeft" size={16} /> 返回素材库
                   </Button>
                   <div className="wb-material-detail-toolbar-actions">
-                    <Button
-                      className="rext-btn rext-btn--outline rext-btn--sm"
-                      variant="outline"
+                    <Button size="sm"
+                      variant="secondary"
                       disabled
                       title="宿主未提供原文地址，原帖读取待接入"
                     >
                       <Glyph name="external" size={14} /> 打开原文（待接入）
                     </Button>
-                    <Button
-                      className={`rext-btn rext-btn--sm ${activeSelected ? 'rext-btn--outline' : 'rext-btn--soft'}`}
-                      variant={activeSelected ? 'outline' : 'ghost'}
+                    <Button size="sm"
+                      variant={activeSelected ? 'secondary' : 'primary'}
                       aria-pressed={activeSelected}
                       onClick={() => onToggleActive(activeEntry.key, checkedFor(activeEntry.key))}
                     >
@@ -69,9 +66,8 @@ export function MaterialDetailView({
                         '选择此素材'
                       )}
                     </Button>
-                    <Button
-                      className="rext-btn rext-btn--ghost rext-btn--sm rext-btn--danger"
-                      variant="ghost"
+                    <Button tone="danger" size="sm"
+                      variant="secondary"
                       disabled
                       title="删除与素材写入待接入"
                     >
@@ -93,7 +89,7 @@ export function MaterialDetailView({
                           <li key={entry.key}>
                             <Pressable
                               type="button"
-                              className={`wb-material-rail-item${isActive ? ' is-active' : ''}`}
+                              className="wb-material-rail-item"
                               aria-current={isActive ? 'true' : undefined}
                               onClick={() => onOpenEntry(entry.key)}
                             >
@@ -163,8 +159,7 @@ export function MaterialDetailView({
                     </div>
 
                     <div className="rext-detailActions">
-                      <Button
-                        className="rext-btn rext-btn--primary rext-btn--sm"
+                      <Button size="sm"
                         variant="primary"
                         data-rext-primary=""
                         data-rext-run-state={runState}
@@ -181,17 +176,15 @@ export function MaterialDetailView({
                         {runState === 'running' ? '正在整理文本…' : 'AI 整理素材（仅文本）'}
                       </Button>
                       {runState === 'running' ? (
-                        <Button
-                          className="rext-btn rext-btn--ghost rext-btn--sm"
-                          variant="ghost"
+                        <Button size="sm"
+                          variant="secondary"
                           onClick={onAbort}
                         >
                           取消执行
                         </Button>
                       ) : null}
-                      <Button
-                        className="rext-btn rext-btn--outline rext-btn--sm"
-                        variant="outline"
+                      <Button size="sm"
+                        variant="secondary"
                         data-rext-handoff=""
                         disabled={selectedCount === 0 || handoffState === 'sending' || runState === 'running'}
                         onClick={onHandoff}

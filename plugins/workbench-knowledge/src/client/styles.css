@@ -1375,19 +1375,6 @@
 
 .nkb-editor__field .wb-textarea {
   flex: 1 1 auto;
-  min-height: 0;
-  border-radius: var(--wb-radius-md);
-}
-
-.nkb-editor__textarea textarea {
-  height: 100%;
-  min-height: 240px;
-  padding: 12px 14px;
-  resize: none;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  font-size: 13px;
-  line-height: 1.7;
-  tab-size: 2;
 }
 
 .nkb-editor__foot {
@@ -2002,14 +1989,11 @@
     gap: 0;
   }
 
-  .nkb-sync-btn.wb-btn {
-    width: 36px;
-    padding: 0;
-  }
+  .nkb-sync.wb-btn {
+  width: 36px;
+}
 
-  .nkb-sync-btn .wb-btn__icon {
-    margin: 0;
-  }
+  
 
   .nkb-sync-btn__label {
     display: none;
@@ -2260,7 +2244,7 @@
   background: var(--nkb-hover);
 }
 
-.nkb-project-filter.is-active {
+.nkb-project-filter[aria-pressed="true"] {
   background: var(--nkb-accent-soft);
   color: var(--nkb-accent);
   font-weight: var(--wb-weight-strong);

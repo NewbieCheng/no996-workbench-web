@@ -58,16 +58,15 @@ function CandidateTextarea(props: {
 function CandidateActionButtons(props: {
   index: number
   candidate: string
-  buttonClass: string
   adoptLabel: string
   onAdopt: AngleCandidateHandlers['onAdopt']
   onRemove: AngleCandidateHandlers['onRemove']
 }): ReactElement {
-  const { index, candidate, buttonClass, adoptLabel, onAdopt, onRemove } = props
+  const { index, candidate, adoptLabel, onAdopt, onRemove } = props
   return (
     <>
       <Button
-        className={buttonClass}
+        size="sm"
         data-studio-action="adopt-angle"
         disabled={!candidate.trim()}
         onClick={() => onAdopt(index)}
@@ -75,7 +74,7 @@ function CandidateActionButtons(props: {
         {adoptLabel}
       </Button>
       <Button
-        className={buttonClass}
+        size="sm"
         aria-label={`删除切入点候选 ${index + 1}`}
         onClick={() => onRemove(index)}
       >
@@ -119,7 +118,6 @@ function WechatAngleCandidates(props: AngleCandidatesProps): ReactElement {
                 <CandidateActionButtons
                   index={index}
                   candidate={candidate}
-                  buttonClass="ssc-btn ssc-btn--secondary ssc-btn--compact"
                   adoptLabel="采用为文章主题"
                   onAdopt={onAdopt}
                   onRemove={onRemove}
@@ -171,7 +169,6 @@ function XhsAngleCandidates(props: AngleCandidatesProps): ReactElement {
               <CandidateActionButtons
                 index={index}
                 candidate={candidate}
-                buttonClass="xhs-btn xhs-btn--secondary xhs-btn--compact"
                 adoptLabel="采用为笔记主题"
                 onAdopt={onAdopt}
                 onRemove={onRemove}

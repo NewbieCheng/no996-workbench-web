@@ -201,7 +201,7 @@ export function KnowledgeSummary({
           tone={selection ? 'warn' : 'error'}
           role={selection ? 'status' : 'alert'}
           data-nkb-ksum-load-error=""
-          action={<Button variant="ghost" size="sm" onClick={retry} data-nkb-summary-retry="">重试</Button>}
+          action={<Button variant="secondary" size="sm" onClick={retry} data-nkb-summary-retry="">重试</Button>}
         >
           {selection ? `状态刷新失败：${loadError}` : `无法读取知识库状态：${loadError}`}
         </Banner>
@@ -258,7 +258,7 @@ export function KnowledgeSummary({
               tone="error"
               role="alert"
               data-nkb-ksum-action-error=""
-              action={<Button variant="ghost" size="sm" onClick={() => setActionError(null)}>关闭</Button>}
+              action={<Button variant="secondary" size="sm" onClick={() => setActionError(null)}>关闭</Button>}
             >
               {actionError}
             </Banner>
@@ -266,9 +266,8 @@ export function KnowledgeSummary({
 
           <div className="nkb-ksum-actions">
             <Button
-              variant="ghost"
+              variant="secondary"
               size="sm"
-              className="nkb-ksum-open"
               onClick={() => {
                 if (typeof openPanel !== 'function') return
                 try { openPanel() } catch { /* native side-panel opener owns its own errors */ }

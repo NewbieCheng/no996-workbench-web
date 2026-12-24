@@ -114,7 +114,8 @@ export function TeleprompterOverlay({
               step={1}
               value={speed}
               aria-label="滚屏速度"
-              containerClassName="slr-control"
+              containerClassName="slr-control slr-rangeField"
+              inputClassName="slr-range"
               onChange={(event) => setSpeed(Number(event.target.value))}
             />
             <span className="slr-prompter__val">{speed}x</span>
@@ -128,7 +129,8 @@ export function TeleprompterOverlay({
               step={2}
               value={fontSize}
               aria-label="提词字号"
-              containerClassName="slr-control"
+              containerClassName="slr-control slr-rangeField"
+              inputClassName="slr-range"
               onChange={(event) => setFontSize(Number(event.target.value))}
             />
             <span className="slr-prompter__val">{fontSize}px</span>
@@ -136,7 +138,7 @@ export function TeleprompterOverlay({
         </div>
         <div className="slr-prompter__actions">
           <Button
-            className={`slr-prompter__btn-play${playing ? ' is-playing' : ''}`}
+            variant={playing ? 'primary' : 'secondary'}
             aria-pressed={playing}
             disabled={reduceMotion}
             title="快捷键：空格键"
@@ -146,7 +148,6 @@ export function TeleprompterOverlay({
             <span>{reduceMotion ? '已停用滚动' : playing ? '暂停' : '开始提词'}</span>
           </Button>
           <Button
-            className="slr-prompter__btn-ghost"
             title="回到开头（Home）"
             onClick={() => stageRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
           >
@@ -154,7 +155,6 @@ export function TeleprompterOverlay({
             <span>回到开头</span>
           </Button>
           <Button
-            className="slr-prompter__btn-close"
             aria-label="关闭提词器"
             title="退出提词（Esc）"
             onClick={onClose}

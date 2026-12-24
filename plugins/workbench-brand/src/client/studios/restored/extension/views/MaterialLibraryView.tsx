@@ -49,6 +49,8 @@ export function MaterialLibraryView({
   onQueryChange, onOnlySelectedChange, onViewModeChange, onToggleSelected, onClearSelection,
   onOpenDetail, onSwitchToCapture, onOrganize, onAbort, onHandoff,
 }: MaterialLibraryViewProps) {
+  const gridVariant = viewMode === 'grid' ? 'primary' : 'secondary'
+  const listVariant = viewMode === 'list' ? 'primary' : 'secondary'
   return (
     <>
                 <p className="rext-memoryNote" id={materialsNoteId}>
@@ -61,27 +63,27 @@ export function MaterialLibraryView({
                 {/* Single-line main style library toolbar */}
                 <div className="rext-libraryToolbar">
                   <div className="rext-toolbarLeft">
-                    <div className="rext-segment no996-seg" role="group" aria-label="素材库视图">
-                      <Pressable
-                        type="button"
-                        className={viewMode === 'grid' ? 'is-active' : ''}
+                    <div className="rext-viewMode" role="group" aria-label="素材库视图">
+                      <Button
+                        size="sm"
+                        variant={gridVariant}
                         aria-pressed={viewMode === 'grid'}
                         onClick={() => onViewModeChange('grid')}
                       >
                         <Glyph name="grid" size={12} /> 网格
-                      </Pressable>
-                      <Pressable
-                        type="button"
-                        className={viewMode === 'list' ? 'is-active' : ''}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant={listVariant}
                         aria-pressed={viewMode === 'list'}
                         onClick={() => onViewModeChange('list')}
                       >
                         <Glyph name="list" size={12} /> 列表
-                      </Pressable>
+                      </Button>
                     </div>
                     <Pressable
                       type="button"
-                      className={`rext-filterToggle${onlySelected ? ' is-active' : ''}`}
+                      className="rext-filterToggle"
                       aria-pressed={onlySelected}
                       onClick={() => onOnlySelectedChange(!onlySelected)}
                     >
@@ -91,11 +93,8 @@ export function MaterialLibraryView({
                   </div>
                   <div className="rext-toolbarRight">
                     <div className="rext-searchWrap">
-                      <span className="rext-searchIcon" aria-hidden="true">
-                        <Glyph name="search" size={13} />
-                      </span>
                       <Input
-                        className="rext-input rext-input--sm rext-searchInput"
+                        icon={<Glyph name="search" size={13} />}
                         type="search"
                         value={query}
                         maxLength={100}
@@ -106,8 +105,8 @@ export function MaterialLibraryView({
                       />
                       {query ? (
                         <IconButton
-                          className="rext-searchClear"
                           label="清空搜索"
+                          size="sm"
                           icon={<span aria-hidden="true">×</span>}
                           onClick={() => onQueryChange('')}
                         />
@@ -122,12 +121,11 @@ export function MaterialLibraryView({
                   </span>
                   <div className="rext-libraryMetaActions">
                     {selectedCount > 0 ? (
-                      <Button className="rext-linkBtn" variant="ghost" onClick={onClearSelection}>
+                      <Button variant="secondary" onClick={onClearSelection}>
                         清空已选
                       </Button>
                     ) : null}
-                    <Button
-                      className="rext-btn rext-btn--primary rext-btn--sm"
+                    <Button size="sm"
                       variant="primary"
                       data-rext-primary=""
                       data-rext-run-state={runState}
@@ -144,17 +142,15 @@ export function MaterialLibraryView({
                       {runState === 'running' ? '正在整理文本…' : 'AI 整理素材（仅文本）'}
                     </Button>
                     {runState === 'running' ? (
-                      <Button
-                        className="rext-btn rext-btn--ghost rext-btn--sm"
-                        variant="ghost"
+                      <Button size="sm"
+                        variant="secondary"
                         onClick={onAbort}
                       >
                         取消执行
                       </Button>
                     ) : null}
-                    <Button
-                      className="rext-btn rext-btn--outline rext-btn--sm"
-                      variant="outline"
+                    <Button size="sm"
+                      variant="secondary"
                       data-rext-handoff=""
                       disabled={selectedCount === 0 || handoffState === 'sending' || runState === 'running'}
                       onClick={onHandoff}
@@ -188,9 +184,8 @@ export function MaterialLibraryView({
                         ? `宿主提供的素材引用中未解析出有效条目（已忽略 ${materials.invalidCount} 条无效引用）。`
                         : '当前空间未向本页提供素材引用。采集、导入与素材预览将在第二阶段接入，本页不会伪造素材库或示例素材。'}
                     </p>
-                    <Button
-                      className="rext-btn rext-btn--outline rext-btn--sm"
-                      variant="outline"
+                    <Button size="sm"
+                      variant="secondary"
                       onClick={onSwitchToCapture}
                     >
                       查看爆款采集（待接入）
@@ -208,18 +203,16 @@ export function MaterialLibraryView({
                     </p>
                     <div className="rext-emptyActions">
                       {onlySelected ? (
-                        <Button
-                          className="rext-btn rext-btn--outline rext-btn--sm"
-                          variant="outline"
+                        <Button size="sm"
+                          variant="secondary"
                           onClick={() => onOnlySelectedChange(false)}
                         >
                           显示全部素材
                         </Button>
                       ) : null}
                       {query.trim() ? (
-                        <Button
-                          className="rext-btn rext-btn--outline rext-btn--sm"
-                          variant="outline"
+                        <Button size="sm"
+                          variant="secondary"
                           onClick={() => onQueryChange('')}
                         >
                           清空搜索
@@ -247,18 +240,12 @@ export function MaterialLibraryView({
                               className={`rext-materialCover ${gradientClass(originalIndex)}${checked ? ' is-selected' : ''}`}
                             >
                               <Checkbox
-                                containerClassName="rext-cardCheckField"
-                                className="rext-cardCheck"
+                                containerClassName="rext-coverCheckField"
                                 checked={checked}
                                 data-rext-material-check={entry.key}
                                 aria-label={`选择素材：${entry.label}`}
                                 title={checked ? '取消选择' : '选择素材'}
                                 onChange={(next) => onToggleSelected(entry.key, next)}
-                                label={
-                                  <span className="rext-checkVisual" aria-hidden="true">
-                                    {checked ? <Glyph name="check" size={12} /> : null}
-                                  </span>
-                                }
                               />
                               <span className="rext-coverBadge">
                                 {entry.version ? `v${entry.version}` : '素材引用'}
@@ -313,8 +300,7 @@ export function MaterialLibraryView({
                           data-rext-material-key={entry.key}
                         >
                           <Checkbox
-                            containerClassName="rext-rowCheckField"
-                            className="rext-rowCheck"
+                            containerClassName="rext-rowCheck"
                             checked={checked}
                             data-rext-material-check={entry.key}
                             aria-label={`选择素材：${entry.label}`}
@@ -342,9 +328,8 @@ export function MaterialLibraryView({
                               ) : null}
                             </div>
                           </div>
-                          <Button
-                            className="rext-btn rext-btn--outline rext-btn--sm rext-rowOpen"
-                            variant="outline"
+                          <Button size="sm"
+                            variant="secondary"
                             onClick={() => onOpenDetail(entry.key)}
                           >
                             查看详情

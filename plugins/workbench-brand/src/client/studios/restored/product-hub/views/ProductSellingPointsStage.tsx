@@ -10,9 +10,6 @@ import {
   Target,
   Trash2,
 } from 'lucide-react'
-import {
-  StudioFormField,
-} from '../../shared/studio-ui.tsx'
 import { Button, Checkbox, Input } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { studioBinding } from '../../../studio-action.ts'
 import {
@@ -118,14 +115,11 @@ export function ProductSellingPointsStage(props: {
     sp: (typeof form.sellingPoints)[number],
     idx: number,
   ) => (
-    <StudioFormField key={sp.id} label={`核心卖点 ${idx + 1}`} className="ph-itemField">
-      <div className="rv-screenCard">
-        <div className="rv-screenHead">
-          <span className="rv-screenIndex">{idx + 1}</span>
+    <div key={sp.id} role="group" aria-label={`核心卖点 ${idx + 1}`} className="ph-itemField">
+      <div className="ph-itemCard">
+        <div className="ph-itemHead">
+          <span className="ph-itemIndex">{idx + 1}</span>
           <Input
-            className="ph-plainInput"
-            containerClassName="ph-plainField"
-            inputClassName="rv-input"
             type="text"
             value={sp.text}
             maxLength={PRODUCT_LIMITS.sellingPointText}
@@ -134,18 +128,14 @@ export function ProductSellingPointsStage(props: {
             onChange={(event) => onChangePoint(sp.id, { text: event.currentTarget.value })}
           />
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
-            className="rv-iconBtn"
             aria-label={`删除核心卖点 ${idx + 1}`}
             onClick={() => onRemovePoint(sp.id)}
             icon={<Trash2 size={13} aria-hidden="true" />}
           />
         </div>
         <Input
-          className="ph-plainInput"
-          containerClassName="ph-plainField"
-          inputClassName="rv-input"
           type="text"
           value={sp.evidence}
           maxLength={PRODUCT_LIMITS.sellingPointEvidence}
@@ -154,28 +144,24 @@ export function ProductSellingPointsStage(props: {
           onChange={(event) => onChangePoint(sp.id, { evidence: event.currentTarget.value })}
         />
       </div>
-    </StudioFormField>
+    </div>
   )
   const renderCandidateRow = (candidate: SellingPointCandidate, idx: number) => (
-    <StudioFormField
+    <div
       key={candidate.id}
-      label={`AI 候选卖点 ${idx + 1}${idx === 0 ? '（首选）' : ''}`}
+      role="group"
+      aria-label={`AI 候选卖点 ${idx + 1}${idx === 0 ? '（首选）' : ''}`}
       className="ph-itemField"
     >
-      <div className="rv-screenCard" data-product-candidate={candidate.id}>
-        <div className="rv-screenHead">
+      <div className="ph-itemCard" data-product-candidate={candidate.id}>
+        <div className="ph-itemHead">
           <Checkbox
             checked={candidate.selected}
             onChange={() => onToggleCandidate(candidate.id)}
             aria-label={`选择候选卖点 ${idx + 1}`}
-            className="rv-checkRow"
-            containerClassName="ph-plainCheckbox"
-            label={<span className="rv-screenIndex">{idx + 1}</span>}
+            label={<span className="ph-itemIndex">{idx + 1}</span>}
           />
           <Input
-            className="ph-plainInput"
-            containerClassName="ph-plainField"
-            inputClassName="rv-input"
             type="text"
             value={candidate.text}
             maxLength={PRODUCT_LIMITS.sellingPointText}
@@ -184,18 +170,14 @@ export function ProductSellingPointsStage(props: {
             onChange={(event) => onUpdateCandidate(candidate.id, { text: event.currentTarget.value })}
           />
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
-            className="rv-iconBtn"
             aria-label={`移除候选卖点 ${idx + 1}`}
             onClick={() => onRemoveCandidate(candidate.id)}
             icon={<Trash2 size={13} aria-hidden="true" />}
           />
         </div>
         <Input
-          className="ph-plainInput"
-          containerClassName="ph-plainField"
-          inputClassName="rv-input"
           type="text"
           value={candidate.evidence}
           maxLength={PRODUCT_LIMITS.sellingPointEvidence}
@@ -204,7 +186,7 @@ export function ProductSellingPointsStage(props: {
           onChange={(event) => onUpdateCandidate(candidate.id, { evidence: event.currentTarget.value })}
         />
       </div>
-    </StudioFormField>
+    </div>
   )
   return (
     <div
@@ -266,9 +248,8 @@ export function ProductSellingPointsStage(props: {
             {pointsStatus.substantiveCount > 0 ? ` · ${pointsStatus.substantiveCount} 条有依据` : ''}
           </span>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="rv-btn rv-btn--sm"
             disabled={form.sellingPoints.length >= MAX_SELLING_POINTS}
             onClick={onAddPoint}
           >
@@ -277,7 +258,7 @@ export function ProductSellingPointsStage(props: {
           </Button>
         </div>
         {form.sellingPoints.length > 0 ? (
-          <div className="rv-screenList" data-product-selling-points={form.sellingPoints.length}>
+          <div className="ph-itemList" data-product-selling-points={form.sellingPoints.length}>
             {form.sellingPoints[primaryPointIndex]
               ? renderPointRow(form.sellingPoints[primaryPointIndex]!, primaryPointIndex)
               : null}
@@ -292,7 +273,7 @@ export function ProductSellingPointsStage(props: {
                   查看其余 {otherPointEntries.length} 条卖点
                   <span className="ph-moreHint">默认先看首选卖点与依据</span>
                 </summary>
-                <div className="rv-screenList">
+                <div className="ph-itemList">
                   {otherPointEntries.map(({ point, index }) => renderPointRow(point, index))}
                 </div>
               </details>
@@ -304,7 +285,6 @@ export function ProductSellingPointsStage(props: {
         <div className="ph-stageActions">
           <Button
             variant="primary"
-            className="rv-primaryBtn"
             disabled={!canConfirmStage}
             title={confirmTitle}
             onClick={onConfirm}
@@ -314,8 +294,7 @@ export function ProductSellingPointsStage(props: {
             <span>{pointsStatus.state === 'confirmed' ? '本阶段已确认' : '确认本阶段'}</span>
           </Button>
           <Button
-            variant="outline"
-            className="rv-btn"
+            variant="secondary"
             disabled={!canSell}
             title={sellTitle}
             onClick={onExtract}
@@ -340,7 +319,7 @@ export function ProductSellingPointsStage(props: {
             <p className="ph-hint">
               默认突出第一候选（首选卖点）；其余候选可展开核对/编辑。候选内容可自由编辑；只有勾选并点击「采用所选」后才会写入上方「核心卖点与依据」。未勾选的候选不会改动表单；缺少描述或依据的候选不会被采用。
             </p>
-            <div className="rv-screenList">
+            <div className="ph-itemList">
               {candidates[0] ? renderCandidateRow(candidates[0], 0) : null}
               {candidates.length > 1 ? (
                 <details
@@ -353,7 +332,7 @@ export function ProductSellingPointsStage(props: {
                     展开其余 {candidates.length - 1} 条候选
                     <span className="ph-moreHint">默认先看首选候选</span>
                   </summary>
-                  <div className="rv-screenList">
+                  <div className="ph-itemList">
                     {candidates.slice(1).map((candidate, offset) => renderCandidateRow(candidate, offset + 1))}
                   </div>
                 </details>
@@ -362,13 +341,12 @@ export function ProductSellingPointsStage(props: {
             <div className="ph-stageActions">
               <Button
                 variant="primary"
-                className="rv-primaryBtn"
                 disabled={selectedCandidateCount === 0}
                 onClick={onAdopt}
               >
                 采用所选（{selectedCandidateCount}）
               </Button>
-              <Button variant="outline" className="rv-btn" onClick={onDismissCandidates}>放弃候选</Button>
+              <Button variant="secondary" onClick={onDismissCandidates}>放弃候选</Button>
               <span className="ph-hint">只采用同时填写了卖点描述与依据的候选。</span>
             </div>
           </section>

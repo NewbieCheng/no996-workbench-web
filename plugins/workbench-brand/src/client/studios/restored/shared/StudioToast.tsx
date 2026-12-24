@@ -1,4 +1,3 @@
-import { type ReactNode } from 'react'
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
 import { Button, Pressable } from '../../../../../../../shared/workbench-ui/client/ui.tsx'
 
@@ -72,7 +71,7 @@ export function StudioToastStack({ items }: { readonly items: readonly StudioToa
               {item.actionLabel && item.onAction ? (
                 <div>
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     style={{ height: 26, padding: '0 10px', fontSize: 11.5 }}
                     onClick={item.onAction}
@@ -104,60 +103,6 @@ export function StudioToastStack({ items }: { readonly items: readonly StudioToa
           </div>
         )
       })}
-    </div>
-  )
-}
-
-export function StudioModalOverlay({
-  label,
-  onClose,
-  dataAttr,
-  children,
-}: {
-  readonly label: string
-  readonly onClose: () => void
-  readonly dataAttr?: Record<string, string>
-  readonly children: ReactNode
-}) {
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 140,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '20px 16px',
-        background: 'rgba(15, 23, 42, 0.36)',
-        backdropFilter: 'blur(3px)',
-      }}
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        {...(dataAttr ?? {})}
-        style={{
-          width: 'min(540px, 100%)',
-          maxHeight: '88vh',
-          overflow: 'auto',
-          padding: 18,
-          borderRadius: 16,
-          border: '1px solid var(--dsw-alias-border-l1, #e5e7eb)',
-          background: 'var(--dsw-alias-bg-overlay, #ffffff)',
-          color: 'var(--dsw-alias-label-primary, #1f2329)',
-          boxShadow: '0 24px 64px -16px rgba(15, 23, 42, 0.28)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-        }}
-      >
-        {children}
-      </section>
     </div>
   )
 }

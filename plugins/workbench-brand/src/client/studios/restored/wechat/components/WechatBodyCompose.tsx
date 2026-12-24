@@ -1,4 +1,3 @@
-import { StudioFormField } from '../../shared/studio-ui.tsx'
 import {
   Button,
   Input,
@@ -31,20 +30,20 @@ export function WechatBodyCompose(props: WechatBodyComposeProps) {
   const running = runState === 'running'
   return (
     <div className="wx-bodyCompose">
-      <StudioFormField label="文章标题（可选）" hint="标题与正文直接保存为本地草稿，不调用 AI，也不受主题或模型状态影响。">
-        <Input
-          id={`${uid}-body-title`}
-          className="ssc-inputWrap"
-          inputClassName="ssc-input"
-          data-studio-field="title"
-          aria-label="文章标题"
-          type="text"
-          maxLength={WECHAT_TITLE_MAX}
-          value={title}
-          placeholder="输入文章标题，例如：AI 时代，什么能力更值钱？"
-          onChange={(event) => props.onTitleChange(event.target.value)}
-        />
-      </StudioFormField>
+      <Input
+        id={`${uid}-body-title`}
+        label="文章标题（可选）"
+        hint="标题与正文直接保存为本地草稿，不调用 AI，也不受主题或模型状态影响。"
+        className="ssc-inputWrap"
+        inputClassName="ssc-input"
+        data-studio-field="title"
+        aria-label="文章标题"
+        type="text"
+        maxLength={WECHAT_TITLE_MAX}
+        value={title}
+        placeholder="输入文章标题，例如：AI 时代，什么能力更值钱？"
+        onChange={(event) => props.onTitleChange(event.target.value)}
+      />
       <label className="ssc-hint" htmlFor={`${uid}-body-live`}>已有正文 · 直接编辑并查看排版预览</label>
       <TextArea
         id={`${uid}-body-live`}
@@ -62,8 +61,7 @@ export function WechatBodyCompose(props: WechatBodyComposeProps) {
         <span className="ssc-hint">手动编辑不依赖 AI；右侧同步预览。</span>
       </div>
       <div className="wx-prepActions" data-studio-actions="">
-        <Button
-          className="ssc-btn ssc-btn--primary"
+        <Button variant="primary"
           data-studio-primary=""
           data-studio-action="layout"
           disabled={!content.trim()}
@@ -73,7 +71,6 @@ export function WechatBodyCompose(props: WechatBodyComposeProps) {
           一键排版
         </Button>
         <Button
-          className="ssc-btn ssc-btn--secondary"
           data-studio-action="rewrite"
           disabled={rewriteDisabled}
           title={
@@ -89,8 +86,7 @@ export function WechatBodyCompose(props: WechatBodyComposeProps) {
           {activeTask === 'rewrite' && running ? '正在整理…' : 'AI 整理排版（可选，保留原话）'}
         </Button>
         {running ? (
-          <Button
-            className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+          <Button size="sm"
             onClick={props.onCancelRun}
             icon={<Glyph name="close" size={12} />}
           >

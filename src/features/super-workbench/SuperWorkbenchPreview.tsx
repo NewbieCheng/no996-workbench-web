@@ -41,7 +41,7 @@ import {
   PREVIEW_SPACE_LABEL_MAX, activePreviewSpace, findPreviewSpace, initialPreviewSpaceState,
   previewSpaceLabelError, previewSpaceReducer, unmountBlocker,
 } from './space-preview.ts'
-import { Button, Checkbox, Input, Select, TextArea } from '../../../shared/workbench-ui/client/ui.tsx'
+import { Checkbox, Input, Pressable, Select, TextArea } from '../../../shared/workbench-ui/client/ui.tsx'
 import './super-workbench.css'
 
 const groupIcons: Record<SuperNavGroupId, LucideIcon> = {
@@ -524,8 +524,8 @@ export default function SuperWorkbenchPreview() {
           <div className="swb-assistant-heading">
             <div><span className="swb-eyebrow">全局助手 · 离线草稿</span><b>AI 对话</b></div>
             <div className="swb-assistant-controls">
-              <Button variant="ghost" className="swb-icon-button" onClick={closeAssistant}
-                aria-label="关闭助手" title="关闭助手" icon={<X size={17} aria-hidden="true" />} />
+              <Pressable className="swb-icon-button" onClick={closeAssistant}
+                aria-label="关闭助手" title="关闭助手"><X size={17} aria-hidden="true" /></Pressable>
             </div>
           </div>
           <div className="swb-assistant-context">
@@ -549,20 +549,20 @@ export default function SuperWorkbenchPreview() {
           <div className="swb-compose">
             <TextArea ref={draftRef} value={draft} onChange={(event) => setDraft(event.target.value)}
               aria-label="助手草稿" placeholder="交给总指挥，或 @ 指定岗位…（草稿不会发送）" rows={2}
-              containerClassName="swb-compose-field" className="swb-compose-input" />
+              containerClassName="swb-compose-field" />
             <div className="swb-compose-foot">
-              <Button
-                variant="ghost" className="swb-plus"
+              <Pressable
+                className="swb-plus"
                 onClick={() => {
                   setDraft((current) => (current.endsWith('@') ? current : `${current}${current && !/\s$/.test(current) ? ' ' : ''}@`))
                   draftRef.current?.focus()
                 }}
-                aria-label="插入提及" title="插入 @ 提及" icon={<Plus size={17} aria-hidden="true" />} />
+                aria-label="插入提及" title="插入 @ 提及"><Plus size={17} aria-hidden="true" /></Pressable>
               <span className="swb-compose-hint">{draft ? `${draft.length} 字 · 草稿未发送` : '草稿只保存在本页'}</span>
               <div className="swb-toolbar-spacer" />
               <span className="swb-compose-offline">未连接 SDK</span>
-              <Button variant="primary" className="swb-send" onClick={handleSend}
-                aria-label="发送（未接入）" title="未连接发送通道，只能保留草稿" icon={<Send size={15} aria-hidden="true" />} />
+              <Pressable className="swb-send" onClick={handleSend}
+                aria-label="发送（未接入）" title="未连接发送通道，只能保留草稿"><Send size={15} aria-hidden="true" /></Pressable>
             </div>
           </div>
         </div>
@@ -596,7 +596,7 @@ export default function SuperWorkbenchPreview() {
         </Link>
         <span className="swb-badge">布局预览</span>
         <div className="swb-space-switcher" ref={spaceMenuRef}>
-          <Button ref={spaceButtonRef} variant="ghost" className={`swb-space-button ${spacesOpen ? 'swb-open' : ''}`.trim()}
+          <Pressable ref={spaceButtonRef} className={`swb-space-button ${spacesOpen ? 'swb-open' : ''}`.trim()}
             onClick={() => setSpacesOpen((value) => !value)} aria-expanded={spacesOpen}
             aria-label={`工作空间：${activeSpace.label}，${stateInfo.label}`} title="切换工作空间（示例）">
             <span className={`swb-status-dot swb-tone-${stateInfo.tone}`} aria-hidden="true" />
@@ -604,7 +604,7 @@ export default function SuperWorkbenchPreview() {
             <span className="swb-space-state swb-space-state-full">{stateInfo.label}</span>
             <span className="swb-space-state swb-space-state-short">{stateInfo.shortLabel}</span>
             <ChevronDown size={15} className={spacesOpen ? 'swb-rotate' : ''} />
-          </Button>
+          </Pressable>
           {spacesOpen && (
             <div className="swb-popover" role="dialog" aria-label="切换工作空间">
               <small>工作空间 · 各空间数据相互隔离（示例）</small>
@@ -612,8 +612,8 @@ export default function SuperWorkbenchPreview() {
                 const info = describeSpaceState(space.state)
                 const picked = space.id === activeSpace.id
                 return (
-                  <Button key={space.id} variant="ghost"
-                    className={`${picked ? 'swb-picked' : ''}${!space.mounted ? ' swb-unmounted' : ''}`.trim()}
+                  <Pressable key={space.id}
+                    className={`swb-space-option${picked ? ' swb-picked' : ''}${!space.mounted ? ' swb-unmounted' : ''}`}
                     aria-pressed={picked} onClick={() => chooseSpace(space.id)}>
                     <span className="swb-popover-row">
                       <span className={`swb-status-dot swb-tone-${space.mounted ? info.tone : 'idle'}`} aria-hidden="true" />
@@ -621,7 +621,7 @@ export default function SuperWorkbenchPreview() {
                       {space.runningTasks > 0 && <span className="swb-space-task-count">{space.runningTasks} 任务·示例</span>}
                     </span>
                     <small>{space.mounted ? info.label : '已解除挂载 · 示例（点击重新挂载）'}{picked ? ' · 当前空间' : ''}</small>
-                  </Button>
+                  </Pressable>
                 )
               })}
               {activeSpace.state === 'error' && (
@@ -630,7 +630,7 @@ export default function SuperWorkbenchPreview() {
                   <div>
                     <b>示例空间未能就绪</b>
                     <small>{activeSpace.failure ?? '没有可用的示例实例。'}</small>
-                    <Button variant="ghost" onClick={() => retryPreviewSpace(activeSpace.id)}>重试启动（示例）</Button>
+                    <Pressable className="swb-space-retry" onClick={() => retryPreviewSpace(activeSpace.id)}>重试启动（示例）</Pressable>
                   </div>
                 </div>
               )}
@@ -648,23 +648,26 @@ export default function SuperWorkbenchPreview() {
                     }} />
                   {spaceFormError !== null && <span id="swb-new-space-error" className="swb-space-form-error" role="alert">{spaceFormError}</span>}
                   <Checkbox checked={simulateStartFailure} onChange={setSimulateStartFailure}
-                    label="首次启动失败，演示重试（可选）" className="swb-space-check" containerClassName="swb-space-check-field" />
+                    label="首次启动失败，演示重试（可选）" />
                   <div className="swb-space-form-actions">
-                    <Button variant="ghost" onClick={() => { setCreatingSpace(false); setSpaceFormError(null) }}>取消</Button>
-                    <Button type="submit" variant="ghost" className="swb-space-create-submit"
-                      icon={<Plus size={14} aria-hidden="true" />}>创建示例空间</Button>
+                    <Pressable className="swb-space-form-btn" onClick={() => { setCreatingSpace(false); setSpaceFormError(null) }}>取消</Pressable>
+                    <Pressable type="submit" className="swb-space-form-btn swb-space-create-submit">
+                      <Plus size={14} aria-hidden="true" />创建示例空间
+                    </Pressable>
                   </div>
                 </form>
               ) : (
-                <Button variant="ghost" className="swb-popover-action" onClick={openCreateSpace}
-                  icon={<Plus size={16} aria-hidden="true" />}>新建空空间（设计预览）</Button>
+                <Pressable className="swb-popover-action" onClick={openCreateSpace}>
+                  <Plus size={16} aria-hidden="true" />新建空空间（设计预览）
+                </Pressable>
               )}
               <div className="swb-space-admin" role="group" aria-label="当前空间管理（设计预览）">
-                <Button variant="ghost"
+                <Pressable className="swb-space-admin-action"
                   disabled={unmountBlocker(spacePreview, activeSpace.id) !== null}
                   title={unmountBlocker(spacePreview, activeSpace.id) ?? '解除当前空间的界面挂载，不删除数据'}
-                  onClick={() => requestPreviewUnmount(activeSpace.id)}
-                  icon={<ShieldAlert size={14} aria-hidden="true" />}>解除挂载当前空间（示例）</Button>
+                  onClick={() => requestPreviewUnmount(activeSpace.id)}>
+                  <ShieldAlert size={14} aria-hidden="true" />解除挂载当前空间（示例）
+                </Pressable>
                 <small>仅改变此页的演示挂载关系；不停止任务、不删文件或草稿。</small>
               </div>
               <small className="swb-popover-foot">仅切换界面示例，不启动真实实例，不读取个人目录或旧工作台数据。</small>
@@ -673,29 +676,33 @@ export default function SuperWorkbenchPreview() {
         </div>
         <div className="swb-toolbar-spacer" />
         <div className="swb-topbar-actions">
-          <Button variant="ghost" className="swb-chip-button" onClick={() => openPage('review')}
-            aria-label="待我审核" title="待我审核（离线示例）" icon={<ClipboardCheck size={17} aria-hidden="true" />}>
+          <Pressable className="swb-chip-button" onClick={() => openPage('review')}
+            aria-label="待我审核" title="待我审核（离线示例）">
+            <ClipboardCheck size={17} aria-hidden="true" />
             <span className="swb-chip-text">待我审核</span>
-          </Button>
-          <Button variant="ghost" className={`swb-chip-button ${glow ? 'swb-active' : ''}`.trim()}
+          </Pressable>
+          <Pressable className={`swb-chip-button ${glow ? 'swb-active' : ''}`.trim()}
             onClick={() => setGlow((value) => !value)} aria-pressed={glow}
-            aria-label={glow ? '关闭炫光' : '开启炫光'} title={glow ? '关闭炫光背景' : '开启炫光背景'}
-            icon={<Sparkles size={17} aria-hidden="true" />}>
+            aria-label={glow ? '关闭炫光' : '开启炫光'} title={glow ? '关闭炫光背景' : '开启炫光背景'}>
+            <Sparkles size={17} aria-hidden="true" />
             <span className="swb-chip-text">炫光</span>
-          </Button>
-          <Button variant="ghost" className="swb-icon-button" onClick={() => setMode(dark ? 'light' : 'dark')}
+          </Pressable>
+          <Pressable className="swb-icon-button" onClick={() => setMode(dark ? 'light' : 'dark')}
             aria-label={dark ? '切换浅色主题' : '切换深色主题'} title={dark ? '切换浅色主题' : '切换深色主题'}
-            icon={dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />} />
-          <Button variant="ghost" className={`swb-chip-button ${assistantOpen ? 'swb-active' : ''}`.trim()}
+          >
+            {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+          </Pressable>
+          <Pressable className={`swb-chip-button ${assistantOpen ? 'swb-active' : ''}`.trim()}
             onClick={() => { if (assistantOpen) closeAssistant(); else setAssistantOpen(true) }}
-            aria-label="AI 对话" aria-pressed={assistantOpen} title="AI 对话（本地草稿预览）"
-            icon={<MessageCircle size={17} aria-hidden="true" />}>
+            aria-label="AI 对话" aria-pressed={assistantOpen} title="AI 对话（本地草稿预览）">
+            <MessageCircle size={17} aria-hidden="true" />
             <span className="swb-chip-text">AI 对话</span>
-          </Button>
-          <Button variant="ghost" className="swb-icon-button" onClick={() => setFocused((value) => !value)}
+          </Pressable>
+          <Pressable className="swb-icon-button" onClick={() => setFocused((value) => !value)}
             aria-label={focused ? '退出专注视图' : '专注视图'} aria-pressed={focused}
-            title={focused ? '退出专注视图' : '专注视图（收起左侧导航）'}
-            icon={focused ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />} />
+            title={focused ? '退出专注视图' : '专注视图（收起左侧导航）'}>
+            {focused ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+          </Pressable>
         </div>
       </header>
 
@@ -706,11 +713,11 @@ export default function SuperWorkbenchPreview() {
               const Icon = groupIcons[group.id]
               const selected = group.id === sectionId
               return (
-                <Button key={group.id} variant="ghost" onClick={() => pickGroup(group.id)}
-                  className={selected ? 'swb-selected' : ''} aria-current={selected ? 'page' : undefined}
+                <Pressable key={group.id} onClick={() => pickGroup(group.id)}
+                  className={`swb-rail-item${selected ? ' swb-selected' : ''}`} aria-current={selected ? 'page' : undefined}
                   title={group.description}>
                   <Icon size={21} strokeWidth={1.7} /><span>{SUPER_RAIL_LABELS[group.id]}</span>
-                </Button>
+                </Pressable>
               )
             })}
           </nav>
@@ -725,8 +732,8 @@ export default function SuperWorkbenchPreview() {
             <aside className="swb-menu" aria-label={`${sectionGroup.label}二级导航`}>
               <div className="swb-menu-heading">
                 <div><b>{sectionGroup.label}</b><small>{sectionGroup.description}</small></div>
-                <Button variant="ghost" className="swb-menu-collapse" onClick={() => setMenuOpen(false)}
-                  aria-label="收起二级导航" title="收起二级导航" icon={<PanelLeftClose size={18} aria-hidden="true" />} />
+                <Pressable className="swb-menu-collapse" onClick={() => setMenuOpen(false)}
+                  aria-label="收起二级导航" title="收起二级导航"><PanelLeftClose size={18} aria-hidden="true" /></Pressable>
               </div>
 
               {sectionGroup.id === 'projects' && renderWorkspacePicker()}
@@ -737,11 +744,11 @@ export default function SuperWorkbenchPreview() {
                     const Icon = pageIcons[item.id]
                     const selected = item.id === pageId
                     return (
-                      <Button key={item.id} variant="ghost"
+                      <Pressable key={item.id}
                         className={`swb-menu-item ${selected ? 'swb-selected' : ''}`.trim()}
                         onClick={() => openPage(item.id)} aria-current={selected ? 'page' : undefined}>
                         <Icon size={17} strokeWidth={1.7} /><span>{item.label}</span>
-                      </Button>
+                      </Pressable>
                     )
                   })}
                 </div>
@@ -753,9 +760,9 @@ export default function SuperWorkbenchPreview() {
                   <p className="swb-menu-note">点击岗位把 @岗位 填入共享草稿，不会直接发出任务或创建会话。</p>
                   <div className="swb-role-chips">
                     {['运营策划', '视觉设计', '视频制作', '数据分析'].map((role) => (
-                      <Button key={role} variant="ghost" className="swb-role-chip" onClick={() => insertRole(role)}>
+                      <Pressable key={role} className="swb-role-chip" onClick={() => insertRole(role)}>
                         @ {role}
-                      </Button>
+                      </Pressable>
                     ))}
                   </div>
                 </>
@@ -792,8 +799,8 @@ export default function SuperWorkbenchPreview() {
 
         <div className="swb-workspace">
           {!focused && !menuOpen && (
-            <Button variant="ghost" className="swb-reopen-menu" onClick={() => setMenuOpen(true)}
-              aria-label="展开二级导航" title="展开二级导航" icon={<PanelLeftOpen size={17} aria-hidden="true" />} />
+            <Pressable className="swb-reopen-menu" onClick={() => setMenuOpen(true)}
+              aria-label="展开二级导航" title="展开二级导航"><PanelLeftOpen size={17} aria-hidden="true" /></Pressable>
           )}
 
           <main className="swb-main">
@@ -855,8 +862,8 @@ export default function SuperWorkbenchPreview() {
                     不会停止、迁移或重新启动任务；两个空间的草稿继续分开保存。这里没有真实执行。
                   </p>
                   <div className="swb-confirm-actions">
-                    <Button variant="ghost" autoFocus onClick={() => dispatchSpacePreview({ type: 'CANCEL_SWITCH' })}>留在当前空间</Button>
-                    <Button variant="ghost" className="swb-confirm-primary" onClick={() => applySpaceSwitch(pendingSwitchSpace.id)}>仅切换视图（演示）</Button>
+                    <Pressable className="swb-confirm-btn" autoFocus onClick={() => dispatchSpacePreview({ type: 'CANCEL_SWITCH' })}>留在当前空间</Pressable>
+                    <Pressable className="swb-confirm-btn swb-confirm-primary" onClick={() => applySpaceSwitch(pendingSwitchSpace.id)}>仅切换视图（演示）</Pressable>
                   </div>
                 </div>
               </div>
@@ -887,9 +894,9 @@ export default function SuperWorkbenchPreview() {
                     {unmountBlockedReason !== null ? ` ${unmountBlockedReason}` : ' 确认后会自动切换到另一个已挂载示例空间。'}
                   </p>
                   <div className="swb-confirm-actions">
-                    <Button variant="ghost" autoFocus onClick={() => dispatchSpacePreview({ type: 'CANCEL_UNMOUNT' })}>不解除，保留挂载</Button>
-                    <Button variant="ghost" className="swb-confirm-primary" disabled={unmountBlockedReason !== null}
-                      onClick={confirmPreviewUnmount}>确认解除挂载（演示）</Button>
+                    <Pressable className="swb-confirm-btn" autoFocus onClick={() => dispatchSpacePreview({ type: 'CANCEL_UNMOUNT' })}>不解除，保留挂载</Pressable>
+                    <Pressable className="swb-confirm-btn swb-confirm-primary" disabled={unmountBlockedReason !== null}
+                      onClick={confirmPreviewUnmount}>确认解除挂载（演示）</Pressable>
                   </div>
                 </div>
               </div>

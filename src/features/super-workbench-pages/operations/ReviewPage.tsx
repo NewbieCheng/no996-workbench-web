@@ -76,15 +76,13 @@ export function ReviewPage({ appearance, notify }: SuperPageProps) {
           </ol>
         </div>
         <div className="operations-detail-actions">
-          <Button
-            className="operations-btn operations-btn-danger"
+          <Button tone="danger"
             onClick={() => notify(`仅预览：仅记录对「${item.title}」的退回修改意见（示例），不会写回原稿、通知成员或改变真实审核状态。`)}
             icon={<Undo2 size={14} aria-hidden="true" />}
           >
             退回修改
           </Button>
-          <Button
-            className="operations-btn operations-btn-primary"
+          <Button variant="primary"
             onClick={() => notify(`仅预览：「${item.title}」不会真正通过或存档，也未写入任何审核记录。`)}
             icon={<Check size={15} aria-hidden="true" />}
           >

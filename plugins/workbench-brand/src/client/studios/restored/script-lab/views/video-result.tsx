@@ -1,8 +1,12 @@
 /**
  * 视频脚本结果卡片的受控头部、视图页签与拆解内容。
  */
-import { StudioFormField, StudioSection, StudioSteps } from '../../shared/studio-ui.tsx'
-import { Button } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { StudioSection, StudioSteps } from '../../shared/studio-ui.tsx'
+import {
+  Button,
+  Segmented,
+  type SegmentedOption,
+} from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { Icon } from '../icons.tsx'
 import {
   durationLabelOf,
@@ -57,40 +61,38 @@ export function VideoResultHeader({
   onDownload,
 }: VideoResultHeaderProps) {
   const canCopySpoken = segmentsCount > 0 && hasSpoken
+  const tabOptions: readonly SegmentedOption<ScriptOutputTab>[] = outputTabs.map((tab) => ({
+    value: tab.id,
+    label: tab.label,
+  }))
   return (
     <>
       <div className="slr-output__head">
-        <div className="slr-tabs" role="tablist" aria-label="结果视图">
-          {outputTabs.map((tab) => (
-            <Button
-              key={tab.id}
-              role="tab"
-              className={activeOutputTab === tab.id ? 'is-active' : ''}
-              aria-selected={activeOutputTab === tab.id}
-              onClick={() => onSelectTab(tab.id)}
-            >
-              {tab.label}
-            </Button>
-          ))}
+        <div className="slr-tabs">
+          <Segmented
+            size="sm"
+            appearance="toolbar"
+            value={activeOutputTab}
+            options={tabOptions}
+            onChange={onSelectTab}
+            ariaLabel="结果视图"
+          />
         </div>
         <div className="slr-output__actions">
-          <Button
-            className="slr-btn slr-btn--sm slr-btn--primary"
+          <Button variant="primary" size="sm"
             onClick={onAddSegment}
           >
             <Icon name="plus" size={13} />
             添加分镜
           </Button>
-          <Button
-            className="slr-btn slr-btn--sm"
+          <Button size="sm"
             disabled={!segmentsCount}
             onClick={onOpenPrompter}
           >
             <Icon name="expand" size={13} />
             全屏提词器
           </Button>
-          <Button
-            className="slr-btn slr-btn--sm"
+          <Button size="sm"
             disabled={!segmentsCount}
             onClick={onCopyAll}
           >
@@ -98,8 +100,7 @@ export function VideoResultHeader({
             复制全文
           </Button>
           {onCopySpoken && canCopySpoken ? (
-            <Button
-              className="slr-btn slr-btn--sm"
+            <Button size="sm"
               title="只复制当前口播正文，不带画面提示与参考稿"
               onClick={onCopySpoken}
             >
@@ -108,8 +109,7 @@ export function VideoResultHeader({
             </Button>
           ) : null}
           {onDownload && canCopySpoken ? (
-            <Button
-              className="slr-btn slr-btn--sm"
+            <Button size="sm"
               title="下载当前口播稿为本地 Markdown 文件"
               onClick={onDownload}
             >
@@ -226,14 +226,14 @@ export function VideoBreakdownView({ config, breakdown = [], material = '' }: Vi
       )}
 
       <StudioSection title="素材对照" {...withSectionHint('借什么表达机制 → 换成我哪份材料')} badge="原创材料">
-        <StudioFormField label="参考稿（仅用于拆解）">
+        <div role="group" aria-label="参考稿（仅用于拆解）">
           <div className="slr-quote">
             {config.refCompetitor.trim()
               ? <p>{config.refCompetitor.trim()}</p>
               : <p className="slr-quote__empty">尚未填写参考稿；请在左侧「爆款复刻」的参考稿区粘贴全文。</p>}
           </div>
-        </StudioFormField>
-        <StudioFormField label="我的素材（主题 / 人群 / 卖点 / 痛点）">
+        </div>
+        <div role="group" aria-label="我的素材（主题 / 人群 / 卖点 / 痛点）">
           <ul className="slr-mapping">
             {material.trim() ? (
               <li><b>我的素材</b><span>{material.trim()}</span></li>
@@ -258,7 +258,7 @@ export function VideoBreakdownView({ config, breakdown = [], material = '' }: Vi
               </li>
             ) : null}
           </ul>
-        </StudioFormField>
+        </div>
       </StudioSection>
     </div>
   )

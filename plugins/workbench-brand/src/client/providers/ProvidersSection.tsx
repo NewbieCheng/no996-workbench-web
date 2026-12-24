@@ -245,7 +245,6 @@ export function ProvidersSection({
         </div>
         <Button
           variant="primary"
-          className="no996-providers__refresh"
           data-providers-refresh=""
           onClick={refresh}
           disabled={loading}

@@ -91,8 +91,8 @@ export function SpacePage({ appearance, draft, setDraft, notify }: SuperPageProp
     >
       <MissionTabs active="space">
         <div className="operations-segment" role="group" aria-label="空间展示方式">
-          <Pressable className={mode === 'scene' ? 'is-active' : ''} aria-pressed={mode === 'scene'} onClick={() => setMode('scene')}>示例场景</Pressable>
-          <Pressable className={mode === 'list' ? 'is-active' : ''} aria-pressed={mode === 'list'} onClick={() => setMode('list')}>工位列表</Pressable>
+          <Pressable className={`operations-segment-item${mode === 'scene' ? ' is-current' : ''}`} aria-pressed={mode === 'scene'} onClick={() => setMode('scene')}>示例场景</Pressable>
+          <Pressable className={`operations-segment-item${mode === 'list' ? ' is-current' : ''}`} aria-pressed={mode === 'list'} onClick={() => setMode('list')}>工位列表</Pressable>
         </div>
         <span className="operations-offline-tag"><CloudOff size={13} aria-hidden="true" />离线占位</span>
       </MissionTabs>
@@ -224,11 +224,10 @@ export function SpacePage({ appearance, draft, setDraft, notify }: SuperPageProp
           </div>
         </div>
         <div className="operations-seat-detail-actions">
-          <Button className="operations-btn operations-btn-primary" onClick={fillMention} aria-label={`把 @${seat.mention} 填入共享草稿（仅预览）`} icon={<AtSign size={15} aria-hidden="true" />}>
+          <Button variant="primary" onClick={fillMention} aria-label={`把 @${seat.mention} 填入共享草稿（仅预览）`} icon={<AtSign size={15} aria-hidden="true" />}>
             填入 @岗位 到草稿
           </Button>
           <Button
-            className="operations-btn operations-btn-ghost"
             onClick={() => notify('仅预览：3D 空间是静态 CSS/SVG 示例场景，不会移动真实视角、创建工位、启动成员或加载 3D 模型。')}
           >
             场景说明（预览）

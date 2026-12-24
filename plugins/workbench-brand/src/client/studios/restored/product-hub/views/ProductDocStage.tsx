@@ -10,7 +10,6 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react'
-import { StudioFormField } from '../../shared/studio-ui.tsx'
 import { Button, TextArea } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { studioBinding } from '../../../studio-action.ts'
 import { ARTIFACT_TITLES, STAGE_DOC_LABELS } from '../options.ts'
@@ -103,23 +102,17 @@ export function ProductDocStage(props: {
       {step === 1 && doc ? <InsightReportView report={doc.report} /> : null}
       {doc ? (
         <>
-          <StudioFormField
+          <TextArea
             label={`《${docLabel}》正文（可编辑，编辑后需重新确认）`}
             hint={docMeta}
-          >
-            <TextArea
-              className="ph-plainTextarea"
-              containerClassName="ph-plainField"
-              textareaClassName="rv-textarea ph-docInput"
-              rows={15}
-              value={doc.content}
-              maxLength={9000}
-              spellCheck={false}
-              aria-label={`${docLabel}正文`}
-              data-product-doc={step === 0 ? 'knowledge' : 'insights'}
-              onChange={(event) => onEdit(event.currentTarget.value)}
-            />
-          </StudioFormField>
+            rows={15}
+            value={doc.content}
+            maxLength={9000}
+            spellCheck={false}
+            aria-label={`${docLabel}正文`}
+            data-product-doc={step === 0 ? 'knowledge' : 'insights'}
+            onChange={(event) => onEdit(event.currentTarget.value)}
+          />
           <MarkdownSectionView
             content={doc.content}
             title={step === 0 ? '母文档章节视图' : '洞察卡原文章节视图'}
@@ -153,9 +146,8 @@ export function ProductDocStage(props: {
           </p>
           {gateOpen ? (
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
-              className="rv-btn rv-btn--sm"
               onClick={onStartManual}
             >
               直接手写本阶段
@@ -166,8 +158,7 @@ export function ProductDocStage(props: {
       <div className="ph-stageActions">
         {doc ? (
           <Button
-            variant="outline"
-            className="rv-btn"
+            variant="secondary"
             disabled={!canRun}
             title={runTitle}
             onClick={onGenerate}
@@ -179,7 +170,6 @@ export function ProductDocStage(props: {
         ) : (
           <Button
             variant="primary"
-            className="rv-primaryBtn"
             disabled={!canRun}
             title={runTitle}
             onClick={onGenerate}
@@ -192,7 +182,6 @@ export function ProductDocStage(props: {
         {doc ? (
           <Button
             variant="primary"
-            className="rv-primaryBtn"
             disabled={doc.confirmed || !doc.content.trim() || runState === 'running' || Boolean(doc.stale)}
             title={
               doc.confirmed
@@ -209,12 +198,12 @@ export function ProductDocStage(props: {
           </Button>
         ) : null}
         {doc?.confirmed ? (
-          <Button variant="outline" className="rv-btn" onClick={onNext}>
+          <Button variant="secondary" onClick={onNext}>
             <span>查看下一阶段 →</span>
           </Button>
         ) : null}
         {busyHere ? (
-          <Button variant="outline" className="rv-btn" onClick={onCancel}>取消执行</Button>
+          <Button variant="secondary" onClick={onCancel}>取消执行</Button>
         ) : null}
         {doc && !doc.confirmed ? (
           <span className="ph-hint">确认本阶段只进入下一步；归档入库需在顶栏归档菜单单独确认。</span>

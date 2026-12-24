@@ -146,7 +146,7 @@ function SourcesDetail({ sessionId }: { sessionId?: string }) {
                 {source.rel ? <span className="nwm-side__footnote">{source.rel}</span> : null}
                 <div className="nwm-side__restore-row">
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     data-nwm-action="restore-source"
                     data-nwm-restore-ref={restoreRef || undefined}
@@ -257,7 +257,7 @@ export function RunActivityContent({ sessionId, itemId, openMain }: { sessionId?
       {openMain ? (
         <div className="nwm-side__actions">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             data-nwm-side-action="provenance"
             onClick={() =>

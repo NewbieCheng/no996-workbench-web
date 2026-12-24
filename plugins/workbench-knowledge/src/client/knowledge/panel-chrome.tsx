@@ -33,8 +33,8 @@ export function KnowledgePanelHeader(props: KnowledgePanelHeaderProps) {
     <>
       {uiMode === 'developer' ? (
         <Button
-          variant="outline"
-          className="nkb-sync-btn"
+          variant="secondary"
+          className="nkb-sync"
           icon={<IconRefreshOutlineRegular size={15} />}
           onClick={() => void syncNow()}
           disabled={busy}
@@ -45,7 +45,7 @@ export function KnowledgePanelHeader(props: KnowledgePanelHeaderProps) {
         </Button>
       ) : null}
       <MenuButton
-        variant="ghost"
+        variant="secondary"
         size="sm"
         tooltip="知识库状态与操作"
         triggerData={{ 'data-nkb-status-menu': '', 'data-nkb-watcher': headerStatus.watcher }}
@@ -122,7 +122,7 @@ export function KnowledgeBanners(props: KnowledgeBannersProps) {
           tone="error"
           role="alert"
           data-nkb-banner="load-error"
-          action={<Button variant="ghost" size="sm" onClick={() => void reloadAll('retry')} data-nkb-retry="">重试</Button>}
+          action={<Button variant="secondary" size="sm" onClick={() => void reloadAll('retry')} data-nkb-retry="">重试</Button>}
         >{loadError}</Banner>
       ) : null}
       {offline ? (
@@ -145,7 +145,7 @@ export function KnowledgeBanners(props: KnowledgeBannersProps) {
           tone="error"
           role="alert"
           data-nkb-banner="error"
-          action={<Button variant="ghost" size="sm" onClick={() => setError(null)} aria-label="关闭错误提示" data-nkb-dismiss-error="">关闭</Button>}
+          action={<Button variant="secondary" size="sm" onClick={() => setError(null)} aria-label="关闭错误提示" data-nkb-dismiss-error="">关闭</Button>}
         >{error}</Banner>
       ) : null}
       {notice ? <Banner tone="ok" role="status" aria-live="polite" data-nkb-banner="notice">{notice}</Banner> : null}
@@ -154,7 +154,7 @@ export function KnowledgeBanners(props: KnowledgeBannersProps) {
           tone="warn"
           role="status"
           data-nkb-banner="split"
-          action={<Button variant="ghost" size="sm" onClick={() => setSplitNotice(null)} data-nkb-dismiss-split="">关闭</Button>}
+          action={<Button variant="secondary" size="sm" onClick={() => setSplitNotice(null)} data-nkb-dismiss-split="">关闭</Button>}
         >{splitNotice}</Banner>
       ) : null}
     </div>

@@ -54,7 +54,7 @@ export interface RestoredRootProps {
 export function RestoredRoot({ pageId, className = '', labelledBy, children }: RestoredRootProps) {
   return (
     <section
-      className={`no996-restored ${className}`.trim()}
+      className={`no996-restored wb-ui ${className}`.trim()}
       data-no996-studio-root=""
       data-no996-restored=""
       data-studio-page={pageId}

@@ -135,13 +135,13 @@ export function ControlPage({ appearance, draft, setDraft, assistant, notify }: 
             </small>
           </div>
           <div className="operations-board-actions">
-            <Button className="operations-btn operations-btn-ghost" onClick={() => handleAdd('role')} aria-label="新增示例岗位（仅本页预览）" icon={<Plus size={15} aria-hidden="true" />}>
+            <Button onClick={() => handleAdd('role')} aria-label="新增示例岗位（仅本页预览）" icon={<Plus size={15} aria-hidden="true" />}>
               新增岗位
             </Button>
-            <Button className="operations-btn operations-btn-ghost" onClick={() => handleAdd('audit')} aria-label="新增示例审核（仅本页预览）" icon={<ShieldPlus size={15} aria-hidden="true" />}>
+            <Button onClick={() => handleAdd('audit')} aria-label="新增示例审核（仅本页预览）" icon={<ShieldPlus size={15} aria-hidden="true" />}>
               新增审核
             </Button>
-            <Button className="operations-btn operations-btn-ghost" onClick={handleReset} disabled={!dirty} aria-label="恢复默认示例架构" icon={<RotateCcw size={14} aria-hidden="true" />}>
+            <Button onClick={handleReset} disabled={!dirty} aria-label="恢复默认示例架构" icon={<RotateCcw size={14} aria-hidden="true" />}>
               重置
             </Button>
           </div>
@@ -167,13 +167,12 @@ export function ControlPage({ appearance, draft, setDraft, assistant, notify }: 
           </div>
           <div className="operations-inspector-actions">
             {node.kind === 'commander' || node.kind === 'role' ? (
-              <Button className="operations-btn operations-btn-primary" onClick={handleNodeAction}>
+              <Button variant="primary" onClick={handleNodeAction}>
                 {node.kind === 'commander' ? '起草给总指挥的指令' : '@ 派活 · 填入草稿'}
               </Button>
             ) : null}
             {node.kind === 'lead' ? (
               <Button
-                className="operations-btn"
                 onClick={() => notify(`仅预览：「${node.label}」是示例负责人，仅用于展示汇报关系，不会派出任务或启动成员。`)}
               >
                 负责人说明（预览）
@@ -198,7 +197,7 @@ export function ControlPage({ appearance, draft, setDraft, assistant, notify }: 
               </PreviewPageLink>
             ) : null}
             {node.custom && (node.kind === 'role' || node.kind === 'audit') ? (
-              <Button className="operations-btn operations-btn-ghost" onClick={handleRemoveCustom}>
+              <Button onClick={handleRemoveCustom}>
                 移除新增节点
               </Button>
             ) : null}
@@ -226,8 +225,6 @@ export function ControlPage({ appearance, draft, setDraft, assistant, notify }: 
         </div>
         <TextArea
           ref={composerRef}
-          className="operations-command-shell"
-          textareaClassName="operations-command-input"
           rows={2}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
@@ -244,8 +241,7 @@ export function ControlPage({ appearance, draft, setDraft, assistant, notify }: 
             ))}
           </div>
           <span className="operations-command-count">{draft.length} 字 · 共享草稿，未发送</span>
-          <Button
-            className="operations-btn operations-btn-primary operations-send-btn"
+          <Button variant="primary"
             onClick={previewCommand}
             aria-label="交给总指挥（仅预览：打开 AI 对话面板，不发送）"
             icon={<Send size={15} aria-hidden="true" />}

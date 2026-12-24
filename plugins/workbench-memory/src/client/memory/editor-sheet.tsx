@@ -32,7 +32,7 @@ export function MemoryEditorSheet({ editor, setEditor, editorError, setEditorErr
           footer={
             <>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="md"
                 onClick={() => {
                   if (saving) return

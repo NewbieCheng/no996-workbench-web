@@ -11,6 +11,7 @@ import { dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:p
 import {
   WORKBENCH_PLUGIN_POLICY_IDS,
   normalizeDisabledPlugins,
+  readSpaceStartFailure,
 } from '../../shared/space-contract.ts'
 import type {
   SpaceActivity,
@@ -640,7 +641,7 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
           return failed(failure('SPACE_REGISTRY_FAILED', '无法保存空间状态，未保留运行实例。'))
         }
         return { ok: true, value: summary }
-      } catch {
+      } catch (error) {
         slot.runtime = null
         slot.endpoint = null
         slot.pid = null
@@ -649,11 +650,10 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
         await releaseLock(lockPath, lockNonce).catch(() => undefined)
         slot.lockNonce = null
         slot.lockPath = null
-        await updateRecord(id, {
-          state: 'error',
-          lastError: failure('SPACE_START_FAILED', '空间实例启动失败，未保留未就绪的实例。'),
-        })
-        return failed(failure('SPACE_START_FAILED', '空间实例启动失败，可稍后重试。'))
+        const publicFailure = readSpaceStartFailure(error)
+          ?? failure('SPACE_START_FAILED', '空间实例启动失败，可稍后重试。')
+        await updateRecord(id, { state: 'error', lastError: publicFailure })
+        return failed(publicFailure)
       }
     })()
     slot.startPromise = started

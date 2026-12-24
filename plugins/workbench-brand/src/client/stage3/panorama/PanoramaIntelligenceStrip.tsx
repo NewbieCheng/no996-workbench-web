@@ -103,7 +103,7 @@ export function PanoramaIntelligenceStrip({
                 <Chip tone={memTone}>{memLabel}</Chip>
               </span>
               {onOpenPanel ? (
-                <Button variant="ghost" size="sm" className="pano-btn--iconSm" icon={<ExternalLink size={12} />} onClick={() => onOpenPanel('no996.workbench-memory')} aria-label="打开记忆面板" title="打开记忆面板" />
+                <Button variant="secondary" size="sm" icon={<ExternalLink size={12} />} onClick={() => onOpenPanel('no996.workbench-memory')} aria-label="打开记忆面板" title="打开记忆面板" />
               ) : null}
             </div>
             <div className="no996-pano__stageChain" aria-label="记忆召回阶段链">
@@ -129,7 +129,7 @@ export function PanoramaIntelligenceStrip({
                 <Chip tone={kbTone}>{kbLabel}</Chip>
               </span>
               {onOpenPanel ? (
-                <Button variant="ghost" size="sm" className="pano-btn--iconSm" icon={<ExternalLink size={12} />} onClick={() => onOpenPanel('no996.workbench-knowledge')} aria-label="打开知识库面板" title="打开知识库面板" />
+                <Button variant="secondary" size="sm" icon={<ExternalLink size={12} />} onClick={() => onOpenPanel('no996.workbench-knowledge')} aria-label="打开知识库面板" title="打开知识库面板" />
               ) : null}
             </div>
             <div className="no996-pano__intelMeta">

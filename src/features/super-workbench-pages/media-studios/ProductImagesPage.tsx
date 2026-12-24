@@ -136,7 +136,6 @@ export function ProductImagesPage(props: SuperPageProps) {
             <Field label="画幅比例" hint={ART_SIZE_OPTIONS.find((item) => item.value === size)?.hint}>
               <Segmented
                 ariaLabel="画幅比例"
-                className="media-studios-seg"
                 value={size}
                 options={ART_SIZE_OPTIONS.map((item) => ({
                   value: item.value,
@@ -151,8 +150,6 @@ export function ProductImagesPage(props: SuperPageProps) {
             </Field>
             <Field label="主标题" hint={`${copy.title.length} / 14`}>
               <Input
-                className="media-studios-input-shell"
-                inputClassName="media-studios-input"
                 type="text"
                 value={copy.title}
                 maxLength={14}
@@ -162,8 +159,6 @@ export function ProductImagesPage(props: SuperPageProps) {
             </Field>
             <Field label="副标题" hint={`${copy.subtitle.length} / 22`}>
               <Input
-                className="media-studios-input-shell"
-                inputClassName="media-studios-input"
                 type="text"
                 value={copy.subtitle}
                 maxLength={22}

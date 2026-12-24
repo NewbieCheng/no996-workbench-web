@@ -24,8 +24,72 @@ export const APPROVED_PRIMITIVE_MODULES = [
 
 export const APPROVED_STANDARD_SYMBOLS = new Set([
   'Button', 'IconButton', 'Pressable', 'Segmented', 'SearchField', 'Input',
-  'TextArea', 'Checkbox', 'Switch', 'Select', 'MenuButton', 'Dialog', 'ConfirmDialog', 'SideSheet',
+  'TextArea', 'Checkbox', 'CheckboxGroup', 'Switch', 'Select', 'MenuButton', 'Dialog', 'ConfirmDialog', 'SideSheet',
 ])
+
+/**
+ * Button "skin" budget: public buttons must not carry domain *btn* classes
+ * (their appearance comes from shared Button variant/tone/size), and the
+ * variant/tone/size vocabularies are closed. Absent attributes are fine
+ * (defaults apply); expressions without any string literal are not judged.
+ */
+export const BUTTON_SKIN_SYMBOLS = new Set(['Button', 'IconButton', 'MenuButton'])
+export const APPROVED_BUTTON_VARIANTS = new Set(['primary', 'secondary'])
+export const APPROVED_BUTTON_TONES = new Set(['neutral', 'danger'])
+export const APPROVED_BUTTON_SIZES = new Set(['md', 'sm'])
+
+/** Collect every string-literal text inside an expression (ternaries and template spans included). */
+export function collectStringLiterals(ts, node) {
+  const out = []
+  if (!node) return out
+  const visit = (n) => {
+    if (ts.isStringLiteralLike(n)) out.push(n.text)
+    ts.forEachChild(n, visit)
+  }
+  visit(node)
+  return out
+}
+
+function jsxAttrValueLiterals(ts, node, name) {
+  const attr = node.attributes?.properties?.find(
+    (p) => ts.isJsxAttribute(p) && p.name.getText() === name,
+  )
+  if (!attr || !attr.initializer) return null
+  return collectStringLiterals(ts, attr.initializer)
+}
+
+function uniqueSorted(values) {
+  return [...new Set(values)].sort()
+}
+
+/**
+ * Skin violations for one approved Button/IconButton/MenuButton call site,
+ * or undefined when the site is clean. Definition files under
+ * shared/workbench-ui/client/ forward props internally and are exempt.
+ */
+export function buttonSkinForNode(ts, node, symbol, fileRel) {
+  if (!BUTTON_SKIN_SYMBOLS.has(symbol)) return undefined
+  if (String(fileRel).replace(/\\/g, '/').startsWith('shared/workbench-ui/client/')) return undefined
+  const classes = []
+  const classLiterals = jsxAttrValueLiterals(ts, node, 'className')
+  if (classLiterals) {
+    for (const text of classLiterals) {
+      for (const token of text.split(/\s+/)) {
+        if (token && /btn/i.test(token) && !token.startsWith('wb-')) classes.push(token)
+      }
+    }
+  }
+  const variants = (jsxAttrValueLiterals(ts, node, 'variant') ?? []).filter((v) => !APPROVED_BUTTON_VARIANTS.has(v))
+  const tones = (jsxAttrValueLiterals(ts, node, 'tone') ?? []).filter((v) => !APPROVED_BUTTON_TONES.has(v))
+  const sizes = (jsxAttrValueLiterals(ts, node, 'size') ?? []).filter((v) => !APPROVED_BUTTON_SIZES.has(v))
+  const skin = {
+    classes: uniqueSorted(classes),
+    variants: uniqueSorted(variants),
+    tones: uniqueSorted(tones),
+    sizes: uniqueSorted(sizes),
+  }
+  return skin.classes.length || skin.variants.length || skin.tones.length || skin.sizes.length ? skin : undefined
+}
 
 /** Names that, when taken from a non-approved source, are standard-control look-alikes. */
 export const STANDARD_LOOKALIKE_NAMES = new Set([
@@ -160,7 +224,8 @@ export function scanFileReuse(project, abs, adapters = []) {
         const classified = classifyTag(project, abs, tagName, adapters)
         if (classified) {
           if (classified.approved) {
-            push(node, { rule: 'approved-standard-component', tag: classified.tag, symbol: classified.name, module: classified.module, approved: true })
+            const buttonSkin = buttonSkinForNode(ts, node, classified.name, info.rel)
+            push(node, { rule: 'approved-standard-component', tag: classified.tag, symbol: classified.name, module: classified.module, approved: true, ...(buttonSkin ? { buttonSkin } : {}) })
           } else {
             push(node, { rule: 'non-approved-standard-control', tag: classified.tag, symbol: classified.name, module: classified.module, resolvedKind: classified.resolvedKind, approved: false })
           }

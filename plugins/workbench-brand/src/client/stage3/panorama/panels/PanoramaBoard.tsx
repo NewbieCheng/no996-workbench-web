@@ -206,7 +206,7 @@ export function PanoramaBoard({
             <span><i style={{ background: 'var(--pano-amber)' }} />交接</span>
           </div>
           {onOpenCanvas ? (
-            <Button variant="ghost" size="sm" className="pano-btn--xs" onClick={onOpenCanvas}>
+            <Button variant="secondary" size="sm" onClick={onOpenCanvas}>
               自由画布
               <ChevronRight size={11} />
             </Button>

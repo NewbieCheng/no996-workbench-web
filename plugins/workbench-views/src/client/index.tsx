@@ -35,7 +35,7 @@ import SuperWorkbenchPreview from '../../../../src/features/super-workbench/Supe
 import { SUPER_PAGES } from '../../../../src/features/super-workbench/model.ts'
 import { connectNo996Theme, setNo996Dark } from './theme-shim.ts'
 import { resetNo996Router, setNo996ExitHandler } from './router-shim.tsx'
-import { Button, acquireSharedStyle } from '../../../../shared/workbench-ui/client/ui.tsx'
+import { Pressable, acquireSharedStyle } from '../../../../shared/workbench-ui/client/ui.tsx'
 import workbenchCss from 'virtual:no996-views-css'
 
 export const name = 'no996-workbench-views-client'
@@ -173,17 +173,16 @@ function WorkbenchNavIcon({ size }: { readonly size?: number }): ReactNode {
 
 function OpenWorkbenchButton({ onClick }: { readonly onClick: () => void }): ReactNode {
   return (
-    <Button
-      variant="ghost"
+    <Pressable
       className="no996-views-open-button"
       data-no996-views-open=""
       title={`打开不加班 · 预览资产（${VIEW_COUNT} 个离线 UI 预览）`}
       aria-label={`打开工作台离线预览资产（${VIEW_COUNT} 个）`}
       onClick={onClick}
-      icon={<LayoutGrid size={15} strokeWidth={1.7} aria-hidden="true" />}
     >
+      <LayoutGrid size={15} strokeWidth={1.7} aria-hidden="true" />
       <span>预览资产</span>
-    </Button>
+    </Pressable>
   )
 }
 

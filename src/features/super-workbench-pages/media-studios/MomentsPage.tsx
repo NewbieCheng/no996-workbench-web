@@ -227,13 +227,11 @@ export function MomentsPage(props: SuperPageProps) {
                 }}
                 ariaLabel="人设账号"
                 variant="field"
-                triggerClassName="media-studios-select"
               />
             </Field>
             <Field label="本周目标">
               <Segmented
                 ariaLabel="本周目标"
-                className="media-studios-seg"
                 value={goal}
                 options={MOMENT_GOALS.map((item) => ({
                   value: item.id,
@@ -246,7 +244,6 @@ export function MomentsPage(props: SuperPageProps) {
             <Field label="排期节奏" hint={`${MOMENT_POSTS.length} / ${rhythmInfo.target} 条示例`}>
               <Segmented
                 ariaLabel="排期节奏"
-                className="media-studios-seg"
                 value={rhythm}
                 options={MOMENT_RHYTHMS.map((item) => ({
                   value: item.id,
@@ -258,8 +255,6 @@ export function MomentsPage(props: SuperPageProps) {
             </Field>
             <Field label="本周备注" hint={`${note.trim().length} 字 · 仅页内`}>
               <TextArea
-                className="media-studios-textarea-shell"
-                textareaClassName="media-studios-textarea"
                 rows={2}
                 value={note}
                 maxLength={120}
@@ -277,8 +272,6 @@ export function MomentsPage(props: SuperPageProps) {
                 <>
                   <Field label="朋友圈文案" hint={`${selectedCopy.trim().length} / 80`}>
                     <TextArea
-                      className="media-studios-textarea-shell"
-                      textareaClassName="media-studios-textarea"
                       rows={3}
                       value={selectedCopy}
                       maxLength={80}

@@ -48,7 +48,7 @@ export function SetupView({
           </p>
         </div>
         {onCancel ? (
-          <Button variant="ghost" size="sm" onClick={onCancel} disabled={busy}>
+          <Button variant="secondary" size="sm" onClick={onCancel} disabled={busy}>
             取消
           </Button>
         ) : null}

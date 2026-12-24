@@ -84,7 +84,7 @@ export function RestrictedView({
         {copySuggested ? (
           <div className="nkb-ob-suggest" role="status">
             <span className="nkb-ob-suggest__text">建议目标：<span className="nkb-ob-mono">{copySuggested}</span></span>
-            <Button variant="ghost" size="sm" onClick={onUseSuggested} disabled={copying} data-nkb-ob-use-suggested="">使用建议路径</Button>
+            <Button variant="secondary" size="sm" onClick={onUseSuggested} disabled={copying} data-nkb-ob-use-suggested="">使用建议路径</Button>
           </div>
         ) : null}
         {copyError ? <Banner tone="error" role="alert" data-nkb-copy-error="">{copyError}</Banner> : null}
@@ -98,9 +98,9 @@ export function RestrictedView({
             data-nkb-copy-import=""
           >复制并导入</Button>
           {canReadOnly ? (
-            <Button variant="outline" onClick={onReadOnlyUse} disabled={copying} data-nkb-use-readonly="">只读使用</Button>
+            <Button variant="secondary" onClick={onReadOnlyUse} disabled={copying} data-nkb-use-readonly="">只读使用</Button>
           ) : null}
-          <Button variant="ghost" onClick={onReselect} disabled={copying} data-nkb-reselect="">重新选择目录</Button>
+          <Button variant="secondary" onClick={onReselect} disabled={copying} data-nkb-reselect="">重新选择目录</Button>
         </div>
         {canReadOnly ? (
           <p className="nkb-ob-hint">只读使用：索引与配置保存在工作台数据目录，不向原目录写入任何内容，仍可检索并在对话中调用。</p>

@@ -39,7 +39,6 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
             label={ABOUT_CLOSE_LABEL}
             icon="×"
             size="sm"
-            className="no996-about__close"
             onClick={onClose}
           />
         </div>

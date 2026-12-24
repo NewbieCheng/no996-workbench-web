@@ -158,10 +158,9 @@ export function XiaohongshuStudio(props: SuperPageProps) {
             label: <><Eye size={14} strokeWidth={1.75} aria-hidden="true" /><span>预览</span></>,
           },
         ]}
-        className="content-studios-segmented content-studios-segmented-md"
       />
       <ConfirmButton
-        className="content-studios-btn content-studios-btn-ghost"
+
         confirmLabel="再点一次确认重置"
         icon={<RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />}
         onArm={() => announce('再次点击将恢复示例笔记与封面/排版条件，本页手动修改被清除。')}
@@ -169,8 +168,7 @@ export function XiaohongshuStudio(props: SuperPageProps) {
       >
         重置示例
       </ConfirmButton>
-      <Button
-        className="content-studios-btn content-studios-btn-primary"
+      <Button variant="primary"
         icon={<FilePenLine size={15} strokeWidth={1.75} aria-hidden="true" />}
         onClick={citeDraft}
       >
@@ -257,8 +255,7 @@ export function XiaohongshuStudio(props: SuperPageProps) {
               <Input
                 containerClassName="content-studios-field"
                 label={<><span>封面文案</span><em>{data.cover.length}/24</em></>}
-                className="content-studios-input"
-                value={data.cover}
+                  value={data.cover}
                 onChange={(event) => patch({ cover: event.target.value })}
                 maxLength={24}
                 hint="显示在预览封面的主标题；自查建议 16 字以内，上限 24 字仅为编辑限制。"
@@ -267,8 +264,7 @@ export function XiaohongshuStudio(props: SuperPageProps) {
               <Input
                 containerClassName="content-studios-field"
                 label={<><span>笔记标题</span><em>{data.title.length}/30</em></>}
-                className="content-studios-input"
-                value={data.title}
+                  value={data.title}
                 onChange={(event) => patch({ title: event.target.value })}
                 maxLength={30}
                 hint="建议 20 字以内；上限 30 字仅为编辑限制。"
@@ -277,8 +273,7 @@ export function XiaohongshuStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="正文"
-                className="content-studios-textarea"
-                value={data.body}
+                  value={data.body}
                 onChange={(event) => patch({ body: event.target.value })}
                 rows={16}
                 maxLength={1200}
@@ -308,8 +303,7 @@ export function XiaohongshuStudio(props: SuperPageProps) {
                   <label className="content-studios-sr-only" htmlFor={tagInputId}>添加话题标签</label>
                   <Input
                     id={tagInputId}
-                    className="content-studios-input"
-                    type="text"
+                          type="text"
                     value={tagInput}
                     maxLength={24}
                     placeholder="输入话题词，例如：冷泡茶"
@@ -317,7 +311,6 @@ export function XiaohongshuStudio(props: SuperPageProps) {
                   />
                   <Button
                     type="submit"
-                    className="content-studios-btn content-studios-btn-soft"
                     icon={<Plus size={15} strokeWidth={1.75} aria-hidden="true" />}
                   >
                     添加话题
@@ -464,10 +457,9 @@ export function WechatStudio(props: SuperPageProps) {
             label: <><Eye size={14} strokeWidth={1.75} aria-hidden="true" /><span>预览</span></>,
           },
         ]}
-        className="content-studios-segmented content-studios-segmented-md"
       />
       <ConfirmButton
-        className="content-studios-btn content-studios-btn-ghost"
+
         confirmLabel="再点一次确认重置"
         icon={<RotateCcw size={15} strokeWidth={1.75} aria-hidden="true" />}
         onArm={() => announce('再次点击将恢复示例文章与排版主题，本页手动修改被清除。')}
@@ -475,8 +467,7 @@ export function WechatStudio(props: SuperPageProps) {
       >
         重置示例
       </ConfirmButton>
-      <Button
-        className="content-studios-btn content-studios-btn-primary"
+      <Button variant="primary"
         icon={<FilePenLine size={15} strokeWidth={1.75} aria-hidden="true" />}
         onClick={citeDraft}
       >
@@ -554,8 +545,7 @@ export function WechatStudio(props: SuperPageProps) {
               <Input
                 containerClassName="content-studios-field"
                 label={<><span>文章标题</span><em>{data.title.length}/64</em></>}
-                className="content-studios-input"
-                value={data.title}
+                  value={data.title}
                 onChange={(event) => patch({ title: event.target.value })}
                 maxLength={64}
                 hint="建议把核心观点放进标题前半句；64 字为编辑上限。"
@@ -564,8 +554,7 @@ export function WechatStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="摘要 / 导语"
-                className="content-studios-textarea"
-                value={data.digest}
+                  value={data.digest}
                 onChange={(event) => patch({ digest: event.target.value })}
                 rows={2}
                 maxLength={120}
@@ -575,8 +564,7 @@ export function WechatStudio(props: SuperPageProps) {
               <TextArea
                 containerClassName="content-studios-field content-studios-field-wide"
                 label="正文"
-                className="content-studios-textarea"
-                value={data.body}
+                  value={data.body}
                 onChange={(event) => patch({ body: event.target.value })}
                 rows={20}
                 maxLength={20000}

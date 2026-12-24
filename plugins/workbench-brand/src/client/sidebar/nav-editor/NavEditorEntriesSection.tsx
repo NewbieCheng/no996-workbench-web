@@ -122,7 +122,6 @@ export function NavEditorEntriesSection({
                     <IconButton
                       label={`上移「${entry.label}」`}
                       icon={<ChevronUp size={15} strokeWidth={1.9} aria-hidden="true" />}
-                      className="no996-nav-editor__iconBtn"
                       onClick={() => onMove(entry.id, -1)}
                       disabled={index === 0}
                       title="上移"
@@ -130,7 +129,6 @@ export function NavEditorEntriesSection({
                     <IconButton
                       label={`下移「${entry.label}」`}
                       icon={<ChevronDown size={15} strokeWidth={1.9} aria-hidden="true" />}
-                      className="no996-nav-editor__iconBtn"
                       onClick={() => onMove(entry.id, 1)}
                       disabled={index === orderedEntries.length - 1}
                       title="下移"

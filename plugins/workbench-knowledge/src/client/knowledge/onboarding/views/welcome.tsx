@@ -29,8 +29,8 @@ export function WelcomeView({
       <h1 className="nkb-ob-welcome__title">欢迎使用知识库</h1>
       <p className="nkb-ob-welcome__lead">选一个本地文件夹作为知识库。普通 Markdown 笔记文件夹可以直接使用，不必先整理成标准目录。</p>
       <div className="nkb-ob-welcome__actions">
-        <Button variant="primary" size="lg" onClick={onInit} data-nkb-action="setup-root" data-nkb-ob-init="">选择文件夹作为知识库</Button>
-        <Button variant="outline" size="lg" onClick={onConnect} data-nkb-connect-root="">连接已有知识库</Button>
+        <Button variant="primary" onClick={onInit} data-nkb-action="setup-root" data-nkb-ob-init="">选择文件夹作为知识库</Button>
+        <Button variant="secondary" onClick={onConnect} data-nkb-connect-root="">连接已有知识库</Button>
       </div>
       <div className="nkb-ob-welcome__meta">
         <div className="nkb-ob-meta-row">
@@ -45,7 +45,7 @@ export function WelcomeView({
             : <Chip tone={permission.tone}>{permission.label}</Chip>}
           {!noRoot && permission.summary ? <span className="nkb-ob-meta-hint">{permission.summary}</span> : null}
           <Button
-            variant="ghost"
+            variant="secondary"
             size="sm"
             className="nkb-ob-meta-change"
             onClick={onChangeRoot}

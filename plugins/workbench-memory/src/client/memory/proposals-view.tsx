@@ -150,7 +150,7 @@ export function ProposalsView({ uiMode, reviewError, pendingProposals, reviewedP
                                       {uiMode === 'developer' ? '保留双方（另存新记忆）' : '保留两者'}
                                     </Button>
                                     <Button
-                                      variant="outline"
+                                      variant="secondary"
                                       size="md"
                                       data-nwm-action="overwrite"
                                       onClick={() => void reviewProposal(proposal, 'accept', 'overwrite')}
@@ -171,7 +171,7 @@ export function ProposalsView({ uiMode, reviewError, pendingProposals, reviewedP
                                       {busy ? '处理中…' : uiMode === 'developer' ? '接受并写入正式记忆' : '确认记住'}
                                     </Button>
                                     <Button
-                                      variant="ghost"
+                                      variant="secondary"
                                       size="md"
                                       data-nwm-action="reject"
                                       onClick={() => void reviewProposal(proposal, 'reject')}

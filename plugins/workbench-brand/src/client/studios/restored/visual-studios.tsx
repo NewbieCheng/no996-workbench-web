@@ -164,7 +164,6 @@ function LegacyProductImagesStudio({ context, actions }: StudioPageProps) {
                 </div>
                 <Input
                   type="text"
-                  className="rv-input"
                   value={state.productText}
                   maxLength={MAX_PRODUCT_TEXT}
                   placeholder="例如：哑光陶瓷保温杯 450ml，奶白色，带硅胶杯底"
@@ -197,7 +196,6 @@ function LegacyProductImagesStudio({ context, actions }: StudioPageProps) {
                   <span className="rv-count">{state.keepFeatures.length}/{MAX_KEEP}</span>
                 </div>
                 <TextArea
-                  className="rv-textarea"
                   value={state.keepFeatures}
                   maxLength={MAX_KEEP}
                   placeholder="例如：杯身 LOGO 位置不变、哑光磨砂质感清晰可见"
@@ -218,7 +216,6 @@ function LegacyProductImagesStudio({ context, actions }: StudioPageProps) {
                 </div>
                 <Input
                   type="text"
-                  className="rv-input"
                   value={state.params.extra}
                   maxLength={MAX_EXTRA}
                   placeholder="例如：柔和侧光、浅灰背景、无多余文字"
@@ -233,7 +230,6 @@ function LegacyProductImagesStudio({ context, actions }: StudioPageProps) {
                     <span className="rv-count">{(state.aiPlan ?? '').length}/{MAX_PLAN}</span>
                   </div>
                   <TextArea
-                    className="rv-textarea"
                     rows={3}
                     value={state.aiPlan ?? ''}
                     maxLength={MAX_PLAN}
@@ -340,7 +336,6 @@ export function RestoredPostersStudio({ context, actions }: StudioPageProps) {
                 </div>
                 <Input
                   type="text"
-                  className="rv-input"
                   value={state.topic}
                   maxLength={MAX_TOPIC}
                   placeholder="例如：秋冬新品首发 · 暖意随行"
@@ -357,7 +352,6 @@ export function RestoredPostersStudio({ context, actions }: StudioPageProps) {
                   </div>
                   <Input
                     type="text"
-                    className="rv-input"
                     value={state.params.subtitle}
                     maxLength={MAX_SUBTITLE}
                     placeholder="例如：12小时长效保温 · 轻巧便携"
@@ -371,7 +365,6 @@ export function RestoredPostersStudio({ context, actions }: StudioPageProps) {
                   </div>
                   <Input
                     type="text"
-                    className="rv-input"
                     value={state.params.badge}
                     maxLength={MAX_BADGE}
                     placeholder="例如：限时上新"
@@ -387,7 +380,6 @@ export function RestoredPostersStudio({ context, actions }: StudioPageProps) {
                 </div>
                 <Input
                   type="text"
-                  className="rv-input"
                   value={state.productText}
                   maxLength={MAX_PRODUCT_TEXT}
                   placeholder="例如：哑光奶油白保温杯置于浅米色台面"
@@ -436,7 +428,6 @@ export function RestoredPostersStudio({ context, actions }: StudioPageProps) {
                 </div>
                 <Input
                   type="text"
-                  className="rv-input"
                   value={state.params.extra}
                   maxLength={MAX_EXTRA}
                   placeholder="例如：暖橘点缀色、极简留白"
@@ -451,7 +442,6 @@ export function RestoredPostersStudio({ context, actions }: StudioPageProps) {
                     <span className="rv-count">{(state.aiPlan ?? '').length}/{MAX_PLAN}</span>
                   </div>
                   <TextArea
-                    className="rv-textarea"
                     rows={3}
                     value={state.aiPlan ?? ''}
                     maxLength={MAX_PLAN}
@@ -566,7 +556,6 @@ function LegacyPosterRemakeStudio({ context, actions }: StudioPageProps) {
                   <span className="rv-count">{state.replaceText.length}/{MAX_REPLACE}</span>
                 </div>
                 <TextArea
-                  className="rv-textarea"
                   value={state.replaceText}
                   maxLength={MAX_REPLACE}
                   placeholder="例如：把中间的产品换成我们的保温杯，主标题改为「冬日暖饮计划」"
@@ -580,7 +569,6 @@ function LegacyPosterRemakeStudio({ context, actions }: StudioPageProps) {
                   <span className="rv-count">{state.keepText.length}/{MAX_KEEP_TEXT}</span>
                 </div>
                 <TextArea
-                  className="rv-textarea"
                   value={state.keepText}
                   maxLength={MAX_KEEP_TEXT}
                   placeholder="例如：保留原图构图、光影方向与顶部标题排布"
@@ -595,7 +583,6 @@ function LegacyPosterRemakeStudio({ context, actions }: StudioPageProps) {
                 </div>
                 <Input
                   type="text"
-                  className="rv-input"
                   value={state.params.extra}
                   maxLength={MAX_EXTRA}
                   placeholder="例如：保持高级感，文字简洁清晰"
@@ -610,7 +597,6 @@ function LegacyPosterRemakeStudio({ context, actions }: StudioPageProps) {
                     <span className="rv-count">{(state.aiPlan ?? '').length}/{MAX_PLAN}</span>
                   </div>
                   <TextArea
-                    className="rv-textarea"
                     rows={3}
                     value={state.aiPlan ?? ''}
                     maxLength={MAX_PLAN}
@@ -751,7 +737,6 @@ function LegacyDetailPageStudio({ context, actions }: StudioPageProps) {
                 </div>
                 <Input
                   type="text"
-                  className="rv-input"
                   value={state.productText}
                   maxLength={MAX_PRODUCT_TEXT}
                   placeholder="例如：轻量陶瓷保温杯 450ml，主打通勤便携与不串味"
@@ -764,8 +749,7 @@ function LegacyDetailPageStudio({ context, actions }: StudioPageProps) {
                 <h2 className="rv-cardTitle">分屏策划 ({state.screens.length}/{MAX_SCREENS})</h2>
                 <Button
                   type="button"
-                  className="rv-btn rv-btn--sm"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   icon={<Plus size={12} aria-hidden="true" />}
                   disabled={state.screens.length >= MAX_SCREENS}
@@ -780,19 +764,19 @@ function LegacyDetailPageStudio({ context, actions }: StudioPageProps) {
                   <div key={screen.id} className="rv-screenCard">
                     <div className="rv-screenHead">
                       <span className="rv-screenIndex">{idx + 1}</span>
-                      <Select
-                        className="rv-roleSelect"
-                        variant="toolbar"
-                        size="sm"
-                        value={screen.role}
-                        options={DETAIL_ROLE_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
-                        onChange={(value) => updateScreen(screen.id, { role: value })}
-                        ariaLabel={`第 ${idx + 1} 屏角色`}
-                        triggerData={{ 'data-rv-role': screen.role }}
-                      />
+                      <div className="rv-roleSelect">
+                        <Select
+                          variant="toolbar"
+                          size="sm"
+                          value={screen.role}
+                          options={DETAIL_ROLE_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+                          onChange={(value) => updateScreen(screen.id, { role: value })}
+                          ariaLabel={`第 ${idx + 1} 屏角色`}
+                          triggerData={{ 'data-rv-role': screen.role }}
+                        />
+                      </div>
                       <Input
                         type="text"
-                        className="rv-input"
                         value={screen.title}
                         maxLength={MAX_SCREEN_TITLE}
                         placeholder="本屏标题"
@@ -800,14 +784,12 @@ function LegacyDetailPageStudio({ context, actions }: StudioPageProps) {
                       />
                       <IconButton
                         type="button"
-                        className="rv-iconBtn"
                         label="删除本屏"
                         icon={<Trash2 size={13} aria-hidden="true" />}
                         onClick={() => update((p) => ({ ...p, screens: p.screens.filter((s) => s.id !== screen.id) }))}
                       />
                     </div>
                     <TextArea
-                      className="rv-textarea"
                       style={{ minHeight: 54 }}
                       value={screen.copy}
                       maxLength={MAX_SCREEN_COPY}
@@ -815,7 +797,6 @@ function LegacyDetailPageStudio({ context, actions }: StudioPageProps) {
                       onChange={(e) => updateScreen(screen.id, { copy: e.currentTarget.value })}
                     />
                     <Checkbox
-                      className="rv-checkRow"
                       checked={screen.needsImage}
                       onChange={(checked) => updateScreen(screen.id, { needsImage: checked })}
                       label={<span>本屏需要配图</span>}
@@ -831,7 +812,6 @@ function LegacyDetailPageStudio({ context, actions }: StudioPageProps) {
                     <span className="rv-count">{(state.aiPlan ?? '').length}/{MAX_PLAN}</span>
                   </div>
                   <TextArea
-                    className="rv-textarea"
                     rows={3}
                     value={state.aiPlan ?? ''}
                     maxLength={MAX_PLAN}

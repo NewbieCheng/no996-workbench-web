@@ -85,8 +85,8 @@ export function ConfirmDialog({
       size="sm"
       footer={(
         <>
-          <Button variant="outline" onClick={onClose} disabled={busy} {...(cancelData ?? {})}>{cancelLabel}</Button>
-          <Button variant={tone === 'danger' ? 'danger' : 'primary'} onClick={onConfirm} loading={busy} {...(confirmData ?? {})}>{confirmLabel}</Button>
+          <Button variant="secondary" onClick={onClose} disabled={busy} {...(cancelData ?? {})}>{cancelLabel}</Button>
+          <Button variant="primary" tone={tone === 'danger' ? 'danger' : 'neutral'} onClick={onConfirm} loading={busy} {...(confirmData ?? {})}>{confirmLabel}</Button>
         </>
       )}
     >

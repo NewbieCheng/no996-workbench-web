@@ -67,7 +67,7 @@ export function KnowledgeSidebarView(props: KnowledgeSidebarViewProps) {
           tone="warn"
           role="status"
           data-nkb-side-service-error=""
-          action={<Button variant="ghost" size="sm" onClick={() => onRetry()} data-nkb-side-retry="">重试</Button>}
+          action={<Button variant="secondary" size="sm" onClick={() => onRetry()} data-nkb-side-retry="">重试</Button>}
         >
           知识库服务暂不可用：{failed}
         </Banner>
@@ -86,7 +86,7 @@ export function KnowledgeSidebarView(props: KnowledgeSidebarViewProps) {
           tone="error"
           role="alert"
           data-nkb-side-error=""
-          action={<Button variant="ghost" size="sm" onClick={() => onRetry()} data-nkb-side-retry="">重试</Button>}
+          action={<Button variant="secondary" size="sm" onClick={() => onRetry()} data-nkb-side-retry="">重试</Button>}
         >
           知识库服务暂不可用。
         </Banner>
@@ -95,7 +95,7 @@ export function KnowledgeSidebarView(props: KnowledgeSidebarViewProps) {
       {sid && meta && (!meta.configured || !meta.initialized) ? (
         <div className="nkb-side__empty" data-nkb-side-uninitialized="">
           <div>{meta.configured ? '知识库尚未初始化，请先完成目录确认。' : '尚未配置知识库。'}</div>
-          <Button variant="outline" size="sm" onClick={() => openWithIntent({})} data-nkb-side-setup="">去设置知识库</Button>
+          <Button variant="secondary" size="sm" onClick={() => openWithIntent({})} data-nkb-side-setup="">去设置知识库</Button>
         </div>
       ) : null}
 
@@ -112,7 +112,7 @@ export function KnowledgeSidebarView(props: KnowledgeSidebarViewProps) {
               tone="error"
               role="alert"
               data-nkb-side-binding-error=""
-              action={<Button variant="ghost" size="sm" onClick={() => onRetry()} data-nkb-side-retry="">重试</Button>}
+              action={<Button variant="secondary" size="sm" onClick={() => onRetry()} data-nkb-side-retry="">重试</Button>}
             >
               读取会话绑定失败：{bindingError}
             </Banner>
@@ -170,14 +170,14 @@ export function KnowledgeSidebarView(props: KnowledgeSidebarViewProps) {
               {showUpdate ? (
                 <div className="nkb-side__update" role="status" data-nkb-side-update="">
                   <span>本会话上次查看 r{seenRevision} 后，知识库有更新（当前 r{currentRevision}）。</span>
-                  <Button variant="ghost" size="sm" onClick={markSeen} data-nkb-side-mark-seen="" aria-label="将知识库更新标记为已读">知道了</Button>
+                  <Button variant="secondary" size="sm" onClick={markSeen} data-nkb-side-mark-seen="" aria-label="将知识库更新标记为已读">知道了</Button>
                 </div>
               ) : null}
 
               <div className="nkb-side__section-head">
                 <span className="nkb-side__label">已选取资料（{pinned.length}）</span>
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   onClick={togglePicker}
                   disabled={writeDisabled}
@@ -198,7 +198,7 @@ export function KnowledgeSidebarView(props: KnowledgeSidebarViewProps) {
                         data-nkb-side-open-pinned={rel}
                       >{String(rel).split('/').pop()}</Pressable>
                       <Button
-                        variant="ghost"
+                        variant="secondary"
                         size="sm"
                         onClick={() => void togglePin(rel)}
                         disabled={writeDisabled}
@@ -232,7 +232,6 @@ export function KnowledgeSidebarView(props: KnowledgeSidebarViewProps) {
                         return (
                           <li key={f.rel} className="nkb-side__filerow">
                             <Button
-                              variant={isPinned ? 'outline' : 'ghost'}
                               size="sm"
                               onClick={() => void togglePin(f.rel)}
                               disabled={writeDisabled}
@@ -266,7 +265,7 @@ export function KnowledgeSidebarView(props: KnowledgeSidebarViewProps) {
         </div>
       ) : null}
       <div className="nkb-side__footer">
-        <Button variant="outline" size="sm" onClick={() => openWithIntent()} data-nkb-side-open="">打开知识库</Button>
+        <Button variant="secondary" size="sm" onClick={() => openWithIntent()} data-nkb-side-open="">打开知识库</Button>
       </div>
     </div>
   )

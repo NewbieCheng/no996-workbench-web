@@ -55,7 +55,7 @@ export function RecentView(props: RecentViewProps) {
             <p className="nkb-panel__note">同一天、同一项目的文件变化合并展示，点击展开明细。</p>
           </div>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => setSyncDetailsOpen((v) => !v)}
             aria-expanded={syncDetailsOpen}
@@ -74,7 +74,7 @@ export function RecentView(props: RecentViewProps) {
             {failedReason ? <Banner tone="error" role="alert" data-nkb-sync-error=""><strong>失败原因：</strong>{failedReason}</Banner> : null}
             <div className="nkb-row">
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 icon={<IconRefreshOutlineRegular size={15} />}
                 onClick={() => void syncNow()}
@@ -100,7 +100,7 @@ export function RecentView(props: RecentViewProps) {
                 tone="warn"
                 role="status"
                 data-nkb-invalid-skills=""
-                action={<Button variant="ghost" size="sm" onClick={() => switchTab('skills')} data-nkb-goto-skills="">查看技能库</Button>}
+                action={<Button variant="secondary" size="sm" onClick={() => switchTab('skills')} data-nkb-goto-skills="">查看技能库</Button>}
               >
                 待修复的技能说明：{invalidSkills.map((s: any) => s.name).join('、')}
               </Banner>
@@ -142,7 +142,7 @@ export function RecentView(props: RecentViewProps) {
           ) : days.length === 0 ? (
             <div className="nkb-project-nomatch" data-nkb-recent-nomatch="">
               <p className="nkb-muted">没有匹配的更新记录。</p>
-              <Button variant="ghost" size="sm" onClick={() => { setRecentKindFilter('all'); setRecentQuery('') }} data-nkb-recent-clear-filter="">清除筛选</Button>
+              <Button variant="secondary" size="sm" onClick={() => { setRecentKindFilter('all'); setRecentQuery('') }} data-nkb-recent-clear-filter="">清除筛选</Button>
             </div>
           ) : (
             days.map((day) => (

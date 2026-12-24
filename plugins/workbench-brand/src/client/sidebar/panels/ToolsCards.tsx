@@ -47,7 +47,7 @@ export function CapabilityCatalogCard({
         <div className="no996-side-alert" role="alert" data-no996-side-error="capabilities">
           <span>{catalogError}</span>
           <span className="no996-side-alertHint">业务服务路由不可用（业务插件可能已在本空间停用，或能力目录尚未接线）。本页不会猜测工具是否可用。</span>
-          <Button variant="outline" className="no996-side-btn no996-side-btn--small" onClick={onRetry} disabled={loading} data-no996-side-retry="tools">
+          <Button size="sm" variant="secondary" onClick={onRetry} disabled={loading} data-no996-side-retry="tools">
             重试
           </Button>
         </div>
@@ -128,7 +128,7 @@ export function SystemOverviewCard({
         <div className="no996-side-alert" role="alert" data-no996-side-error="overview">
           <span>{overviewError}</span>
           <span className="no996-side-alertHint">业务服务自述路由不可用；本页不会用静态清单冒充实时插件状态。</span>
-          <Button variant="outline" className="no996-side-btn no996-side-btn--small" onClick={onRetry} disabled={loading} data-no996-side-retry="tools">
+          <Button size="sm" variant="secondary" onClick={onRetry} disabled={loading} data-no996-side-retry="tools">
             重试
           </Button>
         </div>

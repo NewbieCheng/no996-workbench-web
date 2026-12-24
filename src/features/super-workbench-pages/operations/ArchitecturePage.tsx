@@ -160,13 +160,13 @@ export function ArchitecturePage({ appearance, notify }: SuperPageProps) {
           <small data-operations-arch-stats={`${stats.nodes}/${stats.edges}/${stats.returns}`}>{stats.nodes} 个节点 · {stats.edges} 条连线 · {stats.returns} 条退回修改</small>
         </div>
         <div className="operations-bar-side">
-          <Button className="operations-btn operations-btn-ghost" onClick={() => handleAdd('role')} aria-label="添加示例岗位节点（仅本页预览）" icon={<Plus size={15} aria-hidden="true" />}>
+          <Button onClick={() => handleAdd('role')} aria-label="添加示例岗位节点（仅本页预览）" icon={<Plus size={15} aria-hidden="true" />}>
             添加岗位
           </Button>
-          <Button className="operations-btn operations-btn-ghost" onClick={() => handleAdd('audit')} aria-label="添加示例审核节点（仅本页预览）" icon={<ShieldPlus size={15} aria-hidden="true" />}>
+          <Button onClick={() => handleAdd('audit')} aria-label="添加示例审核节点（仅本页预览）" icon={<ShieldPlus size={15} aria-hidden="true" />}>
             添加审核
           </Button>
-          <Button className="operations-btn operations-btn-ghost" onClick={handleReset} aria-label="恢复默认示例架构" icon={<RotateCcw size={14} aria-hidden="true" />}>
+          <Button onClick={handleReset} aria-label="恢复默认示例架构" icon={<RotateCcw size={14} aria-hidden="true" />}>
             恢复默认
           </Button>
           <PreviewPageLink
@@ -230,7 +230,7 @@ export function ArchitecturePage({ appearance, notify }: SuperPageProps) {
                 />
                 <p className="operations-panel-note">{node.hint}</p>
                 {isOrgNodeRemovable(node.kind) ? (
-                  <Button className="operations-btn operations-btn-danger" onClick={handleRemoveSelected} aria-label={`移除节点「${node.label}」及其连线（仅本页预览）`} icon={<Trash2 size={14} aria-hidden="true" />}>
+                  <Button tone="danger" onClick={handleRemoveSelected} aria-label={`移除节点「${node.label}」及其连线（仅本页预览）`} icon={<Trash2 size={14} aria-hidden="true" />}>
                     移除节点及其连线
                   </Button>
                 ) : (
@@ -266,12 +266,11 @@ export function ArchitecturePage({ appearance, notify }: SuperPageProps) {
                 />
               </div>
               <Checkbox
-                className="operations-check"
                 checked={returnKind}
                 onChange={setReturnKind}
                 label="设为「退回修改」（橙色虚线）"
               />
-              <Button type="submit" className="operations-btn operations-btn-soft" aria-label="添加连线（仅本页预览）" icon={<GitBranch size={14} aria-hidden="true" />}>
+              <Button type="submit" aria-label="添加连线（仅本页预览）" icon={<GitBranch size={14} aria-hidden="true" />}>
                 添加连线
               </Button>
             </form>

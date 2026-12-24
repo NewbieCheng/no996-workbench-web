@@ -261,31 +261,6 @@ canvas[data-home-whale] {
   box-shadow: none;
 }
 
-/* Official DSH settings <select> controls draw their own SVG chevron via background-image;
-   hide Chromium's native/base-select arrow so two dropdown arrows never appear together. */
-select[class*="selectInput"] {
-  appearance: none !important;
-  -webkit-appearance: none !important;
-}
-select[class*="selectInput"]::picker-icon {
-  display: none !important;
-}
-
-/* Unified Kit button surface polish for existing plugin-owned buttons so all
-   panels and studios match the No996 Design Kit Light/Dark pill aesthetic. */
-:where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button:not(.no996-ls__row):not(.no996-ls__groupHead):not(.no996-ls__brand):not(.no996-ls__toggle) {
-  border-radius: 999px;
-  font-family: var(--no996-font-sans, var(--dsw-font-family));
-  transition:
-    background-color 140ms var(--shell-ease, ease),
-    border-color 140ms var(--shell-ease, ease),
-    box-shadow 140ms var(--shell-ease, ease),
-    transform 110ms var(--shell-ease, ease);
-}
-:where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button:active:not(:disabled) {
-  transform: scale(0.985);
-}
-
 /* Footer 关于我们 trigger & modal (rendered via sidebar.footer.action). */
 .no996-about-trigger {
   display: inline-flex;
@@ -325,18 +300,10 @@ select[class*="selectInput"]::picker-icon {
 }
 .no996-about__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .no996-about__brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
-.no996-about__close { width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 18px; line-height: 1; cursor: pointer; }
-.no996-about__close:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
 .no996-about__desc { margin: 0 0 14px; font-size: 13px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
 .no996-about__meta { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; font-size: 12.5px; border-top: 1px solid var(--dsw-alias-border-l1); }
 .no996-about__meta span:first-child { color: var(--dsw-alias-label-secondary); }
 .no996-about__actions { display: flex; justify-content: flex-end; margin-top: 14px; }
-
-@media (prefers-reduced-motion: reduce) {
-  :where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button {
-    transition-duration: .01ms !important;
-  }
-}
 
 /* No996 Sky (themes-variants.css) and original dark shell. Keep these tokens
    local: the official composer and message surfaces own their own palette. */
@@ -392,11 +359,6 @@ aside.no996-ls::before {
 }
 .no996-ls .no996-ls__row { color: var(--wb-secondary); }
 .no996-ls .no996-ls__row:hover { background: color-mix(in srgb, var(--wb-pane) 60%, transparent); }
-.no996-ls .no996-ls__row.is-active {
-  background: var(--wb-pane);
-  color: var(--wb-ink);
-  box-shadow: var(--wb-shadow);
-}
 .no996-ls .no996-ls__divider { background: var(--wb-edge); }
 
 .no996-s3[data-stage3-root] {
@@ -436,26 +398,5 @@ aside.no996-ls::before {
   width: 100%;
 }
 
-.no996-studio-splitBtn {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.1));
-  background: var(--dsw-alias-bg-layer-1, #ffffff);
-  color: var(--dsw-alias-label-primary, #111827);
-  font-family: 'Alibaba PuHuiTi', var(--dsw-font-family, sans-serif);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
-  cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
-}
 
-.no996-studio-splitBtn:hover {
-  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.05));
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 40%, var(--dsw-alias-border-l1, transparent));
-}
+

@@ -517,6 +517,7 @@ export function PanoramaActivityRail({
       <Pressable
         ref={menuTriggerRef}
         className={`no996-s3__mode pano-widgets__menuTrigger${editing ? ' is-active' : ''}`}
+        data-active={editing ? 'true' : 'false'}
         data-pano-widgets-menu-trigger=""
         aria-haspopup="menu"
         aria-expanded={menuOpen}

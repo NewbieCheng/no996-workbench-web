@@ -19,18 +19,17 @@ export function PersonaIntroFieldDialogContent({
     <div className="persona-create-form">
       <h2>{title}</h2>
       <TextArea
-        className="persona-plain-textarea"
-        containerClassName="persona-plain-field"
-        textareaClassName="persona-create-form__textarea"
+        rows={6}
         value={value}
         maxLength={PROFILE_TEXT_MAX}
+        aria-label={title ? `${title}的值` : '字段值'}
+        data-persona-field-editor=""
         onChange={(event) => onValueChange(event.target.value)}
       />
       <StudioActionBar>
         <Button
-          variant="ghost"
+          variant="secondary"
           size="sm"
-          className="persona-btn persona-btn--ghost persona-btn--sm"
           onClick={onCancel}
         >
           取消
@@ -38,7 +37,6 @@ export function PersonaIntroFieldDialogContent({
         <Button
           variant="primary"
           size="sm"
-          className="persona-btn persona-btn--primary persona-btn--sm"
           onClick={onConfirm}
         >
           确认此项

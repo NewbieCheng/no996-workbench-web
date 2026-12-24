@@ -27,7 +27,7 @@ export function NewDocDialog(props: NewDocDialogProps) {
         size="md"
         footer={(
           <>
-            <Button variant="outline" onClick={() => setShowNewDoc(false)} disabled={busy} data-nkb-new-doc-cancel="">取消</Button>
+            <Button variant="secondary" onClick={() => setShowNewDoc(false)} disabled={busy} data-nkb-new-doc-cancel="">取消</Button>
             <Button
               variant="primary"
               onClick={() => void createDoc()}
@@ -91,7 +91,7 @@ export function NewFolderDialog(props: NewFolderDialogProps) {
         size="md"
         footer={(
           <>
-            <Button variant="outline" onClick={() => setShowNewFolder(false)} disabled={busy} data-nkb-new-folder-cancel="">取消</Button>
+            <Button variant="secondary" onClick={() => setShowNewFolder(false)} disabled={busy} data-nkb-new-folder-cancel="">取消</Button>
             <Button
               variant="primary"
               onClick={() => void createFolder()}

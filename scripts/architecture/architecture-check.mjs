@@ -121,6 +121,16 @@ function main() {
 
   console.log('\n-- 3. 未归属生产 UI 全局复用守卫 --')
   console.log(`生产 UI 候选 ${globalReuse.candidateFiles} 个；面板归属 ${globalReuse.coveredFiles} 个；受保护左栏基线豁免 ${globalReuse.allowlistedFiles} 个；守卫扫描 ${globalReuse.scannedFiles} 个`)
+  const cssGuard = globalReuse.controlSkin
+  if (cssGuard) {
+    console.log(`生产 CSS 候选 ${cssGuard.candidateFiles} 个；面板归属 ${cssGuard.coveredFiles} 个；受保护左栏豁免 ${cssGuard.allowlistedFiles} 个；皮肤守卫扫描 ${cssGuard.scannedFiles} 个（全局存量基线 ${cssGuard.baselineFiles} 个文件，零容忍）`)
+    if (!cssGuard.ok) {
+      console.log(`FAIL 未登记生产 CSS 新增控件皮肤覆盖（超基线文件：${cssGuard.excessFiles.join(', ')}）:`)
+      for (const v of cssGuard.violations.slice(0, options.maxViolations)) {
+        console.log(`  - ${v.file}:${v.line} ${v.rule} ${v.selector} { ${v.props.join(', ')} }`)
+      }
+    }
+  }
   if (globalReuse.ok) {
     console.log('PASS 未登记生产 UI 零原生控件 / 零非公共控件包装器')
   } else {

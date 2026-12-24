@@ -1,5 +1,5 @@
-import { StudioActionBar, StudioCloseButton, StudioFormField } from '../../shared/studio-ui.tsx'
-import { Button, Input, TextArea } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { StudioActionBar } from '../../shared/studio-ui.tsx'
+import { Button, Input, Pressable, TextArea } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import {
   PERSONA_MEMORY_ENTITY_NAME_MAX,
   PERSONA_PROPOSAL_BODY_MAX,
@@ -58,18 +58,13 @@ export function PersonaMemoryPanelContent({
 }) {
   return (
     <section aria-label="生成记忆提案（待本人确认）" className="persona-memory-panel">
-      <div className="persona-dialog-head">
-        <h3 className="persona-dialog-title">生成记忆提案（待本人确认）</h3>
-        <StudioCloseButton onClick={onCancel} label="关闭记忆提案面板" />
-      </div>
       <p className="persona-dialog-copy persona-dialog-copy--plain">
         本面板只创建待确认提案。读取记忆库、登记新人设实体、提交提案都需要你逐步点击确认；不会自动审核、写入正式记忆或自动注入。
       </p>
       <div className="persona-memory-panel__load">
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
-          className="persona-btn persona-btn--outline persona-btn--sm"
           data-memory-load
           disabled={busy}
           onClick={onLoad}
@@ -111,11 +106,9 @@ export function PersonaMemoryPanelContent({
                 {entities.map((entity) => {
                   const selected = entity.id === selectedEntityId
                   return (
-                    <Button
+                    <Pressable
                       key={entity.id}
-                      variant={selected ? 'primary' : 'outline'}
-                      size="sm"
-                      className={`persona-memory-entities__item persona-btn persona-btn--sm ${selected ? 'persona-btn--primary' : 'persona-btn--outline'}`}
+                      className="persona-memory-entities__item"
                       data-memory-entity-option={entity.id}
                       aria-pressed={selected}
                       disabled={busy}
@@ -125,33 +118,28 @@ export function PersonaMemoryPanelContent({
                       {entity.description ? (
                         <span className="persona-memory-entities__desc"> · {entity.description}</span>
                       ) : null}
-                    </Button>
+                    </Pressable>
                   )
                 })}
               </div>
             )}
           </div>
           <div className="persona-memory-panel__create">
-            <StudioFormField label="或登记新的人设实体（仅点击创建按钮时调用，不会自动创建）">
-              <Input
-                id={`${uid}-memory-entity-name`}
-                className="persona-plain-input"
-                containerClassName="persona-plain-field"
-                inputClassName="persona-input"
-                type="text"
-                data-memory-new-entity-name
-                aria-label="新建人设实体名称"
-                value={newEntityName}
-                maxLength={PERSONA_MEMORY_ENTITY_NAME_MAX}
-                placeholder="人设实体名称"
-                onChange={(event) => onNewEntityNameChange(event.currentTarget.value)}
-              />
-            </StudioFormField>
+            <Input
+              id={`${uid}-memory-entity-name`}
+              label="或登记新的人设实体（仅点击创建按钮时调用，不会自动创建）"
+              type="text"
+              data-memory-new-entity-name
+              aria-label="新建人设实体名称"
+              value={newEntityName}
+              maxLength={PERSONA_MEMORY_ENTITY_NAME_MAX}
+              placeholder="人设实体名称"
+              onChange={(event) => onNewEntityNameChange(event.currentTarget.value)}
+            />
             <div>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
-                className="persona-btn persona-btn--outline persona-btn--sm"
                 data-memory-create-entity
                 disabled={busy}
                 onClick={onCreateEntity}
@@ -170,34 +158,26 @@ export function PersonaMemoryPanelContent({
         </>
       ) : null}
       <div className="persona-memory-panel__proposal">
-        <StudioFormField label={`提案标题（可编辑，最多 ${PERSONA_PROPOSAL_TITLE_MAX} 字符）`}>
-          <Input
-            id={`${uid}-memory-proposal-title`}
-            className="persona-plain-input"
-            containerClassName="persona-plain-field"
-            inputClassName="persona-input"
-            type="text"
-            data-memory-proposal-title-input
-            aria-label="记忆提案标题"
-            value={proposalTitle}
-            maxLength={PERSONA_PROPOSAL_TITLE_MAX}
-            onChange={(event) => onProposalTitleChange(event.currentTarget.value)}
-          />
-        </StudioFormField>
-        <StudioFormField label="提案正文（预填自当前人设草稿，可编辑；只包含你填写/已选择的内容与来源说明）">
-          <TextArea
-            id={`${uid}-memory-proposal-body`}
-            className="persona-plain-textarea"
-            containerClassName="persona-plain-field"
-            textareaClassName="persona-textarea persona-textarea--dialog"
-            data-memory-proposal-body-input
-            aria-label="记忆提案正文"
-            value={proposalBody}
-            maxLength={PERSONA_PROPOSAL_BODY_MAX}
-            rows={12}
-            onChange={(event) => onProposalBodyChange(event.currentTarget.value)}
-          />
-        </StudioFormField>
+        <Input
+          id={`${uid}-memory-proposal-title`}
+          label={`提案标题（可编辑，最多 ${PERSONA_PROPOSAL_TITLE_MAX} 字符）`}
+          type="text"
+          data-memory-proposal-title-input
+          aria-label="记忆提案标题"
+          value={proposalTitle}
+          maxLength={PERSONA_PROPOSAL_TITLE_MAX}
+          onChange={(event) => onProposalTitleChange(event.currentTarget.value)}
+        />
+        <TextArea
+          id={`${uid}-memory-proposal-body`}
+          label="提案正文（预填自当前人设草稿，可编辑；只包含你填写/已选择的内容与来源说明）"
+          data-memory-proposal-body-input
+          aria-label="记忆提案正文"
+          value={proposalBody}
+          maxLength={PERSONA_PROPOSAL_BODY_MAX}
+          rows={12}
+          onChange={(event) => onProposalBodyChange(event.currentTarget.value)}
+        />
         <p className="persona-dialog-note">
           来源类型：manual（手动整理自当前人设草稿）。绑定人设实体：{' '}
           {selectedEntity
@@ -215,9 +195,8 @@ export function PersonaMemoryPanelContent({
         ) : null}
         <StudioActionBar className="persona-dialog-actions">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="persona-btn persona-btn--outline persona-btn--sm"
             data-memory-cancel
             disabled={busy}
             onClick={onCancel}
@@ -227,7 +206,6 @@ export function PersonaMemoryPanelContent({
           <Button
             variant="primary"
             size="sm"
-            className="persona-btn persona-btn--primary persona-btn--sm"
             data-memory-submit
             disabled={busy || !selectedEntity}
             onClick={onSubmit}

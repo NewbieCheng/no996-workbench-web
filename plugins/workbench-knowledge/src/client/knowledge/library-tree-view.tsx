@@ -38,7 +38,7 @@ export function LibraryTreeView(props: LibraryTreeViewProps) {
               正在查看「{knowledgeCategoryLabel(categoryFilter)}」：按知识库一级目录归类
               <span className="nkb-category-bar__hint">，未匹配此分类的资料保留在全部资料</span>
             </span>
-            <Button variant="outline" size="sm" onClick={() => setCategoryFilter('all')} data-nkb-clear-category="">
+            <Button variant="secondary" size="sm" onClick={() => setCategoryFilter('all')} data-nkb-clear-category="">
               查看全部资料
             </Button>
           </div>
@@ -58,7 +58,6 @@ export function LibraryTreeView(props: LibraryTreeViewProps) {
               <IconButton
                 label={showNewDoc ? '关闭新建文档' : '新建文档'}
                 icon={<IconPlusOutlineRegular size={16} />}
-                variant="outline"
                 size="sm"
                 onClick={() => setShowNewDoc((v) => !v)}
                 disabled={readOnly}
@@ -68,7 +67,6 @@ export function LibraryTreeView(props: LibraryTreeViewProps) {
               <IconButton
                 label={showNewFolder ? '关闭新建文件夹' : '新建文件夹'}
                 icon={<IconFolderOpenRegular size={16} />}
-                variant="outline"
                 size="sm"
                 onClick={() => {
                   if (showNewFolder) setShowNewFolder(false)
@@ -82,7 +80,7 @@ export function LibraryTreeView(props: LibraryTreeViewProps) {
             </div>
             <div className="nkb-library__tools">
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 icon={<IconSearchOutlineRegular size={14} />}
                 onClick={() => void runSearch()}
@@ -100,7 +98,7 @@ export function LibraryTreeView(props: LibraryTreeViewProps) {
                 />
               </span>
               {results !== null ? (
-                <Button variant="ghost" size="sm" onClick={() => clearLibrarySearch()} data-nkb-search-clear="">清除</Button>
+                <Button variant="secondary" size="sm" onClick={() => clearLibrarySearch()} data-nkb-search-clear="">清除</Button>
               ) : null}
             </div>
             {includeArchive ? <p className="nkb-search__hint" data-nkb-archive-hint="">已显式包含「10-历史归档」；日常检索默认不命中归档资料。</p> : null}
@@ -121,7 +119,7 @@ export function LibraryTreeView(props: LibraryTreeViewProps) {
                           compact
                           title={`「${knowledgeCategoryLabel(categoryFilter)}」分类内没有匹配的文档`}
                           hint={`其他分类有 ${results.length} 条结果。`}
-                          action={<Button variant="outline" size="sm" onClick={() => setCategoryFilter('all')} data-nkb-search-all-categories="">在全部资料中查看</Button>}
+                          action={<Button variant="secondary" size="sm" onClick={() => setCategoryFilter('all')} data-nkb-search-all-categories="">在全部资料中查看</Button>}
                         />
                       </div>
                     ) : (
@@ -146,7 +144,7 @@ export function LibraryTreeView(props: LibraryTreeViewProps) {
                     <EmptyState
                       compact
                       title={`「${knowledgeCategoryLabel(categoryFilter)}」分类下暂无资料`}
-                      action={<Button variant="outline" size="sm" onClick={() => setCategoryFilter('all')} data-nkb-clear-category-empty="">查看全部资料</Button>}
+                      action={<Button variant="secondary" size="sm" onClick={() => setCategoryFilter('all')} data-nkb-clear-category-empty="">查看全部资料</Button>}
                     />
                   </div>
                 )
