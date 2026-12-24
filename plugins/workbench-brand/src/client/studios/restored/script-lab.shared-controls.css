@@ -1,0 +1,85 @@
+/* Shared workbench-ui control adaptations extracted from the legacy oversized sheet. */
+
+/* ------------------------------------------------------------------ */
+/* Shared workbench-ui controls adapted to script-lab visuals          */
+/* ------------------------------------------------------------------ */
+
+.no996-restored.slr-root .wb-btn__label {
+  display: contents;
+}
+
+.no996-restored.slr-root .slr-btn,
+.no996-restored.slr-root .slr-chip,
+.no996-restored.slr-root .slr-link,
+.no996-restored.slr-root .slr-context-chip--toggle,
+.no996-restored.slr-root .slr-quick button,
+.no996-restored.slr-root .slr-modes button,
+.no996-restored.slr-root .slr-output .slr-tabs button,
+.no996-restored.slr-root .slr-prompter__btn-play,
+.no996-restored.slr-root .slr-prompter__btn-ghost,
+.no996-restored.slr-root .slr-prompter__btn-close {
+  height: auto;
+  flex-shrink: 1;
+}
+
+.no996-restored.slr-root .slr-box__go {
+  height: auto;
+}
+
+.no996-restored.slr-root .slr-chip,
+.no996-restored.slr-root .slr-link,
+.no996-restored.slr-root .slr-context-chip--toggle,
+.no996-restored.slr-root .slr-quick button {
+  white-space: normal;
+}
+
+.no996-restored.slr-root .slr-quick button {
+  line-height: 1.4;
+}
+
+.no996-restored.slr-root .slr-link.wb-btn {
+  display: inline-flex;
+  align-items: center;
+}
+
+.no996-restored.slr-root .slr-tab.wb-btn {
+  flex: 0 1 auto;
+}
+
+.no996-restored.slr-root .slr-control {
+  display: contents;
+}
+
+.no996-restored.slr-root .slr-control .wb-input,
+.no996-restored.slr-root .slr-control .wb-textarea {
+  display: contents;
+}
+
+.no996-restored.slr-root .slr-range,
+.no996-restored.slr-root .slr-prompter__control input[type='range'] {
+  height: auto;
+  flex: none;
+}
+
+.no996-restored.slr-root .slr-persona {
+  justify-content: center;
+  height: 32px;
+  padding: 0 10px 0 12px;
+  white-space: nowrap;
+}
+
+.no996-restored.slr-root .slr-compact-select.wb-select {
+  height: 32px;
+  padding: 0 9px 0 11px;
+  border-radius: 9px;
+  font-size: 12.5px;
+}
+
+.no996-restored.slr-root .slr-ck label {
+  align-items: start;
+  min-height: 0;
+}
+
+.no996-restored.slr-root .slr-ck__list > :first-child label {
+  border-top: 0;
+}

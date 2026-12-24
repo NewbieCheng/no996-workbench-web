@@ -1,0 +1,37 @@
+{
+  "name": "no996-workbench-business",
+  "version": "0.1.0",
+  "private": true,
+  "description": "不加班 AI 工作台 · 业务域官方 DSH Web Host 插件：复用既有团队、面板、交付与能力目录服务，接入自有 /local/v1 路由。",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "src",
+    "scripts/build.mjs",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-rc.4 <0.4.0-0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.2.1",
+    "@deepseek-ai/dsh": "0.3.0-rc.4"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  }
+}

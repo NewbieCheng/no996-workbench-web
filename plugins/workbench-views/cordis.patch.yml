@@ -1,0 +1,6 @@
+# Bundle layer contributed by @no996/workbench-views. The row's package name
+# is resolved by the official DSH Loader; the Host half is a minimal ESM entry
+# and the browser half is served from exports["./client"].
+- insert:
+    - id: no996-workbench-views
+      name: '@no996/workbench-views'

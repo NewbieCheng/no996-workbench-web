@@ -1,0 +1,44 @@
+/* ── workbench-ui 共享控件适配（爆款标题） ── */
+
+.no996-restored .tl-inlineFieldWrap.wb-field {
+  grid-area: 1 / 1;
+  display: block;
+  gap: 0;
+  min-width: 0;
+}
+
+.no996-restored .tl-inlineFieldWrap > .tl-inlineField.wb-textarea {
+  display: block;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.no996-restored .tl-textareaWrap.wb-textarea {
+  display: block;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  transition: none;
+}
+
+.no996-restored .tl-composer__field.wb-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0;
+}
+
+.no996-restored .tl-toneRangeWrap.wb-input {
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.no996-restored .tl-btn.wb-btn,
+.no996-restored .tl-primary.wb-btn {
+  height: auto;
+}

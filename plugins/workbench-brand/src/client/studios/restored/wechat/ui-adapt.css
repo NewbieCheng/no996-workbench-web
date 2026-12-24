@@ -1,0 +1,50 @@
+/* ── workbench-ui 共享控件适配（公众号快捷创作） ── */
+
+.no996-restored.no996-restored--wechat .ssc-btn.wb-btn {
+  height: auto;
+  flex: 0 1 auto;
+  white-space: normal;
+}
+
+.no996-restored.no996-restored--wechat .no996-restored__headReset.wb-btn {
+  height: auto;
+}
+
+.no996-restored.no996-restored--wechat .ssc-textareaWrap.wb-textarea,
+.no996-restored.no996-restored--wechat .editor-bodyWrap.wb-textarea {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  transition: none;
+}
+
+.no996-restored.no996-restored--wechat .ssc-inputWrap.wb-input,
+.no996-restored.no996-restored--wechat .editor-titleWrap.wb-input {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.no996-restored.no996-restored--wechat .editor-titleField.wb-field {
+  gap: 0;
+  min-width: 0;
+}
+
+.no996-restored.no996-restored--wechat .editor-bodyField.wb-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  gap: 0;
+}
+
+.no996-restored.no996-restored--wechat .ssc-fileHiddenField.wb-field,
+.no996-restored.no996-restored--wechat .ssc-fileHidden.wb-input {
+  display: none;
+}

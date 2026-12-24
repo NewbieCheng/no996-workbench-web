@@ -1,0 +1,142 @@
+/* Shared workbench-ui control adaptations extracted from the legacy oversized sheet. */
+
+/* ------------------------------------------------------------------ */
+/* Shared workbench-ui control adaptations (extension)                 */
+/* ------------------------------------------------------------------ */
+
+/* Legacy action classes define their own padding/min-height, so let the
+   shared Button grow from content instead of its fixed 36px shell height. */
+.no996-restored.no996-restored--extension .wb-btn {
+  height: auto;
+}
+
+/* Shared buttons wrap their children in .wb-btn__label; making it display
+   contents keeps the legacy direct-child flex layout (icon + label + gap). */
+.no996-restored.no996-restored--extension .wb-btn > .wb-btn__label {
+  display: contents;
+}
+
+.no996-restored.no996-restored--extension .wb-input__el {
+  height: auto;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.no996-restored.no996-restored--extension .rext-input .wb-input__el::placeholder {
+  color: color-mix(in srgb, var(--muted-foreground) 72%, transparent);
+  opacity: 1;
+}
+
+.no996-restored.no996-restored--extension .rext-input:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.no996-restored.no996-restored--extension .rext-input:has(.wb-input__el:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.no996-restored.no996-restored--extension .rext-inputWrap > .wb-field,
+.no996-restored.no996-restored--extension .rext-searchWrap > .wb-field {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Shared TextArea shell: the legacy .rext-textarea class stays on the native
+   textarea, while the shared wrapper only contributes its focus container. */
+.no996-restored.no996-restored--extension .rext-textareaField.wb-textarea {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.no996-restored.no996-restored--extension .rext-textareaField.wb-textarea:focus-within,
+.no996-restored.no996-restored--extension .rext-textareaField.wb-textarea:hover {
+  border-color: transparent;
+}
+
+/* Shared Checkbox: unwrap the field container and restore the legacy visual. */
+.no996-restored.no996-restored--extension .rext-cardCheckField.wb-field,
+.no996-restored.no996-restored--extension .rext-rowCheckField.wb-field {
+  display: contents;
+}
+
+.no996-restored.no996-restored--extension .rext-cardCheck .wb-checkbox__label,
+.no996-restored.no996-restored--extension .rext-rowCheck .wb-checkbox__label {
+  display: contents;
+}
+
+.no996-restored.no996-restored--extension .rext-rowCheck.wb-checkbox {
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+}
+
+.no996-restored.no996-restored--extension .rext-rowCheck .wb-checkbox__input {
+  border-color: var(--input);
+  background: var(--background);
+}
+
+.no996-restored.no996-restored--extension .rext-rowCheck .wb-checkbox__input:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.no996-restored.no996-restored--extension .rext-searchClear.wb-icon-btn {
+  border: 0;
+  background: transparent;
+}
+
+.no996-restored.no996-restored--extension .rext-searchClear.wb-icon-btn:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.no996-restored.no996-restored--extension .rext-linkBtn.wb-btn:hover:not(:disabled) {
+  background: transparent;
+}
+
+.no996-restored.no996-restored--extension .rext-searchClear .wb-btn__icon {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Shared form Select and compact topbar Select sized like the legacy shell. */
+.no996-restored.no996-restored--extension .wb-select--field {
+  background: var(--background);
+}
+
+.no996-restored.no996-restored--extension .no996-restored__topbarCompact .wb-select {
+  height: 32px;
+  min-width: max-content;
+  max-width: 240px;
+  padding: 0 9px 0 11px;
+  border-color: var(--border);
+  border-radius: 9px;
+  background: var(--card);
+  font-size: 12.5px;
+}
+
+.no996-restored.no996-restored--extension .no996-restored__topbarCompact .wb-select__value {
+  overflow: visible;
+  text-overflow: clip;
+}
+.no996-restored.no996-restored--extension .rext-cardCheck input:focus-visible + .wb-checkbox__label .rext-checkVisual {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.no996-restored.no996-restored--extension .rext-cardCheck input:checked + .wb-checkbox__label .rext-checkVisual {
+  background: var(--primary);
+}

@@ -1,0 +1,2795 @@
+{
+  "schemaVersion": 1,
+  "description": "不加班工作台单一事实源面板登记表：生产创作页 / 工作台业务面板 / 设置与偏好面板 / 离线预览分榜。基线与例外修改需评审，由 npm run test:panel-reuse / test:architecture 核验。",
+  "notes": [
+    "kind=studio 的 expectedPageIds 必须与 plugins/workbench-brand/src/client/studios/pages.ts 完全一致（含合并路由 position）。",
+    "kind=preview 的 expectedPageIds 必须被 src/features/super-workbench-pages/*/register.tsx 的默认导出注册，且目录正在迁移为 operations / content-studios / media-studios；roots 用 {previewGroup} 占位符按实际发现目录解析，不锁定旧目录名。",
+    "legacy=true 表示存量未迁移面板，基线只是冻结历史欠账上限；新面板必须 strict=true、migrated=true 且基线违规为 0。",
+    "approvedAdapters 必须逐项记录 reviewer / decision / rationale / tests 证据，空表示当前没有豁免任何非共享源包装器。"
+  ],
+  "approvedAdapters": [],
+  "panels": [
+    {
+      "id": "persona",
+      "label": "建立人设",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/persona.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/persona.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/persona"
+      ],
+      "expectedPageIds": [
+        "persona"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.persona"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 37,
+          "denominator": 37,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 3,
+          "denominator": 3,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-action-bar",
+          "capability": "工坊操作条复用 StudioActionBar 受控操作栏",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioActionBar"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "product-hub",
+      "label": "产品中心",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/product-hub.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/product-hub.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/product-hub"
+      ],
+      "expectedPageIds": [
+        "product-hub"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.product-hub"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 63,
+          "denominator": 63,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 7,
+          "denominator": 7,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-form-field",
+          "capability": "工坊表单字段复用 StudioFormField 受控字段",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioFormField"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-data-table",
+          "capability": "业务表格复用 StudioDataTable 泛型表格",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioDataTable"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-steps",
+          "capability": "多步骤流程复用 StudioSteps 步骤条",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioSteps"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-action-bar",
+          "capability": "工坊操作条复用 StudioActionBar 受控操作栏",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioActionBar"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-section",
+          "capability": "工坊分区复用 StudioSection 受控分区",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioSection"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "product-images",
+      "label": "产品细节图",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/visual-studios.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/visual-studios.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/visual",
+        "plugins/workbench-brand/src/client/studios/restored/visual-chat"
+      ],
+      "expectedPageIds": [
+        "product-images"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.product-images"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 69,
+          "denominator": 69,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 3,
+          "denominator": 3,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "visual-shell",
+          "capability": "视觉四页复用 VisualShell 领域外壳",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/visual/shell.tsx",
+            "symbols": [
+              "VisualShell"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "visual-history",
+          "capability": "视觉页历史视图复用 VisualHistoryView",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/visual/shell.tsx",
+            "symbols": [
+              "VisualHistoryView"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "visual-output",
+          "capability": "视觉结果区复用 OutputPane 受控输出面板",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/visual/OutputPane.tsx",
+            "symbols": [
+              "OutputPane"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "posters",
+      "label": "模板海报",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/visual-studios.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/visual-studios.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/visual",
+        "plugins/workbench-brand/src/client/studios/restored/visual-chat"
+      ],
+      "expectedPageIds": [
+        "posters"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.posters"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 69,
+          "denominator": 69,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 3,
+          "denominator": 3,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "visual-shell",
+          "capability": "视觉四页复用 VisualShell 领域外壳",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/visual/shell.tsx",
+            "symbols": [
+              "VisualShell"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "visual-history",
+          "capability": "视觉页历史视图复用 VisualHistoryView",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/visual/shell.tsx",
+            "symbols": [
+              "VisualHistoryView"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "visual-output",
+          "capability": "视觉结果区复用 OutputPane 受控输出面板",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/visual/OutputPane.tsx",
+            "symbols": [
+              "OutputPane"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "poster-remake",
+      "label": "海报复刻",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/visual-studios.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/visual-studios.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/visual",
+        "plugins/workbench-brand/src/client/studios/restored/visual-chat"
+      ],
+      "expectedPageIds": [
+        "poster-remake"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.poster-remake"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 69,
+          "denominator": 69,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 3,
+          "denominator": 3,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "visual-shell",
+          "capability": "视觉四页复用 VisualShell 领域外壳",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/visual/shell.tsx",
+            "symbols": [
+              "VisualShell"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "visual-history",
+          "capability": "视觉页历史视图复用 VisualHistoryView",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/visual/shell.tsx",
+            "symbols": [
+              "VisualHistoryView"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "visual-output",
+          "capability": "视觉结果区复用 OutputPane 受控输出面板",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/visual/OutputPane.tsx",
+            "symbols": [
+              "OutputPane"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "detail-page",
+      "label": "电商详情页",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/visual-studios.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/visual-studios.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/visual",
+        "plugins/workbench-brand/src/client/studios/restored/visual-chat"
+      ],
+      "expectedPageIds": [
+        "detail-page"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.detail-page"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 69,
+          "denominator": 69,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 3,
+          "denominator": 3,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "visual-shell",
+          "capability": "视觉四页复用 VisualShell 领域外壳",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/visual/shell.tsx",
+            "symbols": [
+              "VisualShell"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "visual-history",
+          "capability": "视觉页历史视图复用 VisualHistoryView",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/visual/shell.tsx",
+            "symbols": [
+              "VisualHistoryView"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "visual-output",
+          "capability": "视觉结果区复用 OutputPane 受控输出面板",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/visual/OutputPane.tsx",
+            "symbols": [
+              "OutputPane"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "position",
+      "label": "产品定位",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/product-hub.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/product-hub.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/product-hub"
+      ],
+      "expectedPageIds": [
+        "position"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.position"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 63,
+          "denominator": 63,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 7,
+          "denominator": 7,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-form-field",
+          "capability": "工坊表单字段复用 StudioFormField 受控字段",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioFormField"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-data-table",
+          "capability": "业务表格复用 StudioDataTable 泛型表格",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioDataTable"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-steps",
+          "capability": "多步骤流程复用 StudioSteps 步骤条",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioSteps"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-action-bar",
+          "capability": "工坊操作条复用 StudioActionBar 受控操作栏",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioActionBar"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-section",
+          "capability": "工坊分区复用 StudioSection 受控分区",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioSection"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false,
+      "mergedInto": "product-hub"
+    },
+    {
+      "id": "titles",
+      "label": "爆款标题",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/titles.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/titles.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/titles"
+      ],
+      "expectedPageIds": [
+        "titles"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.titles"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 34,
+          "denominator": 34,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 2,
+          "denominator": 2,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "video-script",
+      "label": "短视频创作",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/script-lab.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/script-lab.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/script-lab"
+      ],
+      "expectedPageIds": [
+        "video-script"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.video-script"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 93,
+          "denominator": 93,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 3,
+          "denominator": 3,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-action-bar",
+          "capability": "工坊操作条复用 StudioActionBar 受控操作栏",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioActionBar"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "live-script",
+      "label": "直播脚本",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/script-lab.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/script-lab.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/script-lab"
+      ],
+      "expectedPageIds": [
+        "live-script"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.live-script"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 93,
+          "denominator": 93,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 3,
+          "denominator": 3,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-action-bar",
+          "capability": "工坊操作条复用 StudioActionBar 受控操作栏",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioActionBar"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "xiaohongshu",
+      "label": "小红书快捷创作",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/xiaohongshu.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/xiaohongshu.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/xiaohongshu"
+      ],
+      "expectedPageIds": [
+        "xiaohongshu"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.xiaohongshu"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 47,
+          "denominator": 47,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 5,
+          "denominator": 5,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-form-field",
+          "capability": "工坊表单字段复用 StudioFormField 受控字段",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioFormField"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-section",
+          "capability": "工坊分区复用 StudioSection 受控分区",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioSection"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-action-bar",
+          "capability": "工坊操作条复用 StudioActionBar 受控操作栏",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioActionBar"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "wechat-article",
+      "label": "公众号快捷创作",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/wechat-article.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/wechat-article.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/wechat"
+      ],
+      "expectedPageIds": [
+        "wechat-article"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.wechat-article"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 37,
+          "denominator": 37,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 3,
+          "denominator": 3,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-form-field",
+          "capability": "工坊表单字段复用 StudioFormField 受控字段",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioFormField"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "moments",
+      "label": "朋友圈快捷创作",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/moments.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/moments.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/moments"
+      ],
+      "expectedPageIds": [
+        "moments"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.moments"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 18,
+          "denominator": 18,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 3,
+          "denominator": 3,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-form-field",
+          "capability": "工坊表单字段复用 StudioFormField 受控字段",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/studio-ui.tsx",
+            "symbols": [
+              "StudioFormField"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "copy",
+      "label": "爆款文案",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/copy"
+      ],
+      "expectedPageIds": [
+        "copy"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.copy"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 14,
+          "denominator": 14,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 2,
+          "denominator": 2,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "voice",
+      "label": "配音工坊",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/voice.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/voice.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/voice"
+      ],
+      "expectedPageIds": [
+        "voice"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.voice"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 29,
+          "denominator": 29,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 2,
+          "denominator": 2,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "digital-human",
+      "label": "数字人",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/digital-human.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/digital-human.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/digital-human"
+      ],
+      "expectedPageIds": [
+        "digital-human"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.digital-human"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 42,
+          "denominator": 42,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 2,
+          "denominator": 2,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "extension",
+      "label": "采集与素材",
+      "plugin": "workbench-brand",
+      "kind": "studio",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/extension.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/extension.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/extension"
+      ],
+      "expectedPageIds": [
+        "extension"
+      ],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.studio.extension"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 54,
+          "denominator": 54,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 2,
+          "denominator": 2,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "control",
+      "label": "总控台",
+      "plugin": "workbench-brand",
+      "kind": "panel",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/stage3/Stage3Home.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/stage3"
+      ],
+      "excludes": [
+        "plugins/workbench-brand/src/client/stage3/taskCenter"
+      ],
+      "expectedPageIds": [],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.workbench"
+        },
+        {
+          "slot": "sidebar.panellist",
+          "id": "no996.workbench"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 183,
+          "denominator": 183,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "总控台是单宿主组合入口，当前没有经登记的跨视图业务组合复用位；基础控件单独计入指标一。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "tasks",
+      "label": "任务中心",
+      "plugin": "workbench-brand",
+      "kind": "panel",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterPage.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/stage3/taskCenter"
+      ],
+      "expectedPageIds": [],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.tasks"
+        },
+        {
+          "slot": "sidebar.panellist",
+          "id": "no996.tasks"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 14,
+          "denominator": 14,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "任务中心当前只读汇总官方团队任务，无经登记的跨视图业务组合复用位；基础控件单独计入指标一。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "team",
+      "label": "我的团队",
+      "plugin": "workbench-brand",
+      "kind": "panel",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/sidebar/AgentsPanel.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/sidebar/AgentsPanel.tsx",
+        "plugins/workbench-brand/src/client/sidebar/panels/AgentsCards.tsx",
+        "plugins/workbench-brand/src/client/sidebar/panels/agents-model.ts",
+        "plugins/workbench-brand/src/client/sidebar/panels/agents-config.ts"
+      ],
+      "expectedPageIds": [],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.agents"
+        },
+        {
+          "slot": "sidebar.panellist",
+          "id": "no996.agents"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 10,
+          "denominator": 10,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "我的团队卡片组件仅由本面板单点持有，未登记跨面板业务组合复用位；基础控件单独计入指标一。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "projects",
+      "label": "我的项目",
+      "plugin": "workbench-brand",
+      "kind": "panel",
+      "surface": "sidebar",
+      "entry": "plugins/workbench-brand/src/client/sidebar/ProjectsPanel.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/sidebar/ProjectsPanel.tsx",
+        "plugins/workbench-brand/src/client/sidebar/panels/ProjectsCards.tsx",
+        "plugins/workbench-brand/src/client/sidebar/panels/projects-model.ts"
+      ],
+      "expectedPageIds": [],
+      "registrations": [
+        {
+          "slot": "sidebar.panellist",
+          "id": "no996.projects"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 5,
+          "denominator": 5,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "我的项目为侧栏目录保留条目，未登记跨视图业务组合复用位；基础控件单独计入指标一。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false,
+      "notes": "nav.ts 仍登记 no996.projects（侧栏运行时隐藏），main 面板已移除；按 task-2 清单纳入登记表并冻结基线。"
+    },
+    {
+      "id": "panels",
+      "label": "我的面板",
+      "plugin": "workbench-brand",
+      "kind": "panel",
+      "surface": "sidebar",
+      "entry": "plugins/workbench-brand/src/client/sidebar/ToolsPanel.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/sidebar/ToolsPanel.tsx",
+        "plugins/workbench-brand/src/client/sidebar/panels/ToolsCards.tsx",
+        "plugins/workbench-brand/src/client/sidebar/panels/tools-model.ts"
+      ],
+      "expectedPageIds": [],
+      "registrations": [
+        {
+          "slot": "sidebar.panellist",
+          "id": "no996.tools"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 5,
+          "denominator": 5,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "我的面板为侧栏目录保留条目，未登记跨视图业务组合复用位；基础控件单独计入指标一。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false,
+      "notes": "nav.ts 仍登记 no996.tools（侧栏运行时隐藏），main 面板已移除；按 task-2 清单纳入登记表并冻结基线。"
+    },
+    {
+      "id": "legal",
+      "label": "合规审核",
+      "plugin": "workbench-brand",
+      "kind": "panel",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/department-studios/legal-review/index.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/department-studios/legal-review"
+      ],
+      "expectedPageIds": [],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.dept.legal-review"
+        },
+        {
+          "slot": "sidebar.panellist",
+          "id": "no996.dept.legal-review"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 45,
+          "denominator": 46,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 1,
+          "denominator": 1,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-toast",
+          "capability": "合规审核的瞬态提示复用创作页领域通知组件 StudioToastStack，不再自写 toast DOM 与样式",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/StudioToast.tsx",
+            "symbols": [
+              "StudioToastStack"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [
+        {
+          "id": "legal-review-text-file-input",
+          "file": "plugins/workbench-brand/src/client/studios/restored/department-studios/legal-review/ReviewEditor.tsx",
+          "tag": "input",
+          "reason": "导入本地 TXT/MD 需真实浏览器文件选择器与 File.text() 能力，无等价公共控件；触发入口已使用公共 Button，input 保持 hidden 且只读文件，不写入任何远端。",
+          "owner": "legal-review",
+          "approvedBy": "lead",
+          "expiresAt": "2027-06-30",
+          "status": "approved"
+        }
+      ],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "business",
+      "label": "商务提案",
+      "plugin": "workbench-brand",
+      "kind": "panel",
+      "surface": "main",
+      "entry": "plugins/workbench-brand/src/client/studios/restored/DepartmentSkillStudio.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/studios/restored/department-studios/business-brief",
+        "plugins/workbench-brand/src/client/studios/restored/DepartmentSkillStudio.tsx",
+        "plugins/workbench-brand/src/client/studios/restored/department-studios/shared"
+      ],
+      "expectedPageIds": [],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.dept.business-brief"
+        },
+        {
+          "slot": "sidebar.panellist",
+          "id": "no996.dept.business-brief"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 11,
+          "denominator": 11,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 3,
+          "denominator": 3,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "studio-shell",
+          "capability": "创作页外壳复用 RestoredRoot / RestoredHeader / RestoredBody，而非复制顶栏与正文壳层",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/restored.tsx",
+            "symbols": [
+              "RestoredRoot",
+              "RestoredHeader",
+              "RestoredBody"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "studio-history",
+          "capability": "创作/历史视图切换复用 StudioHistoryView 历史容器与本地版本链路",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/shared/history.tsx",
+            "symbols": [
+              "StudioHistoryView"
+            ],
+            "mode": "all"
+          }
+        },
+        {
+          "id": "department-form",
+          "capability": "部门工作台共用 StudioForm 受控表单",
+          "expected": {
+            "module": "plugins/workbench-brand/src/client/studios/restored/department-studios/shared/StudioForm.tsx",
+            "symbols": [
+              "StudioForm"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "memory",
+      "label": "记忆",
+      "plugin": "workbench-memory",
+      "kind": "panel",
+      "surface": "main",
+      "entry": "plugins/workbench-memory/src/client/index.tsx",
+      "roots": [
+        "plugins/workbench-memory/src/client"
+      ],
+      "expectedPageIds": [],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.workbench-memory"
+        },
+        {
+          "slot": "sidebar.panellist",
+          "id": "no996.workbench-memory"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 84,
+          "denominator": 84,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "记忆面板是 MyBrain 单一宿主界面，没有经登记的跨视图业务组合复用位；基础控件复用单独计入指标一。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "knowledge",
+      "label": "知识库",
+      "plugin": "workbench-knowledge",
+      "kind": "panel",
+      "surface": "main",
+      "entry": "plugins/workbench-knowledge/src/client/index.tsx",
+      "roots": [
+        "plugins/workbench-knowledge/src/client"
+      ],
+      "expectedPageIds": [],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.workbench-knowledge"
+        },
+        {
+          "slot": "sidebar.panellist",
+          "id": "no996.workbench-knowledge"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 177,
+          "denominator": 177,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 1,
+          "denominator": 1,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [
+        {
+          "id": "knowledge-reader",
+          "capability": "知识库文档阅读器在主区与右栏复用同一 MarkdownReader 实现",
+          "expected": {
+            "module": "plugins/workbench-knowledge/src/client/knowledge/reader.tsx",
+            "symbols": [
+              "MarkdownReader"
+            ],
+            "mode": "all"
+          }
+        }
+      ],
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "no996-brand",
+      "label": "自定义侧栏（设置分区 / 侧栏编辑浮层）",
+      "plugin": "workbench-brand",
+      "kind": "settings",
+      "surface": "settings.section",
+      "entry": "plugins/workbench-brand/src/client/sidebar/NavEditor.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/sidebar/NavEditor.tsx",
+        "plugins/workbench-brand/src/client/sidebar/nav-editor",
+        "plugins/workbench-brand/src/client/sidebar/nav-controller.ts",
+        "plugins/workbench-brand/src/client/sidebar/nav.ts",
+        "plugins/workbench-brand/src/client/sidebar/model.ts"
+      ],
+      "expectedPageIds": [],
+      "registrations": [
+        {
+          "slot": "settings.section",
+          "id": "no996-brand"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 13,
+          "denominator": 13,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "设置分区为单宿主表单/弹窗，尚未登记跨视图业务组合复用位；基础控件单独计入指标一。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "no996-extensions-guide",
+      "label": "预装与扩展插件（设置分区）",
+      "plugin": "workbench-brand",
+      "kind": "settings",
+      "surface": "settings.section",
+      "entry": "plugins/workbench-brand/src/client/providers/ExtensionsSettingsSection.tsx",
+      "roots": [
+        "plugins/workbench-brand/src/client/providers/ExtensionsSettingsSection.tsx",
+        "plugins/workbench-brand/src/client/providers/panels/extensions-config.ts",
+        "plugins/workbench-brand/src/client/providers/panels/extensions-model.ts"
+      ],
+      "expectedPageIds": [],
+      "registrations": [
+        {
+          "slot": "settings.section",
+          "id": "no996-extensions-guide"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 0,
+          "denominator": 0,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "设置分区为只读插件清单，尚未登记跨视图业务组合复用位；基础控件单独计入指标一。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false,
+      "standardNotApplicableReason": "预装与扩展插件设置分区当前为只读清单，无标准控件调用点；未来新增按钮/控件必须走 shared/workbench-ui。"
+    },
+    {
+      "id": "preview-host",
+      "label": "预览资产宿主（仅开发显式挂载）",
+      "plugin": "workbench-views",
+      "kind": "preview-host",
+      "surface": "main",
+      "entry": "plugins/workbench-views/src/client/index.tsx",
+      "roots": [
+        "plugins/workbench-views/src/client",
+        "src/features/super-workbench"
+      ],
+      "expectedPageIds": [],
+      "registrations": [
+        {
+          "slot": "main",
+          "key": "no996.workbench.views"
+        },
+        {
+          "slot": "sidebar.panellist",
+          "id": "no996.workbench.views"
+        }
+      ],
+      "baseline": {
+        "standard": {
+          "numerator": 29,
+          "denominator": 29,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览宿主仅供开发显式挂载，不参与生产业务组合复用统计。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:control",
+      "label": "平面指挥",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "operations",
+      "expectedPageIds": [
+        "control"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 50,
+          "denominator": 50,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:space",
+      "label": "3D 空间",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "operations",
+      "expectedPageIds": [
+        "space"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 50,
+          "denominator": 50,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:group",
+      "label": "团队沟通",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "operations",
+      "expectedPageIds": [
+        "group"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 50,
+          "denominator": 50,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:team",
+      "label": "我的团队",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "operations",
+      "expectedPageIds": [
+        "team"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 50,
+          "denominator": 50,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:roles",
+      "label": "岗位预设",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "operations",
+      "expectedPageIds": [
+        "roles"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 50,
+          "denominator": 50,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:architecture",
+      "label": "编辑架构",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "operations",
+      "expectedPageIds": [
+        "architecture"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 50,
+          "denominator": 50,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:projects",
+      "label": "我的项目",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "operations",
+      "expectedPageIds": [
+        "projects"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 50,
+          "denominator": 50,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:tasks",
+      "label": "我的任务",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "operations",
+      "expectedPageIds": [
+        "tasks"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 50,
+          "denominator": 50,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:review",
+      "label": "待我审核",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "operations",
+      "expectedPageIds": [
+        "review"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 50,
+          "denominator": 50,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:persona",
+      "label": "人设账号卡",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "content-studios",
+      "expectedPageIds": [
+        "persona"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 95,
+          "denominator": 95,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:archive",
+      "label": "人设档案",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "content-studios",
+      "expectedPageIds": [
+        "archive"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 95,
+          "denominator": 95,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:product-hub",
+      "label": "产品中心",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "content-studios",
+      "expectedPageIds": [
+        "product-hub"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 95,
+          "denominator": 95,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:position",
+      "label": "产品定位",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "content-studios",
+      "expectedPageIds": [
+        "position"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 95,
+          "denominator": 95,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:titles",
+      "label": "爆款标题",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "content-studios",
+      "expectedPageIds": [
+        "titles"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 95,
+          "denominator": 95,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:video-script",
+      "label": "视频脚本",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "content-studios",
+      "expectedPageIds": [
+        "video-script"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 95,
+          "denominator": 95,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:live-script",
+      "label": "直播脚本",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "content-studios",
+      "expectedPageIds": [
+        "live-script"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 95,
+          "denominator": 95,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:xiaohongshu",
+      "label": "小红书工坊",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "content-studios",
+      "expectedPageIds": [
+        "xiaohongshu"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 95,
+          "denominator": 95,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:wechat-article",
+      "label": "公众号工坊",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "content-studios",
+      "expectedPageIds": [
+        "wechat-article"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 95,
+          "denominator": 95,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:panels",
+      "label": "我的面板",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "media-studios",
+      "expectedPageIds": [
+        "panels"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 92,
+          "denominator": 92,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:product-images",
+      "label": "产品细节图",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "media-studios",
+      "expectedPageIds": [
+        "product-images"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 92,
+          "denominator": 92,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:posters",
+      "label": "模板海报",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "media-studios",
+      "expectedPageIds": [
+        "posters"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 92,
+          "denominator": 92,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:poster-remake",
+      "label": "海报复刻",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "media-studios",
+      "expectedPageIds": [
+        "poster-remake"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 92,
+          "denominator": 92,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:detail-page",
+      "label": "电商详情页",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "media-studios",
+      "expectedPageIds": [
+        "detail-page"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 92,
+          "denominator": 92,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:moments",
+      "label": "朋友圈运营",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "media-studios",
+      "expectedPageIds": [
+        "moments"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 92,
+          "denominator": 92,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:voice",
+      "label": "配音工坊",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "media-studios",
+      "expectedPageIds": [
+        "voice"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 92,
+          "denominator": 92,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:digital-human",
+      "label": "数字人",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "media-studios",
+      "expectedPageIds": [
+        "digital-human"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 92,
+          "denominator": 92,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    },
+    {
+      "id": "preview:extension",
+      "label": "采集与素材",
+      "plugin": "workbench-views",
+      "kind": "preview",
+      "surface": "preview",
+      "entry": "src/features/super-workbench/SuperWorkbenchPreview.tsx",
+      "roots": [
+        "src/features/super-workbench-pages/{previewGroup}"
+      ],
+      "previewGroup": "media-studios",
+      "expectedPageIds": [
+        "extension"
+      ],
+      "registrations": [],
+      "baseline": {
+        "standard": {
+          "numerator": 92,
+          "denominator": 92,
+          "violations": 0
+        },
+        "composite": {
+          "numerator": 0,
+          "denominator": 0,
+          "missing": 0
+        }
+      },
+      "compositeSlots": [],
+      "compositeNotApplicableReason": "离线预览页只接合成数据与独立样式，不属于生产业务组合复用范围。",
+      "exceptions": [],
+      "strict": true,
+      "migrated": true,
+      "legacy": false
+    }
+  ]
+}

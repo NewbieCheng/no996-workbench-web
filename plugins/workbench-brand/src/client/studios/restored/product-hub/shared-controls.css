@@ -1,0 +1,60 @@
+/*
+ * 产品中心：共享控件与既有 .ph-* / .rv-* 旧布局的兼容层。
+ *
+ * 迁移后旧 className 仍保留在原生控件上，继续由 visual-studios.css /
+ * position.css 决定尺寸、间距与配色；这里只处理共享包装层（.wb-field /
+ * .wb-input / .wb-textarea / .wb-btn__label）并补齐 .wb-ui 令牌作用域。
+ * 所有选择器限定在 .no996-restored 之下，不污染宿主或其它工坊。
+ */
+
+.no996-restored.wb-ui {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* 旧布局只把输入框当作一个普通受控元素：包装层不参与布局，保留原间距。 */
+.no996-restored .wb-field.ph-plainField,
+.no996-restored .wb-input.ph-plainInput,
+.no996-restored .wb-textarea.ph-plainTextarea,
+.no996-restored .wb-field.ph-plainCheckbox {
+  display: contents;
+}
+
+/* 隐藏的附件选择器仍可被按钮 ref.click() 触发，但包装层不占据空间。 */
+.no996-restored .ph-fileInputHidden {
+  display: none;
+}
+
+/* 共享 Button 的文案包装层不改变旧按钮的图标 + 文案排列。 */
+.no996-restored .rv-btn > .wb-btn__label,
+.no996-restored .rv-primaryBtn > .wb-btn__label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+/* 保留 .rv-iconBtn 的 26px 方形尺寸，不让共享按钮的默认内边距挤压图标。 */
+.no996-restored .rv-iconBtn.wb-btn {
+  padding: 0;
+  gap: 0;
+}
+
+/* 旧 .rv-input 自己处理宽度与伸缩；原生输入控件保持 flex 初始行为。 */
+.no996-restored .rv-input.wb-input__el {
+  flex: 0 1 auto;
+}
+
+/* 旧 .rv-textarea 自己决定最小高度、内边距与边框。 */
+.no996-restored .wb-textarea.ph-plainTextarea textarea {
+  flex: none;
+}
+
+/* 让共享复选框的标签文案继续贴合旧 .rv-checkRow 的行高与对齐。 */
+.no996-restored .rv-checkRow .wb-checkbox__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}

@@ -1,0 +1,612 @@
+/**
+ * 小红书快捷创作 — 原创笔记 / 参考复刻两条真实路径。
+ *
+ * 文字经官方执行通道（xiaohongshu:generate / rewrite / angles / outline）
+ * 回填；逐页图片经同一官方会话的 codex_image_generate 回执核验
+ * （visual-chat receipts + official channel，与视觉页同一链路）。只有携带
+ * 可核验附件的图片才算完成，单页失败只重试该页；文字大纲只在参考复刻时
+ * 作结构拆解预览，不冒充图片。已删除长文章分支与独立大纲面板。
+ */
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { StudioPageProps } from '../types.ts'
+import {
+  RestoredBody,
+  RestoredColumnDivider,
+  RestoredHeader,
+  RestoredRoot,
+  handoffDraft,
+  notify,
+  useRestoredStyle,
+} from './shared/restored.tsx'
+import {
+  acquireSharedStyle,
+  Button,
+  Select,
+} from '../../../../../../shared/workbench-ui/client/ui.tsx'
+import {
+  StudioHistoryView,
+  StudioViewSwitch,
+  useStudioDeliveryHistoryFocus,
+  type StudioViewMode,
+} from './shared/history.tsx'
+import { Glyph } from './xiaohongshu/glyphs.tsx'
+import {
+  XHS_TAG_LENGTH_MAX,
+  XHS_TAG_MAX,
+  type HandoffState,
+  type XhsRunTask,
+} from './xiaohongshu/options.ts'
+import {
+  buildXhsDraftText,
+  createInitialXhsState,
+  xhsReferenceText,
+} from './xiaohongshu/model.ts'
+import {
+  buildXhsPages,
+  normalizeXhsExtendedState,
+  type XhsExtendedState,
+  type XhsImagePage,
+  type XhsRefItem,
+} from './xiaohongshu/pages.ts'
+import {
+  buildXhsExecutionInput,
+  xhsBinding,
+  type XhsExecutionInputOptions,
+} from './xiaohongshu/execution.ts'
+import { useXhsPersistence } from './xiaohongshu/useXhsPersistence.ts'
+import { useXhsImages } from './xiaohongshu/useXhsImages.ts'
+import { useXhsTextRuns, type XhsRunState } from './xiaohongshu/useXhsTextRuns.ts'
+import { XhsFormPane } from './xiaohongshu/components/XhsFormPane.tsx'
+import { XhsPreviewPane } from './xiaohongshu/components/XhsPreviewPane.tsx'
+import { copyTextToClipboard } from '../clipboard.ts'
+import sharedCss from './shared/restored.css'
+import xhsCss from './xiaohongshu.css'
+import xhsUiCss from './xiaohongshu/ui-adapt.css'
+
+export type { XhsRunTask } from './xiaohongshu/options.ts'
+export { XHS_STRUCTURE_OPTIONS } from './xiaohongshu/options.ts'
+export { buildXhsPages, xhsImagePrompt, normalizeXhsExtendedState, xhsExtSummary } from './xiaohongshu/pages.ts'
+export type { XhsPageStatus, XhsImagePage, XhsRefItem, XhsExtendedState } from './xiaohongshu/pages.ts'
+
+const XHS_STYLE = `${sharedCss}\n${xhsCss}\n${xhsUiCss}`
+
+export function RestoredXiaohongshuStudio(props: StudioPageProps) {
+  const { context, actions, injectStyle = true } = props
+  useEffect(() => acquireSharedStyle(), [])
+  useRestoredStyle('xiaohongshu', injectStyle === false ? '' : XHS_STYLE)
+
+  const uid = useId()
+  const [state, setState] = useState<XhsExtendedState>(() => normalizeXhsExtendedState(createInitialXhsState(context), context))
+  const [tagInput, setTagInput] = useState('')
+  const [tagError, setTagError] = useState<string | null>(null)
+  const [activePage, setActivePage] = useState(0)
+  const [editOpen, setEditOpen] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const [handoffState, setHandoffState] = useState<HandoffState>('idle')
+  const [pageView, setPageView] = useState<StudioViewMode>('work')
+  useStudioDeliveryHistoryFocus('xiaohongshu', () => setPageView('history'))
+  const [composing, setComposing] = useState(false)
+  const [runState, setRunState] = useState<XhsRunState>('idle')
+  const [runMessage, setRunMessage] = useState('')
+  const [activeTask, setActiveTask] = useState<XhsRunTask | null>(null)
+  const stateRef = useRef(state)
+  stateRef.current = state
+  const aliveRef = useRef(true)
+
+  const products = context?.products ?? []
+  const personas = context?.personas ?? []
+  const materials = context?.materials ?? []
+  const selectedProduct = products.find((ref) => ref.id === state.productRefId) ?? null
+  const selectedPersona = personas.find((ref) => ref.id === state.personaRefId) ?? null
+  const selectedMaterials = state.materialRefIds
+    .map((id) => materials.find((ref) => ref.id === id))
+    .filter((ref): ref is NonNullable<typeof ref> => Boolean(ref))
+  const availableMaterials = materials.filter((ref) => !state.materialRefIds.includes(ref.id))
+  const hasReference = Boolean(state.referenceText.trim() || selectedMaterials.length > 0)
+
+  const canHandoff = Boolean(actions?.bringToConversation)
+  const executionStatus = context?.execution?.status()
+  const executionReady = executionStatus?.state === 'ready'
+  const executionReason = executionStatus?.reason
+  const draftText = useMemo(() => buildXhsDraftText(state, context), [state, context])
+  const handoffTitle = state.title.trim() || state.topic.trim() || '小红书快捷创作草稿'
+
+  const update = (patch: Partial<XhsExtendedState>): void => {
+    setState((previous) => ({ ...previous, ...patch }))
+  }
+
+  const updatePage = (index: number, patch: Partial<XhsImagePage>): void => {
+    setState((previous) => ({
+      ...previous,
+      pages: previous.pages.map((page, current) => (current === index ? { ...page, ...patch } : page)),
+    }))
+  }
+
+  const buildInput = (task: XhsRunTask, targetText = '', imagePage?: XhsExecutionInputOptions['imagePage']) =>
+    buildXhsExecutionInput({
+      state,
+      selectedProduct,
+      selectedPersona,
+      selectedMaterials,
+      context,
+      task,
+      targetText,
+      ...(imagePage ? { imagePage } : {}),
+    })
+
+  const images = useXhsImages({
+    context,
+    actions,
+    state,
+    stateRef,
+    aliveRef,
+    updatePage,
+    buildInput,
+  })
+  const { pageUrls, loadPageUrl, runPageImage, runAllPageImages, downloadCurrentPage } = images
+
+  const applyNormalized = (next: XhsExtendedState): void => {
+    setState(next)
+    setTagInput('')
+    setTagError(null)
+    setActivePage((prev) => Math.min(prev, Math.max(0, next.pages.length - 1)))
+    for (const page of next.pages) {
+      if (page.status === 'done' && page.attachmentId && page.sessionId) void loadPageUrl(page)
+    }
+  }
+  const normalizeDraft = (raw: unknown): XhsExtendedState => normalizeXhsExtendedState(raw, context)
+  const onWork = (): void => setPageView('work')
+  const snapshotJson = useMemo(() => JSON.stringify(state), [state])
+  const store = useXhsPersistence({
+    context,
+    actions,
+    snapshot: state,
+    snapshotJson,
+    composing,
+    normalize: normalizeDraft,
+    applyNormalized,
+    onWork,
+  })
+  const { history } = store
+
+  const textRuns = useXhsTextRuns({
+    context,
+    actions,
+    state,
+    stateRef,
+    aliveRef,
+    snapshotJson,
+    hasReference,
+    runState,
+    setRunState,
+    setRunMessage,
+    setActiveTask,
+    setHandoffState,
+    applyNormalized,
+    update,
+    setActivePage,
+    persistCompletedVersion: store.persistCompletedVersion,
+    runAllPageImages,
+    buildInput,
+  })
+  const { abortRef, runTextGenerate, runRewrite, runBreakdown, runSuggestions } = textRuns
+  const imageAbortRef = images.imageAbortRef
+
+  useEffect(() => {
+    aliveRef.current = true
+    return () => {
+      aliveRef.current = false
+      abortRef.current?.abort()
+      imageAbortRef.current?.abort()
+    }
+  }, [abortRef, imageAbortRef])
+
+  const addTag = (raw: string): void => {
+    const cleaned = raw.trim().replace(/^#+/, '').replace(/\s+/g, '').slice(0, XHS_TAG_LENGTH_MAX)
+    if (!cleaned) {
+      setTagError('请输入话题标签。')
+      return
+    }
+    if (state.tags.length >= XHS_TAG_MAX) {
+      setTagError(`最多添加 ${XHS_TAG_MAX} 个话题标签。`)
+      return
+    }
+    if (state.tags.includes(cleaned)) {
+      setTagError('该话题标签已存在。')
+      return
+    }
+    update({ tags: [...state.tags, cleaned] })
+    setTagInput('')
+    setTagError(null)
+  }
+
+  const removeTag = (index: number): void => {
+    update({ tags: state.tags.filter((_, current) => current !== index) })
+  }
+
+  const addMaterial = (id: string): void => {
+    if (!id || state.materialRefIds.includes(id)) return
+    update({ materialRefIds: [...state.materialRefIds, id] })
+  }
+
+  const removeMaterial = (id: string): void => {
+    update({ materialRefIds: state.materialRefIds.filter((current) => current !== id) })
+  }
+
+  const appendToTopic = (text: string): void => {
+    update({ topic: state.topic.trim() ? `${state.topic.trimEnd()}\n${text}` : text })
+  }
+
+  const appendMaterialSegment = (): void => {
+    const base = state.materialText.trimEnd()
+    update({ materialText: base ? `${base}\n\n素材：\n` : '素材：\n' })
+  }
+
+  const readTextFile = async (file: File | undefined): Promise<void> => {
+    if (!file) return
+    try {
+      const text = await file.text()
+      if (!aliveRef.current) return
+      const base = stateRef.current.materialText.trimEnd()
+      update({ materialText: (base ? `${base}\n\n` : '') + text.slice(0, 6000) })
+      notify(actions, `已把「${file.name}」的文字追加到写前素材。`, 'info')
+    } catch {
+      notify(actions, '文件读取失败，素材未改变。', 'error')
+    }
+  }
+
+  const handleHandoff = async (): Promise<void> => {
+    if (!actions?.bringToConversation || handoffState === 'sending' || runState === 'running') return
+    setRunState('idle')
+    setRunMessage('')
+    setHandoffState('sending')
+    const pageLines = state.pages.map((page, index) => {
+      const label = page.role === 'cover' ? '封面' : `内页 ${index}`
+      const stateLabel = page.status === 'done' && page.attachmentId ? '已核验图片' : page.status === 'failed' ? `失败：${page.error}` : '未生成图片'
+      return `${index + 1}. ${label}｜${page.caption}｜${stateLabel}`
+    })
+    const ok = await handoffDraft(actions, {
+      pageId: 'xiaohongshu',
+      methodId: 'xiaohongshu',
+      title: handoffTitle,
+      draftText: pageLines.length ? `${draftText}\n---\n逐页图片（${state.pages.filter((page) => page.status === 'done' && page.attachmentId).length}/${state.pages.length} 页已核验）：\n${pageLines.join('\n')}` : draftText,
+      context,
+    })
+    if (!aliveRef.current) return
+    setHandoffState(ok ? 'done' : 'error')
+    notify(
+      actions,
+      ok ? '已仅把草稿带到官方 AI 对话（未自动发送，请在对话中确认）。' : '未能带入 AI 对话，当前草稿已保留。',
+      ok ? 'info' : 'error',
+    )
+  }
+
+  const resetDraft = (): void => {
+    if (runState === 'running') {
+      notify(actions, '正在执行中，请先取消本次执行再清空草稿。', 'warning')
+      return
+    }
+    imageAbortRef.current?.abort()
+    applyNormalized(normalizeXhsExtendedState(createInitialXhsState(context), context))
+    setActivePage(0)
+    setEditOpen(false)
+    setHandoffState('idle')
+    setRunState('idle')
+    setRunMessage('')
+    notify(actions, '已清空当前草稿。', 'info')
+  }
+
+  const saveReferenceToLibrary = (): void => {
+    const text = xhsReferenceText(state)
+    if (!text) {
+      notify(actions, '当前没有可存入参考库的笔记内容。', 'warning')
+      return
+    }
+    const item: XhsRefItem = {
+      id: `ref-${Date.now()}`,
+      title: (state.title.trim() || state.topic.trim() || '参考笔记').slice(0, 120),
+      text,
+      savedAt: Date.now(),
+    }
+    update({ referenceLibrary: [item, ...state.referenceLibrary].slice(0, 20) })
+    setLibraryOpen(true)
+    notify(actions, '已确认并存入参考库；之后可在参考复刻中直接选取。', 'ok')
+  }
+
+  const useReference = (item: XhsRefItem): void => {
+    update({ workMode: 'wizard', referenceText: item.text, breakdownBlocks: [] })
+    notify(actions, `已选参考笔记「${item.title}」；点「拆解参考并预览复刻」先看拆解。`, 'info')
+  }
+
+  const deleteReference = (id: string): void => {
+    update({ referenceLibrary: state.referenceLibrary.filter((item) => item.id !== id) })
+    notify(actions, '已删除该参考笔记。', 'info')
+  }
+
+  const copyText = async (text: string, success: string): Promise<void> => {
+    const result = await copyTextToClipboard(text.trim())
+    if (!result.ok) {
+      notify(actions, '复制失败，请手动选取文字复制。', 'error')
+      return
+    }
+    notify(actions, success, 'ok')
+  }
+
+  const buildPagesFromCurrent = async (): Promise<void> => {
+    if (!state.title.trim() && !state.content.trim()) {
+      notify(actions, '请先填写标题或正文，或点左侧「生成小红书图文」。', 'warning')
+      return
+    }
+    const pages = buildXhsPages(state.title, state.content, state.imageCount)
+    update({ pages })
+    setActivePage(0)
+    notify(actions, `已按当前文案拆为 ${pages.length} 页，正在逐页生成图片。`, 'info')
+    const result = await runAllPageImages(pages.length)
+    if (!aliveRef.current) return
+    setRunMessage(result.failed === 0
+      ? `全部 ${result.done} 页图片已核验完成。`
+      : `图片完成 ${result.done}/${pages.length} 页，${result.failed} 页失败；在预览区切到该页点「重试本页」即可。`)
+  }
+
+  const handoffMessage =
+    handoffState === 'sending'
+      ? '正在仅把草稿带入 AI 对话…'
+      : handoffState === 'done'
+        ? '已仅把草稿带到官方 AI 对话（未自动发送），请在官方输入框中确认。'
+        : handoffState === 'error'
+          ? '未能带入 AI 对话，当前草稿已保留。'
+          : ''
+  const generate = xhsBinding('generate'), rewrite = xhsBinding('rewrite')
+  const anglesBinding = xhsBinding('angles'), outlineBinding = xhsBinding('outline')
+  const imageBinding = xhsBinding('image')
+  const statusText = activeTask ? runMessage : runMessage || handoffMessage
+  const actionHint = statusText || (!executionReady
+    ? (executionReason || 'AI 执行未就绪；可手动编辑，或仅把草稿带到 AI 对话。')
+    : '')
+  const isReferenceMode = state.workMode === 'wizard'
+  const runningText = runState === 'running'
+  const primaryLabel = activeTask === 'generate' && runningText
+    ? '正在生成图文…'
+    : activeTask === 'outline' && runningText
+      ? '正在拆解参考…'
+      : executionReady
+        ? (isReferenceMode ? '拆解参考并预览复刻' : '生成小红书图文')
+        : 'AI 执行未就绪'
+  const primaryDisabled = !generate.ready || !executionReady || runningText
+    || (isReferenceMode ? !hasReference || !state.topic.trim() : !state.topic.trim())
+  const referenceGenerateDisabled = !generate.ready || !executionReady || runningText
+    || !state.topic.trim() || state.breakdownBlocks.length === 0
+  const rewriteDisabled = !rewrite.ready || !executionReady || runningText || !state.content.trim()
+  const outlineDisabled = !outlineBinding.ready || !executionReady || runningText || !hasReference
+  const anglesDisabled = !anglesBinding.ready || !executionReady || runningText || !state.topic.trim()
+  const persistNote = history.saving
+    ? '正在保存草稿…'
+    : history.conflict
+      ? '草稿冲突，当前修改未保存'
+      : history.status === 'ready'
+        ? '草稿自动保存到当前空间'
+        : history.status === 'loading'
+          ? '正在读取草稿…'
+          : '当前预览未连接业务存储'
+  const pages = state.pages
+  const safeActivePage = pages.length ? Math.min(activePage, pages.length - 1) : 0
+  const currentPage = pages[safeActivePage] ?? null
+  const currentUrl = currentPage?.attachmentId ? pageUrls[currentPage.attachmentId] : ''
+  const donePageCount = pages.filter((page) => page.status === 'done').length
+
+  const updateTagInput = (value: string): void => {
+    setTagInput(value)
+    if (tagError) setTagError(null)
+  }
+
+  const copyPageText = (): void => {
+    if (!currentPage) return
+    void copyText(
+      [`第 ${safeActivePage + 1} 页（${currentPage.role === 'cover' ? '封面' : '内页'}）`, currentPage.caption, currentPage.role === 'cover' ? state.title : ''].filter(Boolean).join('\n'),
+      `已复制第 ${safeActivePage + 1} 页文案。`,
+    )
+  }
+
+  const updatePageCaption = (value: string): void => {
+    if (!currentPage) return
+    updatePage(safeActivePage, {
+      caption: value,
+      dirty: currentPage.status === 'done' ? true : currentPage.dirty,
+    })
+  }
+
+  return (
+    <RestoredRoot pageId="xiaohongshu" className="no996-restored--xhs wb-ui">
+      <RestoredHeader
+        title="小红书快捷创作"
+        onBack={actions?.onBack}
+        leading={
+          <StudioViewSwitch view={pageView} onChange={setPageView} historyCount={history.entries.length} ariaLabel="小红书快捷创作视图" />
+        }
+        compact={
+          <Select
+            variant="toolbar"
+            size="sm"
+            ariaLabel="页面视图"
+            value={pageView}
+            options={[
+              { value: 'work', label: '创作' },
+              { value: 'history', label: '历史' },
+            ]}
+            onChange={(value) => setPageView(value as StudioViewMode)}
+          />
+        }
+        actions={
+          <div className="no996-restored__headActions">
+            <Select
+              variant="toolbar"
+              ariaLabel="人设"
+              title={selectedPersona ? `已选人设：${selectedPersona.label}` : '不关联人设时不带入任何样例'}
+              value={state.personaRefId}
+              options={[
+                { value: '', label: personas.length === 0 ? '人设 · 未提供' : '不关联人设' },
+                ...personas.map((ref) => ({
+                  value: ref.id,
+                  label: ref.label,
+                })),
+              ]}
+              onChange={(value) => update({ personaRefId: value })}
+            />
+            <Select
+              variant="toolbar"
+              ariaLabel="产品"
+              title={selectedProduct ? `已选产品：${selectedProduct.label}` : '不关联产品时不带货、不带入样例'}
+              value={state.productRefId}
+              options={[
+                { value: '', label: products.length === 0 ? '产品 · 未提供' : '不关联产品' },
+                ...products.map((ref) => ({
+                  value: ref.id,
+                  label: ref.label,
+                })),
+              ]}
+              onChange={(value) => update({ productRefId: value })}
+            />
+            <Button
+              className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+              aria-expanded={libraryOpen}
+              onClick={() => setLibraryOpen((open) => !open)}
+              icon={<Glyph name="book" size={12} />}
+            >
+              笔记参考库 · {state.referenceLibrary.length}
+            </Button>
+            <Button onClick={() => void store.saveCurrentVersion()}>
+              保存版本
+            </Button>
+          </div>
+        }
+      />
+
+      <RestoredBody defaultWidth={1180} minWidth={720}>
+        <div className="xhs-page" data-redesign-page="xiaohongshu">
+          {pageView === 'history' ? (
+            <StudioHistoryView
+              pageLabel="小红书快捷创作"
+              entries={history.entries}
+              status={history.status}
+              error={history.error}
+              saving={history.saving}
+              conflict={history.conflict}
+              onSaveCurrent={() => void store.saveCurrentVersion()}
+              onRetry={() => void history.reload()}
+              onRestore={store.restoreEntry}
+              onAdopt={(entry) => void store.adoptEntry(entry)}
+              onContinue={store.handleContinue}
+              onReference={(entry) => void store.handleReference(entry)}
+              onDelete={(id) => void store.handleDeleteEntry(id)}
+              onClear={() => void store.handleClearHistory()}
+            />
+          ) : (
+            <>
+              {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
+                <p role="alert" className="xhs-alert">
+                  草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
+                </p>
+              ) : null}
+
+              <div
+                className="xhs-workspace"
+                onCompositionStart={() => setComposing(true)}
+                onCompositionEnd={() => setComposing(false)}
+              >
+                <XhsFormPane
+                  uid={uid}
+                  state={state}
+                  persistNote={persistNote}
+                  isReferenceMode={isReferenceMode}
+                  libraryOpen={libraryOpen}
+                  hasReference={hasReference}
+                  executionReady={executionReady}
+                  executionReason={executionReason}
+                  runningText={runningText}
+                  activeTask={activeTask}
+                  primaryLabel={primaryLabel}
+                  primaryDisabled={primaryDisabled}
+                  referenceGenerateDisabled={referenceGenerateDisabled}
+                  rewriteDisabled={rewriteDisabled}
+                  outlineDisabled={outlineDisabled}
+                  anglesDisabled={anglesDisabled}
+                  handoffState={handoffState}
+                  canHandoff={canHandoff}
+                  actionHint={actionHint}
+                  runState={runState}
+                  materials={materials}
+                  availableMaterials={availableMaterials}
+                  selectedMaterials={selectedMaterials}
+                  onUpdate={update}
+                  onToggleLibrary={() => setLibraryOpen((open) => !open)}
+                  onUseReference={useReference}
+                  onDeleteReference={deleteReference}
+                  onAddMaterial={addMaterial}
+                  onRemoveMaterial={removeMaterial}
+                  onAppendTopic={appendToTopic}
+                  onAppendMaterialSegment={appendMaterialSegment}
+                  onReadTextFile={(file) => void readTextFile(file)}
+                  onBreakdown={() => void runBreakdown()}
+                  onGenerate={() => void runTextGenerate()}
+                  onRewrite={() => void runRewrite()}
+                  onAngles={() => void runSuggestions()}
+                  onHandoff={() => void handleHandoff()}
+                  onResetDraft={resetDraft}
+                  onCancelRun={() => {
+                    abortRef.current?.abort()
+                    imageAbortRef.current?.abort()
+                  }}
+                />
+
+                <RestoredColumnDivider
+                  className="xhs-divider"
+                  label="调整创作输入栏宽度"
+                  previewSelector=".xhs-pane--form"
+                  widthVariable="--xhs-prep-width"
+                  defaultWidth={372}
+                  minWidth={300}
+                  maxWidth={460}
+                  minMainWidth={480}
+                />
+
+                <XhsPreviewPane
+                  uid={uid}
+                  state={state}
+                  persistNote={persistNote}
+                  isReferenceMode={isReferenceMode}
+                  pages={pages}
+                  safeActivePage={safeActivePage}
+                  currentPage={currentPage}
+                  currentUrl={currentUrl}
+                  donePageCount={donePageCount}
+                  executionReady={executionReady}
+                  runState={runState}
+                  imageBindingReady={imageBinding.ready}
+                  editOpen={editOpen}
+                  tagInput={tagInput}
+                  tagError={tagError}
+                  onSaveReferenceToLibrary={saveReferenceToLibrary}
+                  onRunPageImage={(index) => void runPageImage(index)}
+                  onPrevPage={() => setActivePage((prev) => Math.max(0, prev - 1))}
+                  onNextPage={() => setActivePage((prev) => Math.min(pages.length - 1, prev + 1))}
+                  onSelectPage={setActivePage}
+                  onToggleEditOpen={() => setEditOpen((open) => !open)}
+                  onCloseEdit={() => setEditOpen(false)}
+                  onCopyPageText={copyPageText}
+                  onDownloadCurrentPage={() => downloadCurrentPage(activePage)}
+                  onCopyNoteText={() => void copyText(xhsReferenceText(state), '已复制笔记文案（标题、正文与话题）。')}
+                  onUpdatePageCaption={updatePageCaption}
+                  onBuildPagesFromCurrent={() => void buildPagesFromCurrent()}
+                  onUpdate={update}
+                  onTagInputChange={updateTagInput}
+                  onAddTag={() => addTag(tagInput)}
+                  onRemoveTag={removeTag}
+                />
+              </div>
+            </>
+          )}
+        </div>
+      </RestoredBody>
+    </RestoredRoot>
+  )
+}

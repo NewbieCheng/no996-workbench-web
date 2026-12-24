@@ -1,0 +1,50 @@
+import { X } from 'lucide-react'
+import { Pressable, TextArea } from '../../../../../../shared/workbench-ui/client/ui.tsx'
+import { DISPATCH_CARD_STYLE, DISPATCH_OVERLAY_STYLE } from './styles.ts'
+
+export interface ScenarioEditorDialogProps {
+  readonly draft: string
+  readonly error: string
+  readonly onChangeDraft: (value: string) => void
+  readonly onCancel: () => void
+  readonly onReset: () => void
+  readonly onApply: () => void
+}
+
+/** Controlled local-only demo scenario JSON editor. */
+export function ScenarioEditorDialog({
+  draft,
+  error,
+  onChangeDraft,
+  onCancel,
+  onReset,
+  onApply,
+}: ScenarioEditorDialogProps) {
+  return (
+    <div style={DISPATCH_OVERLAY_STYLE} role="dialog" aria-modal="true" aria-label="替换演示剧本 JSON">
+      <div style={DISPATCH_CARD_STYLE}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <strong style={{ fontSize: 15 }}>替换演示剧本数据（JSON）</strong>
+          <Pressable className="no996-s3__btn no996-s3__btn--small" onClick={onCancel}><X size={14} /></Pressable>
+        </div>
+        <p style={{ margin: 0, fontSize: 12, color: 'var(--s3-ink-2)' }}>
+          所有部门名称（如商务部、老板部）、岗位节点、步骤、工具调用与最终汇报均可直接修改替换，仅保存在当前浏览器本地。
+        </p>
+        <TextArea
+          value={draft}
+          onChange={(e) => onChangeDraft(e.currentTarget.value)}
+          spellCheck={false}
+          style={{ minHeight: 300, fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 11.5, lineHeight: 1.5 }}
+        />
+        {error ? <div role="alert" style={{ color: '#dc2626', fontSize: 12 }}>{error}</div> : null}
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+          <Pressable className="no996-s3__btn no996-s3__btn--small" onClick={onReset}>恢复默认剧本</Pressable>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Pressable className="no996-s3__btn no996-s3__btn--small" onClick={onCancel}>取消</Pressable>
+            <Pressable className="no996-s3__btn no996-s3__btn--small no996-s3__btn--primary" data-stage3-demo-apply="" onClick={onApply}>应用并立即生效</Pressable>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

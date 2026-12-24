@@ -1,0 +1,8 @@
+# Temporary offline test host only. The workbench already mounts the business plugin.
+- id: agent-default-model
+  config:
+    provider: no996-bind06-probe
+    model: bind06-probe-v1
+- insert:
+    - id: no996-bind06-probe
+      name: ./probe-plugin.mjs

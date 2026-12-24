@@ -1,0 +1,8 @@
+# P1.1 集成测试 overlay：验证 lead 实测的两项官方 L0 首启配置可由启动器传入并生效。
+# 正式产品配置使用 config/workbench-web.patch.yml；此文件只作测试夹具，字段对齐 0.3.0-rc.4。
+- id: ui-settings-models
+  config:
+    credentialOnboarding: false
+- id: ui-settings-general
+  config:
+    welcomeNoticeVersion: '2026-09-28.1'

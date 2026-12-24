@@ -1,0 +1,81 @@
+/*
+ * No996 workbench views bridge (already explicitly scoped; appended by the
+ * build after the source CSS is scoped under [data-no996-views]).
+ *
+ * The legacy rounded preview consumes its own repository tokens. Map them to
+ * the official DSH alias tokens inside our root only, so native sidebar,
+ * settings and conversation styling is never rewritten.
+ */
+[data-no996-views] {
+  --foreground: var(--dsw-alias-label-primary, #0a0b0d);
+  --muted-foreground: var(--dsw-alias-label-secondary, #63666e);
+  --border: var(--dsw-alias-border-l1, rgba(9, 9, 11, .07));
+  --input: var(--dsw-alias-border-l2, rgba(5, 29, 67, .13));
+  --primary: var(--dsw-alias-brand-primary, #ff6400);
+  --primary-foreground: var(--dsw-alias-label-primary-foreground, #ffffff);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-base, #ffffff);
+  color: var(--dsw-alias-label-primary, #0a0b0d);
+}
+
+/* The legacy shell was a standalone page at 100dvh; inside the official main
+ * panel it fills the exact area reserved for our portal host. */
+[data-no996-views] .swb {
+  height: 100%;
+  min-height: 0;
+  max-width: none;
+}
+
+/* The portal host is positioned over the anchor rendered by our `main` slot
+ * occupant. z-index 12 stays below official overlays (20), drawer masking and
+ * sidebar rails (30/70+) while remaining above the main column content. */
+.no996-views-portal-host {
+  position: fixed;
+  z-index: 12;
+  display: none;
+  overflow: hidden;
+  pointer-events: auto;
+  background: var(--dsw-alias-bg-base, #ffffff);
+}
+
+.no996-views-anchor {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  color: var(--dsw-alias-label-secondary, #63666e);
+  font-size: 13px;
+}
+
+/* Optional compact entry beside the official composer. It only selects our
+ * registered main panel on click; it never touches the session or composer. */
+.no996-views-open-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #63666e);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.no996-views-open-button:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, .05));
+  color: var(--dsw-alias-label-primary, #0a0b0d);
+}
+.no996-views-open-button:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary, #ff6400);
+  outline-offset: 2px;
+}

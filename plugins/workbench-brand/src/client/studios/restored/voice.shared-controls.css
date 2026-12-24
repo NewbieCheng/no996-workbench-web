@@ -1,0 +1,117 @@
+/* Shared workbench-ui control adaptations extracted from the legacy oversized sheet. */
+
+/* ------------------------------------------------------------------ */
+/* Shared workbench-ui control adaptations (voice)                     */
+/* ------------------------------------------------------------------ */
+
+.no996-restored .wb-btn {
+  height: auto;
+}
+
+.no996-restored .wb-btn > .wb-btn__label {
+  display: contents;
+}
+
+.no996-restored .rv-input.wb-input {
+  height: auto;
+}
+
+.no996-restored .rv-input .wb-input__el {
+  height: auto;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.no996-restored .rv-input .wb-input__el::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.8;
+}
+
+.no996-restored .rv-input:has(.wb-input__el:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* Range sliders keep their legacy native appearance inside a reset shell. */
+.no996-restored .rv-slider-item > .wb-field {
+  width: 100%;
+  min-width: 0;
+}
+
+.no996-restored .rv-slider-item .rv-rangeShell.wb-input {
+  display: block;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.no996-restored .rv-slider-item .rv-rangeShell.wb-input:hover {
+  border-color: transparent;
+}
+
+/* Shared TextArea shell: .rv-ms-textarea stays on the native textarea. */
+.no996-restored .rv-ms-editor-wrap > .rv-ms-textareaWrap.wb-field {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 0;
+}
+
+.no996-restored .rv-ms-textareaField.wb-textarea {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.no996-restored .rv-ms-textareaField.wb-textarea:focus-within,
+.no996-restored .rv-ms-textareaField.wb-textarea:hover {
+  border-color: transparent;
+}
+
+/* Shared field Select takes the legacy .rv-select proportions. */
+.no996-restored .rv-field .wb-select--field {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.no996-restored .rv-field .wb-select--field .wb-select__value {
+  color: var(--foreground);
+  font-weight: 400;
+}
+
+.no996-restored.rv-root .no996-restored__topbarCompact .wb-select {
+  height: 32px;
+  min-width: max-content;
+  max-width: 240px;
+  padding: 0 9px 0 11px;
+  border-color: var(--border);
+  border-radius: 9px;
+  background: var(--card);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1;
+}
+
+.no996-restored.rv-root .no996-restored__topbarCompact .wb-select__value {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+.no996-restored .rv-dock:has(.wb-select[aria-expanded='true']) {
+  overflow: visible;
+}

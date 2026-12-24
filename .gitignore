@@ -1,0 +1,56 @@
+# 依赖、索引和临时构建；自有插件的 lib/、入口和映射文件随源码保留。
+node_modules/
+.pnpm-store/
+.codegraph/
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# 本机验证、日志和测试报告
+.verify/
+coverage/
+playwright-report/
+test-results/
+logs/
+*.log
+*-debug.log*
+yarn-error.log*
+
+# 配置、凭据与工作台数据。自定义 --home 请放在仓库外。
+.local/
+*.local
+.env
+.env.*
+!.env.example
+!.env.sample
+open-url.txt
+/.no996-workbench/
+/.no996-workbench-data/
+/No996Workbench/
+/.dsh/
+/data/
+/spaces/
+/backups/
+
+# 本机部署、历史归档与独立交付包
+/DEPLOYMENT.md
+/deploy/local.config.json
+/deploy/latest-release.json
+/deploy/artifact.tar.gz
+/deploy/artifact.sha256
+/docs/archive/
+/*.zip
+/*.tar.gz
+*.tgz
+
+# 编辑器与系统文件
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

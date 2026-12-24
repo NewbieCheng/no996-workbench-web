@@ -1,0 +1,1019 @@
+/* 知识库 V2 侧边面板 / 输入区书本按钮 / 会话摘要 / 轮次来源
+ * 全部选择器限定在 nkb-panel-* / nkb-kp-* / nkb-ksum-* / nkb-src-* 自有前缀下，
+ * 颜色只使用 --wb-* / --dsw-* 语义令牌，不修改 :root / body，不覆盖旧样式。 */
+
+/* ============================ 1) 右侧栏标签页 ============================ */
+
+.nkb-panel-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--wb-surface);
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-base);
+  line-height: var(--wb-line);
+}
+
+.nkb-panel-root *,
+.nkb-panel-root *::before,
+.nkb-panel-root *::after {
+  box-sizing: border-box;
+}
+
+/* ------------------------------- header --------------------------------- */
+
+.nkb-panel-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--wb-border);
+  background: var(--wb-surface);
+}
+
+.nkb-panel-head-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--wb-accent);
+}
+
+.nkb-panel-head-icon svg {
+  display: block;
+}
+
+.nkb-panel-title {
+  margin: 0;
+  flex: none;
+  color: var(--wb-fg);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.nkb-panel-head-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex: none;
+  min-width: 0;
+}
+
+.nkb-panel-head-label {
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.nkb-panel-head-state {
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.nkb-panel-head-side.is-on .nkb-panel-head-state {
+  color: var(--wb-accent);
+}
+
+/* ------------------------------- switches -------------------------------- */
+
+.nkb-panel-switch,
+.nkb-ksum-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--wb-border-stronger);
+  box-sizing: border-box;
+  line-height: 0;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background 0.14s ease;
+}
+
+.nkb-panel-switch.is-on,
+.nkb-ksum-switch.is-on {
+  background: var(--wb-accent);
+}
+
+.nkb-panel-switch:hover:not(:disabled),
+.nkb-ksum-switch:hover:not(:disabled) {
+  background: var(--wb-muted);
+}
+
+.nkb-panel-switch.is-on:hover:not(:disabled),
+.nkb-ksum-switch.is-on:hover:not(:disabled) {
+  background: var(--wb-accent-hover);
+}
+
+.nkb-panel-switch:focus-visible,
+.nkb-ksum-switch:focus-visible {
+  outline: 2px solid var(--wb-focus);
+  outline-offset: 2px;
+}
+
+.nkb-panel-switch:disabled,
+.nkb-ksum-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.nkb-panel-switch-thumb,
+.nkb-ksum-switch-thumb {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--wb-surface);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--wb-fg) 24%, transparent);
+  transform: translateX(0);
+  transition: transform 0.14s ease;
+}
+
+.nkb-panel-switch.is-on .nkb-panel-switch-thumb,
+.nkb-ksum-switch.is-on .nkb-ksum-switch-thumb {
+  transform: translateX(14px);
+}
+
+/* --------------------------------- body ---------------------------------- */
+
+.nkb-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.nkb-panel-body > .wb-banner {
+  flex: none;
+}
+
+.nkb-panel-loading {
+  padding: 6px 2px;
+  flex: none;
+}
+
+.nkb-panel-error {
+  flex: none;
+  min-width: 0;
+}
+
+.nkb-panel-empty {
+  margin: auto 0;
+  flex: none;
+  min-width: 0;
+}
+
+.nkb-panel-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.nkb-panel-search {
+  flex: none;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+
+.nkb-panel-nomatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 24px 12px;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  text-align: center;
+}
+
+.nkb-panel-nomatch p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.nkb-panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nkb-panel-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 8px 8px 6px;
+  border: 1px solid var(--wb-border);
+  border-radius: 10px;
+  background: var(--wb-surface);
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.nkb-panel-item:hover {
+  border-color: var(--wb-border-strong);
+  background: var(--wb-surface-2);
+}
+
+.nkb-panel-item.is-active {
+  border-color: color-mix(in srgb, var(--wb-accent) 48%, var(--wb-border));
+  background: var(--wb-accent-soft);
+}
+
+.nkb-panel-item.is-active:hover {
+  background: color-mix(in srgb, var(--wb-accent) 12%, var(--wb-surface));
+}
+
+.nkb-panel-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 2px 2px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.nkb-panel-item-main:disabled {
+  cursor: default;
+}
+
+.nkb-panel-item-main:focus-visible {
+  outline: 2px solid var(--wb-focus);
+  outline-offset: 2px;
+}
+
+.nkb-panel-radio {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 1.5px solid var(--wb-border-stronger);
+  border-radius: 50%;
+  background: var(--wb-surface);
+  box-sizing: border-box;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.nkb-panel-radio.is-on {
+  border-color: var(--wb-accent);
+}
+
+.nkb-panel-radio-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+  transform: scale(0.4);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.nkb-panel-radio.is-on .nkb-panel-radio-dot {
+  background: var(--wb-accent);
+  transform: scale(1);
+}
+
+.nkb-panel-item-main:disabled .nkb-panel-radio {
+  opacity: 0.6;
+}
+
+.nkb-panel-item-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nkb-panel-item-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--wb-fg);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nkb-panel-item-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-xs);
+  line-height: 1.4;
+}
+
+.nkb-panel-item-docs {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.nkb-panel-item-current {
+  color: var(--wb-accent);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nkb-panel-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nkb-panel-chip {
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.nkb-panel-item-error {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--wb-danger);
+  font-size: 11px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nkb-panel-item-side {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding-top: 1px;
+}
+
+.nkb-panel-init-btn {
+  padding: 0 9px;
+  height: 28px;
+  font-size: 12px;
+}
+
+.nkb-panel-more {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.nkb-panel-hint {
+  flex: none;
+  margin: 0;
+  padding: 0 2px;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.nkb-panel-hint--warn {
+  color: var(--wb-warn);
+}
+
+.nkb-panel-notice {
+  flex: none;
+  padding: 0 2px;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.nkb-panel-sr,
+.nkb-kp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* -------------------------------- footer --------------------------------- */
+
+.nkb-panel-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--wb-border);
+  background: var(--wb-surface);
+}
+
+.nkb-panel-foot-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nkb-panel-foot-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 4px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.nkb-panel-manage {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  color: var(--wb-fg-2);
+}
+
+.nkb-panel-manage:hover:not(:disabled) {
+  color: var(--wb-fg);
+}
+
+/* ------------------------- inline onboarding overlay --------------------- */
+
+.nkb-panel-onboard {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--wb-bg);
+}
+
+.nkb-panel-onboard-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--wb-border);
+  background: var(--wb-surface);
+}
+
+.nkb-panel-onboard-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wb-fg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nkb-panel-onboard-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ====================== 2) 输入区书本按钮（紧邻记忆） ==================== */
+
+.nkb-kp-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  max-width: 100%;
+  height: 28px;
+  vertical-align: middle;
+  line-height: 0;
+  font-family: var(--wb-font);
+}
+
+.nkb-kp-composer {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-fg-2);
+  font: inherit;
+  line-height: 0;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.nkb-kp-composer:hover:not(:disabled) {
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.nkb-kp-composer.is-on {
+  color: var(--wb-accent);
+}
+
+.nkb-kp-composer.is-on:hover:not(:disabled) {
+  color: var(--wb-accent);
+}
+
+.nkb-kp-composer:focus-visible {
+  outline: 2px solid var(--wb-focus);
+  outline-offset: 2px;
+}
+
+.nkb-kp-composer:disabled {
+  opacity: 0.6;
+  cursor: default;
+  background: transparent;
+  /* 让原生 Tooltip 的锚点（外层 span）在禁用时仍能接收悬停事件。 */
+  pointer-events: none;
+}
+
+.nkb-kp-composer > svg {
+  display: block;
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+
+.nkb-kp-composer-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--wb-surface);
+  pointer-events: none;
+}
+
+.nkb-kp-composer-dot.is-warn {
+  background: var(--wb-warn);
+}
+
+.nkb-kp-composer-dot.is-danger {
+  background: var(--wb-danger);
+}
+
+/* =========================== 3) 会话摘要区 ============================== */
+
+.nkb-ksum-root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 0 4px;
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+}
+
+.nkb-ksum-root *,
+.nkb-ksum-root *::before,
+.nkb-ksum-root *::after {
+  box-sizing: border-box;
+}
+
+.nkb-ksum-loading {
+  padding: 2px 0;
+  min-width: 0;
+}
+
+.nkb-ksum-note {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.nkb-ksum-root .wb-banner {
+  padding: 7px 10px;
+  font-size: var(--wb-fs-sm);
+}
+
+.nkb-ksum-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--wb-border);
+  border-radius: 10px;
+  background: var(--wb-surface);
+}
+
+.nkb-ksum-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--wb-surface-2);
+  color: var(--wb-fg-2);
+}
+
+.nkb-ksum-row.is-on .nkb-ksum-icon {
+  background: var(--wb-accent-soft);
+  color: var(--wb-accent);
+}
+
+.nkb-ksum-icon svg {
+  display: block;
+}
+
+.nkb-ksum-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.nkb-ksum-name {
+  overflow: hidden;
+  color: var(--wb-fg);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nkb-ksum-meta {
+  overflow: hidden;
+  color: var(--wb-muted);
+  font-size: var(--wb-fs-xs);
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nkb-ksum-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+.nkb-ksum-chip {
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.nkb-ksum-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.nkb-ksum-open {
+  height: 28px;
+  padding: 0 8px;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+}
+
+.nkb-ksum-open:hover:not(:disabled) {
+  color: var(--wb-fg);
+}
+
+/* ============================ 4) 轮次来源尾 ============================= */
+
+.nkb-src-root {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 6px 0 2px;
+  box-sizing: border-box;
+  color: var(--wb-fg);
+  font-family: var(--wb-font);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.5;
+}
+
+.nkb-src-root *,
+.nkb-src-root *::before,
+.nkb-src-root *::after {
+  box-sizing: border-box;
+}
+
+.nkb-src-toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  margin: 0;
+  padding: 3px 9px 3px 7px;
+  border: 1px solid var(--wb-border);
+  border-radius: 8px;
+  background: var(--wb-surface);
+  color: var(--wb-fg-2);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.nkb-src-toggle:hover {
+  border-color: var(--wb-border-strong);
+  background: var(--wb-hover);
+  color: var(--wb-fg);
+}
+
+.nkb-src-toggle:focus-visible {
+  outline: 2px solid var(--wb-focus);
+  outline-offset: 2px;
+}
+
+.nkb-src-toggle.is-open {
+  color: var(--wb-fg);
+}
+
+.nkb-src-toggle-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--wb-fg-2);
+}
+
+.nkb-src-toggle-icon svg {
+  display: block;
+}
+
+.nkb-src-toggle-label {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nkb-src-toggle-chevron {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--wb-muted);
+}
+
+.nkb-src-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--wb-border);
+  border-radius: 10px;
+  background: var(--wb-surface);
+}
+
+.nkb-src-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.nkb-src-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--wb-border);
+}
+
+.nkb-src-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.nkb-src-item-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nkb-src-item-index {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--wb-surface-2);
+  color: var(--wb-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.nkb-src-item-title {
+  min-width: 0;
+  color: var(--wb-fg);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.nkb-src-item-lib {
+  flex: 0 1 auto;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.nkb-src-item-excerpt {
+  margin: 0;
+  padding-left: 24px;
+  color: var(--wb-fg-2);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.nkb-src-note {
+  margin: 0;
+  color: var(--wb-muted);
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------ responsive ------------------------------- */
+
+@media (max-width: 360px) {
+  .nkb-panel-head {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .nkb-panel-head-label {
+    display: none;
+  }
+
+  .nkb-panel-body {
+    padding: 10px;
+  }
+
+  .nkb-panel-foot {
+    padding: 8px 10px 10px;
+  }
+
+  .nkb-panel-foot-btn {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+
+  .nkb-src-item-excerpt {
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nkb-panel-switch,
+  .nkb-ksum-switch,
+  .nkb-panel-switch-thumb,
+  .nkb-ksum-switch-thumb,
+  .nkb-panel-item,
+  .nkb-panel-radio,
+  .nkb-panel-radio-dot,
+  .nkb-kp-composer,
+  .nkb-src-toggle {
+    transition: none;
+  }
+}
+
+/* Fallback drawer when a native right-sidebar session surface is not mounted yet. */
+.nkb-kp-fallback .nkb-kp-sheet-body {
+  padding: 0 !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+  height: min(70vh, 640px);
+  max-height: calc(100vh - 150px);
+}
+.nkb-kp-fallback .nkb-kp-sheet-inner {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.nkb-kp-fallback .nkb-kp-sheet-inner > .nkb-panel-root {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  border-radius: 0;
+}

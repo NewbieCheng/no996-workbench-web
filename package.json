@@ -1,0 +1,47 @@
+{
+  "name": "no996-workbench-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "scripts": {
+    "start": "node scripts/start-workbench.mjs",
+    "workbench:start": "node scripts/start-workbench.mjs",
+    "build": "node scripts/build-workbench.mjs",
+    "workbench:build": "node scripts/build-workbench.mjs",
+    "workbench:watch": "node scripts/watch-workbench.mjs",
+    "memory:backup": "node scripts/memory-backup.mjs",
+    "typecheck": "tsc -p tsconfig.local.json --noEmit --pretty false && tsc -p plugins/workbench-views/tsconfig.json --noEmit --pretty false && tsc -p plugins/workbench-brand/tsconfig.json --noEmit --pretty false",
+    "test:local": "node scripts/test-local.mjs",
+    "test:local:offline": "node scripts/test-local.mjs",
+    "test:panel-reuse": "node scripts/architecture/panel-reuse.mjs",
+    "test:architecture": "node scripts/architecture/architecture-check.mjs"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-web-app": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-web-frontend": "0.3.0-rc.4",
+    "@newbiecheng/dsh-no996-editor": "0.31.0",
+    "@pinhai/ali-fonts": "^1.0.4",
+    "dsh-codex-subscription": "3.4.0",
+    "lucide-react": "^1.52.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.3",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.185.0",
+    "esbuild": "0.25.12",
+    "node": "24.22.3",
+    "playwright-core": "1.66.0",
+    "postcss": "8.5.29",
+    "three": "^0.185.1",
+    "typescript": "^5.6.3"
+  }
+}

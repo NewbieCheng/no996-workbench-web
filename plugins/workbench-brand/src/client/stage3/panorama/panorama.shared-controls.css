@@ -1,0 +1,32 @@
+/* Shared workbench-ui control adaptations extracted from the legacy oversized sheet. */
+
+/* ---------- Shared control bridge (migrated KitButton / native controls) ---------- */
+.no996-pano .wb-btn > .wb-btn__label,
+.wb-ui .wb-btn > .wb-btn__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.no996-pano .wb-btn.pano-btn--xs {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  gap: 4px;
+}
+
+.no996-pano .wb-btn.pano-btn--iconSm {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+}
+
+.no996-pano .wb-btn.pano-btn--glass {
+  border-color: var(--pano-card-border);
+  background: var(--pano-card-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}

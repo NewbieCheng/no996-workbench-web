@@ -1,0 +1,16 @@
+# Isolated overlay for the real official DSH Web Host studio-execution test.
+# Never install into a production profile. The loader resolves
+# ./studio-probe-plugin.mjs relative to this patch file.
+#
+# Route the default model to the deterministic in-process fake LlmAdapter so the
+# studio bridge can exercise its real session/create(agentPreset) path without
+# calling session/selectModel and without any real provider or credential.
+- id: agent-default-model
+  config:
+    provider: no996-studio-probe
+    model: studio-probe-v1
+- insert:
+    - id: no996-studio-probe
+      name: ./studio-probe-plugin.mjs
+      config:
+        marker: studio-probe

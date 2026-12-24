@@ -1,0 +1,99 @@
+/*
+ * 爆款文案：共享 workbench-ui 控件的页面适配层。
+ *
+ * 旧 .rv-* 观感规则留在 visual-studios.css；这里只把共享 Button / Input /
+ * TextArea / Select 的内部结构与旧类名衔接起来，不改变页面布局或交互。
+ */
+
+.no996-restored .wb-btn > .wb-btn__label {
+  display: contents;
+}
+
+/* Shared Input shell keeps .rv-input on the outer .wb-input wrapper. */
+.no996-restored .rv-input .wb-input__el {
+  height: auto;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.no996-restored .rv-input .wb-input__el::placeholder {
+  color: var(--dsw-alias-label-tertiary, #9ca3af);
+}
+
+.no996-restored .rv-input:focus-within {
+  border-color: var(--dsw-alias-brand-primary, #ff6400);
+  background: var(--dsw-alias-bg-layer-1, #ffffff);
+}
+
+/* Shared TextArea shell: .rv-textarea stays on the native textarea. */
+.no996-restored .rv-textareaField.wb-textarea {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.no996-restored .rv-textareaField.wb-textarea:focus-within,
+.no996-restored .rv-textareaField.wb-textarea:hover {
+  border-color: transparent;
+}
+
+/* Shared field Select adopts the legacy .rv-select visual size. */
+.no996-restored .wb-select--field {
+  justify-content: space-between;
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1, rgba(15, 23, 42, 0.12)) 80%, transparent);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-1, #ffffff);
+  color: var(--dsw-alias-label-primary, #111827);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.no996-restored .wb-select--field .wb-select__value {
+  color: inherit;
+  font-weight: 400;
+}
+
+.no996-restored .wb-select--field .wb-select__chevron {
+  color: var(--dsw-alias-label-tertiary, #9ca3af);
+}
+
+/* Topbar Selects keep the compact 32px legacy topbar rhythm. */
+.no996-restored .no996-restored__pageHead .no996-restored__topbarLead .wb-select,
+.no996-restored .no996-restored__pageHead .no996-restored__topbarCompact .wb-select {
+  height: 32px;
+  min-width: max-content;
+  max-width: 240px;
+  padding: 0 9px 0 11px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  line-height: 1;
+}
+
+.no996-restored .no996-restored__pageHead .wb-select__value {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.no996-restored .no996-restored__pageHead .no996-restored__topbarCompact .wb-select {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: inherit;
+}
+
+.no996-restored .no996-restored__pageHead .no996-restored__topbarLead .wb-select {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-family: inherit;
+}

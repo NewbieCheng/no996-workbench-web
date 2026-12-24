@@ -1,0 +1,461 @@
+/* Brand shell layer — scoped to plugin-owned selectors only.
+   Original company artwork is rendered by shell/brand-logo.tsx; colors and
+   surfaces follow official --dsw-* aliases in light and dark themes. */
+
+:where(.no996-wb, .no996-brand-mark, .no996-brand-symbol, .no996-brand-name,
+  .no996-nav-settings, .no996-nav-editor) {
+  --no996-accent: #C44812;
+  --no996-accent-hover: #A63A0D;
+  --no996-accent-soft: color-mix(in srgb, #E96228 11%, transparent);
+  --no996-border: var(--dsw-alias-border-l1);
+  --no996-border-strong: var(--dsw-alias-border-l2);
+  --no996-ink: var(--dsw-alias-label-primary);
+  --no996-ink-soft: var(--dsw-alias-label-secondary);
+  --no996-ink-quiet: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));
+}
+
+body[data-ds-dark-theme] :where(.no996-wb, .no996-brand-mark, .no996-brand-symbol, .no996-brand-name,
+  .no996-nav-settings, .no996-nav-editor) {
+  --no996-accent: #FF8A4C;
+  --no996-accent-hover: #FFA66E;
+  --no996-accent-soft: color-mix(in srgb, #FF8A4C 14%, transparent);
+}
+
+/* Sidebar brand pair: original horizontal lockup expanded, original symbol in
+   the collapsed rail. `data-sidebar-collapsed` belongs to the official frame. */
+.no996-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  line-height: 0;
+  vertical-align: middle;
+}
+.no996-brand-mark__lockup,
+.no996-brand-mark__symbol {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.no996-brand-mark__symbol { display: none; }
+.no996-brand-lockup-art,
+.no996-brand-symbol-art {
+  display: block;
+  flex: none;
+  max-width: 100%;
+}
+.no996-brand-lockup-art--dark,
+.no996-brand-symbol-art--dark { display: none; }
+
+body[data-ds-dark-theme] .no996-brand-lockup-art--light,
+body[data-ds-dark-theme] .no996-brand-symbol-art--light { display: none; }
+body[data-ds-dark-theme] .no996-brand-lockup-art--dark,
+body[data-ds-dark-theme] .no996-brand-symbol-art--dark { display: block; }
+
+[data-sidebar-collapsed] .no996-brand-mark__lockup { display: none; }
+[data-sidebar-collapsed] .no996-brand-mark__symbol { display: inline-flex; }
+
+.no996-brand-name[hidden] { display: none; }
+.no996-brand-symbol { display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
+
+.no996-chase-layer [data-chat-running] span[aria-hidden]:has(> .no996-brand-symbol) > :is(span:not(.no996-brand-symbol), svg) {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .no996-chase-layer [data-chat-running] .no996-brand-symbol {
+    animation: no996-working 1.55s ease-in-out infinite;
+  }
+}
+@keyframes no996-working {
+  50% { transform: translateY(-1.2px); }
+}
+
+/* Main-chat empty-state hero brand mark and headline replacement.
+   Scoped strictly to the sibling adjacent to our plugin-owned hero mark so
+   disabling the plugin restores the official logo, headline, and badge. */
+canvas[data-home-whale] {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* Custom CHASE fade-in / fade-out hero background animation */
+.no996-chase-layer {
+  display: contents;
+}
+
+.no996-chase-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 12vh;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.no996-chase-word {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.14em;
+  font-family: "Alibaba PuHuiTi", var(--dsw-font-family), sans-serif;
+  font-size: clamp(72px, 14vw, 184px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  color: var(--dsw-alias-label-primary);
+}
+
+.no996-chase-letter {
+  display: inline-block;
+  color: transparent;
+  background-image: radial-gradient(var(--dsw-alias-label-primary) 1.15px, transparent 1.55px);
+  background-size: 4.5px 4.5px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+  animation: no996-chase-rise-fade 2.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+[data-ds-dark-theme] .no996-chase-letter,
+.dark .no996-chase-letter {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.9) 1.15px, transparent 1.55px);
+}
+
+@keyframes no996-chase-rise-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.95);
+    filter: blur(8px);
+  }
+  24% {
+    opacity: 0.24;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+  62% {
+    opacity: 0.2;
+    transform: translateY(-2px) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-22px) scale(1.03);
+    filter: blur(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .no996-chase-letter {
+    animation: none;
+    opacity: 0.08;
+    filter: none;
+    transform: none;
+  }
+}
+
+.no996-hero-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+[data-conversation-content] span:has([data-no996-hero-mark]) + span {
+  font-size: 0;
+  line-height: 0;
+}
+[data-conversation-content] span:has([data-no996-hero-mark]) + span > * {
+  display: none;
+}
+[data-conversation-content] span:has([data-no996-hero-mark]) + span::before {
+  content: '今天不加班 AI';
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--dsw-alias-label-primary);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* Alibaba PuHuiTi 3.0 — served locally by @no996/workbench-brand Host route */
+@font-face {
+  font-family: 'Alibaba PuHuiTi';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-55-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alibaba PuHuiTi';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-65-Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alibaba PuHuiTi';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-75-SemiBold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Alibaba PuHuiTi';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/local/v1/brand/fonts/AlibabaPuHuiTi-3-85-Bold.woff2') format('woff2');
+}
+
+/* Workbench main panel: fills the official mainPanel flex column. The
+   immersive inner layout and scrolling are owned by Stage3Home/stage3.css. */
+.no996-wb {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-family);
+}
+
+/* Studio pages host: fills official mainPanel and scrolls vertically so bottom
+   content is never clipped by AppFrame centerCol overflow: hidden. */
+.no996-studio-host {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-family);
+}
+
+.no996-wb *,
+.no996-wb *::before,
+.no996-wb *::after,
+.no996-nav-settings *,
+.no996-nav-settings *::before,
+.no996-nav-settings *::after { box-sizing: border-box; }
+
+/* Global No996 Input Focus Policy: never draw harsh orange/yellow focus boxes
+   around text inputs, textareas, or selects — keep them caret-only with calm borders. */
+:where(input:not([type='radio']):not([type='checkbox']), textarea, select):focus,
+:where(input:not([type='radio']):not([type='checkbox']), textarea, select):focus-visible {
+  outline: none !important;
+  box-shadow: none;
+}
+
+/* Official DSH settings <select> controls draw their own SVG chevron via background-image;
+   hide Chromium's native/base-select arrow so two dropdown arrows never appear together. */
+select[class*="selectInput"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+}
+select[class*="selectInput"]::picker-icon {
+  display: none !important;
+}
+
+/* Unified Kit button surface polish for existing plugin-owned buttons so all
+   panels and studios match the No996 Design Kit Light/Dark pill aesthetic. */
+:where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button:not(.no996-ls__row):not(.no996-ls__groupHead):not(.no996-ls__brand):not(.no996-ls__toggle) {
+  border-radius: 999px;
+  font-family: var(--no996-font-sans, var(--dsw-font-family));
+  transition:
+    background-color 140ms var(--shell-ease, ease),
+    border-color 140ms var(--shell-ease, ease),
+    box-shadow 140ms var(--shell-ease, ease),
+    transform 110ms var(--shell-ease, ease);
+}
+:where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* Footer 关于我们 trigger & modal (rendered via sidebar.footer.action). */
+.no996-about-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-family: var(--no996-font-sans, inherit);
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.no996-about-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.no996-about__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, #000 38%, transparent);
+}
+.no996-about__dialog {
+  width: min(380px, 100%);
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--panel-edge-top, var(--dsw-alias-border-l2));
+  background: var(--no996-popover, var(--dsw-alias-bg-elevated, var(--dsw-alias-bg-base)));
+  color: var(--no996-fg, var(--dsw-alias-label-primary));
+  box-shadow: inset 0 1px 0 0 var(--glass-inner-top, transparent), 0 18px 48px var(--glass-shadow, rgba(0, 0, 0, 0.22));
+}
+.no996-about__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.no996-about__brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.no996-about__close { width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 18px; line-height: 1; cursor: pointer; }
+.no996-about__close:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.no996-about__desc { margin: 0 0 14px; font-size: 13px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
+.no996-about__meta { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; font-size: 12.5px; border-top: 1px solid var(--dsw-alias-border-l1); }
+.no996-about__meta span:first-child { color: var(--dsw-alias-label-secondary); }
+.no996-about__actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.no996-wb, .no996-studio, .no996-nav-editor, .no996-nav-settings) button {
+    transition-duration: .01ms !important;
+  }
+}
+
+/* No996 Sky (themes-variants.css) and original dark shell. Keep these tokens
+   local: the official composer and message surfaces own their own palette. */
+.no996-ls, .no996-s3 {
+  --wb-base: #f3f8fe;
+  --wb-glow-a: #cfe4fb;
+  --wb-glow-b: #b8e0f2;
+  --wb-glow-c: #ffe0c2;
+  --wb-ink: #16346b;
+  --wb-secondary: #2b4a7d;
+  --wb-muted: #526580;
+  --wb-edge: rgb(22 52 107 / 10%);
+  --wb-sheen: rgb(255 255 255 / 74%);
+  --wb-pane: rgb(255 255 255 / 78%);
+  --wb-frost: color-mix(in srgb, var(--wb-glow-a) 22%, color-mix(in srgb, var(--wb-glow-b) 12%, rgb(255 255 255 / 62%)));
+  --wb-shadow: inset 0 1px var(--wb-sheen), 0 6px 18px -14px rgb(22 52 107 / 50%);
+  --wb-blur: blur(30px) saturate(180%);
+}
+body[data-ds-dark-theme] :is(.no996-ls, .no996-s3) {
+  --wb-base: #08090a;
+  --wb-glow-a: #2a1f4e;
+  --wb-glow-b: #0c3a45;
+  --wb-glow-c: #3a1d10;
+  --wb-ink: var(--dsw-alias-label-primary);
+  --wb-secondary: var(--dsw-alias-label-primary);
+  --wb-muted: var(--dsw-alias-label-secondary);
+  --wb-edge: rgb(255 255 255 / 13%);
+  --wb-sheen: rgb(255 255 255 / 10%);
+  --wb-pane: rgb(29 33 44 / 82%);
+  --wb-frost: rgb(8 9 10 / 60%);
+  --wb-shadow: inset 0 1px var(--wb-sheen), 0 6px 18px -14px rgb(0 0 0 / 85%);
+}
+
+/* Blur the light behind the sidebar, not the sidebar itself: its fixed
+   dialogs must still use the viewport as their containing block. */
+aside.no996-ls {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse 135% 50% at 0 48%, var(--wb-glow-b), transparent),
+    linear-gradient(164deg, var(--wb-glow-a), var(--wb-base) 73%, var(--wb-glow-c));
+  border-right-color: var(--wb-edge);
+  color: var(--wb-ink);
+}
+aside.no996-ls::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: color-mix(in srgb, var(--wb-frost) 78%, transparent);
+  backdrop-filter: var(--wb-blur);
+  box-shadow: inset -1px 0 var(--wb-sheen);
+}
+.no996-ls .no996-ls__row { color: var(--wb-secondary); }
+.no996-ls .no996-ls__row:hover { background: color-mix(in srgb, var(--wb-pane) 60%, transparent); }
+.no996-ls .no996-ls__row.is-active {
+  background: var(--wb-pane);
+  color: var(--wb-ink);
+  box-shadow: var(--wb-shadow);
+}
+.no996-ls .no996-ls__divider { background: var(--wb-edge); }
+
+.no996-s3[data-stage3-root] {
+  --s3-ink: var(--dsw-alias-label-primary, #1f2329);
+  --s3-ink-2: var(--dsw-alias-label-secondary, #5c6268);
+  --s3-border: var(--dsw-alias-border-l1, #e5e7eb);
+  --s3-surface: var(--dsw-alias-bg-layer-1, #ffffff);
+  --s3-shadow: 0 12px 28px -20px color-mix(in srgb, #1f2329 28%, transparent);
+  background-color: var(--dsw-alias-bg-base, #ffffff);
+  background-image: none;
+}
+:is(html.dark, html[data-ds-dark-theme], body[data-ds-dark-theme], html[data-theme="dark"]) .no996-s3[data-stage3-root] {
+  --s3-surface: var(--dsw-alias-bg-layer-1, #25272a);
+  --s3-border: var(--dsw-alias-border-l1, #3c4045);
+  background-color: var(--dsw-alias-bg-base, #1b1c1e);
+  background-image: none;
+}
+.no996-s3 :is(.no996-s3__archTrigger, .no996-s3__views, .no996-s3__hudPill, .no996-s3-plane__tools, .no996-s3-node) {
+  background-color: var(--s3-surface);
+  backdrop-filter: none;
+}
+.no996-s3 .no996-s3-node:not(.is-selected) { box-shadow: var(--wb-shadow); }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .no996-ls, .no996-s3 {
+    --wb-blur: none;
+    --wb-pane: var(--dsw-alias-bg-layer-1, var(--wb-base));
+  }
+  aside.no996-ls::before { background: var(--wb-base); }
+}
+
+/* Global studio split-chat button (always loaded on first frame) */
+.no996-studio-topAction {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 18px 0;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.no996-studio-splitBtn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.1));
+  background: var(--dsw-alias-bg-layer-1, #ffffff);
+  color: var(--dsw-alias-label-primary, #111827);
+  font-family: 'Alibaba PuHuiTi', var(--dsw-font-family, sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.no996-studio-splitBtn:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(9, 9, 11, 0.05));
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #ff6a00) 40%, var(--dsw-alias-border-l1, transparent));
+}

@@ -1,0 +1,9 @@
+/* Shared workbench-ui control adaptations extracted from the legacy oversized sheet. */
+
+/* SearchField shares the group search slot without growing vertically. */
+.no996-s3-wx__search {
+  border: 0;
+  flex: none;
+  min-width: 0;
+  max-width: none;
+}

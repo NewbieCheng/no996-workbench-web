@@ -1,0 +1,10 @@
+# Phase 3 step 06 role-binding isolated probe overlay (offline fake model only).
+# Loader resolves ./probe-plugin.mjs relative to this patch file. Never install
+# this overlay into a production profile.
+- insert:
+    - id: no996-bind06-probe
+      name: ./probe-plugin.mjs
+      config:
+        marker: bind06-probe
+    - id: no996-bind06-business
+      name: ../../../../plugins/workbench-business/index.js

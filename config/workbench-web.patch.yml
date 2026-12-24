@@ -1,0 +1,24 @@
+# 不加班 AI 工作台 · 官方 DSH Web L0 配置覆盖层（0.3.0-rc.4）
+#
+# 只覆盖官方组合包已声明的 Config，不修改 DSH 源码或安装产物：
+# - ui-settings-models.credentialOnboarding: 关闭首启自动弹出的 DeepSeek
+#   模型凭据引导；模型设置页、按需配置与安全确认全部保留。
+# - ui-settings-general.welcomeNoticeVersion: 将官方「预览版说明」标记为
+#   当前版本已读（2026-09-28.1，与 rc.4 的 onboarding-copy 对齐），避免进入
+#   工作台前被阻塞。只影响浏览器欢迎说明，不影响版本/许可/审批信息。
+# 品牌不由配置关闭官方 ui-brand-official：@no996/workbench-brand 通过公开
+# single 槽位 priority 遮蔽；停用/卸载品牌插件后官方品牌与首页自动恢复。
+#
+# 升级 DSH 时先按 docs/06-upgrades.md 去掉本覆盖层运行原版，再核对字段是否存在；
+# 若上游已提供无需欢迎弹窗的正式配置，应删除对应覆盖项。
+- id: ui-settings-models
+  config:
+    credentialOnboarding: false
+- id: ui-settings-general
+  config:
+    welcomeNoticeVersion: '2026-09-28.1'
+# L4 PATCH-01: 停用内置 ui-sidebar，改由 plugins/workbench-sidebar 完整接管
+# sidebar 及其全部 8 个标准子槽（原生 React 实现 1/2/3 级分组与拖拽排序）。
+# 回退：使用 --baseline 或删除以下两行即可恢复官方原版侧栏。
+- id: ui-sidebar
+  disabled: true

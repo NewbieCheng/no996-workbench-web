@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "departments": [
+    {
+      "id": "dept-biz",
+      "name": "商务部",
+      "badgeChar": "商",
+      "summary": "合作渠道策略与客户简报",
+      "accent": "#6366f1",
+      "presetId": "no996-business",
+      "requiredTools": [
+        "skill"
+      ],
+      "skills": [
+        {
+          "id": "no996-dept-business-brief",
+          "name": "商务合作与渠道提案",
+          "source": "team-presets",
+          "summary": "渠道分层、合作权益、客户简报与异议回应话术"
+        },
+        {
+          "id": "no996-studio-material-organize",
+          "name": "资料整理与摘要",
+          "source": "studio-skills",
+          "summary": "整合外部参考与产品信息为可交接素材清单"
+        }
+      ]
+    },
+    {
+      "id": "dept-content",
+      "name": "内容部",
+      "badgeChar": "文",
+      "summary": "多平台文案、脚本与公众号长文",
+      "accent": "#8b5cf6",
+      "presetId": "no996-text",
+      "requiredTools": [
+        "skill"
+      ],
+      "skills": [
+        {
+          "id": "no996-studio-wechat-article-generate",
+          "name": "公众号长文生成",
+          "source": "studio-skills",
+          "summary": "基于切入点与大纲输出公众号发布长文"
+        },
+        {
+          "id": "no996-studio-xiaohongshu-generate",
+          "name": "小红书笔记生成",
+          "source": "studio-skills",
+          "summary": "按种草结构生成小红书正文与标签"
+        },
+        {
+          "id": "no996-studio-moments-day",
+          "name": "朋友圈当日文案",
+          "source": "studio-skills",
+          "summary": "按当天素材一次生成日常分享与观点表达两版朋友圈文案"
+        },
+        {
+          "id": "no996-studio-viral-titles",
+          "name": "爆款标题生成",
+          "source": "studio-skills",
+          "summary": "多角度产出高点击率备选标题"
+        }
+      ]
+    },
+    {
+      "id": "dept-visual",
+      "name": "视觉设计部",
+      "badgeChar": "图",
+      "summary": "Codex 生图主视觉与电商海报",
+      "accent": "#ec4899",
+      "presetId": "no996-image",
+      "requiredTools": [
+        "skill",
+        "codex_image_generate"
+      ],
+      "skills": [
+        {
+          "id": "no996-studio-posters-plan",
+          "name": "模板海报方案",
+          "source": "studio-skills",
+          "summary": "生成海报构图、文案层级与出图提示方案"
+        },
+        {
+          "id": "no996-studio-poster-remake-plan",
+          "name": "海报复刻方案",
+          "source": "studio-skills",
+          "summary": "基于参考图拆解版式与复刻指令"
+        },
+        {
+          "id": "no996-studio-product-images-plan",
+          "name": "产品细节图方案",
+          "source": "studio-skills",
+          "summary": "规划多场景商品细节图与卖点标注"
+        },
+        {
+          "id": "no996-studio-detail-page-plan",
+          "name": "电商详情页规划",
+          "source": "studio-skills",
+          "summary": "拆解详情页屏序、卖点节奏与视觉模块"
+        }
+      ]
+    },
+    {
+      "id": "dept-video",
+      "name": "视频制作部",
+      "badgeChar": "影",
+      "summary": "不加班剪辑 · 分镜字幕动效成片",
+      "accent": "#f97316",
+      "presetId": "openfilm-video-editing",
+      "requiredTools": [
+        "skill"
+      ],
+      "skills": [
+        {
+          "id": "no996-studio-video-script",
+          "name": "口播短视频脚本",
+          "source": "studio-skills",
+          "summary": "生成黄金开头、分镜节奏与口播逐字稿"
+        },
+        {
+          "id": "no996-studio-live-script",
+          "name": "直播脚本",
+          "source": "studio-skills",
+          "summary": "规划直播流程话术、转品与互动节点"
+        },
+        {
+          "id": "no996-studio-voice-rewrite",
+          "name": "配音稿润色",
+          "source": "studio-skills",
+          "summary": "优化停顿、重音与朗读顺畅度"
+        }
+      ]
+    },
+    {
+      "id": "dept-product",
+      "name": "产品运营部",
+      "badgeChar": "产",
+      "summary": "卖点提炼与知识资产归档",
+      "accent": "#0ea5e9",
+      "presetId": "no996-product-ops",
+      "requiredTools": [
+        "skill"
+      ],
+      "skills": [
+        {
+          "id": "no996-studio-product-positioning",
+          "name": "产品定位分析",
+          "source": "studio-skills",
+          "summary": "提炼核心人群、差异化价值与使用场景"
+        },
+        {
+          "id": "no996-studio-product-selling-points",
+          "name": "产品卖点提炼",
+          "source": "studio-skills",
+          "summary": "将功能参数转化为可传播卖点清单"
+        },
+        {
+          "id": "no996-studio-persona-intro",
+          "name": "一句话人设生成",
+          "source": "studio-skills",
+          "summary": "用一段自我介绍生成完整人设档案，未知项标待补充"
+        }
+      ]
+    },
+    {
+      "id": "dept-legal",
+      "name": "法务审核部",
+      "badgeChar": "审",
+      "summary": "商业风险与发布前独立复核",
+      "accent": "#10b981",
+      "presetId": "no996-review",
+      "requiredTools": [
+        "skill"
+      ],
+      "skills": [
+        {
+          "id": "no996-dept-legal-compliance",
+          "name": "广告法与素材合规复核",
+          "source": "team-presets",
+          "summary": "排查禁用词、证据缺失、授权风险与物料一致性"
+        },
+        {
+          "id": "no996-studio-review-draft",
+          "name": "通用独立审校",
+          "source": "studio-skills",
+          "summary": "对照需求逐项审校图文成果并输出返工意见"
+        }
+      ]
+    }
+  ],
+  "bundledSkills": [
+    {
+      "id": "no996-dept-business-brief",
+      "name": "商务合作与渠道提案",
+      "version": "1.0.0",
+      "departmentId": "dept-biz",
+      "presetId": "no996-business",
+      "description": "按目标客群、产品卖点与渠道政策生成结构化商务合作简报、渠道分层方案与客户沟通话术。"
+    },
+    {
+      "id": "no996-dept-legal-compliance",
+      "name": "广告法与素材合规独立复核",
+      "version": "1.0.0",
+      "departmentId": "dept-legal",
+      "presetId": "no996-review",
+      "description": "只读核查待发图文、脚本与视觉回执中的广告法禁用词、绝对化用语、素材授权与跨物料一致性，出具独立复核意见单。"
+    }
+  ]
+}
