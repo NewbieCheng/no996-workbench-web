@@ -24022,6 +24022,12 @@ function createMemoryHttpHandler({
           );
           return;
         }
+        if (typeof runtime.ensureDemoProposals === "function") {
+          try {
+            await runtime.ensureDemoProposals();
+          } catch {
+          }
+        }
         let result = null;
         if (route.kind === "auto") {
           if (!auto) {
@@ -24154,6 +24160,8 @@ async function readAutoOverview(auto, options = {}) {
   const turns = state.turns.filter((row) => !sid || row.sessionId === sid).slice(-max).reverse();
   const notes = state.notes.filter((row) => !sid || row.sessionId === sid).slice(-15).reverse();
   const receipts = state.receipts.filter((row) => !sid || row.sessionId === sid).slice(-15).reverse();
+  const allCandidates = Array.isArray(state.candidates) ? state.candidates : [];
+  const candidates = allCandidates.filter((row) => row && (!sid || row.sessionId === sid)).slice().sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))).slice(0, 15).map((row) => ({ ...row }));
   const activeTurn = sid ? [...state.turns].reverse().find((row) => row.sessionId === sid && ["claimed", "assembled", "carried"].includes(row.status)) ?? null : null;
   let knowledgeAvailable = false;
   try {
@@ -24179,6 +24187,7 @@ async function readAutoOverview(auto, options = {}) {
     turns,
     notes,
     receipts,
+    candidates,
     sources: state.sources,
     degraded: Boolean(state.degraded),
     lastErrorCode: state.lastErrorCode ?? null,
@@ -24592,6 +24601,7 @@ function createNativeBridge({ withRuntime, knowledgeProvider, getWorkspaceRoot, 
 }
 
 // src/server/runtime.js
+import { createHash as createHash3 } from "node:crypto";
 import { join as join6 } from "node:path";
 
 // ../../server/memory-engine/auto.ts
@@ -24767,8 +24777,10 @@ var MemoryAutoNormalizedBindingSchema = external_exports.object({
 var MemoryAutoSettingsSchema = external_exports.object({
   /** 原生每轮召回总开关（新根默认 true；旧 state.json 的 autoRecall 优先）。 */
   autoRecall: external_exports.boolean(),
-  /** 规则版短期摘记与自动候选提案开关（新根默认 true；旧 state.json 的 autoCapture 优先）。 */
+  /** 规则版短期摘记开关（仅控制短期摘记生成与归集前置；旧 state.json 的 autoCapture 映射到这里；新根默认 true）。 */
   shortNotes: external_exports.boolean(),
+  /** 是否允许从对话自动生成待确认的记忆建议提案（与 shortNotes 独立，归一化加载时旧状态缺失按有效 shortNotes 继承）。 */
+  autoPropose: external_exports.boolean(),
   /** 是否允许把本轮短摘记归集到知识库 03 收集箱（默认 false，仍需 per-session 显式开启）。 */
   autoAggregate: external_exports.boolean(),
   retentionDays: external_exports.number().int().min(MEMORY_AUTO_MIN_RETENTION_DAYS).max(MEMORY_AUTO_MAX_RETENTION_DAYS),
@@ -24783,6 +24795,8 @@ var MemoryAutoSettingsSaveSchema = external_exports.object({
   /** 兼容别名：等价于 autoRecall（同时给出时 autoRecall 优先）。 */
   nativeRecall: external_exports.boolean().optional(),
   shortNotes: external_exports.boolean().optional(),
+  /** 独立的自动建议开关；旧客户端不提交该字段时保留当前有效值（保存后固化）。 */
+  autoPropose: external_exports.boolean().optional(),
   autoAggregate: external_exports.boolean().optional(),
   retentionDays: external_exports.number().int().min(MEMORY_AUTO_MIN_RETENTION_DAYS).max(MEMORY_AUTO_MAX_RETENTION_DAYS).optional(),
   maxRecallItems: external_exports.number().int().min(1).max(MEMORY_MAX_RECALL_ITEMS).optional(),
@@ -25010,6 +25024,7 @@ var MemoryAutoStatusSchema = external_exports.object({
   recallActive: external_exports.boolean(),
   autoCaptureActive: external_exports.boolean(),
   shortNotesActive: external_exports.boolean(),
+  autoProposeActive: external_exports.boolean(),
   autoAggregateActive: external_exports.boolean(),
   autoSuggestActive: external_exports.literal(false),
   idleReviewActive: external_exports.literal(false),
@@ -25140,6 +25155,19 @@ function clone2(value) {
 }
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function normalizePersistedSettings(raw) {
+  if (!isRecord(raw)) return raw;
+  const settings = { ...raw };
+  const effectiveShortNotes = typeof settings.shortNotes === "boolean" ? settings.shortNotes : typeof settings.autoCapture === "boolean" ? settings.autoCapture : void 0;
+  if (typeof settings.shortNotes !== "boolean" && effectiveShortNotes !== void 0) {
+    settings.shortNotes = effectiveShortNotes;
+  }
+  delete settings.autoCapture;
+  if (typeof settings.autoPropose !== "boolean" && effectiveShortNotes !== void 0) {
+    settings.autoPropose = effectiveShortNotes;
+  }
+  return settings;
 }
 function nonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
@@ -25629,9 +25657,11 @@ function createMemoryAutomation(options) {
   const timers = /* @__PURE__ */ new Set();
   function baseDefaults() {
     const nd = options.nativeDefaults ?? {};
+    const shortNotesDefault = nd.shortNotes ?? true;
     const raw = {
       autoRecall: nd.autoRecall ?? nd.nativeRecall ?? true,
-      shortNotes: nd.shortNotes ?? true,
+      shortNotes: shortNotesDefault,
+      autoPropose: nd.autoPropose ?? shortNotesDefault,
       autoAggregate: nd.autoAggregate ?? false,
       retentionDays: nd.retentionDays ?? MEMORY_AUTO_DEFAULT_RETENTION_DAYS,
       maxRecallItems: nd.maxRecallItems ?? MEMORY_AUTO_DEFAULT_MAX_RECALL_ITEMS,
@@ -25645,6 +25675,7 @@ function createMemoryAutomation(options) {
     return {
       autoRecall: true,
       shortNotes: true,
+      autoPropose: true,
       autoAggregate: false,
       retentionDays: MEMORY_AUTO_DEFAULT_RETENTION_DAYS,
       maxRecallItems: MEMORY_AUTO_DEFAULT_MAX_RECALL_ITEMS,
@@ -25662,7 +25693,10 @@ function createMemoryAutomation(options) {
       const s = parsed.settings;
       const out = {};
       if (typeof s.autoRecall === "boolean") out.autoRecall = s.autoRecall;
-      if (typeof s.autoCapture === "boolean") out.shortNotes = s.autoCapture;
+      const legacyShortNotes = typeof s.shortNotes === "boolean" ? s.shortNotes : typeof s.autoCapture === "boolean" ? s.autoCapture : void 0;
+      if (legacyShortNotes !== void 0) out.shortNotes = legacyShortNotes;
+      if (typeof s.autoPropose === "boolean") out.autoPropose = s.autoPropose;
+      else if (legacyShortNotes !== void 0) out.autoPropose = legacyShortNotes;
       if (typeof s.maxRecallItems === "number" && Number.isInteger(s.maxRecallItems) && s.maxRecallItems >= 1 && s.maxRecallItems <= MEMORY_MAX_RECALL_ITEMS) {
         out.maxRecallItems = s.maxRecallItems;
       }
@@ -25688,6 +25722,12 @@ function createMemoryAutomation(options) {
       revision: 0,
       updatedAt: now()
     };
+    if (legacy && typeof legacy.autoPropose !== "boolean" && typeof legacy.shortNotes === "boolean") {
+      merged.autoPropose = legacy.shortNotes;
+    }
+    if (typeof merged.autoPropose !== "boolean") {
+      merged.autoPropose = typeof merged.shortNotes === "boolean" ? merged.shortNotes : true;
+    }
     const parsed = MemoryAutoSettingsSchema.safeParse(merged);
     return parsed.success ? parsed.data : base;
   }
@@ -25697,7 +25737,9 @@ function createMemoryAutomation(options) {
       loading = (async () => {
         try {
           const raw = await readFile3(paths.statePath, "utf8");
-          const parsed = MemoryAutoStateSchema.safeParse(JSON.parse(raw));
+          const rawState = JSON.parse(raw);
+          if (isRecord(rawState)) rawState.settings = normalizePersistedSettings(rawState.settings);
+          const parsed = MemoryAutoStateSchema.safeParse(rawState);
           if (!parsed.success) throw new Error("invalid auto state shape");
           state = parsed.data;
           corrupt = false;
@@ -26161,6 +26203,7 @@ ${raw.excerpt}`)) continue;
       recallActive: !corrupt && settings.autoRecall,
       autoCaptureActive: !corrupt && settings.shortNotes,
       shortNotesActive: !corrupt && settings.shortNotes,
+      autoProposeActive: !corrupt && settings.autoPropose,
       autoAggregateActive: !corrupt && settings.autoAggregate,
       autoSuggestActive: false,
       idleReviewActive: false,
@@ -26210,6 +26253,7 @@ ${raw.excerpt}`)) continue;
         ...current,
         autoRecall: patch.autoRecall ?? patch.nativeRecall ?? current.autoRecall,
         shortNotes: patch.shortNotes ?? current.shortNotes,
+        autoPropose: patch.autoPropose ?? (typeof current.autoPropose === "boolean" ? current.autoPropose : current.shortNotes),
         autoAggregate: patch.autoAggregate ?? current.autoAggregate,
         retentionDays: patch.retentionDays ?? current.retentionDays,
         maxRecallItems: patch.maxRecallItems ?? current.maxRecallItems,
@@ -26738,7 +26782,8 @@ ${raw.excerpt}`)) continue;
     });
   }
   async function proposeCandidate(st, turn, userText, nowIso2) {
-    if (!st.settings.shortNotes) return null;
+    const autoPropose = typeof st.settings.autoPropose === "boolean" ? st.settings.autoPropose : st.settings.shortNotes;
+    if (!autoPropose) return null;
     if (st.settings.excludedTerms.some((term) => term.length > 0 && userText.includes(term))) return null;
     const detected = detectWritingPreference(userText);
     if (!detected.eligible) return null;
@@ -27459,6 +27504,55 @@ var STARTER_MEMORIES = Object.freeze([
 ].map((doc) => Object.freeze(doc)));
 
 // src/server/runtime.js
+var DEMO_EXAMPLE_PROPOSALS = Object.freeze([
+  Object.freeze({
+    key: "activity-copy",
+    type: "writing_rule",
+    title: "\u6D3B\u52A8\u6587\u6848\u4E0D\u8981\u592A\u5938\u5F20",
+    body: "\u5199\u6D3B\u52A8\u9080\u8BF7\u65F6\uFF0C\u5148\u8BF4\u6E05\u695A\u53C2\u52A0\u8005\u80FD\u5B66\u5230\u4EC0\u4E48\uFF0C\u907F\u514D\u4F7F\u7528\u201C\u9519\u8FC7\u518D\u7B49\u4E00\u5E74\u201D\u8FD9\u6837\u7684\u50AC\u4FC3\u8BED\u3002",
+    sourceText: "\u6F14\u793A\u793A\u4F8B\uFF1A\u6D3B\u52A8\u9080\u8BF7\u6587\u6848\u4E0D\u8981\u592A\u5938\u5F20\uFF0C\u5148\u8BF4\u53C2\u52A0\u8005\u80FD\u5B66\u5230\u4EC0\u4E48\u3002",
+    rationale: "\u6F14\u793A\u793A\u4F8B\uFF1A\u7528\u4E8E\u5C55\u793A\u201C\u7B49\u5F85\u6211\u786E\u8BA4\u201D\u6D41\u7A0B\u7684\u793A\u4F8B\u5EFA\u8BAE\uFF0C\u786E\u8BA4\u6216\u62D2\u7EDD\u90FD\u4E0D\u4F1A\u5F71\u54CD\u5DF2\u6709\u6B63\u5F0F\u8BB0\u5FC6\u3002"
+  }),
+  Object.freeze({
+    key: "wechat-title",
+    type: "writing_rule",
+    title: "\u516C\u4F17\u53F7\u6807\u9898\u66F4\u514B\u5236",
+    body: "\u516C\u4F17\u53F7\u6807\u9898\u907F\u514D\u5938\u5F20\u611F\u53F9\u53F7\uFF0C\u66F4\u514B\u5236\u3002",
+    sourceText: "\u6F14\u793A\u793A\u4F8B\uFF1A\u516C\u4F17\u53F7\u6807\u9898\u66F4\u514B\u5236\uFF0C\u5C11\u7528\u5938\u5F20\u611F\u53F9\u53F7\u3002",
+    rationale: "\u6F14\u793A\u793A\u4F8B\uFF1A\u7528\u4E8E\u5C55\u793A\u201C\u7B49\u5F85\u6211\u786E\u8BA4\u201D\u6D41\u7A0B\u7684\u793A\u4F8B\u5EFA\u8BAE\uFF0C\u786E\u8BA4\u6216\u62D2\u7EDD\u90FD\u4E0D\u4F1A\u5F71\u54CD\u5DF2\u6709\u6B63\u5F0F\u8BB0\u5FC6\u3002"
+  })
+]);
+function demoRequestId(key) {
+  const hex3 = createHash3("sha256").update(`no996-demo-proposal:${key}`, "utf8").digest("hex");
+  return `${hex3.slice(0, 8)}-${hex3.slice(8, 12)}-4${hex3.slice(13, 16)}-a${hex3.slice(17, 20)}-${hex3.slice(20, 32)}`;
+}
+async function seedDemoExampleProposals(brain) {
+  if (!brain || typeof brain.snapshot !== "function" || typeof brain.proposalCreate !== "function") return;
+  const snapshot = await brain.snapshot();
+  const proposals = Array.isArray(snapshot?.proposals) ? snapshot.proposals : [];
+  for (const example of DEMO_EXAMPLE_PROPOSALS) {
+    const exists = proposals.some(
+      (proposal) => proposal?.proposed?.title === example.title && proposal?.sourceText === example.sourceText
+    );
+    if (exists) continue;
+    await brain.proposalCreate({
+      type: example.type,
+      templateKey: example.type,
+      title: example.title,
+      body: example.body,
+      scope: "personal",
+      privacy: "internal",
+      authority: "ai_proposed",
+      attribution: "ai",
+      confidence: "medium",
+      tags: ["\u6F14\u793A\u793A\u4F8B", "writing-preference"],
+      sourceKind: "manual",
+      sourceText: example.sourceText,
+      rationale: example.rationale,
+      requestId: demoRequestId(example.key)
+    });
+  }
+}
 function createRuntimeFactory({ allowWrites, env, knowledgeProvider }) {
   return function createRuntime(resolution) {
     if (!resolution.configured) return { resolution, brain: null, engine: null, auto: null };
@@ -27480,7 +27574,21 @@ function createRuntimeFactory({ allowWrites, env, knowledgeProvider }) {
         knowledge: knowledgeProvider,
         nativeDefaults: true
       });
-      return { resolution, brain, engine, auto };
+      const demoEnabled = allowWrites !== false && env?.NO996_WORKBENCH_DEMO_EXAMPLES === "1" && typeof brain.proposalCreate === "function";
+      let demoReady = null;
+      const ensureDemoProposals = () => {
+        if (!demoEnabled) return Promise.resolve();
+        if (!demoReady) {
+          demoReady = seedDemoExampleProposals(brain).catch((error62) => {
+            demoReady = null;
+            throw error62;
+          });
+        }
+        return demoReady;
+      };
+      if (demoEnabled) void ensureDemoProposals().catch(() => {
+      });
+      return { resolution, brain, engine, auto, ensureDemoProposals };
     } catch {
       return {
         resolution: { ...resolution, configured: false, root: null, code: "SERVICE_INIT_FAILED" },

@@ -157,12 +157,16 @@ test('key data hooks survive in source and built clients', () => {
   const kbNeed = [
     'data-workbench-knowledge-panel', 'data-nkb-overview', 'data-nkb-stat', 'data-nkb-tab', 'data-nkb-search-input',
     'data-nkb-tree', 'data-nkb-editor', 'data-nkb-reader', 'data-nkb-split', 'data-nkb-sidebar-reader',
-    'data-nkb-reconfigure', 'data-nkb-sync', 'data-nkb-action="add-material"', 'data-nkb-project-id',
+    'data-nkb-reconfigure', 'data-nkb-sync', 'data-nkb-project-id',
     'data-nkb-skill', 'data-nkb-sidebar-summary', 'data-nkb-search-results', 'data-nkb-search-result',
     'data-nkb-category-bar', 'data-nkb-clear-category', 'data-nkb-category-empty', 'data-nkb-search-btn',
   ]
   const kbCombined = `${kbIndex}\n${kbOverview}`
   for (const marker of kbNeed) assert.ok(kbCombined.includes(marker), `knowledge source keeps ${marker}`)
+  assert.ok(
+    kbCombined.includes('data-nkb-action="add-material"') || kbCombined.includes("'data-nkb-action': 'add-material'"),
+    'knowledge source keeps data-nkb-action="add-material" (JSX or menu item form)',
+  )
   for (const marker of ['data-workbench-knowledge-panel', 'data-nkb-overview', 'data-nkb-tab', 'data-nkb-search-input', 'data-nkb-tree', 'data-nkb-reader', 'data-nkb-sidebar-reader', 'data-nkb-split']) {
     assert.ok(kbAttr.includes(marker), `knowledge built client keeps ${marker}`)
   }

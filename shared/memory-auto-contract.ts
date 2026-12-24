@@ -61,8 +61,10 @@ export const MemoryAutoSettingsSchema = z
   .object({
     /** 原生每轮召回总开关（新根默认 true；旧 state.json 的 autoRecall 优先）。 */
     autoRecall: z.boolean(),
-    /** 规则版短期摘记与自动候选提案开关（新根默认 true；旧 state.json 的 autoCapture 优先）。 */
+    /** 规则版短期摘记开关（仅控制短期摘记生成与归集前置；旧 state.json 的 autoCapture 映射到这里；新根默认 true）。 */
     shortNotes: z.boolean(),
+    /** 是否允许从对话自动生成待确认的记忆建议提案（与 shortNotes 独立，归一化加载时旧状态缺失按有效 shortNotes 继承）。 */
+    autoPropose: z.boolean(),
     /** 是否允许把本轮短摘记归集到知识库 03 收集箱（默认 false，仍需 per-session 显式开启）。 */
     autoAggregate: z.boolean(),
     retentionDays: z.number().int().min(MEMORY_AUTO_MIN_RETENTION_DAYS).max(MEMORY_AUTO_MAX_RETENTION_DAYS),
@@ -81,6 +83,8 @@ export const MemoryAutoSettingsSaveSchema = z
     /** 兼容别名：等价于 autoRecall（同时给出时 autoRecall 优先）。 */
     nativeRecall: z.boolean().optional(),
     shortNotes: z.boolean().optional(),
+    /** 独立的自动建议开关；旧客户端不提交该字段时保留当前有效值（保存后固化）。 */
+    autoPropose: z.boolean().optional(),
     autoAggregate: z.boolean().optional(),
     retentionDays: z.number().int().min(MEMORY_AUTO_MIN_RETENTION_DAYS).max(MEMORY_AUTO_MAX_RETENTION_DAYS).optional(),
     maxRecallItems: z.number().int().min(1).max(MEMORY_MAX_RECALL_ITEMS).optional(),
@@ -381,6 +385,7 @@ export const MemoryAutoStatusSchema = z
     recallActive: z.boolean(),
     autoCaptureActive: z.boolean(),
     shortNotesActive: z.boolean(),
+    autoProposeActive: z.boolean(),
     autoAggregateActive: z.boolean(),
     autoSuggestActive: z.literal(false),
     idleReviewActive: z.literal(false),

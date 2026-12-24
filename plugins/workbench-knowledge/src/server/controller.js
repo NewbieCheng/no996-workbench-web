@@ -8,7 +8,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { lstat, mkdir, stat } from 'node:fs/promises'
+import { lstat, mkdir, readdir, stat } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { DATA_ROOT_ENV, MAX_BOOTSTRAP_JOBS, PLUGIN_ID, PLUGIN_VERSION, PROJECT_SUBDIRS, TOP_DIRS } from './config.js'
 import { KnowledgeError, rootMessage, sendError, sendJson, sendRouteError } from './errors.js'
@@ -463,6 +463,7 @@ export function createKnowledgeController({ config = {}, env = process.env, admi
     const mode = body.mode === undefined || body.mode === null || body.mode === '' ? 'standard' : body.mode
     if (mode !== 'standard' && mode !== 'index') throw new KnowledgeError(400, 'INVALID_MODE', 'mode 只能是 standard 或 index')
     if (body.readOnly !== undefined && typeof body.readOnly !== 'boolean') throw new KnowledgeError(400, 'INVALID_INPUT', 'readOnly 必须是布尔值')
+    if (body.includeExamples !== undefined && typeof body.includeExamples !== 'boolean') throw new KnowledgeError(400, 'INVALID_INPUT', 'includeExamples 必须是布尔值')
     const subdirs = normalizeSubdirRequests(body.subdirs)
     const includeTemplates = body.includeTemplates === true || body.fullSubdirs === true
     const job = {
@@ -480,6 +481,7 @@ export function createKnowledgeController({ config = {}, env = process.env, admi
       _subdirs: subdirs,
       _includeTemplates: includeTemplates,
       _readOnly: body.readOnly === true,
+      _includeExamples: body.includeExamples === true,
       _createdAt: Date.now(),
     }
     jobs.set(job.id, job)
@@ -530,6 +532,30 @@ export function createKnowledgeController({ config = {}, env = process.env, admi
       if (!writable && !job._readOnly) jobLog(job, 'permission', '目录不可写，将以只读模式建立外部索引', 'warn')
       else if (job._readOnly) jobLog(job, 'permission', '按请求使用只读模式', 'info')
       else jobLog(job, 'permission', '目录可读写')
+
+      // Example seeding is gated on a genuinely new library: no prior
+      // registration or live initialized/locked instance, and the target is
+      // missing or truly empty. Connecting an existing folder never seeds.
+      let examplesEligible = false
+      if (job._includeExamples === true) {
+        let rootEmpty = false
+        if (rootExists && rootStat?.isDirectory()) {
+          try { rootEmpty = (await readdir(root)).length === 0 } catch { rootEmpty = false }
+        }
+        await ensureRegistryLoaded()
+        // A registry shell record alone (created by rebind for a configured
+        // root that was never initialized) does not block seeding; the
+        // missing/truly-empty target plus initialized/locked checks do.
+        const priorEntry = instances.get(libraryId) || null
+        const priorBlocks = Boolean(
+          priorEntry?.lib?.state?.initialized
+          || priorEntry?.lib?.lockConflict
+          || Object.keys(priorEntry?.lib?.state?.projects || {}).length > 0
+          || Object.keys(priorEntry?.lib?.state?.docs || {}).length > 1
+        )
+        examplesEligible = job._mode === 'standard' && !effectiveReadOnly && !priorBlocks && (!rootExists || rootEmpty)
+        if (!examplesEligible) jobLog(job, 'permission', '未创建示例内容：这不是新建的空知识库', 'warn')
+      }
 
       jobStage(job, 'config', '准备知识库配置')
       jobLog(job, 'config', '正在准备知识库状态与配置')
@@ -619,6 +645,23 @@ export function createKnowledgeController({ config = {}, env = process.env, admi
       }
       if (job.processed === 0 && job.total === 0) jobLog(job, 'index', '目录中没有可索引的文本文件')
       else jobLog(job, 'index', `已处理 ${job.processed}/${job.total} 个文本文件`)
+
+      if (examplesEligible) {
+        jobStage(job, 'index', '创建示例项目和资料')
+        try {
+          const seed = await lib.seedStarterExamples()
+          if (seed.reason) jobLog(job, 'index', `示例内容未创建：${seed.reason}`, 'warn')
+          for (const warning of seed.warnings || []) {
+            jobLog(job, 'index', `示例内容 ${warning.key} 未创建：${warning.message}`, 'warn')
+          }
+          if (Array.isArray(seed.created) && seed.created.length > 0) {
+            jobLog(job, 'index', `已创建 ${seed.created.length} 项示例内容`)
+          }
+          await lib.reconcile('bootstrap-examples')
+        } catch (error) {
+          jobLog(job, 'index', `示例内容创建失败，已建知识库保留：${error?.message || '未知错误'}`, 'warn')
+        }
+      }
 
       jobStage(job, 'verify', '校验索引结果')
       jobLog(job, 'verify', '正在校验索引结果')

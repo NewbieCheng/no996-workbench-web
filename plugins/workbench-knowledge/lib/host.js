@@ -91,8 +91,8 @@ var PERSONA_TEMPLATE_ASSETS_SUBDIR = "templates/persona";
 // src/server/controller.js
 import { randomUUID as randomUUID2 } from "node:crypto";
 import { existsSync as existsSync6 } from "node:fs";
-import { lstat as lstat4, mkdir as mkdir5, stat as stat3 } from "node:fs/promises";
-import { basename as basename5, dirname as dirname7, join as join5, resolve as resolve7 } from "node:path";
+import { lstat as lstat4, mkdir as mkdir5, readdir as readdir3, stat as stat3 } from "node:fs/promises";
+import { basename as basename5, dirname as dirname7, join as join5, resolve as resolve8 } from "node:path";
 
 // src/server/errors.js
 function sendJson(response, status, body) {
@@ -1011,7 +1011,7 @@ async function copyImportDirectory(sourceRaw, targetRaw) {
 import { randomUUID } from "node:crypto";
 import { existsSync as existsSync4, mkdirSync, statSync as statSync3, unlinkSync as unlinkSync2, watch, writeFileSync as writeFileSync2 } from "node:fs";
 import { lstat as lstat2, mkdir as mkdir4, readFile as readFile4, readdir as readdir2, realpath, rename as rename2, stat as stat2, writeFile as writeFile2 } from "node:fs/promises";
-import { basename as basename4, dirname as dirname6, join as join4, resolve as resolve6, sep } from "node:path";
+import { basename as basename4, dirname as dirname6, join as join4, resolve as resolve7, sep } from "node:path";
 
 // src/server/persona.js
 import { existsSync as existsSync3, readdirSync, readFileSync as readFileSync2, statSync as statSync2 } from "node:fs";
@@ -1134,6 +1134,491 @@ function loadPersonaTemplateSeeds(explicitDir) {
   return { dir: assetsDir, seeds };
 }
 
+// src/server/project-model.js
+import { resolve as resolve6 } from "node:path";
+var PROJECT_ROOT_DIR = "04-\u4E1A\u52A1\u9879\u76EE";
+var PROJECT_README_DIR = "00-\u9879\u76EE\u8BF4\u660E";
+var PROJECT_README_NAME = "README.md";
+var PROJECT_MIN_TEMPLATE_SUBDIRS = 4;
+function projectIdForRel(root, rel) {
+  return `prj_${sha256(`${resolve6(root)}:${rel}`).slice(0, 12)}`;
+}
+function validProjectId(value) {
+  if (typeof value !== "string") return null;
+  const id = value.trim();
+  if (!id || id.length < 3 || id.length > 80) return null;
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id)) return null;
+  if (RESERVED_OBJECT_KEYS.has(id)) return null;
+  return id;
+}
+function projectFromReadmeRel(rel) {
+  if (typeof rel !== "string" || !rel) return null;
+  const parts = rel.split("/");
+  if (parts[parts.length - 1] !== PROJECT_README_NAME) return null;
+  if (parts[parts.length - 2] !== PROJECT_README_DIR) return null;
+  if (parts[0] !== PROJECT_ROOT_DIR) return null;
+  if (parts.length === 4) {
+    const name2 = parts[1];
+    if (!name2) return null;
+    return { rel: parts.slice(0, 2).join("/"), name: name2, categorySegment: null };
+  }
+  if (parts.length === 5) {
+    const category = parts[1];
+    const name2 = parts[2];
+    if (!category || !name2) return null;
+    return { rel: parts.slice(0, 3).join("/"), name: name2, categorySegment: category };
+  }
+  return null;
+}
+function frontmatterScalar(data, keys) {
+  for (const key of keys) {
+    const value = data?.[key];
+    if (typeof value !== "string") continue;
+    const trimmed = value.trim();
+    if (trimmed) return trimmed;
+  }
+  return null;
+}
+var DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+var DATE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
+function projectDateValue(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (DATE_ONLY.test(trimmed)) {
+    const parsed = /* @__PURE__ */ new Date(`${trimmed}T00:00:00.000Z`);
+    return Number.isNaN(parsed.getTime()) ? null : trimmed;
+  }
+  if (DATE_TIME.test(trimmed)) {
+    const parsed = new Date(trimmed.includes("T") ? trimmed : trimmed.replace(" ", "T"));
+    return Number.isNaN(parsed.getTime()) ? null : trimmed;
+  }
+  return null;
+}
+function headingTitle(body) {
+  for (const line of String(body ?? "").split(/\r?\n/)) {
+    const match = /^#\s+(.+?)\s*$/.exec(line);
+    if (match && match[1].trim()) return match[1].trim();
+    if (/^#{2,6}\s/.test(line)) break;
+  }
+  return null;
+}
+function parseProjectReadme(text, fallbackName = "") {
+  const fm = parseFrontmatter(text);
+  const data = fm.data || {};
+  const body = fm.body || "";
+  const section = (...titles) => {
+    for (const title of titles) {
+      const value = sectionValue(body, title);
+      if (value) return value;
+    }
+    return "";
+  };
+  return {
+    data,
+    title: frontmatterScalar(data, ["title"]) || headingTitle(body) || (fallbackName || ""),
+    category: frontmatterScalar(data, ["category"]),
+    owner: normalizeField(data.owner),
+    status: frontmatterScalar(data, ["status"]),
+    startedAt: projectDateValue(data.started_at),
+    updatedAt: projectDateValue(data.updated_at),
+    projectId: validProjectId(data.project_id),
+    goal: section("\u76EE\u6807"),
+    currentProgress: section("\u5F53\u524D\u8FDB\u5C55", "\u8FDB\u5C55"),
+    completed: section("\u5DF2\u5B8C\u6210"),
+    doing: section("\u6B63\u5728\u505A"),
+    next: section("\u4E0B\u4E00\u6B65"),
+    background: section("\u8BF4\u660E", "\u9879\u76EE\u80CC\u666F"),
+    history: parseProjectHistory(sectionValue(body, "\u9879\u76EE\u5386\u7A0B"))
+  };
+}
+function parseProjectHistory(text) {
+  const history = [];
+  for (const line of String(text ?? "").split(/\r?\n/)) {
+    const match = /^\s*[-*]\s*(\d{4}-\d{2}-\d{2})\s*(?:\||：|:)\s*(.+?)\s*$/.exec(line);
+    if (!match) continue;
+    const event = match[2].trim();
+    if (event) history.push({ date: match[1], text: event });
+  }
+  return history;
+}
+function readmeQualifiesAsProject(parsed, presentSubdirCount) {
+  if (!parsed) return false;
+  if (parsed.projectId) return true;
+  return Boolean(parsed.title && parsed.goal && Number(presentSubdirCount) >= PROJECT_MIN_TEMPLATE_SUBDIRS);
+}
+function presentProjectSubdirs(rel, dirSet) {
+  let count = 0;
+  for (const sub of PROJECT_SUBDIRS) {
+    if (dirSet.has(`${rel}/${sub}`)) count += 1;
+  }
+  return count;
+}
+function formatProjectHistory(history) {
+  if (!Array.isArray(history)) return [];
+  const lines = [];
+  for (const item of history) {
+    let date = null;
+    let text = "";
+    if (typeof item === "string") {
+      const parsed = parseProjectHistory(item);
+      if (parsed[0]) {
+        date = parsed[0].date;
+        text = parsed[0].text;
+      }
+    } else if (item && typeof item === "object") {
+      date = projectDateValue(typeof item.date === "string" ? item.date : null);
+      text = oneLine(item.text, 500);
+    }
+    if (date && DATE_ONLY.test(date) && text) lines.push(`- ${date} | ${text}`);
+  }
+  return lines;
+}
+
+// src/server/starter-examples.js
+var STARTER_EXAMPLES_VERSION = 1;
+var topDir = (prefix, fallback) => TOP_DIRS.find((dir) => dir.name.startsWith(prefix))?.name || fallback;
+var STARTER_BUSINESS_RULES_DIR = topDir("06-", "06-\u77E5\u8BC6\u4E0E\u65B9\u6CD5\u8BBA");
+var STARTER_WRITING_STYLE_DIR = topDir("07-", "07-\u5185\u5BB9\u8D44\u4EA7");
+function material(projectName, fileName, line) {
+  return {
+    name: fileName,
+    content: `# ${fileName.replace(/\.md$/i, "")}
+
+> \u6F14\u793A\u793A\u4F8B\u8D44\u6599\uFF0C\u8BF4\u660E\u300C${projectName}\u300D\u9879\u76EE\u7684\u80CC\u666F\u4E0E\u5F53\u524D\u8FDB\u5C55\uFF0C\u53EF\u76F4\u63A5\u7F16\u8F91\u6216\u66FF\u6362\u4E3A\u771F\u5B9E\u5185\u5BB9\u3002
+
+${line}
+`
+  };
+}
+function deliveryDoc(fileName, line) {
+  return {
+    name: fileName,
+    content: `# ${fileName.replace(/\.md$/i, "")}
+
+> \u6F14\u793A\u793A\u4F8B\u4EA4\u4ED8\u6587\u6863\u3002
+
+${line}
+`
+  };
+}
+var STARTER_PROJECTS = [
+  {
+    key: "project:\u8D85\u7EA7\u667A\u80FD\u4F53\u5E73\u53F0",
+    name: "\u8D85\u7EA7\u667A\u80FD\u4F53\u5E73\u53F0",
+    category: "\u5DE5\u5177\u4E0E\u7F51\u7AD9",
+    goal: "\u8BA9\u7528\u6237\u66F4\u5BB9\u6613\u67E5\u770B AI \u8BB0\u5FC6\u548C\u4E1A\u52A1\u8D44\u6599\u3002",
+    owner: "\u6797\u60A6\uFF08\u4EA7\u54C1\u56E2\u961F\uFF09",
+    next: "\u6838\u5BF9\u77E5\u8BC6\u5E93\u56DB\u4E2A\u9875\u9762\u7684\u5E03\u5C40\uFF0C\u6536\u96C6\u53CD\u9988\u3002",
+    background: "\u65E9\u671F\u9875\u9762\u628A\u8BB0\u5FC6\u3001\u8D44\u6599\u548C\u8FD0\u884C\u4FE1\u606F\u6324\u5728\u4E00\u8D77\uFF0C\u7528\u6237\u5F88\u96BE\u627E\u5230\u624B\u5934\u7684\u9879\u76EE\u548C\u4EA4\u4ED8\u3002",
+    currentProgress: "\u8BB0\u5FC6\u7B2C\u4E8C\u7248\u5DF2\u53EF\u9884\u89C8\uFF0C\u6B63\u5728\u4F18\u5316\u77E5\u8BC6\u5E93\u3002",
+    completed: "\u8BB0\u5FC6\u7B2C\u4E8C\u7248\u5DF2\u53EF\u9884\u89C8\uFF0C\u652F\u6301\u67E5\u770B\u3001\u786E\u8BA4\u548C\u7BA1\u7406\u81EA\u52A8\u8BB0\u5FC6\u3002",
+    doing: "\u91CD\u65B0\u8BBE\u8BA1\u4E1A\u52A1\u9879\u76EE\u9875\uFF0C\u8BA9\u7528\u6237\u70B9\u4E00\u6B21\u5C31\u80FD\u770B\u5230\u9879\u76EE\u5168\u8C8C\u548C\u8FDB\u5C55\u3002",
+    history: [
+      { offsetDays: 0, text: "\u6839\u636E\u7528\u6237\u53CD\u9988\uFF0C\u91CD\u505A\u4E1A\u52A1\u9879\u76EE\u7684\u9605\u8BFB\u65B9\u5F0F\u3002" },
+      { offsetDays: 0, text: "\u5B8C\u6210\u8BB0\u5FC6\u7B2C\u4E8C\u7248\u9884\u89C8\uFF0C\u6062\u590D\u81EA\u52A8\u8BB0\u5FC6\u680F\u76EE\u3002" },
+      { offsetDays: -1, text: "\u5B8C\u6210\u77E5\u8BC6\u5E93\u63A5\u5165\uFF0C\u786E\u8BA4\u8BB0\u5FC6\u4E0E\u77E5\u8BC6\u5E93\u7684\u5206\u5DE5\u3002" },
+      { offsetDays: -7, text: "\u5EFA\u7ACB\u9879\u76EE\uFF0C\u786E\u5B9A\u9996\u6279\u5185\u5BB9\u521B\u4F5C\u573A\u666F\u3002" }
+    ],
+    materials: [
+      material("\u8D85\u7EA7\u667A\u80FD\u4F53\u5E73\u53F0", "\u81EA\u52A8\u8BB0\u5FC6\u9875\u9762\u8349\u56FE.md", "\u81EA\u52A8\u8BB0\u5FC6\u9875\u9762\u8349\u56FE\uFF1A\u5148\u8BF4\u660E AI \u4ECE\u5BF9\u8BDD\u4E2D\u6574\u7406\u5EFA\u8BAE\uFF0C\u7528\u6237\u786E\u8BA4\u540E\u518D\u4FDD\u5B58\u3002"),
+      material("\u8D85\u7EA7\u667A\u80FD\u4F53\u5E73\u53F0", "\u77E5\u8BC6\u5E93\u9875\u9762\u65B9\u6848.md", "\u77E5\u8BC6\u5E93\u9875\u9762\u65B9\u6848\uFF1A\u603B\u63A7\u53F0\u3001\u4E1A\u52A1\u9879\u76EE\u3001\u6280\u80FD\u5E93\u4E0E\u6700\u8FD1\u66F4\u65B0\u56DB\u9875\u4E92\u76F8\u8854\u63A5\u3002"),
+      material("\u8D85\u7EA7\u667A\u80FD\u4F53\u5E73\u53F0", "\u8BB0\u5FC6\u6A21\u5757\u53CD\u9988\u8BB0\u5F55.md", "\u8BB0\u5FC6\u6A21\u5757\u53CD\u9988\u8BB0\u5F55\uFF1A\u7528\u6237\u5E0C\u671B\u4E00\u6B21\u770B\u6E05\u9879\u76EE\u5168\u8C8C\u548C\u8FDB\u5C55\u3002")
+    ],
+    delivery: deliveryDoc("\u8BB0\u5FC6\u9875\u9762\u4EA4\u4E92\u9884\u89C8.md", "\u53EF\u5207\u6362\u4E09\u4E2A\u680F\u76EE\uFF0C\u67E5\u770B\u8BB0\u5FC6\u5EFA\u8BAE\u548C\u4F7F\u7528\u8BB0\u5F55\u3002")
+  },
+  {
+    key: "project:\u4E0A\u6D77 AI \u5206\u4EAB\u4F1A",
+    name: "\u4E0A\u6D77 AI \u5206\u4EAB\u4F1A",
+    category: "\u6D3B\u52A8",
+    goal: "\u8BA9\u4F01\u4E1A\u8D1F\u8D23\u4EBA\u4F53\u9A8C AI \u52A9\u7406\u7684\u65E5\u5E38\u7528\u6CD5\u3002",
+    owner: "\u6D3B\u52A8\u7EC4",
+    next: "\u786E\u8BA4\u73B0\u573A\u6F14\u793A\u987A\u5E8F\u548C\u8BBE\u5907\u3002",
+    background: "\u4F01\u4E1A\u8D1F\u8D23\u4EBA\u5E0C\u671B\u4ECE\u771F\u5B9E\u4E1A\u52A1\u573A\u666F\u4E86\u89E3 AI \u80FD\u505A\u4EC0\u4E48\u3002",
+    currentProgress: "\u6F14\u793A\u6D41\u7A0B\u5DF2\u6392\u597D\uFF0C\u573A\u5730\u548C\u65F6\u95F4\u5DF2\u786E\u5B9A\u3002",
+    completed: "\u6F14\u793A\u6D41\u7A0B\u5DF2\u6392\u597D\uFF0C\u573A\u5730\u548C\u65F6\u95F4\u5DF2\u786E\u8BA4\u3002",
+    doing: "\u6B63\u5728\u5B89\u6392\u5404\u73AF\u8282\u7684\u8BB2\u89E3\u4EBA\u548C\u6F14\u793A\u8BBE\u5907\u3002",
+    history: [
+      { offsetDays: 0, text: "\u6F14\u793A\u6D41\u7A0B\u5DF2\u6392\u597D\uFF0C\u573A\u5730\u548C\u65F6\u95F4\u5DF2\u786E\u5B9A\u3002" },
+      { offsetDays: -2, text: "\u6536\u96C6\u53C2\u4F1A\u8005\u7684\u95EE\u9898\uFF0C\u9009\u5B9A\u73B0\u573A\u6848\u4F8B\u3002" },
+      { offsetDays: -5, text: "\u542F\u52A8\u9879\u76EE\uFF0C\u660E\u786E\u672C\u9636\u6BB5\u76EE\u6807\u3002" }
+    ],
+    materials: [
+      material("\u4E0A\u6D77 AI \u5206\u4EAB\u4F1A", "\u6F14\u793A\u8BBE\u5907\u6E05\u5355.md", "\u6F14\u793A\u8BBE\u5907\u6E05\u5355\uFF1A\u6295\u5F71\u3001\u97F3\u54CD\u3001\u6F14\u793A\u7535\u8111\u4E0E\u5907\u7528\u7F51\u7EDC\u3002")
+    ],
+    delivery: deliveryDoc("\u73B0\u573A\u6F14\u793A\u6D41\u7A0B\u5355.md", "\u5305\u542B\u5F00\u573A\u3001\u6848\u4F8B\u6F14\u793A\u3001\u4E92\u52A8\u4F53\u9A8C\u4E09\u4E2A\u73AF\u8282\u3002")
+  },
+  {
+    key: "project:\u516C\u4F17\u53F7\u5185\u5BB9\u8FD0\u8425",
+    name: "\u516C\u4F17\u53F7\u5185\u5BB9\u8FD0\u8425",
+    category: "\u5185\u5BB9",
+    goal: "\u6BCF\u5468\u53D1\u5E03\u4E00\u7BC7\u4F01\u4E1A AI \u5E94\u7528\u6848\u4F8B\u3002",
+    owner: "\u5185\u5BB9\u7EC4",
+    next: "\u8865\u5145\u5BA2\u6237\u6848\u4F8B\u4E2D\u7684\u64CD\u4F5C\u6B65\u9AA4\u3002",
+    background: "\u56E2\u961F\u79EF\u7D2F\u4E86\u4E0D\u5C11\u5BA2\u6237\u6848\u4F8B\uFF0C\u9700\u8981\u7A33\u5B9A\u5730\u6574\u7406\u6210\u8BFB\u8005\u80FD\u590D\u7528\u7684\u5185\u5BB9\u3002",
+    currentProgress: "\u672C\u5468\u9009\u9898\u5DF2\u5B9A\uFF0C\u7B2C\u4E00\u7BC7\u6848\u4F8B\u5B8C\u6210\u521D\u7A3F\u3002",
+    completed: "\u672C\u5468\u9009\u9898\u5DF2\u5B9A\uFF0C\u7B2C\u4E00\u7BC7\u6848\u4F8B\u5DF2\u5B8C\u6210\u521D\u7A3F\u3002",
+    doing: "\u6B63\u5728\u6838\u5B9E\u6848\u4F8B\u7EC6\u8282\uFF0C\u51C6\u5907\u914D\u56FE\u3002",
+    history: [
+      { offsetDays: -1, text: "\u672C\u5468\u9009\u9898\u5DF2\u5B9A\uFF0C\u7B2C\u4E00\u7BC7\u6848\u4F8B\u5B8C\u6210\u521D\u7A3F\u3002" },
+      { offsetDays: -3, text: "\u5B8C\u6210\u7B2C\u4E00\u6279\u5BA2\u6237\u8BBF\u8C08\u3002" },
+      { offsetDays: -6, text: "\u542F\u52A8\u9879\u76EE\uFF0C\u660E\u786E\u672C\u9636\u6BB5\u76EE\u6807\u3002" }
+    ],
+    materials: [
+      material("\u516C\u4F17\u53F7\u5185\u5BB9\u8FD0\u8425", "\u9009\u9898\u8BA8\u8BBA\u7A3F.md", "\u9009\u9898\u8BA8\u8BBA\u7A3F\uFF1A\u672C\u5468\u4E3B\u9898\u4E3A\u4F01\u4E1A\u56E2\u961F\u5982\u4F55\u79EF\u7D2F\u53EF\u590D\u7528\u7684\u5DE5\u4F5C\u7ECF\u9A8C\u3002")
+    ],
+    delivery: deliveryDoc("\u672C\u5468\u9009\u9898\u6E05\u5355.md", "\u672C\u5468\u4E3B\u9898\u4E3A\u4F01\u4E1A\u56E2\u961F\u5982\u4F55\u79EF\u7D2F\u53EF\u590D\u7528\u7684\u5DE5\u4F5C\u7ECF\u9A8C\u3002")
+  },
+  {
+    key: "project:AI \u9500\u51A0\u7CFB\u7EDF",
+    name: "AI \u9500\u51A0\u7CFB\u7EDF",
+    category: "\u5DE5\u5177\u4E0E\u7F51\u7AD9",
+    goal: "\u5E2E\u52A9\u9500\u552E\u56E2\u961F\u6574\u7406\u5BA2\u6237\u9700\u6C42\u548C\u8DDF\u8FDB\u4E8B\u9879\u3002",
+    owner: "\u9500\u552E\u7EC4",
+    next: "\u6838\u5BF9\u9996\u7248\u5BA2\u6237\u9700\u6C42\u5206\u7C7B\u3002",
+    background: "\u5BA2\u6237\u4FE1\u606F\u6563\u843D\u5728\u591A\u6B21\u6C9F\u901A\u4E2D\uFF0C\u9500\u552E\u63A5\u624B\u65F6\u96BE\u4EE5\u638C\u63E1\u9700\u6C42\u3002",
+    currentProgress: "\u5BA2\u6237\u9700\u6C42\u5DF2\u5206\u6210\u56DB\u7C7B\u3002",
+    completed: "\u5BA2\u6237\u9700\u6C42\u5DF2\u62C6\u5206\u4E3A\u56DB\u7C7B\u3002",
+    doing: "\u6B63\u7528\u5386\u53F2\u6C9F\u901A\u6837\u4F8B\u68C0\u67E5\u5206\u7C7B\u3002",
+    history: [
+      { offsetDays: -1, text: "\u5BA2\u6237\u9700\u6C42\u5DF2\u5206\u6210\u56DB\u7C7B\u3002" },
+      { offsetDays: -4, text: "\u6574\u7406\u4E86\u9500\u552E\u56E2\u961F\u7684\u5178\u578B\u6C9F\u901A\u8BB0\u5F55\u3002" },
+      { offsetDays: -7, text: "\u542F\u52A8\u9879\u76EE\uFF0C\u660E\u786E\u672C\u9636\u6BB5\u76EE\u6807\u3002" }
+    ],
+    materials: [
+      material("AI \u9500\u51A0\u7CFB\u7EDF", "\u5BA2\u6237\u9700\u6C42\u5206\u7C7B\u521D\u7A3F.md", "\u5BA2\u6237\u9700\u6C42\u5206\u7C7B\u521D\u7A3F\uFF1A\u6309\u9884\u7B97\u3001\u573A\u666F\u3001\u51B3\u7B56\u4EBA\u548C\u65F6\u95F4\u56DB\u7C7B\u6574\u7406\u3002")
+    ],
+    delivery: null
+  },
+  {
+    key: "project:\u76F4\u64AD\u8FD0\u8425",
+    name: "\u76F4\u64AD\u8FD0\u8425",
+    category: "\u5185\u5BB9",
+    goal: "\u628A\u76F4\u64AD\u590D\u76D8\u7ED3\u8BBA\u7528\u5230\u4E0B\u4E00\u573A\u76F4\u64AD\u3002",
+    owner: "\u8FD0\u8425\u7EC4",
+    next: "\u9009\u51FA\u4E09\u6BB5\u503C\u5F97\u590D\u7528\u7684\u8BB2\u89E3\u7247\u6BB5\u3002",
+    background: "\u6BCF\u6B21\u76F4\u64AD\u7684\u7ECF\u9A8C\u5F88\u96BE\u4F20\u5230\u4E0B\u4E00\u573A\u3002",
+    currentProgress: "\u5DF2\u5B8C\u6210\u4E0A\u4E00\u573A\u76F4\u64AD\u590D\u76D8\uFF0C\u6574\u7406\u51FA\u516D\u6BB5\u5019\u9009\u7247\u6BB5\u3002",
+    completed: "\u5DF2\u5B8C\u6210\u4E0A\u4E00\u573A\u76F4\u64AD\u590D\u76D8\uFF0C\u6574\u7406\u51FA\u516D\u6BB5\u5019\u9009\u7247\u6BB5\u3002",
+    doing: "\u6B63\u5728\u6BD4\u8F83\u4E0D\u540C\u8BB2\u89E3\u7247\u6BB5\u7684\u89C2\u4F17\u53CD\u9988\u3002",
+    history: [
+      { offsetDays: -3, text: "\u5DF2\u5B8C\u6210\u4E0A\u4E00\u573A\u76F4\u64AD\u590D\u76D8\u3002" },
+      { offsetDays: -5, text: "\u6574\u7406\u76F4\u64AD\u8F6C\u5199\u7A3F\u548C\u89C2\u4F17\u63D0\u95EE\u3002" },
+      { offsetDays: -8, text: "\u542F\u52A8\u9879\u76EE\uFF0C\u660E\u786E\u672C\u9636\u6BB5\u76EE\u6807\u3002" }
+    ],
+    materials: [
+      material("\u76F4\u64AD\u8FD0\u8425", "\u811A\u672C\u8349\u7A3F.md", "\u811A\u672C\u8349\u7A3F\uFF1A\u4E0B\u4E00\u573A\u76F4\u64AD\u7684\u5F00\u573A\u4E0E\u6392\u54C1\u987A\u5E8F\u3002")
+    ],
+    delivery: deliveryDoc("\u76F4\u64AD\u590D\u76D8\u62A5\u544A.md", "\u6574\u7406\u4E86\u4EA7\u54C1\u51FA\u573A\u987A\u5E8F\u3001\u8BB2\u89E3\u4EAE\u70B9\u548C\u89C2\u4F17\u95EE\u9898\u3002")
+  },
+  {
+    key: "project:\u5C0F\u7EA2\u4E66\u8D26\u53F7\u8FD0\u8425",
+    name: "\u5C0F\u7EA2\u4E66\u8D26\u53F7\u8FD0\u8425",
+    category: "\u5185\u5BB9",
+    goal: "\u5B8C\u6210\u9996\u6279\u7B14\u8BB0\u6D4B\u8BD5\u3002",
+    owner: "\u5185\u5BB9\u7EC4",
+    next: "\u5BF9\u6BD4\u524D\u4E09\u7BC7\u7B14\u8BB0\u7684\u6536\u85CF\u548C\u8BC4\u8BBA\u3002",
+    background: "\u7528\u6237\u53CD\u9988\u5206\u6563\u5728\u591A\u7BC7\u7B14\u8BB0\u4E0B\uFF0C\u9700\u8981\u7EDF\u4E00\u6D4B\u8BD5\u540E\u518D\u653E\u5927\u3002",
+    currentProgress: "\u9996\u6279\u4E09\u7BC7\u7B14\u8BB0\u5DF2\u53D1\u5E03\u3002",
+    completed: "\u9996\u6279\u4E09\u7BC7\u7B14\u8BB0\u5DF2\u53D1\u5E03\u3002",
+    doing: "\u6B63\u5728\u6574\u7406\u300A\u7B14\u8BB0\u6D4B\u8BD5\u8BA1\u5212\u300B\u7684\u53CD\u9988\u3002",
+    history: [
+      { offsetDays: -4, text: "\u9996\u6279\u4E09\u7BC7\u7B14\u8BB0\u5DF2\u53D1\u5E03\u3002" },
+      { offsetDays: -6, text: "\u786E\u5B9A\u672C\u9636\u6BB5\u76EE\u6807\uFF0C\u6574\u7406\u4E86\u7B2C\u4E00\u6279\u9879\u76EE\u8D44\u6599\u3002" },
+      { offsetDays: -9, text: "\u542F\u52A8\u9879\u76EE\uFF0C\u660E\u786E\u672C\u9636\u6BB5\u76EE\u6807\u3002" }
+    ],
+    materials: [
+      material("\u5C0F\u7EA2\u4E66\u8D26\u53F7\u8FD0\u8425", "\u7B14\u8BB0\u6D4B\u8BD5\u8BB0\u5F55.md", "\u7B14\u8BB0\u6D4B\u8BD5\u8BB0\u5F55\uFF1A\u9996\u6279\u4E09\u7BC7\u7B14\u8BB0\u7684\u53D1\u5E03\u4E0E\u4E92\u52A8\u60C5\u51B5\u3002")
+    ],
+    delivery: deliveryDoc("\u7B14\u8BB0\u6D4B\u8BD5\u8BA1\u5212.md", "\u6309\u4E3B\u9898\u6D4B\u8BD5\u4E09\u7BC7\u7B14\u8BB0\u7684\u6536\u85CF\u548C\u8BC4\u8BBA\u8868\u73B0\u3002")
+  },
+  {
+    key: "project:\u4F01\u4E1A AI \u5B9E\u6218\u8BFE",
+    name: "\u4F01\u4E1A AI \u5B9E\u6218\u8BFE",
+    category: "\u8BFE\u7A0B",
+    goal: "\u8BA9\u5B66\u5458\u72EC\u7ACB\u5B8C\u6210\u5DE5\u4F5C\u6D41\u3002",
+    owner: "\u6559\u7814\u7EC4",
+    next: "\u4E3A\u7B2C\u4E8C\u8282\u8BFE\u5F55\u5236\u64CD\u4F5C\u793A\u8303\u3002",
+    background: "\u5B66\u5458\u60F3\u8DDF\u7740\u771F\u5B9E\u64CD\u4F5C\u5B8C\u6210\u7EC3\u4E60\uFF0C\u800C\u4E0D\u662F\u53EA\u542C\u6982\u5FF5\u3002",
+    currentProgress: "\u8BFE\u7A0B\u5927\u7EB2\u5DF2\u5B9A\uFF0C\u7B2C\u4E00\u8282\u6F14\u793A\u5DF2\u5F55\u5236\u3002",
+    completed: "\u8BFE\u7A0B\u5927\u7EB2\u5DF2\u5B9A\uFF0C\u7B2C\u4E00\u8282\u6F14\u793A\u5DF2\u5F55\u5236\u3002",
+    doing: "\u6B63\u5728\u6574\u7406\u300A\u8BFE\u7A0B\u5927\u7EB2\u300B\u7684\u53CD\u9988\u3002",
+    history: [
+      { offsetDays: -5, text: "\u8BFE\u7A0B\u5927\u7EB2\u5DF2\u5B9A\uFF0C\u7B2C\u4E00\u8282\u6F14\u793A\u5DF2\u5F55\u5236\u3002" },
+      { offsetDays: -7, text: "\u786E\u5B9A\u672C\u9636\u6BB5\u76EE\u6807\uFF0C\u6574\u7406\u4E86\u7B2C\u4E00\u6279\u9879\u76EE\u8D44\u6599\u3002" },
+      { offsetDays: -10, text: "\u542F\u52A8\u9879\u76EE\uFF0C\u660E\u786E\u672C\u9636\u6BB5\u76EE\u6807\u3002" }
+    ],
+    materials: [
+      material("\u4F01\u4E1A AI \u5B9E\u6218\u8BFE", "\u8BFE\u7A0B\u8D44\u6599.md", "\u8BFE\u7A0B\u8D44\u6599\uFF1A\u7B2C\u4E00\u8282\u6F14\u793A\u7684\u64CD\u4F5C\u6B65\u9AA4\u4E0E\u7EC3\u4E60\u3002")
+    ],
+    delivery: deliveryDoc("\u8BFE\u7A0B\u5927\u7EB2.md", "\u8BFE\u7A0B\u5927\u7EB2\uFF1A\u4ECE\u8BA4\u8BC6\u5DE5\u5177\u5230\u72EC\u7ACB\u5B8C\u6210\u4E00\u4E2A\u5DE5\u4F5C\u6D41\u3002")
+  },
+  {
+    key: "project:\u5BA2\u6237\u6848\u4F8B\u5E93",
+    name: "\u5BA2\u6237\u6848\u4F8B\u5E93",
+    category: "\u5DE5\u5177\u4E0E\u7F51\u7AD9",
+    goal: "\u8BA9\u9500\u552E\u5FEB\u901F\u627E\u5230\u9002\u7528\u6848\u4F8B\u3002",
+    owner: "\u9500\u552E\u7EC4",
+    next: "\u8865\u5145\u96F6\u552E\u884C\u4E1A\u5BA2\u6237\u7684\u4F7F\u7528\u53CD\u9988\u3002",
+    background: "\u4E0D\u540C\u9500\u552E\u91CD\u590D\u5BFB\u627E\u540C\u4E00\u6279\u6848\u4F8B\uFF0C\u53E3\u5F84\u4E5F\u4E0D\u7EDF\u4E00\u3002",
+    currentProgress: "\u6848\u4F8B\u5DF2\u6309\u884C\u4E1A\u5206\u7C7B\u3002",
+    completed: "\u6848\u4F8B\u5DF2\u6309\u884C\u4E1A\u5206\u7C7B\u3002",
+    doing: "\u6B63\u5728\u6574\u7406\u300A\u6848\u4F8B\u5206\u7C7B\u8868\u300B\u7684\u53CD\u9988\u3002",
+    history: [
+      { offsetDays: -6, text: "\u6848\u4F8B\u5DF2\u6309\u884C\u4E1A\u5206\u7C7B\u3002" },
+      { offsetDays: -8, text: "\u786E\u5B9A\u672C\u9636\u6BB5\u76EE\u6807\uFF0C\u6574\u7406\u4E86\u7B2C\u4E00\u6279\u9879\u76EE\u8D44\u6599\u3002" },
+      { offsetDays: -11, text: "\u542F\u52A8\u9879\u76EE\uFF0C\u660E\u786E\u672C\u9636\u6BB5\u76EE\u6807\u3002" }
+    ],
+    materials: [
+      material("\u5BA2\u6237\u6848\u4F8B\u5E93", "\u6848\u4F8B\u6536\u96C6\u6E05\u5355.md", "\u6848\u4F8B\u6536\u96C6\u6E05\u5355\uFF1A\u6309\u884C\u4E1A\u5F85\u8865\u7684\u5BA2\u6237\u4F7F\u7528\u53CD\u9988\u3002")
+    ],
+    delivery: deliveryDoc("\u6848\u4F8B\u5206\u7C7B\u8868.md", "\u6309\u884C\u4E1A\u3001\u89C4\u6A21\u548C\u4F7F\u7528\u573A\u666F\u5206\u7C7B\u7684\u6848\u4F8B\u8868\u3002")
+  },
+  {
+    key: "project:\u676D\u5DDE\u7EBF\u4E0B\u6C99\u9F99",
+    name: "\u676D\u5DDE\u7EBF\u4E0B\u6C99\u9F99",
+    category: "\u6D3B\u52A8",
+    goal: "\u786E\u5B9A\u6C99\u9F99\u8BAE\u7A0B\u3002",
+    owner: "\u6D3B\u52A8\u7EC4",
+    next: "\u786E\u8BA4\u5206\u4EAB\u5609\u5BBE\u548C\u5230\u573A\u65F6\u95F4\u3002",
+    background: "\u672C\u5730\u4F01\u4E1A\u5E0C\u671B\u9762\u5BF9\u9762\u4EA4\u6D41\u7ECF\u9A8C\u3002",
+    currentProgress: "\u9996\u8F6E\u9080\u8BF7\u51FD\u5DF2\u53D1\u9001\u3002",
+    completed: "\u9996\u8F6E\u9080\u8BF7\u51FD\u5DF2\u53D1\u9001\u3002",
+    doing: "\u6B63\u5728\u6574\u7406\u300A\u9080\u8BF7\u51FD\u300B\u7684\u53CD\u9988\u3002",
+    history: [
+      { offsetDays: -7, text: "\u9996\u8F6E\u9080\u8BF7\u51FD\u5DF2\u53D1\u9001\u3002" },
+      { offsetDays: -9, text: "\u786E\u5B9A\u672C\u9636\u6BB5\u76EE\u6807\uFF0C\u6574\u7406\u4E86\u7B2C\u4E00\u6279\u9879\u76EE\u8D44\u6599\u3002" },
+      { offsetDays: -12, text: "\u542F\u52A8\u9879\u76EE\uFF0C\u660E\u786E\u672C\u9636\u6BB5\u76EE\u6807\u3002" }
+    ],
+    materials: [
+      material("\u676D\u5DDE\u7EBF\u4E0B\u6C99\u9F99", "\u6C99\u9F99\u8BAE\u7A0B\u8349\u6848.md", "\u6C99\u9F99\u8BAE\u7A0B\u8349\u6848\uFF1A\u4E3B\u9898\u5206\u4EAB\u4E0E\u81EA\u7531\u4EA4\u6D41\u7684\u5B89\u6392\u3002")
+    ],
+    delivery: deliveryDoc("\u9080\u8BF7\u51FD.md", "\u9996\u8F6E\u9080\u8BF7\u51FD\u5DF2\u53D1\u9001\uFF0C\u7B49\u5F85\u786E\u8BA4\u5230\u573A\u3002")
+  }
+];
+var STARTER_DOCS = [
+  {
+    key: "doc:\u6F14\u793A\u4E1A\u52A1\u89C4\u5219",
+    dir: STARTER_BUSINESS_RULES_DIR,
+    name: "\u6F14\u793A\u4E1A\u52A1\u89C4\u5219.md",
+    content: "# \u6F14\u793A\u4E1A\u52A1\u89C4\u5219\n\n> \u6F14\u793A\u793A\u4F8B\u6587\u6863\uFF0C\u7528\u6765\u8BF4\u660E\u4E1A\u52A1\u8D44\u6599\u5728\u77E5\u8BC6\u5E93\u4E2D\u7684\u57FA\u672C\u653E\u6CD5\uFF0C\u53EF\u76F4\u63A5\u7F16\u8F91\u6216\u66FF\u6362\u3002\n\n- \u4E00\u4EFD\u539F\u4EF6\u53EA\u7EF4\u62A4\u4E00\u4E2A\u6B63\u5F0F\u4F4D\u7F6E\uFF0C\u5176\u4ED6\u4F4D\u7F6E\u7528\u94FE\u63A5\u5F15\u7528\u3002\n- \u9879\u76EE\u8FDB\u5C55\u5148\u5199\u300C\u5F53\u524D\u8FDB\u5C55 / \u5DF2\u5B8C\u6210 / \u6B63\u5728\u505A / \u4E0B\u4E00\u6B65\u300D\uFF0C\u518D\u8865\u8D44\u6599\u548C\u4EA4\u4ED8\u3002\n- \u6F14\u793A\u5185\u5BB9\u4E0E\u771F\u5B9E\u4E1A\u52A1\u5185\u5BB9\u5206\u5F00\u5B58\u653E\u3002\n"
+  },
+  {
+    key: "doc:\u6F14\u793A\u5199\u4F5C\u98CE\u683C",
+    dir: STARTER_WRITING_STYLE_DIR,
+    name: "\u6F14\u793A\u5199\u4F5C\u98CE\u683C.md",
+    content: "# \u6F14\u793A\u5199\u4F5C\u98CE\u683C\n\n> \u6F14\u793A\u793A\u4F8B\u6587\u6863\uFF0C\u7528\u6765\u8BF4\u660E\u5199\u4F5C\u98CE\u683C\u8D44\u6599\u5728\u77E5\u8BC6\u5E93\u4E2D\u7684\u57FA\u672C\u653E\u6CD5\uFF0C\u53EF\u76F4\u63A5\u7F16\u8F91\u6216\u66FF\u6362\u3002\n\n- \u6807\u9898\u5148\u8BF4\u6E05\u8BFB\u8005\u80FD\u5F97\u5230\u4EC0\u4E48\uFF0C\u907F\u514D\u5938\u5F20\u548C\u50AC\u4FC3\u3002\n- \u6B63\u6587\u7528\u81EA\u7136\u8BED\u6C14\uFF0C\u5C11\u7528\u611F\u53F9\u53F7\u3002\n- \u793A\u4F8B\u53EA\u8868\u8FBE\u98CE\u683C\u503E\u5411\uFF0C\u4E0D\u4EE3\u8868\u4EFB\u4F55\u5177\u4F53\u4F5C\u8005\u3002\n"
+  }
+];
+var STARTER_SKILLS = [
+  {
+    key: "skill:\u5C0F\u7EA2\u4E66\u7B14\u8BB0\u5199\u4F5C",
+    dirName: "\u5C0F\u7EA2\u4E66\u7B14\u8BB0\u5199\u4F5C",
+    name: "space-xhs-writer",
+    displayName: "\u5C0F\u7EA2\u4E66\u7B14\u8BB0\u5199\u4F5C",
+    description: "\u628A\u4EA7\u54C1\u3001\u7ECF\u5386\u6216\u7D20\u6750\u5199\u6210\u4E00\u7BC7\u5B8C\u6574\u7684\u5C0F\u7EA2\u4E66\u7B14\u8BB0\u3002",
+    category: "\u5185\u5BB9\u521B\u4F5C",
+    input: "\u4E3B\u9898\u3001\u4EA7\u54C1\u4ECB\u7ECD\u6216\u4E00\u6BB5\u4E2A\u4EBA\u7ECF\u5386",
+    output: "\u7B14\u8BB0\u6B63\u6587\u3001\u5F00\u5934\u3001\u4E92\u52A8\u7ED3\u5C3E\u3001\u6807\u7B7E\u548C\u81EA\u68C0\u7ED3\u679C",
+    example: "\u628A\u6211\u7B2C\u4E00\u6B21\u7ED9\u4F01\u4E1A\u505A AI \u57F9\u8BAD\u7684\u7ECF\u5386\u5199\u6210\u5C0F\u7EA2\u4E66\u7B14\u8BB0\u3002"
+  },
+  {
+    key: "skill:\u76F4\u64AD\u6574\u573A\u7B56\u5212",
+    dirName: "\u76F4\u64AD\u6574\u573A\u7B56\u5212",
+    name: "helin-livestream-planning-master",
+    displayName: "\u76F4\u64AD\u6574\u573A\u7B56\u5212",
+    description: "\u4ECE\u9884\u70ED\u5230\u6392\u54C1\uFF0C\u89C4\u5212\u4E00\u573A\u5E26\u8D27\u6216\u83B7\u5BA2\u76F4\u64AD\u3002",
+    category: "\u76F4\u64AD\u7535\u5546",
+    input: "\u76F4\u64AD\u5E73\u53F0\u3001\u76EE\u6807\u548C\u4EA7\u54C1\u6E05\u5355",
+    output: "\u6574\u573A\u76F4\u64AD\u65B9\u6848\uFF0C\u6216\u5355\u72EC\u7684\u9884\u70ED\u3001\u6392\u54C1\u65B9\u6848",
+    example: "\u5E2E\u6211\u7B56\u5212\u4E00\u573A\u89C6\u9891\u53F7\u77E5\u8BC6\u4ED8\u8D39\u76F4\u64AD\uFF0C\u91CD\u70B9\u5B89\u6392\u5F00\u573A\u548C\u6392\u54C1\u3002"
+  },
+  {
+    key: "skill:\u516C\u4F17\u53F7\u957F\u6587\u6392\u7248",
+    dirName: "\u516C\u4F17\u53F7\u957F\u6587\u6392\u7248",
+    name: "wechat-longform-formatter",
+    displayName: "\u516C\u4F17\u53F7\u957F\u6587\u6392\u7248",
+    description: "\u4E3A\u5DF2\u6709\u6587\u7AE0\u9009\u62E9\u7248\u5F0F\uFF0C\u751F\u6210\u53EF\u9884\u89C8\u7684\u516C\u4F17\u53F7\u6392\u7248\u3002",
+    category: "\u5185\u5BB9\u521B\u4F5C",
+    input: "\u5DF2\u5199\u597D\u7684\u516C\u4F17\u53F7\u6587\u7AE0\u4E0E\u98CE\u683C\u504F\u597D",
+    output: "\u6807\u9898\u3001\u6392\u7248\u6B63\u6587\u548C\u53EF\u6253\u5F00\u7684 HTML \u6587\u4EF6",
+    example: "\u4FDD\u7559\u6587\u7AE0\u539F\u6587\uFF0C\u5E2E\u6211\u6392\u6210\u9002\u5408\u624B\u673A\u9605\u8BFB\u7684\u516C\u4F17\u53F7\u6587\u7AE0\u3002"
+  },
+  {
+    key: "skill:\u8BBF\u8C08\u89C6\u9891\u5305\u88C5",
+    dirName: "\u8BBF\u8C08\u89C6\u9891\u5305\u88C5",
+    name: "video-wrapper",
+    displayName: "\u8BBF\u8C08\u89C6\u9891\u5305\u88C5",
+    description: "\u6839\u636E\u5B57\u5E55\u8BBE\u8BA1\u82B1\u5B57\u3001\u4EBA\u7269\u4ECB\u7ECD\u548C\u7AE0\u8282\u6807\u9898\u3002",
+    category: "\u89C6\u9891\u5236\u4F5C",
+    input: "\u8BBF\u8C08\u89C6\u9891\u4E0E\u5BF9\u5E94\u5B57\u5E55",
+    output: "\u5148\u7ED9\u51FA\u5305\u88C5\u5EFA\u8BAE\uFF0C\u786E\u8BA4\u540E\u518D\u6E32\u67D3\u89C6\u9891",
+    example: "\u7ED9\u8FD9\u6BB5\u8BBF\u8C08\u8BBE\u8BA1\u4EBA\u7269\u4ECB\u7ECD\u548C\u7AE0\u8282\u6807\u9898\uFF0C\u5148\u7ED9\u6211\u770B\u5EFA\u8BAE\u3002"
+  },
+  {
+    key: "skill:\u5C0F\u7EA2\u4E66\u6807\u9898\u751F\u6210",
+    dirName: "\u5C0F\u7EA2\u4E66\u6807\u9898\u751F\u6210",
+    name: "space-xhs-title",
+    displayName: "\u5C0F\u7EA2\u4E66\u6807\u9898\u751F\u6210",
+    description: "\u4E3A\u540C\u4E00\u4E2A\u9009\u9898\u751F\u6210\u591A\u4E2A\u6807\u9898\uFF0C\u5E76\u6BD4\u8F83\u641C\u7D22\u8BCD\u548C\u4EBA\u7FA4\u5339\u914D\u5EA6\u3002",
+    category: "\u5185\u5BB9\u521B\u4F5C",
+    input: "\u4E3B\u9898\u3001\u7B14\u8BB0\u8349\u7A3F\u6216\u73B0\u6709\u6807\u9898",
+    output: "\u5019\u9009\u6807\u9898\u3001\u8BC4\u5206\u548C\u6BD4\u8F83\u7ED3\u679C",
+    example: "\u4E3A\u8FD9\u6BB5 AI \u529E\u516C\u7B14\u8BB0\u8D77\u4E00\u7EC4\u6807\u9898\uFF0C\u8BF4\u660E\u54EA\u4E9B\u66F4\u9002\u5408\u4F01\u4E1A\u8001\u677F\u3002"
+  },
+  {
+    key: "skill:\u76F4\u64AD\u5E26\u8D27\u590D\u76D8",
+    dirName: "\u76F4\u64AD\u5E26\u8D27\u590D\u76D8",
+    name: "helin-analyze-livestream-commerce",
+    displayName: "\u76F4\u64AD\u5E26\u8D27\u590D\u76D8",
+    description: "\u4ECE\u76F4\u64AD\u8F6C\u5199\u7A3F\u91CC\u627E\u51FA\u6392\u54C1\u987A\u5E8F\u548C\u4FC3\u5355\u73AF\u8282\u3002",
+    category: "\u76F4\u64AD\u7535\u5546",
+    input: "\u4E2D\u6587\u76F4\u64AD\u5E26\u8D27\u56DE\u653E\u8F6C\u5199\u7A3F",
+    output: "\u5E26\u6709\u539F\u6587\u4F9D\u636E\u7684\u76F4\u64AD\u62C6\u89E3\u62A5\u544A",
+    example: "\u6309\u5546\u54C1\u51FA\u573A\u987A\u5E8F\u62C6\u89E3\u8FD9\u573A\u76F4\u64AD\uFF0C\u6807\u51FA\u6BCF\u6B21\u4FC3\u5355\u7684\u8BDD\u672F\u3002"
+  }
+];
+function starterSkillContent(skill) {
+  const lines = [
+    "---",
+    `name: ${skill.name}`,
+    `description: ${skill.description}`,
+    `display_name: ${skill.displayName}`,
+    `category: ${skill.category}`,
+    `input: ${skill.input}`,
+    `output: ${skill.output}`,
+    `example: ${skill.example}`,
+    "---",
+    "",
+    `# ${skill.displayName}`,
+    "",
+    skill.description,
+    "",
+    `## \u4F60\u63D0\u4F9B
+
+${skill.input}`,
+    "",
+    `## \u4F60\u5F97\u5230
+
+${skill.output}`,
+    "",
+    `## \u4F7F\u7528\u793A\u4F8B
+
+\u201C${skill.example}\u201D`,
+    ""
+  ];
+  return lines.join("\n");
+}
+function starterHistoryFor(project, day = /* @__PURE__ */ new Date()) {
+  const base = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+  return (project.history || []).map((entry) => {
+    const date = new Date(base);
+    date.setDate(date.getDate() + (Number(entry.offsetDays) || 0));
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const dayOfMonth = String(date.getDate()).padStart(2, "0");
+    return { date: `${date.getFullYear()}-${month}-${dayOfMonth}`, text: entry.text };
+  });
+}
+
 // src/server/library.js
 function emptyState() {
   return {
@@ -1150,15 +1635,16 @@ function emptyState() {
     offers: {},
     changes: [],
     sessionBindings: {},
-    personaTemplateInit: null
+    personaTemplateInit: null,
+    starterExamples: null
   };
 }
 var KnowledgeLibrary = class {
   constructor(root, env = process.env, options = {}) {
-    this.root = resolve6(root);
+    this.root = resolve7(root);
     this.env = env;
     this.options = options;
-    this.externalState = typeof options.stateDir === "string" && options.stateDir.trim() ? resolve6(options.stateDir) : null;
+    this.externalState = typeof options.stateDir === "string" && options.stateDir.trim() ? resolve7(options.stateDir) : null;
     this.stateDir = this.externalState || join4(this.root, META_DIR);
     this.stateFile = join4(this.stateDir, STATE_FILE);
     this.lockFile = join4(this.stateDir, LOCK_FILE);
@@ -1353,7 +1839,7 @@ var KnowledgeLibrary = class {
   async resolveSafe(rel) {
     const clean = safeRel(rel);
     if (!clean) throw new KnowledgeError(400, "INVALID_PATH", "\u65E0\u6548\u7684\u8D44\u6E90\u8DEF\u5F84");
-    const target = resolve6(this.root, clean);
+    const target = resolve7(this.root, clean);
     if (!isWithin(this.root, target)) throw new KnowledgeError(400, "INVALID_PATH", "\u8D44\u6E90\u8DEF\u5F84\u8D85\u51FA\u77E5\u8BC6\u5E93\u6839");
     try {
       const realRoot = await realpath(this.root);
@@ -1497,7 +1983,8 @@ var KnowledgeLibrary = class {
     }
     this.state.docs = nextDocs;
     await this.scanSkills(collected.files, nextDocs, changes, at);
-    if (changes.length > 0) {
+    const discovery = await this.discoverProjects(collected, nextDocs);
+    if (changes.length > 0 || discovery.changed) {
       const nextRevision = (this.state.revision || 0) + 1;
       const stamped = changes.map((c) => ({ revision: nextRevision, type: c.type, rel: c.rel, at: c.at || at }));
       this.state.revision = nextRevision;
@@ -1508,13 +1995,103 @@ var KnowledgeLibrary = class {
       this.lastScanError = null;
       await this.persist();
       this.notifyWaiters();
-      this.emitDocsChanged({ revision: this.state.revision, changes: stamped, reason, at });
+      if (stamped.length > 0) this.emitDocsChanged({ revision: this.state.revision, changes: stamped, reason, at });
     } else {
       this.lastScanAt = at;
       this.lastScanError = null;
     }
     this.lastReason = reason;
     this.ensureFsWatch();
+  }
+  /**
+   * Register standard projects found by the scan but missing from
+   * `state.projects` (copied/legacy folders). Registration only writes the
+   * library state file — source folders, READMEs and the generated project
+   * index are never touched, so read-only external-state libraries work too.
+   * Returns whether the registration set changed (one revision bump upstream).
+   */
+  async discoverProjects(collected, nextDocs) {
+    const result = { changed: false, added: [], migrated: [] };
+    if (!isPlainObject(this.state.projects)) this.state.projects = {};
+    const dirSet = new Set(collected.dirs);
+    const candidates = [];
+    for (const file of collected.files) {
+      const located = projectFromReadmeRel(file.rel);
+      if (!located) continue;
+      if (safeRel(file.rel) !== file.rel || safeRel(located.rel) !== located.rel) continue;
+      candidates.push({ ...located, readmeRel: file.rel, abs: file.abs });
+    }
+    if (candidates.length === 0) return result;
+    const byRel = /* @__PURE__ */ new Map();
+    for (const [id, project] of Object.entries(this.state.projects)) {
+      if (project && typeof project.rel === "string") byRel.set(project.rel, { id, project });
+    }
+    const groups = /* @__PURE__ */ new Map();
+    for (const candidate of candidates) {
+      let parsed = null;
+      try {
+        const info = await lstat2(candidate.abs);
+        if (info.isSymbolicLink() || !info.isFile() || info.size > MAX_TEXT_BYTES) continue;
+        parsed = parseProjectReadme(await readFile4(candidate.abs, "utf8"), candidate.name);
+      } catch {
+        continue;
+      }
+      const present = presentProjectSubdirs(candidate.rel, dirSet);
+      if (!readmeQualifiesAsProject(parsed, present)) continue;
+      const id = parsed.projectId || projectIdForRel(this.root, candidate.rel);
+      const readmeDoc = nextDocs[candidate.readmeRel];
+      const mtimeMs = Number(readmeDoc?.mtimeMs);
+      if (!groups.has(id)) groups.set(id, []);
+      groups.get(id).push({
+        ...candidate,
+        id,
+        owner: parsed.owner || "",
+        category: candidate.categorySegment || (safeName(parsed.category || "") || "\u672A\u5206\u7C7B"),
+        createdAt: Number.isFinite(mtimeMs) && mtimeMs > 0 ? new Date(mtimeMs).toISOString() : typeof this.state.createdAt === "string" && this.state.createdAt ? this.state.createdAt : null
+      });
+    }
+    for (const [id, group] of groups) {
+      const registered = own(this.state.projects, id) ? this.state.projects[id] : null;
+      const registeredExists = Boolean(registered && typeof registered.rel === "string" && existsSync4(join4(this.root, registered.rel)));
+      if (registeredExists) continue;
+      const viable = group.filter((candidate2) => {
+        const holder = byRel.get(candidate2.rel);
+        return !holder || holder.id === id;
+      });
+      if (viable.length !== 1) continue;
+      const candidate = viable[0];
+      if (registered) {
+        const previousRel = registered.rel;
+        registered.rel = candidate.rel;
+        registered.name = candidate.name;
+        registered.category = candidate.category;
+        if (candidate.owner) registered.owner = candidate.owner;
+        const delivery = isPlainObject(this.state.deliveries) ? this.state.deliveries[id] : null;
+        if (delivery && typeof delivery.rel === "string" && typeof previousRel === "string" && delivery.rel.startsWith(`${previousRel}/`)) {
+          const suffix = delivery.rel.slice(previousRel.length);
+          const movedRel = `${candidate.rel}${suffix}`;
+          if (own(nextDocs, movedRel)) delivery.rel = movedRel;
+        }
+        byRel.delete(previousRel);
+        byRel.set(candidate.rel, { id, project: registered });
+        result.changed = true;
+        result.migrated.push(id);
+        continue;
+      }
+      const project = {
+        id,
+        name: candidate.name,
+        category: candidate.category,
+        rel: candidate.rel,
+        owner: candidate.owner,
+        createdAt: candidate.createdAt
+      };
+      this.state.projects[id] = project;
+      byRel.set(candidate.rel, { id, project });
+      result.changed = true;
+      result.added.push(id);
+    }
+    return result;
   }
   emitDocsChanged(event) {
     if (this.disposed || typeof this.onDocsChanged !== "function") return;
@@ -1548,11 +2125,11 @@ var KnowledgeLibrary = class {
       const prev = own(skillsState, relDir) ? skillsState[relDir] : null;
       const source = { kind: "local", rel: relDir };
       const hostEffective = { status: "unknown", version: null };
-      if (prev && prev.valid && prev.hash === packageHash) {
+      if (prev && prev.valid && prev.hash === packageHash && own(prev, "displayName")) {
         skillMap[relDir] = { ...prev, files: fileList, lastSeenAt: at, source, hostEffective };
         continue;
       }
-      if (prev && !prev.valid && prev.currentHash === packageHash) {
+      if (prev && !prev.valid && prev.currentHash === packageHash && own(prev, "displayName")) {
         skillMap[relDir] = { ...prev, files: fileList, lastSeenAt: at, source, hostEffective };
         continue;
       }
@@ -1566,6 +2143,25 @@ var KnowledgeLibrary = class {
       const skillNm = typeof parsed.data.name === "string" ? parsed.data.name.trim() : "";
       const description = typeof parsed.data.description === "string" ? parsed.data.description.trim() : "";
       const version = typeof parsed.data.version === "string" && parsed.data.version.trim() ? parsed.data.version.trim() : null;
+      const displayScalar = (...keys) => {
+        for (const key of keys) {
+          const value = parsed.data[key];
+          if (typeof value === "string" && value.trim()) return value.trim();
+        }
+        return null;
+      };
+      const skillCategory = displayScalar("category");
+      const skillInput = displayScalar("input");
+      const skillOutput = displayScalar("output");
+      const skillExample = displayScalar("example");
+      const displayName = displayScalar("display_name", "displayName", "title") || skillNm || (prev && typeof prev.name === "string" && prev.name.trim() ? prev.name.trim() : "") || skillName;
+      const displayFields = {
+        displayName,
+        ...skillCategory ? { category: skillCategory } : {},
+        ...skillInput ? { input: skillInput } : {},
+        ...skillOutput ? { output: skillOutput } : {},
+        ...skillExample ? { example: skillExample } : {}
+      };
       const valid = Boolean(parsed.hasFrontmatter && skillNm && description);
       if (!valid) {
         const error = readError || (!parsed.hasFrontmatter ? "SKILL.md \u7F3A\u5C11\u6709\u6548\u7684 frontmatter\uFF08\u9700\u5305\u542B name \u4E0E description\uFF09" : "SKILL.md \u7684 frontmatter \u7F3A\u5C11 name \u6216 description");
@@ -1574,6 +2170,7 @@ var KnowledgeLibrary = class {
           const base = prev.valid ? prev : prev;
           record = {
             ...base,
+            ...displayFields,
             rel: relDir,
             name: base.name || skillNm || skillName,
             description: base.description || description || "",
@@ -1594,6 +2191,7 @@ var KnowledgeLibrary = class {
         } else {
           record = {
             rel: relDir,
+            ...displayFields,
             name: skillNm || skillName,
             description: description || "",
             version,
@@ -1611,6 +2209,9 @@ var KnowledgeLibrary = class {
             hostEffective
           };
         }
+        for (const key of ["category", "input", "output", "example"]) {
+          if (!own(displayFields, key)) delete record[key];
+        }
         skillMap[relDir] = record;
         const prevSig = prev ? `${prev.status}:${prev.currentHash || prev.hash || ""}:${prev.error || ""}` : "none";
         const nextSig = `invalid:${packageHash}:${error}`;
@@ -1618,9 +2219,11 @@ var KnowledgeLibrary = class {
         continue;
       }
       const priorRevision = prev ? Number.isInteger(prev.revision) ? prev.revision : 0 : 0;
-      const nextRevision = priorRevision + 1;
+      const samePackage = Boolean(prev && prev.valid && prev.hash === packageHash);
+      const nextRevision = samePackage ? priorRevision : priorRevision + 1;
       skillMap[relDir] = {
         rel: relDir,
+        ...displayFields,
         name: skillNm,
         description,
         version,
@@ -1631,13 +2234,13 @@ var KnowledgeLibrary = class {
         status: "valid",
         error: null,
         files: fileList,
-        updatedAt: at,
+        updatedAt: samePackage ? prev.updatedAt ?? at : at,
         detectedAt: null,
         lastSeenAt: at,
         source,
         hostEffective
       };
-      changes.push({ type: "skill-updated", rel: relDir, at });
+      if (!samePackage) changes.push({ type: "skill-updated", rel: relDir, at });
     }
     for (const rel of Object.keys(skillsState)) {
       if (!own(skillMap, rel)) changes.push({ type: "skill-removed", rel, at });
@@ -1800,6 +2403,141 @@ var KnowledgeLibrary = class {
       if (!persisted) throw new KnowledgeError(500, "STATE_WRITE_FAILED", "\u65E0\u6CD5\u5199\u5165\u77E5\u8BC6\u5E93\u5143\u6570\u636E");
       return { initialized: true, created: [], existing: [], conflicts: [], mode: "index", structure: "custom" };
     });
+  }
+  /**
+   * Seed the optional first-run example content through the ordinary library
+   * services (createProject/createDocument/setDelivery). The bootstrap
+   * controller only calls this for a brand-new empty writable standard
+   * library; each item is recorded in `state.starterExamples` as it finishes
+   * so a retry resumes instead of overwriting user edits. Per-item failures
+   * are reported as warnings and never roll back the built library.
+   */
+  async seedStarterExamples() {
+    await this.load();
+    const emptyResult = (reason) => ({ seeded: false, reason, version: STARTER_EXAMPLES_VERSION, created: [], skipped: [], warnings: [], completed: [] });
+    if (this.disposed) return emptyResult("LIBRARY_DISPOSED");
+    if (!this.state.initialized) return emptyResult("NOT_INITIALIZED");
+    try {
+      await this.assertWritable();
+    } catch (error) {
+      return emptyResult(error?.code || "READ_ONLY");
+    }
+    const previous = isPlainObject(this.state.starterExamples) && this.state.starterExamples.version === STARTER_EXAMPLES_VERSION ? this.state.starterExamples : null;
+    const completedSet = new Set(Array.isArray(previous?.completed) ? previous.completed.filter((k) => typeof k === "string") : []);
+    const created = [];
+    const skipped = [];
+    const warnings = [];
+    const persistRecord = async () => {
+      this.state.starterExamples = {
+        version: STARTER_EXAMPLES_VERSION,
+        completed: [...completedSet],
+        updatedAt: nowIso()
+      };
+      await this.persist();
+    };
+    const markDone = async (key) => {
+      if (completedSet.has(key)) {
+        skipped.push(key);
+        return;
+      }
+      completedSet.add(key);
+      created.push(key);
+      await persistRecord();
+    };
+    const upsertDocument = async (dir, name2, content) => {
+      const rel = dir ? `${dir}/${name2}` : name2;
+      const target = await this.resolveSafe(rel);
+      if (existsSync4(target.abs)) return "existing";
+      try {
+        await this.createDocument({ dir, name: name2, content });
+        return "created";
+      } catch (error) {
+        if (error?.code === "ALREADY_EXISTS") return "existing";
+        throw error;
+      }
+    };
+    for (const spec of STARTER_PROJECTS) {
+      if (completedSet.has(spec.key)) {
+        skipped.push(spec.key);
+        continue;
+      }
+      try {
+        const relDir = `04-\u4E1A\u52A1\u9879\u76EE/${spec.category}/${spec.name}`;
+        let project = Object.values(this.state.projects || {}).find((p) => p && p.rel === relDir) || null;
+        if (!project) {
+          try {
+            const res = await this.createProject({
+              name: spec.name,
+              category: spec.category,
+              goal: spec.goal,
+              owner: spec.owner,
+              next: spec.next,
+              description: spec.background,
+              background: spec.background,
+              currentProgress: spec.currentProgress,
+              completed: spec.completed,
+              doing: spec.doing,
+              history: starterHistoryFor(spec)
+            });
+            project = res.project;
+          } catch (error) {
+            if (error?.code !== "PROJECT_EXISTS") throw error;
+            project = Object.values(this.state.projects || {}).find((p) => p && p.rel === relDir) || null;
+            if (!project) throw error;
+          }
+        }
+        for (const mat of spec.materials) {
+          await upsertDocument(`${relDir}/02-\u9879\u76EE\u8D44\u6599`, mat.name, mat.content);
+        }
+        if (spec.delivery) {
+          await upsertDocument(`${relDir}/05-\u6210\u679C\u4E0E\u4EA4\u4ED8`, spec.delivery.name, spec.delivery.content);
+          const deliveryRel = `${relDir}/05-\u6210\u679C\u4E0E\u4EA4\u4ED8/${spec.delivery.name}`;
+          const current = isPlainObject(this.state.deliveries) ? this.state.deliveries[project.id] : null;
+          const currentUsable = Boolean(current?.rel && existsSync4(join4(this.root, current.rel)));
+          if (!currentUsable && existsSync4(join4(this.root, deliveryRel))) {
+            await this.setDelivery({ projectId: project.id, rel: deliveryRel });
+          }
+        }
+        await markDone(spec.key);
+      } catch (error) {
+        warnings.push({ key: spec.key, message: error?.message || String(error) });
+      }
+    }
+    for (const doc of STARTER_DOCS) {
+      if (completedSet.has(doc.key)) {
+        skipped.push(doc.key);
+        continue;
+      }
+      try {
+        await upsertDocument(doc.dir, doc.name, doc.content);
+        await markDone(doc.key);
+      } catch (error) {
+        warnings.push({ key: doc.key, message: error?.message || String(error) });
+      }
+    }
+    for (const skill of STARTER_SKILLS) {
+      if (completedSet.has(skill.key)) {
+        skipped.push(skill.key);
+        continue;
+      }
+      try {
+        await upsertDocument(`${SKILLS_DIR}/${skill.dirName}`, "SKILL.md", starterSkillContent(skill));
+        await markDone(skill.key);
+      } catch (error) {
+        warnings.push({ key: skill.key, message: error?.message || String(error) });
+      }
+    }
+    await this.reconcile("starter-examples");
+    await persistRecord();
+    return {
+      seeded: true,
+      reason: null,
+      version: STARTER_EXAMPLES_VERSION,
+      created,
+      skipped,
+      warnings,
+      completed: [...completedSet]
+    };
   }
   /* -------------------------------- tree --------------------------------- */
   async tree() {
@@ -2275,7 +3013,7 @@ var KnowledgeLibrary = class {
   }
   /* ------------------------------- projects ------------------------------ */
   async createProject(input = {}) {
-    const { name: projectName, category, goal, owner, next, description } = input ?? {};
+    const { name: projectName, category, goal, owner, next, description, status, startedAt, currentProgress, completed, doing, history, background } = input ?? {};
     const clean = safeName(projectName);
     if (!clean) throw new KnowledgeError(400, "INVALID_NAME", "\u9879\u76EE\u540D\u79F0\u65E0\u6548");
     let cleanCategory = category !== void 0 && category !== null && String(category).trim() ? safeName(String(category)) : "\u672A\u5206\u7C7B";
@@ -2283,7 +3021,14 @@ var KnowledgeLibrary = class {
     const goalText = normalizeField(goal);
     const nextText = normalizeField(next);
     const ownerText = oneLine(owner);
-    const descText = normalizeField(description);
+    const backgroundText = normalizeField(background);
+    const descText = [normalizeField(description), backgroundText].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join("\n\n");
+    const statusText = oneLine(status) || "ongoing";
+    const startedText = projectDateValue(startedAt) || null;
+    const progressText = normalizeField(currentProgress);
+    const completedText = normalizeField(completed);
+    const doingText = normalizeField(doing);
+    const historyLines = formatProjectHistory(history);
     return this.serialize(async () => {
       await this.load();
       await this.assertWritable();
@@ -2291,7 +3036,7 @@ var KnowledgeLibrary = class {
       const relDir = `04-\u4E1A\u52A1\u9879\u76EE/${cleanCategory}/${clean}`;
       const absDir = join4(this.root, relDir);
       if (existsSync4(absDir)) throw new KnowledgeError(409, "PROJECT_EXISTS", "\u540C\u540D\u9879\u76EE\u76EE\u5F55\u5DF2\u5B58\u5728");
-      const projectId = `prj_${sha256(`${resolve6(this.root)}:${relDir}`).slice(0, 12)}`;
+      const projectId = `prj_${sha256(`${resolve7(this.root)}:${relDir}`).slice(0, 12)}`;
       if (own(this.state.projects, projectId) && existsSync4(join4(this.root, this.state.projects[projectId].rel))) {
         throw new KnowledgeError(409, "PROJECT_EXISTS", "\u540C\u540D\u9879\u76EE\u5DF2\u767B\u8BB0");
       }
@@ -2303,7 +3048,8 @@ var KnowledgeLibrary = class {
         `title: ${oneLine(clean)}`,
         `category: ${oneLine(cleanCategory)}`,
         `owner: ${ownerText}`,
-        "status: ongoing",
+        `status: ${statusText}`,
+        `started_at: ${startedText || now.slice(0, 10)}`,
         `updated_at: ${now.slice(0, 10)}`,
         "---",
         "",
@@ -2312,6 +3058,18 @@ var KnowledgeLibrary = class {
         `## \u76EE\u6807
 
 ${goalText}`,
+        "",
+        `## \u5F53\u524D\u8FDB\u5C55
+
+${progressText}`,
+        "",
+        `## \u5DF2\u5B8C\u6210
+
+${completedText}`,
+        "",
+        `## \u6B63\u5728\u505A
+
+${doingText}`,
         "",
         `## \u8D1F\u8D23\u4EBA
 
@@ -2324,6 +3082,9 @@ ${nextText}`,
         `## \u8BF4\u660E
 
 ${descText}`,
+        "",
+        "## \u9879\u76EE\u5386\u7A0B\n",
+        ...historyLines.length > 0 ? historyLines : [""],
         "",
         "## \u76EE\u5F55\n",
         ...PROJECT_SUBDIRS.map((s) => `- ${s}`),
@@ -2363,37 +3124,86 @@ ${descText}`,
     const prefix = `${project.rel}/`;
     const docs = isPlainObject(this.state.docs) ? this.state.docs : {};
     const deliveryRel = delivery && delivery.exists ? delivery.rel : null;
-    const deliveryDoc = deliveryRel ? docs[deliveryRel] : null;
-    const deliveryMtime = deliveryDoc ? Number(deliveryDoc.mtimeMs) : null;
+    const deliveryDoc2 = deliveryRel ? docs[deliveryRel] : null;
+    const deliveryMtime = deliveryDoc2 ? Number(deliveryDoc2.mtimeMs) : null;
     const list = [];
     for (const [rel, doc] of Object.entries(docs)) {
       if (!rel.startsWith(prefix)) continue;
       if (rel === deliveryRel) continue;
       if (rel === `${project.rel}/00-\u9879\u76EE\u8BF4\u660E/README.md`) continue;
-      if (deliveryDoc && deliveryMtime !== null && !(Number(doc.mtimeMs) > deliveryMtime)) continue;
+      if (deliveryDoc2 && deliveryMtime !== null && !(Number(doc.mtimeMs) > deliveryMtime)) continue;
       list.push({ rel, name: rel.split("/").pop(), updatedAt: doc.updatedAt ?? null, hash: doc.hash ?? null, size: doc.size ?? null, mtimeMs: doc.mtimeMs ?? null });
     }
     list.sort((a, b) => (Number(b.mtimeMs) || 0) - (Number(a.mtimeMs) || 0) || a.rel.localeCompare(b.rel, "zh-CN"));
     return list.slice(0, MAX_DRAFTS);
   }
   async describeProject(project) {
-    let goal = "";
-    let next = "";
-    let owner = normalizeField(project.owner);
+    const empty = {
+      title: project.name || "",
+      status: typeof project.status === "string" && project.status.trim() ? project.status.trim() : "ongoing",
+      startedAt: projectDateValue(project.startedAt) || (typeof project.createdAt === "string" && project.createdAt ? project.createdAt : null),
+      updatedAt: null,
+      background: "",
+      currentProgress: "",
+      completed: "",
+      doing: "",
+      goal: "",
+      next: "",
+      owner: normalizeField(project.owner),
+      history: []
+    };
+    let parsed = null;
     try {
-      const fm = parseFrontmatter(await readFile4(join4(this.root, project.rel, "00-\u9879\u76EE\u8BF4\u660E", "README.md"), "utf8"));
-      if (fm.data.owner !== void 0) owner = normalizeField(fm.data.owner);
-      goal = sectionValue(fm.body, "\u76EE\u6807");
-      next = sectionValue(fm.body, "\u4E0B\u4E00\u6B65");
+      parsed = parseProjectReadme(await readFile4(join4(this.root, project.rel, "00-\u9879\u76EE\u8BF4\u660E", "README.md"), "utf8"), project.name || "");
     } catch {
     }
+    let maxMtime = null;
+    const docs = isPlainObject(this.state.docs) ? this.state.docs : {};
+    const prefix = `${project.rel}/`;
+    for (const [rel, doc] of Object.entries(docs)) {
+      if (!rel.startsWith(prefix)) continue;
+      const mtime = Number(doc?.mtimeMs);
+      if (Number.isFinite(mtime) && mtime > 0 && (maxMtime === null || mtime > maxMtime)) maxMtime = mtime;
+    }
+    const fields = parsed ? {
+      title: parsed.title || empty.title,
+      status: parsed.status || empty.status,
+      startedAt: parsed.startedAt || empty.startedAt,
+      updatedAt: parsed.updatedAt || (maxMtime !== null ? new Date(maxMtime).toISOString() : typeof project.createdAt === "string" && project.createdAt ? project.createdAt : null),
+      background: parsed.background,
+      currentProgress: parsed.currentProgress,
+      completed: parsed.completed,
+      doing: parsed.doing,
+      goal: parsed.goal,
+      next: parsed.next,
+      owner: parsed.data.owner !== void 0 ? parsed.owner : empty.owner,
+      history: parsed.history
+    } : {
+      ...empty,
+      updatedAt: maxMtime !== null ? new Date(maxMtime).toISOString() : typeof project.createdAt === "string" && project.createdAt ? project.createdAt : null
+    };
     const delivery = this.deliveryView(project);
     const drafts = this.draftCandidates(project, delivery);
-    return { ...project, owner, goal, next, delivery, drafts };
+    return { ...project, ...fields, delivery, drafts };
   }
   publicProject(project) {
     const delivery = this.deliveryView(project);
-    return { ...project, delivery, drafts: this.draftCandidates(project, delivery) };
+    return {
+      ...project,
+      title: typeof project.title === "string" && project.title.trim() ? project.title : project.name || "",
+      status: typeof project.status === "string" && project.status.trim() ? project.status : "ongoing",
+      startedAt: projectDateValue(project.startedAt) || (typeof project.createdAt === "string" && project.createdAt ? project.createdAt : null),
+      updatedAt: projectDateValue(project.updatedAt) || (typeof project.createdAt === "string" && project.createdAt ? project.createdAt : null),
+      background: typeof project.background === "string" ? project.background : "",
+      currentProgress: typeof project.currentProgress === "string" ? project.currentProgress : "",
+      completed: typeof project.completed === "string" ? project.completed : "",
+      doing: typeof project.doing === "string" ? project.doing : "",
+      goal: typeof project.goal === "string" ? project.goal : "",
+      next: typeof project.next === "string" ? project.next : "",
+      history: Array.isArray(project.history) ? project.history : [],
+      delivery,
+      drafts: this.draftCandidates(project, delivery)
+    };
   }
   async listProjects() {
     await this.load();
@@ -2538,14 +3348,14 @@ ${rel}`.toLowerCase();
       const sourceLine = oneLine(JSON.stringify(source ?? {}), 2e3);
       const body = typeof content === "string" ? content : content === void 0 || content === null ? "\uFF08\u672A\u9644\u6B63\u6587\uFF0C\u4EC5\u767B\u8BB0\u6765\u6E90\uFF09" : String(content);
       const lines = ["---", `title: ${cleanTitle}`, `captured_at: ${nowIso()}`, `source: ${sourceLine}`, "status: pending", "---", "", `# ${cleanTitle}`, "", body, ""];
-      const abs = resolve6(this.root, rel);
+      const abs = resolve7(this.root, rel);
       await mkdir4(dirname6(abs), { recursive: true });
       try {
         await writeFile2(abs, lines.join("\n"), { encoding: "utf8", flag: "wx" });
       } catch (error) {
         if (error?.code === "EEXIST") {
           rel = `03-\u6536\u96C6\u7BB1/03-\u804A\u5929\u8BB0\u5F55/${stamp}-${cleanTitle}-${sha256(key).slice(0, 6)}.md`;
-          await writeFile2(resolve6(this.root, rel), lines.join("\n"), { encoding: "utf8", flag: "wx" });
+          await writeFile2(resolve7(this.root, rel), lines.join("\n"), { encoding: "utf8", flag: "wx" });
         } else throw error;
       }
       this.state.offers[key] = { rel, at: nowIso() };
@@ -2614,7 +3424,7 @@ ${rel}`.toLowerCase();
       for (let attempt = 0; attempt < 5 && !written; attempt += 1) {
         if (attempt === 1) rel = `${KNOWLEDGE_COLLECTION_DIR}/${stamp}-${cleanTitle}-${keyHash.slice(0, 6)}.md`;
         else if (attempt > 1) rel = `${KNOWLEDGE_COLLECTION_DIR}/${stamp}-${cleanTitle}-${keyHash.slice(0, 6)}-${attempt}.md`;
-        const abs = resolve6(this.root, rel);
+        const abs = resolve7(this.root, rel);
         if (!isWithin(this.root, abs) || !rel.startsWith(KNOWLEDGE_INBOX_PREFIX)) {
           throw new KnowledgeError(400, "INVALID_PATH", "\u6536\u4EF6\u76EE\u5F55\u65E0\u6548");
         }
@@ -2652,6 +3462,11 @@ ${rel}`.toLowerCase();
     return Object.values(this.state.skills || {}).map((record) => ({
       rel: record.rel,
       name: record.name,
+      displayName: typeof record.displayName === "string" && record.displayName.trim() ? record.displayName : record.name || null,
+      category: typeof record.category === "string" && record.category.trim() ? record.category : null,
+      input: typeof record.input === "string" && record.input.trim() ? record.input : null,
+      output: typeof record.output === "string" && record.output.trim() ? record.output : null,
+      example: typeof record.example === "string" && record.example.trim() ? record.example : null,
       description: record.description,
       version: record.version ?? null,
       revision: Number.isInteger(record.revision) ? record.revision : 0,
@@ -2769,7 +3584,7 @@ ${rel}`.toLowerCase();
       revision: this.state.revision,
       docsCount: Object.keys(this.state.docs || {}).length,
       skillsCount: Object.keys(this.state.skills || {}).length,
-      projectsCount: Object.keys(this.state.projects || {}).length,
+      projectsCount: existsSync4(this.root) ? Object.values(this.state.projects || {}).filter((p) => p && typeof p.rel === "string" && existsSync4(join4(this.root, p.rel))).length : Object.keys(this.state.projects || {}).length,
       lastScanAt: this.lastScanAt,
       lastScanError: this.lastScanError || null,
       lastChangeAt: this.state.lastChangeAt || null,
@@ -3958,7 +4773,7 @@ async function handleLibraryRoute({ method, sub, body = {}, url, request, respon
 
 // src/server/controller.js
 function createKnowledgeController({ config = {}, env = process.env, admit, settingsFile: explicitSettingsFile = null, watchEnabled = true, libraryRoute = handleLibraryRoute }) {
-  const settingsDirPath = explicitSettingsFile ? dirname7(resolve7(explicitSettingsFile)) : settingsDir(env);
+  const settingsDirPath = explicitSettingsFile ? dirname7(resolve8(explicitSettingsFile)) : settingsDir(env);
   const settingsFile = explicitSettingsFile || join5(settingsDirPath, "no996-workbench-knowledge.json");
   const registryFile = join5(settingsDirPath, "libraries.json");
   let library = null;
@@ -4407,6 +5222,7 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
     const mode = body.mode === void 0 || body.mode === null || body.mode === "" ? "standard" : body.mode;
     if (mode !== "standard" && mode !== "index") throw new KnowledgeError(400, "INVALID_MODE", "mode \u53EA\u80FD\u662F standard \u6216 index");
     if (body.readOnly !== void 0 && typeof body.readOnly !== "boolean") throw new KnowledgeError(400, "INVALID_INPUT", "readOnly \u5FC5\u987B\u662F\u5E03\u5C14\u503C");
+    if (body.includeExamples !== void 0 && typeof body.includeExamples !== "boolean") throw new KnowledgeError(400, "INVALID_INPUT", "includeExamples \u5FC5\u987B\u662F\u5E03\u5C14\u503C");
     const subdirs = normalizeSubdirRequests(body.subdirs);
     const includeTemplates = body.includeTemplates === true || body.fullSubdirs === true;
     const job = {
@@ -4424,6 +5240,7 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
       _subdirs: subdirs,
       _includeTemplates: includeTemplates,
       _readOnly: body.readOnly === true,
+      _includeExamples: body.includeExamples === true,
       _createdAt: Date.now()
     };
     jobs.set(job.id, job);
@@ -4476,6 +5293,24 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
       if (!writable && !job._readOnly) jobLog(job, "permission", "\u76EE\u5F55\u4E0D\u53EF\u5199\uFF0C\u5C06\u4EE5\u53EA\u8BFB\u6A21\u5F0F\u5EFA\u7ACB\u5916\u90E8\u7D22\u5F15", "warn");
       else if (job._readOnly) jobLog(job, "permission", "\u6309\u8BF7\u6C42\u4F7F\u7528\u53EA\u8BFB\u6A21\u5F0F", "info");
       else jobLog(job, "permission", "\u76EE\u5F55\u53EF\u8BFB\u5199");
+      let examplesEligible = false;
+      if (job._includeExamples === true) {
+        let rootEmpty = false;
+        if (rootExists && rootStat?.isDirectory()) {
+          try {
+            rootEmpty = (await readdir3(root)).length === 0;
+          } catch {
+            rootEmpty = false;
+          }
+        }
+        await ensureRegistryLoaded();
+        const priorEntry = instances.get(libraryId) || null;
+        const priorBlocks = Boolean(
+          priorEntry?.lib?.state?.initialized || priorEntry?.lib?.lockConflict || Object.keys(priorEntry?.lib?.state?.projects || {}).length > 0 || Object.keys(priorEntry?.lib?.state?.docs || {}).length > 1
+        );
+        examplesEligible = job._mode === "standard" && !effectiveReadOnly && !priorBlocks && (!rootExists || rootEmpty);
+        if (!examplesEligible) jobLog(job, "permission", "\u672A\u521B\u5EFA\u793A\u4F8B\u5185\u5BB9\uFF1A\u8FD9\u4E0D\u662F\u65B0\u5EFA\u7684\u7A7A\u77E5\u8BC6\u5E93", "warn");
+      }
       jobStage(job, "config", "\u51C6\u5907\u77E5\u8BC6\u5E93\u914D\u7F6E");
       jobLog(job, "config", "\u6B63\u5728\u51C6\u5907\u77E5\u8BC6\u5E93\u72B6\u6001\u4E0E\u914D\u7F6E");
       if (!rootExists) {
@@ -4566,6 +5401,22 @@ function createKnowledgeController({ config = {}, env = process.env, admit, sett
       }
       if (job.processed === 0 && job.total === 0) jobLog(job, "index", "\u76EE\u5F55\u4E2D\u6CA1\u6709\u53EF\u7D22\u5F15\u7684\u6587\u672C\u6587\u4EF6");
       else jobLog(job, "index", `\u5DF2\u5904\u7406 ${job.processed}/${job.total} \u4E2A\u6587\u672C\u6587\u4EF6`);
+      if (examplesEligible) {
+        jobStage(job, "index", "\u521B\u5EFA\u793A\u4F8B\u9879\u76EE\u548C\u8D44\u6599");
+        try {
+          const seed = await lib.seedStarterExamples();
+          if (seed.reason) jobLog(job, "index", `\u793A\u4F8B\u5185\u5BB9\u672A\u521B\u5EFA\uFF1A${seed.reason}`, "warn");
+          for (const warning of seed.warnings || []) {
+            jobLog(job, "index", `\u793A\u4F8B\u5185\u5BB9 ${warning.key} \u672A\u521B\u5EFA\uFF1A${warning.message}`, "warn");
+          }
+          if (Array.isArray(seed.created) && seed.created.length > 0) {
+            jobLog(job, "index", `\u5DF2\u521B\u5EFA ${seed.created.length} \u9879\u793A\u4F8B\u5185\u5BB9`);
+          }
+          await lib.reconcile("bootstrap-examples");
+        } catch (error) {
+          jobLog(job, "index", `\u793A\u4F8B\u5185\u5BB9\u521B\u5EFA\u5931\u8D25\uFF0C\u5DF2\u5EFA\u77E5\u8BC6\u5E93\u4FDD\u7559\uFF1A${error?.message || "\u672A\u77E5\u9519\u8BEF"}`, "warn");
+        }
+      }
       jobStage(job, "verify", "\u6821\u9A8C\u7D22\u5F15\u7ED3\u679C");
       jobLog(job, "verify", "\u6B63\u5728\u6821\u9A8C\u7D22\u5F15\u7ED3\u679C");
       await lib.load();

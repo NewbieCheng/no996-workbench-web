@@ -11,8 +11,17 @@ export type InspectPhase = 'choose' | 'scanning' | 'restricted'
 export type Intent = 'init' | 'connect' | 'change'
 export type InitMode = 'standard' | 'index'
 export type CopyFeedback = { key: string; ok: boolean } | null
-export type RunParams = { dataRoot: string; mode: InitMode; readOnly: boolean }
+export type RunParams = { dataRoot: string; mode: InitMode; readOnly: boolean; includeExamples?: boolean }
 export type ProgressFail = { message: string; action?: string } | null
+
+/**
+ * Demo examples may only be seeded into a brand-new standard library the
+ * user chose to initialise. Connecting an existing folder, read-only use
+ * and index-only mode never show the toggle and never send the flag.
+ */
+export function examplesEligible(intent: string, mode: InitMode, readOnly: boolean): boolean {
+  return intent === 'init' && mode === 'standard' && !readOnly
+}
 
 export type PermissionLabel = { label: string; tone: Tone; summary: string }
 

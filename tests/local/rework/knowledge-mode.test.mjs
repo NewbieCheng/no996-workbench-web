@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url'
 import {
   KNOWLEDGE_TAB_DEFS,
   knowledgeConnectionState,
+  knowledgeDefaultTab,
   knowledgeHeaderStatus,
   knowledgeHomeView,
   knowledgePermissionState,
@@ -32,6 +33,10 @@ const decodeEscapes = (text) => text
 test('mode helpers: both modes keep the same five knowledge tabs and labels', () => {
   assert.deepEqual(KNOWLEDGE_TAB_DEFS.map((tab) => tab.id), ['home', 'library', 'projects', 'skills', 'recent'])
   assert.deepEqual(KNOWLEDGE_TAB_DEFS.map((tab) => tab.label), ['总控台', '资料库', '业务项目', '技能库', '最近更新'])
+  assert.equal(knowledgeDefaultTab('user'), 'projects', 'user ordinary first entry lands on the project hall')
+  assert.equal(knowledgeDefaultTab('developer'), 'home', 'developer ordinary first entry lands on the overview')
+  assert.equal(knowledgeHeaderStatus({ watcher: 'fs.watch', readOnly: true }, 'user').label, '只读')
+  assert.equal(knowledgeHeaderStatus({ watcher: 'fs.watch', lockConflict: { pid: 7 } }, 'user').label, '只读')
 })
 
 test('mode helpers: user header uses plain sync state, developer keeps technical wording', () => {
@@ -109,14 +114,15 @@ test('source + built client: mode switch, settings page, gear and compact home',
   assert.ok(indexSrc.includes("'data-nkb-settings-open': settingsOpen ? 'true' : 'false'"), 'root exposes settings open state')
   assert.ok(indexSrc.includes('const [settingsOpen, setSettingsOpen] = useState(false)'), 'independent settingsOpen state')
 
-  // Gear opens the settings page, not the reconfigure wizard.
-  const gearStart = indexSrc.indexOf('label="知识库设置"')
-  assert.ok(gearStart > 0, 'gear uses the settings label')
+  // The header status menu opens the settings page, not the reconfigure wizard.
+  const gearStart = indexSrc.indexOf("label: '知识库设置'")
+  assert.ok(gearStart > 0, 'status menu uses the settings label')
   const gearBlock = indexSrc.slice(gearStart, gearStart + 500)
-  assert.ok(gearBlock.includes('onClick={openSettings}'), 'gear opens settings')
-  assert.ok(gearBlock.includes('data-nkb-open-settings=""'), 'gear hook kept')
-  assert.equal(gearBlock.includes('data-nkb-reconfigure'), false, 'gear is no longer the reconfigure trigger')
-  assert.equal(gearBlock.includes('setReconfiguring'), false, 'gear does not enter reconfigure directly')
+  assert.ok(gearBlock.includes('onSelect: () => openSettings()'), 'menu item opens settings')
+  assert.ok(gearBlock.includes("'data-nkb-open-settings': ''"), 'settings hook kept on the menu item')
+  assert.equal(gearBlock.includes('data-nkb-reconfigure'), false, 'menu entry is not the reconfigure trigger')
+  assert.equal(gearBlock.includes('setReconfiguring'), false, 'menu entry does not enter reconfigure directly')
+  assert.ok(indexSrc.includes("'data-nkb-status-menu': ''"), 'header status is a menu trigger')
   const openSettingsBlock = blockBetween(indexSrc, 'const openSettings = () => {', 'const closeSettings = () => {')
   assert.ok(openSettingsBlock.includes('setSettingsOpen(true)'))
   assert.equal(openSettingsBlock.includes('setReconfiguring'), false)
@@ -175,6 +181,9 @@ test('source + built client: mode switch, settings page, gear and compact home',
   assert.ok(keydownBlock.slice(escapeSettings, escapeSettings + 220).includes('closeSettings()'))
   assert.ok(keydownBlock.indexOf('if (showSetup) {') < escapeSettings, 'setup keeps Escape priority')
   assert.ok(escapeSettings < keydownBlock.indexOf('if (editorRef.current) {'), 'settings Escape precedes editor Escape')
+  const escapeDetail = keydownBlock.indexOf('if (selectedProjectId && !showNewProject) {')
+  assert.ok(escapeDetail > keydownBlock.indexOf('if (editorRef.current) {'), 'project detail Escape follows editor Escape')
+  assert.ok(keydownBlock.slice(escapeDetail, escapeDetail + 220).includes('closeProjectDetail()'), 'Escape returns from the project detail')
   const closeSettingsBlock = blockBetween(indexSrc, 'const closeSettings = () => {', 'const openProjectFromHome =')
   assert.ok(closeSettingsBlock.includes("querySelector('[data-nkb-open-settings]')"), 'closing settings restores focus to the gear')
 
@@ -191,31 +200,38 @@ test('source + built client: mode switch, settings page, gear and compact home',
   // Header: mode-aware status in both modes, technical sync only in developer.
   const headerBlock = blockBetween(indexSrc, 'const headerActions =', 'const pageHeader = (')
   assert.ok(indexSrc.includes('knowledgeHeaderStatus(meta || {}, uiMode)'), 'header status uses mode helper')
-  assert.ok(headerBlock.includes('{headerStatus.label}'), 'header renders mode-aware status label')
+  assert.ok(headerBlock.includes('{headerStatusLabel}'), 'header renders mode-aware status label')
+  assert.ok(indexSrc.includes("readOnly ? '只读' : headerStatus.label"), 'read-only libraries read as 只读 in the header')
   assert.ok(headerBlock.includes('data-nkb-watcher={headerStatus.watcher}'), 'header keeps data-nkb-watcher')
-  assert.ok(headerBlock.includes('data-nkb-action="add-material"'), 'add material stays in header')
-  assert.ok(headerBlock.includes('data-nkb-open-settings=""'), 'gear stays in header')
+  assert.ok(headerBlock.includes("'data-nkb-action': 'add-material'"), 'add material stays reachable from the header menu')
+  assert.ok(headerBlock.includes("'data-nkb-open-settings': ''"), 'settings stays reachable from the header menu')
+  assert.ok(headerBlock.includes("'data-nkb-project-new-menu': ''"), 'new project reachable from the header menu')
   const devSyncGate = headerBlock.indexOf("uiMode === 'developer' ? (")
   assert.ok(devSyncGate > 0 && devSyncGate < headerBlock.indexOf('data-nkb-sync=""'), 'sync button only rendered in developer mode')
   assert.equal(headerBlock.includes('const watcherLabel'), false)
 
-  // Home: technical panels are developer-only; compact cards keep open paths but hide owner/next/drafts.
+  // Home: technical panels are developer-only; the project area is the same
+  // top-5 whole-row list in both modes (detail keeps owner/next/drafts).
   assert.ok(indexSrc.includes('knowledgeHomeView(uiMode)'), 'home visibility uses mode helper')
   assert.ok(indexSrc.includes('{homeView.showGuideNote ? ('), '总控台说明 is gated')
   assert.ok(indexSrc.includes('{homeView.showBoards ? ('), '11 大知识板块 is gated')
-  const compactStart = indexSrc.indexOf(') : homeView.compactProjects ? (')
-  const compactEnd = indexSrc.indexOf(') : (\n          <div className="nkb-grid nkb-grid--two">', compactStart)
-  assert.ok(compactStart > 0 && compactEnd > compactStart, 'compact project branch present')
-  const compactBlock = indexSrc.slice(compactStart, compactEnd)
-  assert.ok(compactBlock.includes('data-nkb-project-card={p.id}'), 'compact card keeps project hook')
-  assert.ok(compactBlock.includes('data-nkb-open-delivery={p.delivery.rel}'), 'compact card opens real delivery')
-  assert.ok(compactBlock.includes('data-nkb-home-open-project={p.id}'), 'compact card opens real project')
+  const homeProjectsStart = indexSrc.indexOf('data-nkb-home-project-list')
+  const homeProjectsEnd = indexSrc.indexOf('{homeView.showBoards ? (', homeProjectsStart)
+  assert.ok(homeProjectsStart > 0 && homeProjectsEnd > homeProjectsStart, 'home project list present')
+  const homeBlock = indexSrc.slice(homeProjectsStart, homeProjectsEnd)
+  assert.ok(homeBlock.includes('topProjects(projects, starredProjects, 5)'), 'home shows the starred-first top 5')
+  assert.ok(homeBlock.includes('data-nkb-project-card={p.id}'), 'home row keeps project hook')
+  assert.ok(homeBlock.includes('data-nkb-home-open-project={p.id}'), 'whole home row opens the project detail')
+  assert.ok(homeBlock.includes('deliveryLabelOf(p)'), 'home row shows the real delivery label')
+  assert.ok(homeBlock.includes('nkb-home-project-head'), 'home rows carry the 项目/当前目标/最新交付 header')
   for (const hidden of ['data-nkb-field="owner"', 'data-nkb-field="next"', 'data-nkb-drafts', 'data-nkb-draft']) {
-    assert.equal(compactBlock.includes(hidden), false, `compact card hides ${hidden}`)
+    assert.equal(homeBlock.includes(hidden), false, `home row hides ${hidden}`)
   }
-  const developerCards = indexSrc.slice(compactEnd)
-  for (const full of ['data-nkb-field="owner"', 'data-nkb-field="next"', 'data-nkb-drafts={p.id}', 'data-nkb-open-project-doc={p.id}']) {
-    assert.ok(developerCards.includes(full), `developer home cards keep ${full}`)
+  const detailStart = indexSrc.indexOf('data-nkb-project-detail')
+  assert.ok(detailStart > 0, 'project detail present')
+  const detailBlock = indexSrc.slice(detailStart, detailStart + 8000)
+  for (const full of ['data-nkb-edit-project-doc={p.id}', 'data-nkb-set-delivery={p.id}', 'data-nkb-drafts={p.id}']) {
+    assert.ok(detailBlock.includes(full), `project detail keeps management path ${full}`)
   }
 
   // Tabs reuse the shared defs; page uses shared controls and theme tokens only.

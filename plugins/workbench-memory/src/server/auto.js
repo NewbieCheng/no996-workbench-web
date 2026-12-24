@@ -134,6 +134,13 @@ export async function readAutoOverview(auto, options = {}) {
   const turns = state.turns.filter((row) => !sid || row.sessionId === sid).slice(-max).reverse()
   const notes = state.notes.filter((row) => !sid || row.sessionId === sid).slice(-15).reverse()
   const receipts = state.receipts.filter((row) => !sid || row.sessionId === sid).slice(-15).reverse()
+  const allCandidates = Array.isArray(state.candidates) ? state.candidates : []
+  const candidates = allCandidates
+    .filter((row) => row && (!sid || row.sessionId === sid))
+    .slice()
+    .sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
+    .slice(0, 15)
+    .map((row) => ({ ...row }))
   const activeTurn = sid
     ? [...state.turns].reverse().find((row) => row.sessionId === sid && ['claimed', 'assembled', 'carried'].includes(row.status)) ?? null
     : null
@@ -165,6 +172,7 @@ export async function readAutoOverview(auto, options = {}) {
     turns,
     notes,
     receipts,
+    candidates,
     sources: state.sources,
     degraded: Boolean(state.degraded),
     lastErrorCode: state.lastErrorCode ?? null,

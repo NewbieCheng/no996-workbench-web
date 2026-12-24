@@ -163,7 +163,12 @@ test('UI v3 source and built client: shared page shell, overview, library, retai
   assert.ok(indexSrc.includes('title="知识库"'), 'PageHeader title is 知识库')
   assert.ok(indexSrc.includes("'data-nkb-tab': t.id"), 'tabs carry data-nkb-tab')
   assert.ok(indexSrc.includes("'data-nkb-tab':") && indexSrc.includes('nkb-panel-'), 'tab panel ids kept')
-  assert.ok(indexSrc.includes("useState<Tab>('home')"), 'default tab is 总控台 (home)')
+  assert.ok(indexSrc.includes('useState<Tab>(() => knowledgeDefaultTab(uiMode))'), 'ordinary first entry defaults by mode (user: projects hall)')
+  assert.ok(indexSrc.includes('setTab(knowledgeDefaultTab(uiMode))'), 'onboarding/setup completion lands on the mode default tab')
+  assert.ok(indexSrc.includes('data-nkb-project-detail') && indexSrc.includes('data-nkb-project-back'), 'whole-page project detail hooks present')
+  assert.ok(indexSrc.includes('data-nkb-project-star') && indexSrc.includes('data-nkb-project-category-filter'), 'project hall star/filter hooks present')
+  assert.ok(indexSrc.includes('data-nkb-recent-filter') && indexSrc.includes('data-nkb-sync-details'), 'recent grouping + sync details hooks present')
+  assert.ok(onboardingSrc.includes('includeExamples') && onboardingSrc.includes('examplesEligible'), 'onboarding can request starter examples')
   for (const tab of ["id: 'home'", "id: 'library'", "id: 'projects'", "id: 'skills'", "id: 'recent'"]) {
     assert.ok(modeSrc.includes(tab), `tab def present: ${tab}`)
   }
@@ -175,7 +180,7 @@ test('UI v3 source and built client: shared page shell, overview, library, retai
   assert.ok(overviewSrc.includes("'data-nkb-entry': entry.key"), 'NavRow keeps data-nkb-entry')
   assert.ok(overviewSrc.includes('data-nkb-overview') && overviewSrc.includes('data-nkb-more') && overviewSrc.includes('data-nkb-more-skills'), 'overview hooks kept')
   assert.ok(overviewSrc.includes('data-nkb-action="search-material"'), 'search action kept in overview')
-  assert.ok(indexSrc.includes('data-nkb-action="add-material"'), 'primary add-material action in page header')
+  assert.ok(indexSrc.includes("'data-nkb-action': 'add-material'"), 'add-material action reachable from the header status menu')
   assert.ok(indexSrc.includes('data-nkb-sync') && indexSrc.includes('data-nkb-reconfigure'), 'sync and settings header actions kept')
   assert.ok(modeSrc.includes('自动同步 · 文件监听') && indexSrc.includes('立即同步') && indexSrc.includes('知识库设置') && indexSrc.includes('数据根与同步'), 'status/sync/settings copy present')
   assert.ok(indexSrc.includes('data-nkb-overview-unconfigured') || overviewSrc.includes('data-nkb-overview-unconfigured'), 'unconfigured guide hook kept')
@@ -268,7 +273,7 @@ test('UI v3 source and built client: shared page shell, overview, library, retai
   ]) {
     assert.ok(indexSrc.includes(hook), `retained feature: ${hook}`)
   }
-  assert.ok(combined.includes('不执行脚本、不安装、不启用'), 'skill management stays collapsed and non-executing')
+  assert.ok(combined.includes('不执行脚本、不联网、不安装、不启用'), 'skill management stays collapsed and non-executing')
   assert.ok(indexSrc.includes('绝不执行脚本、不联网、不安装、不启用、不注入指令'), 'skills view states the no-execution boundary')
 
   // Right sidebar + reader hooks/registration.
@@ -322,6 +327,8 @@ test('UI v3 source and built client: shared page shell, overview, library, retai
   assert.ok(css.includes('.nkb-library__split') && css.includes('.nkb-library__side') && css.includes('.nkb-editor'), 'library split CSS present')
   assert.ok(css.includes('@media (max-width: 960px)') && css.includes('@media (max-width: 900px)'), 'responsive breakpoints present')
   assert.ok(css.includes('.nkb-sync-btn__label') && css.includes('.nkb-status--header .nkb-status__text'), 'narrow header hides status text / sync label')
+  assert.ok(css.includes('.nkb-project-deck') && css.includes('.nkb-project-detail') && css.includes('.nkb-skill-grid') && css.includes('.nkb-recent-group'), 'project hall/detail/skills/recent CSS present')
+  assert.ok(css.includes('.nkb-root .nkb-body'), 'body inset scoped to the knowledge root')
   assert.ok(css.includes('--wb-radius-lg') && css.includes('--wb-fs-sm'), 'shared tokens reused')
 
   // No fake upload: add material goes through the existing create-document dialog.

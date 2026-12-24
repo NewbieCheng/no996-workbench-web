@@ -2477,24 +2477,24 @@ var X = createLucideIcon(__iconData37);
 // ../workbench-brand/src/client/design-kit/PlatformIcons.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
 function XiaohongshuIcon({ size = 16 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", { width: size, height: size, viewBox: "0 0 1024 1024", "aria-hidden": "true", focusable: "false", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M512 63.146667C266.24 63.146667 64.853333 262.826667 64.853333 510.293333S264.533333 957.44 512 957.44s447.146667-199.68 447.146667-447.146667S757.76 63.146667 512 63.146667zM829.44 409.6c1.706667-10.24 13.653333-17.066667 25.6-17.066667s20.48 8.533333 22.186667 18.773334c0 10.24-8.533333 20.48-20.48 22.186666h-27.306667c0-8.533333-1.706667-17.066667 0-23.893333z m-424.96 46.08c11.946667-23.893333 25.6-47.786667 39.253333-71.68 1.706667-1.706667 6.826667-3.413333 10.24-3.413333h39.253334c-11.946667 20.48-22.186667 39.253333-32.426667 58.026666h1.706667c15.36-11.946667 34.133333-3.413333 54.613333-6.826666-15.36 25.6-27.306667 49.493333-42.666667 75.093333 11.946667 0 20.48 1.706667 30.72 1.706667-5.12 10.24-10.24 20.48-17.066666 30.72 0 1.706667-5.12 3.413333-6.826667 3.413333-15.36 0-29.013333 1.706667-44.373333 0-15.36-1.706667-22.186667-8.533333-15.36-22.186667s15.36-29.013333 23.893333-44.373333c-10.24 0-20.48 0-29.013333-1.706667-11.946667-1.706667-17.066667-10.24-11.946667-18.773333zM179.2 580.266667c-8.533333-15.36-17.066667-29.013333-25.6-42.666667v-5.12c3.413333-30.72 8.533333-63.146667 13.653333-97.28h49.493334c-10.24 47.786667 0 98.986667-37.546667 145.066667z m116.053333-18.773334c0 25.6-17.066667 39.253333-44.373333 37.546667-18.773333-1.706667-29.013333-11.946667-34.133333-34.133333h30.72V382.293333h46.08c1.706667 1.706667 1.706667 3.413333 1.706666 5.12v174.08z m32.426667-126.293333H375.466667c1.706667 23.893333 5.12 47.786667 6.826666 71.68v5.12c11.946667 25.6-6.826667 44.373333-20.48 68.266667-35.84-44.373333-25.6-95.573333-34.133333-145.066667z m129.706667 163.84h-71.68c10.24-15.36 17.066667-27.306667 23.893333-39.253333 1.706667-1.706667 5.12-3.413333 6.826667-3.413334 11.946667 0 22.186667 1.706667 34.133333 1.706667h35.84c-8.533333 13.653333-15.36 25.6-22.186667 37.546667-1.706667 1.706667-5.12 3.413333-6.826666 3.413333z m194.56-1.706667h-165.546667c8.533333-13.653333 15.36-27.306667 23.893333-40.96h46.08v-122.88h-29.013333V392.533333h109.226667v40.96h-30.72v122.88h46.08V597.333333z m175.786666 0c-27.306667-1.706667-42.666667-13.653333-44.373333-35.84h46.08v-39.253333c0-8.533333-5.12-13.653333-15.36-13.653333H750.933333V597.333333h-47.786666v-85.333333h-47.786667v-40.96h46.08v-34.133333c-10.24 0-20.48-1.706667-30.72-1.706667v-40.96h30.72c0-5.12 1.706667-8.533333 1.706667-13.653333h46.08c0 3.413333 1.706667 6.826667 1.706666 11.946666 22.186667 0 47.786667 0 58.026667 20.48 10.24 17.066667 10.24 35.84 15.36 56.32h8.533333c25.6 1.706667 40.96 15.36 42.666667 37.546667 1.706667 18.773333 1.706667 37.546667 1.706667 56.32-1.706667 22.186667-20.48 34.133333-49.493334 34.133333z", fill: "#FF3F3C" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M750.933333 435.2v32.426667h22.186667c3.413333-34.133333 1.706667-35.84-22.186667-32.426667z", fill: "#FF3F3C" })
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", { width: size, height: size, viewBox: "0 0 1024 1024", "aria-hidden": "true", focusable: "false", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:5:5:svg", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M512 63.146667C266.24 63.146667 64.853333 262.826667 64.853333 510.293333S264.533333 957.44 512 957.44s447.146667-199.68 447.146667-447.146667S757.76 63.146667 512 63.146667zM829.44 409.6c1.706667-10.24 13.653333-17.066667 25.6-17.066667s20.48 8.533333 22.186667 18.773334c0 10.24-8.533333 20.48-20.48 22.186666h-27.306667c0-8.533333-1.706667-17.066667 0-23.893333z m-424.96 46.08c11.946667-23.893333 25.6-47.786667 39.253333-71.68 1.706667-1.706667 6.826667-3.413333 10.24-3.413333h39.253334c-11.946667 20.48-22.186667 39.253333-32.426667 58.026666h1.706667c15.36-11.946667 34.133333-3.413333 54.613333-6.826666-15.36 25.6-27.306667 49.493333-42.666667 75.093333 11.946667 0 20.48 1.706667 30.72 1.706667-5.12 10.24-10.24 20.48-17.066666 30.72 0 1.706667-5.12 3.413333-6.826667 3.413333-15.36 0-29.013333 1.706667-44.373333 0-15.36-1.706667-22.186667-8.533333-15.36-22.186667s15.36-29.013333 23.893333-44.373333c-10.24 0-20.48 0-29.013333-1.706667-11.946667-1.706667-17.066667-10.24-11.946667-18.773333zM179.2 580.266667c-8.533333-15.36-17.066667-29.013333-25.6-42.666667v-5.12c3.413333-30.72 8.533333-63.146667 13.653333-97.28h49.493334c-10.24 47.786667 0 98.986667-37.546667 145.066667z m116.053333-18.773334c0 25.6-17.066667 39.253333-44.373333 37.546667-18.773333-1.706667-29.013333-11.946667-34.133333-34.133333h30.72V382.293333h46.08c1.706667 1.706667 1.706667 3.413333 1.706666 5.12v174.08z m32.426667-126.293333H375.466667c1.706667 23.893333 5.12 47.786667 6.826666 71.68v5.12c11.946667 25.6-6.826667 44.373333-20.48 68.266667-35.84-44.373333-25.6-95.573333-34.133333-145.066667z m129.706667 163.84h-71.68c10.24-15.36 17.066667-27.306667 23.893333-39.253333 1.706667-1.706667 5.12-3.413333 6.826667-3.413334 11.946667 0 22.186667 1.706667 34.133333 1.706667h35.84c-8.533333 13.653333-15.36 25.6-22.186667 37.546667-1.706667 1.706667-5.12 3.413333-6.826666 3.413333z m194.56-1.706667h-165.546667c8.533333-13.653333 15.36-27.306667 23.893333-40.96h46.08v-122.88h-29.013333V392.533333h109.226667v40.96h-30.72v122.88h46.08V597.333333z m175.786666 0c-27.306667-1.706667-42.666667-13.653333-44.373333-35.84h46.08v-39.253333c0-8.533333-5.12-13.653333-15.36-13.653333H750.933333V597.333333h-47.786666v-85.333333h-47.786667v-40.96h46.08v-34.133333c-10.24 0-20.48-1.706667-30.72-1.706667v-40.96h30.72c0-5.12 1.706667-8.533333 1.706667-13.653333h46.08c0 3.413333 1.706667 6.826667 1.706666 11.946666 22.186667 0 47.786667 0 58.026667 20.48 10.24 17.066667 10.24 35.84 15.36 56.32h8.533333c25.6 1.706667 40.96 15.36 42.666667 37.546667 1.706667 18.773333 1.706667 37.546667 1.706667 56.32-1.706667 22.186667-20.48 34.133333-49.493334 34.133333z", fill: "#FF3F3C", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:6:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M750.933333 435.2v32.426667h22.186667c3.413333-34.133333 1.706667-35.84-22.186667-32.426667z", fill: "#FF3F3C", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:7:7:path" })
   ] });
 }
 function WechatIcon({ size = 16 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", { width: size, height: size, viewBox: "0 0 1024 1024", "aria-hidden": "true", focusable: "false", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M664.250054 368.541681c10.015098 0 19.892049 0.732687 29.67281 1.795902-26.647917-122.810047-159.358451-214.077703-310.826188-214.077703-169.353083 0-308.085774 114.232694-308.085774 259.274068 0 83.708494 46.165436 152.460344 123.281791 205.78483l-30.80868 91.730191 107.688651-53.455469c38.558178 7.53665 69.459978 15.308661 107.924012 15.308661 9.66308 0 19.230993-0.470721 28.752858-1.225921-6.025227-20.36584-9.521864-41.723264-9.521864-63.862493C402.328693 476.632491 517.908058 368.541681 664.250054 368.541681zM498.62897 285.87389c23.200398 0 38.557154 15.120372 38.557154 38.061874 0 22.846334-15.356756 38.156018-38.557154 38.156018-23.107277 0-46.260603-15.309684-46.260603-38.156018C452.368366 300.994262 475.522716 285.87389 498.62897 285.87389zM283.016307 362.090758c-23.107277 0-46.402843-15.309684-46.402843-38.156018 0-22.941502 23.295566-38.061874 46.402843-38.061874 23.081695 0 38.46301 15.120372 38.46301 38.061874C321.479317 346.782098 306.098002 362.090758 283.016307 362.090758zM945.448458 606.151333c0-121.888048-123.258255-221.236753-261.683954-221.236753-146.57838 0-262.015505 99.348706-262.015505 221.236753 0 122.06508 115.437126 221.200938 262.015505 221.200938 30.66644 0 61.617359-7.609305 92.423993-15.262612l84.513836 45.786813-23.178909-76.17082C899.379213 735.776599 945.448458 674.90216 945.448458 606.151333zM598.803483 567.994292c-15.332197 0-30.807656-15.096836-30.807656-30.501688 0-15.190981 15.47546-30.477129 30.807656-30.477129 23.295566 0 38.558178 15.286148 38.558178 30.477129C637.361661 552.897456 622.099049 567.994292 598.803483 567.994292zM768.25071 567.994292c-15.213493 0-30.594809-15.096836-30.594809-30.501688 0-15.190981 15.381315-30.477129 30.594809-30.477129 23.107277 0 38.558178 15.286148 38.558178 30.477129C806.808888 552.897456 791.357987 567.994292 768.25071 567.994292z", fill: "#07C160" }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", { width: size, height: size, viewBox: "0 0 1024 1024", "aria-hidden": "true", focusable: "false", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:14:5:svg", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M664.250054 368.541681c10.015098 0 19.892049 0.732687 29.67281 1.795902-26.647917-122.810047-159.358451-214.077703-310.826188-214.077703-169.353083 0-308.085774 114.232694-308.085774 259.274068 0 83.708494 46.165436 152.460344 123.281791 205.78483l-30.80868 91.730191 107.688651-53.455469c38.558178 7.53665 69.459978 15.308661 107.924012 15.308661 9.66308 0 19.230993-0.470721 28.752858-1.225921-6.025227-20.36584-9.521864-41.723264-9.521864-63.862493C402.328693 476.632491 517.908058 368.541681 664.250054 368.541681zM498.62897 285.87389c23.200398 0 38.557154 15.120372 38.557154 38.061874 0 22.846334-15.356756 38.156018-38.557154 38.156018-23.107277 0-46.260603-15.309684-46.260603-38.156018C452.368366 300.994262 475.522716 285.87389 498.62897 285.87389zM283.016307 362.090758c-23.107277 0-46.402843-15.309684-46.402843-38.156018 0-22.941502 23.295566-38.061874 46.402843-38.061874 23.081695 0 38.46301 15.120372 38.46301 38.061874C321.479317 346.782098 306.098002 362.090758 283.016307 362.090758zM945.448458 606.151333c0-121.888048-123.258255-221.236753-261.683954-221.236753-146.57838 0-262.015505 99.348706-262.015505 221.236753 0 122.06508 115.437126 221.200938 262.015505 221.200938 30.66644 0 61.617359-7.609305 92.423993-15.262612l84.513836 45.786813-23.178909-76.17082C899.379213 735.776599 945.448458 674.90216 945.448458 606.151333zM598.803483 567.994292c-15.332197 0-30.807656-15.096836-30.807656-30.501688 0-15.190981 15.47546-30.477129 30.807656-30.477129 23.295566 0 38.558178 15.286148 38.558178 30.477129C637.361661 552.897456 622.099049 567.994292 598.803483 567.994292zM768.25071 567.994292c-15.213493 0-30.594809-15.096836-30.594809-30.501688 0-15.190981 15.381315-30.477129 30.594809-30.477129 23.107277 0 38.558178 15.286148 38.558178 30.477129C806.808888 552.897456 791.357987 567.994292 768.25071 567.994292z", fill: "#07C160", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:15:7:path" }) });
 }
 function WechatMomentsIcon({ size = 16 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", { width: size, height: size, viewBox: "0 0 1024 1024", "aria-hidden": "true", focusable: "false", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M512.74 3.413c-19.425 0-38.515 1.14-57.377 3.304a504.166 504.166 0 0 0-131.905 33.38S666.682 378.544 675.775 390.96V30.188c-10.23-3.65-20.794-6.612-31.362-9.346C602.266 9.564 558.186 3.413 512.741 3.413z", fill: "#FA5452" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M871.076 150.368c-13.865-13.783-28.293-26.198-42.95-38.165a513.12 513.12 0 0 0-117.02-69.372s2.496 480.962 0 496.11l256.199-255.286c-4.653-9.684-9.998-19.367-15.562-28.71-21.821-37.14-48.514-72.451-80.667-104.577z", fill: "#6467F0" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M983.665 324.205S644.079 666.187 631.583 675.297h362.083c3.631-10.25 6.703-20.729 9.434-31.211 11.36-42.039 17.49-85.668 17.49-130.895 0-19.367-1.133-38.393-3.29-57.187-5.346-46.476-17.047-90.443-33.635-131.799z", fill: "#5283F0" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M480.02 713.12l256.195 255.294a393.308 393.308 0 0 0 28.856-15.493 498.156 498.156 0 0 0 105.319-80.429c13.63-13.554 26.358-28.14 38.29-42.837 28.857-36.219 52.146-75.407 69.527-116.538-0.106 0.003-482.738 2.512-498.187 0.003z", fill: "#00B1FE" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M348.57 633.037v360.779c10.223 3.642 20.79 6.608 31.361 9.339a504.064 504.064 0 0 0 131.448 17.428c19.425 0 38.516-1.136 57.371-3.304A503.945 503.945 0 0 0 700.662 983.9c-0.004 0.004-342.89-338.445-352.092-350.863z", fill: "#66D020" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M312.552 482.434L56.358 737.724c4.655 9.683 9.997 19.37 15.56 28.706 21.59 37.594 48.511 72.905 80.665 105.038 13.636 13.78 28.293 26.198 42.95 38.158 36.352 28.71 75.663 51.944 117.02 69.376 0-0.338-2.496-481.297 0-496.568z", fill: "#9AD122" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M20.91 380.484A497.63 497.63 0 0 0 3.413 511.372a500.55 500.55 0 0 0 3.294 57.184c5.226 46.144 16.586 90.112 33.52 131.464 0 0 339.247-341.982 352.081-350.863H30.341a365.998 365.998 0 0 0-9.43 31.327z", fill: "#FFC817" }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M256.54 73.015a498.558 498.558 0 0 0-105.32 80.428c-13.857 13.786-26.357 28.14-38.283 42.837-28.86 36.223-52.152 75.64-69.533 116.88 0 0 482.628-2.506 498.196 0L285.4 57.863c-9.769 4.676-19.429 9.912-28.86 15.152z", fill: "#FF7612" })
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", { width: size, height: size, viewBox: "0 0 1024 1024", "aria-hidden": "true", focusable: "false", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:22:5:svg", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M512.74 3.413c-19.425 0-38.515 1.14-57.377 3.304a504.166 504.166 0 0 0-131.905 33.38S666.682 378.544 675.775 390.96V30.188c-10.23-3.65-20.794-6.612-31.362-9.346C602.266 9.564 558.186 3.413 512.741 3.413z", fill: "#FA5452", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:23:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M871.076 150.368c-13.865-13.783-28.293-26.198-42.95-38.165a513.12 513.12 0 0 0-117.02-69.372s2.496 480.962 0 496.11l256.199-255.286c-4.653-9.684-9.998-19.367-15.562-28.71-21.821-37.14-48.514-72.451-80.667-104.577z", fill: "#6467F0", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:24:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M983.665 324.205S644.079 666.187 631.583 675.297h362.083c3.631-10.25 6.703-20.729 9.434-31.211 11.36-42.039 17.49-85.668 17.49-130.895 0-19.367-1.133-38.393-3.29-57.187-5.346-46.476-17.047-90.443-33.635-131.799z", fill: "#5283F0", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:25:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M480.02 713.12l256.195 255.294a393.308 393.308 0 0 0 28.856-15.493 498.156 498.156 0 0 0 105.319-80.429c13.63-13.554 26.358-28.14 38.29-42.837 28.857-36.219 52.146-75.407 69.527-116.538-0.106 0.003-482.738 2.512-498.187 0.003z", fill: "#00B1FE", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:26:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M348.57 633.037v360.779c10.223 3.642 20.79 6.608 31.361 9.339a504.064 504.064 0 0 0 131.448 17.428c19.425 0 38.516-1.136 57.371-3.304A503.945 503.945 0 0 0 700.662 983.9c-0.004 0.004-342.89-338.445-352.092-350.863z", fill: "#66D020", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:27:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M312.552 482.434L56.358 737.724c4.655 9.683 9.997 19.37 15.56 28.706 21.59 37.594 48.511 72.905 80.665 105.038 13.636 13.78 28.293 26.198 42.95 38.158 36.352 28.71 75.663 51.944 117.02 69.376 0-0.338-2.496-481.297 0-496.568z", fill: "#9AD122", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:28:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M20.91 380.484A497.63 497.63 0 0 0 3.413 511.372a500.55 500.55 0 0 0 3.294 57.184c5.226 46.144 16.586 90.112 33.52 131.464 0 0 339.247-341.982 352.081-350.863H30.341a365.998 365.998 0 0 0-9.43 31.327z", fill: "#FFC817", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:29:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M256.54 73.015a498.558 498.558 0 0 0-105.32 80.428c-13.857 13.786-26.357 28.14-38.283 42.837-28.86 36.223-52.152 75.64-69.533 116.88 0 0 482.628-2.506 498.196 0L285.4 57.863c-9.769 4.676-19.429 9.912-28.86 15.152z", fill: "#FF7612", "data-insp-path": "plugins/workbench-brand/src/client/design-kit/PlatformIcons.tsx:30:7:path" })
   ] });
 }
 
@@ -4702,9 +4702,9 @@ var Button = (0, import_react4.forwardRef)(function Button2({
 }, ref) {
   const iconOnly = (children === void 0 || children === null) && icon !== void 0;
   const classes = buttonClassName({ variant, size, iconOnly, className });
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { ref, type: "button", className: classes, disabled: disabled || loading, ...rest, children: [
-    loading ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-spinner", "aria-hidden": "true" }) : icon ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-btn__icon", "aria-hidden": "true", children: icon }) : null,
-    children !== void 0 && children !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-btn__label", children }) : null
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("button", { ref, type: "button", className: classes, disabled: disabled || loading, ...rest, "data-insp-path": "shared/workbench-ui/client/ui/base.tsx:50:5:button", children: [
+    loading ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-spinner", "aria-hidden": "true", "data-insp-path": "shared/workbench-ui/client/ui/base.tsx:51:18:span" }) : icon ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-btn__icon", "aria-hidden": "true", "data-insp-path": "shared/workbench-ui/client/ui/base.tsx:51:78:span", children: icon }) : null,
+    children !== void 0 && children !== null ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "wb-btn__label", "data-insp-path": "shared/workbench-ui/client/ui/base.tsx:52:54:span", children }) : null
   ] });
 });
 var IconButton = (0, import_react4.forwardRef)(function IconButton2({
@@ -4735,7 +4735,7 @@ var Pressable = (0, import_react4.forwardRef)(function Pressable2({
   type = "button",
   ...rest
 }, ref) {
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { ref, type, className: `wb-pressable ${className}`.trim(), ...rest });
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { ref, type, className: `wb-pressable ${className}`.trim(), ...rest, "data-insp-path": "shared/workbench-ui/client/ui/base.tsx:92:10:button" });
 });
 function Chip({
   tone = "neutral",
@@ -4743,7 +4743,7 @@ function Chip({
   title,
   className = ""
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: chipClassName(tone, className), title, children });
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: chipClassName(tone, className), title, "data-insp-path": "shared/workbench-ui/client/ui/base.tsx:225:10:span", children });
 }
 
 // ../../shared/workbench-ui/client/ui/forms.tsx
@@ -4770,7 +4770,7 @@ var SearchField = (0, import_react5.forwardRef)(function SearchField2({
   size = "md",
   fullWidth = false
 }, ref) {
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: `wb-search ${size === "sm" ? "wb-search--sm" : ""} ${fullWidth ? "wb-search--full" : ""} ${className}`.trim(), children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: `wb-search ${size === "sm" ? "wb-search--sm" : ""} ${fullWidth ? "wb-search--full" : ""} ${className}`.trim(), "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:56:5:div", children: [
     /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(import_dsh_client_ui_primitives2.IconSearchOutlineRegular, { size: 16, className: "wb-search__icon", "aria-hidden": "true" }),
     /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
       "input",
@@ -4790,10 +4790,11 @@ var SearchField = (0, import_react5.forwardRef)(function SearchField2({
         disabled,
         autoFocus,
         spellCheck: false,
-        ...inputData ?? {}
+        ...inputData ?? {},
+        "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:58:7:input"
       }
     ),
-    allowClear && value ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "wb-search__clear", "aria-label": clearLabel, onClick: () => onChange(""), children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(import_dsh_client_ui_primitives2.IconCloseOutlineRegular, { size: 13, "aria-hidden": "true" }) }) : null
+    allowClear && value ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "wb-search__clear", "aria-label": clearLabel, onClick: () => onChange(""), "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:77:9:button", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(import_dsh_client_ui_primitives2.IconCloseOutlineRegular, { size: 13, "aria-hidden": "true" }) }) : null
   ] });
 });
 var Input = (0, import_react5.forwardRef)(function Input2({
@@ -4807,14 +4808,14 @@ var Input = (0, import_react5.forwardRef)(function Input2({
   ...rest
 }, ref) {
   const inputId = useFieldId(id);
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${containerClassName}`.trim(), children: [
-    label ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("label", { className: "wb-field__label", htmlFor: inputId, children: label }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: `wb-input ${className}`.trim(), children: [
-      icon ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "wb-input__icon", "aria-hidden": "true", children: icon }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { ref, id: inputId, className: "wb-input__el", ...rest })
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${containerClassName}`.trim(), "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:105:5:div", children: [
+    label ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("label", { className: "wb-field__label", htmlFor: inputId, "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:106:16:label", children: label }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: `wb-input ${className}`.trim(), "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:107:7:div", children: [
+      icon ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "wb-input__icon", "aria-hidden": "true", "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:108:17:span", children: icon }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { ref, id: inputId, className: "wb-input__el", ...rest, "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:109:9:input" })
     ] }),
-    hint ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "wb-field__hint", children: hint }) : null,
-    error ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "wb-field__error", role: "alert", children: error }) : null
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "wb-field__hint", "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:111:15:p", children: hint }) : null,
+    error ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "wb-field__error", role: "alert", "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:112:16:p", children: error }) : null
   ] });
 });
 var TextArea = (0, import_react5.forwardRef)(function TextArea2({
@@ -4828,11 +4829,11 @@ var TextArea = (0, import_react5.forwardRef)(function TextArea2({
   ...rest
 }, ref) {
   const inputId = useFieldId(id);
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${containerClassName}`.trim(), children: [
-    label ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("label", { className: "wb-field__label", htmlFor: inputId, children: label }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: `wb-textarea ${className}`.trim(), children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("textarea", { ref, id: inputId, className: textareaClassName || void 0, ...rest }) }),
-    hint ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "wb-field__hint", children: hint }) : null,
-    error ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "wb-field__error", role: "alert", children: error }) : null
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: `wb-field ${error ? "has-error" : ""} ${containerClassName}`.trim(), "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:137:5:div", children: [
+    label ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("label", { className: "wb-field__label", htmlFor: inputId, "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:138:16:label", children: label }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: `wb-textarea ${className}`.trim(), "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:139:7:div", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("textarea", { ref, id: inputId, className: textareaClassName || void 0, ...rest, "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:140:9:textarea" }) }),
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "wb-field__hint", "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:142:15:p", children: hint }) : null,
+    error ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "wb-field__error", role: "alert", "data-insp-path": "shared/workbench-ui/client/ui/forms.tsx:143:16:p", children: error }) : null
   ] });
 });
 
@@ -5293,7 +5294,7 @@ function StudioDeliveryOverlay({ deliveries }) {
   };
   if (typeof document === "undefined") return null;
   const stylePortal = (0, import_react_dom4.createPortal)(
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("style", { "data-no996-delivery-ui": "", children: DELIVERY_NOTICE_CSS }),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("style", { "data-no996-delivery-ui": "", "data-insp-path": "plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx:312:5:style", children: DELIVERY_NOTICE_CSS }),
     document.head
   );
   const total = groups.reduce((sum, group) => sum + group.count, 0);
@@ -5302,7 +5303,7 @@ function StudioDeliveryOverlay({ deliveries }) {
     return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
       stylePortal,
       (0, import_react_dom4.createPortal)(
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "wb-ui no996-deliveryLauncherWrap", "data-delivery-launcher-wrap": "", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "wb-ui no996-deliveryLauncherWrap", "data-delivery-launcher-wrap": "", "data-insp-path": "plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx:324:11:div", children: [
           /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
             Button3,
             {
@@ -5317,7 +5318,7 @@ function StudioDeliveryOverlay({ deliveries }) {
               icon: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ListTodo, { size: 21, strokeWidth: 1.9, "aria-hidden": "true" })
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "no996-deliveryLauncher__count", "aria-hidden": "true", children: total > 99 ? "99+" : total })
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "no996-deliveryLauncher__count", "aria-hidden": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx:336:13:span", children: total > 99 ? "99+" : total })
         ] }),
         document.body
       )
@@ -5335,16 +5336,17 @@ function StudioDeliveryOverlay({ deliveries }) {
           "data-delivery-unread": total,
           role: "region",
           "aria-label": "\u6211\u7684\u4EFB\u52A1\u5B8C\u6210\u63D0\u9192",
+          "data-insp-path": "plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx:349:9:section",
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("header", { className: "no996-deliveryNotice__head", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "no996-deliveryNotice__lead", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CircleCheck, { size: 17, strokeWidth: 1.9 }) }),
-              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "no996-deliveryNotice__heading", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("h2", { className: "no996-deliveryNotice__title", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("header", { className: "no996-deliveryNotice__head", "data-insp-path": "plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx:356:11:header", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "no996-deliveryNotice__lead", "aria-hidden": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx:357:13:span", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(CircleCheck, { size: 17, strokeWidth: 1.9 }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "no996-deliveryNotice__heading", "data-insp-path": "plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx:360:13:div", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("h2", { className: "no996-deliveryNotice__title", "data-insp-path": "plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx:361:15:h2", children: [
                   "\u56E2\u961F\u5B8C\u6210\u4E86 ",
                   total,
                   " \u9879\u4EFB\u52A1"
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "no996-deliveryNotice__sub", children: "\u70B9\u5F00\u5BF9\u5E94\u9875\u9762\uFF0C\u67E5\u770B\u6700\u65B0\u4EA4\u4ED8\u6210\u679C" })
+                /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "no996-deliveryNotice__sub", "data-insp-path": "plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx:362:15:span", children: "\u70B9\u5F00\u5BF9\u5E94\u9875\u9762\uFF0C\u67E5\u770B\u6700\u65B0\u4EA4\u4ED8\u6210\u679C" })
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
                 IconButton3,
@@ -5359,7 +5361,7 @@ function StudioDeliveryOverlay({ deliveries }) {
                 }
               )
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "no996-deliveryNotice__list", children: groups.map((group) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "no996-deliveryNotice__list", "data-insp-path": "plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx:374:11:div", children: groups.map((group) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
               Pressable3,
               {
                 className: "no996-deliveryNotice__row",
@@ -5368,14 +5370,14 @@ function StudioDeliveryOverlay({ deliveries }) {
                 "aria-label": `${group.pageLabel}\uFF0C${group.count} \u9879\u672A\u8BFB\uFF0C\u67E5\u770B\u6700\u65B0\u4EA4\u4ED8`,
                 onClick: () => openNotice(group.latest),
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "no996-deliveryNotice__pageName", children: group.pageLabel }),
+                  /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "no996-deliveryNotice__pageName", "data-insp-path": "plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx:384:17:span", children: group.pageLabel }),
                   /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Chip2, { tone: "accent", className: "no996-deliveryNotice__count", title: `${group.count} \u9879\u672A\u8BFB`, children: group.count }),
                   /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ChevronRight, { className: "no996-deliveryNotice__chevron", size: 15, strokeWidth: 1.8, "aria-hidden": "true" })
                 ]
               },
               group.pageId
             )) }),
-            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("footer", { className: "no996-deliveryNotice__foot", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("footer", { className: "no996-deliveryNotice__foot", "data-insp-path": "plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx:392:11:footer", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
               Button3,
               {
                 variant: "ghost",
@@ -5511,9 +5513,9 @@ function useDismissableLayers({ anyOpen, onOutsidePointerDown, onEscape }) {
 // src/client/sidebar/chrome-icons.tsx
 var import_jsx_runtime10 = require("react/jsx-runtime");
 function CollapseIcon({ size = 16 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("svg", { width: size, height: size, viewBox: "0 0 18 18", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("rect", { x: "2.2", y: "2.8", width: "13.6", height: "12.4", rx: "2.4" }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("path", { d: "M6.8 2.8v12.4" })
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("svg", { width: size, height: size, viewBox: "0 0 18 18", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/chrome-icons.tsx:6:5:svg", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("rect", { x: "2.2", y: "2.8", width: "13.6", height: "12.4", rx: "2.4", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/chrome-icons.tsx:7:7:rect" }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("path", { d: "M6.8 2.8v12.4", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/chrome-icons.tsx:8:7:path" })
   ] });
 }
 function ChevronIcon({ open }) {
@@ -5530,7 +5532,8 @@ function ChevronIcon({ open }) {
       strokeLinecap: "round",
       strokeLinejoin: "round",
       "aria-hidden": "true",
-      children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("path", { d: "M4.2 6.2 8 10l3.8-3.8" })
+      "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/chrome-icons.tsx:15:5:svg",
+      children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("path", { d: "M4.2 6.2 8 10l3.8-3.8", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/chrome-icons.tsx:27:7:path" })
     }
   );
 }
@@ -5549,7 +5552,7 @@ function SidebarHeader({
   onToggleSidebar,
   renderSlot
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "no996-l4-sidebar__header", "data-window-drag": "true", children: wide ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "no996-l4-sidebar__header", "data-window-drag": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:35:5:div", children: wide ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(import_jsx_runtime11.Fragment, { children: [
     /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_dsh_client_ui_primitives7.Tooltip, { label: "\u56DE\u5230\u603B\u63A7\u53F0", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
       "button",
       {
@@ -5557,13 +5560,14 @@ function SidebarHeader({
         className: "no996-l4-sidebar__brand",
         "aria-label": "\u56DE\u5230\u603B\u63A7\u53F0",
         onClick: onOpenWorkbench,
+        "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:39:13:button",
         children: [
           renderSlot("sidebar.brand.mark", { size: 24 }),
           renderSlot("sidebar.brand.name", {})
         ]
       }
     ) }),
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "no996-l4-headerActions", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { ref: viewMenuRef, className: "no996-l4-viewSelect", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "no996-l4-headerActions", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:49:11:div", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { ref: viewMenuRef, className: "no996-l4-viewSelect", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:50:13:div", children: [
       /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
         "button",
         {
@@ -5573,14 +5577,15 @@ function SidebarHeader({
           "aria-expanded": viewMenuOpen,
           "aria-label": "\u5207\u6362\u6A21\u5F0F",
           onClick: onToggleViewMenu,
+          "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:51:15:button",
           children: [
             activeTab === "workbench" ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(LayoutGrid, { className: "no996-l4-viewSelect__leadIcon", size: 13, strokeWidth: 1.8, "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MessageSquare, { className: "no996-l4-viewSelect__leadIcon", size: 13, strokeWidth: 1.8, "aria-hidden": "true" }),
-            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: activeTab === "workbench" ? "\u5DE5\u4F5C\u53F0" : "\u8D85\u7EA7\u5BF9\u8BDD" }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:62:17:span", children: activeTab === "workbench" ? "\u5DE5\u4F5C\u53F0" : "\u8D85\u7EA7\u5BF9\u8BDD" }),
             /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ChevronDown, { className: "no996-l4-viewSelect__caret", size: 12.5, strokeWidth: 1.85, "aria-hidden": "true" })
           ]
         }
       ),
-      viewMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "no996-l4-viewSelect__menu", role: "menu", "aria-label": "\u5207\u6362\u6A21\u5F0F", children: [
+      viewMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "no996-l4-viewSelect__menu", role: "menu", "aria-label": "\u5207\u6362\u6A21\u5F0F", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:66:17:div", children: [
         /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
           "button",
           {
@@ -5589,12 +5594,13 @@ function SidebarHeader({
             "aria-checked": activeTab === "workbench",
             className: `no996-l4-viewSelect__item${activeTab === "workbench" ? " is-selected" : ""}`,
             onClick: () => onSelectTab("workbench"),
+            "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:67:19:button",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "no996-l4-viewSelect__itemLeft", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-viewSelect__itemIcon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(LayoutGrid, { size: 14, strokeWidth: 1.8 }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "no996-l4-viewSelect__itemText", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-viewSelect__itemTitle", children: "\u5DE5\u4F5C\u53F0" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-viewSelect__itemSub", children: "\u603B\u63A7\u3001\u5DE5\u5177\u4E0E\u63D2\u4EF6" })
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "no996-l4-viewSelect__itemLeft", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:74:21:span", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-viewSelect__itemIcon", "aria-hidden": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:75:23:span", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(LayoutGrid, { size: 14, strokeWidth: 1.8 }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "no996-l4-viewSelect__itemText", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:78:23:span", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-viewSelect__itemTitle", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:79:25:span", children: "\u5DE5\u4F5C\u53F0" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-viewSelect__itemSub", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:80:25:span", children: "\u603B\u63A7\u3001\u5DE5\u5177\u4E0E\u63D2\u4EF6" })
                 ] })
               ] }),
               activeTab === "workbench" ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Check, { className: "no996-l4-viewSelect__check", size: 14, strokeWidth: 2.1, "aria-hidden": "true" }) : null
@@ -5609,12 +5615,13 @@ function SidebarHeader({
             "aria-checked": activeTab === "workspaces",
             className: `no996-l4-viewSelect__item${activeTab === "workspaces" ? " is-selected" : ""}`,
             onClick: () => onSelectTab("workspaces"),
+            "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:85:19:button",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "no996-l4-viewSelect__itemLeft", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-viewSelect__itemIcon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MessageSquare, { size: 14, strokeWidth: 1.8 }) }),
-                /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "no996-l4-viewSelect__itemText", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-viewSelect__itemTitle", children: "\u8D85\u7EA7\u5BF9\u8BDD" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-viewSelect__itemSub", children: "\u5BF9\u8BDD\u3001\u76EE\u5F55\u4E0E\u5386\u53F2" })
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "no996-l4-viewSelect__itemLeft", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:92:21:span", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-viewSelect__itemIcon", "aria-hidden": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:93:23:span", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(MessageSquare, { size: 14, strokeWidth: 1.8 }) }),
+                /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("span", { className: "no996-l4-viewSelect__itemText", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:96:23:span", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-viewSelect__itemTitle", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:97:25:span", children: "\u8D85\u7EA7\u5BF9\u8BDD" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-viewSelect__itemSub", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:98:25:span", children: "\u5BF9\u8BDD\u3001\u76EE\u5F55\u4E0E\u5386\u53F2" })
                 ] })
               ] }),
               activeTab === "workspaces" ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Check, { className: "no996-l4-viewSelect__check", size: 14, strokeWidth: 2.1, "aria-hidden": "true" }) : null
@@ -5634,9 +5641,10 @@ function SidebarHeader({
       "aria-expanded": false,
       "aria-controls": "no996-l4-sidebar",
       onClick: () => onToggleSidebar?.(),
+      "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:110:11:button",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-sidebar__railMark", "aria-hidden": "true", children: renderSlot("sidebar.brand.mark", { size: 24 }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-sidebar__toggleGlyph", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(CollapseIcon, { size: 17 }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-sidebar__railMark", "aria-hidden": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:120:13:span", children: renderSlot("sidebar.brand.mark", { size: 24 }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "no996-l4-sidebar__toggleGlyph", "aria-hidden": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarHeader.tsx:123:13:span", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(CollapseIcon, { size: 17 }) }),
         renderSlot("sidebar.toggle.badge", {})
       ]
     }
@@ -5666,8 +5674,9 @@ function SidebarWorkspacesTab({
       role: "tabpanel",
       "aria-label": "\u8D85\u7EA7\u5BF9\u8BDD",
       hidden: !active,
+      "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarWorkspacesTab.tsx:39:5:div",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { ref: spaceMenuRef, className: "no996-l4-spaceSwitch", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { ref: spaceMenuRef, className: "no996-l4-spaceSwitch", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarWorkspacesTab.tsx:45:7:div", children: [
           /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
             "button",
             {
@@ -5676,17 +5685,18 @@ function SidebarWorkspacesTab({
               "aria-haspopup": "menu",
               "aria-expanded": spaceMenuOpen,
               onClick: onToggleSpaceMenu,
+              "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarWorkspacesTab.tsx:46:9:button",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "no996-l4-spaceSwitch__dot", "aria-hidden": "true" }),
-                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "no996-l4-spaceSwitch__label", children: spaceInfo?.label ?? "\u9ED8\u8BA4\u7A7A\u95F4" }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "no996-l4-spaceSwitch__dot", "aria-hidden": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarWorkspacesTab.tsx:53:11:span" }),
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "no996-l4-spaceSwitch__label", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarWorkspacesTab.tsx:54:11:span", children: spaceInfo?.label ?? "\u9ED8\u8BA4\u7A7A\u95F4" }),
                 /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(ChevronDown, { className: `no996-l4-spaceSwitch__caret${spaceMenuOpen ? " is-open" : ""}`, size: 13, strokeWidth: 1.85, "aria-hidden": "true" })
               ]
             }
           ),
-          spaceMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "no996-l4-spaceSwitch__menu", role: "menu", "aria-label": "\u5DE5\u4F5C\u7A7A\u95F4", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "no996-l4-spaceSwitch__meta", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { children: spaceInfo?.label ?? "\u9ED8\u8BA4\u7A7A\u95F4" }),
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: spaceInfo?.spaceId ?? "space-main" })
+          spaceMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "no996-l4-spaceSwitch__menu", role: "menu", "aria-label": "\u5DE5\u4F5C\u7A7A\u95F4", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarWorkspacesTab.tsx:58:11:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "no996-l4-spaceSwitch__meta", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarWorkspacesTab.tsx:59:13:div", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarWorkspacesTab.tsx:60:15:strong", children: spaceInfo?.label ?? "\u9ED8\u8BA4\u7A7A\u95F4" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarWorkspacesTab.tsx:61:15:span", children: spaceInfo?.spaceId ?? "space-main" })
             ] }),
             spaceInfo?.controlOrigin ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
               "button",
@@ -5695,12 +5705,13 @@ function SidebarWorkspacesTab({
                 role: "menuitem",
                 className: "no996-l4-spaceSwitch__item",
                 onClick: () => onManageSpaces(spaceInfo.controlOrigin),
+                "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarWorkspacesTab.tsx:64:15:button",
                 children: "\u5207\u6362 / \u7BA1\u7406\u7A7A\u95F4"
               }
-            ) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "no996-l4-spaceSwitch__hint", children: "\u5F53\u524D\u4E3A\u5355\u7A7A\u95F4\u6A21\u5F0F" })
+            ) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "no996-l4-spaceSwitch__hint", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarWorkspacesTab.tsx:73:15:div", children: "\u5F53\u524D\u4E3A\u5355\u7A7A\u95F4\u6A21\u5F0F" })
           ] }) : null
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "no996-l4-workspaces", children: renderSlot("sidebar.workspaces", {
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "no996-l4-workspaces", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarWorkspacesTab.tsx:78:7:div", children: renderSlot("sidebar.workspaces", {
           wide,
           expandSidebar: () => {
             if (collapsed) onExpandSidebar?.();
@@ -5733,14 +5744,14 @@ function SidebarFooter({ wide, customized, onResetLayout, renderSlot }) {
     sync();
     return () => observer.disconnect();
   }, []);
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "no996-l4-sidebar__footer", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "no996-l4-sidebar__footerRow", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { ref: launcher, className: "no996-l4-sidebar__settingsSlot", style: { width: "100%" }, children: renderSlot("sidebar.settings", { wide }) }),
+  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "no996-l4-sidebar__footer", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarFooter.tsx:36:5:div", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarFooter.tsx:37:7:div" }),
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "no996-l4-sidebar__footerRow", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarFooter.tsx:38:7:div", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { ref: launcher, className: "no996-l4-sidebar__settingsSlot", style: { width: "100%" }, "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarFooter.tsx:39:9:div", children: renderSlot("sidebar.settings", { wide }) }),
       menu && (0, import_react_dom5.createPortal)(
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { style: { display: "grid", gap: 6, padding: "8px 10px", flexShrink: 0, borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { style: { display: "grid", gap: 6, padding: "8px 10px", flexShrink: 0, borderTop: "1px solid var(--dsw-alias-border-l1)" }, "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarFooter.tsx:43:11:div", children: [
           renderSlot("sidebar.footer.action", { wide: true }),
-          customized && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("button", { type: "button", role: "menuitem", onClick: onResetLayout, children: [
+          customized && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("button", { type: "button", role: "menuitem", onClick: onResetLayout, "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarFooter.tsx:45:28:button", children: [
             /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(RotateCcw, { size: 14, "aria-hidden": "true" }),
             " \u6062\u590D\u9ED8\u8BA4\u6392\u5E8F"
           ] })
@@ -5787,8 +5798,8 @@ function SidebarTopbar({
 }) {
   if (typeof document === "undefined") return null;
   return (0, import_react_dom6.createPortal)(
-    /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: "no996-l4-topbar", "data-no996-l4-topbar": "", "aria-label": "\u9876\u90E8\u5DE5\u5177\u680F", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__left", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: "no996-l4-topbar", "data-no996-l4-topbar": "", "aria-label": "\u9876\u90E8\u5DE5\u5177\u680F", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:85:5:header", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__left", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:86:7:div", children: [
         /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives8.Tooltip, { label: wide ? "\u6536\u8D77\u4FA7\u8FB9\u680F" : "\u5C55\u5F00\u4FA7\u8FB9\u680F", side: "bottom", portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
           "button",
           {
@@ -5799,10 +5810,11 @@ function SidebarTopbar({
             "aria-expanded": wide,
             "aria-controls": "no996-l4-sidebar",
             onClick: () => onToggleSidebar?.(),
+            "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:88:11:button",
             children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(CollapseIcon, { size: 15 })
           }
         ) }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__noticeWrap", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__noticeWrap", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:100:9:div", children: [
           /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
             "button",
             {
@@ -5810,20 +5822,21 @@ function SidebarTopbar({
               className: "no996-l4-topbar__noticeBtn",
               "aria-expanded": noticeOpen,
               onClick: onToggleNotice,
+              "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:101:11:button",
               children: [
                 /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Bell, { size: 14, strokeWidth: 1.75, "aria-hidden": "true" }),
-                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: "\u516C\u544A" })
+                /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:108:13:span", children: "\u516C\u544A" })
               ]
             }
           ),
-          noticeOpen ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__popover", role: "status", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("strong", { children: "\u5DE5\u4F5C\u53F0\u516C\u544A" }),
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { children: "\u5F53\u524D\u4E3A\u300C\u4ECA\u5929\u4E0D\u52A0\u73ED AI\u300D\u684C\u9762\u7AEF L4 \u4FA7\u680F\u7248\u672C\uFF0C\u652F\u6301\u6D45/\u6DF1\u8272\u5207\u6362\u3001\u53CC\u6807\u7B7E\u9875\u5DE5\u4F5C\u533A\u4E0E\u62D6\u62FD\u6392\u5E8F\u3002" })
+          noticeOpen ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__popover", role: "status", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:111:13:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("strong", { "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:112:15:strong", children: "\u5DE5\u4F5C\u53F0\u516C\u544A" }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("p", { "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:113:15:p", children: "\u5F53\u524D\u4E3A\u300C\u4ECA\u5929\u4E0D\u52A0\u73ED AI\u300D\u684C\u9762\u7AEF L4 \u4FA7\u680F\u7248\u672C\uFF0C\u652F\u6301\u6D45/\u6DF1\u8272\u5207\u6362\u3001\u53CC\u6807\u7B7E\u9875\u5DE5\u4F5C\u533A\u4E0E\u62D6\u62FD\u6392\u5E8F\u3002" })
           ] }) : null
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "no996-l4-topbar__center", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { ref: searchWrapRef, className: `no996-l4-cmd${searchOpen ? " is-open" : ""}`, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-cmd__bar", onClick: onOpenSearch, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "no996-l4-topbar__center", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:118:7:div", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { ref: searchWrapRef, className: `no996-l4-cmd${searchOpen ? " is-open" : ""}`, "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:119:9:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-cmd__bar", onClick: onOpenSearch, "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:120:11:div", children: [
           /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Search, { className: "no996-l4-cmd__icon", size: 13.5, strokeWidth: 1.8, "aria-hidden": "true" }),
           /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
             "input",
@@ -5838,7 +5851,8 @@ function SidebarTopbar({
               "aria-autocomplete": "list",
               onFocus: onSearchInputFocus,
               onChange: (event) => onSearchQueryChange(event.target.value),
-              onKeyDown: onSearchKeyDown
+              onKeyDown: onSearchKeyDown,
+              "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:122:13:input"
             }
           ),
           searchQuery ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
@@ -5851,14 +5865,15 @@ function SidebarTopbar({
                 event.stopPropagation();
                 onClearSearch();
               },
+              "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:136:15:button",
               children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(X, { size: 12.5, strokeWidth: 1.9, "aria-hidden": "true" })
             }
-          ) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("kbd", { className: "no996-l4-cmd__kbd", children: "Ctrl K" })
+          ) : /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("kbd", { className: "no996-l4-cmd__kbd", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:148:15:kbd", children: "Ctrl K" })
         ] }),
         searchPanel
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__right", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { ref: splitMenuRef, className: "no996-l4-topbar__splitGroup", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__right", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:154:7:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { ref: splitMenuRef, className: "no996-l4-topbar__splitGroup", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:155:9:div", children: [
           /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives8.Tooltip, { label: "\u5C55\u5F00 / \u6536\u8D77\u53F3\u4FA7\u5206\u5C4F\u5BF9\u8BDD", side: "bottom", align: "end", portal: true, disabled: splitMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
             "button",
             {
@@ -5866,6 +5881,7 @@ function SidebarTopbar({
               className: "no996-l4-topbar__iconBtn no996-l4-topbar__splitMain",
               "aria-label": "\u5C55\u5F00\u6216\u6536\u8D77\u53F3\u4FA7\u5206\u5C4F\u5BF9\u8BDD",
               onClick: () => onToggleSplitChat ? onToggleSplitChat() : onOpenSplitChat("sidebar"),
+              "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:157:13:button",
               children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(PanelRight, { size: 15, strokeWidth: 1.75, "aria-hidden": "true" })
             }
           ) }),
@@ -5878,11 +5894,12 @@ function SidebarTopbar({
               "aria-haspopup": "menu",
               "aria-expanded": splitMenuOpen,
               onClick: onToggleSplitMenu,
+              "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:166:11:button",
               children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(ChevronDown, { size: 12, strokeWidth: 2, "aria-hidden": "true" })
             }
           ),
-          splitMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__menu", role: "menu", "aria-label": "\u5BF9\u8BDD\u663E\u793A\u65B9\u5F0F", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__menuLabel", children: [
+          splitMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__menu", role: "menu", "aria-label": "\u5BF9\u8BDD\u663E\u793A\u65B9\u5F0F", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:177:13:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__menuLabel", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:178:15:div", children: [
               "AI \u5206\u5C4F\u5BF9\u8BDD",
               activePanelLabel ? ` \xB7 ${activePanelLabel}` : ""
             ] }),
@@ -5893,7 +5910,8 @@ function SidebarTopbar({
                 role: "menuitem",
                 className: "no996-l4-topbar__menuItem",
                 onClick: () => onOpenSplitChat("sidebar"),
-                children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: "\u53F3\u4FA7\u5206\u5C4F\u505C\u9760" })
+                "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:181:15:button",
+                children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:187:17:span", children: "\u53F3\u4FA7\u5206\u5C4F\u505C\u9760" })
               }
             ),
             /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
@@ -5903,10 +5921,11 @@ function SidebarTopbar({
                 role: "menuitem",
                 className: "no996-l4-topbar__menuItem",
                 onClick: () => onOpenSplitChat("float"),
-                children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: "\u72EC\u7ACB\u60AC\u6D6E\u7A97" })
+                "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:189:15:button",
+                children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:195:17:span", children: "\u72EC\u7ACB\u60AC\u6D6E\u7A97" })
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "no996-l4-topbar__menuSep", role: "separator" }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "no996-l4-topbar__menuSep", role: "separator", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:197:15:div" }),
             /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
               "button",
               {
@@ -5914,7 +5933,8 @@ function SidebarTopbar({
                 role: "menuitem",
                 className: "no996-l4-topbar__menuItem",
                 onClick: onCreateAndOpenSplitChat,
-                children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: "\u65B0\u5EFA\u5E76\u5206\u5C4F" })
+                "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:198:15:button",
+                children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:204:17:span", children: "\u65B0\u5EFA\u5E76\u5206\u5C4F" })
               }
             )
           ] }) : null
@@ -5926,10 +5946,11 @@ function SidebarTopbar({
             className: "no996-l4-topbar__iconBtn",
             "aria-label": "\u56DE\u5230\u603B\u63A7\u53F0",
             onClick: onOpenWorkbench,
+            "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:210:11:button",
             children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(LayoutGrid, { size: 15, strokeWidth: 1.75, "aria-hidden": "true" })
           }
         ) }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { ref: settingsMenuRef, className: "no996-l4-topbar__settingsWrap", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { ref: settingsMenuRef, className: "no996-l4-topbar__settingsWrap", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:219:9:div", children: [
           /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(import_dsh_client_ui_primitives8.Tooltip, { label: "\u663E\u793A\u4E0E\u8BBE\u7F6E", side: "bottom", align: "end", portal: true, disabled: settingsMenuOpen, children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
             "button",
             {
@@ -5939,11 +5960,12 @@ function SidebarTopbar({
               "aria-haspopup": "menu",
               "aria-expanded": settingsMenuOpen,
               onClick: onToggleSettingsMenu,
+              "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:221:13:button",
               children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(Settings, { size: 15, strokeWidth: 1.75, "aria-hidden": "true" })
             }
           ) }),
-          settingsMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__menu", role: "menu", "aria-label": "\u663E\u793A\u4E3B\u9898\u4E0E\u8BBE\u7F6E", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "no996-l4-topbar__menuLabel", children: "\u663E\u793A\u4E3B\u9898" }),
+          settingsMenuOpen ? /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "no996-l4-topbar__menu", role: "menu", "aria-label": "\u663E\u793A\u4E3B\u9898\u4E0E\u8BBE\u7F6E", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:233:13:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "no996-l4-topbar__menuLabel", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:234:15:div", children: "\u663E\u793A\u4E3B\u9898" }),
             /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(
               "button",
               {
@@ -5952,9 +5974,10 @@ function SidebarTopbar({
                 "aria-checked": themeMode === "light",
                 className: `no996-l4-topbar__menuItem${themeMode === "light" ? " is-selected" : ""}`,
                 onClick: () => onApplyThemeMode("light"),
+                "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:235:15:button",
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: "\u6D45\u8272" }),
-                  themeMode === "light" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "no996-l4-topbar__check", children: "\u2713" }) : null
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:242:17:span", children: "\u6D45\u8272" }),
+                  themeMode === "light" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "no996-l4-topbar__check", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:243:42:span", children: "\u2713" }) : null
                 ]
               }
             ),
@@ -5966,13 +5989,14 @@ function SidebarTopbar({
                 "aria-checked": themeMode === "dark",
                 className: `no996-l4-topbar__menuItem${themeMode === "dark" ? " is-selected" : ""}`,
                 onClick: () => onApplyThemeMode("dark"),
+                "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:245:15:button",
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: "\u6DF1\u8272" }),
-                  themeMode === "dark" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "no996-l4-topbar__check", children: "\u2713" }) : null
+                  /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:252:17:span", children: "\u6DF1\u8272" }),
+                  themeMode === "dark" ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { className: "no996-l4-topbar__check", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:253:41:span", children: "\u2713" }) : null
                 ]
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "no996-l4-topbar__menuSep", role: "separator" }),
+            /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "no996-l4-topbar__menuSep", role: "separator", "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:255:15:div" }),
             /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
               "button",
               {
@@ -5980,7 +6004,8 @@ function SidebarTopbar({
                 role: "menuitem",
                 className: "no996-l4-topbar__menuItem",
                 onClick: onOpenNativeSettings,
-                children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { children: "\u6253\u5F00\u5B8C\u6574\u8BBE\u7F6E" })
+                "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:256:15:button",
+                children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("span", { "data-insp-path": "plugins/workbench-sidebar/src/client/sidebar/SidebarTopbar.tsx:262:17:span", children: "\u6253\u5F00\u5B8C\u6574\u8BBE\u7F6E" })
               }
             )
           ] }) : null
@@ -6308,6 +6333,7 @@ function SidebarRoot({
         onDragEnd: clearDrag,
         onDragOver: (event) => handleRowDragOver(event, bucket2, entry.id),
         onDrop: (event) => handleRowDrop(event, bucket2, entry.id),
+        "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:400:7:div",
         children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_dsh_client_ui_primitives9.Tooltip, { label: entry.label, side: "right", portal: true, disabled: wide, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
           "button",
           {
@@ -6319,8 +6345,9 @@ function SidebarRoot({
             "aria-label": unread > 0 ? `${entry.label}\uFF0C${unread} \u9879\u672A\u8BFB` : entry.label,
             onClick: () => openPanelEntry(entry),
             onKeyDown: (event) => handleRowKeyDown(event, bucket2, entry.id),
+            "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:410:11:button",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: "no996-l4-row__icon", "aria-hidden": "true", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: "no996-l4-row__icon", "aria-hidden": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:420:13:span", children: [
                 unifiedIcon ?? renderFactorySlot("sidebar.panel.icon", { id: entry.id, size: wide ? 16 : 18, active }) ?? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Puzzle, { size: wide ? 16 : 18, strokeWidth: 1.75, "aria-hidden": "true" }),
                 !wide && unread > 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                   "span",
@@ -6328,11 +6355,12 @@ function SidebarRoot({
                     className: "no996-l4-row__unreadDot",
                     "data-delivery-unread-dot": unread,
                     "data-delivery-page-id": studioPageId ?? void 0,
-                    "aria-hidden": "true"
+                    "aria-hidden": "true",
+                    "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:425:17:span"
                   }
                 ) : null
               ] }),
-              wide ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-row__label", children: entry.label }) : null,
+              wide ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-row__label", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:433:21:span", children: entry.label }) : null,
               wide && unread > 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                 "span",
                 {
@@ -6341,9 +6369,10 @@ function SidebarRoot({
                   "data-delivery-page-id": studioPageId ?? void 0,
                   "aria-label": `${unread} \u9879\u672A\u8BFB`,
                   title: `${unread} \u9879\u672A\u8BFB`,
+                  "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:435:15:span",
                   children: unread
                 }
-              ) : wide && badge ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: `no996-l4-badge no996-l4-badge--${badge}`, children: badge === "new" ? "NEW" : "BETA" }) : null
+              ) : wide && badge ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: `no996-l4-badge no996-l4-badge--${badge}`, "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:445:15:span", children: badge === "new" ? "NEW" : "BETA" }) : null
             ]
           }
         ) })
@@ -6405,8 +6434,9 @@ function SidebarRoot({
         "aria-label": label,
         onDragOver: (event) => handleBucketDragOver(event, bucketId),
         onDrop: (event) => handleBucketDrop(event, bucketId),
+        "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:513:7:section",
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "no996-l4-bucket__headerRow", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "no996-l4-bucket__headerRow", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:521:9:div", children: [
             /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
               "button",
               {
@@ -6414,12 +6444,13 @@ function SidebarRoot({
                 className: "no996-l4-bucket__header",
                 "aria-expanded": open,
                 onClick: () => handleToggleBucket(bucketId),
+                "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:522:11:button",
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: "no996-l4-bucket__headLeft", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-bucket__icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(UnifiedGroupIcon, { id: bucketId, size: 16 }) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-bucket__title", children: label })
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: "no996-l4-bucket__headLeft", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:528:13:span", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-bucket__icon", "aria-hidden": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:529:15:span", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(UnifiedGroupIcon, { id: bucketId, size: 16 }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-bucket__title", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:532:15:span", children: label })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: "no996-l4-bucket__meta", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: "no996-l4-bucket__meta", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:534:13:span", children: [
                     unreadTotal > 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                       "span",
                       {
@@ -6428,10 +6459,11 @@ function SidebarRoot({
                         "data-delivery-unread": unreadTotal,
                         "aria-label": `${unreadTotal} \u9879\u672A\u8BFB`,
                         title: `${label}\u5171 ${unreadTotal} \u9879\u672A\u8BFB`,
+                        "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:536:17:span",
                         children: unreadTotal
                       }
                     ) : null,
-                    isExt && extCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-extCount", "aria-label": `\u5DF2\u5B89\u88C5 ${extCount} \u4E2A\u63D2\u4EF6`, children: extCount }) : null,
+                    isExt && extCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-extCount", "aria-label": `\u5DF2\u5B89\u88C5 ${extCount} \u4E2A\u63D2\u4EF6`, "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:547:17:span", children: extCount }) : null,
                     /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(ChevronIcon, { open })
                   ] })
                 ]
@@ -6448,6 +6480,7 @@ function SidebarRoot({
                   if (openPluginsPanel) openPluginsPanel();
                   else selectPanel?.("plugins");
                 },
+                "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:554:15:button",
                 children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Plus, { size: 13.5, strokeWidth: 1.9, "aria-hidden": "true" })
               }
             ) }) : null
@@ -6458,9 +6491,10 @@ function SidebarRoot({
               className: `no996-l4-bucket__collapse${open ? " is-open" : ""}`,
               "aria-hidden": !open,
               ...!open ? { inert: "" } : {},
-              children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "no996-l4-bucket__collapseInner", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "no996-l4-bucket__body", children: [
+              "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:569:9:div",
+              children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "no996-l4-bucket__collapseInner", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:574:11:div", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "no996-l4-bucket__body", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:575:13:div", children: [
                 items.map((entry) => renderRow(entry, bucketId, true)),
-                isExt && configOnlyBundles.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "no996-l4-extConfigList", role: "group", "aria-label": "\u5DF2\u542F\u7528\u7684\u6269\u5C55\u80FD\u529B", children: configOnlyBundles.map((bundle) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+                isExt && configOnlyBundles.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "no996-l4-extConfigList", role: "group", "aria-label": "\u5DF2\u542F\u7528\u7684\u6269\u5C55\u80FD\u529B", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:578:17:div", children: configOnlyBundles.map((bundle) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
                   "button",
                   {
                     type: "button",
@@ -6468,10 +6502,11 @@ function SidebarRoot({
                     "data-no996-bundle-name": bundle.name,
                     onClick: () => openPluginsPanel ? openPluginsPanel() : selectPanel?.("plugins"),
                     title: `${bundle.name}\uFF08\u70B9\u51FB\u6253\u5F00\u63D2\u4EF6\u7BA1\u7406\uFF09`,
+                    "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:580:21:button",
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-row__icon", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Puzzle, { size: 14, strokeWidth: 1.75 }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-row__label", children: bundle.label }),
-                      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-extTag", children: "\u914D\u7F6E" })
+                      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-row__icon", "aria-hidden": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:588:23:span", children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(Puzzle, { size: 14, strokeWidth: 1.75 }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-row__label", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:591:23:span", children: bundle.label }),
+                      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-extTag", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:592:23:span", children: "\u914D\u7F6E" })
                     ]
                   },
                   bundle.name
@@ -6507,12 +6542,12 @@ function SidebarRoot({
     searchInputRef.current?.focus();
   };
   const activePanelLabel = activePanelId ? panels.find((entry) => entry.id === activePanelId)?.label ?? "\u5F53\u524D\u9875" : null;
-  const searchPanel = searchOpen ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "no996-l4-cmd__panel", role: "listbox", "aria-label": "\u641C\u7D22\u7ED3\u679C", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "no996-l4-cmd__head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { children: normalizedQuery ? `\u5339\u914D\u5230 ${searchResults.length} \u9879` : "\u5FEB\u901F\u8DF3\u8F6C" }),
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-cmd__hint", children: "\u2191\u2193 \u9009\u62E9 \xB7 Enter \u6253\u5F00" })
+  const searchPanel = searchOpen ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "no996-l4-cmd__panel", role: "listbox", "aria-label": "\u641C\u7D22\u7ED3\u679C", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:634:5:div", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "no996-l4-cmd__head", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:635:7:div", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:636:9:span", children: normalizedQuery ? `\u5339\u914D\u5230 ${searchResults.length} \u9879` : "\u5FEB\u901F\u8DF3\u8F6C" }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-cmd__hint", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:637:9:span", children: "\u2191\u2193 \u9009\u62E9 \xB7 Enter \u6253\u5F00" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "no996-l4-cmd__list", children: searchResults.length > 0 ? searchResults.map((item, idx) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "no996-l4-cmd__list", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:639:7:div", children: searchResults.length > 0 ? searchResults.map((item, idx) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(
       "button",
       {
         type: "button",
@@ -6523,9 +6558,10 @@ function SidebarRoot({
         "data-delivery-page-id": item.studioPageId ?? void 0,
         onMouseEnter: () => setSearchIndex(idx),
         onClick: () => selectSearchResult(item),
+        "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:642:13:button",
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-cmd__itemIcon", "aria-hidden": "true", children: renderUnifiedPanelIcon(item.label, 15) ?? renderFactorySlot("sidebar.panel.icon", { id: item.id, size: 15, active: idx === searchIndex }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-cmd__itemLabel", children: item.label }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-cmd__itemIcon", "aria-hidden": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:653:15:span", children: renderUnifiedPanelIcon(item.label, 15) ?? renderFactorySlot("sidebar.panel.icon", { id: item.id, size: 15, active: idx === searchIndex }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-cmd__itemLabel", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:656:15:span", children: item.label }),
           item.unread > 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
             "span",
             {
@@ -6533,14 +6569,15 @@ function SidebarRoot({
               "data-delivery-unread": item.unread,
               "data-delivery-page-id": item.studioPageId ?? void 0,
               "aria-label": `${item.unread} \u9879\u672A\u8BFB`,
+              "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:658:17:span",
               children: item.unread
             }
-          ) : item.badge ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: `no996-l4-badge no996-l4-badge--${item.badge}`, children: item.badge === "new" ? "NEW" : "BETA" }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-cmd__itemGroup", children: item.group })
+          ) : item.badge ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: `no996-l4-badge no996-l4-badge--${item.badge}`, "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:667:17:span", children: item.badge === "new" ? "NEW" : "BETA" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "no996-l4-cmd__itemGroup", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:671:15:span", children: item.group })
         ]
       },
       item.id
-    )) : /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "no996-l4-cmd__empty", children: [
+    )) : /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "no996-l4-cmd__empty", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:675:11:div", children: [
       "\u672A\u627E\u5230\u4E0E\u300C",
       searchQuery,
       "\u300D\u5339\u914D\u7684\u5DE5\u5177\u6216\u9875\u9762"
@@ -6556,6 +6593,7 @@ function SidebarRoot({
       "data-sidebar-animating": animating || void 0,
       style: wide ? { width } : void 0,
       "aria-label": "\u5BFC\u822A",
+      "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:682:5:aside",
       children: [
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
           SidebarHeader,
@@ -6581,6 +6619,7 @@ function SidebarRoot({
             className: "no996-l4-sidebar__scroll",
             "data-sidebar-scrollport": wide ? "" : void 0,
             hidden: wide && activeTab !== "workbench",
+            "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:705:7:div",
             children: [
               /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                 "section",
@@ -6590,10 +6629,11 @@ function SidebarRoot({
                   "aria-label": "\u6838\u5FC3\u5165\u53E3",
                   onDragOver: (event) => handleBucketDragOver(event, "core"),
                   onDrop: (event) => handleBucketDrop(event, "core"),
+                  "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:711:9:section",
                   children: grouped.core.map((entry) => renderRow(entry, "core"))
                 }
               ),
-              wide ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }) : dynamicExtPanels.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator" }) : null,
+              wide ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:721:17:div" }) : dynamicExtPanels.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "no996-l4-sidebar__divider", role: "separator", "data-insp-path": "plugins/workbench-sidebar/src/client/SidebarRoot.tsx:722:41:div" }) : null,
               wide ? SIDEBAR_BUCKETS.filter((b) => b.collapsible).map((b) => renderCollapsibleBucket(b.id, b.label)) : dynamicExtPanels.map((entry) => renderRow(entry, "extensions"))
             ]
           }
@@ -6718,9 +6758,10 @@ function HeaderLeadingControls({ toggleSidebar }) {
         color: "var(--dsw-alias-label-secondary)",
         cursor: "pointer"
       },
-      children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("svg", { width: "16", height: "16", viewBox: "0 0 18 18", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("rect", { x: "2.2", y: "2.8", width: "13.6", height: "12.4", rx: "2.4" }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "M6.8 2.8v12.4" })
+      "data-insp-path": "plugins/workbench-sidebar/src/client/index.tsx:35:5:button",
+      children: /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("svg", { width: "16", height: "16", viewBox: "0 0 18 18", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", "data-insp-path": "plugins/workbench-sidebar/src/client/index.tsx:55:7:svg", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("rect", { x: "2.2", y: "2.8", width: "13.6", height: "12.4", rx: "2.4", "data-insp-path": "plugins/workbench-sidebar/src/client/index.tsx:56:9:rect" }),
+        /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("path", { d: "M6.8 2.8v12.4", "data-insp-path": "plugins/workbench-sidebar/src/client/index.tsx:57:9:path" })
       ] })
     }
   );

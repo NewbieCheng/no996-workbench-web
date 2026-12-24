@@ -26,6 +26,8 @@ export interface MemoryAutomationNativeDefaults {
   /** 兼容命名：等价于 autoRecall；同时给出时 autoRecall 优先。 */
   nativeRecall?: boolean
   shortNotes?: boolean
+  /** 自动建议提案开关；缺省时新根按有效 shortNotes 继承，旧状态加载时同理归一化。 */
+  autoPropose?: boolean
   autoAggregate?: boolean
   retentionDays?: number
   maxRecallItems?: number
@@ -152,6 +154,31 @@ function clone<T>(value: T): T {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * Normalize a persisted settings record before the strict schema parse:
+ * legacy `autoCapture` maps to `shortNotes`, and a missing `autoPropose`
+ * inherits the effective `shortNotes` so pre-autoPropose state files keep
+ * loading (and solidify the field on the next save).
+ */
+function normalizePersistedSettings(raw: unknown): unknown {
+  if (!isRecord(raw)) return raw
+  const settings: Record<string, unknown> = { ...raw }
+  const effectiveShortNotes =
+    typeof settings.shortNotes === 'boolean'
+      ? settings.shortNotes
+      : typeof settings.autoCapture === 'boolean'
+        ? settings.autoCapture
+        : undefined
+  if (typeof settings.shortNotes !== 'boolean' && effectiveShortNotes !== undefined) {
+    settings.shortNotes = effectiveShortNotes
+  }
+  delete settings.autoCapture
+  if (typeof settings.autoPropose !== 'boolean' && effectiveShortNotes !== undefined) {
+    settings.autoPropose = effectiveShortNotes
+  }
+  return settings
 }
 
 function nonEmptyString(value: unknown): value is string {
@@ -732,9 +759,11 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
 
   function baseDefaults(): A.MemoryAutoSettings {
     const nd = options.nativeDefaults ?? {}
+    const shortNotesDefault = nd.shortNotes ?? true
     const raw = {
       autoRecall: nd.autoRecall ?? nd.nativeRecall ?? true,
-      shortNotes: nd.shortNotes ?? true,
+      shortNotes: shortNotesDefault,
+      autoPropose: nd.autoPropose ?? shortNotesDefault,
       autoAggregate: nd.autoAggregate ?? false,
       retentionDays: nd.retentionDays ?? A.MEMORY_AUTO_DEFAULT_RETENTION_DAYS,
       maxRecallItems: nd.maxRecallItems ?? A.MEMORY_AUTO_DEFAULT_MAX_RECALL_ITEMS,
@@ -748,6 +777,7 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
     return {
       autoRecall: true,
       shortNotes: true,
+      autoPropose: true,
       autoAggregate: false,
       retentionDays: A.MEMORY_AUTO_DEFAULT_RETENTION_DAYS,
       maxRecallItems: A.MEMORY_AUTO_DEFAULT_MAX_RECALL_ITEMS,
@@ -766,7 +796,15 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
       const s = parsed.settings
       const out: Partial<A.MemoryAutoSettings> = {}
       if (typeof s.autoRecall === 'boolean') out.autoRecall = s.autoRecall
-      if (typeof s.autoCapture === 'boolean') out.shortNotes = s.autoCapture
+      const legacyShortNotes =
+        typeof s.shortNotes === 'boolean'
+          ? s.shortNotes
+          : typeof s.autoCapture === 'boolean'
+            ? s.autoCapture
+            : undefined
+      if (legacyShortNotes !== undefined) out.shortNotes = legacyShortNotes
+      if (typeof s.autoPropose === 'boolean') out.autoPropose = s.autoPropose
+      else if (legacyShortNotes !== undefined) out.autoPropose = legacyShortNotes
       if (
         typeof s.maxRecallItems === 'number' &&
         Number.isInteger(s.maxRecallItems) &&
@@ -797,11 +835,19 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
 
   function initialSettings(legacy: Partial<A.MemoryAutoSettings> | null): A.MemoryAutoSettings {
     const base = baseDefaults()
-    const merged = {
+    const merged: Record<string, unknown> = {
       ...base,
       ...(legacy ?? {}),
       revision: 0,
       updatedAt: now(),
+    }
+    // Legacy state predates autoPropose: inherit the effective shortNotes
+    // unless the legacy settings carried an explicit autoPropose value.
+    if (legacy && typeof legacy.autoPropose !== 'boolean' && typeof legacy.shortNotes === 'boolean') {
+      merged.autoPropose = legacy.shortNotes
+    }
+    if (typeof merged.autoPropose !== 'boolean') {
+      merged.autoPropose = typeof merged.shortNotes === 'boolean' ? merged.shortNotes : true
     }
     const parsed = A.MemoryAutoSettingsSchema.safeParse(merged)
     return parsed.success ? parsed.data : base
@@ -813,7 +859,9 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
       loading = (async () => {
         try {
           const raw = await readFile(paths.statePath, 'utf8')
-          const parsed = A.MemoryAutoStateSchema.safeParse(JSON.parse(raw))
+          const rawState: unknown = JSON.parse(raw)
+          if (isRecord(rawState)) rawState.settings = normalizePersistedSettings(rawState.settings)
+          const parsed = A.MemoryAutoStateSchema.safeParse(rawState)
           if (!parsed.success) throw new Error('invalid auto state shape')
           state = parsed.data
           corrupt = false
@@ -1360,6 +1408,7 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
       recallActive: !corrupt && settings.autoRecall,
       autoCaptureActive: !corrupt && settings.shortNotes,
       shortNotesActive: !corrupt && settings.shortNotes,
+      autoProposeActive: !corrupt && settings.autoPropose,
       autoAggregateActive: !corrupt && settings.autoAggregate,
       autoSuggestActive: false,
       idleReviewActive: false,
@@ -1411,6 +1460,9 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
         ...current,
         autoRecall: patch.autoRecall ?? patch.nativeRecall ?? current.autoRecall,
         shortNotes: patch.shortNotes ?? current.shortNotes,
+        autoPropose:
+          patch.autoPropose ??
+          (typeof current.autoPropose === 'boolean' ? current.autoPropose : current.shortNotes),
         autoAggregate: patch.autoAggregate ?? current.autoAggregate,
         retentionDays: patch.retentionDays ?? current.retentionDays,
         maxRecallItems: patch.maxRecallItems ?? current.maxRecallItems,
@@ -1999,7 +2051,11 @@ export function createMemoryAutomation(options: MemoryAutomationOptions): Memory
     userText: string,
     nowIso: string,
   ): Promise<A.MemoryAutoCandidate | null> {
-    if (!st.settings.shortNotes) return null
+    // Proposals are gated only by autoPropose; shortNotes solely controls
+    // short-note generation (and the collection prerequisite below).
+    const autoPropose =
+      typeof st.settings.autoPropose === 'boolean' ? st.settings.autoPropose : st.settings.shortNotes
+    if (!autoPropose) return null
     if (st.settings.excludedTerms.some((term) => term.length > 0 && userText.includes(term))) return null
     const detected = detectWritingPreference(userText)
     if (!detected.eligible) return null

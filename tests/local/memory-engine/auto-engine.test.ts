@@ -114,6 +114,7 @@ test('defaults: native automation defaults are on, truthful connected status nee
   const settings = A.MemoryAutoSettingsSchema.parse(await fx.auto.getSettings())
   assert.equal(settings.autoRecall, true)
   assert.equal(settings.shortNotes, true)
+  assert.equal(settings.autoPropose, true)
   assert.equal(settings.autoAggregate, false)
   assert.equal(settings.retentionDays, A.MEMORY_AUTO_DEFAULT_RETENTION_DAYS)
   assert.equal(settings.maxRecallItems, 4)
@@ -128,6 +129,7 @@ test('defaults: native automation defaults are on, truthful connected status nee
   assert.equal(status.pluginConnected, true)
   assert.equal(status.recallActive, true)
   assert.equal(status.shortNotesActive, true)
+  assert.equal(status.autoProposeActive, true)
   assert.equal(status.autoAggregateActive, false)
   assert.equal(status.lastErrorCode, null)
   assert.equal(status.upstream.brainos, 'native')
@@ -135,6 +137,8 @@ test('defaults: native automation defaults are on, truthful connected status nee
   const saved = await fx.auto.saveSettings({ shortNotes: false, autoAggregate: true, expectedRevision: 0 })
   assert.equal(saved.settings.revision, 1)
   assert.equal(saved.settings.shortNotes, false)
+  // 旧客户端只提交 shortNotes：autoPropose 保持已固化的有效值，不被连带关闭。
+  assert.equal(saved.settings.autoPropose, true)
   assert.equal(saved.settings.autoAggregate, true)
   await expectBrainError(fx.auto.saveSettings({ shortNotes: true, expectedRevision: 0 }), 'REQUEST_CONFLICT', 409)
   assert.equal((await fx.auto.getSettings()).revision, 1)
@@ -933,26 +937,53 @@ test('auto candidates reuse proposal-only review: pending Brain proposal, never 
   assert.equal((await fx.brain.snapshot()).documents.length, 0)
   assert.equal((await fx.auto.listState()).candidates.length, 1)
 
-  // shortNotes=false disables both short notes and auto candidates.
-  const rev = (await fx.auto.getSettings()).revision
-  await fx.auto.saveSettings({ shortNotes: false, expectedRevision: rev })
+  // shortNotes 与 autoPropose 独立：关摘要但建议开着时仍生成提案，只是没有短期摘记。
+  // 用不同文本避免与第一条 pending 提案在 Brain 层被去重。
+  let rev = (await fx.auto.getSettings()).revision
+  const notesOff = await fx.auto.saveSettings({ shortNotes: false, autoPropose: true, expectedRevision: rev })
+  assert.equal(notesOff.settings.shortNotes, false)
+  assert.equal(notesOff.settings.autoPropose, true)
+  const offNotesText = '以后写朋友圈不要用夸张的标题，尽量生活化一点。'
   const offClaim = await fx.auto.beginClaim(
-    claimInput({ sessionId: 'sess-cand-off', turn: '1', userMessageId: 'c2', text: userText }),
+    claimInput({ sessionId: 'sess-cand-off', turn: '1', userMessageId: 'c2', text: offNotesText }),
   )
   const offDone = await fx.auto.completeTurn({
     turnKey: offClaim.turnKey,
     sessionId: 'sess-cand-off',
     turn: '1',
     reasonKind: 'completed',
-    userText,
+    userText: offNotesText,
     assistantText: '好的。',
   })
-  assert.equal(offDone.note, null)
-  assert.equal(offDone.candidate, null)
-  assert.equal((await fx.brain.snapshot()).proposals.length, 1)
+  assert.equal(offDone.note, null, 'shortNotes=false must suppress the short note')
+  assert.equal(offDone.candidate?.state, 'proposed', 'autoPropose=true must still propose without a note')
+  assert.equal((await fx.brain.snapshot()).proposals.length, 2)
+  assert.equal((await fx.auto.listState()).notes.length, 1, 'only the first turn produced a short note')
+
+  // 关建议、开摘要：有短期摘记但没有任何新提案。
+  rev = (await fx.auto.getSettings()).revision
+  const proposeOff = await fx.auto.saveSettings({ shortNotes: true, autoPropose: false, expectedRevision: rev })
+  assert.equal(proposeOff.settings.shortNotes, true)
+  assert.equal(proposeOff.settings.autoPropose, false)
+  const offProposeText = '以后写朋友圈不要绕弯子，先说结论，尽量生活化一点。'
+  const off2Claim = await fx.auto.beginClaim(
+    claimInput({ sessionId: 'sess-cand-off2', turn: '1', userMessageId: 'c3', text: offProposeText }),
+  )
+  const off2Done = await fx.auto.completeTurn({
+    turnKey: off2Claim.turnKey,
+    sessionId: 'sess-cand-off2',
+    turn: '1',
+    reasonKind: 'completed',
+    userText: offProposeText,
+    assistantText: '好的。',
+  })
+  assert.ok(off2Done.note, 'shortNotes=true must still produce a short note')
+  assert.equal(off2Done.candidate, null, 'autoPropose=false must suppress candidates')
+  assert.equal((await fx.brain.snapshot()).proposals.length, 2, 'no new proposal while autoPropose is off')
 
   // Product-fact / secret / excludedTerms never become candidates.
-  await fx.auto.saveSettings({ shortNotes: true, excludedTerms: ['家人们'], expectedRevision: rev + 1 })
+  rev = (await fx.auto.getSettings()).revision
+  await fx.auto.saveSettings({ shortNotes: true, autoPropose: true, excludedTerms: ['家人们'], expectedRevision: rev })
   const before = await fx.brain.snapshot()
   for (const [index, text] of [
     '以后写朋友圈时把产品价格改成 99 元',
@@ -979,6 +1010,74 @@ test('auto candidates reuse proposal-only review: pending Brain proposal, never 
   const after = await fx.brain.snapshot()
   assert.equal(after.proposals.length, before.proposals.length)
   assert.equal(after.documents.length, 0)
+})
+
+test('legacy settings without autoPropose inherit effective shortNotes/autoCapture and solidify on save', async (t) => {
+  // Case 1: a pre-autoPropose auto-state.json with shortNotes=false must load
+  // (strict schema stays satisfied) and inherit autoPropose=false; an old
+  // client save that omits autoPropose succeeds and solidifies the field.
+  const fx = await setup(t)
+  const paths = memoryAutomationPaths(fx.root)
+  await mkdir(paths.dir, { recursive: true })
+  await writeFile(
+    paths.statePath,
+    JSON.stringify({
+      version: 1,
+      settings: {
+        autoRecall: true,
+        shortNotes: false,
+        autoAggregate: false,
+        retentionDays: 7,
+        maxRecallItems: 4,
+        contextBudget: A.MEMORY_AUTO_DEFAULT_BUDGET,
+        excludedTerms: [],
+        revision: 3,
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+      pendingPauses: {},
+      sessions: {},
+      turns: {},
+      notes: [],
+      receipts: [],
+      sources: {},
+      candidates: [],
+    }),
+  )
+  const legacyAuto = createMemoryAutomation({
+    rootDir: fx.root,
+    brain: fx.brain,
+    spaceId: SPACE_ID,
+    workspaceDir: WORKSPACE_DIR,
+    now: fx.now,
+  })
+  t.after(() => legacyAuto.close())
+  const inherited = await legacyAuto.getSettings()
+  assert.equal(inherited.shortNotes, false)
+  assert.equal(inherited.autoPropose, false, 'missing autoPropose inherits effective shortNotes')
+  const savedLegacy = await legacyAuto.saveSettings({ retentionDays: 9, expectedRevision: 3 })
+  assert.equal(savedLegacy.settings.autoPropose, false, 'old-client save keeps the inherited value')
+  assert.equal(savedLegacy.settings.retentionDays, 9)
+  assert.equal(savedLegacy.settings.revision, 4)
+  const persisted = JSON.parse(await readFile(paths.statePath, 'utf8')) as { settings: Record<string, unknown> }
+  assert.equal(persisted.settings.autoPropose, false, 'first save solidifies autoPropose in the state file')
+
+  // Case 2: the even older engine state carries only autoCapture; both
+  // shortNotes and autoPropose inherit it.
+  const fx2 = await setup(t)
+  const paths2 = memoryAutomationPaths(fx2.root)
+  await mkdir(paths2.dir, { recursive: true })
+  await writeFile(paths2.legacyStatePath, JSON.stringify({ settings: { autoCapture: false } }))
+  const legacyAuto2 = createMemoryAutomation({
+    rootDir: fx2.root,
+    brain: fx2.brain,
+    spaceId: SPACE_ID,
+    workspaceDir: WORKSPACE_DIR,
+    now: fx2.now,
+  })
+  t.after(() => legacyAuto2.close())
+  const inherited2 = await legacyAuto2.getSettings()
+  assert.equal(inherited2.shortNotes, false)
+  assert.equal(inherited2.autoPropose, false, 'missing autoPropose inherits legacy autoCapture via shortNotes')
 })
 
 test('drawing receipts: only codex_image_generate tool results, delivered requires real attachment, failures keep reasons, no extra generation', async (t) => {

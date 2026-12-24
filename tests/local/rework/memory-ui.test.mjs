@@ -215,6 +215,20 @@ test('UI v3 source: shared shell/components, no native form controls or raw colo
   assert.ok(indexSrc.includes('data-nwm-action="new-memory"') && indexSrc.includes('data-nwm-action="setup-root"'), 'overview entry actions kept in the panel')
   assert.ok(indexSrc.includes('data-nwm-action="save-document"') && indexSrc.includes('<SideSheet'), 'create/edit uses SideSheet + save action')
 
+  // Boss-prototype user flow: mode-aware first tab, scoped create button, simplified
+  // confirmation cards, candidate-driven learning rows and expandable usage evidence.
+  assert.ok(overviewSrc.includes('export function memoryDefaultTab') && overviewSrc.includes('export function memoryInitialTab'))
+  assert.ok(indexSrc.includes('memoryInitialTab(uiMode, pendingIntent?.kind ?? null)'))
+  assert.ok(indexSrc.includes("effectiveTab === 'overview' || (uiMode === 'developer' && effectiveTab === 'memories')"))
+  assert.ok(indexSrc.includes('AI 建议记住的内容') && indexSrc.includes('为什么建议记住这条？'))
+  assert.ok(indexSrc.includes("isUpdate ? '更新' : '新建'") && indexSrc.includes('确认记住') && indexSrc.includes('不保存'))
+  assert.ok(indexSrc.includes('checked={settingsForm.autoPropose}') && indexSrc.includes('buildAutoProposeSettingsPayload'))
+  assert.ok(indexSrc.includes('data-nwm-learning-activities=""') && indexSrc.includes('data-nwm-learning-state={activity.state}'))
+  assert.ok(indexSrc.includes('aria-expanded={isOpen}') && indexSrc.includes('buildTurnUsageEvidence(turn)'))
+  assert.equal(indexSrc.match(/<AutoSettingsFormView/g)?.length, 2, 'advanced and settings surfaces share AutoSettingsFormView')
+  assert.ok(css.includes('.nwm-proposal__why') && css.includes('grid-template-columns: 100px minmax(0, 1fr) auto'))
+  assert.ok(css.includes('@media (max-width: 620px)') && css.includes('.nwm-turn-detail'))
+
   // Existing features stay in their new tab locations.
   for (const retained of [
     'data-nwm-field="title"',

@@ -64,6 +64,7 @@ import {
   MemoryOverview,
   MemoryUnconfiguredView,
   MemoryUpdatesView,
+  memoryInitialTab,
   memoryTabsForMode,
   type MemoryTab,
 } from './overview'
@@ -76,8 +77,6 @@ import {
 import {
   AUTO_OUTCOME_LABEL,
   AUTO_OUTCOME_TONE,
-  AUTO_NOTE_STATE_LABEL,
-  AUTO_NOTE_STATE_TONE,
   AUTO_STATUS_LABEL,
   AUTO_STATUS_TONE,
   ATTRIBUTION_LABEL,
@@ -97,15 +96,20 @@ import {
   autoFormFromSettings,
   autoStageCounts,
   autoTurnTimestamp,
+  buildAutoProposeSettingsPayload,
   buildAutoSettingsPayload,
+  buildLearningActivities,
+  buildTurnUsageEvidence,
+  buildTurnUsageSummary,
   collectReviewSources,
   formatChars,
+  formatDayTime,
   formatTime,
   latestAutoTurn,
   parseRetentionDays,
   reviewSourceBadge,
-  sortedAutoNotes,
   sortedAutoTurns,
+  turnItemTitles,
 } from './memory/auto-model'
 import { buildMemoryActivityItems, buildRecallActivityItems, buildRunActivityItems } from './memory/activity-model'
 import { AutoAggregateLine, AutoOutcomeNote, AutoReasonCode, AutoTurnItems } from './memory/auto-views'
@@ -305,6 +309,119 @@ function AutoStageChain({ turn }: { turn: any }) {
   )
 }
 
+function ProposalDiff({ changes }: { changes: any[] }) {
+  if (changes.length === 0) return null
+  return (
+    <div className="nwm-diff" data-nwm-proposal-diff="">
+      {changes.map((change: any) => (
+        <div key={change.field} className="nwm-diff__row">
+          <span className="nwm-diff__field">{change.field}</span>
+          <div className="nwm-diff__cols">
+            <div>
+              <span className="nwm-diff__label">旧</span>
+              <pre className="nwm-diff__before">{typeof change.before === 'string' ? change.before : JSON.stringify(change.before, null, 2)}</pre>
+            </div>
+            <div>
+              <span className="nwm-diff__label">新</span>
+              <pre className="nwm-diff__after">{typeof change.after === 'string' ? change.after : JSON.stringify(change.after, null, 2)}</pre>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function AutoSettingsFormView({
+  form,
+  disabled,
+  busy,
+  onPatch,
+  onSave,
+  footerNote,
+}: {
+  form: AutoSettingsForm
+  disabled?: boolean
+  busy?: boolean
+  onPatch: (patch: Partial<AutoSettingsForm>) => void
+  onSave: () => void
+  footerNote?: string
+}) {
+  const controlsDisabled = disabled === true || busy === true
+  return (
+    <div className="nwm-auto-form nwm-auto-form--user" data-nwm-auto-form="">
+      <div className="nwm-auto-row" data-nwm-auto-setting="autoRecall">
+        <div className="nwm-auto-row__copy">
+          <b>自动查找相关记忆</b>
+          <small>回答前，AI 会在你允许的范围内查找相关记忆和资料。</small>
+        </div>
+        <Switch
+          checked={form.autoRecall}
+          onChange={(next) => onPatch({ autoRecall: next })}
+          label="自动查找相关记忆"
+          disabled={controlsDisabled}
+        />
+      </div>
+      <div className="nwm-auto-row" data-nwm-auto-setting="shortNotes">
+        <div className="nwm-auto-row__copy">
+          <b>临时保存对话摘要</b>
+          <small>对话完成后，暂存目标、结果和待办事项。到期自动失效，不会写入长期记忆。</small>
+        </div>
+        <Switch
+          checked={form.shortNotes}
+          onChange={(next) => onPatch({ shortNotes: next })}
+          label="临时保存对话摘要"
+          disabled={controlsDisabled}
+        />
+      </div>
+      <div className="nwm-auto-row" data-nwm-auto-setting="autoAggregate">
+        <div className="nwm-auto-row__copy">
+          <b>允许把对话中的资料加入知识库收集箱</b>
+          <small>开启后把待确认的对话摘要放入知识库收集箱，不复制完整对话；仍需在具体对话右侧栏开启。</small>
+        </div>
+        <Switch
+          checked={form.autoAggregate}
+          onChange={(next) => onPatch({ autoAggregate: next })}
+          label="允许把对话中的资料加入知识库收集箱"
+          disabled={controlsDisabled}
+        />
+      </div>
+      <div className="nwm-auto-row">
+        <div className="nwm-auto-row__copy">
+          <b>摘要保留天数</b>
+          <small>可设置 1 到 365 天，到期后不再使用这份摘要。</small>
+        </div>
+        <Input
+          containerClassName="nwm-auto-days"
+          type="number"
+          min={1}
+          max={365}
+          step={1}
+          inputMode="numeric"
+          data-nwm-auto-setting="retentionDays"
+          value={form.retentionDays}
+          onChange={(event) => onPatch({ retentionDays: event.target.value })}
+          disabled={controlsDisabled}
+          aria-label="摘要保留天数"
+        />
+      </div>
+      <div className="nwm-auto-form__actions">
+        <Button
+          variant="primary"
+          size="md"
+          data-nwm-action="save-auto-settings"
+          onClick={onSave}
+          disabled={controlsDisabled}
+          loading={busy === true}
+        >
+          {busy ? '保存中…' : '保存自动记忆设置'}
+        </Button>
+        {footerNote ? <span className="nwm-muted">{footerNote}</span> : null}
+      </div>
+    </div>
+  )
+}
+
 function MemoryPanel() {
   const [meta, setMeta] = useState<any | null>(null)
   const [metaError, setMetaError] = useState<string | null>(null)
@@ -316,9 +433,9 @@ function MemoryPanel() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [dataVersion, setDataVersion] = useState(0)
 
-  const [tab, setTab] = useState<MemoryTab>('overview')
   // 全工作台共用同一显示模式偏好（默认用户版）；旧的 memory 独立键只作只读迁移。
   const [uiMode, setUiMode] = useGlobalUiMode()
+  const [tab, setTab] = useState<MemoryTab>(() => memoryInitialTab(uiMode, pendingIntent?.kind ?? null))
   const [updatesOpen, setUpdatesOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all')
@@ -364,6 +481,7 @@ function MemoryPanel() {
   const [autoSaveBusy, setAutoSaveBusy] = useState(false)
   const [autoSaveError, setAutoSaveError] = useState<string | null>(null)
   const [autoNotice, setAutoNotice] = useState<string | null>(null)
+  const [expandedTurnKeys, setExpandedTurnKeys] = useState<ReadonlySet<string>>(() => new Set<string>())
   const [isWide, setIsWide] = useState<boolean>(() =>
     typeof window === 'undefined' || typeof window.matchMedia !== 'function'
       ? true
@@ -376,12 +494,23 @@ function MemoryPanel() {
   const autoFormDirtyRef = useRef(false)
   const aliveRef = useRef(true)
   const returnFocusRef = useRef<string | null>(null)
+  const tabInteractedRef = useRef(false)
+  const explicitIntentRef = useRef(pendingIntent !== null)
+  const initialTabSettledRef = useRef(false)
   useEffect(() => {
     aliveRef.current = true
     return () => {
       aliveRef.current = false
     }
   }, [])
+
+  // The mode default is a first-entry rule only. Once settled, normal refreshes,
+  // polling and later mode changes must never steal the tab the user is on.
+  useEffect(() => {
+    if (initialTabSettledRef.current || tabInteractedRef.current || explicitIntentRef.current) return
+    initialTabSettledRef.current = true
+    setTab(memoryInitialTab(uiMode, null))
+  }, [uiMode])
 
   // Wide panels auto-select the first item so the detail column never sits
   // empty; narrow panels stay list-first and only open detail on click.
@@ -499,6 +628,9 @@ function MemoryPanel() {
   useEffect(() => {
     const applyIntent = (intent: MemoryIntent) => {
       takePendingIntent()
+      explicitIntentRef.current = true
+      tabInteractedRef.current = true
+      initialTabSettledRef.current = true
       if (intent.kind === 'pending') {
         setTab('proposals')
         setUpdatesOpen(false)
@@ -527,6 +659,16 @@ function MemoryPanel() {
       intentListeners.delete(applyIntent)
     }
   }, [])
+
+  useEffect(() => {
+    if (!intentTurnKey) return
+    setExpandedTurnKeys((current) => {
+      if (current.has(intentTurnKey)) return current
+      const next = new Set(current)
+      next.add(intentTurnKey)
+      return next
+    })
+  }, [intentTurnKey])
 
   useEffect(() => {
     if (intentTick === 0 || !meta?.configured) return
@@ -628,7 +770,10 @@ function MemoryPanel() {
 
   const pendingProposals = useMemo(() => selectPendingProposals(snapshot), [snapshot])
   const reviewedProposals = useMemo(() => selectReviewedProposals(snapshot), [snapshot])
-  const autoNotes = useMemo(() => sortedAutoNotes(autoOverview), [autoOverview])
+  const learningActivities = useMemo(
+    () => buildLearningActivities({ candidates: autoOverview?.candidates, proposals: snapshot, notes: autoOverview?.notes }),
+    [autoOverview, snapshot],
+  )
 
   /* ------------------------------- actions ------------------------------ */
 
@@ -772,7 +917,6 @@ function MemoryPanel() {
   // every tab so the engine status card never relies on the legacy heartbeat.
   useEffect(() => {
     if (!meta?.configured) return
-    autoFormDirtyRef.current = false
     let ticks = 0
     let inFlight = false
     const run = async () => {
@@ -827,7 +971,14 @@ function MemoryPanel() {
       setAutoNotice('自动记忆设置已保存。')
       await loadAutoOverview(false)
     } catch (error) {
-      if (aliveRef.current) setAutoSaveError(describeError(error))
+      if (aliveRef.current) {
+        const message = describeError(error)
+        setAutoSaveError(
+          /revision|conflict|expected|修订|冲突|版本/i.test(message)
+            ? `${message} 设置可能已被更新，请重新读取后再试。`
+            : message,
+        )
+      }
     } finally {
       if (aliveRef.current) setAutoSaveBusy(false)
     }
@@ -838,13 +989,52 @@ function MemoryPanel() {
     await persistAutoSettings(autoForm)
   }, [autoForm, persistAutoSettings])
 
-  const toggleAutoMemory = useCallback(async (next: boolean) => {
-    if (!autoForm) return
-    const updated = { ...autoForm, autoRecall: next }
+  const saveAutoPropose = useCallback(async (next: boolean) => {
+    if (!autoForm || autoSaveBusy) return
+    const previousForm = autoForm
+    const wasDirty = autoFormDirtyRef.current
+    const optimistic: AutoSettingsForm = { ...previousForm, autoPropose: next }
     autoFormDirtyRef.current = true
-    setAutoForm(updated)
-    await persistAutoSettings(updated)
-  }, [autoForm, persistAutoSettings])
+    setAutoForm(optimistic)
+    setAutoSaveBusy(true)
+    setAutoSaveError(null)
+    setAutoNotice(null)
+    try {
+      const body = buildAutoProposeSettingsPayload(next, autoOverview?.settings?.revision)
+      const result = await api('/auto/settings', { method: 'POST', body })
+      if (!aliveRef.current) return
+      const saved = result?.settings
+      if (saved && typeof saved === 'object') {
+        setAutoOverview((prev) => (prev ? { ...prev, settings: saved } : prev))
+        const merged: AutoSettingsForm = {
+          ...optimistic,
+          autoPropose: typeof saved.autoPropose === 'boolean' ? saved.autoPropose : next,
+        }
+        const canonical = autoFormFromSettings(saved, merged)
+        autoFormDirtyRef.current = JSON.stringify(canonical) !== JSON.stringify(merged)
+        setAutoForm(merged)
+      } else {
+        autoFormDirtyRef.current = wasDirty
+      }
+      setAutoNotice('自动记忆设置已保存。')
+      await loadAutoOverview(false)
+    } catch (error) {
+      if (aliveRef.current) {
+        autoFormDirtyRef.current = wasDirty
+        setAutoForm(previousForm)
+        const message = describeError(error)
+        setAutoSaveError(
+          /revision|conflict|expected|修订|冲突|版本/i.test(message)
+            ? `${message} 设置可能已被更新，请重新读取后再试。`
+            : message,
+        )
+      }
+    } finally {
+      if (aliveRef.current) setAutoSaveBusy(false)
+    }
+  }, [autoForm, autoSaveBusy, autoOverview?.settings?.revision, loadAutoOverview])
+
+  const toggleAutoMemory = saveAutoPropose
 
   const lookupBinding = useCallback(async () => {
     const conversationId = bindingConvId.trim()
@@ -928,6 +1118,8 @@ function MemoryPanel() {
   /* ------------------------- overview navigation ------------------------- */
 
   const selectTab = (next: MemoryTab) => {
+    tabInteractedRef.current = true
+    initialTabSettledRef.current = true
     if (next !== 'settings') {
       setShowSetup(false)
       setConfigError(null)
@@ -1094,7 +1286,7 @@ function MemoryPanel() {
         data-nwm-open-settings=""
         disabled={!showTabs || Boolean(metaError)}
       />
-      {showTabs && effectiveTab !== 'settings' ? (
+      {showTabs && (effectiveTab === 'overview' || (uiMode === 'developer' && effectiveTab === 'memories')) ? (
         <Button
           variant="primary"
           size="md"
@@ -1386,9 +1578,11 @@ function MemoryPanel() {
                           title="当前数据根还没有记忆条目"
                           hint="新建第一条记忆会通过现有 MyBrain 写入服务保存为正式版本。"
                           action={
-                            <Button variant="primary" size="md" onClick={startCreate} icon={<IconPlusOutlineRegular size={16} />}>
-                              新建第一条记忆
-                            </Button>
+                            uiMode === 'developer' ? (
+                              <Button variant="primary" size="md" onClick={startCreate} icon={<IconPlusOutlineRegular size={16} />}>
+                                新建第一条记忆
+                              </Button>
+                            ) : undefined
                           }
                         />
                       ) : categoryFilter !== 'all' ? (
@@ -1650,15 +1844,23 @@ function MemoryPanel() {
                   <section className="nwm-section">
                     <div className="nwm-section-head">
                       <div>
-                        <h2 className="nwm-section-title">待确认提案</h2>
-                        <p className="nwm-muted">提案只能由本人接受或拒绝；接受后才通过既有写入服务生成或更新正式记忆版本。</p>
+                        <h2 className="nwm-section-title">{uiMode === 'developer' ? '待确认提案' : 'AI 建议记住的内容'}</h2>
+                        <p className="nwm-muted">
+                          {uiMode === 'developer'
+                            ? '提案只能由本人接受或拒绝；接受后才通过既有写入服务生成或更新正式记忆版本。'
+                            : '你确认后，AI 才会保存或更新这条记忆。'}
+                        </p>
                       </div>
                       <Badge tone={pendingProposals.length > 0 ? 'warn' : 'muted'}>{pendingProposals.length} 条待确认</Badge>
                     </div>
                     {pendingProposals.length === 0 ? (
                       <EmptyBlock
-                        title="没有待确认的提案"
-                        hint="现有捕获 / 复盘规则在对话或手动 review 后只会生成 pending 提案；本面板不制造假候选。"
+                        title={uiMode === 'developer' ? '没有待确认的提案' : '暂时没有需要确认的内容'}
+                        hint={
+                          uiMode === 'developer'
+                            ? '现有捕获 / 复盘规则在对话或手动 review 后只会生成 pending 提案；本面板不制造假候选。'
+                            : '新的建议出现后，会在这里等你确认。'
+                        }
                       />
                     ) : (
                       <ul className="nwm-proposal-list">
@@ -1666,66 +1868,89 @@ function MemoryPanel() {
                           const busy = reviewBusy !== null && reviewBusy.endsWith(`:${proposal.id}`)
                           const proposed = proposal.proposed ?? {}
                           const changes: any[] = Array.isArray(proposal.diff?.changes) ? proposal.diff.changes : []
+                          const isUpdate = Boolean(proposal.targetId)
+                          const whyText =
+                            (typeof proposal.rationale === 'string' && proposal.rationale.trim()) ||
+                            (typeof proposal.sourceText === 'string' && proposal.sourceText.trim()) ||
+                            `这条建议来自${proposal.sourceKind === 'manual' ? '手动记录' : proposal.sourceKind === 'document' ? '资料记录' : '对话记录'}，确认前不会写入正式记忆。`
                           return (
-                            <li key={proposal.id} className="nwm-proposal" data-proposal-id={proposal.id}>
-                              <div className="nwm-proposal__head">
-                                <div>
-                                  <p className="nwm-eyebrow">提案 {proposal.id}</p>
-                                  <h3>{proposed.title || '（无标题）'}</h3>
-                                </div>
-                                <div className="nwm-detail__badges">
-                                  <Badge tone="warn">{PROPOSAL_KIND_LABEL[proposal.kind] ?? proposal.kind}</Badge>
-                                  <Badge tone="neutral">{PROPOSAL_STATUS_LABEL[proposal.status] ?? proposal.status}</Badge>
-                                  <Badge tone="muted">来源：{proposal.sourceKind}</Badge>
-                                </div>
-                              </div>
-                              <div className="nwm-proposal__meta">
-                                <span>创建 {formatTime(proposal.createdAt)}</span>
-                                {proposal.targetId ? (
-                                  <span>
-                                    目标 <code>{proposal.targetId}</code>（base V{proposal.baseRevision ?? '—'}）
-                                  </span>
-                                ) : (
-                                  <span>新建条目</span>
-                                )}
-                                {proposed.scope ? (
-                                  <span>
-                                    作用域 {SCOPE_LABEL[proposed.scope] ?? proposed.scope}
-                                    {proposed.scope === 'project' && proposed.projectId ? ` · ${proposed.projectId}` : ''}
-                                  </span>
-                                ) : null}
-                                {proposed.privacy ? <span>隐私 {PRIVACY_LABEL[proposed.privacy] ?? proposed.privacy}</span> : null}
-                              </div>
-                              {proposal.rationale ? <p className="nwm-proposal__rationale">{proposal.rationale}</p> : null}
-                              {proposal.sourceText ? (
-                                <blockquote className="nwm-quote">
-                                  <span>来源原话</span>
-                                  {proposal.sourceText}
-                                </blockquote>
-                              ) : null}
-                              {changes.length > 0 ? (
-                                <div className="nwm-diff">
-                                  {changes.map((change: any) => (
-                                    <div key={change.field} className="nwm-diff__row">
-                                      <span className="nwm-diff__field">{change.field}</span>
-                                      <div className="nwm-diff__cols">
-                                        <div>
-                                          <span className="nwm-diff__label">旧</span>
-                                          <pre className="nwm-diff__before">{typeof change.before === 'string' ? change.before : JSON.stringify(change.before, null, 2)}</pre>
-                                        </div>
-                                        <div>
-                                          <span className="nwm-diff__label">新</span>
-                                          <pre className="nwm-diff__after">{typeof change.after === 'string' ? change.after : JSON.stringify(change.after, null, 2)}</pre>
-                                        </div>
-                                      </div>
+                            <li
+                              key={proposal.id}
+                              className={`nwm-proposal ${uiMode === 'user' ? 'nwm-proposal--user' : ''}`.trim()}
+                              data-proposal-id={proposal.id}
+                            >
+                              {uiMode === 'developer' ? (
+                                <>
+                                  <div className="nwm-proposal__head">
+                                    <div>
+                                      <p className="nwm-eyebrow">提案 {proposal.id}</p>
+                                      <h3>{proposed.title || '（无标题）'}</h3>
                                     </div>
-                                  ))}
-                                </div>
+                                    <div className="nwm-detail__badges">
+                                      <Badge tone="warn">{PROPOSAL_KIND_LABEL[proposal.kind] ?? proposal.kind}</Badge>
+                                      <Badge tone="neutral">{PROPOSAL_STATUS_LABEL[proposal.status] ?? proposal.status}</Badge>
+                                      <Badge tone="muted">来源：{proposal.sourceKind}</Badge>
+                                    </div>
+                                  </div>
+                                  <div className="nwm-proposal__meta">
+                                    <span>创建 {formatTime(proposal.createdAt)}</span>
+                                    {proposal.targetId ? (
+                                      <span>
+                                        目标 <code>{proposal.targetId}</code>（base V{proposal.baseRevision ?? '—'}）
+                                      </span>
+                                    ) : (
+                                      <span>新建条目</span>
+                                    )}
+                                    {proposed.scope ? (
+                                      <span>
+                                        作用域 {SCOPE_LABEL[proposed.scope] ?? proposed.scope}
+                                        {proposed.scope === 'project' && proposed.projectId ? ` · ${proposed.projectId}` : ''}
+                                      </span>
+                                    ) : null}
+                                    {proposed.privacy ? <span>隐私 {PRIVACY_LABEL[proposed.privacy] ?? proposed.privacy}</span> : null}
+                                  </div>
+                                  {proposal.rationale ? <p className="nwm-proposal__rationale">{proposal.rationale}</p> : null}
+                                  {proposal.sourceText ? (
+                                    <blockquote className="nwm-quote">
+                                      <span>来源原话</span>
+                                      {proposal.sourceText}
+                                    </blockquote>
+                                  ) : null}
+                                  {changes.length > 0 ? (
+                                    <ProposalDiff changes={changes} />
+                                  ) : (
+                                    <div className="nwm-proposal__body">
+                                      <span className="nwm-muted">提议正文</span>
+                                      <pre>{proposed.body || '（正文为空）'}</pre>
+                                    </div>
+                                  )}
+                                </>
                               ) : (
-                                <div className="nwm-proposal__body">
-                                  <span className="nwm-muted">提议正文</span>
-                                  <pre>{proposed.body || '（正文为空）'}</pre>
-                                </div>
+                                <>
+                                  <div className="nwm-proposal__head">
+                                    <h3>{proposed.title || '（无标题）'}</h3>
+                                    <Badge tone="warn">{isUpdate ? '更新' : '新建'}</Badge>
+                                  </div>
+                                  <div className="nwm-proposal__body">
+                                    <pre>{proposed.body || '（正文为空）'}</pre>
+                                  </div>
+                                  <div className="nwm-proposal__meta">
+                                    <span>创建 {formatDayTime(proposal.createdAt)}</span>
+                                    {proposed.scope ? (
+                                      <span>
+                                        适用范围 {SCOPE_LABEL[proposed.scope] ?? proposed.scope}
+                                      </span>
+                                    ) : null}
+                                    {proposed.privacy ? <span>隐私 {PRIVACY_LABEL[proposed.privacy] ?? proposed.privacy}</span> : null}
+                                  </div>
+                                  <details className="nwm-proposal__why">
+                                    <summary>为什么建议记住这条？</summary>
+                                    <div className="nwm-proposal__why-body">
+                                      <p>{whyText}</p>
+                                      {isUpdate && changes.length > 0 ? <ProposalDiff changes={changes} /> : null}
+                                    </div>
+                                  </details>
+                                </>
                               )}
                               <div className="nwm-proposal__actions">
                                 {conflictId === proposal.id ? (
@@ -1738,7 +1963,7 @@ function MemoryPanel() {
                                       onClick={() => void reviewProposal(proposal, 'accept', 'keep_both')}
                                       disabled={busy}
                                     >
-                                      保留双方（另存新记忆）
+                                      {uiMode === 'developer' ? '保留双方（另存新记忆）' : '保留两者'}
                                     </Button>
                                     <Button
                                       variant="outline"
@@ -1747,7 +1972,7 @@ function MemoryPanel() {
                                       onClick={() => void reviewProposal(proposal, 'accept', 'overwrite')}
                                       disabled={busy}
                                     >
-                                      覆盖当前目标
+                                      {uiMode === 'developer' ? '覆盖当前目标' : '覆盖目标'}
                                     </Button>
                                   </>
                                 ) : (
@@ -1759,7 +1984,7 @@ function MemoryPanel() {
                                       onClick={() => void reviewProposal(proposal, 'accept')}
                                       disabled={busy}
                                     >
-                                      {busy ? '处理中…' : '接受并写入正式记忆'}
+                                      {busy ? '处理中…' : uiMode === 'developer' ? '接受并写入正式记忆' : '确认记住'}
                                     </Button>
                                     <Button
                                       variant="ghost"
@@ -1768,7 +1993,7 @@ function MemoryPanel() {
                                       onClick={() => void reviewProposal(proposal, 'reject')}
                                       disabled={busy}
                                     >
-                                      拒绝
+                                      {uiMode === 'developer' ? '拒绝' : '不保存'}
                                     </Button>
                                   </>
                                 )}
@@ -1780,7 +2005,7 @@ function MemoryPanel() {
                     )}
                   </section>
 
-                  {reviewedProposals.length > 0 ? (
+                  {uiMode === 'developer' && reviewedProposals.length > 0 ? (
                     <section className="nwm-section">
                       <div className="nwm-section-head">
                         <div>
@@ -1843,6 +2068,9 @@ function MemoryPanel() {
                           </Badge>
                           <Badge tone={autoSettings?.shortNotes === false ? 'muted' : 'ok'}>
                             短规则摘记：{autoSettings?.shortNotes === false ? '关闭' : '开启'}
+                          </Badge>
+                          <Badge tone={settingsForm.autoPropose ? 'ok' : 'muted'}>
+                            自动生成建议：{settingsForm.autoPropose ? '开启' : '关闭'}
                           </Badge>
                           <Badge tone={autoSettings?.autoAggregate === true ? 'accent' : 'muted'}>
                             全局允许归集：{autoSettings?.autoAggregate === true ? '开启' : '关闭（默认）'}
@@ -2004,6 +2232,18 @@ function MemoryPanel() {
                           checked={settingsForm.shortNotes}
                           onChange={(next) => editAutoForm({ shortNotes: next })}
                           label="短规则摘记"
+                          disabled={!autoForm || autoSaveBusy}
+                        />
+                      </div>
+                      <div className="nwm-auto-row" data-nwm-auto-setting="autoPropose">
+                        <div className="nwm-auto-row__copy">
+                          <b>自动生成记忆建议</b>
+                          <small>仅控制规则版自动候选提案；关闭后仍可查找已有记忆、保存临时摘要，并手动处理已有建议。</small>
+                        </div>
+                        <Switch
+                          checked={settingsForm.autoPropose}
+                          onChange={(next) => editAutoForm({ autoPropose: next })}
+                          label="自动生成记忆建议"
                           disabled={!autoForm || autoSaveBusy}
                         />
                       </div>
@@ -2247,14 +2487,18 @@ function MemoryPanel() {
                     <section className="nwm-auto-intro" data-workbench-memory-auto="" data-nwm-auto-policy="">
                       <div className="nwm-auto-intro__copy">
                         <h2 className="nwm-section-title">自动记忆</h2>
-                        <p className="nwm-muted">AI 会从对话中整理出值得记住的内容，等你确认后再保存。</p>
+                        <p className="nwm-muted">
+                          {settingsForm.autoPropose
+                            ? 'AI 会从对话中整理出值得记住的内容，等你确认后再保存。'
+                            : '已暂停生成新的记忆建议。之前保存的记忆和待确认建议都会保留。'}
+                        </p>
                       </div>
                       <div className="nwm-auto-intro__control">
                         <span className="nwm-auto-intro__state" aria-live="polite">
-                          {settingsForm.autoRecall ? '已开启' : '已关闭'}
+                          {settingsForm.autoPropose ? '已开启' : '已关闭'}
                         </span>
                         <Switch
-                          checked={settingsForm.autoRecall}
+                          checked={settingsForm.autoPropose}
                           onChange={(next) => void toggleAutoMemory(next)}
                           label="自动记忆"
                           disabled={!autoForm || autoSaveBusy}
@@ -2284,11 +2528,8 @@ function MemoryPanel() {
                     ) : null}
 
                     <section className="nwm-section" data-nwm-learning="">
-                      <div className="nwm-section-head">
-                        <div>
-                          <h2 className="nwm-section-title">最近学习动态</h2>
-                          <p className="nwm-muted">AI 会从最近的对话里整理值得记住的内容。</p>
-                        </div>
+                      <div className="nwm-section-head nwm-learning-head">
+                        <h2 className="nwm-section-title">最近学习动态</h2>
                         {pendingProposals.length > 0 ? (
                           <Pressable className="wb-link" data-nwm-stat="pending" onClick={openPendingProposals}>
                             去确认 {pendingProposals.length} 条建议 ›
@@ -2299,17 +2540,22 @@ function MemoryPanel() {
                         <p className="nwm-muted" role="status" data-nwm-auto-loading="">
                           正在读取最近的自动记忆…
                         </p>
-                      ) : autoNotes.length > 0 ? (
-                        <ul className="nwm-event-list" data-nwm-user-notes="">
-                          {autoNotes.map((note: any, index: number) => (
-                            <li key={note.id ?? index} className="nwm-event-row">
+                      ) : learningActivities.length > 0 ? (
+                        <ul className="nwm-event-list" data-nwm-learning-activities="">
+                          {learningActivities.slice(0, 15).map((activity) => (
+                            <li
+                              key={activity.proposalId}
+                              className="nwm-event-row nwm-learning-row"
+                              data-nwm-learning-activity={activity.proposalId}
+                              data-nwm-learning-state={activity.state}
+                            >
+                              <time className="nwm-event-row__time">{formatDayTime(activity.activityAt)}</time>
                               <span className="nwm-event-row__copy">
-                                <b>{note.goal || note.result || '对话中的新发现'}</b>
-                                {note.goal && note.result ? <small>{note.result}</small> : null}
-                                <small>{formatTime(note.createdAt)}</small>
+                                <b>{activity.body || activity.title}</b>
+                                <small>{activity.sourceLabel}</small>
                               </span>
-                              <Badge tone={AUTO_NOTE_STATE_TONE[note.state] ?? (note.needsReview ? 'warn' : 'neutral')}>
-                                {AUTO_NOTE_STATE_LABEL[note.state] ?? (note.needsReview ? '待复核' : '已记住')}
+                              <Badge tone={activity.state === 'accepted' ? 'ok' : activity.state === 'rejected' ? 'muted' : 'warn'}>
+                                {activity.state === 'accepted' ? '已记住' : activity.state === 'rejected' ? '未保存' : '待确认'}
                               </Badge>
                             </li>
                           ))}
@@ -2323,28 +2569,58 @@ function MemoryPanel() {
                     </section>
 
                     <section className="nwm-section" data-nwm-usage="">
-                      <div className="nwm-section-head">
-                        <div>
-                          <h2 className="nwm-section-title">记忆使用记录</h2>
-                          <p className="nwm-muted">最近几轮对话中，AI 如何使用已经记住的内容。</p>
-                        </div>
+                      <div className="nwm-section-head nwm-usage-head">
+                        <h2 className="nwm-section-title">记忆使用记录</h2>
                       </div>
                       {autoTurns.length > 0 ? (
                         <ul className="nwm-event-list" data-nwm-user-usage="">
                           {autoTurns.map((turn: any, index: number) => {
-                            const itemTitles = Array.isArray(turn.items)
-                              ? turn.items
-                                  .filter((item: any) => item && typeof item.title === 'string' && item.title.trim())
-                                  .slice(0, 3)
-                                  .map((item: any) => item.title.trim())
-                              : []
+                            const turnKey = typeof turn.turnKey === 'string' && turn.turnKey ? turn.turnKey : `turn-${index}`
+                            const itemTitles = turnItemTitles(turn)
+                            const isOpen = expandedTurnKeys.has(turnKey)
+                            const detailId = `nwm-turn-detail-${index}`
                             return (
-                              <li key={turn.turnKey ?? index} className="nwm-event-row">
-                                <span className="nwm-event-row__copy">
-                                  <b>{AUTO_OUTCOME_LABEL[turn.recallOutcome] ?? '本轮自动记忆'}</b>
-                                  {itemTitles.length > 0 ? <small>{itemTitles.join('、')}</small> : null}
-                                </span>
-                                <span className="nwm-event-row__time">{formatTime(autoTurnTimestamp(turn))}</span>
+                              <li
+                                key={turnKey}
+                                className="nwm-event-row nwm-usage-row-wrap"
+                                data-auto-turn-key={typeof turn.turnKey === 'string' ? turn.turnKey : ''}
+                                data-nwm-auto-turn-key={typeof turn.turnKey === 'string' ? turn.turnKey : ''}
+                                data-intent-target={intentTurnKey !== null && intentTurnKey === turn.turnKey ? '' : undefined}
+                              >
+                                <div className="nwm-usage-row">
+                                  <time className="nwm-event-row__time">{formatDayTime(autoTurnTimestamp(turn))}</time>
+                                  <span className="nwm-event-row__copy">
+                                    <b>{buildTurnUsageSummary(turn)}</b>
+                                    {itemTitles.length > 0 ? <small>{itemTitles.slice(0, 3).join('、')}</small> : null}
+                                  </span>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="nwm-turn-detail-toggle"
+                                    aria-expanded={isOpen}
+                                    aria-controls={detailId}
+                                    onClick={() =>
+                                      setExpandedTurnKeys((current) => {
+                                        const next = new Set(current)
+                                        if (next.has(turnKey)) next.delete(turnKey)
+                                        else next.add(turnKey)
+                                        return next
+                                      })
+                                    }
+                                  >
+                                    {isOpen ? '收起' : '详情'}
+                                  </Button>
+                                </div>
+                                {isOpen ? (
+                                  <div id={detailId} className="nwm-turn-detail" data-nwm-turn-detail="">
+                                    <AutoOutcomeNote turn={turn} />
+                                    <ul className="nwm-turn-evidence">
+                                      {buildTurnUsageEvidence(turn).map((line) => (
+                                        <li key={line}>{line}</li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                ) : null}
                               </li>
                             )
                           })}
@@ -2366,82 +2642,20 @@ function MemoryPanel() {
                             <p className="nwm-muted">这些设置只影响之后的对话，不会删除已经保存的记忆。</p>
                           </div>
                         </div>
-                        <div className="nwm-auto-form">
-                          <div className="nwm-auto-row" data-nwm-auto-setting="autoRecall">
-                            <div className="nwm-auto-row__copy">
-                              <b>自动召回</b>
-                              <small>回答前，AI 会在你允许的范围内查找相关记忆和资料。</small>
-                            </div>
-                            <Switch
-                              checked={settingsForm.autoRecall}
-                              onChange={(next) => editAutoForm({ autoRecall: next })}
-                              label="自动召回"
-                              disabled={!autoForm || autoSaveBusy}
-                            />
-                          </div>
-                          <div className="nwm-auto-row" data-nwm-auto-setting="shortNotes">
-                            <div className="nwm-auto-row__copy">
-                              <b>短规则摘记</b>
-                              <small>对话完成后，暂存目标、结果和待办事项。到期自动失效，不写入长期记忆。</small>
-                            </div>
-                            <Switch
-                              checked={settingsForm.shortNotes}
-                              onChange={(next) => editAutoForm({ shortNotes: next })}
-                              label="短规则摘记"
-                              disabled={!autoForm || autoSaveBusy}
-                            />
-                          </div>
-                          <div className="nwm-auto-row" data-nwm-auto-setting="autoAggregate">
-                            <div className="nwm-auto-row__copy">
-                              <b>允许把对话中的资料加入知识库收集箱</b>
-                              <small>默认关闭，且仍需在具体对话的右侧栏为本会话开启；不会复制完整对话。</small>
-                            </div>
-                            <Switch
-                              checked={settingsForm.autoAggregate}
-                              onChange={(next) => editAutoForm({ autoAggregate: next })}
-                              label="允许归集到知识库"
-                              disabled={!autoForm || autoSaveBusy}
-                            />
-                          </div>
-                          <div className="nwm-auto-row">
-                            <div className="nwm-auto-row__copy">
-                              <b>短摘记保留天数</b>
-                              <small>可设置 1 到 365 天，到期后不再使用这份摘要。</small>
-                            </div>
-                            <Input
-                              containerClassName="nwm-auto-days"
-                              type="number"
-                              min={1}
-                              max={365}
-                              step={1}
-                              inputMode="numeric"
-                              data-nwm-auto-setting="retentionDays"
-                              value={settingsForm.retentionDays}
-                              onChange={(event) => editAutoForm({ retentionDays: event.target.value })}
-                              disabled={!autoForm || autoSaveBusy}
-                              aria-label="短摘记保留天数"
-                            />
-                          </div>
-                        </div>
-                        <div className="nwm-auto-form__actions">
-                          <Button
-                            variant="primary"
-                            size="md"
-                            data-nwm-action="save-auto-settings"
-                            onClick={() => void saveAutoSettings()}
-                            disabled={!autoForm || autoSaveBusy}
-                            loading={autoSaveBusy}
-                          >
-                            {autoSaveBusy ? '保存中…' : '保存自动记忆设置'}
-                          </Button>
-                          <span className="nwm-muted">
-                            {!autoForm
+                        <AutoSettingsFormView
+                          form={settingsForm}
+                          disabled={!autoForm}
+                          busy={autoSaveBusy}
+                          onPatch={editAutoForm}
+                          onSave={() => void saveAutoSettings()}
+                          footerNote={
+                            !autoForm
                               ? autoError
                                 ? '设置尚未读取，暂不能保存。'
                                 : '正在读取自动记忆设置…'
-                              : '如需收集资料，请在对话右侧打开「归集到知识库（本会话）」。'}
-                          </span>
-                        </div>
+                              : '如需收集资料，请在对话右侧打开「归集到知识库（本会话）」。'
+                          }
+                        />
                       </section>
                     </details>
                   </div>
@@ -2450,13 +2664,15 @@ function MemoryPanel() {
 
               {tab === 'settings' ? (
                 <div className={`nwm-settings nwm-settings--${uiMode}`}>
-                  <UiModeSwitch
-                    mode={uiMode}
-                    onChange={setUiMode}
-                    pluginLabel="记忆"
-                    idPrefix="nwm"
-                    scopeNote="全工作台共用这一显示偏好：只改变界面显示，不会修改或上传任何记忆数据。"
-                  />
+                  {uiMode === 'developer' ? (
+                    <UiModeSwitch
+                      mode={uiMode}
+                      onChange={setUiMode}
+                      pluginLabel="记忆"
+                      idPrefix="nwm"
+                      scopeNote="全工作台共用这一显示偏好：只改变界面显示，不会修改或上传任何记忆数据。"
+                    />
+                  ) : null}
                   {uiMode === 'developer' ? (
                     <>
                   <div className="nwm-section-head">
@@ -2574,7 +2790,8 @@ function MemoryPanel() {
                       </div>
                       <p className="nwm-status__meta">
                         原生自动记忆 v{autoEngineVersion} · 设置 rev {autoSettingsRev ?? '—'} · 自动召回 {autoRecallOn ? '开' : '关'} ·
-                        短规则摘记 {autoOverview?.settings ? (autoSettings?.shortNotes === false ? '关' : '开') : '—'} · 预算{' '}
+                        短规则摘记 {autoOverview?.settings ? (autoSettings?.shortNotes === false ? '关' : '开') : '—'} · 自动建议{' '}
+                        {settingsForm.autoPropose ? '开' : '关'} · 预算{' '}
                         {autoRecallBudget ?? '—'} 字符 / {autoRecallItems ?? '—'} 条
                       </p>
                     </div>
@@ -2644,41 +2861,52 @@ function MemoryPanel() {
                   ) : null}
                     </>
                   ) : (
-                    <section className="nwm-section nwm-settings-simple" data-nwm-settings-simple="">
+                    <section className="nwm-section nwm-settings-simple" data-nwm-settings-simple="" data-workbench-memory-auto-settings="">
                       <div className="nwm-section-head">
                         <div>
                           <h2 className="nwm-section-title">自动记忆设置</h2>
-                          <p className="nwm-muted">AI 会从对话中整理出值得记住的内容，等你确认后再保存。</p>
+                          <p className="nwm-muted">保存后只影响之后的对话，已保存的记忆不会被删除。</p>
                         </div>
                       </div>
-                      <dl className="nwm-kv nwm-kv--compact">
-                        <div>
-                          <dt>自动召回</dt>
-                          <dd>{settingsForm.autoRecall ? '已开启' : '已关闭'}</dd>
-                        </div>
-                        <div>
-                          <dt>短规则摘记</dt>
-                          <dd>{settingsForm.shortNotes ? '已开启' : '已关闭'}</dd>
-                        </div>
-                        <div>
-                          <dt>允许归集到知识库</dt>
-                          <dd>{settingsForm.autoAggregate ? '已开启' : '默认关闭'}</dd>
-                        </div>
-                        <div>
-                          <dt>摘要保留天数</dt>
-                          <dd>{settingsForm.retentionDays} 天</dd>
-                        </div>
-                      </dl>
-                      <div className="nwm-settings-simple__actions">
-                        <Button
-                          variant="primary"
-                          size="md"
-                          data-nwm-action="open-auto-settings"
-                          onClick={() => selectTab('traces')}
-                        >
-                          打开自动记忆
-                        </Button>
-                      </div>
+                      {autoError && !autoForm ? (
+                        <Banner tone="error" role="alert" data-nwm-auto-settings-unavailable="">
+                          自动记忆状态读取失败：{autoError}。恢复连接后才能修改。
+                        </Banner>
+                      ) : null}
+                      {autoSaveError ? (
+                        <Banner tone="error" role="alert" data-nwm-auto-settings-error="">
+                          保存自动记忆设置失败：{autoSaveError}
+                        </Banner>
+                      ) : null}
+                      {autoNotice ? (
+                        <Banner tone="ok" role="status" data-nwm-auto-settings-notice="">
+                          {autoNotice}
+                        </Banner>
+                      ) : null}
+                      <AutoSettingsFormView
+                        form={settingsForm}
+                        disabled={!autoForm}
+                        busy={autoSaveBusy}
+                        onPatch={editAutoForm}
+                        onSave={() => void saveAutoSettings()}
+                        footerNote={
+                          !autoForm
+                            ? autoError
+                              ? '设置尚未读取，暂不能保存。'
+                              : '正在读取自动记忆设置…'
+                            : '如需收集资料，请在对话右侧打开「归集到知识库（本会话）」。'
+                        }
+                      />
+                      <details className="nwm-fold nwm-mode-fold" data-nwm-mode-settings="">
+                        <summary>显示模式</summary>
+                        <UiModeSwitch
+                          mode={uiMode}
+                          onChange={setUiMode}
+                          pluginLabel="记忆"
+                          idPrefix="nwm"
+                          scopeNote="全工作台共用这一显示偏好：只改变界面显示，不会修改或上传任何记忆数据。"
+                        />
+                      </details>
                     </section>
                   )}
                 </div>

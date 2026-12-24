@@ -114,6 +114,15 @@ export function createMemoryHttpHandler({
           )
           return
         }
+        // Demo-example seeding (explicit env opt-in only) must complete before
+        // the first snapshot/overview read; failures never block the panel.
+        if (typeof runtime.ensureDemoProposals === 'function') {
+          try {
+            await runtime.ensureDemoProposals()
+          } catch {
+            // Demo seeding is best-effort display data, not a data gate.
+          }
+        }
         let result = null
         if (route.kind === 'auto') {
           if (!auto) {

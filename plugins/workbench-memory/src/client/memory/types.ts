@@ -27,6 +27,8 @@ export interface EditorState {
 export interface AutoSettingsForm {
   autoRecall: boolean
   shortNotes: boolean
+  /** 生成新的待确认记忆建议（与查找已有记忆、临时保存摘要相互独立）。 */
+  autoPropose: boolean
   autoAggregate: boolean
   retentionDays: string
 }

@@ -73,6 +73,19 @@ export function memoryTabsForMode(mode: UiMode, pending?: number | null): Header
   return [overview, proposals, traces]
 }
 
+/** Ordinary first entry: user mode starts on 自动记忆; developer mode starts on the overview. */
+export function memoryDefaultTab(mode: UiMode): MemoryTab {
+  return mode === 'developer' ? 'overview' : 'traces'
+}
+
+/** The panel's first tab, with any explicit sidebar/session intent taking precedence over the mode default. */
+export function memoryInitialTab(mode: UiMode, intentKind?: string | null): MemoryTab {
+  if (intentKind === 'pending') return 'proposals'
+  if (intentKind === 'provenance') return 'traces'
+  if (intentKind === 'setup') return 'settings'
+  return memoryDefaultTab(mode)
+}
+
 function formatOverviewTime(iso?: string | null): string {
   if (!iso) return '—'
   const date = new Date(iso)

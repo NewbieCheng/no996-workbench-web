@@ -12,11 +12,18 @@ function decode(id, fields, data) {
 
 test('all page action bindings are complete and no page can send a prompt directly',()=>{
   const actions=STUDIO_ACTIONS.filter(a=>a.kind==='skill-ai')
-  assert.equal(actions.length,43)
+  // 六页简化移除 8 个旧入口，新增小红书逐页配图。
+  assert.equal(actions.length,36)
+  for (const id of ['persona:build','persona:positioning','persona:profile','persona:rewrite',
+    'moments:plan','moments:rewrite','wechat-article:angles','wechat-article:outline']) {
+    assert.ok(!actions.some(a=>a.actionId===id),id)
+  }
+  assert.ok(actions.some(a=>a.actionId==='xiaohongshu:image'))
   assert.equal(STUDIO_SKILLS.length,actions.length)
   for (const {actionId} of actions) {
     const {route}=resolveStudioAction(actionId,STUDIO_SKILLS)
-    assert.equal(route.presetId,actionId==='copy:review'?'no996-review':'no996-text')
+    const expected=actionId==='copy:review'?'no996-review':actionId==='xiaohongshu:image'?'no996-image':'no996-text'
+    assert.equal(route.presetId,expected,actionId)
   }
   const root=new URL('../../../plugins/workbench-brand/src/client/studios/',import.meta.url)
   for (const file of readdirSync(root,{recursive:true}).filter(name=>/\.tsx?$/.test(name))) {
@@ -63,7 +70,7 @@ test('organizing includes exactly the selected rows and cannot impersonate colle
 test('persona:intro binds the 12-field card contract and rejects extra, missing or empty values',()=>{
   const {action}=resolveStudioAction('persona:intro',STUDIO_SKILLS)
   assert.equal(action.skillName,'no996-studio-persona-intro')
-  assert.equal(action.skillVersion,'1.1.0')
+  assert.equal(action.skillVersion,'1.2.0')
   assert.equal(action.capability,'strategy')
   assert.equal(action.output,'persona')
   assert.equal(action.label,'一句话生成人设卡')

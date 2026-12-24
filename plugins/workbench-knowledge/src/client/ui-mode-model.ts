@@ -9,6 +9,15 @@ import type { UiMode } from '../../../../shared/workbench-ui/client/ui-mode'
 
 export type KnowledgeTabId = 'home' | 'library' | 'projects' | 'skills' | 'recent'
 
+/**
+ * Ordinary first entry (no explicit intent / document / project): the user
+ * edition opens on the project hall, the developer edition on the overview.
+ * Explicit navigation always wins over this default.
+ */
+export function knowledgeDefaultTab(mode: UiMode): KnowledgeTabId {
+  return mode === 'developer' ? 'home' : 'projects'
+}
+
 /** Both modes keep the same five knowledge tabs; only some labels changed. */
 export const KNOWLEDGE_TAB_DEFS: readonly { id: KnowledgeTabId; label: string }[] = [
   { id: 'home', label: '总控台' },
@@ -32,18 +41,21 @@ export function knowledgeHeaderStatus(meta: any, mode: UiMode): KnowledgeHeaderS
   const watcher = typeof meta?.watcher === 'string' && meta.watcher ? meta.watcher : 'off'
   const missing = Boolean(meta?.missingRoot)
   const active = !missing && watcher !== 'off'
+  const readOnly = Boolean(meta?.readOnly || meta?.lockConflict)
   const tone: 'ok' | 'warn' = active ? 'ok' : 'warn'
   if (mode === 'developer') {
-    const label = missing
-      ? '根目录离线'
-      : watcher === 'fs.watch'
-        ? '自动同步 · 文件监听'
-        : watcher === 'poll'
-          ? '自动同步 · 轮询'
-          : '自动同步已停止'
+    const label = readOnly
+      ? '只读'
+      : missing
+        ? '根目录离线'
+        : watcher === 'fs.watch'
+          ? '自动同步 · 文件监听'
+          : watcher === 'poll'
+            ? '自动同步 · 轮询'
+            : '自动同步已停止'
     return { label, tone, watcher }
   }
-  const label = missing ? '暂时离线' : active ? '已同步' : '同步已暂停'
+  const label = readOnly ? '只读' : missing ? '暂时离线' : active ? '已同步' : '同步已暂停'
   return { label, tone, watcher }
 }
 

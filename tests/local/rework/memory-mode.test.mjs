@@ -182,10 +182,18 @@ const decodeEscapes = (text) => text
 /* --------------------------------- tests --------------------------------- */
 
 test('memoryTabsForMode: user keeps daily tabs, developer exposes full management tabs', () => {
-  const { MEMORY_TABS, memoryTabsForMode } = overviewModule
+  const { MEMORY_TABS, memoryDefaultTab, memoryInitialTab, memoryTabsForMode } = overviewModule
   assert.deepEqual(MEMORY_TABS.map((tab) => tab.key), ['overview', 'memories', 'proposals', 'traces', 'settings'])
   assert.deepEqual(MEMORY_TABS.map((tab) => tab.label), ['AI 对我的了解', '条目', '等待我确认', '自动记忆', '设置'])
   assert.ok(MEMORY_TABS.every((tab) => tab.data && tab.data['data-nwm-tab'] === tab.key), 'every full tab keeps data-nwm-tab')
+
+  assert.equal(memoryDefaultTab('user'), 'traces')
+  assert.equal(memoryDefaultTab('developer'), 'overview')
+  assert.equal(memoryInitialTab('user', null), 'traces')
+  assert.equal(memoryInitialTab('developer', null), 'overview')
+  assert.equal(memoryInitialTab('user', 'pending'), 'proposals', 'explicit pending intent wins over the user default')
+  assert.equal(memoryInitialTab('developer', 'provenance'), 'traces', 'explicit provenance intent wins over the developer default')
+  assert.equal(memoryInitialTab('user', 'setup'), 'settings')
 
   const userTabs = memoryTabsForMode('user', 2)
   assert.deepEqual(userTabs.map((tab) => tab.key), ['overview', 'proposals', 'traces'])
@@ -375,7 +383,24 @@ test('source and built client carry mode switch, gear and user/developer differe
   assert.ok(indexSrc.includes("event.key !== 'Escape'"))
   assert.ok(indexSrc.includes('<UiModeSwitch'))
   assert.ok(indexSrc.includes('mode={uiMode}') && indexSrc.includes('onChange={setUiMode}'))
-  assert.ok(indexSrc.includes('打开自动记忆') && indexSrc.includes('nwm-settings--'))
+  assert.ok(indexSrc.includes('nwm-settings--'))
+  assert.equal(indexSrc.includes('打开自动记忆'), false, 'user settings no longer redirects to the traces page')
+  assert.ok(indexSrc.includes('memoryInitialTab(uiMode, pendingIntent?.kind ?? null)'), 'first tab respects explicit intents before the mode default')
+  assert.ok(indexSrc.includes('tabInteractedRef') && indexSrc.includes('initialTabSettledRef'), 'mode default is settled once and polling cannot steal the current tab')
+  assert.ok(
+    indexSrc.includes("effectiveTab === 'overview' || (uiMode === 'developer' && effectiveTab === 'memories')"),
+    'header create button is limited to overview (and the developer entry manager)',
+  )
+  assert.ok(indexSrc.includes('AI 建议记住的内容') && indexSrc.includes('为什么建议记住这条？'))
+  assert.ok(indexSrc.includes("isUpdate ? '更新' : '新建'") && indexSrc.includes('确认记住') && indexSrc.includes('不保存'))
+  assert.ok(indexSrc.includes("uiMode === 'developer' && reviewedProposals.length > 0"), 'reviewed-proposal receipts stay developer-only')
+  assert.ok(indexSrc.includes('checked={settingsForm.autoPropose}') && indexSrc.includes('buildAutoProposeSettingsPayload'))
+  assert.ok(indexSrc.includes('已暂停生成新的记忆建议。之前保存的记忆和待确认建议都会保留。'))
+  assert.ok(indexSrc.includes('data-nwm-learning-activities=""') && indexSrc.includes('data-nwm-learning-state={activity.state}'))
+  assert.ok(indexSrc.includes('buildTurnUsageEvidence(turn)') && indexSrc.includes('aria-expanded={isOpen}'))
+  assert.ok(indexSrc.includes('自动查找相关记忆') && indexSrc.includes('临时保存对话摘要') && indexSrc.includes('摘要保留天数'))
+  assert.equal(indexSrc.match(/<AutoSettingsFormView/g)?.length, 2, 'advanced settings and the settings page share one form component')
+  assert.ok(indexSrc.includes('data-nwm-mode-settings=""') && indexSrc.includes('<summary>显示模式</summary>'))
   assert.ok(indexSrc.includes('最近学习动态') && indexSrc.includes('记忆使用记录'))
   assert.ok(indexSrc.includes('<summary>高级设置</summary>') && indexSrc.includes('data-nwm-advanced=""'))
   assert.ok(indexSrc.includes('data-nwm-auto-traces="developer"') && indexSrc.includes('data-nwm-auto-traces="user"'))
@@ -412,7 +437,6 @@ test('source and built client carry mode switch, gear and user/developer differe
     '最近学习动态',
     '记忆使用记录',
     '高级设置',
-    '打开自动记忆',
   ]) {
     assert.ok(decoded.includes(marker), `built client carries ${marker}`)
   }

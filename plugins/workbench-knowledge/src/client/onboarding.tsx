@@ -9,7 +9,7 @@
  * the flow unmounts or moves on.
  */
 import { useEffect, useRef, useState } from 'react'
-import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Checkbox, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
 import {
   Banner,
   Button,
@@ -29,6 +29,7 @@ import {
   defaultModeFor,
   deriveOnboardingViewStage,
   deriveProgressFail,
+  examplesEligible,
   inspectionReadOnly,
   isRestrictedPermission,
   isRootLocked,
@@ -199,6 +200,8 @@ function ConfirmView({
   info,
   mode,
   readOnly,
+  showExamples = false,
+  includeExamples = false,
   submitting,
   submitError,
   copiedNotice,
@@ -207,16 +210,20 @@ function ConfirmView({
   onBack,
   onSubmit,
   onCopy,
+  onIncludeExamplesChange,
   pickingLocation,
   onPickLocation,
 }: {
   info: any
   mode: InitMode
   readOnly: boolean
+  showExamples?: boolean
+  includeExamples?: boolean
   submitting: boolean
   submitError: string | null
   copiedNotice: string | null
   copyState: CopyFeedback
+  onIncludeExamplesChange?: (next: boolean) => void
   onModeChange: (next: InitMode) => void
   onBack: () => void
   onSubmit: () => void
@@ -361,6 +368,20 @@ function ConfirmView({
         </div>
       </section>
 
+      {showExamples ? (
+        <section className="nkb-ob-section" data-nkb-ob-examples="">
+          <span className="nkb-check">
+            <Checkbox
+              checked={includeExamples}
+              onChange={(next) => onIncludeExamplesChange?.(next)}
+              label="创建示例项目和资料（9 个项目、6 个技能示例）"
+              disabled={submitting}
+            />
+          </span>
+          <p className="nkb-ob-hint">在所选的新文件夹中预置一组可立即浏览的演示项目、资料与技能说明；已有内容不会被改动，之后可以正常编辑或删除。</p>
+        </section>
+      ) : null}
+
       {hasPlan || excludedRules.length > 0 ? (
         <section className="nkb-ob-section">
           <div className="nkb-ob-section-head">
@@ -491,6 +512,7 @@ export function KnowledgeOnboarding(props: KnowledgeOnboardingProps): JSX.Elemen
 
   const [readOnlyUse, setReadOnlyUse] = useState(false)
   const [mode, setMode] = useState<InitMode>('standard')
+  const [includeExamples, setIncludeExamples] = useState(true)
   const [runStarting, setRunStarting] = useState(false)
   const [runError, setRunError] = useState<string | null>(null)
 
@@ -603,6 +625,7 @@ export function KnowledgeOnboarding(props: KnowledgeOnboardingProps): JSX.Elemen
     setIntent(nextIntent)
     setInspect(null)
     resetTransient()
+    setIncludeExamples(true)
     setMode('standard')
     setInspectPhase('choose')
     setPathInput(rootPath)
@@ -807,6 +830,7 @@ export function KnowledgeOnboarding(props: KnowledgeOnboardingProps): JSX.Elemen
     try {
       const body: any = { dataRoot: params.dataRoot, mode: params.mode }
       if (params.readOnly) body.readOnly = true
+      if (params.includeExamples) body.includeExamples = true
       const result = await api('/bootstrap/run', {
         method: 'POST',
         body,
@@ -836,12 +860,13 @@ export function KnowledgeOnboarding(props: KnowledgeOnboardingProps): JSX.Elemen
     const permission = String(inspect.permission ?? '')
     const readOnly = readOnlyUse || permission === 'readonly'
     const runMode: InitMode = readOnly ? 'index' : mode
+    const withExamples = examplesEligible(intent, runMode, readOnly) && includeExamples
     const dataRoot = typeof inspect.root === 'string' && inspect.root.trim() ? inspect.root.trim() : pathInput.trim()
     if (!dataRoot) {
       setRunError('缺少知识库目录路径，请返回重新选择目录。')
       return
     }
-    void startRun({ dataRoot, mode: runMode, readOnly })
+    void startRun({ dataRoot, mode: runMode, readOnly, includeExamples: withExamples })
   }
 
   const retryRun = () => {
@@ -1062,6 +1087,8 @@ export function KnowledgeOnboarding(props: KnowledgeOnboardingProps): JSX.Elemen
               info={inspect}
               mode={mode}
               readOnly={permission}
+              showExamples={examplesEligible(intent, mode, permission)}
+              includeExamples={includeExamples}
               submitting={runStarting}
               submitError={runError}
               copiedNotice={copiedNotice}
@@ -1072,6 +1099,7 @@ export function KnowledgeOnboarding(props: KnowledgeOnboardingProps): JSX.Elemen
               onBack={backFromConfirm}
               onSubmit={submitRun}
               onCopy={(key, text) => { void handleCopy(key, text) }}
+              onIncludeExamplesChange={(next) => setIncludeExamples(next)}
               pickingLocation={picking}
               onPickLocation={isRootLocked(meta) ? undefined : () => { void handlePickFromConfirm() }}
             />

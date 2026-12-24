@@ -13,7 +13,9 @@ import { basename, dirname, join, resolve, sep } from 'node:path'
 import { ARCHIVE_DIR, BRIDGE_MAX_COLLECTION_TITLE, DEBOUNCE_MS, DEFAULT_POLL_MS, GUIDE_DIR_REL, GUIDE_REL, KNOWLEDGE_COLLECTION_DIR, KNOWLEDGE_INBOX_PREFIX, LOCK_FILE, MAX_CHANGES, MAX_DRAFTS, MAX_TEXT_BYTES, META_DIR, PERSONA_TEMPLATE_DIR, PERSONA_TEMPLATE_VERSION, PLUGIN_ID, PLUGIN_VERSION, PROJECT_INDEX_REL, PROJECT_SUBDIRS, RESERVED_OBJECT_KEYS, SKILLS_DIR, SKIP_DIRS_LOWER, STATE_FILE, TOP_DIRS } from './config.js'
 import { KnowledgeError } from './errors.js'
 import { classifyPersonaDocument, loadPersonaTemplateSeeds, personaExcerptFromDoc, personaTitleFromDoc } from './persona.js'
+import { formatProjectHistory, parseProjectReadme, presentProjectSubdirs, projectDateValue, projectFromReadmeRel, projectIdForRel, readmeQualifiesAsProject } from './project-model.js'
 import { normalizeSubdirRequests, safeName, safeRel } from './root-policy.js'
+import { STARTER_DOCS, STARTER_EXAMPLES_VERSION, STARTER_PROJECTS, STARTER_SKILLS, starterHistoryFor, starterSkillContent } from './starter-examples.js'
 import { atomicWrite, encodeLinkPath, escapeTableCell, isEditablePath, isPlainObject, isProcessAlive, isTextPath, isWithin, libraryIdFor, normalizeField, normalizeSessionIdValue, nowIso, oneLine, own, parseFrontmatter, pathExt, readLockFile, sectionValue, sha256 } from './util.js'
 
 function emptyState() {
@@ -32,6 +34,7 @@ function emptyState() {
     changes: [],
     sessionBindings: {},
     personaTemplateInit: null,
+    starterExamples: null,
   }
 }
 
@@ -385,7 +388,8 @@ export class KnowledgeLibrary {
     }
     this.state.docs = nextDocs
     await this.scanSkills(collected.files, nextDocs, changes, at)
-    if (changes.length > 0) {
+    const discovery = await this.discoverProjects(collected, nextDocs)
+    if (changes.length > 0 || discovery.changed) {
       const nextRevision = (this.state.revision || 0) + 1
       const stamped = changes.map((c) => ({ revision: nextRevision, type: c.type, rel: c.rel, at: c.at || at }))
       this.state.revision = nextRevision
@@ -396,13 +400,108 @@ export class KnowledgeLibrary {
       this.lastScanError = null
       await this.persist()
       this.notifyWaiters()
-      this.emitDocsChanged({ revision: this.state.revision, changes: stamped, reason, at })
+      if (stamped.length > 0) this.emitDocsChanged({ revision: this.state.revision, changes: stamped, reason, at })
     } else {
       this.lastScanAt = at
       this.lastScanError = null
     }
     this.lastReason = reason
     this.ensureFsWatch()
+  }
+
+  /**
+   * Register standard projects found by the scan but missing from
+   * `state.projects` (copied/legacy folders). Registration only writes the
+   * library state file — source folders, READMEs and the generated project
+   * index are never touched, so read-only external-state libraries work too.
+   * Returns whether the registration set changed (one revision bump upstream).
+   */
+  async discoverProjects(collected, nextDocs) {
+    const result = { changed: false, added: [], migrated: [] }
+    if (!isPlainObject(this.state.projects)) this.state.projects = {}
+    const dirSet = new Set(collected.dirs)
+    const candidates = []
+    for (const file of collected.files) {
+      const located = projectFromReadmeRel(file.rel)
+      if (!located) continue
+      if (safeRel(file.rel) !== file.rel || safeRel(located.rel) !== located.rel) continue
+      candidates.push({ ...located, readmeRel: file.rel, abs: file.abs })
+    }
+    if (candidates.length === 0) return result
+
+    const byRel = new Map()
+    for (const [id, project] of Object.entries(this.state.projects)) {
+      if (project && typeof project.rel === 'string') byRel.set(project.rel, { id, project })
+    }
+    const groups = new Map()
+    for (const candidate of candidates) {
+      let parsed = null
+      try {
+        const info = await lstat(candidate.abs)
+        if (info.isSymbolicLink() || !info.isFile() || info.size > MAX_TEXT_BYTES) continue
+        parsed = parseProjectReadme(await readFile(candidate.abs, 'utf8'), candidate.name)
+      } catch {
+        continue
+      }
+      const present = presentProjectSubdirs(candidate.rel, dirSet)
+      if (!readmeQualifiesAsProject(parsed, present)) continue
+      const id = parsed.projectId || projectIdForRel(this.root, candidate.rel)
+      const readmeDoc = nextDocs[candidate.readmeRel]
+      const mtimeMs = Number(readmeDoc?.mtimeMs)
+      if (!groups.has(id)) groups.set(id, [])
+      groups.get(id).push({
+        ...candidate,
+        id,
+        owner: parsed.owner || '',
+        category: candidate.categorySegment || (safeName(parsed.category || '') || '未分类'),
+        createdAt: Number.isFinite(mtimeMs) && mtimeMs > 0
+          ? new Date(mtimeMs).toISOString()
+          : (typeof this.state.createdAt === 'string' && this.state.createdAt ? this.state.createdAt : null),
+      })
+    }
+
+    for (const [id, group] of groups) {
+      const registered = own(this.state.projects, id) ? this.state.projects[id] : null
+      const registeredExists = Boolean(registered && typeof registered.rel === 'string' && existsSync(join(this.root, registered.rel)))
+      if (registeredExists) continue
+      const viable = group.filter((candidate) => {
+        const holder = byRel.get(candidate.rel)
+        return !holder || holder.id === id
+      })
+      if (viable.length !== 1) continue
+      const candidate = viable[0]
+      if (registered) {
+        const previousRel = registered.rel
+        registered.rel = candidate.rel
+        registered.name = candidate.name
+        registered.category = candidate.category
+        if (candidate.owner) registered.owner = candidate.owner
+        const delivery = isPlainObject(this.state.deliveries) ? this.state.deliveries[id] : null
+        if (delivery && typeof delivery.rel === 'string' && typeof previousRel === 'string' && delivery.rel.startsWith(`${previousRel}/`)) {
+          const suffix = delivery.rel.slice(previousRel.length)
+          const movedRel = `${candidate.rel}${suffix}`
+          if (own(nextDocs, movedRel)) delivery.rel = movedRel
+        }
+        byRel.delete(previousRel)
+        byRel.set(candidate.rel, { id, project: registered })
+        result.changed = true
+        result.migrated.push(id)
+        continue
+      }
+      const project = {
+        id,
+        name: candidate.name,
+        category: candidate.category,
+        rel: candidate.rel,
+        owner: candidate.owner,
+        createdAt: candidate.createdAt,
+      }
+      this.state.projects[id] = project
+      byRel.set(candidate.rel, { id, project })
+      result.changed = true
+      result.added.push(id)
+    }
+    return result
   }
 
   emitDocsChanged(event) {
@@ -435,11 +534,11 @@ export class KnowledgeLibrary {
       const prev = own(skillsState, relDir) ? skillsState[relDir] : null
       const source = { kind: 'local', rel: relDir }
       const hostEffective = { status: 'unknown', version: null }
-      if (prev && prev.valid && prev.hash === packageHash) {
+      if (prev && prev.valid && prev.hash === packageHash && own(prev, 'displayName')) {
         skillMap[relDir] = { ...prev, files: fileList, lastSeenAt: at, source, hostEffective }
         continue
       }
-      if (prev && !prev.valid && prev.currentHash === packageHash) {
+      if (prev && !prev.valid && prev.currentHash === packageHash && own(prev, 'displayName')) {
         skillMap[relDir] = { ...prev, files: fileList, lastSeenAt: at, source, hostEffective }
         continue
       }
@@ -453,6 +552,25 @@ export class KnowledgeLibrary {
       const skillNm = typeof parsed.data.name === 'string' ? parsed.data.name.trim() : ''
       const description = typeof parsed.data.description === 'string' ? parsed.data.description.trim() : ''
       const version = typeof parsed.data.version === 'string' && parsed.data.version.trim() ? parsed.data.version.trim() : null
+      const displayScalar = (...keys) => {
+        for (const key of keys) {
+          const value = parsed.data[key]
+          if (typeof value === 'string' && value.trim()) return value.trim()
+        }
+        return null
+      }
+      const skillCategory = displayScalar('category')
+      const skillInput = displayScalar('input')
+      const skillOutput = displayScalar('output')
+      const skillExample = displayScalar('example')
+      const displayName = displayScalar('display_name', 'displayName', 'title') || skillNm || (prev && typeof prev.name === 'string' && prev.name.trim() ? prev.name.trim() : '') || skillName
+      const displayFields = {
+        displayName,
+        ...(skillCategory ? { category: skillCategory } : {}),
+        ...(skillInput ? { input: skillInput } : {}),
+        ...(skillOutput ? { output: skillOutput } : {}),
+        ...(skillExample ? { example: skillExample } : {}),
+      }
       const valid = Boolean(parsed.hasFrontmatter && skillNm && description)
       if (!valid) {
         const error = readError || (!parsed.hasFrontmatter
@@ -465,6 +583,7 @@ export class KnowledgeLibrary {
             : prev
           record = {
             ...base,
+            ...displayFields,
             rel: relDir,
             name: base.name || skillNm || skillName,
             description: base.description || description || '',
@@ -485,6 +604,7 @@ export class KnowledgeLibrary {
         } else {
           record = {
             rel: relDir,
+            ...displayFields,
             name: skillNm || skillName,
             description: description || '',
             version,
@@ -502,6 +622,9 @@ export class KnowledgeLibrary {
             hostEffective,
           }
         }
+        for (const key of ['category', 'input', 'output', 'example']) {
+          if (!own(displayFields, key)) delete record[key]
+        }
         skillMap[relDir] = record
         const prevSig = prev ? `${prev.status}:${prev.currentHash || prev.hash || ''}:${prev.error || ''}` : 'none'
         const nextSig = `invalid:${packageHash}:${error}`
@@ -509,9 +632,11 @@ export class KnowledgeLibrary {
         continue
       }
       const priorRevision = prev ? (Number.isInteger(prev.revision) ? prev.revision : 0) : 0
-      const nextRevision = priorRevision + 1
+      const samePackage = Boolean(prev && prev.valid && prev.hash === packageHash)
+      const nextRevision = samePackage ? priorRevision : priorRevision + 1
       skillMap[relDir] = {
         rel: relDir,
+        ...displayFields,
         name: skillNm,
         description,
         version,
@@ -522,13 +647,13 @@ export class KnowledgeLibrary {
         status: 'valid',
         error: null,
         files: fileList,
-        updatedAt: at,
+        updatedAt: samePackage ? (prev.updatedAt ?? at) : at,
         detectedAt: null,
         lastSeenAt: at,
         source,
         hostEffective,
       }
-      changes.push({ type: 'skill-updated', rel: relDir, at })
+      if (!samePackage) changes.push({ type: 'skill-updated', rel: relDir, at })
     }
     for (const rel of Object.keys(skillsState)) {
       if (!own(skillMap, rel)) changes.push({ type: 'skill-removed', rel, at })
@@ -685,6 +810,136 @@ export class KnowledgeLibrary {
       if (!persisted) throw new KnowledgeError(500, 'STATE_WRITE_FAILED', '无法写入知识库元数据')
       return { initialized: true, created: [], existing: [], conflicts: [], mode: 'index', structure: 'custom' }
     })
+  }
+
+  /**
+   * Seed the optional first-run example content through the ordinary library
+   * services (createProject/createDocument/setDelivery). The bootstrap
+   * controller only calls this for a brand-new empty writable standard
+   * library; each item is recorded in `state.starterExamples` as it finishes
+   * so a retry resumes instead of overwriting user edits. Per-item failures
+   * are reported as warnings and never roll back the built library.
+   */
+  async seedStarterExamples() {
+    await this.load()
+    const emptyResult = (reason) => ({ seeded: false, reason, version: STARTER_EXAMPLES_VERSION, created: [], skipped: [], warnings: [], completed: [] })
+    if (this.disposed) return emptyResult('LIBRARY_DISPOSED')
+    if (!this.state.initialized) return emptyResult('NOT_INITIALIZED')
+    try {
+      await this.assertWritable()
+    } catch (error) {
+      return emptyResult(error?.code || 'READ_ONLY')
+    }
+    const previous = isPlainObject(this.state.starterExamples) && this.state.starterExamples.version === STARTER_EXAMPLES_VERSION
+      ? this.state.starterExamples
+      : null
+    const completedSet = new Set(Array.isArray(previous?.completed) ? previous.completed.filter((k) => typeof k === 'string') : [])
+    const created = []
+    const skipped = []
+    const warnings = []
+    const persistRecord = async () => {
+      this.state.starterExamples = {
+        version: STARTER_EXAMPLES_VERSION,
+        completed: [...completedSet],
+        updatedAt: nowIso(),
+      }
+      await this.persist()
+    }
+    const markDone = async (key) => {
+      if (completedSet.has(key)) {
+        skipped.push(key)
+        return
+      }
+      completedSet.add(key)
+      created.push(key)
+      await persistRecord()
+    }
+    const upsertDocument = async (dir, name, content) => {
+      const rel = dir ? `${dir}/${name}` : name
+      const target = await this.resolveSafe(rel)
+      if (existsSync(target.abs)) return 'existing'
+      try {
+        await this.createDocument({ dir, name, content })
+        return 'created'
+      } catch (error) {
+        if (error?.code === 'ALREADY_EXISTS') return 'existing'
+        throw error
+      }
+    }
+
+    for (const spec of STARTER_PROJECTS) {
+      if (completedSet.has(spec.key)) { skipped.push(spec.key); continue }
+      try {
+        const relDir = `04-业务项目/${spec.category}/${spec.name}`
+        let project = Object.values(this.state.projects || {}).find((p) => p && p.rel === relDir) || null
+        if (!project) {
+          try {
+            const res = await this.createProject({
+              name: spec.name,
+              category: spec.category,
+              goal: spec.goal,
+              owner: spec.owner,
+              next: spec.next,
+              description: spec.background,
+              background: spec.background,
+              currentProgress: spec.currentProgress,
+              completed: spec.completed,
+              doing: spec.doing,
+              history: starterHistoryFor(spec),
+            })
+            project = res.project
+          } catch (error) {
+            if (error?.code !== 'PROJECT_EXISTS') throw error
+            project = Object.values(this.state.projects || {}).find((p) => p && p.rel === relDir) || null
+            if (!project) throw error
+          }
+        }
+        for (const mat of spec.materials) {
+          await upsertDocument(`${relDir}/02-项目资料`, mat.name, mat.content)
+        }
+        if (spec.delivery) {
+          await upsertDocument(`${relDir}/05-成果与交付`, spec.delivery.name, spec.delivery.content)
+          const deliveryRel = `${relDir}/05-成果与交付/${spec.delivery.name}`
+          const current = isPlainObject(this.state.deliveries) ? this.state.deliveries[project.id] : null
+          const currentUsable = Boolean(current?.rel && existsSync(join(this.root, current.rel)))
+          if (!currentUsable && existsSync(join(this.root, deliveryRel))) {
+            await this.setDelivery({ projectId: project.id, rel: deliveryRel })
+          }
+        }
+        await markDone(spec.key)
+      } catch (error) {
+        warnings.push({ key: spec.key, message: error?.message || String(error) })
+      }
+    }
+    for (const doc of STARTER_DOCS) {
+      if (completedSet.has(doc.key)) { skipped.push(doc.key); continue }
+      try {
+        await upsertDocument(doc.dir, doc.name, doc.content)
+        await markDone(doc.key)
+      } catch (error) {
+        warnings.push({ key: doc.key, message: error?.message || String(error) })
+      }
+    }
+    for (const skill of STARTER_SKILLS) {
+      if (completedSet.has(skill.key)) { skipped.push(skill.key); continue }
+      try {
+        await upsertDocument(`${SKILLS_DIR}/${skill.dirName}`, 'SKILL.md', starterSkillContent(skill))
+        await markDone(skill.key)
+      } catch (error) {
+        warnings.push({ key: skill.key, message: error?.message || String(error) })
+      }
+    }
+    await this.reconcile('starter-examples')
+    await persistRecord()
+    return {
+      seeded: true,
+      reason: null,
+      version: STARTER_EXAMPLES_VERSION,
+      created,
+      skipped,
+      warnings,
+      completed: [...completedSet],
+    }
   }
 
   /* -------------------------------- tree --------------------------------- */
@@ -1166,7 +1421,7 @@ export class KnowledgeLibrary {
   /* ------------------------------- projects ------------------------------ */
 
   async createProject(input = {}) {
-    const { name: projectName, category, goal, owner, next, description } = input ?? {}
+    const { name: projectName, category, goal, owner, next, description, status, startedAt, currentProgress, completed, doing, history, background } = input ?? {}
     const clean = safeName(projectName)
     if (!clean) throw new KnowledgeError(400, 'INVALID_NAME', '项目名称无效')
     let cleanCategory = category !== undefined && category !== null && String(category).trim() ? safeName(String(category)) : '未分类'
@@ -1174,7 +1429,14 @@ export class KnowledgeLibrary {
     const goalText = normalizeField(goal)
     const nextText = normalizeField(next)
     const ownerText = oneLine(owner)
-    const descText = normalizeField(description)
+    const backgroundText = normalizeField(background)
+    const descText = [normalizeField(description), backgroundText].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join('\n\n')
+    const statusText = oneLine(status) || 'ongoing'
+    const startedText = projectDateValue(startedAt) || null
+    const progressText = normalizeField(currentProgress)
+    const completedText = normalizeField(completed)
+    const doingText = normalizeField(doing)
+    const historyLines = formatProjectHistory(history)
     return this.serialize(async () => {
       await this.load()
       await this.assertWritable()
@@ -1194,7 +1456,8 @@ export class KnowledgeLibrary {
         `title: ${oneLine(clean)}`,
         `category: ${oneLine(cleanCategory)}`,
         `owner: ${ownerText}`,
-        'status: ongoing',
+        `status: ${statusText}`,
+        `started_at: ${startedText || now.slice(0, 10)}`,
         `updated_at: ${now.slice(0, 10)}`,
         '---',
         '',
@@ -1202,11 +1465,20 @@ export class KnowledgeLibrary {
         '',
         `## 目标\n\n${goalText}`,
         '',
+        `## 当前进展\n\n${progressText}`,
+        '',
+        `## 已完成\n\n${completedText}`,
+        '',
+        `## 正在做\n\n${doingText}`,
+        '',
         `## 负责人\n\n${ownerText}`,
         '',
         `## 下一步\n\n${nextText}`,
         '',
         `## 说明\n\n${descText}`,
+        '',
+        '## 项目历程\n',
+        ...(historyLines.length > 0 ? historyLines : ['']),
         '',
         '## 目录\n',
         ...PROJECT_SUBDIRS.map((s) => `- ${s}`),
@@ -1259,25 +1531,74 @@ export class KnowledgeLibrary {
   }
 
   async describeProject(project) {
-    let goal = ''
-    let next = ''
-    let owner = normalizeField(project.owner)
+    const empty = {
+      title: project.name || '',
+      status: typeof project.status === 'string' && project.status.trim() ? project.status.trim() : 'ongoing',
+      startedAt: projectDateValue(project.startedAt) || (typeof project.createdAt === 'string' && project.createdAt ? project.createdAt : null),
+      updatedAt: null,
+      background: '',
+      currentProgress: '',
+      completed: '',
+      doing: '',
+      goal: '',
+      next: '',
+      owner: normalizeField(project.owner),
+      history: [],
+    }
+    let parsed = null
     try {
-      const fm = parseFrontmatter(await readFile(join(this.root, project.rel, '00-项目说明', 'README.md'), 'utf8'))
-      if (fm.data.owner !== undefined) owner = normalizeField(fm.data.owner)
-      goal = sectionValue(fm.body, '目标')
-      next = sectionValue(fm.body, '下一步')
+      parsed = parseProjectReadme(await readFile(join(this.root, project.rel, '00-项目说明', 'README.md'), 'utf8'), project.name || '')
     } catch {
       // Missing/unreadable description is allowed; fields stay empty rather than guessed.
     }
+    let maxMtime = null
+    const docs = isPlainObject(this.state.docs) ? this.state.docs : {}
+    const prefix = `${project.rel}/`
+    for (const [rel, doc] of Object.entries(docs)) {
+      if (!rel.startsWith(prefix)) continue
+      const mtime = Number(doc?.mtimeMs)
+      if (Number.isFinite(mtime) && mtime > 0 && (maxMtime === null || mtime > maxMtime)) maxMtime = mtime
+    }
+    const fields = parsed ? {
+      title: parsed.title || empty.title,
+      status: parsed.status || empty.status,
+      startedAt: parsed.startedAt || empty.startedAt,
+      updatedAt: parsed.updatedAt || (maxMtime !== null ? new Date(maxMtime).toISOString() : (typeof project.createdAt === 'string' && project.createdAt ? project.createdAt : null)),
+      background: parsed.background,
+      currentProgress: parsed.currentProgress,
+      completed: parsed.completed,
+      doing: parsed.doing,
+      goal: parsed.goal,
+      next: parsed.next,
+      owner: parsed.data.owner !== undefined ? parsed.owner : empty.owner,
+      history: parsed.history,
+    } : {
+      ...empty,
+      updatedAt: maxMtime !== null ? new Date(maxMtime).toISOString() : (typeof project.createdAt === 'string' && project.createdAt ? project.createdAt : null),
+    }
     const delivery = this.deliveryView(project)
     const drafts = this.draftCandidates(project, delivery)
-    return { ...project, owner, goal, next, delivery, drafts }
+    return { ...project, ...fields, delivery, drafts }
   }
 
   publicProject(project) {
     const delivery = this.deliveryView(project)
-    return { ...project, delivery, drafts: this.draftCandidates(project, delivery) }
+    return {
+      ...project,
+      title: typeof project.title === 'string' && project.title.trim() ? project.title : (project.name || ''),
+      status: typeof project.status === 'string' && project.status.trim() ? project.status : 'ongoing',
+      startedAt: projectDateValue(project.startedAt) || (typeof project.createdAt === 'string' && project.createdAt ? project.createdAt : null),
+      updatedAt: projectDateValue(project.updatedAt) || (typeof project.createdAt === 'string' && project.createdAt ? project.createdAt : null),
+      background: typeof project.background === 'string' ? project.background : '',
+      currentProgress: typeof project.currentProgress === 'string' ? project.currentProgress : '',
+      completed: typeof project.completed === 'string' ? project.completed : '',
+      doing: typeof project.doing === 'string' ? project.doing : '',
+      goal: typeof project.goal === 'string' ? project.goal : '',
+      next: typeof project.next === 'string' ? project.next : '',
+      history: Array.isArray(project.history) ? project.history : [],
+      delivery,
+      drafts: this.draftCandidates(project, delivery),
+    }
   }
 
   async listProjects() {
@@ -1546,6 +1867,11 @@ export class KnowledgeLibrary {
     return Object.values(this.state.skills || {}).map((record) => ({
       rel: record.rel,
       name: record.name,
+      displayName: typeof record.displayName === 'string' && record.displayName.trim() ? record.displayName : (record.name || null),
+      category: typeof record.category === 'string' && record.category.trim() ? record.category : null,
+      input: typeof record.input === 'string' && record.input.trim() ? record.input : null,
+      output: typeof record.output === 'string' && record.output.trim() ? record.output : null,
+      example: typeof record.example === 'string' && record.example.trim() ? record.example : null,
       description: record.description,
       version: record.version ?? null,
       revision: Number.isInteger(record.revision) ? record.revision : 0,
@@ -1667,7 +1993,9 @@ export class KnowledgeLibrary {
       revision: this.state.revision,
       docsCount: Object.keys(this.state.docs || {}).length,
       skillsCount: Object.keys(this.state.skills || {}).length,
-      projectsCount: Object.keys(this.state.projects || {}).length,
+      projectsCount: existsSync(this.root)
+        ? Object.values(this.state.projects || {}).filter((p) => p && typeof p.rel === 'string' && existsSync(join(this.root, p.rel))).length
+        : Object.keys(this.state.projects || {}).length,
       lastScanAt: this.lastScanAt,
       lastScanError: this.lastScanError || null,
       lastChangeAt: this.state.lastChangeAt || null,

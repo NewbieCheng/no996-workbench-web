@@ -24,6 +24,13 @@
 - 默认 16 条通用、可编辑的正式 MyBrain 文档，覆盖概览四类：个人档案 3 条（`profile`）、个人偏好 7 条（`preference` / `writing_rule`）、业务知识 3 条（`product_fact` / `audience_insight` / `knowledge`）、能力经验 3 条（`experience` / `case`）。均为 `scope: personal`、`privacy: internal`、`authority: imported`、`attribution: other`、`confidence: medium`，标签「初始记忆 / 可编辑」，来源注明「不加班 AI 工作台 · 初始记忆，可直接修改或删除」；不含真实身份、联系方式、凭据或本机路径。
 - 播种走与普通新建完全相同的 `freshDraft → applyEditablePatch → templateLookup → newDocumentFromDraft` 链路，写入 `documents` / `revisions`、推进 `snapshotRevision`、记录 `document.created` 活动，并经既有 `load` 持久化 `state.json` 与 `memory/*.md` 投影；之后可在记忆页面正常修改、归档/恢复与两步永久删除。
 
+## 本轮更新：建议生成开关与用户版四页（2026-12-24）
+
+- **三个开关分离**：自动设置新增 `autoPropose`，只控制自动生成待确认建议；`autoRecall` 只控制回答前查找已有记忆，`shortNotes` 只控制临时对话摘要。旧状态缺少 `autoPropose` 时按有效的 `shortNotes`（含旧 `autoCapture` 映射）继承，首次保存后固化；暂停、排除词、敏感拦截与子会话限制保持不变。
+- **学习动态数据**：`GET /auto/overview` 新增同级 `candidates`（最近候选、倒序、按会话过滤），客户端优先用它映射待确认/已记住/未保存三态，缺失时回退到 MyBrain 提案，不把短期摘要冒充正式记忆。
+- **演示提案**：仅当可写且环境变量 `NO996_WORKBENCH_DEMO_EXAMPLES=1` 时，首次访问前准备 2 条标注「演示示例」的 pending 建议；按标题与来源文本去重，处理后不复活。普通库不播种演示提案，仍只有 16 条正式初始记忆。
+- **界面**：用户版普通首次进入默认落在自动记忆（开发者版默认概览，显式会话/trace 意图优先）；「新建记忆」只在概览页出现；确认页为简化建议卡；自动页主开关绑定 `autoPropose`；自动页高级设置与用户设置页共用同一表单和草稿。既有审核接口、冲突处理与 `data-nwm-*` 钩子保持。改造依据与逐页验收口径见仓库根 `docs/MEMORY-KNOWLEDGE-REPLICA-PLAN.md`。
+
 ## 数据归属、根解析与校验
 
 - `<dataRoot>/MyBrain/`（`.brain/state.json`、`memory/*.md`、墓碑与历史）为唯一正式库；`<dataRoot>/workbench/brain/search-index.sqlite` 是可重建搜索缓存。

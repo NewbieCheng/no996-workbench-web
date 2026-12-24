@@ -416,6 +416,7 @@ test('auto-model: stage counts, turn ordering, receipts and review sources use r
   assert.deepEqual(autoModel.autoFormFromSettings(null), {
     autoRecall: true,
     shortNotes: true,
+    autoPropose: true,
     autoAggregate: false,
     retentionDays: '7',
   })
@@ -424,14 +425,30 @@ test('auto-model: stage counts, turn ordering, receipts and review sources use r
       { autoRecall: false, shortNotes: false, autoAggregate: true, retentionDays: 30 },
       null,
     ),
-    { autoRecall: false, shortNotes: false, autoAggregate: true, retentionDays: '30' },
+    { autoRecall: false, shortNotes: false, autoPropose: false, autoAggregate: true, retentionDays: '30' },
+    'legacy settings without autoPropose inherit the effective shortNotes value',
+  )
+  assert.equal(
+    autoModel.autoFormFromSettings({ shortNotes: true }, null).autoPropose,
+    true,
+    'legacy shortNotes=true inherits autoPropose=true',
+  )
+  assert.equal(
+    autoModel.autoFormFromSettings({ shortNotes: false, autoPropose: true }, null).autoPropose,
+    true,
+    'explicit autoPropose stays independent from shortNotes',
+  )
+  assert.equal(
+    autoModel.autoFormFromSettings({ shortNotes: true, autoPropose: false }, null).autoPropose,
+    false,
+    'explicit autoPropose=false stays independent from shortNotes',
   )
   assert.deepEqual(
     autoModel.autoFormFromSettings(
       { autoRecall: 'yes', retentionDays: 0 },
-      { autoRecall: false, shortNotes: true, autoAggregate: true, retentionDays: '9' },
+      { autoRecall: false, shortNotes: true, autoPropose: false, autoAggregate: true, retentionDays: '9' },
     ),
-    { autoRecall: false, shortNotes: true, autoAggregate: true, retentionDays: '9' },
+    { autoRecall: false, shortNotes: true, autoPropose: false, autoAggregate: true, retentionDays: '9' },
     'invalid fields keep the previous form values instead of resetting',
   )
   assert.equal(autoModel.parseRetentionDays('1'), 1)
@@ -439,7 +456,7 @@ test('auto-model: stage counts, turn ordering, receipts and review sources use r
   for (const invalid of ['0', '366', '1.5', 'abc', '', '-2']) assert.equal(autoModel.parseRetentionDays(invalid), null)
   assert.deepEqual(
     autoModel.buildAutoSettingsPayload({ autoRecall: false, shortNotes: true, autoAggregate: false, retentionDays: '30' }, 7),
-    { autoRecall: false, shortNotes: true, autoAggregate: false, retentionDays: 30, expectedRevision: 7 },
+    { autoRecall: false, shortNotes: true, autoPropose: true, autoAggregate: false, retentionDays: 30, expectedRevision: 7 },
   )
   assert.equal(
     'expectedRevision' in
@@ -450,6 +467,101 @@ test('auto-model: stage counts, turn ordering, receipts and review sources use r
     autoModel.buildAutoSettingsPayload({ autoRecall: true, shortNotes: true, autoAggregate: false, retentionDays: '0' }, 7),
     null,
   )
+  assert.deepEqual(autoModel.buildAutoProposeSettingsPayload(false, 12), { autoPropose: false, expectedRevision: 12 })
+  assert.deepEqual(autoModel.buildAutoProposeSettingsPayload(true, '12'), { autoPropose: true })
+})
+
+test('auto-model: learning activities prefer candidates, fall back to proposals, and never invent sources', () => {
+  const proposals = [
+    {
+      id: 'p-pending',
+      status: 'pending',
+      sourceKind: 'conversation',
+      createdAt: '2026-12-23T03:57:00.000Z',
+      reviewedAt: null,
+      proposed: { title: '活动文案不要太夸张', body: '先说清参加者能学到什么。\n第二行不应进入首行摘要。' },
+    },
+    {
+      id: 'p-accepted',
+      status: 'accepted',
+      sourceKind: 'manual',
+      createdAt: '2026-12-22T08:20:00.000Z',
+      reviewedAt: '2026-12-22T08:25:00.000Z',
+      proposed: { title: '朋友圈写作偏好', body: '写朋友圈时，用自然的语气。' },
+    },
+    {
+      id: 'p-rejected',
+      status: 'rejected',
+      sourceKind: 'document',
+      createdAt: '2026-12-21T08:20:00.000Z',
+      reviewedAt: '2026-12-21T08:30:00.000Z',
+      proposed: { title: '旧标题规则', body: '少用感叹号。' },
+    },
+  ]
+  const candidates = [
+    { proposalId: 'p-pending', state: 'proposed', turnKey: 'turn-a', title: '候选标题不应覆盖提案', createdAt: '2026-12-23T03:57:00.000Z' },
+    { proposalId: 'p-accepted', state: 'proposed', turnKey: 'turn-b', title: '候选标题', createdAt: '2026-12-22T08:20:00.000Z' },
+    { proposalId: null, state: 'duplicate', turnKey: 'turn-duplicate', title: '重复候选', createdAt: '2026-12-23T04:00:00.000Z' },
+    { proposalId: 'p-missing', state: 'proposed', turnKey: 'turn-missing', title: '尚未同步的候选', body: '候选正文首行\n第二行', createdAt: '2026-12-23T04:05:00.000Z' },
+  ]
+  const notes = [{ turnKey: 'turn-a', goal: '活动邀请文案', createdAt: '2026-12-23T03:57:00.000Z' }]
+  const activities = autoModel.buildLearningActivities({ candidates, proposals, notes })
+  assert.deepEqual(activities.map((item) => item.proposalId), ['p-missing', 'p-pending', 'p-accepted'])
+  assert.deepEqual(activities.map((item) => item.state), ['pending', 'pending', 'accepted'])
+  assert.equal(activities[1].title, '活动文案不要太夸张')
+  assert.equal(activities[1].body, '先说清参加者能学到什么。')
+  assert.equal(activities[1].sourceLabel, '来自「活动邀请文案」')
+  assert.equal(activities[2].sourceLabel, '来自手动记录', 'proposal status overrides candidate state; source kind remains truthful')
+  assert.equal(activities[0].body, '候选正文首行')
+
+  const fallback = autoModel.buildLearningActivities({ candidates: [], proposals, notes: [] })
+  assert.deepEqual(fallback.map((item) => [item.proposalId, item.state]), [
+    ['p-pending', 'pending'],
+    ['p-accepted', 'accepted'],
+    ['p-rejected', 'rejected'],
+  ])
+  assert.equal(fallback[2].sourceLabel, '来自资料记录')
+  assert.deepEqual(autoModel.buildLearningActivities(), [])
+})
+
+test('auto-model: turn usage summaries and evidence keep retrieved/assembled/carried/referenced apart', () => {
+  const referencedTurn = {
+    status: 'completed',
+    recallOutcome: 'assembled',
+    items: [
+      { id: 'm1', kind: 'memory', stage: 'carried', title: '写作偏好', referenced: true },
+      { id: 'k1', kind: 'knowledge', stage: 'assembled', title: '产品资料' },
+    ],
+    retrieved: [{ id: 'm1', kind: 'memory', title: '写作偏好' }],
+  }
+  assert.equal(autoModel.buildTurnUsageSummary(referencedTurn), '回答中引用了「写作偏好」')
+  assert.ok(autoModel.buildTurnUsageEvidence(referencedTurn).includes('已实际提供 1 条给 AI'))
+  assert.ok(autoModel.buildTurnUsageEvidence(referencedTurn).includes('回答中明确引用了 1 条'))
+
+  const assembledOnly = {
+    status: 'completed',
+    recallOutcome: 'assembled',
+    items: [{ id: 'm1', kind: 'memory', stage: 'assembled', title: '写作偏好' }],
+  }
+  assert.equal(autoModel.buildTurnUsageSummary(assembledOnly), '找到了相关记忆，但没有实际提供给 AI')
+  assert.ok(autoModel.buildTurnUsageEvidence(assembledOnly).includes('没有实际提供给 AI 的证据'))
+  assert.ok(autoModel.buildTurnUsageEvidence(assembledOnly).includes('回答中没有明确引用记录'))
+
+  const referenceWithoutCarried = {
+    status: 'completed',
+    recallOutcome: 'empty',
+    items: [{ id: 'm1', kind: 'memory', stage: 'retrieved', title: '写作偏好', referenced: true }],
+  }
+  assert.ok(
+    autoModel.buildTurnUsageEvidence(referenceWithoutCarried).some((line) => line.includes('缺少实际提供证据，不能据此确认引用')),
+  )
+  assert.equal(autoModel.buildTurnUsageSummary({}), '没有找到相关记忆或资料')
+  assert.deepEqual(autoModel.buildTurnUsageEvidence({ paused: true }), ['本轮已暂停：没有查找、提供或引用记忆。'])
+
+  const now = new Date(2026, 11, 24, 9, 0, 0)
+  assert.equal(autoModel.formatDayTime(new Date(2026, 11, 24, 9, 5).toISOString(), now), '今天 09:05')
+  assert.equal(autoModel.formatDayTime(new Date(2026, 11, 23, 16, 20).toISOString(), now), '昨天 16:20')
+  assert.equal(autoModel.formatDayTime(new Date(2026, 11, 20, 14, 32).toISOString(), now), '12月20日 14:32')
 })
 
 test('filters/forms: list filtering, search bodies, editor payloads and review notices stay compatible', () => {

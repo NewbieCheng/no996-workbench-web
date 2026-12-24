@@ -1008,6 +1008,39 @@
   flex-wrap: wrap;
 }
 
+.nwm-root .nwm-proposal--user .nwm-proposal__body pre {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--wb-fs-base);
+  line-height: 1.65;
+}
+
+.nwm-root .nwm-proposal__why {
+  min-width: 0;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+}
+
+.nwm-root .nwm-proposal__why > summary {
+  cursor: pointer;
+  line-height: 1.6;
+}
+
+.nwm-root .nwm-proposal__why-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.nwm-root .nwm-proposal__why-body p {
+  margin: 0;
+  color: var(--wb-fg-2);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
 .nwm-reviewed {
   list-style: none;
   margin: 0;
@@ -1988,6 +2021,16 @@
   background: var(--wb-surface);
 }
 
+.nwm-root .nwm-auto-intro {
+  align-items: center;
+  padding: 18px 20px;
+  border-radius: var(--wb-radius-lg);
+}
+
+.nwm-root .nwm-traces--user .nwm-section-title {
+  font-size: 17px;
+}
+
 .nwm-auto-intro__copy {
   min-width: 0;
 }
@@ -2066,6 +2109,65 @@
   white-space: nowrap;
 }
 
+.nwm-root .nwm-traces--user .nwm-learning-row,
+.nwm-root .nwm-traces--user .nwm-usage-row {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 4px;
+}
+
+.nwm-root .nwm-traces--user .nwm-usage-row-wrap {
+  display: block;
+  padding: 0;
+}
+
+.nwm-root .nwm-traces--user .nwm-event-row__time {
+  font-size: var(--wb-fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.nwm-root .nwm-traces--user .nwm-event-row__copy b {
+  font-size: var(--wb-fs-base);
+}
+
+.nwm-root .nwm-turn-detail-toggle {
+  min-width: 64px;
+  color: var(--wb-muted);
+}
+
+.nwm-root .nwm-turn-detail-toggle::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-left: 2px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.nwm-root .nwm-turn-detail-toggle[aria-expanded='true']::after {
+  transform: rotate(225deg);
+}
+
+.nwm-root .nwm-turn-detail {
+  margin-left: 118px;
+  padding: 12px 20px 16px 0;
+  color: var(--wb-fg-2);
+  font-size: var(--wb-fs-sm);
+  line-height: 1.65;
+}
+
+.nwm-root .nwm-turn-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .nwm-fold {
   min-width: 0;
   padding: 12px 0;
@@ -2110,6 +2212,10 @@
   gap: 8px;
   flex-wrap: wrap;
   padding-top: 4px;
+}
+
+.nwm-root .nwm-mode-fold .wb-mode-card {
+  margin-top: 12px;
 }
 
 /* ------------------------------- responsive ------------------------------ */
@@ -2198,6 +2304,32 @@
 
   .nwm-section-head {
     gap: 8px;
+  }
+}
+
+@media (max-width: 620px) {
+  .nwm-root .nwm-traces--user .nwm-learning-row,
+  .nwm-root .nwm-traces--user .nwm-usage-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 9px;
+  }
+
+  .nwm-root .nwm-traces--user .nwm-event-row__time {
+    grid-column: 1 / -1;
+  }
+
+  .nwm-root .nwm-auto-intro {
+    align-items: flex-start;
+    padding: 14px;
+  }
+
+  .nwm-root .nwm-auto-intro__state {
+    display: none;
+  }
+
+  .nwm-root .nwm-turn-detail {
+    margin-left: 0;
+    padding-right: 0;
   }
 }
 
