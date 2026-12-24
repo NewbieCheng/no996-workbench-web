@@ -1,0 +1,664 @@
+{
+  "schemaVersion": 1,
+  "status": "review-only",
+  "posters": [
+    {
+      "kind": "scene",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "warm",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "userInsightCard",
+      "badge": "营销场景",
+      "headline": "有新品或活动要发朋友圈，不知道从哪句开始写",
+      "subline": "给企业老板、创业者、个人 IP 创作者的本地 AI 超级助理：用你本人的经历和产品资料…",
+      "points": [
+        {
+          "title": "本地部署，一台电脑一套",
+          "desc": "助理部署在自己每天用的电脑上，围绕自己的资料工作"
+        },
+        {
+          "title": "围绕你本人和业务训练",
+          "desc": "写作时参考的是你的资料和你的语气"
+        },
+        {
+          "title": "交付一套能独立操作的内容创作流程",
+          "desc": "客户自己能走通从输入素材、生成初稿到修改定稿"
+        }
+      ],
+      "footnote": "AI超级助理 · 本地部署的 AI 超级助理工作台，包含工作台工具、本地部署，以及指导客户如何训练助理，让它更好地理解本人和业务",
+      "id": "demo-assistant-scene-1",
+      "exampleOnly": true
+    },
+    {
+      "kind": "scene",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "warm",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "userInsightCard",
+      "badge": "营销场景",
+      "headline": "刷到同行内容，觉得自己也该更新，但坐下来不知道写什么",
+      "subline": "给企业老板、创业者、个人 IP 创作者的本地 AI 超级助理：用你本人的经历和产品资料…",
+      "points": [
+        {
+          "title": "本地部署，一台电脑一套",
+          "desc": "助理部署在自己每天用的电脑上，围绕自己的资料工作"
+        },
+        {
+          "title": "围绕你本人和业务训练",
+          "desc": "写作时参考的是你的资料和你的语气"
+        },
+        {
+          "title": "交付一套能独立操作的内容创作流程",
+          "desc": "客户自己能走通从输入素材、生成初稿到修改定稿"
+        }
+      ],
+      "footnote": "AI超级助理 · 本地部署的 AI 超级助理工作台，包含工作台工具、本地部署，以及指导客户如何训练助理，让它更好地理解本人和业务",
+      "id": "demo-assistant-scene-2",
+      "exampleOnly": true
+    },
+    {
+      "kind": "scene",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "warm",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "userInsightCard",
+      "badge": "营销场景",
+      "headline": "要给客户讲清楚产品，写了一段又不满意",
+      "subline": "给企业老板、创业者、个人 IP 创作者的本地 AI 超级助理：用你本人的经历和产品资料…",
+      "points": [
+        {
+          "title": "本地部署，一台电脑一套",
+          "desc": "助理部署在自己每天用的电脑上，围绕自己的资料工作"
+        },
+        {
+          "title": "围绕你本人和业务训练",
+          "desc": "写作时参考的是你的资料和你的语气"
+        },
+        {
+          "title": "交付一套能独立操作的内容创作流程",
+          "desc": "客户自己能走通从输入素材、生成初稿到修改定稿"
+        }
+      ],
+      "footnote": "AI超级助理 · 本地部署的 AI 超级助理工作台，包含工作台工具、本地部署，以及指导客户如何训练助理，让它更好地理解本人和业务",
+      "id": "demo-assistant-scene-3",
+      "exampleOnly": true
+    },
+    {
+      "kind": "scene",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "warm",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "userInsightCard",
+      "badge": "营销场景",
+      "headline": "招了运营或助理，但写出来不像自己说的",
+      "subline": "给企业老板、创业者、个人 IP 创作者的本地 AI 超级助理：用你本人的经历和产品资料…",
+      "points": [
+        {
+          "title": "本地部署，一台电脑一套",
+          "desc": "助理部署在自己每天用的电脑上，围绕自己的资料工作"
+        },
+        {
+          "title": "围绕你本人和业务训练",
+          "desc": "写作时参考的是你的资料和你的语气"
+        },
+        {
+          "title": "交付一套能独立操作的内容创作流程",
+          "desc": "客户自己能走通从输入素材、生成初稿到修改定稿"
+        }
+      ],
+      "footnote": "AI超级助理 · 本地部署的 AI 超级助理工作台，包含工作台工具、本地部署，以及指导客户如何训练助理，让它更好地理解本人和业务",
+      "id": "demo-assistant-scene-4",
+      "exampleOnly": true
+    },
+    {
+      "kind": "scene",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "warm",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "userInsightCard",
+      "badge": "营销场景",
+      "headline": "买了通用 AI 会员，发现每次都要重新喂资料、改口吻",
+      "subline": "给企业老板、创业者、个人 IP 创作者的本地 AI 超级助理：用你本人的经历和产品资料…",
+      "points": [
+        {
+          "title": "本地部署，一台电脑一套",
+          "desc": "助理部署在自己每天用的电脑上，围绕自己的资料工作"
+        },
+        {
+          "title": "围绕你本人和业务训练",
+          "desc": "写作时参考的是你的资料和你的语气"
+        },
+        {
+          "title": "交付一套能独立操作的内容创作流程",
+          "desc": "客户自己能走通从输入素材、生成初稿到修改定稿"
+        }
+      ],
+      "footnote": "AI超级助理 · 本地部署的 AI 超级助理工作台，包含工作台工具、本地部署，以及指导客户如何训练助理，让它更好地理解本人和业务",
+      "id": "demo-assistant-scene-5",
+      "exampleOnly": true
+    },
+    {
+      "kind": "selling",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "red",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "sellingPointCard",
+      "badge": "核心卖点",
+      "headline": "本地部署，一台电脑一套",
+      "subline": "助理部署在自己每天用的电脑上，围绕自己的资料工作",
+      "points": [
+        {
+          "title": "围绕你本人和业务训练",
+          "desc": "写作时参考的是你的资料和你的语气"
+        },
+        {
+          "title": "交付一套能独立操作的内容创作流程",
+          "desc": "客户自己能走通从输入素材、生成初稿到修改定稿"
+        },
+        {
+          "title": "交付持续训练和优化助理的方法",
+          "desc": "后续补充资料、更新写作要求有方法可循（不承诺具体效果）"
+        }
+      ],
+      "footnote": "事实依据：一台电脑一套，可远程或上门部署（来源：项目说明.md）",
+      "id": "demo-assistant-selling-1",
+      "exampleOnly": true
+    },
+    {
+      "kind": "selling",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "red",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "sellingPointCard",
+      "badge": "核心卖点",
+      "headline": "围绕你本人和业务训练",
+      "subline": "写作时参考的是你的资料和你的语气",
+      "points": [
+        {
+          "title": "本地部署，一台电脑一套",
+          "desc": "助理部署在自己每天用的电脑上，围绕自己的资料工作"
+        },
+        {
+          "title": "交付一套能独立操作的内容创作流程",
+          "desc": "客户自己能走通从输入素材、生成初稿到修改定稿"
+        },
+        {
+          "title": "交付持续训练和优化助理的方法",
+          "desc": "后续补充资料、更新写作要求有方法可循（不承诺具体效果）"
+        }
+      ],
+      "footnote": "事实依据：以个人经历、产品资料、客户常见问题和作品为基础，结合改稿和反馈，逐步完善助理参考的资料与写作要求（来源：项目说明.md）",
+      "id": "demo-assistant-selling-2",
+      "exampleOnly": true
+    },
+    {
+      "kind": "selling",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "red",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "sellingPointCard",
+      "badge": "核心卖点",
+      "headline": "交付一套能独立操作的内容创作流程",
+      "subline": "客户自己能走通从输入素材、生成初稿到修改定稿",
+      "points": [
+        {
+          "title": "本地部署，一台电脑一套",
+          "desc": "助理部署在自己每天用的电脑上，围绕自己的资料工作"
+        },
+        {
+          "title": "围绕你本人和业务训练",
+          "desc": "写作时参考的是你的资料和你的语气"
+        },
+        {
+          "title": "交付持续训练和优化助理的方法",
+          "desc": "后续补充资料、更新写作要求有方法可循（不承诺具体效果）"
+        }
+      ],
+      "footnote": "事实依据：交付成果包含客户可独立操作的一套内容创作流程（来源：项目说明.md）",
+      "id": "demo-assistant-selling-3",
+      "exampleOnly": true
+    },
+    {
+      "kind": "selling",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "red",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "sellingPointCard",
+      "badge": "核心卖点",
+      "headline": "交付持续训练和优化助理的方法",
+      "subline": "后续补充资料、更新写作要求有方法可循（不承诺具体效果）",
+      "points": [
+        {
+          "title": "本地部署，一台电脑一套",
+          "desc": "助理部署在自己每天用的电脑上，围绕自己的资料工作"
+        },
+        {
+          "title": "围绕你本人和业务训练",
+          "desc": "写作时参考的是你的资料和你的语气"
+        },
+        {
+          "title": "交付一套能独立操作的内容创作流程",
+          "desc": "客户自己能走通从输入素材、生成初稿到修改定稿"
+        }
+      ],
+      "footnote": "事实依据：交付成果包含一套持续训练和优化助理的方法；把改稿和原因整理成下一次写作的参考（来源：项目说明.md）",
+      "id": "demo-assistant-selling-4",
+      "exampleOnly": true
+    },
+    {
+      "kind": "selling",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "red",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "sellingPointCard",
+      "badge": "核心卖点",
+      "headline": "一次买齐，费用透明",
+      "subline": "预算清楚，没有额外收费项",
+      "points": [
+        {
+          "title": "本地部署，一台电脑一套",
+          "desc": "助理部署在自己每天用的电脑上，围绕自己的资料工作"
+        },
+        {
+          "title": "围绕你本人和业务训练",
+          "desc": "写作时参考的是你的资料和你的语气"
+        },
+        {
+          "title": "交付一套能独立操作的内容创作流程",
+          "desc": "客户自己能走通从输入素材、生成初稿到修改定稿"
+        }
+      ],
+      "footnote": "事实依据：包含工作台工具、本地部署、训练指导；除模型调用费与上门交通住宿费外不另收费（来源：项目说明.md）",
+      "id": "demo-assistant-selling-5",
+      "exampleOnly": true
+    },
+    {
+      "kind": "ingredient",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "green",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "productDoc",
+      "badge": "产品组成",
+      "headline": "AI超级助理 包含什么",
+      "subline": "本地部署的 AI 超级助理工作台，包含工作台工具、本地部署，以及指导客户如何训练助理，让它…",
+      "points": [
+        {
+          "title": "工作台工具",
+          "desc": "已部署在工作电脑上的 AI 工作台，承载日常内容创作入口"
+        },
+        {
+          "title": "本地部署",
+          "desc": "部署在客户自己的电脑上，一台电脑一套，可远程或上门部署"
+        },
+        {
+          "title": "一套内容创作流程",
+          "desc": "交付后客户可独立操作的内容创作流程"
+        },
+        {
+          "title": "一套持续训练和优化助理的方法",
+          "desc": "让客户知道如何持续补充资料、更新写作要求来调整助理"
+        },
+        {
+          "title": "训练资料基础",
+          "desc": "个人经历、产品资料、客户常见问题、过往作品"
+        }
+      ],
+      "footnote": "解决路径：建资料库 → 出初稿 → 人工核对改稿 → 沉淀写作要求 → 持续循环",
+      "id": "demo-assistant-ingredient-1",
+      "exampleOnly": true
+    },
+    {
+      "kind": "ingredient",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "green",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "productDoc",
+      "badge": "核心组成",
+      "headline": "工作台工具",
+      "subline": "已部署在工作电脑上的 AI 工作台，承载日常内容创作入口",
+      "points": [
+        {
+          "title": "本地部署",
+          "desc": "部署在客户自己的电脑上，一台电脑一套，可远程或上门部署"
+        },
+        {
+          "title": "一套内容创作流程",
+          "desc": "交付后客户可独立操作的内容创作流程"
+        },
+        {
+          "title": "一套持续训练和优化助理的方法",
+          "desc": "让客户知道如何持续补充资料、更新写作要求来调整助理"
+        }
+      ],
+      "footnote": "在整套里怎么起作用：建资料库 → 出初稿 → 人工核对改稿 → 沉淀写作要求",
+      "id": "demo-assistant-ingredient-2",
+      "exampleOnly": true
+    },
+    {
+      "kind": "ingredient",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "green",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "productDoc",
+      "badge": "核心组成",
+      "headline": "本地部署",
+      "subline": "部署在客户自己的电脑上，一台电脑一套，可远程或上门部署",
+      "points": [
+        {
+          "title": "工作台工具",
+          "desc": "已部署在工作电脑上的 AI 工作台，承载日常内容创作入口"
+        },
+        {
+          "title": "一套内容创作流程",
+          "desc": "交付后客户可独立操作的内容创作流程"
+        },
+        {
+          "title": "一套持续训练和优化助理的方法",
+          "desc": "让客户知道如何持续补充资料、更新写作要求来调整助理"
+        }
+      ],
+      "footnote": "在整套里怎么起作用：建资料库 → 出初稿 → 人工核对改稿 → 沉淀写作要求",
+      "id": "demo-assistant-ingredient-3",
+      "exampleOnly": true
+    },
+    {
+      "kind": "ingredient",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "green",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "productDoc",
+      "badge": "核心组成",
+      "headline": "一套内容创作流程",
+      "subline": "交付后客户可独立操作的内容创作流程",
+      "points": [
+        {
+          "title": "工作台工具",
+          "desc": "已部署在工作电脑上的 AI 工作台，承载日常内容创作入口"
+        },
+        {
+          "title": "本地部署",
+          "desc": "部署在客户自己的电脑上，一台电脑一套，可远程或上门部署"
+        },
+        {
+          "title": "一套持续训练和优化助理的方法",
+          "desc": "让客户知道如何持续补充资料、更新写作要求来调整助理"
+        }
+      ],
+      "footnote": "在整套里怎么起作用：建资料库 → 出初稿 → 人工核对改稿 → 沉淀写作要求",
+      "id": "demo-assistant-ingredient-4",
+      "exampleOnly": true
+    },
+    {
+      "kind": "ingredient",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "green",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "productDoc",
+      "badge": "核心组成",
+      "headline": "一套持续训练和优化助理的方法",
+      "subline": "让客户知道如何持续补充资料、更新写作要求来调整助理",
+      "points": [
+        {
+          "title": "工作台工具",
+          "desc": "已部署在工作电脑上的 AI 工作台，承载日常内容创作入口"
+        },
+        {
+          "title": "本地部署",
+          "desc": "部署在客户自己的电脑上，一台电脑一套，可远程或上门部署"
+        },
+        {
+          "title": "一套内容创作流程",
+          "desc": "交付后客户可独立操作的内容创作流程"
+        }
+      ],
+      "footnote": "在整套里怎么起作用：建资料库 → 出初稿 → 人工核对改稿 → 沉淀写作要求",
+      "id": "demo-assistant-ingredient-5",
+      "exampleOnly": true
+    },
+    {
+      "kind": "ingredient",
+      "productName": "AI超级助理",
+      "brand": "今天不加班",
+      "size": "3:4",
+      "theme": "green",
+      "signature": "AI超级助理 · 今天不加班",
+      "sourceDoc": "productDoc",
+      "badge": "核心组成",
+      "headline": "训练资料基础",
+      "subline": "个人经历、产品资料、客户常见问题、过往作品",
+      "points": [
+        {
+          "title": "工作台工具",
+          "desc": "已部署在工作电脑上的 AI 工作台，承载日常内容创作入口"
+        },
+        {
+          "title": "本地部署",
+          "desc": "部署在客户自己的电脑上，一台电脑一套，可远程或上门部署"
+        },
+        {
+          "title": "一套内容创作流程",
+          "desc": "交付后客户可独立操作的内容创作流程"
+        }
+      ],
+      "footnote": "在整套里怎么起作用：建资料库 → 出初稿 → 人工核对改稿 → 沉淀写作要求",
+      "id": "demo-assistant-ingredient-6",
+      "exampleOnly": true
+    }
+  ],
+  "covers": [
+    {
+      "id": "no_cover",
+      "name": "不生成封面",
+      "category": "all",
+      "description": "仅生成内页配图与文案，适合已有封面的创作者",
+      "aspectRatio": "3:4",
+      "promptModifier": "clean minimalistic content illustration, informative layout",
+      "headlineStyle": "none",
+      "requiresReference": false,
+      "generate": false
+    },
+    {
+      "id": "big_text_contrast",
+      "name": "大字警示冲击版",
+      "category": "big_text",
+      "description": "红黑强对比大字、避坑警示、第一秒锁住视线",
+      "aspectRatio": "3:4",
+      "promptModifier": "high contrast editorial poster, bold typography, warning label accents, clean lighting, 8k render",
+      "headlineStyle": "bold_centered_warning",
+      "requiresReference": false,
+      "generate": true
+    },
+    {
+      "id": "portrait_ip_callout",
+      "name": "职场与IP人像指南",
+      "category": "portrait_ip",
+      "description": "人像居中特写、对话泡泡/干货贴纸、亲和力强",
+      "aspectRatio": "3:4",
+      "promptModifier": "professional portrait photography, friendly business casual expression, studio lighting, sticker badge graphics",
+      "headlineStyle": "side_callout_tags",
+      "requiresReference": false,
+      "generate": true
+    },
+    {
+      "id": "education_checklist",
+      "name": "上岸复习清单版",
+      "category": "education",
+      "description": "考点梳理、备考打卡、高能荧光笔标记风",
+      "aspectRatio": "3:4",
+      "promptModifier": "structured study notes aesthetic, neat checklist design, highlighter accents, organized aesthetic flatlay",
+      "headlineStyle": "top_badge_checklist",
+      "requiresReference": false,
+      "generate": true
+    },
+    {
+      "id": "diagram_bento",
+      "name": "清爽便当盒图解",
+      "category": "diagram",
+      "description": "模块化卡片、步骤指引、信息架构一目了然",
+      "aspectRatio": "3:4",
+      "promptModifier": "bento grid infographic, clear hierarchy, subtle glassmorphism cards, pastel color blocks, crisp vector iconography",
+      "headlineStyle": "modular_bento",
+      "requiresReference": false,
+      "generate": true
+    },
+    {
+      "id": "food_mood_recipe",
+      "name": "治愈系美食探店",
+      "category": "food",
+      "description": "暖调微距摄影、手写食谱批注、食欲拉满",
+      "aspectRatio": "3:4",
+      "promptModifier": "warm atmospheric food photography, steam details, natural window sunlight, cozy cafe background, editorial gourmet magazine",
+      "headlineStyle": "handwritten_warmth",
+      "requiresReference": false,
+      "generate": true
+    },
+    {
+      "id": "travel_journal",
+      "name": "文旅路书手账",
+      "category": "travel",
+      "description": "路线印章、旅行剪影、文艺随行手账感",
+      "aspectRatio": "3:4",
+      "promptModifier": "cinematic travel photography, scenic landscape backdrop, stamp graphics, subtle paper texture overlay",
+      "headlineStyle": "scenic_stamp",
+      "requiresReference": false,
+      "generate": true
+    },
+    {
+      "id": "pet_diary",
+      "name": "萌宠日记治愈手卡",
+      "category": "pet",
+      "description": "毛孩子大头特写、逗趣气泡、温暖抓拍",
+      "aspectRatio": "3:4",
+      "promptModifier": "cute pet portrait photography, macro focus on fur texture, soft warm bokeh, whimsical doodle annotations",
+      "headlineStyle": "cute_bubble",
+      "requiresReference": false,
+      "generate": true
+    },
+    {
+      "id": "original_mirror",
+      "name": "原帖排版同款复刻",
+      "category": "original",
+      "description": "深度解构原笔记排版比例与视觉重心，同频重绘",
+      "aspectRatio": "3:4",
+      "promptModifier": "faithful composition recreation of benchmark note, refined lighting, pristine aesthetic detail",
+      "headlineStyle": "replicated_balance",
+      "requiresReference": true,
+      "generate": true
+    },
+    {
+      "id": "wechat_hero_16_9",
+      "name": "公众号头图 16:9 黄金版",
+      "category": "all",
+      "description": "适配微信对话框分享大图与常读号首图，标题留白吸睛",
+      "aspectRatio": "16:9",
+      "promptModifier": "cinematic 16:9 banner, deep depth of field, dramatic editorial lighting, generous typography space",
+      "headlineStyle": "wechat_hero_bold",
+      "requiresReference": false,
+      "generate": true
+    },
+    {
+      "id": "wechat_minimal_quote",
+      "name": "极简金句态度封面",
+      "category": "diagram",
+      "description": "低饱和高级底色、核心观点大字居中、转发率高",
+      "aspectRatio": "16:9",
+      "promptModifier": "minimalist dark luxury aesthetic, swiss typography, subtle noise grain texture, elegant negative space",
+      "headlineStyle": "quote_focus",
+      "requiresReference": false,
+      "generate": true
+    }
+  ],
+  "productImages": {
+    "whiteAngles": [
+      "front",
+      "45",
+      "side",
+      "back"
+    ],
+    "sceneCount": 2,
+    "sellingCount": 3
+  },
+  "detail": {
+    "frameworks": [
+      {
+        "id": "classic",
+        "name": "经典转化型",
+        "roles": [
+          "首屏",
+          "痛点",
+          "方案",
+          "卖点",
+          "证据",
+          "边界",
+          "收尾"
+        ]
+      },
+      {
+        "id": "problem",
+        "name": "痛点解决型",
+        "roles": [
+          "首屏",
+          "痛点",
+          "方案",
+          "卖点",
+          "证据",
+          "边界",
+          "收尾"
+        ]
+      },
+      {
+        "id": "audience",
+        "name": "人群画像型",
+        "roles": [
+          "首屏",
+          "人群画像",
+          "场景",
+          "方案",
+          "证据",
+          "边界",
+          "收尾"
+        ]
+      }
+    ],
+    "copy": [
+      "稳重专业版",
+      "老板视角口语版",
+      "清单干货版"
+    ],
+    "themes": [
+      "红白·专业",
+      "暖棕·质感",
+      "深蓝·科技"
+    ]
+  }
+}
