@@ -30,7 +30,7 @@ npm start (scripts/start-workbench.mjs)
             └─ 装配器 server/workbench-app/adapter.ts
                  ├─ 叠加配置 config/workbench-web.patch.yml
                  ├─ 官方 CLI profile 登记（预装/用户插件）
-                 └─ 每个空间独占一个官方 DSH Web Host（基线 0.3.0-rc.4）
+                 └─ 每个空间独占一个官方 DSH Web Host（基线 0.4.0-alpha.1）
                       ├─ 独占可写 DSH_HOME 与动态端口（127.0.0.1:<port>）
                       ├─ 官方 /api/* 与 WebSocket（对话、模型、工具、审批、Team）
                       └─ 本仓库业务路由 /local/v1/*（auth: required）
@@ -129,7 +129,7 @@ npm start (scripts/start-workbench.mjs)
 
 | 插件 ID | 包名 / 路径 | 默认预装 | 说明 |
 |---|---|---|---|
-| `no996-codex-subscription` | `dsh-codex-subscription@3.4.0` | 是 | ChatGPT / Codex 订阅与 `codex_image_generate` 出图 |
+| `no996-codex-subscription` | `dsh-codex-subscription@3.6.3` | 是 | ChatGPT / Codex 订阅与 `codex_image_generate` 出图 |
 | `no996-workbench-memory` | `plugins/workbench-memory` | 是 | 我的记忆（MyBrain） |
 | `no996-workbench-knowledge` | `plugins/workbench-knowledge` | 是 | 知识库 |
 | `no996-video-editor` | `@newbiecheng/dsh-no996-editor@0.31.0` | 是 | 视频创作台（`no996-openfilm` 面板 + `openfilm-video-editing` 预设） |

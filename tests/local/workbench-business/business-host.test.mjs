@@ -311,7 +311,7 @@ test('owner real HTTP flow persists team/panels/deliverables, reports honest unc
   const overview = await harness.request('/local/v1/system/overview')
   assert.equal(overview.status, 200)
   assert.equal(overview.body.product, '不加班 AI 工作台')
-  assert.equal(overview.body.dshVersion, '0.3.0-rc.4')
+  assert.equal(overview.body.dshVersion, '0.4.0-alpha.1')
   assert.equal(overview.body.architecture, 'official-dsh-web')
 
   // Panels: proposal -> save -> persisted document; list route reads it back.

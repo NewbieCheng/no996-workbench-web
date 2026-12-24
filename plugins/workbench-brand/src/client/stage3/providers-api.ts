@@ -143,7 +143,7 @@ export const PROVIDER_SUBSCRIPTIONS: readonly ProviderSubscription[] = Object.fr
   {
     id: 'codex-subscription',
     label: 'Codex 订阅',
-    package: 'dsh-codex-subscription@3.4.0',
+    package: 'dsh-codex-subscription@3.6.3',
     providerIds: ['openai-codex'],
     routeNote: 'stock pi-ai 目录也含同名 openai-codex；目录或 live 命中都不能证明是本订阅已装/已授权。',
     compatibility: 'user-local-confirmed-static',

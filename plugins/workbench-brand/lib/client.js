@@ -64570,7 +64570,7 @@ var PROVIDER_SUBSCRIPTIONS = Object.freeze([
   {
     id: "codex-subscription",
     label: "Codex \u8BA2\u9605",
-    package: "dsh-codex-subscription@3.4.0",
+    package: "dsh-codex-subscription@3.6.3",
     providerIds: ["openai-codex"],
     routeNote: "stock pi-ai \u76EE\u5F55\u4E5F\u542B\u540C\u540D openai-codex\uFF1B\u76EE\u5F55\u6216 live \u547D\u4E2D\u90FD\u4E0D\u80FD\u8BC1\u660E\u662F\u672C\u8BA2\u9605\u5DF2\u88C5/\u5DF2\u6388\u6743\u3002",
     compatibility: "user-local-confirmed-static"

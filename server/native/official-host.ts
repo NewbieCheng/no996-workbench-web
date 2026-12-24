@@ -1,5 +1,5 @@
 /**
- * P1.1 · 官方 DSH Web 0.3.0-rc.4 独立启动器（不修改官方源码/安装产物）。
+ * P1.1 · 官方 DSH Web 独立启动器（不修改官方源码/安装产物）。
  *
  * 每个实例只使用调用方显式给出的专用 `dshHome` 与 `workspaceDir`：
  * - 子进程环境强制 `DSH_HOME=dshHome`，并剔除继承的 `DSH_*`（含 `DSH_WEB_URL` 等运行时值）；

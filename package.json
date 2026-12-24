@@ -20,12 +20,12 @@
     "test:architecture": "node scripts/architecture/architecture-check.mjs"
   },
   "dependencies": {
-    "@deepseek-ai/dsh": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-web-app": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-web-frontend": "0.3.0-rc.4",
+    "@deepseek-ai/dsh": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-web-app": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-web-frontend": "0.4.0-alpha.1",
     "@newbiecheng/dsh-no996-editor": "0.31.0",
     "@pinhai/ali-fonts": "^1.0.4",
-    "dsh-codex-subscription": "3.4.0",
+    "dsh-codex-subscription": "3.6.3",
     "lucide-react": "^1.52.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

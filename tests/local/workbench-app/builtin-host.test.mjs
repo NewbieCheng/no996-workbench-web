@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createOfficialRuntimeFactory } from '../../../server/workbench-app/adapter.ts'
+import { TEAM_PRESETS } from '../../../shared/team-presets.ts'
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url))
 const names = ['no996-workbench-memory', 'no996-workbench-knowledge', 'no996-workbench-team-presets']
@@ -33,7 +34,8 @@ async function checkComponents(instance) {
     const [bundle] = matches
     assert.equal(bundle.installed, true, name)
     assert.equal(bundle.enabled, true, name)
-    assert.equal(bundle.rows.length, name === names[2] ? 4 : 1, name)
+    // One department-skills entry plus one Host entry per generated preset.
+    assert.equal(bundle.rows.length, name === names[2] ? 1 + TEAM_PRESETS.length : 1, name)
     for (const row of bundle.rows) {
       const states = plugins.filter(p => p.entryId === row.entryId).map(p => [p.enabled, p.fiberPhase])
       assert.deepEqual(states, [[true, 'active']], row.entryId)
@@ -57,7 +59,7 @@ test('official Host: bundled memory, knowledge and presets start once on fresh a
       const instance = await runtimeFactory.start(request)
       try {
         assert.equal(events.some(e => e.type === 'plugin-overlay' && names.includes(e.detail)), false)
-        assert.equal(events.filter(e => e.type === 'bundle-registered').length, options === legacy ? 0 : 3)
+        assert.equal(events.filter(e => e.type === 'bundle-registered').length, options === legacy ? 0 : 5)
         await checkComponents(instance)
       } finally { await instance.close() }
     }

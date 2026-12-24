@@ -1,4 +1,4 @@
-# 不加班 AI 工作台 · 官方 DSH Web L0 配置覆盖层（0.3.0-rc.4）
+# 不加班 AI 工作台 · 官方 DSH Web L0 配置覆盖层（0.4.0-alpha.1）
 #
 # 只覆盖官方组合包已声明的 Config，不修改 DSH 源码或安装产物：
 # - ui-settings-models.credentialOnboarding: 关闭首启自动弹出的 DeepSeek

@@ -66,7 +66,7 @@ const PROBE_PACKAGE = {
     './cordis.patch.yml': './cordis.patch.yml',
     './package.json': './package.json',
   },
-  engines: { dsh: '>=0.3.0-rc.4 <0.4.0-0' },
+  engines: { dsh: '>=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-0 <0.5.0-0 || >=0.5.0-0 <0.6.0-0' },
   dsh: {
     manifestVersion: 1,
     client: {

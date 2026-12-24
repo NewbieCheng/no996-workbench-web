@@ -32,7 +32,7 @@ test('package manifest, bundle patch and Host half match DSH 0.3.0-rc.4', async 
   assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-sidebar'))
   assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-layout'))
   assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-conversation'))
-  assert.equal(manifest.engines.dsh, '>=0.3.0-rc.4 <0.4.0-0')
+  assert.equal(manifest.engines.dsh, '>=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-0 <0.5.0-0 || >=0.5.0-0 <0.6.0-0')
   const patch = read('cordis.patch.yml')
   assert.match(patch, /^- insert:/m)
   assert.match(patch, /^ {4}- id: workbench-brand$/m)

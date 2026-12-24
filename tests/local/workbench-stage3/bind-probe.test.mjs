@@ -361,8 +361,8 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       pkgVersions[name] = JSON.parse(readFileSync(join(repoRoot, 'node_modules', '@deepseek-ai', name, 'package.json'), 'utf8')).version
     }
     facts.versions = pkgVersions
-    check('official Host version is 0.3.0-rc.4', gen1.host.version === '0.3.0-rc.4', gen1.host.version)
-    check('all relevant official preset/subagent packages are 0.3.0-rc.4', Object.values(pkgVersions).every((version) => version === '0.3.0-rc.4'), pkgVersions)
+    check('official Host version is 0.4.0-alpha.1', gen1.host.version === '0.4.0-alpha.1', gen1.host.version)
+    check('all relevant official preset/subagent packages are 0.4.0-alpha.1', Object.values(pkgVersions).every((version) => version === '0.4.0-alpha.1'), pkgVersions)
 
     const roster = await gen1.rpc('agentPresets/list', {})
     const rosterFile = await saveRpc('gen1-agentPresets-list', roster)

@@ -74,7 +74,7 @@ test('package.json declares the official static bundle manifest for no996-workbe
   })
   assert.equal(pkg.dsh.manifestVersion, 1)
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
-  assert.equal(pkg.engines.dsh, '>=0.3.0-rc.4 <0.4.0-0')
+  assert.equal(pkg.engines.dsh, '>=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-0 <0.5.0-0 || >=0.5.0-0 <0.6.0-0')
   assert.deepEqual(pkg.files, ['index.js', 'cordis.patch.yml', 'department-skills.json', 'skills', 'README.md', 'locale'])
   assert.deepEqual(Object.keys(pkg.dsh).sort(), ['bundle', 'manifestVersion'])
   assert.equal(pkg.dependencies, undefined)

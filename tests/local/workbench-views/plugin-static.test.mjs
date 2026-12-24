@@ -116,7 +116,7 @@ test('package manifest targets the official DSH 0.3.0-rc.4 Web client contract a
     assert.ok(pkg.dsh.client.inject.includes(name), `dsh.client.inject must include ${name}`)
     const manifest = join(ROOT, 'node_modules', name, 'package.json')
     assert.ok(existsSync(manifest), `${name} must be an installed official client package`)
-    assert.equal(JSON.parse(readFileSync(manifest, 'utf8')).version, '0.3.0-rc.4')
+    assert.equal(JSON.parse(readFileSync(manifest, 'utf8')).version, '0.4.0-alpha.1')
   }
   assert.ok(pkg.scripts.build.includes('build-client.mjs'))
   assert.ok(pkg.scripts['build:client'].includes('build-client.mjs'))
