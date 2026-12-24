@@ -151,25 +151,13 @@ function xhsDraft(existing: Record<string, unknown>, candidate: StudioBatchAdopt
   return next
 }
 
-const PERSONA_MODULES = [
-  { id: 'advantages', fields: ['真实优势', '可放大的竞争力'] },
-  { id: 'audience', fields: ['核心客户', '典型场景', '三大痛点', '当前替代方案及其不足', '购买动机'] },
-  {
-    id: 'positioning',
-    fields: ['基础身份', '核心优势', '精准用户', '核心需求', '细分赛道', '差异化价值', '可信背书', '产品承接', '一句话专业定位', '三个人格标签', '一句记忆点表达'],
-  },
-  { id: 'packaging', fields: ['账号昵称建议', '账号简介', '置顶内容主题'] },
-  { id: 'redlines', fields: ['人设红线', '内容红线', '风格红线'] },
-] as const
-
 function candidateItems(candidate: StudioBatchAdoptCandidate): string[] {
   return candidate.items.map((item) => (typeof item?.text === 'string' ? item.text : ''))
 }
 
 /**
- * Persona candidates stay in the page's existing `candidates` shape so a
- * restored history copy shows the complete generated module text and the user
- * can explicitly adopt each field. Existing profile/module edits are kept.
+ * Persona page uses the single persona:intro flow; adopted candidates stay in
+ * the page's existing `candidates` shape. Existing profile edits are kept.
  */
 function personaDraft(
   existing: Record<string, unknown>,
@@ -183,53 +171,15 @@ function personaDraft(
     ? existing.candidates.filter(isRecord).slice(0, 60)
     : []
   const generated: Record<string, unknown>[] = []
-  if (candidate.actionId === 'persona:generate' && items.length === 5) {
-    PERSONA_MODULES.forEach((module, index) => {
-      generated.push({
-        id: `${prefix}-${index + 1}`,
-        moduleId: module.id,
-        field: module.fields[0],
-        text: items[index].trim().slice(0, 4000),
-        selected: false,
-        note: '批量候选',
-      })
-    })
-  } else if (candidate.actionId === 'persona:rewrite') {
-    const moduleId = inputOf(candidate, 'targetItemId')
-    const module = PERSONA_MODULES.find((entry) => entry.id === moduleId)
-    let fields: readonly string[] = module?.fields ?? []
-    if (fields.length > 0) {
-      try {
-        const original = JSON.parse(inputOf(candidate, 'targetText')) as Record<string, unknown>
-        if (isRecord(original)) {
-          const keys = Object.keys(original).filter((key) => fields.includes(key))
-          if (keys.length === items.length) fields = keys
-        }
-      } catch {
-        // keep the module's declared field order when the original is unavailable
-      }
-    }
-    items.forEach((text, index) => {
-      generated.push({
-        id: `${prefix}-${index + 1}`,
-        moduleId: fields.length > 0 ? moduleId : '',
-        field: fields.length > 0 ? (fields[index] ?? fields[0] ?? '') : '',
-        text: text.trim().slice(0, 4000),
-        selected: false,
-        note: '批量候选',
-      })
-    })
-  } else {
-    const text = (candidate.text || items.join('\n')).trim().slice(0, 4000)
-    generated.push({
-      id: `${prefix}-1`,
-      moduleId: '',
-      field: '',
-      text,
-      selected: false,
-      note: '批量候选',
-    })
-  }
+  const text = (candidate.text || items.join('\n')).trim().slice(0, 4000)
+  generated.push({
+    id: `${prefix}-1`,
+    moduleId: '',
+    field: '',
+    text,
+    selected: false,
+    note: '批量候选',
+  })
   const generatedIds = new Set(generated.map((item) => item.id))
   next.candidates = [
     ...existingCandidates.filter((item) => typeof item.id !== 'string' || !generatedIds.has(item.id)),
@@ -309,10 +259,6 @@ function wechatDraft(existing: Record<string, unknown>, candidate: StudioBatchAd
   if (candidate.actionId === 'wechat-article:generate') {
     const [title = '', content = ''] = candidate.items.map((item) => item.text)
     next.title = title; next.content = content
-  } else if (candidate.actionId === 'wechat-article:angles') {
-    next.angleCandidates = candidate.items.map((item) => item.text)
-  } else if (candidate.actionId === 'wechat-article:outline') {
-    next.outlineBlocks = candidate.items.map((item) => item.text)
   } else if (candidate.actionId === 'wechat-article:rewrite') {
     next.content = candidate.items[0]?.text ?? candidate.text
   }

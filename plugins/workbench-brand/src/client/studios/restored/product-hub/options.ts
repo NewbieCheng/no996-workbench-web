@@ -1,5 +1,5 @@
 /**
- * 产品中心的静态配置：空草稿、三阶段标签、定位六章与提示词来源。
+ * 产品中心的静态配置：空草稿与三阶段标签。（定位六章配置仅供旧草稿归一化读取。）
  *
  * 展示名与持久化值分离；调整选项或文案只需改这一处及对应测试。
  */
@@ -15,7 +15,7 @@ export const EMPTY_PRODUCT_FORM: ProductForm = {
   materialRefIds: [],
 }
 
-export const ANALYSIS_STEP_LABELS = ['产品知识母文档', '用户画像与消费场景', '核心卖点与定位结论'] as const
+export const ANALYSIS_STEP_LABELS = ['产品知识母文档', '用户画像与消费场景', '核心卖点'] as const
 
 export const STAGE_DOC_LABELS = ['产品知识母文档', '产品用户洞察确认卡'] as const
 

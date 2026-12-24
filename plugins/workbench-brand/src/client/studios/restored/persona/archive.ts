@@ -3,7 +3,7 @@
  * 只根据当前页面草稿事实生成，不自动补全、不写入 MyBrain。
  */
 import type { ModuleValues, PackagingId, PersonaDraft, PositioningId } from './types.ts'
-import { MODULE_DEFS, PACKAGING_LABELS, POSITIONING_LABELS } from './options.ts'
+import { INTRO_GROUPS, MODULE_DEFS, PACKAGING_LABELS, POSITIONING_LABELS } from './options.ts'
 import { profilePairs } from './draft.ts'
 
 export function formatPersonaCardTime(ts: number): string {
@@ -27,13 +27,18 @@ export function personaTitleOf(data: PersonaDraft): string {
 }
 
 export function personaSummaryOf(data: PersonaDraft): string {
-  let filled = 0
+  let moduleFilled = 0
   for (const def of MODULE_DEFS) {
     for (const label of def.fields) {
-      if ((data.modules[def.id]?.[label] ?? '').trim()) filled += 1
+      if ((data.modules[def.id]?.[label] ?? '').trim()) moduleFilled += 1
     }
   }
-  const parts = [`${filled} 项模块内容`]
+  const introFilled = INTRO_GROUPS.flatMap((group) => group.fields).filter((field) => {
+    const value = data.profile[field.key]
+    return typeof value === 'string' && value.trim().length > 0 && !value.trim().startsWith('待补充')
+  }).length
+  const parts = [`${introFilled} 项人设档案`]
+  if (moduleFilled > 0) parts.push(`${moduleFilled} 项模块内容（旧草稿）`)
   if (data.selectedPositioning) parts.push(`定位 ${data.selectedPositioning}`)
   if (data.selectedPackaging) parts.push(`包装 ${PACKAGING_LABELS[data.selectedPackaging]}`)
   if (data.candidates.length > 0) parts.push(`${data.candidates.length} 条候选`)
@@ -75,6 +80,9 @@ export function personaArchiveDefaultName(rawName: string, fallback: string): st
 /** Deterministic Markdown archive built only from the current persona draft facts. */
 export function buildPersonaArchiveMarkdown(data: PersonaDraft): string {
   const title = personaTitleOf(data).replace(/[\r\n"]/g, ' ').trim() || '人设账号卡草稿'
+  const hasModules = MODULE_DEFS.some((def) =>
+    def.fields.some((label) => Boolean((data.modules[def.id]?.[label] ?? '').trim())),
+  )
   const lines: string[] = [
     '---',
     'kind: persona',
@@ -85,11 +93,16 @@ export function buildPersonaArchiveMarkdown(data: PersonaDraft): string {
     '',
     '> 由人设账号卡页面显式保存到当前空间知识库；未填写字段保留为“待补充”，不自动补全，不写入 MyBrain 或长期记忆。',
     '',
-    '## 问卷与基础信息',
+    '## 人设档案与基础信息',
     ...profilePairs(data.profile).map(([label, value]) => `- ${label}：${value.trim() || '（待补充）'}`),
-    '',
-    composeModuleMarkdown(data.modules, data.selectedPositioning, data.selectedPackaging).replace(/^# .*\n+/, ''),
   ]
+  // 旧五模块仅在旧草稿确有内容时附带，防止新草稿归档出一整段空模块。
+  if (hasModules) {
+    lines.push(
+      '',
+      composeModuleMarkdown(data.modules, data.selectedPositioning, data.selectedPackaging).replace(/^# .*\n+/, ''),
+    )
+  }
   if (data.knowledgeDoc) {
     lines.push('', `- 已验证知识库原件（更新前）：${data.knowledgeDoc.rel}`)
   }

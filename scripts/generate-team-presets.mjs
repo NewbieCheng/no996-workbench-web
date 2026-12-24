@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-/** Generate only the four native DSH capability presets. Never edit the bundle by hand. */
+/** Generate native DSH capability presets. Never edit the bundle by hand. */
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { TEAM_LEAD_PRESET, TEAM_PRESETS, TEAM_VIDEO_PRESET } from '../shared/team-presets.ts'
+import { TEAM_LEAD_PRESET, TEAM_PRESETS, TEAM_TEXT_PRESET, TEAM_VIDEO_PRESET } from '../shared/team-presets.ts'
 import { BUNDLED_TEAM_SKILLS, DEPARTMENT_SKILLS } from '../shared/department-skills.ts'
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const PRESET_PACKAGE_NAME = 'no996-workbench-team-presets'
-export const PRESET_PACKAGE_VERSION = '2.1.0'
+export const PRESET_PACKAGE_VERSION = '2.2.0'
 export const DEFAULT_OUT_DIR = join(REPO_ROOT, 'plugins', 'workbench-team-presets')
 export const BUNDLED_SKILL_FILES = BUNDLED_TEAM_SKILLS.map((s) => `skills/${s.id}/SKILL.md`)
 export const PRESET_BUNDLE_FILES = [
@@ -22,11 +22,11 @@ export const PRESET_BUNDLE_FILES = [
   'locale/en.json',
   ...BUNDLED_SKILL_FILES,
 ]
-const description = '提供团队主管、文本创作、图片生成与独立审核四个预设，并附带商务部与法务审核部专属 Skill 与部门映射清单。'
+const description = '提供团队主管、总参谋、调度员和六部门协作预设，附带商务与合规 Skill。实际视频剪辑使用外部视频创作台。'
 
 export function buildStage3Persona(preset) {
   const handoff = preset.id === TEAM_LEAD_PRESET ? ''
-    : '作为团队成员时核对共享任务，用 send_message 向同组成员或主管交接成果与阻塞原因；完成后按实际结果更新任务。'
+    : '作为团队成员时用 team_task_get 核对指定任务；仅认领已就绪的无主任务，已指派给自己则直接执行。用 send_message 向主管交接任务号、版本、成果引用或阻塞原因。仅在交付符合验收标准后按最新 revision 用 team_task_update 完成自己的任务，冲突先回读。'
   return `你是不加班工作台的${preset.name}。${preset.instructions}${handoff}只使用已授权资料和工具，不虚构结果，不自动发布。`
 }
 
@@ -69,6 +69,8 @@ export function buildCordisPatch() {
         '            config:',
         '              provider: "spawn"',
         '              toolName: "subagent"',
+        // Omitted agent_preset otherwise inherits the lead, including its delegation tools.
+        `              agentPreset: "${TEAM_TEXT_PRESET}"`,
         '              allowedAgentPresets:',
         ...members.map(({ id }) => `                - "${id}"`),
         `                - "${TEAM_VIDEO_PRESET}"`,
@@ -229,7 +231,8 @@ export function buildPresetReadme() {
     ...TEAM_PRESETS.map(({ id, name, description }) => `- ${name}（\`${id}\`）：${description}`), '',
     '## 部门与真实 Skill 映射', '',
     ...DEPARTMENT_SKILLS.map((dept) => `- **${dept.name}**（预设 \`${dept.presetId}\`）：${dept.skills.map((s) => `\`${s.id}\``).join('、')}`), '',
-    '仅主管声明 `subagent`，白名单只含另外三个预设。共享任务随根会话开启 Team；内置部门 Skill 由本插件 `index.js` 在 `skills` 服务就绪时注册，工具和权限取决于当前 Host 及授权。', '',
+    `仅主管声明 \`subagent\`，白名单包含上述非主管预设及外部 \`${TEAM_VIDEO_PRESET}\`。脚本、直播稿和配音由 \`${TEAM_TEXT_PRESET}\`（video-script）处理，剪辑和成片才调用外部预设。`, '',
+    '共享任务随根会话开启 Team；内置部门 Skill 由本插件 `index.js` 注册，Studio Skill 由业务插件提供，实际工具和权限取决于当前 Host 及授权。', '',
     '**升级注意**：2.0 不注册旧 29 个岗位 ID，也不迁移历史。仍需续用旧预设的空间应保留 1.x；确认兼容和回退方案后再升级。', '',
     '仓库根目录运行 `node scripts/generate-team-presets.mjs` 生成，追加 `--check` 只校验。',
     '每个空间授权后使用各自的 `DSH_HOME` 登记：`dsh plugin --profile web add ./plugins/workbench-team-presets`，然后重启目标 Host。`./` 前缀不能省略。', '',
@@ -247,7 +250,7 @@ export function buildPresetBundleFiles() {
     'department-skills.json': buildDepartmentSkillsJson(),
     'README.md': buildPresetReadme(),
     'locale/zh.json': json({ meta: { title: '不加班 · 团队预设', description } }),
-    'locale/en.json': json({ meta: { title: 'No996 · Team Presets', description: 'Native team lead, writing, image generation and independent review presets, plus bundled department skills.' } }),
+    'locale/en.json': json({ meta: { title: 'No996 · Team Presets', description: 'Team lead, advisor, dispatcher and department presets with business and compliance skills. Video editing uses the external editor.' } }),
   }
   for (const skill of BUNDLED_TEAM_SKILLS) {
     files[`skills/${skill.id}/SKILL.md`] = buildBundledSkillMarkdown(skill)

@@ -108,7 +108,5 @@ export const scriptsDomain: Record<string, StudioDomain> = {
   'video-script:rewrite': script(false, true),
   'live-script:generate': script(true, false),
   'live-script:rewrite': script(true, true),
-  'moments:generate': moments('generate'),
-  'moments:rewrite': moments('rewrite'),
   'moments:day': moments('day'),
 }

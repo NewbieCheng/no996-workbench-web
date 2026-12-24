@@ -3,6 +3,7 @@ import { build } from 'esbuild'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { dshInspectorPlugin } from '../../../scripts/lib/dsh-inspector.mjs'
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'))
@@ -36,6 +37,7 @@ await build({
   ],
   banner: { js: banner },
   footer: { js: footer },
+  plugins: [dshInspectorPlugin()],
   sourcemap: true,
   logLevel: 'info',
 })

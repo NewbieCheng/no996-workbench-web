@@ -7,8 +7,8 @@
  * - dock <-> float changes CSS geometry on the same wrapper, so the official
  *   subtree, its composer editor, draft, and focus stay mounted (no DOM move,
  *   no second composer, no second sender);
- * - close collapses with `hidden` + `inert` while retaining the occurrence,
- *   the Session reference, draft, and in-flight generation; Escape from our
+ * - close normally collapses with `hidden` + `inert`; on the workbench it
+ *   releases the occurrence back to the floating composer. Escape from our
  *   chrome restores focus to the opener, while Escape inside official content
  *   is left to the official Esc-Esc stop / menu behavior;
  * - entering the official main Conversation (mainActive) unmounts this
@@ -138,7 +138,7 @@ function saveFloatRect(rect: SavedFloatRect): void {
   try { localStorage.setItem(FLOAT_RECT_STORAGE_KEY, JSON.stringify(rect)) } catch { /* ignore */ }
 }
 
-const IDLE_PENDING = { phase: 'idle', presentation: 'dock', message: '' } as const
+const IDLE_PENDING = { phase: 'idle', presentation: 'dock', message: '', team: false } as const
 
 export function ChatDockOverlay({
   controller,
@@ -172,7 +172,7 @@ export function ChatDockOverlay({
   const [retained, setRetained] = useState<RetainedSession | null>(null)
   const [retainError, setRetainError] = useState<string | null>(null)
 
-  const visibleTarget = state.mainActive ? undefined : state.target
+  const visibleTarget = state.mainActive || (pending.team && state.mode === 'closed') ? undefined : state.target
   const targetKey = visibleTarget === undefined ? '' : chatTargetKey(visibleTarget)
   const activeSessionId = visibleTarget === undefined
     ? undefined
@@ -364,6 +364,7 @@ export function ChatDockOverlay({
     if (decision !== 'close') return
     event.preventDefault()
     event.stopPropagation()
+    if (pendingOpen) dismissPending?.()
     controller.close()
   }
 
@@ -592,8 +593,8 @@ export function ChatDockOverlay({
             <button
               type="button"
               className="no996-chat-iconBtn"
-              aria-label="新建独立对话"
-              title="新建独立对话（不影响当前会话与后台任务）"
+              aria-label={pending.team ? '打开团队主管对话' : '新建独立对话'}
+              title={pending.team ? '打开总控台绑定的团队主管对话' : '新建独立对话（不影响当前会话与后台任务）'}
               onClick={() => { setActiveTab('chat'); setConvView('chat'); retryPending?.() }}
             >
               <Plus size={14} strokeWidth={1.8} aria-hidden="true" />
@@ -673,8 +674,8 @@ export function ChatDockOverlay({
                   <MessageSquare size={22} strokeWidth={1.7} aria-hidden="true" />
                 </span>
                 <span className="no996-chat-guideText">
-                  <span className="no996-chat-guideTitle">新建对话</span>
-                  <span className="no996-chat-guideDesc">在当前右栏开启新的官方 AI 会话</span>
+                  <span className="no996-chat-guideTitle">{pending.team ? '打开团队主管对话' : '新建对话'}</span>
+                  <span className="no996-chat-guideDesc">{pending.team ? '继续使用总控台绑定的团队与任务板' : '在当前右栏开启新的官方 AI 会话'}</span>
                 </span>
               </button>
               <button

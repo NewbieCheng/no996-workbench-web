@@ -28,7 +28,7 @@ export function studioPage(pageId: StudioPageId) {
 }
 
 type Output = 'persona' | 'selling-points' | 'position' | 'knowledge' | 'insights' | 'product-extract' | 'titles' | 'segment' | 'script' |
-  'article' | 'angles' | 'outline' | 'week' | 'day' | 'copy' | 'speech' | 'dialogue' |
+  'article' | 'angles' | 'outline' | 'caption' | 'week' | 'day' | 'copy' | 'speech' | 'dialogue' |
   'materials' | 'visual-plan' | 'field' | 'review'
 type Reference = 'product' | 'persona' | 'materials'
 export interface StudioSkillManifest {
@@ -67,7 +67,7 @@ function add(action: StudioAction) {
   if (catalog.has(action.actionId)) throw Error(`重复动作：${action.actionId}`)
   catalog.set(action.actionId, Object.freeze(action))
 }
-function ai(pageId: StudioPageId, key: string, label: string, output: Output, skill = `${pageId}-${key}`) {
+function ai(pageId: StudioPageId, key: string, label: string, output: Output, skill = `${pageId}-${key}`, version = '1.0.0', capability?: StudioCapability) {
   const rewrite = key === 'rewrite' || key === 'split'
   const references: Reference[] = ['voice','digital-human','extension'].includes(pageId) ? ['materials']
     : pageId === 'product-hub' ? ['product','materials']
@@ -79,7 +79,7 @@ function ai(pageId: StudioPageId, key: string, label: string, output: Output, sk
   } : studioDomains[`${pageId}:${key}`]
   if (!domain || !domain.required.length || !domain.required.every(k=>domain.inputs.includes(k))) throw Error(`无效合同：${pageId}:${key}`)
   add({pageId, actionId:`${pageId}:${key}`, label, kind:'skill-ai', skillName:`no996-studio-${skill}`,
-    skillVersion:'1.0.0', capability:['persona','product-hub','position'].includes(pageId)?'strategy':key==='review'?'review':'writing',
+    skillVersion:version, capability: capability ?? (['persona','product-hub','position'].includes(pageId)?'strategy':key==='review'?'review':'writing'),
     inputs:domain.inputs, required:domain.required, references, output, executionOrder:'explicit-once',
     adoption:{slot:studioPage(pageId).outputSlotKeys[0],mode:rewrite?'target':'candidate'}})
 }
@@ -90,15 +90,11 @@ function local(pageId:StudioPageId,key:string,label:string) {
   add({pageId,actionId:`${pageId}:${key}`,kind:'local',label})
 }
 
-ai('persona','generate','分析人设定位','persona','persona-positioning')
-ai('persona','rewrite','改写人设模块','field')
-ai('persona','build','对话补全简易人设','persona','persona-build')
-ai('persona','profile','生成完整人设档案','persona','persona-profile')
-ai('persona','intro','一句话生成人设卡','persona')
+ai('persona','intro','一句话生成人设卡','persona', undefined, '1.2.0')
 ai('product-hub','extract','识别产品信息','product-extract','product-extract')
-ai('product-hub','generate','提炼产品卖点','selling-points','product-selling-points')
-ai('product-hub','knowledge','生成产品知识母文档','knowledge','product-knowledge')
-ai('product-hub','insights','生成用户画像与消费场景','insights','product-insights')
+ai('product-hub','generate','提炼产品卖点','selling-points','product-selling-points','1.2.0')
+ai('product-hub','knowledge','生成产品知识母文档','knowledge','product-knowledge','1.1.0')
+ai('product-hub','insights','生成用户画像与消费场景','insights','product-insights','1.1.0')
 ai('position','generate','生成产品定位','position','product-positioning')
 ai('position','rewrite','改写定位章节','field')
 ai('titles','generate','生成标题','titles','viral-titles')
@@ -108,14 +104,13 @@ for (const page of ['video-script','live-script'] as const) {
   ai(page,'rewrite','改写脚本片段','segment')
   local(page,'structure','编辑结构')
 }
-for (const page of ['xiaohongshu','wechat-article'] as const) {
-  ai(page,'generate','生成主稿','article')
-  ai(page,'rewrite','改写正文','field')
-  ai(page,'angles','策划切入点','angles')
-  ai(page,'outline','生成文字大纲','outline')
-}
-ai('moments','generate','生成周计划','week','moments-plan')
-ai('moments','rewrite','按意见重排','week')
+ai('xiaohongshu','generate','生成主稿','article')
+ai('xiaohongshu','rewrite','改写正文','field')
+ai('xiaohongshu','angles','策划切入点','angles')
+ai('xiaohongshu','outline','生成文字大纲','outline')
+ai('xiaohongshu','image','生成本页配图','caption','xiaohongshu-image','1.0.0','image')
+ai('wechat-article','generate','生成主稿','article')
+ai('wechat-article','rewrite','改写正文','field')
 ai('moments','day','撰写当天文案','day')
 local('moments','calendar','编辑排期')
 blocked('moments','publish','定时发送','未接入平台发布')

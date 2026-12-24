@@ -11,6 +11,7 @@ import {
   type StudioHistoryEntry,
 } from './model.ts'
 import type { StudioDelivery } from '../../../../../../../../shared/studio-delivery.ts'
+import { historyEntrySummary, historyEntryTitle } from './format.ts'
 
 export interface HistoryRailProps<T> {
   readonly pageLabel: string
@@ -74,8 +75,10 @@ export function HistoryRail<T>({
                   </span>
                 </span>
               </span>
-              <span className="no996-history__itemTitle">{entry.title}</span>
-              {entry.summary ? <span className="no996-history__itemSummary">{entry.summary}</span> : null}
+              <span className="no996-history__itemTitle">{historyEntryTitle(entry)}</span>
+              {historyEntrySummary(entry) ? (
+                <span className="no996-history__itemSummary">{historyEntrySummary(entry)}</span>
+              ) : null}
             </button>
           )
         })}

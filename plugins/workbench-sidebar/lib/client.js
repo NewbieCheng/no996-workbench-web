@@ -6861,16 +6861,6 @@ function apply(ctx) {
     }
     const main = entries.find((e) => typeof e?.id === "string" && e.id.length > 0 && (e.retainedBy?.mainView ?? 0) > 0);
     if (main?.id) return main.id;
-    try {
-      for (let i = 0; i < localStorage.length; i += 1) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith("no996:team:root:")) {
-          const found = exists(localStorage.getItem(key));
-          if (found) return found;
-        }
-      }
-    } catch {
-    }
     return entries.find((e) => typeof e?.id === "string" && e.id.length > 0)?.id;
   };
   const openSplitChat = (destination) => {
@@ -6930,25 +6920,12 @@ function apply(ctx) {
           type: "client-request",
           rpcId,
           method: "session/create",
-          payload: { args: { request: { agentPreset: "no996-team-lead" } } }
+          payload: { args: { request: {} } }
         })
       });
       const body = await res.json().catch(() => null);
       const sessionId = body?.result?.ok === true ? body?.result?.value?.sessionId : void 0;
       if (typeof sessionId === "string" && sessionId.length > 0 && typeof sr?.openResource === "function" && sr.mounted?.getSnapshot?.() !== void 0) {
-        const enableRpcId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `rpc-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-        fetch("/api/agentTeams/setEnabled", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { accept: "application/json", "content-type": "application/json" },
-          body: JSON.stringify({
-            type: "client-request",
-            rpcId: enableRpcId,
-            method: "agentTeams/setEnabled",
-            payload: { args: { agentId: sessionId, enabled: true } }
-          })
-        }).catch(() => {
-        });
         sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(sessionId)}`, {
           kind: "subagentchat",
           destination: "sidebar"

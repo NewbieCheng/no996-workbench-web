@@ -263,6 +263,9 @@ export async function getTeamProjection(sessionId: string, signal?: AbortSignal,
   const values = value?.values && typeof value.values === 'object' ? value.values : value
   const team = values?.agentTeam
   if (!team || typeof team.enabled !== 'boolean' || !Array.isArray(team.tasks)) {
+    if (typeof values?.agentPreset === 'string' && values.agentPreset && values.agentPreset !== TEAM_LEAD_PRESET) {
+      throw new Stage3ApiError('此会话不是团队主管', 'NON_LEAD_SESSION')
+    }
     throw new Stage3ApiError('此会话没有可用的官方团队任务板', 'TEAM_UNAVAILABLE')
   }
   const catalog = values?.subagentCatalog
@@ -316,9 +319,8 @@ export async function initializeTeam(sessionId: string, architecture: TeamArchit
   return data as { sessionId: string; members: { id: string; name: string }[]; taskIds: string[] }
 }
 
-/** Only the explicit “开始团队工作” action may create a session or enable Team.
- * Pin the receipt before enabling, so a failed enable can resume the same root. */
-export async function startTeamRoot(rootId: string, remember: (id: string) => void) {
+/** Pin the receipt before enabling, so a failed enable can resume the same root. */
+export async function startTeamRoot(rootId: string, remember: (id: string) => void, current?: Awaited<ReturnType<typeof getTeamProjection>>) {
   if (!rootId) {
     const created = await nativeRpc<{sessionId: string; agentPreset?: string}>('session/create', {
       request: { agentPreset: TEAM_LEAD_PRESET },
@@ -329,15 +331,16 @@ export async function startTeamRoot(rootId: string, remember: (id: string) => vo
     rootId = created.sessionId
     remember(rootId)
   } else {
-    const current = await getTeamProjection(rootId)
+    current ??= await getTeamProjection(rootId)
+    if (current.agentPreset !== TEAM_LEAD_PRESET) throw new Error('请选择团队主管会话')
     if (current.enabled) return { rootId, projection: current }
-    if (current.agentPreset !== TEAM_LEAD_PRESET) throw new Error('请在此会话的官方对话中开启团队模式')
   }
   let failure: unknown
   try {
     await nativeRpc('agentTeams/setEnabled', { agentId: rootId, enabled: true })
   } catch (error) { failure = error }
   const projection = await getTeamProjection(rootId)
+  if (projection.agentPreset !== TEAM_LEAD_PRESET) throw new Error('无法确认团队主管预设，请核对团队插件')
   if (!projection.enabled) throw failure ?? new Error('主管会话尚未开启团队模式')
   return { rootId, projection, unconfirmed: !!failure }
 }

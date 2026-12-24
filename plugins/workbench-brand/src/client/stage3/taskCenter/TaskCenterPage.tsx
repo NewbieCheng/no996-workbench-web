@@ -7,7 +7,7 @@ import {
   subscribeDeliveries,
 } from '../../../../../../shared/workbench-delivery-store.ts'
 import { describe } from '../home/model.ts'
-import { getCollaborationState, getTeamProjection, readRootSessions, teamRootKey, type CollaborationState, type NativeMember, type NativeTask } from '../api.ts'
+import { getCollaborationState, getTeamProjection, teamRootKey, type CollaborationState, type NativeMember, type NativeTask } from '../api.ts'
 import type { NavController } from '../../sidebar/nav-controller.ts'
 import { requestStage3Dispatch } from '../home/stage3Requests.ts'
 import { consumeTaskCenterViewRequest, subscribeTaskCenterViewRequests, type TaskCenterOpenRequest } from './bridge.ts'
@@ -46,7 +46,6 @@ export function TaskCenterPage({
   nav,
   openWorkbench,
   openConversation,
-  sessions,
   uiWorkspace,
 }: TaskCenterPageProps) {
   const deliveryState = useSyncExternalStore(subscribeDeliveries, getDeliveryState, getDeliveryState)
@@ -106,9 +105,9 @@ export function TaskCenterPage({
     const controller = new AbortController()
     let pinned = ''
     try {
-      pinned = localStorage.getItem(teamRootKey(effectiveSpaceId)) || ''
+      if (!nav || effectiveSpaceId) pinned = localStorage.getItem(teamRootKey(effectiveSpaceId)) || ''
     } catch { /* storage is optional */ }
-    if (!pinned) pinned = readRootSessions(sessions)[0]?.id || ''
+    if (pinned !== root) setProjection(null)
     setRoot(pinned)
     setLoading(true)
     setError(null)
@@ -141,7 +140,7 @@ export function TaskCenterPage({
       alive = false
       controller.abort()
     }
-  }, [effectiveSpaceId, sessions, tick])
+  }, [effectiveSpaceId, nav, root, tick])
 
   useEffect(() => {
     const timer = window.setInterval(() => {

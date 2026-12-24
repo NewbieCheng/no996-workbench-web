@@ -4,7 +4,7 @@ export const config: PanelConfig = {
   storagePageId: 'dept-business-brief',
   title: '商务提案',
   subtitle: '合作渠道策略、客户简报与权益沟通话术',
-  presetId: 'no996-text',
+  presetId: 'no996-business',
   skillId: 'no996-dept-business-brief',
   primaryCta: '生成商务提案',
   topicLabel: '合作主题 / 目标客户',

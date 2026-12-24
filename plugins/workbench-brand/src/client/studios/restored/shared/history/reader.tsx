@@ -12,6 +12,7 @@ import {
   type StudioHistoryEntry,
 } from './model.ts'
 import type { StudioDelivery } from '../../../../../../../../shared/studio-delivery.ts'
+import { historyEntrySummary, historyEntryTitle } from './format.ts'
 
 export interface HistoryReaderProps<T> {
   readonly pageLabel: string
@@ -38,13 +39,15 @@ export function HistoryReader<T>({
 }: HistoryReaderProps<T>) {
   const deliveryMeta = selectedEntry.source?.delivery
   const execution = selectedEntry.source?.execution
+  const displayTitle = historyEntryTitle(selectedEntry)
+  const displaySummary = historyEntrySummary(selectedEntry)
 
   return (
     <article
       className="no996-history__reader"
       data-studio-history-detail={selectedEntry.id}
       data-studio-delivery-content={deliveryMeta?.id}
-      aria-label={`${selectedEntry.title} 详情`}
+      aria-label={`${displayTitle} 详情`}
     >
       <header className="no996-history__readerHead">
         <div className="no996-history__topline">
@@ -116,8 +119,8 @@ export function HistoryReader<T>({
           </div>
         </div>
         <div className="no996-history__heading">
-          <h2 className="no996-history__title">{selectedEntry.title}</h2>
-          {selectedEntry.summary ? <p className="no996-history__summary">{selectedEntry.summary}</p> : null}
+          <h2 className="no996-history__title">{displayTitle}</h2>
+          {displaySummary ? <p className="no996-history__summary">{displaySummary}</p> : null}
         </div>
       </header>
 
@@ -144,6 +147,29 @@ export function HistoryReader<T>({
                   </div>
                 ))}
               </dl>
+            ) : null}
+            {section.kind === 'article' && section.blocks?.length ? (
+              <div className="no996-history__article">
+                {section.blocks.map((block, index) => (
+                  <article className="no996-history__block" key={`${block.title ?? 'block'}-${index}`}>
+                    {block.title ? <h4 className="no996-history__blockTitle">{block.title}</h4> : null}
+                    {block.subtitle ? <p className="no996-history__blockSubtitle">{block.subtitle}</p> : null}
+                    {block.paragraphs?.map((paragraph, pIndex) => (
+                      <p className="no996-history__blockText" key={`${index}-p-${pIndex}`}>{paragraph}</p>
+                    ))}
+                    {block.fields?.length ? (
+                      <dl className="no996-history__blockFields">
+                        {block.fields.map((field, fIndex) => (
+                          <div className="no996-history__blockField" key={`${field.label}-${fIndex}`}>
+                            <dt>{field.label}</dt>
+                            <dd>{field.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
             ) : null}
             {section.kind === 'items' && section.items?.length ? (
               <ol className="no996-history__items no996-history__sections" data-tone={section.tone ?? 'default'}>

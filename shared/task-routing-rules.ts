@@ -35,7 +35,7 @@ export const TASK_ROUTING_RULES: readonly TaskRoutingRule[] = Object.freeze([
   }),
   Object.freeze({
     id: 'video-editing',
-    label: '分镜 / 剪辑 / 字幕 / 成片导出',
+    label: '实际剪辑 / 添加字幕 / 成片导出',
     presetId: 'openfilm-video-editing',
     requiredTools: Object.freeze([]),
     skills: Object.freeze([]),
@@ -52,18 +52,18 @@ export const TASK_ROUTING_RULES: readonly TaskRoutingRule[] = Object.freeze([
   Object.freeze({
     id: 'business',
     label: '商务合作 / 渠道提案 / 客户简报',
-    presetId: 'no996-text',
+    presetId: 'no996-business',
     requiredTools: Object.freeze(['skill']),
     skills: Object.freeze(['no996-dept-business-brief', 'no996-studio-material-organize']),
     keywords: Object.freeze(['商务', '渠道', '提案', '合作方案', '客户简报', '分销', '联名']),
   }),
   Object.freeze({
     id: 'video-script',
-    label: '口播短视频 / 直播脚本',
+    label: '分镜脚本 / 直播稿 / 口播及配音稿',
     presetId: 'no996-text',
     requiredTools: Object.freeze(['skill']),
     skills: Object.freeze(['no996-studio-video-script', 'no996-studio-live-script', 'no996-studio-voice-rewrite']),
-    keywords: Object.freeze(['短视频', '口播', '脚本', '直播稿', '分镜脚本', '台词']),
+    keywords: Object.freeze(['短视频', '口播', '脚本', '直播稿', '配音稿', '旁白', '台词']),
   }),
   Object.freeze({
     id: 'xiaohongshu',
@@ -78,15 +78,15 @@ export const TASK_ROUTING_RULES: readonly TaskRoutingRule[] = Object.freeze([
     label: '公众号文章 / 长文',
     presetId: 'no996-text',
     requiredTools: Object.freeze(['skill']),
-    skills: Object.freeze(['no996-studio-wechat-article-angles', 'no996-studio-wechat-article-outline', 'no996-studio-wechat-article-generate']),
+    skills: Object.freeze(['no996-studio-wechat-article-generate', 'no996-studio-wechat-article-rewrite']),
     keywords: Object.freeze(['公众号', '推文', '长文', '微信文章']),
   }),
   Object.freeze({
     id: 'moments',
-    label: '朋友圈文案 / 周计划',
+    label: '朋友圈文案',
     presetId: 'no996-text',
     requiredTools: Object.freeze(['skill']),
-    skills: Object.freeze(['no996-studio-moments-plan', 'no996-studio-moments-day']),
+    skills: Object.freeze(['no996-studio-moments-day']),
     keywords: Object.freeze(['朋友圈', '私域', '日更']),
   }),
   Object.freeze({
@@ -100,10 +100,10 @@ export const TASK_ROUTING_RULES: readonly TaskRoutingRule[] = Object.freeze([
   Object.freeze({
     id: 'positioning',
     label: '人设 / 产品定位 / 卖点',
-    presetId: 'no996-text',
+    presetId: 'no996-product-ops',
     requiredTools: Object.freeze(['skill']),
-    skills: Object.freeze(['no996-studio-persona-positioning', 'no996-studio-product-positioning', 'no996-studio-product-selling-points']),
-    keywords: Object.freeze(['人设', '定位', '卖点']),
+    skills: Object.freeze(['no996-studio-persona-intro', 'no996-studio-product-positioning', 'no996-studio-product-selling-points']),
+    keywords: Object.freeze(['人设', '定位', '卖点', '用户画像', '产品运营']),
   }),
   Object.freeze({
     id: 'copywriting',
@@ -127,11 +127,10 @@ export function matchTaskRoutingRules(text: string): TaskRoutingRule[] {
 /** Compact summary line for embedding inside agent instructions and dispatch prompts. */
 export function formatTaskRoutingTable(): string {
   return TASK_ROUTING_RULES
-    .filter((rule) => ['image-generation', 'video-editing', 'review', 'business', 'video-script', 'xiaohongshu', 'wechat-article', 'moments', 'titles', 'positioning'].includes(rule.id))
     .map((rule) => {
       const extras = [
         rule.requiredTools.length ? `工具:${rule.requiredTools.join('/')}` : '',
-        rule.skills.length ? `Skill:${rule.skills.slice(0, 2).join('/')}` : '',
+        rule.skills.length ? `Skill:${rule.skills.join('/')}` : '',
       ].filter(Boolean).join('，')
       return `${rule.label}→${rule.presetId}${extras ? `(${extras})` : ''}`
     })

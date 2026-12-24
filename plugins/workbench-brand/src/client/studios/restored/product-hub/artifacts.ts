@@ -18,7 +18,6 @@ import {
   INSIGHT_COMMUNICATION_LABELS,
   INSIGHT_CORE_LABELS,
   INSIGHT_MISSING_TEXT,
-  POSITION_CHAPTERS,
 } from './options.ts'
 import {
   archiveDefaultBaseName,
@@ -27,6 +26,8 @@ import {
   normalizeAnalysisState,
   normalizeArtifactDocs,
   normalizeProductForm,
+  sellingPointsStatusOf,
+  substantiveSellingPoints,
 } from './model.ts'
 
 export interface ProductArtifact {
@@ -154,34 +155,27 @@ function buildInsightsMarkdown(
 function buildPointsMarkdown(
   form: ProductHubForm,
   productRef: StudioReference | null,
-): { markdown: string; statusLabel: string; source: string; chaptersFilled: number } {
+): {
+  markdown: string
+  statusLabel: string
+  source: string
+  status: ReturnType<typeof sellingPointsStatusOf>
+} {
   const analysis = normalizeAnalysisState(form.analysis)
-  const position = analysis.position
-  const chapters = POSITION_CHAPTERS.map((spec) => {
-    const id = `chapter-${spec.index}`
-    const chapter = position?.chapters.find((item) => item.id === id)
-    return { index: spec.index, title: spec.title, content: chapter?.content.trim() ?? '', origin: chapter?.origin ?? 'ai' }
-  })
-  const chaptersFilled = chapters.filter((chapter) => chapter.content.length > 0).length
+  const status = sellingPointsStatusOf(form, analysis)
   const points = form.sellingPoints.filter((point) => point.text.trim() || point.evidence.trim())
-  const produced = points.length > 0 || chaptersFilled > 0
-  const statusLabel = !produced
-    ? INSTANCE_MISSING
-    : analysis.positionConfirmed
-      ? '已确认'
-      : analysis.positionStale
-        ? '上游已更新'
-        : '待确认'
+  const substantivePoints = substantiveSellingPoints(form)
+  const produced = points.length > 0
+  const statusLabel = produced ? status.label : INSTANCE_MISSING
+  const confirmedAt = status.state === 'confirmed' ? status.confirmedAt : undefined
   const sourceParts = [
     `已采用核心卖点 ${points.length} 条`,
-    chaptersFilled > 0 ? `定位六章 ${chaptersFilled}/6 章有内容` : '定位六章未产出',
-    position?.meta.sessionId ? `定位官方会话 ${position.meta.sessionId}` : '',
-    position?.meta.receiptId ? `定位回执 ${position.meta.receiptId}` : '',
+    `其中 ${substantivePoints.length} 条同时填写了描述与依据`,
   ].filter(Boolean)
   const lines: string[] = [
     `# 《${form.name.trim() || '未命名产品'}核心卖点确认卡》`,
     '',
-    `- 确认状态：${statusLabel}${analysis.positionConfirmedAt ? `（${formatAnalysisTime(analysis.positionConfirmedAt)}）` : ''}`,
+    `- 确认状态：${statusLabel}${confirmedAt ? `（${formatAnalysisTime(confirmedAt)}）` : ''}`,
     `- 产品名称：${form.name.trim() || '（待补充）'}`,
   ]
   if (productRef) {
@@ -196,18 +190,19 @@ function buildPointsMarkdown(
       lines.push(`   - 依据：${point.evidence.trim() || '（待补充）'}`)
     })
   }
-  lines.push('', '## 二、定位六章', '')
-  chapters.forEach((chapter) => {
-    lines.push(`### 第 ${chapter.index} 章 ${chapter.title}`, '')
-    lines.push(chapter.content || `（本章${INSTANCE_MISSING}）`)
-    lines.push('')
-  })
-  lines.push('## 三、确认状态与来源', '')
-  lines.push(`- 确认状态：${statusLabel}`)
-  if (analysis.positionStale) lines.push('- 上游已更新：请重新生成定位结论并重新确认。')
+  lines.push('', '## 二、确认状态与来源', '')
+  lines.push(`- 卖点确认状态：${status.label}${confirmedAt ? `（${formatAnalysisTime(confirmedAt)}）` : ''}`)
+  if (status.state === 'stale') lines.push('- 上游已更新：请重新核对核心卖点并重新确认阶段 3。')
+  if (status.state === 'review') lines.push('- 待复核：卖点或确认记录已变化，请复核后重新确认阶段 3。')
+  if (analysis.sellingPointsNeedsReview) lines.push('- 旧稿迁移：此前确认记录不作为卖点已确认，请复核卖点后重新确认阶段 3。')
   sourceParts.forEach((part) => lines.push(`- ${part}`))
   if (form.intake?.text.trim()) lines.push('- 原始输入保留在本产品草稿的 intake.text 中')
-  return { markdown: `${lines.join('\n').trimEnd()}\n`, statusLabel, source: sourceParts.join(' · '), chaptersFilled }
+  return {
+    markdown: `${lines.join('\n').trimEnd()}\n`,
+    statusLabel,
+    source: sourceParts.join(' · '),
+    status,
+  }
 }
 
 function buildOneArtifact(
@@ -252,26 +247,24 @@ function buildOneArtifact(
     }
   }
   const points = buildPointsMarkdown(form, productRef)
-  const analysisState = normalizeAnalysisState(form.analysis)
   const produced = points.statusLabel !== INSTANCE_MISSING
+  const pointsCount = filledPointCount(form)
+  const substantiveCount = substantiveSellingPoints(form).length
   const tone: ProductArtifact['stateTone'] = !produced
     ? 'empty'
-    : analysisState.positionConfirmed
-      ? 'ok'
-      : analysisState.positionStale
-        ? 'warn'
-        : 'draft'
-  const pointsCount = filledPointCount(form)
+    : points.status.tone
+  const confirmed = produced && points.status.state === 'confirmed'
+  const excerpt = produced
+    ? `已采用 ${pointsCount} 条卖点（${substantiveCount} 条有依据） · ${points.statusLabel}`
+    : '先确认阶段 1、2，再提炼并确认有依据的核心卖点。'
   return {
     key, order, title, archiveBaseName, fileName: `${archiveBaseName}.md`,
     produced,
-    confirmed: produced && analysisState.positionConfirmed,
+    confirmed,
     statusLabel: points.statusLabel,
     stateTone: tone,
     markdown: produced ? points.markdown : '',
-    excerpt: produced
-      ? `已采用 ${pointsCount} 条卖点 · 定位六章 ${points.chaptersFilled}/6 章有内容 · ${points.statusLabel}`
-      : '先确认阶段 1、2，再采用核心卖点并生成六章定位结论。',
+    excerpt,
     source: points.source,
     ...archive,
   }

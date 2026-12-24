@@ -51,10 +51,10 @@ export interface TaskCenterViewProps {
   readonly onClearFilters: () => void
 }
 
-const STATUS_TONE: Record<TaskCenterRow['status'], 'danger' | 'warn' | 'info' | 'ok' | 'neutral'> = {
+const STATUS_TONE: Record<TaskCenterRow['status'], 'danger' | 'warn' | 'accent' | 'ok' | 'neutral'> = {
   blocked: 'danger',
   review: 'warn',
-  in_progress: 'info',
+  in_progress: 'accent',
   pending: 'warn',
   completed: 'ok',
   unknown: 'neutral',

@@ -286,20 +286,29 @@ test('input form SSR keeps shared video/live fields, products, reference and adv
     onReset: noop,
   }
   const videoHtml = plain(render(inputForm.ScriptInputForm, baseProps))
-  assert.match(videoHtml, /视频脚本输入/)
+  // Six-page rebuild: material-first left column; preset params folded away.
+  assert.match(videoHtml, /这条视频想讲什么？/)
+  assert.ok(videoHtml.includes('我的观点与素材'), 'video form missing material field')
+  assert.ok(videoHtml.includes('说说你的观点、案例和想讲给谁听…'), 'video form missing material placeholder')
+  for (const token of ['添加素材', '清空', '套用示例', '输入建议', '儿童保温杯', '重置', '更多设置（选填）', '结构拆解']) {
+    assert.ok(videoHtml.includes(token), `video form missing ${token}`)
+  }
   assert.match(videoHtml, /竖屏 9:16/)
   assert.match(videoHtml, /要推的产品或主题/)
   assert.match(videoHtml, /data-script-primary=""[^>]*aria-label="生成视频脚本"/)
   assert.match(videoHtml, /data-script-handoff=""[^>]*>仅带到 AI 对话<\/button>/)
-  for (const token of ['30秒', '60秒', '120秒', '180秒', '300秒', '获客', '人设', '观点干货', '转化', '抖音', '视频号', '小红书', '快手']) {
+  assert.match(videoHtml, /创作目的与叙事结构（可选）/)
+  assert.equal(videoHtml.includes('创作设定（可选）'), false, 'video form must not render the old preset-settings fold')
+  for (const token of ['自动判断', '获客', '人设', '观点干货', '转化', '按素材决定', '短稿', '深度稿', '人群点名型']) {
     assert.ok(videoHtml.includes(token), `video form missing ${token}`)
   }
-  assert.match(videoHtml, /aria-pressed="true"[^>]*>60秒<\/button>/)
-  for (const token of ['儿童保温杯', '租房投影仪', '宠物自动喂食器', '重置', '更多设置（选填）', '结构拆解']) {
-    assert.ok(videoHtml.includes(token), `video form missing ${token}`)
-  }
-  assert.match(videoHtml, /将按 <b>60秒<\/b>、<b>获客<\/b>、<b>平衡<\/b> 生成。/)
-  assert.match(videoHtml, /目标字数约 <b>250<\/b> 字。/)
+  assert.match(videoHtml, /aria-pressed="true"[^>]*>自动判断<\/button>/)
+  assert.match(videoHtml, /aria-pressed="true"[^>]*>按素材决定<\/button>/)
+  assert.equal(/>30秒<\/button>/.test(videoHtml), false, 'video form must not render the old duration pills')
+  assert.equal(videoHtml.includes('>抖音</button>'), false, 'video form must not render the old platform pills')
+  assert.equal(videoHtml.includes('租房投影仪'), false, 'video form must not render the old example-product row')
+  assert.match(videoHtml, /将按 <b>自动判断<\/b>、<b>自动判断结构<\/b>、<b>按素材决定<\/b> 生成。/)
+  assert.match(videoHtml, /目标字数约 <b>250<\/b> 字/)
   assert.equal(videoHtml.includes('本场商品（手写清单）'), false)
   assert.equal(videoHtml.includes('参考稿'), false)
   assert.equal(videoHtml.includes('产品一句话介绍'), false)
@@ -330,10 +339,13 @@ test('input form SSR keeps shared video/live fields, products, reference and adv
     ...baseProps,
     referenceMode: true,
     advancedOpen: true,
+    onBreakdown: noop,
     config: { ...videoConfig, audience: '人群', sellingPoints: '卖点', pain: '痛点', strength: 70 },
   }))
   assert.match(referenceHtml, /参考稿/)
   assert.match(referenceHtml, /参考口播全文/)
+  assert.match(referenceHtml, /载入参考稿/)
+  assert.match(referenceHtml, /拆解参考稿/)
   assert.match(referenceHtml, /你自己的样稿（可选）/)
   assert.match(referenceHtml, /更多设置/)
   for (const token of ['产品一句话介绍', '目标人群', '核心卖点', '用户痛点', '必须出现', '避免出现']) {
@@ -708,7 +720,7 @@ test('both exported pages still SSR through the extracted views without fabricat
   })
   assert.match(videoHtml, /data-studio-page="video-script"/)
   assert.match(videoHtml, /data-redesign-page="video-script"/)
-  assert.match(videoHtml, /视频脚本输入/)
+  assert.match(videoHtml, /这条视频想讲什么？/)
   assert.match(videoHtml, /以下脚本由官方会话返回并回填|以下内容由你在本页手动编辑/)
   assert.ok(videoHtml.indexOf('第一镜') < videoHtml.indexOf('第二镜'))
   assert.match(videoHtml, /分镜表/)
@@ -759,6 +771,9 @@ test('header tabs, pager and input form emit only controlled callbacks with exac
   const onReset = spy()
   const onToggleAdvanced = spy()
   const onToggleBreakdown = spy()
+  const onMaterialChange = spy()
+  const onPurposeAutoChange = spy()
+  const onBreakdown = spy()
   const props = {
     mode: 'video',
     config: videoConfig,
@@ -776,24 +791,44 @@ test('header tabs, pager and input form emit only controlled callbacks with exac
     onCancel,
     onHandoff,
     onReset,
+    material: '',
+    onMaterialChange,
+    purposeAuto: true,
+    onPurposeAutoChange,
+    onBreakdown,
   }
   const form = inputForm.ScriptInputForm(props)
   const lastPatch = () => onConfigChange.calls.at(-1)?.[0]
 
-  click(buttonByText(form, '120秒'))
-  assert.deepEqual(lastPatch(), { durationSec: 120 })
+  // Folded purpose/structure/length controls (six-page rebuild).
+  click(buttonByText(form, '深度稿'))
+  assert.deepEqual(lastPatch(), { durationSec: 300 })
+  click(buttonByText(form, '短稿'))
+  assert.deepEqual(lastPatch(), { durationSec: 30 })
+  click(buttonByText(form, '按素材决定'))
+  assert.deepEqual(lastPatch(), { durationSec: 60 })
   click(buttonByText(form, '转化'))
+  assert.deepEqual(onPurposeAutoChange.calls.at(-1), [false])
   assert.deepEqual(lastPatch(), { goal: '转化', structureId: 'conv-pain-solution' })
-  click(buttonByText(form, '小红书'))
-  assert.deepEqual(lastPatch(), { platform: '小红书' })
+  click(buttonByText(form, '自动判断'))
+  assert.deepEqual(onPurposeAutoChange.calls.at(-1), [true])
   click(buttonByText(form, '问题诊断型'))
+  assert.deepEqual(onPurposeAutoChange.calls.at(-1), [false])
   assert.deepEqual(lastPatch(), { structureId: 'acq-problem-diagnosis' })
   click(buttonByText(form, '自定义'))
   assert.deepEqual(lastPatch(), { structureId: 'custom' })
   click(buttonByText(form, '结构拆解'))
   assert.equal(onToggleBreakdown.calls.length, 1)
-  click(buttonByText(form, '租房投影仪'))
-  assert.deepEqual(lastPatch(), { product: '租房投影仪' })
+  const materialBox = byAria(form, '这条视频想讲什么')
+  materialBox.props.onChange({ target: { value: '观点与案例素材' } })
+  assert.deepEqual(onMaterialChange.calls.at(-1), ['观点与案例素材'])
+  click(buttonByText(form, '添加素材'))
+  assert.deepEqual(onMaterialChange.calls.at(-1), ['观点：\n案例或经历：\n想讲给谁听：'])
+  click(buttonByText(form, '套用示例'))
+  assert.ok(onMaterialChange.calls.at(-1)[0].includes('我想讲给上班族听'))
+  assert.deepEqual(lastPatch(), { product: '儿童保温杯' })
+  click(buttonByText(form, '先讲清这条视频是讲给谁听的'))
+  assert.ok(onMaterialChange.calls.at(-1)[0].includes('先讲清这条视频是讲给谁听的'))
   click(buttonByText(form, '重置'))
   assert.equal(onReset.calls.length, 1)
   const moreButton = buttonByTextPart(form, '更多设置（选填）')
@@ -850,6 +885,10 @@ test('header tabs, pager and input form emit only controlled callbacks with exac
   const ownTextarea = byAria(referenceForm, '你自己的样稿')
   ownTextarea.props.onChange({ target: { value: '自己的样稿' } })
   assert.deepEqual(lastPatch(), { refGood: '自己的样稿' })
+  click(buttonByText(referenceForm, '载入参考稿'))
+  assert.ok(lastPatch().refCompetitor.startsWith('示例参考稿'), 'load-reference fills the local example only')
+  click(buttonByText(referenceForm, '拆解参考稿'))
+  assert.equal(onBreakdown.calls.length, 1)
 
   const liveTree = inputForm.ScriptInputForm({
     ...props,
@@ -1347,25 +1386,28 @@ test('browser: extracted views keep video editing, storyboard order, reference m
     await page.waitForSelector('[data-studio-page="video-script"]')
 
     // Controlled input form interactions update the page state.
+    await page.locator('textarea[aria-label="这条视频想讲什么"]').fill('春茶礼盒的观点与案例')
+    assert.equal(await page.locator('textarea[aria-label="这条视频想讲什么"]').inputValue(), '春茶礼盒的观点与案例')
     await page.locator('.slr-box__input').fill('春茶礼盒')
-    await page.locator('.slr-basic__row[aria-label="流量目标"] button').filter({ hasText: /^转化$/ }).click()
+    await page.locator('.slr-basic__row[aria-label="创作目的"] button').filter({ hasText: /^转化$/ }).click()
     await page.waitForFunction(() => document.querySelector('.slr-sum')?.textContent?.includes('转化'))
-    assert.match(await page.locator('.slr-sum').innerText(), /将按\s*60秒、转化、平衡\s*生成/)
-    await page.locator('.slr-basic__row[aria-label="视频时长"] button').filter({ hasText: /^120秒$/ }).click()
-    await page.waitForFunction(() => document.querySelector('.slr-sum')?.textContent?.includes('120秒'))
-    assert.match(await page.locator('.slr-sum').innerText(), /目标字数约\s*500\s*字/)
-    assert.match(await page.locator('.slr-basic__row[aria-label="脚本结构"] button[aria-pressed="true"]').innerText(), /痛点解决型/)
+    assert.match(await page.locator('.slr-sum').innerText(), /将按\s*转化、痛点解决型（PAS）、按素材决定\s*生成/)
+    assert.match(await page.locator('.slr-sum').innerText(), /目标字数约\s*250\s*字/)
+    await page.locator('.slr-basic__row[aria-label="成稿篇幅"] button').filter({ hasText: /^深度稿$/ }).click()
+    await page.waitForFunction(() => document.querySelector('.slr-sum')?.textContent?.includes('1250'))
+    assert.match(await page.locator('.slr-sum').innerText(), /目标字数约\s*1250\s*字/)
+    assert.match(await page.locator('.slr-basic__row[aria-label="叙事结构"] button[aria-pressed="true"]').innerText(), /痛点解决型/)
 
-    await page.locator('.slr-basic__row[aria-label="脚本结构"] button').filter({ hasText: /^自定义$/ }).click()
+    await page.locator('.slr-basic__row[aria-label="叙事结构"] button').filter({ hasText: /^自定义$/ }).click()
     await page.waitForSelector('.slr-customStruct')
     await page.locator('.slr-quick button').filter({ hasText: '+生活场景' }).click()
     assert.equal(await page.locator('.slr-customStruct input').inputValue(), '生活场景')
-    await page.locator('.slr-basic__row[aria-label="脚本结构"] button.slr-link').click()
+    await page.locator('.slr-basic__row[aria-label="叙事结构"] button.slr-link').click()
     await page.waitForSelector('.slr-inputCard .slr-breakdown')
     const breakdownText = await page.locator('.slr-inputCard .slr-breakdown').innerText()
     assert.match(breakdownText, /自定义结构（1 段）/)
     assert.match(breakdownText, /生活场景/)
-    await page.locator('.slr-basic__row[aria-label="脚本结构"] button.slr-link').click()
+    await page.locator('.slr-basic__row[aria-label="叙事结构"] button.slr-link').click()
 
     await page.locator('.slr-chip--adv').click()
     await page.waitForSelector('[aria-label="产品一句话介绍"]')
@@ -1408,7 +1450,9 @@ test('browser: extracted views keep video editing, storyboard order, reference m
     await page.locator('.slr-modes button').filter({ hasText: '爆款复刻' }).click()
     await page.waitForSelector('.slr-breakdown-view')
     assert.match(await page.locator('.slr-breakdown-view').innerText(), /参考稿拆解/)
+    assert.match(await page.locator('.slr-breakdown-view').innerText(), /参考稿逐段拆解/)
     assert.match(await page.locator('.slr-breakdown-view').innerText(), /素材对照/)
+    assert.equal(await page.locator('button').filter({ hasText: /^拆解参考稿$/ }).count(), 1)
     await page.locator('textarea[aria-label="参考口播全文"]').fill('参考稿正文')
     assert.equal(await page.locator('textarea[aria-label="参考口播全文"]').inputValue(), '参考稿正文')
     await page.locator('.slr-modes button').filter({ hasText: '原创口播' }).click()

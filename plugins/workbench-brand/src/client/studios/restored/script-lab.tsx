@@ -59,6 +59,7 @@ import {
   nextLocalId,
   normalizeLiveDraft,
   normalizeVideoDraft,
+  normalizeVideoSegments,
   paginateLiveChecklist,
   paginateLiveTimeline,
   pendingStatusLabel,
@@ -68,6 +69,8 @@ import {
   strengthText,
   timelinePageOfActive,
   videoDraftSummary,
+  videoLengthLabel,
+  videoLengthModeOf,
   videoDraftTitle,
   videoReferenceText,
 } from './script-lab/model.ts'
@@ -770,6 +773,10 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
   const [personaOn, setPersonaOn] = useState(false)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [breakdownOpen, setBreakdownOpen] = useState(false)
+  const [material, setMaterial] = useState('')
+  const [breakdown, setBreakdown] = useState<RestoredVideoSegment[]>([])
+  const [purposeAuto, setPurposeAuto] = useState(true)
+  const [breakdownRunning, setBreakdownRunning] = useState(false)
   const [showResult, setShowResult] = useState(() => (initialSegments?.length ?? 0) > 0)
   const [phonePreviewOpen, setPhonePreviewOpen] = useState(() => (initialSegments?.length ?? 0) > 0)
   const [resultOrigin, setResultOrigin] = useState<'manual' | 'ai'>('manual')
@@ -799,8 +806,8 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
   const personaRef = pickScriptRef(context?.personas, prefill?.personaRefId) ?? pickScriptRef(context?.personas, context?.defaultPersonaId)
   const editedIdList = useMemo(() => Array.from(editedIds), [editedIds])
   const snapshot = useMemo<VideoScriptDraft>(() => ({
-    config, segments, editedIds: editedIdList, personaOn, resultOrigin, showResult,
-  }), [config, segments, editedIdList, personaOn, resultOrigin, showResult])
+    config, segments, editedIds: editedIdList, personaOn, resultOrigin, showResult, material, breakdown, purposeAuto,
+  }), [config, segments, editedIdList, personaOn, resultOrigin, showResult, material, breakdown, purposeAuto])
   const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot])
   const latestSnapshotRef = useRef(snapshot)
   latestSnapshotRef.current = snapshot
@@ -812,6 +819,9 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
     setPersonaOn(next.personaOn)
     setResultOrigin(next.resultOrigin)
     setShowResult(next.showResult)
+    setMaterial(next.material)
+    setBreakdown(next.breakdown.map((segment) => ({ ...segment })))
+    setPurposeAuto(next.purposeAuto)
   }, [])
   const store = useScriptPersistence<VideoScriptDraft>({
     context, actions, pageId: 'video-script', pageLabel: '视频脚本', draftId: 'video-script:current',
@@ -870,6 +880,9 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
     setConfig(createInitialConfig('video', undefined))
     setSegments([])
     setEditedIds(new Set())
+    setMaterial('')
+    setBreakdown([])
+    setPurposeAuto(true)
     setAdvancedOpen(false)
     setBreakdownOpen(false)
     setPrompterOpen(false)
@@ -886,16 +899,27 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
     announce('已重置为空白草稿。', 'info')
   }
 
-  function buildVideoInput(taskMode: 'generate' | 'rewrite', target?: RestoredVideoSegment) {
+  function buildVideoInput(taskMode: 'generate' | 'rewrite', target?: RestoredVideoSegment, breakdownMode = false) {
+    const lengthMode = videoLengthModeOf(config.durationSec)
+    const effectiveGoal = breakdownMode ? '参考拆解' : purposeAuto ? '自动判断' : config.goal
+    const effectiveStructureId = breakdownMode ? 'breakdown' : purposeAuto ? 'auto' : config.structureId
+    const topicText = config.product.trim()
+      || material.trim().split('\n').find((line) => line.trim())?.trim().slice(0, 200)
+      || config.refCompetitor.trim().slice(0, 200)
+    const materialIntro = [config.intro.trim(), material.trim()].filter(Boolean).join('\n\n')
     const params: Record<string, string> = {
-      structureNames: resolveStructures('video', config.goal).find(item => item.id === config.structureId)?.segments.map(s => s.name).join(' → ') ?? '',
+      structureNames: breakdownMode
+        ? '参考稿拆解（开头 → 转折 → 结尾）'
+        : purposeAuto
+          ? '由技能根据素材自动判断叙事结构'
+          : resolveStructures('video', config.goal).find(item => item.id === config.structureId)?.segments.map(s => s.name).join(' → ') ?? '',
       durationSec: String(config.durationSec),
-      durationLabel: durationLabelOf('video', config.durationSec),
-      goal: config.goal,
+      durationLabel: breakdownMode ? '拆解参考稿' : lengthMode === 'auto' ? '按素材决定' : durationLabelOf('video', config.durationSec),
+      goal: effectiveGoal,
       platform: config.platform,
-      structureId: config.structureId,
+      structureId: effectiveStructureId,
       customStructure: config.customStructure.trim(),
-      intro: config.intro.trim(),
+      intro: materialIntro.slice(0, 6000),
       audience: config.audience.trim(),
       sellingPoints: config.sellingPoints.trim(),
       pain: config.pain.trim(),
@@ -921,12 +945,12 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
     const productText = scriptRefDisplay(productRef) || (prefill?.productText ?? '').trim() || config.product.trim()
     const personaText = personaOn ? (scriptRefDisplay(personaRef) || (prefill?.personaText ?? '').trim()) : ''
     const form = {
-      topic: config.product.trim(),
+      topic: topicText,
       productRefId: productRef?.id ?? '',
       productText,
       personaRefId: personaOn ? (personaRef?.id ?? '') : '',
       personaText,
-      goal: config.goal,
+      goal: effectiveGoal,
       platform: config.platform,
       params,
     }
@@ -938,8 +962,8 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
       form,
       product: productRef,
       persona: personaOn ? personaRef : null,
-      goal: config.goal,
-      goalLabel: config.goal,
+      goal: effectiveGoal,
+      goalLabel: effectiveGoal,
       platform: config.platform,
       params,
       projectId: context?.projectId ?? null,
@@ -958,8 +982,16 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
       return
     }
     if (runState === 'running' || abortRef.current) return
-    if (taskMode === 'generate' && !config.product.trim()) {
-      announce('先写下你要推的产品或主题。', 'warning')
+    if (taskMode === 'generate' && !config.product.trim() && !material.trim()) {
+      announce('先在左侧写下这条视频想讲什么（观点、案例、想讲给谁听）。', 'warning')
+      return
+    }
+    if (taskMode === 'generate' && viewMode === 'reference' && !config.refCompetitor.trim()) {
+      announce('请先在左侧粘贴参考口播全文，再生成自己的口播稿。', 'warning')
+      return
+    }
+    if (taskMode === 'generate' && viewMode === 'reference' && breakdown.length === 0) {
+      announce('请先点「拆解参考稿」，看清结构与素材对照后再用自己的素材写稿。', 'warning')
       return
     }
     if (taskMode === 'rewrite' && (!target?.spoken.trim() || !segments.some((seg) => seg.id === target.id))) {
@@ -1091,10 +1123,100 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
     }
   }
 
+  async function runVideoBreakdown() {
+    const adapter = context?.execution
+    if (!adapter) {
+      announce('当前宿主未提供 AI 执行入口，未执行拆解；可继续手动填写素材对照。', 'warning')
+      return
+    }
+    if (runState === 'running' || abortRef.current) return
+    if (!config.refCompetitor.trim()) {
+      announce('请先在左侧粘贴参考口播全文。', 'warning')
+      return
+    }
+    const fresh = adapter.status()
+    if (fresh.state !== 'ready') {
+      const reason = fresh.reason || '当前空间尚未配置可用模型。'
+      setRunState('error')
+      setRunMessage(`AI 执行未就绪：${reason}`)
+      announce(reason, 'warning')
+      return
+    }
+    const controller = new AbortController()
+    abortRef.current = controller
+    setHandoffState('idle')
+    setBreakdownRunning(true)
+    setRunState('running')
+    setRunMessage('正在拆解参考稿的结构…')
+    setOutputTab('breakdown')
+    const input = buildVideoInput('generate', undefined, true)
+    try {
+      const outcome = await submitStudioAction(adapter, input, {
+        signal: controller.signal,
+        timeoutMs: context?.executionTimeoutMs ?? 120_000,
+      })
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次拆解，参考稿与现有脚本保留。')
+        notify(actions, '已取消本次拆解，参考稿与现有脚本保留。', 'info')
+        return
+      }
+      const status = outcome.status
+      if (status === 'failed' || status === 'rejected') {
+        const reason = outcome.error || outcome.message || '执行失败'
+        setRunState('error')
+        setRunMessage(`拆解失败：${reason}。现有脚本未改变。`)
+        notify(actions, `拆解失败：${reason}`, 'error')
+        return
+      }
+      if (status !== 'completed') {
+        const message = outcome.message || outcome.error || '任务尚未完成，等待官方会话返回。'
+        setRunState('pending')
+        setRunMessage(`拆解尚未完成（${pendingStatusLabel(status)}）：${message} 现有脚本未改变。`)
+        notify(actions, message, 'info')
+        return
+      }
+      const latestBase = latestSnapshotRef.current
+      if (JSON.stringify(latestBase) !== snapshotJson) throw Error('拆解期间草稿有变更，请在官方会话查看候选')
+      const items = scriptItems(outcome)
+      const source = aiSourceFromOutcome(outcome)
+      const stamp = Date.now()
+      const rows = normalizeVideoSegments(items.map((text) => ({ ...JSON.parse(text), id: `ai-bd-${stamp}` })))
+      if (!rows.length) throw Error('拆解结果为空')
+      if (latestBase.breakdown.length && !window.confirm(`替换已有 ${latestBase.breakdown.length} 段拆解？\n${rows.map((row) => row.name).join(' → ')}`)) {
+        setRunState('done')
+        setRunMessage('未采用新拆解，原拆解已保留。可在官方会话查看候选。')
+        return
+      }
+      const nextDraft = normalizeVideoDraft({ ...latestBase, breakdown: rows })
+      applyNormalized(nextDraft)
+      const saved = await store.persistCompletedVersion(nextDraft, source, '参考稿拆解')
+      const note = `已拆解参考稿 ${nextDraft.breakdown.length} 段；请对照右侧拆解与素材，再用自己的素材写稿。`
+      const savedNote = saved ? '拆解结果已保存到业务历史。' : '拆解已回填，但历史保存失败，请勿刷新并重试保存。'
+      setRunState(saved ? 'done' : 'error')
+      setRunMessage(`${note}${savedNote}`)
+      notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次拆解，输入与现有脚本保留。')
+        notify(actions, '已取消本次拆解，输入与现有脚本保留。', 'info')
+      } else {
+        const message = error instanceof Error ? error.message : '执行失败'
+        setRunState('error')
+        setRunMessage(`拆解失败：${message}。现有脚本未改变。`)
+        notify(actions, `拆解失败：${message}`, 'error')
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null
+      setBreakdownRunning(false)
+    }
+  }
+
   async function handleHandoff() {
     if (!actions?.bringToConversation || handoffState === 'sending' || runState === 'running') return
-    if (!config.product.trim() && segments.length === 0) {
-      announce('请先填写产品或主题，或手动添加分镜。', 'warning')
+    if (!config.product.trim() && !material.trim() && segments.length === 0) {
+      announce('请先填写产品或主题、素材，或手动添加分镜。', 'warning')
       return
     }
     setHandoffState('sending')
@@ -1103,7 +1225,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
       pageId: 'video-script',
       methodId: 'video-script',
       title: `视频脚本：${product || '未命名主题'}`,
-      draftText: buildVideoDraftText(config, segments),
+      draftText: buildVideoDraftText(config, segments, material, breakdown),
       context,
       items: segments.map((seg) => ({ id: seg.id, text: seg.spoken.trim() || seg.name.trim() })),
       selectedItemIds: segments.map((seg) => seg.id),
@@ -1140,28 +1262,32 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
     void copyToClipboard(spokenScriptText(segments), announce)
   }
   function handleDownload() {
-    const body = spokenScriptText(segments)
-    if (!body) {
-      announce('还没有可下载的口播正文，请先填写或生成口播稿。', 'warning')
+    const body = buildVideoCopyText(segments)
+    if (!body.trim()) {
+      announce('还没有可下载的口播稿，请先填写或生成口播稿。', 'warning')
       return
     }
     const productName = config.product.trim()
     const safeName = (productName || '原创口播稿').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 48)
-    const ok = downloadTextFile(productName ? `${safeName}-口播稿.md` : `${safeName}.md`, `${body}\n`)
+    const ok = downloadTextFile(productName ? `${safeName}-口播稿与分镜.md` : `${safeName}-口播稿与分镜.md`, `${body}\n`)
     announce(
-      ok ? '已开始下载当前口播稿。' : '当前环境不支持本地下载，请使用「复制正文」保存口播稿。',
+      ok ? '已开始下载口播稿与拍摄分镜。' : '当前环境不支持本地下载，请使用「复制全文」保存口播稿与分镜。',
       ok ? 'ok' : 'warning',
     )
   }
   const productLabel = config.product.trim() || '未填写主题'
-  const canHandoff = handoffAvailable && Boolean(config.product.trim() || segments.length > 0)
+  const canHandoff = handoffAvailable && Boolean(config.product.trim() || material.trim() || segments.length > 0)
   const running = runState === 'running'
-  const videoPrimaryLabel = running
-    ? '正在生成视频脚本…'
-    : executionReady
-      ? '生成视频脚本'
-      : 'AI 执行未就绪'
-  const videoPrimaryDisabled = !executionReady || !config.product.trim() || running
+  const videoPrimaryLabel = breakdownRunning
+    ? '正在拆解参考稿…'
+    : running
+      ? '正在生成视频脚本…'
+      : executionReady
+        ? viewMode === 'reference' ? '用我的素材写稿' : '生成视频脚本'
+        : 'AI 执行未就绪'
+  const videoReferenceRequired = viewMode === 'reference' && !config.refCompetitor.trim()
+  const videoBreakdownRequired = viewMode === 'reference' && breakdown.length === 0
+  const videoPrimaryDisabled = !executionReady || (!config.product.trim() && !material.trim()) || running || videoReferenceRequired || videoBreakdownRequired
   const outputTabs: readonly OutputTabOption[] =
     viewMode === 'reference'
       ? [
@@ -1290,6 +1416,13 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                     contextRefs={contextRefs}
                     personaOn={personaOn}
                     onTogglePersona={togglePersona}
+                    material={material}
+                    onMaterialChange={setMaterial}
+                    purposeAuto={purposeAuto}
+                    onPurposeAutoChange={setPurposeAuto}
+                    onBreakdown={() => void runVideoBreakdown()}
+                    breakdownRunning={breakdownRunning}
+                    breakdownReady={breakdown.length > 0}
                   />
                 </div>
 
@@ -1297,7 +1430,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                   <div className="slr-output">
                     <VideoResultHeader
                       productLabel={productLabel}
-                      config={config}
+                      config={{ ...config, goal: purposeAuto ? '自动判断' : config.goal }}
                       resultOrigin={resultOrigin}
                       segmentsCount={segments.length}
                       hasSpoken={segments.some((segment) => segment.spoken.trim().length > 0)}
@@ -1313,7 +1446,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                     />
 
                     {activeOutputTab === 'breakdown' ? (
-                      <VideoBreakdownView config={config} />
+                      <VideoBreakdownView config={config} breakdown={breakdown} material={material} />
                     ) : (
                       <section className="slr-result" aria-label="视频脚本结果区">
                         <VideoWorkspaceView
@@ -1370,9 +1503,13 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
                         title={
                           !executionReady
                             ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
-                            : !config.product.trim()
-                              ? '先填写产品或主题'
-                              : '调用官方 AI 执行生成脚本并回填本页'
+                            : !config.product.trim() && !material.trim()
+                              ? '先在左侧写下这条视频想讲什么，或填写产品/主题'
+                              : videoReferenceRequired
+                                ? '参考创作请先在左侧粘贴参考口播全文'
+                                : videoBreakdownRequired
+                                  ? '请先在左侧点「拆解参考稿」，对照拆解后再用自己的素材写稿'
+                                  : '调用官方 AI 执行生成脚本并回填本页'
                         }
                         onClick={() => void runVideoTask('generate')}
                       >

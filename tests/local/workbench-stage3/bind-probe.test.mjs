@@ -23,6 +23,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { startOfficialHost } from '../../../server/native/index.ts'
+import { TEAM_PRESETS, TEAM_VIDEO_PRESET } from '../../../shared/team-presets.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(here, '..', '..', '..')
@@ -329,8 +330,8 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
     // 1. Official CLI registers the workspace's shared presets in temp HOME
     // =====================================================================
     facts.bundlePath = 'plugins/workbench-team-presets'
-    const expectedAllowed = [COPYWRITER_PRESET, 'no996-image', 'no996-review']
-    const expectedIds = [COMMANDER_PRESET, ...expectedAllowed]
+    const expectedIds = TEAM_PRESETS.map(preset => preset.id)
+    const expectedAllowed = [...expectedIds.filter(id => id !== COMMANDER_PRESET), TEAM_VIDEO_PRESET]
 
     const add = runPluginCli(['add', presetBundleDir], dshHome, workspaceDir)
     facts.bundleInstall = {
@@ -376,7 +377,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       hasCommander: rosterIds.includes(COMMANDER_PRESET),
       missingExpected: expectedIds.filter((id) => !rosterIds.includes(id)),
     }
-    check('agentPresets/list exposes exactly the four shared presets', no996Ids.length === expectedIds.length && expectedIds.every((id) => rosterIds.includes(id)), facts.roster)
+    check('agentPresets/list exposes exactly the shared presets', no996Ids.length === expectedIds.length && expectedIds.every((id) => rosterIds.includes(id)), facts.roster)
     const readCommander = await gen1.rpc('agentPresets/read', { agentPreset: COMMANDER_PRESET })
     const readCommanderFile = await saveRpc('gen1-agentPresets-read-commander', readCommander)
     facts.roster.commanderReadFile = readCommanderFile
@@ -419,7 +420,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
     }
     check('commander request exposes real subagent tool with agent_preset field', subagentTool !== undefined && Object.hasOwn(props, 'agent_preset'), facts.commanderSchema)
     check('subagent parameter field name is agent_preset (no camelCase agentPreset)', !Object.hasOwn(props, 'agentPreset') && !Object.hasOwn(props, 'agentPresetId'), Object.keys(props))
-    check('allowedAgentPresets enum equals the three non-lead presets', JSON.stringify(props.agent_preset?.enum) === JSON.stringify(expectedAllowed), { actual: props.agent_preset?.enum, expected: expectedAllowed })
+    check('allowedAgentPresets enum equals non-lead presets and external editor', JSON.stringify(props.agent_preset?.enum) === JSON.stringify(expectedAllowed), { actual: props.agent_preset?.enum, expected: expectedAllowed })
     check('commander persona is present in the first root model request', schemaSummary.commanderPersonaPresent === true, schemaSummary)
 
     // ---- Enable Team mode, then spawn child with agent_preset ------------
@@ -907,7 +908,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       agentPresetEnum: restartSummary.agentPresetProperty?.enum ?? null,
       commanderPersonaPresent: restartSummary.commanderPersonaPresent,
     }
-    check('restarted root still runs commander persona and three-value allowedAgentPresets enum', restartSummary.commanderPersonaPresent === true && JSON.stringify(restartSummary.agentPresetProperty?.enum) === JSON.stringify(expectedAllowed), facts.restart.rootRequest)
+    check('restarted root still runs commander persona and allowedAgentPresets enum', restartSummary.commanderPersonaPresent === true && JSON.stringify(restartSummary.agentPresetProperty?.enum) === JSON.stringify(expectedAllowed), facts.restart.rootRequest)
 
     await writeFile(join(verifyRun, 'facts.json'), JSON.stringify(facts, null, 2) + '\n')
   } catch (error) {

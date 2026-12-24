@@ -6,9 +6,13 @@
  * Knowledge Host 写入并回读验证；未接入 MyBrain 写入。
  * 产品中心同时承载「三阶段产品分析」：产品知识母文档（product-hub:knowledge）
  * → 用户画像与消费场景（product-hub:insights）→ 核心卖点（product-hub:generate）
- * 与定位结论（position:generate / position:rewrite）。每一阶段只读取本轮
+ * 第三阶段以独立确认的核心卖点为准。每一阶段只读取本轮
  * completed 结果，且必须由用户核对/编辑并确认后才能进入下一阶段；AI 结果
  * 先回填阶段卡片，用户确认前不会自动进入下一步。本页不伪造模型响应。
+ *
+ * 页面布局对齐六页原型：上方产品表（图、名称副标题、类别、规格、档案状态、操作），
+ * 下方选中产品档案、资料来源与补充资料入口、三张成果卡（展示序：母文档 / 核心卖点 /
+ * 用户洞察）；点卡在弹窗中编辑、生成、确认。新建只粘贴产品介绍或添加资料。
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
@@ -25,6 +29,7 @@ import {
 } from 'lucide-react'
 import restoredCss from './shared/restored.css'
 import visualCss from './visual-studios.css'
+// position.css 同时承载产品中心 .ph-* 布局样式，保留引入；深入定位六章 UI 已删除。
 import positionCss from './position.css'
 import {
   RestoredBody,
@@ -44,7 +49,6 @@ import {
   type StudioHistoryEntry,
   type StudioViewMode,
 } from './shared/history.tsx'
-import { StudioAssetMenu } from './shared/StudioAssetMenu.tsx'
 import { StudioModalOverlay, StudioToastStack } from './shared/StudioToast.tsx'
 import {
   StudioActionBar,
@@ -83,23 +87,21 @@ import type {
   StudioReference,
 } from '../types.ts'
 import {
-  ANALYSIS_PROMPTS,
   ANALYSIS_STEP_LABELS,
   ARTIFACT_TITLES,
   EMPTY_PRODUCT_FORM,
-  POSITION_CHAPTERS,
   STAGE_DOC_LABELS,
 } from './product-hub/options.ts'
 import {
   aiSourceOf,
   analysisMetaOf,
   archiveDefaultBaseName,
+  buildSellingPointsConfirmation,
   buildProductArchiveMarkdown,
   buildProductFactsText,
   buildProductRows,
-  chapterIdOf,
   clampText,
-  composePositionReportText,
+  clearSellingPointsConfirmation,
   confirmedCountOf,
   confirmedUpstreamText,
   describeKnowledgeError,
@@ -116,9 +118,10 @@ import {
   normalizeProductIntake,
   normalizeProductForm,
   outcomeIssueOf,
+  parseSellingPointCandidates,
   parseInsightReportItem,
-  positioningProductText,
   PRODUCT_INTAKE_LIMIT,
+  sellingPointsStatusOf,
   verifiedDocFromReceipt,
 } from './product-hub/model.ts'
 import {
@@ -144,6 +147,16 @@ import {
 import { ProductIntakePanel } from './product-hub/extraction-panel.tsx'
 import { InsightReportView } from './product-hub/insight-report.tsx'
 import { MarkdownSectionView } from './product-hub/markdown-sections.tsx'
+import {
+  buildSeedProductForm,
+  emptySeedLedger,
+  isBlankProductDraft,
+  planSeedImport,
+  readSeedLedger,
+  seedImageForId,
+  writeSeedLedger,
+  type ProductSeedLedger,
+} from './product-hub/seed-import.ts'
 import type {
   AnalysisDoc,
   AnalysisStep,
@@ -203,8 +216,9 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const [runState, setRunState] = useState<ExtractState>('idle')
   const [runMessage, setRunMessage] = useState('')
   const [runStep, setRunStep] = useState<AnalysisStep | null>(null)
-  const [reportTab, setReportTab] = useState<string>('chapter-1')
   const [candidates, setCandidates] = useState<SellingPointCandidate[]>([])
+  const [pointsExpanded, setPointsExpanded] = useState(false)
+  const [candidatesExpanded, setCandidatesExpanded] = useState(false)
   const [composing, setComposing] = useState(false)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [archiveTarget, setArchiveTarget] = useState<'legacy' | ProductArtifactKey>('legacy')
@@ -217,12 +231,29 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const [extractState, setExtractState] = useState<ExtractState>('idle')
   const [extractMessage, setExtractMessage] = useState('')
   const [extractBatch, setExtractBatch] = useState<ExtractionBatch | null>(null)
+  const [stageOpen, setStageOpen] = useState(false)
+  const [supplementOpen, setSupplementOpen] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [sourceOpen, setSourceOpen] = useState(false)
+  const [createText, setCreateText] = useState('')
+  const [createAttachments, setCreateAttachments] = useState<string[]>([])
+  const [seedLedger, setSeedLedger] = useState<ProductSeedLedger | null>(() => readSeedLedger(scopeKey))
+  const [seedImporting, setSeedImporting] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
   const extractAbortRef = useRef<AbortController | null>(null)
   const extractSeqRef = useRef(0)
   const nameInputRef = useRef<HTMLInputElement | null>(null)
-  const supplementRef = useRef<HTMLDetailsElement | null>(null)
-  const stageDetailRef = useRef<HTMLDivElement | null>(null)
+  const createFileRef = useRef<HTMLInputElement | null>(null)
+  const stateRef = useRef(state)
+  stateRef.current = state
+  const actionsRef = useRef(actions)
+  actionsRef.current = actions
+  const hostRef = useRef(context?.products ?? [])
+  hostRef.current = context?.products ?? []
+  const seedLedgerRef = useRef(seedLedger)
+  seedLedgerRef.current = seedLedger
+  const seedImportInFlightRef = useRef(false)
+  const autoSeedCheckedRef = useRef(false)
   const hydratedRef = useRef(false)
   const lastSavedJsonRef = useRef('')
   const savePendingRef = useRef(false)
@@ -256,9 +287,14 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
         const key = productEntryKey(prev.sourceId)
         const base = (prev.drafts[key] ?? EMPTY_PRODUCT_FORM) as ProductHubForm
         const nextForm = updater(base)
+        // 任何卖点增删改都使既有卖点确认失效；保留最近记录，页面据此显示“待复核”。
+        const finalForm = nextForm.analysis
+          && JSON.stringify(base.sellingPoints) !== JSON.stringify(nextForm.sellingPoints)
+          ? { ...nextForm, analysis: clearSellingPointsConfirmation(nextForm.analysis, false) }
+          : nextForm
         const next: ProductLocalState = {
           ...prev,
-          drafts: { ...prev.drafts, [key]: nextForm },
+          drafts: { ...prev.drafts, [key]: finalForm },
         }
         writeFoundationDraft(scopeKey, next)
         return next
@@ -303,18 +339,35 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     })
   }
 
+  /** 本地种子草稿合成的列表引用（宿主尚未回流时也要能在表内被选中/搜索）。 */
+  const seedDraftRefs = useMemo<StudioReference[]>(() => {
+    const hostIds = new Set(hostProducts.map((product) => product.id))
+    const refs: StudioReference[] = []
+    for (const [key, draft] of Object.entries(state.drafts)) {
+      const seed = (draft as ProductHubForm).seed
+      if (!seed || key !== seed.seedId || hostIds.has(seed.seedId)) continue
+      refs.push({ id: seed.seedId, label: draft.name.trim() || seed.seedId, hint: seed.subtitle })
+    }
+    return refs
+  }, [hostProducts, state.drafts])
+  const searchableProducts = useMemo(
+    () => [...hostProducts, ...seedDraftRefs],
+    [hostProducts, seedDraftRefs],
+  )
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return hostProducts
-    return hostProducts.filter((product) => {
+    if (!q) return searchableProducts
+    return searchableProducts.filter((product) => {
       const draftName = (state.drafts[product.id]?.name ?? '').toLowerCase()
+      const hint = (product as { hint?: string }).hint?.toLowerCase() ?? ''
       return (
         product.label.toLowerCase().includes(q)
         || product.id.toLowerCase().includes(q)
         || draftName.includes(q)
+        || hint.includes(q)
       )
     })
-  }, [hostProducts, query, state.drafts])
+  }, [searchableProducts, query, state.drafts])
 
   const validation = validateProduct(form)
 
@@ -324,19 +377,15 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const formRef = useRef<ProductHubForm>(snapshot)
   formRef.current = snapshot
   const analysis = useMemo(() => normalizeAnalysisState(snapshot.analysis), [snapshot])
+  const pointsStatus = useMemo(() => sellingPointsStatusOf(snapshot, analysis), [snapshot, analysis])
   const artifacts = useMemo(
     () => buildProductArtifacts(snapshot, selectedProductRef),
     [snapshot, selectedProductRef],
   )
-  const artifactList = useMemo(
-    () => [artifacts.knowledge, artifacts.insights, artifacts.points] as const,
-    [artifacts],
-  )
-
   const draftSummary = useMemo(() => {
     const base = [
       `产品名称：${form.name || '（未填）'}`,
-      `核心卖点：\n${formatSellingPoints(form.sellingPoints)}`,
+      `核心卖点（${pointsStatus.label}）：\n${formatSellingPoints(form.sellingPoints)}`,
       form.specs ? `规格：${form.specs}` : '',
       form.price ? `价格口径：${form.price}` : '',
       form.certificates ? `证书 / 资质：${form.certificates}` : '',
@@ -350,12 +399,9 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
       analysis.insights?.content.trim()
         ? `【用户画像与消费场景${analysis.insights.confirmed ? '（已确认）' : '（待确认）'}】\n${analysis.insights.content.trim()}`
         : '',
-      analysis.position
-        ? `【定位结论${analysis.positionConfirmed ? '（已确认）' : '（待确认）'}】\n${analysis.position.rawText}`
-        : '',
     ].filter(Boolean).join('\n\n')
     return clampText([base, stageDocs].filter(Boolean).join('\n\n'), 18000)
-  }, [form, verifiedRel, analysis])
+  }, [form, verifiedRel, analysis, pointsStatus])
 
   const archiveContent = useMemo(
     () => buildProductArchiveMarkdown(snapshot, selectedProductRef),
@@ -365,7 +411,8 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const applyDraft = useCallback((raw: unknown): ProductHubForm => {
     resetExtraction()
     setCandidates([])
-    setReportTab('chapter-1')
+    setPointsExpanded(false)
+    setCandidatesExpanded(false)
     setRunStep(null)
     setRunState('idle')
     setRunMessage('')
@@ -397,6 +444,126 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     }
     hydratedRef.current = true
   }, [history.status, history.draft, snapshotJson, applyDraft])
+
+  /**
+   * 导入预置示例产品：先建本地版本（版本号 + saveVersion），再尽力写入知识库；
+   * 知识库失败不回滚本地版本，只在消息里提示稍后在卡片上归档。账本防重复导入。
+   */
+  const runSeedImport = useCallback(async (reason: 'auto' | 'manual'): Promise<void> => {
+    if (seedImportInFlightRef.current) return
+    seedImportInFlightRef.current = true
+    setSeedImporting(true)
+    try {
+      const now = Date.now()
+      const ledgerNow = readSeedLedger(scopeKey) ?? seedLedgerRef.current
+      const draftsNow = stateRef.current.drafts as Record<string, ProductHubForm>
+      const hostNames = (hostRef.current ?? []).map((product) => product.label)
+      const plan = planSeedImport({ ledger: ledgerNow, drafts: draftsNow, hostNames })
+      const entries = [...plan.create, ...plan.retryKnowledge]
+      if (entries.length === 0) {
+        if (reason === 'manual') {
+          const message = '示例产品已在账本中导入，或已有同名产品，暂无需要导入的示例。'
+          setNotice(message)
+          notify(actionsRef.current, message, 'info')
+        }
+        return
+      }
+      const currentBlank = Object.values(draftsNow).every((draft) => isBlankProductDraft(draft))
+      const createdForms = new Map<string, ProductHubForm>()
+      for (const entry of plan.create) createdForms.set(entry.seed.id, buildSeedProductForm(entry.seed, now))
+      if (createdForms.size > 0) {
+        const firstId = plan.create[0]!.seed.id
+        setState((prev) => {
+          const drafts = { ...prev.drafts }
+          const baselines = { ...prev.baselines }
+          const versions = { ...prev.versions }
+          for (const [id, form] of createdForms) {
+            drafts[id] = cloneProductForm(form)
+            baselines[id] = cloneProductForm(form)
+            versions[id] = (prev.versions[id] ?? 0) + 1
+          }
+          const next: ProductLocalState = {
+            ...prev,
+            drafts,
+            baselines,
+            versions,
+            ...(currentBlank ? { sourceId: firstId } : {}),
+          }
+          writeFoundationDraft(scopeKey, next)
+          return next
+        })
+      }
+      const ledger: ProductSeedLedger = {
+        ...(ledgerNow ?? emptySeedLedger(now)),
+        importedAt: ledgerNow?.importedAt || now,
+        seedIds: [...new Set([...(ledgerNow?.seedIds ?? []), ...entries.map((entry) => entry.seed.id)])],
+        tombstones: ledgerNow?.tombstones ?? [],
+      }
+      writeSeedLedger(scopeKey, ledger)
+      seedLedgerRef.current = ledger
+      setSeedLedger(ledger)
+      for (const form of createdForms.values()) {
+        try {
+          await historyRef.current.save(
+            historyTitleOf(form),
+            form,
+            `${historySummaryOf(form)} · 预置示例导入（示例 · 待确认）`,
+            { kind: 'manual' },
+          )
+        } catch {
+          // 本地草稿已落盘（writeFoundationDraft）；版本保存失败不阻断导入，消息中如实提示。
+        }
+      }
+      const kbFailed: string[] = []
+      for (const entry of entries) {
+        const baseForm = createdForms.get(entry.seed.id)
+          ?? normalizeProductForm(draftsNow[entry.seed.id] ?? EMPTY_PRODUCT_FORM)
+        if (baseForm.knowledgeDoc) continue
+        try {
+          const receipt = await createStudioKnowledgeClient().saveArchiveDocument({
+            mode: 'create',
+            dir: '02-项目资料',
+            name: `${entry.seed.name} 产品资料`,
+            content: buildProductArchiveMarkdown(baseForm, null),
+          })
+          const verified = verifiedDocFromReceipt(receipt)
+          setState((prev) => {
+            const current = normalizeProductForm(prev.drafts[entry.seed.id] ?? baseForm)
+            if (current.knowledgeDoc) return prev
+            const nextForm = normalizeProductForm({ ...current, knowledgeDoc: verified, masterDocRef: verified.rel })
+            const next: ProductLocalState = {
+              ...prev,
+              drafts: { ...prev.drafts, [entry.seed.id]: nextForm },
+            }
+            writeFoundationDraft(scopeKey, next)
+            return next
+          })
+        } catch {
+          kbFailed.push(entry.seed.name)
+        }
+      }
+      const parts: string[] = []
+      if (createdForms.size > 0) parts.push(`已导入 ${createdForms.size} 款示例产品（示例 · 待确认）。`)
+      if (plan.retryKnowledge.length > 0 && createdForms.size === 0) parts.push('示例产品已在本地草稿中。')
+      if (kbFailed.length > 0) {
+        parts.push(`「${kbFailed.join('、')}」知识库写入未完成，已保留本地版本，可稍后在卡片上归档。`)
+      }
+      const message = parts.join('')
+      if (message) {
+        setNotice(message)
+        notify(actionsRef.current, message, kbFailed.length > 0 ? 'warning' : 'ok')
+      }
+    } catch {
+      const message = reason === 'manual'
+        ? '导入示例产品失败，本地草稿未受影响，可稍后重试。'
+        : '示例产品自动导入失败，可在空列表点「导入示例产品」重试。'
+      setNotice(message)
+      notify(actionsRef.current, message, 'warning')
+    } finally {
+      seedImportInFlightRef.current = false
+      setSeedImporting(false)
+    }
+  }, [scopeKey])
 
   const persistSnapshot = useCallback(async (
     json: string,
@@ -450,10 +617,24 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     return () => clearTimeout(timer)
   }, [snapshotJson, snapshot, history.status, history.conflict, composing, context?.studioStorage, persistSnapshot])
 
+  // 首次打开自动导入：宿主与本地均无产品、账本不存在时才触发（只检查一次）。
+  useEffect(() => {
+    if (autoSeedCheckedRef.current) return
+    if (history.status !== 'ready' || !hydratedRef.current) return
+    autoSeedCheckedRef.current = true
+    if ((hostRef.current ?? []).length > 0) return
+    if ((readSeedLedger(scopeKey) ?? seedLedgerRef.current)) return
+    const meaningful = Object.values(stateRef.current.drafts)
+      .some((draft) => !isBlankProductDraft(draft as ProductHubForm))
+    if (meaningful) return
+    void runSeedImport('auto')
+  }, [history.status, scopeKey, runSeedImport, snapshotJson])
+
   const selectSource = useCallback((sourceId: string, ref: StudioReference | null) => {
     resetExtraction()
     setCandidates([])
-    setReportTab('chapter-1')
+    setPointsExpanded(false)
+    setCandidatesExpanded(false)
     setState((prev) => {
       const key = productEntryKey(sourceId)
       const existed = Boolean(prev.drafts[key])
@@ -474,21 +655,58 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     })
   }, [context, scopeKey, resetExtraction])
 
+  /** 新建产品：只打开录入弹窗（粘贴介绍或添加资料），不在列表下展开大表单。 */
   const startNewProduct = useCallback(() => {
-    selectSource('', null)
+    setCreateText('')
+    setCreateAttachments([])
+    setCreateOpen(true)
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        const el = document.getElementById('product-create-text')
+        el?.focus()
+      })
+    }
+  }, [])
+
+  const openSupplement = useCallback(() => {
+    setSupplementOpen(true)
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => nameInputRef.current?.focus())
     }
-  }, [selectSource])
-
-  const revealSupplement = useCallback(() => {
-    const details = supplementRef.current
-    if (!details) return
-    details.open = true
-    if (typeof details.scrollIntoView === 'function') {
-      details.scrollIntoView({ block: 'nearest' })
-    }
   }, [])
+
+  /** TXT/MD 读取正文并填入录入框；其他附件只记录文件名，提示随任务另附（原型同款边界）。 */
+  const handleCreateFiles = async (files: FileList | null): Promise<void> => {
+    if (!files || files.length === 0) return
+    const texts: string[] = []
+    const others: string[] = []
+    for (const file of Array.from(files)) {
+      const readable = /\.(txt|md)$/i.test(file.name) || file.type.startsWith('text/')
+      if (readable) {
+        try { texts.push(await file.text()) } catch { others.push(file.name) }
+      } else {
+        others.push(file.name)
+      }
+    }
+    if (texts.length > 0) {
+      const joined = texts.join('\n\n')
+      setCreateText((prev) => `${prev ? `${prev.trimEnd()}\n\n` : ''}${joined}`.slice(0, PRODUCT_INTAKE_LIMIT))
+    }
+    if (others.length > 0) setCreateAttachments((prev) => [...prev, ...others])
+  }
+
+  const submitCreate = (openStage: boolean): void => {
+    const text = createText.trim()
+    selectSource('', null)
+    if (text) updateIntake(createText)
+    setCreateOpen(false)
+    setCreateText('')
+    setCreateAttachments([])
+    if (openStage) {
+      selectAnalysisStep(0)
+      setStageOpen(true)
+    }
+  }
 
   const toggleMaterial = (id: string): void => {
     updateForm((prev) => ({
@@ -680,8 +898,9 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const editKnowledge = (content: string): void => {
     updateAnalysis((prev) => {
       if (!prev.knowledge) return prev
+      const cleared = clearSellingPointsConfirmation(prev, filledPointCount(formRef.current) > 0)
       return {
-        ...prev,
+        ...cleared,
         knowledge: { content: content.slice(0, 9000), origin: 'manual', meta: prev.knowledge.meta, confirmed: false },
         insights: prev.insights ? { ...prev.insights, confirmed: false, stale: true } : null,
         positionConfirmed: false,
@@ -694,8 +913,9 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const editInsights = (content: string): void => {
     updateAnalysis((prev) => {
       if (!prev.insights) return prev
+      const cleared = clearSellingPointsConfirmation(prev, filledPointCount(formRef.current) > 0)
       return {
-        ...prev,
+        ...cleared,
         insights: { content: content.slice(0, 9000), origin: 'manual', meta: prev.insights.meta, confirmed: false },
         positionConfirmed: false,
         ...(prev.position ? { positionStale: true } : {}),
@@ -718,10 +938,11 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
       meta: { generatedAt: now, mode: step === 0 ? 'knowledge' : 'insights' },
       confirmed: false,
     }
-    updateAnalysis((prev) => (
-      step === 0
+    updateAnalysis((prev) => {
+      const cleared = clearSellingPointsConfirmation(prev, filledPointCount(formRef.current) > 0)
+      return step === 0
         ? {
-            ...prev,
+            ...cleared,
             knowledge: doc,
             insights: prev.insights ? { ...prev.insights, confirmed: false, stale: true } : null,
             positionConfirmed: false,
@@ -729,27 +950,12 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
             activeStep: 0,
           }
         : {
-            ...prev,
+            ...cleared,
             insights: doc,
             positionConfirmed: false,
             ...(prev.position ? { positionStale: true } : {}),
             activeStep: 1,
           }
-    ))
-  }
-
-  const editPositionChapter = (chapterId: string, content: string): void => {
-    updateAnalysis((prev) => {
-      if (!prev.position) return prev
-      const chapters = prev.position.chapters.map((chapter) => (
-        chapter.id === chapterId ? { ...chapter, content: content.slice(0, 12000), origin: 'manual' as const } : chapter
-      ))
-      return {
-        ...prev,
-        position: { ...prev.position, chapters, rawText: composePositionReportText(chapters) },
-        positionConfirmed: false,
-        activeStep: 2,
-      }
     })
   }
 
@@ -800,7 +1006,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
           activeStep: 2,
         },
       }))
-      const message = '已确认阶段 2《用户画像与消费场景》，可以进入阶段 3 提炼核心卖点与定位结论。'
+      const message = '已确认阶段 2《用户画像与消费场景》，可以进入阶段 3 提炼并确认核心卖点。'
       setRunState('idle')
       setRunMessage('')
       setRunStep(null)
@@ -812,29 +1018,39 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
       notify(actions, '请先依次确认阶段 1《产品知识母文档》与阶段 2《用户画像与消费场景》，再确认阶段 3。', 'warning')
       return
     }
-    if (!current.position || !current.position.chapters.some((chapter) => chapter.content.trim())) {
-      notify(actions, '请先生成定位结论，再确认阶段 3。', 'warning')
+    const status = sellingPointsStatusOf(formRef.current, current)
+    if (status.substantiveCount === 0) {
+      notify(
+        actions,
+        status.filledCount > 0
+          ? '请先补全至少 1 条核心卖点的卖点描述与依据，再确认阶段 3。'
+          : '请先填写或采用至少 1 条同时包含卖点描述与依据的核心卖点，再确认阶段 3。',
+        'warning',
+      )
       return
     }
-    if (filledPointCount(formRef.current) === 0) {
-      notify(actions, '请先填写或采用至少 1 条核心卖点，再确认阶段 3。', 'warning')
+    const confirmation = buildSellingPointsConfirmation(formRef.current, current, now)
+    if (!confirmation) {
+      notify(actions, '上游文档尚未确认或已变化，请先核对阶段 2 后再确认阶段 3。', 'warning')
       return
     }
-    if (current.positionStale) {
-      notify(actions, '上游文档已更新，请重新生成定位结论后再确认阶段 3。', 'warning')
-      return
-    }
-    const { positionStale: _currentStale, ...confirmable } = current
+    const {
+      sellingPointsConfirmedAt: _previousConfirmedAt,
+      sellingPointsStale: _sellingPointsStale,
+      sellingPointsNeedsReview: _sellingPointsNeedsReview,
+      ...confirmable
+    } = current
     updateForm((prev) => ({
       ...prev,
       analysis: {
         ...confirmable,
-        positionConfirmed: true,
-        positionConfirmedAt: now,
+        sellingPointsConfirmed: true,
+        sellingPointsConfirmedAt: now,
+        sellingPointsConfirmation: confirmation,
         activeStep: 2,
       },
     }))
-    const message = '已确认阶段 3 核心卖点与定位结论；本产品的三步分析已完成。'
+    const message = '已确认阶段 3 核心卖点；本产品的三步分析已完成。'
     setRunState('idle')
     setRunMessage('')
     setRunStep(null)
@@ -971,9 +1187,13 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
         confirmed: false,
         ...(insightReport ? { report: insightReport } : {}),
       }
+      const clearedSelling = clearSellingPointsConfirmation(
+        latestAnalysis,
+        filledPointCount(latest) > 0,
+      )
       const nextAnalysis: ProductAnalysisState = step === 0
         ? {
-            ...latestAnalysis,
+            ...clearedSelling,
             knowledge: nextDoc,
             insights: latestAnalysis.insights ? { ...latestAnalysis.insights, confirmed: false, stale: true } : null,
             positionConfirmed: false,
@@ -981,7 +1201,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
             activeStep: 0,
           }
         : {
-            ...latestAnalysis,
+            ...clearedSelling,
             insights: nextDoc,
             positionConfirmed: false,
             ...(latestAnalysis.position ? { positionStale: true } : {}),
@@ -1018,194 +1238,6 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     }
   }
 
-  const runPositioning = async (mode: 'generate' | 'rewrite', chapterId?: string): Promise<void> => {
-    if (runState === 'running' || extractState === 'running') return
-    const adapter = context?.execution
-    if (!adapter || adapter.status().state !== 'ready') {
-      const message = adapter?.status().reason || aiReason
-      setNotice(message)
-      notify(actions, message, 'warning')
-      return
-    }
-    const baseForm = normalizeProductForm(formRef.current)
-    const baseAnalysis = normalizeAnalysisState(baseForm.analysis)
-    if (!baseAnalysis.knowledge?.confirmed || !baseAnalysis.insights?.confirmed) {
-      const message = '请先依次确认阶段 1《产品知识母文档》与阶段 2《用户画像与消费场景》，再生成定位结论。'
-      setNotice(message)
-      notify(actions, message, 'warning')
-      return
-    }
-    if (!baseForm.name.trim()) {
-      const message = '请先填写产品名称，再生成定位结论。'
-      setNotice(message)
-      notify(actions, message, 'warning')
-      return
-    }
-    const targetChapter = mode === 'rewrite'
-      ? baseAnalysis.position?.chapters.find((chapter) => chapter.id === chapterId) ?? null
-      : null
-    if (mode === 'rewrite' && (!targetChapter || !targetChapter.content.trim())) {
-      const message = '这一章还没有可改写的定位内容。'
-      setNotice(message)
-      notify(actions, message, 'warning')
-      return
-    }
-    const controller = new AbortController()
-    abortRef.current = controller
-    const keyAtStart = currentKey
-    const jsonAtStart = snapshotJson
-    const platform = context?.prefill?.platform ?? '通用'
-    const materials = materialRefsFor(baseForm)
-    const productName = baseForm.name.trim()
-    const productType = '未单独分类（以产品中心草稿为准）'
-    const specText = [
-      baseForm.specs.trim(),
-      baseForm.price.trim() ? `价格口径：${baseForm.price.trim()}` : '',
-      baseForm.certificates.trim() ? `证书/资质：${baseForm.certificates.trim()}` : '',
-    ].filter(Boolean).join('；')
-    const specs = specText || '当前草稿未填写规格与价格'
-    const productText = positioningProductText(baseForm, baseAnalysis)
-    const params: Record<string, string> = { productName, productType, specs, answers: '' }
-    const goal = 'analyze'
-    const goalLabel = '定位与优势分析'
-    const executionForm: StudioFormState = {
-      topic: productName,
-      productRefId: selectedProductRef?.id ?? state.sourceId ?? '',
-      productText,
-      personaRefId: '',
-      personaText: '',
-      goal,
-      platform,
-      params,
-    }
-    const input: StudioExecutionInput = {
-      pageId: 'position',
-      actionId: mode === 'rewrite' ? 'position:rewrite' : 'position:generate',
-      methodId: 'product-positioning',
-      mode,
-      form: executionForm,
-      product: selectedProductRef ?? null,
-      persona: null,
-      ...(materials.length > 0 ? { materials } : {}),
-      goal,
-      goalLabel,
-      platform,
-      params,
-      projectId: context?.projectId ?? null,
-      spaceId: context?.spaceId ?? null,
-      ...(mode === 'rewrite' && targetChapter
-        ? { targetItemId: targetChapter.id, targetText: clampText(targetChapter.content, 20000) }
-        : {}),
-    }
-    setRunStep(2)
-    setRunState('running')
-    setRunMessage(
-      mode === 'rewrite'
-        ? `正在局部改写「${targetChapter?.title ?? '本章'}」，其余章节保持不变…`
-        : '正在通过当前空间官方会话生成定位结论（六章）…',
-    )
-    setNotice('')
-    try {
-      const outcome = await submitStudioAction(adapter, input, {
-        signal: controller.signal,
-        timeoutMs: context?.executionTimeoutMs ?? 120_000,
-      })
-      if (controller.signal.aborted) {
-        setRunState('cancelled')
-        setRunMessage('已取消本次定位执行；现有草稿与定位结论保持不变。')
-        return
-      }
-      const issue = outcomeIssueOf(outcome, mode === 'rewrite' ? '定位章节改写' : '定位结论生成')
-      if (issue) {
-        setRunState(issue.state)
-        setRunMessage(issue.message)
-        notify(actions, issue.message, issue.tone)
-        return
-      }
-      if (currentKeyRef.current !== keyAtStart || JSON.stringify(formRef.current) !== jsonAtStart) {
-        throw Error('定位执行期间产品资料或分析内容已变化，未覆盖当前内容')
-      }
-      const sections = (outcome.items ?? []).map((item) => (item.text ?? '').trim())
-      const expected = mode === 'rewrite' ? 1 : POSITION_CHAPTERS.length
-      if (sections.length !== expected || sections.some((text) => !text)) {
-        const message = '官方会话已完成，但没有可回填的有效定位内容；现有草稿与定位结论未改变。'
-        setRunState('error')
-        setRunMessage(message)
-        notify(actions, message, 'error')
-        return
-      }
-      const latest = normalizeProductForm(formRef.current)
-      const latestAnalysis = normalizeAnalysisState(latest.analysis)
-      const { positionStale: _stale, ...restAnalysis } = latestAnalysis
-      let nextAnalysis: ProductAnalysisState
-      if (mode === 'rewrite' && targetChapter) {
-        const existing = latestAnalysis.position?.chapters ?? []
-        if (existing.length === 0) {
-          const message = '目标产品的定位结论已不存在，未能改写章节。'
-          setRunState('error')
-          setRunMessage(message)
-          notify(actions, message, 'error')
-          return
-        }
-        const replacement = sections[0]!
-        const chapters = existing.map((chapter) => (
-          chapter.id === targetChapter.id
-            ? { ...chapter, content: replacement, origin: 'ai' as const }
-            : chapter
-        ))
-        nextAnalysis = {
-          ...restAnalysis,
-          position: { chapters, rawText: composePositionReportText(chapters), meta: analysisMetaOf(outcome, 'rewrite') },
-          positionConfirmed: false,
-          activeStep: 2,
-        }
-      } else {
-        const chapters = POSITION_CHAPTERS.map((spec, index) => ({
-          id: chapterIdOf(spec.index),
-          title: spec.title,
-          content: sections[index]!,
-          origin: 'ai' as const,
-        }))
-        nextAnalysis = {
-          ...restAnalysis,
-          position: { chapters, rawText: composePositionReportText(chapters), meta: analysisMetaOf(outcome, 'generate') },
-          positionConfirmed: false,
-          activeStep: 2,
-        }
-      }
-      const next = normalizeProductForm({ ...latest, analysis: nextAnalysis })
-      updateForm(() => next)
-      const source = aiSourceOf(outcome)
-      await persistSnapshot(JSON.stringify(next), next, source)
-      const saved = await historyRef.current.save(
-        `${historyTitleOf(next)} · 定位结论`,
-        next,
-        `${historySummaryOf(next)}${mode === 'rewrite' ? ` · 局部改写「${targetChapter?.title ?? ''}」` : ' · 官方 AI 定位结论'}`,
-        source,
-      )
-      const actionNote = mode === 'rewrite'
-        ? `已改写「${targetChapter?.title ?? '所选章节'}」，其余章节保持不变；请复核后确认阶段 3。`
-        : '已生成六章定位结论并回填；请复核（可编辑/可逐章改写）后确认阶段 3。'
-      const savedNote = saved ? '结果已记入业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
-      setRunState(saved ? 'completed' : 'error')
-      setRunMessage(`${actionNote}${savedNote}`)
-      setNotice(actionNote)
-      notify(actions, `${actionNote}${savedNote}`, saved ? 'ok' : 'error')
-    } catch (error) {
-      if (controller.signal.aborted) {
-        setRunState('cancelled')
-        setRunMessage('已取消本次定位执行；现有草稿与定位结论保持不变。')
-      } else {
-        const message = error instanceof Error ? error.message : '执行失败'
-        setRunState('error')
-        setRunMessage(`执行失败：${message}。现有草稿与定位结论未改变。`)
-        notify(actions, `执行失败：${message}`, 'error')
-      }
-    } finally {
-      if (abortRef.current === controller) abortRef.current = null
-    }
-  }
-
   /* ---------------- AI selling points ---------------- */
 
   const handleExtract = async (): Promise<void> => {
@@ -1229,7 +1261,8 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
       || form.specs.trim()
       || form.price.trim()
       || form.certificates.trim()
-      || form.sellingPoints.some((point) => point.text.trim() || point.evidence.trim()),
+      || form.sellingPoints.some((point) => point.text.trim() || point.evidence.trim())
+      || confirmedUpstreamText(analysisNow).trim(),
     )
     if (!hasMaterial) {
       const message = '请先填写产品名称或资料后再提炼卖点。'
@@ -1321,15 +1354,9 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
       if (currentKeyRef.current !== currentKey || JSON.stringify(formRef.current) !== snapshotJson) {
         throw Error('提炼期间产品资料已变化，未替换候选')
       }
-      const parsed = (outcome.items ?? []).map(({text}) => {
-        const [suggestion, evidence, extra] = (text ?? '').split('\n')
-        if (!suggestion?.startsWith('建议：') || !evidence?.startsWith('原文：') || extra !== undefined) {
-          throw Error('候选缺少建议或原文依据')
-        }
-        return { text: suggestion, evidence }
-      })
-      if (parsed.length < 3 || parsed.length > 5) {
-        const message = '官方会话已完成，但没有可解析的有效卖点；表单与已有候选未改变。'
+      const parsed = parseSellingPointCandidates(outcome.items)
+      if (!parsed) {
+        const message = '官方会话已完成，但卖点候选数量不在 3–8 条范围内或缺少依据；表单与已有候选未改变。'
         setRunState('error')
         setRunMessage(message)
         notify(actions, message, 'error')
@@ -1343,7 +1370,8 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
         selected: true,
       }))
       setCandidates(nextCandidates)
-      const baseMessage = `AI 已返回 ${nextCandidates.length} 条候选卖点；尚未写入表单，请在下方逐项确认后点击「采用所选」。`
+      setCandidatesExpanded(false)
+      const baseMessage = `AI 已返回 ${nextCandidates.length} 条候选卖点（默认突出首选）；尚未写入表单，请核对并点击「采用所选」。`
       setRunState('completed')
       setRunMessage(baseMessage)
       const aiForm = normalizeProductForm({
@@ -1632,6 +1660,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
 
   const dismissCandidates = (): void => {
     setCandidates([])
+    setCandidatesExpanded(false)
     setRunMessage('已放弃本轮候选；表单未改变。')
     setRunState('idle')
   }
@@ -1641,9 +1670,14 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
       notify(actions, '请等待当前保存完成或解决草稿冲突后再采用。', 'warning')
       return
     }
-    const picked = candidates.filter((candidate) => candidate.selected && (candidate.text.trim() || candidate.evidence.trim()))
+    const selected = candidates.filter((candidate) => candidate.selected)
+    if (selected.length === 0) {
+      notify(actions, '请先勾选至少一条候选卖点。', 'warning')
+      return
+    }
+    const picked = selected.filter((candidate) => candidate.text.trim() && candidate.evidence.trim())
     if (picked.length === 0) {
-      notify(actions, '请先勾选至少一条有内容的候选卖点。', 'warning')
+      notify(actions, '已选候选中缺少卖点描述或依据，请补全后再采用；只采用同时有描述与依据的卖点。', 'warning')
       return
     }
     const capacity = MAX_SELLING_POINTS - form.sellingPoints.length
@@ -1657,7 +1691,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     const edited = accepted.some(item=>!original?.data.sellingPoints.some(point=>
       point.id===item.id && point.text===item.text && point.evidence===item.evidence))
     const source: StudioHistoryEntry<ProductHubForm>['source'] = {...original?.source,kind:edited?'manual':'ai'}
-    const next = normalizeProductForm({
+    const nextBase = normalizeProductForm({
       ...snapshot,
       sellingPoints: [
         ...snapshot.sellingPoints,
@@ -1668,13 +1702,21 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
         })),
       ],
     })
-    updateForm(prev=>({...prev,sellingPoints:next.sellingPoints}))
+    const next = normalizeProductForm({
+      ...nextBase,
+      ...(nextBase.analysis
+        ? { analysis: clearSellingPointsConfirmation(nextBase.analysis, false) }
+        : {}),
+    })
+    updateForm(() => next)
     const acceptedIds = new Set(accepted.map((candidate) => candidate.id))
     setCandidates((prev) => prev.filter((candidate) => !acceptedIds.has(candidate.id)))
+    if (candidates.length - accepted.length <= 0) setCandidatesExpanded(false)
+    const skippedIncomplete = selected.length - picked.length
     const skipped = picked.length - accepted.length
     const message = skipped > 0
-      ? `已采用 ${accepted.length} 条卖点到表单；受 ${MAX_SELLING_POINTS} 条上限限制，另有 ${skipped} 条未合入。`
-      : `已采用 ${accepted.length} 条卖点到表单，可在「核心卖点与依据」继续编辑。`
+      ? `已采用 ${accepted.length} 条有依据的卖点到表单；受 ${MAX_SELLING_POINTS} 条上限限制，另有 ${skipped} 条未合入${skippedIncomplete > 0 ? `，${skippedIncomplete} 条因缺少描述或依据未采用` : ''}。`
+      : `已采用 ${accepted.length} 条有依据的卖点到表单，可在「核心卖点与依据」继续编辑${skippedIncomplete > 0 ? `；${skippedIncomplete} 条因缺少描述或依据未采用` : ''}。`
     setNotice(message)
     notify(actions, message, 'ok')
     if (context?.studioStorage) {
@@ -1840,7 +1882,21 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     versions: state.versions,
     filteredProducts,
     hostProducts,
+  }).map((row) => {
+    // 图片仅展示层：按 seedId 匹配种子图，host 已带图优先，不写入草稿 JSON。
+    if (row.image) return row
+    const seedImage = seedImageForId(row.key) ?? seedImageForId(row.sourceId)
+    return seedImage ? { ...row, image: seedImage } : row
   })
+  const seedPlan = useMemo(
+    () => planSeedImport({
+      ledger: seedLedger,
+      drafts: state.drafts as Record<string, ProductHubForm>,
+      hostNames: hostProducts.map((product) => product.label),
+    }),
+    [seedLedger, state.drafts, hostProducts],
+  )
+  const pendingSeedCount = seedPlan.create.length + seedPlan.retryKnowledge.length
   const stageThreeOpen = Boolean(analysis.knowledge?.confirmed && analysis.insights?.confirmed)
   const confirmedStages = confirmedCountOf(analysis)
   const runPrefix = runState === 'running'
@@ -1864,7 +1920,6 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     const description = step === 0
       ? '把当前产品草稿与引用资料整理为《产品知识母文档》：忠实原始资料，标注来源、缺口与冲突，本阶段不做营销风险删除。'
       : '基于已确认的母文档反推 3–5 类核心用户、6–8 个具体消费场景与 3 组优先组合，形成《产品用户洞察确认卡》。结构化洞察报告只展示官方会话返回并经校验的字段。'
-    const promptInfo = ANALYSIS_PROMPTS[step]!
     const gateOpen = step === 0 || Boolean(analysis.knowledge?.confirmed)
     const gateMessage = step === 1 ? '请先确认阶段 1《产品知识母文档》，才能生成并进入阶段 2。' : ''
     const busyHere = runState === 'running' && runStep === step
@@ -1875,15 +1930,13 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
         ? gateMessage
         : busyHere
           ? '本阶段正在执行，请等待官方会话回填'
-          : `由当前空间官方会话调用 Skill ${promptInfo.skill} 生成真实结果`
+          : '由当前空间官方会话生成真实结果'
     const stateLabel = doc ? (doc.confirmed ? '已确认' : doc.stale ? '上游已更新' : '待确认') : '待生成'
     const stateClass = doc ? (doc.confirmed ? 'is-ok' : doc.stale ? 'is-warn' : 'is-draft') : 'is-empty'
     const docMeta = doc
       ? [
           doc.origin === 'manual' ? '本人编辑' : 'AI 生成',
           formatAnalysisTime(doc.meta.generatedAt),
-          doc.meta.sessionId ? `官方会话 ${doc.meta.sessionId}` : '',
-          doc.meta.receiptId ? `回执 ${doc.meta.receiptId}` : '',
         ].filter(Boolean).join(' · ')
       : ''
     const StageIcon = step === 0 ? FileText : Users
@@ -1905,15 +1958,6 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
           </div>
           <span className={`ph-chip ${stateClass}`} data-product-stage-chip={step}>{stateLabel}</span>
         </div>
-        <details className="ph-more ph-promptFold">
-          <summary className="ph-moreSummary">
-            提示词来源：{promptInfo.source}
-            <span className="ph-moreHint">Skill {promptInfo.skill}</span>
-          </summary>
-          <p className="ph-hint ph-promptLine">
-            由运行时加载 Skill <code>{promptInfo.skill}</code> 原文，本页不内置或伪造模型输出。
-          </p>
-        </details>
         {!gateOpen ? (
           <p className="ph-gate" role="note" data-product-stage-gate={step}>
             <AlertTriangle size={13} aria-hidden="true" />
@@ -1963,12 +2007,12 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
               <p className="ph-artifactLine" data-product-artifact-archive-info={artifactKey}>
                 <Check size={13} aria-hidden="true" />
                 <span>
-                  已归档入库并回读验证：<code>{archivedDoc.rel}</code> · 修订 {archivedDoc.revision} · 知识库 {archivedDoc.libraryId}
+                  已归档入库 · 修订 {archivedDoc.revision}
                 </span>
               </p>
             ) : (
               <p className="ph-hint" data-product-artifact-archive-info={artifactKey}>
-                本档案尚未归档入库；导出 Markdown 与归档入库需分别在档案卡片中显式操作。
+                尚未归档入库；可在下方成果卡中导出或归档。
               </p>
             )}
           </>
@@ -2052,112 +2096,231 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   }
 
   const renderStageThree = () => {
-    const position = analysis.position
     const pointsArtifact = artifacts.points
-    const positionChapters = position?.chapters ?? []
-    const activeTab = positionChapters.some((chapter) => chapter.id === reportTab) ? reportTab : 'chapter-1'
-    const activeChapter = positionChapters.find((chapter) => chapter.id === activeTab) ?? null
     const busyHere = runState === 'running' && runStep === 2
     const gateMessage = '请先依次确认阶段 1《产品知识母文档》与阶段 2《用户画像与消费场景》，才能开始阶段 3。'
     const canSell = connected && runState !== 'running' && extractState !== 'running' && stageThreeOpen
-    const canPosition = connected && runState !== 'running' && extractState !== 'running' && stageThreeOpen
     const sellTitle = !connected
       ? aiReason
       : !stageThreeOpen
         ? gateMessage
         : runState === 'running'
           ? '当前有 AI 执行进行中，请等待完成或先取消'
-          : '调用 Skill no996-studio-product-selling-points 提炼 3–5 条带原文依据的核心卖点候选'
-    const positionTitle = !connected
-      ? aiReason
+          : '调用 Skill no996-studio-product-selling-points 提炼 5–8 条带原文依据的核心卖点候选（旧版 3–5 条结果仍可读）'
+    const sellingStatus = pointsStatus
+    const stageStateLabel = sellingStatus.label
+    const stageStateClass = sellingStatus.state === 'confirmed'
+      ? 'is-ok'
+      : sellingStatus.state === 'stale' || sellingStatus.state === 'review'
+        ? 'is-warn'
+        : sellingStatus.state === 'empty'
+          ? 'is-empty'
+          : 'is-draft'
+    const stageDataState = sellingStatus.state === 'confirmed'
+      ? 'confirmed'
+      : sellingStatus.state === 'empty'
+        ? 'empty'
+        : 'awaiting-confirm'
+    const stageThreeHint = !stageThreeOpen
+      ? '请先依次确认阶段 1、2，再提炼并确认有依据的核心卖点。'
+      : sellingStatus.state === 'confirmed' && sellingStatus.confirmedAt
+        ? `核心卖点已由你确认 · ${formatAnalysisTime(sellingStatus.confirmedAt)}。`
+        : sellingStatus.reason
+    const canConfirmStage = stageThreeOpen
+      && sellingStatus.canConfirm
+      && runState !== 'running'
+      && extractState !== 'running'
+    const confirmTitle = sellingStatus.state === 'confirmed'
+      ? '阶段 3 已确认'
       : !stageThreeOpen
         ? gateMessage
-        : runState === 'running'
-          ? '当前有 AI 执行进行中，请等待完成或先取消'
-          : '调用 position:generate 生成六章定位结论；已有结论可逐章改写'
-    const stageStateLabel = analysis.positionConfirmed
-      ? '已确认'
-      : position || filledPointCount(form) > 0
-        ? '待确认'
-        : '待生成'
-    const stageStateClass = analysis.positionConfirmed ? 'is-ok' : position || filledPointCount(form) > 0 ? 'is-draft' : 'is-empty'
-    const stageThreeHint = analysis.positionConfirmed
-      ? `核心卖点与定位结论已由你确认${analysis.positionConfirmedAt ? ` · ${formatAnalysisTime(analysis.positionConfirmedAt)}` : ''}。`
-      : analysis.positionStale
-        ? '上游文档已更新，请重新生成定位结论后再确认阶段 3。'
-        : filledPointCount(form) === 0
-          ? '确认前请先填写或采用至少 1 条核心卖点。'
-          : !position
-            ? '确认前请先生成定位结论。'
-            : '核对核心卖点与六章定位结论后，点击「确认本阶段」。'
+        : sellingStatus.substantiveCount === 0
+          ? '至少需要 1 条同时填写了卖点描述与依据的核心卖点'
+          : '确认后完成三步分析；不代表归档入库'
+    const primaryPointIndex = Math.max(
+      0,
+      form.sellingPoints.findIndex((point) => point.text.trim() || point.evidence.trim()),
+    )
+    const otherPointEntries = form.sellingPoints
+      .map((point, index) => ({ point, index }))
+      .filter(({ index }) => index !== primaryPointIndex)
+    const renderPointRow = (
+      sp: (typeof form.sellingPoints)[number],
+      idx: number,
+    ) => (
+      <StudioFormField key={sp.id} label={`核心卖点 ${idx + 1}`} className="ph-itemField">
+        <div className="rv-screenCard">
+          <div className="rv-screenHead">
+            <span className="rv-screenIndex">{idx + 1}</span>
+            <input
+              type="text"
+              className="rv-input"
+              value={sp.text}
+              maxLength={PRODUCT_LIMITS.sellingPointText}
+              placeholder="卖点描述（如：陶瓷内胆不串味）"
+              aria-label={`核心卖点 ${idx + 1} 描述`}
+              onChange={(event) => {
+                const value = event.currentTarget.value
+                updateForm((prev) => ({
+                  ...prev,
+                  sellingPoints: prev.sellingPoints.map((item) =>
+                    item.id === sp.id ? { ...item, text: value } : item,
+                  ),
+                }))
+              }}
+            />
+            <button
+              type="button"
+              className="rv-iconBtn"
+              aria-label={`删除核心卖点 ${idx + 1}`}
+              onClick={() =>
+                updateForm((prev) => ({
+                  ...prev,
+                  sellingPoints: prev.sellingPoints.filter((item) => item.id !== sp.id),
+                }))
+              }
+            >
+              <Trash2 size={13} aria-hidden="true" />
+            </button>
+          </div>
+          <input
+            type="text"
+            className="rv-input"
+            value={sp.evidence}
+            maxLength={PRODUCT_LIMITS.sellingPointEvidence}
+            placeholder="依据 / 实测来源（确认阶段 3 前必填）"
+            aria-label={`核心卖点 ${idx + 1} 依据`}
+            onChange={(event) => {
+              const value = event.currentTarget.value
+              updateForm((prev) => ({
+                ...prev,
+                sellingPoints: prev.sellingPoints.map((item) =>
+                  item.id === sp.id ? { ...item, evidence: value } : item,
+                ),
+              }))
+            }}
+          />
+        </div>
+      </StudioFormField>
+    )
+    const renderCandidateRow = (candidate: (typeof candidates)[number], idx: number) => (
+      <StudioFormField
+        key={candidate.id}
+        label={`AI 候选卖点 ${idx + 1}${idx === 0 ? '（首选）' : ''}`}
+        className="ph-itemField"
+      >
+        <div className="rv-screenCard" data-product-candidate={candidate.id}>
+          <div className="rv-screenHead">
+            <label className="rv-checkRow">
+              <input
+                type="checkbox"
+                checked={candidate.selected}
+                aria-label={`选择候选卖点 ${idx + 1}`}
+                onChange={() => toggleCandidate(candidate.id)}
+              />
+              <span className="rv-screenIndex">{idx + 1}</span>
+            </label>
+            <input
+              type="text"
+              className="rv-input"
+              value={candidate.text}
+              maxLength={PRODUCT_LIMITS.sellingPointText}
+              placeholder="候选卖点描述"
+              aria-label={`候选卖点 ${idx + 1} 描述`}
+              onChange={(event) => updateCandidate(candidate.id, { text: event.currentTarget.value })}
+            />
+            <button
+              type="button"
+              className="rv-iconBtn"
+              aria-label={`移除候选卖点 ${idx + 1}`}
+              onClick={() => removeCandidate(candidate.id)}
+            >
+              <Trash2 size={13} aria-hidden="true" />
+            </button>
+          </div>
+          <input
+            type="text"
+            className="rv-input"
+            value={candidate.evidence}
+            maxLength={PRODUCT_LIMITS.sellingPointEvidence}
+            placeholder="依据 / 原文说明（确认阶段 3 前必须填写；请核对事实后再采用）"
+            aria-label={`候选卖点 ${idx + 1} 依据`}
+            onChange={(event) => updateCandidate(candidate.id, { evidence: event.currentTarget.value })}
+          />
+        </div>
+      </StudioFormField>
+    )
     return (
       <div
         className="ph-stage"
         key="stage-2"
         data-product-stage={2}
-        data-product-stage-state={analysis.positionConfirmed ? 'confirmed' : position || filledPointCount(form) > 0 ? 'awaiting-confirm' : 'empty'}
-        data-product-skill={`${studioBinding('product-hub:generate')} / ${studioBinding('position:generate')}`}
+        data-product-stage-state={stageDataState}
+        data-product-skill={studioBinding('product-hub:generate')}
       >
         <div className="ph-stageHead">
           <div className="ph-stageHeadMain">
             <span className="ph-stageIcon" aria-hidden="true"><Target size={16} /></span>
             <div>
-              <h3 className="ph-stageTitle">阶段 3 · {ARTIFACT_TITLES[2]}（含定位六章）</h3>
+              <h3 className="ph-stageTitle">阶段 3 · {ARTIFACT_TITLES[2]}</h3>
               <p className="ph-stageDesc">
-                先基于已确认的母文档与洞察卡提炼核心卖点（候选逐项采用后写入产品表单），再由官方会话生成六章定位结论；每一章可编辑、可局部改写。本阶段确认卡包含已采用卖点与依据、定位六章及确认状态。
+                基于已确认的母文档与洞察卡提炼核心卖点候选（默认突出首选，其余可展开）。至少核对并确认 1 条同时带卖点描述与依据的核心卖点，即可完成三步分析。
               </p>
             </div>
           </div>
           <span className={`ph-chip ${stageStateClass}`} data-product-stage-chip={2}>{stageStateLabel}</span>
         </div>
-        <details className="ph-more ph-promptFold">
-          <summary className="ph-moreSummary">
-            提示词来源：{ANALYSIS_PROMPTS[2]!.source}
-            <span className="ph-moreHint">卖点提炼与定位六章</span>
-          </summary>
-          <p className="ph-hint ph-promptLine">
-            卖点由 Skill <code>no996-studio-product-selling-points</code> 执行；定位结论与局部改写由
-            {' '}Skill <code>no996-studio-product-positioning</code> / <code>no996-studio-position-rewrite</code> 执行；本页不伪造模型输出。
-          </p>
-        </details>
         {!stageThreeOpen ? (
           <p className="ph-gate" role="note" data-product-stage-gate={2}>
             <AlertTriangle size={13} aria-hidden="true" />
             <span>{gateMessage}</span>
           </p>
         ) : null}
-        {analysis.positionStale ? (
-          <p className="ph-gate ph-gate--warn" role="note">
+        {sellingStatus.state === 'stale' ? (
+          <p className="ph-gate ph-gate--warn" role="note" data-product-selling-points-stale="">
             <AlertTriangle size={13} aria-hidden="true" />
-            <span>上游文档已更新，现有定位结论基于旧版本，请重新生成后再确认。</span>
+            <span>上游文档已更新，现有核心卖点基于旧版本，请重新核对并确认阶段 3。</span>
+          </p>
+        ) : null}
+        {sellingStatus.state === 'review' ? (
+          <p className="ph-gate ph-gate--warn" role="note" data-product-selling-points-review="">
+            <AlertTriangle size={13} aria-hidden="true" />
+            <span>核心卖点或确认记录已变化，上次确认已失效；请复核后重新确认阶段 3。</span>
           </p>
         ) : null}
         {pointsArtifact.archived ? (
           <p className="ph-artifactLine" data-product-artifact-archive-info="points">
             <Check size={13} aria-hidden="true" />
             <span>
-              已归档入库并回读验证：<code>{pointsArtifact.archiveDoc!.rel}</code> · 修订 {pointsArtifact.archiveDoc!.revision} · 知识库 {pointsArtifact.archiveDoc!.libraryId}
+              已归档入库 · 修订 {pointsArtifact.archiveDoc!.revision}
             </span>
           </p>
         ) : (
           <p className="ph-hint" data-product-artifact-archive-info="points">
-            本档案尚未归档入库；导出 Markdown 与归档入库需分别在档案卡片中显式操作。
+            尚未归档入库；可在下方成果卡中导出或归档。
           </p>
         )}
 
         <div className="ph-subBlock" data-product-sub="selling-points">
           <div className="ph-subHead">
-            <h4 className="ph-subTitle">核心卖点与依据 ({form.sellingPoints.length}/{MAX_SELLING_POINTS})</h4>
+            <h4 className="ph-subTitle">
+              核心卖点与依据 ({form.sellingPoints.length}/{MAX_SELLING_POINTS})
+            </h4>
+            <span className={`ph-chip ${stageStateClass}`} data-product-selling-points-chip="">
+              {sellingStatus.label}
+              {sellingStatus.substantiveCount > 0 ? ` · ${sellingStatus.substantiveCount} 条有依据` : ''}
+            </span>
             <button
               type="button"
               className="rv-btn rv-btn--sm"
               disabled={form.sellingPoints.length >= MAX_SELLING_POINTS}
-              onClick={() =>
+              onClick={() => {
+                setPointsExpanded(true)
                 updateForm((prev) => ({
                   ...prev,
                   sellingPoints: [...prev.sellingPoints, { id: nextFoundationId('sp'), text: '', evidence: '' }],
                 }))
-              }
+              }}
             >
               <Plus size={12} aria-hidden="true" />
               <span>添加卖点</span>
@@ -2165,67 +2328,41 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
           </div>
           {form.sellingPoints.length > 0 ? (
             <div className="rv-screenList" data-product-selling-points={form.sellingPoints.length}>
-              {form.sellingPoints.map((sp, idx) => (
-                <StudioFormField key={sp.id} label={`核心卖点 ${idx + 1}`} className="ph-itemField">
-                  <div className="rv-screenCard">
-                    <div className="rv-screenHead">
-                      <span className="rv-screenIndex">{idx + 1}</span>
-                      <input
-                        type="text"
-                        className="rv-input"
-                        value={sp.text}
-                        maxLength={PRODUCT_LIMITS.sellingPointText}
-                        placeholder="卖点描述（如：陶瓷内胆不串味）"
-                        aria-label={`核心卖点 ${idx + 1} 描述`}
-                        onChange={(event) => {
-                          const value = event.currentTarget.value
-                          updateForm((prev) => ({
-                            ...prev,
-                            sellingPoints: prev.sellingPoints.map((item) =>
-                              item.id === sp.id ? { ...item, text: value } : item,
-                            ),
-                          }))
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="rv-iconBtn"
-                        aria-label={`删除核心卖点 ${idx + 1}`}
-                        onClick={() =>
-                          updateForm((prev) => ({
-                            ...prev,
-                            sellingPoints: prev.sellingPoints.filter((item) => item.id !== sp.id),
-                          }))
-                        }
-                      >
-                        <Trash2 size={13} aria-hidden="true" />
-                      </button>
-                    </div>
-                    <input
-                      type="text"
-                      className="rv-input"
-                      value={sp.evidence}
-                      maxLength={PRODUCT_LIMITS.sellingPointEvidence}
-                      placeholder="依据 / 实测来源（可选）"
-                      aria-label={`核心卖点 ${idx + 1} 依据`}
-                      onChange={(event) => {
-                        const value = event.currentTarget.value
-                        updateForm((prev) => ({
-                          ...prev,
-                          sellingPoints: prev.sellingPoints.map((item) =>
-                            item.id === sp.id ? { ...item, evidence: value } : item,
-                          ),
-                        }))
-                      }}
-                    />
+              {form.sellingPoints[primaryPointIndex]
+                ? renderPointRow(form.sellingPoints[primaryPointIndex]!, primaryPointIndex)
+                : null}
+              {otherPointEntries.length > 0 ? (
+                <details
+                  className="ph-more"
+                  data-product-more-points=""
+                  open={pointsExpanded}
+                  onToggle={(event) => setPointsExpanded(event.currentTarget.open)}
+                >
+                  <summary className="ph-moreSummary">
+                    查看其余 {otherPointEntries.length} 条卖点
+                    <span className="ph-moreHint">默认先看首选卖点与依据</span>
+                  </summary>
+                  <div className="rv-screenList">
+                    {otherPointEntries.map(({ point, index }) => renderPointRow(point, index))}
                   </div>
-                </StudioFormField>
-              ))}
+                </details>
+              ) : null}
             </div>
           ) : (
             <p className="ph-hint">尚无核心卖点：可直接「添加卖点」手写，或由官方会话提炼候选后逐项勾选采用。</p>
           )}
           <div className="ph-stageActions">
+            <button
+              type="button"
+              className="rv-primaryBtn"
+              disabled={!canConfirmStage}
+              title={confirmTitle}
+              onClick={() => confirmStage(2)}
+              data-product-confirm={2}
+            >
+              <Check size={13} aria-hidden="true" />
+              <span>{sellingStatus.state === 'confirmed' ? '本阶段已确认' : '确认本阶段'}</span>
+            </button>
             <button
               type="button"
               className="rv-btn"
@@ -2237,58 +2374,40 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
               <Sparkles size={13} aria-hidden="true" />
               <span>{busyHere && runState === 'running' ? '执行中…' : 'AI 提炼核心卖点'}</span>
             </button>
-            <span className="ph-hint">候选会先进入下方候选区，勾选并「采用所选」后才写入上面的核心卖点。</span>
+            <span className="ph-hint">
+              AI 返回 5–8 条有据候选（旧版 3–5 条仍可读）；默认突出首选候选，其余可展开查看。候选需勾选并「采用所选」后才写入核心卖点。
+            </span>
           </div>
+          <p className="ph-hint" data-product-stage3-hint="">{stageThreeHint}</p>
+          {form.sellingPoints.length > 0 && sellingStatus.state !== 'confirmed' ? (
+            <p className="ph-hint">至少 1 条卖点同时填写描述与依据后才能确认；确认只完成三步分析，归档入库需在顶栏归档菜单单独确认。</p>
+          ) : null}
           {candidates.length > 0 ? (
             <section aria-label="AI 候选卖点" data-product-candidates={candidates.length} className="ph-candidates">
-              <h4 className="ph-subTitle">AI 候选卖点（{candidates.length}）· 尚未合入表单</h4>
+              <h4 className="ph-subTitle">
+                AI 候选卖点（{candidates.length}）· 尚未合入表单 · 已选 {selectedCandidateCount}
+              </h4>
               <p className="ph-hint">
-                候选内容可自由编辑；只有勾选并点击「采用所选」后才会写入上方「核心卖点与依据」。未勾选的候选不会改动表单。
+                默认突出第一候选（首选卖点）；其余候选可展开核对/编辑。候选内容可自由编辑；只有勾选并点击「采用所选」后才会写入上方「核心卖点与依据」。未勾选的候选不会改动表单；缺少描述或依据的候选不会被采用。
               </p>
               <div className="rv-screenList">
-                {candidates.map((candidate, idx) => (
-                  <StudioFormField key={candidate.id} label={`AI 候选卖点 ${idx + 1}`} className="ph-itemField">
-                    <div className="rv-screenCard" data-product-candidate={candidate.id}>
-                      <div className="rv-screenHead">
-                        <label className="rv-checkRow">
-                          <input
-                            type="checkbox"
-                            checked={candidate.selected}
-                            aria-label={`选择候选卖点 ${idx + 1}`}
-                            onChange={() => toggleCandidate(candidate.id)}
-                          />
-                          <span className="rv-screenIndex">{idx + 1}</span>
-                        </label>
-                        <input
-                          type="text"
-                          className="rv-input"
-                          value={candidate.text}
-                          maxLength={PRODUCT_LIMITS.sellingPointText}
-                          placeholder="候选卖点描述"
-                          aria-label={`候选卖点 ${idx + 1} 描述`}
-                          onChange={(event) => updateCandidate(candidate.id, { text: event.currentTarget.value })}
-                        />
-                        <button
-                          type="button"
-                          className="rv-iconBtn"
-                          aria-label={`移除候选卖点 ${idx + 1}`}
-                          onClick={() => removeCandidate(candidate.id)}
-                        >
-                          <Trash2 size={13} aria-hidden="true" />
-                        </button>
-                      </div>
-                      <input
-                        type="text"
-                        className="rv-input"
-                        value={candidate.evidence}
-                        maxLength={PRODUCT_LIMITS.sellingPointEvidence}
-                        placeholder="依据 / 建议说明（可选；请核对事实后再采用）"
-                        aria-label={`候选卖点 ${idx + 1} 依据`}
-                        onChange={(event) => updateCandidate(candidate.id, { evidence: event.currentTarget.value })}
-                      />
+                {candidates[0] ? renderCandidateRow(candidates[0], 0) : null}
+                {candidates.length > 1 ? (
+                  <details
+                    className="ph-more"
+                    data-product-more-candidates=""
+                    open={candidatesExpanded}
+                    onToggle={(event) => setCandidatesExpanded(event.currentTarget.open)}
+                  >
+                    <summary className="ph-moreSummary">
+                      展开其余 {candidates.length - 1} 条候选
+                      <span className="ph-moreHint">默认先看首选候选</span>
+                    </summary>
+                    <div className="rv-screenList">
+                      {candidates.slice(1).map((candidate, offset) => renderCandidateRow(candidate, offset + 1))}
                     </div>
-                  </StudioFormField>
-                ))}
+                  </details>
+                ) : null}
               </div>
               <div className="ph-stageActions">
                 <button
@@ -2300,143 +2419,12 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                   采用所选（{selectedCandidateCount}）
                 </button>
                 <button type="button" className="rv-btn" onClick={dismissCandidates}>放弃候选</button>
+                <span className="ph-hint">只采用同时填写了卖点描述与依据的候选。</span>
               </div>
             </section>
           ) : null}
         </div>
 
-        <div className="ph-subBlock" data-product-sub="positioning">
-          <div className="ph-subHead">
-            <h4 className="ph-subTitle">定位结论（六章）</h4>
-            <span className={`ph-chip ${position ? (analysis.positionConfirmed ? 'is-ok' : 'is-draft') : 'is-empty'}`}>
-              {position ? (analysis.positionConfirmed ? '定位结论已确认' : '定位结论待确认') : '待生成'}
-            </span>
-          </div>
-          {position ? (
-            <>
-              <div className="ph-tabs" role="tablist" aria-label="定位结论六章">
-                {POSITION_CHAPTERS.map((spec) => {
-                  const id = chapterIdOf(spec.index)
-                  const chapter = position.chapters.find((item) => item.id === id)
-                  const active = activeTab === id
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      role="tab"
-                      id={`${titleId}-position-tab-${spec.index}`}
-                      aria-selected={active}
-                      aria-controls={`${titleId}-position-panel`}
-                      tabIndex={active ? 0 : -1}
-                      className={`pp-tab${active ? ' is-active' : ''}`}
-                      onClick={() => setReportTab(id)}
-                    >
-                      <span className="pp-tab__num" aria-hidden="true">{String(spec.index).padStart(2, '0')}</span>
-                      <span>{spec.title}</span>
-                      {chapter?.origin === 'manual' ? <span className="pp-tab__dot" aria-hidden="true" /> : null}
-                    </button>
-                  )
-                })}
-              </div>
-              <div id={`${titleId}-position-panel`} role="tabpanel" aria-labelledby={`${titleId}-position-tab-${POSITION_CHAPTERS.find((spec) => chapterIdOf(spec.index) === activeTab)?.index ?? 1}`}>
-                {activeChapter ? (
-                  <>
-                    <StudioFormField
-                      label={`第 ${POSITION_CHAPTERS.find((spec) => chapterIdOf(spec.index) === activeChapter.id)?.index ?? ''} 章 · ${activeChapter.title}（可编辑）`}
-                      hint={`来源：${activeChapter.origin === 'manual' ? '本人编辑' : 'AI 生成'}；改写只替换本章，其余章节保持不变。`}
-                    >
-                      <textarea
-                        className="rv-textarea ph-docInput"
-                        rows={10}
-                        value={activeChapter.content}
-                        maxLength={12000}
-                        placeholder="这一章尚未生成内容；可直接手写，或点击「改写本章」由 AI 补全。"
-                        aria-label={`定位结论 ${activeChapter.title}`}
-                        data-product-position-chapter={activeChapter.id}
-                        onChange={(event) => editPositionChapter(activeChapter.id, event.currentTarget.value)}
-                      />
-                    </StudioFormField>
-                    <div className="ph-stageActions">
-                      <button
-                        type="button"
-                        className="rv-btn"
-                        disabled={!canPosition || !activeChapter.content.trim() || busyHere}
-                        title={positionTitle}
-                        onClick={() => void runPositioning('rewrite', activeChapter.id)}
-                        data-product-position-rewrite={activeChapter.id}
-                      >
-                        <Sparkles size={13} aria-hidden="true" />
-                        <span>{busyHere && runState === 'running' ? '执行中…' : '改写本章'}</span>
-                      </button>
-                      <span className="ph-hint">局部改写只替换本章内容，不覆盖其他章节。</span>
-                    </div>
-                  </>
-                ) : null}
-              </div>
-              <p className="ph-hint">
-                定位结论来源：{position.meta.sessionId ? `官方会话 ${position.meta.sessionId}` : '官方会话（未提供会话号）'}
-                {formatAnalysisTime(position.meta.generatedAt) ? ` · ${formatAnalysisTime(position.meta.generatedAt)}` : ''}
-                {position.meta.receiptId ? ` · 回执 ${position.meta.receiptId}` : ''}
-              </p>
-            </>
-          ) : (
-            <div className="ph-emptyDoc">
-              <p>尚未生成定位结论。点击「生成定位结论」，由当前空间官方会话回填六章结果；本页不伪造报告正文、事实或回执。</p>
-              <ol className="ph-chapterOutline">
-                {POSITION_CHAPTERS.map((spec) => (
-                  <li key={spec.index}>
-                    <span>{String(spec.index).padStart(2, '0')}</span>
-                    {spec.title}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-          <div className="ph-stageActions">
-            <button
-              type="button"
-              className="rv-btn"
-              disabled={!canPosition}
-              title={positionTitle}
-              onClick={() => void runPositioning('generate')}
-              data-product-position-generate=""
-            >
-              {position ? <RefreshCw size={13} aria-hidden="true" /> : <Sparkles size={13} aria-hidden="true" />}
-              <span>
-                {busyHere && runState === 'running'
-                  ? '执行中…'
-                  : position
-                    ? '重新生成定位结论'
-                    : '生成定位结论'}
-              </span>
-            </button>
-            {position ? (
-              <button
-                type="button"
-                className="rv-primaryBtn"
-                disabled={
-                  analysis.positionConfirmed ||
-                  filledPointCount(form) === 0 ||
-                  runState === 'running' ||
-                  Boolean(analysis.positionStale)
-                }
-                title={analysis.positionConfirmed ? '阶段 3 已确认' : '确认本阶段后，三步分析完成；不代表归档入库'}
-                onClick={() => confirmStage(2)}
-                data-product-confirm={2}
-              >
-                <Check size={13} aria-hidden="true" />
-                <span>{analysis.positionConfirmed ? '本阶段已确认' : '确认本阶段'}</span>
-              </button>
-            ) : null}
-            {busyHere ? (
-              <button type="button" className="rv-btn" onClick={cancelRun}>取消执行</button>
-            ) : null}
-          </div>
-          <p className="ph-hint" data-product-stage3-hint="">{stageThreeHint}</p>
-          {position && !analysis.positionConfirmed ? (
-            <p className="ph-hint">确认本阶段只完成三步分析；归档入库需在顶栏归档菜单单独确认。</p>
-          ) : null}
-        </div>
       </div>
     )
   }
@@ -2450,21 +2438,29 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const supplementFilled = [form.price.trim(), form.specs.trim(), form.certificates.trim(), verifiedRel]
     .filter(Boolean).length
   const supplementSummary = supplementFilled > 0 ? `已填 ${supplementFilled} 项 · 展开编辑` : '未填写（可选）'
-  const profileNeedsReview = Boolean(analysis.knowledge?.stale || analysis.insights?.stale || analysis.positionStale)
-  const profileStateTone: 'ok' | 'draft' | 'warn' | 'empty' = analysis.positionConfirmed
+  const pointsFilled = filledPointCount(form)
+  const profileNeedsReview = Boolean(
+    analysis.knowledge?.stale
+    || analysis.insights?.stale
+    || pointsStatus.state === 'stale'
+    || pointsStatus.state === 'review',
+  )
+  const profileStateTone: 'ok' | 'draft' | 'warn' | 'empty' = pointsStatus.state === 'confirmed'
     ? 'ok'
     : profileNeedsReview
       ? 'warn'
-      : (analysis.knowledge || analysis.insights || analysis.position || confirmedStages > 0)
+      : (analysis.knowledge || analysis.insights || confirmedStages > 0 || pointsFilled > 0)
         ? 'draft'
         : 'empty'
-  const profileStateLabel = analysis.positionConfirmed
+  const profileStateLabel = pointsStatus.state === 'confirmed'
     ? '三步分析已确认'
     : profileNeedsReview
-      ? '上游已更新 · 待复核'
+      ? (pointsStatus.state === 'stale' || analysis.knowledge?.stale || analysis.insights?.stale
+          ? '上游已更新 · 待复核'
+          : '卖点待复核')
       : confirmedStages > 0
         ? `已确认 ${confirmedStages}/3 阶段`
-        : (analysis.knowledge || analysis.insights || analysis.position)
+        : (analysis.knowledge || analysis.insights || pointsFilled > 0)
           ? '分析待确认'
           : '草稿待填写'
   const knowledgeExcerpt = analysis.knowledge
@@ -2473,27 +2469,27 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const insightsExcerpt = analysis.insights
     ? excerptOf(analysis.insights.content, '用户洞察正文待核对')
     : '基于已确认的母文档，梳理 3–5 类核心用户与 6–8 个消费场景。'
-  const pointsFilled = filledPointCount(form)
-  const positionChaptersFilled = analysis.position?.chapters.filter((chapter) => chapter.content.trim()).length ?? 0
-  const firstFilledPoint = form.sellingPoints.find((point) => point.text.trim() || point.evidence.trim())
-  const pointSnippet = firstFilledPoint ? (firstFilledPoint.text.trim() || firstFilledPoint.evidence.trim()) : ''
+  const primaryPoint = form.sellingPoints.find((point) => point.text.trim() && point.evidence.trim())
+    ?? form.sellingPoints.find((point) => point.text.trim() || point.evidence.trim())
+  const truncateSnippet = (raw: string, limit: number): string =>
+    raw.length > limit ? `${raw.slice(0, limit)}…` : raw
   const stage3Parts: string[] = []
+  if (pointsStatus.state === 'stale') stage3Parts.push('上游已更新')
+  if (pointsStatus.state === 'review') stage3Parts.push('卖点已变更 · 待复核')
   if (pointsFilled > 0) {
-    stage3Parts.push(
-      pointSnippet
-        ? `核心卖点：${pointSnippet.length > 42 ? `${pointSnippet.slice(0, 42)}…` : pointSnippet}${pointsFilled > 1 ? ` 等 ${pointsFilled} 条` : ''}`
-        : `已填写 ${pointsFilled} 条核心卖点依据`,
-    )
+    const pointText = primaryPoint?.text.trim() ?? ''
+    const pointEvidence = primaryPoint?.evidence.trim() ?? ''
+    if (pointText && pointEvidence) {
+      stage3Parts.push(
+        `首选卖点：${truncateSnippet(pointText, 36)}（依据：${truncateSnippet(pointEvidence, 22)}）${pointsStatus.substantiveCount > 1 ? ` 等 ${pointsStatus.substantiveCount} 条有依据` : ''}`,
+      )
+    } else {
+      stage3Parts.push(`已填写 ${pointsFilled} 条卖点，还缺同时有描述与依据的完整卖点`)
+    }
   }
-  if (analysis.position) {
-    stage3Parts.push(positionChaptersFilled > 0 ? `定位结论 ${positionChaptersFilled}/6 章有内容` : '定位结论待补充')
-  } else {
-    stage3Parts.push('定位结论待生成')
-  }
-  if (analysis.positionStale) stage3Parts.unshift('上游已更新')
-  const stage3Excerpt = !stageThreeOpen && pointsFilled === 0 && !analysis.position
-    ? '先确认阶段 1、2，再提炼卖点并生成六章定位结论。'
-    : stage3Parts.join(' · ')
+  const stage3Excerpt = stage3Parts.length > 0
+    ? stage3Parts.join(' · ')
+    : '先确认阶段 1、2，再提炼并确认有依据的核心卖点。'
   const stageSummaries: ProductStageSummary[] = [
     {
       step: 0,
@@ -2545,16 +2541,8 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     {
       step: 2,
       title: ARTIFACT_TITLES[2],
-      stateLabel: analysis.positionConfirmed
-        ? '已确认'
-        : analysis.positionStale
-          ? '上游已更新'
-          : (analysis.position || pointsFilled > 0) ? '待确认' : '待生成',
-      stateTone: analysis.positionConfirmed
-        ? 'ok'
-        : analysis.positionStale
-          ? 'warn'
-          : (analysis.position || pointsFilled > 0) ? 'draft' : 'empty',
+      stateLabel: pointsStatus.label,
+      stateTone: pointsStatus.tone,
       excerpt: stage3Excerpt,
       active: analysis.activeStep === 2,
       locked: !stageThreeOpen,
@@ -2572,16 +2560,23 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
         : {}),
     },
   ]
+  /** 卡片展示序服从原型：母文档、核心卖点卡、用户洞察卡；生成门禁仍按课程序（母文档→洞察→卖点）。 */
+  const stageSummariesDisplay: ProductStageSummary[] = [
+    stageSummaries[0]!,
+    stageSummaries[2]!,
+    stageSummaries[1]!,
+  ]
   const handleOpenSummary = (step: AnalysisStep): void => {
-    selectAnalysisStep(step)
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => {
-        const detail = stageDetailRef.current
-        if (detail && typeof detail.scrollIntoView === 'function') {
-          detail.scrollIntoView({ block: 'nearest' })
-        }
-      })
+    if (step >= 1 && !analysis.knowledge?.confirmed) {
+      notify(actions, '请先确认阶段 1《产品知识母文档》，才能进入阶段 2。', 'warning')
+      return
     }
+    if (step >= 2 && !analysis.insights?.confirmed) {
+      notify(actions, '请先确认阶段 2《用户画像与消费场景》，才能进入阶段 3。', 'warning')
+      return
+    }
+    selectAnalysisStep(step)
+    setStageOpen(true)
   }
   const activeArchiveDoc = archiveTarget === 'legacy'
     ? knowledgeDoc
@@ -2590,6 +2585,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     ? archiveContent
     : artifacts[archiveTarget].markdown
   const activeArtifactTitle = archiveTarget === 'legacy' ? '' : artifacts[archiveTarget].title
+  const currentRow = productRows.find((row) => row.key === currentKey) ?? null
 
   return (
     <RestoredRoot pageId="product-hub" labelledBy={titleId}>
@@ -2603,17 +2599,9 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
         }
         compact={<StudioViewCompactSelect view={view} onChange={setView} historyCount={history.entries.length} ariaLabel="产品中心视图" />}
         actions={
-          <>
-            <StudioAssetMenu
-              knowledgeDoc={knowledgeDoc}
-              knowledgeMessage={knowledgeMessage}
-              onArchiveCreate={() => openArchiveDialog('create')}
-              onArchiveUpdate={knowledgeDoc ? () => openArchiveDialog('update') : undefined}
-            />
-            <RestoredTopbarButton onClick={startNewProduct}>
-              + 新建产品
-            </RestoredTopbarButton>
-          </>
+          <RestoredTopbarButton onClick={startNewProduct}>
+            + 新建产品
+          </RestoredTopbarButton>
         }
         onBack={actions?.onBack}
       />
@@ -2662,10 +2650,24 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                 badge={`${filteredProducts.length} 款`}
                 className="ph-list"
                 actions={
-                  <button type="button" className="rv-btn rv-btn--sm" onClick={startNewProduct}>
-                    <Plus size={12} aria-hidden="true" />
-                    <span>新建产品</span>
-                  </button>
+                  <>
+                    {pendingSeedCount > 0 ? (
+                      <button
+                        type="button"
+                        className="rv-btn rv-btn--sm"
+                        disabled={seedImporting}
+                        onClick={() => void runSeedImport('manual')}
+                        data-product-import-seeds=""
+                      >
+                        <Plus size={12} aria-hidden="true" />
+                        <span>{seedImporting ? '导入中…' : `导入示例产品（${pendingSeedCount}）`}</span>
+                      </button>
+                    ) : null}
+                    <button type="button" className="rv-btn rv-btn--sm" onClick={startNewProduct}>
+                      <Plus size={12} aria-hidden="true" />
+                      <span>新建产品</span>
+                    </button>
+                  </>
                 }
               >
                 <div className="ph-listToolbar">
@@ -2696,16 +2698,28 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                     </button>
                   ) : null}
                 </div>
-                {hostProducts.length === 0 ? (
+                {hostProducts.length === 0 && seedDraftRefs.length === 0 ? (
                   <div className="ph-emptyBox" role="status" data-product-empty="library">
                     <FileText size={18} aria-hidden="true" />
                     <div className="ph-emptyBoxText">
                       <strong>还没有产品档案</strong>
                       <p>{PRODUCT_TABLE_EMPTY_TEXT}</p>
                     </div>
+                    {pendingSeedCount > 0 ? (
+                      <button
+                        type="button"
+                        className="rv-btn"
+                        disabled={seedImporting}
+                        onClick={() => void runSeedImport('manual')}
+                        data-product-import-seeds-empty=""
+                      >
+                        <Plus size={13} aria-hidden="true" />
+                        <span>{seedImporting ? '导入中…' : '导入示例产品'}</span>
+                      </button>
+                    ) : null}
                     <button type="button" className="rv-primaryBtn" onClick={startNewProduct}>
                       <Plus size={13} aria-hidden="true" />
-                      <span>新建产品草稿</span>
+                      <span>新建产品</span>
                     </button>
                   </div>
                 ) : query.trim() && filteredProducts.length === 0 ? (
@@ -2723,6 +2737,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                 <StudioDataTable<ProductListRow>
                   columns={buildProductColumns({
                     hasDraft: (row) => Boolean(state.drafts[row.key]),
+                    isSelected: (row) => row.key === currentKey,
                   })}
                   rows={productRows}
                   rowKey={productRowKey}
@@ -2734,264 +2749,77 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                   className="ph-table"
                 />
                 <p className="ph-hint">
-                  仅保存到当前空间的创作草稿与历史，不写入知识库或 MyBrain。知识库归档通过顶栏的归档菜单显式确认后写入并回读验证。
+                  草稿自动保存在当前空间；点成果卡查看、编辑和确认，归档入库在成果卡中显式操作。
                 </p>
               </StudioSection>
 
-              <div className="ph-layout">
-                <div className="ph-side">
-                  <StudioSection
-                    title={state.sourceId ? '编辑产品草稿' : '新建产品草稿'}
-                    badge={`版本 v${state.versions[currentKey] ?? 0}`}
-                    subtitle="产品资料是三阶段分析的事实来源；未填写的字段保持空白，由 AI 如实标注「当前资料未提供」。"
-                    className="ph-form"
-                  >
-                    <div className="ph-profile" data-product-profile="">
-                      <div className="ph-profileHead">
-                        <div className="ph-profileHeading">
-                          <p className="ph-eyebrow">选中产品档案</p>
-                          <h3 className="ph-profileName">{form.name.trim() || '未命名产品'}</h3>
-                        </div>
-                        <span className={`ph-state is-${profileStateTone}`} data-product-profile-state="">
-                          {profileStateLabel}
-                        </span>
-                      </div>
-                      <dl className="ph-profileMeta">
-                        <div>
-                          <dt>类别</dt>
-                          <dd>未填写 <span className="ph-metaNote">（无分类字段）</span></dd>
-                        </div>
-                        <div>
-                          <dt>规格</dt>
-                          <dd title={form.specs.trim() || undefined}>{form.specs.trim() || '未填写'}</dd>
-                        </div>
-                        <div>
-                          <dt>价格口径</dt>
-                          <dd title={form.price.trim() || undefined}>{form.price.trim() || '未填写'}</dd>
-                        </div>
-                        <div>
-                          <dt>状态</dt>
-                          <dd>{confirmedStages}/3 阶段已确认</dd>
-                        </div>
-                        <div>
-                          <dt>来源</dt>
-                          <dd>{selectedProductRef ? '当前空间产品档案' : '本地新建草稿'}</dd>
-                        </div>
-                        <div>
-                          <dt>知识库</dt>
-                          <dd>{knowledgeDoc ? `已入库 · 修订 ${knowledgeDoc.revision}` : '未入库（仅草稿）'}</dd>
-                        </div>
-                      </dl>
-                      <div className="ph-profileActions">
-                        <button
-                          type="button"
-                          className="rv-btn rv-btn--sm"
-                          onClick={revealSupplement}
-                          data-product-open-supplement=""
-                        >
-                          补充资料
-                        </button>
-                        <button
-                          type="button"
-                          className="rv-btn rv-btn--sm"
-                          onClick={() => openArchiveDialog('create')}
-                          data-product-archive-open=""
-                        >
-                          归档到知识库…
-                        </button>
-                      </div>
-                      <details className="ph-more ph-sourceFold" data-product-source="">
-                        <summary className="ph-moreSummary">
-                          来源摘录
-                          <span className="ph-moreHint">产品档案、素材引用与回读回执</span>
-                        </summary>
-                        <div className="ph-sourceBody">
-                          <p>
-                            <span className="ph-sourceKey">产品档案</span>
-                            {selectedProductRef
-                              ? `${selectedProductRef.label} · ID ${selectedProductRef.id}${selectedProductRef.version ? ` · 版本 ${selectedProductRef.version}` : ''}`
-                              : '尚未引用当前空间产品档案（本地新建草稿）'}
-                          </p>
-                          {selectedProductRef?.hint ? (
-                            <p><span className="ph-sourceKey">档案说明</span>{selectedProductRef.hint}</p>
-                          ) : null}
-                          <p><span className="ph-sourceKey">引用素材</span>{materialSourceText}</p>
-                          <p>
-                            <span className="ph-sourceKey">知识库原件</span>
-                            {knowledgeDoc
-                              ? `已入库：${knowledgeDoc.rel}（修订 ${knowledgeDoc.revision}）`
-                              : '尚未归档入库；归档菜单可确认写入并回读验证'}
-                          </p>
-                        </div>
-                      </details>
+              <StudioSection
+                title="产品档案"
+                subtitle="母文档 → 用户画像与消费场景 → 核心卖点；每一步确认后才能进入下一步。点成果卡在弹窗中查看、编辑和确认。"
+                badge={<span data-product-analysis-progress="">{confirmedStages}/3 已确认</span>}
+                className="ph-archive"
+              >
+                <div className="ph-profile" data-product-profile="">
+                  <div className="ph-profileHead">
+                    <div className="ph-profileHeading">
+                      <h3 className="ph-profileName">{form.name.trim() || selectedProductRef?.label || '未命名产品'}</h3>
+                      <p className="ph-eyebrow">{currentRow?.subtitle || (selectedProductRef ? '当前空间产品档案' : '本地新建草稿')} ／ 产品档案</p>
                     </div>
-                    <StudioFormField
-                      label="产品名称"
-                      required
-                      hint={`必填 · ${form.name.length}/${PRODUCT_LIMITS.name}`}
-                    >
-                      <input
-                        ref={nameInputRef}
-                        type="text"
-                        className="rv-input"
-                        value={form.name}
-                        maxLength={PRODUCT_LIMITS.name}
-                        placeholder="例如：轻量陶瓷保温杯 450ml"
-                        onChange={(event) => {
-                          const value = event.currentTarget.value
-                          updateForm((prev) => ({ ...prev, name: value }))
-                        }}
-                      />
-                    </StudioFormField>
-                    <ProductIntakePanel
-                      text={form.intake?.text ?? ''}
-                      maxLength={PRODUCT_INTAKE_LIMIT}
-                      connected={connected}
-                      unavailableReason={aiReason}
-                      blockedReason={runState === 'running' ? '当前有 AI 生成或定位执行进行中，请等待完成或先取消' : undefined}
-                      runState={extractState}
-                      runMessage={extractMessage}
-                      batch={extractBatch}
-                      existingValueOf={(field: ExtractionFieldKey) => extractionCurrentValue(form, field)}
-                      onTextChange={updateIntake}
-                      onExtract={() => void runProductExtraction()}
-                      onCancel={cancelExtraction}
-                      onToggle={toggleExtractCandidate}
-                      onUpdate={updateExtractCandidate}
-                      onSelectAll={selectAllExtractCandidates}
-                      onApply={() => void applyExtraction()}
-                      onDismiss={dismissExtraction}
-                    />
-                    <details ref={supplementRef} className="ph-more ph-supplement" data-product-supplement="">
-                      <summary className="ph-moreSummary">
-                        补充资料
-                        <span className="ph-moreHint">{supplementSummary}</span>
-                      </summary>
-                      <div className="ph-moreBody">
-                        <StudioFormField
-                          label="价格口径"
-                          hint={`${form.price.length}/${PRODUCT_LIMITS.price}`}
-                        >
-                          <input
-                            type="text"
-                            className="rv-input"
-                            value={form.price}
-                            maxLength={PRODUCT_LIMITS.price}
-                            placeholder="例如：日常 129 元 / 活动 99 元"
-                            onChange={(event) => {
-                              const value = event.currentTarget.value
-                              updateForm((prev) => ({ ...prev, price: value }))
-                            }}
-                          />
-                        </StudioFormField>
-                        <StudioFormField
-                          label="知识库母文档引用（已验证）"
-                          hint="仅显示保存并回读验证成功后的原路径；未保存到知识库时保持空白。"
-                        >
-                          <input
-                            type="text"
-                            className="rv-input"
-                            value={verifiedRel}
-                            readOnly
-                            aria-readonly="true"
-                            placeholder="尚未保存到知识库；保存成功后显示已验证引用路径"
-                          />
-                        </StudioFormField>
-                        <StudioFormField
-                          label="规格参数"
-                          hint={`${form.specs.length}/${PRODUCT_LIMITS.specs} · 材质、容量、重量、颜色等客观事实`}
-                        >
-                          <textarea
-                            className="rv-textarea"
-                            rows={3}
-                            value={form.specs}
-                            maxLength={PRODUCT_LIMITS.specs}
-                            placeholder="材质、容量、重量、颜色等客观事实"
-                            onChange={(event) => {
-                              const value = event.currentTarget.value
-                              updateForm((prev) => ({ ...prev, specs: value }))
-                            }}
-                          />
-                        </StudioFormField>
-                        <StudioFormField
-                          label="证书 / 资质"
-                          hint={`可选 · ${form.certificates.length}/${PRODUCT_LIMITS.certificates}`}
-                        >
-                          <input
-                            type="text"
-                            className="rv-input"
-                            value={form.certificates}
-                            maxLength={PRODUCT_LIMITS.certificates}
-                            placeholder="可选：食品接触检测报告、专利号等"
-                            onChange={(event) => {
-                              const value = event.currentTarget.value
-                              updateForm((prev) => ({ ...prev, certificates: value }))
-                            }}
-                          />
-                        </StudioFormField>
-                      </div>
-                    </details>
-                    {hostMaterials.length > 0 ? (
-                      <StudioFormField
-                        label="引用素材（草稿引用）"
-                        hint="只记录草稿引用 ID，不读取、不注入资料，也不写入知识库。"
-                      >
-                        <div className="rv-checkRow ph-materialRow" role="group" aria-label="引用素材（仅草稿引用）">
-                          {hostMaterials.map((ref) => {
-                            const checked = form.materialRefIds.includes(ref.id)
-                            return (
-                              <label key={ref.id} className="rv-checkRow">
-                                <input type="checkbox" checked={checked} onChange={() => toggleMaterial(ref.id)} />
-                                <span>{ref.label}{ref.version ? `（${ref.version}）` : ''}</span>
-                              </label>
-                            )
-                          })}
-                        </div>
-                      </StudioFormField>
-                    ) : null}
-                  </StudioSection>
-                </div>
-
-                <div className="ph-main">
-                  <StudioSection
-                    title="三阶段产品分析"
-                    subtitle="产品知识母文档 → 用户画像与消费场景 → 核心卖点/定位结论；每一阶段生成或编辑后都需由你确认，才能进入下一阶段。"
-                    badge={<span data-product-analysis-progress="">{confirmedStages}/3 已确认</span>}
-                    className="ph-analysis"
-                  >
-                    <StudioSteps
-                      steps={ANALYSIS_STEP_LABELS}
-                      active={analysis.activeStep}
-                      onSelect={selectAnalysisStep}
-                    />
-                    {runState !== 'idle' || runMessage ? (
-                      <p
-                        className="rv-notice ph-run"
-                        role={runState === 'error' ? 'alert' : 'status'}
-                        aria-live="polite"
-                        data-product-extract-state={runState}
-                        data-product-run-step={runStep ?? ''}
-                      >
-                        {runPrefix}{runMessage}
-                      </p>
-                    ) : null}
-                    <ProductStageSummaries
-                      items={stageSummaries}
-                      onOpen={handleOpenSummary}
-                      onOpenPrev={(step) => selectAnalysisStep(step)}
-                    />
-                    <div
-                      className="ph-stageDetail"
-                      ref={stageDetailRef}
-                      data-product-detail-step={analysis.activeStep}
-                    >
-                      {analysis.activeStep === 0 ? renderDocStage(0) : null}
-                      {analysis.activeStep === 1 ? renderDocStage(1) : null}
-                      {analysis.activeStep === 2 ? renderStageThree() : null}
+                    <span className={`ph-state is-${profileStateTone}`} data-product-profile-state="">
+                      {profileStateLabel}
+                    </span>
+                  </div>
+                  <dl className="ph-profileMeta">
+                    <div>
+                      <dt>类别</dt>
+                      <dd>{currentRow?.category ?? '未分类'}</dd>
                     </div>
-                  </StudioSection>
+                    <div>
+                      <dt>规格</dt>
+                      <dd title={form.specs.trim() || undefined}>{form.specs.trim() || currentRow?.spec || '未填写'}</dd>
+                    </div>
+                    <div>
+                      <dt>档案状态</dt>
+                      <dd>{confirmedStages}/3 阶段已确认</dd>
+                    </div>
+                    <div>
+                      <dt>补充资料</dt>
+                      <dd>{supplementSummary}</dd>
+                    </div>
+                  </dl>
+                  <div className="ph-profileActions">
+                    <button
+                      type="button"
+                      className="rv-btn rv-btn--sm"
+                      onClick={openSupplement}
+                      data-product-open-supplement=""
+                    >
+                      补充资料
+                    </button>
+                    <button
+                      type="button"
+                      className="rv-btn rv-btn--sm"
+                      onClick={() => setSourceOpen(true)}
+                      data-product-open-source=""
+                    >
+                      查看资料摘录
+                    </button>
+                  </div>
                 </div>
-              </div>
+                <ProductStageSummaries
+                  items={stageSummariesDisplay}
+                  onOpen={handleOpenSummary}
+                  onOpenPrev={(step) => selectAnalysisStep(step)}
+                />
+                <p className="ph-hint" data-product-source-line="">
+                  资料来源：{form.seed
+                    ? `${form.seed.sourceLabel || '预置示例'}（示例 · 待确认）`
+                    : selectedProductRef
+                      ? `${selectedProductRef.label}${selectedProductRef.version ? `（${selectedProductRef.version}）` : ''}`
+                      : '本地新建草稿（粘贴介绍或补充资料）'}
+                  {form.materialRefIds.length > 0 ? ` · 引用素材 ${form.materialRefIds.length} 项` : ''}
+                </p>
+              </StudioSection>
 
               {notice ? <p className="rv-notice ph-notice" role="status" aria-live="polite">{notice}</p> : null}
 
@@ -3022,6 +2850,306 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
               </StudioActionBar>
             </div>
           )}
+
+          {supplementOpen ? (
+            <StudioModalOverlay
+              label={`补充资料：${form.name.trim() || '产品'}`}
+              dataAttr={{ 'data-product-supplement-dialog': '' }}
+              onClose={() => setSupplementOpen(false)}
+            >
+              <div className="ph-dialogHead">
+                <h3 className="ph-dialogTitle">补充资料</h3>
+                <StudioCloseButton onClick={() => setSupplementOpen(false)} label="关闭补充资料" />
+              </div>
+              <p className="ph-hint">
+                产品资料是三阶段分析的事实来源；未填写的字段保持空白，由 AI 如实标注「当前资料未提供」。保存后回到成果卡继续三步分析。
+              </p>
+              <StudioFormField
+                label="产品名称"
+                required
+                hint={`必填 · ${form.name.length}/${PRODUCT_LIMITS.name}`}
+              >
+                <input
+                  ref={nameInputRef}
+                  type="text"
+                  className="rv-input"
+                  value={form.name}
+                  maxLength={PRODUCT_LIMITS.name}
+                  placeholder="例如：轻量陶瓷保温杯 450ml"
+                  onChange={(event) => {
+                    const value = event.currentTarget.value
+                    updateForm((prev) => ({ ...prev, name: value }))
+                  }}
+                />
+              </StudioFormField>
+              <ProductIntakePanel
+                text={form.intake?.text ?? ''}
+                maxLength={PRODUCT_INTAKE_LIMIT}
+                connected={connected}
+                unavailableReason={aiReason}
+                blockedReason={runState === 'running' ? '当前有 AI 生成进行中，请等待完成或先取消' : undefined}
+                runState={extractState}
+                runMessage={extractMessage}
+                batch={extractBatch}
+                existingValueOf={(field: ExtractionFieldKey) => extractionCurrentValue(form, field)}
+                onTextChange={updateIntake}
+                onExtract={() => void runProductExtraction()}
+                onCancel={cancelExtraction}
+                onToggle={toggleExtractCandidate}
+                onUpdate={updateExtractCandidate}
+                onSelectAll={selectAllExtractCandidates}
+                onApply={() => void applyExtraction()}
+                onDismiss={dismissExtraction}
+              />
+              <StudioFormField
+                label="价格口径"
+                hint={`${form.price.length}/${PRODUCT_LIMITS.price}`}
+              >
+                <input
+                  type="text"
+                  className="rv-input"
+                  value={form.price}
+                  maxLength={PRODUCT_LIMITS.price}
+                  placeholder="例如：日常 129 元 / 活动 99 元"
+                  onChange={(event) => {
+                    const value = event.currentTarget.value
+                    updateForm((prev) => ({ ...prev, price: value }))
+                  }}
+                />
+              </StudioFormField>
+              <StudioFormField
+                label="规格参数"
+                hint={`${form.specs.length}/${PRODUCT_LIMITS.specs} · 材质、容量、重量、颜色等客观事实`}
+              >
+                <textarea
+                  className="rv-textarea"
+                  rows={3}
+                  value={form.specs}
+                  maxLength={PRODUCT_LIMITS.specs}
+                  placeholder="材质、容量、重量、颜色等客观事实"
+                  onChange={(event) => {
+                    const value = event.currentTarget.value
+                    updateForm((prev) => ({ ...prev, specs: value }))
+                  }}
+                />
+              </StudioFormField>
+              <StudioFormField
+                label="证书 / 资质"
+                hint={`可选 · ${form.certificates.length}/${PRODUCT_LIMITS.certificates}`}
+              >
+                <input
+                  type="text"
+                  className="rv-input"
+                  value={form.certificates}
+                  maxLength={PRODUCT_LIMITS.certificates}
+                  placeholder="可选：食品接触检测报告、专利号等"
+                  onChange={(event) => {
+                    const value = event.currentTarget.value
+                    updateForm((prev) => ({ ...prev, certificates: value }))
+                  }}
+                />
+              </StudioFormField>
+              <StudioFormField
+                label="知识库母文档引用（已验证）"
+                hint="仅显示保存并回读验证成功后的原路径；未保存到知识库时保持空白。"
+              >
+                <input
+                  type="text"
+                  className="rv-input"
+                  value={verifiedRel}
+                  readOnly
+                  aria-readonly="true"
+                  placeholder="尚未保存到知识库；保存成功后显示已验证引用路径"
+                />
+              </StudioFormField>
+              {hostMaterials.length > 0 ? (
+                <StudioFormField
+                  label="引用素材（草稿引用）"
+                  hint="只记录草稿引用 ID，不读取、不注入资料，也不写入知识库。"
+                >
+                  <div className="rv-checkRow ph-materialRow" role="group" aria-label="引用素材（仅草稿引用）">
+                    {hostMaterials.map((ref) => {
+                      const checked = form.materialRefIds.includes(ref.id)
+                      return (
+                        <label key={ref.id} className="rv-checkRow">
+                          <input type="checkbox" checked={checked} onChange={() => toggleMaterial(ref.id)} />
+                          <span>{ref.label}{ref.version ? `（${ref.version}）` : ''}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                </StudioFormField>
+              ) : null}
+              <div className="ph-stageActions ph-dialogActions">
+                <button
+                  type="button"
+                  className="rv-primaryBtn"
+                  onClick={() => setSupplementOpen(false)}
+                  data-product-supplement-done=""
+                >
+                  完成
+                </button>
+              </div>
+            </StudioModalOverlay>
+          ) : null}
+
+          {createOpen ? (
+            <StudioModalOverlay
+              label="新建产品"
+              dataAttr={{ 'data-product-create-dialog': '' }}
+              onClose={() => setCreateOpen(false)}
+            >
+              <div className="ph-dialogHead">
+                <h3 className="ph-dialogTitle">新建产品</h3>
+                <StudioCloseButton onClick={() => setCreateOpen(false)} label="关闭新建产品" />
+              </div>
+              <p className="ph-hint">
+                像给新同事介绍产品一样，说说产品名称、给谁用、有什么特点。也可以直接粘贴产品介绍。
+              </p>
+              <textarea
+                id="product-create-text"
+                className="rv-textarea"
+                rows={7}
+                value={createText}
+                maxLength={PRODUCT_INTAKE_LIMIT}
+                aria-label="产品介绍"
+                placeholder="例如，我们有一款叫梦芝享的灵芝酪蛋白肽发酵饮，每瓶 25 毫升，一盒 10 瓶，摇匀后开瓶即饮。"
+                onChange={(event) => setCreateText(event.currentTarget.value.slice(0, PRODUCT_INTAKE_LIMIT))}
+              />
+              <div className="ph-stageActions">
+                <button
+                  type="button"
+                  className="rv-btn"
+                  onClick={() => createFileRef.current?.click()}
+                  data-product-create-upload=""
+                >
+                  添加资料
+                </button>
+                <input
+                  ref={createFileRef}
+                  type="file"
+                  hidden
+                  multiple
+                  accept=".md,.txt,.pdf,.docx,.pptx,.xlsx,image/*"
+                  aria-label="添加资料文件"
+                  onChange={(event) => {
+                    void handleCreateFiles(event.currentTarget.files)
+                    event.currentTarget.value = ''
+                  }}
+                />
+              </div>
+              {createAttachments.length > 0 ? (
+                <p className="ph-hint">
+                  以下附件将随分析任务另附，尚未读取正文：{createAttachments.join('、')}
+                </p>
+              ) : null}
+              <p className="ph-hint">
+                已内置三步课程提示词。TXT、MD 读取正文，其他附件需随任务另附。资料仅保存在当前空间草稿，不会自动上传。
+              </p>
+              <div className="ph-stageActions ph-dialogActions">
+                <button
+                  type="button"
+                  className="rv-btn"
+                  onClick={() => submitCreate(false)}
+                  data-product-create-draft=""
+                >
+                  暂存草稿
+                </button>
+                <button
+                  type="button"
+                  className="rv-primaryBtn"
+                  onClick={() => submitCreate(true)}
+                  data-product-create-analyze=""
+                >
+                  开始三步分析
+                </button>
+              </div>
+            </StudioModalOverlay>
+          ) : null}
+
+          {sourceOpen ? (
+            <StudioModalOverlay
+              label="产品资料摘录"
+              dataAttr={{ 'data-product-source-dialog': '' }}
+              onClose={() => setSourceOpen(false)}
+            >
+              <div className="ph-dialogHead">
+                <h3 className="ph-dialogTitle">产品资料</h3>
+                <StudioCloseButton onClick={() => setSourceOpen(false)} label="关闭资料摘录" />
+              </div>
+              <div className="ph-sourceBody">
+                <p>
+                  <span className="ph-sourceKey">产品档案</span>
+                  {selectedProductRef
+                    ? `${selectedProductRef.label} · ID ${selectedProductRef.id}${selectedProductRef.version ? ` · 版本 ${selectedProductRef.version}` : ''}`
+                    : '尚未引用当前空间产品档案（本地新建草稿）'}
+                </p>
+                {selectedProductRef?.hint ? (
+                  <p><span className="ph-sourceKey">档案说明</span>{selectedProductRef.hint}</p>
+                ) : null}
+                <p><span className="ph-sourceKey">引用素材</span>{materialSourceText}</p>
+                <p>
+                  <span className="ph-sourceKey">知识库原件</span>
+                  {knowledgeDoc
+                    ? `已入库：${knowledgeDoc.rel}（修订 ${knowledgeDoc.revision}）`
+                    : '尚未归档入库'}
+                </p>
+                <p><span className="ph-sourceKey">原始资料</span>{form.intake?.text.trim() || buildProductFactsText(form) || '当前资料未提供'}</p>
+              </div>
+              {knowledgeMessage ? <p className="ph-hint">{knowledgeMessage}</p> : null}
+              <div className="ph-stageActions ph-dialogActions">
+                <button
+                  type="button"
+                  className="rv-btn"
+                  onClick={() => { setSourceOpen(false); openArchiveDialog('create') }}
+                  data-product-archive-open=""
+                >
+                  归档到知识库…
+                </button>
+                <button
+                  type="button"
+                  className="rv-primaryBtn"
+                  onClick={() => setSourceOpen(false)}
+                >
+                  关闭
+                </button>
+              </div>
+            </StudioModalOverlay>
+          ) : null}
+
+          {stageOpen ? (
+            <StudioModalOverlay
+              label={`${form.name.trim() || '产品'} · ${ARTIFACT_TITLES[analysis.activeStep]}`}
+              dataAttr={{ 'data-product-stage-dialog': String(analysis.activeStep) }}
+              onClose={() => setStageOpen(false)}
+            >
+              <div className="ph-dialogHead">
+                <h3 className="ph-dialogTitle">
+                  {form.name.trim() || '产品'} / {ANALYSIS_STEP_LABELS[analysis.activeStep]}
+                </h3>
+                <StudioCloseButton onClick={() => setStageOpen(false)} label="关闭阶段详情" />
+              </div>
+              <StudioSteps
+                steps={ANALYSIS_STEP_LABELS}
+                active={analysis.activeStep}
+                onSelect={selectAnalysisStep}
+              />
+              {runState !== 'idle' || runMessage ? (
+                <p
+                  className="rv-notice ph-run"
+                  role={runState === 'error' ? 'alert' : 'status'}
+                  aria-live="polite"
+                  data-product-extract-state={runState}
+                  data-product-run-step={runStep ?? ''}
+                >
+                  {runPrefix}{runMessage}
+                </p>
+              ) : null}
+              {analysis.activeStep === 0 ? renderDocStage(0) : null}
+              {analysis.activeStep === 1 ? renderDocStage(1) : null}
+              {analysis.activeStep === 2 ? renderStageThree() : null}
+            </StudioModalOverlay>
+          ) : null}
 
           {archiveOpen ? (
             <StudioModalOverlay

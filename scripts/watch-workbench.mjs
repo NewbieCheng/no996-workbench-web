@@ -91,7 +91,7 @@ function runBuild(target, log) {
   const child = spawn(target.node, target.args, {
     cwd: target.dir,
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: process.env,
+    env: { ...process.env, WORKBENCH_INSPECTOR: process.env.WORKBENCH_INSPECTOR ?? '1' },
   })
   target.child = child
   let stderr = ''

@@ -43,6 +43,10 @@ export interface StudioPanelProps {
   openStudio: (pageId: StudioPageId) => void
   chatDock?: NativeChatDockHandle | null
   spaceId?: string | null
+  /** Current project scope forwarded by the host; absent means an unbound personal draft. */
+  projectId?: string | null
+  /** Current project document/version identity for the unified work key. */
+  documentId?: string | null
   /** Official conversation.input draft writer for the already retained target session. */
   writeDraft?: (sessionId: string, text: string) => boolean
   /** Brand-owned same-origin studio storage; injectable for isolated UI tests. */
@@ -78,6 +82,8 @@ export function StudioPanel({
   openStudio,
   chatDock,
   spaceId,
+  projectId = null,
+  documentId = null,
   writeDraft,
   studioStorage,
   knowledgeClient,
@@ -161,12 +167,14 @@ export function StudioPanel({
 
   const effectivePageId: StudioPageId = pageId ?? 'titles'
   const bridge = useMemo(() => {
-    const persistRun = createSerializedRunPersister(storage, effectivePageId, { mutationId: runMutationId })
+    const persistRun = createSerializedRunPersister(storage, effectivePageId, { projectId, mutationId: runMutationId })
     // Injected storage is an isolated test/preview: never share a bridge.
     if (studioStorage !== undefined) {
       return createStudioExecutionBridge({
         pageId: effectivePageId,
         spaceId: spaceId ?? null,
+        projectId,
+        documentId,
         chatDock: chatDock ?? null,
         persistRun,
       })
@@ -175,14 +183,16 @@ export function StudioPanel({
     const existing = bridgeRegistry.get(key)
     if (existing) return existing
     const created = createStudioExecutionBridge({
-      pageId: effectivePageId,
-      spaceId: spaceId ?? null,
-      chatDock: chatDock ?? null,
+        pageId: effectivePageId,
+        spaceId: spaceId ?? null,
+        projectId,
+        documentId,
+        chatDock: chatDock ?? null,
       persistRun,
     })
     bridgeRegistry.set(key, created)
     return created
-  }, [effectivePageId, spaceId, chatDock, storage, studioStorage])
+  }, [effectivePageId, spaceId, projectId, documentId, chatDock, storage, studioStorage])
 
   useEffect(() => {
     void bridge.refreshAvailability()
@@ -194,14 +204,15 @@ export function StudioPanel({
 
   const context = useMemo(() => ({
     spaceId: spaceId ?? undefined,
-    projectId: null,
+    projectId,
+    documentId,
     projectName: null,
     products: knowledgeBuckets.products,
     personas: knowledgeBuckets.personas,
     materials: knowledgeBuckets.materials,
     execution: executionAdapter,
     studioStorage: storage,
-  }), [spaceId, storage, executionAdapter, knowledgeBuckets])
+  }), [spaceId, projectId, documentId, storage, executionAdapter, knowledgeBuckets])
 
   const topbarExtras = (
     <StudioKnowledgePicker
@@ -228,7 +239,7 @@ export function StudioPanel({
             bridge={bridge}
             storage={storage}
             pageId={pageId}
-            projectId={null}
+            projectId={projectId}
           />
         ) : null}
         <StudioHost pageId={pageId} context={context} actions={actions} aiAssistant={

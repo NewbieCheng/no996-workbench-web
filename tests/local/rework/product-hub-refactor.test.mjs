@@ -58,7 +58,7 @@ test('product-hub options keep the stable draft shape, stage labels, chapters an
     masterDocRef: '',
     materialRefIds: [],
   })
-  assert.deepEqual(options.ANALYSIS_STEP_LABELS, ['产品知识母文档', '用户画像与消费场景', '核心卖点与定位结论'])
+  assert.deepEqual(options.ANALYSIS_STEP_LABELS, ['产品知识母文档', '用户画像与消费场景', '核心卖点'])
   assert.deepEqual(options.STAGE_DOC_LABELS, ['产品知识母文档', '产品用户洞察确认卡'])
   assert.deepEqual(options.POSITION_CHAPTERS, [
     { index: 1, title: '产品与定位' },
@@ -93,6 +93,7 @@ test('product-hub analysis normalization keeps bounds and confirmation gates', (
     insights: null,
     position: null,
     positionConfirmed: false,
+    sellingPointsConfirmed: false,
     activeStep: 0,
   })
   const meta = model.normalizeAnalysisMeta({
@@ -144,7 +145,9 @@ test('product-hub analysis normalization keeps bounds and confirmation gates', (
   assert.equal(gated.positionConfirmedAt, 42)
   assert.equal(gated.positionStale, true)
   assert.equal(gated.position.chapters.length, 6)
-  assert.equal(model.confirmedCountOf(gated), 3)
+  // 旧稿只有 positionConfirmed：保留定位与明细，但不能冒充卖点已确认。
+  assert.equal(gated.sellingPointsConfirmed, false)
+  assert.equal(model.confirmedCountOf(gated), 2)
 
   const blocked = model.normalizeAnalysisState({
     knowledge: { content: '母文档', confirmed: false },
@@ -494,6 +497,9 @@ test('product table rows and columns keep rowKey, selection data and event isola
       sourceId: '',
       ref: null,
       label: '新草稿',
+      subtitle: '本地新建草稿',
+      category: '未分类',
+      spec: '未填写',
       meta: '本地草稿 · 版本 v2',
       status: '草稿',
     },
@@ -502,6 +508,9 @@ test('product table rows and columns keep rowKey, selection data and event isola
       sourceId: 'p2',
       ref: hostProducts[1],
       label: '保温杯',
+      subtitle: '',
+      category: '未分类',
+      spec: '未填写',
       meta: '版本 v0',
       status: '产品档案',
     },
@@ -517,49 +526,52 @@ test('product table rows and columns keep rowKey, selection data and event isola
   assert.equal(withDraft[1].meta, '版本 v0 · v1')
   assert.equal(withDraft[1].ref, hostProducts[0])
   assert.equal(withDraft[2].meta, '版本 v4')
-  assert.equal(withDraft[2].status, '有草稿')
+  assert.equal(withDraft[2].status, '草稿', '无分析内容的本地草稿档案状态是草稿')
 
   assert.equal(columnsModule.productRowKey(rows[0]), '__new__')
-  assert.equal(columnsModule.PRODUCT_TABLE_EMPTY_TEXT, '当前空间还没有产品；可直接编辑下方新建草稿。')
+  assert.equal(columnsModule.PRODUCT_TABLE_EMPTY_TEXT, '当前空间还没有产品；点「新建产品」粘贴介绍或添加资料即可开始。')
 
   const columns = columnsModule.buildProductColumns({
     hasDraft: (row) => row.key === 'p2',
+    isSelected: () => false,
   })
   assert.deepEqual(columns.map((column) => [column.key, column.label, column.width]), [
-    ['label', '产品名称', undefined],
-    ['meta', '版本 / 来源', '200px'],
-    ['status', '状态', '88px'],
+    ['label', '产品名称', '280px'],
+    ['category', '产品类别', '140px'],
+    ['spec', '包装规格', '160px'],
+    ['status', '档案状态', '130px'],
+    ['actions', '操作', '90px'],
   ])
   for (const column of columns) {
     assert.equal('onClick' in column, false)
     assert.equal('onRowClick' in column, false)
-    assert.equal('actions' in column, false)
+    assert.equal('onSelect' in column, false)
   }
   const labelCell = renderToStaticMarkup(
-    columns[0].render({ key: 'p1', sourceId: 'p1', ref: { id: 'p1', label: '春茶礼盒' }, label: '春茶礼盒', meta: '', status: '产品档案' }),
+    columns[0].render({ key: 'p1', sourceId: 'p1', ref: { id: 'p1', label: '春茶礼盒' }, label: '春茶礼盒', subtitle: '档案说明', category: '袋泡调味茶', spec: '5 g × 10 包', meta: '', status: '产品档案' }),
   )
   assert.ok(labelCell.includes('ph-productCell'))
   assert.ok(labelCell.includes('春茶礼盒'))
-  assert.ok(labelCell.includes('引用自当前空间产品档案'))
+  assert.ok(labelCell.includes('档案说明'), '副标题展示在名称下方')
   const plainLabelCell = renderToStaticMarkup(
-    columns[0].render({ key: '__new__', sourceId: '', ref: null, label: '新建产品草稿', meta: '', status: '草稿' }),
+    columns[0].render({ key: '__new__', sourceId: '', ref: null, label: '新建产品草稿', subtitle: '', category: '未分类', spec: '未填写', meta: '', status: '草稿' }),
   )
   assert.equal(plainLabelCell.includes('ph-productCell__hint'), false)
   assert.equal(
-    renderToStaticMarkup(columns[2].render(rows[0])),
+    renderToStaticMarkup(columns[3].render(rows[0])),
     '<span class="ph-chip is-draft">草稿</span>',
   )
   assert.equal(
-    renderToStaticMarkup(columns[2].render(withDraft[2])),
-    '<span class="ph-chip is-draft">有草稿</span>',
+    renderToStaticMarkup(columns[3].render(withDraft[2])),
+    '<span class="ph-chip is-draft">草稿</span>',
   )
   assert.equal(
-    renderToStaticMarkup(columns[2].render(withDraft[1])),
+    renderToStaticMarkup(columns[3].render(withDraft[1])),
     '<span class="ph-chip is-empty">产品档案</span>',
   )
 })
 
-test('StudioHost renders product-hub and the legacy position entry through the split modules', () => {
+test('StudioHost renders product-hub through the split modules (prototype list/archive/cards layout)', () => {
   const bare = renderHost({ pageId: 'product-hub', context: { spaceId: 'product-refactor-space' } })
   assert.ok(bare.includes('data-redesign-page="product-hub"'))
   assert.ok(bare.includes('data-studio-page="product-hub"'))
@@ -567,13 +579,15 @@ test('StudioHost renders product-hub and the legacy position entry through the s
   for (const label of options.ANALYSIS_STEP_LABELS) assert.ok(bare.includes(label), `missing stage label: ${label}`)
   assert.ok(bare.includes('data-product-analysis-progress=""'))
   assert.ok(bare.includes('0/3 已确认'))
-  assert.ok(bare.includes('data-product-stage="0"'))
-  assert.ok(bare.includes('data-product-stage-state="empty"'))
-  assert.ok(bare.includes('data-ns-ui="steps"'))
-  assert.match(bare, /data-product-skill="[^"]*no996-studio-product-knowledge/)
+  // 阶段详情在弹窗内：初始 SSR 只渲染三张成果卡，不展开阶段正文/步骤条。
+  assert.ok(bare.includes('data-product-summary-open="0"'))
+  assert.equal(bare.includes('data-product-stage="0"'), false)
   assert.equal(bare.includes('data-product-stage="2"'), false)
+  assert.equal(bare.includes('data-ns-ui="steps"'), false)
+  assert.equal(bare.includes('data-product-position-generate'), false, '深入定位入口已删除')
   assert.ok(bare.includes('搜索产品'))
-  assert.ok(bare.includes('当前空间还没有产品；可直接编辑下方新建草稿。') || bare.includes('新建产品草稿'))
+  assert.ok(bare.includes('点「新建产品」粘贴介绍或添加资料即可开始'))
+  assert.ok(bare.includes('导入示例产品'), 'empty space offers manual seed import')
 
   const legacy = renderHost({ pageId: 'position', context: { spaceId: 'product-refactor-space' } })
   assert.ok(legacy.includes('data-redesign-page="product-hub"'))
@@ -592,8 +606,11 @@ test('StudioHost renders product-hub and the legacy position entry through the s
   for (const label of ['新建产品草稿', '春茶礼盒', '保温杯']) {
     assert.ok(withProducts.includes(label), `missing product row: ${label}`)
   }
-  assert.ok(withProducts.includes('版本 v0 · v1'))
-  assert.equal((withProducts.match(/引用自当前空间产品档案/g) ?? []).length, 2)
+  assert.ok(withProducts.includes('产品类别'))
+  assert.ok(withProducts.includes('包装规格'))
+  assert.ok(withProducts.includes('档案状态'))
+  assert.equal((withProducts.match(/>查看</g) ?? []).length, 2, 'non-selected rows show 查看 action')
+  assert.equal((withProducts.match(/>当前</g) ?? []).length, 1, 'selected row shows 当前 action')
   assert.equal((withProducts.match(/<tr[^>]*aria-selected="true"/g) ?? []).length, 1)
   assert.equal((withProducts.match(/<span class="ph-chip is-draft">/g) ?? []).length, 1)
   assert.equal((withProducts.match(/<span class="ph-chip is-empty">/g) ?? []).length, 2)
@@ -617,11 +634,10 @@ test('StudioHost renders product-hub and the legacy position entry through the s
   assert.equal(selectedRow.includes('保温杯'), false)
   assert.equal((preselected.match(/<span class="ph-chip is-draft">/g) ?? []).length, 2)
   assert.equal((preselected.match(/<span class="ph-chip is-empty">/g) ?? []).length, 1)
-  assert.ok(preselected.includes('检测报告'))
-  assert.ok(preselected.includes('专利证书'))
-  assert.ok(preselected.includes('（v2）'))
-  assert.ok(preselected.includes('编辑产品草稿'))
-  assert.ok(preselected.includes('版本 v0'))
+  // 素材引用与产品字段收进「补充资料」弹窗，初始 SSR 不渲染弹窗内容。
+  assert.ok(preselected.includes('data-product-open-supplement=""'))
+  assert.equal(preselected.includes('编辑产品草稿'), false)
+  assert.ok(preselected.includes('data-product-profile-state=""'))
 })
 
 test('product-hub page delegates options, model and columns while keeping row click and archive wiring', () => {
@@ -651,8 +667,10 @@ test('product-hub page delegates options, model and columns while keeping row cl
   assert.ok(page.includes('if (row.sourceId !== state.sourceId) selectSource(row.sourceId, row.ref)'))
   assert.ok(page.includes('<StudioModalOverlay'))
   assert.ok(page.includes('createStudioKnowledgeClient().saveArchiveDocument(input)'))
-  assert.ok(page.includes('position:generate'))
-  assert.ok(page.includes('position:rewrite'))
+  assert.equal(page.includes('position:generate'), false, '深入定位执行入口已删除')
+  assert.equal(page.includes('position:rewrite'), false)
+  assert.ok(page.includes('from \'./product-hub/seed-import.ts\''))
+  assert.ok(page.includes('runSeedImport'))
   const columnsSource = read(`${RESTORED_DIR}/product-hub/columns.tsx`)
   assert.equal(/\bonClick\b|\bonRowClick\b|\bactions\s*:/.test(columnsSource), false)
   const positionSource = read(`${RESTORED_DIR}/position.tsx`)

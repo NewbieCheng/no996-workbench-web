@@ -31,6 +31,7 @@ const DEPT_BADGE_ICONS: Record<string, LucideIcon> = {
 }
 
 export interface PanoramaDeptCardProps {
+  readonly live?: boolean
   readonly dept: OrchestrationDepartment
   readonly agents: readonly OrchestrationAgentNode[]
   readonly collapsed: boolean
@@ -41,6 +42,7 @@ export interface PanoramaDeptCardProps {
 }
 
 export function PanoramaDeptCard({
+  live,
   dept,
   agents,
   collapsed,
@@ -97,9 +99,9 @@ export function PanoramaDeptCard({
         <div className="no996-pano__deptStandby" data-pano-dept-standby="">
           <span className="no996-pano__deptStandbyLabel">
             <span className="no996-pano__statusDot" style={{ '--dot-color': 'var(--s3-ink-3)' } as any} aria-hidden="true" />
-            待命中
+            {live ? '可调用' : '待命中'}
           </span>
-          <span className="no996-pano__deptStandbyHint">暂无执行中任务</span>
+          <span className="no996-pano__deptStandbyHint">{live ? '尚未创建成员' : '暂无执行中任务'}</span>
           {dept.summary ? <span className="no996-pano__deptSummary">{dept.summary}</span> : null}
         </div>
       ) : null}

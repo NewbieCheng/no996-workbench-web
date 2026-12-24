@@ -55,6 +55,27 @@ export function videoTargetChars(seconds: number): number {
   return Math.round((seconds * 25) / 6)
 }
 
+export type VideoLengthMode = 'auto' | 'short' | 'deep'
+
+/** 成稿篇幅三选一按既有时长档派生：30 秒短稿、300 秒深度稿，其余（含默认 60 秒）为按素材决定。 */
+export function videoLengthModeOf(seconds: number): VideoLengthMode {
+  if (seconds === 30) return 'short'
+  if (seconds === 300) return 'deep'
+  return 'auto'
+}
+
+export function videoDurationForLengthMode(mode: VideoLengthMode): number {
+  if (mode === 'short') return 30
+  if (mode === 'deep') return 300
+  return 60
+}
+
+export function videoLengthLabel(mode: VideoLengthMode): string {
+  if (mode === 'short') return '短稿'
+  if (mode === 'deep') return '深度稿'
+  return '按素材决定'
+}
+
 export function strengthText(value: number): string {
   if (value < 34) return '软种草'
   if (value < 67) return '平衡'
@@ -148,7 +169,12 @@ export function structureSummaryLines(config: ScriptDraftConfig): { name: string
   return structure ? structure.segments.map((seg) => ({ ...seg })) : []
 }
 
-export function buildVideoDraftText(config: ScriptDraftConfig, segments: readonly RestoredVideoSegment[]): string {
+export function buildVideoDraftText(
+  config: ScriptDraftConfig,
+  segments: readonly RestoredVideoSegment[],
+  material = '',
+  breakdown: readonly RestoredVideoSegment[] = [],
+): string {
   const structures = resolveStructures('video', config.goal)
   const structure = structures.find((item) => item.id === config.structureId)
   const structureLabel = config.structureId === 'custom'
@@ -173,6 +199,15 @@ export function buildVideoDraftText(config: ScriptDraftConfig, segments: readonl
   if (config.bannedWords.trim()) lines.push(`避免出现：${config.bannedWords.trim()}`)
   if (config.refGood.trim()) lines.push(`参考脚本（自己）：${config.refGood.trim()}`)
   if (config.refCompetitor.trim()) lines.push(`对标脚本：${config.refCompetitor.trim()}`)
+  if (material.trim()) lines.push('', '我的素材：', material.trim())
+  if (breakdown.length) {
+    lines.push('', `参考稿拆解（${breakdown.length} 段，仅供对照结构）：`)
+    breakdown.forEach((seg, index) => {
+      lines.push(`${index + 1}. ${seg.name.trim() || '未命名段'}${seg.purpose.trim() ? `（作用：${seg.purpose.trim()}）` : ''}`)
+      if (seg.spoken.trim()) lines.push(`   原文摘录：${seg.spoken.trim()}`)
+      if (seg.visual.trim()) lines.push(`   可借鉴机制：${seg.visual.trim()}`)
+    })
+  }
   if (segments.length) {
     lines.push('', `当前分镜（${segments.length} 段）：`)
     segments.forEach((seg, index) => {
@@ -297,7 +332,7 @@ export function normalizeScriptConfig(raw: unknown, mode: ScriptMode): ScriptDra
     : base.platform
   const structures = resolveStructures(mode, goal)
   const rawStructure = typeof value.structureId === 'string' ? value.structureId : ''
-  const structureId = rawStructure === 'custom' || structures.some((item) => item.id === rawStructure)
+  const structureId = rawStructure === 'custom' || (mode === 'video' && rawStructure === 'auto') || structures.some((item) => item.id === rawStructure)
     ? rawStructure
     : defaultStructureId(mode, goal)
   const rawStrength = Number(value.strength)
@@ -406,6 +441,9 @@ export function normalizeVideoDraft(raw: unknown): VideoScriptDraft {
     personaOn: Boolean(value.personaOn),
     resultOrigin: value.resultOrigin === 'ai' ? 'ai' : 'manual',
     showResult: Boolean(value.showResult) || segments.length > 0,
+    material: typeof value.material === 'string' ? value.material.slice(0, 12000) : '',
+    breakdown: normalizeVideoSegments(value.breakdown),
+    purposeAuto: typeof value.purposeAuto === 'boolean' ? value.purposeAuto : false,
   }
 }
 
@@ -433,7 +471,7 @@ export function videoDraftTitle(data: VideoScriptDraft): string {
 }
 
 export function videoDraftSummary(data: VideoScriptDraft): string {
-  return `${data.segments.length} 个分镜 · ${data.config.goal} · ${data.config.platform}`
+  return `${data.segments.length} 个分镜 · ${data.purposeAuto ? '自动判断' : data.config.goal} · ${data.config.platform}`
 }
 
 export function videoReferenceText(data: VideoScriptDraft): string {

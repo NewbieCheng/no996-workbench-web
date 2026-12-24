@@ -1,6 +1,7 @@
 import { BUNDLED_TEAM_SKILLS } from '../../../../../../../../shared/department-skills.ts'
 import { studioDigest, verifyDirectStudioTurn } from '../../../../../../../../shared/studio-action-validation.ts'
 import { nativeRpc } from '../../../../stage3/api.ts'
+import { submitDepartmentRequestOfficial } from '../../../studio-execution-bridge.ts'
 import type { DeptDraft, PanelConfig } from './types.ts'
 
 export function compilePrompt(cfg:PanelConfig, draft:DeptDraft) {
@@ -25,16 +26,7 @@ export async function createDepartmentSession(cfg:PanelConfig) {
 }
 
 export async function submitDepartmentRequest(sessionId:string, text:string, signal:AbortSignal) {
-  const {cursor}=await nativeRpc<{cursor:number}>('session/state',{request:{sessionId}},signal)
-  await nativeRpc('session/prompt',{request:{sessionId,requestId:crypto.randomUUID(),mode:'queue',content:[{type:'text',text}]}},signal)
-  for (;;) {
-    const {reason}=await nativeRpc<{reason:string}>('session/wait',{
-      request:{sessionId,timeoutMs:15000,maxMessages:100,afterSeq:cursor}
-    },signal)
-    if(reason==='idle')return
-    if(reason==='input-required')throw Error('请打开 AI 对话补充信息，再点击「核验上次调用」读取回复。')
-    if(reason!=='timeout')throw Error('暂时无法获取进度，请稍后核验上次调用。')
-  }
+  await submitDepartmentRequestOfficial(sessionId,text,signal)
 }
 
 type EventRecord={event:Parameters<typeof verifyDirectStudioTurn>[0][number]}

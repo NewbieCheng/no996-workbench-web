@@ -83,6 +83,12 @@ export interface VideoScriptDraft {
   readonly personaOn: boolean
   readonly resultOrigin: 'manual' | 'ai'
   readonly showResult: boolean
+  /** 左侧「这条视频想讲什么？」的自有素材正文；旧草稿缺失时为空字符串。 */
+  readonly material: string
+  /** 爆款复刻第一步的 AI 拆解行（原文摘录 + 作用 + 可借鉴机制）；未拆解时为空。 */
+  readonly breakdown: readonly RestoredVideoSegment[]
+  /** 创作目的是否由技能自动判断（true 时执行 goal 传「自动判断」）。 */
+  readonly purposeAuto: boolean
 }
 
 export interface LiveScriptDraft {

@@ -13,7 +13,9 @@ import { getProviderOverview } from '../stage3/providers-api.ts'
 import type { ProviderOverview } from '../stage3/providers-api.ts'
 import { getStudioRecipe } from './studio-recipes.ts'
 import { prepareStudioAction, verifyStudioResult } from './studio-action.ts'
+import { sanitizeStudioStepText, summarizeStudioEventSteps } from './studio-run-steps.ts'
 import { checkStudioSession } from '../studio-storage.ts'
+import type { StudioContextReceipt } from '../../../../../shared/studio-context-policy.ts'
 import type {
   StudioExecutionAdapter,
   StudioExecutionInput,
@@ -22,6 +24,19 @@ import type {
 } from './types.ts'
 
 export type StudioRunPhase = 'idle' | 'running' | 'processing' | 'completed' | 'failed' | 'cancelled'
+
+export type StudioRunStepSource = 'bridge' | 'session/prompt' | 'session/wait' | 'session/events' | 'verify'
+
+/** One real, allow-listed progress step observed during this run. */
+export interface StudioRunStep {
+  readonly id: string
+  readonly message: string
+  readonly phase: StudioRunPhase
+  readonly at: number
+  readonly source: StudioRunStepSource
+  /** Official DSH event seq when this step came from session events. */
+  readonly seq?: number
+}
 
 export interface StudioRunSnapshot {
   readonly pageId: StudioPageId
@@ -35,6 +50,9 @@ export interface StudioRunSnapshot {
   readonly runId: string | null
   readonly requestId: string | null
   readonly message: string
+  readonly steps: readonly StudioRunStep[]
+  /** Unified context/permission receipt for the current or most recent run. */
+  readonly context: StudioContextReceipt | null
 }
 
 const DEFAULT_WAIT_CHUNK_MS = 30_000
@@ -44,6 +62,8 @@ type Rpc = (method: string, args: unknown, signal?: AbortSignal) => Promise<any>
 export interface StudioExecutionBridgeOptions {
   readonly pageId: StudioPageId
   readonly spaceId?: string | null
+  readonly projectId?: string | null
+  readonly documentId?: string | null
   readonly chatDock?: NativeChatDockHandle | null
   /** Test injection only; production uses the official same-origin RPC envelope. */
   readonly rpc?: Rpc
@@ -59,6 +79,20 @@ export interface StudioExecutionBridgeOptions {
 export interface StudioRoutableModel {
   readonly provider: string
   readonly model: string
+}
+
+type StudioRunStepInput = {
+  readonly id: string
+  readonly message: string
+  readonly phase?: StudioRunPhase
+  readonly at?: number
+  readonly source: StudioRunStepSource
+  readonly seq?: number
+}
+
+function stepInputList(value: StudioRunStepInput | readonly StudioRunStepInput[] | undefined): readonly StudioRunStepInput[] {
+  if (value === undefined) return []
+  return Array.isArray(value) ? value : [value as StudioRunStepInput]
 }
 
 /**
@@ -120,6 +154,30 @@ export interface StudioExecutionBridge {
   readonly refreshAvailability: () => Promise<boolean>
 }
 
+/**
+ * Single gateway for department-skill prompts. The department page still owns
+ * its exact skill verification, but every official prompt submission passes
+ * through this module instead of scattering raw RPC calls across pages.
+ */
+export async function submitDepartmentRequestOfficial(
+  sessionId: string,
+  text: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  const { cursor } = await nativeRpc<{ cursor: number }>('session/state', { request: { sessionId } }, signal)
+  await nativeRpc('session/prompt', {
+    request: { sessionId, requestId: newStudioRequestId(), mode: 'queue', content: [{ type: 'text', text }] },
+  }, signal)
+  for (;;) {
+    const { reason } = await nativeRpc<{ reason: string }>('session/wait', {
+      request: { sessionId, timeoutMs: 15_000, maxMessages: 100, afterSeq: cursor },
+    }, signal)
+    if (reason === 'idle') return
+    if (reason === 'input-required') throw Error('请打开 AI 对话补充信息，再点击「核验上次调用」读取回复。')
+    if (reason !== 'timeout') throw Error('暂时无法获取进度，请稍后核验上次调用。')
+  }
+}
+
 export interface StudioSessionInspection {
   readonly reachable: boolean
   readonly running: boolean
@@ -151,10 +209,34 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
     runId: null,
     requestId: null,
     message: '',
+    steps: [],
+    context: null,
   }
 
-  const emit = (patch: Partial<StudioRunSnapshot>): void => {
-    snapshot = { ...snapshot, ...patch }
+  const emit = (
+    patch: Partial<StudioRunSnapshot>,
+    stepInput?: StudioRunStepInput | readonly StudioRunStepInput[],
+  ): void => {
+    let steps = patch.steps ?? snapshot.steps
+    const requested = stepInputList(stepInput)
+    if (requested.length > 0) {
+      const phase = patch.phase ?? snapshot.phase
+      const additions: StudioRunStep[] = []
+      for (const step of requested) {
+        if (steps.some((existing) => existing.id === step.id)) continue
+        if (additions.some((existing) => existing.id === step.id)) continue
+        additions.push({
+          id: step.id,
+          message: step.message,
+          phase: step.phase ?? phase,
+          at: step.at ?? Date.now(),
+          source: step.source,
+          ...(step.seq !== undefined ? { seq: step.seq } : {}),
+        })
+      }
+      if (additions.length > 0) steps = [...steps, ...additions]
+    }
+    snapshot = { ...snapshot, ...patch, steps }
     const runId = snapshot.runId ?? snapshot.requestId
     if (runId && options.persistRun) {
       try {
@@ -167,6 +249,13 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
           startedAt: snapshot.startedAt,
           finishedAt: snapshot.finishedAt,
           message: snapshot.message,
+          ...(snapshot.context
+            ? {
+                workId: snapshot.context.workId,
+                contextSummary: snapshot.context.summary,
+                context: snapshot.context,
+              }
+            : {}),
           ...evidence,
         })
       } catch {
@@ -232,7 +321,25 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
       const startedAt = Date.now()
       const requestId = newStudioRequestId()
       let sessionId: string | null = null
-      let promptAccepted = false
+      let promptStarted = false
+      let waitingStepShown = false
+      const seenWaitEventKeys = new Set<string>()
+      const collectWaitSteps = (records: readonly unknown[]): StudioRunStepInput[] => {
+        const collected: StudioRunStepInput[] = []
+        for (const summary of summarizeStudioEventSteps(records, 'session/wait')) {
+          if (seenWaitEventKeys.has(summary.key)) continue
+          seenWaitEventKeys.add(summary.key)
+          collected.push({
+            id: `event:${summary.key}`,
+            message: summary.message,
+            source: summary.source,
+            ...(summary.seq !== null ? { seq: summary.seq } : {}),
+          })
+        }
+        return collected
+      }
+      const READY_MESSAGE = '已受理，等待回复…'
+      const WAITING_MESSAGE = '官方仍在处理，继续等待回复…'
       evidence = input.actionId ? {actionId:input.actionId,validation:'pending'} : {}
       emit({
         phase: 'running',
@@ -241,19 +348,33 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
         sessionId: null,
         runId: requestId,
         requestId,
-        message: `正在创建官方会话并提交${recipe.label}任务…`,
-      })
+        message: '正在检查当前空间的模型连接…',
+        context: null,
+      }, { id: 'check-model', message: '正在检查当前空间的模型连接…', source: 'bridge' })
 
       try {
         if (input.pageId!==pageId) throw Error('ACTION_MISMATCH：页面与执行入口不匹配')
-        const prepared = prepareStudioAction(input)
+        const prepared = prepareStudioAction({
+          ...input,
+          projectId: input.projectId ?? options.projectId ?? null,
+          documentId: input.documentId ?? options.documentId ?? null,
+        })
         evidence={...evidence,skill:prepared.skill,presetId:prepared.route.presetId}
+        emit({ context: prepared.contextReceipt })
         const ready = await refreshAvailability()
         if (!ready) {
           const error = '当前空间尚未配置可用模型，无法提交。请前往「设置 → 模型」。'
-          emit({ phase: 'failed', finishedAt: Date.now(), message: error })
+          const message = `执行失败：${error}`
+          emit(
+            { phase: 'failed', finishedAt: Date.now(), message },
+            { id: 'failed', message, source: 'bridge', phase: 'failed' },
+          )
           return { status: 'failed', receiptId: requestId, error }
         }
+        emit(
+          { message: '正在创建官方会话…' },
+          { id: 'create-session', message: '正在创建官方会话…', source: 'bridge' },
+        )
         const created = await rpc(
           'session/create',
           { request: { agentPreset: prepared.route.presetId } },
@@ -264,7 +385,10 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
         }
         const officialSessionId: string = created.sessionId
         sessionId = officialSessionId
-        emit({ sessionId, message: '已创建官方会话，正在准备提交任务…' })
+        emit(
+          { sessionId, message: '已创建官方会话，正在核对技能与模型路由…' },
+          { id: 'prepare-action', message: '已创建官方会话，正在核对技能与模型路由…', source: 'bridge' },
+        )
         if (routableModel) {
           await rpc(
             'session/selectModel',
@@ -286,7 +410,12 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
           evidence={...evidence,model:actual.model}
         }
         const promptText = prepared.request
-        emit({ message: `已提交「${recipe.label}」，等待官方回复…` })
+        const submittingMessage = `正在提交「${recipe.label}」任务…`
+        emit(
+          { message: submittingMessage },
+          { id: 'submit-prompt', message: submittingMessage, source: 'bridge' },
+        )
+        promptStarted = true
         await rpc(
           'session/prompt',
           {
@@ -299,8 +428,12 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
           },
           controller.signal,
         )
-        promptAccepted = true
+        emit(
+          { message: READY_MESSAGE },
+          { id: 'prompt-accepted', message: READY_MESSAGE, source: 'session/prompt' },
+        )
         let waited: any = null
+        let terminalSteps: StudioRunStepInput[] = []
         const chunkMs = Number.isFinite(submitOptions.timeoutMs) && submitOptions.timeoutMs > 0
           ? Math.max(1_000, Math.min(DEFAULT_WAIT_CHUNK_MS, Math.floor(submitOptions.timeoutMs)))
           : DEFAULT_WAIT_CHUNK_MS
@@ -312,67 +445,98 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
             controller.signal,
           )
           const reason = waited?.reason
-          if (reason === 'idle' || reason === 'input-required') break
-          emit({
-            phase: 'running',
-            sessionId,
-            runId: requestId,
-            requestId,
-            message: reason === 'timeout'
-              ? '仍在生成，可打开 AI 对话查看进度或取消等待。'
-              : '正在生成…',
-          })
+          const waitRecords = Array.isArray(waited?.output?.records) ? waited.output.records : []
+          const newSteps = collectWaitSteps(waitRecords)
+          if (reason === 'idle' || reason === 'input-required') {
+            terminalSteps = newSteps
+            break
+          }
+          const waitingSteps: StudioRunStepInput[] = [...newSteps]
+          if (!waitingStepShown) {
+            waitingSteps.push({ id: 'waiting', message: WAITING_MESSAGE, source: 'session/wait' })
+            waitingStepShown = true
+          }
+          emit(
+            {
+              phase: 'running',
+              sessionId,
+              runId: requestId,
+              requestId,
+              message: WAITING_MESSAGE,
+            },
+            waitingSteps,
+          )
         }
 
         const records = Array.isArray(waited?.output?.records) ? waited.output.records : []
         const metadata = recordMetadata(records)
         if (waited?.reason === 'input-required') {
-          emit({
-            phase: 'processing',
-            sessionId,
-            message: '请打开 AI 对话确认或补充信息。',
-          })
+          const message = '需要你到原会话补充或确认信息；当前尚未回填结果。'
+          emit(
+            { phase: 'processing', sessionId, message },
+            [...terminalSteps, { id: 'input-required', message, source: 'session/wait', phase: 'processing' }],
+          )
           return {
             status: 'processing',
             receiptId: requestId,
             sessionId: officialSessionId,
             ...metadata,
-            message: '请打开 AI 对话确认或补充信息，当前尚未回填结果。',
+            message,
           }
         }
 
+        const readingMessage = '已收到结果，正在核对…'
+        emit(
+          { message: readingMessage },
+          [...terminalSteps, { id: 'reading-events', message: readingMessage, source: 'session/events' }],
+        )
         const page=await rpc('session/events',{request:{address:{kind:'session',sessionId:officialSessionId},maxMessages:100}},controller.signal)
         const verified=await verifyStudioResult(prepared,page)
         controller.signal.throwIfAborted()
         evidence={...evidence,...verified.evidence}
-        emit({phase:'completed',finishedAt:Date.now(),message:`${prepared.action.label}已完成`})
+        const completedMessage = '校验通过，结果已回填'
+        emit(
+          { phase: 'completed', finishedAt: Date.now(), message: completedMessage },
+          { id: 'verified', message: completedMessage, source: 'verify', phase: 'completed' },
+        )
         return {status:'completed',receiptId:requestId,sessionId:officialSessionId,items:verified.items,text:verified.text,seq:verified.seq,turn:verified.turn}
       } catch (error) {
         if (input.actionId) evidence={...evidence,validation:controller.signal.aborted?'cancelled':'failed'}
         if (controller.signal.aborted) {
-          if (promptAccepted && sessionId) {
+          const cancelRequested = Boolean(promptStarted && sessionId)
+          if (cancelRequested && sessionId) {
             void rpc('session/cancel', { request: { sessionId } }).catch(() => {})
           }
-          emit({
-            phase: 'cancelled',
-            finishedAt: Date.now(),
-            sessionId,
-            message: '已取消本次执行；输入、未采用结果与手改草稿均保留。',
-          })
+          const message = cancelRequested
+            ? '已发出取消请求，以官方会话实际状态为准；输入与既有草稿均保留。'
+            : '已取消本次执行（尚未提交）；输入与既有草稿均保留。'
+          emit(
+            { phase: 'cancelled', finishedAt: Date.now(), sessionId, message },
+            {
+              id: cancelRequested ? 'cancel-requested' : 'cancelled',
+              message,
+              source: 'bridge',
+              phase: 'cancelled',
+            },
+          )
           return {
             status: 'cancelled',
             receiptId: requestId,
             ...(sessionId ? { sessionId } : {}),
-            error: '已取消本次执行。',
+            error: cancelRequested ? '已发出取消请求。' : '已取消本次执行。',
           }
         }
         const message = error instanceof Error ? error.message : String(error)
-        emit({
-          phase: 'failed',
-          finishedAt: Date.now(),
-          sessionId,
-          message: `执行失败：${message}`,
-        })
+        const failedMessage = `执行失败：${message}`
+        emit(
+          { phase: 'failed', finishedAt: Date.now(), sessionId, message: failedMessage },
+          {
+            id: 'failed',
+            message: `执行失败：${sanitizeStudioStepText(message, 180)}`,
+            source: 'bridge',
+            phase: 'failed',
+          },
+        )
         return {
           status: 'failed',
           receiptId: requestId,
@@ -437,7 +601,7 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
     },
     resetSession: () => {
       if (activeAbort && !activeAbort.signal.aborted) activeAbort.abort()
-      emit({ sessionId: null, runId: null, requestId: null, phase: 'idle', startedAt: null, finishedAt: null, message: '' })
+      emit({ sessionId: null, runId: null, requestId: null, phase: 'idle', startedAt: null, finishedAt: null, message: '', steps: [], context: null })
     },
     refreshAvailability,
   }

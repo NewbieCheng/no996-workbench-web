@@ -43,7 +43,7 @@ export const BUNDLED_TEAM_SKILLS: readonly BundledTeamSkillDef[] = Object.freeze
     name: '商务合作与渠道提案',
     version: '1.0.0',
     departmentId: 'dept-biz',
-    presetId: 'no996-text',
+    presetId: 'no996-business',
     description: '按目标客群、产品卖点与渠道政策生成结构化商务合作简报、渠道分层方案与客户沟通话术。',
     content: [
       '# 商务合作与渠道提案（商务部）',
@@ -108,7 +108,7 @@ export const DEPARTMENT_SKILLS: readonly DepartmentSkillDef[] = Object.freeze([
     badgeChar: '商',
     summary: '合作渠道策略与客户简报',
     accent: '#6366f1',
-    presetId: 'no996-text',
+    presetId: 'no996-business',
     requiredTools: Object.freeze(['skill']),
     skills: Object.freeze([
       Object.freeze({
@@ -147,10 +147,10 @@ export const DEPARTMENT_SKILLS: readonly DepartmentSkillDef[] = Object.freeze([
         summary: '按种草结构生成小红书正文与标签',
       }),
       Object.freeze({
-        id: 'no996-studio-moments-plan',
-        name: '朋友圈周计划',
+        id: 'no996-studio-moments-day',
+        name: '朋友圈当日文案',
         source: 'studio-skills',
-        summary: '规划私域朋友圈节奏与日更文案',
+        summary: '按当天素材一次生成日常分享与观点表达两版朋友圈文案',
       }),
       Object.freeze({
         id: 'no996-studio-viral-titles',
@@ -230,7 +230,7 @@ export const DEPARTMENT_SKILLS: readonly DepartmentSkillDef[] = Object.freeze([
     badgeChar: '产',
     summary: '卖点提炼与知识资产归档',
     accent: '#0ea5e9',
-    presetId: 'no996-text',
+    presetId: 'no996-product-ops',
     requiredTools: Object.freeze(['skill']),
     skills: Object.freeze([
       Object.freeze({
@@ -246,10 +246,10 @@ export const DEPARTMENT_SKILLS: readonly DepartmentSkillDef[] = Object.freeze([
         summary: '将功能参数转化为可传播卖点清单',
       }),
       Object.freeze({
-        id: 'no996-studio-persona-positioning',
-        name: '人设账号定位',
+        id: 'no996-studio-persona-intro',
+        name: '一句话人设生成',
         source: 'studio-skills',
-        summary: '梳理账号人设、受众画像与内容调性',
+        summary: '用一段自我介绍生成完整人设档案，未知项标待补充',
       }),
     ]),
   }),

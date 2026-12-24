@@ -3,6 +3,9 @@ import type { Projection, Transfer } from './types.ts'
 import type { Stage3Mode } from './config.ts'
 
 export interface HomeToastsProps {
+  readonly connecting?: boolean
+  readonly connectionError?: string
+  readonly onRetryConnection?: () => void
   readonly dispatchError: string
   readonly error: string
   readonly notice: string
@@ -22,6 +25,9 @@ export interface HomeToastsProps {
 
 /** Transient bottom-right status stack; truthfully reports real receipt/refresh states only. */
 export function HomeToasts({
+  connecting,
+  connectionError,
+  onRetryConnection,
   dispatchError,
   error,
   notice,
@@ -40,6 +46,10 @@ export function HomeToasts({
 }: HomeToastsProps) {
   return (
     <div className="no996-s3__toasts" aria-live="polite">
+      {connecting && <div className="no996-s3__toast" role="status">正在连接团队…</div>}
+      {connectionError && !connecting && <div className="no996-s3__toast is-error" role="alert">团队连接失败：{connectionError}
+        <button type="button" className="no996-s3__link" onClick={onRetryConnection}>重试</button>
+        <button type="button" className="no996-s3__link" onClick={onOpenPlugins}>管理插件</button></div>}
       {dispatchError && <div className="no996-s3__toast is-error" role="alert">{dispatchError}
         <button className="no996-s3__link" onClick={onCheckTasks}>核对任务</button></div>}
       {error && <div className="no996-s3__toast is-error" role="alert">{error}
@@ -47,7 +57,7 @@ export function HomeToasts({
       {notice && <div className="no996-s3__toast">{notice}</div>}
       {transfer && mode !== 'island' && <div className="no996-s3__toast">任务交接：{transfer.label}
         <button className="no996-s3__link" onClick={onOpenIsland}>查看 3D 空间</button></div>}
-      {projection && !enabled && !starting && <div className="no996-s3__toast">当前会话未开启团队模式
+      {projection && !enabled && !starting && !connecting && <div className="no996-s3__toast">当前会话未开启团队模式
         {projection.agentPreset === TEAM_LEAD_PRESET ? <button className="no996-s3__link" onClick={onStartTeam}>开启团队</button>
           : <button className="no996-s3__link" onClick={onOpenMain}>前往原会话设置</button>}</div>}
     </div>

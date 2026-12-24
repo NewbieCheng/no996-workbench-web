@@ -109,7 +109,7 @@ try {
 if (!options.noBuild) {
   console.log('[workbench] 构建自有插件（品牌 / 记忆 / 知识库 / 业务；开发预览包 workbench-views 默认不构建）...')
   const built = spawnSync(localNodePath(repoRoot), [join(repoRoot, 'scripts', 'build-workbench.mjs')], {
-    cwd: repoRoot, stdio: 'inherit', env: process.env,
+    cwd: repoRoot, stdio: 'inherit', env: { ...process.env, WORKBENCH_INSPECTOR: process.env.WORKBENCH_INSPECTOR ?? '1' },
   })
   if (built.status !== 0) fail('[workbench] 插件构建失败，未启动。', built.status ?? 1)
 }

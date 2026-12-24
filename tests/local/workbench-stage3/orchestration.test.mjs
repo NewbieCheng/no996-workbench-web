@@ -11,6 +11,63 @@ import {
 } from '../../../plugins/workbench-brand/src/client/stage3/orchestration/demoEngine.ts'
 import { DEMO_SCENARIO_CAMPAIGN } from '../../../plugins/workbench-brand/src/client/stage3/orchestration/demoScenarios.ts'
 import { buildLiveOrchestrationSnapshot } from '../../../plugins/workbench-brand/src/client/stage3/orchestration/liveAdapter.ts'
+import { leadLedger } from '../../../plugins/workbench-brand/src/client/stage3/orchestration/leadLedger.ts'
+
+test('live command and department cards require real members and follow their own tasks only', () => {
+  const members = [
+    ['advisor', 'no996-advisor'], ['dispatcher', 'no996-dispatcher'],
+    ['business', 'no996-business'], ['content', 'no996-text'], ['visual', 'no996-image'],
+    ['video-script-2', 'no996-text'], ['product-ops', 'no996-product-ops'], ['legal', 'no996-review'],
+  ]
+  const input = {
+    template: null, rootSessionId: 'root', architectureName: '协作', runningSessionIds: ['unrelated'],
+    roles: [...members.map(([id]) => ({ id: `role-${id}`, name: '海报文案', duty: '视频素材' })),
+      { id: 'preview', name: '预览', presetId: 'no996-image' }],
+    boundMembers: Object.fromEntries(members.map(([name, agentPreset]) => [`role-${name}`, { id: `session-${name}`, name, agentPreset }])),
+    tasks: [
+      { id: '1', ownerId: 'session-dispatcher', status: 'in_progress', subject: '拆解目标' },
+      { id: '2', ownerId: 'session-dispatcher', status: 'in_progress' },
+      { id: '3', ownerId: 'session-legal', status: 'pending', blockedBy: ['1'], ready: false },
+      { id: '4', ownerId: 'session-visual', status: 'completed' },
+    ],
+  }
+  const snap = buildLiveOrchestrationSnapshot(input)
+  assert.equal(snap.kpi.rolesCount, 8)
+  assert.equal(snap.kpi.runningCount, 2)
+  assert.equal(snap.kpi.pendingReviews, 0)
+  assert.deepEqual(snap.departments.map(dept => dept.memberRoleIds), members.slice(2).map(([name]) => [`role-${name}`]))
+  assert.equal(snap.advisor.roleId, 'role-advisor')
+  assert.equal(snap.advisor.active, false)
+  assert.equal(snap.dispatcher.roleId, 'role-dispatcher')
+  assert.equal(snap.dispatcher.active, true)
+  assert.match(snap.dispatcher.statusText, /拆解目标/)
+  assert.equal(snap.agents.find(agent => agent.roleId === 'role-legal').status, 'blocked')
+  assert.ok(snap.agents.every(agent => !agent.deliverables.length))
+  assert.ok(snap.edges.every(edge => !edge.active))
+  for (const [from, to, expected] of [
+    ['dispatcher', 'business', 'dispatcher-dept-biz'],
+    ['business', 'content', 'handoff-dept-biz-dept-content'],
+    ['content', 'advisor', 'dept-content-advisor'],
+    ['unknown', 'advisor', undefined],
+  ]) {
+    const transfer = { from: `session-${from}`, to: `session-${to}`, seq: 1, label: '交接' }
+    const result = buildLiveOrchestrationSnapshot({ ...input, transfer })
+    assert.deepEqual(result.edges.filter(edge => edge.active).map(edge => edge.id), expected ? [expected] : [])
+  }
+})
+
+test('collaboration ledger keeps deliveries, review counts and events scoped to the selected lead', () => {
+  const state = {
+    deliveries: ['a', 'b'].map(id => ({ id, rootSessionId: `root-${id}`, taskId: '1' })),
+    reviews: [{ deliveryId: 'a', decision: 'approved' }, { deliveryId: 'b', decision: 'returned' }],
+    events: ['a', 'b'].map(deliveryId => ({ deliveryId, taskId: '1' })),
+  }
+  const view = leadLedger(state, 'root-b')
+  assert.deepEqual(view.summary, { deliveryCount: 1, approvedCount: 0, returnedCount: 1 })
+  assert.deepEqual(view.events, [state.events[1]])
+  assert.deepEqual(view.deliveries, [state.deliveries[1]])
+  assert.equal(leadLedger(state, ''), null)
+})
 
 test('demoEngine steps forward, emits activeTransfer, loops, and steps backward', () => {
   let state = createDemoState(DEMO_SCENARIO_CAMPAIGN)

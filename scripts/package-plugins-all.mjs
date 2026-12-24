@@ -192,6 +192,7 @@ if (!skipBuild && localPlugins.length > 0) {
   const build = spawnSync(node, [join(repoRoot, 'scripts', 'build-workbench.mjs'), ...names], {
     cwd: repoRoot,
     stdio: 'inherit',
+    env: { ...process.env, WORKBENCH_INSPECTOR: '0' },
   })
   if (build.status !== 0) fail(`自有插件构建失败（exit ${String(build.status)}）`)
 }

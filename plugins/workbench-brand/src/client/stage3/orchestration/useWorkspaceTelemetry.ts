@@ -12,7 +12,8 @@
  * Disabled/unconfigured sources degrade cleanly and report truthful states.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { getCollaborationState, type CollaborationState } from '../api.ts'
+import { getCollaborationState } from '../api.ts'
+import { leadLedger } from './leadLedger.ts'
 import {
   getDeliveryState,
   subscribeDeliveries,
@@ -123,10 +124,11 @@ export function useWorkspaceTelemetry(options: {
   const deliveryState = useSyncExternalStore(subscribeDeliveries, getDeliveryState, getDeliveryState)
   const [tick, setTick] = useState(0)
   const [loading, setLoading] = useState(false)
-  const [raw, setRaw] = useState<{
+  const [lastSample, setRaw] = useState<{
+    rootSessionId: string
     memory: MemoryTelemetrySummary
     knowledge: KnowledgeTelemetrySummary
-    collab: CollaborationState | null
+    collab: ReturnType<typeof leadLedger>
     systemOnline: boolean
     memoryLogs: OrchestrationLogEntry[]
     knowledgeLogs: OrchestrationLogEntry[]
@@ -134,6 +136,7 @@ export function useWorkspaceTelemetry(options: {
     collabReviews: OrchestrationReviewItem[]
     observedAt: string
   } | null>(null)
+  const raw = lastSample?.rootSessionId === rootSessionId ? lastSample : null
 
   useEffect(() => {
     if (!enabled || !active) return undefined
@@ -160,7 +163,7 @@ export function useWorkspaceTelemetry(options: {
         kbProjects,
         kbSkills,
         kbChanges,
-        collabState,
+        workspaceLedger,
         sysOverview,
       ] = await Promise.all([
         fetchJson('/api/workbench-memory/meta', { method: 'GET' }, controller.signal),
@@ -306,6 +309,7 @@ export function useWorkspaceTelemetry(options: {
       }
 
       // --- Collaboration ledger logs & pending reviews ---
+      const collabState = leadLedger(workspaceLedger, rootSessionId)
       const collabLogs: OrchestrationLogEntry[] = []
       const collabReviews: OrchestrationReviewItem[] = []
       if (collabState) {
@@ -315,8 +319,8 @@ export function useWorkspaceTelemetry(options: {
             collabReviews.push({
               id: `collab-del-${del.id}`,
               taskId: del.taskId,
-              departmentId: 'dept-legal',
-              departmentName: '法务审核部',
+              departmentId: 'unassigned',
+              departmentName: '协作交付',
               roleId: del.roleId,
               title: del.note ? del.note.slice(0, 32) : `任务 ${del.taskId} · 第 ${del.round} 轮交付`,
               subtitle: `任务 ${del.taskId} · 修订 v${del.taskRevision}`,
@@ -343,6 +347,7 @@ export function useWorkspaceTelemetry(options: {
       }
 
       setRaw({
+        rootSessionId,
         memory,
         knowledge,
         collab: collabState,

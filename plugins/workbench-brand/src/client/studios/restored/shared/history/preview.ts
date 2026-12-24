@@ -8,24 +8,28 @@ import {
   HISTORY_PREVIEW_SKIP_KEYS,
   HISTORY_PREVIEW_TEXT_KEYS,
 } from './preview-config.ts'
+import {
+  parseStructuredText,
+  structuredPlainText,
+  structuredSections,
+  textAlreadyContains,
+  type HistoryPreviewField,
+  type HistoryPreviewSection,
+} from './format.ts'
 
-export interface HistoryPreviewField {
-  readonly label: string
-  readonly value: string
-}
-export interface HistoryPreviewItem {
-  readonly text: string
-  readonly detail?: string
-}
-export interface HistoryPreviewSection {
-  readonly id: string
-  readonly label: string
-  readonly kind: 'text' | 'fields' | 'items'
-  readonly text?: string
-  readonly fields?: readonly HistoryPreviewField[]
-  readonly items?: readonly HistoryPreviewItem[]
-  readonly tone?: 'default' | 'candidate'
-}
+export type {
+  HistoryPreviewBlock,
+  HistoryPreviewField,
+  HistoryPreviewItem,
+  HistoryPreviewSection,
+} from './format.ts'
+
+/** Array fields that carry richer article-like objects than plain text lists. */
+const STRUCTURED_LIST_KEYS: ReadonlySet<string> = new Set([
+  'segments', 'chapters', 'steps', 'slides', 'shots', 'scenes', 'sections', 'blocks',
+  'weeks', 'daily', 'plans', 'schedule', 'outlineBlocks', 'products', 'sellingPoints',
+  'suggestions', 'highlights', 'points', 'insights', 'risks',
+])
 
 function record(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -76,6 +80,7 @@ function fieldsOf(source: Record<string, unknown>, prefix = ''): HistoryPreviewF
     }
     const text = readable(value)
     if (!text || /^[a-f0-9]{24,}$/i.test(text)) continue
+    if (typeof value === 'string' && parseStructuredText(value)) continue
     fields.push({ label: labelOf(key), value: text })
   }
   return fields
@@ -109,6 +114,44 @@ function itemList(value: readonly unknown[], key: string): HistoryPreviewItem[] 
   return items
 }
 
+/** Arrays of older "AI items" sometimes contain JSON strings; unwrap them. */
+function parsedStructuredItems(value: readonly unknown[]): unknown[] | null {
+  let changed = false
+  const mapped: unknown[] = []
+  for (const raw of value) {
+    if (typeof raw === 'string') {
+      const parsed = parseStructuredText(raw)
+      if (parsed) {
+        changed = true
+        if (Array.isArray(parsed)) mapped.push(...parsed)
+        else mapped.push(parsed)
+        continue
+      }
+      mapped.push(raw)
+      continue
+    }
+    const item = record(raw)
+    if (item) {
+      let replaced = false
+      for (const candidate of ['text', 'title', 'copy', 'manuscript', 'script', 'content', 'value', 'name', 'description']) {
+        const text = item[candidate]
+        if (typeof text !== 'string') continue
+        const parsed = parseStructuredText(text)
+        if (parsed) {
+          changed = true
+          replaced = true
+          if (Array.isArray(parsed)) mapped.push(...parsed)
+          else mapped.push(parsed)
+          break
+        }
+      }
+      if (replaced) continue
+    }
+    mapped.push(raw)
+  }
+  return changed ? mapped : null
+}
+
 /** Turn persisted page data (and optional verified delivery text) into sections. */
 export function buildHistoryPreview(
   _pageId: string,
@@ -117,12 +160,47 @@ export function buildHistoryPreview(
 ): HistoryPreviewSection[] {
   const sections: HistoryPreviewSection[] = []
   const data = record(rawData)
+  // Some older entries (or imported drafts) persisted the payload itself as a
+  // JSON string/array instead of page fields. Render it as readable content.
+  if (!data) {
+    const parsedRaw = parseStructuredText(rawData)
+    if (parsedRaw) {
+      sections.push(...structuredSections(parsedRaw, { idPrefix: 'record', defaultLabel: '内容正文' }))
+    }
+  }
   if (data) {
     const fields = fieldsOf(data)
     if (fields.length) sections.push({ id: 'fields', label: '内容要点', kind: 'fields', fields })
 
+    // Structured values stored inside fields: serialized arrays/objects are
+    // formatted as sections/blocks, while profile/modules/params keep their
+    // existing flattened field projection.
+    for (const [key, value] of Object.entries(data)) {
+      if (HISTORY_PREVIEW_SKIP_KEYS.has(key) || key === 'profile' || key === 'modules' || key === 'params') continue
+      if (typeof value === 'string') {
+        const parsed = parseStructuredText(value)
+        if (parsed) {
+          const label = labelOf(key)
+          sections.push(...structuredSections(parsed, { idPrefix: `structured-${key}`, defaultLabel: label }))
+        }
+        continue
+      }
+      if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        sections.push(...structuredSections(value, { idPrefix: `structured-${key}`, defaultLabel: labelOf(key) }))
+      }
+    }
+
     for (const [key, value] of Object.entries(data)) {
       if (!Array.isArray(value) || value.length === 0 || HISTORY_PREVIEW_SKIP_KEYS.has(key)) continue
+      const parsedItems = parsedStructuredItems(value)
+      if (parsedItems) {
+        sections.push(...structuredSections(parsedItems, { idPrefix: `structured-${key}`, defaultLabel: labelOf(key) }))
+        continue
+      }
+      if (STRUCTURED_LIST_KEYS.has(key) && value.some((entry) => record(entry))) {
+        sections.push(...structuredSections(value, { idPrefix: `structured-${key}`, defaultLabel: labelOf(key) }))
+        continue
+      }
       const items = itemList(value, key)
       if (!items.length) continue
       sections.push({
@@ -137,6 +215,7 @@ export function buildHistoryPreview(
     for (const [key, value] of Object.entries(data)) {
       if (Array.isArray(value) || value === null || value === undefined || HISTORY_PREVIEW_SKIP_KEYS.has(key)) continue
       if (record(value)) continue
+      if (typeof value === 'string' && parseStructuredText(value)) continue
       const text = readable(value)
       if (text && HISTORY_PREVIEW_TEXT_KEYS.has(key)) {
         sections.unshift({ id: `text-${key}`, label: labelOf(key), kind: 'text', text })
@@ -146,13 +225,19 @@ export function buildHistoryPreview(
 
   const deliveryText = delivery?.content?.trim() ?? ''
   if (deliveryText) {
-    const trimmed = deliveryText.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim()
-    let structured = false
-    try {
-      const parsed = JSON.parse(trimmed)
-      structured = parsed !== null && typeof parsed === 'object'
-    } catch { structured = false }
-    if (!structured) {
+    const parsed = parseStructuredText(deliveryText)
+    if (parsed) {
+      const structured = structuredSections(parsed, {
+        idPrefix: 'delivery',
+        defaultLabel: sections.length > 0 ? '交付结果' : '本次交付内容',
+      })
+      const candidateText = structuredPlainText(structured)
+      const existingText = structuredPlainText(sections)
+      if (structured.length > 0 && !textAlreadyContains(existingText, candidateText)) {
+        sections.push(...structured)
+      }
+    } else {
+      const trimmed = deliveryText.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim()
       const alreadyShown = sections.some((section) =>
         section.text?.includes(trimmed) || section.items?.some((item) => item.text.includes(trimmed)))
       if (!alreadyShown) {

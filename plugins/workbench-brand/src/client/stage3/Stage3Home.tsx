@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ChatDockPresentation } from '../chat/state.ts'
-import { getTeamProjection, initializeTeam, nativeRpc, readRootSessions, startTeamRoot, teamRootKey, type NativeMember } from './api.ts'
+import { getTeamProjection, initializeTeam, Stage3ApiError, startTeamRoot, teamRootKey, type NativeMember } from './api.ts'
+import { registerTeamDockResolver } from '../chat/teamDock.ts'
+import { markTeamEnabled, prepareTeamLead, withTeamLock } from './home/teamBootstrap.ts'
 import { buildNativeTeam, previewTeam } from './nativeTeam.ts'
 import { TEAM_ARCHITECTURES, type TeamArchitecture } from '../../../../../shared/team-architectures.ts'
 import { TEAM_LEAD_PRESET } from '../../../../../shared/team-presets.ts'
@@ -72,10 +74,16 @@ import { requestTaskCenterView, type TaskCenterOpenRequest } from './taskCenter/
 export type { NativeChatDockLike, Stage3HomeProps } from './home/types.ts'
 
 /** One exact native root per selection. Keep only the pointer, never a second task board. */
-export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, dispatchContext, openPlugins, openPanel, SessionProvider, renderSlot }: Stage3HomeProps) {
+export function Stage3Home(props: Stage3HomeProps) {
+  return <SpaceHome key={teamRootKey(props.spaceId)} {...props} />
+}
+
+function SpaceHome({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, dispatchContext, openPlugins, openPanel, SessionProvider, renderSlot }: Stage3HomeProps) {
   const pin = teamRootKey(spaceId)
   const keys = homeStorageKeys(pin)
+  const nativeHome = !!(sessions && SessionProvider && renderSlot)
   const [root, setRoot] = useState(() => {
+    if (nativeHome) return '' // Never mount a composer against an unverified legacy pointer.
     try { return localStorage.getItem(pin) || '' } catch { return '' }
   })
   const { roots, running } = useSessionRoster(sessions, sessionStatus)
@@ -139,9 +147,12 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
   const [showLogs, setShowLogs] = useState(false)
   const [openStyle] = useState<'float' | 'dock'>('dock')
   const chatDockOpen = useChatDockOpen(chatDock)
-  const [retainedComposer, setRetainedComposer] = useState<SessionReference | null>(null)
+  const [retained, setRetained] = useState<{ key: string; session: SessionReference } | null>(null)
   const [retainComposerError, setRetainComposerError] = useState<string | null>(null)
-  const autoEnsuredRootRef = useRef(false)
+  const [connecting, setConnecting] = useState(nativeHome)
+  const [connectionError, setConnectionError] = useState('')
+  const connectingLead = useRef<Promise<string> | null>(null)
+  const binding = useRef({ id: root })
   const surfaceRef = useRef<HTMLDivElement>(null)
   const [runState, setRunState] = useState<Stage3RunState>({ phase: 'idle', sessionId: '' })
   const [elapsedSec, setElapsedSec] = useState(0)
@@ -172,52 +183,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     return () => clearInterval(timer)
   }, [runState.phase, runState.startedAt])
 
-  // Ensure a real root session exists when the official host services are mounted,
-  // so the native floating composer renders immediately instead of an empty button.
-  useEffect(() => {
-    if (chatDockOpen || root || autoEnsuredRootRef.current || !sessions || !SessionProvider || !renderSlot) {
-      return undefined
-    }
-    const existing = readRootSessions(sessions)
-    if (existing.length > 0 && existing[0]?.id) {
-      autoEnsuredRootRef.current = true
-      try { localStorage.setItem(pin, existing[0].id) } catch { /* ignore */ }
-      setRoot(existing[0].id)
-      return undefined
-    }
-    const timer = window.setTimeout(() => {
-      if (!alive.current || autoEnsuredRootRef.current) return
-      const pinned = (() => { try { return localStorage.getItem(pin) || '' } catch { return '' } })()
-      if (pinned) {
-        autoEnsuredRootRef.current = true
-        setRoot(pinned)
-        return
-      }
-      const recheck = readRootSessions(sessions)
-      if (recheck.length > 0 && recheck[0]?.id) {
-        autoEnsuredRootRef.current = true
-        try { localStorage.setItem(pin, recheck[0].id) } catch { /* ignore */ }
-        setRoot(recheck[0].id)
-        return
-      }
-      autoEnsuredRootRef.current = true
-      nativeRpc<{ sessionId: string; agentPreset?: string }>('session/create', {
-        request: { agentPreset: TEAM_LEAD_PRESET },
-      })
-        .then((created) => {
-          if (!alive.current || !created?.sessionId) return
-          nativeRpc('agentTeams/setEnabled', { agentId: created.sessionId, enabled: true }).catch(() => {})
-          try { localStorage.setItem(pin, created.sessionId) } catch { /* ignore */ }
-          setRoot(created.sessionId)
-        })
-        .catch(() => {
-          autoEnsuredRootRef.current = false
-        })
-    }, 350)
-    return () => window.clearTimeout(timer)
-  }, [chatDockOpen, root, sessions, SessionProvider, renderSlot, pin])
-
-  // Mount and refresh are read-only. Only a pinned or explicitly chosen root may be retained.
+  // Refresh is read-only; only initialization and explicit actions can change the binding.
   const alive = useRef(true)
   const busy = useRef(false)
   const request = useRef<AbortController | null>(null)
@@ -264,6 +230,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     if (typeof activeComposerTarget === 'string') return activeComposerTarget
     return `${activeComposerTarget.parentSessionId}:${activeComposerTarget.childSessionId}`
   }, [activeComposerTarget])
+  const retainedComposer = retained?.key === activeComposerKey ? retained.session : null
   const activeComposerSessionId = useMemo(() => {
     if (!activeComposerTarget) return ''
     return typeof activeComposerTarget === 'string' ? activeComposerTarget : activeComposerTarget.childSessionId
@@ -307,7 +274,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
   // composers for the same session never coexist.
   useEffect(() => {
     if (chatDockOpen || !activeComposerTarget || typeof sessions?.retain !== 'function' || !SessionProvider || !renderSlot) {
-      setRetainedComposer(null)
+      setRetained(null)
       setRetainComposerError(null)
       return undefined
     }
@@ -317,20 +284,20 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     try {
       const retained: SessionReference = sessions.retain(activeComposerTarget, { source: 'no996ChatDock', facets: { conversation: true } })
       reference = retained
-      setRetainedComposer(retained)
+      setRetained({ key: activeComposerKey, session: retained })
       Promise.resolve(retained.ready).catch((err: unknown) => {
         if (cancelled) return
         setRetainComposerError(describe(err))
       })
     } catch (err) {
-      setRetainedComposer(null)
+      setRetained(null)
       setRetainComposerError(describe(err))
       return undefined
     }
     return () => {
       cancelled = true
       try { reference?.release() } catch { /* already released */ }
-      setRetainedComposer(current => current === reference ? null : current)
+      setRetained(current => current?.session === reference ? null : current)
     }
   }, [chatDockOpen, activeComposerKey, sessions, SessionProvider, renderSlot])
 
@@ -401,18 +368,73 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
     return () => clearTimeout(timer)
   }, [transfer])
 
-  function remember(id: string) {
+  const bind = useCallback((id: string) => {
     if (alive.current) {
+      binding.current = { id }
       request.current?.abort()
       request.current = null
       previous.current = null
       setRoot(id); setLoading(false); setError(''); setNotice(''); setProjection(null)
       setTransfer(undefined); setDetail(false); select('lead'); setPanel(false)
+      setActiveComposerRoleId(''); setGroupRoleId(''); setRunState({ phase: 'idle', sessionId: id })
       setDispatchError(''); setFresh(false)
       setDispatchReceipt(null)
     }
-    if (id) localStorage.setItem(pin, id)
-    else localStorage.removeItem(pin)
+  }, [])
+
+  const connect = useCallback((selection?: string) => {
+    if (connectingLead.current) return connectingLead.current
+    if (busy.current) return Promise.resolve('')
+    busy.current = true
+    setConnecting(true); setConnectionError('')
+    const operation = prepareTeamLead(pin, selection).then(result => {
+      if (!alive.current) return ''
+      if (localStorage.getItem(pin) !== result.rootId) throw new Error('工作群已切换，请重新读取。')
+      bind(result.rootId)
+      setPlan(readPlanForRoot(pin, result.rootId, defaultPlan))
+      previous.current = result.projection
+      setProjection(result.projection)
+      if (result.unconfirmed) setNotice('团队已开启，但保存结果未确认，请稍后核对。')
+      return result.rootId
+    }).catch(error => {
+      if (!alive.current) return ''
+      if (selection && error instanceof Stage3ApiError && error.code === 'NON_LEAD_SESSION') {
+        if (chatDock) chatDock.open({ target: selection, presentation: 'dock', label: '普通对话' })
+        else uiWorkspace?.openSession?.(selection)
+        setNotice('该会话不是团队主管，已保留当前工作群。')
+      } else setConnectionError(describe(error))
+      return ''
+    }).finally(() => {
+      busy.current = false
+      connectingLead.current = null
+      if (alive.current) setConnecting(false)
+    })
+    connectingLead.current = operation
+    return operation
+  }, [pin, bind, defaultPlan, chatDock, uiWorkspace])
+
+  useEffect(() => {
+    if (nativeHome && !root && !connectionError) void connect()
+  }, [nativeHome, root, connectionError, connect])
+
+  useIsomorphicLayoutEffect(() => {
+    if (!nativeHome) return
+    return registerTeamDockResolver(async () => {
+      const id = connectingLead.current ? await connectingLead.current : binding.current.id || await connect()
+      const target = binding.current
+      if (!alive.current || !id || target.id !== id || busy.current) throw new Error('请先确认总控台团队连接状态。')
+      const current = await getTeamProjection(id)
+      if (!alive.current || target !== binding.current || busy.current || localStorage.getItem(pin) !== id) {
+        throw new Error('工作群已切换，请重试。')
+      }
+      if (current.agentPreset !== TEAM_LEAD_PRESET || !current.enabled) throw new Error('团队尚未开启，请在总控台开启团队。')
+      return id
+    })
+  }, [nativeHome, pin, connect])
+
+  function remember(id: string) {
+    localStorage.setItem(pin, id)
+    bind(id)
   }
 
   function openChat(id: string, child?: NativeMember) {
@@ -441,6 +463,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
         const pinned = localStorage.getItem(pin) || ''
         if (pinned !== root) throw new Error('其他窗口已切换工作群，请刷新后确认。')
         const result = await startTeamRoot(fresh && explicit ? '' : root, remember)
+        markTeamEnabled(pin, result.rootId)
         if (!alive.current) return undefined
         if (!explicit) {
           return {
@@ -474,7 +497,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
           return { ok: true, rootId, startedTeam: true, receipt: accepted, refreshError: describe(refreshError) }
         }
       }
-      const result = navigator.locks ? await navigator.locks.request(pin, run) : await run()
+      const result = await withTeamLock(pin, run)
       if (!result || !alive.current) return { ok: false, error: '页面状态已变化，请回到工作群核对受理结果。' }
       if (!result.ok) {
         if (explicit) setDispatchError(`${result.error} 请先核对工作群，系统不会自动重发。`)
@@ -883,6 +906,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
 
   function selectSession(id: string) {
     setSessionMenuOpen(false)
+    if (nativeHome) { void connect(id); return }
     try {
       remember(id)
       setPlan(id ? readPlanForRoot(pin, id, defaultPlan) : defaultPlan)
@@ -1002,7 +1026,7 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
         defaultPlan={defaultPlan}
         fresh={fresh}
         occupied={occupied}
-        starting={starting}
+        starting={starting || connecting}
         loading={loading}
         root={root}
         roots={roots}
@@ -1076,8 +1100,8 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
               showLogs={showLogs}
               useReducedMotion={reduced}
               onSelectRole={(id) => {
-                // Panorama mode omits the right-side RoleDetail drawer to keep the full cockpit crisp and unsqueezed.
-                select(id)
+                if (demoEnabled || !boundMembers[id]) select(id)
+                else activateAgent(id)
               }}
               onDecideReview={demoEnabled ? (reviewId, decision) => {
                 setDemoState((prev) => decideDemoReview(prev, reviewId, decision))
@@ -1150,6 +1174,9 @@ export function Stage3Home({ sessions, sessionStatus, uiWorkspace, chatDock, spa
         />
       ) : null}
       <HomeToasts
+        connecting={connecting}
+        connectionError={connectionError}
+        onRetryConnection={() => { void connect() }}
         dispatchError={dispatchError}
         error={error}
         notice={notice}

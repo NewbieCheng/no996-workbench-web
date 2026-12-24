@@ -71,23 +71,8 @@ const VARIANTS = [
     title: '配图文字大纲（仅文字，不生成图片）',
     hint: rules.OUTLINE_HINT,
   },
-  {
-    variant: 'xiaohongshu',
-    pageId: 'xiaohongshu',
-    file: 'xiaohongshu.tsx',
-    classes: {
-      panel: 'xhs-subpanel',
-      list: 'xhs-subpanel__list',
-      item: 'xhs-subpanel__item',
-      textarea: 'xhs-textarea',
-      actions: 'xhs-subpanel__meta',
-      button: 'xhs-text-btn',
-      stale: 'xhs-hint xhs-hint--warn',
-      hint: 'xhs-hint',
-    },
-    title: '配图文字大纲（仅文字，不生成图片）',
-    hint: rules.OUTLINE_HINT,
-  },
+  // Xiaohongshu variant retired in the six-page rebuild: the page shows real
+  // per-page images and uses the outline contract only for breakdown text.
 ]
 
 const noopHandlers = {
@@ -605,7 +590,7 @@ test('moved markdown-lite renderers stay safe and identical across both pages', 
 
 /* --------------------------- shared outline SSR ----------------------------- */
 
-test('SSR hides empty outlines, shows the 5-block cap, stale notice and each page own DOM classes and copy', () => {
+test('SSR hides empty outlines, shows the 5-block cap, stale notice and the wechat page DOM classes and copy', () => {
   for (const spec of VARIANTS) {
     assert.equal(renderOutline(spec.variant, { blocks: [] }), '', `${spec.variant}: 0 blocks must render nothing`)
     assert.equal(
@@ -643,12 +628,9 @@ test('SSR hides empty outlines, shows the 5-block cap, stale notice and each pag
     assert.ok(html.includes('aria-label="删除配图文字大纲第 2 块"'))
   }
   assert.ok(renderOutline('wechat').includes('aria-label="配图文字大纲"') === false)
-  assert.ok(renderOutline('xiaohongshu').includes('aria-label="配图文字大纲"'))
   const wechatAddIndex = renderOutline('wechat').indexOf('添加文字大纲块')
   const wechatHintIndex = renderOutline('wechat').indexOf(rules.OUTLINE_HINT)
   assert.ok(wechatAddIndex >= 0 && wechatAddIndex < wechatHintIndex, 'wechat keeps the add action in the section header')
-  const xhsHtml = renderOutline('xiaohongshu')
-  assert.ok(xhsHtml.indexOf('添加文字大纲块') > xhsHtml.indexOf('xhs-subpanel__list'), 'xhs keeps the add action after the list')
 })
 
 test('SSR caps the add action at 5 and renders the shared stale notice with each stale class', () => {
@@ -692,7 +674,7 @@ function expand(node, out = []) {
   return out
 }
 
-test('shared controlled outline panel forwards edit/add/remove callbacks for both variants', () => {
+test('shared controlled outline panel forwards edit/add/remove callbacks for the wechat variant', () => {
   for (const spec of VARIANTS) {
     const calls = { edits: [], adds: 0, removes: [] }
     const makeProps = (overrides = {}) => ({
@@ -739,27 +721,17 @@ test('shared controlled outline panel forwards edit/add/remove callbacks for bot
 
 /* ---------------------------- source wiring -------------------------------- */
 
-test('both editorial pages delegate the outline panel, rules, options and pure models to modules', () => {
-  for (const spec of VARIANTS) {
-    const source = read(`${RESTORED_DIR}/${spec.file}`)
-    assert.ok(source.includes("from './shared/editorial/outline.tsx'"), `${spec.file}: shared panel import`)
-    assert.ok(source.includes("from './shared/editorial/outline.ts'"), `${spec.file}: shared rules import`)
-    assert.match(source, new RegExp(`<OutlineBlocks\\s+variant="${spec.variant}"`), `${spec.file}: shared panel usage`)
-    for (const helper of ['editOutlineBlockAt', 'appendOutlineBlock', 'removeOutlineBlockAt', 'isOutlineStale']) {
-      assert.ok(source.includes(helper), `${spec.file}: should use shared helper ${helper}`)
-    }
-    assert.equal(source.includes('function WechatOutlinePanel'), false, `${spec.file}: local wechat outline panel removed`)
-    assert.equal(source.includes('function XhsOutlinePanel'), false, `${spec.file}: local xhs outline panel removed`)
-    assert.equal(source.includes('data-studio-field="outlineBlocks"'), false, `${spec.file}: outline markup lives in shared component`)
-    assert.equal(source.includes('标题或正文已变化'), false, `${spec.file}: stale copy lives in shared component`)
-    assert.equal(source.includes('仅文字大纲，不生成图片'), false, `${spec.file}: hint copy lives in shared component`)
-    assert.equal(source.includes('添加文字大纲块'), false, `${spec.file}: add copy lives in shared component`)
-    assert.equal(source.includes('function Glyph('), false, `${spec.file}: glyph component moved out`)
-    assert.equal(source.includes('function renderRichText('), false, `${spec.file}: renderer moved out`)
-    assert.equal(source.includes('const EXPRESSION_OPTIONS'), false, `${spec.file}: static options moved out`)
-    assert.equal(source.includes('const THEMES'), false, `${spec.file}: themes moved out`)
-    assert.equal(source.includes('const TEMPLATES'), false, `${spec.file}: templates moved out`)
-    assert.equal(source.includes('const GLYPHS'), false, `${spec.file}: glyph table moved out`)
+test('both editorial pages retired the outline panel in the six-page rebuild', () => {
+  // P4 (wechat) and the xiaohongshu rebuild both dropped the shared
+  // OutlineBlocks panel from the page; the shared component itself stays
+  // covered by the SSR/callback tests above via the wechat variant fixture.
+  for (const file of ['wechat-article.tsx', 'xiaohongshu.tsx']) {
+    const source = read(`${RESTORED_DIR}/${file}`)
+    assert.equal(source.includes("from './shared/editorial/outline.tsx'"), false, `${file}: outline panel retired`)
+    assert.equal(source.includes("from './shared/editorial/outline.ts'"), false, `${file}: outline rules not imported by the page`)
+    assert.equal(source.includes('<OutlineBlocks'), false, `${file}: outline panel retired`)
+    assert.equal(source.includes('data-studio-field="outlineBlocks"'), false, `${file}: no outline panel markup`)
+    assert.equal(source.includes('添加文字大纲块'), false, `${file}: no outline add action`)
   }
   const wechatSource = read(`${RESTORED_DIR}/wechat-article.tsx`)
   const xhsSource = read(`${RESTORED_DIR}/xiaohongshu.tsx`)
@@ -767,7 +739,11 @@ test('both editorial pages delegate the outline panel, rules, options and pure m
   assert.ok(wechatSource.includes("from './wechat/model.ts'"))
   assert.ok(xhsSource.includes("from './xiaohongshu/options.ts'"))
   assert.ok(xhsSource.includes("from './xiaohongshu/model.ts'"))
-  assert.equal(xhsSource.includes('outlinePageText as readOutlinePageText'), true)
+  assert.equal(xhsSource.includes('outlinePageText'), false, 'xiaohongshu preview uses real per-page images, not paginated outline pages')
+  assert.equal(xhsSource.includes("from './shared/editorial/outline.tsx'"), false, 'xiaohongshu: outline panel retired')
+  assert.equal(xhsSource.includes('<OutlineBlocks'), false, 'xiaohongshu: outline panel retired')
+  assert.equal(xhsSource.includes('配图大纲'), false, 'xiaohongshu: text-outline panel copy retired')
+  assert.ok(xhsSource.includes('breakdownBlocks'), 'xiaohongshu: breakdown preview replaces the outline panel')
   for (const moduleFile of [
     `${RESTORED_DIR}/wechat/options.ts`,
     `${RESTORED_DIR}/wechat/model.ts`,
@@ -951,12 +927,12 @@ after(async () => {
   }
 })
 
-test('browser: both pages hydrate, edit, mark stale, cap and clear the shared outline panel', async (t) => {
+test('browser: both pages render no outline panel even with seeded blocks', async (t) => {
   if (setupError) {
     t.skip(`browser setup unavailable: ${setupError.message}`)
     return
   }
-  for (const spec of VARIANTS) {
+  for (const pageId of ['wechat-article', 'xiaohongshu']) {
     const context = await browser.newContext({ viewport: { width: 1400, height: 1000 } })
     const page = await context.newPage()
     const errors = []
@@ -964,109 +940,15 @@ test('browser: both pages hydrate, edit, mark stale, cap and clear the shared ou
     try {
       await page.goto(baseUrl)
       await page.waitForFunction(() => typeof window.__mountOutline === 'function')
-
-      // No outline blocks yet: the shared panel stays hidden on the real page.
-      await page.evaluate((pageId) => window.__mountOutline({ pageId }), spec.pageId)
-      await page.waitForSelector(`[data-studio-page="${spec.pageId}"]`)
-      await page.waitForTimeout(120)
-      assert.equal(await page.locator('[data-studio-field="outlineBlocks"]').count(), 0, `${spec.variant}: empty outline hidden`)
-
-      // Hydrate persisted outline blocks with a matching upstream fingerprint: fresh, not stale.
-      const seedDraft = { topic: '原始主题', content: '原始正文', outlineBlocks: ['大纲甲', '大纲乙'] }
-      const normalized = spec.variant === 'wechat'
-        ? wechatModel.normalizeWechatState(seedDraft)
-        : xhsModel.normalizeXhsState(seedDraft)
-      const outlineFingerprint = spec.variant === 'wechat'
-        ? wechatModel.wechatOutlineFingerprint(normalized)
-        : xhsModel.xhsOutlineFingerprint(normalized)
-      await page.evaluate(({ pageId, draft }) => {
-        window.__unmountOutline()
-        window.__mountOutline({ pageId, seedDraft: draft })
-      }, { pageId: spec.pageId, draft: { ...seedDraft, outlineFingerprint } })
-
-      const panel = page.locator('[data-studio-field="outlineBlocks"]')
-      await panel.waitFor()
-      assert.equal(
-        await panel.evaluate((element, className) => element.classList.contains(className), spec.classes.panel),
-        true,
-        `${spec.variant}: own panel class`,
-      )
-      assert.equal(await panel.locator(`textarea.${spec.classes.textarea}`).count(), 2, `${spec.variant}: own textarea class`)
-      assert.equal(await panel.locator(`.${spec.classes.list}`).count(), 1)
-      assert.equal(await panel.locator(`.${spec.classes.item}`).count(), 2)
-      assert.equal(await panel.locator(`.${spec.classes.actions}`).count(), 2)
-      assert.equal(await panel.locator(`button.${spec.classes.button}`).count(), 3)
-      assert.deepEqual(
-        await panel.locator('textarea').evaluateAll((elements) => elements.map((element) => element.value)),
-        ['大纲甲', '大纲乙'],
-      )
-      assert.equal(await page.locator('[data-studio-count="outline"]').innerText(), '2/5')
-      assert.equal(await panel.locator('[data-stale="true"]').count(), 0, `${spec.variant}: matching fingerprint is fresh`)
-      assert.ok(await panel.textContent().then((text) => text.includes(spec.hint)))
-      assert.equal(await panel.getByRole('button', { name: '添加文字大纲块', exact: true }).count(), 1)
-
-      // Editing an outline block writes back to the draft without touching topic/body.
-      await panel.locator('[data-studio-field="outline-block-2"]').fill('改写后的第二块')
-      assert.equal(await panel.locator('[data-stale="true"]').count(), 0, `${spec.variant}: outline edits keep the saved fingerprint`)
-      await page.waitForFunction(
-        () => window.__outlineTest.state.draft?.data?.outlineBlocks?.[1] === '改写后的第二块',
-        null,
-        { timeout: 5000 },
-      )
-      assert.equal(await page.inputValue('[data-studio-field="topic"]'), '原始主题')
-      assert.equal(await page.inputValue('[data-studio-field="body"]'), '原始正文')
-      assert.equal((await page.evaluate(() => window.__outlineTest.state.draft.data.outlineBlocks)).length, 2)
-
-      // Editing upstream article body marks the generated outline stale, keeping all blocks editable.
-      await page.fill('[data-studio-field="body"]', '更新后的正文内容')
-      const stale = panel.locator('[data-stale="true"]')
-      await stale.waitFor()
-      assert.equal(await stale.count(), 1)
-      assert.equal(await stale.innerText(), rules.OUTLINE_STALE_MESSAGE)
-      assert.equal(await stale.getAttribute('role'), 'status')
-      assert.equal(await panel.locator(`.${spec.classes.stale.split(' ').join('.')}`).count(), 1)
-      assert.deepEqual(
-        await panel.locator('textarea').evaluateAll((elements) => elements.map((element) => element.value)),
-        ['大纲甲', '改写后的第二块'],
-      )
-
-      // Add up to the shared cap of 5; the add action disappears at 5/5.
-      const add = panel.getByRole('button', { name: '添加文字大纲块', exact: true })
-      for (let index = 0; index < 3; index += 1) {
-        await add.click()
-      }
-      await page.waitForFunction(
-        () => document.querySelectorAll('[data-studio-field="outlineBlocks"] textarea').length === 5,
-      )
-      assert.equal(await page.locator('[data-studio-count="outline"]').innerText(), '5/5')
-      assert.equal(await panel.getByRole('button', { name: '添加文字大纲块', exact: true }).count(), 0, `${spec.variant}: capped at 5`)
-      assert.equal(await panel.locator('textarea').nth(4).inputValue(), '')
-
-      // Remove the fifth block; the add action returns.
-      await panel.locator('[aria-label="删除配图文字大纲第 5 块"]').click()
-      await page.waitForFunction(
-        () => document.querySelectorAll('[data-studio-field="outlineBlocks"] textarea').length === 4,
-      )
-      assert.equal(await panel.getByRole('button', { name: '添加文字大纲块', exact: true }).count(), 1)
-      assert.deepEqual(
-        await panel.locator('textarea').evaluateAll((elements) => elements.map((element) => element.value)),
-        ['大纲甲', '改写后的第二块', '', ''],
-      )
-
-      // Remove the remaining blocks one by one; the empty panel hides again.
-      for (let remaining = 4; remaining >= 1; remaining -= 1) {
-        await panel.locator(`[aria-label="删除配图文字大纲第 ${remaining} 块"]`).click()
-        if (remaining > 1) {
-          await page.waitForFunction(
-            (count) => document.querySelectorAll('[data-studio-field="outlineBlocks"] textarea').length === count,
-            remaining - 1,
-          )
-        }
-      }
-      await page.waitForFunction(() => !document.querySelector('[data-studio-field="outlineBlocks"]'))
-      assert.equal(await page.locator('[data-studio-field="outlineBlocks"]').count(), 0, `${spec.variant}: emptied panel hidden`)
-      assert.equal(/已生成图片|图片已生成/.test(await page.evaluate(() => document.body.innerText)), false)
-      assert.deepEqual(errors, [], `${spec.variant}: no page errors`)
+      await page.evaluate((id) => window.__mountOutline({
+        pageId: id,
+        seedDraft: { topic: '原始主题', content: '原始正文', outlineBlocks: ['大纲甲', '大纲乙'] },
+      }), pageId)
+      await page.waitForSelector(`[data-studio-page="${pageId}"]`)
+      await page.waitForTimeout(150)
+      assert.equal(await page.locator('[data-studio-field="outlineBlocks"]').count(), 0, `${pageId}: retired outline panel is not rendered`)
+      assert.equal(/已生成图片|图片已生成/.test(await page.evaluate(() => document.body.innerText)), false, `${pageId}: no fake image claims`)
+      assert.deepEqual(errors, [], `${pageId}: no page errors`)
     } finally {
       await context.close()
     }

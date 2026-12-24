@@ -166,6 +166,7 @@ function classifyOwner(memberId: string | undefined, fallbackName: string, membe
   const ownerName = memberLabel(member) || fallbackName || ''
   const departmentId = classifyWorkDepartment({
     roleId: member?.id,
+    memberName: member?.name,
     name: ownerName,
     presetId: member?.agentPreset,
   }) ?? ''
@@ -278,7 +279,7 @@ function refreshRow(row: MutableRow): void {
   else delete row.review
   let status = row.baseStatus
   if (row.source !== 'official' && status === 'unknown') status = 'completed'
-  if (row.officialStatus === 'blocked') status = 'blocked'
+  if (row.baseStatus === 'blocked') status = 'blocked'
   else if (row.review?.state === 'pending') status = 'review'
   else if (row.review?.state === 'rejected') {
     status = row.officialStatus === 'blocked'
@@ -334,16 +335,13 @@ export function buildTaskCenterData(input: TaskCenterAggregateInput): TaskCenter
       return dep?.subject || id
     })
     const classifier = classifyOwner(task.ownerId ?? undefined, task.ownerName || '', input.officialMembers)
-    const base = officialStatus(task.status)
-    let blockedReason = ''
-    if (base === 'blocked') blockedReason = depNames.length > 0 ? `等待前置任务：${depNames.join('、')}` : '任务处于阻塞状态（后端未提供具体原因）'
-    else if (deps.length > 0) {
-      const unfinished = deps.some((id) => {
-        const dep = officialTodos.get(id)
-        return dep ? dep.status !== 'completed' : true
-      })
-      if (unfinished) blockedReason = `前置任务未完成：${depNames.join('、')}`
-    }
+    // Native Team keeps dependent work pending; ready is independent of status.
+    const waiting = deps.filter(id => officialTodos.get(id)?.status !== 'completed')
+    const base = task.status === 'pending' && task.ready !== true && waiting.length > 0
+      ? 'blocked' : officialStatus(task.status)
+    const blockedReason = base !== 'blocked' ? '' : waiting.length
+      ? `等待前置任务：${waiting.map(id => officialTodos.get(id)?.subject || id).join('、')}`
+      : '任务处于阻塞状态（后端未提供具体原因）'
     rows.push({
       key: `official:${input.rootSessionId || 'root'}:${task.id}`,
       source: 'official',
@@ -417,7 +415,7 @@ export function buildTaskCenterData(input: TaskCenterAggregateInput): TaskCenter
       sortIndex: sortIndex++,
     }
     rows.push(row)
-    if (latest.taskId && !studioRowsByTaskId.has(latest.taskId)) studioRowsByTaskId.set(latest.taskId, row)
+    if (latest.rootSessionId === input.rootSessionId && latest.taskId && !studioRowsByTaskId.has(latest.taskId)) studioRowsByTaskId.set(latest.taskId, row)
   }
 
   for (const delivery of input.studioDeliveries) {
@@ -430,6 +428,7 @@ export function buildTaskCenterData(input: TaskCenterAggregateInput): TaskCenter
   if (collab) {
     const deliveriesByTask = new Map<string, CollaborationDelivery[]>()
     for (const delivery of collab.deliveries) {
+      if (delivery.rootSessionId && delivery.rootSessionId !== input.rootSessionId) continue
       const list = deliveriesByTask.get(delivery.taskId) ?? []
       list.push(delivery)
       deliveriesByTask.set(delivery.taskId, list)
@@ -454,6 +453,7 @@ export function buildTaskCenterData(input: TaskCenterAggregateInput): TaskCenter
       const ownerName = memberLabel(member) || ''
       const departmentId = classifyWorkDepartment({
         roleId: member?.id,
+        memberName: member?.name,
         name: ownerName,
         presetId: member?.agentPreset,
       }) ?? ''

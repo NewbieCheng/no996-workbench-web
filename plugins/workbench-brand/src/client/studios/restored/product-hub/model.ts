@@ -26,6 +26,7 @@ import type {
   AnalysisDoc,
   AnalysisMeta,
   AnalysisStep,
+  ConfirmedSellingPoint,
   ExtractionFieldKey,
   ExtractState,
   InsightReport,
@@ -33,9 +34,11 @@ import type {
   PositionReport,
   ProductAnalysisState,
   ProductArtifactKey,
+  ProductHostRef,
   ProductHubForm,
   ProductIntakeState,
   ProductListRow,
+  SellingPointsConfirmation,
   VerifiedKnowledgeDoc,
 } from './types.ts'
 
@@ -65,7 +68,14 @@ const EXTRACTION_FIELD_KEYS: readonly ExtractionFieldKey[] = ['name', 'specs', '
 const ARTIFACT_KEYS: readonly ProductArtifactKey[] = ['knowledge', 'insights', 'points']
 
 export function emptyAnalysis(): ProductAnalysisState {
-  return { knowledge: null, insights: null, position: null, positionConfirmed: false, activeStep: 0 }
+  return {
+    knowledge: null,
+    insights: null,
+    position: null,
+    positionConfirmed: false,
+    sellingPointsConfirmed: false,
+    activeStep: 0,
+  }
 }
 
 function reportText(raw: unknown, max: number): string | undefined {
@@ -293,6 +303,53 @@ export function normalizePositionReport(raw: unknown): PositionReport | null {
   }
 }
 
+function snapshotTextHash(input: string): string {
+  let hash = 2166136261
+  for (let index = 0; index < input.length; index += 1) {
+    hash ^= input.charCodeAt(index)
+    hash = Math.imul(hash, 16777619)
+  }
+  return (hash >>> 0).toString(36)
+}
+
+/** 已确认且未过期的上游文档指纹；文档变化或落入待复核时指纹改变/清空。 */
+function upstreamDocStamp(doc: AnalysisDoc | null | undefined): string {
+  if (!doc || doc.confirmed !== true || doc.stale === true || !doc.content.trim()) return ''
+  return `${doc.confirmedAt ?? 0}:${doc.content.length}:${snapshotTextHash(doc.content)}`
+}
+
+export function normalizeSellingPointsConfirmation(raw: unknown): SellingPointsConfirmation | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const value = raw as Record<string, unknown>
+  const at = typeof value.at === 'number' && Number.isFinite(value.at) ? value.at : NaN
+  if (!Number.isFinite(at)) return undefined
+  const rawPoints = Array.isArray(value.points) ? value.points : []
+  const points: ConfirmedSellingPoint[] = []
+  const seen = new Set<string>()
+  for (let index = 0; index < Math.min(rawPoints.length, MAX_SELLING_POINTS); index += 1) {
+    const item = rawPoints[index]
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const record = item as Record<string, unknown>
+    const text = textOf(record.text, PRODUCT_LIMITS.sellingPointText).trim()
+    const evidence = textOf(record.evidence, PRODUCT_LIMITS.sellingPointEvidence).trim()
+    if (!text || !evidence) continue
+    let id = typeof record.id === 'string' && record.id.trim()
+      ? record.id.trim().slice(0, 160)
+      : `sp-confirmed-${index + 1}`
+    while (seen.has(id)) id = `${id}-${index + 1}`
+    seen.add(id)
+    points.push({ id, text, evidence })
+  }
+  if (points.length === 0) return undefined
+  const rawUpstream = value.upstream && typeof value.upstream === 'object' && !Array.isArray(value.upstream)
+    ? value.upstream as Record<string, unknown>
+    : {}
+  const knowledge = typeof rawUpstream.knowledge === 'string' ? rawUpstream.knowledge.slice(0, 200) : ''
+  const insights = typeof rawUpstream.insights === 'string' ? rawUpstream.insights.slice(0, 200) : ''
+  if (!knowledge || !insights) return undefined
+  return { at, points, upstream: { knowledge, insights } }
+}
+
 export function normalizeAnalysisState(raw: unknown): ProductAnalysisState {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return emptyAnalysis()
   const value = raw as Record<string, unknown>
@@ -300,6 +357,9 @@ export function normalizeAnalysisState(raw: unknown): ProductAnalysisState {
   const insights = normalizeAnalysisDoc(value.insights)
   const position = normalizePositionReport(value.position)
   const positionConfirmed = value.positionConfirmed === true && Boolean(position)
+  const sellingPointsConfirmation = normalizeSellingPointsConfirmation(value.sellingPointsConfirmation)
+  // 旧稿没有独立的卖点确认记录：即使 positionConfirmed 为 true 也不视为卖点已确认。
+  const sellingPointsConfirmed = value.sellingPointsConfirmed === true && Boolean(sellingPointsConfirmation)
   const wanted: AnalysisStep = value.activeStep === 2 ? 2 : value.activeStep === 1 ? 1 : 0
   let activeStep: AnalysisStep = 0
   if (wanted >= 1 && knowledge?.confirmed) activeStep = 1
@@ -309,18 +369,229 @@ export function normalizeAnalysisState(raw: unknown): ProductAnalysisState {
     insights,
     position,
     positionConfirmed,
+    sellingPointsConfirmed,
     activeStep,
     ...(positionConfirmed &&
     typeof value.positionConfirmedAt === 'number' &&
     Number.isFinite(value.positionConfirmedAt)
       ? { positionConfirmedAt: value.positionConfirmedAt }
       : {}),
+    ...(sellingPointsConfirmed && sellingPointsConfirmation
+      ? {
+          sellingPointsConfirmedAt:
+            typeof value.sellingPointsConfirmedAt === 'number' && Number.isFinite(value.sellingPointsConfirmedAt)
+              ? value.sellingPointsConfirmedAt
+              : sellingPointsConfirmation.at,
+        }
+      : {}),
     ...(value.positionStale === true && position ? { positionStale: true } : {}),
+    ...(sellingPointsConfirmation ? { sellingPointsConfirmation } : {}),
+    ...(value.sellingPointsStale === true ? { sellingPointsStale: true } : {}),
+    ...(value.sellingPointsNeedsReview === true ? { sellingPointsNeedsReview: true } : {}),
   }
 }
 
 export function confirmedCountOf(analysis: ProductAnalysisState): number {
-  return [analysis.knowledge?.confirmed, analysis.insights?.confirmed, analysis.positionConfirmed].filter(Boolean).length
+  return [
+    analysis.knowledge?.confirmed,
+    analysis.insights?.confirmed,
+    analysis.sellingPointsConfirmed,
+  ].filter(Boolean).length
+}
+
+/** 同时填写了卖点描述与依据的卖点（确认阶段 3 只认这些）。 */
+export function substantiveSellingPoints(form: ProductForm | ProductHubForm): ConfirmedSellingPoint[] {
+  const out: ConfirmedSellingPoint[] = []
+  for (const point of form.sellingPoints) {
+    const text = point.text.trim()
+    const evidence = point.evidence.trim()
+    if (!text || !evidence) continue
+    out.push({
+      id: point.id,
+      text: text.slice(0, PRODUCT_LIMITS.sellingPointText),
+      evidence: evidence.slice(0, PRODUCT_LIMITS.sellingPointEvidence),
+    })
+  }
+  return out
+}
+
+export function substantivePointCount(form: ProductForm | ProductHubForm): number {
+  return substantiveSellingPoints(form).length
+}
+
+export interface ParsedSellingPointCandidate {
+  readonly text: string
+  readonly evidence: string
+}
+
+/**
+ * 解析 product-hub:generate 官方动作返回的卖点候选行（`建议：…\n原文：…`）。
+ * 新版 5–8 条、旧版 3–5 条都可读取；数量不在 3–8 或格式不符时整体作废。
+ */
+export function parseSellingPointCandidates(
+  items: readonly { readonly text?: string }[] | undefined,
+): ParsedSellingPointCandidate[] | null {
+  if (!Array.isArray(items) || items.length < 3 || items.length > 8) return null
+  const parsed: ParsedSellingPointCandidate[] = []
+  for (const item of items) {
+    const [suggestion, evidence, extra] = (item?.text ?? '').split('\n')
+    if (!suggestion?.startsWith('建议：') || !evidence?.startsWith('原文：') || extra !== undefined) return null
+    if (!suggestion.slice(3).trim() || !evidence.slice(3).trim()) return null
+    parsed.push({ text: suggestion, evidence })
+  }
+  return parsed
+}
+
+function sameConfirmedPoints(
+  expected: readonly ConfirmedSellingPoint[],
+  actual: readonly ConfirmedSellingPoint[],
+): boolean {
+  if (expected.length !== actual.length) return false
+  return expected.every((point, index) => {
+    const other = actual[index]!
+    return point.id === other.id && point.text === other.text && point.evidence === other.evidence
+  })
+}
+
+export type SellingPointsState = 'empty' | 'incomplete' | 'pending' | 'review' | 'stale' | 'confirmed'
+
+export interface SellingPointsStatus {
+  readonly state: SellingPointsState
+  readonly label: string
+  readonly tone: 'ok' | 'draft' | 'warn' | 'empty'
+  readonly filledCount: number
+  readonly substantiveCount: number
+  readonly canConfirm: boolean
+  readonly confirmedAt?: number
+  readonly reason: string
+}
+
+/** 第三阶段 / 列表 / 摘要 / 档案状态的唯一判定入口：只看独立卖点确认，不看定位。 */
+export function sellingPointsStatusOf(
+  form: ProductForm | ProductHubForm,
+  rawAnalysis: unknown,
+): SellingPointsStatus {
+  const analysis = normalizeAnalysisState(rawAnalysis)
+  const filledCount = form.sellingPoints.filter((point) => point.text.trim() || point.evidence.trim()).length
+  const substantive = substantiveSellingPoints(form)
+  const substantiveCount = substantive.length
+  const record = analysis.sellingPointsConfirmation
+  const recordMatchesPoints = Boolean(record && sameConfirmedPoints(record.points, substantive))
+  const recordMatchesUpstream = Boolean(
+    record
+    && record.upstream.knowledge === upstreamDocStamp(analysis.knowledge)
+    && record.upstream.insights === upstreamDocStamp(analysis.insights),
+  )
+  const gate = Boolean(
+    analysis.knowledge?.confirmed
+    && analysis.knowledge.stale !== true
+    && analysis.insights?.confirmed
+    && analysis.insights.stale !== true,
+  )
+  const isConfirmed = Boolean(
+    gate
+    && analysis.sellingPointsConfirmed
+    && record
+    && recordMatchesPoints
+    && recordMatchesUpstream,
+  )
+  const base = { filledCount, substantiveCount, canConfirm: gate && substantiveCount > 0 && !isConfirmed }
+  if (filledCount === 0) {
+    return {
+      ...base,
+      state: 'empty',
+      label: '待生成',
+      tone: 'empty',
+      reason: '尚无核心卖点；请先手写或从 AI 候选采用至少 1 条。',
+    }
+  }
+  if (substantiveCount === 0) {
+    return {
+      ...base,
+      state: 'incomplete',
+      label: '待补充依据',
+      tone: 'draft',
+      reason: '确认前至少需要 1 条同时填写了卖点描述与依据的核心卖点。',
+    }
+  }
+  if (analysis.sellingPointsStale === true || (record && !recordMatchesUpstream)) {
+    return {
+      ...base,
+      state: 'stale',
+      label: '上游已更新',
+      tone: 'warn',
+      reason: '上游文档已更新，请重新核对核心卖点并重新确认阶段 3。',
+    }
+  }
+  if ((record && !recordMatchesPoints) || analysis.sellingPointsNeedsReview === true) {
+    return {
+      ...base,
+      state: 'review',
+      label: record && !recordMatchesPoints ? '已变更 · 待复核' : '待复核',
+      tone: 'warn',
+      reason: '卖点或确认记录已变化，请复核后重新确认阶段 3。',
+    }
+  }
+  if (isConfirmed && record) {
+    return {
+      ...base,
+      state: 'confirmed',
+      label: '已确认',
+      tone: 'ok',
+      canConfirm: false,
+      confirmedAt: record.at,
+      reason: '核心卖点已由你确认；三步分析已完成。',
+    }
+  }
+  return {
+    ...base,
+    state: 'pending',
+    label: '待确认',
+    tone: 'draft',
+    reason: gate
+      ? '核对核心卖点与依据后点击「确认本阶段」即可完成三步。'
+      : '请先依次确认阶段 1《产品知识母文档》与阶段 2《用户画像与消费场景》。',
+  }
+}
+
+export function buildSellingPointsConfirmation(
+  form: ProductForm | ProductHubForm,
+  rawAnalysis: unknown,
+  at: number,
+): SellingPointsConfirmation | null {
+  const analysis = normalizeAnalysisState(rawAnalysis)
+  const gate = Boolean(
+    analysis.knowledge?.confirmed
+    && analysis.knowledge.stale !== true
+    && analysis.insights?.confirmed
+    && analysis.insights.stale !== true,
+  )
+  if (!gate) return null
+  const points = substantiveSellingPoints(form)
+  if (points.length === 0) return null
+  return {
+    at,
+    points,
+    upstream: {
+      knowledge: upstreamDocStamp(analysis.knowledge),
+      insights: upstreamDocStamp(analysis.insights),
+    },
+  }
+}
+
+/** 卖点变更/上游变更时使确认失效；保留最近记录用于识别“待复核”。 */
+export function clearSellingPointsConfirmation(rawAnalysis: unknown, stale = false): ProductAnalysisState {
+  const analysis = normalizeAnalysisState(rawAnalysis)
+  const {
+    sellingPointsConfirmedAt: _confirmedAt,
+    sellingPointsStale: _stale,
+    ...rest
+  } = analysis
+  return {
+    ...rest,
+    sellingPointsConfirmed: false,
+    ...(stale === true ? { sellingPointsStale: true } : {}),
+  }
 }
 
 export function clampText(text: string, limit: number): string {
@@ -567,7 +838,39 @@ export function normalizeProductForm(raw: unknown): ProductHubForm {
   const knowledgeDoc = extractVerifiedKnowledgeDoc(value.knowledgeDoc)
   const intake = normalizeProductIntake(value.intake)
   const artifactDocs = normalizeArtifactDocs(value.artifactDocs)
-  const analysis = normalizeAnalysisState(value.analysis)
+  const rawSeed = value.seed && typeof value.seed === 'object' && !Array.isArray(value.seed)
+    ? (value.seed as unknown as Record<string, unknown>)
+    : null
+  const seed = rawSeed && typeof rawSeed.seedId === 'string' && rawSeed.seedId.trim()
+    ? {
+        seedId: rawSeed.seedId.trim().slice(0, 160),
+        subtitle: textOf(rawSeed.subtitle, 200),
+        category: textOf(rawSeed.category, 80),
+        sourceLabel: textOf(rawSeed.sourceLabel, 200),
+        version: textOf(rawSeed.version, 40),
+      }
+    : null
+  let analysis = normalizeAnalysisState(value.analysis)
+  const rawAnalysis = value.analysis && typeof value.analysis === 'object' && !Array.isArray(value.analysis)
+    ? value.analysis as unknown as Record<string, unknown>
+    : null
+  const hasIndependentConfirmationFields = Boolean(
+    rawAnalysis
+    && (
+      Object.prototype.hasOwnProperty.call(rawAnalysis, 'sellingPointsConfirmed')
+      || Object.prototype.hasOwnProperty.call(rawAnalysis, 'sellingPointsConfirmation')
+    ),
+  )
+  // 旧稿只有 positionConfirmed：保留原定位与明细，卖点需重新复核，绝不冒充已确认。
+  if (
+    rawAnalysis
+    && !hasIndependentConfirmationFields
+    && analysis.positionConfirmed
+    && !analysis.sellingPointsConfirmed
+    && sellingPoints.some((point) => point.text.trim() && point.evidence.trim())
+  ) {
+    analysis = { ...analysis, sellingPointsNeedsReview: true }
+  }
   return {
     name: textOf(value.name, PRODUCT_LIMITS.name),
     sellingPoints,
@@ -580,6 +883,7 @@ export function normalizeProductForm(raw: unknown): ProductHubForm {
     ...(knowledgeDoc ? { knowledgeDoc } : {}),
     ...(intake ? { intake } : {}),
     ...(artifactDocs ? { artifactDocs } : {}),
+    ...(seed ? { seed } : {}),
     ...(value.analysis !== undefined ? { analysis } : {}),
   }
 }
@@ -609,23 +913,47 @@ export function buildProductRows(input: {
   readonly hostProducts: readonly StudioReference[]
 }): ProductListRow[] {
   const { drafts, versions, filteredProducts, hostProducts } = input
+  const extendedOf = (ref: StudioReference | null): ProductHostRef =>
+    (ref ?? {}) as ProductHostRef
+  const archiveStatusOf = (draft: ProductForm | undefined): string | null => {
+    if (!draft) return null
+    const analysis = normalizeAnalysisState((draft as ProductHubForm).analysis)
+    const confirmed = confirmedCountOf(analysis)
+    if (confirmed === 3) return '已确认'
+    if (confirmed > 0) return `${confirmed} / 3 已确认`
+    if (analysis.knowledge || analysis.insights || filledPointCount(draft) > 0) return '待确认'
+    return '草稿'
+  }
   return [
     {
       key: '__new__',
       sourceId: '',
       ref: null,
       label: drafts.__new__?.name?.trim() || '新建产品草稿',
+      subtitle: '本地新建草稿',
+      category: '未分类',
+      spec: drafts.__new__?.specs?.trim() || '未填写',
       meta: `本地草稿 · 版本 v${versions.__new__ ?? 0}`,
       status: '草稿',
     },
-    ...filteredProducts.map((item) => ({
-      key: item.id,
-      sourceId: item.id,
-      ref: findReference(hostProducts, item.id),
-      label: item.label,
-      meta: `版本 v${versions[item.id] ?? 0}${item.version ? ` · ${item.version}` : ''}`,
-      status: drafts[item.id] ? '有草稿' : '产品档案',
-    })),
+    ...filteredProducts.map((item) => {
+      const ref = findReference(hostProducts, item.id)
+      const ext = extendedOf(ref)
+      const draft = drafts[item.id]
+      const seed = (draft as ProductHubForm | undefined)?.seed
+      return {
+        key: item.id,
+        sourceId: item.id,
+        ref,
+        label: item.label,
+        subtitle: ext.subtitle ?? seed?.subtitle ?? ext.hint ?? '',
+        category: ext.category ?? seed?.category ?? '未分类',
+        spec: draft?.specs?.trim() || ext.spec || '未填写',
+        ...(ext.image ? { image: ext.image } : {}),
+        meta: `版本 v${versions[item.id] ?? 0}${item.version ? ` · ${item.version}` : ''}`,
+        status: archiveStatusOf(draft) ?? '产品档案',
+      }
+    }),
   ]
 }
 
@@ -718,15 +1046,27 @@ export function buildProductArchiveMarkdown(form: ProductHubForm, productRef: St
     '',
     '## 基本信息',
     `- 产品名称：${form.name.trim() || '（待补充）'}`,
-    '- 分类：（待补充；产品中心草稿没有独立分类字段，未作推断）',
+    form.seed?.category
+      ? `- 分类：${form.seed.category}`
+      : '- 分类：（待补充；产品中心草稿没有独立分类字段，未作推断）',
     `- 规格参数：${form.specs.trim() || '（待补充）'}`,
     `- 价格口径：${form.price.trim() || '（待补充）'}`,
     `- 证书 / 资质：${form.certificates.trim() || '（待补充）'}`,
   ]
+  if (form.seed) {
+    lines.push(
+      `- 副标题：${form.seed.subtitle || '（待补充）'}`,
+      `- 资料来源：${form.seed.sourceLabel || '（待补充）'}`,
+      `- 预置示例：示例 · 待确认（种子 ${form.seed.seedId} v${form.seed.version || '未知版本'}，未经核实的功效与用户假设不得写成已验证事实）`,
+    )
+  }
   if (productRef) {
     lines.push(
       `- 来源产品引用：${productRef.label}（ID ${productRef.id}${productRef.version ? ` · 版本 ${productRef.version}` : ''}）`,
     )
+  }
+  if (form.intake?.text.trim()) {
+    lines.push('', '## 原始资料', '', form.intake.text.trim())
   }
   if (form.materialRefIds.length > 0) {
     lines.push(`- 草稿引用素材 ID：${form.materialRefIds.join('、')}`)

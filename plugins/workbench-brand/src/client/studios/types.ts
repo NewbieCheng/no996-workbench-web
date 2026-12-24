@@ -128,6 +128,8 @@ export interface StudioExecutionAdapter {
 export interface StudioContext {
   readonly spaceId?: string
   readonly projectId?: string | null
+  /** Current project document identity; absent means the page's draft work key. */
+  readonly documentId?: string | null
   readonly projectName?: string | null
   readonly products?: readonly StudioReference[]
   readonly personas?: readonly StudioReference[]
@@ -353,6 +355,10 @@ export interface StudioExecutionInput {
   readonly params: Readonly<Record<string, string>>
   readonly projectId: string | null
   readonly spaceId: string | null
+  /** Project document/draft identity used for the unified work key; absent means the page draft. */
+  readonly documentId?: string | null
+  /** Explicitly authorized memory entry ids attached to this run; empty/absent keeps memory off. */
+  readonly memoryContextIds?: readonly string[]
   readonly targetItemId?: string
   readonly targetText?: string
 }

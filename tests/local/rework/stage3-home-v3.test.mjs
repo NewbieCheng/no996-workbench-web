@@ -107,14 +107,39 @@ test('liveAdapter always emits six real organization departments and standby wit
   assert.equal(empty.kpi.completedCount, 0)
   assert.equal(empty.advisor.active, false)
   assert.equal(empty.dispatcher.active, false)
-  assert.equal(empty.advisor.statusText, '在岗待命')
-  assert.equal(empty.dispatcher.statusText, '在岗待命')
+  assert.equal(empty.advisor.statusText, '可调用 · 尚未创建')
+  assert.equal(empty.dispatcher.statusText, '可调用 · 尚未创建')
   assert.deepEqual(empty.reviews, [])
   assert.deepEqual(empty.recentTasks, [])
   assert.ok(empty.edges.length > 0)
   assert.ok(empty.edges.every((edge) => edge.active === false))
   assert.equal(empty.edges.some((edge) => edge.id === 'boss-to-advisor'), true)
   assert.equal(empty.edges.some((edge) => edge.id === 'advisor-to-dispatcher'), true)
+})
+
+test('panorama command buttons and team widget select bound roles rather than synthetic node IDs', async () => {
+  const { PanoramaBoard } = await loadModule(`${STAGE3}/panorama/panels/PanoramaBoard.tsx`)
+  const { TeamWidgetBody } = await loadModule(`${STAGE3}/panorama/widgets/WidgetBodies.tsx`)
+  const snapshot = liveAdapter.buildLiveOrchestrationSnapshot({
+    roles: [{ id: 'member-a' }, { id: 'member-d' }],
+    boundMembers: { 'member-a': { id: 'a', agentPreset: 'no996-advisor' }, 'member-d': { id: 'd', agentPreset: 'no996-dispatcher' } },
+    tasks: [], runningSessionIds: [], rootSessionId: 'root', architectureName: '团队',
+  })
+  const selected = []
+  const props = {
+    snapshot, agentsByDept: new Map(), collapsedDepts: [], geoms: [], svgSize: { w: 900, h: 500 },
+    onSelectRole: id => selected.push(id),
+  }
+  function clickButtons(element) {
+    if (!React.isValidElement(element)) return
+    if (element.type === 'button' && !element.props.disabled) element.props.onClick({ currentTarget: null })
+    React.Children.forEach(element.props.children, clickButtons)
+  }
+  clickButtons(PanoramaBoard(props))
+  clickButtons(TeamWidgetBody(props))
+  assert.deepEqual(selected, ['member-a', 'member-d', 'member-a', 'member-d'])
+  const markup = html(PanoramaBoard, props)
+  assert.equal((markup.match(/尚未创建成员/g) ?? []).length, 6)
 })
 
 test('liveAdapter maps real roles/tasks/reviews into the six departments with truthful recent tasks', () => {
@@ -166,10 +191,29 @@ test('liveAdapter maps real roles/tasks/reviews into the six departments with tr
   assert.equal(recent.revision, 2)
   assert.equal(snapshot.kpi.runningCount, 1)
   assert.equal(snapshot.kpi.completedCount, 1)
-  assert.equal(snapshot.dispatcher.active, true)
-  assert.equal(snapshot.advisor.active, true)
-  assert.equal(snapshot.edges.find((edge) => edge.id === 'boss-to-advisor').active, true)
-  assert.equal(snapshot.edges.find((edge) => edge.id === 'advisor-to-dispatcher').active, true)
+  assert.equal(snapshot.dispatcher.active, false)
+  assert.equal(snapshot.advisor.active, false)
+  assert.ok(snapshot.edges.every(edge => !edge.active), 'unrelated workers cannot signal management activity or a transfer')
+})
+
+test('Task Center respects board dependencies, named video writers and lead-local task IDs', () => {
+  const input = {
+    rootSessionId: 'new', studioDeliveries: [],
+    officialMembers: [{ id: 'm', name: 'video-script-2', label: '产品海报文案', agentPreset: 'no996-text' }],
+    officialTasks: [
+      { id: 'task-1', subject: '定位', status: 'in_progress' },
+      { id: 'task-2', subject: '脚本', status: 'pending', ready: false, blockedBy: ['task-1'], ownerId: 'm' },
+    ],
+    collaboration: { deliveries: [{ id: 'old-item', rootSessionId: 'old', taskId: 'task-2' }], reviews: [], events: [] },
+  }
+  const task = () => taskModel.buildTaskCenterData(input).rows.find(row => row.taskId === 'task-2')
+  assert.equal(task().status, 'blocked')
+  assert.equal(task().departmentId, 'dept-video')
+  assert.equal(task().deliverables.length, 0)
+  input.officialTasks[0].status = 'completed'
+  input.officialTasks[1].ready = true
+  assert.equal(task().status, 'pending')
+  assert.equal(task().blockedReason, '')
 })
 
 test('Task Center model aggregates only real official tasks/deliveries and marks empty honestly', () => {

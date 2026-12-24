@@ -100,7 +100,7 @@ export const STUDIO_SKILLS = [
   {
     "name": "no996-studio-moments-day",
     "version": "1.0.0",
-    "contentHash": "e2e6b1828e80e2898c90f28610fdd69df8872084aadc0eae375f7960ef1a11b3",
+    "contentHash": "8e7a2af37cd57bd00a58395802d9d1698af9a0e1714a7fd17b17ee25c16b71da",
     "provider": "runtime",
     "actionId": "moments:day",
     "capability": "writing",
@@ -110,45 +110,9 @@ export const STUDIO_SKILLS = [
     "outputContract": "day"
   },
   {
-    "name": "no996-studio-moments-plan",
-    "version": "1.0.0",
-    "contentHash": "f2e096037637dc13217831c4131fc903e3a80f1846a407946856e38552124ccc",
-    "provider": "runtime",
-    "actionId": "moments:generate",
-    "capability": "writing",
-    "requiredTools": [
-      "skill"
-    ],
-    "outputContract": "week"
-  },
-  {
-    "name": "no996-studio-moments-rewrite",
-    "version": "1.0.0",
-    "contentHash": "ef6a4fe49fbe7fe78d7f672c1efc4ee5370d018cb2d75d698d8cf5bff6d617a4",
-    "provider": "runtime",
-    "actionId": "moments:rewrite",
-    "capability": "writing",
-    "requiredTools": [
-      "skill"
-    ],
-    "outputContract": "week"
-  },
-  {
-    "name": "no996-studio-persona-build",
-    "version": "1.0.0",
-    "contentHash": "39bb1bdd18a9f786f283a6ccd7c9085b44877187d730192e83ff02f16db6fe10",
-    "provider": "runtime",
-    "actionId": "persona:build",
-    "capability": "strategy",
-    "requiredTools": [
-      "skill"
-    ],
-    "outputContract": "persona"
-  },
-  {
     "name": "no996-studio-persona-intro",
-    "version": "1.0.0",
-    "contentHash": "2b41cdd5137c843ce74360f9f19c3a2614a4b6afc0053dcad824709c17f608d5",
+    "version": "1.2.0",
+    "contentHash": "31b781446626f376d55bfd35e652e283d07b6a5ee47786dad4739143f3996cd6",
     "provider": "runtime",
     "actionId": "persona:intro",
     "capability": "strategy",
@@ -156,42 +120,6 @@ export const STUDIO_SKILLS = [
       "skill"
     ],
     "outputContract": "persona"
-  },
-  {
-    "name": "no996-studio-persona-positioning",
-    "version": "1.0.0",
-    "contentHash": "20123a608e2de032f1b91d1fa6411914c9d69ac936b5c54946d86965bf8f1c57",
-    "provider": "runtime",
-    "actionId": "persona:generate",
-    "capability": "strategy",
-    "requiredTools": [
-      "skill"
-    ],
-    "outputContract": "persona"
-  },
-  {
-    "name": "no996-studio-persona-profile",
-    "version": "1.0.0",
-    "contentHash": "dcd4dac3dcac4a3aa547973f2bcc8165842cf5ae91f869ae1f7759a278efb477",
-    "provider": "runtime",
-    "actionId": "persona:profile",
-    "capability": "strategy",
-    "requiredTools": [
-      "skill"
-    ],
-    "outputContract": "persona"
-  },
-  {
-    "name": "no996-studio-persona-rewrite",
-    "version": "1.0.0",
-    "contentHash": "5900f3a95df971aab9c41661111bedda68f48acc70ecdb708687bcacad7b02ef",
-    "provider": "runtime",
-    "actionId": "persona:rewrite",
-    "capability": "strategy",
-    "requiredTools": [
-      "skill"
-    ],
-    "outputContract": "field"
   },
   {
     "name": "no996-studio-position-rewrite",
@@ -291,8 +219,8 @@ export const STUDIO_SKILLS = [
   },
   {
     "name": "no996-studio-product-insights",
-    "version": "1.0.0",
-    "contentHash": "29a1b80dd3155dae46b6c9df59332e76f6b5264c22290d6aaf96b474f0cc2165",
+    "version": "1.1.0",
+    "contentHash": "d96e150a17da02a24f2d074fe95393a88f63ef18643d660c5a41a2549c425978",
     "provider": "runtime",
     "actionId": "product-hub:insights",
     "capability": "strategy",
@@ -303,8 +231,8 @@ export const STUDIO_SKILLS = [
   },
   {
     "name": "no996-studio-product-knowledge",
-    "version": "1.0.0",
-    "contentHash": "faf10b20010b9177722f99558dfcaf1a2a8e568cf3ebcbe63f9b7f30cbed9df2",
+    "version": "1.1.0",
+    "contentHash": "af9d14d0438654d69464c376ecd531d29f05c238e607e17b504df8d21fed08e5",
     "provider": "runtime",
     "actionId": "product-hub:knowledge",
     "capability": "strategy",
@@ -327,8 +255,8 @@ export const STUDIO_SKILLS = [
   },
   {
     "name": "no996-studio-product-selling-points",
-    "version": "1.0.0",
-    "contentHash": "40dfb853767dfd3d142f229f9227fbc80e41428f8a7c54d7ab86fe141a0e64ec",
+    "version": "1.2.0",
+    "contentHash": "b907c383b493d282f4a6c53f932980f2214169e6253cabdd56433c341e3957b8",
     "provider": "runtime",
     "actionId": "product-hub:generate",
     "capability": "strategy",
@@ -364,7 +292,7 @@ export const STUDIO_SKILLS = [
   {
     "name": "no996-studio-video-script",
     "version": "1.0.0",
-    "contentHash": "921634c7fe6c921832f35c70a0b0c01f9518b06fa72f03d99847e28a0756a55f",
+    "contentHash": "174f648430e99a41e8522ded0e5c72f0a650c26f07384fb1d129ab6736a6cdb7",
     "provider": "runtime",
     "actionId": "video-script:generate",
     "capability": "writing",
@@ -376,7 +304,7 @@ export const STUDIO_SKILLS = [
   {
     "name": "no996-studio-video-script-rewrite",
     "version": "1.0.0",
-    "contentHash": "f374f779f533f1677bca442fb0ee056f4fb826bc9fe9d2612c78343ee0c01e2c",
+    "contentHash": "790d2d5e5a5421b0470c8e24f1c9b2e1ffea0779c7b390ec551c2789f527a6bb",
     "provider": "runtime",
     "actionId": "video-script:rewrite",
     "capability": "writing",
@@ -422,21 +350,9 @@ export const STUDIO_SKILLS = [
     "outputContract": "dialogue"
   },
   {
-    "name": "no996-studio-wechat-article-angles",
-    "version": "1.0.0",
-    "contentHash": "fc6f8ea323066735fd1aa3482f1795fdfb242ef5db955fa163dbf4ea35de1cf0",
-    "provider": "runtime",
-    "actionId": "wechat-article:angles",
-    "capability": "writing",
-    "requiredTools": [
-      "skill"
-    ],
-    "outputContract": "angles"
-  },
-  {
     "name": "no996-studio-wechat-article-generate",
     "version": "1.0.0",
-    "contentHash": "a7fc1d4b795191446429eb7fa9503f80ebb23faa4bbaddbf39e04651efe737b1",
+    "contentHash": "5b846b912ae81beaa2f36c3c91b3955945bf76ea46c57ce24d8dcbe18343ac1f",
     "provider": "runtime",
     "actionId": "wechat-article:generate",
     "capability": "writing",
@@ -446,21 +362,9 @@ export const STUDIO_SKILLS = [
     "outputContract": "article"
   },
   {
-    "name": "no996-studio-wechat-article-outline",
-    "version": "1.0.0",
-    "contentHash": "11475f9722c66908cadba16f024abbcc01f624dfa26d48f184e8d849400b2c19",
-    "provider": "runtime",
-    "actionId": "wechat-article:outline",
-    "capability": "writing",
-    "requiredTools": [
-      "skill"
-    ],
-    "outputContract": "outline"
-  },
-  {
     "name": "no996-studio-wechat-article-rewrite",
     "version": "1.0.0",
-    "contentHash": "1f28ae58d7917932b265b90787a8ce85b59ea18866c6d001f6eed6ddf0f976a1",
+    "contentHash": "4ec83177c950e02a567357160f9654990b7f39af8d824b5de1bf40f7c845e971",
     "provider": "runtime",
     "actionId": "wechat-article:rewrite",
     "capability": "writing",
@@ -472,7 +376,7 @@ export const STUDIO_SKILLS = [
   {
     "name": "no996-studio-xiaohongshu-angles",
     "version": "1.0.0",
-    "contentHash": "8882bd8031291aa393b143a25dafae1b348ad374d59345b8f3d704b7ea2dcfe7",
+    "contentHash": "d7374e18d571624f00eeb449f578734916db34b79d834c42e67700e0862e9318",
     "provider": "runtime",
     "actionId": "xiaohongshu:angles",
     "capability": "writing",
@@ -484,7 +388,7 @@ export const STUDIO_SKILLS = [
   {
     "name": "no996-studio-xiaohongshu-generate",
     "version": "1.0.0",
-    "contentHash": "1db351054cd66d03d673995c3c121fa1e34683ceda21c422a644395734a91195",
+    "contentHash": "ace43d68b1a6d2746feeb27edee09c36e426eaf163a0ce06344dc5d5669e812d",
     "provider": "runtime",
     "actionId": "xiaohongshu:generate",
     "capability": "writing",
@@ -494,9 +398,22 @@ export const STUDIO_SKILLS = [
     "outputContract": "article"
   },
   {
+    "name": "no996-studio-xiaohongshu-image",
+    "version": "1.0.0",
+    "contentHash": "26dcd0b7c1442a1f5f566a0d4886745fecc7f2d6dc72a58e257846d868761ce4",
+    "provider": "runtime",
+    "actionId": "xiaohongshu:image",
+    "capability": "image",
+    "requiredTools": [
+      "skill",
+      "codex_image_generate"
+    ],
+    "outputContract": "caption"
+  },
+  {
     "name": "no996-studio-xiaohongshu-outline",
     "version": "1.0.0",
-    "contentHash": "8eecc58f746a6a40bfce1443bd9d16f4db9be381c9d69c7b42428a07e63d07fb",
+    "contentHash": "3a0f71ddadd59da968437b450bcf1816c6b26ccf22d5f7b37a51930aebf4d1ac",
     "provider": "runtime",
     "actionId": "xiaohongshu:outline",
     "capability": "writing",
@@ -508,7 +425,7 @@ export const STUDIO_SKILLS = [
   {
     "name": "no996-studio-xiaohongshu-rewrite",
     "version": "1.0.0",
-    "contentHash": "df2ed834499ce260dd13a254bc384a904b5a3cb93938e072f0a3752a95aeff21",
+    "contentHash": "4afe51131e9fd98b5de7f7150be7f261cd4510534a885877d03c17f4b323236e",
     "provider": "runtime",
     "actionId": "xiaohongshu:rewrite",
     "capability": "writing",

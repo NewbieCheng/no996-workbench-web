@@ -2,6 +2,8 @@
 
 > 本指南整合了项目架构、DSH 原生接口大表、二次开发标准步骤、高频 Bug 排查表与异常提 Issue 流程。**无论人类协作者还是 AI 编程助手，动手改代码前必须先查本指南。**
 
+> **项目、作品、人设与工作群**：见 [重构方案和逐页调用表](WORKBENCH-NEXT-STEP-PLAN.md#pages)。该文区分源码现状与拟新增方法，未落地的接口不可当成 DSH 现有能力调用。
+
 ---
 
 ## 1. 协作者 & AI 必读顺序（防踩坑铁律）
@@ -45,7 +47,7 @@ npm start (scripts/start-workbench.mjs)
 | `plugins/workbench-sidebar/` | **L4 独立侧栏**：替代官方 `ui-sidebar`，管顶栏、搜索、主题、折叠、拖排、「插件拓展」分组、打开设置弹窗 | `lib/client.js` |
 | `plugins/workbench-brand/` | **核心业务前端**：总控台（全景/平面/3D/工作群/团队）、右侧原生分屏对话（`chat/`）、17 个创作页 + 商务/审核双页（`studios/`）、「预装与扩展插件」设置页 | `lib/client.js` |
 | `plugins/workbench-business/` | **业务 Host 插件**：挂载 `/local/v1`（团队初始化、批量编排、面板存储、交付复核、Stage3 模板与绑定、创作交付台账 `studio-delivery.js`） | `index.js` |
-| `plugins/workbench-team-presets/` | **原生协作预设 + 内置部门 Skill 包（`2.1.0`）**：由 `scripts/generate-team-presets.mjs` 生成（含 `skills/no996-dept-*` 与 `department-skills.json`），**禁止手改** | `index.js` |
+| `plugins/workbench-team-presets/` | **原生协作预设 + 内置部门 Skill 包（`2.2.0`）**：由 `scripts/generate-team-presets.mjs` 生成（含 `skills/no996-dept-*` 与 `department-skills.json`），**禁止手改** | `index.js` |
 | `plugins/workbench-memory/` | **我的记忆**（MyBrain 唯一正式库、默认初始记忆、自动召回、待确认提案、用户/开发者模式，`0.3.0`） | `lib/host.js`、`lib/client.js` |
 | `plugins/workbench-knowledge/` | **知识库 V2.0**（多库登记、权限扫描、安全复制/只读使用、会话级开关与回答来源、用户/开发者模式，`0.4.0`） | `lib/host.js`、`lib/client.js` |
 | `plugins/workbench-views/` | **离线预览包**（仅开发显式挂载 `src/features/`，不进默认生产启动） | `lib/client.js` |
@@ -90,7 +92,7 @@ npm start (scripts/start-workbench.mjs)
 | `session/wait` / `session/cancel` | 等待本轮结束 / 取消运行 | `studio-execution-bridge.ts` | 取消只发给精确 `sessionId` |
 | `session/events` | 读取会话事件回执（如 `codex_image_generate`） | `studio-execution-bridge.ts` | 图片必须核验回执与附件 |
 | `session/projections` | 读取真实团队成员、共享任务板与运行态投影 | `stage3/api.ts` | 四视图共用的真实状态源 |
-| `agentTeams/setEnabled` | 为空白 `no996-team-lead` 根会话开启团队模式 | `stage3/api.ts`、`sidebar/index.tsx` | 建团队前必须先开启 |
+| `agentTeams/setEnabled` | 为总控台绑定的 `no996-team-lead` 根会话开启团队模式 | `stage3/api.ts` | 开启后回读 `agentTeam.enabled`，不能对成员调用 |
 | `subagents/prompt` | 向可续聊子成员发送定向续聊消息 | `stage3/api.ts` | 按精确子会话 ID 定向，不回退到主管根 |
 | `remote.pluginManager.listBundles()` | 列出当前空间已安装/已启用 DSH 插件 | `workbench-sidebar/src/client/index.tsx`、`ExtensionsSettingsSection.tsx` | 感知纯能力外部插件（如 Codex） |
 | `ctx.shortcuts.catalog` | 读取已注册全局快捷键（含 `settings.open`） | `workbench-sidebar/src/client/index.tsx` | Web 端 `settings.open` 默认是 **`Ctrl+Alt+,`**（macOS `Cmd+Alt+,`），**不是 `Ctrl+,`** |
@@ -108,7 +110,7 @@ npm start (scripts/start-workbench.mjs)
 | `settings.section` / `settings.section.icon` | 官方设置弹窗新增侧栏标签 | 「预装与扩展插件」和「自定义侧栏」注册在此 |
 | `settings.launcher` | **已被 `@deepseek-ai/dsh-client-ui-settings-account` 占用** | 它渲染的是左下角「… 更多」菜单，**不是**设置弹窗按钮！打开设置请用 `openNativeSettings()` |
 
-### 3.3 本仓库业务后端 `/local/v1/*` 接口
+### 3.3 业务后端与插件接口
 
 | 前缀 / 路由 | 方法 | 作用 | 实现位置 |
 |---|---|---|---|
@@ -120,9 +122,9 @@ npm start (scripts/start-workbench.mjs)
 | `/local/v1/collaboration/state` / `deliveries` / `reviews` | GET / POST | 交付物、独立审核与退回返工（禁止自审 409；按需拉取，不随对话每轮调用） | `server/business/collaboration.ts` |
 | `/local/v1/studio-deliveries/*` | POST | 任务完成通知与跨包交付台账（未读角标、点击自动切到对应创作页 `历史` 页签） | `plugins/workbench-business/src/studio-delivery.js` |
 | `/local/v1/capabilities/catalog` / `system/overview` / `space/context` | GET | 能力目录、只读系统概览、当前空间上下文 | `server/business/` |
-| `/local/v1/brain/*` / `/local/v1/memory/*` | GET / POST | MyBrain 唯一正式记忆库与自动召回 | `plugins/workbench-memory/` |
+| `/api/workbench-memory/{brain,engine,auto}/*` | GET / POST | MyBrain 正式记忆、会话绑定与自动召回 | `plugins/workbench-memory/` |
 | `/api/workbench-knowledge/*` | GET / POST | 本地知识库资料、项目与归档 | `plugins/workbench-knowledge/` |
-| `server/panels/studio.ts` | 内部存储 | 创作页草稿、版本与运行证据 `source`（含 `sessionId/runId/turn/seq/contentHash/presetId/model`） | `server/panels/studio.ts` |
+| `/local/v1/panels/studio/*` | POST | `snapshot`、`draft/save`、`history/save`、`run/save` 等；`skill` 单独做会话技能预检 | `server/panels/studio.ts`、`plugins/workbench-business/src/host.js` |
 | `/local/v1/control/session` / `reenter` / `spaces*` / `windows*` / `health` | GET / POST | 控制面空间管理、窗口租约与健康检查 | `server/control/server.ts` |
 
 ### 3.4 默认预装与可选插件清单
@@ -133,7 +135,7 @@ npm start (scripts/start-workbench.mjs)
 | `no996-workbench-memory` | `plugins/workbench-memory` | 是 | 我的记忆（MyBrain） |
 | `no996-workbench-knowledge` | `plugins/workbench-knowledge` | 是 | 知识库 |
 | `no996-video-editor` | `@newbiecheng/dsh-no996-editor@0.31.0` | 是 | 视频创作台（`no996-openfilm` 面板 + `openfilm-video-editing` 预设） |
-| `no996-workbench-team-presets` | `plugins/workbench-team-presets` | 是 | 原生协作预设（主管、文本、图片、独立审核） |
+| `no996-workbench-team-presets` | `plugins/workbench-team-presets` | 是 | 主管、总参谋、调度员、商务、文本、图片、产品运营、独立审核；实际剪辑引用外部预设 |
 | — | `dsh-opencode-go` | **否（可选）** | 可选文本/识图模型插件，由用户自行安装配置 |
 
 > **版本保护**：`server/workbench-app/bundle-registration.ts` 的 `inspectProfileBundle` 会识别用户自行通过 npm 安装的更高版本（非 `link:/file:`），重启时**不会降级覆盖**（如用户本地已装 `dsh-codex-subscription@3.5.1`）。
@@ -147,7 +149,7 @@ npm start (scripts/start-workbench.mjs)
    - 顶栏：`RestoredHeader` + `StudioTopbarExtras` + `StudioAssetMenu`（知识库/归档/记忆提案全收进顶栏二级菜单，禁止堆在正文顶部）
    - 报错提示：统一走右下角 `StudioToastStack`（禁止顶部挂红横幅）
 2. 在 `plugins/workbench-brand/src/client/index.tsx` 注册 `sidebar.panellist` 和 `main`。
-3. 如需 AI 生成：通过 `studio-execution-bridge.ts` + `studio-action.ts` 创建精确官方会话并调用 `chatDock.open(sessionId)` 打开右侧分屏；保存版本时把 `source` 证据写入 `server/panels/studio.ts`。**禁止自写聊天窗口或第二发送器。**
+3. 标准 AI 动作先在 `shared/studio-actions.ts` 登记，走 `studio-action.ts` 和 `studio-execution-bridge.ts`，保存版本时记录 `source`。生成不必展开右栏；用户查看时才用 `chatDock.open({ target: sessionId, presentation: 'dock' })` 打开精确会话。打开会话不代表已写回页面。**禁止自写聊天窗口或第二发送器。**
 
 ### 4.2 新增一个内置 npm DSH 插件（2 步）
 1. 在根 `package.json` 的 `dependencies` 添加包并 `npm install`。
@@ -158,7 +160,7 @@ npm start (scripts/start-workbench.mjs)
 - 带 UI 的插件会自动进入左侧 **「插件拓展」**（默认展开、带 `NEW` 徽标、接入 `Ctrl+K` 搜索与 64px 窄栏）；纯能力插件在分组底部显示配置行，点击直达官方「插件」管理页。
 
 ### 4.3 新建或修改协作团队 / 架构 / 预设
-1. **预设定义**：编辑 `shared/team-presets.ts`（自有 4 预设 + 引用外部 `openfilm-video-editing`）。
+1. **预设定义**：编辑 `shared/team-presets.ts`（自有 8 个预设，另引用外部 `openfilm-video-editing`）。
 2. **架构定义**：编辑 `shared/team-architectures.ts`（`quick` / `parallel` / `delivery` / `multimedia`）。
 3. **重新生成 presets 包**（**严禁手改 `plugins/workbench-team-presets/`**）：
    ```sh
@@ -166,7 +168,8 @@ npm start (scripts/start-workbench.mjs)
    node scripts/generate-team-presets.mjs --check
    ```
 4. **实际运行逻辑**：
-   - 前端 `Stage3Home.tsx` → `POST /local/v1/stage3/initialize`（固定架构派工）或 `batch/preview|confirm`（批量计划）→ 后端直接调用官方 `agentTeams` / `subagents` 工具。
+   - 默认对话：总控台按空间恢复或创建主管，确认 Team 后挂载官方输入框。主管通过原生工具创建共享任务，按需复用或创建总参谋、调度员与六部门员工。普通聊天不自动升级；手动关闭后可在总控台恢复。团队已开启不代表模型已经派工，必须核对任务、成员与实际交付。
+   - 高级派工：前端 `Stage3Home.tsx` → `POST /local/v1/stage3/initialize`（固定架构派工）或 `batch/preview|confirm`（批量计划）→ 后端调用官方 `agentTeams` / `subagents`。该路径要求空白主管，不得在官方消息发送后重复调用。
    - 平面指挥（`BoardCanvas`）、3D 空间（`Stage3Island`）、工作群（`GroupWork`）共用同一份 `OrchestrationSnapshot` 与 `runtimeStatus.ts` **7 态状态模型**（严格区分「模型此刻在跑」与「有待办任务」）。
    - **演示模式**：点击总控台左下角「演示模式」开启，可切换剧本或「替换剧本 JSON」（存 `localStorage`）。未来不需要演示模式时：删除 `orchestration/demoScenarios.ts` 与 `demoEngine.ts`，移除 `Stage3Home.tsx` 中 `demoEnabled` 分支即可，正式能力 100% 保留。
 
@@ -187,7 +190,7 @@ npm start (scripts/start-workbench.mjs)
 - **点击跳转链路**：调用 `requestOpenDelivery(delivery)` → 触发 `STUDIO_DELIVERY_OPEN_EVENT` 切换至目标创作页 → 触发 `STUDIO_DELIVERY_FOCUS_EVENT`（由 `useStudioDeliveryHistoryFocus` 监听）自动切到该页 **`历史`** 页签定位真实持久化记录，并调用 `announceDeliveryViewed` 消未读，不复制正文或造假聊天。
 
 ### 4.7 部门与真实 Skill 单一事实源
-- 维护位置：`shared/department-skills.ts`（6 部门 → 真实预设 + `studio-skills/` 既有 37 个 + 团队预设内置 `no996-dept-business-brief` / `no996-dept-legal-compliance`）。
+- 页面动作清单见 `shared/studio-skill-manifest.ts`；6 部门的路由子集见 `shared/department-skills.ts`，其中另含团队内置 `no996-dept-business-brief` / `no996-dept-legal-compliance`。清单、会话可见、技能实际加载和产物回执是不同证据。
 - 生成校验：`node --experimental-strip-types scripts/generate-team-presets.mjs --check` 与 `node --experimental-strip-types scripts/studio-skills.mjs --check`；单测强制校验每个部门至少绑定 ≥ 1 个真实 Skill。
 - 左侧栏默认分组：**核心入口 / 内容创作 / 音视频 / 商务与审核（合规审核、商务提案）/ 插件拓展** 全部默认展开（`DEFAULT_COLLAPSED_GROUPS = []`、`audio-video.defaultCollapsed = false`）。
 

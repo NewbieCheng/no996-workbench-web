@@ -12,7 +12,7 @@ const points = [
 const chapters = Object.fromEntries(Array.from({length: 6}, (_, i) => [`chapter-${6-i}`, `第${6-i}章建议先访谈通勤人群，再确认需求。`]))
 
 test('strategy: all actions use closed object schemas and declare required fields', () => {
-  assert.equal(Object.keys(strategyDomain).length, 11)
+  assert.equal(Object.keys(strategyDomain).length, 7)
   for (const {inputs,required,validate} of Object.values(strategyDomain)) {
     assert.ok(required.length && required.every(k => inputs.includes(k)))
     assert.equal(inputs.length, new Set(inputs).size)
@@ -22,12 +22,11 @@ test('strategy: all actions use closed object schemas and declare required field
   }
 })
 
-test('persona: fixed module order despite shuffled output and no silent remapping', () => {
-  const {validate} = strategyDomain['persona:generate']
-  assert.deepEqual(validate(persona, {}), [persona.advantages,persona.audience,persona.positioning,persona.packaging,persona.redlines])
-  for (const invalid of [{...persona, name:'多一个字段'}, {...persona,packaging:persona.advantages+'！'}, {...persona,audience:' '}]) {
-    assert.throws(() => validate(invalid, {}), /INVALID_OUTPUT/)
+test('persona: legacy generate/build/profile/rewrite domains are removed, only persona:intro remains', () => {
+  for (const action of ['persona:generate', 'persona:build', 'persona:profile', 'persona:rewrite']) {
+    assert.equal(strategyDomain[action], undefined, action)
   }
+  assert.ok(strategyDomain['persona:intro'])
 })
 
 test('persona:intro: exact 12 ordered Chinese fields with bounded length', () => {
@@ -41,22 +40,30 @@ test('persona:intro: exact 12 ordered Chinese fields with bounded length', () =>
   }
 })
 
-test('persona: rewrite requires the original module, keys and a substantive change', () => {
-  const {validate} = strategyDomain['persona:rewrite']
-  const input = {targetItemId:'advantages',targetText:JSON.stringify({真实优势:'整理背包',可放大的竞争力:'讲解收纳'})}
-  const result = {moduleId:'advantages',fields:{可放大的竞争力:'演示收纳',真实优势:'整理通勤包'}}
-  assert.deepEqual(validate(result,input), ['整理通勤包','演示收纳'])
-  for (const invalid of [{...result,moduleId:'audience'}, {...result,fields:{真实优势:'单条建议'}}, {...result,fields:{真实优势:'整理背包！',可放大的竞争力:'讲解收纳'}}]) {
-    assert.throws(() => validate(invalid,input), /INVALID_OUTPUT/)
-  }
-})
-
 test('selling points: suggestions are distinct from verbatim evidence, not invented endorsements', () => {
   const {validate} = strategyDomain['product-hub:generate']
   assert.deepEqual(validate({points},{productText}), points.map(p=>`建议：${p.suggestion}\n原文：${p.quote}`))
   for (const invalid of [points.slice(1), [...points, points[0]], [...points,{...points[1],quote:'市场第一'}], [...points,{suggestion:'增加新说法',quote:'轻量\n杯身'}]]) {
     assert.throws(() => validate({points:invalid},{productText}), /INVALID_OUTPUT/)
   }
+})
+
+test('selling points: new 5–8 candidates accepted, legacy 3 read, 9 rejected', () => {
+  const {validate} = strategyDomain['product-hub:generate']
+  for (const count of [3, 5, 6, 8]) {
+    const candidateList = Array.from({length: count}, (_, index) => ({
+      suggestion: `合成卖点候选${index}`,
+      quote: '独立包装',
+    }))
+    const items = validate({points: candidateList}, {productText: '独立包装'})
+    assert.equal(items.length, count)
+    assert.equal(items[0], '建议：合成卖点候选0\n原文：独立包装')
+  }
+  const nine = Array.from({length: 9}, (_, index) => ({
+    suggestion: `合成卖点候选${index}`,
+    quote: '独立包装',
+  }))
+  assert.throws(() => validate({points: nine}, {productText: '独立包装'}), /INVALID_OUTPUT/)
 })
 
 test('position: six unique chapters in order; rewrite only the requested chapter', () => {

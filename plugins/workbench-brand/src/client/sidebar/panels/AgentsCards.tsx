@@ -72,11 +72,11 @@ export function CapabilityPresetsCard({
   return (
     <section className="no996-side-card" aria-labelledby="no996-side-templates-title" data-no996-side-templates={presets.length}>
       <div className="no996-side-cardHead">
-        <h2 id="no996-side-templates-title" className="no996-side-cardTitle">当前生效能力预设</h2>
+        <h2 id="no996-side-templates-title" className="no996-side-cardTitle">团队能力预设</h2>
         <span className="no996-side-tag">{presets.length} 项预设</span>
       </div>
       <p className="no996-side-cardText">
-        工作台已统一收口为 5 个原生能力预设；真实成员、任务与审批由官方 Agent Teams 提供，总控台三视图共享同一份状态。
+        主管根据任务创建或复用成员。以下是岗位说明，不代表成员已启动；可用能力以当前空间的插件和授权为准。
       </p>
       <ul className="no996-side-list">
         {presets.map((preset) => (

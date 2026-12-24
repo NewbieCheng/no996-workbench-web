@@ -28,6 +28,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 }
 
 export interface ChatDockPendingState {
+  readonly team?: boolean
   readonly phase: 'idle' | 'creating' | 'error'
   readonly presentation: 'dock' | 'float'
   readonly message: string

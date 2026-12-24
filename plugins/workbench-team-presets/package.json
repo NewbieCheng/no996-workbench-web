@@ -1,8 +1,8 @@
 {
   "name": "no996-workbench-team-presets",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
-  "description": "提供团队主管、文本创作、图片生成与独立审核四个预设，并附带商务部与法务审核部专属 Skill 与部门映射清单。",
+  "description": "提供团队主管、总参谋、调度员和六部门协作预设，附带商务与合规 Skill。实际视频剪辑使用外部视频创作台。",
   "license": "UNLICENSED",
   "type": "module",
   "main": "index.js",

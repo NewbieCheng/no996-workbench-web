@@ -21,8 +21,8 @@ import type {
   OrchestrationRecentTask,
   OrchestrationReviewItem,
   OrchestrationSnapshot,
-} from '../../../orchestration/types.ts'
-import type { TaskCenterOpenRequest } from '../../../taskCenter/bridge.ts'
+} from '../../orchestration/types.ts'
+import type { TaskCenterOpenRequest } from '../../taskCenter/bridge.ts'
 
 /* -------------------------------------------------------------------------- */
 /* 等你审阅                                                                    */
@@ -112,9 +112,9 @@ export interface RecentTasksWidgetBodyProps {
   readonly onOpenTaskCenter?: (request?: TaskCenterOpenRequest) => void
 }
 
-function statusTone(status: string): 'danger' | 'info' | 'warn' | 'ok' | 'neutral' {
+function statusTone(status: string): 'danger' | 'accent' | 'warn' | 'ok' | 'neutral' {
   if (status === 'blocked') return 'danger'
-  if (status === 'in_progress') return 'info'
+  if (status === 'in_progress') return 'accent'
   if (status === 'waiting') return 'warn'
   if (status === 'completed') return 'ok'
   return 'neutral'
@@ -205,8 +205,8 @@ export function TeamWidgetBody({ snapshot, onSelectRole }: TeamWidgetBodyProps) 
     { key: 'knowledge', label: '知识资产', value: snapshot.kpi.knowledgeAssets },
   ]
   const nodes = [
-    { id: 'advisor' as const, name: snapshot.advisor.name, statusText: snapshot.advisor.statusText, active: snapshot.advisor.active },
-    { id: 'dispatcher' as const, name: snapshot.dispatcher.name, statusText: snapshot.dispatcher.statusText, active: snapshot.dispatcher.active },
+    { id: 'advisor' as const, ...snapshot.advisor },
+    { id: 'dispatcher' as const, ...snapshot.dispatcher },
   ]
   return (
     <>
@@ -233,8 +233,9 @@ export function TeamWidgetBody({ snapshot, onSelectRole }: TeamWidgetBodyProps) 
               type="button"
               className={`pano-widget__teamNode${node.active ? ' is-active' : ''}`}
               data-pano-team-node={node.id}
-              onClick={() => onSelectRole(node.id)}
-              title={`查看${node.name}`}
+              disabled={snapshot.source === 'live' && !node.roleId}
+              onClick={() => onSelectRole(node.roleId ?? node.id)}
+              title={`${node.name}：${node.statusText}`}
             >
               <span className="pano-widget__teamNodeName">
                 <span

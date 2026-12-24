@@ -175,17 +175,16 @@ test('legacy restored source and all restored CSS stay inside scope; only the of
     assert.equal(/@import\s+url\(/.test(css), false, `${file}: remote import not allowed`)
     assert.equal(/https?:\/\//.test(css), false, `${file}: remote URL not allowed`)
     assert.equal(/@tailwind\b/.test(css), false, `${file}: tailwind directive not allowed`)
-    const stripped = css
-    const chunks = [...stripped.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim())
-    for (const selector of chunks) {
-      if (
-        selector.startsWith('@') ||
-        selector === 'to' ||
-        selector === 'from' ||
-        /^\d+%$/.test(selector) ||
-        selector.startsWith('0%') ||
-        selector.startsWith('100%')
-      ) continue
+    // Walk rule preludes instead of regex-splitting the whole file: native CSS
+    // nesting puts declarations between braces, which are not selectors. Only
+    // absolute (non-nested) style-rule preludes need the restored scope prefix;
+    // nested selectors inherit that prefix from their enclosing rule, while
+    // keyframe steps are not element selectors at all.
+    const stack = []
+    let buffer = ''
+    let quote = null
+    let escaped = false
+    const assertScoped = (selector) => {
       const scoped = selector.split(',').every((part) => {
         const s = part.trim()
         return s.startsWith('.no996-restored') ||
@@ -193,6 +192,44 @@ test('legacy restored source and all restored CSS stay inside scope; only the of
           s.startsWith('html.dark .no996-restored')
       })
       assert.ok(scoped, `${file}: unscoped selector: ${selector}`)
+    }
+    for (let i = 0; i < css.length; i += 1) {
+      const ch = css[i]
+      if (quote) {
+        buffer += ch
+        if (escaped) escaped = false
+        else if (ch === '\\') escaped = true
+        else if (ch === quote) quote = null
+        continue
+      }
+      if (ch === '"' || ch === "'") {
+        quote = ch
+        buffer += ch
+        continue
+      }
+      if (ch === '{') {
+        const prelude = buffer.trim().replace(/\s+/g, ' ')
+        buffer = ''
+        const insideRule = stack.some((frame) => frame.kind === 'rule')
+        const insideKeyframes = stack.some((frame) => frame.kind === 'at' && /^@(?:-\w+-)?keyframes\b/.test(frame.prelude))
+        if (prelude.startsWith('@')) {
+          stack.push({ kind: 'at', prelude })
+        } else {
+          if (!insideRule && !insideKeyframes && prelude) assertScoped(prelude)
+          stack.push({ kind: 'rule', prelude })
+        }
+        continue
+      }
+      if (ch === ';') {
+        buffer = ''
+        continue
+      }
+      if (ch === '}') {
+        stack.pop()
+        buffer = ''
+        continue
+      }
+      buffer += ch
     }
   }
 })
@@ -243,7 +280,9 @@ test('all restored pages share one main-branch topbar, centered body and drag ha
     'digital-human': 'digital-human',
     extension: 'extension',
   }
-  const dividerPages = new Set(['video-script', 'xiaohongshu', 'wechat-article', 'voice', 'digital-human'])
+  // wechat-article follows the six-page prototype instead: a fixed left
+  // input column and right preview column with no resizable divider.
+  const dividerPages = new Set(['video-script', 'xiaohongshu', 'voice', 'digital-human'])
 
   for (const [pageId, file] of Object.entries(pageFiles)) {
     const tsx = read(`${RESTORED_DIR}/${file}.tsx`)
@@ -301,12 +340,13 @@ test('all restored pages share one main-branch topbar, centered body and drag ha
   // button/pill/select markup. No page may render native selects/options.
   for (const [file, token] of [
     ['persona', 'RestoredTopbarButton'],
-    ['persona', 'RestoredSelect'],
+    // persona follows the built-in persona prototype: switching people uses
+    // the page's own picker dialog, not a RestoredSelect field.
     ['titles', 'RestoredTopbarBind'],
     ['titles', 'RestoredTopbarStatus'],
     ['titles', 'RestoredSelect'],
-    ['moments', 'RestoredTopbarBind'],
-    ['moments', 'RestoredTopbarStatus'],
+    // moments follows the six-page prototype: persona/product are plain
+    // field selects in the composer row, not topbar bind/status pills.
     ['moments', 'RestoredSelect'],
     ['xiaohongshu', 'RestoredTopbarButton'],
     ['xiaohongshu', 'RestoredSelect'],

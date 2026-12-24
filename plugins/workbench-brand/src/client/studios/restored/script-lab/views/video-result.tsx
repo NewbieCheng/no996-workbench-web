@@ -9,7 +9,7 @@ import {
   splitStructureText,
   structureSummaryLines,
 } from '../model.ts'
-import type { ScriptDraftConfig } from '../types.ts'
+import type { RestoredVideoSegment, ScriptDraftConfig } from '../types.ts'
 import { withSectionHint } from './section-hint.ts'
 
 export type ScriptOutputTab = 'script' | 'storyboard' | 'breakdown'
@@ -143,9 +143,13 @@ export function VideoResultHeader({
 
 export interface VideoBreakdownViewProps {
   readonly config: ScriptDraftConfig
+  /** 爆款复刻第一步的 AI 拆解行；为空时只显示叙事结构参考。 */
+  readonly breakdown?: readonly RestoredVideoSegment[]
+  /** 用户自己的素材正文，用于素材对照。 */
+  readonly material?: string
 }
 
-export function VideoBreakdownView({ config }: VideoBreakdownViewProps) {
+export function VideoBreakdownView({ config, breakdown = [], material = '' }: VideoBreakdownViewProps) {
   const videoStructures = resolveStructures('video', config.goal)
   const selectedVideoStructure = videoStructures.find((item) => item.id === config.structureId) ?? videoStructures[0]
   const isCustomVideoStructure = config.structureId === 'custom'
@@ -202,6 +206,30 @@ export function VideoBreakdownView({ config }: VideoBreakdownViewProps) {
         </p>
       </StudioSection>
 
+      {breakdown.length ? (
+        <StudioSection title="参考稿逐段拆解" {...withSectionHint('AI 拆解结果：原文摘录仅供对照，只借鉴表达机制')} badge="拆解参考">
+          <ol className="slr-breakdown__list">
+            {breakdown.map((seg, index) => (
+              <li key={`${seg.id}-${index}`} className="slr-breakdown__item">
+                <span className="slr-breakdown__name">
+                  {String(index + 1).padStart(2, '0')} {seg.name.trim() || '未命名段'}
+                </span>
+                {seg.purpose.trim() ? <span className="slr-breakdown__purpose">作用：{seg.purpose.trim()}</span> : null}
+                {seg.spoken.trim() ? <span className="slr-breakdown__purpose">原文摘录：{seg.spoken.trim()}</span> : null}
+                {seg.visual.trim() ? <span className="slr-breakdown__purpose">可借鉴机制：{seg.visual.trim()}</span> : null}
+              </li>
+            ))}
+          </ol>
+          <p className="slr-form__group-hint">写稿时只迁移结构与机制；参考稿里的身份、数字与原句不要写进你的成稿。</p>
+        </StudioSection>
+      ) : (
+        <StudioSection title="参考稿逐段拆解" {...withSectionHint('先在左侧粘贴参考稿并点「拆解参考稿」')} badge="未拆解">
+          <p className="slr-form__group-hint">
+            尚未拆解。请在左侧「爆款复刻」粘贴参考口播全文后点「拆解参考稿」；拆解完成后再用你自己的素材写稿。
+          </p>
+        </StudioSection>
+      )}
+
       <StudioSection title="素材对照" {...withSectionHint('借什么表达机制 → 换成我哪份材料')} badge="原创材料">
         <StudioFormField label="参考稿（仅用于拆解）">
           <div className="slr-quote">
@@ -212,6 +240,9 @@ export function VideoBreakdownView({ config }: VideoBreakdownViewProps) {
         </StudioFormField>
         <StudioFormField label="我的素材（主题 / 人群 / 卖点 / 痛点）">
           <ul className="slr-mapping">
+            {material.trim() ? (
+              <li><b>我的素材</b><span>{material.trim()}</span></li>
+            ) : null}
             {config.product.trim() ? (
               <li><b>主题</b><span>{config.product.trim()}</span></li>
             ) : null}

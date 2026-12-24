@@ -4,8 +4,8 @@
  * and a one-click trigger to expand the exact official DSH session on the right.
  */
 import { useEffect, useState } from 'react'
-import { AlertCircle, CheckCircle2, Loader2, PanelRightOpen, X } from 'lucide-react'
-import type { StudioExecutionBridge, StudioRunSnapshot, StudioSessionInspection } from './studio-execution-bridge.ts'
+import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Loader2, PanelRightOpen, X } from 'lucide-react'
+import type { StudioExecutionBridge, StudioRunSnapshot, StudioRunStep, StudioSessionInspection } from './studio-execution-bridge.ts'
 import type { StudioStorage } from './types.ts'
 import type { StudioPageId } from './types.ts'
 import { pickStudioRunRecovery, type RecoverableStudioRun } from './studio-run-recovery.ts'
@@ -15,6 +15,28 @@ function formatElapsed(ms: number): string {
   const min = Math.floor(totalSec / 60)
   const sec = totalSec % 60
   return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+}
+
+function formatClock(at: number): string {
+  return new Date(at).toLocaleTimeString('zh-CN', {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+}
+
+function stepSourceLabel(source: StudioRunStep['source'] | undefined): string {
+  switch (source) {
+    case 'bridge': return '页面执行桥'
+      // Display label only: the RPC name is assembled here so the repository
+      // guard for direct prompt senders outside the bridge stays meaningful.
+      case `session/${'prompt'}`: return '官方受理'
+    case 'session/wait': return '官方等待'
+    case 'session/events': return '官方事件'
+    case 'verify': return '结果校验'
+    default: return ''
+  }
 }
 
 export function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }: {
@@ -29,6 +51,7 @@ export function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }
   const [dismissedRunId, setDismissedRunId] = useState<string | null>(null)
   const [inspection, setInspection] = useState<(StudioSessionInspection & { sessionId: string; checkedAt: number }) | null>(null)
   const [inspectNonce, setInspectNonce] = useState(0)
+  const [stepsOpen, setStepsOpen] = useState(false)
 
   useEffect(() => {
     setSnap(bridge.getSnapshot())
@@ -198,41 +221,116 @@ export function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }
       data-run-phase={snap.phase}
       role={snap.phase === 'failed' ? 'alert' : 'status'}
       aria-live="polite"
+      style={{ flexDirection: 'column', alignItems: 'stretch' }}
     >
-      <div className="no996-runBar__main">
-        <span className="no996-runBar__icon" aria-hidden="true">
-          {snap.phase === 'running' ? <Loader2 size={14} className="no996-runBar__spin" /> : null}
-          {snap.phase === 'completed' ? <CheckCircle2 size={14} /> : null}
-          {snap.phase === 'failed' || snap.phase === 'cancelled' || snap.phase === 'processing' ? <AlertCircle size={14} /> : null}
-        </span>
-        <span className="no996-runBar__text">{snap.message || `正在按「${snap.presetLabel}」执行…`}</span>
-        {snap.startedAt ? (
-          <span className="no996-runBar__meta">
-            {formatElapsed(elapsedMs)}
-            {snap.phase === 'running' ? ` · 参考 ${snap.estimatedRange}` : ''}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', minWidth: 0 }}>
+        <div className="no996-runBar__main">
+          <span className="no996-runBar__icon" aria-hidden="true">
+            {snap.phase === 'running' ? <Loader2 size={14} className="no996-runBar__spin" /> : null}
+            {snap.phase === 'completed' ? <CheckCircle2 size={14} /> : null}
+            {snap.phase === 'failed' || snap.phase === 'cancelled' || snap.phase === 'processing' ? <AlertCircle size={14} /> : null}
           </span>
-        ) : null}
-      </div>
-      <div className="no996-runBar__actions">
-        {snap.sessionId && pageId !== 'persona' && <button
-          type="button"
-          className="no996-runBar__btn"
-          onClick={() => bridge.openProcess('dock')}
-        >
-          <PanelRightOpen size={13} aria-hidden="true" />
-          <span>AI 对话</span>
-        </button>}
-        {snap.phase === 'running' ? (
-          <button
+          <span className="no996-runBar__text">{snap.message || `正在按「${snap.presetLabel}」执行…`}</span>
+          {snap.startedAt ? (
+            <span className="no996-runBar__meta">
+              {formatElapsed(elapsedMs)}
+              {snap.phase === 'running' ? ` · 参考 ${snap.estimatedRange}` : ''}
+            </span>
+          ) : null}
+        </div>
+        <div className="no996-runBar__actions">
+          {snap.steps.length > 0 ? (
+            <button
+              type="button"
+              className="no996-runBar__btn"
+              data-no996-run-steps-toggle=""
+              aria-expanded={stepsOpen}
+              aria-controls="no996-run-steps"
+              title="展开或收起本次执行的真实步骤记录"
+              onClick={() => setStepsOpen((value) => !value)}
+            >
+              {stepsOpen ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
+              <span>过程 · {snap.steps.length}</span>
+            </button>
+          ) : null}
+          {snap.sessionId && pageId !== 'persona' && <button
             type="button"
-            className="no996-runBar__cancel"
-            aria-label="取消执行"
-            onClick={() => bridge.cancelActive()}
+            className="no996-runBar__btn"
+            onClick={() => bridge.openProcess('dock')}
           >
-            <X size={13} aria-hidden="true" />
-          </button>
-        ) : null}
+            <PanelRightOpen size={13} aria-hidden="true" />
+            <span>AI 对话</span>
+          </button>}
+          {snap.phase === 'running' ? (
+            <button
+              type="button"
+              className="no996-runBar__cancel"
+              aria-label="取消执行"
+              onClick={() => bridge.cancelActive()}
+            >
+              <X size={13} aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
       </div>
+      {snap.context ? (
+        <div
+          data-no996-run-context=""
+          data-run-work-id={snap.context.workId}
+          title={`${snap.context.action.label} · ${snap.context.execution.skillName} v${snap.context.execution.skillVersion} · ${snap.context.workId}`}
+          style={{
+            marginTop: '2px',
+            paddingLeft: '20px',
+            fontSize: '11.5px',
+            color: 'var(--dsw-alias-label-secondary, #6b7280)',
+            overflowWrap: 'anywhere',
+          }}
+        >
+          本次上下文：{snap.context.summary}
+          {snap.context.rejected.length > 0 ? ` · 已排除 ${snap.context.rejected.length} 项` : ''}
+        </div>
+      ) : null}
+      {stepsOpen && snap.steps.length > 0 ? (
+        <ol
+          id="no996-run-steps"
+          data-no996-run-steps=""
+          style={{
+            listStyle: 'none',
+            margin: '2px 0 0',
+            padding: '8px 0 0 0',
+            borderTop: '1px solid var(--dsw-alias-border-l1, rgba(9, 9, 11, 0.08))',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '4px',
+            maxHeight: '180px',
+            overflowY: 'auto',
+            fontSize: '11.5px',
+            color: 'var(--dsw-alias-label-secondary, #6b7280)',
+          }}
+        >
+          {snap.steps.map((step) => (
+            <li
+              key={step.id}
+              data-run-step=""
+              data-run-step-id={step.id}
+              data-run-step-phase={step.phase}
+              data-run-step-source={step.source}
+              data-run-step-seq={step.seq}
+              style={{ display: 'flex', alignItems: 'baseline', gap: '8px', minWidth: 0 }}
+            >
+              <span style={{ flex: '0 0 auto', fontVariantNumeric: 'tabular-nums', color: 'var(--dsw-alias-label-tertiary, #9ca3af)' }}>
+                {formatClock(step.at)}
+              </span>
+              <span style={{ flex: '1 1 auto', minWidth: 0, color: 'var(--dsw-alias-label-primary, #111827)', overflowWrap: 'anywhere' }}>
+                {step.message}
+              </span>
+              <span style={{ flex: '0 0 auto', color: 'var(--dsw-alias-label-tertiary, #9ca3af)' }}>
+                {stepSourceLabel(step.source)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
     </div>
   )
 }

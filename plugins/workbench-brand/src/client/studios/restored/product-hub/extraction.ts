@@ -11,7 +11,7 @@ import {
   nextFoundationId,
   type SellingPoint,
 } from '../../pages/foundation-model.ts'
-import { normalizeProductForm } from './model.ts'
+import { clearSellingPointsConfirmation, normalizeProductForm } from './model.ts'
 import type {
   AcceptedExtractionField,
   ExtractionBatch,
@@ -230,6 +230,7 @@ export function applyExtractionSelection(
         },
       }
     : undefined
+  const sellingPointsChanged = applied.some((candidate) => candidate.field === 'sellingPoint')
   const next = normalizeProductForm({
     ...base,
     name,
@@ -238,6 +239,9 @@ export function applyExtractionSelection(
     certificates,
     sellingPoints,
     ...(nextIntake ? { intake: nextIntake } : {}),
+    ...(sellingPointsChanged && base.analysis
+      ? { analysis: clearSellingPointsConfirmation(base.analysis, false) }
+      : {}),
   })
   return { ok: true, form: next, applied, skipped }
 }

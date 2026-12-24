@@ -113,7 +113,13 @@ export function PanoramaBoard({
               data-pano-active={advisor.active ? 'true' : 'false'}
             >
               <GlassPanel className={`is-interactive${advisor.active ? ' is-active' : ''}`}>
-                <div className="no996-pano__hubCard" title={`${advisor.name}：${advisor.statusText}`}>
+                <button
+                  type="button"
+                  className="no996-pano__hubCard"
+                  title={`${advisor.name}：${advisor.statusText}`}
+                  disabled={!advisor.roleId}
+                  onClick={event => advisor.roleId && onSelectRole(advisor.roleId, event.currentTarget)}
+                >
                   <span className="no996-pano__hubIcon is-teal" aria-hidden="true">
                     <Brain size={15} strokeWidth={1.9} />
                   </span>
@@ -122,13 +128,14 @@ export function PanoramaBoard({
                       {advisor.name}
                       <span
                         className={`no996-pano__statusDot${advisor.active ? ' is-pulse' : ''}`}
-                        style={{ '--dot-color': 'var(--pano-teal)' } as any}
+                        style={{ '--dot-color': advisor.active ? 'var(--pano-teal)' : 'var(--s3-ink-3)' } as any}
                         aria-hidden="true"
                       />
                     </span>
                     <span className="no996-pano__hubStatus">{advisor.statusText}</span>
                   </span>
-                </div>
+                  {advisor.roleId ? <ChevronRight size={13} aria-hidden="true" /> : null}
+                </button>
               </GlassPanel>
             </div>
             <div
@@ -141,8 +148,8 @@ export function PanoramaBoard({
                 <button
                   type="button"
                   className="no996-pano__hubCard"
-                  onClick={() => onOpenTaskBoard?.()}
-                  title="打开工作群任务看板"
+                  onClick={event => dispatcher.roleId ? onSelectRole(dispatcher.roleId, event.currentTarget) : onOpenTaskBoard?.()}
+                  title={dispatcher.roleId ? `${dispatcher.name}：${dispatcher.statusText}` : '打开工作群任务看板'}
                 >
                   <span className="no996-pano__hubIcon is-indigo" aria-hidden="true">
                     <Route size={15} strokeWidth={1.9} />
@@ -152,7 +159,7 @@ export function PanoramaBoard({
                       {dispatcher.name}
                       <span
                         className={`no996-pano__statusDot${dispatcher.active ? ' is-pulse' : ''}`}
-                        style={{ '--dot-color': 'var(--pano-indigo)' } as any}
+                        style={{ '--dot-color': dispatcher.active ? 'var(--pano-indigo)' : 'var(--s3-ink-3)' } as any}
                         aria-hidden="true"
                       />
                     </span>
@@ -180,6 +187,7 @@ export function PanoramaBoard({
               >
                 <PanoramaDeptCard
                   dept={dept}
+                  live={snapshot.source === 'live'}
                   agents={deptAgents}
                   collapsed={isCollapsed}
                   focusedRoleId={focusedRoleId}

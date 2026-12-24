@@ -14,7 +14,7 @@ const DEPARTMENT_SKILL_DEFINITIONS = [
       "version": "1.0.0",
       "contentHash": "9145e3974f688a7f3810a1d27093ff305b2c77ae666a0265327db3eb440038a9",
       "departmentId": "dept-biz",
-      "presetId": "no996-text"
+      "presetId": "no996-business"
     },
     "invocation": {
       "userInvocable": true,

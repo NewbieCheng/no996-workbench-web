@@ -1,6 +1,7 @@
 import { resolveStudioAction, STUDIO_CONTRACT_VERSION } from '../../../../../shared/studio-actions.ts'
 import { STUDIO_SKILLS } from '../../../../../shared/studio-skill-manifest.ts'
 import { studioDigest, studioInput, studioRequest, validateStudioOutput, verifyDirectStudioTurn } from '../../../../../shared/studio-action-validation.ts'
+import { buildStudioContextReceipt, studioFieldPolicy, studioReferencePolicy, type StudioContextReferenceFact, type StudioReferenceKind } from '../../../../../shared/studio-context-policy.ts'
 import type { StudioExecutionAdapter, StudioExecutionInput, StudioReference } from './types.ts'
 
 export function studioBinding(actionId:string) {
@@ -30,22 +31,74 @@ export function prepareStudioAction(input:StudioExecutionInput) {
   const {topic,productText,personaText,platform,goal}=input.form
   const values:Record<string,string|undefined>={...input.params,topic,productText,personaText,platform,goal,
     targetText:input.targetText,targetItemId:input.targetItemId}
-  const fields = studioInput(action,Object.fromEntries(action.inputs.filter(k=>values[k]!==undefined).map(k=>[k,values[k]])))
+  const excludedFields=new Set(studioFieldPolicy(action.actionId))
+  const rawInput=Object.fromEntries(action.inputs.filter(k=>values[k]!==undefined&&!excludedFields.has(k)).map(k=>[k,values[k]]))
+  const fields = studioInput(action,rawInput)
   const refs=[]
-  for (const kind of action.references) {
+  const sentReferences:StudioContextReferenceFact[]=[]
+  const rejectedReferences:{readonly kind:string;readonly id?:string;readonly label?:string;readonly reason:string}[]=[]
+  for (const key of excludedFields) {
+    if (typeof values[key]==='string'&&values[key]?.trim()) rejectedReferences.push({kind:'field',id:key,label:key,reason:'此动作不使用该字段'})
+  }
+  const allowedKinds=new Set<StudioReferenceKind>(studioReferencePolicy(action.actionId,action.references))
+  // Declared kinds keep their manifest order; any undeclared kind supplied by
+  // the caller is still inspected so it can be reported as rejected, never sent.
+  const loopKinds:readonly ('product'|'persona'|'materials')[]=[
+    ...action.references,
+    ...(['product','persona','materials'] as const).filter((kind)=>!action.references.includes(kind)),
+  ]
+  for (const kind of loopKinds) {
     if (kind==='materials') {
       for (const value of input.materials??[]) {
+        if (!allowedKinds.has('material')) {
+          rejectedReferences.push({kind:'material',id:value.id,label:value.label,reason:'此动作不使用该类上下文'})
+          continue
+        }
         const ref=reference(kind,value)
-        if (ref) refs.push(ref)
+        if (ref) {
+          refs.push(ref)
+          sentReferences.push({kind:'material',id:value.id,label:value.label,version:value.version,contentHash:value.contentHash,sourceRel:value.sourceRel,hasText:true,truncated:ref.truncated})
+        } else {
+          rejectedReferences.push({kind:'material',id:value.id,label:value.label,reason:'该引用没有可读取正文，未带入请求'})
+        }
       }
     } else if (input[kind]) {
-      const ref=reference(kind,input[kind])
-      if (ref) refs.push(ref)
+      const value=input[kind] as StudioReference
+      const contextKind:StudioReferenceKind=kind==='persona'?'persona':'product'
+      if (!allowedKinds.has(contextKind)) {
+        rejectedReferences.push({kind:contextKind,id:value.id,label:value.label,reason:'此动作不使用该类上下文'})
+        continue
+      }
+      const ref=reference(kind,value)
+      if (ref) {
+        refs.push(ref)
+        sentReferences.push({kind:contextKind,id:value.id,label:value.label,version:value.version,contentHash:value.contentHash,sourceRel:value.sourceRel,hasText:true,truncated:ref.truncated})
+      } else {
+        rejectedReferences.push({kind:contextKind,id:value.id,label:value.label,reason:'该引用没有可读取正文，未带入请求'})
+      }
     }
   }
   if (refs.length>6) throw Error('单次最多引用 6 份资料，请减少选择')
   const request=studioRequest(skill,fields,refs)
-  return {action,route,skill,fields,request}
+  const contextReceipt=buildStudioContextReceipt({
+    spaceId:input.spaceId??null,
+    projectId:input.projectId??null,
+    documentId:input.documentId??null,
+    pageId:action.pageId,
+    actionId:action.actionId,
+    actionLabel:action.label,
+    mode:input.mode,
+    skillName:skill.name,
+    skillVersion:skill.version,
+    presetId:route.presetId,
+    outputContract:action.output,
+    declaredReferences:action.references,
+    requestFields:fields,
+    sentReferences,
+    rejectedReferences,
+    memoryContextIds:input.memoryContextIds??[],
+  })
+  return {action,route,skill,fields,request,refs,contextReceipt}
 }
 
 export async function verifyStudioResult(prepared: ReturnType<typeof prepareStudioAction>, page: any) {

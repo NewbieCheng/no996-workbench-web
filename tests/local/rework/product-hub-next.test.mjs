@@ -48,6 +48,7 @@ const markdown = await loadModule('product-hub/markdown.ts')
 const insightView = await loadModule('product-hub/insight-report.tsx')
 const summaryCards = await loadModule('product-hub/summary-cards.tsx')
 const intakePanel = await loadModule('product-hub/extraction-panel.tsx')
+const seedImport = await loadModule('product-hub/seed-import.ts')
 const studioUi = await loadModule('../index.ts')
 const React = require('react')
 const { renderToStaticMarkup } = require('react-dom/server')
@@ -409,7 +410,28 @@ test('three independent artifacts: fields, statuses, sources, archive readback a
       activeStep: 2,
     },
   })
-  const built = artifacts.buildProductArtifacts(form, { id: 'p1', label: '晨雾保温杯', version: 'v2' })
+  // 旧稿的 positionConfirmed 只保留原定位；卖点需独立确认记录。
+  assert.equal(form.analysis.positionConfirmed, true)
+  assert.equal(form.analysis.sellingPointsConfirmed, false)
+  assert.equal(form.analysis.sellingPointsNeedsReview, true)
+  const legacyArtifact = artifacts.buildProductArtifacts(form, null).points
+  assert.equal(legacyArtifact.confirmed, false)
+  assert.equal(legacyArtifact.statusLabel, '待复核')
+  assert.equal(legacyArtifact.stateTone, 'warn')
+  assert.ok(legacyArtifact.markdown.includes('旧稿迁移：此前确认记录不作为卖点已确认'))
+  const { sellingPointsNeedsReview: _legacyReview, ...legacyAnalysis } = form.analysis
+  const confirmation = model.buildSellingPointsConfirmation(form, legacyAnalysis, 3200)
+  assert.ok(confirmation)
+  const confirmedForm = model.normalizeProductForm({
+    ...form,
+    analysis: {
+      ...legacyAnalysis,
+      sellingPointsConfirmed: true,
+      sellingPointsConfirmedAt: 3200,
+      sellingPointsConfirmation: confirmation,
+    },
+  })
+  const built = artifacts.buildProductArtifacts(confirmedForm, { id: 'p1', label: '晨雾保温杯', version: 'v2' })
   assert.deepEqual(Object.keys(built), ['knowledge', 'insights', 'points'])
   assert.deepEqual([built.knowledge.title, built.insights.title, built.points.title], [...options.ARTIFACT_TITLES])
   assert.equal(new Set([built.knowledge.fileName, built.insights.fileName, built.points.fileName]).size, 3)
@@ -440,7 +462,7 @@ test('three independent artifacts: fields, statuses, sources, archive readback a
   assert.equal(built.insights.archived, false)
   assert.equal(built.insights.archiveLabel, '未入库')
 
-  // 3) 核心卖点确认卡：已采用卖点/依据、定位六章、确认状态、来源
+  // 3) 核心卖点确认卡：已采用卖点/依据与确认状态（深入定位已退出卖点卡，不再并入六章）
   assert.equal(built.points.produced, true)
   assert.equal(built.points.confirmed, true)
   assert.equal(built.points.statusLabel, '已确认')
@@ -448,11 +470,9 @@ test('three independent artifacts: fields, statuses, sources, archive readback a
   assert.ok(built.points.markdown.startsWith('# 《晨雾保温杯核心卖点确认卡》'))
   assert.ok(built.points.markdown.includes('陶瓷内胆不串味'))
   assert.ok(built.points.markdown.includes('依据：陶瓷内胆不串味'))
-  for (const chapter of options.POSITION_CHAPTERS) {
-    assert.ok(built.points.markdown.includes(`第 ${chapter.index} 章 ${chapter.title}`), `missing chapter ${chapter.index}`)
-  }
+  assert.equal(built.points.markdown.includes('第 1 章 产品与定位'), false, '定位六章不再并入卖点确认卡')
+  assert.equal(built.points.markdown.includes('定位官方会话 sess-pos'), false)
   assert.ok(built.points.markdown.includes('确认状态：已确认'))
-  assert.ok(built.points.markdown.includes('定位官方会话 sess-pos'))
   assert.ok(built.points.markdown.includes('已采用核心卖点 1 条'))
 
   // 三张独立档案：未产出的不导出、不假装已入库
@@ -476,16 +496,31 @@ test('three independent artifacts: fields, statuses, sources, archive readback a
   assert.ok(artifacts.insightReportMarkdown(null).includes('优先人群及需求 / 痛点'))
   assert.ok(artifacts.insightReportMarkdown(null).includes('建议主线：本次未产出'))
 
-  // 上游更新后卖点确认卡标过期；未确认的只显示待确认
+  // 旧定位过期标记只是历史数据，不影响独立的卖点确认与档案状态。
   const stale = model.normalizeProductForm({
-    ...form,
-    analysis: { ...form.analysis, positionStale: true, positionConfirmed: false },
+    ...confirmedForm,
+    analysis: { ...confirmedForm.analysis, positionStale: true, positionConfirmed: false },
   })
-  const staleArtifact = artifacts.buildProductArtifacts(stale, null).points
+  const positionStaleArtifact = artifacts.buildProductArtifacts(stale, null).points
+  assert.equal(positionStaleArtifact.statusLabel, '已确认')
+  assert.equal(positionStaleArtifact.confirmed, true)
+  assert.equal(positionStaleArtifact.stateTone, 'ok')
+  assert.equal(positionStaleArtifact.markdown.includes('深入定位'), false)
+
+  // 上游文档变更后卖点确认失效并标过期；未确认的只显示待确认/待复核。
+  const stalePoints = model.normalizeProductForm({
+    ...confirmedForm,
+    analysis: {
+      ...confirmedForm.analysis,
+      sellingPointsConfirmed: false,
+      sellingPointsStale: true,
+    },
+  })
+  const staleArtifact = artifacts.buildProductArtifacts(stalePoints, null).points
   assert.equal(staleArtifact.statusLabel, '上游已更新')
   assert.equal(staleArtifact.confirmed, false)
   assert.equal(staleArtifact.stateTone, 'warn')
-  assert.ok(staleArtifact.markdown.includes('上游已更新：请重新生成定位结论并重新确认。'))
+  assert.ok(staleArtifact.markdown.includes('上游已更新：请重新核对核心卖点并重新确认阶段 3。'))
   assert.equal(artifacts.buildProductArtifacts(model.normalizeProductForm({ name: '仅有名称' }), null).points.produced, false)
 
   // 章节视图只按已有 Markdown 标题切分，不从纯文本编造章节。
@@ -559,20 +594,25 @@ test('SSR: extraction candidates show evidence and stay unconfirmed until explic
   assert.ok(html.includes(SOURCE.split('\n')[0]))
 })
 
-test('SSR: product-hub page shows intake, three real artifact cards and keeps legacy stage flow', () => {
+test('SSR: product-hub page shows prototype layout (list, archive, cards) with stage details in dialogs', () => {
   const html = renderToStaticMarkup(React.createElement(studioUi.StudioHost, {
     pageId: 'product-hub',
     context: { spaceId: 'product-next-space' },
   }))
   assert.ok(html.includes('data-redesign-page="product-hub"'))
-  assert.ok(html.includes('自由输入产品资料'))
-  assert.ok(html.includes('data-product-intake=""'))
-  assert.ok(html.includes('aria-label="自由输入产品资料"'))
-  assert.ok(html.includes('识别产品信息'))
+  // 新布局：自由输入/识别在「补充资料」弹窗内，SSR 初始不渲染（弹窗关闭）。
+  assert.ok(html.includes('data-product-open-supplement=""'))
+  assert.equal(html.includes('自由输入产品资料'), false)
+  assert.equal(html.includes('data-product-stage-dialog'), false, '阶段详情默认在弹窗中，初始不展开')
+  // 空空间且账本缺失：手动导入入口可见（自动导入只在真实浏览器 effect 中触发）。
+  assert.ok(html.includes('导入示例产品'))
   assert.ok(html.includes('0/3 已确认'))
   for (const title of options.ARTIFACT_TITLES) {
     assert.ok(html.includes(title), `missing artifact title: ${title}`)
   }
+  // 成果卡展示序按原型：母文档 → 核心卖点卡 → 用户洞察卡。
+  const cardOrder = [...options.ARTIFACT_TITLES].sort((a, b) => html.indexOf(a) - html.indexOf(b))
+  assert.deepEqual(cardOrder, [options.ARTIFACT_TITLES[0], options.ARTIFACT_TITLES[2], options.ARTIFACT_TITLES[1]])
   for (const key of ['knowledge', 'insights', 'selling-points']) {
     assert.ok(html.includes(`data-product-artifact-link="${key}"`))
     assert.ok(html.includes(`data-product-artifact-archive-state="${key}"`))
@@ -581,11 +621,11 @@ test('SSR: product-hub page shows intake, three real artifact cards and keeps le
   assert.equal(/data-product-artifact-export=/.test(html), false)
   assert.equal(/data-product-artifact-archive=/.test(html), false)
   assert.equal(html.includes('已入库 · 修订'), false)
-  // 旧流程入口仍在（阶段步骤、阶段 1 详情、原生文本区）。
-  for (const label of options.ANALYSIS_STEP_LABELS) assert.ok(html.includes(label))
-  assert.ok(html.includes('data-product-stage="0"'))
-  assert.ok(html.includes('data-product-generate="0"'))
+  // 三步标签只在阶段弹窗内；页面首屏是列表 + 档案 + 三卡。
+  assert.ok(html.includes('data-product-summary-open="0"'))
+  assert.equal(html.includes('data-product-stage="0"'), false)
   assert.equal(html.includes('data-product-stage="2"'), false)
+  assert.equal(html.includes('data-product-position-generate'), false, '深入定位入口已删除')
 
   // 摘要卡独立导出/归档入口只对已产出档案提供。
   const summaries = renderToStaticMarkup(React.createElement(summaryCards.ProductStageSummaries, {
@@ -602,4 +642,81 @@ test('SSR: product-hub page shows intake, three real artifact cards and keeps le
   assert.equal(summaries.includes('data-product-artifact-export="insights"'), false)
   assert.ok(summaries.includes('已入库 · 修订 3'))
   assert.equal((summaries.match(/未产出/g) ?? []).length >= 2, true)
+})
+
+test('seed ledger: write/read roundtrip, corrupt data and tombstones stay safe', () => {
+  const store = new Map()
+  const storage = {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => { store.set(key, value) },
+    removeItem: (key) => { store.delete(key) },
+  }
+  assert.equal(seedImport.readSeedLedger('scope-a', storage), null, 'no ledger yet')
+  const ledger = { ...seedImport.emptySeedLedger(1000), seedIds: ['seed-1'] }
+  assert.equal(seedImport.writeSeedLedger('scope-a', ledger, storage), true)
+  assert.ok(store.has(seedImport.seedLedgerKey('scope-a')), 'key contains scopeKey')
+  assert.deepEqual(seedImport.readSeedLedger('scope-a', storage), ledger)
+  assert.equal(seedImport.readSeedLedger('scope-b', storage), null, 'ledger isolated by scopeKey')
+  store.set(seedImport.seedLedgerKey('scope-a'), '{broken json')
+  assert.equal(seedImport.readSeedLedger('scope-a', storage), null, 'corrupt ledger is ignored')
+  const tombstoned = seedImport.recordSeedTombstone(ledger, 'seed-1')
+  assert.deepEqual(tombstoned.seedIds, [])
+  assert.deepEqual(tombstoned.tombstones, ['seed-1'])
+  assert.deepEqual(seedImport.recordSeedTombstone(tombstoned, 'seed-1').tombstones, ['seed-1'], 'tombstone idempotent')
+})
+
+test('seed import plan: empty space creates three, ledger/host-name/seed-draft dedupe', () => {
+  const emptyPlan = seedImport.planSeedImport({ ledger: null, drafts: {}, hostNames: [] })
+  assert.deepEqual(emptyPlan.create.map((entry) => entry.seed.id), [
+    'mengzhixiang-ganoderma-casein-drink',
+    'jiuqu-ganoderma-tea',
+    'cistanche-sea-cucumber-peptide-drink',
+  ])
+  assert.deepEqual(emptyPlan.retryKnowledge, [])
+  const allIds = emptyPlan.create.map((entry) => entry.seed.id)
+  const ledgered = seedImport.planSeedImport({
+    ledger: { version: '1.0.0', importedAt: 1, seedIds: allIds, tombstones: [] },
+    drafts: {},
+    hostNames: [],
+  })
+  assert.deepEqual(ledgered.create, [], 'ledger seedIds skip re-import')
+  const tombstoned = seedImport.planSeedImport({
+    ledger: { version: '1.0.0', importedAt: 1, seedIds: [], tombstones: [allIds[1]] },
+    drafts: {},
+    hostNames: [],
+  })
+  assert.deepEqual(tombstoned.create.map((entry) => entry.seed.id), [allIds[0], allIds[2]], 'tombstoned seed never resurrects')
+  const sameName = seedImport.planSeedImport({ ledger: null, drafts: {}, hostNames: ['梦芝享灵芝酪蛋白肽发酵饮'] })
+  assert.deepEqual(sameName.create.map((entry) => entry.seed.id), [allIds[1], allIds[2]], 'same-name host product skips that seed')
+  const seedForm = seedImport.buildSeedProductForm(emptyPlan.create[0].seed, 2000)
+  const retry = seedImport.planSeedImport({
+    ledger: null,
+    drafts: { [allIds[0]]: seedForm },
+    hostNames: [],
+  })
+  assert.deepEqual(retry.create.map((entry) => entry.seed.id), [allIds[1], allIds[2]])
+  assert.deepEqual(retry.retryKnowledge.map((entry) => entry.seed.id), [allIds[0]], 'existing seed draft without knowledge receipt retries knowledge only')
+})
+
+test('seed form: meaning-mapped documents, pending confirmation, no image in JSON', () => {
+  const plan = seedImport.planSeedImport({ ledger: null, drafts: {}, hostNames: [] })
+  for (const entry of plan.create) {
+    const form = seedImport.buildSeedProductForm(entry.seed, 3000)
+    assert.equal(form.seed.seedId, entry.seed.id)
+    assert.equal(form.seed.category, entry.seed.category)
+    assert.equal(form.specs, entry.seed.spec)
+    assert.ok(form.intake.text.includes(entry.seed.rawText.slice(0, 20)), 'rawText kept as intake source')
+    assert.ok(form.analysis.knowledge.content.includes('产品知识母文档'))
+    assert.ok(form.analysis.insights.content.includes('产品用户洞察确认卡'))
+    assert.equal(form.analysis.knowledge.confirmed, false)
+    assert.equal(form.analysis.insights.confirmed, false)
+    assert.equal(form.analysis.sellingPointsConfirmed, false)
+    assert.ok(form.sellingPoints.length >= 1)
+    assert.ok(form.sellingPoints.every((point) => point.text.trim() && point.evidence.trim()))
+    assert.equal(JSON.stringify(form).includes('data:image'), false, 'image dataUri must never enter draft JSON')
+    assert.ok(seedImport.seedImageForId(entry.seed.id)?.startsWith('data:image/jpeg'), 'display-layer image matched by seedId')
+  }
+  assert.equal(seedImport.seedImageForId('no-such-seed'), null)
+  assert.equal(seedImport.isBlankProductDraft(model.normalizeProductForm(null)), true)
+  assert.equal(seedImport.isBlankProductDraft(seedImport.buildSeedProductForm(plan.create[0].seed, 1)), false)
 })

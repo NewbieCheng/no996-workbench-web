@@ -52,6 +52,7 @@ const controls = await loadCjs(`${SHARED_DIR}/controls.tsx`)
 const history = await loadCjs(`${SHARED_DIR}/history.tsx`)
 const previewEntry = await loadCjs(`${SHARED_DIR}/history-preview.ts`)
 const preview = await loadCjs(`${SHARED_DIR}/history/preview.ts`)
+const format = await loadCjs(`${SHARED_DIR}/history/format.ts`)
 const model = await loadCjs(`${SHARED_DIR}/history/model.ts`)
 const geometry = await loadCjs(`${SHARED_DIR}/shell/geometry.ts`)
 const controlsModel = await loadCjs(`${SHARED_DIR}/shell/controls-model.ts`)
@@ -301,7 +302,7 @@ test('history preview projects fields, lists, narrative text and delivery origin
       { label: '画面比例', value: '3:4' },
       { label: '补充要求', value: '柔和光' },
       { label: 'Custom Field', value: '自定义值' },
-      { label: 'Duration', value: '30' },
+      { label: '时长', value: '30' },
       { label: 'Active', value: 'true' },
     ],
   })
@@ -332,7 +333,7 @@ test('history preview projects fields, lists, narrative text and delivery origin
   assert.deepEqual(previewEntry.buildHistoryPreview('titles', raw), sections)
 })
 
-test('history preview appends plain delivery text only once and skips structured delivery payloads', () => {
+test('history preview appends plain delivery text only once and renders structured delivery payloads', () => {
   const plain = preview.buildHistoryPreview('titles', { topic: '春茶' }, { content: '  交付原文  ' })
   assert.deepEqual(plain.map((section) => section.id), ['fields', 'delivery-original'])
   assert.deepEqual(plain[1], { id: 'delivery-original', label: '交付原文', kind: 'text', text: '交付原文' })
@@ -346,7 +347,10 @@ test('history preview appends plain delivery text only once and skips structured
   assert.deepEqual(alreadyShown.map((section) => section.id), ['text-body'])
 
   const structured = preview.buildHistoryPreview('titles', { topic: '春茶' }, { content: '```json\n{"answer":"x"}\n```' })
-  assert.deepEqual(structured.map((section) => section.id), ['fields'])
+  assert.deepEqual(structured.map((section) => section.id), ['fields', 'delivery-overview'])
+  assert.equal(structured[1].kind, 'article')
+  assert.equal(structured[1].label, '交付结果')
+  assert.deepEqual(structured[1].blocks, [{ paragraphs: ['x'] }])
 
   const fencedPlain = preview.buildHistoryPreview('titles', null, { content: '```\n纯文本交付\n```' })
   assert.deepEqual(fencedPlain, [
@@ -354,6 +358,110 @@ test('history preview appends plain delivery text only once and skips structured
   ])
   assert.deepEqual(preview.buildHistoryPreview('titles', null, { content: '   ' }), [])
   assert.deepEqual(preview.buildHistoryPreview('titles', undefined), [])
+})
+
+test('structured AI delivery JSON renders as readable history for old raw summaries and all studios', () => {
+  const payload = {
+    segments: [
+      {
+        name: '开场：先说清适用人群',
+        purpose: '建立主题边界，让观众知道这场分享讨论什么。',
+        action: '欢迎新朋友并说明今天只讲三件事',
+        spoken: '大家好，欢迎来到今天的分享。',
+      },
+      {
+        name: '建立需求',
+        purpose: '说明为什么需要更高效的创作方式',
+        spoken: '我们每天都要处理许多重复的工作。',
+      },
+    ],
+  }
+  const serialized = JSON.stringify(payload)
+  const rawEntry = {
+    id: 'ai-json', pageId: 'live-script', projectId: null, title: '内容部 AI 主题直播脚本',
+    summary: serialized.slice(0, 180), savedAt: NOW, revision: 1, data: {},
+    source: {
+      kind: 'ai',
+      delivery: {
+        id: 'delivery-json', pageId: 'live-script', title: '内容部 AI 主题直播脚本', summary: serialized.slice(0, 180),
+        content: serialized, createdAt: NOW, rootSessionId: 'root-json', memberId: 'member-json', memberName: '小加',
+        taskId: 'task-json', actionId: 'live-script:generate', skillName: 'live-skill', skillVersion: '1.0.0',
+        contentHash: 'hash-json', seq: 1, status: 'unread',
+      },
+    },
+  }
+
+  // Titles and summaries: stored truncated JSON is recovered through the full
+  // delivery payload, never shown with braces/quotes.
+  assert.equal(format.historyEntryTitle(rawEntry), '内容部 AI 主题直播脚本')
+  assert.equal(format.historyEntrySummary(rawEntry), '内容环节 2 项 · 开场：先说清适用人群 / 建立需求')
+  const summaryWithoutDelivery = format.historyEntrySummary({ summary: serialized.slice(0, 180) })
+  assert.ok(summaryWithoutDelivery?.includes('开场：先说清适用人群'))
+  assert.equal(/[{}"\[\]]/.test(summaryWithoutDelivery ?? ''), false)
+  assert.equal(format.historyEntryTitle({ title: '{"title":"春茶怎么选","summary":"三个日常判断"}' }), '春茶怎么选')
+  assert.equal(format.historyEntrySummary({ summary: '2 个环节 · 3 个商品' }), '2 个环节 · 3 个商品')
+
+  const sections = preview.buildHistoryPreview('live-script', {}, { content: serialized })
+  assert.deepEqual(sections.map((section) => section.id), ['delivery-segments'])
+  assert.equal(sections[0].kind, 'article')
+  assert.equal(sections[0].label, '内容环节')
+  assert.equal(sections[0].blocks.length, 2)
+  assert.deepEqual(sections[0].blocks[0], {
+    title: '开场：先说清适用人群',
+    subtitle: '建立主题边界，让观众知道这场分享讨论什么。',
+    paragraphs: ['大家好，欢迎来到今天的分享。'],
+    fields: [{ label: '互动动作', value: '欢迎新朋友并说明今天只讲三件事' }],
+  })
+  assert.equal(sections[0].blocks[1].title, '建立需求')
+  assert.equal(sections[0].blocks[1].subtitle, '说明为什么需要更高效的创作方式')
+  assert.equal(JSON.stringify(sections).includes('"segments"'), false)
+
+  // The unified reader shows article blocks with title/lead/body, no empty
+  // placeholder and no raw serialized JSON in the rail or detail.
+  const html = renderToStaticMarkup(h(history.StudioHistoryView, {
+    pageLabel: '直播脚本', entries: [rawEntry], status: 'ready',
+    onSaveCurrent: () => {}, onRestore: () => {}, onDelete: () => {}, onClear: () => {},
+    onContinue: () => {}, onReference: () => {}, onAdopt: () => {},
+  }))
+  assert.ok(html.includes('no996-history__article'))
+  assert.ok(html.includes('no996-history__blockTitle'))
+  assert.ok(html.includes('开场：先说清适用人群'))
+  assert.ok(html.includes('建立主题边界，让观众知道这场分享讨论什么。'))
+  assert.ok(html.includes('大家好，欢迎来到今天的分享。'))
+  assert.ok(html.includes('互动动作'))
+  assert.ok(html.includes('内容环节 2 项 · 开场：先说清适用人群 / 建立需求'))
+  assert.equal(html.includes('这条历史版本暂无可读内容'), false)
+  assert.equal(html.includes('&quot;segments&quot;'), false)
+  assert.equal(html.includes('{&quot;segments&quot;'), false)
+
+  // 爆款标题等旧记录把 JSON 字符串放在 items 数组里，同样要转成可读内容。
+  const oldItems = preview.buildHistoryPreview('titles', {
+    items: [
+      '{"date":"2026-11-16","topic":"把 AI 当作起步助手","body":"先让它帮你列思路。\\n\\n再自己核对。"}',
+      '{"titles":["工作遇到卡点时，怎么用 AI？"]}',
+    ],
+  }, { content: '{"titles":["交付标题甲","交付标题乙"]}' })
+  assert.deepEqual(oldItems.map((section) => section.id), ['structured-items', 'delivery-titles'])
+  assert.equal(oldItems[0].kind, 'article')
+  assert.deepEqual(oldItems[0].blocks[0], {
+    title: '把 AI 当作起步助手',
+    paragraphs: ['先让它帮你列思路。\n\n再自己核对。'],
+    fields: [{ label: '日期', value: '2026-11-16' }],
+  })
+  assert.deepEqual(oldItems[0].blocks[1], { fields: [{ label: '备选标题', value: '工作遇到卡点时，怎么用 AI？' }] })
+  assert.deepEqual(oldItems[1].items, [{ text: '交付标题甲' }, { text: '交付标题乙' }])
+  assert.equal(JSON.stringify(oldItems).includes('\\"date\\"'), false)
+  assert.equal(JSON.stringify(oldItems).includes('\\"titles\\"'), false)
+
+  const joinedDocuments = preview.buildHistoryPreview('titles', {
+    items: ['{"date":"2026-11-16","topic":"把 AI 当作起步助手","body":"先列思路。"}\n\n{"titles":["工作遇到卡点时，怎么用 AI？"]}'],
+  })
+  assert.equal(joinedDocuments.length, 1)
+  assert.equal(joinedDocuments[0].kind, 'article')
+  assert.equal(joinedDocuments[0].blocks?.length, 2)
+  assert.equal(joinedDocuments[0].blocks?.[0].title, '把 AI 当作起步助手')
+  assert.deepEqual(joinedDocuments[0].blocks?.[1].fields, [{ label: '备选标题', value: '工作遇到卡点时，怎么用 AI？' }])
+  assert.equal(JSON.stringify(joinedDocuments).includes('\\"date\\"'), false)
 })
 
 /* ------------------------------------------------------------------ */

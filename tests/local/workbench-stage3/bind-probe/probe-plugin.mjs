@@ -27,6 +27,25 @@ const S = (text) => ({ kind: 'text', text })
 const T = (toolName, args) => ({ kind: 'tool', toolName, args })
 
 const SCRIPTS = {
+  // A single native composer turn, with no calls to the batch dispatcher.
+  HOME_TEAM_PROBE: [
+    T('team_task_create', { subject: '[商务部] 测试简报', description: '离线验证共享板与岗位绑定' }),
+    ...[
+      ['advisor', 'no996-advisor'], ['dispatcher', 'no996-dispatcher'],
+      ['business', 'no996-business'], ['content', 'no996-text'], ['visual', 'no996-image'],
+      ['video-edit', 'openfilm-video-editing'], ['product-ops', 'no996-product-ops'], ['legal', 'no996-review'],
+    ].map(([name, agent_preset]) => T('subagent', {
+      name, agent_preset, description: `离线岗位 ${name}`,
+      prompt: name === 'business' ? 'HOME_BIZ_PROBE' : '仅确认就绪，不生成素材。',
+    })),
+    S('离线组织验证结束。'),
+  ],
+  HOME_BIZ_PROBE: [
+    T('team_task_update', { task_id: 'task-1', expected_revision: 1, action: 'claim' }),
+    T('skill', { name: 'no996-dept-business-brief' }),
+    T('team_task_update', { task_id: 'task-1', expected_revision: 2, action: 'complete' }),
+    S('合成简报，不代表真实交付。'),
+  ],
   // Native initialization: independent actors, no script for the root.
   '你是 planner，': [
     T('team_task_update', {task_id:'task-1', expected_revision:2, action:'complete'}),

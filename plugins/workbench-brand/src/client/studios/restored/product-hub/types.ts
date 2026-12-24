@@ -129,14 +129,50 @@ export interface PositionReport {
   readonly meta: AnalysisMeta
 }
 
+/** 已被用户确认的卖点快照（只保存描述与依据均非空的卖点）。 */
+export interface ConfirmedSellingPoint {
+  readonly id: string
+  readonly text: string
+  readonly evidence: string
+}
+
+export interface SellingPointsConfirmation {
+  readonly at: number
+  readonly points: readonly ConfirmedSellingPoint[]
+  /** 确认时绑定的已确认上游版本指纹；上游重新生成/编辑/确认后不再匹配。 */
+  readonly upstream: {
+    readonly knowledge: string
+    readonly insights: string
+  }
+}
+
 export interface ProductAnalysisState {
   readonly knowledge: AnalysisDoc | null
   readonly insights: AnalysisDoc | null
   readonly position: PositionReport | null
+  /** 仅代表可选的六章定位是否确认；不作为核心卖点或三步完成的依据。 */
   readonly positionConfirmed: boolean
   readonly positionConfirmedAt?: number
   readonly positionStale?: boolean
+  /** 独立的卖点确认，第三卡、三步完成、文案采用与归档都只看这一项。 */
+  readonly sellingPointsConfirmed: boolean
+  readonly sellingPointsConfirmedAt?: number
+  /** 最近一次确认的卖点与上游版本快照；用于识别卖点/上游变更后的待复核。 */
+  readonly sellingPointsConfirmation?: SellingPointsConfirmation
+  /** 上游文档变更后标过期，直到用户重新确认卖点。 */
+  readonly sellingPointsStale?: boolean
+  /** 旧稿只有 positionConfirmed 时迁移为“待复核”，不冒充已确认卖点。 */
+  readonly sellingPointsNeedsReview?: boolean
   readonly activeStep: AnalysisStep
+}
+
+/** 预置种子导入到本地草稿后保留的最小元数据（不含图片数据）。 */
+export interface ProductSeedDraftMeta {
+  readonly seedId: string
+  readonly subtitle: string
+  readonly category: string
+  readonly sourceLabel: string
+  readonly version: string
 }
 
 export interface ProductHubForm extends ProductForm {
@@ -144,6 +180,16 @@ export interface ProductHubForm extends ProductForm {
   readonly intake?: ProductIntakeState
   readonly artifactDocs?: Partial<Record<ProductArtifactKey, VerifiedKnowledgeDoc>>
   readonly analysis?: ProductAnalysisState
+  /** 预置示例导入标记；图片只在展示层按 seedId 匹配，禁止写入草稿 JSON。 */
+  readonly seed?: ProductSeedDraftMeta
+}
+
+/** 宿主产品引用可能携带的扩展展示字段（预置产品图、副标题、品类与规格）；缺失时页面用占位与「未填写」，不推断。 */
+export interface ProductHostRef extends StudioReference {
+  readonly image?: string
+  readonly subtitle?: string
+  readonly category?: string
+  readonly spec?: string
 }
 
 export interface ProductListRow {
@@ -151,6 +197,10 @@ export interface ProductListRow {
   readonly sourceId: string
   readonly ref: StudioReference | null
   readonly label: string
+  readonly subtitle: string
+  readonly category: string
+  readonly spec: string
+  readonly image?: string
   readonly meta: string
   readonly status: string
 }

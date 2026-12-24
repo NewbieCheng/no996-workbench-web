@@ -264,7 +264,7 @@ export function EmptyState({
   action?: ReactNode
   compact?: boolean
   className?: string
-} & DataAttrs) {
+} & Record<`data-${string}`, DataAttrs[string]>) {
   return (
     <div className={`wb-empty ${compact ? 'wb-empty--compact' : ''} ${className}`.trim()} {...rest}>
       {icon ? <span className="wb-empty__icon" aria-hidden="true">{icon}</span> : null}

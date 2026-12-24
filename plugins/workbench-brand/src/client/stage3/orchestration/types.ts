@@ -24,6 +24,13 @@ export interface OrchestrationKpi {
   readonly totalSources: number
 }
 
+export interface CommandNode {
+  readonly name: string
+  readonly statusText: string
+  readonly active: boolean
+  readonly roleId?: string
+}
+
 export interface OrchestrationDepartment {
   readonly id: string
   readonly name: string
@@ -101,7 +108,7 @@ export interface OrchestrationRecentTask {
 
 export interface OrchestrationEventItem {
   readonly id: string
-  readonly kind: 'dispatch' | 'running' | 'handoff' | 'review' | 'delivered' | 'report'
+  readonly kind: 'dispatch' | 'running' | 'handoff' | 'review' | 'delivered' | 'completed' | 'report'
   readonly label: string
   readonly actorName: string
   readonly targetName?: string
@@ -225,8 +232,8 @@ export interface OrchestrationSnapshot {
   readonly stepTitle?: string
   readonly ownerTitle: string
   readonly ownerSubtitle: string
-  readonly advisor: { readonly name: string; readonly statusText: string; readonly active: boolean }
-  readonly dispatcher: { readonly name: string; readonly statusText: string; readonly active: boolean }
+  readonly advisor: CommandNode
+  readonly dispatcher: CommandNode
   readonly kpi: OrchestrationKpi
   readonly departments: readonly OrchestrationDepartment[]
   readonly agents: readonly OrchestrationAgentNode[]

@@ -16,6 +16,7 @@
  *   the public logo URL -> inlined SVG data URL.
  */
 import { build } from 'esbuild'
+import { dshInspectorPlugin } from '../../../scripts/lib/dsh-inspector.mjs'
 import postcss from 'postcss'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -205,7 +206,7 @@ const result = await build({
   define: {
     'process.env.NODE_ENV': '"production"',
   },
-  plugins: [adapterPlugin],
+  plugins: [adapterPlugin, dshInspectorPlugin()],
 })
 
 if (result.errors.length > 0) {

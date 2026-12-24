@@ -66,26 +66,8 @@ const VARIANTS = [
     notice: '已把所选切入点填入文章主题；正文及其他已填内容保持原样。',
     counter: '2/3',
   },
-  {
-    variant: 'xiaohongshu',
-    pageId: 'xiaohongshu',
-    file: 'xiaohongshu.tsx',
-    classes: {
-      panel: 'xhs-subpanel',
-      list: 'xhs-subpanel__list',
-      item: 'xhs-subpanel__item',
-      textarea: 'xhs-textarea',
-      actions: 'xhs-subpanel__actions',
-      button: 'xhs-btn xhs-btn--secondary xhs-btn--compact',
-      add: 'xhs-text-btn',
-      stale: 'xhs-hint xhs-hint--warn',
-      hint: 'xhs-hint',
-    },
-    adoptLabel: '采用为笔记主题',
-    hint: '采用只填入笔记主题（标题为空时一并填入标题），不会清空或改写正文。',
-    notice: '已把所选切入点填入笔记主题；正文及其他已填内容保持原样。',
-    counter: '切入点候选（2/3）',
-  },
+  // Xiaohongshu variant retired in the six-page rebuild: the page no longer
+  // renders AngleCandidates (suggestions are filled into the topic box).
 ]
 
 const noopHandlers = {
@@ -146,7 +128,7 @@ test('shared rules hide zero candidates, cap at 3, keep stale rules and preserve
 
 /* --------------------------------- SSR ---------------------------------- */
 
-test('SSR hides 0 candidates, shows the 3-item cap, stale notice and each page own DOM classes and copy', () => {
+test('SSR hides 0 candidates, shows the 3-item cap, stale notice and the wechat page DOM classes and copy', () => {
   for (const spec of VARIANTS) {
     assert.equal(renderPanel(spec.variant, { candidates: [] }), '', `${spec.variant}: 0 candidates must render nothing`)
     assert.equal(
@@ -231,7 +213,7 @@ function expand(node, out = []) {
   return out
 }
 
-test('shared controlled component forwards edit/add/remove/adopt callbacks for both variants', () => {
+test('shared controlled component forwards edit/add/remove/adopt callbacks for the wechat variant', () => {
   for (const spec of VARIANTS) {
     const calls = { edits: [], adds: 0, removes: [], adopts: [] }
     const makeProps = (overrides = {}) => ({
@@ -290,30 +272,16 @@ test('shared controlled component forwards edit/add/remove/adopt callbacks for b
 
 /* ---------------------------- source wiring ----------------------------- */
 
-test('both editorial pages delegate the candidate panel and rules to shared/editorial', () => {
-  for (const spec of VARIANTS) {
-    const source = read(`${RESTORED_DIR}/${spec.file}`)
-    assert.ok(source.includes("from './shared/editorial/angle-candidates.tsx'"), `${spec.file}: shared panel import`)
-    assert.ok(source.includes("from './shared/editorial/angle-candidates.ts'"), `${spec.file}: shared rules import`)
-    assert.match(source, new RegExp(`<AngleCandidates\\s+variant="${spec.variant}"`), `${spec.file}: shared panel usage`)
-    for (const helper of [
-      'ANGLE_CANDIDATE_LIMIT',
-      'ANGLE_CANDIDATE_MAX_LENGTH',
-      'adoptableAngleCandidate',
-      'angleCandidateTopic',
-      'appendAngleCandidate',
-      'editAngleCandidateAt',
-      'isAngleCandidatesStale',
-      'removeAngleCandidateAt',
-    ]) {
-      assert.ok(source.includes(helper), `${spec.file}: should use shared helper ${helper}`)
-    }
-    assert.equal(source.includes('function WechatAnglePanel'), false, `${spec.file}: local wechat panel removed`)
-    assert.equal(source.includes('function XhsAnglePanel'), false, `${spec.file}: local xhs panel removed`)
-    assert.equal(source.includes('data-studio-field="angleCandidates"'), false, `${spec.file}: panel markup lives in shared component`)
-    assert.equal(source.includes('上游内容已变化'), false, `${spec.file}: stale copy lives in shared component`)
-    assert.equal(source.includes('data-studio-action="adopt-angle"'), false, `${spec.file}: candidate actions live in shared component`)
-    assert.ok(source.includes(spec.notice), `${spec.file}: own adoption notice preserved`)
+test('both editorial pages retired the candidate panel in the six-page rebuild', () => {
+  // P4 (wechat) and the xiaohongshu rebuild both dropped the shared
+  // AngleCandidates panel from the page; the shared component itself stays
+  // covered by the SSR/callback tests above via the wechat variant fixture.
+  for (const file of ['wechat-article.tsx', 'xiaohongshu.tsx']) {
+    const source = read(`${RESTORED_DIR}/${file}`)
+    assert.equal(source.includes("from './shared/editorial/angle-candidates.tsx'"), false, `${file}: angle panel retired`)
+    assert.equal(source.includes('<AngleCandidates'), false, `${file}: angle panel retired`)
+    assert.equal(source.includes('data-studio-field="angleCandidates"'), false, `${file}: no angle panel markup`)
+    assert.equal(source.includes('data-studio-action="adopt-angle"'), false, `${file}: no angle panel actions`)
   }
 })
 
@@ -445,12 +413,12 @@ after(async () => {
   }
 })
 
-test('browser: both pages hide 0 candidates and drive the shared panel through edit/add/remove/adopt', async (t) => {
+test('browser: both pages render no angle panel even with seeded candidates', async (t) => {
   if (setupError) {
     t.skip(`browser setup unavailable: ${setupError.message}`)
     return
   }
-  for (const spec of VARIANTS) {
+  for (const pageId of ['wechat-article', 'xiaohongshu']) {
     const context = await browser.newContext({ viewport: { width: 1400, height: 1000 } })
     const page = await context.newPage()
     const errors = []
@@ -458,106 +426,20 @@ test('browser: both pages hide 0 candidates and drive the shared panel through e
     try {
       await page.goto(baseUrl)
       await page.waitForFunction(() => typeof window.__mountEditorial === 'function')
-
-      // 0 candidates: the panel is hidden on the real page.
-      await page.evaluate((pageId) => window.__mountEditorial({ pageId }), spec.pageId)
-      await page.waitForSelector(`[data-studio-page="${spec.pageId}"]`)
-      await page.waitForTimeout(120)
-      assert.equal(await page.locator('[data-studio-field="angleCandidates"]').count(), 0, `${spec.variant}: 0 candidates hidden`)
-
-      // Hydrate two candidates with a mismatched fingerprint so stale is visible.
-      await page.evaluate(({ pageId }) => {
-        window.__unmountEditorial()
-        window.__mountEditorial({
-          pageId,
-          seedDraft: {
-            topic: '原始主题',
-            content: '原始正文',
-            angleCandidates: ['候选甲', '候选乙'],
-            angleFingerprint: '',
-          },
-        })
-      }, { pageId: spec.pageId })
-      const panel = page.locator('[data-studio-field="angleCandidates"]')
-      await panel.waitFor()
-      assert.equal(
-        await panel.evaluate((element, className) => element.classList.contains(className), spec.classes.panel),
-        true,
-        `${spec.variant}: own panel class`,
-      )
-      assert.equal(await panel.locator(`textarea.${spec.classes.textarea}`).count(), 2, `${spec.variant}: own plain textarea class`)
-      assert.equal(await panel.locator(`.${spec.classes.list}`).count(), 1)
-      assert.equal(await panel.locator(`.${spec.classes.item}`).count(), 2)
-      assert.equal(await panel.locator(`.${spec.classes.actions}`).count(), 2)
-      assert.equal(await panel.locator(`button.${spec.classes.button.replaceAll(' ', '.')}`).count(), 4)
-      assert.deepEqual(
-        await panel.locator('textarea').evaluateAll((elements) => elements.map((element) => element.value)),
-        ['候选甲', '候选乙'],
-      )
-      assert.match(await page.locator('[data-studio-count="angles"]').innerText(), /2\/3/)
-      if (spec.variant === 'xiaohongshu') {
-        assert.equal(await page.locator('[data-studio-count="angles"]').innerText(), spec.counter)
-      }
-      const stale = panel.locator('[data-stale="true"]')
-      assert.equal(await stale.count(), 1)
-      assert.equal(await stale.innerText(), rules.ANGLE_CANDIDATE_STALE_MESSAGE)
-      assert.equal(await stale.getAttribute('role'), 'status')
-      assert.equal(await panel.locator(`.${spec.classes.stale.replaceAll(' ', '.')}`).count(), 1)
-      assert.ok(await panel.textContent().then((text) => text.includes(spec.hint)))
-      assert.equal(await page.locator('[data-studio-action="adopt-angle"]').first().innerText(), spec.adoptLabel)
-
-      // Add up to the shared limit of 3; the add button disappears at the cap.
-      await panel.getByRole('button', { name: '添加候选', exact: true }).click()
-      await page.waitForFunction(
-        (value) => document.querySelectorAll('[data-studio-field="angleCandidates"] textarea').length === value,
-        3,
-      )
-      assert.equal(await panel.getByRole('button', { name: '添加候选', exact: true }).count(), 0, `${spec.variant}: capped at 3`)
-      assert.equal(await panel.locator('textarea').nth(2).inputValue(), '')
-      assert.equal(await panel.locator('[data-studio-action="adopt-angle"]').nth(2).isDisabled(), true)
-
-      // Edit writes back through the page handler without touching the main draft fields.
-      await panel.locator('[data-studio-field="angle-candidate-1"]').fill('改写后的切入角度')
-      assert.equal(await page.inputValue('[data-studio-field="topic"]'), '原始主题')
-      assert.equal(await page.inputValue('[data-studio-field="body"]'), '原始正文')
-      await page.waitForFunction(
-        () => window.__editorialTest.state.draft?.data?.angleCandidates?.[0] === '改写后的切入角度',
-        null,
-        { timeout: 4000 },
-      )
-      assert.equal((await page.evaluate(() => window.__editorialTest.state.draft.data.angleCandidates)).length, 3)
-
-      // Remove the middle candidate; the add action comes back.
-      await panel.locator('[aria-label="删除切入点候选 2"]').click()
-      await page.waitForFunction(
-        () => document.querySelectorAll('[data-studio-field="angleCandidates"] textarea').length === 2,
-      )
-      assert.deepEqual(await panel.locator('textarea').evaluateAll((elements) => elements.map((element) => element.value)), ['改写后的切入角度', ''])
-      assert.equal(await panel.getByRole('button', { name: '添加候选', exact: true }).count(), 1)
-
-      // Adopt fills topic/title only, leaves the body alone and keeps stale visible.
-      await panel.locator('[data-studio-action="adopt-angle"]').first().click()
-      assert.equal(await page.inputValue('[data-studio-field="topic"]'), '改写后的切入角度')
-      assert.equal(await page.inputValue('[data-studio-field="title"]'), '改写后的切入角度')
-      assert.equal(await page.inputValue('[data-studio-field="body"]'), '原始正文')
-      assert.equal(await panel.locator('[data-stale="true"]').count(), 1, `${spec.variant}: adoption marks candidates stale`)
-      await page.waitForFunction(
-        () => window.__editorialTest.state.draft?.data?.topic === '改写后的切入角度',
-        null,
-        { timeout: 4000 },
-      )
-      const notices = await page.evaluate(() => window.__editorialTest.calls.notify.map((item) => item.message))
-      assert.ok(notices.includes(spec.notice), `${spec.variant}: own adoption notice`)
-
-      // Removing the last candidates hides the panel again.
-      await panel.locator('[aria-label="删除切入点候选 2"]').click()
-      await page.waitForFunction(
-        () => document.querySelectorAll('[data-studio-field="angleCandidates"] textarea').length === 1,
-      )
-      await panel.locator('[aria-label="删除切入点候选 1"]').click()
-      await page.waitForFunction(() => !document.querySelector('[data-studio-field="angleCandidates"]'))
-      assert.equal(await page.locator('[data-studio-field="angleCandidates"]').count(), 0, `${spec.variant}: emptied panel hidden`)
-      assert.deepEqual(errors, [], `${spec.variant}: no page errors`)
+      await page.evaluate((id) => window.__mountEditorial({
+        pageId: id,
+        seedDraft: {
+          topic: '原始主题',
+          content: '原始正文',
+          angleCandidates: ['候选甲', '候选乙'],
+          angleFingerprint: '',
+        },
+      }), pageId)
+      await page.waitForSelector(`[data-studio-page="${pageId}"]`)
+      await page.waitForTimeout(150)
+      assert.equal(await page.locator('[data-studio-field="angleCandidates"]').count(), 0, `${pageId}: retired angle panel is not rendered`)
+      assert.equal(await page.locator('[data-studio-action="adopt-angle"]').count(), 0, `${pageId}: no angle adopt actions`)
+      assert.deepEqual(errors, [], `${pageId}: no page errors`)
     } finally {
       await context.close()
     }

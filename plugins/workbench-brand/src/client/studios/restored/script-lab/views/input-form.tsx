@@ -13,8 +13,11 @@ import {
   PLATFORM_HINTS,
   VIDEO_EXAMPLES,
   VIDEO_GOALS,
+  VIDEO_MATERIAL_EXAMPLE,
   VIDEO_PLATFORMS,
   VIDEO_QUICK_SEGMENTS,
+  VIDEO_REFERENCE_EXAMPLE,
+  VIDEO_SUGGESTIONS,
 } from '../config.ts'
 import { Icon } from '../icons.tsx'
 import {
@@ -25,7 +28,11 @@ import {
   splitStructureText,
   strengthText,
   structureSummaryLines,
+  videoDurationForLengthMode,
+  videoLengthLabel,
+  videoLengthModeOf,
   videoTargetChars,
+  type VideoLengthMode,
 } from '../model.ts'
 import type { RestoredLiveProduct, ScriptDraftConfig, ScriptMode } from '../types.ts'
 import { AdvancedFields } from './advanced-fields.tsx'
@@ -66,6 +73,16 @@ export interface ScriptInputFormProps {
   readonly onTogglePersona?: () => void
   /** Optional initial state for the folded video creation settings. */
   readonly settingsOpen?: boolean
+  /** Video-only main material text （这条视频想讲什么？). */
+  readonly material?: string
+  readonly onMaterialChange?: (value: string) => void
+  /** Video-only: purpose judged by the skill instead of a preset goal. */
+  readonly purposeAuto?: boolean
+  readonly onPurposeAutoChange?: (value: boolean) => void
+  /** Video reference mode: run the breakdown step before writing. */
+  readonly onBreakdown?: () => void
+  readonly breakdownRunning?: boolean
+  readonly breakdownReady?: boolean
   readonly liveProducts?: readonly RestoredLiveProduct[]
   readonly onAddProduct?: () => void
   readonly onUpdateProduct?: (id: string, patch: Partial<RestoredLiveProduct>) => void
@@ -96,6 +113,13 @@ export function ScriptInputForm({
   personaOn = false,
   onTogglePersona,
   settingsOpen = false,
+  material = '',
+  onMaterialChange,
+  purposeAuto = true,
+  onPurposeAutoChange,
+  onBreakdown,
+  breakdownRunning = false,
+  breakdownReady = false,
   liveProducts,
   onAddProduct,
   onUpdateProduct,
@@ -115,7 +139,7 @@ export function ScriptInputForm({
   const changedCount = optionalFieldCount(config)
   const targetChars = videoTargetChars(config.durationSec)
   const strength = strengthText(config.strength)
-  const canSubmit = config.product.trim().length > 0
+  const canSubmit = config.product.trim().length > 0 || (isVideo && material.trim().length > 0)
   const primaryLabel = running
     ? (isVideo ? '正在生成视频脚本…' : '正在生成直播脚本…')
     : executionReady
@@ -126,12 +150,12 @@ export function ScriptInputForm({
   const personaRefLabel = contextRefs?.personaRef?.trim() ?? ''
   const prefillProduct = contextRefs?.prefillProduct?.trim() ?? ''
   const prefillPersona = contextRefs?.prefillPersona?.trim() ?? ''
+  const videoLengthMode = videoLengthModeOf(config.durationSec)
   const videoSettingsSummary = isVideo
     ? [
-        durationLabelOf('video', config.durationSec),
-        config.goal,
-        config.platform,
+        purposeAuto ? '自动判断' : config.goal,
         isCustom ? `自定义结构（${customNames.length} 段）` : (selectedStructure?.name ?? '未选择结构'),
+        videoLengthLabel(videoLengthMode),
       ].join(' · ')
     : ''
 
@@ -398,6 +422,34 @@ export function ScriptInputForm({
               onChange={(event) => onConfigChange({ refCompetitor: event.target.value })}
             />
           </StudioFormField>
+          <div className="slr-form__actions">
+            <button
+              type="button"
+              className="slr-btn slr-btn--sm"
+              title="把本地示例参考稿填进上方文本框（仅示例，请换成你自己的参考稿）"
+              onClick={() => onConfigChange({ refCompetitor: VIDEO_REFERENCE_EXAMPLE })}
+            >
+              载入参考稿
+            </button>
+            {onBreakdown ? (
+              <button
+                type="button"
+                className="slr-btn slr-btn--sm slr-btn--primary"
+                disabled={!executionReady || breakdownRunning || !config.refCompetitor.trim()}
+                title={
+                  !executionReady
+                    ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
+                    : !config.refCompetitor.trim()
+                      ? '先在上方粘贴参考口播全文'
+                      : '先用 AI 拆解参考稿的结构，再用你自己的素材写稿'
+                }
+                onClick={onBreakdown}
+              >
+                {breakdownRunning ? '正在拆解参考稿…' : breakdownReady ? '重新拆解参考稿' : '拆解参考稿'}
+              </button>
+            ) : null}
+            {breakdownReady ? <span className="slr-form__group-hint">已拆解；对照右侧「参考稿拆解」，再写自己的素材生成口播稿。</span> : null}
+          </div>
           <StudioFormField
             label="你自己的样稿（可选）"
             hint="只学节奏与语气，不照抄。"
@@ -417,10 +469,58 @@ export function ScriptInputForm({
 
       <StudioSection
         className="slr-inputCard"
-        title={isVideo ? '视频脚本输入' : '直播脚本输入'}
-        {...withSectionHint(isVideo ? '写下你要讲的内容；生成后先读口播稿，分镜与手机预览按需展开' : '维护本场主题、结构与商品；生成结果会回填到本页')}
+        title={isVideo ? '这条视频想讲什么？' : '直播脚本输入'}
+        {...withSectionHint(isVideo ? '写下你要讲的内容；生成后先读口播稿，分镜按需展开' : '维护本场主题、结构与商品；生成结果会回填到本页')}
       >
         {contextLine}
+        {isVideo ? (
+          <StudioFormField label="我的观点与素材">
+            <textarea
+              className="slr-textarea"
+              aria-label="这条视频想讲什么"
+              rows={5}
+              maxLength={12000}
+              value={material}
+              placeholder="说说你的观点、案例和想讲给谁听…"
+              onChange={(event) => onMaterialChange?.(event.target.value)}
+            />
+            <div className="slr-form__actions">
+              <button
+                type="button"
+                className="slr-btn slr-btn--sm"
+                onClick={() => {
+                  const lines = ['观点：', '案例或经历：', '想讲给谁听：'].filter((line) => !material.includes(line))
+                  if (!onMaterialChange || lines.length === 0) return
+                  onMaterialChange(material.trim() ? `${material.trimEnd()}\n\n${lines.join('\n')}` : lines.join('\n'))
+                }}
+              >
+                添加素材
+              </button>
+              <button
+                type="button"
+                className="slr-btn slr-btn--sm"
+                disabled={!material.trim() && !config.product.trim()}
+                onClick={() => {
+                  onMaterialChange?.('')
+                  onConfigChange({ product: '' })
+                }}
+              >
+                清空
+              </button>
+              <button
+                type="button"
+                className="slr-btn slr-btn--sm"
+                title="把本地示例素材填进上方文本框（仅示例，请改成你自己的内容）"
+                onClick={() => {
+                  onMaterialChange?.(VIDEO_MATERIAL_EXAMPLE)
+                  onConfigChange({ product: VIDEO_EXAMPLES[0] ?? '' })
+                }}
+              >
+                套用示例
+              </button>
+            </div>
+          </StudioFormField>
+        ) : null}
         <StudioFormField label={isVideo ? '要推的产品或主题' : '要卖的产品或主题'} required>
           <div className="slr-box">
             <span className="slr-box__tag">{isVideo ? '竖屏 9:16' : '直播中'}</span>
@@ -499,14 +599,120 @@ export function ScriptInputForm({
           <details className="slr-fold" open={settingsOpen || undefined}>
             <summary className="slr-fold__summary">
               <Icon name="chevron" size={13} className="slr-chip__chevron slr-fold__chev" />
-              <span className="slr-fold__title">创作设定（可选）</span>
+              <span className="slr-fold__title">创作目的与叙事结构（可选）</span>
               <span className="slr-fold__value">{videoSettingsSummary}</span>
             </summary>
             <div className="slr-fold__body">
-              {basicSettings}
+              <div className="slr-basic__row" role="group" aria-label="创作目的">
+                <span>目的</span>
+                <div className="slr-pills">
+                  <button
+                    type="button"
+                    className="slr-chip"
+                    aria-pressed={purposeAuto}
+                    title="不预设目的，由技能根据你的素材判断这条视频该达成什么"
+                    onClick={() => onPurposeAutoChange?.(true)}
+                  >
+                    自动判断
+                  </button>
+                  {goals.map((goal) => (
+                    <button
+                      key={goal}
+                      type="button"
+                      className="slr-chip"
+                      aria-pressed={!purposeAuto && config.goal === goal}
+                      title={GOAL_HINTS[goal]}
+                      onClick={() => {
+                        onPurposeAutoChange?.(false)
+                        selectGoal(goal)
+                      }}
+                    >
+                      {goal}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="slr-basic__row" role="group" aria-label="叙事结构">
+                <span>结构</span>
+                <div className="slr-pills">
+                  {purposeAuto ? (
+                    <button type="button" className="slr-chip" aria-pressed={config.structureId === 'auto'} onClick={() => onConfigChange({ structureId: 'auto' })}>
+                      自动判断
+                    </button>
+                  ) : null}
+                  {structures.map((structure) => (
+                    <button
+                      key={structure.id}
+                      type="button"
+                      className="slr-chip"
+                      aria-pressed={!purposeAuto && config.structureId === structure.id}
+                      title={structure.summary}
+                      onClick={() => {
+                        onPurposeAutoChange?.(false)
+                        onConfigChange({ structureId: structure.id })
+                      }}
+                    >
+                      {structure.name}
+                      {structure.recommended ? <em className="slr-chip__rec">推荐</em> : null}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="slr-chip"
+                    aria-pressed={isCustom}
+                    onClick={() => {
+                      onPurposeAutoChange?.(false)
+                      onConfigChange({ structureId: 'custom' })
+                    }}
+                  >
+                    自定义
+                  </button>
+                  <button type="button" className="slr-link" aria-expanded={breakdownOpen} onClick={onToggleBreakdown}>
+                    {breakdownOpen ? '收起结构拆解' : '结构拆解'}
+                  </button>
+                </div>
+              </div>
+              <div className="slr-basic__row" role="group" aria-label="成稿篇幅">
+                <span>成稿篇幅</span>
+                <div className="slr-pills">
+                  {(['auto', 'short', 'deep'] as VideoLengthMode[]).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className="slr-chip"
+                      aria-pressed={videoLengthMode === mode}
+                      title={
+                        mode === 'auto'
+                          ? '按素材多少决定长短（参考约 60 秒）'
+                          : mode === 'short'
+                            ? '短稿（约 30 秒）'
+                            : '深度稿（约 300 秒）'
+                      }
+                      onClick={() => onConfigChange({ durationSec: videoDurationForLengthMode(mode) })}
+                    >
+                      {videoLengthLabel(mode)}
+                    </button>
+                  ))}
+                </div>
+              </div>
               {customStructureBlock}
               {breakdownBlock}
-              {summaryParagraph}
+              <p className="slr-sum">
+                将按 <b>{purposeAuto ? '自动判断' : config.goal}</b>、<b>{isCustom ? `自定义结构（${customNames.length} 段）` : purposeAuto ? '自动判断结构' : (selectedStructure?.name ?? '未选择结构')}</b>、<b>{videoLengthLabel(videoLengthMode)}</b> 生成。
+                {' '}目标字数约 <b>{targetChars}</b> 字；按素材决定时素材不足不会注水。
+                {filledParts.length ? (
+                  <>
+                    {' '}已填写：
+                    {filledParts.map((part, index) => (
+                      <span key={part.label}>
+                        {index > 0 ? '，' : ''}
+                        {part.label} <b>{part.value}</b>
+                      </span>
+                    ))}
+                    。
+                  </>
+                ) : null}
+              </p>
             </div>
           </details>
         ) : (
@@ -518,6 +724,27 @@ export function ScriptInputForm({
           </>
         )}
 
+        {isVideo ? (
+          <div className="slr-exs">
+            <span>输入建议：</span>
+            {VIDEO_SUGGESTIONS.map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                className="slr-link"
+                title="把这条建议填进上方素材框，可继续改写"
+                onClick={() => onMaterialChange?.(material.trim() ? `${material.trimEnd()}\n${suggestion}` : suggestion)}
+              >
+                {suggestion}
+              </button>
+            ))}
+            <span className="slr-exs__spacer" />
+            <button type="button" className="slr-link" onClick={onReset}>
+              重置
+            </button>
+          </div>
+        ) : null}
+        {!isVideo ? (
         <div className="slr-exs">
           <span>试试：</span>
           {examples.map((example) => (
@@ -535,6 +762,7 @@ export function ScriptInputForm({
             重置
           </button>
         </div>
+        ) : null}
 
         <div className="slr-adv">
           <div className="slr-struct__line">

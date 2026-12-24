@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>不加班工作台｜项目、作品与 AI 协作架构评审</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#e7eeef;color:#1d3540;font:16px/1.58 'Microsoft YaHei','PingFang SC',sans-serif}main{max-width:1120px;margin:auto}nav{position:sticky;top:0;background:#123240;color:#fff;display:flex;align-items:center;justify-content:center;gap:14px;z-index:2;padding:12px 16px}button,select{background:#fff;color:#163542;border:0;border-radius:5px;font:inherit;font-size:14px;padding:6px 12px;max-width:58vw;cursor:pointer}button{background:#c4f3e2;font-weight:bold}section{background:white;position:relative;margin:24px auto;padding:34px 48px 60px;min-height:790px;scroll-margin-top:71px;box-shadow:0 3px 18px #1336420c}header,footer{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:bold;color:#126c62;letter-spacing:1px}header{border-top:3px solid #166d62;padding-top:12px}footer{position:absolute;bottom:23px;left:48px;right:48px;color:#637780;font-size:12px;border-top:1px solid #d3e1e3;padding-top:9px}h1{font-size:32px;line-height:1.28;letter-spacing:-.6px;margin:18px 0 7px;color:#102f40}h2{font-size:18.5px;color:#16465b;margin:17px 0 6px}p{margin:6px 0 11px}.sub{color:#49636e;font-size:16px;margin-bottom:18px}b,strong{color:#0b675d}a{color:#086b62;text-decoration:none}a:hover{text-decoration:underline}code,pre{font-family:Consolas,'Microsoft YaHei',monospace;overflow-wrap:anywhere;white-space:pre-wrap;font-size:.93em}pre{background:#183b4a;color:#edf8f6;padding:15px 18px;margin:10px 0;line-height:1.54;border-radius:4px}table{width:100%;border-spacing:0;table-layout:fixed;font-size:14.5px;line-height:1.48;margin:11px 0 13px;text-align:left}td,th{vertical-align:top;padding:9px 11px;overflow-wrap:anywhere;border-bottom:1px solid #dbe6e7}th{color:white;background:#1a4051;font-weight:600;letter-spacing:.2px}td:first-child{color:#124f50;font-weight:bold}tr:nth-child(even) td{background:#f3f7f8}.note{margin:14px 0 0;padding:11px 16px;border-left:4px solid #198575;background:#e9f6f2;font-size:15px}.warn{border-color:#c87a2e;background:#fff4e7;color:#753e18}.warn b{color:#944d19}.grid,.flow{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin:13px 0}.box{padding:14px 17px;background:#f0f5f7;border-top:3px solid #587987;font-size:15px}.box strong,.node b{display:block;font-size:17px;margin-bottom:5px}.box.a,.node.a{background:#e3f5ee;border-color:#188573}.flow{gap:22px}.node{position:relative;background:#edf3f6;border-radius:5px;padding:13px 10px;text-align:center;font-size:14px;line-height:1.5}.node:not(:last-child):after{content:'→';position:absolute;right:-20px;top:calc(50% - 15px);font-size:19px;color:#287264}.node.x{background:#fff0dc;color:#894e24}.node.x b{color:#984615}.mini{font-size:13px;color:#56707b}.big{font-size:22px;font-weight:bold;margin:13px 0}.tight td,.tight th{padding:7px 10px;font-size:14px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}.toc a{display:flex;align-items:center;border-bottom:1px solid #d6e5e6;padding:7px 0;font-size:15px}.toc span{font:bold 14px Consolas;color:#65828b;margin-right:16px}.topic{font-size:13px;color:#557887;font-weight:400}.stat{display:flex;justify-content:space-between;gap:16px;margin:15px 0}.stat div{border-left:2px solid #1a8274;padding-left:13px;flex:1;font-size:14px}.stat b{font-size:24px;display:block}.tag{color:#b26223;font-weight:bold}.demo{background:#f5f8f8;border:1px solid #d6e2e4;padding:13px 17px;margin:12px 0}.demo select{border:1px solid #ccdbdd;margin:3px 6px}.demo output{display:block;color:#065f55;font-weight:bold;margin:8px 0 0}.onlyprint{display:none}
+@media(max-width:780px){section{padding:20px 18px 65px;margin:12px 0}footer{left:18px;right:18px}header,footer{font-size:11px;letter-spacing:0}h1{font-size:24px}.grid,.cols,.flow{grid-template-columns:1fr!important;gap:10px}.node:not(:last-child):after{display:none}nav b{display:none}nav{gap:6px}.wrap{overflow:auto}table{min-width:830px}.stat{display:grid;grid-template-columns:1fr 1fr}.stat b{font-size:20px}.demo select{max-width:45vw}}
+@page{size:A4 landscape;margin:0}@media print{html{scroll-behavior:auto}body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}nav,.screen{display:none}.onlyprint{display:block}main{max-width:none}section{width:297mm;height:209.6mm;min-height:0;margin:0;box-shadow:none;break-after:page}section:last-child{break-after:auto}.wrap{overflow:visible}h1{font-size:31px}a{color:inherit}*{orphans:1;widows:1}}
+@media print{section{padding:26px 39px 54px}footer{bottom:18px;left:39px;right:39px}header{padding-top:8px}h1{margin-top:11px}.sub{margin-bottom:11px}h2{margin-top:10px}td,th{padding:7px 10px}table{line-height:1.42}.box{padding:10px 14px}.grid,.flow{margin:10px 0}.note{margin-top:10px;padding:9px 13px}.toc a{padding:4px 0;font-size:14px}.stat{margin:9px 0}#p5 td{padding:6px 9px}#p5 .box{line-height:1.45}#p1 .box{font-size:14px}#p1 .node{padding:9px 6px}#p1 .stat b{font-size:21px}}
+</style>
+<nav><b style="color:white">不加班工作台　/　架构评审</b><select id="jump" aria-label="跳转到章节"></select><button onclick="window.print()">打印 / PDF</button></nav><main></main>
+<script>
+const main=document.querySelector('main'),jump=document.querySelector('#jump');let n=0;const num=x=>String(x).padStart(2,'0');
+function page(group,title,lead,body){n++;let el=document.createElement('section');el.id='p'+n;el.innerHTML=`<header><span>不加班　 /　${group}</span><span>架构评审稿　 01　 ·　 2026.12.23</span></header><h1>${title}</h1><div class="sub">${lead}</div><article>${body}</article><footer><a href="#p1">NO996　/　项目与 AI 协作　 ·　 返回目录</a><span>${num(n)}　/　<span class="total"></span></span></footer>`;main.append(el);jump.add(new Option(num(n)+'　'+title,el.id))}
+function t(width,head,rows,small=false){return `<div class="wrap"><table class="${small?'tight':''}"><colgroup>${width.split(' ').map(w=>`<col style="width:${w}%">`).join('')}</colgroup><thead><tr>${head.split('|').map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.trim().split('\n').map(r=>'<tr>'+r.split('|').map(x=>`<td>${x}</td>`).join('')+'</tr>').join('')}</tbody></table></div>`}
+const note=(s,w=false)=>`<div class="note ${w?'warn':''}">${s}</div>`,h=s=>`<h2>${s}</h2>`,p=s=>`<p>${s}</p>`,pre=s=>`<pre>${s}</pre>`;
+function flow(s){let arr=s.split('|');return `<div class="flow" style="grid-template-columns:repeat(${arr.length},1fr)">${arr.map(x=>{let [k,v]=x.split('~');return `<div class="node ${k.startsWith('!')?'x':k.startsWith('+')?'a':''}"><b>${k.replace(/^[!+]/,'')}</b>${v}</div>`}).join('')}</div>`}
+function boxes(...arr){return '<div class="grid">'+arr.map(([k,v],i)=>`<div class="box ${i%2?'a':''}"><strong>${k}</strong>${v}</div>`).join('')+'</div>'}
+page('决策摘要','让 AI 知道：为谁写、改哪一份、是否已保存','给产品负责人和研发的同一份设计。以「春茶上市」项目为例，区分仓库现状、待复现问题与建议实现。',
+flow('+选定项目~春茶上市 · 品牌甲|+打开作品~小红书 · 首发稿|+选择表达身份~店长阿青 · 第 3 版|+执行一次动作~只改第三段|+核对写入~第 13 版 · 可撤销')+
+boxes(['现在最影响体验的断点','人设页记住了选择，创作页、通用分屏和 Team 却不一定收到同一份资料。模型回复了，左页可能还停在旧版本。'],['建议先做的决定','以作品为准，聊天只是入口。每次执行都确定项目、作品版本、人设和可改字段。六部门默认可用，不让用户先配一遍员工。'])+
+`<div class="stat"><div><b>17 + 2</b>Studio 路由与部门工作页</div><div><b>43</b>Studio 动作级技能声明</div><div><b>18</b>部门路由引用，含重叠</div><div><b>15 / 15</b>人设专项隔离测试</div></div>`+
+h('阅读路线　·　点击跳转')+'<div class="cols toc" id="toc"></div>'+note('<b>第一条验收线：</b>关闭右栏生成 → 打开右栏改第三段 → 切到超级对话续聊 → 刷新后仍是同一稿。换品牌后，旧人设、历史和任务不得自动跟过来。'))
+page('现状  /  01','为什么单击生成能用，接着聊却不一定能改稿','同一个界面里有三条执行路径。能打开官方对话，只能证明找到了会话，不能证明它绑定了作品或有权提交修改。',
+h('A　页面按钮：已有结构化的执行与回填路径　[1–3]')+flow('填写页面~字段、选中资料|解析动作~预设与指定 Skill|新建官方会话~发送并等待|核验本轮~技能与输出|+页面处理~候选、采用或保存')+
+h('B　通用右侧对话：有原生聊天，但没有统一的作品写回　[1、4]')+flow('打开侧栏~显式或无目标|解析会话~非首页可退回主会话等|官方聊天~可能只带文本草稿|!缺少通用提交~无当前作品写入证明')+
+h('C　团队交付：部分成果可以进入历史，不直接覆盖正在编辑的草稿　[5]')+flow('任务完成~读取成员与结果|校验回执~技能、预设、记录|+写入历史~符合条件才入账|用户采用~另行更新工作稿')+
+note('<b>直接结论：</b>单轮动作有明确输入、输出和结果消费者；聊天只产生回复时，没有人负责把它变成业务变更。不能靠一句「请更新左边」代替接口。')+
+p('普通 API 页面也能做好生成。保留 DSH 的价值是原生会话、权限、工具、协作和可追溯过程；简单编辑、排版、保存、筛选不经过模型。'))
+page('现状  /  02','人设确实能入库，选用和带入却是两条线','关键发现：DSH 的 Agent 身份、知识库里的账号人设、MyBrain 的 personaId 和页面的引用 ID 不是同一个东西。',
+flow('人设页~保存工作草稿|+明确归档~写知识库并回读|+更新当前选择~浏览器记录引用|!传递缺口~并非所有动作都解析它')+
+t('17 41 42','位置｜证据|当前真正发生的事|这会造成什么体验',`
+人设页 [6]|普通保存进入 Studio 历史；单独归档才写知识库。回读成功、目录刷新且匹配正式角色后，尝试设为当前。|保存草稿 ≠ 已入库；入库 ≠ 写入长期记忆。归档新角色还可能改变该浏览器的当前选择。
+当前选择 [6]|浏览器按空间、工作区标记、库保存路径、标题、哈希等引用。人设页这里仅传入空间，工作区标记取兜底值。|不是按业务项目或作品保存的统一设置。换浏览器、切库、开另一项目时不能假定选择相同。
+创作页 [1、7]|Studio 容器按空间提供手动加载的三类引用，未统一设置 defaultPersonaId。小红书从候选列表按引用 ID 取值，另有手填口吻。|人设页显示甲，笔记却可能没有引用、保留旧选择或仅有文字描述。列表里有甲也不等于本轮用了甲。
+知识检索 [8]|知识桥支持 currentPersonaRel 与 currentPersonaHash；自动桥主要传项目、固定资料和库，未见自动转交这份浏览器选择。|有选中路径时才触发专门的人设与模板排除分支。无路径时仍受一般过滤，但不能保证其他角色从不被文本搜索命中。
+记忆与子会话 [9]|记忆使用实体绑定 personaId，不等于知识库文档路径。原生记忆桥跳过子会话，团队材料另靠交接。|不要假定子员工继承主管人设；也不要把两边同名的角色自动当成同一人。`)+
+note('<b>验证范围：</b>本轮用临时库和合成资料跑通 15 项测试，含模板隔离、选择、文档变更和显式检索。没有读取你的知识库，也没有证据能断言某一次真实回答具体混入了哪份资料。',true))
+page('现状  /  03','哪些问题优先修，哪些还需复现','已确认＝源码能直接定位的机制；风险＝存在触发条件，仍需用合成数据复现。P0 先防错绑、错写；P1 再扩展体验。',
+t('17 34 30 19','优先级 / 项|现状与触发条件|处理办法|复验信号',`
+P0 · 项目缺位|已确认：项目概览只读。Studio 上下文、部分交付的 projectId 为 null，主管按空间记住。[1、5、10]|项目引用进入页面、运行、主管和交付全链；旧空值单列。|同空间两项目同页互不可见。
+P0 · 分屏串稿|已确认：未传目标的普通分屏可选主视图会话或首个会话；交接可能只复制。[4]|业务页只解析明确绑定；无绑定时提示创建。|主视图停在乙，打开甲绝不带入乙。
+P0 · 人设漏传|已确认：选择、引用和自动召回分离；同名角色可能不同库。[6–8]|统一解析，双向显示来源与版本；不靠关键词选人。|题目不含人名也能带入选定角色。
+P0 · 记忆混用|风险：短摘记复用键不含会话与库，多个空绑定可能相同。[9]|未绑定业务会话禁止跨会话复用，显式授权后才共享。|甲的标记词不出现在乙的请求里。
+P0 · 成果错配|风险：交付证据取成员末次 Skill 与末次回答；同一成员连续接单可能错配。[5]|按任务、运行、轮次和事件范围核对；不明则待核。|故意颠倒完成顺序，成果仍归对任务。
+P1 · 产品定位|风险：产品中心建桥用 product-hub，定位动作发 position；严格页校验可能拒绝。[11]|声明父页允许的子动作、历史键和路由别名，不全局放宽。|新入口、旧链接都能生成与恢复。
+P1 · 岗位交付|风险：页面策略多走 no996-text；部门预设不同时可被拒。两项部门技能不在 Studio 交付清单。[2、5]|分别登记允许的执行者和交付解析器；不跳过证据。|商务、法务、产品均有目标版本或明确失败。
+P1 · 容量|已确认：每范围历史、运行上限各 500，单份 data 上限 48 KiB；清历史不等于清运行。[3]|拆分媒体引用，显示用量；先导出再做受控归档。|满额前提示，满额后不谎报保存。`,true)+note('这些问题不必等“重构全部页面”才验证。先用两个项目、两篇同名笔记、两个同名人设和一位复用成员做回归样本。'))
+page('目标  /  01','一个项目，多份作品，多条会话','把“在哪里工作”“正在改什么”“由谁来做”分开。文件夹适合收纳资料，不适合充当授权或会话数据库。',
+flow('空间 S~独立 Host 与数据根|项目 P~春茶上市|作品 D~首发稿 · 小红书|版本 R~第 12 版 → 第 13 版')+
+boxes(['用户打开的项目目录 · 建议结构','春茶上市／<br>　01 简报与依据　·　客户确认的资料<br>　02 素材　·　授权图片及来源<br>　03 导出　·　小红书／首发稿／第 13 版<br>　04 交付　·　已通过版本及清单'],['项目内的逻辑索引 · 不复制聊天文件','春茶上市 → 主管根 L1 → 原生任务板 → 子会话<br>首发稿 D1 → 主对话 C1、备选对话 C2、运行记录<br>预热稿 D2 → 独立主对话 C3<br>共用角色 → 引用知识库原件，不复制多份'])+
+t('20 37 43','数据由谁保存|当前基础|建议补齐的关联',`
+项目与目录|复用知识库项目主数据；未启用库时允许临时工作，不伪造正式项目。|空间内稳定项目键关联库与项目 ID、受控工作根。创建目录须用户授权，改名不换 ID，失败可重试。
+作品与版本|已有业务 Host 的 Studio 文件存储，按页及可选项目维持草稿、历史与运行。|增加独立作品 ID；版本、附件、引用归属于作品。不能把一个页面的单份草稿当成多篇文章。
+会话与任务|官方 DSH 持有原始聊天、成员树和共享板。|工作台只记绑定和可见性。主管按项目恢复，可保留多棵历史树；同一时刻明确当前根。
+正式资料|知识库保存项目文档、正式人设和产品；MyBrain 存正式记忆。|只保存授权引用和版本，跨库或跨项目不能仅凭同名、同路径或文件夹归属取用。`,true)+note('目录只是输出组织方式。能否把每个原生会话的工作目录同步设为项目根，需在目标 Host 验证；不可用时仍可按项目绑定和导出，不搬迁官方会话日志。'))
+page('目标  /  02','让工作台、右侧对话和超级对话指向同一份内容','用户不用管理底层会话 ID。页面只显示项目、作品、当前人设、保存状态；高级信息放入「本次使用了什么」。',
+boxes(['工作台　/　右侧收起','春茶上市　›　小红书　›　首发稿　·　已保存 v12<br><b>店长阿青 v3 ▾</b>　　资料 2 份　　历史<br>正文　……<br>［生成］　［改写选中段］　［打开对话］'],['超级对话　/　同一条会话','春茶上市　›　首发稿　·　作品主对话<br>你：把第三段改得更自然，直接写回。<br><b>已保存 v13 · 只改第三段</b>　［查看差异］<br>［回到作品］　［撤销为新版］'])+
+t('19 40 41','入口|默认行为|边界与简化',`
+主页 / 总控台|在项目内恢复已授权主管，首次按策略开 Team，主输入默认发给主管。|用户主动关闭后保持关闭。看状态不派工；明确点击成员才直连，显示「切回主管」。
+创作页按钮|右栏可始终关闭。按动作启动短执行，结果回到该作品，进度在按钮旁。|不预建常驻员工。任务明细折叠；只有补充材料、授权或用户主动查看时才展开。
+右侧作品对话|同作品恢复主对话；可建「另一个思路」分支。每轮读当前修订，不把整页塞进聊天。|打开历史只查看原运行；要继续修改，显式回到当前作品或另存副本。切页立即解绑旧目标。
+超级对话|保留官方列表，增加所属项目、作品和“回到作品”入口。已有主对话按同一会话 ID 打开。|短执行默认在业务运行记录折叠；不能改原生列表时用业务侧索引补充，不替换官方浏览器。
+普通自由对话|新建默认无项目、无写权限。用户选“关联到作品”后确认读写范围。|不把带旧客户历史的聊天直接转为另一项目主对话；建立干净分支，只带点选摘要。`,true)+note('首次即用：无项目时可创建隔离的临时作品，支持草稿；需项目资料或团队正式交付时再提示选项目。不能把所有临时稿塞进同一个空范围。'))
+page('人设设计  /  01','岗位决定能做什么，人设决定替谁表达','不要为每个账号复制一整套 Agent 预设。让岗位、品牌约束、表达身份和本次动作可以独立组合。',
+t('17 26 31 26','四层配置|春茶首发稿示例|怎么用|不能做什么',`
+岗位预设|内容编辑 · no996-text|职责、工具范围、交接格式；每次恢复核验。|不能凭“我是店长”获得发布、读库或支付权限。
+项目 / 客户约束|品牌甲；价格以确认单为准；不得宣称疗效。|仅取本项目、当期、已确认且与动作有关的事实与禁用项，保留来源。|不把整份客户聊天、内部预算传给所有部门。
+表达身份|店长阿青 v3：第一人称，短句，讲门店经历。|从正式人设提取视角、语气、受众、禁用表达。默认为每个输出选一位主讲人。|不能覆盖产品事实、法务要求；不引入私人履历、联系方式和无关经历。
+动作 / Skill|小红书 → 改写第三段|只取被修改段落、相邻摘要和必要风格；技能定义输入与结果结构。|不得擅自改标题、替换图片或发布。`)+
+h('选择顺序：先判断该动作是否允许人设，再从左向右找到首个明确设置')+
+flow('+本轮 / 任务~本次特例|作品~绑定账号|项目内页面~公众号默认|项目~品牌基准|无~中性表达')+
+note('<b>每级只有三种选择：</b>继承、指定、明确不用。「不用」立即终止继承；「指定但找不到」必须提示，不能悄悄换人。现有浏览器选择只作为首次设置建议；不默认跨项目继承。')+
+note('通用偏好与角色冲突时，以本次明确要求和选定角色为准，项目硬约束仍生效。用户说“更活泼”只改语气，不自动改变角色；角色事实冲突时列出冲突点让用户选。',true))
+page('人设设计  /  02','允许多个人设，但一次输出要能说清谁在说话','示例：项目默认「店长阿青」，公众号默认「品牌编辑部」，小红书稿件另指定「试饮员小林」。下面是设计演示，不连接你的真实资料。',
+`<div class="demo screen"><b>试一试</b>　页面<select id="channel" aria-label="选择页面"><option>小红书</option><option>公众号</option><option>合规审核</option></select>作品<select id="work" aria-label="作品人设"><option>继承</option><option>试饮员小林</option><option>不用</option></select>本轮<select id="turn" aria-label="本轮人设"><option>继承</option><option>店长阿青</option><option>品牌编辑部</option><option>不用</option></select><output id="decision"></output></div><div class="onlyprint note">同一项目：小红书继承 → 店长阿青；公众号继承 → 品牌编辑部；作品指定 → 试饮员小林；法务 → 只审资料，不模仿口吻。</div>`+
+t('19 42 39','用户操作|系统如何处理|页面怎么说',`
+已有人设选用|显示正式角色，不显示模板为可直接选用。保存库、原件标识、版本哈希和授权范围。|「店长阿青 v3 · 继承自项目」；点开可换人、仅本次不用、恢复继承。
+任意创作页新建|用共用选择器打开人设编辑器。生成的是草案；确认归档、回读后再选择用于本次、作品或项目。|「已入库，尚未应用」与「本稿已切换」分开。取消不改默认，不自动写 MyBrain。
+一个品牌多账号|共享品牌事实和禁用项，账号口吻分开。批量生产按角色拆成独立候选和运行，不把两份履历拼在一起。|「店长版」「试饮员版」并列比较，分别采用。多角色对话按说话人逐段标注。
+要求融合风格|只抽取用户点选的表达维度，如甲的结构和乙的节奏；列出冲突。经确认保存派生风格，不合并身份事实。|「主讲：阿青；仅借用：短句节奏」。不得让甲冒用乙的经历或资质。
+更新 / 移动 / 删除|下次执行前核验库、路径、类型及哈希。原件变化列差异，用户重新确认；缺失或撤权停止使用。|「原人设已变化，查看新版 / 本次不用」。历史记录只展示当时版本，不静默回写旧稿。
+团队进行中换人|每批冻结本次选择和资料版本；变更默认只影响新任务。旧版失效时暂停相关项，不下载新角色替换。|「2 项受影响：保留已完成版本 / 按新版重做」。旧授权撤销则不可继续读原件。`,true)+
+note('<b>防止旧口吻残留：</b>换主讲人或从有到明确不用时，默认新开干净执行；旧对话只读可查。仅携带用户确认的事实和当前稿，不注入旧人设全文、旧角色摘记或旧风格示例。'))
+page('上下文  /  01','DSH 里的“总提示词”，哪些能换，哪些不能靠删','核对版本：DSH 0.3.0-rc.4。官方 Cordis 是用于定制 DSH 的一种预设，不是所有业务会话必带的身份。[12] 本轮没有读取你的模型请求。',
+t('19 38 43','检查项|已核实的机制|建议与验收',`
+开发身份|内置 cordis 预设含编程身份、项目指令与开发工具。工作台生成器单独声明业务 persona 前缀。|新建时显式指定业务预设，恢复核对实际预设。别把开发会话复用到创作；不改全局原生默认值。
+可选系统上下文|dsh-persona 的 includeRuntimeContext 默认为 true。设为 false 可抑制可选项，但必要贡献仍在，服务也没被停用。|先按来源审计，再在专用短任务预设中做开关对照。核对人设、记忆、团队工具说明是否误伤；缺必要资料就停。
+完整替换|complete: true 只保留渲染后的前缀作系统提示；其他系统段和工具指导可能消失。它不会清空全部工具或会话历史。|默认不用。优先短岗位提示、移除无关插件和最小工具。不能把删提示词当安全机制。
+技能目录与正文|目录先给名称与简介；调用 skill 或显式 /名称 才载入正文。完整加载可留在历史，目录也会更新。|预设按岗位缩小来源；可用 excludedSkills 排除已知项，但不是未来新增技能的白名单。动作执行仍需服务端许可与回执。
+页面与客户资料|标准页面已有输入白名单，引用最多 6 份、每份最多 6000 字符；上限不是推荐填充值。[2]|同一来源按库、文档、版本去重。只取必填字段、选段、事实和必要风格；不重复塞进表单、人设、检索三处。
+长聊与压缩|聊天历史、运行技能、官方摘要和业务草稿不同源；未核实目标模型的压缩触发阈值。|用原生压缩，不承诺固定轮数。恢复或换模型时重查绑定、可用能力、作品版本。空间不足先去重复与旁支，再缩检索；不得裁掉硬条件。`,true)+
+note('<b>怎么判断真是上下文干扰？</b>同模型、同稿、同动作，对比干净短执行与长对话；再逐项只打开人设、知识、记忆。比较请求中的合成标记、目标字段、技能回执和保存版本，而不是只问模型“你是谁”。'))
+page('上下文  /  02','记忆和知识库分开管，给每轮一张使用清单','记忆回答“哪些偏好可以沿用”，知识库回答“有什么依据”，人设回答“代表谁表达”，作品回答“现在要改哪一段”。',
+t('18 41 41','来源|目前怎样工作 [6–9]|建议默认值与例外',`
+当前作品|草稿、历史和运行独立存放。聊天不保证拿到左侧最近一次手改。|执行前先保存或使用用户确认的临时快照；有冲突先解决。重开、压缩后都回读，聊天摘要不覆盖原稿。
+正式人设|正式角色与模板分开。现有显式引用和自动知识检索是不同通路。|确定性读取选定角色，不靠模糊召回。普通检索始终排除所有人设与模板；关闭库访问时不绕过，提示移除或恢复权限。
+知识库|会话可选库和开关。原生自动知识召回依赖记忆链，暂停或关闭自动召回会影响它；页面手选资料另走验证。|分开显示“指定资料”和“自动查找”。建议后续解耦；检索限当前库和授权项目。无绑定不扩大范围，冲突明确提示。
+正式记忆|MyBrain 是正式库。可写空库初建可有 16 条通用初始记忆，不代表用户真实经历。|通用偏好须可查看、停用；只在相关写作动作使用。项目事实优先查授权原件。记忆提案需审核，不把主观文案升格为事实。
+短摘记|默认可召回与留摘记，默认有效期 7 天；键含项目、人设、产品、渠道和卡片。关闭召回不等于停记。|业务短执行、审核、子任务默认不留；作品长聊默认限本线程。跨线程只用用户确认的项目决定。单独提供“本轮不读不记”。
+自动归集|默认关；需全局和会话同开。现有归集投向活动库收件箱，未必等于当前选择。|保持关闭，直到目标库与项目可核验。写入时明示去向，另取权限；归集不是正式记忆，也不是发布。`,true)+
+note('<b>本轮清单示例：</b>首发稿 v12 · 店长阿青 v3（项目）· 产品说明 v5 一段 · 自动召回关 · 摘记关 · 小红书改写已加载 · 仅允许正文第 3 段。区分已选择、已校验、已装配、确认发送、实际引用；没有证据显示“未知”。'))
+page('团队  /  01','首页先认识完整组织，再按任务启动必要成员','首次进入项目，主管获得一张简短组织表：谁擅长什么、允许用什么、交付给谁。首页可以显示全部岗位，不为显示效果先运行全员。',
+flow('用户提需求~先判断是否工作任务|主管列交付~标注输入与依赖|+共享板建项~逐项回读任务号|+只派就绪项~核对负责人|审核与交付~回到作品历史')+
+t('16 25 31 28','角色|收到的内容|产出与边界|人设怎么给',`
+主管|项目目标、简要组织图、权限、验收标准|唯一负责创建成员和指派；查重、复用、核对板与结果。|记录每份作品的人设引用，不要求自己全程扮演店长。
+总参谋|已确认简报、策略问题|策略建议、跨部门取舍、汇总；不另建队伍。|只看受众、定位和品牌边界。
+调度员|任务编号、依赖、能力与容量|给出分工建议、跟踪阻塞；主管执行。|默认不读账号正文或私人资料。
+商务部|授权渠道政策和价格依据|合作方案、权益话术；不擅自承诺。|正式商务口吻；代个人写信才指定。
+内容部|目标页、选定角色、商品事实|稿件、标题、切入点；不发布。|按作品取一位主讲人。
+视觉设计部|授权参考图、尺寸、品牌视觉|方案或有附件的图；二者分列。|只取视觉约束及必要文案。
+视频制作部|脚本任务或明确剪辑需求|脚本走文字岗；成片走外部编辑并核对文件。|口播按说话人；剪辑不载完整人设。
+产品运营部|产品原件、受众、证据|定位、卖点；事实与推断分开。|事实抽取不用；策划可取受众摘要。
+法务审核部|冻结稿、证据、授权、审查清单|独立出具风险项与依据；不可自审或改原件。|不扮演作者；只把禁用语当检查条件。`,true)+
+note('现有 8 个自有预设加外部视频编辑。组织岗位、真实成员数和当轮任务数不同；一个部门可有多名员工。主管只能对明确工作请求派工，用户问“能做什么”不建任务。'))
+page('团队  /  02','“先建板”要验顺序，不能只看最后有几个人','一棵原生主管树对应一张共享板。先启用 Team 并显示空板，再为本批工作写入任务与依赖，不需要第二张自建任务表。[5、10、13]',
+h('示例：春茶上市推广。以下为建议顺序，不是实际运行日志。')+
+flow('+T1 策略~总参谋|T2 分工建议~调度员|T3、T4 并行~产品定位、商务渠道|T5–T7~文案、海报、脚本|T8 审核~法务核对最终版本')+
+p('示例依赖：T2 ← T1；T3、T4 ← T2；T5 ← T3 + T4；T6、T7 ← T5；T8 ← T5 + T6 + T7。全部编号先建好，主管最后核对交付。计划不清时先只建“澄清 / 策略”任务，下一阶段补板后再派。')+
+t('18 40 42','环节|当前边界|建议验收条件',`
+自然语言派工|主管预设已有清单、建任务和指定预设等指令；这不是运行时强制顺序。|获得同根、本批全部已知任务 ID 及依赖回读后，才允许创建或唤醒员工。若无法在原生工具前强制校验，标为提示约束，严格模式仅走可验证的官方受控路径。
+批量执行|现有批量流程先按依赖建任务，再逆序启动成员；先启动等待与“就绪才启动”不同。|逐阶段使用现有能力，只激活 ready 且未重复派发项。无可用容量保留排队；缺受支持接口时停在待派，不另建调度器。
+交接与回执|官方任务状态、员工会话状态、实际生成结果可能不同步。|任务包写明根、任务、作品、允许资料、人设投影、技能、产出、验收。先核认领，再核本次技能与附件，最后更新状态。
+复审与返工|完成记录不等于审核通过，也不等于左侧采用。|审核绑定具体版本。改稿令旧结论过期，退回关联项；通过后保存可采用候选。用“任务完成 / 待采用 / 已写入”分别展示。`,true)+
+note('<b>反例测试：</b>只建 1 个任务却启动 8 位员工，不能算“全案先建板”通过。上一轮离线测试证明可以创建岗位和完成商务任务，不证明每项都已先建板、真实模型会遵守或所有媒体可交付。',true))
+page('统一统计  /  01','一项任务，为什么能同时显示 3、2、1？','用仓库现有统计函数输入同一组模拟数据：任务 T 等待、有一份尚未审核的交付，另有一条待确认记忆。即使不考虑刷新延迟，数字也不同。',
+`<div class="stat"><div><b>3 项</b>首页待审徽标：等待＋送审＋记忆提案</div><div><b>2 行</b>右栏明细：等待和交付各一行</div><div><b>1 项</b>任务中心：同一任务只列一行</div></div>`+
+t('21 39 40','当前入口|目前读的是什么|容易误解的地方',`
+1 个任务中心|5 张卡，合并当前主管任务、Studio 成果和协作审核。可见时约 8 秒刷新板与审核。|不是全部 AI 运行。页面独立生成、右侧续聊可能没有被登记进来。
+每个主管根一张板|同一根的平面指挥、工作群共用任务；主页约 4 秒读取。|切换工作群后同号任务可能是两件事。要带主管根定位，不能只按 T1 查找。
+全景顶部与右栏|顶部 4 卡；右栏默认等你审阅、最近任务。另有团队概览、开发版运行日志。|最近任务只把原生列表最后 6 项倒过来；旧任务刚完成未必上榜。
+角标与“我的任务”|同一交付缓存约 5 秒刷新；按页面分组，数的是未读成果。|浮层称“完成了 N 项任务”，点“全部查看”目前只开最新一份。要改成真实未读清单。
+最近记忆与操作|全景遥测约 15 秒采样。记忆页分别读生效条目、修改时间、操作记录与召回。|全景可把归档也算入，记忆页生效数却排除归档。应拆开知识、记忆和提案。`,true)+
+note('<b>先改公式，再改刷新。</b> 改成每秒轮询也不能解决 3、2、1。待审任务只数一次，记忆提案单独提示。点数字必须能找到构成它的记录。'))
+page('统一统计  /  02','用一条任务走完执行、审阅、提醒和采用','建议方案演示 · 当前项目只有一项 Team 委托，交付两份成果。另有一条记忆提案，独立处理。所有数字来自演示数据，不访问真实账户。',
+flow('工作来源~页面、对话、Team|关联与去重~项目、任务、运行|+同一版数据~当前有效状态|各入口读取~卡片、列表、角标')+
+`<div class="demo screen"><b>切换进度</b><select id="stage" aria-label="模拟工作进度"><option>执行中</option><option selected>交付待审</option><option>已看一份</option><option>审核通过</option><option>两份已看并采用</option></select><label><input type="checkbox" id="memDone"> 已处理记忆提案</label><div class="stat" id="demoCounts"></div><output id="demoDetail"></output></div>`+
+t('21 37 42','同一项工作|首页与中心|角标和记忆（独立计数）',`
+执行中|共 1 项 · 执行中 1|暂无成果；记忆待确认 1。
+交付待审|共 1 项 · 待审 1 · 完成 0|两份未读，不是完成两项。记忆仍待确认 1。
+成功打开一份|待审仍是 1，查看不等于审核。|未读降到 1，未读清单能定位另一份。
+审核通过|已完成变为 1，待审归零。|另一份仍未读，不因通过而自动清除。
+两份已看并采用|任务仍只有 1 项，关联目标版本。|未读归零。未单独处理的记忆提案仍在。`,true)+
+note('<b>右侧执行也必须能追踪。</b> 受管委托发送前登记，追问和重试挂在同一行。普通问答不自动建任务。断线只查回执，不重发。<a href="WORKBENCH-NEXT-STEP-PLAN.md#work-index">查看主方案 §4.3 →</a>'))
+page('实施  /  01','写回左侧页面，只认保存回执','建议把可读取的字段和可修改的动作登记在页面契约里。按钮、作品对话、团队交付共用同一份规则；下列方法为设计名称，不是已上线 API。',
+flow('绑定与校验~binding.resolve|回读作品~work.read|生成候选~work.propose|授权后保存~work.apply|+版本回读~work.status')+
+t('19 42 39','场景|应该做什么|失败时告诉用户什么',`
+准备修改|先保存手改内容；收到“第三段”时根据 v12 找到稳定段 ID p7，取原文、必要上下文和允许资料。|有未保存冲突先解决；没找到对应段就请用户指明，不能随便替换一段。
+只生成候选|检查本次技能和目标字段，只让模型输出替换文本。页面按钮与对话用同一校验器。|“生成了候选，尚未改原稿”。无法核验时不自动解析聊天正文执行命令。
+直接更新|用户已明确授权低风险局部写入，服务端再次验证范围、权限、输入版本和候选归属，单次提交草稿、历史与回执。|有新版本则保留两边，展示差异。禁止改错段、静默强制覆盖或把模型输出当作确认。
+结果同步|提交成功后发布变更，所有绑定入口按最新版本回读。逆向修改生成新版本，不抹历史。|“已保存 v13，页面待刷新”。断线按原操作 ID 查状态；同键不重复提交，不重发模型。
+操作升级|保存作品、归档知识、形成记忆提案、审核通过、对外发布分别授权。|用户说“保存这篇”只保存作品，没有授权把它变成长记忆或对外发送。`)+
+note('<b>验收反例：</b>AI 思考时，你在第二段后插入新段。现在的第三段已不是原来的 p7。返回旧基线的修改必须进入差异比较，不能按段落序号覆盖。'))
+page('实施  /  02','优先做一条能从头验收到尾的路径','先打通小红书与人设，不同时重写所有页面。每批均须有明确停止条件，失败保留旧入口和原件。',
+t('17 39 44','阶段|交付|通过标准',`
+0 统一统计|统一任务键、范围和计数规则；核对两个项目、两张板及记忆提案。|卡片、明细和任务中心同范围可对账；点数字直达对应记录，不凭同号任务跳转。
+1 身份|作品、项目及角色解析，先把旧空绑定标为未归属。|切客户或库不串；选中、继承、明确不用、更新、删除五种结果都可解释。
+2 写回|右栏收起可生成；打开继续修改；超级对话回到原稿。|双窗口冲突、长聊、断线、撤销、迟到响应均不误写；断线不重发。
+3 团队|按项目恢复工作群，依赖、任务和交付关联至版本。|先任务后成员，未就绪不激活；旧群同号任务不串；审核不得自审。
+4 扩展|按动作契约接入剩余文字、图片与视频；投产前核权限。|每页验证成功、缺能力、跨项目拒绝和冲突。没有附件不报生成成功。`,true)+
+h('来源索引　·　仓库相对位置，完整逐页调用表和代码见配套 Markdown')+
+`<div class="mini">[1] 品牌插件 client/studio-main.tsx:89–231　[2] shared/studio-actions.ts:70–172、studio-action-validation.ts:69–87<br>[3] server/panels/studio.ts:19–31、325–477　[4] client/chat/register.ts:28–37、143–154<br>[5] 业务插件 src/delivery/service.js:56、91–110 及 evidence.js:20–60　[6] client/studios/restored/persona.tsx:1613–1630<br>[7] client/studios/restored/xiaohongshu.tsx:430–482　[8] 知识插件 src/server/bridge.js:526–600 及记忆插件 native-bridge.js:27–65<br>[9] server/memory-engine/auto.ts:132–146、两插件 README　[10] client/stage3/Stage3Home.tsx:78–93、sidebar/ProjectsPanel.tsx:17–23<br>[11] product-hub.tsx:1081–1109、studio-execution-bridge.ts:248　[12] DSH 安装包 dsh-persona、dsh-tool-skill、cordis 预设<br>[13] shared/team-presets.ts:24–32、业务插件 src/batch/service.js:181–249。示例名称和版本均为演示，不代表用户资料。</div>`+
+note('<a href="WORKBENCH-NEXT-STEP-PLAN.md"><b>打开 Markdown 主方案 →</b>　逐页动作与知识库/记忆写入表、原生 RPC、待开发方法、权限模板、Skill 范例和迁移清单。</a>'))
+const pages=Array.from(main.children);document.querySelectorAll('.total').forEach(x=>x.textContent=num(n));
+document.getElementById('toc').innerHTML=[pages.slice(1,9),pages.slice(9)].map(group=>'<div>'+group.map(el=>`<a href="#${el.id}"><span>${num(pages.indexOf(el)+1)}</span>${el.querySelector('h1').textContent}</a>`).join('')+'</div>').join('');
+const stage=document.getElementById('stage'),mem=document.getElementById('memDone');
+function updateDemo(){const i=stage.selectedIndex,review=Number(i===1||i===2),unread=[0,2,1,1,0][i];document.getElementById('demoCounts').innerHTML=[['全部任务',1],['待审任务',review],['已完成',Number(i>=3)],['未读成果',unread],['记忆待确认',Number(!mem.checked)]].map(([label,count])=>`<div><b>${count}</b>${label}</div>`).join('');document.getElementById('demoDetail').textContent='最近任务 · 春茶首发稿：'+['执行中','待审阅','待审阅 · 查看未改变审核','已完成 · 还有一份未读','已完成 · 已采用'][i]}
+stage.onchange=mem.onchange=updateDemo;updateDemo();
+jump.onchange=()=>document.getElementById(jump.value).scrollIntoView();
+window.addEventListener('scroll',()=>{jump.selectedIndex=Math.max(0,pages.findLastIndex(el=>el.getBoundingClientRect().top<150))},{passive:true});
+const sels=['channel','work','turn'].map(id=>document.getElementById(id));function choose(){let [c,d,r]=sels.map(el=>el.value);let choice=c==='合规审核'?'不用 · 岗位只审材料，不扮演作者':r!=='继承'?r+' · 本轮明确选择':d!=='继承'?d+' · 来自当前作品':c==='公众号'?'品牌编辑部 · 公众号默认':'店长阿青 · 项目默认';document.getElementById('decision').textContent='本次生效：'+choice} sels.forEach(el=>el.onchange=choose);choose();
+</script>
+</html>

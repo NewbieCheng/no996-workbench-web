@@ -1,11 +1,11 @@
 /**
- * 小红书工坊 — restored main-branch visual workspace.
+ * 小红书快捷创作 — 原创笔记 / 参考复刻两条真实路径。
  *
- * The primary action executes through the host-owned `context.execution`
- * adapter and only backfills verified completed results. Drafts and history
- * are stored through the injected `studioStorage` controller; handing a draft
- * to the official conversation remains an explicit secondary action. 配图 only
- * offers an honest text-only outline label and never claims images were made.
+ * 文字经官方执行通道（xiaohongshu:generate / rewrite / angles / outline）
+ * 回填；逐页图片经同一官方会话的 codex_image_generate 回执核验
+ * （visual-chat receipts + official channel，与视觉页同一链路）。只有携带
+ * 可核验附件的图片才算完成，单页失败只重试该页；文字大纲只在参考复刻时
+ * 作结构拆解预览，不冒充图片。已删除长文章分支与独立大纲面板。
  */
 import {
   useCallback,
@@ -44,90 +44,264 @@ import {
 import {
   StudioActionBar,
   StudioCloseButton,
-  StudioDataTable,
   StudioFormField,
   StudioSection,
 } from './shared/studio-ui.tsx'
-import { AngleCandidates } from './shared/editorial/angle-candidates.tsx'
-import {
-  ANGLE_CANDIDATE_LIMIT,
-  ANGLE_CANDIDATE_MAX_LENGTH,
-  adoptableAngleCandidate,
-  angleCandidateTopic,
-  appendAngleCandidate,
-  editAngleCandidateAt,
-  isAngleCandidatesStale,
-  removeAngleCandidateAt,
-} from './shared/editorial/angle-candidates.ts'
-import { OutlineBlocks } from './shared/editorial/outline.tsx'
-import {
-  appendOutlineBlock,
-  editOutlineBlockAt,
-  isOutlineStale,
-  outlinePageText as readOutlinePageText,
-  removeOutlineBlockAt,
-} from './shared/editorial/outline.ts'
 import { Glyph } from './xiaohongshu/glyphs.tsx'
-import { renderRichText } from './xiaohongshu/render.tsx'
 import {
-  EXPRESSION_OPTIONS,
-  LENGTH_OPTIONS,
-  VOICE_OPTIONS,
-  XHS_ARTICLE_TITLE_MAX,
   XHS_TAG_LENGTH_MAX,
   XHS_TAG_MAX,
   XHS_TITLE_MAX,
   type HandoffState,
   type WorkMode,
-  type XhsContentMode,
-  type XhsTask,
 } from './xiaohongshu/options.ts'
 import {
   buildXhsDraftText,
   createInitialXhsState,
+  normalizeGeneratedList,
   normalizeXhsState,
   pendingOutcomeLabel,
-  withSubtitle,
   xhsAiSource,
-  xhsAngleFingerprint,
-  xhsDraftSummary,
   xhsDraftTitle,
-  xhsOutlineFingerprint,
   xhsReferenceText,
   type XhsState,
 } from './xiaohongshu/model.ts'
+import { copyTextToClipboard } from '../clipboard.ts'
+import {
+  createOfficialVisualImageChannel,
+  type VisualImageChannel,
+} from './visual-chat/official-channel.ts'
+import {
+  extractImageEvidence,
+  extensionForMediaType,
+  latestVerifiedImage,
+} from './visual-chat/receipts.ts'
 import sharedCss from './shared/restored.css'
 import xhsCss from './xiaohongshu.css'
 import { studioBinding, submitStudioAction } from '../studio-action.ts'
 
 const XHS_STYLE = `${sharedCss}\n${xhsCss}`
 
-function xhsBinding(task: XhsTask) {
+export type XhsRunTask = 'generate' | 'rewrite' | 'angles' | 'outline' | 'image'
+
+function xhsBinding(task: XhsRunTask | 'image') {
   try { return { ready: true, label: studioBinding(`xiaohongshu:${task}`) } }
   catch (error) { return { ready: false, label: error instanceof Error ? error.message : 'Skill 不可用' } }
 }
 
+/* ------------------------------------------------------------------ */
+/* Extended page state: flip pages, structure, breakdown, ref library */
+/* ------------------------------------------------------------------ */
+
+export type XhsPageStatus = 'idle' | 'running' | 'done' | 'failed'
+
+export interface XhsImagePage {
+  readonly caption: string
+  readonly role: 'cover' | 'inner'
+  readonly status: XhsPageStatus
+  readonly error: string
+  /** 图片完成后又改了图上文字（图片与文字不一致，需更换图片）。 */
+  readonly dirty: boolean
+  readonly attachmentId: string
+  readonly sessionId: string
+  readonly mediaType: string
+  readonly bytes: number
+  readonly width: number
+  readonly height: number
+}
+
+export interface XhsRefItem {
+  readonly id: string
+  readonly title: string
+  readonly text: string
+  readonly savedAt: number
+}
+
+export interface XhsExtendedState extends XhsState {
+  readonly pages: readonly XhsImagePage[]
+  readonly structure: string
+  readonly breakdownBlocks: readonly string[]
+  readonly suggestions: readonly string[]
+  readonly referenceLibrary: readonly XhsRefItem[]
+}
+
+export const XHS_STRUCTURE_OPTIONS: readonly {
+  readonly value: string
+  readonly label: string
+  readonly expressionStyle: XhsState['expressionStyle'] | null
+}[] = [
+  { value: '', label: '自动匹配', expressionStyle: null },
+  { value: '问题痛点型', label: '问题痛点型', expressionStyle: 'seeding' },
+  { value: '清单干货型', label: '清单干货型', expressionStyle: 'dry_goods' },
+  { value: '经验复盘型', label: '经验复盘型', expressionStyle: 'story' },
+  { value: '对比避坑型', label: '对比避坑型', expressionStyle: 'review' },
+  { value: '案例拆解型', label: '案例拆解型', expressionStyle: 'review' },
+]
+
+const SUGGESTION_STARTERS: readonly string[] = [
+  '从读者的一句提问开始，再补充你的回答',
+  '可以从读者的一句提问开始，再补充你的回答、产品细节和想配的照片。',
+  '先讲一个具体场景，再给可执行的做法',
+  '把选择标准讲清，方便读者自查',
+]
+
+function emptyPage(caption: string, role: 'cover' | 'inner'): XhsImagePage {
+  return {
+    caption,
+    role,
+    status: 'idle',
+    error: '',
+    dirty: false,
+    attachmentId: '',
+    sessionId: '',
+    mediaType: '',
+    bytes: 0,
+    width: 0,
+    height: 0,
+  }
+}
+
+/** 按封面 + 内页顺序从标题与正文切出逐页图上文字（纯函数，无图片即不算完成）。 */
+export function buildXhsPages(title: string, content: string, imageCount: number): XhsImagePage[] {
+  const count = Math.min(9, Math.max(1, Math.round(Number.isFinite(imageCount) ? imageCount : 4)))
+  const paragraphs = content
+    .split(/\n{2,}/)
+    .map((part) => part.replace(/^#{1,6}\s*/, '').trim())
+    .filter(Boolean)
+  const sentences = content
+    .replace(/^#{1,6}\s*/gm, '')
+    .split(/(?<=[。！？.!?])\s*/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 4)
+  const coverCaption = (title.trim() || paragraphs[0] || sentences[0] || '小红书笔记').slice(0, 120)
+  const pages: XhsImagePage[] = [emptyPage(coverCaption, 'cover')]
+  const innerCount = count - 1
+  for (let index = 0; index < innerCount; index += 1) {
+    const fromParagraph = paragraphs[index + 1] ?? paragraphs[index] ?? ''
+    const fromSentences = sentences.slice(index * 2, index * 2 + 2).join('')
+    const caption = (fromSentences || fromParagraph || coverCaption).slice(0, 160)
+    pages.push(emptyPage(caption, 'inner'))
+  }
+  return pages
+}
+
+export function xhsImagePrompt(
+  page: XhsImagePage,
+  index: number,
+  total: number,
+  topic: string,
+  title: string,
+  productText: string,
+): string {
+  const subject = topic.trim() || title.trim() || '小红书笔记'
+  const product = productText.trim() ? `产品信息（仅作画面参考，不得虚构产品外观细节）：${productText.trim().slice(0, 200)}。` : ''
+  return [
+    `小红书笔记第 ${index + 1}/${total} 页，${page.role === 'cover' ? '封面图' : '内页图'}，竖版 3:4 构图。`,
+    `主题：${subject.slice(0, 200)}。`,
+    `本页要表达：${page.caption.trim().slice(0, 200)}。`,
+    product,
+    '画面简洁清晰、主体突出，为图上文字留出干净区域；不要添加无关文字、水印、价格、销量或品牌标识，不要虚构实拍证据。',
+  ].filter(Boolean).join('')
+}
+
+function normalizePages(raw: unknown): XhsImagePage[] {
+  if (!Array.isArray(raw)) return []
+  const pages: XhsImagePage[] = []
+  for (const item of raw.slice(0, 9)) {
+    if (!item || typeof item !== 'object') continue
+    const record = item as Record<string, unknown>
+    const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '')
+    const statusRaw = record.status
+    pages.push({
+      caption: text(record.caption, 500),
+      role: record.role === 'cover' ? 'cover' : 'inner',
+      status: statusRaw === 'done' || statusRaw === 'failed' ? statusRaw : 'idle',
+      error: text(record.error, 300),
+      dirty: Boolean(record.dirty),
+      attachmentId: text(record.attachmentId, 80),
+      sessionId: text(record.sessionId, 160),
+      mediaType: text(record.mediaType, 40),
+      bytes: Number.isFinite(Number(record.bytes)) ? Number(record.bytes) : 0,
+      width: Number.isFinite(Number(record.width)) ? Number(record.width) : 0,
+      height: Number.isFinite(Number(record.height)) ? Number(record.height) : 0,
+    })
+  }
+  return pages
+}
+
+function normalizeLibrary(raw: unknown): XhsRefItem[] {
+  if (!Array.isArray(raw)) return []
+  const items: XhsRefItem[] = []
+  for (const item of raw.slice(0, 20)) {
+    if (!item || typeof item !== 'object') continue
+    const record = item as Record<string, unknown>
+    const text = typeof record.text === 'string' ? record.text.slice(0, 12000) : ''
+    if (!text) continue
+    items.push({
+      id: typeof record.id === 'string' && record.id ? record.id.slice(0, 80) : `ref-${items.length + 1}`,
+      title: typeof record.title === 'string' ? record.title.slice(0, 120) : text.split('\n')[0]?.slice(0, 120) ?? '参考笔记',
+      text,
+      savedAt: Number.isFinite(Number(record.savedAt)) ? Number(record.savedAt) : 0,
+    })
+  }
+  return items
+}
+
+/**
+ * Old drafts (long-article mode / outline-only) load as plain图文 drafts:
+ * mode is forced to image_text, title re-capped to 40, and stored outline /
+ * angle fields are dropped from the page (shared model fields stay readable
+ * for history compatibility but are no longer rendered).
+ */
+export function normalizeXhsExtendedState(raw: unknown, context?: StudioContext): XhsExtendedState {
+  const base = normalizeXhsState(raw, context)
+  const value = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {}
+  const structure = typeof value.structure === 'string'
+    && XHS_STRUCTURE_OPTIONS.some((option) => option.value === value.structure)
+    ? value.structure
+    : ''
+  return {
+    ...base,
+    mode: 'image_text',
+    title: base.title.slice(0, XHS_TITLE_MAX),
+    pages: normalizePages(value.pages),
+    structure,
+    breakdownBlocks: normalizeGeneratedList(value.breakdownBlocks, 5, 1000),
+    suggestions: normalizeGeneratedList(value.suggestions, 3, 800),
+    referenceLibrary: normalizeLibrary(value.referenceLibrary),
+  }
+}
+
+export function xhsExtSummary(data: XhsExtendedState): string {
+  const done = data.pages.filter((page) => page.status === 'done' && page.attachmentId).length
+  return `图文笔记 · ${data.pages.length} 页图片（${done}/${data.pages.length} 页已核验） · ${data.content.trim().length} 字`
+}
+
+/* ------------------------------------------------------------------ */
+/* Persistence (draft + history through the injected studioStorage)    */
+/* ------------------------------------------------------------------ */
+
 interface XhsPersistenceOptions {
   readonly context?: StudioContext
   readonly actions: StudioPageProps['actions']
-  readonly snapshot: XhsState
+  readonly snapshot: XhsExtendedState
   readonly snapshotJson: string
   readonly composing: boolean
-  readonly normalize: (raw: unknown) => XhsState
-  readonly applyNormalized: (next: XhsState) => void
+  readonly normalize: (raw: unknown) => XhsExtendedState
+  readonly applyNormalized: (next: XhsExtendedState) => void
   readonly onWork: () => void
 }
 
 function useXhsPersistence(options: XhsPersistenceOptions) {
   const { context, actions, snapshot, snapshotJson, composing, normalize, applyNormalized, onWork } = options
-  const history = useStudioHistory<XhsState>(context, 'xiaohongshu')
+  const history = useStudioHistory<XhsExtendedState>(context, 'xiaohongshu')
   const historyRef = useRef(history)
   historyRef.current = history
   const hydratedRef = useRef(false)
   const lastSavedJsonRef = useRef('')
   const initialSnapshotJsonRef = useRef(snapshotJson)
   const savePendingRef = useRef(false)
-  const queuedSnapshotRef = useRef<{ readonly json: string; readonly data: XhsState } | null>(null)
+  const queuedSnapshotRef = useRef<{ readonly json: string; readonly data: XhsExtendedState } | null>(null)
   const draftId = 'xiaohongshu:current'
 
   useEffect(() => {
@@ -145,7 +319,7 @@ function useXhsPersistence(options: XhsPersistenceOptions) {
     hydratedRef.current = true
   }, [history.status, history.draft, snapshotJson, normalize, applyNormalized])
 
-  const persistSnapshot = useCallback(async (json: string, data: XhsState): Promise<boolean> => {
+  const persistSnapshot = useCallback(async (json: string, data: XhsExtendedState): Promise<boolean> => {
     if (savePendingRef.current) {
       queuedSnapshotRef.current = { json, data }
       return false
@@ -162,7 +336,7 @@ function useXhsPersistence(options: XhsPersistenceOptions) {
           break
         }
         const ok = await controller.saveDraft(
-          draftId, xhsDraftTitle(currentData), currentData, xhsDraftSummary(currentData), { kind: 'manual' },
+          draftId, xhsDraftTitle(currentData), currentData, xhsExtSummary(currentData), { kind: 'manual' },
         )
         if (ok) lastSavedJsonRef.current = currentJson
         else allOk = false
@@ -189,12 +363,12 @@ function useXhsPersistence(options: XhsPersistenceOptions) {
 
   const saveCurrentVersion = useCallback(async (): Promise<void> => {
     const saved = await historyRef.current.save(
-      xhsDraftTitle(snapshot), snapshot, xhsDraftSummary(snapshot), { kind: 'manual' },
+      xhsDraftTitle(snapshot), snapshot, xhsExtSummary(snapshot), { kind: 'manual' },
     )
     notify(actions, saved ? '已保存到当前空间的业务存储。' : '保存失败，当前内容仍保留，请稍后重试。', saved ? 'ok' : 'error')
   }, [actions, snapshot])
 
-  const restoreEntry = useCallback((entry: StudioHistoryEntry<XhsState>): void => {
+  const restoreEntry = useCallback((entry: StudioHistoryEntry<XhsExtendedState>): void => {
     if (typeof window !== 'undefined' && snapshotJson !== lastSavedJsonRef.current
       && !window.confirm('当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？')) {
       return
@@ -204,30 +378,30 @@ function useXhsPersistence(options: XhsPersistenceOptions) {
     notify(actions, '已恢复为当前页面副本；原历史版本保持不变。', 'info')
   }, [actions, applyNormalized, normalize, onWork, snapshotJson])
 
-  const adoptEntry = useCallback(async (entry: StudioHistoryEntry<XhsState>): Promise<void> => {
+  const adoptEntry = useCallback(async (entry: StudioHistoryEntry<XhsExtendedState>): Promise<void> => {
     const adopted = normalize(entry.data)
     applyNormalized(adopted)
     const ok = await historyRef.current.save(
       xhsDraftTitle(adopted),
       adopted,
-      `${xhsDraftSummary(adopted)} · 采用历史版本为新版`,
+      `${xhsExtSummary(adopted)} · 采用历史版本为新版`,
       { kind: 'restored', ...(entry.source?.sessionId ? { sessionId: entry.source.sessionId } : {}) },
     )
     onWork()
     notify(actions, ok ? '已采用为新的页面版本；旧版本仍保留。' : '采用版本保存失败，当前页面仍保留恢复内容。', ok ? 'ok' : 'error')
   }, [actions, applyNormalized, normalize, onWork])
 
-  const handleContinue = useCallback((entry: StudioHistoryEntry<XhsState>): void => {
+  const handleContinue = useCallback((entry: StudioHistoryEntry<XhsExtendedState>): void => {
     const sessionId = entry.source?.sessionId
     if (!sessionId || !actions?.openSession) {
       notify(actions, '这条记录没有可打开的原会话；可恢复版本继续编辑。', 'warning')
       return
     }
-    const opened = actions.openSession(sessionId, '小红书工坊 · 历史原会话')
+    const opened = actions.openSession(sessionId, '小红书快捷创作 · 历史原会话')
     notify(actions, opened ? '已打开该版本的原会话，未新增消息。' : '未能打开原会话，请确认它仍可用。', opened ? 'info' : 'error')
   }, [actions])
 
-  const handleReference = useCallback(async (entry: StudioHistoryEntry<XhsState>): Promise<void> => {
+  const handleReference = useCallback(async (entry: StudioHistoryEntry<XhsExtendedState>): Promise<void> => {
     const sessionId = entry.source?.sessionId
     if (!sessionId || !actions?.referenceResult) {
       notify(actions, '这条记录没有可引用的原会话，无法自动引用。', 'warning')
@@ -263,13 +437,13 @@ function useXhsPersistence(options: XhsPersistenceOptions) {
   }, [actions])
 
   const persistCompletedVersion = useCallback(async (
-    data: XhsState,
-    source: StudioHistoryEntry<XhsState>['source'],
+    data: XhsExtendedState,
+    source: StudioHistoryEntry<XhsExtendedState>['source'],
     summarySuffix: string,
   ): Promise<boolean> => {
     const controller = historyRef.current
     const title = xhsDraftTitle(data)
-    const summary = `${xhsDraftSummary(data)} · ${summarySuffix}`
+    const summary = `${xhsExtSummary(data)} · ${summarySuffix}`
     const draftOk = await controller.saveDraft(draftId, title, data, summary, source)
     if (draftOk) lastSavedJsonRef.current = JSON.stringify(data)
     const saved = await controller.save(title, data, summary, source)
@@ -289,44 +463,77 @@ function useXhsPersistence(options: XhsPersistenceOptions) {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* Page                                                                */
+/* ------------------------------------------------------------------ */
+
 export function RestoredXiaohongshuStudio(props: StudioPageProps) {
   const { context, actions, injectStyle = true } = props
   useRestoredStyle('xiaohongshu', injectStyle === false ? '' : XHS_STYLE)
 
   const uid = useId()
-  const [state, setState] = useState<XhsState>(() => createInitialXhsState(context))
+  const [state, setState] = useState<XhsExtendedState>(() => normalizeXhsExtendedState(createInitialXhsState(context), context))
   const [tagInput, setTagInput] = useState('')
   const [tagError, setTagError] = useState<string | null>(null)
-  const [advancedOpen, setAdvancedOpen] = useState(false)
-  const [prepCollapsed, setPrepCollapsed] = useState(false)
-  const [previewTab, setPreviewTab] = useState<'text' | 'pages'>('pages')
-  const [pageIndex, setPageIndex] = useState(0)
+  const [activePage, setActivePage] = useState(0)
+  const [editOpen, setEditOpen] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const [pageUrls, setPageUrls] = useState<Readonly<Record<string, string>>>({})
   const [handoffState, setHandoffState] = useState<HandoffState>('idle')
   const [pageView, setPageView] = useState<StudioViewMode>('work')
   useStudioDeliveryHistoryFocus('xiaohongshu', () => setPageView('history'))
   const [composing, setComposing] = useState(false)
   const [runState, setRunState] = useState<'idle' | 'running' | 'pending' | 'cancelled' | 'error' | 'done'>('idle')
   const [runMessage, setRunMessage] = useState('')
-  const [activeTask, setActiveTask] = useState<XhsTask | null>(null)
+  const [activeTask, setActiveTask] = useState<XhsRunTask | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const imageAbortRef = useRef<AbortController | null>(null)
   const stateRef = useRef(state)
   stateRef.current = state
   const aliveRef = useRef(true)
+  const urlsRef = useRef<Record<string, string>>({})
+  const channel: VisualImageChannel = useMemo(() => createOfficialVisualImageChannel(), [])
 
   useEffect(() => {
     aliveRef.current = true
     return () => {
       aliveRef.current = false
       abortRef.current?.abort()
+      imageAbortRef.current?.abort()
+      for (const url of Object.values(urlsRef.current)) {
+        try { URL.revokeObjectURL(url) } catch { /* already released */ }
+      }
+      urlsRef.current = {}
     }
   }, [])
 
-  const applyNormalized = useCallback((next: XhsState): void => {
+  const loadPageUrl = useCallback(async (page: XhsImagePage): Promise<void> => {
+    if (!page.attachmentId || !page.sessionId || urlsRef.current[page.attachmentId]) return
+    const loaded = await channel.loadAttachment(page.sessionId, {
+      attachmentId: page.attachmentId,
+      mediaType: page.mediaType || 'image/png',
+      bytes: page.bytes,
+      width: page.width,
+      height: page.height,
+    })
+    if (!loaded.ok || !aliveRef.current) return
+    try {
+      const url = URL.createObjectURL(new Blob([loaded.bytes], { type: page.mediaType || 'image/png' }))
+      urlsRef.current = { ...urlsRef.current, [page.attachmentId]: url }
+      setPageUrls({ ...urlsRef.current })
+    } catch { /* preview unavailable; record stays downloadable after reload */ }
+  }, [channel])
+
+  const applyNormalized = useCallback((next: XhsExtendedState): void => {
     setState(next)
     setTagInput('')
     setTagError(null)
-  }, [])
-  const normalizeDraft = useCallback((raw: unknown): XhsState => normalizeXhsState(raw, context), [context])
+    setActivePage((prev) => Math.min(prev, Math.max(0, next.pages.length - 1)))
+    for (const page of next.pages) {
+      if (page.status === 'done' && page.attachmentId && page.sessionId) void loadPageUrl(page)
+    }
+  }, [loadPageUrl])
+  const normalizeDraft = useCallback((raw: unknown): XhsExtendedState => normalizeXhsExtendedState(raw, context), [context])
   const onWork = useCallback(() => setPageView('work'), [])
   const snapshotJson = useMemo(() => JSON.stringify(state), [state])
   const store = useXhsPersistence({
@@ -341,8 +548,15 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
   })
   const { history } = store
 
-  const update = (patch: Partial<XhsState>): void => {
+  const update = (patch: Partial<XhsExtendedState>): void => {
     setState((previous) => ({ ...previous, ...patch }))
+  }
+
+  const updatePage = (index: number, patch: Partial<XhsImagePage>): void => {
+    setState((previous) => ({
+      ...previous,
+      pages: previous.pages.map((page, current) => (current === index ? { ...page, ...patch } : page)),
+    }))
   }
 
   const products = context?.products ?? []
@@ -354,15 +568,14 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
     .map((id) => materials.find((ref) => ref.id === id))
     .filter((ref): ref is StudioReference => Boolean(ref))
   const availableMaterials = materials.filter((ref) => !state.materialRefIds.includes(ref.id))
+  const hasReference = Boolean(state.referenceText.trim() || selectedMaterials.length > 0)
 
-  const isArticle = state.mode === 'article'
   const canHandoff = Boolean(actions?.bringToConversation)
   const executionStatus = context?.execution?.status()
   const executionReady = executionStatus?.state === 'ready'
   const executionReason = executionStatus?.reason
-  const displayTitle = state.title.trim() || state.topic.trim() || (isArticle ? '长文章标题将显示在这里' : '笔记标题将显示在这里')
   const draftText = useMemo(() => buildXhsDraftText(state, context), [state, context])
-  const handoffTitle = state.title.trim() || state.topic.trim() || '小红书工坊草稿'
+  const handoffTitle = state.title.trim() || state.topic.trim() || '小红书快捷创作草稿'
 
   const addTag = (raw: string): void => {
     const cleaned = raw.trim().replace(/^#+/, '').replace(/\s+/g, '').slice(0, XHS_TAG_LENGTH_MAX)
@@ -396,11 +609,26 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
     update({ materialRefIds: state.materialRefIds.filter((current) => current !== id) })
   }
 
-  const insertHeading = (): void => {
-    setState((previous) => {
-      const base = previous.content.trimEnd()
-      return { ...previous, content: base ? `${base}\n\n## 小标题\n\n` : '## 小标题\n\n' }
-    })
+  const appendToTopic = (text: string): void => {
+    update({ topic: state.topic.trim() ? `${state.topic.trimEnd()}\n${text}` : text })
+  }
+
+  const appendMaterialSegment = (): void => {
+    const base = state.materialText.trimEnd()
+    update({ materialText: base ? `${base}\n\n素材：\n` : '素材：\n' })
+  }
+
+  const readTextFile = async (file: File | undefined): Promise<void> => {
+    if (!file) return
+    try {
+      const text = await file.text()
+      if (!aliveRef.current) return
+      const base = stateRef.current.materialText.trimEnd()
+      update({ materialText: (base ? `${base}\n\n` : '') + text.slice(0, 6000) })
+      notify(actions, `已把「${file.name}」的文字追加到写前素材。`, 'info')
+    } catch {
+      notify(actions, '文件读取失败，素材未改变。', 'error')
+    }
   }
 
   const handleHandoff = async (): Promise<void> => {
@@ -408,11 +636,16 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
     setRunState('idle')
     setRunMessage('')
     setHandoffState('sending')
+    const pageLines = state.pages.map((page, index) => {
+      const label = page.role === 'cover' ? '封面' : `内页 ${index}`
+      const stateLabel = page.status === 'done' && page.attachmentId ? '已核验图片' : page.status === 'failed' ? `失败：${page.error}` : '未生成图片'
+      return `${index + 1}. ${label}｜${page.caption}｜${stateLabel}`
+    })
     const ok = await handoffDraft(actions, {
       pageId: 'xiaohongshu',
       methodId: 'xiaohongshu',
       title: handoffTitle,
-      draftText,
+      draftText: pageLines.length ? `${draftText}\n---\n逐页图片（${state.pages.filter((page) => page.status === 'done' && page.attachmentId).length}/${state.pages.length} 页已核验）：\n${pageLines.join('\n')}` : draftText,
       context,
     })
     if (!aliveRef.current) return
@@ -424,7 +657,13 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
     )
   }
 
-  const buildXhsInput = (task: XhsTask, targetText: string): StudioExecutionInput => {
+  const structureExpression = XHS_STRUCTURE_OPTIONS.find((option) => option.value === state.structure)?.expressionStyle ?? null
+
+  const buildXhsInput = (
+    task: XhsRunTask,
+    targetText = '',
+    imagePage?: { readonly index: number; readonly page: XhsImagePage },
+  ): StudioExecutionInput => {
     const taskMode = task === 'rewrite' ? 'rewrite' : 'generate'
     const platform = '小红书'
     const goal = state.goal.trim()
@@ -436,13 +675,16 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
       : ''
     const productText = [productDisplay, state.productText.trim()].filter(Boolean).join('；')
     const personaText = [personaDisplay, state.personaText.trim()].filter(Boolean).join('；')
+    const structureRequirement = state.structure
+      ? `笔记结构：${state.structure}（请按此结构组织封面与内页）`
+      : '笔记结构：自动匹配（请按主题自动选择问题痛点、清单干货、经验复盘、对比避坑或案例拆解结构）'
     const params: Record<string, string> = {
-      contentMode: state.mode,
+      contentMode: 'image_text',
       audience: state.audience.trim(),
-      expressionStyle: state.expressionStyle,
+      expressionStyle: structureExpression ?? state.expressionStyle,
       length: state.length,
       voiceTone: state.voiceTone,
-      creativeRequirements: state.creativeRequirements.trim(),
+      creativeRequirements: [structureRequirement, state.creativeRequirements.trim()].filter(Boolean).join('\n'),
       referenceText: state.referenceText.trim(),
       autoTags: String(state.autoTags),
       hardCheck: String(state.hardCheck),
@@ -454,10 +696,29 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
     if (task === 'outline' || task === 'rewrite') params.title = state.title.trim()
     if (task === 'outline') {
       params.imageCount = String(state.imageCount)
-      params.content = state.content.trim()
+      params.content = state.referenceText.trim()
     }
+    if (task === 'image' && imagePage) {
+      params.pageIndex = String(imagePage.index)
+      params.pageRole = imagePage.page.role
+      params.caption = imagePage.page.caption.trim()
+      params.imagePrompt = xhsImagePrompt(
+        imagePage.page,
+        imagePage.index,
+        stateRef.current.pages.length || state.pages.length,
+        state.topic,
+        state.title,
+        productText,
+      )
+      params.structure = state.structure || '自动匹配'
+    }
+    const topicForTask = task === 'outline'
+      ? state.topic.trim() || state.referenceText.trim().slice(0, 200)
+      : task === 'image'
+        ? state.topic.trim() || state.title.trim()
+        : state.topic.trim()
     const form = {
-      topic: state.topic.trim() || (task === 'outline' ? state.title.trim() || state.content.trim().slice(0, 200) : ''),
+      topic: topicForTask,
       productRefId: selectedProduct?.id ?? '',
       productText,
       personaRefId: selectedPersona?.id ?? '',
@@ -486,19 +747,122 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
     return base
   }
 
-  const runXhsTask = async (taskMode: 'generate' | 'rewrite'): Promise<void> => {
+  const failPageImage = (index: number, message: string): boolean => {
+    updatePage(index, { status: 'failed', error: message.slice(0, 300) })
+    return false
+  }
+
+  /** Generate (or regenerate) exactly one page image; other pages are untouched. */
+  const runPageImage = async (index: number): Promise<boolean> => {
+    const adapter = context?.execution
+    const page = stateRef.current.pages[index]
+    if (!page) return false
+    if (!adapter) return failPageImage(index, '当前宿主未提供 AI 执行入口，图片未生成。')
+    const fresh = adapter.status()
+    if (fresh.state !== 'ready') return failPageImage(index, fresh.reason || '当前空间尚未配置可用模型。')
+    const binding = xhsBinding('image')
+    if (!binding.ready) {
+      return failPageImage(index, '生图动作尚未注册到共享注册表（xiaohongshu:image），图片未生成；文字稿已保留，待注册接入后可重试本页。')
+    }
+    const controller = new AbortController()
+    imageAbortRef.current = controller
+    updatePage(index, { status: 'running', error: '' })
+    try {
+      const outcome = await submitStudioAction(adapter, buildXhsInput('image', '', { index, page }), {
+        signal: controller.signal,
+        timeoutMs: context?.executionTimeoutMs ?? 240_000,
+      })
+      if (!aliveRef.current) return false
+      if (controller.signal.aborted) return failPageImage(index, '已取消本页生成。')
+      if (outcome.status !== 'completed') {
+        return failPageImage(index, outcome.error || outcome.message || '生图任务未完成。')
+      }
+      const sessionId = outcome.sessionId
+      if (!sessionId) return failPageImage(index, '生图会话未返回，无法核验图片附件。')
+      const events = await channel.readEvents(sessionId)
+      if (!aliveRef.current || controller.signal.aborted) return failPageImage(index, '已取消本页生成。')
+      const evidence = extractImageEvidence(events.records)
+      const image = latestVerifiedImage(evidence.images)
+      if (!image) {
+        const failures = [...evidence.failures].sort((a, b) => (b.seq ?? -1) - (a.seq ?? -1))
+        return failPageImage(index, failures[0]?.message || 'codex_image_generate 未返回可核验的图片附件。')
+      }
+      const loaded = await channel.loadAttachment(sessionId, image.attachment)
+      if (!aliveRef.current) return false
+      if (!loaded.ok) return failPageImage(index, loaded.message)
+      const previousId = stateRef.current.pages[index]?.attachmentId
+      let objectUrl = ''
+      try {
+        objectUrl = URL.createObjectURL(new Blob([loaded.bytes], { type: image.attachment.mediaType }))
+      } catch {
+        return failPageImage(index, '浏览器无法预览已核验的图片，未标记完成。')
+      }
+      urlsRef.current = { ...urlsRef.current, [image.attachment.attachmentId]: objectUrl }
+      setPageUrls({ ...urlsRef.current })
+      if (previousId && previousId !== image.attachment.attachmentId) {
+        const oldUrl = urlsRef.current[previousId]
+        if (oldUrl) {
+          try { URL.revokeObjectURL(oldUrl) } catch { /* ignore */ }
+          const rest = { ...urlsRef.current }
+          delete rest[previousId]
+          urlsRef.current = rest
+          setPageUrls(rest)
+        }
+      }
+      updatePage(index, {
+        status: 'done',
+        error: '',
+        dirty: false,
+        attachmentId: image.attachment.attachmentId,
+        sessionId,
+        mediaType: image.attachment.mediaType,
+        bytes: image.attachment.bytes,
+        width: image.attachment.width,
+        height: image.attachment.height,
+      })
+      return true
+    } catch (error) {
+      if (!aliveRef.current) return false
+      if (controller.signal.aborted) return failPageImage(index, '已取消本页生成。')
+      const raw = error instanceof Error ? error.message : '生图调用失败'
+      const message = /ACTION_UNKNOWN|未知创作动作|未注册/.test(raw)
+        ? '生图动作尚未注册到共享注册表（xiaohongshu:image），图片未生成；文字稿已保留，待注册接入后可重试本页。'
+        : raw
+      return failPageImage(index, message)
+    } finally {
+      if (imageAbortRef.current === controller) imageAbortRef.current = null
+    }
+  }
+
+  const runAllPageImages = async (total: number): Promise<{ readonly done: number; readonly failed: number }> => {
+    let done = 0
+    let failed = 0
+    for (let index = 0; index < total; index += 1) {
+      if (!aliveRef.current || imageAbortRef.current?.signal.aborted) break
+      const ok = await runPageImage(index)
+      if (ok) done += 1
+      else failed += 1
+    }
+    return { done, failed }
+  }
+
+  const runTextGenerate = async (): Promise<void> => {
     const adapter = context?.execution
     if (!adapter) {
       notify(actions, '当前宿主未提供 AI 执行入口；可手动编辑，或仅把草稿带到 AI 对话。', 'warning')
       return
     }
     if (runState === 'running' || abortRef.current) return
-    if (taskMode === 'generate' && !state.topic.trim()) {
-      notify(actions, '请先填写主题或灵感。', 'warning')
+    if (!state.topic.trim()) {
+      notify(actions, '请先在左侧写下这篇笔记想分享什么。', 'warning')
       return
     }
-    if (taskMode === 'rewrite' && !state.content.trim()) {
-      notify(actions, '请先填写正文，或先生成初稿后再改写。', 'warning')
+    if (state.workMode === 'wizard' && !hasReference) {
+      notify(actions, '参考复刻请先粘贴参考笔记全文，或从参考库选择一篇。', 'warning')
+      return
+    }
+    if (state.workMode === 'wizard' && state.breakdownBlocks.length === 0) {
+      notify(actions, '请先点「拆解参考并预览复刻」，看清拆解后再用自己的素材生成。', 'warning')
       return
     }
     const fresh = adapter.status()
@@ -512,12 +876,10 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
     const controller = new AbortController()
     abortRef.current = controller
     setHandoffState('idle')
-    setActiveTask(taskMode)
+    setActiveTask('generate')
     setRunState('running')
-    setRunMessage(taskMode === 'rewrite'
-      ? '正在调用官方 AI 改写当前正文…'
-      : (state.mode === 'article' ? '正在调用官方 AI 生成长文成稿…' : '正在调用官方 AI 生成笔记成稿…'))
-    const input = buildXhsInput(taskMode, state.content.trim())
+    setRunMessage('正在调用官方 AI 生成笔记图文（标题、正文与话题）…')
+    const input = buildXhsInput('generate')
     try {
       const outcome = await submitStudioAction(adapter, input, {
         signal: controller.signal,
@@ -525,8 +887,8 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
       })
       if (controller.signal.aborted) {
         setRunState('cancelled')
-        setRunMessage('已取消本次执行，输入与现有草稿保留。')
-        notify(actions, '已取消本次执行，输入与现有草稿保留。', 'info')
+        setRunMessage('已取消本次生成，输入与现有草稿保留。')
+        notify(actions, '已取消本次生成，输入与现有草稿保留。', 'info')
         return
       }
       const status = outcome.status
@@ -557,39 +919,32 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
       if (JSON.stringify(base) !== snapshotJson) throw Error('生成期间草稿已修改，请在官方会话查看候选')
       const rows = outcome.items?.map(item => item.text?.trim() ?? '') ?? []
       if (!rows.length || rows.some(row => !row)) throw Error('缺少经校验的候选内容')
-      if (taskMode === 'rewrite') {
-        if (rows.length !== 1 || !rows[0]) throw Error('缺少有效改写候选')
-        if (!window.confirm(`仅替换笔记正文，保留其他字段。采用此改写？\n\n${rows[0]}`)) {
-          setRunState('idle')
-          setRunMessage('未采用改写，原稿已保留。')
-          return
-        }
-        const next = { ...base, content: rows[0] }
-        applyNormalized(next)
-        const saved = await store.persistCompletedVersion(next, source, '智能改写')
-        const note = '已改写正文；标题、标签等其他内容保持原样。'
-        const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
-        setRunState(saved ? 'done' : 'error')
-        setRunMessage(`${note}${savedNote}`)
-        notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
-        return
-      }
       const [title, content, summary, ...tags] = rows
       if (!title || !content || !summary) throw Error('缺少有效笔记候选')
       if ((base.title || base.content || base.summary || (base.autoTags && base.tags.length)) &&
-          !window.confirm(`采用新笔记并替换当前标题、摘要、正文${base.autoTags ? '及标签' : ''}？\n\n${rows.join('\n\n')}`)) {
+          !window.confirm(`采用新笔记并替换当前标题、摘要、正文${base.autoTags ? '及标签' : ''}？逐页图片将按新文案重新生成。\n\n${rows.join('\n\n')}`)) {
         setRunState('idle')
         setRunMessage('未采用新笔记，原稿已保留。')
         return
       }
-      const next = { ...base, title, content, summary, tags: base.autoTags ? tags : base.tags }
-      const note = '笔记候选已回填，可继续编辑。'
+      const pages = buildXhsPages(title, content, base.imageCount)
+      const next: XhsExtendedState = {
+        ...base, title, content, summary, tags: base.autoTags ? tags : base.tags, pages,
+      }
       applyNormalized(next)
-      const saved = await store.persistCompletedVersion(next, source, '官方 AI 生成')
-      const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
+      setActivePage(0)
+      const saved = await store.persistCompletedVersion(next, source, '官方 AI 生成图文')
+      const savedNote = saved ? '文字稿已保存到业务历史。' : '文字稿已回填，但历史保存失败，请勿刷新并重试保存。'
       setRunState(saved ? 'done' : 'error')
-      setRunMessage(`${note}${savedNote}`)
-      notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
+      setRunMessage(`标题与正文已回填，共 ${pages.length} 页；正在按封面与内页顺序逐页生成图片，单页失败可单独重试。${savedNote}`)
+      notify(actions, `笔记文字已回填（${pages.length} 页），正在逐页生成图片。`, saved ? 'ok' : 'error')
+      const imageResult = await runAllPageImages(pages.length)
+      if (!aliveRef.current) return
+      const imageNote = imageResult.failed === 0
+        ? `全部 ${imageResult.done} 页图片已核验完成。`
+        : `图片完成 ${imageResult.done}/${pages.length} 页，${imageResult.failed} 页失败；在预览区切到该页点「重试本页」即可，不影响其他页。`
+      setRunMessage(`图文处理完成：${imageNote}${savedNote}`)
+      notify(actions, imageNote, imageResult.failed === 0 ? 'ok' : 'warning')
     } catch (error) {
       if (controller.signal.aborted) {
         setRunState('cancelled')
@@ -607,20 +962,15 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
     }
   }
 
-  const runXhsAux = async (task: 'angles' | 'outline'): Promise<void> => {
+  const runRewrite = async (): Promise<void> => {
     const adapter = context?.execution
     if (!adapter) {
       notify(actions, '当前宿主未提供 AI 执行入口；可手动编辑，或仅把草稿带到 AI 对话。', 'warning')
       return
     }
     if (runState === 'running' || abortRef.current) return
-    const atClick = stateRef.current
-    if (task === 'angles' && !atClick.topic.trim()) {
-      notify(actions, '请先填写主题或灵感，再策划切入点。', 'warning')
-      return
-    }
-    if (task === 'outline' && !(atClick.topic.trim() || atClick.title.trim() || atClick.content.trim())) {
-      notify(actions, '请先填写主题、标题或正文，再生成配图文字大纲。', 'warning')
+    if (!state.content.trim()) {
+      notify(actions, '请先填写正文，或先生成初稿后再改写。', 'warning')
       return
     }
     const fresh = adapter.status()
@@ -634,14 +984,10 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
     const controller = new AbortController()
     abortRef.current = controller
     setHandoffState('idle')
-    setActiveTask(task)
+    setActiveTask('rewrite')
     setRunState('running')
-    setRunMessage(task === 'angles'
-      ? '正在调用官方 AI 策划切入点候选…'
-      : '正在调用官方 AI 生成配图文字大纲（仅文字，不生成图片）…')
-    const input = buildXhsInput(task, '')
-    const savedAngleFingerprint = xhsAngleFingerprint(atClick)
-    const savedOutlineFingerprint = xhsOutlineFingerprint(atClick)
+    setRunMessage('正在调用官方 AI 改写当前正文…')
+    const input = buildXhsInput('rewrite', state.content.trim())
     try {
       const outcome = await submitStudioAction(adapter, input, {
         signal: controller.signal,
@@ -649,61 +995,33 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
       })
       if (controller.signal.aborted) {
         setRunState('cancelled')
-        setRunMessage('已取消本次执行，输入与现有草稿保留。')
-        notify(actions, '已取消本次执行，输入与现有草稿保留。', 'info')
+        setRunMessage('已取消本次改写，输入与现有草稿保留。')
+        notify(actions, '已取消本次改写，输入与现有草稿保留。', 'info')
         return
       }
-      const status = outcome.status
-      if (status === 'failed' || status === 'rejected') {
-        const reason = outcome.error || outcome.message || '执行失败'
-        setRunState('error')
-        setRunMessage(`执行失败：${reason}。现有草稿未改变。`)
-        notify(actions, `执行失败：${reason}`, 'error')
-        return
-      }
-      if (status === 'cancelled') {
-        const message = outcome.error || '已取消本次执行，输入与现有草稿保留。'
-        setRunState('cancelled')
-        setRunMessage(message)
-        notify(actions, message, 'info')
-        return
-      }
-      if (status !== 'completed') {
+      if (outcome.status !== 'completed') {
         const message = outcome.message || outcome.error || '任务尚未完成，等待官方会话返回。'
-        setRunState('pending')
-        setRunMessage(`任务尚未完成（${pendingOutcomeLabel(status)}）：${message} 现有草稿未改变。`)
-        notify(actions, message, 'info')
+        const failed = outcome.status === 'failed' || outcome.status === 'rejected'
+        setRunState(failed ? 'error' : 'pending')
+        setRunMessage(failed ? `执行失败：${message}。现有草稿未改变。` : `任务尚未完成（${pendingOutcomeLabel(outcome.status)}）：${message} 现有草稿未改变。`)
+        notify(actions, message, failed ? 'error' : 'info')
         return
       }
       const base = stateRef.current
       const source = xhsAiSource(outcome)
       if (!aliveRef.current || controller.signal.aborted) return
-      if (JSON.stringify(base) !== snapshotJson) throw Error('策划期间草稿已修改，请在官方会话查看候选')
+      if (JSON.stringify(base) !== snapshotJson) throw Error('改写期间草稿已修改，请在官方会话查看候选')
       const rows = outcome.items?.map(item => item.text?.trim() ?? '') ?? []
-      if (!rows.length || rows.some(row => !row)) throw Error('缺少经校验的候选内容')
-      const previous = task === 'angles' ? base.angleCandidates : base.outlineBlocks
-      if (previous.length && !window.confirm(`替换已有${task === 'angles' ? '切入点' : '文字大纲'}？\n\n${rows.join('\n\n')}`)) {
+      if (rows.length !== 1 || !rows[0]) throw Error('缺少有效改写候选')
+      if (!window.confirm(`仅替换笔记正文，保留其他字段与已有图片。采用此改写？\n\n${rows[0]}`)) {
         setRunState('idle')
-        setRunMessage('已保留原有候选。')
+        setRunMessage('未采用改写，原稿已保留。')
         return
       }
-      if (task === 'angles') {
-        const next = { ...base, angleCandidates: rows, angleFingerprint: savedAngleFingerprint }
-        setState(next)
-        const saved = await store.persistCompletedVersion(next, source, '切入点策划')
-        const count = next.angleCandidates.length
-        const note = `已回填 ${count} 个切入点候选；当前笔记尚未修改，请按需编辑或采用。`
-        const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
-        setRunState(saved ? 'done' : 'error')
-        setRunMessage(`${note}${savedNote}`)
-        notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
-        return
-      }
-      const next = { ...base, outlineBlocks: rows, outlineFingerprint: savedOutlineFingerprint }
-      setState(next)
-      const saved = await store.persistCompletedVersion(next, source, '配图文字大纲（仅文字）')
-      const count = next.outlineBlocks.length
-      const note = `已回填 ${count} 个配图文字大纲块（仅文字，未生成图片）。`
+      const next = { ...base, content: rows[0] }
+      applyNormalized(next)
+      const saved = await store.persistCompletedVersion(next, source, '智能改写')
+      const note = '已改写正文；标题、标签与已有图片保持原样，图上文字如需同步请更换图片。'
       const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
       setRunState(saved ? 'done' : 'error')
       setRunMessage(`${note}${savedNote}`)
@@ -725,44 +1043,153 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
     }
   }
 
-  const editAngleCandidate = (index: number, value: string): void => {
-    update({
-      angleCandidates: editAngleCandidateAt(state.angleCandidates, index, value),
-    })
+  /** 参考复刻第一步：用 outline 合同拆解参考笔记结构（仅文字预览，不是图片）。 */
+  const runBreakdown = async (): Promise<void> => {
+    const adapter = context?.execution
+    if (!adapter) {
+      notify(actions, '当前宿主未提供 AI 执行入口；可手动编辑，或仅把草稿带到 AI 对话。', 'warning')
+      return
+    }
+    if (runState === 'running' || abortRef.current) return
+    if (!hasReference) {
+      notify(actions, '请先粘贴参考笔记全文，或从参考库选择一篇。', 'warning')
+      return
+    }
+    const fresh = adapter.status()
+    if (fresh.state !== 'ready') {
+      const reason = fresh.reason || '当前空间尚未配置可用模型。'
+      setRunState('error')
+      setRunMessage(`AI 执行未就绪：${reason}`)
+      notify(actions, reason, 'warning')
+      return
+    }
+    const controller = new AbortController()
+    abortRef.current = controller
+    setHandoffState('idle')
+    setActiveTask('outline')
+    setRunState('running')
+    setRunMessage('正在拆解参考笔记的结构…')
+    const input = buildXhsInput('outline')
+    try {
+      const outcome = await submitStudioAction(adapter, input, {
+        signal: controller.signal,
+        timeoutMs: context?.executionTimeoutMs ?? 120_000,
+      })
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次拆解，参考笔记与现有草稿保留。')
+        notify(actions, '已取消本次拆解，参考笔记与现有草稿保留。', 'info')
+        return
+      }
+      if (outcome.status !== 'completed') {
+        const message = outcome.message || outcome.error || '任务尚未完成，等待官方会话返回。'
+        const failed = outcome.status === 'failed' || outcome.status === 'rejected'
+        setRunState(failed ? 'error' : 'pending')
+        setRunMessage(failed ? `拆解失败：${message}。现有草稿未改变。` : `拆解尚未完成（${pendingOutcomeLabel(outcome.status)}）：${message} 现有草稿未改变。`)
+        notify(actions, message, failed ? 'error' : 'info')
+        return
+      }
+      const base = stateRef.current
+      const source = xhsAiSource(outcome)
+      if (!aliveRef.current || controller.signal.aborted) return
+      if (JSON.stringify(base) !== snapshotJson) throw Error('拆解期间草稿已修改，请在官方会话查看候选')
+      const rows = outcome.items?.map(item => item.text?.trim() ?? '') ?? []
+      if (!rows.length || rows.some(row => !row)) throw Error('缺少经校验的拆解内容')
+      if (base.breakdownBlocks.length && !window.confirm(`替换已有拆解（${base.breakdownBlocks.length} 条）？\n\n${rows.join('\n\n')}`)) {
+        setRunState('idle')
+        setRunMessage('已保留原有拆解。')
+        return
+      }
+      const next = { ...base, breakdownBlocks: rows }
+      applyNormalized(next)
+      const saved = await store.persistCompletedVersion(next, source, '参考笔记拆解')
+      const savedNote = saved ? '拆解已保存到业务历史。' : '拆解已回填，但历史保存失败，请勿刷新并重试保存。'
+      setRunState(saved ? 'done' : 'error')
+      setRunMessage(`已拆解参考笔记 ${rows.length} 个结构块（仅文字预览，不是图片）。对照右侧拆解与素材，再点「用我的素材生成图文」。${savedNote}`)
+      notify(actions, `已拆解 ${rows.length} 个结构块，请对照后用自己的素材生成。`, saved ? 'ok' : 'error')
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次执行，输入与现有草稿保留。')
+        notify(actions, '已取消本次执行，输入与现有草稿保留。', 'info')
+      } else {
+        const message = error instanceof Error ? error.message : '执行失败'
+        setRunState('error')
+        setRunMessage(`拆解失败：${message}。现有草稿未改变。`)
+        notify(actions, `拆解失败：${message}`, 'error')
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null
+      setActiveTask(null)
+    }
   }
 
-  const addAngleCandidate = (): void => {
-    const next = appendAngleCandidate(state.angleCandidates)
-    if (!next) return
-    update({ angleCandidates: next })
-  }
-
-  const removeAngleCandidate = (index: number): void => {
-    update({ angleCandidates: removeAngleCandidateAt(state.angleCandidates, index) })
-  }
-
-  const adoptAngleCandidate = (index: number): void => {
-    const candidate = adoptableAngleCandidate(state.angleCandidates, index)
-    if (!candidate) return
-    const maxTitle = isArticle ? XHS_ARTICLE_TITLE_MAX : XHS_TITLE_MAX
-    const patch: Partial<XhsState> = { topic: angleCandidateTopic(candidate) }
-    if (!state.title.trim()) patch.title = candidate.slice(0, maxTitle)
-    update(patch)
-    notify(actions, '已把所选切入点填入笔记主题；正文及其他已填内容保持原样。', 'info')
-  }
-
-  const editOutlineBlock = (index: number, value: string): void => {
-    update({ outlineBlocks: editOutlineBlockAt(state.outlineBlocks, index, value) })
-  }
-
-  const addOutlineBlock = (): void => {
-    const next = appendOutlineBlock(state.outlineBlocks)
-    if (!next) return
-    update({ outlineBlocks: next })
-  }
-
-  const removeOutlineBlock = (index: number): void => {
-    update({ outlineBlocks: removeOutlineBlockAt(state.outlineBlocks, index) })
+  /** 输入建议：用 angles 合同生成 3 条可点选建议，点选只填入主题框。 */
+  const runSuggestions = async (): Promise<void> => {
+    const adapter = context?.execution
+    if (!adapter) {
+      notify(actions, '当前宿主未提供 AI 执行入口；可直接使用下方静态建议。', 'warning')
+      return
+    }
+    if (runState === 'running' || abortRef.current) return
+    if (!state.topic.trim()) {
+      notify(actions, '请先写下这篇笔记想分享什么，再生成建议。', 'warning')
+      return
+    }
+    const fresh = adapter.status()
+    if (fresh.state !== 'ready') {
+      const reason = fresh.reason || '当前空间尚未配置可用模型。'
+      setRunState('error')
+      setRunMessage(`AI 执行未就绪：${reason}`)
+      notify(actions, reason, 'warning')
+      return
+    }
+    const controller = new AbortController()
+    abortRef.current = controller
+    setHandoffState('idle')
+    setActiveTask('angles')
+    setRunState('running')
+    setRunMessage('正在生成输入建议…')
+    const input = buildXhsInput('angles')
+    try {
+      const outcome = await submitStudioAction(adapter, input, {
+        signal: controller.signal,
+        timeoutMs: context?.executionTimeoutMs ?? 120_000,
+      })
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次建议生成，现有输入保留。')
+        return
+      }
+      if (outcome.status !== 'completed') {
+        const message = outcome.message || outcome.error || '任务尚未完成，等待官方会话返回。'
+        setRunState(outcome.status === 'failed' || outcome.status === 'rejected' ? 'error' : 'pending')
+        setRunMessage(message)
+        notify(actions, message, 'info')
+        return
+      }
+      if (!aliveRef.current || controller.signal.aborted) return
+      if (JSON.stringify(stateRef.current) !== snapshotJson) throw Error('生成建议期间草稿已修改，请在官方会话查看候选')
+      const rows = outcome.items?.map(item => item.text?.trim() ?? '').filter(Boolean) ?? []
+      if (!rows.length) throw Error('缺少有效建议候选')
+      update({ suggestions: rows.slice(0, 3) })
+      setRunState('done')
+      setRunMessage('已生成 3 条输入建议；点选任意一条只会填进左侧主题框，不会改动正文。')
+      notify(actions, '已生成输入建议，点选即可填入主题框。', 'info')
+    } catch (error) {
+      if (controller.signal.aborted) {
+        setRunState('cancelled')
+        setRunMessage('已取消本次建议生成，现有输入保留。')
+      } else {
+        const message = error instanceof Error ? error.message : '执行失败'
+        setRunState('error')
+        setRunMessage(`建议生成失败：${message}。现有输入未改变。`)
+        notify(actions, `建议生成失败：${message}`, 'error')
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null
+      setActiveTask(null)
+    }
   }
 
   const resetDraft = (): void => {
@@ -770,12 +1197,82 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
       notify(actions, '正在执行中，请先取消本次执行再清空草稿。', 'warning')
       return
     }
-    applyNormalized(createInitialXhsState(context))
-    setAdvancedOpen(false)
+    imageAbortRef.current?.abort()
+    applyNormalized(normalizeXhsExtendedState(createInitialXhsState(context), context))
+    setActivePage(0)
+    setEditOpen(false)
     setHandoffState('idle')
     setRunState('idle')
     setRunMessage('')
     notify(actions, '已清空当前草稿。', 'info')
+  }
+
+  const saveReferenceToLibrary = (): void => {
+    const text = xhsReferenceText(state)
+    if (!text) {
+      notify(actions, '当前没有可存入参考库的笔记内容。', 'warning')
+      return
+    }
+    const item: XhsRefItem = {
+      id: `ref-${Date.now()}`,
+      title: (state.title.trim() || state.topic.trim() || '参考笔记').slice(0, 120),
+      text,
+      savedAt: Date.now(),
+    }
+    update({ referenceLibrary: [item, ...state.referenceLibrary].slice(0, 20) })
+    setLibraryOpen(true)
+    notify(actions, '已确认并存入参考库；之后可在参考复刻中直接选取。', 'ok')
+  }
+
+  const useReference = (item: XhsRefItem): void => {
+    update({ workMode: 'wizard', referenceText: item.text, breakdownBlocks: [] })
+    notify(actions, `已选参考笔记「${item.title}」；点「拆解参考并预览复刻」先看拆解。`, 'info')
+  }
+
+  const deleteReference = (id: string): void => {
+    update({ referenceLibrary: state.referenceLibrary.filter((item) => item.id !== id) })
+    notify(actions, '已删除该参考笔记。', 'info')
+  }
+
+  const copyText = async (text: string, success: string): Promise<void> => {
+    const result = await copyTextToClipboard(text.trim())
+    if (!result.ok) {
+      notify(actions, '复制失败，请手动选取文字复制。', 'error')
+      return
+    }
+    notify(actions, success, 'ok')
+  }
+
+  const downloadCurrentPage = (): void => {
+    const page = state.pages[activePage]
+    const url = page?.attachmentId ? pageUrls[page.attachmentId] : ''
+    if (!page || page.status !== 'done' || !url) {
+      notify(actions, '本页没有可核验的图片可下载；请先生成本页图片。', 'warning')
+      return
+    }
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `xiaohongshu-page-${activePage + 1}.${extensionForMediaType(page.mediaType)}`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    notify(actions, `已开始下载第 ${activePage + 1} 页图片。`, 'ok')
+  }
+
+  const buildPagesFromCurrent = async (): Promise<void> => {
+    if (!state.title.trim() && !state.content.trim()) {
+      notify(actions, '请先填写标题或正文，或点左侧「生成小红书图文」。', 'warning')
+      return
+    }
+    const pages = buildXhsPages(state.title, state.content, state.imageCount)
+    update({ pages })
+    setActivePage(0)
+    notify(actions, `已按当前文案拆为 ${pages.length} 页，正在逐页生成图片。`, 'info')
+    const result = await runAllPageImages(pages.length)
+    if (!aliveRef.current) return
+    setRunMessage(result.failed === 0
+      ? `全部 ${result.done} 页图片已核验完成。`
+      : `图片完成 ${result.done}/${pages.length} 页，${result.failed} 页失败；在预览区切到该页点「重试本页」即可。`)
   }
 
   const handoffMessage =
@@ -787,28 +1284,28 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
           ? '未能带入 AI 对话，当前草稿已保留。'
           : ''
   const generate = xhsBinding('generate'), rewrite = xhsBinding('rewrite')
-  const angles = xhsBinding('angles'), outline = xhsBinding('outline')
+  const anglesBinding = xhsBinding('angles'), outlineBinding = xhsBinding('outline')
+  const imageBinding = xhsBinding('image')
   const statusText = activeTask ? runMessage : runMessage || handoffMessage
   const actionHint = statusText || (!executionReady
     ? (executionReason || 'AI 执行未就绪；可手动编辑，或仅把草稿带到 AI 对话。')
     : '')
-  const primaryLabel = activeTask === 'generate' && runState === 'running'
-    ? (isArticle ? '正在生成长文成稿…' : '正在生成笔记成稿…')
-    : executionReady
-      ? (isArticle ? '生成长文成稿' : '生成笔记')
-      : 'AI 执行未就绪'
-  const rewriteLabel = activeTask === 'rewrite' && runState === 'running' ? '正在改写正文…' : '智能改写'
-  const primaryDisabled = !generate.ready || !executionReady || runState === 'running' || !state.topic.trim()
-  const handoffDisabled = !canHandoff || handoffState === 'sending' || runState === 'running'
-  const rewriteDisabled = !rewrite.ready || !executionReady || runState === 'running' || !state.content.trim()
-  const currentAngleFingerprint = xhsAngleFingerprint(state)
-  const currentOutlineFingerprint = xhsOutlineFingerprint(state)
-  const anglesStale = isAngleCandidatesStale(state.angleCandidates, state.angleFingerprint, currentAngleFingerprint)
-  const outlineStale = isOutlineStale(state.outlineBlocks, state.outlineFingerprint, currentOutlineFingerprint)
-  const anglesRunning = activeTask === 'angles' && runState === 'running'
-  const outlineRunning = activeTask === 'outline' && runState === 'running'
-  const anglesDisabled = !angles.ready || !executionReady || runState === 'running' || !state.topic.trim()
-  const outlineDisabled = !outline.ready || !executionReady || runState === 'running' || !(state.topic.trim() || state.title.trim() || state.content.trim())
+  const isReferenceMode = state.workMode === 'wizard'
+  const runningText = runState === 'running'
+  const primaryLabel = activeTask === 'generate' && runningText
+    ? '正在生成图文…'
+    : activeTask === 'outline' && runningText
+      ? '正在拆解参考…'
+      : executionReady
+        ? (isReferenceMode ? '拆解参考并预览复刻' : '生成小红书图文')
+        : 'AI 执行未就绪'
+  const primaryDisabled = !generate.ready || !executionReady || runningText
+    || (isReferenceMode ? !hasReference || !state.topic.trim() : !state.topic.trim())
+  const referenceGenerateDisabled = !generate.ready || !executionReady || runningText
+    || !state.topic.trim() || state.breakdownBlocks.length === 0
+  const rewriteDisabled = !rewrite.ready || !executionReady || runningText || !state.content.trim()
+  const outlineDisabled = !outlineBinding.ready || !executionReady || runningText || !hasReference
+  const anglesDisabled = !anglesBinding.ready || !executionReady || runningText || !state.topic.trim()
   const persistNote = history.saving
     ? '正在保存草稿…'
     : history.conflict
@@ -818,9 +1315,11 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
         : history.status === 'loading'
           ? '正在读取草稿…'
           : '当前预览未连接业务存储'
-  const pageCount = isArticle ? 1 : Math.max(1, state.imageCount)
-  const safePageIndex = Math.min(pageIndex, pageCount - 1)
-  const outlinePageText = readOutlinePageText(state.outlineBlocks, safePageIndex)
+  const pages = state.pages
+  const safeActivePage = pages.length ? Math.min(activePage, pages.length - 1) : 0
+  const currentPage = pages[safeActivePage] ?? null
+  const currentUrl = currentPage?.attachmentId ? pageUrls[currentPage.attachmentId] : ''
+  const donePageCount = pages.filter((page) => page.status === 'done').length
 
   return (
     <RestoredRoot pageId="xiaohongshu" className="no996-restored--xhs">
@@ -828,89 +1327,60 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
         title="小红书快捷创作"
         onBack={actions?.onBack}
         leading={
-          <>
-            <div className="no996-workmode-switch no996-topbarSeg" role="group" aria-label="创作模式">
-              <button
-                type="button"
-                className={state.workMode === 'wizard' ? 'is-active' : ''}
-                aria-pressed={state.workMode === 'wizard'}
-                onClick={() => update({ workMode: 'wizard' })}
-              >
-                <Glyph name="wand" size={12} />
-                <span>参考复刻</span>
-              </button>
-              <button
-                type="button"
-                className={state.workMode === 'advanced' ? 'is-active' : ''}
-                aria-pressed={state.workMode === 'advanced'}
-                onClick={() => update({ workMode: 'advanced' })}
-              >
-                <Glyph name="sparkles" size={12} />
-                <span>原创笔记</span>
-              </button>
-            </div>
-            <div className="social-studio-mode-switch no996-topbarSeg" role="group" aria-label="内容模式">
-              <button
-                type="button"
-                className={state.mode === 'image_text' ? 'is-active' : ''}
-                aria-pressed={state.mode === 'image_text'}
-                onClick={() => update({ mode: 'image_text' })}
-              >
-                图文笔记
-              </button>
-              <button
-                type="button"
-                className={state.mode === 'article' ? 'is-active' : ''}
-                aria-pressed={state.mode === 'article'}
-                onClick={() => update({ mode: 'article' })}
-              >
-                长文章
-              </button>
-            </div>
-          </>
+          <StudioViewSwitch view={pageView} onChange={setPageView} historyCount={history.entries.length} ariaLabel="小红书快捷创作视图" />
         }
         compact={
-          <>
-            <RestoredSelect
-              variant="topbar"
-              ariaLabel="创作模式"
-              value={state.workMode}
-              options={[
-                { value: 'wizard', label: '参考复刻' },
-                { value: 'advanced', label: '原创笔记' },
-              ]}
-              onChange={(value) => update({ workMode: value as WorkMode })}
-            />
-            <RestoredSelect
-              variant="topbar"
-              ariaLabel="内容模式"
-              value={state.mode}
-              options={[
-                { value: 'image_text', label: '图文笔记' },
-                { value: 'article', label: '长文章' },
-              ]}
-              onChange={(value) => update({ mode: value as XhsContentMode })}
-            />
-          </>
+          <RestoredSelect
+            variant="topbar"
+            ariaLabel="页面视图"
+            value={pageView}
+            options={[
+              { value: 'work', label: '创作' },
+              { value: 'history', label: '历史' },
+            ]}
+            onChange={(value) => setPageView(value as StudioViewMode)}
+          />
         }
         actions={
           <div className="no996-restored__headActions">
-            <StudioViewSwitch view={pageView} onChange={setPageView} historyCount={history.entries.length} ariaLabel="小红书工坊视图" />
-            {state.workMode !== 'wizard' && prepCollapsed ? (
-              <RestoredTopbarButton className="xhs-btn xhs-btn--secondary xhs-btn--compact" onClick={() => setPrepCollapsed(false)}>
-                <Glyph name="sparkles" size={12} />
-                <span>展开创作准备</span>
-              </RestoredTopbarButton>
-            ) : null}
+            <RestoredSelect
+              variant="topbar"
+              ariaLabel="人设"
+              title={selectedPersona ? `已选人设：${selectedPersona.label}` : '不关联人设时不带入任何样例'}
+              value={state.personaRefId}
+              options={[
+                { value: '', label: personas.length === 0 ? '人设 · 未提供' : '不关联人设' },
+                ...personas.map((ref) => ({
+                  value: ref.id,
+                  label: ref.label,
+                })),
+              ]}
+              onChange={(value) => update({ personaRefId: value })}
+            />
+            <RestoredSelect
+              variant="topbar"
+              ariaLabel="产品"
+              title={selectedProduct ? `已选产品：${selectedProduct.label}` : '不关联产品时不带货、不带入样例'}
+              value={state.productRefId}
+              options={[
+                { value: '', label: products.length === 0 ? '产品 · 未提供' : '不关联产品' },
+                ...products.map((ref) => ({
+                  value: ref.id,
+                  label: ref.label,
+                })),
+              ]}
+              onChange={(value) => update({ productRefId: value })}
+            />
+            <RestoredTopbarButton
+              className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+              aria-expanded={libraryOpen}
+              onClick={() => setLibraryOpen((open) => !open)}
+            >
+              <Glyph name="book" size={12} />
+              <span>笔记参考库 · {state.referenceLibrary.length}</span>
+            </RestoredTopbarButton>
             <RestoredTopbarButton onClick={() => void store.saveCurrentVersion()}>
               <span>保存版本</span>
-            </RestoredTopbarButton>
-            <RestoredTopbarButton
-              disabled={runState === 'running'}
-              onClick={resetDraft}
-            >
-              <Glyph name="reset" size={12} />
-              <span>清空草稿</span>
             </RestoredTopbarButton>
           </div>
         }
@@ -920,7 +1390,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
         <div className="xhs-page" data-redesign-page="xiaohongshu">
           {pageView === 'history' ? (
             <StudioHistoryView
-              pageLabel="小红书工坊"
+              pageLabel="小红书快捷创作"
               entries={history.entries}
               status={history.status}
               error={history.error}
@@ -943,877 +1413,345 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                 </p>
               ) : null}
 
-              {state.workMode === 'wizard' ? (
-                <div
-                  className="no996-benchmark"
-                  data-studio-benchmark=""
-                  onCompositionStart={() => setComposing(true)}
-                  onCompositionEnd={() => setComposing(false)}
-                >
-                  <div className="no996-benchmark__head">
-                    <div>
-                      <h2>爆款复刻向导</h2>
-                      <p>对标爆款 → 拆解大纲 → 生成成稿</p>
-                    </div>
-                    <button type="button" className="xhs-btn xhs-btn--secondary xhs-btn--compact" onClick={() => update({ workMode: 'advanced' })}>
-                      回到原创笔记
-                    </button>
+              <div
+                className="xhs-workspace"
+                onCompositionStart={() => setComposing(true)}
+                onCompositionEnd={() => setComposing(false)}
+              >
+                <aside className="xhs-pane xhs-pane--form" aria-label="创作输入">
+                  <div className="xhs-pane__head">
+                    <span className="xhs-pane__title">这篇笔记想分享什么？</span>
+                    <span className="xhs-badge">{persistNote}</span>
                   </div>
-                  <ol className="no996-benchmark__steps">
-                    <li>
-                      <span className="no996-benchmark__stepNo">01</span>
-                      <div>
-                        <strong>对标爆款</strong>
-                        <p>粘贴对标笔记标题或链接，提取结构参考。</p>
-                        <span className="xhs-badge">随成稿生成</span>
-                      </div>
-                    </li>
-                    <li>
-                      <span className="no996-benchmark__stepNo">02</span>
-                      <div>
-                        <strong>拆解大纲</strong>
-                        <p>整理黄金钩子、分段小标题与配图计划。</p>
-                        <span className="xhs-badge">随成稿生成</span>
-                      </div>
-                    </li>
-                    <li>
-                      <span className="no996-benchmark__stepNo">03</span>
-                      <div>
-                        <strong>生成成稿</strong>
-                        <p>按大纲产出标题、正文与话题标签。</p>
-                        <span className="xhs-badge">生成后回填</span>
-                      </div>
-                    </li>
-                  </ol>
-                  <div className="no996-benchmark__foot">
-                    <p>
-                      当前主题：{state.topic.trim() || '尚未填写'}；引用人设：{selectedPersona?.label ?? '未绑定'}；引用产品：
-                      {selectedProduct?.label ?? '未绑定'}。
-                    </p>
-                    <div className="no996-benchmark__actions">
-                      <button type="button" className="xhs-btn xhs-btn--secondary xhs-btn--compact" onClick={() => update({ workMode: 'advanced' })}>
-                        返回原创笔记
-                      </button>
-                      {runState === 'running' ? (
-                        <button type="button" className="xhs-btn xhs-btn--secondary xhs-btn--compact" onClick={() => abortRef.current?.abort()}>
-                          取消执行
-                        </button>
-                      ) : null}
+                  <div className="xhs-pane__body">
+                    <div className="no996-workmode-switch no996-topbarSeg" role="group" aria-label="创作模式">
                       <button
                         type="button"
-                        className="xhs-btn xhs-btn--secondary xhs-btn--compact"
-                        data-studio-action="handoff"
-                        disabled={handoffDisabled}
-                        title={!canHandoff ? '当前宿主未提供 AI 对话交接入口' : '仅把当前草稿带到官方 AI 对话（不会自动发送）'}
-                        onClick={() => void handleHandoff()}
+                        className={!isReferenceMode ? 'is-active' : ''}
+                        aria-pressed={!isReferenceMode}
+                        onClick={() => update({ workMode: 'advanced' })}
                       >
-                        <Glyph name="lock" size={12} />
-                        <span>{handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}</span>
+                        <Glyph name="sparkles" size={12} />
+                        <span>原创笔记</span>
                       </button>
                       <button
                         type="button"
-                        className="xhs-btn xhs-btn--primary xhs-btn--compact"
-                        data-studio-primary=""
-                        data-studio-action="generate"
-                        disabled={primaryDisabled}
-                        title={
-                          !executionReady
-                            ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
-                            : !state.topic.trim()
-                              ? '请先填写主题或灵感'
-                              : ''
-                        }
-                        onClick={() => void runXhsTask('generate')}
+                        className={isReferenceMode ? 'is-active' : ''}
+                        aria-pressed={isReferenceMode}
+                        onClick={() => update({ workMode: 'wizard' })}
                       >
-                        {executionReady ? <Glyph name="sparkles" size={12} /> : <Glyph name="lock" size={12} />}
-                        <span>{primaryLabel}</span>
+                        <Glyph name="wand" size={12} />
+                        <span>参考复刻</span>
                       </button>
                     </div>
-                    {actionHint ? (
-                      <p className="xhs-hint" role={runState === 'error' || handoffState === 'error' ? 'alert' : 'status'} aria-live="polite">
-                        {actionHint}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-              ) : (
-                <div
-                  className={`xhs-workspace${prepCollapsed ? ' is-prep-collapsed' : ''}`}
-                  onCompositionStart={() => setComposing(true)}
-                  onCompositionEnd={() => setComposing(false)}
-                >
-                  {!prepCollapsed ? (
-                    <aside className="xhs-pane xhs-pane--form" aria-label="创作准备">
-                      <div className="xhs-pane__head">
-                        <span className="xhs-pane__title">创作准备</span>
-                        <span className="xhs-badge">本地</span>
-                        <button
-                          type="button"
-                          className="xhs-collapse"
-                          aria-label="收起创作准备"
-                          title="收起创作准备"
-                          onClick={() => setPrepCollapsed(true)}
+
+                    {isReferenceMode ? (
+                      <StudioSection title="参考笔记" badge="只借鉴结构">
+                        <StudioFormField
+                          label="参考笔记"
+                          hint="粘贴整篇笔记（标题、正文、话题与每页图片文字），或从参考库选择；人设与产品在页头切换，换产品后新稿只用当前选择。"
                         >
-                          <Glyph name="chevron" />
-                        </button>
-                      </div>
-                      <div className="xhs-pane__body">
-                        <details className="xhs-moreFold">
-                          <summary>
-                            <span>参考与素材引用（可选）</span>
-                            <small>{selectedProduct?.label || selectedPersona?.label || `${selectedMaterials.length} 份素材`}</small>
-                          </summary>
-                        <StudioSection title="参考笔记" {...withSubtitle('引用当前空间的产品、人设与素材（可选）')} badge="可选">
-                          <StudioFormField
-                            label="产品引用"
-                            hint={selectedProduct
-                              ? `已引用：${selectedProduct.label}${selectedProduct.hint ? ` · ${selectedProduct.hint}` : ''}`
-                              : products.length === 0
-                                ? '未提供可引用产品，可在「更多创作定制」里手写产品信息。'
-                                : undefined}
-                          >
-                            <div className="xhs-ref-row">
-                              <RestoredSelect
-                                id={`${uid}-product`}
-                                variant="field"
-                                ariaLabel="产品引用"
-                                value={state.productRefId}
-                                options={[
-                                  {
-                                    value: '',
-                                    label: products.length === 0 ? '当前空间未提供产品资料' : '不引用已有产品',
-                                  },
-                                  ...products.map((ref) => ({
-                                    value: ref.id,
-                                    label: `${ref.label}${ref.version ? ` · ${ref.version}` : ''}`,
-                                  })),
-                                ]}
-                                onChange={(value) => update({ productRefId: value })}
-                              />
-                              {selectedProduct ? (
-                                <StudioCloseButton
-                                  label={`取消产品引用：${selectedProduct.label}`}
-                                  onClick={() => update({ productRefId: '' })}
-                                />
-                              ) : null}
-                            </div>
-                          </StudioFormField>
-
-                          <StudioFormField
-                            label="账号人设引用"
-                            hint={selectedPersona
-                              ? `已引用：${selectedPersona.label}${selectedPersona.hint ? ` · ${selectedPersona.hint}` : ''}`
-                              : personas.length === 0
-                                ? '未提供可引用人设，可在「更多创作定制」里手写账号口吻。'
-                                : undefined}
-                          >
-                            <div className="xhs-ref-row">
-                              <RestoredSelect
-                                id={`${uid}-persona`}
-                                variant="field"
-                                ariaLabel="账号人设引用"
-                                value={state.personaRefId}
-                                options={[
-                                  {
-                                    value: '',
-                                    label: personas.length === 0 ? '当前空间未提供人设资料' : '不引用已有人设',
-                                  },
-                                  ...personas.map((ref) => ({
-                                    value: ref.id,
-                                    label: `${ref.label}${ref.version ? ` · ${ref.version}` : ''}`,
-                                  })),
-                                ]}
-                                onChange={(value) => update({ personaRefId: value })}
-                              />
-                              {selectedPersona ? (
-                                <StudioCloseButton
-                                  label={`取消人设引用：${selectedPersona.label}`}
-                                  onClick={() => update({ personaRefId: '' })}
-                                />
-                              ) : null}
-                            </div>
-                          </StudioFormField>
-
-                          <div className="xhs-field-block">
-                            <div className="xhs-label-row">
-                              <span className="xhs-label">参考素材</span>
-                              <span className="xhs-counter">{selectedMaterials.length}/{materials.length}</span>
-                            </div>
-                            <StudioDataTable<StudioReference>
-                              columns={[
-                                {
-                                  key: 'label',
-                                  label: '已引用素材',
-                                  render: (ref) => (ref.version ? `${ref.label} · ${ref.version}` : ref.label),
-                                },
-                              ]}
-                              rows={selectedMaterials}
-                              rowKey={(ref) => ref.id}
-                              actions={(ref) => (
-                                <StudioCloseButton
-                                  label={`取消素材引用：${ref.label}`}
-                                  onClick={() => removeMaterial(ref.id)}
-                                />
-                              )}
-                              emptyText="尚未引用素材；可从下方添加，或在「素材」里手写参考材料。"
-                              className="xhs-material-table"
-                            />
-                            {materials.length > 0 ? (
-                              <RestoredSelect
-                                id={`${uid}-material-add`}
-                                variant="field"
-                                ariaLabel="添加参考素材"
-                                value=""
-                                options={[
-                                  {
-                                    value: '',
-                                    label: availableMaterials.length > 0 ? '添加参考素材…' : '已选择全部素材',
-                                  },
-                                  ...availableMaterials.map((ref) => ({
-                                    value: ref.id,
-                                    label: `${ref.label}${ref.version ? ` · ${ref.version}` : ''}`,
-                                  })),
-                                ]}
-                                onChange={(value) => {
-                                  if (value) addMaterial(value)
-                                }}
-                              />
-                            ) : null}
-                          </div>
-                        </StudioSection>
-                        </details>
-
-                        <StudioSection title="写一条原创笔记" {...withSubtitle('先写下主题；目标读者、结构与风格可选')}>
-                          <StudioFormField
-                            label="我想写的主题或灵感"
-                            required
-                            hint="写清主题或素材；引用资料可选，可随时取消。"
-                          >
-                            <div className="xhs-field-meta">
-                              <span className="xhs-counter">{state.topic.length}/1000</span>
-                              {state.topic ? (
-                                <button type="button" className="xhs-text-btn" onClick={() => update({ topic: '' })}>
-                                  清空
-                                </button>
-                              ) : null}
-                            </div>
-                            <textarea
-                              id={`${uid}-topic`}
-                              className="xhs-textarea"
-                              data-studio-field="topic"
-                              aria-label="我想写的主题或灵感"
-                              rows={3}
-                              maxLength={1000}
-                              value={state.topic}
-                              placeholder="输入小红书灵感主题，例如：租房百元逆袭、自媒体新手避坑指南…"
-                              onChange={(event) => update({ topic: event.target.value })}
-                            />
-                          </StudioFormField>
-                          </StudioSection>
-                          <details className="xhs-moreFold">
-                            <summary>
-                              <span>更多创作定制（可选）</span>
-                              <small>目标读者、风格、结构、角度与配图数量</small>
-                            </summary>
-                            <StudioSection title="风格与结构" className="xhs-flatSection">
-
-                          <div className="xhs-two-col">
-                            <StudioFormField label="创作目标">
-                              <input
-                                id={`${uid}-goal`}
-                                className="xhs-input"
-                                data-studio-field="goal"
-                                aria-label="创作目标"
-                                type="text"
-                                maxLength={120}
-                                value={state.goal}
-                                placeholder="例如：涨粉、种草、干货收藏"
-                                onChange={(event) => update({ goal: event.target.value })}
-                              />
-                            </StudioFormField>
-                            <StudioFormField label="目标读者">
-                              <input
-                                id={`${uid}-audience`}
-                                className="xhs-input"
-                                data-studio-field="audience"
-                                aria-label="目标读者"
-                                type="text"
-                                maxLength={200}
-                                value={state.audience}
-                                placeholder="例如：独居租房女生"
-                                onChange={(event) => update({ audience: event.target.value })}
-                              />
-                            </StudioFormField>
-                          </div>
-
-                          <button
-                            type="button"
-                            className="xhs-ai-btn"
-                            data-studio-action="angles"
-                            disabled={anglesDisabled}
-                            title={
-                              !executionReady
-                                ? (executionReason || '当前 AI 执行未就绪')
-                                : !state.topic.trim()
-                                  ? '请先填写主题或灵感'
-                                  : undefined
-                            }
-                            onClick={() => void runXhsAux('angles')}
-                          >
-                            <Glyph name={executionReady ? 'wand' : 'lock'} size={12} />
-                            <span>{anglesRunning ? '正在调用官方 AI 策划切入点…' : 'AI 现场策划 3 个高赞切入点'}</span>
-                            {anglesRunning ? <span className="xhs-spinner" aria-hidden="true" /> : null}
-                          </button>
-                          <AngleCandidates
-                            variant="xiaohongshu"
-                            candidates={state.angleCandidates}
-                            stale={anglesStale}
-                            onEdit={editAngleCandidate}
-                            onAdd={addAngleCandidate}
-                            onRemove={removeAngleCandidate}
-                            onAdopt={adoptAngleCandidate}
+                          <textarea
+                            id={`${uid}-reference`}
+                            className="xhs-textarea"
+                            data-studio-field="reference"
+                            aria-label="参考笔记全文"
+                            rows={5}
+                            maxLength={12000}
+                            value={state.referenceText}
+                            placeholder="粘贴整篇参考笔记：标题、正文、话题和每页图片文字…"
+                            onChange={(event) => update({ referenceText: event.target.value, breakdownBlocks: [] })}
                           />
-
-                          <div className="xhs-field-block">
-                            <span className="xhs-label" id={`${uid}-style-label`}>核心表达风格</span>
-                            <div className="xhs-style-grid" role="group" aria-labelledby={`${uid}-style-label`}>
-                              {EXPRESSION_OPTIONS.map((option) => {
-                                const active = state.expressionStyle === option.value
-                                return (
-                                  <button
-                                    key={option.value}
-                                    type="button"
-                                    className={`xhs-style-card${active ? ' is-active' : ''}`}
-                                    aria-pressed={active}
-                                    onClick={() => update({ expressionStyle: option.value })}
-                                  >
-                                    <span className="xhs-style-card__head">
-                                      <Glyph name={option.glyph} size={13} />
-                                      <span>{option.label}</span>
-                                    </span>
-                                    <span className="xhs-style-card__sub">{option.sub}</span>
-                                  </button>
-                                )
-                              })}
-                            </div>
-                          </div>
-
-                          <div className="xhs-two-col">
-                            <div className="xhs-field-block">
-                              <span className="xhs-label" id={`${uid}-length-label`}>篇幅规格</span>
-                              <div className="xhs-segment" role="group" aria-labelledby={`${uid}-length-label`}>
-                                {LENGTH_OPTIONS.map((option) => {
-                                  const active = state.length === option.value
-                                  return (
-                                    <button
-                                      key={option.value}
-                                      type="button"
-                                      className={active ? 'is-active' : ''}
-                                      aria-pressed={active}
-                                      onClick={() => update({ length: option.value })}
-                                    >
-                                      {option.label}
-                                    </button>
-                                  )
-                                })}
-                              </div>
-                            </div>
-                            {state.mode === 'image_text' ? (
-                              <StudioFormField label="配图数量（张）" hint="仅用于排版占位，不会生成图片">
-                                <div className="xhs-number">
-                                  <input
-                                    id={`${uid}-image-count`}
-                                    className="xhs-input"
-                                    data-studio-param="imageCount"
-                                    aria-label="配图数量（张）"
-                                    type="number"
-                                    min={1}
-                                    max={9}
-                                    step={1}
-                                    value={state.imageCount}
-                                    onChange={(event) => {
-                                      const value = Number.parseInt(event.target.value, 10)
-                                      if (Number.isFinite(value)) update({ imageCount: Math.min(9, Math.max(1, value)) })
-                                    }}
-                                  />
-                                  <span aria-hidden="true">张</span>
-                                </div>
-                              </StudioFormField>
-                            ) : null}
-                          </div>
-                        </StudioSection>
-                          </details>
-
-                        <details className="xhs-moreFold">
-                          <summary>
-                            <span>背景资料与补充要求（可选）</span>
-                            <small>{state.referenceText.trim() || state.creativeRequirements.trim() ? '已填写' : '参考素材、语气与合规'}</small>
-                          </summary>
-                        <StudioSection title="素材" {...withSubtitle('背景资料、补充要求与手写上下文')}>
-                          <StudioFormField label="长文本参考素材 / 背景资料">
-                            <textarea
-                              id={`${uid}-reference`}
-                              className="xhs-textarea"
-                              data-studio-field="reference"
-                              aria-label="长文本参考素材 / 背景资料"
-                              rows={3}
-                              maxLength={12000}
-                              value={state.referenceText}
-                              placeholder="粘贴参考素材正文…"
-                              onChange={(event) => update({ referenceText: event.target.value })}
-                            />
-                          </StudioFormField>
-                          <StudioFormField label="补充具体创作要求">
-                            <textarea
-                              id={`${uid}-requirements`}
-                              className="xhs-textarea"
-                              data-studio-field="requirements"
-                              aria-label="补充具体创作要求"
-                              rows={2}
-                              maxLength={3000}
-                              value={state.creativeRequirements}
-                              placeholder="告诉 AI 怎么改、强调什么、避免什么…"
-                              onChange={(event) => update({ creativeRequirements: event.target.value })}
-                            />
-                          </StudioFormField>
-
-                          <div className="xhs-field-block">
-                            <span className="xhs-label" id={`${uid}-voice-label`}>语气风格</span>
-                            <div className="xhs-segment xhs-segment--soft" role="group" aria-labelledby={`${uid}-voice-label`}>
-                              {VOICE_OPTIONS.map((option) => {
-                                const active = state.voiceTone === option.value
-                                return (
-                                  <button
-                                    key={option.value}
-                                    type="button"
-                                    className={active ? 'is-active' : ''}
-                                    aria-pressed={active}
-                                    onClick={() => update({ voiceTone: option.value })}
-                                  >
-                                    {option.label}
-                                  </button>
-                                )
-                              })}
-                            </div>
-                          </div>
-
-                          <div className="xhs-switches">
-                            <div className="xhs-switch-row">
-                              <span className="xhs-switch-label">
-                                <Glyph name="shield" size={13} />
-                                <span>硬性合规与广告法自检</span>
-                              </span>
-                              <button
-                                type="button"
-                                role="switch"
-                                aria-checked={state.hardCheck}
-                                aria-label="硬性合规与广告法自检"
-                                className={`xhs-switch${state.hardCheck ? ' is-on' : ''}`}
-                                onClick={() => update({ hardCheck: !state.hardCheck })}
-                              >
-                                <span className="xhs-switch__knob" />
-                              </button>
-                            </div>
-                            <div className="xhs-switch-row">
-                              <span className="xhs-switch-label">
-                                <Glyph name="tag" size={13} />
-                                <span>自动推导高流量话题标签</span>
-                              </span>
-                              <button
-                                type="button"
-                                role="switch"
-                                aria-checked={state.autoTags}
-                                aria-label="自动推导高流量话题标签"
-                                className={`xhs-switch${state.autoTags ? ' is-on' : ''}`}
-                                onClick={() => update({ autoTags: !state.autoTags })}
-                              >
-                                <span className="xhs-switch__knob" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            className="xhs-advanced-toggle"
-                            aria-expanded={advancedOpen}
-                            aria-controls={`${uid}-advanced`}
-                            onClick={() => setAdvancedOpen((open) => !open)}
-                          >
-                            <span>更多创作定制与受众偏好（可选）</span>
-                            <Glyph name="chevron" className={advancedOpen ? 'is-open' : ''} />
-                          </button>
-                          {advancedOpen ? (
-                            <div id={`${uid}-advanced`} className="xhs-advanced-body">
-                              <div className="xhs-subhead">手写补充上下文</div>
-                              <StudioFormField label="手写产品信息">
-                                <input
-                                  id={`${uid}-product-text`}
-                                  className="xhs-input"
-                                  data-studio-field="productText"
-                                  aria-label="手写产品信息"
-                                  type="text"
-                                  maxLength={200}
-                                  value={state.productText}
-                                  placeholder="例如：青柑乌龙冷泡茶包"
-                                  onChange={(event) => update({ productText: event.target.value })}
-                                />
-                              </StudioFormField>
-                              <StudioFormField label="手写账号口吻 / 人设">
-                                <input
-                                  id={`${uid}-persona-text`}
-                                  className="xhs-input"
-                                  data-studio-field="personaText"
-                                  aria-label="手写账号口吻 / 人设"
-                                  type="text"
-                                  maxLength={200}
-                                  value={state.personaText}
-                                  placeholder="例如：像同事分享好物，先说结论再讲体感"
-                                  onChange={(event) => update({ personaText: event.target.value })}
-                                />
-                              </StudioFormField>
-                              <StudioFormField label="手写参考材料">
-                                <textarea
-                                  id={`${uid}-material-text`}
-                                  className="xhs-textarea"
-                                  data-studio-field="materialText"
-                                  aria-label="手写参考材料"
-                                  rows={2}
-                                  maxLength={1000}
-                                  value={state.materialText}
-                                  placeholder="例如：冷泡 4 小时后的口感记录（仅本地上下文）"
-                                  onChange={(event) => update({ materialText: event.target.value })}
-                                />
-                              </StudioFormField>
-                              <StudioFormField label="补充参数">
-                                <input
-                                  id={`${uid}-extra`}
-                                  className="xhs-input"
-                                  data-studio-param="extra"
-                                  aria-label="补充参数"
-                                  type="text"
-                                  maxLength={300}
-                                  value={state.extraParams}
-                                  placeholder="例如：口语化、不要夸张功效"
-                                  onChange={(event) => update({ extraParams: event.target.value })}
-                                />
-                              </StudioFormField>
-                            </div>
-                          ) : null}
-                        </StudioSection>
-                        </details>
-                      </div>
-                    </aside>
-                  ) : null}
-
-                  {!prepCollapsed ? (
-                    <RestoredColumnDivider
-                      className="xhs-divider"
-                      label="调整创作准备栏宽度"
-                      previewSelector=".xhs-pane--form"
-                      widthVariable="--xhs-prep-width"
-                      defaultWidth={372}
-                      minWidth={300}
-                      maxWidth={460}
-                      minMainWidth={480}
-                    />
-                  ) : null}
-
-                  <section className="xhs-pane xhs-pane--preview" aria-label="内容与预览">
-                    <div className="xhs-pane__head">
-                      <span className="xhs-pane__title">内容与预览</span>
-                      <div className="xhs-tabs" role="tablist" aria-label="内容视图">
-                        <button
-                          type="button"
-                          role="tab"
-                          className={previewTab === 'text' ? 'is-active' : ''}
-                          aria-selected={previewTab === 'text'}
-                          onClick={() => setPreviewTab('text')}
-                        >
-                          标题正文
-                        </button>
-                        <button
-                          type="button"
-                          role="tab"
-                          className={previewTab === 'pages' ? 'is-active' : ''}
-                          aria-selected={previewTab === 'pages'}
-                          onClick={() => setPreviewTab('pages')}
-                        >
-                          分页图文
-                        </button>
-                      </div>
-                      <span className="xhs-preview-badge">{isArticle ? '长文章模式' : '图文笔记模式'}</span>
-                    </div>
-
-                    <div className="xhs-pane__body">
-                      {previewTab === 'text' ? (
-                        <div className="xhs-editor">
-                          <StudioFormField
-                            label={isArticle ? '长文章标题' : '笔记标题'}
-                            hint={`${state.title.length}/${isArticle ? XHS_ARTICLE_TITLE_MAX : XHS_TITLE_MAX} 字`}
-                          >
-                            <input
-                              id={`${uid}-title`}
-                              type="text"
-                              className="xhs-title-input"
-                              data-studio-field="title"
-                              aria-label="笔记标题"
-                              value={state.title}
-                              maxLength={isArticle ? XHS_ARTICLE_TITLE_MAX : XHS_TITLE_MAX}
-                              placeholder={isArticle ? '输入长文章标题…' : '输入笔记标题，例如：租房百元逆袭'}
-                              onChange={(event) => update({ title: event.target.value })}
-                            />
-                          </StudioFormField>
-
-                          {isArticle ? (
-                            <StudioFormField label="摘要（可选）" hint="显示在长文章标题下方">
-                              <input
-                                id={`${uid}-summary`}
-                                type="text"
-                                className="xhs-input"
-                                data-studio-field="summary"
-                                aria-label="摘要（可选）"
-                                maxLength={200}
-                                value={state.summary}
-                                placeholder="摘要（可选），显示在长文章标题下方"
-                                onChange={(event) => update({ summary: event.target.value })}
-                              />
-                            </StudioFormField>
-                          ) : null}
-
-                          <StudioFormField label="正文" hint={`${persistNote} · 未发布`}>
-                            <div className="xhs-body-wrap">
-                              <textarea
-                                id={`${uid}-body`}
-                                className="xhs-body-input"
-                                data-studio-field="body"
-                                aria-label="正文"
-                                rows={14}
-                                value={state.content}
-                                placeholder={
-                                  isArticle
-                                    ? '写长文正文…\n\n用「## 小标题」分节，空行分段。'
-                                    : '写笔记正文…\n\n用「## 小标题」分段，空行分段。'
-                                }
-                                onChange={(event) => update({ content: event.target.value })}
-                              />
-                            </div>
-                            <div className="xhs-body-foot">
-                              <span>用「## 小标题」分节，空行分段</span>
-                              <span className="xhs-body-foot__actions">
-                                <button type="button" className="xhs-text-btn" onClick={insertHeading}>
-                                  插入小标题
-                                </button>
-                                <span>{state.content.length} 字</span>
-                              </span>
-                            </div>
-                          </StudioFormField>
-
-                          {!isArticle ? (
-                            <StudioFormField
-                              label="话题标签"
-                              hint={`${state.tags.length}/${XHS_TAG_MAX} · 可手动添加，最多 ${XHS_TAG_MAX} 个`}
-                              error={tagError ?? undefined}
-                            >
-                              <div className="xhs-tag-row">
-                                <input
-                                  type="text"
-                                  className="xhs-input"
-                                  data-studio-field="tag"
-                                  aria-label="添加话题标签"
-                                  maxLength={XHS_TAG_LENGTH_MAX}
-                                  value={tagInput}
-                                  placeholder="输入话题，回车添加（不需要输入 #）"
-                                  aria-invalid={tagError ? 'true' : undefined}
-                                  onChange={(event) => {
-                                    setTagInput(event.target.value)
-                                    if (tagError) setTagError(null)
-                                  }}
-                                  onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-                                    if (event.key === 'Enter') {
-                                      event.preventDefault()
-                                      addTag(tagInput)
-                                    }
-                                  }}
-                                />
-                                <button
-                                  type="button"
-                                  className="xhs-btn xhs-btn--secondary xhs-btn--compact"
-                                  onClick={() => addTag(tagInput)}
-                                >
-                                  添加
-                                </button>
-                              </div>
-                              {state.tags.length > 0 ? (
-                                <div className="xhs-chip-row">
-                                  {state.tags.map((tag, index) => (
-                                    <span key={tag} className="xhs-tag-chip">
-                                      <span>#{tag}</span>
-                                      <StudioCloseButton
-                                        label={`移除话题：${tag}`}
-                                        onClick={() => removeTag(index)}
-                                        className="xhs-chip-close"
-                                      />
-                                    </span>
-                                  ))}
-                                </div>
-                              ) : (
-                                <p className="xhs-hint">还没有话题标签。可手动添加，最多 {XHS_TAG_MAX} 个。</p>
-                              )}
-                            </StudioFormField>
-                          ) : null}
-
-                          <OutlineBlocks
-                            variant="xiaohongshu"
-                            blocks={state.outlineBlocks}
-                            stale={outlineStale}
-                            onEdit={editOutlineBlock}
-                            onAdd={addOutlineBlock}
-                            onRemove={removeOutlineBlock}
-                          />
-                        </div>
-                      ) : (
-                        <div className="xhs-pages">
-                          <div className="xhs-pages__bar">
-                            <span className="xhs-badge">本地排版 · 未发布</span>
-                            <span className="xhs-counter" aria-live="polite">
-                              第 {safePageIndex + 1} / {pageCount} 页 · 3:4
-                            </span>
-                            <span className="xhs-pages__nav">
-                              <button
-                                type="button"
-                                className="xhs-btn xhs-btn--secondary xhs-btn--compact"
-                                aria-label="上一页"
-                                disabled={safePageIndex === 0}
-                                onClick={() => setPageIndex(Math.max(0, safePageIndex - 1))}
-                              >
-                                上一页
-                              </button>
-                              <button
-                                type="button"
-                                className="xhs-btn xhs-btn--secondary xhs-btn--compact"
-                                aria-label="下一页"
-                                disabled={safePageIndex >= pageCount - 1}
-                                onClick={() => setPageIndex(Math.min(pageCount - 1, safePageIndex + 1))}
-                              >
-                                下一页
-                              </button>
-                            </span>
-                          </div>
-
-                          <div className="xhs-page-stage">
-                            {safePageIndex === 0 ? (
-                              <article className="xhs-page-card xhs-page-card--cover">
-                                <div className="xhs-cover" role="img" aria-label="封面占位图，未生成真实图片">
-                                  <span className="xhs-cover__badge">{isArticle ? '长文封面占位' : '图文封面占位'}</span>
-                                  <span className="xhs-cover__title">{displayTitle}</span>
-                                  <span className="xhs-cover__hint">CSS 占位 · 未生成图片</span>
-                                </div>
-                                <h2 className="xhs-page-card__title">{displayTitle}</h2>
-                                {isArticle && state.summary.trim() ? (
-                                  <p className="xhs-page-card__summary">{state.summary.trim()}</p>
-                                ) : null}
-                                {state.content.trim() ? (
-                                  <div className="xhs-page-card__rich xhs-preview-rich">
-                                    {renderRichText(state.content, `${uid}-page-preview`)}
-                                  </div>
-                                ) : (
-                                  <p className="xhs-preview-empty">正文会显示在这里。</p>
-                                )}
-                                {state.tags.length > 0 ? (
-                                  <div className="xhs-tagline" aria-label="话题标签">
-                                    {state.tags.map((tag) => (
-                                      <span key={tag}>#{tag}</span>
-                                    ))}
-                                  </div>
-                                ) : null}
-                                <div className="xhs-author">
-                                  <span className="xhs-author__avatar" aria-hidden="true" />
-                                  <div className="xhs-author__text">
-                                    <strong>{selectedPersona?.label ?? '未绑定人设'}</strong>
-                                    <small>作者 · 预览</small>
-                                  </div>
-                                </div>
-                              </article>
-                            ) : (
-                              <article className="xhs-page-card xhs-page-card--outline">
-                                <span className="xhs-badge">配图大纲 {safePageIndex + 1} · 仅文字</span>
-                                <p className="xhs-page-card__outline">
-                                  {outlinePageText
-                                    || '这一页还没有配图文字大纲；可先在「标题正文」里生成或手写文字大纲（仅文字，不生成图片）。'}
-                                </p>
-                                <span className="xhs-page-card__hint">仅文字大纲 · 不生成、不上传图片</span>
-                              </article>
-                            )}
-                          </div>
-
-                          <div className="xhs-thumbs" role="group" aria-label="分页缩略图">
-                            {Array.from({ length: pageCount }, (_, index) => (
-                              <button
-                                key={index}
-                                type="button"
-                                className={`xhs-thumb${index === safePageIndex ? ' is-active' : ''}`}
-                                aria-pressed={index === safePageIndex}
-                                title={`第 ${index + 1} 页`}
-                                onClick={() => setPageIndex(index)}
-                              >
-                                <span className="xhs-thumb__no">{String(index + 1).padStart(2, '0')}</span>
-                                <span className="xhs-thumb__label">{index === 0 ? '封面' : `大纲 ${index + 1}`}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="xhs-actions-wrap" data-studio-actions="">
-                      <StudioActionBar className="xhs-actions">
-                        {runState === 'running' ? (
+                        </StudioFormField>
+                        <div className="xhs-formRow">
                           <button
                             type="button"
                             className="xhs-btn xhs-btn--secondary xhs-btn--compact"
-                            onClick={() => abortRef.current?.abort()}
+                            aria-expanded={libraryOpen}
+                            onClick={() => setLibraryOpen((open) => !open)}
+                          >
+                            从参考库选择 ›
+                          </button>
+                          <span className="xhs-hint">先拆解结构，再用你自己的想法与素材复刻，不照搬身份与经历。</span>
+                        </div>
+                        {materials.length > 0 ? (
+                          <StudioFormField label="已有参考素材（可选）">
+                            <RestoredSelect
+                              id={`${uid}-ref-material-add`}
+                              variant="field"
+                              ariaLabel="添加参考素材"
+                              value=""
+                              options={[
+                                {
+                                  value: '',
+                                  label: availableMaterials.length > 0 ? '选择一份已有参考素材…' : '已选择全部素材',
+                                },
+                                ...availableMaterials.map((ref) => ({
+                                  value: ref.id,
+                                  label: `${ref.label}${ref.version ? ` · ${ref.version}` : ''}`,
+                                })),
+                              ]}
+                              onChange={(value) => {
+                                if (value) addMaterial(value)
+                              }}
+                            />
+                          </StudioFormField>
+                        ) : null}
+                        {selectedMaterials.length > 0 ? (
+                          <div className="xhs-chip-row">
+                            {selectedMaterials.map((ref) => (
+                              <span key={ref.id} className="xhs-tag-chip">
+                                <span>{ref.label}</span>
+                                <StudioCloseButton
+                                  label={`取消素材引用：${ref.label}`}
+                                  onClick={() => removeMaterial(ref.id)}
+                                  className="xhs-chip-close"
+                                />
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
+                      </StudioSection>
+                    ) : null}
+
+                    {libraryOpen ? (
+                      <StudioSection title="笔记参考库" badge={`${state.referenceLibrary.length} 篇`}>
+                        {state.referenceLibrary.length === 0 ? (
+                          <p className="xhs-hint">
+                            参考库还是空的。在右侧预览点「确认并存入参考库」，定稿会进入这里；上传整篇笔记请在上方粘贴框完成。
+                          </p>
+                        ) : (
+                          <ul className="xhs-libList">
+                            {state.referenceLibrary.map((item) => (
+                              <li key={item.id} className="xhs-libItem">
+                                <span className="xhs-libItem__title">{item.title}</span>
+                                <span className="xhs-libItem__actions">
+                                  <button type="button" className="xhs-text-btn" onClick={() => useReference(item)}>使用这篇笔记</button>
+                                  <button type="button" className="xhs-text-btn" aria-label={`删除参考：${item.title}`} onClick={() => deleteReference(item.id)}>删除参考</button>
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </StudioSection>
+                    ) : null}
+
+                    <StudioSection title="想法与素材">
+                      <StudioFormField label="这篇笔记想分享什么？" required>
+                        <div className="xhs-field-meta">
+                          <span className="xhs-counter">{state.topic.length}/1000</span>
+                          {state.topic ? (
+                            <button type="button" className="xhs-text-btn" onClick={() => update({ topic: '' })}>清空</button>
+                          ) : null}
+                        </div>
+                        <textarea
+                          id={`${uid}-topic`}
+                          className="xhs-textarea"
+                          data-studio-field="topic"
+                          aria-label="这篇笔记想分享什么"
+                          rows={3}
+                          maxLength={1000}
+                          value={state.topic}
+                          placeholder="写下你想分享的内容…"
+                          onChange={(event) => update({ topic: event.target.value })}
+                        />
+                      </StudioFormField>
+
+                      <StudioFormField label="写前素材" hint="粘贴客户提问、聊天记录、会议纪要或产品资料；只填真实材料。">
+                        <textarea
+                          id={`${uid}-material`}
+                          className="xhs-textarea"
+                          data-studio-field="materialText"
+                          aria-label="写前素材"
+                          rows={3}
+                          maxLength={6000}
+                          value={state.materialText}
+                          placeholder="粘贴客户提问、聊天记录、会议纪要或产品资料…"
+                          onChange={(event) => update({ materialText: event.target.value })}
+                        />
+                        <div className="xhs-formRow">
+                          <button type="button" className="xhs-btn xhs-btn--secondary xhs-btn--compact" onClick={appendMaterialSegment}>
+                            添加一段
+                          </button>
+                          <label className="xhs-btn xhs-btn--secondary xhs-btn--compact" htmlFor={`${uid}-material-file`}>
+                            选文件
+                          </label>
+                          <input
+                            id={`${uid}-material-file`}
+                            type="file"
+                            accept=".txt,.md,text/plain"
+                            aria-label="从文本文件追加素材"
+                            hidden
+                            onChange={(event) => {
+                              const file = event.target.files?.[0]
+                              event.target.value = ''
+                              void readTextFile(file)
+                            }}
+                          />
+                          <span className="xhs-hint">文本文件（.txt/.md）会追加为素材文字。</span>
+                        </div>
+                      </StudioFormField>
+
+                      <div className="xhs-field-block">
+                        <span className="xhs-label">输入建议</span>
+                        <div className="xhs-formRow">
+                          {SUGGESTION_STARTERS.slice(0, 1).map((starter) => (
+                            <button key={starter} type="button" className="xhs-chip-btn" onClick={() => appendToTopic(starter)}>
+                              {starter}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+                            data-studio-action="angles"
+                            disabled={anglesDisabled}
+                            title={!executionReady ? (executionReason || '当前 AI 执行未就绪') : !state.topic.trim() ? '请先写下想法' : '根据当前想法生成 3 条输入建议'}
+                            onClick={() => void runSuggestions()}
+                          >
+                            {activeTask === 'angles' && runningText ? '正在生成建议…' : 'AI 生成建议'}
+                          </button>
+                        </div>
+                        {state.suggestions.length > 0 ? (
+                          <div className="xhs-suggestList" role="group" aria-label="AI 输入建议">
+                            {state.suggestions.map((suggestion, index) => (
+                              <button
+                                key={`${index}-${suggestion.slice(0, 12)}`}
+                                type="button"
+                                className="xhs-suggestChip"
+                                title="点选只填进上方想法框"
+                                onClick={() => appendToTopic(suggestion)}
+                              >
+                                {suggestion}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+
+                      <div className="xhs-field-block">
+                        <span className="xhs-label" id={`${uid}-structure-label`}>笔记结构</span>
+                        <div className="xhs-segment" role="group" aria-labelledby={`${uid}-structure-label`}>
+                          {XHS_STRUCTURE_OPTIONS.map((option) => {
+                            const active = state.structure === option.value
+                            return (
+                              <button
+                                key={option.label}
+                                type="button"
+                                className={active ? 'is-active' : ''}
+                                aria-pressed={active}
+                                onClick={() => update({ structure: option.value })}
+                              >
+                                {option.label}
+                              </button>
+                            )
+                          })}
+                        </div>
+                        <p className="xhs-hint">默认自动匹配：由技能按主题在问题痛点、清单干货、经验复盘、对比避坑与案例拆解中选择。</p>
+                      </div>
+
+                      <StudioFormField label="配图数量（页）" hint="含封面；逐页生成真实图片，单页可单独重试。">
+                        <div className="xhs-number">
+                          <input
+                            id={`${uid}-image-count`}
+                            className="xhs-input"
+                            data-studio-param="imageCount"
+                            aria-label="配图数量（页）"
+                            type="number"
+                            min={1}
+                            max={9}
+                            step={1}
+                            value={state.imageCount}
+                            onChange={(event) => {
+                              const value = Number.parseInt(event.target.value, 10)
+                              if (Number.isFinite(value)) update({ imageCount: Math.min(9, Math.max(1, value)) })
+                            }}
+                          />
+                          <span aria-hidden="true">页</span>
+                        </div>
+                      </StudioFormField>
+                    </StudioSection>
+
+                    <div className="xhs-actions-wrap" data-studio-actions="">
+                      <StudioActionBar className="xhs-actions">
+                        {runningText ? (
+                          <button
+                            type="button"
+                            className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+                            onClick={() => {
+                              abortRef.current?.abort()
+                              imageAbortRef.current?.abort()
+                            }}
                           >
                             <Glyph name="close" size={12} />
                             <span>取消执行</span>
                           </button>
                         ) : null}
+                        {isReferenceMode ? (
+                          <>
+                            <button
+                              type="button"
+                              className="xhs-btn xhs-btn--primary"
+                              data-studio-primary=""
+                              data-studio-action="outline"
+                              disabled={outlineDisabled}
+                              title={!executionReady ? (executionReason || '当前宿主未提供可用的 AI 执行入口') : !hasReference ? '请先粘贴参考笔记全文或从参考库选择' : '先拆解参考笔记结构并预览'}
+                              onClick={() => void runBreakdown()}
+                            >
+                              <Glyph name={executionReady ? 'wand' : 'lock'} size={13} />
+                              <span>{activeTask === 'outline' && runningText ? '正在拆解参考…' : primaryLabel}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="xhs-btn xhs-btn--secondary"
+                              data-studio-action="generate"
+                              disabled={referenceGenerateDisabled}
+                              title={state.breakdownBlocks.length === 0 ? '请先完成拆解预览' : '用你自己的想法与素材生成图文'}
+                              onClick={() => void runTextGenerate()}
+                            >
+                              <Glyph name="sparkles" size={13} />
+                              <span>{activeTask === 'generate' && runningText ? '正在生成图文…' : '用我的素材生成图文'}</span>
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className="xhs-btn xhs-btn--primary"
+                            data-studio-primary=""
+                            data-studio-action="generate"
+                            disabled={primaryDisabled}
+                            title={!executionReady ? (executionReason || '当前宿主未提供可用的 AI 执行入口') : !state.topic.trim() ? '请先写下这篇笔记想分享什么' : ''}
+                            onClick={() => void runTextGenerate()}
+                          >
+                            {activeTask === 'generate' && runningText ? (
+                              <>
+                                <span className="xhs-spinner" aria-hidden="true" />
+                                <span>{primaryLabel}</span>
+                              </>
+                            ) : (
+                              <>
+                                {executionReady ? <Glyph name="sparkles" size={13} /> : <Glyph name="lock" size={13} />}
+                                <span>{primaryLabel}</span>
+                              </>
+                            )}
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className="xhs-btn xhs-btn--primary"
-                          data-studio-primary=""
-                          data-studio-action="generate"
-                          disabled={primaryDisabled}
-                          title={
-                            !executionReady
-                              ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
-                              : !state.topic.trim()
-                                ? '请先填写主题或灵感'
-                                : ''
-                          }
-                          onClick={() => void runXhsTask('generate')}
+                          className="xhs-btn xhs-btn--secondary"
+                          data-studio-action="rewrite"
+                          disabled={rewriteDisabled}
+                          title={!executionReady ? (executionReason || '当前 AI 执行未就绪') : !state.content.trim() ? '请先填写正文或先生成初稿' : '只改写正文，保留标题、标签与已有图片'}
+                          onClick={() => void runRewrite()}
                         >
-                          {activeTask === 'generate' && runState === 'running' ? (
-                            <>
-                              <span className="xhs-spinner" aria-hidden="true" />
-                              <span>{primaryLabel}</span>
-                            </>
-                          ) : (
-                            <>
-                              {executionReady ? <Glyph name="sparkles" size={13} /> : <Glyph name="lock" size={13} />}
-                              <span>{primaryLabel}</span>
-                            </>
-                          )}
+                          <Glyph name="sparkles" size={12} />
+                          <span>{activeTask === 'rewrite' && runningText ? '正在改写正文…' : '智能改写正文'}</span>
                         </button>
                         <button
                           type="button"
                           className="xhs-btn xhs-btn--secondary"
                           data-studio-action="handoff"
-                          disabled={handoffDisabled}
-                          title={
-                            !canHandoff
-                              ? '当前宿主未提供 AI 对话交接入口'
-                              : '仅把当前草稿带到官方 AI 对话（不会自动发送）'
-                          }
+                          disabled={!canHandoff || handoffState === 'sending' || runningText}
+                          title={!canHandoff ? '当前宿主未提供 AI 对话交接入口' : '仅把当前草稿带到官方 AI 对话（不会自动发送）'}
                           onClick={() => void handleHandoff()}
                         >
                           <Glyph name="lock" size={12} />
@@ -1822,45 +1760,11 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                         <button
                           type="button"
                           className="xhs-btn xhs-btn--secondary"
-                          data-studio-action="rewrite"
-                          disabled={rewriteDisabled}
-                          title={
-                            !executionReady
-                              ? (executionReason || '当前 AI 执行未就绪')
-                              : !state.content.trim()
-                                ? '请先填写正文或先生成初稿'
-                                : undefined
-                          }
-                          onClick={() => void runXhsTask('rewrite')}
+                          disabled={runningText}
+                          onClick={resetDraft}
                         >
-                          <Glyph name="sparkles" size={12} />
-                          <span>{rewriteLabel}</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="xhs-btn xhs-btn--secondary"
-                          data-studio-action="outline"
-                          disabled={outlineDisabled}
-                          title={
-                            !executionReady
-                              ? (executionReason || '当前 AI 执行未就绪')
-                              : !(state.topic.trim() || state.title.trim() || state.content.trim())
-                                ? '请先填写主题、标题或正文'
-                                : undefined
-                          }
-                          onClick={() => void runXhsAux('outline')}
-                        >
-                          <Glyph name="image" size={12} />
-                          <span>{outlineRunning ? '正在生成配图文字大纲（仅文字）…' : '配图文字大纲（仅文字，不生成图片）'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="xhs-btn xhs-btn--secondary"
-                          disabled
-                          title="发布能力待接入，本页不会登录或发布"
-                        >
-                          <Glyph name="send" size={12} />
-                          <span>{isArticle ? '同步长文到小红书' : '同步草稿到小红书'} · 待接入</span>
+                          <Glyph name="reset" size={12} />
+                          <span>清空草稿</span>
                         </button>
                         {actionHint ? (
                           <p
@@ -1873,9 +1777,344 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                         ) : null}
                       </StudioActionBar>
                     </div>
-                  </section>
-                </div>
-              )}
+                  </div>
+                </aside>
+
+                <RestoredColumnDivider
+                  className="xhs-divider"
+                  label="调整创作输入栏宽度"
+                  previewSelector=".xhs-pane--form"
+                  widthVariable="--xhs-prep-width"
+                  defaultWidth={372}
+                  minWidth={300}
+                  maxWidth={460}
+                  minMainWidth={480}
+                />
+
+                <section className="xhs-pane xhs-pane--preview" aria-label="笔记预览">
+                  <div className="xhs-pane__head">
+                    <span className="xhs-pane__title">笔记预览</span>
+                    <span className="xhs-preview-badge">
+                      {pages.length ? `${donePageCount}/${pages.length} 页图片已核验` : '图文草稿'}
+                    </span>
+                    <button
+                      type="button"
+                      className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+                      disabled={!state.title.trim() && !state.content.trim()}
+                      title={!state.title.trim() && !state.content.trim() ? '先有标题或正文再存入参考库' : '把当前笔记确认存入参考库，供参考复刻选取'}
+                      onClick={saveReferenceToLibrary}
+                    >
+                      确认并存入参考库
+                    </button>
+                  </div>
+
+                  <div className="xhs-pane__body">
+                    {isReferenceMode && state.breakdownBlocks.length > 0 ? (
+                      <section className="xhs-breakdownCard" aria-label="参考拆解预览">
+                        <h3>参考拆解（仅文字预览，不是图片）</h3>
+                        <ol className="xhs-outlineList">
+                          {state.breakdownBlocks.map((block, index) => (
+                            <li key={`${index}-${block.slice(0, 16)}`} className="xhs-outlineItem">
+                              <span className="xhs-outlineItem__no">{String(index + 1).padStart(2, '0')}</span>
+                              <p>{block}</p>
+                            </li>
+                          ))}
+                        </ol>
+                        <p className="xhs-hint">
+                          素材对照：参考笔记只借鉴结构；你的主题是「{state.topic.trim() || '未填写'}」，
+                          写前素材{state.materialText.trim() ? `已填写（${state.materialText.trim().length} 字）` : '未填写（生成时只用本次填写的素材）'}。
+                          确认后点左下「用我的素材生成图文」。
+                        </p>
+                      </section>
+                    ) : null}
+
+                    <div className="xhs-viewerWrap">
+                      <div className="xhs-viewer" data-xhs-viewer="">
+                        {currentPage ? (
+                          currentPage.status === 'done' && currentUrl ? (
+                            <>
+                              <img
+                                className="xhs-viewer__img"
+                                src={currentUrl}
+                                alt={currentPage.caption || `第 ${safeActivePage + 1} 页图片`}
+                              />
+                              {currentPage.caption ? (
+                                <p className="xhs-viewer__caption">{currentPage.caption}</p>
+                              ) : null}
+                            </>
+                          ) : (
+                            <div className="xhs-viewer__ph">
+                              <span className="xhs-viewer__role">
+                                {currentPage.role === 'cover' ? '封面' : `内页 ${safeActivePage}`} · 竖版 3:4
+                              </span>
+                              <p className="xhs-viewer__phCaption">
+                                {currentPage.caption || '这一页还没有图上文字。'}
+                              </p>
+                              {currentPage.status === 'running' ? (
+                                <p className="xhs-hint" role="status">正在生成本页图片…</p>
+                              ) : currentPage.status === 'failed' ? (
+                                <>
+                                  <p className="xhs-hint xhs-hint--warn" role="alert">{currentPage.error || '本页图片生成失败。'}</p>
+                                  <button
+                                    type="button"
+                                    className="xhs-btn xhs-btn--primary xhs-btn--compact"
+                                    disabled={!executionReady || runState === 'running'}
+                                    onClick={() => void runPageImage(safeActivePage)}
+                                  >
+                                    重试本页
+                                  </button>
+                                </>
+                              ) : currentPage.attachmentId ? (
+                                <p className="xhs-hint" role="status">图片附件已核验，正在恢复本地预览…</p>
+                              ) : (
+                                <>
+                                  <p className="xhs-hint">本页图片尚未生成（文字大纲不算图片）。</p>
+                                  <button
+                                    type="button"
+                                    className="xhs-btn xhs-btn--primary xhs-btn--compact"
+                                    disabled={!executionReady || runState === 'running'}
+                                    title={!imageBinding.ready ? '生图动作尚未注册（xiaohongshu:image），点击将如实标记失败原因' : '只生成当前这一页图片'}
+                                    onClick={() => void runPageImage(safeActivePage)}
+                                  >
+                                    生成本页图片
+                                  </button>
+                                </>
+                              )}
+                              {currentPage.dirty ? (
+                                <p className="xhs-hint xhs-hint--warn">图上文字已修改，图片未同步；点「更换图片」重新生成本页。</p>
+                              ) : null}
+                            </div>
+                          )
+                        ) : (
+                          <div className="xhs-viewer__ph">
+                            <span className="xhs-viewer__role">封面 · 竖版 3:4</span>
+                            <p className="xhs-viewer__phCaption">
+                              {state.title.trim() || '生成后这里按封面、内页顺序翻页预览真实图片。'}
+                            </p>
+                            <p className="xhs-hint">点击左侧「生成小红书图文」一次发起；也可以在填写标题与正文后按当前文案生成。</p>
+                            <button
+                              type="button"
+                              className="xhs-btn xhs-btn--primary xhs-btn--compact"
+                              disabled={!state.title.trim() && !state.content.trim()}
+                              onClick={() => void buildPagesFromCurrent()}
+                            >
+                              按当前文案生成配图
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {pages.length > 0 ? (
+                        <div className="xhs-pager">
+                          <button
+                            type="button"
+                            className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+                            aria-label="上一页"
+                            disabled={safeActivePage <= 0}
+                            onClick={() => setActivePage((prev) => Math.max(0, prev - 1))}
+                          >
+                            上一页
+                          </button>
+                          <span className="xhs-counter" aria-live="polite">
+                            第 {safeActivePage + 1}/{pages.length} 页 · {currentPage?.role === 'cover' ? '封面' : '内页'}
+                          </span>
+                          <span className="xhs-dots" aria-hidden="true">
+                            {pages.map((page, index) => (
+                              <button
+                                key={`${page.caption.slice(0, 8)}-${index}`}
+                                type="button"
+                                tabIndex={-1}
+                                className={`xhs-dot${index === safeActivePage ? ' is-active' : ''}${page.status === 'failed' ? ' is-failed' : ''}`}
+                                onClick={() => setActivePage(index)}
+                              />
+                            ))}
+                          </span>
+                          <button
+                            type="button"
+                            className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+                            aria-label="下一页"
+                            disabled={safeActivePage >= pages.length - 1}
+                            onClick={() => setActivePage((prev) => Math.min(pages.length - 1, prev + 1))}
+                          >
+                            下一页
+                          </button>
+                        </div>
+                      ) : null}
+
+                      <div className="xhs-formRow xhs-viewerActions">
+                        <button
+                          type="button"
+                          className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+                          disabled={!currentPage || currentPage.status === 'running' || runState === 'running'}
+                          title={currentPage?.status === 'done' ? '只重新生成当前这一页图片' : '生成当前这一页图片'}
+                          onClick={() => void runPageImage(safeActivePage)}
+                        >
+                          <Glyph name="image" size={12} />
+                          <span>{currentPage?.status === 'done' ? '更换图片' : '生成本页图片'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+                          aria-expanded={editOpen}
+                          disabled={!currentPage}
+                          onClick={() => setEditOpen((open) => !open)}
+                        >
+                          编辑图文
+                        </button>
+                        <button
+                          type="button"
+                          className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+                          disabled={!currentPage}
+                          onClick={() => {
+                            if (!currentPage) return
+                            void copyText(
+                              [`第 ${safeActivePage + 1} 页（${currentPage.role === 'cover' ? '封面' : '内页'}）`, currentPage.caption, currentPage.role === 'cover' ? state.title : ''].filter(Boolean).join('\n'),
+                              `已复制第 ${safeActivePage + 1} 页文案。`,
+                            )
+                          }}
+                        >
+                          复制本页文案
+                        </button>
+                        <button
+                          type="button"
+                          className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+                          disabled={!currentPage || currentPage.status !== 'done' || !currentUrl}
+                          title={currentPage?.status === 'done' && currentUrl ? '下载本页已核验的真实图片' : '本页图片核验完成后可下载'}
+                          onClick={downloadCurrentPage}
+                        >
+                          导出本页 PNG
+                        </button>
+                        <button
+                          type="button"
+                          className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+                          disabled={!state.title.trim() && !state.content.trim()}
+                          onClick={() => void copyText(
+                            xhsReferenceText(state),
+                            '已复制笔记文案（标题、正文与话题）。',
+                          )}
+                        >
+                          复制笔记文案
+                        </button>
+                      </div>
+
+                      {editOpen && currentPage ? (
+                        <section className="xhs-editPanel" aria-label="编辑图文">
+                          <StudioFormField
+                            label="图片副标题（当前页）"
+                            hint="修改当前页图片文字，笔记标题、正文和话题由整篇共用；改文字不会自动重绘图片，需要时点「更换图片」。"
+                          >
+                            <textarea
+                              id={`${uid}-page-caption`}
+                              className="xhs-textarea"
+                              data-studio-field="pageCaption"
+                              aria-label="当前页图片副标题"
+                              rows={2}
+                              maxLength={500}
+                              value={currentPage.caption}
+                              placeholder="这一页图片上的短句…"
+                              onChange={(event) => updatePage(safeActivePage, {
+                                caption: event.target.value,
+                                dirty: currentPage.status === 'done' ? true : currentPage.dirty,
+                              })}
+                            />
+                          </StudioFormField>
+                          <button type="button" className="xhs-text-btn" onClick={() => setEditOpen(false)}>关闭编辑</button>
+                        </section>
+                      ) : null}
+                    </div>
+
+                    <div className="xhs-editor">
+                      <StudioFormField
+                        label="笔记标题"
+                        hint={`${state.title.length}/${XHS_TITLE_MAX} 字 · ${persistNote} · 未发布`}
+                      >
+                        <input
+                          id={`${uid}-title`}
+                          type="text"
+                          className="xhs-title-input"
+                          data-studio-field="title"
+                          aria-label="笔记标题"
+                          value={state.title}
+                          maxLength={XHS_TITLE_MAX}
+                          placeholder="输入笔记标题，例如：租房百元逆袭"
+                          onChange={(event) => update({ title: event.target.value })}
+                        />
+                      </StudioFormField>
+
+                      <StudioFormField label="正文" hint="用「## 小标题」分段，空行分段；逐页图片按段落顺序对应。">
+                        <div className="xhs-body-wrap">
+                          <textarea
+                            id={`${uid}-body`}
+                            className="xhs-body-input"
+                            data-studio-field="body"
+                            aria-label="正文"
+                            rows={10}
+                            value={state.content}
+                            placeholder={'写笔记正文…\n\n用「## 小标题」分段，空行分段。'}
+                            onChange={(event) => update({ content: event.target.value })}
+                          />
+                        </div>
+                        <div className="xhs-body-foot">
+                          <span>逐页图片按正文段落顺序对应</span>
+                          <span>{state.content.length} 字</span>
+                        </div>
+                      </StudioFormField>
+
+                      <StudioFormField
+                        label="话题标签"
+                        hint={`${state.tags.length}/${XHS_TAG_MAX} · 可手动添加，最多 ${XHS_TAG_MAX} 个`}
+                        error={tagError ?? undefined}
+                      >
+                        <div className="xhs-tag-row">
+                          <input
+                            type="text"
+                            className="xhs-input"
+                            data-studio-field="tag"
+                            aria-label="添加话题标签"
+                            maxLength={XHS_TAG_LENGTH_MAX}
+                            value={tagInput}
+                            placeholder="输入话题，回车添加（不需要输入 #）"
+                            aria-invalid={tagError ? 'true' : undefined}
+                            onChange={(event) => {
+                              setTagInput(event.target.value)
+                              if (tagError) setTagError(null)
+                            }}
+                            onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+                              if (event.key === 'Enter') {
+                                event.preventDefault()
+                                addTag(tagInput)
+                              }
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="xhs-btn xhs-btn--secondary xhs-btn--compact"
+                            onClick={() => addTag(tagInput)}
+                          >
+                            添加
+                          </button>
+                        </div>
+                        {state.tags.length > 0 ? (
+                          <div className="xhs-chip-row">
+                            {state.tags.map((tag, index) => (
+                              <span key={tag} className="xhs-tag-chip">
+                                <span>#{tag}</span>
+                                <StudioCloseButton
+                                  label={`移除话题：${tag}`}
+                                  onClick={() => removeTag(index)}
+                                  className="xhs-chip-close"
+                                />
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="xhs-hint">还没有话题标签。可手动添加，最多 {XHS_TAG_MAX} 个。</p>
+                        )}
+                      </StudioFormField>
+                    </div>
+                  </div>
+                </section>
+              </div>
             </>
           )}
         </div>

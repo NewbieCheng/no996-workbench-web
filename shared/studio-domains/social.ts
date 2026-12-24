@@ -75,6 +75,18 @@ export const socialDomain: Record<string, StudioDomain> = {
   'xiaohongshu:angles': note.angles,
   'xiaohongshu:outline': note.outline,
   'xiaohongshu:rewrite': note.rewrite,
+  'xiaohongshu:image': {
+    inputs: [...xhs, 'title', 'pageIndex', 'pageRole', 'caption', 'imagePrompt', 'structure'],
+    required: ['topic', 'pageIndex', 'caption'],
+    validate(data, input) {
+      const { caption } = exact(data, ['caption'])
+      const value = text(caption, 2000, true)
+      if (!input.caption || normalized(value) !== normalized(input.caption)) {
+        invalid('生图回执应原样回传本页图上文字')
+      }
+      return [value]
+    },
+  },
   'wechat-article:generate': {
     inputs: wechat, required: ['topic'],
     validate(data) {
@@ -82,7 +94,5 @@ export const socialDomain: Record<string, StudioDomain> = {
       return [text(title, 64), text(content, 20000, true)]
     },
   },
-  'wechat-article:angles': article.angles,
-  'wechat-article:outline': article.outline,
   'wechat-article:rewrite': article.rewrite,
 }

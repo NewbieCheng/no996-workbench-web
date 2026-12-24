@@ -10,6 +10,7 @@ import { build } from 'esbuild'
 import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { dshInspectorPlugin } from '../../../scripts/lib/dsh-inspector.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const pkgRoot = resolve(here, '..')
@@ -73,6 +74,7 @@ if (only === 'all' || only === 'client') {
     banner: { js: banner },
     footer: { js: footer },
     jsx: 'automatic',
+    plugins: [dshInspectorPlugin()],
     sourcemap: false,
     logLevel: 'info',
   })

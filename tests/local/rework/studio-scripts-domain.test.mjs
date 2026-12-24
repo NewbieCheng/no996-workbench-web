@@ -4,9 +4,9 @@ import test from 'node:test'
 import { scriptsDomain } from '../../../shared/studio-domains/scripts.ts'
 import { STUDIO_ACTIONS } from '../../../shared/studio-actions.ts'
 
-test('script and moments pages bind all seven contracts and only use the thin studio entry', () => {
+test('script and moments pages bind all five contracts and only use the thin studio entry', () => {
   const actions = STUDIO_ACTIONS.filter(a => a.kind === 'skill-ai' && ['live-script', 'video-script', 'moments'].includes(a.pageId))
-  assert.equal(actions.length, 7)
+  assert.equal(actions.length, 5)
   assert.deepEqual(Object.keys(scriptsDomain).sort(), actions.map(a => a.actionId).sort())
   for (const action of actions) {
     const domain = scriptsDomain[action.actionId]
@@ -53,28 +53,10 @@ const week = { weekStart: '2026-12-28', weekEnd: '2027-01-03', topic: '雨衣', 
 const first = { date: week.weekStart, topic: '清洗', body: '清洗前先读洗标。', contentDirection: '方法', captureSuggestion: '展示洗标' }
 const last = { ...first, date: week.weekEnd, topic: '收纳', body: '收纳前先彻底晾干。' }
 
-test('weekly moments enforce calendar, configured frequency, complete copy and no publishing claims as fields', () => {
-  const { validate } = scriptsDomain['moments:generate']
-  const posts = [first, last]
-  const split = { ...week, splitByDay: 'true', perWeek: '7' }
-  for (const input of [week, split]) {
-    assert.deepEqual(validate({ posts }, input).map(JSON.parse), posts)
-    for (const bad of [{ posts: [first] }, { posts, sent: true }, { posts: [first, { ...last, body: first.body }] },
-      { posts: [first, { ...last, date: '2027-01-04' }] }, { posts: [first, { ...last, captureSuggestion: null }] }]) {
-      assert.throws(() => validate(bad, input), /INVALID_OUTPUT/)
-    }
-  }
-  assert.throws(() => validate({ posts }, { ...week, weekEnd: '2027-01-02' }), /INVALID_OUTPUT/)
-  assert.throws(() => validate({ posts }, { ...split, perDay: '1/1/0/0/0/0/0' }), /INVALID_OUTPUT/)
-})
-
-test('weekly revision needs the matching week ID and same calendar rules', () => {
-  const { validate } = scriptsDomain['moments:rewrite']
-  const input = { ...week, targetItemId: `moments:week:${week.weekStart}`, revision: '结尾写收纳', targetText: '原有计划' }
-  const result = { targetItemId: input.targetItemId, posts: [first, last] }
-  assert.equal(validate(result, input).length, 2)
-  assert.throws(() => validate({ ...result, targetItemId: 'wrong' }, input), /INVALID_OUTPUT/)
-  assert.throws(() => validate({ ...result, posts: [first] }, input), /INVALID_OUTPUT/)
+test('legacy weekly moments domains are removed, only moments:day remains', () => {
+  assert.equal(scriptsDomain['moments:generate'], undefined)
+  assert.equal(scriptsDomain['moments:rewrite'], undefined)
+  assert.ok(scriptsDomain['moments:day'])
 })
 
 test('daily copy cannot change a different date or include calendar changes', () => {

@@ -171,15 +171,22 @@ test('incomplete tasks, failed Skill calls, missing Skill evidence and tampered 
   }
 })
 
-test('structured persona candidate history keeps full delivered text and can be mapped to persona fields', async (t) => {
-  const personaSkill = 'no996-studio-persona-positioning'
+test('structured persona intro delivery keeps full delivered text as a persona candidate', async (t) => {
+  const personaSkill = 'no996-studio-persona-intro'
   const def = studioSkillBuild().find((item) => item.name === personaSkill)
   const body = JSON.stringify({
-    advantages: '擅长把复杂的产品信息转成易懂的日常场景表达。',
-    audience: '重视清洁便利的通勤上班族。',
-    positioning: '专注通勤收纳的实用派内容伙伴。',
-    packaging: '昵称：通勤收纳小助理；简介：只讲能验证的收纳用法。',
-    redlines: '不夸大功效，不编造测评数据。',
+    '所属行业': '日用消费品',
+    '职业身份': '通勤收纳博主',
+    '核心产品/服务': '通勤收纳好物分享',
+    '业务特色': '只讲能验证的收纳用法',
+    '年龄段': '25-35岁',
+    '客户单次消费水平': '100-300元',
+    '地域': '一线城市通勤人群',
+    '职业特征': '上班族',
+    '现状': '通勤包杂乱',
+    '困扰': '东西找不到',
+    '需求': '快速收纳',
+    '障碍': '包内空间有限',
   })
   const events = childEvents({
     skill: personaSkill,
@@ -187,7 +194,7 @@ test('structured persona candidate history keeps full delivered text and can be 
     resultText: `<skill_content name="${personaSkill}">\n${def.content}\n</skill_content>`,
     answerText: body,
   })
-  const s = await setup(t, { tasks: [{ id: 'p-1', subject: '通勤杯人设定位', status: 'completed', revision: 3, ownerId: 'child-1' }], events })
+  const s = await setup(t, { tasks: [{ id: 'p-1', subject: '一句话生成人设', status: 'completed', revision: 3, ownerId: 'child-1' }], events })
   const result = await call(s.service, statePath, {})
   assert.equal(result.body.data.deliveries.length, 1, JSON.stringify(result.body.data))
   const delivery = result.body.data.deliveries[0]
@@ -199,8 +206,8 @@ test('structured persona candidate history keeps full delivered text and can be 
   const entry = snapshot.history[0]
   assert.equal(entry.source.delivery.content, body)
   assert.ok(Array.isArray(entry.data.candidates))
-  assert.equal(entry.data.candidates.length, 5)
-  assert.equal(entry.data.candidates[0].text, '擅长把复杂的产品信息转成易懂的日常场景表达。')
+  assert.equal(entry.data.candidates.length, 1)
+  assert.equal(entry.data.candidates[0].text, body)
 })
 
 test('method and body boundaries reject malformed or mutating notification requests', async (t) => {

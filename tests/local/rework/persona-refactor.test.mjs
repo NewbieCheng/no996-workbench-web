@@ -13,7 +13,6 @@ import { fileURLToPath } from 'node:url'
 
 import * as options from '../../../plugins/workbench-brand/src/client/studios/restored/persona/options.ts'
 import * as draft from '../../../plugins/workbench-brand/src/client/studios/restored/persona/draft.ts'
-import * as candidates from '../../../plugins/workbench-brand/src/client/studios/restored/persona/candidates.ts'
 import * as archive from '../../../plugins/workbench-brand/src/client/studios/restored/persona/archive.ts'
 import * as proposal from '../../../plugins/workbench-brand/src/client/studios/restored/persona/proposal.ts'
 
@@ -52,32 +51,17 @@ const FIXTURE0 = draft.normalizePersonaDraft({
   selectedPackaging: 'professional',
 })
 
-test('P1 静态配置、选项、步骤与拆分前快照一致', () => {
+test('P1 静态配置：新版只保留 12 项档案分组与旧草稿兼容配置，旧步骤/字段常量已删', () => {
   assert.equal(hashJson(draft.emptyDraft()), '54b6d9ed6cfc562381e2010d83ad4f4d3e1bd6f552fb53ff38c5338a5675c25a')
   assert.equal(hashJson(draft.emptyModuleValues()), '9fd54523a0e6c95e06bd944d198517cb6dbc38e10feb3550d614bd9975f64fdd')
-  assert.equal(
-    hashJson({
-      POSITIONING_IDS: options.POSITIONING_IDS,
-      POSITIONING_LABELS: options.POSITIONING_LABELS,
-      PACKAGING_IDS: options.PACKAGING_IDS,
-      PACKAGING_LABELS: options.PACKAGING_LABELS,
-      POSITIONING_FIELDS: options.POSITIONING_FIELDS,
-      PACKAGING_FIELDS: options.PACKAGING_FIELDS,
-      AUDIENCE_FIELDS: options.AUDIENCE_FIELDS,
-      ADVANTAGE_FIELDS: options.ADVANTAGE_FIELDS,
-      REDLINE_FIELDS: options.REDLINE_FIELDS,
-      MODULE_DEFS: options.MODULE_DEFS,
-      SIMPLE_STEPS: options.SIMPLE_STEPS,
-      ADVANCED_STEPS: options.ADVANCED_STEPS,
-      INDUSTRY_OPTIONS: options.INDUSTRY_OPTIONS,
-      ROLE_OPTIONS: options.ROLE_OPTIONS,
-      ACCOUNT_GOALS: options.ACCOUNT_GOALS,
-      PAID_STATUS_OPTIONS: options.PAID_STATUS_OPTIONS,
-      INTRO_GROUPS: options.INTRO_GROUPS,
-      INTRO_FIELD_LABELS: options.INTRO_FIELD_LABELS,
-    }),
-    '4b1b379050f5722eecd24e0eb498fde5e2d6574993d78afca9acf86f739f83e1',
-  )
+  // 旧问卷步骤与五模块字段导出已删除（MODULE_DEFS 内联保留旧草稿兼容字段）。
+  for (const removed of [
+    'SIMPLE_STEPS', 'ADVANCED_STEPS', 'INDUSTRY_OPTIONS', 'ROLE_OPTIONS',
+    'POSITIONING_FIELDS', 'PACKAGING_FIELDS', 'AUDIENCE_FIELDS', 'ADVANTAGE_FIELDS', 'REDLINE_FIELDS',
+    'MAX_PERSONA_CANDIDATES',
+  ]) {
+    assert.equal(options[removed], undefined, `旧常量不应保留：${removed}`)
+  }
 
   assert.deepEqual(options.POSITIONING_IDS, ['A', 'B', 'C'])
   assert.deepEqual(options.PACKAGING_IDS, ['professional', 'warm', 'differentiated'])
@@ -105,10 +89,6 @@ test('P1 静态配置、选项、步骤与拆分前快照一致', () => {
   ])
   assert.deepEqual(options.MODULE_DEFS[3].fields, ['账号昵称建议', '账号简介', '置顶内容主题'])
   assert.deepEqual(options.MODULE_DEFS[4].fields, ['人设红线', '内容红线', '风格红线'])
-  assert.deepEqual(options.SIMPLE_STEPS.map((step) => step.id), ['identity', 'business', 'edge'])
-  assert.deepEqual(options.ADVANCED_STEPS.map((step) => step.id), ['identity', 'audience', 'method', 'account'])
-  assert.equal(options.INDUSTRY_OPTIONS.length, 12)
-  assert.equal(options.ROLE_OPTIONS.length, 10)
   assert.deepEqual(options.ACCOUNT_GOALS.map((item) => [item.value, item.label]), [
     ['consult', '获取咨询'],
     ['service', '销售服务'],
@@ -122,7 +102,6 @@ test('P1 静态配置、选项、步骤与拆分前快照一致', () => {
   assert.equal(options.PROFILE_TEXT_MAX, 4000)
   assert.equal(options.INTRO_TEXT_MAX, 4000)
   assert.equal(options.MODULE_VALUE_MAX, 4000)
-  assert.equal(options.MAX_PERSONA_CANDIDATES, 60)
   assert.equal(options.PERSONA_PROPOSAL_TITLE_MAX, 200)
   assert.equal(options.PERSONA_PROPOSAL_BODY_MAX, 60000)
   assert.equal(options.PERSONA_PROPOSAL_SOURCE_MAX, 20000)
@@ -276,44 +255,16 @@ test('未知字段、非法值与超长文本按原上限截断或回退', () =>
   assert.equal(modules.advantages['可放大的竞争力'], '')
   assert.equal('unknown' in modules.advantages, false)
   assert.equal('unknownModule' in modules, false)
-  assert.deepEqual(Object.keys(modules.audience), [...options.AUDIENCE_FIELDS])
+  assert.deepEqual(Object.keys(modules.audience), [...options.MODULE_DEFS.find((def) => def.id === 'audience').fields])
 
-  const candidates60 = Array.from({ length: 70 }, (_, index) => ({
-    id: index % 5 === 0 ? 'same' : `id-${index}`,
-    moduleId: 'advantages',
-    field: '真实优势',
-    text: `第${index}条`,
-    selected: index % 2 === 0,
-  }))
-  const normalizedCandidates = candidates.normalizePersonaCandidates(candidates60)
-  assert.equal(normalizedCandidates.length, 60)
-  assert.equal(new Set(normalizedCandidates.map((item) => item.id)).size, 60, '重复候选 ID 必须逐个去重')
-  assert.equal(normalizedCandidates[0].id, 'same')
-  assert.equal(normalizedCandidates[1].id, 'id-1')
-  assert.equal(normalizedCandidates[5].id, 'same-6')
-  assert.equal(normalizedCandidates[0].selected, true)
-  assert.equal(normalizedCandidates[1].selected, false)
-
-  const normalizedCandidatesEdge = candidates.normalizePersonaCandidates([
-    { id: ' a ', moduleId: 'positioning', field: '基础身份', text: ' 内容 ', selected: false, note: ' 备注 ' },
-    { id: 'a', moduleId: 'bad', text: 'x' },
-    { moduleId: 'audience', field: 'badfield', text: 'y'.repeat(5000), note: 'n'.repeat(300) },
-    { moduleId: 'packaging', text: '   ' },
-    { moduleId: 'redlines', field: '内容红线', text: 'v', note: '' },
-  ])
-  assert.equal(normalizedCandidatesEdge.length, 4, '空白文本候选被丢弃')
-  assert.equal(normalizedCandidatesEdge[0].id, 'a')
-  assert.equal(normalizedCandidatesEdge[0].note, '备注')
-  assert.equal(normalizedCandidatesEdge[0].selected, false)
-  assert.equal(normalizedCandidatesEdge[1].id, 'a-2')
-  assert.equal(normalizedCandidatesEdge[1].moduleId, '')
-  assert.equal(normalizedCandidatesEdge[1].field, '')
-  assert.equal(normalizedCandidatesEdge[1].selected, true)
-  assert.equal(normalizedCandidatesEdge[2].moduleId, 'audience')
-  assert.equal(normalizedCandidatesEdge[2].field, '核心客户')
-  assert.equal(normalizedCandidatesEdge[2].text.length, 4000)
-  assert.equal(normalizedCandidatesEdge[2].note.length, 200)
-  assert.equal('note' in normalizedCandidatesEdge[3], false)
+  // 旧候选分支已删：candidates.ts 不存在，归一化恒丢弃历史候选。
+  assert.equal(existsSync(resolve(personaDir, 'candidates.ts')), false)
+  assert.deepEqual(
+    draft.normalizePersonaDraft({
+      candidates: [{ id: 'c1', moduleId: 'advantages', field: '真实优势', text: '候选', selected: true }],
+    }).candidates,
+    [],
+  )
 
   const testedRawDraft = {
     profile: { publicName: ' 甲 ', industry: 'i'.repeat(5000), accountGoals: ['consult', 'consult'] },
@@ -338,7 +289,6 @@ test('未知字段、非法值与超长文本按原上限截断或回退', () =>
     introSource: ['来自你的描述', 'bad', '补全示例 · 待确认', 5],
   }
   const normalizedDraft = draft.normalizePersonaDraft(testedRawDraft)
-  assert.equal(hashJson(normalizedDraft), '41481aa010295d4535d4df7e635ac6b99bdfc393c09913b7d00ffa54f5008a27')
   assert.equal(normalizedDraft.profile.industry.length, 4000)
   assert.deepEqual(normalizedDraft.profile.accountGoals, ['consult'])
   assert.equal(normalizedDraft.mode, 'advanced')
@@ -417,71 +367,31 @@ test('未知字段、非法值与超长文本按原上限截断或回退', () =>
   assert.equal(receipt.createdAt.length, 64)
 })
 
-test('AI 候选解析保持标签映射、回退字段顺序与 60 条上限', () => {
-  assert.deepEqual(candidates.personaSkillFieldTargets(), [
-    { moduleId: 'advantages', field: '可放大的竞争力' },
-    { moduleId: 'audience', field: '核心客户' },
-    { moduleId: 'positioning', field: '一句话专业定位' },
-    { moduleId: 'packaging', field: '账号简介' },
-    { moduleId: 'redlines', field: '内容红线' },
-  ])
-  const parsed = candidates.parsePersonaSkillCandidates({
-    text: '1. 真实优势: 能做事\n2、核心客户：小团队\n- 账号简介：介绍\n* 内容红线：不夸大\n未知：忽略',
-  })
-  assert.deepEqual(parsed, [
-    { moduleId: 'advantages', field: '真实优势', text: '能做事' },
-    { moduleId: 'packaging', field: '账号简介', text: '介绍' },
-    { moduleId: 'redlines', field: '内容红线', text: '不夸大' },
-  ])
-  assert.equal(hashJson(parsed), 'f9ca7e3fda4fc1e90e58e11cb796cfd417d828960494b9ac7e2a86f527d182c8')
-
-  const fallback = candidates.parsePersonaSkillCandidates({
-    items: [{ text: '段一' }, { text: '段二' }, { text: '段三' }, { text: '段四' }, { text: '段五' }],
-  })
-  assert.deepEqual(fallback, [
-    { moduleId: 'advantages', field: '可放大的竞争力', text: '段一' },
-    { moduleId: 'audience', field: '核心客户', text: '段二' },
-    { moduleId: 'positioning', field: '一句话专业定位', text: '段三' },
-    { moduleId: 'packaging', field: '账号简介', text: '段四' },
-    { moduleId: 'redlines', field: '内容红线', text: '段五' },
-  ])
-  const itemsWin = candidates.parsePersonaSkillCandidates({
-    items: [{ text: '真实优势：来自 items' }, { text: '  核心客户：  小团队  ' }, { text: '' }],
-    text: '真实优势：来自 text 应忽略',
-  })
-  assert.deepEqual(itemsWin, [
-    { moduleId: 'advantages', field: '真实优势', text: '来自 items' },
-    { moduleId: 'audience', field: '核心客户', text: '小团队' },
-  ])
-  const manyLines = candidates.parsePersonaSkillCandidates({
-    text: Array.from({ length: 70 }, (_, index) => `真实优势：第${index}条`).join('\n'),
-  })
-  assert.equal(manyLines.length, 60)
-  assert.equal(manyLines[59].text, '第59条')
-  assert.deepEqual(candidates.parsePersonaSkillCandidates({ text: '   ' }), [])
-  assert.deepEqual(candidates.parsePersonaSkillCandidates({ text: '未知标签：内容\n真实优势：保留' }), [
-    { moduleId: 'advantages', field: '真实优势', text: '保留' },
-  ])
-  const plainFallback = candidates.parsePersonaSkillCandidates({ items: [{ text: '   ' }], text: '真实优势：回退到 text' })
-  assert.deepEqual(plainFallback, [{ moduleId: 'advantages', field: '真实优势', text: '回退到 text' }])
+test('旧候选解析模块已删：candidates.ts 不存在且归一化丢弃候选', () => {
+  assert.equal(existsSync(resolve(personaDir, 'candidates.ts')), false)
+  assert.deepEqual(draft.normalizePersonaDraft({ candidates: 'bad' }).candidates, [])
 })
 
 test('草稿进度、摘要、引用文本与存档 Markdown 与拆分前一致', () => {
   const archivedFixture = archive.buildPersonaArchiveMarkdown(FIXTURE0)
   assert.ok(archivedFixture.startsWith('---\nkind: persona\ntitle: "测试角色"\n---\n\n# 测试角色\n'))
+  assert.ok(archivedFixture.includes('## 人设档案与基础信息'))
   assert.ok(archivedFixture.includes('## 一、人物优势'))
   assert.ok(archivedFixture.includes('## 五、禁止事项与表达红线'))
   const emptyArchive = archive.buildPersonaArchiveMarkdown(draft.normalizePersonaDraft({}))
   assert.ok(emptyArchive.startsWith('---\nkind: persona\ntitle: "人设账号卡草稿"\n---\n\n# 人设账号卡草稿\n'))
+  assert.equal(emptyArchive.includes('## 一、人物优势'), false, '新草稿归档不应附带整段空模块')
+  assert.ok(emptyArchive.includes('- 年龄段：（待补充）'))
+  assert.ok(emptyArchive.includes('- 障碍：（待补充）'))
   assert.equal(sha256(archive.personaReferenceText(draft.normalizePersonaDraft({}))), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
   assert.ok(archive.moduleValuesText(FIXTURE0.modules).includes('真实优势：测试优势'))
   assert.ok(archive.composeModuleMarkdown(FIXTURE0.modules, FIXTURE0.selectedPositioning, FIXTURE0.selectedPackaging).includes('# 人设定位 Profile'))
-  assert.equal(archive.personaCardProgress(FIXTURE0).total, 54)
+  assert.equal(archive.personaCardProgress(FIXTURE0).total, 58)
   assert.ok(archive.personaCardProgress(FIXTURE0).filled > 30)
-  assert.equal(archive.personaSummaryOf(FIXTURE0), '24 项模块内容 · 定位 A · 包装 专业型')
+  assert.equal(archive.personaSummaryOf(FIXTURE0), '8 项人设档案 · 24 项模块内容（旧草稿） · 定位 A · 包装 专业型')
 
   const emptyDraft = draft.normalizePersonaDraft({})
-  assert.deepEqual(archive.personaCardProgress(emptyDraft), { filled: 0, total: 54 })
+  assert.deepEqual(archive.personaCardProgress(emptyDraft), { filled: 0, total: 58 })
   assert.equal(archive.personaTitleOf(emptyDraft), '人设账号卡草稿')
   assert.equal(archive.personaTitleOf(draft.normalizePersonaDraft({ profile: { role: ' 顾问 ' } })), '顾问')
   assert.equal(archive.personaTitleOf(draft.normalizePersonaDraft({ profile: { industry: ' 行业 ' } })), '行业')
@@ -661,9 +571,9 @@ test('提案标题、正文、来源与记忆回执解析保持原截断和校�
 
 test('拆出的模块无 React/DOM 依赖，persona.tsx 保留原路径、入口与 JSX', () => {
   const moduleFiles = readdirSync(personaDir).filter((name) => name.endsWith('.ts')).sort()
-  assert.deepEqual(moduleFiles, ['archive.ts', 'candidates.ts', 'draft.ts', 'options.ts', 'proposal.ts', 'types.ts'])
+  assert.deepEqual(moduleFiles, ['archive.ts', 'draft.ts', 'intro.ts', 'options.ts', 'proposal.ts', 'types.ts'])
   const allowedSpecifiers = new Set([
-    './types.ts', './options.ts', './draft.ts', './candidates.ts', './archive.ts', './proposal.ts', '../../types.ts',
+    './types.ts', './options.ts', './draft.ts', './archive.ts', './proposal.ts', './intro.ts', '../../types.ts',
   ])
   for (const file of moduleFiles) {
     const source = readFileSync(resolve(personaDir, file), 'utf8')
@@ -682,10 +592,10 @@ test('拆出的模块无 React/DOM 依赖，persona.tsx 保留原路径、入口
 
   const personaSource = read('plugins/workbench-brand/src/client/studios/restored/persona.tsx')
   assert.ok(personaSource.includes('export function RestoredPersonaStudio'))
-  for (const token of ['<RestoredHeader', '<RestoredBody', '<RestoredTopbarButton', '<RestoredSelect']) {
+  for (const token of ['<RestoredHeader', '<RestoredBody', '<RestoredTopbarButton']) {
     assert.ok(personaSource.includes(token), `persona.tsx missing ${token}`)
   }
-  for (const subpath of ['./persona/types.ts', './persona/options.ts', './persona/draft.ts', './persona/candidates.ts', './persona/archive.ts', './persona/proposal.ts']) {
+  for (const subpath of ['./persona/types.ts', './persona/options.ts', './persona/draft.ts', './persona/archive.ts', './persona/proposal.ts', './persona/intro.ts']) {
     assert.ok(personaSource.includes(`from '${subpath}'`), `persona.tsx missing explicit import ${subpath}`)
   }
   for (const moved of [

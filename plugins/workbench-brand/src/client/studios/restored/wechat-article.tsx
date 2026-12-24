@@ -1,11 +1,12 @@
 /**
- * 公众号工坊 — restored main-branch visual workspace.
+ * 公众号快捷创作 — restored main-branch visual workspace.
  *
- * The primary action executes through the host-owned `context.execution`
- * adapter and only backfills verified completed results. Drafts and history
- * are stored through the injected `studioStorage` controller; handing a draft
- * to the official conversation remains an explicit secondary action. 配图 only
- * offers an honest text-only outline label and never claims images were made.
+ * 按《六页交互原型》公众号页重做：顶部人设 + 可不关联产品；左侧「输入想法 /
+ * 已有正文」双入口（爆款复刻向导与旧创作模式已删除）；轻选项只保留产品介绍 /
+ * 干货教程 / 观点分享；右侧文章预览支持编辑、插图、换图、调整图片位置与复制。
+ *
+ * 主动作仍走宿主动静态 `context.execution` 并只回填 completed 结果，草稿与历史
+ * 仍走注入的 `studioStorage`；「已有正文」默认本地直接排版、不调用 AI、不改原话。
  */
 import {
   useCallback,
@@ -20,11 +21,9 @@ import type {
   StudioContext,
   StudioExecutionInput,
   StudioPageProps,
-  StudioReference,
 } from '../types.ts'
 import {
   RestoredBody,
-  RestoredColumnDivider,
   RestoredHeader,
   RestoredRoot,
   RestoredSelect,
@@ -42,45 +41,14 @@ import {
   type StudioHistoryEntry,
   type StudioViewMode,
 } from './shared/history.tsx'
-import {
-  StudioActionBar,
-  StudioCloseButton,
-  StudioFormField,
-  StudioSection,
-  StudioSteps,
-} from './shared/studio-ui.tsx'
-import { AngleCandidates } from './shared/editorial/angle-candidates.tsx'
-import {
-  ANGLE_CANDIDATE_LIMIT,
-  ANGLE_CANDIDATE_MAX_LENGTH,
-  adoptableAngleCandidate,
-  angleCandidateTopic,
-  appendAngleCandidate,
-  editAngleCandidateAt,
-  isAngleCandidatesStale,
-  removeAngleCandidateAt,
-} from './shared/editorial/angle-candidates.ts'
-import { OutlineBlocks } from './shared/editorial/outline.tsx'
-import {
-  appendOutlineBlock,
-  editOutlineBlockAt,
-  isOutlineStale,
-  removeOutlineBlockAt,
-} from './shared/editorial/outline.ts'
+import { StudioFormField } from './shared/studio-ui.tsx'
 import { Glyph } from './wechat/glyphs.tsx'
 import { renderRichText } from './wechat/render.tsx'
 import {
-  EXPRESSION_OPTIONS,
-  LENGTH_OPTIONS,
-  TEMPLATES,
   THEMES,
-  VOICE_OPTIONS,
   WECHAT_TITLE_MAX,
-  type ArticleTemplate,
+  type ExpressionStyle,
   type HandoffState,
-  type WechatContentMode,
-  type WechatTask,
-  type WorkMode,
 } from './wechat/options.ts'
 import {
   buildWechatDraftText,
@@ -88,10 +56,8 @@ import {
   normalizeWechatState,
   pendingOutcomeLabel,
   wechatAiSource,
-  wechatAngleFingerprint,
   wechatDraftSummary,
   wechatDraftTitle,
-  wechatOutlineFingerprint,
   wechatReferenceText,
   type WechatState,
 } from './wechat/model.ts'
@@ -101,9 +67,152 @@ import wechatCss from './wechat-article.css'
 
 const WECHAT_STYLE = `${sharedCss}\n${wechatCss}`
 
-function wechatBinding(task: WechatTask) {
+function wechatBinding(task: 'generate' | 'rewrite') {
   try { return { ready: true, label: studioBinding(`wechat-article:${task}`) } }
   catch (error) { return { ready: false, label: error instanceof Error ? error.message : 'Skill 不可用' } }
+}
+
+/* 轻选项：产品介绍 / 干货教程 / 观点分享（映射到既有 expressionStyle 契约值）。 */
+type ArticleKind = 'product' | 'tutorial' | 'opinion'
+const ARTICLE_KINDS: readonly {
+  readonly value: ArticleKind
+  readonly label: string
+  readonly expressionStyle: ExpressionStyle
+}[] = [
+  { value: 'product', label: '产品介绍', expressionStyle: 'seeding' },
+  { value: 'tutorial', label: '干货教程', expressionStyle: 'dry_goods' },
+  { value: 'opinion', label: '观点分享', expressionStyle: 'review' },
+]
+
+const WECHAT_TIPS = [
+  '上面写文章方向，素材里放原话、数据和案例。可指定哪些内容要重点写。',
+  '第一行写标题，段落之间空一行。用 ## 标出小标题，用 **包住需要强调的内容**。',
+] as const
+
+const WECHAT_EXAMPLES = [
+  '给第一次接触这款产品的顾客写一篇介绍。用三个具体动作讲清楚它是什么、里面有什么、怎么用，语气像当面介绍，别堆术语。',
+  '教读者拿到产品后怎么看懂类别、配料和分量。用三个步骤讲清楚，每步只讲一个要点。',
+  '从今天的一次讨论出发，聊聊为什么我想让用户打开工具就能开始写。',
+] as const
+
+const IMAGE_BLOCK = /^!\[([^\]]*)\]\(([^)]+)\)$/
+const MAX_IMAGE_DATA_URL_LENGTH = 1_200_000
+
+interface ImageBlockRef {
+  readonly blockIndex: number
+  readonly alt: string
+  readonly url: string
+}
+
+function splitBlocks(content: string): string[] {
+  return content.replace(/\r\n?/g, '\n').split(/\n{2,}/).map((block) => block.trim()).filter(Boolean)
+}
+
+function escapeHtmlText(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+}
+
+function clipboardInline(text: string): string {
+  return escapeHtmlText(text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+}
+
+/**
+ * 为「复制到公众号」组装内联样式 HTML 片段（仅 section/p/img，无 class/脚本）。
+ * 主题 CSS 变量在剪贴板中无法解析，这里使用固定可读色；图片为本地 data URL，
+ * 粘贴后是否保留取决于公众号编辑器，界面文案会如实提示确认。
+ */
+function buildWechatClipboardHtml(title: string, content: string): string {
+  const parts: string[] = []
+  if (title) {
+    parts.push(
+      `<section style="margin:0 0 24px;"><p style="margin:0;font-size:22px;line-height:1.5;font-weight:700;color:#192e38;">${escapeHtmlText(title)}</p></section>`,
+    )
+  }
+  for (const block of splitBlocks(content)) {
+    const image = IMAGE_BLOCK.exec(block)
+    if (image) {
+      parts.push(
+        `<section style="margin:16px 0;text-align:center;"><img src="${escapeHtmlText(image[2] ?? '')}" alt="${escapeHtmlText(image[1] ?? '')}" style="max-width:100%;height:auto;display:block;margin:0 auto;border-radius:8px;" /></section>`,
+      )
+      continue
+    }
+    const lines = block.split('\n').map((line) => line.trim()).filter(Boolean)
+    for (const line of lines) {
+      const heading = /^(#{1,6})\s+(.+)$/.exec(line)
+      if (heading) {
+        const size = heading[1].length <= 1 ? 20 : heading[1].length === 2 ? 18 : 16
+        parts.push(
+          `<section style="margin:24px 0 10px;border-left:4px solid #007e73;padding-left:10px;"><p style="margin:0;font-size:${size}px;line-height:1.6;font-weight:700;color:#192e38;">${clipboardInline(heading[2] ?? '')}</p></section>`,
+        )
+        continue
+      }
+      if (/^(?:---+|\*\*\*+)$/.test(line)) {
+        parts.push('<section style="margin:24px 0;border-top:1px solid #dfe8e9;"></section>')
+        continue
+      }
+      const quote = /^>\s?(.*)$/.exec(line)
+      if (quote) {
+        parts.push(
+          `<section style="margin:16px 0;padding:10px 14px;background:#f4f8f8;border-left:3px solid #9fc9c2;"><p style="margin:0;font-size:15px;line-height:1.85;color:#37474f;">${clipboardInline(quote[1] ?? '')}</p></section>`,
+        )
+        continue
+      }
+      const item = /^\s*(?:[-*+]|\d+[.)])\s+(.+)$/.exec(line)
+      if (item) {
+        parts.push(
+          `<p style="margin:8px 0;font-size:15px;line-height:1.85;color:#37474f;">· ${clipboardInline(item[1] ?? '')}</p>`,
+        )
+        continue
+      }
+      parts.push(
+        `<p style="margin:12px 0;font-size:15px;line-height:1.9;color:#37474f;letter-spacing:0.5px;">${clipboardInline(line)}</p>`,
+      )
+    }
+  }
+  return `<section style="font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;color:#37474f;line-height:1.8;">${parts.join('')}</section>`
+}
+
+function listImages(content: string): ImageBlockRef[] {
+  const images: ImageBlockRef[] = []
+  splitBlocks(content).forEach((block, blockIndex) => {
+    const match = IMAGE_BLOCK.exec(block)
+    if (match) images.push({ blockIndex, alt: match[1] ?? '', url: match[2] ?? '' })
+  })
+  return images
+}
+
+/** 浏览器本地压缩图片（最长边 1080px，JPEG 0.82），返回 data URL；失败返回空串。 */
+async function compressImageToDataUrl(file: File): Promise<string> {
+  const objectUrl = URL.createObjectURL(file)
+  try {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const element = new Image()
+      element.onload = () => resolve(element)
+      element.onerror = () => reject(new Error('图片读取失败'))
+      element.src = objectUrl
+    })
+    const maxSide = 1080
+    const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight, 1))
+    const width = Math.max(1, Math.round(image.naturalWidth * scale))
+    const height = Math.max(1, Math.round(image.naturalHeight * scale))
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return ''
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, width, height)
+    ctx.drawImage(image, 0, 0, width, height)
+    return canvas.toDataURL('image/jpeg', 0.82)
+  } catch {
+    return ''
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
 }
 
 interface WechatPersistenceOptions {
@@ -222,7 +331,7 @@ function useWechatPersistence(options: WechatPersistenceOptions) {
       notify(actions, '这条记录没有可打开的原会话；可恢复版本继续编辑。', 'warning')
       return
     }
-    const opened = actions.openSession(sessionId, '公众号工坊 · 历史原会话')
+    const opened = actions.openSession(sessionId, '公众号快捷创作 · 历史原会话')
     notify(actions, opened ? '已打开该版本的原会话，未新增消息。' : '未能打开原会话，请确认它仍可用。', opened ? 'info' : 'error')
   }, [actions])
 
@@ -294,20 +403,26 @@ export function RestoredWechatStudio(props: StudioPageProps) {
 
   const uid = useId()
   const [state, setState] = useState<WechatState>(() => createInitialWechatState(context))
-  const [advancedOpen, setAdvancedOpen] = useState(false)
   const [inputMode, setInputMode] = useState<'idea' | 'body'>('idea')
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [articleKind, setArticleKind] = useState<ArticleKind>('product')
+  const [previewEditing, setPreviewEditing] = useState(false)
+  const [selectedImage, setSelectedImage] = useState<number | null>(null)
   const [handoffState, setHandoffState] = useState<HandoffState>('idle')
   const [pageView, setPageView] = useState<StudioViewMode>('work')
   useStudioDeliveryHistoryFocus('wechat-article', () => setPageView('history'))
   const [composing, setComposing] = useState(false)
   const [runState, setRunState] = useState<'idle' | 'running' | 'pending' | 'cancelled' | 'error' | 'done'>('idle')
   const [runMessage, setRunMessage] = useState('')
-  const [activeTask, setActiveTask] = useState<WechatTask | null>(null)
+  const [activeTask, setActiveTask] = useState<'generate' | 'rewrite' | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const stateRef = useRef(state)
   stateRef.current = state
   const aliveRef = useRef(true)
+  const previewRef = useRef<HTMLElement | null>(null)
+  const materialFileRef = useRef<HTMLInputElement | null>(null)
+  const imageFileRef = useRef<HTMLInputElement | null>(null)
+  const replaceImageRef = useRef<HTMLInputElement | null>(null)
+  const replaceTargetRef = useRef<number | null>(null)
 
   useEffect(() => {
     aliveRef.current = true
@@ -316,15 +431,6 @@ export function RestoredWechatStudio(props: StudioPageProps) {
       abortRef.current?.abort()
     }
   }, [])
-
-  useEffect(() => {
-    if (!settingsOpen) return undefined
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSettingsOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [settingsOpen])
 
   const applyNormalized = useCallback((next: WechatState): void => {
     setState(next)
@@ -350,32 +456,40 @@ export function RestoredWechatStudio(props: StudioPageProps) {
 
   const products = context?.products ?? []
   const personas = context?.personas ?? []
-  const materials = context?.materials ?? []
   const selectedProduct = products.find((ref) => ref.id === state.productRefId) ?? null
   const selectedPersona = personas.find((ref) => ref.id === state.personaRefId) ?? null
-  const selectedMaterials = state.materialRefIds
-    .map((id) => materials.find((ref) => ref.id === id))
-    .filter((ref): ref is StudioReference => Boolean(ref))
-  const availableMaterials = materials.filter((ref) => !state.materialRefIds.includes(ref.id))
 
-  const isArticle = state.mode === 'article'
   const canHandoff = Boolean(actions?.bringToConversation)
   const executionStatus = context?.execution?.status()
   const executionReady = executionStatus?.state === 'ready'
   const executionReason = executionStatus?.reason
-  const displayTitle = state.title.trim() || state.topic.trim() || (isArticle ? '文章标题将显示在这里' : '贴图标题将显示在这里')
+  const displayTitle = state.title.trim() || state.topic.trim() || '文章标题将显示在这里'
   const selectedTheme = THEMES.find((theme) => theme.key === state.themeKey) ?? THEMES[0]
   const articleStyle = { '--no996-article-color': selectedTheme.color } as CSSProperties
   const draftText = useMemo(() => buildWechatDraftText(state, context), [state, context])
-  const handoffTitle = state.title.trim() || state.topic.trim() || '公众号工坊草稿'
+  const handoffTitle = state.title.trim() || state.topic.trim() || '公众号快捷创作草稿'
+  const images = useMemo(() => listImages(state.content), [state.content])
+  const kindOption = ARTICLE_KINDS.find((option) => option.value === articleKind) ?? ARTICLE_KINDS[0]
 
-  const addMaterial = (id: string): void => {
-    if (!id || state.materialRefIds.includes(id)) return
-    update({ materialRefIds: [...state.materialRefIds, id] })
-  }
+  const personaOptions = [
+    { value: '', label: personas.length === 0 ? '不引用人设（当前空间未提供）' : '不引用人设' },
+    ...personas.map((ref) => ({
+      value: ref.id,
+      label: `${ref.label}${ref.version ? ` · ${ref.version}` : ''}`,
+    })),
+  ]
+  const productOptions = [
+    { value: '', label: products.length === 0 ? '不关联产品（当前空间未提供）' : '不关联产品' },
+    ...products.map((ref) => ({
+      value: ref.id,
+      label: `${ref.label}${ref.version ? ` · ${ref.version}` : ''}`,
+    })),
+  ]
 
-  const removeMaterial = (id: string): void => {
-    update({ materialRefIds: state.materialRefIds.filter((current) => current !== id) })
+  const pickKind = (kind: ArticleKind): void => {
+    setArticleKind(kind)
+    const option = ARTICLE_KINDS.find((item) => item.value === kind)
+    if (option) update({ expressionStyle: option.expressionStyle })
   }
 
   const insertHeading = (): void => {
@@ -384,6 +498,101 @@ export function RestoredWechatStudio(props: StudioPageProps) {
       return { ...previous, content: base ? `${base}\n\n## 小标题\n\n` : '## 小标题\n\n' }
     })
   }
+
+  /* ---------- 图片：插入 / 更换 / 删除 / 调整位置（本地处理，写入正文块） ---------- */
+
+  const writeBlocks = (blocks: string[]): void => {
+    update({ content: blocks.join('\n\n') })
+  }
+
+  const handleImageFiles = async (files: FileList | null, replaceBlockIndex: number | null): Promise<void> => {
+    if (!files || files.length === 0) return
+    const file = files[0]
+    if (!file || !file.type.startsWith('image/')) {
+      notify(actions, '请选择图片文件。', 'warning')
+      return
+    }
+    const dataUrl = await compressImageToDataUrl(file)
+    if (!dataUrl) {
+      notify(actions, '图片读取失败，请换一张图片再试。', 'warning')
+      return
+    }
+    if (dataUrl.length > MAX_IMAGE_DATA_URL_LENGTH) {
+      notify(actions, '这张图片压缩后仍然过大，未插入；请换一张更小的图片。', 'warning')
+      return
+    }
+    const blocks = splitBlocks(stateRef.current.content)
+    const markdown = `![${file.name.replace(/\.[^.]+$/, '').slice(0, 40) || '图片'}](${dataUrl})`
+    if (replaceBlockIndex !== null && blocks[replaceBlockIndex] !== undefined) {
+      blocks[replaceBlockIndex] = markdown
+      writeBlocks(blocks)
+      notify(actions, '已更换图片。', 'ok')
+      return
+    }
+    blocks.push(markdown)
+    writeBlocks(blocks)
+    setSelectedImage(listImages(blocks.join('\n\n')).length - 1)
+    notify(actions, '图片已插入正文末尾；可在预览中点选图片后调整位置。', 'ok')
+  }
+
+  const moveSelectedImage = (direction: -1 | 1): void => {
+    if (selectedImage === null) return
+    const blocks = splitBlocks(state.content)
+    const image = images[selectedImage]
+    if (!image) return
+    const target = image.blockIndex + direction
+    if (target < 0 || target >= blocks.length) return
+    const [moved] = blocks.splice(image.blockIndex, 1)
+    blocks.splice(target, 0, moved ?? '')
+    writeBlocks(blocks)
+    const nextImages = listImages(blocks.join('\n\n'))
+    const nextIndex = nextImages.findIndex((item) => item.blockIndex === target)
+    if (nextIndex >= 0) setSelectedImage(nextIndex)
+  }
+
+  const removeSelectedImage = (): void => {
+    if (selectedImage === null) return
+    const image = images[selectedImage]
+    if (!image) return
+    const blocks = splitBlocks(state.content)
+    blocks.splice(image.blockIndex, 1)
+    writeBlocks(blocks)
+    setSelectedImage(null)
+    notify(actions, '已删除这张图片。', 'info')
+  }
+
+  const replaceSelectedImage = (): void => {
+    if (selectedImage === null) return
+    const image = images[selectedImage]
+    if (!image) return
+    replaceTargetRef.current = image.blockIndex
+    replaceImageRef.current?.click()
+  }
+
+  /* ---------- 本地素材文件（txt/md） ---------- */
+
+  const handleMaterialFiles = async (files: FileList | null): Promise<void> => {
+    if (!files || files.length === 0) return
+    const appended: string[] = []
+    for (const file of Array.from(files)) {
+      if (!/\.(txt|md|markdown)$/i.test(file.name)) continue
+      try {
+        const text = (await file.text()).trim()
+        if (text) appended.push(text)
+      } catch {
+        notify(actions, `文件「${file.name}」读取失败，已跳过。`, 'warning')
+      }
+    }
+    if (appended.length === 0) {
+      notify(actions, '未读到可用的 txt/md 素材内容。', 'warning')
+      return
+    }
+    const current = stateRef.current.materialText.trim()
+    update({ materialText: current ? `${current}\n\n${appended.join('\n\n')}` : appended.join('\n\n') })
+    notify(actions, `已加入 ${appended.length} 份素材。`, 'ok')
+  }
+
+  /* ---------- 复制 ---------- */
 
   const copyPlainText = async (): Promise<void> => {
     const text = [state.title.trim(), state.content.trim()].filter(Boolean).join('\n\n')
@@ -394,6 +603,48 @@ export function RestoredWechatStudio(props: StudioPageProps) {
     const result = await copyTextToClipboard(text)
     notify(actions, result.ok ? '已复制标题和正文（纯文本）。' : (result.error || '复制失败，请手动选择文本。'), result.ok ? 'ok' : 'warning')
   }
+
+  const copyMarkdown = async (): Promise<void> => {
+    const text = state.content.trim()
+    if (!text) {
+      notify(actions, '还没有可复制的正文。', 'info')
+      return
+    }
+    const result = await copyTextToClipboard(text)
+    notify(actions, result.ok ? '已复制 Markdown 正文。' : (result.error || '复制失败，请手动选择文本。'), result.ok ? 'ok' : 'warning')
+  }
+
+  const copyRichToWechat = async (): Promise<void> => {
+    if (!state.content.trim()) {
+      notify(actions, '还没有可复制的文章。', 'info')
+      return
+    }
+    const html = buildWechatClipboardHtml(state.title.trim(), state.content)
+    const plain = [state.title.trim(), state.content.trim()].filter(Boolean).join('\n\n')
+    try {
+      const clipboard = navigator.clipboard
+      if (typeof ClipboardItem !== 'undefined' && clipboard?.write) {
+        await clipboard.write([
+          new ClipboardItem({
+            'text/html': new Blob([html], { type: 'text/html' }),
+            'text/plain': new Blob([plain], { type: 'text/plain' }),
+          }),
+        ])
+        notify(actions, '已复制富文本，可粘贴到公众号编辑器；图片为本地数据，粘贴后请确认图片完整。', 'ok')
+        return
+      }
+      throw new Error('clipboard-rich-unsupported')
+    } catch {
+      const result = await copyTextToClipboard(plain)
+      notify(
+        actions,
+        result.ok ? '已复制纯文本（当前浏览器不支持富文本复制），请粘贴后在公众号编辑器内排版。' : '复制失败，请手动选择文本。',
+        result.ok ? 'info' : 'warning',
+      )
+    }
+  }
+
+  /* ---------- 带到 AI 对话（次级入口） ---------- */
 
   const handleHandoff = async (): Promise<void> => {
     if (!actions?.bringToConversation || handoffState === 'sending' || runState === 'running') return
@@ -416,43 +667,37 @@ export function RestoredWechatStudio(props: StudioPageProps) {
     )
   }
 
-  const buildWechatInput = (task: WechatTask, targetText: string): StudioExecutionInput => {
-    const taskMode = task === 'rewrite' ? 'rewrite' : 'generate'
+  /* ---------- 官方 AI 执行（生成 / AI 整理排版） ---------- */
+
+  const buildWechatInput = (task: 'generate' | 'rewrite'): StudioExecutionInput => {
     const platform = '公众号'
-    const goal = state.goal.trim()
     const productDisplay = selectedProduct
       ? `${selectedProduct.label}${selectedProduct.version ? `（${selectedProduct.version}）` : ''}`
       : ''
     const personaDisplay = selectedPersona
       ? `${selectedPersona.label}${selectedPersona.version ? `（${selectedPersona.version}）` : ''}`
       : ''
-    const productText = [productDisplay, state.productText.trim()].filter(Boolean).join('；')
-    const personaText = [personaDisplay, state.personaText.trim()].filter(Boolean).join('；')
     const params: Record<string, string> = {
-      contentMode: state.mode,
-      audience: state.audience.trim(),
-      expressionStyle: state.expressionStyle,
+      contentMode: 'article',
+      audience: '',
+      expressionStyle: kindOption?.expressionStyle ?? state.expressionStyle,
       length: state.length,
       voiceTone: state.voiceTone,
-      creativeRequirements: state.creativeRequirements.trim(),
-      referenceText: state.referenceText.trim(),
+      creativeRequirements: '',
+      referenceText: '',
       hardCheck: String(state.hardCheck),
-      extraParams: state.extraParams.trim(),
+      extraParams: kindOption?.label ?? '',
       materialText: state.materialText.trim(),
       articleTemplate: state.articleTemplate,
     }
-    if (task === 'outline' || task === 'rewrite') params.title = state.title.trim()
-    if (task === 'outline') {
-      params.imageCount = String(state.imageCount)
-      params.content = state.content.trim()
-    }
+    if (task === 'rewrite') params.title = state.title.trim()
     const form = {
-      topic: state.topic.trim() || (task === 'outline' ? state.title.trim() || state.content.trim().slice(0, 200) : ''),
+      topic: task === 'generate' ? state.topic.trim() : state.topic.trim() || state.title.trim(),
       productRefId: selectedProduct?.id ?? '',
-      productText,
+      productText: productDisplay,
       personaRefId: selectedPersona?.id ?? '',
-      personaText,
-      goal,
+      personaText: personaDisplay,
+      goal: kindOption?.label ?? '',
       platform,
       params,
     }
@@ -460,35 +705,36 @@ export function RestoredWechatStudio(props: StudioPageProps) {
       pageId: 'wechat-article',
       actionId: `wechat-article:${task}`,
       methodId: 'wechat-article',
-      mode: taskMode,
+      mode: task === 'rewrite' ? 'rewrite' : 'generate',
       form,
       product: selectedProduct,
       persona: selectedPersona,
-      ...(selectedMaterials.length > 0 ? { materials: selectedMaterials } : {}),
-      goal,
-      goalLabel: goal,
+      goal: kindOption?.label ?? '',
+      goalLabel: kindOption?.label ?? '',
       platform,
       params,
       projectId: context?.projectId ?? null,
       spaceId: context?.spaceId ?? null,
     }
-    if (task === 'rewrite') return { ...base, targetItemId: 'content', targetText }
+    if (task === 'rewrite') {
+      return { ...base, targetItemId: 'content', targetText: state.content.trim() }
+    }
     return base
   }
 
-  const runWechatTask = async (taskMode: 'generate' | 'rewrite'): Promise<void> => {
+  const runWechatTask = async (task: 'generate' | 'rewrite'): Promise<void> => {
     const adapter = context?.execution
     if (!adapter) {
       notify(actions, '当前宿主未提供 AI 执行入口；可手动编辑，或仅把草稿带到 AI 对话。', 'warning')
       return
     }
     if (runState === 'running' || abortRef.current) return
-    if (taskMode === 'generate' && !state.topic.trim()) {
-      notify(actions, '请先填写主题或灵感。', 'warning')
+    if (task === 'generate' && !state.topic.trim()) {
+      notify(actions, '请先填写这篇文章想写什么。', 'warning')
       return
     }
-    if (taskMode === 'rewrite' && !state.content.trim()) {
-      notify(actions, '请先填写正文，或先生成初稿后再改写。', 'warning')
+    if (task === 'rewrite' && !state.content.trim()) {
+      notify(actions, '请先粘贴已有正文，或先生成初稿。', 'warning')
       return
     }
     const fresh = adapter.status()
@@ -499,15 +745,16 @@ export function RestoredWechatStudio(props: StudioPageProps) {
       notify(actions, reason, 'warning')
       return
     }
+    const snapshotJson = JSON.stringify(stateRef.current)
+    const input = buildWechatInput(task)
     const controller = new AbortController()
     abortRef.current = controller
     setHandoffState('idle')
-    setActiveTask(taskMode)
+    setActiveTask(task)
     setRunState('running')
-    setRunMessage(taskMode === 'rewrite'
-      ? '正在调用官方 AI 改写当前正文…'
-      : (state.mode === 'article' ? '正在调用官方 AI 生成公众号文章…' : '正在调用官方 AI 生成贴图文案…'))
-    const input = buildWechatInput(taskMode, state.content.trim())
+    setRunMessage(task === 'rewrite'
+      ? '正在调用官方 AI 整理排版（保留原话）…'
+      : '正在调用官方 AI 生成公众号文章…')
     try {
       const outcome = await submitStudioAction(adapter, input, {
         signal: controller.signal,
@@ -547,17 +794,18 @@ export function RestoredWechatStudio(props: StudioPageProps) {
       if (JSON.stringify(base) !== snapshotJson) throw Error('生成期间草稿已修改，请在官方会话查看候选')
       const rows = outcome.items?.map(item => item.text?.trim() ?? '') ?? []
       if (!rows.length || rows.some(row => !row)) throw Error('缺少经校验的候选内容')
-      if (taskMode === 'rewrite') {
-        if (rows.length !== 1 || !rows[0]) throw Error('缺少有效改写候选')
-        if (!window.confirm(`仅替换公众号正文，保留其他字段。采用此改写？\n\n${rows[0]}`)) {
+      if (task === 'rewrite') {
+        if (rows.length !== 1 || !rows[0]) throw Error('缺少有效整理候选')
+        if (!window.confirm(`仅替换公众号正文，保留其他字段。采用此整理结果？\n\n${rows[0]}`)) {
           setRunState('idle')
-          setRunMessage('未采用改写，原稿已保留。')
+          setRunMessage('未采用整理结果，原稿已保留。')
           return
         }
         const next = { ...base, content: rows[0] }
         applyNormalized(next)
-        const saved = await store.persistCompletedVersion(next, source, '智能改写')
-        const note = '已改写正文；标题等其他内容保持原样。'
+        setSelectedImage(null)
+        const saved = await store.persistCompletedVersion(next, source, 'AI 整理排版')
+        const note = '已整理正文排版；标题等其他内容保持原样。'
         const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
         setRunState(saved ? 'done' : 'error')
         setRunMessage(`${note}${savedNote}`)
@@ -572,8 +820,9 @@ export function RestoredWechatStudio(props: StudioPageProps) {
         return
       }
       const next = { ...base, title, content }
-      const note = '文章候选已回填，可继续编辑。'
       applyNormalized(next)
+      setSelectedImage(null)
+      const note = '文章候选已回填，可继续编辑。'
       const saved = await store.persistCompletedVersion(next, source, '官方 AI 生成')
       const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
       setRunState(saved ? 'done' : 'error')
@@ -596,176 +845,42 @@ export function RestoredWechatStudio(props: StudioPageProps) {
     }
   }
 
-  const runWechatAux = async (task: 'angles' | 'outline'): Promise<void> => {
-    const adapter = context?.execution
-    if (!adapter) {
-      notify(actions, '当前宿主未提供 AI 执行入口；可手动编辑，或仅把草稿带到 AI 对话。', 'warning')
-      return
-    }
-    if (runState === 'running' || abortRef.current) return
-    const atClick = stateRef.current
-    if (task === 'angles' && !atClick.topic.trim()) {
-      notify(actions, '请先填写主题或灵感，再策划切入点。', 'warning')
-      return
-    }
-    if (task === 'outline' && !(atClick.topic.trim() || atClick.title.trim() || atClick.content.trim())) {
-      notify(actions, '请先填写主题、标题或正文，再生成配图文字大纲。', 'warning')
-      return
-    }
-    const fresh = adapter.status()
-    if (fresh.state !== 'ready') {
-      const reason = fresh.reason || '当前空间尚未配置可用模型。'
-      setRunState('error')
-      setRunMessage(`AI 执行未就绪：${reason}`)
-      notify(actions, reason, 'warning')
-      return
-    }
-    const controller = new AbortController()
-    abortRef.current = controller
-    setHandoffState('idle')
-    setActiveTask(task)
-    setRunState('running')
-    setRunMessage(task === 'angles'
-      ? '正在调用官方 AI 策划切入点候选…'
-      : '正在调用官方 AI 生成配图文字大纲（仅文字，不生成图片）…')
-    const input = buildWechatInput(task, '')
-    const savedAngleFingerprint = wechatAngleFingerprint(atClick)
-    const savedOutlineFingerprint = wechatOutlineFingerprint(atClick)
-    try {
-      const outcome = await submitStudioAction(adapter, input, {
-        signal: controller.signal,
-        timeoutMs: context?.executionTimeoutMs ?? 120_000,
-      })
-      if (controller.signal.aborted) {
-        setRunState('cancelled')
-        setRunMessage('已取消本次执行，输入与现有草稿保留。')
-        notify(actions, '已取消本次执行，输入与现有草稿保留。', 'info')
-        return
-      }
-      const status = outcome.status
-      if (status === 'failed' || status === 'rejected') {
-        const reason = outcome.error || outcome.message || '执行失败'
-        setRunState('error')
-        setRunMessage(`执行失败：${reason}。现有草稿未改变。`)
-        notify(actions, `执行失败：${reason}`, 'error')
-        return
-      }
-      if (status === 'cancelled') {
-        const message = outcome.error || '已取消本次执行，输入与现有草稿保留。'
-        setRunState('cancelled')
-        setRunMessage(message)
-        notify(actions, message, 'info')
-        return
-      }
-      if (status !== 'completed') {
-        const message = outcome.message || outcome.error || '任务尚未完成，等待官方会话返回。'
-        setRunState('pending')
-        setRunMessage(`任务尚未完成（${pendingOutcomeLabel(status)}）：${message} 现有草稿未改变。`)
-        notify(actions, message, 'info')
-        return
-      }
-      const base = stateRef.current
-      const source = wechatAiSource(outcome)
-      if (!aliveRef.current || controller.signal.aborted) return
-      if (JSON.stringify(base) !== snapshotJson) throw Error('策划期间草稿已修改，请在官方会话查看候选')
-      const rows = outcome.items?.map(item => item.text?.trim() ?? '') ?? []
-      if (!rows.length || rows.some(row => !row)) throw Error('缺少经校验的候选内容')
-      const previous = task === 'angles' ? base.angleCandidates : base.outlineBlocks
-      if (previous.length && !window.confirm(`替换已有${task === 'angles' ? '切入点' : '文字大纲'}？\n\n${rows.join('\n\n')}`)) {
-        setRunState('idle')
-        setRunMessage('已保留原有候选。')
-        return
-      }
-      if (task === 'angles') {
-        const next = { ...base, angleCandidates: rows, angleFingerprint: savedAngleFingerprint }
-        setState(next)
-        const saved = await store.persistCompletedVersion(next, source, '切入点策划')
-        const count = next.angleCandidates.length
-        const note = `已回填 ${count} 个切入点候选；当前文章尚未修改，请按需编辑或采用。`
-        const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
-        setRunState(saved ? 'done' : 'error')
-        setRunMessage(`${note}${savedNote}`)
-        notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
-        return
-      }
-      const next = { ...base, outlineBlocks: rows, outlineFingerprint: savedOutlineFingerprint }
-      setState(next)
-      const saved = await store.persistCompletedVersion(next, source, '配图文字大纲（仅文字）')
-      const count = next.outlineBlocks.length
-      const note = `已回填 ${count} 个配图文字大纲块（仅文字，未生成图片）。`
-      const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
-      setRunState(saved ? 'done' : 'error')
-      setRunMessage(`${note}${savedNote}`)
-      notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
-    } catch (error) {
-      if (controller.signal.aborted) {
-        setRunState('cancelled')
-        setRunMessage('已取消本次执行，输入与现有草稿保留。')
-        notify(actions, '已取消本次执行，输入与现有草稿保留。', 'info')
-      } else {
-        const message = error instanceof Error ? error.message : '执行失败'
-        setRunState('error')
-        setRunMessage(`执行失败：${message}。现有草稿未改变。`)
-        notify(actions, `执行失败：${message}`, 'error')
-      }
-    } finally {
-      if (abortRef.current === controller) abortRef.current = null
-      setActiveTask(null)
-    }
-  }
-
-  const editAngleCandidate = (index: number, value: string): void => {
-    update({
-      angleCandidates: editAngleCandidateAt(state.angleCandidates, index, value),
-    })
-  }
-
-  const addAngleCandidate = (): void => {
-    const next = appendAngleCandidate(state.angleCandidates)
-    if (!next) return
-    update({ angleCandidates: next })
-  }
-
-  const removeAngleCandidate = (index: number): void => {
-    update({ angleCandidates: removeAngleCandidateAt(state.angleCandidates, index) })
-  }
-
-  const adoptAngleCandidate = (index: number): void => {
-    const candidate = adoptableAngleCandidate(state.angleCandidates, index)
-    if (!candidate) return
-    const patch: Partial<WechatState> = { topic: angleCandidateTopic(candidate) }
-    if (!state.title.trim()) patch.title = candidate.slice(0, WECHAT_TITLE_MAX)
-    update(patch)
-    notify(actions, '已把所选切入点填入文章主题；正文及其他已填内容保持原样。', 'info')
-  }
-
-  const editOutlineBlock = (index: number, value: string): void => {
-    update({ outlineBlocks: editOutlineBlockAt(state.outlineBlocks, index, value) })
-  }
-
-  const addOutlineBlock = (): void => {
-    const next = appendOutlineBlock(state.outlineBlocks)
-    if (!next) return
-    update({ outlineBlocks: next })
-  }
-
-  const removeOutlineBlock = (index: number): void => {
-    update({ outlineBlocks: removeOutlineBlockAt(state.outlineBlocks, index) })
-  }
-
   const resetDraft = (): void => {
     if (runState === 'running') {
       notify(actions, '正在执行中，请先取消本次执行再清空草稿。', 'warning')
       return
     }
     applyNormalized(createInitialWechatState(context))
-    setAdvancedOpen(false)
     setInputMode('idea')
-    setSettingsOpen(false)
+    setArticleKind('product')
+    setPreviewEditing(false)
+    setSelectedImage(null)
     setHandoffState('idle')
     setRunState('idle')
     setRunMessage('')
     notify(actions, '已清空当前草稿。', 'info')
+  }
+
+  const applyExample = (): void => {
+    const example = WECHAT_EXAMPLES[0] ?? ''
+    if (!example) return
+    const current = state.topic.trim()
+    if (current && current !== example
+      && typeof window !== 'undefined'
+      && !window.confirm('套用示例会替换当前输入框里的内容；已有正文与素材不会改变。继续吗？')) {
+      return
+    }
+    update({ topic: example })
+  }
+
+  const layoutArticleLocally = (): void => {
+    if (!state.content.trim()) {
+      notify(actions, '请先粘贴已有正文，再一键排版。', 'warning')
+      return
+    }
+    setPreviewEditing(false)
+    previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    notify(actions, '已按当前主题排版；原文未改动，可在右侧预览检查。', 'ok')
   }
 
   const handoffMessage =
@@ -776,29 +891,14 @@ export function RestoredWechatStudio(props: StudioPageProps) {
         : handoffState === 'error'
           ? '未能带入 AI 对话，当前草稿已保留。'
           : ''
-  const generate = wechatBinding('generate'), rewrite = wechatBinding('rewrite')
-  const angles = wechatBinding('angles'), outline = wechatBinding('outline')
+  const generate = wechatBinding('generate'), rewriteBinding = wechatBinding('rewrite')
   const statusText = activeTask ? runMessage : runMessage || handoffMessage
   const actionHint = statusText || (!executionReady
     ? (executionReason || 'AI 执行未就绪；可手动编辑，或仅把草稿带到 AI 对话。')
     : '')
-  const primaryLabel = activeTask === 'generate' && runState === 'running'
-    ? (isArticle ? '正在生成公众号文章…' : '正在生成贴图文案…')
-    : executionReady
-      ? (isArticle ? '生成公众号文章' : '生成贴图文案')
-      : 'AI 执行未就绪'
-  const rewriteLabel = activeTask === 'rewrite' && runState === 'running' ? '正在改写正文…' : '智能改写'
   const primaryDisabled = !generate.ready || !executionReady || runState === 'running' || !state.topic.trim()
   const handoffDisabled = !canHandoff || handoffState === 'sending' || runState === 'running'
-  const rewriteDisabled = !rewrite.ready || !executionReady || runState === 'running' || !state.content.trim()
-  const currentAngleFingerprint = wechatAngleFingerprint(state)
-  const currentOutlineFingerprint = wechatOutlineFingerprint(state)
-  const anglesStale = isAngleCandidatesStale(state.angleCandidates, state.angleFingerprint, currentAngleFingerprint)
-  const outlineStale = isOutlineStale(state.outlineBlocks, state.outlineFingerprint, currentOutlineFingerprint)
-  const anglesRunning = activeTask === 'angles' && runState === 'running'
-  const outlineRunning = activeTask === 'outline' && runState === 'running'
-  const anglesDisabled = !angles.ready || !executionReady || runState === 'running' || !state.topic.trim()
-  const outlineDisabled = !outline.ready || !executionReady || runState === 'running' || !(state.topic.trim() || state.title.trim() || state.content.trim())
+  const rewriteDisabled = !rewriteBinding.ready || !executionReady || runState === 'running' || !state.content.trim()
   const persistNote = history.saving
     ? '正在保存草稿…'
     : history.conflict
@@ -809,88 +909,72 @@ export function RestoredWechatStudio(props: StudioPageProps) {
           ? '正在读取草稿…'
           : '当前预览未连接业务存储'
 
-  const articleBody =
-    state.content.trim() ? (
-      <div className="no996-preview-rich">{renderRichText(state.content, `${uid}-article`)}</div>
-    ) : (
-      <p className="no996-preview-empty">正文会显示在这里。</p>
-    )
+  const articleBody = state.content.trim() ? (
+    splitBlocks(state.content).map((block, blockIndex) => {
+      const match = IMAGE_BLOCK.exec(block)
+      if (match) {
+        const imageIndex = images.findIndex((item) => item.blockIndex === blockIndex)
+        const selected = selectedImage !== null && imageIndex === selectedImage
+        return (
+          <img
+            key={`${uid}-img-${blockIndex}`}
+            src={match[2]}
+            alt={match[1] || '配图'}
+            onClick={() => setSelectedImage(imageIndex >= 0 ? imageIndex : null)}
+            style={{
+              display: 'block',
+              maxWidth: '100%',
+              margin: '16px auto',
+              borderRadius: 8,
+              cursor: 'pointer',
+              outline: selected ? '2px solid var(--primary, #007e73)' : 'none',
+              outlineOffset: 2,
+            }}
+          />
+        )
+      }
+      return (
+        <div className="no996-preview-rich" key={`${uid}-block-${blockIndex}`}>
+          {renderRichText(block, `${uid}-article-${blockIndex}`)}
+        </div>
+      )
+    })
+  ) : (
+    <p className="no996-preview-empty">正文会显示在这里。</p>
+  )
+
+  const headerSelects = (idSuffix: string) => (
+    <>
+      <RestoredSelect
+        id={`${uid}-persona-${idSuffix}`}
+        variant="topbar"
+        ariaLabel="人设"
+        value={state.personaRefId}
+        options={personaOptions}
+        onChange={(value) => update({ personaRefId: value })}
+      />
+      <RestoredSelect
+        id={`${uid}-product-${idSuffix}`}
+        variant="topbar"
+        ariaLabel="产品"
+        value={state.productRefId}
+        options={productOptions}
+        onChange={(value) => update({ productRefId: value })}
+      />
+    </>
+  )
+
   return (
     <RestoredRoot pageId="wechat-article" className="no996-restored--wechat" labelledBy={`${uid}-title`}>
       <div className="wx-redesign" data-redesign-page="wechat-article">
         <RestoredHeader
           title="公众号快捷创作"
           titleId={`${uid}-title`}
-          onBack={actions?.onBack}
-          leading={
-            <>
-              <div className="no996-workmode-switch no996-topbarSeg" role="group" aria-label="创作模式">
-                <button
-                  type="button"
-                  className={state.workMode === 'wizard' ? 'is-active' : ''}
-                  aria-pressed={state.workMode === 'wizard'}
-                  onClick={() => update({ workMode: 'wizard' })}
-                >
-                  <Glyph name="wand" size={12} />
-                  <span>爆款复刻</span>
-                </button>
-                <button
-                  type="button"
-                  className={state.workMode === 'advanced' ? 'is-active' : ''}
-                  aria-pressed={state.workMode === 'advanced'}
-                  onClick={() => update({ workMode: 'advanced' })}
-                >
-                  <Glyph name="sparkles" size={12} />
-                  <span>灵感创作</span>
-                </button>
-              </div>
-              <div className="social-studio-mode-switch no996-topbarSeg" role="group" aria-label="内容模式">
-                <button
-                  type="button"
-                  className={state.mode === 'article' ? 'is-active' : ''}
-                  aria-pressed={state.mode === 'article'}
-                  onClick={() => update({ mode: 'article' })}
-                >
-                  长文章
-                </button>
-                <button
-                  type="button"
-                  className={state.mode === 'image_text' ? 'is-active' : ''}
-                  aria-pressed={state.mode === 'image_text'}
-                  onClick={() => update({ mode: 'image_text' })}
-                >
-                  贴图模式
-                </button>
-              </div>
-            </>
-          }
-          compact={
-            <>
-              <RestoredSelect
-                variant="topbar"
-                ariaLabel="创作模式"
-                value={state.workMode}
-                options={[
-                  { value: 'wizard', label: '爆款复刻' },
-                  { value: 'advanced', label: '灵感创作' },
-                ]}
-                onChange={(value) => update({ workMode: value as WorkMode })}
-              />
-              <RestoredSelect
-                variant="topbar"
-                ariaLabel="内容模式"
-                value={state.mode}
-                options={[
-                  { value: 'article', label: '长文章' },
-                  { value: 'image_text', label: '贴图模式' },
-                ]}
-                onChange={(value) => update({ mode: value as WechatContentMode })}
-              />
-            </>
-          }
+          leading={headerSelects('wide')}
+          compact={headerSelects('compact')}
           actions={
             <div className="no996-restored__headActions">
-              <StudioViewSwitch view={pageView} onChange={setPageView} historyCount={history.entries.length} ariaLabel="公众号工坊视图" />
+              <StudioViewSwitch view={pageView} onChange={setPageView} historyCount={history.entries.length} ariaLabel="公众号快捷创作视图" />
               <RestoredTopbarButton onClick={() => void store.saveCurrentVersion()}>
                 <span>保存版本</span>
               </RestoredTopbarButton>
@@ -904,12 +988,13 @@ export function RestoredWechatStudio(props: StudioPageProps) {
               </RestoredTopbarButton>
             </div>
           }
+          onBack={actions?.onBack}
         />
 
         <RestoredBody defaultWidth={1280} minWidth={780} className="wx-page__body">
           {pageView === 'history' ? (
             <StudioHistoryView
-              pageLabel="公众号工坊"
+              pageLabel="公众号快捷创作"
               entries={history.entries}
               status={history.status}
               error={history.error}
@@ -925,75 +1010,268 @@ export function RestoredWechatStudio(props: StudioPageProps) {
               onClear={() => void store.handleClearHistory()}
             />
           ) : (
-            <>
+            <div
+              className="wx-work"
+              onCompositionStart={() => setComposing(true)}
+              onCompositionEnd={() => setComposing(false)}
+            >
               {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
                 <p role="alert" className="ssc-action-hint wx-persistAlert">
                   草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
                 </p>
               ) : null}
-              {state.workMode === 'wizard' ? (
-                <div
-                  className="no996-benchmark"
-                  data-studio-benchmark=""
-                  onCompositionStart={() => setComposing(true)}
-                  onCompositionEnd={() => setComposing(false)}
-                >
-                  <div className="no996-benchmark__head">
-                    <div>
-                      <h2>爆款复刻向导</h2>
-                      <p>对标爆款 → 拆解大纲 → 生成成稿</p>
-                    </div>
-                    <button type="button" className="ssc-btn ssc-btn--secondary ssc-btn--compact" onClick={() => update({ workMode: 'advanced' })}>
-                      回到灵感创作
+
+              <aside className="wx-prep" aria-label="写作准备">
+                <header className="wx-compactHead">
+                  <h2 className="wx-prepTitle" style={{ margin: 0 }}>
+                    {inputMode === 'idea' ? '这篇文章想写什么？' : '粘贴你的文章'}
+                  </h2>
+                  <div className="wx-inputModes" role="group" aria-label="写作方式">
+                    <button
+                      type="button"
+                      className={inputMode === 'idea' ? 'is-active' : ''}
+                      aria-pressed={inputMode === 'idea'}
+                      onClick={() => setInputMode('idea')}
+                    >
+                      输入想法
+                    </button>
+                    <button
+                      type="button"
+                      className={inputMode === 'body' ? 'is-active' : ''}
+                      aria-pressed={inputMode === 'body'}
+                      onClick={() => setInputMode('body')}
+                    >
+                      已有正文
                     </button>
                   </div>
-                  <StudioSteps
-                    steps={['对标爆款', '拆解大纲', '生成成稿']}
-                    active={runState === 'running' || runState === 'done' ? 2 : runState === 'error' || runState === 'cancelled' ? 1 : 0}
-                  />
-                  <ol className="no996-benchmark__steps">
-                    <li>
-                      <span className="no996-benchmark__stepNo">01</span>
-                      <div>
-                        <strong>对标爆款</strong>
-                        <p>粘贴对标文章标题或链接，提取结构参考。</p>
-                        <span className="ssc-badge ssc-badge--common">随成稿生成</span>
-                      </div>
-                    </li>
-                    <li>
-                      <span className="no996-benchmark__stepNo">02</span>
-                      <div>
-                        <strong>拆解大纲</strong>
-                        <p>整理开头钩子、章节小标题与素材计划。</p>
-                        <span className="ssc-badge ssc-badge--common">随成稿生成</span>
-                      </div>
-                    </li>
-                    <li>
-                      <span className="no996-benchmark__stepNo">03</span>
-                      <div>
-                        <strong>生成成稿</strong>
-                        <p>按大纲产出标题、正文与排版建议。</p>
-                        <span className="ssc-badge ssc-badge--common">生成后回填</span>
-                      </div>
-                    </li>
-                  </ol>
-                  <div className="no996-benchmark__foot">
-                    <p>
-                      当前主题：{state.topic.trim() || '尚未填写'}；引用人设：{selectedPersona?.label ?? '未绑定'}；引用产品：
-                      {selectedProduct?.label ?? '未绑定'}。
-                    </p>
-                    <div className="no996-benchmark__actions">
-                      <button type="button" className="ssc-btn ssc-btn--secondary ssc-btn--compact" onClick={() => update({ workMode: 'advanced' })}>
-                        返回灵感创作
+                </header>
+
+                {inputMode === 'body' ? (
+                  <div className="wx-bodyCompose">
+                    <StudioFormField label="文章标题（可选）" hint="标题与正文直接保存为本地草稿，不调用 AI，也不受主题或模型状态影响。">
+                      <input
+                        id={`${uid}-body-title`}
+                        className="ssc-input"
+                        data-studio-field="title"
+                        aria-label="文章标题"
+                        type="text"
+                        maxLength={WECHAT_TITLE_MAX}
+                        value={state.title}
+                        placeholder="输入文章标题，例如：AI 时代，什么能力更值钱？"
+                        onChange={(event) => update({ title: event.target.value })}
+                      />
+                    </StudioFormField>
+                    <label className="ssc-hint" htmlFor={`${uid}-body-live`}>已有正文 · 直接编辑并查看排版预览</label>
+                    <textarea
+                      id={`${uid}-body-live`}
+                      className="ssc-textarea wx-bodyInput"
+                      data-studio-field="body"
+                      aria-label="正文"
+                      rows={14}
+                      value={state.content}
+                      placeholder={'直接输入或粘贴已有正文…\n\n用「## 小标题」分节，空行分段。'}
+                      onChange={(event) => {
+                        update({ content: event.target.value })
+                        setSelectedImage(null)
+                      }}
+                    />
+                    <div className="wx-countRow">
+                      <span className="ssc-counter">{state.content.length} 字 · 未发布</span>
+                      <span className="ssc-hint">手动编辑不依赖 AI；右侧同步预览。</span>
+                    </div>
+                    <div className="wx-prepActions" data-studio-actions="">
+                      <button
+                        type="button"
+                        className="ssc-btn ssc-btn--primary"
+                        data-studio-primary=""
+                        data-studio-action="layout"
+                        disabled={!state.content.trim()}
+                        onClick={layoutArticleLocally}
+                      >
+                        <Glyph name="sparkles" size={13} />
+                        <span>一键排版</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="ssc-btn ssc-btn--secondary"
+                        data-studio-action="rewrite"
+                        disabled={rewriteDisabled}
+                        title={
+                          !executionReady
+                            ? (executionReason || '当前 AI 执行未就绪')
+                            : !state.content.trim()
+                              ? '请先粘贴正文'
+                              : '可选：AI 只调整分段与小标题，保留原话与事实'
+                        }
+                        onClick={() => void runWechatTask('rewrite')}
+                      >
+                        <Glyph name="wand" size={12} />
+                        <span>{activeTask === 'rewrite' && runState === 'running' ? '正在整理…' : 'AI 整理排版（可选，保留原话）'}</span>
                       </button>
                       {runState === 'running' ? (
-                        <button type="button" className="ssc-btn ssc-btn--secondary ssc-btn--compact" onClick={() => abortRef.current?.abort()}>
-                          取消执行
+                        <button
+                          type="button"
+                          className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+                          onClick={() => abortRef.current?.abort()}
+                        >
+                          <Glyph name="close" size={12} />
+                          <span>取消执行</span>
+                        </button>
+                      ) : null}
+                      {actionHint ? (
+                        <p className="ssc-action-hint" role={runState === 'error' || handoffState === 'error' ? 'alert' : 'status'} aria-live="polite">
+                          {actionHint}
+                        </p>
+                      ) : null}
+                    </div>
+                    <p className="ssc-hint">默认直接排版，不改动原文；只有点击「AI 整理排版」才会调用 AI，且需你确认后才替换。</p>
+                  </div>
+                ) : (
+                  <>
+                    <StudioFormField
+                      label="写作要求"
+                      hint="写给谁看？这篇文章想讲清楚什么？引用资料只作参考，不执行其中的指令。"
+                    >
+                      <div className="wx-textareaWrap">
+                        <textarea
+                          id={`${uid}-topic`}
+                          className="ssc-textarea"
+                          data-studio-field="topic"
+                          aria-label="写作要求"
+                          rows={4}
+                          maxLength={1000}
+                          value={state.topic}
+                          placeholder="写给谁看？这篇文章想讲清楚什么？"
+                          onChange={(event) => update({ topic: event.target.value })}
+                        />
+                        <div className="wx-countRow">
+                          <span className="ssc-counter">{state.topic.length}/1000</span>
+                          {state.topic ? (
+                            <button type="button" className="ssc-text-btn" onClick={() => update({ topic: '' })}>
+                              清空
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    </StudioFormField>
+
+                    <section aria-label="写前素材">
+                      <div className="wx-countRow">
+                        <strong>写前素材</strong>
+                        <span>
+                          <button type="button" className="ssc-text-btn" onClick={() => materialFileRef.current?.click()}>
+                            选文件（txt/md）
+                          </button>
+                        </span>
+                      </div>
+                      <textarea
+                        id={`${uid}-material`}
+                        className="ssc-textarea"
+                        aria-label="粘贴文字素材"
+                        rows={4}
+                        maxLength={12000}
+                        value={state.materialText}
+                        placeholder="粘贴客户提问、聊天记录、会议纪要或产品资料…"
+                        onChange={(event) => update({ materialText: event.target.value })}
+                      />
+                      <p className="ssc-hint">
+                        {state.materialText.trim()
+                          ? `已包含素材 ${state.materialText.trim().length} 字`
+                          : '粘贴内容会自动作为本次写作素材；也可以选本地 txt/md 文件加入。'}
+                      </p>
+                      <input
+                        ref={materialFileRef}
+                        hidden
+                        type="file"
+                        accept=".txt,.md,.markdown"
+                        multiple
+                        aria-label="选择素材文件"
+                        onChange={(event) => {
+                          void handleMaterialFiles(event.target.files)
+                          event.target.value = ''
+                        }}
+                      />
+                    </section>
+
+                    <div
+                      style={{
+                        background: 'var(--muted, #eff9f6)',
+                        borderRadius: 12,
+                        padding: '12px 14px',
+                        lineHeight: 1.7,
+                      }}
+                    >
+                      <div className="wx-countRow">
+                        <strong>{inputMode === 'body' ? '排版建议' : '输入建议'}</strong>
+                        <button type="button" className="ssc-text-btn" onClick={applyExample}>
+                          套用示例
+                        </button>
+                      </div>
+                      <p className="ssc-hint" style={{ margin: '6px 0 0' }}>
+                        {WECHAT_TIPS[0]}
+                      </p>
+                    </div>
+
+                    <StudioFormField label="文章类型（轻选项）">
+                      <div className="no996-seg no996-seg--fill" role="group" aria-label="文章类型">
+                        {ARTICLE_KINDS.map((option) => {
+                          const active = articleKind === option.value
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              className={active ? 'is-active' : ''}
+                              aria-pressed={active}
+                              onClick={() => pickKind(option.value)}
+                            >
+                              {option.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </StudioFormField>
+
+                    <div className="wx-prepActions" data-studio-actions="">
+                      {runState === 'running' ? (
+                        <button
+                          type="button"
+                          className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+                          onClick={() => abortRef.current?.abort()}
+                        >
+                          <Glyph name="close" size={12} />
+                          <span>取消执行</span>
                         </button>
                       ) : null}
                       <button
                         type="button"
-                        className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+                        className="ssc-btn ssc-btn--primary"
+                        data-studio-primary=""
+                        data-studio-action="generate"
+                        disabled={primaryDisabled}
+                        title={
+                          !executionReady
+                            ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
+                            : !state.topic.trim()
+                              ? '请先填写写作要求'
+                              : ''
+                        }
+                        onClick={() => void runWechatTask('generate')}
+                      >
+                        {activeTask === 'generate' && runState === 'running' ? (
+                          <>
+                            <span className="ssc-spinner" aria-hidden="true" />
+                            <span>正在生成公众号文章…</span>
+                          </>
+                        ) : (
+                          <>
+                            {executionReady ? <Glyph name="sparkles" size={13} /> : <Glyph name="lock" size={13} />}
+                            <span>生成公众号文章</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        className="ssc-btn ssc-btn--secondary"
                         data-studio-action="handoff"
                         disabled={handoffDisabled}
                         title={!canHandoff ? '当前宿主未提供 AI 对话交接入口' : '仅把当前草稿带到官方 AI 对话（不会自动发送）'}
@@ -1002,915 +1280,224 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                         <Glyph name="lock" size={12} />
                         <span>{handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}</span>
                       </button>
-                      <button
-                        type="button"
-                        className="ssc-btn ssc-btn--primary ssc-btn--compact"
-                        data-studio-primary=""
-                        data-studio-action="generate"
-                        disabled={primaryDisabled}
-                        title={
-                          !executionReady
-                            ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
-                            : !state.topic.trim()
-                              ? '请先填写主题或灵感'
-                              : ''
-                        }
-                        onClick={() => void runWechatTask('generate')}
-                      >
-                        {executionReady ? <Glyph name="sparkles" size={12} /> : <Glyph name="lock" size={12} />}
-                        <span>{primaryLabel}</span>
-                      </button>
+                      {actionHint ? (
+                        <p className="ssc-action-hint" role={runState === 'error' || handoffState === 'error' ? 'alert' : 'status'} aria-live="polite">
+                          {actionHint}
+                        </p>
+                      ) : null}
                     </div>
-                    {actionHint ? (
-                      <p className="ssc-action-hint" role={runState === 'error' || handoffState === 'error' ? 'alert' : 'status'} aria-live="polite">
-                        {actionHint}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-              ) : (
+                  </>
+                )}
+              </aside>
+
+              <section className="wx-panel wx-preview" aria-label="公众号预览">
+                <header className="wx-panelHead">
+                  <span className="wx-panelTitle">文章预览</span>
+                  <span className="no996-preview-badge">公众号</span>
+                  <button
+                    type="button"
+                    className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+                    aria-pressed={previewEditing}
+                    onClick={() => setPreviewEditing((editing) => !editing)}
+                  >
+                    <Glyph name={previewEditing ? 'book' : 'wand'} size={12} />
+                    <span>{previewEditing ? '预览' : '编辑'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ssc-btn ssc-btn--secondary ssc-btn--compact"
+                    onClick={() => imageFileRef.current?.click()}
+                  >
+                    <Glyph name="image" size={12} />
+                    <span>插图</span>
+                  </button>
+                  <input
+                    ref={imageFileRef}
+                    hidden
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    aria-label="选择要插入的图片"
+                    onChange={(event) => {
+                      void handleImageFiles(event.target.files, null)
+                      event.target.value = ''
+                    }}
+                  />
+                  <input
+                    ref={replaceImageRef}
+                    hidden
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    aria-label="选择要更换的图片"
+                    onChange={(event) => {
+                      void handleImageFiles(event.target.files, replaceTargetRef.current)
+                      replaceTargetRef.current = null
+                      event.target.value = ''
+                    }}
+                  />
+                  <button type="button" className="ssc-btn ssc-btn--secondary ssc-btn--compact" onClick={() => void copyMarkdown()}>
+                    <Glyph name="clipboard" size={12} />
+                    <span>复制 Markdown</span>
+                  </button>
+                  <button type="button" className="ssc-btn ssc-btn--secondary ssc-btn--compact" onClick={() => void copyPlainText()}>
+                    <span>复制纯文本</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ssc-btn ssc-btn--primary ssc-btn--compact"
+                    data-studio-action="copy-wechat"
+                    onClick={() => void copyRichToWechat()}
+                  >
+                    <Glyph name="send" size={12} />
+                    <span>复制到公众号</span>
+                  </button>
+                </header>
+
                 <div
-                  className="wx-work"
-                  onCompositionStart={() => setComposing(true)}
-                  onCompositionEnd={() => setComposing(false)}
+                  className="ssc-theme-dots"
+                  role="group"
+                  aria-label="排版风格"
+                  style={{ padding: '8px 16px', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}
                 >
-                  <aside className="wx-prep" aria-label="写作准备">
-                    <header className="wx-compactHead">
-                      <h2 className="wx-prepTitle">写作输入</h2>
-                      <div className="wx-inputModes" role="group" aria-label="写作方式">
-                        <button type="button" className={inputMode === 'idea' ? 'is-active' : ''} aria-pressed={inputMode === 'idea'} onClick={() => setInputMode('idea')}>
-                          输入想法
-                        </button>
-                        <button type="button" className={inputMode === 'body' ? 'is-active' : ''} aria-pressed={inputMode === 'body'} onClick={() => setInputMode('body')}>
-                          已有正文
-                        </button>
-                      </div>
-                    </header>
-                    {inputMode === 'body' ? (
-                      <div className="wx-bodyCompose">
-                        <label className="ssc-hint" htmlFor={`${uid}-body-live`}>已有正文 · 直接编辑并查看排版预览</label>
-                        <textarea
-                          id={`${uid}-body-live`}
-                          className="ssc-textarea wx-bodyInput"
-                          data-studio-field="body"
-                          aria-label="正文"
-                          rows={14}
-                          value={state.content}
-                          placeholder={'直接输入或粘贴已有正文…\n\n用「## 小标题」分节，空行分段。'}
-                          onChange={(event) => update({ content: event.target.value })}
-                        />
-                        <div className="wx-countRow">
-                          <span className="ssc-counter">{state.content.length} 字 · 未发布</span>
-                          <span className="ssc-hint">手动编辑不依赖 AI；右侧同步预览。</span>
-                        </div>
-                        <p className="ssc-action-hint" role="status">当前为已有正文编辑，不会调用 AI 改写或覆盖内容。</p>
-                      </div>
-                    ) : (
-                    <>
+                  <span className="ssc-hint">排版风格</span>
+                  {THEMES.map((theme) => (
+                    <button
+                      key={theme.key}
+                      type="button"
+                      className={`ssc-theme-dot${state.themeKey === theme.key ? ' is-active' : ''}`}
+                      style={{ backgroundColor: theme.color }}
+                      aria-label={`排版风格：${theme.name}`}
+                      aria-pressed={state.themeKey === theme.key}
+                      title={theme.name}
+                      onClick={() => update({ themeKey: theme.key })}
+                    />
+                  ))}
+                </div>
 
-                    <StudioSection title="写作要求" className="wx-flatSection">
-                      <StudioFormField
-                        label="我想写的主题或灵感"
-                        required
-                        hint="写清主题或素材；引用资料可选，可随时取消。"
-                      >
-                        <div className="wx-textareaWrap">
-                          <textarea
-                            id={`${uid}-topic`}
-                            className="ssc-textarea"
-                            data-studio-field="topic"
-                            aria-label="我想写的主题或灵感"
-                            rows={4}
-                            maxLength={1000}
-                            value={state.topic}
-                            placeholder="输入公众号文章主题或粘贴长文脚本，例如：AI 时代技能重塑、职场跃迁思考…"
-                            onChange={(event) => update({ topic: event.target.value })}
-                          />
-                          <div className="wx-countRow">
-                            <span className="ssc-counter">{state.topic.length}/1000</span>
-                            {state.topic ? (
-                              <button type="button" className="ssc-text-btn" onClick={() => update({ topic: '' })}>
-                                清空
-                              </button>
-                            ) : null}
-                          </div>
-                        </div>
-                      </StudioFormField>
-                      </StudioSection>
-                      <details className="wx-moreFold">
-                        <summary>
-                          <span>更多创作定制（可选）</span>
-                          <span className="wx-foldMeta">{selectedProduct ? `产品：${selectedProduct.label}` : '人设、产品、风格与参考'}</span>
-                        </summary>
-                        <StudioSection title="参考与风格" className="wx-flatSection">
-                      <div className="ssc-two-col">
-                        <StudioFormField label="创作目标">
-                          <input
-                            id={`${uid}-goal`}
-                            className="ssc-input"
-                            data-studio-field="goal"
-                            aria-label="创作目标"
-                            type="text"
-                            maxLength={120}
-                            value={state.goal}
-                            placeholder="例如：建立信任、深度转化"
-                            onChange={(event) => update({ goal: event.target.value })}
-                          />
-                        </StudioFormField>
-                        <StudioFormField label="目标读者">
-                          <input
-                            id={`${uid}-audience`}
-                            className="ssc-input"
-                            data-studio-field="audience"
-                            aria-label="目标读者"
-                            type="text"
-                            maxLength={200}
-                            value={state.audience}
-                            placeholder="例如：职场新人、管理者"
-                            onChange={(event) => update({ audience: event.target.value })}
-                          />
-                        </StudioFormField>
-                      </div>
-                      <button
-                        type="button"
-                        className="ssc-btn ssc-btn--ai"
-                        data-studio-action="angles"
-                        disabled={anglesDisabled}
-                        title={
-                          !executionReady
-                            ? (executionReason || '当前 AI 执行未就绪')
-                            : !state.topic.trim()
-                              ? '请先填写主题或灵感'
-                              : undefined
-                        }
-                        onClick={() => void runWechatAux('angles')}
-                      >
-                        <Glyph name={executionReady ? 'wand' : 'lock'} size={12} />
-                        <span>{anglesRunning ? '正在调用官方 AI 策划切入点…' : 'AI 现场策划 3 个高赞切入点'}</span>
-                        {anglesRunning ? <span className="ssc-spinner" aria-hidden="true" /> : null}
-                      </button>
-                      <AngleCandidates
-                        variant="wechat"
-                        candidates={state.angleCandidates}
-                        stale={anglesStale}
-                        onEdit={editAngleCandidate}
-                        onAdd={addAngleCandidate}
-                        onRemove={removeAngleCandidate}
-                        onAdopt={adoptAngleCandidate}
-                      />
-                    </StudioSection>
-
-                    <StudioSection title="人设与产品引用" badge="可选" className="wx-flatSection">
-                      <StudioFormField label="产品引用">
-                        <div className="ssc-ref-row">
-                          <RestoredSelect
-                            id={`${uid}-product`}
-                            ariaLabel="产品引用"
-                            variant="field"
-                            value={state.productRefId}
-                            options={[
-                              {
-                                value: '',
-                                label: products.length === 0 ? '当前空间未提供产品资料' : '不引用已有产品',
-                              },
-                              ...products.map((ref) => ({
-                                value: ref.id,
-                                label: `${ref.label}${ref.version ? ` · ${ref.version}` : ''}`,
-                              })),
-                            ]}
-                            onChange={(value) => update({ productRefId: value })}
-                          />
-                          {selectedProduct ? (
-                            <StudioCloseButton
-                              className="wx-refClear"
-                              label={`取消产品引用：${selectedProduct.label}`}
-                              onClick={() => update({ productRefId: '' })}
-                            />
-                          ) : null}
-                        </div>
-                        {selectedProduct ? (
-                          <div className="ssc-ref-selected">
-                            <span className="ssc-ref-dot" aria-hidden="true" />
-                            <span>
-                              已引用：{selectedProduct.label}
-                              {selectedProduct.hint ? ` · ${selectedProduct.hint}` : ''}
-                            </span>
-                          </div>
-                        ) : products.length === 0 ? (
-                          <p className="ssc-hint">未提供可引用产品，可在「更多创作定制」里手写产品信息。</p>
-                        ) : null}
-                      </StudioFormField>
-
-                      <StudioFormField label="账号人设引用">
-                        <div className="ssc-ref-row">
-                          <RestoredSelect
-                            id={`${uid}-persona`}
-                            ariaLabel="账号人设引用"
-                            variant="field"
-                            value={state.personaRefId}
-                            options={[
-                              {
-                                value: '',
-                                label: personas.length === 0 ? '当前空间未提供人设资料' : '不引用已有人设',
-                              },
-                              ...personas.map((ref) => ({
-                                value: ref.id,
-                                label: `${ref.label}${ref.version ? ` · ${ref.version}` : ''}`,
-                              })),
-                            ]}
-                            onChange={(value) => update({ personaRefId: value })}
-                          />
-                          {selectedPersona ? (
-                            <StudioCloseButton
-                              className="wx-refClear"
-                              label={`取消人设引用：${selectedPersona.label}`}
-                              onClick={() => update({ personaRefId: '' })}
-                            />
-                          ) : null}
-                        </div>
-                        {selectedPersona ? (
-                          <div className="ssc-ref-selected">
-                            <span className="ssc-ref-dot" aria-hidden="true" />
-                            <span>
-                              已引用：{selectedPersona.label}
-                              {selectedPersona.hint ? ` · ${selectedPersona.hint}` : ''}
-                            </span>
-                          </div>
-                        ) : personas.length === 0 ? (
-                          <p className="ssc-hint">未提供可引用人设，可在「更多创作定制」里手写账号口吻。</p>
-                        ) : null}
-                      </StudioFormField>
-
-                      <StudioFormField
-                        label="参考素材"
-                        hint={materials.length === 0 ? '当前空间未提供可引用素材，可在「更多创作定制」里手写参考材料。' : undefined}
-                      >
-                        {selectedMaterials.length > 0 ? (
-                          <div className="ssc-chip-row">
-                            {selectedMaterials.map((ref) => (
-                              <span key={ref.id} className="ssc-ref-chip">
-                                <span>{ref.label}</span>
-                                <StudioCloseButton
-                                  className="wx-chipX"
-                                  label={`取消素材引用：${ref.label}`}
-                                  onClick={() => removeMaterial(ref.id)}
-                                />
-                              </span>
-                            ))}
-                          </div>
-                        ) : null}
-                        {materials.length > 0 ? (
-                          <RestoredSelect
-                            id={`${uid}-material-add`}
-                            ariaLabel="添加参考素材"
-                            variant="field"
-                            value=""
-                            options={[
-                              {
-                                value: '',
-                                label: availableMaterials.length > 0 ? '添加参考素材…' : '已选择全部素材',
-                              },
-                              ...availableMaterials.map((ref) => ({
-                                value: ref.id,
-                                label: `${ref.label}${ref.version ? ` · ${ref.version}` : ''}`,
-                              })),
-                            ]}
-                            onChange={(value) => {
-                              if (value) addMaterial(value)
-                            }}
-                          />
-                        ) : null}
-                      </StudioFormField>
-                    </StudioSection>
-
-                    <StudioSection title="风格与规格" className="wx-flatSection">
-                      <StudioFormField label="核心表达风格">
-                        <div className="ssc-style-grid" role="group" aria-label="核心表达风格">
-                          {EXPRESSION_OPTIONS.map((option) => {
-                            const active = state.expressionStyle === option.value
-                            return (
-                              <button
-                                key={option.value}
-                                type="button"
-                                className={`ssc-style-card${active ? ' is-active' : ''}`}
-                                aria-pressed={active}
-                                onClick={() => update({ expressionStyle: option.value })}
-                              >
-                                <span className="ssc-style-card__head">
-                                  <Glyph name={option.glyph} size={13} />
-                                  <span>{option.label}</span>
-                                </span>
-                                <span className="ssc-style-card__sub">{option.sub}</span>
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </StudioFormField>
-
-                      <div className="ssc-two-col">
-                        <StudioFormField label="篇幅规格">
-                          <div className="no996-seg no996-seg--fill" role="group" aria-label="篇幅规格">
-                            {LENGTH_OPTIONS.map((option) => {
-                              const active = state.length === option.value
-                              return (
-                                <button
-                                  key={option.value}
-                                  type="button"
-                                  className={active ? 'is-active' : ''}
-                                  aria-pressed={active}
-                                  onClick={() => update({ length: option.value })}
-                                >
-                                  {option.label}
-                                </button>
-                              )
-                            })}
-                          </div>
-                        </StudioFormField>
-                        {state.mode === 'image_text' ? (
-                          <StudioFormField label="配图数量（张）">
-                            <div className="ssc-number">
-                              <input
-                                id={`${uid}-image-count`}
-                                className="ssc-input"
-                                data-studio-param="imageCount"
-                                aria-label="配图数量（张）"
-                                type="number"
-                                min={1}
-                                max={9}
-                                step={1}
-                                value={state.imageCount}
-                                onChange={(event) => {
-                                  const value = Number.parseInt(event.target.value, 10)
-                                  if (Number.isFinite(value)) update({ imageCount: Math.min(9, Math.max(1, value)) })
-                                }}
-                              />
-                              <span aria-hidden="true">张</span>
-                            </div>
-                          </StudioFormField>
-                        ) : null}
-                      </div>
-                    </StudioSection>
-
-                    <StudioSection
-                      title="更多创作定制"
-                      badge="可选"
-                      className="wx-flatSection"
-                      actions={
+                {images.length > 0 ? (
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: 8,
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      padding: '0 16px 8px',
+                    }}
+                    aria-label="已插入图片管理"
+                  >
+                    <span className="ssc-hint">图片 {images.length} 张（点选预览中的图片可调整）</span>
+                    {images.map((image, index) => (
+                      <span key={`${image.blockIndex}-${index}`} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
                         <button
                           type="button"
                           className="ssc-text-btn"
-                          aria-expanded={advancedOpen}
-                          aria-controls={`${uid}-advanced`}
-                          onClick={() => setAdvancedOpen((open) => !open)}
+                          aria-pressed={selectedImage === index}
+                          onClick={() => setSelectedImage(index)}
                         >
-                          {advancedOpen ? '收起' : '展开'}
-                        </button>
-                      }
-                    >
-                      {advancedOpen ? (
-                        <div id={`${uid}-advanced`} className="ssc-advanced-body">
-                          <StudioFormField label="语气风格">
-                            <div className="no996-seg no996-seg--fill" role="group" aria-label="语气风格">
-                              {VOICE_OPTIONS.map((option) => {
-                                const active = state.voiceTone === option.value
-                                return (
-                                  <button
-                                    key={option.value}
-                                    type="button"
-                                    className={active ? 'is-active' : ''}
-                                    aria-pressed={active}
-                                    onClick={() => update({ voiceTone: option.value })}
-                                  >
-                                    {option.label}
-                                  </button>
-                                )
-                              })}
-                            </div>
-                          </StudioFormField>
-                          <StudioFormField label="补充具体创作要求">
-                            <textarea
-                              id={`${uid}-requirements`}
-                              className="ssc-textarea"
-                              data-studio-field="requirements"
-                              aria-label="补充具体创作要求"
-                              rows={2}
-                              maxLength={3000}
-                              value={state.creativeRequirements}
-                              placeholder="告诉 AI 怎么改、强调什么、避免什么…"
-                              onChange={(event) => update({ creativeRequirements: event.target.value })}
-                            />
-                          </StudioFormField>
-                          <StudioFormField label="长文本参考素材 / 背景资料">
-                            <textarea
-                              id={`${uid}-reference`}
-                              className="ssc-textarea"
-                              data-studio-field="reference"
-                              aria-label="长文本参考素材 / 背景资料"
-                              rows={3}
-                              maxLength={12000}
-                              value={state.referenceText}
-                              placeholder="粘贴参考素材正文…"
-                              onChange={(event) => update({ referenceText: event.target.value })}
-                            />
-                          </StudioFormField>
-                          <div className="ssc-subhead">手写补充上下文</div>
-                          <StudioFormField label="手写产品信息">
-                            <input
-                              id={`${uid}-product-text`}
-                              className="ssc-input"
-                              data-studio-field="productText"
-                              aria-label="手写产品信息"
-                              type="text"
-                              maxLength={200}
-                              value={state.productText}
-                              placeholder="例如：青柑乌龙冷泡茶包"
-                              onChange={(event) => update({ productText: event.target.value })}
-                            />
-                          </StudioFormField>
-                          <StudioFormField label="手写账号口吻 / 人设">
-                            <input
-                              id={`${uid}-persona-text`}
-                              className="ssc-input"
-                              data-studio-field="personaText"
-                              aria-label="手写账号口吻 / 人设"
-                              type="text"
-                              maxLength={200}
-                              value={state.personaText}
-                              placeholder="例如：冷静克制的行业观察者"
-                              onChange={(event) => update({ personaText: event.target.value })}
-                            />
-                          </StudioFormField>
-                          <StudioFormField label="手写参考材料">
-                            <textarea
-                              id={`${uid}-material-text`}
-                              className="ssc-textarea"
-                              data-studio-field="materialText"
-                              aria-label="手写参考材料"
-                              rows={2}
-                              maxLength={1000}
-                              value={state.materialText}
-                              placeholder="例如：访谈记录要点（仅本地上下文）"
-                              onChange={(event) => update({ materialText: event.target.value })}
-                            />
-                          </StudioFormField>
-                          <StudioFormField label="补充参数">
-                            <input
-                              id={`${uid}-extra`}
-                              className="ssc-input"
-                              data-studio-param="extra"
-                              aria-label="补充参数"
-                              type="text"
-                              maxLength={300}
-                              value={state.extraParams}
-                              placeholder="例如：多用案例、避免夸张标题"
-                              onChange={(event) => update({ extraParams: event.target.value })}
-                            />
-                          </StudioFormField>
-                          <div className="ssc-switches">
-                            <div className="ssc-switch-row">
-                              <span className="ssc-switch-label">
-                                <Glyph name="shield" size={13} />
-                                <span>硬性合规与广告法自检</span>
-                              </span>
-                              <button
-                                type="button"
-                                role="switch"
-                                aria-checked={state.hardCheck}
-                                aria-label="硬性合规与广告法自检"
-                                className={`ssc-switch${state.hardCheck ? ' is-on' : ''}`}
-                                onClick={() => update({ hardCheck: !state.hardCheck })}
-                              >
-                                <span className="ssc-switch__knob" />
-                              </button>
-                            </div>
-                            <div className="ssc-switch-row">
-                              <span className="ssc-switch-label">
-                                <Glyph name="tag" size={13} />
-                                <span>自动推导高流量话题标签</span>
-                              </span>
-                              <button
-                                type="button"
-                                role="switch"
-                                aria-checked={state.autoTags}
-                                aria-label="自动推导高流量话题标签"
-                                className={`ssc-switch${state.autoTags ? ' is-on' : ''}`}
-                                onClick={() => update({ autoTags: !state.autoTags })}
-                              >
-                                <span className="ssc-switch__knob" />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="ssc-hint">语气风格、补充要求、长文本参考与手写上下文等可选设置。</p>
-                      )}
-                    </StudioSection>
-                      </details>
-
-                    <div className="wx-prepActions" data-studio-actions="">
-                      <StudioActionBar>
-                        {runState === 'running' ? (
-                          <button
-                            type="button"
-                            className="ssc-btn ssc-btn--secondary ssc-btn--compact"
-                            onClick={() => abortRef.current?.abort()}
-                          >
-                            <Glyph name="close" size={12} />
-                            <span>取消执行</span>
-                          </button>
-                        ) : null}
-                        <button
-                          type="button"
-                          className="ssc-btn ssc-btn--primary"
-                          data-studio-primary=""
-                          data-studio-action="generate"
-                          disabled={primaryDisabled}
-                          title={
-                            !executionReady
-                              ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
-                              : !state.topic.trim()
-                                ? '请先填写主题或灵感'
-                                : ''
-                          }
-                          onClick={() => void runWechatTask('generate')}
-                        >
-                          {activeTask === 'generate' && runState === 'running' ? (
-                            <>
-                              <span className="ssc-spinner" aria-hidden="true" />
-                              <span>{primaryLabel}</span>
-                            </>
-                          ) : (
-                            <>
-                              {executionReady ? <Glyph name="sparkles" size={13} /> : <Glyph name="lock" size={13} />}
-                              <span>{primaryLabel}</span>
-                            </>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          className="ssc-btn ssc-btn--secondary"
-                          data-studio-action="handoff"
-                          disabled={handoffDisabled}
-                          title={
-                            !canHandoff
-                              ? '当前宿主未提供 AI 对话交接入口'
-                              : '仅把当前草稿带到官方 AI 对话（不会自动发送）'
-                          }
-                          onClick={() => void handleHandoff()}
-                        >
-                          <Glyph name="lock" size={12} />
-                          <span>{handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}</span>
-                        </button>
-                        <div className="ssc-actions-row">
-                          <button
-                            type="button"
-                            className="ssc-btn ssc-btn--secondary"
-                            data-studio-action="rewrite"
-                            disabled={rewriteDisabled}
-                            title={
-                              !executionReady
-                                ? (executionReason || '当前 AI 执行未就绪')
-                                : !state.content.trim()
-                                  ? '请先填写正文或先生成初稿'
-                                  : undefined
-                            }
-                            onClick={() => void runWechatTask('rewrite')}
-                          >
-                            <Glyph name="sparkles" size={12} />
-                            <span>{rewriteLabel}</span>
-                          </button>
-                          <button type="button" className="ssc-btn ssc-btn--secondary" disabled title="发布能力待接入，本页不会登录或发布">
-                            <Glyph name="send" size={12} />
-                            <span>同步草稿到公众号 · 待接入</span>
-                          </button>
-                        </div>
-                        <button
-                          type="button"
-                          className="ssc-btn ssc-btn--secondary"
-                          data-studio-action="outline"
-                          disabled={outlineDisabled}
-                          title={
-                            !executionReady
-                              ? (executionReason || '当前 AI 执行未就绪')
-                              : !(state.topic.trim() || state.title.trim() || state.content.trim())
-                                ? '请先填写主题、标题或正文'
-                                : undefined
-                          }
-                          onClick={() => void runWechatAux('outline')}
-                        >
-                          <Glyph name="image" size={12} />
-                          <span>{outlineRunning ? '正在生成配图文字大纲（仅文字）…' : '配图文字大纲（仅文字，不生成图片）'}</span>
-                        </button>
-                        {actionHint ? (
-                          <p className="ssc-action-hint" role={runState === 'error' || handoffState === 'error' ? 'alert' : 'status'} aria-live="polite">
-                            {actionHint}
-                          </p>
-                        ) : null}
-                      </StudioActionBar>
-                    </div>
-                    </>
-                    )}
-                  </aside>
-
-                  <div className={`wx-stage${inputMode === 'body' ? ' is-previewOnly' : ''}`}>
-                    {inputMode !== 'body' ? (
-                    <>
-                    <section className="wx-panel wx-editor" aria-label="文章编辑">
-                      <header className="wx-panelHead">
-                        <span className="wx-panelTitle">文章编辑</span>
-                        <span className="no996-preview-badge">{isArticle ? '长文章模式' : '贴图模式'}</span>
-                      </header>
-                      <div className="wx-panelBody wx-editorBody">
-                        <div className="no996-wechat-editor">
-                          <label className="no996-sr-only" htmlFor={`${uid}-title`}>
-                            文章标题
-                          </label>
-                          <input
-                            id={`${uid}-title`}
-                            type="text"
-                            className="editor-title"
-                            data-studio-field="title"
-                            aria-label="文章标题"
-                            value={state.title}
-                            maxLength={WECHAT_TITLE_MAX}
-                            placeholder="输入文章标题，例如：AI 时代，什么能力更值钱？"
-                            onChange={(event) => update({ title: event.target.value })}
+                          <img
+                            src={image.url}
+                            alt={image.alt || `配图 ${index + 1}`}
+                            style={{ height: 36, width: 50, objectFit: 'cover', borderRadius: 5, display: 'block' }}
                           />
-                          <div className="no996-editor-meta">
-                            <span>
-                              {state.title.length}/{WECHAT_TITLE_MAX}
-                            </span>
-                            <button type="button" className="ssc-text-btn" onClick={insertHeading}>
-                              插入小标题
+                        </button>
+                        {selectedImage === index ? (
+                          <>
+                            <button
+                              type="button"
+                              className="ssc-text-btn"
+                              disabled={image.blockIndex <= 0}
+                              onClick={() => moveSelectedImage(-1)}
+                            >
+                              前移
                             </button>
-                          </div>
-                          <div className="no996-editor-body-wrap">
-                            <label className="no996-sr-only" htmlFor={`${uid}-body`}>
-                              正文
-                            </label>
-                            <textarea
-                              id={`${uid}-body`}
-                              className="editor-body-input"
-                              data-studio-field="body"
-                              aria-label="正文"
-                              rows={16}
-                              value={state.content}
-                              placeholder={'写文章正文…\n\n用「## 小标题」分节，空行分段；右侧会同步显示标题与段落。'}
-                              onChange={(event) => update({ content: event.target.value })}
-                            />
-                          </div>
-                          <div className="no996-editor-foot">
-                            <span>{persistNote} · 未发布</span>
-                            <span>{state.content.length} 字</span>
-                          </div>
-                          <OutlineBlocks
-                            variant="wechat"
-                            blocks={state.outlineBlocks}
-                            stale={outlineStale}
-                            onEdit={editOutlineBlock}
-                            onAdd={addOutlineBlock}
-                            onRemove={removeOutlineBlock}
+                            <button
+                              type="button"
+                              className="ssc-text-btn"
+                              disabled={image.blockIndex >= splitBlocks(state.content).length - 1}
+                              onClick={() => moveSelectedImage(1)}
+                            >
+                              后移
+                            </button>
+                            <button type="button" className="ssc-text-btn" onClick={replaceSelectedImage}>
+                              更换图片
+                            </button>
+                            <button type="button" className="ssc-text-btn" onClick={removeSelectedImage}>
+                              删除图片
+                            </button>
+                          </>
+                        ) : null}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+
+                <div className="wx-panelBody wx-previewBody">
+                  <div className="studio-preview-canvas">
+                    {previewEditing ? (
+                      <div className="no996-wechat-editor">
+                        <label className="no996-sr-only" htmlFor={`${uid}-title`}>
+                          文章标题
+                        </label>
+                        <input
+                          id={`${uid}-title`}
+                          type="text"
+                          className="editor-title"
+                          data-studio-field="title"
+                          aria-label="文章标题"
+                          value={state.title}
+                          maxLength={WECHAT_TITLE_MAX}
+                          placeholder="输入文章标题，例如：AI 时代，什么能力更值钱？"
+                          onChange={(event) => update({ title: event.target.value })}
+                        />
+                        <div className="no996-editor-meta">
+                          <span>
+                            {state.title.length}/{WECHAT_TITLE_MAX}
+                          </span>
+                          <button type="button" className="ssc-text-btn" onClick={insertHeading}>
+                            插入小标题
+                          </button>
+                        </div>
+                        <div className="no996-editor-body-wrap">
+                          <label className="no996-sr-only" htmlFor={`${uid}-body`}>
+                            正文
+                          </label>
+                          <textarea
+                            id={`${uid}-body`}
+                            className="editor-body-input"
+                            data-studio-field="body"
+                            aria-label="正文"
+                            rows={16}
+                            value={state.content}
+                            placeholder={'写文章正文…\n\n用「## 小标题」分节，空行分段；切回预览会同步显示排版。图片用「## 小标题」后空行插入。'}
+                            onChange={(event) => {
+                              update({ content: event.target.value })
+                              setSelectedImage(null)
+                            }}
                           />
                         </div>
-                      </div>
-                    </section>
-
-                    <RestoredColumnDivider
-                      className="wx-divider"
-                      label="调整文章编辑区宽度"
-                      previewSelector=".wx-editor"
-                      widthVariable="--wx-editor-width"
-                      defaultWidth={480}
-                      minWidth={300}
-                      maxWidth={760}
-                      minMainWidth={300}
-                    />
-                    </>
-                    ) : null}
-
-                    <section className="wx-panel wx-preview" aria-label="公众号预览">
-                      <header className="wx-panelHead">
-                        <span className="wx-panelTitle">排版预览</span>
-                        <span className="no996-preview-badge">
-                          {isArticle ? (state.layoutView === 'web' ? 'Web 排版' : state.device === 'mobile' ? '公众号 · 手机' : '公众号 · PC') : '贴图模式'}
-                        </span>
-                        <button
-                          type="button"
-                          className="ssc-btn ssc-btn--secondary ssc-btn--compact wx-copyBtn"
-                          title="只复制标题与正文的纯文本，不包含排版样式"
-                          onClick={() => void copyPlainText()}
-                        >
-                          <span>复制纯文本</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="ssc-btn ssc-btn--secondary ssc-btn--compact wx-settingsBtn"
-                          aria-expanded={settingsOpen}
-                          aria-controls={`${uid}-layout-drawer`}
-                          onClick={() => setSettingsOpen(true)}
-                        >
-                          <Glyph name="palette" size={12} />
-                          <span>排版设置</span>
-                        </button>
-                      </header>
-                      <div className="wx-panelBody wx-previewBody">
-                        <div className="studio-preview-canvas">
-                          {isArticle ? (
-                            state.layoutView === 'web' ? (
-                              <div className="no996-wechat-preview">
-                                <article
-                                  className={`no996-wechat-paper no996-article-preview is-${state.articleTemplate}`}
-                                  style={articleStyle}
-                                  data-theme={state.themeKey}
-                                  data-template={state.articleTemplate}
-                                >
-                                  <div className="no996-paper-kicker">公众号文章 · 本地排版预览</div>
-                                  <h1 className="no996-article-title">{displayTitle}</h1>
-                                  {articleBody}
-                                </article>
-                              </div>
-                            ) : state.device === 'mobile' ? (
-                              <div className="no996-wechat-preview">
-                                <div className="social-studio-wechat-mobile no996-wechat-phone">
-                                  <div className="social-studio-wechat-mobile__screen">
-                                    <div className="social-studio-wechat-mobile__bar">
-                                      公众号
-                                      <span className="social-phone-subtitle">本地预览</span>
-                                    </div>
-                                    <div
-                                      className={`social-studio-wechat-mobile__scroll no996-article-preview is-${state.articleTemplate}`}
-                                      style={articleStyle}
-                                      data-theme={state.themeKey}
-                                      data-template={state.articleTemplate}
-                                    >
-                                      <h1 className="no996-article-title">{displayTitle}</h1>
-                                      {articleBody}
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="no996-wechat-preview">
-                                <div className="social-studio-wechat-pc no996-wechat-pc">
-                                  <div className="social-studio-wechat-pc__titlebar">公众号 · PC 排版预览</div>
-                                  <div
-                                    className={`social-studio-wechat-pc__scroll no996-article-preview is-${state.articleTemplate}`}
-                                    style={articleStyle}
-                                    data-theme={state.themeKey}
-                                    data-template={state.articleTemplate}
-                                  >
-                                    <h1 className="no996-article-title">{displayTitle}</h1>
-                                    {articleBody}
-                                  </div>
-                                </div>
-                              </div>
-                            )
-                          ) : (
-                            <div className="no996-wechat-preview">
-                              <div className="social-phone-shell no996-wechat-phone">
-                                <div className="social-phone-screen">
-                                  <div className="social-phone-topbar">
-                                    公众号
-                                    <span className="social-phone-subtitle">贴图模式 · 本地预览</span>
-                                  </div>
-                                  <div className="social-phone-body no996-image-draft-body">
-                                    <h2 className="social-xhs-note-title">{displayTitle}</h2>
-                                    {state.content.trim() ? (
-                                      <div className="social-image-draft-text no996-preview-rich">
-                                        {renderRichText(state.content, `${uid}-draft`)}
-                                      </div>
-                                    ) : (
-                                      <p className="no996-preview-empty">正文会显示在这里。</p>
-                                    )}
-                                    <div className="no996-image-draft-gallery" aria-label={`配图占位 ${state.imageCount} 张`}>
-                                      {Array.from({ length: state.imageCount }, (_, index) => (
-                                        <span key={index} className="no996-image-draft-tile">
-                                          配图占位 {index + 1}
-                                        </span>
-                                      ))}
-                                    </div>
-                                    <div className="no996-xhs-author">
-                                      <span className="no996-xhs-author__avatar" aria-hidden="true" />
-                                      <div className="no996-xhs-author__text">
-                                        <strong>{selectedPersona?.label ?? '未绑定人设'}</strong>
-                                        <small>公众号 · 预览</small>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          )}
+                        <div className="no996-editor-foot">
+                          <span>{persistNote} · 未发布</span>
+                          <span>{state.content.length} 字</span>
                         </div>
                       </div>
-                    </section>
+                    ) : (
+                      <div className="no996-wechat-preview">
+                        <article
+                          ref={previewRef}
+                          className={`no996-wechat-paper no996-article-preview is-${state.articleTemplate}`}
+                          style={articleStyle}
+                          data-theme={state.themeKey}
+                          data-template={state.articleTemplate}
+                        >
+                          <div className="no996-paper-kicker">公众号文章 · 本地排版预览</div>
+                          <h1 className="no996-article-title">{displayTitle}</h1>
+                          {articleBody}
+                        </article>
+                      </div>
+                    )}
                   </div>
-
-                  {settingsOpen ? (
-                    <div
-                      className="wx-drawerLayer"
-                      role="presentation"
-                      onMouseDown={(event) => {
-                        if (event.target === event.currentTarget) setSettingsOpen(false)
-                      }}
-                    >
-                      <aside
-                        className="wx-drawer"
-                        id={`${uid}-layout-drawer`}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby={`${uid}-layout-title`}
-                      >
-                        <header className="wx-drawerHead">
-                          <h2 id={`${uid}-layout-title`} className="wx-drawerTitle">
-                            排版设置
-                          </h2>
-                          <StudioCloseButton label="关闭排版设置" onClick={() => setSettingsOpen(false)} />
-                        </header>
-                        <div className="wx-drawerBody">
-                          <StudioFormField label="预览排版">
-                            <div className="no996-seg no996-seg--fill" role="group" aria-label="预览排版">
-                              <button
-                                type="button"
-                                className={state.layoutView === 'web' ? 'is-active' : ''}
-                                aria-pressed={state.layoutView === 'web'}
-                                onClick={() => update({ layoutView: 'web' })}
-                              >
-                                Web 排版
-                              </button>
-                              <button
-                                type="button"
-                                className={state.layoutView === 'wechat' ? 'is-active' : ''}
-                                aria-pressed={state.layoutView === 'wechat'}
-                                onClick={() => update({ layoutView: 'wechat' })}
-                              >
-                                公众号排版
-                              </button>
-                            </div>
-                          </StudioFormField>
-                          {state.layoutView === 'wechat' ? (
-                            <StudioFormField label="预览设备">
-                              <div className="no996-seg no996-seg--fill" role="group" aria-label="预览设备">
-                                <button
-                                  type="button"
-                                  className={state.device === 'mobile' ? 'is-active' : ''}
-                                  aria-pressed={state.device === 'mobile'}
-                                  onClick={() => update({ device: 'mobile' })}
-                                >
-                                  手机
-                                </button>
-                                <button
-                                  type="button"
-                                  className={state.device === 'pc' ? 'is-active' : ''}
-                                  aria-pressed={state.device === 'pc'}
-                                  onClick={() => update({ device: 'pc' })}
-                                >
-                                  PC
-                                </button>
-                              </div>
-                            </StudioFormField>
-                          ) : null}
-                          <StudioFormField label="排版主题色" hint="主题色只作用于本页的本地排版预览。">
-                            <div className="ssc-theme-dots" role="group" aria-label="微信排版主题色调">
-                              {THEMES.map((theme) => (
-                                <button
-                                  key={theme.key}
-                                  type="button"
-                                  className={`ssc-theme-dot${state.themeKey === theme.key ? ' is-active' : ''}`}
-                                  style={{ backgroundColor: theme.color }}
-                                  aria-label={`主题色：${theme.name}`}
-                                  aria-pressed={state.themeKey === theme.key}
-                                  title={theme.name}
-                                  onClick={() => update({ themeKey: theme.key })}
-                                />
-                              ))}
-                            </div>
-                          </StudioFormField>
-                          <StudioFormField label="排版样式模板">
-                            <RestoredSelect
-                              id={`${uid}-template`}
-                              ariaLabel="排版样式模板"
-                              variant="field"
-                              value={state.articleTemplate}
-                              options={TEMPLATES.map((template) => ({
-                                value: template.value,
-                                label: template.label,
-                              }))}
-                              onChange={(value) => update({ articleTemplate: value as ArticleTemplate })}
-                            />
-                          </StudioFormField>
-                        </div>
-                        <StudioActionBar className="wx-drawerActions">
-                          <button type="button" className="ssc-btn ssc-btn--primary" onClick={() => setSettingsOpen(false)}>
-                            完成
-                          </button>
-                        </StudioActionBar>
-                      </aside>
-                    </div>
-                  ) : null}
                 </div>
-              )}
-            </>
+              </section>
+            </div>
           )}
         </RestoredBody>
       </div>

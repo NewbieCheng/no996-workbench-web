@@ -156,16 +156,3 @@ export interface PersonaDraft {
   readonly introConfirmed?: readonly boolean[]
   readonly introSource?: readonly string[]
 }
-
-export type PersonaCardVersion = '默认' | '简易版' | '档案版' | '对话版'
-
-export interface PersonaSeedCard {
-  readonly id: string
-  readonly name: string
-  readonly versionLabel: PersonaCardVersion
-  readonly tagline: string
-  readonly styleTags: readonly string[]
-  readonly isDefault: boolean
-  readonly updatedAt: number
-  readonly draft: PersonaDraft
-}

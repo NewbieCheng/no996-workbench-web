@@ -6,7 +6,6 @@ const personaConversation = [...persona, 'conversation', 'version', 'targetText'
 const position = [...common, 'productName', 'productType', 'specs', 'answers']
 const target = ['targetItemId', 'targetText']
 const basics = ['productName', 'productType', 'specs']
-const modules = ['advantages', 'audience', 'positioning', 'packaging', 'redlines']
 const personaIntro = ['所属行业', '职业身份', '核心产品/服务', '业务特色', '年龄段', '客户单次消费水平', '地域', '职业特征', '现状', '困扰', '需求', '障碍']
 const chapters = Array.from({length: 6}, (_, i) => `chapter-${i + 1}`)
 
@@ -42,8 +41,6 @@ function sections(data: unknown, keys: string[], max: number, min: number) {
   const record = exact(data, keys)
   return unique(keys.map(key => value(record[key], max, min)))
 }
-const validatePersona = (data: unknown) => sections(data, modules, 500, 4)
-
 const insightCoreKeys = ['audience', 'needs', 'scenarios', 'valueProposition'] as const
 const insightCommunicationKeys = [
   'scenarios', 'valueSellingPoints', 'purchaseBarriers', 'decisionBarriers', 'priority', 'mainline',
@@ -100,43 +97,17 @@ function isExtractionField(value: unknown): value is ExtractionField {
 }
 
 export const strategyDomain: Record<string, StudioDomain> = {
-  'persona:generate': {
-    inputs: persona, required: ['profile'],
-    validate: validatePersona,
-  },
-  'persona:build': {
-    inputs: personaConversation, required: ['profile'],
-    validate: validatePersona,
-  },
-  'persona:profile': {
-    inputs: personaConversation, required: ['profile'],
-    validate: validatePersona,
-  },
   'persona:intro': {
     inputs: personaConversation, required: ['profile'],
     validate: data => sections(data, personaIntro, 4000, 2),
-  },
-  'persona:rewrite': {
-    inputs: [...persona, ...target], required: target,
-    validate(data, input) {
-      const record = exact(data, ['moduleId', 'fields'])
-      if (!modules.includes(input.targetItemId) || record.moduleId !== input.targetItemId) invalid()
-      let original: Record<string, unknown>
-      try { original = JSON.parse(input.targetText) } catch { return invalid() }
-      if (!original || typeof original !== 'object' || Array.isArray(original)) invalid()
-      const keys = Object.keys(original)
-      if (!keys.length || keys.length > 11) invalid()
-      const out = sections(record.fields, keys, 4000, 2)
-      if (keys.every((key, i) => normalized(value(original[key], 4000, 1)) === normalized(out[i]))) invalid()
-      return out
-    },
   },
   'product-hub:generate': {
     inputs: ['topic', 'platform', 'goal', 'productText', 'price', 'specs', 'certificates', 'sellingPoints', 'targetText'],
     required: ['productText'],
     validate(data, input) {
       const {points} = exact(data, ['points'])
-      if (!Array.isArray(points) || points.length < 3 || points.length > 5) invalid()
+      // 新版指导产出 5–8 条候选；仍接受旧版 3–5 条历史与旧适配器结果，9 条以上越界。
+      if (!Array.isArray(points) || points.length < 3 || points.length > 8) invalid()
       const suggestions: string[] = []
       const items = points.map(raw => {
         const point = exact(raw, ['suggestion', 'quote'])

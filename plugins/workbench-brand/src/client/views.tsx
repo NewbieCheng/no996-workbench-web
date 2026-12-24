@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { useEffect, useSyncExternalStore, type ComponentType, type ReactNode } from 'react'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import { BrandSymbol } from './shell/brand-logo.tsx'
 import type { NavController } from './sidebar/nav-controller.ts'
@@ -55,40 +55,23 @@ export interface WorkbenchHomeProps extends Stage3HomeProps {
   }) => ReactNode
 }
 
-/** All four views follow the actual panel width and reset only on a space change. */
+const noSubscription = () => () => {}
+const noSnapshot = () => null
+
+/** Never initialize a temporary `host` lead before the space identity arrives. */
 export function WorkbenchHome({ nav, ...props }: WorkbenchHomeProps) {
   useBrandTitle()
-  const initialSpace = nav?.getSnapshot().spaceId ?? props.spaceId ?? null
-  const [spaceId, setSpaceId] = useState<string | null>(initialSpace)
-  const [resetKey, setResetKey] = useState<string>(initialSpace ?? '')
-  const hydratedRef = useRef(initialSpace !== null)
-  const realSpaceRef = useRef<string | null>(initialSpace)
+  const snapshot = useSyncExternalStore(nav?.subscribe ?? noSubscription, nav?.getSnapshot ?? noSnapshot, noSnapshot)
+  const spaceId = snapshot?.spaceId ?? props.spaceId ?? null
   useEffect(() => {
-    if (!nav) {
-      setSpaceId(props.spaceId ?? null)
-      return undefined
-    }
-    const sync = () => {
-      const next = nav.getSnapshot().spaceId ?? props.spaceId ?? null
-      if (!hydratedRef.current) {
-        // Initial null -> actual space hydration is not a user space switch;
-        // keep the current Stage3Home instance and an open dialog intact.
-        if (next !== null) {
-          hydratedRef.current = true
-          realSpaceRef.current = next
-        }
-      } else if (next !== null && next !== realSpaceRef.current) {
-        realSpaceRef.current = next
-        setResetKey(next)
-      }
-      setSpaceId(next)
-    }
-    sync()
-    return nav.subscribe(sync)
-  }, [nav, props.spaceId])
+    if (nav && !spaceId && snapshot?.spaceStatus === 'idle') void nav.refreshSpace()
+  }, [nav, spaceId, snapshot?.spaceStatus])
+  if (nav && !spaceId) return snapshot?.spaceStatus === 'error'
+    ? <div role="alert">无法确认当前空间，暂未连接团队。<button type="button" onClick={() => void nav.refreshSpace()}>重试</button></div>
+    : <div role="status">正在连接工作空间…</div>
   return (
     <div style={{ container: 'no996-stage / inline-size', height: '100%', minWidth: 0, width: '100%' }}>
-      <Stage3Home key={resetKey} {...props} spaceId={spaceId} />
+      <Stage3Home {...props} spaceId={spaceId} />
     </div>
   )
 }

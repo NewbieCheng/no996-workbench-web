@@ -20,6 +20,22 @@ export const ACTIVE_CAPABILITY_PRESETS: readonly CapabilityPresetBrief[] = [
     badge: '主控',
   },
   {
+    id: 'no996-advisor', name: '总参谋', role: '分析与汇总', badge: '参谋',
+    summary: '梳理目标与验收标准，核对各部门成果并汇总未完成项。',
+  },
+  {
+    id: 'no996-dispatcher', name: '调度员', role: '分工与跟进', badge: '协调',
+    summary: '梳理任务依赖、跟进交接与阻塞，由主管统一创建成员。',
+  },
+  {
+    id: 'no996-business', name: '商务部', role: '客户与渠道', badge: '商务',
+    summary: '整理客户资料，拟定渠道合作策略和商务提案。',
+  },
+  {
+    id: 'no996-product-ops', name: '产品运营部', role: '定位与运营', badge: '产品',
+    summary: '分析产品定位、用户画像和卖点，为内容与视觉制作提供依据。',
+  },
+  {
     id: 'no996-text',
     name: '文本创作',
     role: '文案 / 标题 / 脚本',

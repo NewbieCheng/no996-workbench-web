@@ -17,6 +17,8 @@ import { ChatConversationHost } from './ConversationHost.tsx'
 import { NativeChatDockController, type NativeChatDockHandle, type NativeChatOpenOptions } from './controller.ts'
 import { ChatDockOverlay } from './NativeChatDock.tsx'
 import type { ChatDockPresentation } from './state.ts'
+import { PANEL_ID } from '../tokens.ts'
+import { resolveTeamDockSession } from './teamDock.ts'
 
 const CHAT_HOST_SLOT = 'no996.chat.host'
 const OVERLAY_ID = 'no996-native-chat-dock'
@@ -47,8 +49,7 @@ async function createOfficialSession(): Promise<{ sessionId?: string; error?: st
         type: 'client-request',
         rpcId,
         method: 'session/create',
-        // Ordinary conversations use the official default preset. Team lead
-        // sessions are created only by the explicit Stage 3 team flow.
+        // Ordinary conversations use the official default preset.
         payload: { args: { request: {} } },
       }),
     })
@@ -83,7 +84,9 @@ export function registerNativeChat(ctx: any): NativeChatDockHandle {
     }),
   })
 
-  let pending: ChatDockPendingState = { phase: 'idle', presentation: 'dock', message: '' }
+  const activePanel = () => ctx?.layout?.panelInfo?.getSnapshot?.()?.activePanelId ?? null
+  const isMainActive = () => activePanel() === null
+  let pending: ChatDockPendingState = { phase: 'idle', presentation: 'dock', message: '', team: activePanel() === PANEL_ID }
   const pendingListeners = new Set<() => void>()
   const setPending = (next: ChatDockPendingState) => {
     pending = next
@@ -91,7 +94,7 @@ export function registerNativeChat(ctx: any): NativeChatDockHandle {
       try { listener() } catch { /* ignore */ }
     }
   }
-  const dismissPending = () => setPending({ phase: 'idle', presentation: pending.presentation, message: '' })
+  const dismissPending = () => setPending({ phase: 'idle', presentation: pending.presentation, message: '', team: activePanel() === PANEL_ID })
 
   // Inject chat-dock styles cleanly while plugin is active.
   ctx.effect(() => {
@@ -104,17 +107,24 @@ export function registerNativeChat(ctx: any): NativeChatDockHandle {
   }, 'no996-workbench-brand: chat dock styles')
 
   const getSidebarRight = () => (typeof ctx?.get === 'function' ? ctx.get('sidebarRight') : undefined) ?? ctx?.sidebarRight
-  const isMainActive = () => (ctx?.layout?.panelInfo?.getSnapshot?.()?.activePanelId ?? null) === null
 
   const createAndOpen = (presentation: ChatDockPresentation): void => {
-    setPending({ phase: 'creating', presentation, message: '正在准备官方对话会话…' })
-    void createOfficialSession().then(({ sessionId, error }) => {
+    const team = activePanel() === PANEL_ID
+    if (pending.phase === 'creating' && pending.team === team) return
+    const request: ChatDockPendingState = {
+      phase: 'creating', presentation, team,
+      message: team ? '正在连接总控台团队…' : '正在准备官方对话会话…',
+    }
+    setPending(request)
+    void (team ? resolveTeamDockSession() : createOfficialSession()).then(({ sessionId, error }) => {
+      // Closing, changing panels or choosing a specific member supersedes this request.
+      if (pending !== request) return
       if (sessionId) {
-        setPending({ phase: 'idle', presentation, message: '' })
+        dismissPending()
         controller.open({ target: sessionId, presentation })
         return
       }
-      setPending({ phase: 'error', presentation, message: error ?? '未能创建官方会话' })
+      setPending({ ...request, phase: 'error', message: error ?? '未能创建官方会话' })
     })
   }
 
@@ -130,12 +140,16 @@ export function registerNativeChat(ctx: any): NativeChatDockHandle {
         return
       }
     }
+    if (options.target === undefined && activePanel() === PANEL_ID) {
+      createAndOpen(presentation)
+      return
+    }
     const fallbackTarget = options.target ?? resolveBestSessionId(ctx)
     if (!fallbackTarget) {
       createAndOpen(presentation)
       return
     }
-    setPending({ phase: 'idle', presentation, message: '' })
+    setPending({ phase: 'idle', presentation, message: '', team: activePanel() === PANEL_ID })
     controller.open({
       target: fallbackTarget,
       presentation,
@@ -191,7 +205,10 @@ export function registerNativeChat(ctx: any): NativeChatDockHandle {
           return () => { pendingListeners.delete(listener) }
         },
         dismissPending,
-        retryPending: () => createAndOpen(pending.presentation),
+        retryPending: () => {
+          const mode = controller.getSnapshot().mode
+          createAndOpen(pending.phase === 'idle' && mode !== 'closed' ? mode : pending.presentation)
+        },
         openMainFallback: () => {
           dismissPending()
           ctx?.layout?.selectPanel?.(null)
@@ -207,11 +224,13 @@ export function registerNativeChat(ctx: any): NativeChatDockHandle {
 
   // Listen to panel changes so NativeChatDock NEVER overlaps the official [data-rightbar-col] on 超级对话.
   ctx.effect(() => {
+    let panel = activePanel()
     const sub = ctx?.layout?.panelInfo?.subscribe?.(() => {
-      if (isMainActive()) {
-        dismissPending()
-        if (controller.getSnapshot().mode !== 'closed') controller.close()
-      }
+      if (panel === activePanel()) return
+      panel = activePanel()
+      dismissPending()
+      // A studio's previous dock must not replace the Team composer on entry.
+      if ((isMainActive() || panel === PANEL_ID) && controller.getSnapshot().mode !== 'closed') controller.close()
     })
     return () => { if (typeof sub === 'function') sub() }
   }, 'no996-workbench-brand: collapse dock on main conversation')

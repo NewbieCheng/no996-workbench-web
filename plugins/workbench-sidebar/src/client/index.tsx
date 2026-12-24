@@ -215,18 +215,7 @@ export function apply(ctx: any): void {
     const main = entries.find((e) => typeof e?.id === 'string' && e.id.length > 0 && (e.retainedBy?.mainView ?? 0) > 0)
     if (main?.id) return main.id
 
-    // 3. Pinned Stage3 team root session
-    try {
-      for (let i = 0; i < localStorage.length; i += 1) {
-        const key = localStorage.key(i)
-        if (key && key.startsWith('no996:team:root:')) {
-          const found = exists(localStorage.getItem(key))
-          if (found) return found
-        }
-      }
-    } catch { /* ignore storage errors */ }
-
-    // 4. Any available session
+    // 3. Ordinary conversation fallback. Stage3 resolves its own space-bound lead.
     return entries.find((e) => typeof e?.id === 'string' && e.id.length > 0)?.id
   }
 
@@ -291,26 +280,12 @@ export function apply(ctx: any): void {
           type: 'client-request',
           rpcId,
           method: 'session/create',
-          payload: { args: { request: { agentPreset: 'no996-team-lead' } } },
+          payload: { args: { request: {} } },
         }),
       })
       const body = await res.json().catch(() => null)
       const sessionId = body?.result?.ok === true ? body?.result?.value?.sessionId : undefined
       if (typeof sessionId === 'string' && sessionId.length > 0 && typeof sr?.openResource === 'function' && sr.mounted?.getSnapshot?.() !== undefined) {
-        const enableRpcId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `rpc-${Date.now()}-${Math.random().toString(16).slice(2)}`
-        fetch('/api/agentTeams/setEnabled', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { accept: 'application/json', 'content-type': 'application/json' },
-          body: JSON.stringify({
-            type: 'client-request',
-            rpcId: enableRpcId,
-            method: 'agentTeams/setEnabled',
-            payload: { args: { agentId: sessionId, enabled: true } },
-          }),
-        }).catch(() => {})
         sr.openResource(`dsh-resource://subagentchat/session/${encodeURIComponent(sessionId)}`, {
           kind: 'subagentchat',
           destination: 'sidebar',

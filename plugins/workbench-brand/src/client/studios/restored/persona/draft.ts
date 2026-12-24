@@ -5,7 +5,6 @@
 import type { ModuleValues, PackagingId, PersonaDocumentDraft, PersonaDraft, PersonaMemoryProposalReceipt, PersonaMode, PersonaPhase, PersonaProfile, PositioningId, VerifiedKnowledgeDoc } from './types.ts'
 import type { StudioPageProps, StudioReference } from '../../types.ts'
 import { ACCOUNT_GOALS, INTRO_GROUPS, INTRO_SOURCE_FROM_USER, INTRO_SOURCE_SUGGESTED, MODULE_DEFS, MODULE_VALUE_MAX, PACKAGING_IDS, PAID_STATUS_OPTIONS, POSITIONING_IDS, PROFILE_TEXT_MAX } from './options.ts'
-import { normalizePersonaCandidates } from './candidates.ts'
 
 export function emptyDraft(): PersonaProfile {
   return {
@@ -165,8 +164,12 @@ export function profilePairs(draft: PersonaProfile): Array<[string, string]> {
     ['主要业务', draft.primaryBusiness],
     ['目标客户', draft.targetClients],
     ['目标人群', draft.audiences],
+    ['年龄段', draft.ageRange],
+    ['客户单次消费水平', draft.priceRange],
+    ['地域', draft.regions],
     ['客户困扰', draft.clientPainPoints],
     ['客户触发场景', draft.clientSituations],
+    ['障碍', draft.clientObstacles],
     ['希望建立的形象', draft.desiredImage],
     ['付费情况', PAID_STATUS_OPTIONS.find((item) => item.value === draft.paidStatus)?.label ?? draft.paidStatus],
     ['产品/服务', draft.products],
@@ -316,7 +319,8 @@ export function normalizePersonaDraft(raw: unknown, context?: StudioPageProps['c
     injectOn: value.injectOn === true,
     selectedPositioning,
     selectedPackaging,
-    candidates: normalizePersonaCandidates(value.candidates),
+    // 旧候选分支已删除：历史草稿中的 candidates 读取时丢弃，不再恢复为可采用候选。
+    candidates: [],
     ...(knowledgeDoc ? { knowledgeDoc } : {}),
     ...(documentDraft ? { documentDraft } : {}),
     ...(memoryProposal ? { memoryProposal } : {}),

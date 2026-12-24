@@ -44,6 +44,21 @@ export const LIVE_DURATIONS: readonly DurationOption[] = [
 ]
 
 export const VIDEO_EXAMPLES = ['儿童保温杯', '租房投影仪', '宠物自动喂食器']
+
+/** 左侧「输入建议」的可点选起手句，仅把建议文字填进素材框，不生成内容。 */
+export const VIDEO_SUGGESTIONS: readonly string[] = [
+  '从读者正在经历的一个具体场景开头',
+  '先讲清这条视频是讲给谁听的',
+  '用一个自己的真实案例或经历说明',
+  '把一个判断拆成可执行的一步',
+  '结尾给一个不夸张的小行动',
+]
+
+/** 「载入参考稿」填入的本地示例参考稿，明确只是示例、不是真实参考素材。 */
+export const VIDEO_REFERENCE_EXAMPLE = '示例参考稿：每天只喝三杯水的人，后来怎么样了？先说结论，再看我记下来的三天记录……（这是本地示例，请替换成你自己的参考稿再拆解。）'
+
+/** 「套用示例」填入的产品与素材示例，仅供改写成自己的内容。 */
+export const VIDEO_MATERIAL_EXAMPLE = '我想讲给上班族听：早上赶时间时，保温杯先装热水再放茶叶，十分钟后茶叶不苦、入口还是温的。我的实际做法是先焖一分钟再拧紧，通勤路上就能喝。想提醒大家先确认杯子能不能装滚烫的液体。'
 export const LIVE_EXAMPLES = ['秋冬护手霜', '平价羽绒服', '办公室颈椎枕']
 
 export const PLATFORM_HINTS: Record<ScriptMode, Record<string, string>> = {

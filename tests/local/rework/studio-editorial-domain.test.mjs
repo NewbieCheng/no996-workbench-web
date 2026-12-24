@@ -63,7 +63,7 @@ test('organizing includes exactly the selected rows and cannot impersonate colle
 test('persona:intro binds the 12-field card contract and rejects extra, missing or empty values',()=>{
   const {action}=resolveStudioAction('persona:intro',STUDIO_SKILLS)
   assert.equal(action.skillName,'no996-studio-persona-intro')
-  assert.equal(action.skillVersion,'1.0.0')
+  assert.equal(action.skillVersion,'1.1.0')
   assert.equal(action.capability,'strategy')
   assert.equal(action.output,'persona')
   assert.equal(action.label,'一句话生成人设卡')

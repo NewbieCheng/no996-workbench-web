@@ -8,6 +8,7 @@
 import type { NativeMember, NativeTask, Stage3Role, Stage3Template } from '../api.ts'
 import { WORK_DEPARTMENTS, workDepartmentOf } from '../organization.ts'
 import type {
+  CommandNode,
   NodeRunStatus,
   OrchestrationAgentNode,
   OrchestrationDepartment,
@@ -50,34 +51,39 @@ export function liveTaskStatusLabel(status: string | undefined): string {
   return (status && TASK_STATUS_LABELS[status]) || '状态未提供'
 }
 
-function classifyDept(role: Stage3Role): string {
-  return workDepartmentOf({
-    roleId: role.id,
-    name: role.name,
-    duty: role.duty,
-    brief: role.brief,
-    presetId: role.presetId,
-    reviewer: role.reviewer,
-    lead: role.lead,
-  })
+function commandNode(agents: readonly OrchestrationAgentNode[], id: 'advisor' | 'dispatcher'): CommandNode {
+  const name = id === 'advisor' ? '总参谋' : '调度员'
+  const members = agents.filter(agent => agent.departmentId === id)
+  const agent = members.find(item => item.status === 'running')
+    ?? members.find(item => item.status === 'queued' || item.status === 'blocked') ?? members.at(-1)
+  if (!agent) return { name, statusText: '可调用 · 尚未创建', active: false }
+  return { name, roleId: agent.roleId, statusText: agent.currentAction, active: agent.status === 'running' }
 }
 
 function statusFromTasks(roleTasks: readonly NativeTask[], isRunning: boolean): NodeRunStatus {
   if (isRunning) return 'running'
-  if (roleTasks.some((t) => t.status === 'blocked')) return 'blocked'
   if (roleTasks.some((t) => t.status === 'in_progress')) return 'running'
   if (roleTasks.some((t) => t.status === 'pending' || t.status === 'waiting')) return 'queued'
+  if (roleTasks.some((t) => t.status === 'blocked')) return 'blocked'
   if (roleTasks.length > 0 && roleTasks.every((t) => t.status === 'completed')) return 'done'
   return 'idle'
 }
 
 export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): OrchestrationSnapshot {
-  const { roles, boundMembers, tasks, runningSessionIds, rootSessionId, architectureName, transfer } = input
+  const { boundMembers, runningSessionIds, rootSessionId, architectureName, transfer } = input
+  const roles = input.roles.filter(role => boundMembers[role.id]?.id)
+  // The official board represents dependency waits as pending + ready=false.
+  const tasks = input.tasks.map(task => task.status === 'pending' && task.ready === false
+    ? { ...task, status: 'blocked' } : task)
   const runningSet = new Set(runningSessionIds)
   const memberToRole = new Map<string, Stage3Role>()
+  const nodeByRole = new Map<string, string>()
   for (const role of roles) {
     const member = boundMembers[role.id]
-    if (member?.id) memberToRole.set(member.id, role)
+    memberToRole.set(member.id, role)
+    nodeByRole.set(role.id, role.lead ? 'boss' : workDepartmentOf({
+      ...role, roleId: role.id, memberName: member.name, presetId: member.agentPreset ?? role.presetId,
+    }))
   }
 
   // The six departments are the real organization definition and are always
@@ -88,7 +94,7 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     badgeChar: dept.badgeChar,
     summary: dept.summary,
     accent: dept.accent,
-    memberRoleIds: roles.filter((role) => !role.lead && classifyDept(role) === dept.id).map((role) => role.id),
+    memberRoleIds: roles.filter((role) => nodeByRole.get(role.id) === dept.id).map((role) => role.id),
   }))
 
   const agents: OrchestrationAgentNode[] = roles.map((role) => {
@@ -99,23 +105,26 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     const doneCount = roleTasks.filter((t) => t.status === 'completed').length
     // Only a real completed/total task ratio is shown; never derive a made-up percentage.
     const progress = roleTasks.length > 0 ? Math.round((doneCount / roleTasks.length) * 100) : undefined
-    const activeTask = roleTasks.find((t) => t.status === 'in_progress') ?? roleTasks.find((t) => t.status === 'pending')
-    const deptId = role.lead ? 'dept-lead' : classifyDept(role)
+    const activeTask = roleTasks.find((t) => t.status === 'in_progress')
+      ?? roleTasks.find((t) => t.status === 'pending' || t.status === 'waiting')
+      ?? roleTasks.find((t) => t.status === 'blocked')
+    const deptId = role.lead ? 'dept-lead' : nodeByRole.get(role.id)!
+    const presetId = member.agentPreset ?? role.presetId
 
     return {
       roleId: role.id,
       departmentId: deptId,
       name: member?.label || member?.name || role.name,
       roleTitle: role.name,
-      presetId: role.presetId,
-      panelId: role.presetId === 'openfilm-video-editing' ? 'no996-openfilm' : undefined,
+      presetId,
+      panelId: presetId === 'openfilm-video-editing' ? 'no996-openfilm' : undefined,
       workstation: role.workstation,
       status,
       currentAction: activeTask
-        ? `${activeTask.status === 'in_progress' ? '执行中' : '待办'}：${activeTask.subject || activeTask.id}`
+        ? `${liveTaskStatusLabel(activeTask.status)}：${activeTask.subject || activeTask.id}`
         : isRunning
           ? '会话运行中…'
-          : role.duty || '待命中',
+          : status === 'done' ? `已完成 ${doneCount} 项任务` : '待命中',
       ...(progress !== undefined ? { progress } : {}),
       steps: roleTasks.map((t) => ({
         id: t.id,
@@ -123,28 +132,28 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
         status: t.status === 'completed' ? 'done' : t.status === 'in_progress' ? 'running' : 'pending',
         detail: t.description || undefined,
       })),
-      deliverables: roleTasks
-        .filter((t) => t.status === 'completed')
-        .map((t) => ({
-          id: t.id,
-          title: t.subject || t.id,
-          kind: deptId === 'dept-video' ? 'video' : deptId === 'dept-visual' ? 'image' : 'doc',
-          summary: t.description || '已完成并提交共享任务板。',
-        })),
+      // A completed board task is not an attachment or a verified deliverable.
+      deliverables: [],
       handoffTo: role.handoffTo ?? [],
     }
   })
 
   const edges: OrchestrationFlowEdge[] = []
-  const anyRunning = runningSet.size > 0 || tasks.some((t) => t.status === 'in_progress')
-  const leadActive = runningSet.has(rootSessionId) || anyRunning
+  // Ownership changes arrive as real session IDs. Never light a command edge
+  // just because an unrelated worker is busy or has historical completions.
+  const nodeForSession = (id: string) => nodeByRole.get(memberToRole.get(id)?.id ?? '')
+  const from = transfer && nodeForSession(transfer.from)
+  const to = transfer && nodeForSession(transfer.to)
+  const activeTransfer: OrchestrationTransfer | undefined = from && to && from !== 'unassigned' && to !== 'unassigned'
+    ? transfer : undefined
+  const linked = (source: string, target: string) => from === source && to === target
 
   edges.push({
     id: 'boss-to-advisor',
     fromId: 'boss',
     toId: 'advisor',
     direction: 'dispatch',
-    active: leadActive,
+    active: linked('boss', 'advisor'),
     label: '方向与目标',
   })
   edges.push({
@@ -152,7 +161,7 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     fromId: 'advisor',
     toId: 'dispatcher',
     direction: 'dispatch',
-    active: anyRunning,
+    active: linked('advisor', 'dispatcher'),
     label: '拆解交办',
   })
   edges.push({
@@ -160,54 +169,37 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     fromId: 'advisor',
     toId: 'boss',
     direction: 'report',
-    active: tasks.some((t) => t.status === 'completed'),
+    active: linked('advisor', 'boss'),
     label: '成果回报',
   })
 
   for (const dept of departments) {
-    const deptAgents = agents.filter((a) => a.departmentId === dept.id)
-    const deptRunning = deptAgents.some((a) => a.status === 'running' || a.status === 'queued')
-    const deptDone = deptAgents.some((a) => a.status === 'done')
     edges.push({
       id: `dispatcher-${dept.id}`,
       fromId: 'dispatcher',
       toId: dept.id,
       direction: 'dispatch',
-      active: deptRunning,
+      active: linked('dispatcher', dept.id),
     })
     edges.push({
       id: `${dept.id}-advisor`,
       fromId: dept.id,
       toId: 'advisor',
       direction: 'report',
-      active: deptDone,
+      active: linked(dept.id, 'advisor'),
     })
   }
 
-  for (const role of roles) {
-    for (const targetId of role.handoffTo ?? []) {
-      const fromAgent = agents.find((a) => a.roleId === role.id)
-      const toAgent = agents.find((a) => a.roleId === targetId)
-      if (!fromAgent || !toAgent || fromAgent.departmentId === toAgent.departmentId) continue
-      const edgeId = `handoff-${fromAgent.departmentId}-${toAgent.departmentId}`
-      if (!edges.some((e) => e.id === edgeId)) {
-        edges.push({
-          id: edgeId,
-          fromId: fromAgent.departmentId,
-          toId: toAgent.departmentId,
-          direction: 'handoff',
-          active: fromAgent.status === 'done' || toAgent.status === 'running',
-        })
-      }
-    }
+  if (activeTransfer && from && to && from !== to && !edges.some(edge => edge.active)) {
+    edges.push({ id: `handoff-${from}-${to}`, fromId: from, toId: to, direction: 'handoff', active: true })
   }
 
   const reviews: OrchestrationReviewItem[] = [
     ...tasks
-      .filter((t) => t.status === 'waiting' || (t.status === 'pending' && t.ownerId && memberToRole.get(t.ownerId)?.reviewer))
+      .filter((t) => t.status === 'waiting')
       .map((t) => {
         const ownerRole = t.ownerId ? memberToRole.get(t.ownerId) : undefined
-        const deptId = ownerRole ? classifyDept(ownerRole) : 'dept-legal'
+        const deptId = ownerRole ? nodeByRole.get(ownerRole.id)! : 'unassigned'
         return {
           id: t.id,
           taskId: t.id,
@@ -227,7 +219,7 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     const ownerRole = t.ownerId ? memberToRole.get(t.ownerId) : undefined
     return {
       id: t.id,
-      kind: t.status === 'completed' ? 'delivered' : t.status === 'in_progress' ? 'running' : 'dispatch',
+      kind: t.status === 'completed' ? 'completed' : t.status === 'in_progress' ? 'running' : 'dispatch',
       label: `${t.subject || t.id}`,
       actorName: ownerRole?.name || t.ownerName || '未认领',
       timestamp: typeof t.revision === 'number' ? `v${t.revision}` : '实时',
@@ -239,9 +231,9 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     const ownerRole = t.ownerId ? memberToRole.get(t.ownerId) : undefined
     return {
       id: `task-log-${t.id}`,
-      category: t.status === 'completed' ? 'delivery' : 'agent',
+      category: 'agent',
       title: t.subject || t.id,
-      summary: t.description || `状态：${t.status === 'completed' ? '已完成' : t.status === 'in_progress' ? '执行中' : t.status === 'waiting' ? '待审阅' : '待办'}`,
+      summary: t.description || `状态：${liveTaskStatusLabel(t.status)}`,
       actor: ownerRole?.name || t.ownerName || '未认领',
       status: t.status === 'completed' ? 'ok' : t.status === 'in_progress' ? 'running' : t.status === 'blocked' ? 'error' : 'warn',
       timestamp: typeof t.revision === 'number' ? `v${t.revision}` : '实时',
@@ -249,7 +241,7 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     }
   })
 
-  const recentTasks: OrchestrationRecentTask[] = tasks.slice(0, 6).map((t) => {
+  const recentTasks: OrchestrationRecentTask[] = tasks.slice(-6).reverse().map((t) => {
     const ownerRole = t.ownerId ? memberToRole.get(t.ownerId) : undefined
     const ownerMember = t.ownerId ? Object.values(boundMembers).find((member) => member.id === t.ownerId) : undefined
     return {
@@ -276,32 +268,20 @@ export function buildLiveOrchestrationSnapshot(input: LiveOrchestrationInput): O
     ...taskLogs,
   ].slice(0, 32)
 
-  const activeTransfer: OrchestrationTransfer | undefined = transfer
-    ? { from: transfer.from, to: transfer.to, seq: transfer.seq, label: transfer.label }
-    : undefined
-
   return {
     source: 'live',
     scenarioTitle: `${architectureName || '实时团队'} · 协作全景`,
-    scenarioSubtitle: rootSessionId ? '已连接真实团队会话与共享任务板（点击节点查看详情）' : '尚未绑定主会话 · 当前为架构预览，可开启「演示模式」体验全链路联动',
+    scenarioSubtitle: roles.some(role => role.lead) ? '已绑定主会话 · 点击已创建岗位查看详情' : '尚未绑定主会话 · 当前为架构预览',
     ownerTitle: '总控 · 拍板定方向',
     ownerSubtitle: '调度员查证后交成品，总参谋汇总结果给你',
-    advisor: {
-      name: '总参谋',
-      statusText: tasks.some((t) => t.status === 'completed') ? '汇总成果' : '在岗待命',
-      active: tasks.some((t) => t.status === 'completed'),
-    },
-    dispatcher: {
-      name: '调度员',
-      statusText: anyRunning ? '执行调度中' : '在岗待命',
-      active: anyRunning,
-    },
+    advisor: commandNode(agents, 'advisor'),
+    dispatcher: commandNode(agents, 'dispatcher'),
     kpi: {
       departmentsCount: WORK_DEPARTMENTS.length,
       rolesCount: roles.length,
       knowledgeAssets: knowledgeAssetTotal,
       pendingReviews: reviews.length + pendingProposalCount,
-      runningCount: agents.filter((a) => a.status === 'running').length,
+      runningCount: tasks.filter((t) => t.status === 'in_progress').length,
       completedCount: tasks.filter((t) => t.status === 'completed').length,
       connectedSources: connectedCount,
       totalSources: totalCount,

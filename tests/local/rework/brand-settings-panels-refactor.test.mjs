@@ -350,9 +350,10 @@ test('ExtensionsSettingsSection SSR and controlled rows preserve official naviga
 })
 
 test('agents config/model keep exact presetId matching and honest empty states', () => {
-  assert.equal(agentsConfig.ACTIVE_CAPABILITY_PRESETS.length, 5)
+  assert.equal(agentsConfig.ACTIVE_CAPABILITY_PRESETS.length, 9)
   assert.deepEqual(agentsConfig.ACTIVE_CAPABILITY_PRESETS.map((item) => item.id), [
-    'no996-team-lead', 'no996-text', 'no996-image', 'no996-review', 'openfilm-video-editing',
+    'no996-team-lead', 'no996-advisor', 'no996-dispatcher', 'no996-business', 'no996-product-ops',
+    'no996-text', 'no996-image', 'no996-review', 'openfilm-video-editing',
   ])
   assert.ok(agentsConfig.ACTIVE_CAPABILITY_PRESETS.every((item) => item.name && item.role && item.summary && item.badge))
 
@@ -393,8 +394,8 @@ test('AgentsPanel SSR keeps shell markers and cards map adopted/member/task stat
   assert.ok(loadingHtml.includes('正在读取当前空间的组织模板与采用状态…'))
   assert.ok(loadingHtml.includes('data-no996-side-action="open-workbench"'))
   assert.ok(loadingHtml.includes('data-no996-side-action="open-conversation"'))
-  assert.ok(loadingHtml.includes('data-no996-side-templates="5"'))
-  assert.ok(loadingHtml.includes('5 项预设'))
+  assert.ok(loadingHtml.includes('data-no996-side-templates="9"'))
+  assert.ok(loadingHtml.includes('9 项预设'))
   for (const preset of agentsConfig.ACTIVE_CAPABILITY_PRESETS) {
     assert.ok(loadingHtml.includes(`data-no996-side-preset="${preset.id}"`), `missing preset ${preset.id}`)
   }
