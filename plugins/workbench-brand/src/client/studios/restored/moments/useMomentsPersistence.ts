@@ -33,13 +33,24 @@ export interface UseMomentsPersistenceOptions {
   readonly snapshotJson: string
   readonly composing: boolean
   readonly setters: MomentsDraftSetters
+  /** Provenance of the current draft (AI source only after explicit apply). */
+  readonly getDraftSource?: () => StudioHistoryEntry<MomentsDraft>['source']
+  /** Called after a draft is hydrated/restored so transient review state can reset. */
+  readonly onDraftApplied?: () => void
 }
 
 export function useMomentsPersistence(options: UseMomentsPersistenceOptions) {
-  const { context, actions, products, personas, snapshot, snapshotJson, composing, setters } = options
+  const {
+    context, actions, products, personas, snapshot, snapshotJson, composing, setters,
+    getDraftSource, onDraftApplied,
+  } = options
   const history = useStudioHistory<MomentsDraft>(context, 'moments')
   const historyRef = useRef(history)
   historyRef.current = history
+  const getDraftSourceRef = useRef(getDraftSource)
+  getDraftSourceRef.current = getDraftSource
+  const onDraftAppliedRef = useRef(onDraftApplied)
+  onDraftAppliedRef.current = onDraftApplied
   const hydratedRef = useRef(false)
   const lastSavedJsonRef = useRef('')
   const initialSnapshotJsonRef = useRef(snapshotJson)
@@ -55,6 +66,7 @@ export function useMomentsPersistence(options: UseMomentsPersistenceOptions) {
       setters.setCandidates(next.candidates)
       setters.setSchedules(next.schedules)
       lastSavedJsonRef.current = JSON.stringify(next)
+      onDraftAppliedRef.current?.()
       return next
     },
     [personas, products, setters],
@@ -94,7 +106,7 @@ export function useMomentsPersistence(options: UseMomentsPersistenceOptions) {
           momentsTitleOf(currentData),
           currentData,
           momentsSummaryOf(currentData),
-          { kind: 'manual' },
+          getDraftSourceRef.current?.() ?? { kind: 'manual' },
         )
         if (ok) lastSavedJsonRef.current = currentJson
         else allOk = false
@@ -121,7 +133,7 @@ export function useMomentsPersistence(options: UseMomentsPersistenceOptions) {
 
   const saveCurrentVersion = useCallback(async (): Promise<void> => {
     const saved = await historyRef.current.save(momentsTitleOf(snapshot), snapshot, momentsSummaryOf(snapshot), {
-      kind: 'manual',
+      ...(getDraftSourceRef.current?.() ?? { kind: 'manual' }),
     })
     if (saved) {
       notify(

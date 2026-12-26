@@ -96,10 +96,17 @@ export function useProductHistoryActions(args: {
   }
 
   const restoreEntry = (entry: StudioHistoryEntry<ProductHubForm>): void => {
+    const entryOwner = normalizeProductForm(entry.data).draftOwner ?? ''
+    const currentOwner = productEntryKey(stateSourceId)
+    const crossOwner = Boolean(entryOwner && entryOwner !== currentOwner)
     if (
       typeof window !== 'undefined'
-      && snapshotJson !== lastSavedJsonRef.current
-      && !window.confirm('当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？')
+      && (snapshotJson !== lastSavedJsonRef.current || crossOwner)
+      && !window.confirm(
+        crossOwner
+          ? `该历史版本属于另一产品/本地新建草稿（${entryOwner}）；恢复会把内容写入当前产品草稿并替换当前页面内容，原历史版本不会改变。继续吗？`
+          : '当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？',
+      )
     ) {
       return
     }

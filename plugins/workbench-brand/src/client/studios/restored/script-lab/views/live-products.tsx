@@ -10,6 +10,7 @@ export interface LiveProductsEditorProps {
   readonly onAddProduct?: () => void
   readonly onUpdateProduct?: (id: string, patch: Partial<RestoredLiveProduct>) => void
   readonly onRemoveProduct?: (id: string) => void
+  readonly onMoveProduct?: (id: string, direction: -1 | 1) => void
 }
 
 export function LiveProductsEditor({
@@ -17,6 +18,7 @@ export function LiveProductsEditor({
   onAddProduct,
   onUpdateProduct,
   onRemoveProduct,
+  onMoveProduct,
 }: LiveProductsEditorProps) {
   return (
     <section className="slr-products" aria-label="本场商品">
@@ -46,13 +48,35 @@ export function LiveProductsEditor({
                 placeholder="卖点 / 价格 / 库存备注（可选）"
                 onChange={(event) => onUpdateProduct?.(product.id, { note: event.target.value })}
               />
-              <Button tone="danger" size="sm"
-                aria-label={`删除第 ${index + 1} 个商品`}
-                onClick={() => onRemoveProduct?.(product.id)}
-              >
-                <Icon name="trash" size={13} />
-                删除
-              </Button>
+              <div className="slr-story__tools">
+                {onMoveProduct ? (
+                  <>
+                    <Button size="sm"
+                      disabled={index === 0}
+                      aria-label={`上移第 ${index + 1} 个商品`}
+                      onClick={() => onMoveProduct(product.id, -1)}
+                    >
+                      <Icon name="up" size={13} />
+                      上移
+                    </Button>
+                    <Button size="sm"
+                      disabled={index === (products?.length ?? 1) - 1}
+                      aria-label={`下移第 ${index + 1} 个商品`}
+                      onClick={() => onMoveProduct(product.id, 1)}
+                    >
+                      <Icon name="down" size={13} />
+                      下移
+                    </Button>
+                  </>
+                ) : null}
+                <Button tone="danger" size="sm"
+                  aria-label={`删除第 ${index + 1} 个商品`}
+                  onClick={() => onRemoveProduct?.(product.id)}
+                >
+                  <Icon name="trash" size={13} />
+                  删除
+                </Button>
+              </div>
             </li>
           ))}
         </ul>

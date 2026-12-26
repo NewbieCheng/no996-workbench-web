@@ -8,6 +8,7 @@ import type { ProfileState } from '../view-model.ts'
 export function ProductStudioHero(props: {
   readonly libraryEmpty: boolean
   readonly productCount: number
+  readonly hostProductCount?: number
   readonly currentName: string
   readonly profileLabel: string
   readonly profileTone: ProfileState['tone']
@@ -18,7 +19,7 @@ export function ProductStudioHero(props: {
   readonly onNewProduct: () => void
 }) {
   const {
-    libraryEmpty, productCount, currentName, profileLabel, profileTone, confirmedStages,
+    libraryEmpty, productCount, hostProductCount = 0, currentName, profileLabel, profileTone, confirmedStages,
     supplementSummary, connected, aiReason, onNewProduct,
   } = props
   return (
@@ -30,7 +31,7 @@ export function ProductStudioHero(props: {
           <em>PRODUCT STUDIO</em>
         </span>
         <span className="ph-hero__counts">
-          产品档案 {productCount} 款 · 已确认阶段 {confirmedStages}/3
+          已载入知识库产品引用 {hostProductCount} 条 · 本地单稿 1 份 · 已确认阶段 {confirmedStages}/3
         </span>
       </div>
       <div className="ph-hero__main">

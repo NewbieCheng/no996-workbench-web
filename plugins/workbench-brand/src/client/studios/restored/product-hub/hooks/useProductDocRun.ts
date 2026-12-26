@@ -1,10 +1,11 @@
 /**
  * 产品中心阶段 1/2 的官方会话执行（母文档、用户洞察）。
  *
- * 只读取本轮 completed 结果；取消、切换/修改竞态、回执来源与回填后保存
- * 语义与原页面一致。运行状态由页面持有，本 Hook 只发起动作。
+ * 结果绑定到发起时的目标文档与资料基线：目标段被手改时绝不覆盖，保留为
+ * 冲突候选（可显式采用或保留手改）；仅资料变化时结果照常回填但标记
+ * 「上游已更新 / 待复核」；切换产品后的旧回执不写当前产品，另存为历史候选。
  */
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { notify } from '../../shared/restored.tsx'
 import { submitStudioAction } from '../../../studio-action.ts'
 import type {
@@ -34,14 +35,60 @@ import {
   outcomeIssueOf,
   parseInsightReportItem,
 } from '../model.ts'
+import {
+  classifyDocRunConflict,
+  docRunSourceSignature,
+  docRunTargetSignature,
+} from '../doc-run.ts'
 import type {
   AnalysisDoc,
+  AnalysisMeta,
   AnalysisStep,
   ExtractState,
+  InsightReport,
   ProductAnalysisState,
   ProductHubForm,
 } from '../types.ts'
 import type { RunPhase } from '../view-model.ts'
+
+export interface DocRunConflict {
+  readonly step: 0 | 1
+  readonly productKey: string
+  readonly content: string
+  readonly report?: InsightReport
+  readonly meta: AnalysisMeta
+  readonly stale: boolean
+  readonly baseSourceSignature: string
+  readonly targetAtConflictJson: string
+  readonly outcomeSource: StudioHistoryEntry<ProductHubForm>['source']
+  readonly message: string
+}
+
+function analysisWithGeneratedDoc(
+  latestForm: ProductHubForm,
+  nextDoc: AnalysisDoc,
+  step: 0 | 1,
+): ProductAnalysisState {
+  const latestAnalysis = normalizeAnalysisState(latestForm.analysis)
+  const cleared = clearSellingPointsConfirmation(latestAnalysis, filledPointCount(latestForm) > 0)
+  if (step === 0) {
+    return {
+      ...cleared,
+      knowledge: nextDoc,
+      insights: cleared.insights ? { ...cleared.insights, confirmed: false, stale: true } : null,
+      positionConfirmed: false,
+      ...(cleared.position ? { positionStale: true } : {}),
+      activeStep: 0,
+    }
+  }
+  return {
+    ...cleared,
+    insights: nextDoc,
+    positionConfirmed: false,
+    ...(cleared.position ? { positionStale: true } : {}),
+    activeStep: 1,
+  }
+}
 
 export function useProductDocRun(args: {
   readonly context: StudioPageProps['context']
@@ -56,6 +103,7 @@ export function useProductDocRun(args: {
   readonly selectedProductRef: StudioReference | null
   readonly stateSourceId: string
   readonly hostMaterials: readonly StudioReference[]
+  readonly missingReferenceIds?: readonly string[]
   readonly runState: RunPhase
   readonly setRunState: (state: RunPhase) => void
   readonly setRunMessage: (message: string) => void
@@ -65,10 +113,13 @@ export function useProductDocRun(args: {
 }) {
   const {
     context, actions, historyRef, formRef, updateForm, persistSnapshot, currentKey, currentKeyRef,
-    snapshotJson, selectedProductRef, stateSourceId, hostMaterials, runState, setRunState,
-    setRunMessage, setRunStep, extractState, setNotice,
+    snapshotJson, selectedProductRef, stateSourceId, hostMaterials, missingReferenceIds,
+    runState, setRunState, setRunMessage, setRunStep, extractState, setNotice,
   } = args
   const abortRef = useRef<AbortController | null>(null)
+  const [docConflict, setDocConflict] = useState<DocRunConflict | null>(null)
+  const docConflictRef = useRef<DocRunConflict | null>(null)
+  docConflictRef.current = docConflict
   const adapterStatus = context?.execution?.status() ?? null
   const connected = adapterStatus?.state === 'ready'
   const aiReason = adapterStatus?.reason || '当前宿主未提供可用的 AI 执行入口；可先手写内容或仅带到 AI 对话。'
@@ -77,13 +128,50 @@ export function useProductDocRun(args: {
     abortRef.current?.abort()
   }, [])
 
+  // Switching product must never carry a conflict candidate onto another record.
+  useEffect(() => {
+    if (docConflict && docConflict.productKey !== currentKey) {
+      setDocConflict(null)
+      docConflictRef.current = null
+    }
+  }, [currentKey, docConflict])
+
+  const clearDocConflict = useCallback((): void => {
+    setDocConflict(null)
+    docConflictRef.current = null
+  }, [])
+
   const materialRefsFor = (base: ProductHubForm): StudioReference[] =>
     base.materialRefIds
       .map((id) => hostMaterials.find((ref) => ref.id === id))
       .filter((ref): ref is StudioReference => Boolean(ref))
 
+  const saveCandidateVersion = useCallback(async (
+    label: string,
+    candidateForm: ProductHubForm,
+    summary: string,
+    source: StudioHistoryEntry<ProductHubForm>['source'],
+  ): Promise<boolean> => {
+    try {
+      return Boolean(await historyRef.current.save(
+        `${historyTitleOf(candidateForm)} · ${label}`,
+        candidateForm,
+        summary,
+        source,
+      ))
+    } catch {
+      return false
+    }
+  }, [historyRef])
+
   const runDocStage = useCallback(async (step: 0 | 1): Promise<void> => {
     if (runState === 'running' || extractState === 'running') return
+    if (missingReferenceIds && missingReferenceIds.length > 0) {
+      const message = `草稿引用了 ${missingReferenceIds.length} 项当前空间不可用的资料（${missingReferenceIds.join('、')}）；请先移除或重新选择后再生成，当前文档与确认状态保持不变。`
+      setNotice(message)
+      notify(actions, message, 'warning')
+      return
+    }
     const adapter = context?.execution
     if (!adapter || adapter.status().state !== 'ready') {
       const message = adapter?.status().reason || aiReason
@@ -106,10 +194,11 @@ export function useProductDocRun(args: {
       notify(actions, message, 'warning')
       return
     }
+    clearDocConflict()
     const controller = new AbortController()
     abortRef.current = controller
     const keyAtStart = currentKey
-    const jsonAtStart = snapshotJson
+    const baseSourceSignature = docRunSourceSignature(baseForm, step)
     const platform = context?.prefill?.platform ?? '通用'
     const materials = materialRefsFor(baseForm)
     const productText = clampText(buildProductFactsText(baseForm), 6000)
@@ -175,9 +264,6 @@ export function useProductDocRun(args: {
         notify(actions, issue.message, issue.tone)
         return
       }
-      if (currentKeyRef.current !== keyAtStart || JSON.stringify(formRef.current) !== jsonAtStart) {
-        throw Error('生成期间产品资料或阶段内容已变化，未覆盖当前内容')
-      }
       const documents = (outcome.items ?? []).map((item) => (item.text ?? '').trim())
       if (
         documents.length < 1
@@ -202,39 +288,81 @@ export function useProductDocRun(args: {
         }
         insightReport = parsedReport
       }
-      const latest = normalizeProductForm(formRef.current)
-      const latestAnalysis = normalizeAnalysisState(latest.analysis)
-      const nextDoc: AnalysisDoc = {
-        content: documents[0]!.slice(0, 9000),
-        origin: 'ai',
-        meta: analysisMetaOf(outcome, step === 0 ? 'knowledge' : 'insights'),
-        confirmed: false,
-        ...(insightReport ? { report: insightReport } : {}),
-      }
-      const clearedSelling = clearSellingPointsConfirmation(
-        latestAnalysis,
-        filledPointCount(latest) > 0,
-      )
-      const nextAnalysis: ProductAnalysisState = step === 0
-        ? {
-            ...clearedSelling,
-            knowledge: nextDoc,
-            insights: latestAnalysis.insights ? { ...latestAnalysis.insights, confirmed: false, stale: true } : null,
-            positionConfirmed: false,
-            ...(latestAnalysis.position ? { positionStale: true } : {}),
-            activeStep: 0,
-          }
-        : {
-            ...clearedSelling,
-            insights: nextDoc,
-            positionConfirmed: false,
-            ...(latestAnalysis.position ? { positionStale: true } : {}),
-            activeStep: 1,
-          }
-      const next = normalizeProductForm({ ...latest, analysis: nextAnalysis })
-      updateForm(() => next)
+      const meta = analysisMetaOf(outcome, step === 0 ? 'knowledge' : 'insights')
       const source = aiSourceOf(outcome)
-      const actionNote = `已生成《${STAGE_DOC_LABELS[step]}》并回填阶段 ${step + 1}；请核对（可编辑）后点击「确认本阶段」。`
+      const buildDoc = (stale: boolean): AnalysisDoc => ({
+        content: (documents[0] ?? '').slice(0, 9000),
+        origin: 'ai',
+        meta,
+        confirmed: false,
+        ...(stale ? { stale: true } : {}),
+        ...(insightReport ? { report: insightReport } : {}),
+      })
+
+      // Product switched mid-run: never write to the new product. Preserve the
+      // late result as an explicit history candidate for the original draft.
+      if (currentKeyRef.current !== keyAtStart) {
+        const candidateForm = normalizeProductForm({
+          ...baseForm,
+          analysis: analysisWithGeneratedDoc(baseForm, buildDoc(true), step),
+        })
+        const saved = await saveCandidateVersion(
+          `${STAGE_DOC_LABELS[step]}（旧产品回执，未合入）`,
+          candidateForm,
+          `${historySummaryOf(candidateForm)} · 切换产品后到达的 AI 结果，未写入当前产品`,
+          source,
+        )
+        const message = `产品已切换，旧回执未写入当前产品；AI 结果${saved ? '已另存为历史候选（未合入）' : '未能记入历史，仍保留在会话回执中'}。`
+        setNotice(message)
+        notify(actions, message, 'info')
+        return
+      }
+
+      const latest = normalizeProductForm(formRef.current)
+      const conflictKind = classifyDocRunConflict(step, baseForm, latest)
+      if (conflictKind === 'target-changed') {
+        const targetAtConflictJson = docRunTargetSignature(latest, step)
+        const stale = docRunSourceSignature(latest, step) !== baseSourceSignature
+        const candidateForm = normalizeProductForm({
+          ...latest,
+          analysis: analysisWithGeneratedDoc(latest, buildDoc(stale), step),
+        })
+        const saved = await saveCandidateVersion(
+          `${STAGE_DOC_LABELS[step]}（冲突候选，未合入）`,
+          candidateForm,
+          `${historySummaryOf(candidateForm)} · 生成期间本阶段内容或确认状态已变化，AI 结果未覆盖当前稿`,
+          source,
+        )
+        const message = `AI 已返回《${STAGE_DOC_LABELS[step]}》，但生成期间本阶段内容或确认状态已变化，未覆盖当前内容；请选择「采用 AI 结果」或「保留当前内容」。${saved ? 'AI 结果已另存为未合入的历史候选。' : '历史候选保存失败，结果暂保留在本页冲突提示中。'}`
+        setDocConflict({
+          step,
+          productKey: keyAtStart,
+          content: (documents[0] ?? '').slice(0, 9000),
+          ...(insightReport ? { report: insightReport } : {}),
+          meta,
+          stale,
+          baseSourceSignature,
+          targetAtConflictJson,
+          outcomeSource: source,
+          message,
+        })
+        setRunState('pending')
+        setRunMessage(message)
+        setNotice(message)
+        notify(actions, message, 'warning')
+        return
+      }
+
+      const stale = conflictKind === 'facts-changed'
+      const nextDoc = buildDoc(stale)
+      const next = normalizeProductForm({
+        ...latest,
+        analysis: analysisWithGeneratedDoc(latest, nextDoc, step),
+      })
+      updateForm(() => next)
+      const actionNote = stale
+        ? `已生成《${STAGE_DOC_LABELS[step]}》并回填，但生成期间产品资料或上游文档已变化，结果已标记「上游已更新 / 待复核」；请核对后重新生成或手改确认。`
+        : `已生成《${STAGE_DOC_LABELS[step]}》并回填阶段 ${step + 1}；请核对（可编辑）后点击「确认本阶段」。`
       await persistSnapshot(JSON.stringify(next), next, source)
       const saved = await historyRef.current.save(
         `${historyTitleOf(next)} · ${STAGE_DOC_LABELS[step]}`,
@@ -261,10 +389,66 @@ export function useProductDocRun(args: {
       if (abortRef.current === controller) abortRef.current = null
     }
   }, [
-    actions, aiReason, context, currentKey, currentKeyRef, extractState, formRef, historyRef,
-    hostMaterials, persistSnapshot, runState, selectedProductRef, setNotice, setRunMessage,
-    setRunState, setRunStep, snapshotJson, stateSourceId, updateForm,
+    actions, aiReason, clearDocConflict, context, currentKey, currentKeyRef, extractState, formRef,
+    historyRef, hostMaterials, missingReferenceIds, persistSnapshot, runState, saveCandidateVersion,
+    selectedProductRef, setNotice, setRunMessage, setRunState, setRunStep, stateSourceId, updateForm,
   ])
+
+  const resolveDocConflict = useCallback(async (decision: 'apply' | 'keep'): Promise<void> => {
+    const conflict = docConflictRef.current
+    if (!conflict) return
+    if (currentKeyRef.current !== conflict.productKey) {
+      clearDocConflict()
+      return
+    }
+    if (decision === 'keep') {
+      clearDocConflict()
+      setRunState('idle')
+      const message = '已保留当前内容；AI 结果仅保留在未合入的历史候选中，未写入当前稿。'
+      setRunMessage(message)
+      setNotice(message)
+      notify(actions, message, 'info')
+      return
+    }
+    const latest = normalizeProductForm(formRef.current)
+    if (docRunTargetSignature(latest, conflict.step) !== conflict.targetAtConflictJson) {
+      const message = '冲突提示期间本阶段内容又有变化，仍未覆盖；请先保存手改或重新生成后再处理。'
+      setRunMessage(message)
+      setNotice(message)
+      notify(actions, message, 'warning')
+      return
+    }
+    const stale = conflict.stale
+      || docRunSourceSignature(latest, conflict.step) !== conflict.baseSourceSignature
+    const nextDoc: AnalysisDoc = {
+      content: conflict.content,
+      origin: 'ai',
+      meta: conflict.meta,
+      confirmed: false,
+      ...(stale ? { stale: true } : {}),
+      ...(conflict.report ? { report: conflict.report } : {}),
+    }
+    const next = normalizeProductForm({
+      ...latest,
+      analysis: analysisWithGeneratedDoc(latest, nextDoc, conflict.step),
+    })
+    clearDocConflict()
+    updateForm(() => next)
+    await persistSnapshot(JSON.stringify(next), next, conflict.outcomeSource)
+    const saved = await historyRef.current.save(
+      `${historyTitleOf(next)} · ${STAGE_DOC_LABELS[conflict.step]}`,
+      next,
+      `${historySummaryOf(next)} · 采用冲突候选（覆盖当前内容）`,
+      conflict.outcomeSource,
+    )
+    const message = stale
+      ? `已采用 AI 结果覆盖本阶段当前内容，并标记「上游已更新 / 待复核」；${saved ? '已记入历史。' : '历史保存失败，请保留当前页面并重试保存。'}`
+      : `已采用 AI 结果覆盖本阶段当前内容；${saved ? '已记入历史。' : '历史保存失败，请保留当前页面并重试保存。'}`
+    setRunState(saved ? 'completed' : 'error')
+    setRunMessage(message)
+    setNotice(message)
+    notify(actions, message, saved ? 'ok' : 'error')
+  }, [actions, clearDocConflict, currentKeyRef, formRef, historyRef, persistSnapshot, setNotice, setRunMessage, setRunState, updateForm])
 
   const cancelDocRun = useCallback((): void => {
     abortRef.current?.abort()
@@ -277,5 +461,8 @@ export function useProductDocRun(args: {
     aiReason,
     runDocStage,
     cancelDocRun,
+    docConflict,
+    clearDocConflict,
+    resolveDocConflict,
   }
 }

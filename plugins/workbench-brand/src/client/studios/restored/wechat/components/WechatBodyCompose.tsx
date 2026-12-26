@@ -83,6 +83,7 @@ export function WechatBodyCompose(props: WechatBodyComposeProps) {
           data-studio-primary=""
           data-studio-action="layout"
           disabled={!content.trim()}
+          title="按当前主题与版式刷新右侧本地预览；不改正文，也不调用 AI"
           onClick={props.onLayout}
           icon={<Glyph name="sparkles" size={13} />}
         >
@@ -96,12 +97,12 @@ export function WechatBodyCompose(props: WechatBodyComposeProps) {
               ? (executionReason || '当前 AI 执行未就绪')
               : !content.trim()
                 ? '请先粘贴正文'
-                : '可选：AI 只调整分段与小标题，保留原话与事实'
+                : '可选：调用 wechat-article:rewrite 改写整篇正文内容（不是排版/样式调整），结果先进入候选对照，应用前不改原稿'
           }
           onClick={props.onRewrite}
           icon={<Glyph name="wand" size={12} />}
         >
-          {activeTask === 'rewrite' && running ? '正在整理…' : 'AI 整理排版（可选，保留原话）'}
+          {activeTask === 'rewrite' && running ? '正在改写正文…' : 'AI 改写正文（可选）'}
         </Button>
         {running ? (
           <Button size="sm"
@@ -117,7 +118,9 @@ export function WechatBodyCompose(props: WechatBodyComposeProps) {
           </p>
         ) : null}
       </div>
-      <p className="ssc-hint wx-bodyCompose__foot">默认直接排版，不改动原文；只有点击「AI 整理排版」才会调用 AI，且需你确认后才替换。</p>
+      <p className="ssc-hint wx-bodyCompose__foot">
+        手动编辑不会调用 AI 改写或覆盖内容；一键排版只刷新本地预览，不改动原文，也不调用 AI。只有点击「AI 改写正文」才会调用 AI 改写整篇正文内容（不是样式/排版调整）；结果先进入候选对照，由你点击应用后才替换。
+      </p>
     </div>
   )
 }

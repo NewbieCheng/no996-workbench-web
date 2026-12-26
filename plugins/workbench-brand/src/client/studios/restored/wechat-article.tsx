@@ -3,10 +3,12 @@
  *
  * 按《六页交互原型》公众号页重做：顶部人设 + 可不关联产品；左侧「输入想法 /
  * 已有正文」双入口（爆款复刻向导与旧创作模式已删除）；轻选项只保留产品介绍 /
- * 干货教程 / 观点分享；右侧文章预览支持编辑、插图、换图、调整图片位置与复制。
+ * 干货教程 / 观点分享；右侧文章预览支持编辑、插图、换图、调整图片位置、复制
+ * 与独立 HTML 下载；AI 生成/改写结果先进入候选对照，应用前不改原稿。
  *
  * 主动作仍走宿主动静态 `context.execution` 并只回填 completed 结果，草稿与历史
  * 仍走注入的 `studioStorage`；「已有正文」默认本地直接排版、不调用 AI、不改原话。
+ * 正文块 ID 随草稿保存，预览选区与原生草稿交接都按稳定 ID 定位。
  */
 import {
   useCallback,
@@ -31,6 +33,7 @@ import {
 import {
   acquireSharedStyle,
   Button,
+  ConfirmDialog,
   Segmented,
   Select,
 } from '../../../../../../shared/workbench-ui/client/ui.tsx'
@@ -52,10 +55,12 @@ import {
 } from './wechat/options.ts'
 import {
   buildWechatDraftText,
+  createClearedWechatState,
   createInitialWechatState,
   normalizeWechatState,
   pendingOutcomeLabel,
-  wechatAiSource,
+  withWechatContent,
+  withWechatTitle,
   type WechatState,
   type WechatTargetSelection,
 } from './wechat/model.ts'
@@ -66,12 +71,26 @@ import {
   splitBlocks,
 } from './wechat/article.ts'
 import { compressImageToDataUrl } from './wechat/image.ts'
+import {
+  buildWechatStandaloneHtml,
+  downloadWechatHtml,
+  wechatHtmlFileName,
+} from './wechat/export.ts'
 import { useWechatPersistence } from './wechat/useWechatPersistence.ts'
+import { useWechatConfirm } from './wechat/confirm.ts'
+import {
+  createWechatCandidate,
+  parseWechatCandidateRows,
+  wechatCandidateWorkKey,
+  wechatDocumentSnapshot,
+} from './wechat/candidate.ts'
+import { useWechatCandidate } from './wechat/useWechatCandidate.ts'
 import { WechatBodyCompose } from './wechat/components/WechatBodyCompose.tsx'
 import { WechatIdeaPrep } from './wechat/components/WechatIdeaPrep.tsx'
 import { WechatMasthead, type WechatRunTone } from './wechat/components/WechatMasthead.tsx'
 import { WechatPreviewPanel } from './wechat/components/WechatPreviewPanel.tsx'
 import { handoffWechatTarget } from './wechat/target-handoff.ts'
+import { StudioCandidateReview } from './shared/candidate/review.tsx'
 import sharedCss from './shared/restored.css'
 import { studioBinding, submitStudioAction } from '../studio-action.ts'
 import wechatCss from './wechat-article.css'
@@ -101,6 +120,8 @@ export function RestoredWechatStudio(props: StudioPageProps) {
   const [previewEditing, setPreviewEditing] = useState(false)
   const [selectedImage, setSelectedImage] = useState<number | null>(null)
   const [handoffState, setHandoffState] = useState<HandoffState>('idle')
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
+  const [exampleConfirmOpen, setExampleConfirmOpen] = useState(false)
   const [pageView, setPageView] = useState<StudioViewMode>('work')
   useStudioDeliveryHistoryFocus('wechat-article', () => setPageView('history'))
   const [composing, setComposing] = useState(false)
@@ -130,6 +151,7 @@ export function RestoredWechatStudio(props: StudioPageProps) {
   }, [])
   const normalizeDraft = useCallback((raw: unknown): WechatState => normalizeWechatState(raw, context), [context])
   const onWork = useCallback(() => setPageView('work'), [])
+  const confirmRuntime = useWechatConfirm()
   const snapshotJson = useMemo(() => JSON.stringify(state), [state])
   const store = useWechatPersistence({
     context,
@@ -140,11 +162,39 @@ export function RestoredWechatStudio(props: StudioPageProps) {
     normalize: normalizeDraft,
     applyNormalized,
     onWork,
+    confirm: confirmRuntime.ask,
   })
   const { history } = store
 
+  const setRunOutcome = useCallback((status: 'done' | 'error' | 'cancelled', message: string): void => {
+    setRunState(status)
+    setRunMessage(message)
+  }, [])
+  const notifyPage = useCallback((message: string, tone: 'ok' | 'error' | 'info' | 'warning'): void => {
+    notify(actions, message, tone)
+  }, [actions])
+  const candidateRuntime = useWechatCandidate({
+    state,
+    getState: () => stateRef.current,
+    applyState: applyNormalized,
+    persist: store.persistCompletedVersion,
+    isRunning: () => runStateRef.current === 'running',
+    setRunOutcome,
+    notify: notifyPage,
+  })
+
   const update = (patch: Partial<WechatState>): void => {
     setState((previous) => ({ ...previous, ...patch }))
+  }
+
+  /** Every body write goes through block-ID reconciliation, never a bare replace. */
+  const setContentValue = (content: string): void => {
+    setState((previous) => withWechatContent(previous, content))
+    setSelectedImage(null)
+  }
+
+  const setTitleValue = (title: string): void => {
+    setState((previous) => withWechatTitle(previous, title))
   }
 
   const products = context?.products ?? []
@@ -159,7 +209,7 @@ export function RestoredWechatStudio(props: StudioPageProps) {
   const displayTitle = state.title.trim() || state.topic.trim() || '文章标题将显示在这里'
   const draftText = useMemo(() => buildWechatDraftText(state, context), [state, context])
   const handoffTitle = state.title.trim() || state.topic.trim() || '公众号快捷创作草稿'
-  const images = useMemo(() => listImages(state.content), [state.content])
+  const images = useMemo(() => listImages(state.content, state.blockIds), [state.content, state.blockIds])
   const kindOption = ARTICLE_KINDS.find((option) => option.value === articleKind) ?? ARTICLE_KINDS[0]
   const selectedTheme = THEMES.find((theme) => theme.key === state.themeKey) ?? THEMES[0]
   const selectedTemplate = TEMPLATES.find((template) => template.value === state.articleTemplate) ?? TEMPLATES[0]
@@ -220,14 +270,14 @@ export function RestoredWechatStudio(props: StudioPageProps) {
   const insertHeading = (): void => {
     setState((previous) => {
       const base = previous.content.trimEnd()
-      return { ...previous, content: base ? `${base}\n\n## 小标题\n\n` : '## 小标题\n\n' }
+      return withWechatContent(previous, base ? `${base}\n\n## 小标题\n\n` : '## 小标题\n\n')
     })
   }
 
   /* ---------- 图片：插入 / 更换 / 删除 / 调整位置（本地处理，写入正文块） ---------- */
 
   const writeBlocks = (blocks: string[]): void => {
-    update({ content: blocks.join('\n\n') })
+    setState((previous) => withWechatContent(previous, blocks.join('\n\n')))
   }
 
   const handleImageFiles = async (files: FileList | null, replaceBlockIndex: number | null): Promise<void> => {
@@ -361,6 +411,25 @@ export function RestoredWechatStudio(props: StudioPageProps) {
     }
   }
 
+  /* ---------- 独立 HTML 下载（只有当前标题与正文） ---------- */
+
+  const downloadHtml = (): void => {
+    if (!state.content.trim()) {
+      notify(actions, '还没有可下载的正文，未生成文件。', 'info')
+      return
+    }
+    const filename = wechatHtmlFileName(state.title)
+    const html = buildWechatStandaloneHtml(state.title, state.content)
+    const ok = downloadWechatHtml(filename, html)
+    notify(
+      actions,
+      ok
+        ? `已下载独立 HTML 文件「${filename}」，仅含当前标题与正文；编辑控件、选中框与脚本不在文件内。`
+        : '浏览器未能创建下载文件；当前草稿仍保留，可重试或改用复制 Markdown。',
+      ok ? 'ok' : 'warning',
+    )
+  }
+
   /* ---------- 带到 AI 对话（次级入口） ---------- */
 
   const handleHandoff = async (): Promise<void> => {
@@ -394,7 +463,7 @@ export function RestoredWechatStudio(props: StudioPageProps) {
     }
   }
 
-  /* ---------- 官方 AI 执行（生成 / AI 整理排版） ---------- */
+  /* ---------- 官方 AI 执行（生成 / 改写正文；都不是排版样式动作） ---------- */
 
   const buildWechatInput = (task: 'generate' | 'rewrite'): StudioExecutionInput => {
     const platform = '公众号'
@@ -456,6 +525,10 @@ export function RestoredWechatStudio(props: StudioPageProps) {
       return
     }
     if (runState === 'running' || abortRef.current) return
+    if (candidateRuntime.pending) {
+      notify(actions, '请先应用或放弃当前候选，再开始新的执行；原稿保持不变。', 'warning')
+      return
+    }
     if (task === 'generate' && !state.topic.trim()) {
       notify(actions, '请先填写这篇文章想写什么。', 'warning')
       return
@@ -472,7 +545,7 @@ export function RestoredWechatStudio(props: StudioPageProps) {
       notify(actions, reason, 'warning')
       return
     }
-    const snapshotJson = JSON.stringify(stateRef.current)
+    const snapshotJson = wechatDocumentSnapshot(stateRef.current)
     const input = buildWechatInput(task)
     const controller = new AbortController()
     abortRef.current = controller
@@ -480,7 +553,7 @@ export function RestoredWechatStudio(props: StudioPageProps) {
     setActiveTask(task)
     setRunState('running')
     setRunMessage(task === 'rewrite'
-      ? '正在调用官方 AI 整理排版（保留原话）…'
+      ? '正在调用官方 AI 改写正文内容（不影响标题与排版样式）…'
       : '正在调用官方 AI 生成公众号文章…')
     try {
       const outcome = await submitStudioAction(adapter, input, {
@@ -516,45 +589,26 @@ export function RestoredWechatStudio(props: StudioPageProps) {
         return
       }
       const base = stateRef.current
-      const source = wechatAiSource(outcome)
       if (!aliveRef.current || controller.signal.aborted) return
-      if (JSON.stringify(base) !== snapshotJson) throw Error('生成期间草稿已修改，请在官方会话查看候选')
+      if (wechatDocumentSnapshot(base) !== snapshotJson) {
+        throw Error('生成期间标题或正文已修改，请在官方会话查看候选')
+      }
       const rows = outcome.items?.map(item => item.text?.trim() ?? '') ?? []
       if (!rows.length || rows.some(row => !row)) throw Error('缺少经校验的候选内容')
-      if (task === 'rewrite') {
-        if (rows.length !== 1 || !rows[0]) throw Error('缺少有效整理候选')
-        if (!window.confirm(`仅替换公众号正文，保留其他字段。采用此整理结果？\n\n${rows[0]}`)) {
-          setRunState('idle')
-          setRunMessage('未采用整理结果，原稿已保留。')
-          return
-        }
-        const next = { ...base, content: rows[0] }
-        applyNormalized(next)
-        setSelectedImage(null)
-        const saved = await store.persistCompletedVersion(next, source, 'AI 整理排版')
-        const note = '已整理正文排版；标题等其他内容保持原样。'
-        const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
-        setRunState(saved ? 'done' : 'error')
-        setRunMessage(`${note}${savedNote}`)
-        notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
-        return
-      }
-      const [title, content] = rows
-      if (!title || !content || rows.length !== 2) throw Error('缺少有效文章候选')
-      if ((base.title || base.content) && !window.confirm(`采用新稿并替换当前标题、正文？\n\n${rows.join('\n\n')}`)) {
-        setRunState('idle')
-        setRunMessage('未采用新稿，原稿已保留。')
-        return
-      }
-      const next = { ...base, title, content }
-      applyNormalized(next)
-      setSelectedImage(null)
-      const note = '文章候选已回填，可继续编辑。'
-      const saved = await store.persistCompletedVersion(next, source, '官方 AI 生成')
-      const savedNote = saved ? '结果已保存到业务历史。' : '结果已回填，但历史保存失败，请勿刷新并重试保存。'
-      setRunState(saved ? 'done' : 'error')
-      setRunMessage(`${note}${savedNote}`)
-      notify(actions, `${note}${savedNote}`, saved ? 'ok' : 'error')
+      const parsed = parseWechatCandidateRows(task, rows)
+      if (!parsed) throw Error(task === 'rewrite' ? '缺少有效改写候选' : '缺少有效文章候选')
+      // Review first: the current draft stays untouched until the user applies.
+      candidateRuntime.offer(createWechatCandidate({
+        workKey: wechatCandidateWorkKey(context),
+        task,
+        outcome,
+        requestToken: `wechat-article:${task}-request`,
+        title: task === 'rewrite' ? base.title : parsed.title,
+        content: parsed.content,
+        baseTitle: base.title,
+        baseContent: base.content,
+      }))
+      return
     } catch (error) {
       if (controller.signal.aborted) {
         setRunState('cancelled')
@@ -572,42 +626,58 @@ export function RestoredWechatStudio(props: StudioPageProps) {
     }
   }
 
-  const resetDraft = (): void => {
+  const requestResetDraft = (): void => {
     if (runState === 'running') {
       notify(actions, '正在执行中，请先取消本次执行再清空草稿。', 'warning')
       return
     }
-    applyNormalized(createInitialWechatState(context))
+    setClearConfirmOpen(true)
+  }
+
+  const resetDraft = (): void => {
+    if (runState === 'running') {
+      setClearConfirmOpen(false)
+      notify(actions, '正在执行中，请先取消本次执行再清空草稿。', 'warning')
+      return
+    }
+    applyNormalized(createClearedWechatState(context))
     setInputMode('idea')
     setArticleKind('product')
     setPreviewEditing(false)
     setSelectedImage(null)
     setHandoffState('idle')
+    candidateRuntime.reset()
     setRunState('idle')
     setRunMessage('')
-    notify(actions, '已清空当前草稿。', 'info')
+    setClearConfirmOpen(false)
+    notify(actions, '已清空当前草稿：标题、正文、素材与候选已重置；已保存的历史版本不受影响。', 'info')
   }
 
   const applyExample = (): void => {
     const example = WECHAT_EXAMPLES[0] ?? ''
     if (!example) return
     const current = state.topic.trim()
-    if (current && current !== example
-      && typeof window !== 'undefined'
-      && !window.confirm('套用示例会替换当前输入框里的内容；已有正文与素材不会改变。继续吗？')) {
+    if (current && current !== example) {
+      setExampleConfirmOpen(true)
       return
     }
     update({ topic: example })
   }
 
+  const confirmApplyExample = (): void => {
+    const example = WECHAT_EXAMPLES[0] ?? ''
+    if (example) update({ topic: example })
+    setExampleConfirmOpen(false)
+  }
+
   const layoutArticleLocally = (): void => {
     if (!state.content.trim()) {
-      notify(actions, '请先粘贴已有正文，再一键排版。', 'warning')
+      notify(actions, '请先粘贴已有正文，再进行本地排版预览。', 'warning')
       return
     }
     setPreviewEditing(false)
     previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-    notify(actions, '已按当前主题排版；原文未改动，可在右侧预览检查。', 'ok')
+    notify(actions, '已按当前主题与版式刷新本地预览；原文未改动，也未调用 AI。可在右侧预览检查。', 'ok')
   }
 
   const handoffMessage =
@@ -624,9 +694,9 @@ export function RestoredWechatStudio(props: StudioPageProps) {
     ? (executionReason || 'AI 执行未就绪；可手动编辑，或仅把草稿带到 AI 对话。')
     : '')
   const actionIsError = runState === 'error' || handoffState === 'error'
-  const primaryDisabled = !generate.ready || !executionReady || runState === 'running' || !state.topic.trim()
+  const primaryDisabled = !generate.ready || !executionReady || runState === 'running' || candidateRuntime.pending || !state.topic.trim()
   const handoffDisabled = !canHandoff || handoffState === 'sending' || runState === 'running'
-  const rewriteDisabled = !rewriteBinding.ready || !executionReady || runState === 'running' || !state.content.trim()
+  const rewriteDisabled = !rewriteBinding.ready || !executionReady || runState === 'running' || candidateRuntime.pending || !state.content.trim()
   const persistNote = history.saving
     ? '正在保存草稿…'
     : history.conflict
@@ -640,15 +710,15 @@ export function RestoredWechatStudio(props: StudioPageProps) {
   /** 报头运行状态只由现有 runState / activeTask / 执行入口是否就绪推导。 */
   const runLabel =
     runState === 'running'
-      ? (activeTask === 'rewrite' ? '正在整理排版' : '正在生成文章')
+      ? (activeTask === 'rewrite' ? '正在改写正文' : '正在生成文章')
       : runState === 'pending'
         ? '等待官方会话返回'
         : runState === 'error'
-          ? '执行失败，原稿已保留'
+          ? (runMessage.includes('历史保存失败') ? '候选已应用，历史保存失败' : '执行失败，原稿已保留')
           : runState === 'cancelled'
             ? '已取消，原稿保留'
             : runState === 'done'
-              ? '本次执行已完成'
+              ? (candidateRuntime.pending ? '候选已返回，待你采用' : '本次执行已完成')
               : executionReady
                 ? 'AI 已就绪'
                 : '未连接 AI · 可本地写作'
@@ -698,9 +768,21 @@ export function RestoredWechatStudio(props: StudioPageProps) {
               <Button onClick={() => void store.saveCurrentVersion()}>
                 保存版本
               </Button>
+              {candidateRuntime.canUndo ? (
+                <Button
+                  disabled={runState === 'running' || candidateRuntime.applying}
+                  onClick={candidateRuntime.undo}
+                  title={candidateRuntime.undoLabel
+                    ? `撤销：${candidateRuntime.undoLabel}（恢复应用前的完整草稿）`
+                    : undefined}
+                  data-studio-action="undo"
+                >
+                  撤销上一步
+                </Button>
+              ) : null}
               <Button
                 disabled={runState === 'running'}
-                onClick={resetDraft}
+                onClick={requestResetDraft}
                 icon={<Glyph name="reset" size={12} />}
               >
                 清空草稿
@@ -755,6 +837,20 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                 </p>
               ) : null}
 
+              {candidateRuntime.pending ? (
+                <div className="wx-candidateReview">
+                  <StudioCandidateReview
+                    heading={candidateRuntime.candidate?.task === 'rewrite'
+                      ? 'AI 改写正文候选'
+                      : 'AI 生成文章候选'}
+                    description="AI 返回只进入候选区；核对原文与候选后，采用才会改动本地草稿；采用后可撤销一步。"
+                    items={candidateRuntime.reviewItems}
+                    onApply={(id) => { void candidateRuntime.apply(id) }}
+                    onDiscard={candidateRuntime.discard}
+                  />
+                </div>
+              ) : null}
+
               <aside className="wx-prep" aria-label="写作准备">
                 <header className="wx-compactHead wx-deskHead">
                   <div className="wx-deskHead__lead">
@@ -798,11 +894,8 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                     runState={runState}
                     actionHint={actionHint}
                     actionIsError={actionIsError}
-                    onTitleChange={(value) => update({ title: value })}
-                    onContentChange={(value) => {
-                      update({ content: value })
-                      setSelectedImage(null)
-                    }}
+                    onTitleChange={setTitleValue}
+                    onContentChange={setContentValue}
                     onLayout={layoutArticleLocally}
                     onInsertHeading={insertHeading}
                     onRewrite={() => void runWechatTask('rewrite')}
@@ -840,6 +933,7 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                 uid={uid}
                 title={state.title}
                 content={state.content}
+                blockIds={state.blockIds}
                 articleTemplate={state.articleTemplate}
                 themeKey={state.themeKey}
                 displayTitle={displayTitle}
@@ -849,11 +943,8 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                 images={images}
                 previewRef={previewRef}
                 onToggleEditing={() => setPreviewEditing((editing) => !editing)}
-                onTitleChange={(value) => update({ title: value })}
-                onContentChange={(value) => {
-                  update({ content: value })
-                  setSelectedImage(null)
-                }}
+                onTitleChange={setTitleValue}
+                onContentChange={setContentValue}
                 onInsertHeading={insertHeading}
                 onSelectTheme={(key) => update({ themeKey: key })}
                 onSelectTemplate={(template) => update({ articleTemplate: template })}
@@ -864,12 +955,34 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                 onCopyMarkdown={() => void copyMarkdown()}
                 onCopyPlain={() => void copyPlainText()}
                 onCopyWechat={() => void copyRichToWechat()}
+                onDownloadHtml={downloadHtml}
                 onTargetPick={(target) => void handleTargetPick(target)}
                 targetDisabled={runState === 'running' || handoffState === 'sending'}
               />
             </div>
           )}
         </RestoredBody>
+
+        <ConfirmDialog {...confirmRuntime.dialogProps} />
+        <ConfirmDialog
+          open={clearConfirmOpen}
+          onClose={() => setClearConfirmOpen(false)}
+          onConfirm={resetDraft}
+          title="清空当前文章草稿？"
+          message="将清空当前页面的标题、正文、素材与待确认候选，并重置为空白草稿；已保存的历史版本不会被删除。取消会保留当前内容。"
+          confirmLabel="清空草稿"
+          cancelLabel="保留内容"
+          tone="danger"
+        />
+        <ConfirmDialog
+          open={exampleConfirmOpen}
+          onClose={() => setExampleConfirmOpen(false)}
+          onConfirm={confirmApplyExample}
+          title="套用示例写作要求？"
+          message="套用示例会替换输入框里当前的写作要求；已写好的标题、正文与素材不会改变。"
+          confirmLabel="套用示例"
+          cancelLabel="保留当前"
+        />
       </div>
     </RestoredRoot>
   )

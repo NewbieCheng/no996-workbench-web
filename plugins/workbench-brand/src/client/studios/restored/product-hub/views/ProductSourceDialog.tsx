@@ -3,7 +3,7 @@
  */
 import { Button, Dialog } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import type { StudioReference } from '../../../types.ts'
-import { buildProductFactsText } from '../model.ts'
+import { buildProductFactsText, hasLegacyArchiveEvidence, normalizeProductForm } from '../model.ts'
 import type { ProductHubForm, VerifiedKnowledgeDoc } from '../types.ts'
 
 export function ProductSourceDialog(props: {
@@ -11,13 +11,17 @@ export function ProductSourceDialog(props: {
   readonly materialSourceText: string
   readonly knowledgeDoc: VerifiedKnowledgeDoc | null
   readonly knowledgeMessage: string
+  readonly missingMaterialRefIds?: readonly string[]
   readonly form: ProductHubForm
   readonly onClose: () => void
   readonly onArchiveCreate: () => void
 }) {
   const {
-    selectedProductRef, materialSourceText, knowledgeDoc, knowledgeMessage, form, onClose, onArchiveCreate,
+    selectedProductRef, materialSourceText, knowledgeDoc, knowledgeMessage,
+    missingMaterialRefIds = [], form, onClose, onArchiveCreate,
   } = props
+  const canArchiveLegacy = hasLegacyArchiveEvidence(form)
+  const normalized = normalizeProductForm(form)
   return (
     <Dialog
       open={true}
@@ -36,6 +40,13 @@ export function ProductSourceDialog(props: {
           <p><span className="ph-sourceKey">档案说明</span>{selectedProductRef.hint}</p>
         ) : null}
         <p><span className="ph-sourceKey">引用素材</span>{materialSourceText}</p>
+        {missingMaterialRefIds.length > 0 ? (
+          <p role="alert" data-product-missing-refs={missingMaterialRefIds.length}>
+            <span className="ph-sourceKey">不可用引用</span>
+            {missingMaterialRefIds.join('、')}（请先在「补充资料」移除或重新选择；未移除前 AI 执行与带入对话会被阻止）
+          </p>
+        ) : null}
+        <p><span className="ph-sourceKey">产品介绍</span>{normalized.intro?.trim() || '未填写'}</p>
         <p>
           <span className="ph-sourceKey">知识库原件</span>
           {knowledgeDoc
@@ -46,13 +57,19 @@ export function ProductSourceDialog(props: {
       </div>
       {knowledgeMessage ? <p className="ph-hint">{knowledgeMessage}</p> : null}
       <div className="ph-stageActions ph-dialogActions">
-        <Button
-          variant="secondary"
-          onClick={onArchiveCreate}
-          data-product-archive-open=""
-        >
-          归档到知识库…
-        </Button>
+        {canArchiveLegacy ? (
+          <Button
+            variant="secondary"
+            onClick={onArchiveCreate}
+            data-product-archive-open=""
+          >
+            归档整体资料到知识库…
+          </Button>
+        ) : (
+          <span className="ph-hint" data-product-archive-unavailable="no-evidence">
+            尚无产品资料证据，未提供整体归档入口；先手填事实或引用资料后再归档。
+          </span>
+        )}
         <Button
           variant="primary"
           onClick={onClose}

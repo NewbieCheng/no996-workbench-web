@@ -34,12 +34,17 @@ export function normalizeTitlesDraft(raw: unknown, maxLen: number): TitlesDraft 
   const items: ManualTitleItem[] = []
   for (const item of rawItems.slice(0, 100)) {
     if (!item || typeof item !== 'object') continue
-    const record = item as { id?: unknown; text?: unknown; origin?: unknown }
+    const record = item as { id?: unknown; text?: unknown; origin?: unknown; favorite?: unknown }
     const text = typeof record.text === 'string' ? record.text.trim().slice(0, maxLen) : ''
     const id = typeof record.id === 'string' && record.id.trim() ? record.id.trim().slice(0, 160) : ''
     if (!text || !id || seen.has(id)) continue
     seen.add(id)
-    items.push({ id, text, origin: record.origin === 'ai' ? 'ai' : 'manual' })
+    items.push({
+      id,
+      text,
+      origin: record.origin === 'ai' ? 'ai' : 'manual',
+      ...(record.favorite === true ? { favorite: true } : {}),
+    })
   }
   const rawTone = Number(value.toneIntensity)
   const selected = typeof value.selectedId === 'string' && items.some((item) => item.id === value.selectedId)
@@ -61,7 +66,8 @@ export function normalizeTitlesDraft(raw: unknown, maxLen: number): TitlesDraft 
 }
 
 export function scopeKeyOf(context: StudioContext | undefined): string {
-  return [context?.spaceId ?? '', context?.projectId ?? '', context?.projectName ?? ''].join('::')
+  const base = [context?.spaceId ?? '', context?.projectId ?? '', context?.projectName ?? ''].join('::')
+  return context?.documentId ? `${base}::doc:${context.documentId}` : base
 }
 
 export interface TitlesDraftTextInput {
@@ -138,11 +144,45 @@ export function updateTitleItem(
 ): { readonly items: ManualTitleItem[]; readonly error: TitleListError } {
   const text = rawText.trim()
   if (!text) return { items: [...items], error: 'empty' }
-  return { items: items.map((item) => (item.id === id ? { id, text } : item)), error: null }
+  return {
+    items: items.map((item) => (item.id === id
+      ? { id, text, ...(item.favorite ? { favorite: true } : {}) }
+      : item)),
+    error: null,
+  }
 }
 
 export function removeTitleItem(items: readonly ManualTitleItem[], id: string): ManualTitleItem[] {
   return items.filter((item) => item.id !== id)
+}
+
+export function toggleFavoriteTitle(
+  items: readonly ManualTitleItem[],
+  id: string,
+): ManualTitleItem[] {
+  return items.map((item) => {
+    if (item.id !== id) return item
+    if (item.favorite) {
+      const { favorite: _favorite, ...rest } = item
+      return rest
+    }
+    return { ...item, favorite: true }
+  })
+}
+
+/** Move one stable item by one position; order changes, identity does not. */
+export function moveTitleItem(
+  items: readonly ManualTitleItem[],
+  id: string,
+  direction: -1 | 1,
+): ManualTitleItem[] {
+  const index = items.findIndex((item) => item.id === id)
+  const target = index + direction
+  if (index < 0 || target < 0 || target >= items.length) return [...items]
+  const next = [...items]
+  const [moved] = next.splice(index, 1)
+  next.splice(target, 0, moved!)
+  return next
 }
 
 /**

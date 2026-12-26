@@ -11,7 +11,11 @@ import {
   visualRegionLocation,
   type NormalizedRegionRect,
 } from '../visual-chat/target-draft.ts'
-import type { XhsExtendedState } from './pages.ts'
+import {
+  isVerifiedXhsPageImage,
+  type XhsExtendedState,
+  type XhsImagePage,
+} from './pages.ts'
 
 export interface XhsRegionTargetOutcome {
   readonly ok: boolean
@@ -24,19 +28,36 @@ export interface XhsPageTargetDeps {
   readonly context?: StudioContext
 }
 
+function resolveTargetPage(
+  state: XhsExtendedState,
+  pageRef: number | string,
+): { readonly page: XhsImagePage; readonly index: number } | null {
+  const pages = Array.isArray(state.pages) ? state.pages : []
+  let index = -1
+  if (typeof pageRef === 'string') {
+    index = pages.findIndex((page) => page.id === pageRef)
+  } else if (Number.isInteger(pageRef) && pageRef >= 0 && pageRef < pages.length) {
+    index = pageRef
+  }
+  const page = index >= 0 ? pages[index] : undefined
+  if (!page || !isVerifiedXhsPageImage(page) || !page.sessionId) return null
+  return { page, index }
+}
+
 /** Explicit user rectangle: open this page's source conversation and carry only its location note. */
 export async function handoffXhsPageRegion(
   deps: XhsPageTargetDeps,
-  pageIndex: number,
+  pageRef: number | string,
   attachmentId: string,
   region: NormalizedRegionRect,
   versionLabel: string,
 ): Promise<XhsRegionTargetOutcome> {
   const current = deps.getState()
-  const page = current.pages[pageIndex]
-  if (!page || page.status !== 'done' || !attachmentId || page.attachmentId !== attachmentId || !page.sessionId) {
+  const resolved = resolveTargetPage(current, pageRef)
+  if (!resolved || !attachmentId || resolved.page.attachmentId !== attachmentId) {
     return { ok: false, message: '本页图片或会话绑定已变化，未转交选区说明；请重新框选。' }
   }
+  const page = resolved.page
   const actions = deps.actions
   if (typeof actions?.bringToConversation !== 'function' || typeof actions.openSession !== 'function') {
     return { ok: false, message: '当前宿主不能打开本页原对话，选区说明未转交；可复制本页文案。' }
@@ -81,15 +102,16 @@ export async function handoffXhsPageRegion(
 /** Explicit user click on a local crop: open this page's session, then ask the host to stage one image attachment. */
 export async function attachXhsPageCrop(
   deps: XhsPageTargetDeps,
-  pageIndex: number,
+  pageRef: number | string,
   attachmentId: string,
   blob: Blob,
   fileName: string,
 ): Promise<StudioDraftFileResult> {
-  const page = deps.getState().pages[pageIndex]
-  if (!page || page.status !== 'done' || !attachmentId || page.attachmentId !== attachmentId || !page.sessionId) {
+  const resolved = resolveTargetPage(deps.getState(), pageRef)
+  if (!resolved || !attachmentId || resolved.page.attachmentId !== attachmentId) {
     return { ok: false, message: '本页图片或会话绑定已变化，未附加旧局部图；请重新框选。' }
   }
+  const page = resolved.page
   const actions = deps.actions
   if (typeof actions?.openSession !== 'function') {
     return { ok: false, message: '当前宿主不能打开本页原对话，局部图未加入附件；仍可复制或下载。' }

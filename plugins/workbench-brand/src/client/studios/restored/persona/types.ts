@@ -11,6 +11,25 @@ export type PackagingId = 'professional' | 'warm' | 'differentiated'
 export type ModuleValues = Record<ModuleId, Record<string, string>>
 export type ModuleDrafts = Partial<Record<ModuleId, Record<string, string>>>
 
+/**
+ * Stable keys of the 12 one-sentence persona fields, in `INTRO_GROUPS` order.
+ * Targeting, candidate metadata and handoff always use these keys, never an
+ * array position, so reordered UI tabs cannot redirect a pending result.
+ */
+export type IntroFieldKey =
+  | 'industry'
+  | 'role'
+  | 'products'
+  | 'primaryBusiness'
+  | 'ageRange'
+  | 'priceRange'
+  | 'regions'
+  | 'targetClients'
+  | 'clientSituations'
+  | 'clientPainPoints'
+  | 'audiences'
+  | 'clientObstacles'
+
 export interface PersonaProfile {
   // Simple mode (main ProfileFormView) + shared profile fields.
   industry: string
@@ -65,7 +84,7 @@ export interface ModuleDef {
 
 export interface IntroGroup {
   readonly label: string
-  readonly fields: ReadonlyArray<{ readonly label: string; readonly key: keyof PersonaProfile }>
+  readonly fields: ReadonlyArray<{ readonly label: string; readonly key: IntroFieldKey }>
 }
 
 export type PersonaAiState = 'idle' | 'running' | 'pending' | 'completed' | 'cancelled' | 'error'

@@ -13,11 +13,12 @@ import {
 import {
   buildIntroEvidence,
   introGroupConfirmError,
+  introFieldIndexOf,
   introSourceFor,
   isIntroPending,
 } from '../intro.ts'
 import { nextIntroGroup } from '../draft.ts'
-import type { PersonaProfile } from '../types.ts'
+import type { IntroFieldKey, PersonaProfile } from '../types.ts'
 
 export function usePersonaIntroEditing(args: {
   readonly actions: StudioPageProps['actions']
@@ -26,21 +27,24 @@ export function usePersonaIntroEditing(args: {
   readonly introConfirmed: readonly boolean[]
   readonly introSource: readonly string[]
   readonly introTab: number
-  readonly introEditIndex: number | null
+  readonly introEditKey: IntroFieldKey | null
   readonly introEditValue: string
   readonly materialIds: readonly string[]
   readonly materials: NonNullable<StudioPageProps['context']>['materials'] | undefined
+  /** Record an undo snapshot BEFORE a manual field edit/clear. */
+  readonly rememberBefore: (label: string) => void
+  /** Mark the field's revision so in-flight candidates targeting it conflict. */
+  readonly bumpFieldRevision: (key: IntroFieldKey) => void
   readonly setDraft: React.Dispatch<React.SetStateAction<PersonaProfile>>
   readonly setIntroConfirmed: React.Dispatch<React.SetStateAction<boolean[]>>
   readonly setIntroSource: React.Dispatch<React.SetStateAction<string[]>>
   readonly setIntroTab: (tab: number) => void
-  readonly setIntroEditIndex: (index: number | null) => void
-  readonly onAllConfirmed: () => void
+  readonly setIntroEditKey: (key: IntroFieldKey | null) => void
 }) {
   const {
-    actions, draft, introText, introConfirmed, introSource, introTab, introEditIndex,
-    introEditValue, materialIds, materials, setDraft, setIntroConfirmed, setIntroSource,
-    setIntroTab, setIntroEditIndex, onAllConfirmed,
+    actions, draft, introText, introConfirmed, introSource, introTab, introEditKey,
+    introEditValue, materialIds, materials, rememberBefore, bumpFieldRevision,
+    setDraft, setIntroConfirmed, setIntroSource, setIntroTab, setIntroEditKey,
   } = args
 
   const introStringOf = (key: keyof PersonaProfile): string => {
@@ -49,15 +53,27 @@ export function usePersonaIntroEditing(args: {
   }
 
   const saveIntroField = (): void => {
-    if (introEditIndex === null) return
-    const field = INTRO_GROUPS.flatMap((group) => group.fields)[introEditIndex]
+    if (introEditKey === null) return
+    const field = INTRO_GROUPS.flatMap((group) => group.fields).find((item) => item.key === introEditKey)
     if (!field) return
+    const index = introFieldIndexOf(field.key)
+    if (index < 0) return
     const value = introEditValue.trim().slice(0, PROFILE_TEXT_MAX)
     const pending = isIntroPending(value)
+    if (value === introStringOf(field.key)) {
+      // Confirming the same text is not an edit: no undo entry or revision bump.
+      if (!pending) {
+        setIntroConfirmed((previous) => previous.map((item, i) => i === index ? true : item))
+      }
+      setIntroEditKey(null)
+      return
+    }
+    rememberBefore('编辑人设字段')
+    bumpFieldRevision(field.key)
     setDraft((previous) => ({ ...previous, [field.key]: value }))
-    setIntroConfirmed((previous) => previous.map((item, i) => i === introEditIndex ? !pending : item))
-    setIntroSource((previous) => previous.map((item, i) => i === introEditIndex ? (pending ? '' : INTRO_SOURCE_FROM_USER) : item))
-    setIntroEditIndex(null)
+    setIntroConfirmed((previous) => previous.map((item, i) => i === index ? !pending : item))
+    setIntroSource((previous) => previous.map((item, i) => i === index ? (pending ? '' : INTRO_SOURCE_FROM_USER) : item))
+    setIntroEditKey(null)
   }
 
   const confirmIntroGroup = (groupIndex: number = introTab): void => {
@@ -88,7 +104,6 @@ export function usePersonaIntroEditing(args: {
     ))
     if (nextEffective.every(Boolean)) {
       notify(actions, '12 项信息均已确认', 'ok')
-      onAllConfirmed()
     } else {
       const next = nextIntroGroup(nextEffective, groupIndex)
       if (next >= 0) setIntroTab(next)

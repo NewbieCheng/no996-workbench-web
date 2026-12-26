@@ -35,6 +35,8 @@ const CHAT_SOURCE_FILES = [
   'NativeChatDock.tsx', 'OfficialSessionPanelBridge.tsx', 'SessionMetaBar.tsx',
   'register.ts', 'sessionPanelBridge.ts', 'teamDock.ts',
   'useNativeChatDock.ts', 'index.ts',
+  'dock-target.ts', 'dock-target-types.ts', 'dock-target-session.ts',
+  'dock-target-intent.ts', 'dock-target-resolve.ts', 'draft-writer.ts',
 ]
 const allFiles = readdirSync(chatDir).sort()
 assert.deepEqual(
@@ -463,7 +465,7 @@ test('native sidebar receives precise root and child addresses, with official fa
       ['shell.overlay:no996-native-chat-dock', 'no996.chat.host:'],
       'registerNativeChat registers the official overlay and its session-scoped host slot',
     )
-    assert.equal(layoutSubscribes, 1, 'panel changes are observed so the dock never overlaps the main conversation')
+    assert.equal(layoutSubscribes, 2, 'panel changes are observed both by the controller ownership sync and the dock close guard')
     const resources = []
     ctx.sidebarRight = {
       openResource: (...args) => resources.push(args),

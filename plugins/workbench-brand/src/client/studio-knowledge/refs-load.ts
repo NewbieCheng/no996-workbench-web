@@ -12,7 +12,7 @@ import {
   MAX_KNOWLEDGE_DOCUMENT_CHARS,
   type KnowledgeReferenceSelections,
 } from './refs-config.ts'
-import { StudioKnowledgeRefsError } from './refs-error.ts'
+import { knowledgeRefsErrorCause, StudioKnowledgeRefsError } from './refs-error.ts'
 import {
   createKnowledgeReference,
   errorText,
@@ -79,7 +79,12 @@ export async function loadKnowledgeReferences(
     try {
       read = await client.readDocument(rel)
     } catch (error) {
-      throw new StudioKnowledgeRefsError(`读取「${rel}」失败：${errorText(error, '请稍后重试')}`, 'READ_FAILED', rel)
+      throw new StudioKnowledgeRefsError(
+        `读取「${rel}」失败：${errorText(error, '请稍后重试')}`,
+        'READ_FAILED',
+        rel,
+        knowledgeRefsErrorCause(error),
+      )
     }
     if (!isRecord(read)) {
       throw new StudioKnowledgeRefsError(`「${rel}」返回的文档内容无效，未载入。`, 'INVALID_DOCUMENT', rel)

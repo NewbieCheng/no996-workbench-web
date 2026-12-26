@@ -10,6 +10,10 @@ import type { StudioActions, StudioContext } from '../../../types.ts'
 import type { VisualPageId } from '../../../pages/visual-model.ts'
 import { appendSummarySuffix } from '../model.ts'
 import type { VisualDraftController } from '../config.ts'
+import {
+  visualEvidenceSource,
+  type VisualEvidenceFields,
+} from '../../visual-chat/visual-evidence.ts'
 
 export function useVisualDraftState<T extends object>(
   pageId: VisualPageId,
@@ -104,7 +108,14 @@ export function useVisualDraftState<T extends object>(
     const value = nextData ?? dataRef.current
     const meta = describeRef.current(value, contextRef.current)
     const summary = appendSummarySuffix(meta.summary, summarySuffix)
-    const saved = await historyRef.current.save(meta.title, value, summary, source ?? { kind: 'manual' })
+    // Preserve verified-image provenance even when a version is saved from
+    // the legacy text workbench that shares the same draft slot.
+    const saved = await historyRef.current.save(
+      meta.title,
+      value,
+      summary,
+      source ?? visualEvidenceSource(value as VisualEvidenceFields, undefined),
+    )
     return saved
   }, [])
 

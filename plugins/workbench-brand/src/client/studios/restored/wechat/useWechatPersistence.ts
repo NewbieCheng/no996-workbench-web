@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import type { StudioContext, StudioPageProps } from '../../types.ts'
 import { useStudioHistory, type StudioHistoryEntry } from '../shared/history.tsx'
 import { notify } from '../shared/restored.tsx'
+import type { WechatConfirmHandler } from './confirm.ts'
 import {
   wechatDraftSummary,
   wechatDraftTitle,
@@ -24,10 +25,12 @@ export interface WechatPersistenceOptions {
   readonly normalize: (raw: unknown) => WechatState
   readonly applyNormalized: (next: WechatState) => void
   readonly onWork: () => void
+  /** Shared-dialog confirmation for dirty restore / clear history. */
+  readonly confirm: WechatConfirmHandler
 }
 
 export function useWechatPersistence(options: WechatPersistenceOptions) {
-  const { context, actions, snapshot, snapshotJson, composing, normalize, applyNormalized, onWork } = options
+  const { context, actions, snapshot, snapshotJson, composing, normalize, applyNormalized, onWork, confirm } = options
   const history = useStudioHistory<WechatState>(context, 'wechat-article')
   const historyRef = useRef(history)
   historyRef.current = history
@@ -102,15 +105,20 @@ export function useWechatPersistence(options: WechatPersistenceOptions) {
     notify(actions, saved ? '已保存到当前空间的业务存储。' : '保存失败，当前内容仍保留，请稍后重试。', saved ? 'ok' : 'error')
   }, [actions, snapshot])
 
-  const restoreEntry = useCallback((entry: StudioHistoryEntry<WechatState>): void => {
-    if (typeof window !== 'undefined' && snapshotJson !== lastSavedJsonRef.current
-      && !window.confirm('当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？')) {
-      return
+  const restoreEntry = useCallback(async (entry: StudioHistoryEntry<WechatState>): Promise<void> => {
+    if (snapshotJson !== lastSavedJsonRef.current) {
+      const ok = await confirm({
+        title: '恢复为当前页面副本？',
+        message: '当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。取消会保留当前页面。',
+        confirmLabel: '恢复副本',
+        cancelLabel: '保留当前',
+      })
+      if (!ok) return
     }
     applyNormalized(normalize(entry.data))
     onWork()
     notify(actions, '已恢复为当前页面副本；原历史版本保持不变。', 'info')
-  }, [actions, applyNormalized, normalize, onWork, snapshotJson])
+  }, [actions, applyNormalized, confirm, normalize, onWork, snapshotJson])
 
   const adoptEntry = useCallback(async (entry: StudioHistoryEntry<WechatState>): Promise<void> => {
     const adopted = normalize(entry.data)
@@ -165,10 +173,17 @@ export function useWechatPersistence(options: WechatPersistenceOptions) {
   }, [actions])
 
   const handleClearHistory = useCallback(async (): Promise<void> => {
-    if (typeof window !== 'undefined' && !window.confirm('清空本页的历史版本？当前草稿和原会话不会被删除。')) return
-    const ok = await historyRef.current.clear()
-    notify(actions, ok ? '已清空本页历史版本。' : '清空失败，原记录仍保留。', ok ? 'info' : 'error')
-  }, [actions])
+    const approved = await confirm({
+      title: '清空本页的历史版本？',
+      message: '将删除本页保存的历史版本；当前草稿和原会话不会被删除。取消会保留全部历史版本。',
+      confirmLabel: '清空历史版本',
+      cancelLabel: '保留历史',
+      tone: 'danger',
+    })
+    if (!approved) return
+    const cleared = await historyRef.current.clear()
+    notify(actions, cleared ? '已清空本页历史版本。' : '清空失败，原记录仍保留。', cleared ? 'info' : 'error')
+  }, [actions, confirm])
 
   const persistCompletedVersion = useCallback(async (
     data: WechatState,

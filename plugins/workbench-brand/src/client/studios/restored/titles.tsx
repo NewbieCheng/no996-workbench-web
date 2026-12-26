@@ -1,6 +1,7 @@
 import { submitStudioAction } from '../studio-action.ts'
 import { copyTextToClipboard } from '../clipboard.ts'
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -44,9 +45,10 @@ import {
 import {
   appendTitleItem,
   buildTitlesDraftText,
-  mergeGeneratedTitles,
+  moveTitleItem,
   resolvePlatform,
   scopeKeyOf,
+  toggleFavoriteTitle,
   toneLabelOf,
   updateTitleItem,
   validRefId,
@@ -56,8 +58,24 @@ import { useTitlesPersistence } from './titles/useTitlesPersistence.ts'
 import { TitlesForm } from './titles/components/TitlesForm.tsx'
 import { TitlesMetrics, TitlesRelay } from './titles/components/TitlesWorkspace.tsx'
 import { TitlesResultPanel } from './titles/components/TitlesResultPanel.tsx'
-import { TitlesHero } from './titles/components/TitlesHero.tsx'
 import { handoffTitlesTarget } from './titles/target-handoff.ts'
+import { StudioCandidateReview } from './shared/candidate/review.tsx'
+import { useStudioUndo } from './shared/candidate/use-undo.ts'
+import { studioWorkKey, studioWorkKeyString } from './shared/candidate/model.ts'
+import {
+  createTitleCandidates,
+  type TitleCandidate,
+} from './titles/candidate.ts'
+import {
+  buildTitleCandidateReviewItems,
+  createTitleCandidateActions,
+} from './titles/candidate-controller.ts'
+
+interface TitleItemsSnapshot {
+  readonly items: readonly ManualTitleItem[]
+  readonly selectedId: string | null
+  readonly revisions: Readonly<Record<string, number>>
+}
 
 export function RestoredTitlesStudio(props: StudioPageProps) {
   const scopeKey = scopeKeyOf(props.context)
@@ -115,17 +133,27 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
   const [runState, setRunState] = useState<'idle' | 'running' | 'pending' | 'error' | 'done'>('idle')
   const [runMessage, setRunMessage] = useState('')
   const [composing, setComposing] = useState(false)
+  const [candidates, setCandidates] = useState<readonly TitleCandidate[]>([])
+  const undo = useStudioUndo<TitleItemsSnapshot>()
 
   const itemSeq = useRef(0)
+  const candidateRequestSeq = useRef(0)
+  const itemRevisionsRef = useRef<Map<string, number>>(new Map())
+  const seenCandidateIdsRef = useRef<Set<string>>(new Set())
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const abortRef = useRef<AbortController | null>(null)
-  const latestSnapshot = useRef('')
   /** One native-draft handoff at a time, shared by whole-draft and per-title paths. */
   const handoffBusyRef = useRef(false)
   const itemsRef = useRef(items)
   itemsRef.current = items
+  const selectedIdRef = useRef(selectedId)
+  selectedIdRef.current = selectedId
+  const candidatesRef = useRef<readonly TitleCandidate[]>(candidates)
+  candidatesRef.current = candidates
   const runStateRef = useRef(runState)
   runStateRef.current = runState
+  const verifiedSessionRef = useRef<string | null>(null)
+  const draftSourceRef = useRef<StudioHistoryEntry<TitlesDraft>['source']>({ kind: 'manual' })
   const mountedRef = useRef(true)
 
   useEffect(() => {
@@ -135,6 +163,58 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
       if (copyTimer.current) clearTimeout(copyTimer.current)
     }
   }, [])
+
+  const setItemsNow = (next: readonly ManualTitleItem[]): void => {
+    itemsRef.current = [...next]
+    setItems([...next])
+  }
+
+  const setSelectedNow = (id: string | null): void => {
+    selectedIdRef.current = id
+    setSelectedId(id)
+  }
+
+  const setCandidatesNow = (next: readonly TitleCandidate[]): void => {
+    candidatesRef.current = next
+    setCandidates(next)
+  }
+
+  const revisionsRecord = (): Record<string, number> => Object.fromEntries(itemRevisionsRef.current)
+
+  const bumpRevision = (id: string): void => {
+    itemRevisionsRef.current.set(id, (itemRevisionsRef.current.get(id) ?? 0) + 1)
+  }
+
+  const rememberBefore = (label: string): void => {
+    draftSourceRef.current = { kind: 'manual' }
+    undo.push(label, {
+      items: itemsRef.current.map((item) => ({ ...item })),
+      selectedId: selectedIdRef.current,
+      revisions: revisionsRecord(),
+    })
+  }
+
+  const restoreItemSnapshot = (snapshot: TitleItemsSnapshot): void => {
+    draftSourceRef.current = { kind: 'manual' }
+    itemRevisionsRef.current = new Map(Object.entries(snapshot.revisions))
+    setItemsNow(snapshot.items.map((item) => ({ ...item })))
+    setSelectedNow(snapshot.selectedId)
+    setEditingId(null)
+    setEditingText('')
+    setHandoffState('idle')
+  }
+
+  const handleUndo = (): void => {
+    const label = undo.undo(restoreItemSnapshot)
+    if (!label) return
+    notify(actions, `已撤销：${label}。当前标题草稿已恢复到操作前。`, 'info')
+  }
+
+  const clearPendingCandidates = (): void => {
+    setCandidatesNow([])
+  }
+
+  const getDraftSource = useCallback((): StudioHistoryEntry<TitlesDraft>['source'] => draftSourceRef.current, [])
 
   const selectedProduct = useMemo(
     () => products.find((product) => product.id === productRefId) ?? null,
@@ -194,7 +274,6 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
     productRefId, personaRefId, goal, count, items, selectedId,
   }), [audience, topic, platform, toneIntensity, supplement, productRefId, personaRefId, goal, count, items, selectedId])
   const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot])
-  latestSnapshot.current = snapshotJson
 
   const persistence = useTitlesPersistence({
     context,
@@ -206,6 +285,8 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
     snapshot,
     snapshotJson,
     composing,
+    onVerifiedSession: (sessionId) => { verifiedSessionRef.current = sessionId },
+    getDraftSource,
     setters: {
       setAudience, setTopic, setPlatform, setToneIntensity, setSupplement,
       setProductRefId, setPersonaRefId, setGoal, setCount, setItems, setSelectedId, setPageView,
@@ -223,6 +304,22 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
     handleClearHistory,
   } = persistence
 
+  const restoreHistoryEntry = (entry: StudioHistoryEntry<TitlesDraft>): void => {
+    if (!restoreEntry(entry)) return
+    draftSourceRef.current = { kind: 'manual' }
+    itemRevisionsRef.current.clear()
+    clearPendingCandidates()
+    undo.clear()
+  }
+
+  const adoptHistoryEntry = async (entry: StudioHistoryEntry<TitlesDraft>): Promise<void> => {
+    draftSourceRef.current = { kind: 'manual' }
+    itemRevisionsRef.current.clear()
+    clearPendingCandidates()
+    undo.clear()
+    await adoptEntry(entry)
+  }
+
   const handleGenerate = async (rewrite: boolean): Promise<void> => {
     const adapter = context?.execution
     if (!adapter) {
@@ -230,7 +327,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
       return
     }
     if (runState === 'running') return
-    const target = rewrite ? items.find((item) => item.id === selectedId) ?? null : null
+    const target = rewrite ? itemsRef.current.find((item) => item.id === selectedIdRef.current) ?? null : null
     if (rewrite && !target) {
       notify(actions, '请先选择一条要改写的标题。', 'warning')
       return
@@ -245,6 +342,15 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
     }
     const controller = new AbortController()
     abortRef.current = controller
+    const requestToken = `request-${++candidateRequestSeq.current}`
+    const targetSnapshot = target
+      ? {
+          id: target.id,
+          text: target.text,
+          revision: itemRevisionsRef.current.get(target.id) ?? 0,
+        }
+      : null
+    const requestWorkKey = studioWorkKeyString(studioWorkKey(context, 'titles', 'titles:current'))
     setRunState('running')
     setRunMessage(rewrite ? '正在改写所选标题…' : '正在创建官方会话并生成标题…')
     const form = {
@@ -272,6 +378,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
         signal: controller.signal,
         timeoutMs: context?.executionTimeoutMs ?? 120_000,
       })
+      if (!mountedRef.current) return
       if (controller.signal.aborted) {
         setRunState('idle')
         setRunMessage('已取消本次执行，输入与现有草稿保留。')
@@ -285,59 +392,39 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
         notify(actions, outcome.message || outcome.error || '官方执行尚未完成回填。', failed ? 'error' : 'info')
         return
       }
-      if (latestSnapshot.current !== snapshotJson) {
-        setRunState('pending')
-        setRunMessage('执行期间草稿已改变，未覆盖编辑。请在原会话查看结果。')
-        return
-      }
+      if (outcome.sessionId) verifiedSessionRef.current = outcome.sessionId
       const requestedCount = rewrite ? 1 : Number(count)
-      const generated: ManualTitleItem[] = (outcome.items ?? [])
-        .map((item, index) => ({
-          id: `ai-title-${Date.now()}-${index}`,
-          text: typeof item.text === 'string' ? item.text.trim().slice(0, method.itemMaxLength) : '',
-          origin: 'ai' as const,
-        }))
-        .filter((item) => item.text.length > 0)
-      if (generated.length !== requestedCount) {
+      const generatedTexts = (outcome.items ?? [])
+        .map((item) => (typeof item.text === 'string' ? item.text.trim().slice(0, method.itemMaxLength) : ''))
+        .filter((text) => text.length > 0)
+      if (generatedTexts.length !== requestedCount) {
         setRunState('error')
         setRunMessage('官方会话已完成，但没有可回填的有效标题；原稿未改变。')
         notify(actions, '没有可回填的有效标题，原稿未改变。', 'error')
         return
       }
-      const editTarget = rewrite ? target : null
-      if (editTarget && !window.confirm(`采用改写并仅替换所选标题？\n\n原题：${editTarget.text}\n候选：${generated[0].text}`)) {
+      const fresh = createTitleCandidates({
+        workKey: requestWorkKey,
+        actionId: rewrite ? 'titles:rewrite' : 'titles:generate',
+        outcome,
+        requestToken,
+        texts: generatedTexts,
+        target: rewrite ? targetSnapshot : null,
+        createdAt: Date.now(),
+      })
+      // Duplicate receipts must not create a second candidate or apply twice.
+      const unseen = fresh.filter((candidate) => !seenCandidateIdsRef.current.has(candidate.id))
+      for (const candidate of unseen) seenCandidateIdsRef.current.add(candidate.id)
+      if (unseen.length === 0) {
         setRunState('done')
-        setRunMessage('未采用改写，原题已保留。可在原会话查看候选。')
+        setRunMessage('已收到相同回执，未重复添加候选；当前草稿保持不变。')
         return
       }
-      const merged = mergeGeneratedTitles(items, generated, editTarget ? editTarget.id : null)
-      const nextItems = merged.items
-      const nextSelected = merged.selectedId
-      const nextData: TitlesDraft = { ...snapshot, items: nextItems, selectedId: nextSelected }
-      setItems(nextItems)
-      setSelectedId(nextSelected)
-      const source: StudioHistoryEntry<TitlesDraft>['source'] = {
-        kind: 'ai',
-        ...(outcome.receiptId ? { runId: outcome.receiptId } : {}),
-        ...(outcome.sessionId ? { sessionId: outcome.sessionId } : {}),
-        ...(outcome.turn !== undefined ? { turn: outcome.turn } : {}),
-        ...(outcome.seq !== undefined ? { seq: outcome.seq } : {}),
-      }
-      const draftOk = await historyRef.current.saveDraft(
-        'titles:current', historyTitle(), nextData,
-        `${nextItems.length} 条标题 · ${editTarget ? '局部改写' : '生成结果'}`, source,
-      )
-      if (draftOk) persistence.lastSavedJsonRef.current = JSON.stringify(nextData)
-      const saved = await historyRef.current.save(
-        historyTitle(), nextData,
-        `${nextItems.length} 条标题 · ${editTarget ? '局部改写' : '官方 AI 生成'}`,
-        source,
-      )
-      const countNote = editTarget ? '已改写所选标题，其余标题保持原样。' : `已回填 ${generated.length} 条标题。`
-      const savedNote = (saved ? '结果已保存到业务历史。' : '历史保存失败，请勿刷新并重试保存。') + (draftOk ? '' : '草稿未保存，请先核对最新版本。')
-      setRunState(saved && draftOk ? 'done' : 'error')
-      setRunMessage(`${countNote}${savedNote}`)
-      notify(actions, `${countNote}${savedNote}`, saved && draftOk ? 'ok' : 'error')
+      setCandidatesNow([...candidatesRef.current, ...unseen])
+      const returnedNote = `官方会话已返回 ${unseen.length} 条${rewrite ? '改写' : '新增'}候选，尚未应用到草稿；请在候选审阅区核对后采用或放弃。`
+      setRunState('done')
+      setRunMessage(returnedNote)
+      notify(actions, returnedNote, 'info')
     } catch (error) {
       if (controller.signal.aborted) {
         setRunState('idle')
@@ -352,8 +439,6 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
       if (abortRef.current === controller) abortRef.current = null
     }
   }
-
-  const historyTitle = (): string => topic.trim() || audience.trim() || '爆款标题草稿'
 
   const canHandoff = Boolean(actions?.bringToConversation) && Boolean(draftText.trim())
   const handoffAvailable = Boolean(actions?.bringToConversation)
@@ -372,12 +457,15 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
   }
 
   const resetAll = (): void => {
+    rememberBefore('重置标题草稿')
     resetForm()
-    setItems([])
+    setItemsNow([])
     setNewTitle('')
-    setSelectedId(null)
+    setSelectedNow(null)
+    itemRevisionsRef.current.clear()
     setEditingId(null)
     setEditingText('')
+    setCandidatesNow([])
     setRunState('idle')
     setRunMessage('')
     notify(actions, '已重置本页本地草稿。', 'info')
@@ -404,10 +492,12 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
       notify(actions, '这条标题草稿已存在。', 'warning')
       return
     }
+    rememberBefore('添加手写标题')
     itemSeq.current = nextSeq
-    setItems(outcome.items)
+    setItemsNow(outcome.items)
+    bumpRevision(id)
     setNewTitle('')
-    setSelectedId(id)
+    setSelectedNow(id)
     setHandoffState('idle')
     notify(actions, '已添加本地标题草稿。', 'ok')
   }
@@ -423,7 +513,14 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
       notify(actions, '标题内容不能为空。', 'warning')
       return
     }
-    setItems((previous) => updateTitleItem(previous, id, editingText).items)
+    const updated = updateTitleItem(itemsRef.current, id, editingText)
+    if (updated.error) {
+      notify(actions, '标题内容不能为空。', 'warning')
+      return
+    }
+    rememberBefore('编辑标题')
+    setItemsNow(updated.items)
+    bumpRevision(id)
     setEditingId(null)
     setEditingText('')
     setHandoffState('idle')
@@ -431,14 +528,36 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
   }
 
   const removeItem = (id: string): void => {
-    setItems((previous) => removeTitleItem(previous, id))
-    if (selectedId === id) setSelectedId(null)
+    if (!itemsRef.current.some((item) => item.id === id)) return
+    rememberBefore('删除标题')
+    setItemsNow(removeTitleItem(itemsRef.current, id))
+    itemRevisionsRef.current.delete(id)
+    if (selectedIdRef.current === id) setSelectedNow(null)
     if (editingId === id) {
       setEditingId(null)
       setEditingText('')
     }
     setHandoffState('idle')
     notify(actions, '已删除本地标题草稿。', 'info')
+  }
+
+  const handleMoveItem = (id: string, direction: -1 | 1): void => {
+    const current = itemsRef.current
+    const next = moveTitleItem(current, id, direction)
+    if (next.every((item, index) => item.id === current[index]?.id)) return
+    rememberBefore(direction < 0 ? '标题上移' : '标题下移')
+    setItemsNow(next)
+    setHandoffState('idle')
+    notify(actions, direction < 0 ? '已将该标题上移一位；标题身份保持不变。' : '已将该标题下移一位；标题身份保持不变。', 'info')
+  }
+
+  const handleToggleFavorite = (id: string): void => {
+    const current = itemsRef.current
+    const target = current.find((item) => item.id === id)
+    if (!target) return
+    rememberBefore(target.favorite ? '取消收藏标题' : '收藏标题')
+    setItemsNow(toggleFavoriteTitle(current, id))
+    notify(actions, target.favorite ? '已取消收藏该标题。' : '已收藏该标题。', 'info')
   }
 
   const handleCopy = async (item: ManualTitleItem): Promise<void> => {
@@ -472,6 +591,12 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
     if (handoffBusyRef.current || runningNow || handoffState === 'sending') {
       return { ok: false, message: '已有一份标题草稿或修改说明正在带入，请稍候再试；本地草稿保持不变。' }
     }
+    if (!verifiedSessionRef.current) {
+      return {
+        ok: false,
+        message: '尚未绑定本作品已核验的原生会话；请先完成本页生成或从本页历史打开原会话，再使用「指哪改」。本地草稿保持不变。',
+      }
+    }
     handoffBusyRef.current = true
     setTargetHandoffBusy(true)
     try {
@@ -481,6 +606,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
           context,
           title: `${topic.trim() || audience.trim() || '标题草稿'} · 爆款标题`,
           running: runningNow,
+          targetSessionId: verifiedSessionRef.current,
           getItems: () => itemsRef.current,
         },
         item.id,
@@ -529,6 +655,28 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
       handoffBusyRef.current = false
     }
   }
+
+  const candidateActions = createTitleCandidateActions({
+    itemsRef,
+    selectedIdRef,
+    candidatesRef,
+    itemRevisionsRef,
+    rememberBefore,
+    recordAppliedSource: (source) => { draftSourceRef.current = source },
+    setItemsNow,
+    setSelectedNow,
+    setCandidatesNow,
+    setEditingId,
+    setEditingText,
+    setHandoffState,
+    notify: (message, tone) => notify(actions, message, tone),
+    maxLength: method.itemMaxLength,
+  })
+
+  const reviewItems = useMemo(
+    () => buildTitleCandidateReviewItems(candidates, items, itemRevisionsRef.current),
+    [candidates, items],
+  )
 
   const onPageViewKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') {
@@ -643,18 +791,6 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
             aria-labelledby={pageWorkTabId}
             className="tl-work"
           >
-            <TitlesHero
-              runState={runState}
-              items={items}
-              selectedId={selectedId}
-              platform={platform}
-              goalLabel={goalLabel}
-              countLabel={countLabel}
-              selectedPersonaLabel={selectedPersona?.label ?? null}
-              historyStatus={history.status}
-              historySaving={history.saving}
-            />
-
             <div className={`tl-lab${items.length > 0 ? ' tl-lab--filled' : ''}`}>
               <section className="tl-lab__brief" aria-labelledby={`${uid}-brief-title`}>
                 <header className="tl-sectionHead">
@@ -751,6 +887,16 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
               </section>
 
               <section className="tl-lab__candidates" aria-label="标题候选工作区">
+                <StudioCandidateReview
+                  heading="AI 候选审阅"
+                  description="AI 返回只进入这里；采用后才会改动本地草稿，可撤销一次。执行期间改其他条或调序不会误判目标。"
+                  items={reviewItems}
+                  onApply={candidateActions.apply}
+                  onDiscard={candidateActions.discard}
+                  onApplyAll={candidateActions.applyAll}
+                  onDiscardAll={candidateActions.discardAll}
+                  onSaveAsNew={candidateActions.saveAsNew}
+                />
                 <TitlesResultPanel
                   uid={uid}
                   method={method}
@@ -761,9 +907,12 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
                   editingText={editingText}
                   copiedId={copiedId}
                   newTitle={newTitle}
+                  canUndo={undo.canUndo}
+                  undoLabel={undo.nextLabel}
+                  onUndo={handleUndo}
                   onCopyAll={() => void handleCopyAll()}
                   onResetAll={resetAll}
-                  onToggleSelect={(id) => setSelectedId((previous) => (previous === id ? null : id))}
+                  onToggleSelect={(id) => setSelectedNow(selectedIdRef.current === id ? null : id)}
                   onStartEdit={startEdit}
                   onEditingTextChange={setEditingText}
                   onCancelEdit={() => {
@@ -773,6 +922,8 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
                   onSaveEdit={(event, id) => saveEdit(event, id)}
                   onRemoveItem={removeItem}
                   onCopyItem={(item) => void handleCopy(item)}
+                  onMoveItem={handleMoveItem}
+                  onToggleFavorite={handleToggleFavorite}
                   onNewTitleChange={setNewTitle}
                   onAddItem={addItem}
                   targetDisabled={runState === 'running' || targetHandoffBusy || handoffState === 'sending'}
@@ -795,7 +946,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
                 historyReady={history.status === 'ready'}
                 onSaveVersion={() => void saveCurrentVersion()}
                 onOpenHistory={() => setPageView('history')}
-                onClearTarget={() => setSelectedId(null)}
+                onClearTarget={() => setSelectedNow(null)}
               />
             </footer>
           </div>
@@ -815,8 +966,8 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
               conflict={history.conflict}
               onSaveCurrent={() => void saveCurrentVersion()}
               onRetry={() => void history.reload()}
-              onRestore={restoreEntry}
-              onAdopt={(entry) => void adoptEntry(entry)}
+              onRestore={restoreHistoryEntry}
+              onAdopt={(entry) => void adoptHistoryEntry(entry)}
               onContinue={handleContinue}
               onReference={(entry) => void handleReference(entry)}
               onDelete={(id) => void handleDeleteEntry(id)}

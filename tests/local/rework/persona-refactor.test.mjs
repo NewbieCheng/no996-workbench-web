@@ -189,7 +189,8 @@ test('上下文初值、引用格式化与步骤推进保持原行为', () => {
   assert.equal(fromContext.publicName, '')
   assert.equal(draft.initPersonaRef(context), 'b')
   assert.equal(draft.initProductRef(context), 'p')
-  assert.deepEqual(draft.initMaterialIds(context), ['m1', 'm2'])
+  // Missing materials are retained so the page can show them as unavailable.
+  assert.deepEqual(draft.initMaterialIds(context), ['m1', 'm2', 'm3', 'unknown'])
   assert.equal(draft.initPersonaRef({ ...context, prefill: { personaRefId: 'a' } }), 'a')
   assert.equal(draft.initPersonaRef({ ...context, prefill: { personaRefId: 'missing' } }), '', '显式失效引用不回退默认人设')
   assert.equal(draft.initPersonaRef({ ...context, prefill: {} }), 'b')
@@ -197,7 +198,7 @@ test('上下文初值、引用格式化与步骤推进保持原行为', () => {
   assert.equal(draft.initProductRef({ products: [{ id: 'p', label: 'P' }], prefill: { productRefId: 'missing' }, defaultProductId: 'p' }), '')
   assert.equal(draft.initProductRef({ products: [{ id: 'p', label: 'P' }], prefill: {}, defaultProductId: 'p' }), 'p')
   assert.equal(draft.initProductRef({}), '')
-  assert.deepEqual(draft.initMaterialIds({ materials: [{ id: 'm2', label: 'M2' }], prefill: { params: { materialRefIds: 'm1, m2, m3' } } }), ['m2'])
+  assert.deepEqual(draft.initMaterialIds({ materials: [{ id: 'm2', label: 'M2' }], prefill: { params: { materialRefIds: 'm1, m2, m3' } } }), ['m1', 'm2', 'm3'])
   assert.deepEqual(draft.initMaterialIds({ prefill: { params: { materialIds: 'a, b' } } }), ['a', 'b'])
   assert.deepEqual(draft.initMaterialIds({ prefill: { params: { materialIds: 123 } } }), [])
 
@@ -313,10 +314,12 @@ test('未知字段、非法值与超长文本按原上限截断或回退', () =>
   const capped = draft.normalizePersonaDraft({ materialIds: manyMaterials, profile: { publicName: 'many' } })
   assert.equal(capped.materialIds.length, 50)
   assert.equal(capped.materialIds[49], 'm49')
-  const filtered = draft.normalizePersonaDraft({ materialIds: manyMaterials, profile: { publicName: 'many' } }, materialContext)
-  assert.deepEqual(filtered.materialIds, ['m1', 'm2'])
+  // Normalization no longer filters by current context availability.
+  const unfiltered = draft.normalizePersonaDraft({ materialIds: manyMaterials, profile: { publicName: 'many' } }, materialContext)
+  assert.deepEqual(unfiltered.materialIds, capped.materialIds)
+  assert.equal(unfiltered.materialIds.length, 50)
   const deduped = draft.normalizePersonaDraft({ profile: { publicName: 'ctx' }, materialIds: ['m2', 'm1', 'm2', 'm4', 'm1', 'm2', 'm1'] }, materialContext)
-  assert.deepEqual(deduped.materialIds, ['m2', 'm1'])
+  assert.deepEqual(deduped.materialIds, ['m2', 'm1', 'm4'])
   assert.equal(deduped.mode, 'simple')
   assert.equal(deduped.phase, 'questionnaire')
 
@@ -572,12 +575,12 @@ test('提案标题、正文、来源与记忆回执解析保持原截断和校�
 test('拆出的模块无 React/DOM 依赖，persona.tsx 保留原路径、入口与 JSX', () => {
   const moduleFiles = readdirSync(personaDir).filter((name) => name.endsWith('.ts')).sort()
   assert.deepEqual(moduleFiles, [
-    'archive.ts', 'draft.ts', 'intro.ts', 'options.ts', 'proposal.ts',
-    'target-draft.ts', 'target-handoff.ts', 'types.ts',
+    'archive.ts', 'candidate.ts', 'draft.ts', 'intro.ts', 'options.ts', 'proposal.ts',
+    'references.ts', 'target-draft.ts', 'target-handoff.ts', 'types.ts', 'undo.ts',
   ])
   const allowedSpecifiers = new Set([
     './types.ts', './options.ts', './draft.ts', './archive.ts', './proposal.ts', './intro.ts', '../../types.ts',
-    './target-draft.ts', '../shared/shell/handoff.ts',
+    './target-draft.ts', '../shared/shell/handoff.ts', '../shared/candidate/model.ts',
   ])
   for (const file of moduleFiles) {
     const source = readFileSync(resolve(personaDir, file), 'utf8')

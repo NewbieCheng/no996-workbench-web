@@ -8,12 +8,15 @@ import {
 import { Glyph } from '../glyphs.tsx'
 import { renderRichText } from '../render.tsx'
 import { IMAGE_BLOCK, splitBlocks, type ImageBlockRef } from '../article.ts'
+import { normalizeWechatBlockIds } from '../model.ts'
 import { TEMPLATES, THEMES, WECHAT_TITLE_MAX, type ArticleTemplate, type WechatThemeKey } from '../options.ts'
 
 export interface WechatPreviewPanelProps {
   readonly uid: string
   readonly title: string
   readonly content: string
+  /** Stable block IDs aligned with splitBlocks(content); old callers may omit. */
+  readonly blockIds?: readonly string[]
   readonly articleTemplate: ArticleTemplate
   readonly themeKey: WechatThemeKey
   readonly displayTitle: string
@@ -36,6 +39,7 @@ export interface WechatPreviewPanelProps {
   readonly onCopyMarkdown: () => void
   readonly onCopyPlain: () => void
   readonly onCopyWechat: () => void
+  readonly onDownloadHtml?: () => void
   /** Optional: point at a title, body block or image to carry a located draft to the native chat. */
   readonly onTargetPick?: (target: { readonly id: string; readonly label: string; readonly text: string }) => void
   /** True while article AI work or another native-draft handoff is in flight. */
@@ -57,7 +61,9 @@ export function WechatPreviewPanel(props: WechatPreviewPanelProps) {
   const selectedTemplate = TEMPLATES.find((template) => template.value === articleTemplate) ?? TEMPLATES[0]
   const articleStyle = { '--no996-article-color': selectedTheme.color } as CSSProperties
   const targetUnavailable = Boolean(props.targetDisabled)
-  const paragraphs = content.trim() ? splitBlocks(content).length : 0
+  const blocks = splitBlocks(content)
+  const blockIds = normalizeWechatBlockIds(props.blockIds, blocks)
+  const paragraphs = content.trim() ? blocks.length : 0
   const headingCount = content.split('\n').filter((line) => /^#{2,4}\s+/.test(line.trim())).length
 
   const pick = (target: { id: string; label: string; text: string }) => {
@@ -124,14 +130,15 @@ export function WechatPreviewPanel(props: WechatPreviewPanelProps) {
   }
 
   const articleBody = content.trim() ? (
-    splitBlocks(content).map((block, blockIndex) => {
+    blocks.map((block, blockIndex) => {
+      const blockId = blockIds[blockIndex] ?? String(blockIndex)
       const match = IMAGE_BLOCK.exec(block)
       if (match) {
         const imageIndex = images.findIndex((item) => item.blockIndex === blockIndex)
         const selected = selectedImage !== null && imageIndex === selectedImage
         return (
           <img
-            key={`${uid}-img-${blockIndex}`}
+            key={`${uid}-img-${blockId}`}
             className="wx-paperImage"
             src={match[2]}
             alt={match[1] || '配图'}
@@ -141,17 +148,17 @@ export function WechatPreviewPanel(props: WechatPreviewPanelProps) {
               outline: selected ? '2px solid var(--primary, #007e73)' : 'none',
               outlineOffset: 2,
             }}
-            {...targetProps(`image:${blockIndex}`, `配图 ${imageIndex + 1}${match[1] ? `「${match[1]}」` : ''}`, match[1] || '', 'image')}
+            {...targetProps(`image:${blockId}`, `配图 ${imageIndex + 1}${match[1] ? `「${match[1]}」` : ''}`, match[1] || '', 'image')}
           />
         )
       }
       return (
         <div
           className="no996-preview-rich"
-          key={`${uid}-block-${blockIndex}`}
-          {...targetProps(`content:${blockIndex}`, `正文第 ${blockIndex + 1} 段`, block)}
+          key={`${uid}-block-${blockId}`}
+          {...targetProps(`content:${blockId}`, `正文第 ${blockIndex + 1} 段`, block)}
         >
-          {renderRichText(block, `${uid}-article-${blockIndex}`)}
+          {renderRichText(block, `${uid}-article-${blockId}`)}
         </div>
       )
     })
@@ -291,7 +298,7 @@ export function WechatPreviewPanel(props: WechatPreviewPanelProps) {
         <div className="wx-imageRail" aria-label="已插入图片管理">
           <span className="ssc-hint">图片 {images.length} 张（点选预览中的图片可调整）</span>
           {images.map((image, index) => (
-            <span key={`${image.blockIndex}-${index}`} className="wx-imageRail__item">
+            <span key={image.id ?? `${image.blockIndex}-${index}`} className="wx-imageRail__item">
               <Pressable
                 className="ssc-text-btn wx-imageThumb"
                 aria-pressed={selectedImage === index}
@@ -314,7 +321,7 @@ export function WechatPreviewPanel(props: WechatPreviewPanelProps) {
                   </Pressable>
                   <Pressable
                     className="ssc-text-btn"
-                    disabled={image.blockIndex >= splitBlocks(content).length - 1}
+                    disabled={image.blockIndex >= blocks.length - 1}
                     onClick={() => props.onMoveSelectedImage(1)}
                   >
                     后移
@@ -438,7 +445,22 @@ export function WechatPreviewPanel(props: WechatPreviewPanelProps) {
           >
             复制 Markdown
           </Button>
+          <Button
+            size="sm"
+            data-studio-action="download-html"
+            disabled={!content.trim()}
+            title={content.trim() ? '下载当前标题与正文的独立 .html 文件；不含编辑控件、选中框或脚本' : '还没有可导出的正文'}
+            onClick={props.onDownloadHtml}
+            icon={<Glyph name="book" size={12} />}
+          >
+            下载 HTML
+          </Button>
         </div>
+        <p className="ssc-hint wx-exportNote">
+          {content.trim()
+            ? '导出只含当前标题与正文；服务端样式、编辑控件、选中框与脚本都不会进入文件。'
+            : '还没有正文：复制与下载不会生成空文件。'}
+        </p>
         <dl className="wx-colophon" aria-label="稿纸数据">
           <div><dt>标题</dt><dd>{title.length}/{WECHAT_TITLE_MAX}</dd></div>
           <div><dt>正文</dt><dd>{content.length} 字</dd></div>

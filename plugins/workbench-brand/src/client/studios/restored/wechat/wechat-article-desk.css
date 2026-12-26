@@ -124,6 +124,33 @@ html.dark .no996-restored.no996-restored--wechat .wx-redesign {
   margin: 12px 30px 0;
 }
 
+/* ---------- Shared candidate review wrapper (controls come from shared UI) ---------- */
+
+.no996-restored.no996-restored--wechat .wx-redesign .wx-work > .wx-candidateReview {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 16px 30px;
+  border-bottom: 1px solid var(--wx-rule-2);
+  background: var(--wx-accent-soft);
+}
+
+.no996-restored.no996-restored--wechat .wx-redesign .wx-candidateReview .studio-candidate__value > strong {
+  display: block;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.no996-restored.no996-restored--wechat .wx-redesign .wx-exportNote {
+  margin: 8px 0 0;
+}
+
+@media (max-width: 960px) {
+  .no996-restored.no996-restored--wechat .wx-redesign .wx-work > .wx-candidateReview {
+    padding: 14px 18px;
+  }
+}
+
 .no996-restored.no996-restored--wechat .wx-redesign .wx-masthead {
   grid-column: 1 / -1;
   display: grid;
@@ -655,4 +682,3 @@ html.dark .no996-restored.no996-restored--wechat .wx-redesign {
   font-size: 11.5px;
   line-height: 1.75;
 }
-

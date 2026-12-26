@@ -33,6 +33,8 @@ export interface ExtractionCandidate {
   readonly value: string
   readonly quote: string
   readonly selected: boolean
+  /** 官方会话原始返回值；用户手改后 value 与它不一致时界面必须标注“手改”。 */
+  readonly originalValue?: string
 }
 
 export interface ExtractionBatch {
@@ -51,6 +53,8 @@ export interface AcceptedExtractionField {
   readonly field: ExtractionFieldKey
   readonly value: string
   readonly quote: string
+  /** 采用时该值是否已被用户手改（手改值与原文依据不再逐字对应）。 */
+  readonly edited?: boolean
 }
 
 export interface ProductIntakeState {
@@ -176,6 +180,13 @@ export interface ProductSeedDraftMeta {
 }
 
 export interface ProductHubForm extends ProductForm {
+  /** 产品介绍（可选；只写已知事实，旧稿没有该字段时保持缺省）。 */
+  readonly intro?: string
+  /**
+   * 单份本地草稿（product-hub:current）归属的产品键（sourceId 或 __new__）。
+   * 仅用于刷新后把唯一草稿放回原产品，不代表按产品持久化多稿。
+   */
+  readonly draftOwner?: string
   readonly knowledgeDoc?: VerifiedKnowledgeDoc
   readonly intake?: ProductIntakeState
   readonly artifactDocs?: Partial<Record<ProductArtifactKey, VerifiedKnowledgeDoc>>

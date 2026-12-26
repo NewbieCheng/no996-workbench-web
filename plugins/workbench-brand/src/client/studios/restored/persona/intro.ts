@@ -13,7 +13,7 @@ import {
   INTRO_SOURCE_SUGGESTED,
   PROFILE_TEXT_MAX,
 } from './options.ts'
-import type { PersonaProfile } from './types.ts'
+import type { IntroFieldKey, PersonaProfile } from './types.ts'
 
 export const INTRO_FIELD_KEYS = INTRO_GROUPS.flatMap((group) => group.fields.map((field) => field.key))
 
@@ -209,6 +209,12 @@ export function introGroupConfirmError(
 export function introValueOf(profile: Partial<PersonaProfile>, key: keyof PersonaProfile): string {
   const value = profile[key]
   return typeof value === 'string' ? value : ''
+}
+
+/** Stable field key -> fixed 12-field position, or -1 for an unknown key. */
+export function introFieldIndexOf(key: unknown): number {
+  if (typeof key !== 'string') return -1
+  return INTRO_FIELD_KEYS.indexOf(key as IntroFieldKey)
 }
 
 /** 单条 intro 字段是否已确认：只有勾选且不是空白/待补充才算。 */

@@ -67,6 +67,7 @@ export function buildDraftSummaryText(
 ): string {
   const base = [
     `产品名称：${form.name || '（未填）'}`,
+    form.intro?.trim() ? `产品介绍：${form.intro.trim()}` : '',
     `核心卖点（${pointsStatus.label}）：\n${formatSellingPoints(form.sellingPoints)}`,
     form.specs ? `规格：${form.specs}` : '',
     form.price ? `价格口径：${form.price}` : '',
@@ -189,6 +190,8 @@ export function buildStageSummaries(input: {
       active: analysis.activeStep === 0,
       locked: false,
       produced: artifacts.knowledge.produced,
+      confirmed: artifacts.knowledge.confirmed,
+      exportLabel: artifacts.knowledge.exportLabel,
       archived: artifacts.knowledge.archived,
       archiveLabel: artifacts.knowledge.archiveLabel,
       ...(artifacts.knowledge.produced
@@ -214,6 +217,8 @@ export function buildStageSummaries(input: {
       prevStep: 0,
       prevLabel: '先确认阶段 1',
       produced: artifacts.insights.produced,
+      confirmed: artifacts.insights.confirmed,
+      exportLabel: artifacts.insights.exportLabel,
       archived: artifacts.insights.archived,
       archiveLabel: artifacts.insights.archiveLabel,
       ...(artifacts.insights.produced
@@ -235,6 +240,8 @@ export function buildStageSummaries(input: {
       prevStep: !analysis.knowledge?.confirmed ? 0 : 1,
       prevLabel: !analysis.knowledge?.confirmed ? '先确认阶段 1' : '先确认阶段 2',
       produced: artifacts.points.produced,
+      confirmed: artifacts.points.confirmed,
+      exportLabel: artifacts.points.exportLabel,
       archived: artifacts.points.archived,
       archiveLabel: artifacts.points.archiveLabel,
       ...(artifacts.points.produced

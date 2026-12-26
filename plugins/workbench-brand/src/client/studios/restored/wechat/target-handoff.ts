@@ -12,6 +12,7 @@ import { handoffDraft, notify } from '../shared/shell/handoff.ts'
 import { IMAGE_BLOCK, splitBlocks } from './article.ts'
 import {
   buildWechatTargetDraftText,
+  normalizeWechatBlockIds,
   type WechatState,
   type WechatTargetSelection,
 } from './model.ts'
@@ -72,17 +73,22 @@ function blockVisibleText(block: string): string {
 
 type ParsedTarget =
   | { readonly kind: 'title' }
-  | { readonly kind: 'content'; readonly index: number }
-  | { readonly kind: 'image'; readonly index: number }
+  | { readonly kind: 'content' | 'image'; readonly id: string | null; readonly legacyIndex: number | null }
 
 function parseTargetId(raw: unknown): ParsedTarget | null {
   if (raw === 'title') return { kind: 'title' }
   if (typeof raw !== 'string') return null
-  const match = /^(content|image):(\d+)$/.exec(raw)
+  const match = /^(content|image):(.+)$/.exec(raw)
   if (!match) return null
-  const index = Number(match[2])
-  if (!Number.isSafeInteger(index)) return null
-  return match[1] === 'content' ? { kind: 'content', index } : { kind: 'image', index }
+  const kind = match[1] === 'content' ? 'content' : 'image'
+  const suffix = match[2] ?? ''
+  // Old callers and old in-flight handoffs may still send `content:<index>`.
+  // New preview targets always use the stable `b-…` block ID.
+  if (/^\d+$/.test(suffix)) {
+    const index = Number(suffix)
+    return Number.isSafeInteger(index) ? { kind, id: null, legacyIndex: index } : null
+  }
+  return suffix ? { kind, id: suffix, legacyIndex: null } : null
 }
 
 function targetExcerpt(text: string): string {
@@ -135,7 +141,13 @@ export async function handoffWechatTarget(
     selection = { id: 'title', label: '标题', text: pickedText }
   } else {
     const blocks = splitBlocks(stateContent)
-    const block = blocks[parsed.index]
+    const blockIds = normalizeWechatBlockIds(current.blockIds, blocks)
+    const index = parsed.id === null ? parsed.legacyIndex : blockIds.indexOf(parsed.id)
+    if (index === null || index < 0 || index >= blocks.length) {
+      return fail('这个位置在当前文章中已不存在，未带入旧修改说明；请重新选择后再试，原稿保持不变。')
+    }
+    const block = blocks[index]
+    const blockId = blockIds[index]
     if (block === undefined) {
       return fail('这个位置在当前文章中已不存在，未带入旧修改说明；请重新选择后再试，原稿保持不变。')
     }
@@ -149,10 +161,10 @@ export async function handoffWechatTarget(
         return fail('图片说明已变化，未带入旧修改说明；请重新选择后再试，原稿保持不变。')
       }
       const imageIndex = blocks
-        .slice(0, parsed.index)
+        .slice(0, index)
         .filter((candidate) => IMAGE_BLOCK.test(candidate)).length
       const label = `配图 ${imageIndex + 1}${alt ? `「${alt}」` : ''}`
-      selection = { id: `image:${parsed.index}`, label, text: normalizeText(alt) }
+      selection = { id: `image:${blockId ?? index}`, label, text: normalizeText(alt) }
     } else {
       if (IMAGE_BLOCK.test(block)) {
         return fail('这个位置是图片而不是可改文字；请改选图片说明或正文段落，原稿保持不变。')
@@ -165,7 +177,7 @@ export async function handoffWechatTarget(
       if (!pickedText || (!visible.includes(pickedText) && !raw.includes(pickedText))) {
         return fail('选中文字已不是当前段落内容，未带入旧修改说明；请重新选择后再试，原稿保持不变。')
       }
-      selection = { id: `content:${parsed.index}`, label: `正文第 ${parsed.index + 1} 段`, text: pickedText }
+      selection = { id: `content:${blockId ?? index}`, label: `正文第 ${index + 1} 段`, text: pickedText }
     }
   }
 

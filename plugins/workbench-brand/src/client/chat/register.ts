@@ -83,6 +83,11 @@ export function registerNativeChat(ctx: any): NativeChatDockHandle {
       getActiveElement: () => document.activeElement,
     }),
   })
+  // Keep the controller's main-conversation ownership flag in sync with the
+  // official layout before any studio page requests the left-dock slot.
+  // `open()` also syncs it, but a page mount must not have its request
+  // discarded because a stale `mainActive` flag was still set.
+  controller.attach()
 
   const activePanel = () => ctx?.layout?.panelInfo?.getSnapshot?.()?.activePanelId ?? null
   const isMainActive = () => activePanel() === null
@@ -260,6 +265,8 @@ export function registerNativeChat(ctx: any): NativeChatDockHandle {
     close: () => { dismissPending(); controller.close() },
     toggle: (options) => toggleViaBestHost(options?.presentation ?? 'dock'),
     setPresentation: (presentation) => controller.setPresentation(presentation),
+    requestLeftDock: (options) => controller.requestLeftDock(options),
+    releaseLeftDock: () => controller.releaseLeftDock(),
     restoreMain: () => { dismissPending(); controller.restoreMain() },
     getSnapshot: () => controller.getSnapshot(),
     subscribe: (listener) => controller.subscribe(listener),

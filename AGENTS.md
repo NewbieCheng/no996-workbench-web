@@ -1,12 +1,12 @@
 # 不加班 AI 工作台｜AI 开工规则
 
-**协作者与 AI 必读顺序：** 1) 本页 `AGENTS.md` → 2) [开发、API 索引与排错总指南](docs/DEVELOPER-GUIDE.md)（架构、DSH API 大表、二次开发步骤、排错与提 Issue 模板）→ 3) 改界面必读 [UI 设计规范](docs/UI-DESIGN-SPEC.md) → 4) 记忆/知识库按需读各自插件 `README.md`。
+**协作者与 AI 必读顺序：** 1) 本页 `AGENTS.md` → 2) [开发、API 索引与排错总指南](docs/DEVELOPER-GUIDE.md)（架构、DSH API 大表、二次开发步骤、排错与提 Issue 模板）→ 3) 改界面必读 [UI 设计规范](docs/UI-DESIGN-SPEC.md) → 4) 新增/改造创作页读 [创作页开发与复用指南](docs/STUDIO-PAGE-DEVELOPMENT.md) → 5) 记忆/知识库按需读各自插件 `README.md`。
 
 | 改什么 | 从哪里开始（相对仓库根） |
 |---|---|
 | 导航、顶栏、主题、设置弹窗 | `plugins/workbench-sidebar/src/client/` 管容器；`plugins/workbench-brand/src/client/sidebar/` 管业务入口与偏好 |
 | 总控台、分屏对话、创作页、商务/审核页 | `plugins/workbench-brand/src/client/` 下的 `stage3/`（含 `panorama/`）、`chat/`、`studios/`（含 `DepartmentSkillStudio.tsx`）；先看 [UI 设计规范](docs/UI-DESIGN-SPEC.md) |
-| 创作页拆分模块、公共控件 | 入口在 `plugins/workbench-brand/src/client/studios/restored/`，职责拆到同名子目录（`persona/`、`product-hub/`、`titles/`、`moments/`、`xiaohongshu/`、`wechat/`、`script-lab/`、`visual/`、`extension/`）；通用控件唯一入口 `shared/workbench-ui/client/ui.tsx` |
+| 创作页拆分模块、公共控件 | 入口在 `plugins/workbench-brand/src/client/studios/restored/`，职责拆到同名子目录（`persona/`、`product-hub/`、`titles/`、`moments/`、`xiaohongshu/`、`wechat/`、`script-lab/`、`visual/`、`extension/`）；先读 [创作页开发与复用指南](docs/STUDIO-PAGE-DEVELOPMENT.md)；通用控件唯一入口 `shared/workbench-ui/client/ui.tsx` |
 | 离线预览与工程门禁 | 预览资产在 `src/features/super-workbench-pages/{operations,content-studios,media-studios}/`，只由 `plugins/workbench-views` 显式开发挂载；面板清单 `config/panel-registry.json`、依赖基线 `config/architecture-baseline.json`、门禁脚本 `scripts/architecture/`；用法见 [开发指南 4.9](docs/DEVELOPER-GUIDE.md#49-面板登记复用率与架构门禁) |
 | 团队、交付、预设、部门 Skill | `shared/team-{presets,architectures}.ts`、`shared/department-skills.ts`、`shared/task-routing-rules.ts`、`plugins/workbench-business/`；改生成器 `scripts/generate-team-presets.mjs`，**禁止手改预设包** |
 | 任务完成通知与跳转 | `shared/studio-delivery.ts`、`shared/workbench-delivery-store.ts`、`plugins/workbench-sidebar/src/client/StudioDeliveryOverlay.tsx`、`stage3/AgentDeliveries.tsx` |

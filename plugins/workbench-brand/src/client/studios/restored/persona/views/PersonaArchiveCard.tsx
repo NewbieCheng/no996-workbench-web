@@ -11,7 +11,7 @@ import {
   introValueOf,
   isIntroPending,
 } from '../intro.ts'
-import type { PersonaProfile } from '../types.ts'
+import type { IntroFieldKey, PersonaProfile } from '../types.ts'
 import type { PersonaTargetHandler } from '../target-draft.ts'
 import { PersonaArchiveFieldRow } from './PersonaArchiveFieldRow.tsx'
 
@@ -22,8 +22,11 @@ export function PersonaArchiveCard(props: {
   readonly introSource: readonly string[]
   readonly activeIntroTab: number
   readonly onTabChange: (index: number) => void
-  readonly onEditField: (index: number, value: string) => void
+  readonly onEditField: (fieldKey: IntroFieldKey, value: string) => void
   readonly onConfirmGroup: (groupIndex: number) => void
+  readonly canUndo?: boolean
+  readonly undoLabel?: string
+  readonly onUndo?: () => void
   readonly targetDisabled?: boolean
   /** Another persona handoff is in flight; only target buttons wait. */
   readonly targetBusy?: boolean
@@ -32,7 +35,7 @@ export function PersonaArchiveCard(props: {
 }) {
   const {
     uid, draft, introConfirmed, introSource, activeIntroTab, onTabChange, onEditField, onConfirmGroup,
-    targetDisabled = false, targetBusy = false, onTarget,
+    canUndo = false, undoLabel = '', onUndo, targetDisabled = false, targetBusy = false, onTarget,
   } = props
   const introFields = INTRO_GROUPS.flatMap((group) => group.fields)
   const confirmedIntroCount = introFields.filter((_, index) => introFieldConfirmedOf(draft, introConfirmed, index)).length
@@ -46,18 +49,31 @@ export function PersonaArchiveCard(props: {
     <section className="persona-archive-card" aria-label="人设档案">
       <header className="persona-archive-card__head">
         <div className="persona-archive-card__head-copy">
-          <span className="persona-archive-card__step">02 / 核对</span>
           <h2>人设档案</h2>
           <p className="persona-archive-card__lead">
             三组共 12 项，直接核对；逐组确认只记录在本页草稿，不写入知识库或正式档案。
           </p>
         </div>
-        <div className="persona-archive-card__progress">
-          <span>已确认 <strong>{confirmedIntroCount}</strong> / 12</span>
-          <span>已填写 <strong>{filledIntroCount}</strong> / 12</span>
-          <div className="persona-progress" aria-hidden="true">
-            <i style={{ width: `${(confirmedIntroCount / 12) * 100}%` }} />
+        <div className="persona-archive-card__headActions">
+          <div className="persona-archive-card__progress">
+            <span>已确认 <strong>{confirmedIntroCount}</strong> / 12</span>
+            <span>已填写 <strong>{filledIntroCount}</strong> / 12</span>
+            <div className="persona-progress" aria-hidden="true">
+              <i style={{ width: `${(confirmedIntroCount / 12) * 100}%` }} />
+            </div>
           </div>
+          {onUndo ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              data-persona-undo=""
+              disabled={!canUndo}
+              title={canUndo ? `撤销：${undoLabel}` : '没有可撤销的编辑或候选采用'}
+              onClick={onUndo}
+            >
+              撤销
+            </Button>
+          ) : null}
         </div>
       </header>
       <div className="persona-archive-card__stage">
@@ -148,7 +164,7 @@ export function PersonaArchiveCard(props: {
                   <PersonaArchiveFieldRow
                     key={field.key}
                     label={field.label}
-                    index={index}
+                    fieldKey={field.key}
                     value={value}
                     pending={pending}
                     confirmed={confirmed}

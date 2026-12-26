@@ -17,6 +17,7 @@ export function ProductArchiveDialog(props: {
   readonly activeArtifactTitle: string
   readonly archiveDir: string
   readonly archiveName: string
+  readonly previewFrozenAt?: number
   readonly knowledgeError: string
   readonly archiveBusy: boolean
   readonly onDirChange: (value: string) => void
@@ -26,7 +27,8 @@ export function ProductArchiveDialog(props: {
 }) {
   const {
     archiveTarget, archiveMode, activeArchiveDoc, activeArchiveContent, activeArtifactTitle,
-    archiveDir, archiveName, knowledgeError, archiveBusy, onDirChange, onNameChange, onCancel, onConfirm,
+    archiveDir, archiveName, previewFrozenAt, knowledgeError, archiveBusy, onDirChange, onNameChange,
+    onCancel, onConfirm,
   } = props
   return (
     <Dialog
@@ -72,6 +74,11 @@ export function ProductArchiveDialog(props: {
       )}
       <div>
         <div className="ph-dialogLabel">内容预览</div>
+        {previewFrozenAt ? (
+          <p className="ph-hint" data-product-archive-preview-frozen="">
+            预览已冻结（{new Date(previewFrozenAt).toLocaleString('zh-CN', { hour12: false })}）；确认时若草稿、来源引用或归档回执已变化，会阻止写入并要求重新预览。
+          </p>
+        ) : null}
         <pre
           className="ph-dialogPreview"
           data-knowledge-preview=""

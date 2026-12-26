@@ -47,11 +47,12 @@ export function useProductExtraction(args: {
   readonly currentKeyRef: { current: string }
   readonly selectedProductRef: StudioReference | null
   readonly stateSourceId: string
+  readonly missingReferenceIds?: readonly string[]
   readonly setNotice: (message: string) => void
 }) {
   const {
     context, actions, runState, setRunState, formRef, updateForm, persistSnapshot, historyRef,
-    currentKey, currentKeyRef, selectedProductRef, stateSourceId, setNotice,
+    currentKey, currentKeyRef, selectedProductRef, stateSourceId, missingReferenceIds, setNotice,
   } = args
   const [extractState, setExtractState] = useState<ExtractState>('idle')
   const [extractMessage, setExtractMessage] = useState('')
@@ -103,6 +104,12 @@ export function useProductExtraction(args: {
 
   const runProductExtraction = async (): Promise<void> => {
     if (runState === 'running' || extractState === 'running') return
+    if (missingReferenceIds && missingReferenceIds.length > 0) {
+      const message = `草稿引用了 ${missingReferenceIds.length} 项当前空间不可用的资料（${missingReferenceIds.join('、')}）；请先移除或重新选择后再识别，原始输入与草稿保持不变。`
+      setNotice(message)
+      notify(actions, message, 'warning')
+      return
+    }
     const adapter = context?.execution
     if (!adapter || adapter.status().state !== 'ready') {
       const message = adapter?.status().reason || aiReason

@@ -9,6 +9,8 @@
 | [UI 设计规范](UI-DESIGN-SPEC.md) | 改界面前；布局、视觉、交互与无障碍 |
 | [组件库与复用手册](COMPONENT-LIBRARY.md) | 选控件、样式所有权、复用分层 |
 | [前端可维护性规范](STUDIO-MAINTAINABILITY-PLAN.md) | 页面/Hook/纯逻辑分层、文件规模与测试 |
+| [创作页开发与复用指南](STUDIO-PAGE-DEVELOPMENT.md) | 新增/改造创作页：外壳、草稿存储、历史、AI 候选/撤销、执行交接、知识引用与验收清单 |
+| [创作页样例与验收矩阵](STUDIO-PAGE-SAMPLES.md) | 逐页样例、真实能力边界与分层验证记录 |
 | [工作台统一架构与验收](WORKBENCH-UNIFICATION-PLAN.md) | 启动链路、公共 UI、门禁口径与实测边界 |
 | [记忆与知识显示模式](MEMORY-KNOWLEDGE-MODES.md) | 用户版/开发者版界面入口 |
 | [桌面打包计划](DESKTOP-PACKAGING-PLAN.md) | 仅桌面发行路线；当前未实施 |

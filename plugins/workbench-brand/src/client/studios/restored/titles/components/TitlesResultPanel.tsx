@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react'
-import { Copy, Plus, TrendingUp } from 'lucide-react'
+import { Copy, Plus, TrendingUp, Undo2 } from 'lucide-react'
 import {
   Button,
   TextArea,
@@ -19,6 +19,9 @@ export interface TitlesResultPanelProps {
   readonly copiedId: string | null
   readonly newTitle: string
   readonly targetDisabled?: boolean
+  readonly canUndo?: boolean
+  readonly undoLabel?: string
+  readonly onUndo?: () => void
   readonly onCopyAll: () => void
   readonly onResetAll: () => void
   readonly onToggleSelect: (id: string) => void
@@ -28,6 +31,8 @@ export interface TitlesResultPanelProps {
   readonly onSaveEdit: (event: FormEvent<HTMLFormElement>, id: string) => void
   readonly onRemoveItem: (id: string) => void
   readonly onCopyItem: (item: ManualTitleItem) => void
+  readonly onMoveItem?: (id: string, direction: -1 | 1) => void
+  readonly onToggleFavorite?: (id: string) => void
   readonly onNewTitleChange: (value: string) => void
   readonly onAddItem: (event: FormEvent<HTMLFormElement>) => void
   readonly onTargetItem?: (
@@ -58,6 +63,17 @@ export function TitlesResultPanel(props: TitlesResultPanelProps) {
           </div>
         </div>
         <div className="tl-result__actions">
+          {props.onUndo ? (
+            <Button
+              disabled={!props.canUndo}
+              onClick={props.onUndo}
+              title={props.canUndo ? `撤销：${props.undoLabel || '上一步'}` : '暂无可撤销操作'}
+              icon={<Undo2 size={13} aria-hidden="true" />}
+              data-titles-undo=""
+            >
+              撤销
+            </Button>
+          ) : null}
           <Button
             disabled={items.length === 0}
             onClick={props.onCopyAll}
@@ -89,11 +105,11 @@ export function TitlesResultPanel(props: TitlesResultPanelProps) {
               </li>
               <li>
                 <span className="tl-empty__stepNo">02</span>
-                点击生成，等待官方会话回填标题。
+              点击生成，等待官方会话返回候选；确认采用后才回填草稿。
               </li>
               <li>
                 <span className="tl-empty__stepNo">03</span>
-                回填后逐条复制、编辑，或设为改写目标继续打磨。
+                回填后可逐条复制、编辑、收藏、排序，或设为改写目标继续打磨。
               </li>
             </ol>
           </div>
@@ -105,6 +121,7 @@ export function TitlesResultPanel(props: TitlesResultPanelProps) {
                 uid={uid}
                 item={item}
                 index={index}
+                total={items.length}
                 platform={platform}
                 maxLength={method.itemMaxLength}
                 selected={selectedId === item.id}
@@ -119,6 +136,8 @@ export function TitlesResultPanel(props: TitlesResultPanelProps) {
                 onSaveEdit={props.onSaveEdit}
                 onRemoveItem={props.onRemoveItem}
                 onCopyItem={props.onCopyItem}
+                onMoveItem={props.onMoveItem}
+                onToggleFavorite={props.onToggleFavorite}
                 onTargetItem={props.onTargetItem}
               />
             ))}
@@ -151,7 +170,7 @@ export function TitlesResultPanel(props: TitlesResultPanelProps) {
               </Button>
             </div>
           </div>
-          {items.length > 0 && <p className="tl-fieldHint">手写标题未保存，刷新或切换项目前请先复制。</p>}
+          {items.length > 0 && <p className="tl-fieldHint">当前草稿会自动保存；需要留作历史版本时请保存版本。</p>}
         </form>
       </div>
     </div>

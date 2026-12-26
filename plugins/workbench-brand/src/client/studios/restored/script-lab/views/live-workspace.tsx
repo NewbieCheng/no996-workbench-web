@@ -12,6 +12,7 @@ import {
   Pressable,
 } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import type { LiveChecklistItem, RestoredLiveSegment } from '../types.ts'
+import { SegmentDurationField } from './duration-field.tsx'
 import { EditableText } from './editable-text.tsx'
 import { SidePanelPager } from './side-pager.tsx'
 
@@ -95,6 +96,7 @@ export interface LivePrompterPanelProps {
   readonly running: boolean
   readonly onPrevChapter: () => void
   readonly onNextChapter: () => void
+  readonly onMove?: (id: string, direction: -1 | 1) => void
   readonly onTogglePlay: () => void
   readonly onOpenPrompter: () => void
   readonly onCopy: (text: string) => void
@@ -113,6 +115,7 @@ export function LivePrompterPanel({
   running,
   onPrevChapter,
   onNextChapter,
+  onMove,
   onTogglePlay,
   onOpenPrompter,
   onCopy,
@@ -162,6 +165,14 @@ export function LivePrompterPanel({
                   singleLine
                 />
               </div>
+              <div className="slr-pm__actionRow">
+                <SegmentDurationField
+                  spoken={current.spoken}
+                  durationSec={current.durationSec}
+                  ariaLabel={`第 ${active + 1} 章时长（秒，留空按字数估算）`}
+                  onCommit={(durationSec) => onUpdate(current.id, { durationSec })}
+                />
+              </div>
               {editedIds.has(current.id) ? <p className="slr-flag">已手工修改</p> : null}
             </div>
           </div>
@@ -178,6 +189,28 @@ export function LivePrompterPanel({
             >
               下一章
             </Button>
+            {onMove ? (
+              <>
+                <Button size="sm"
+                  disabled={active === 0}
+                  aria-label={`上移第 ${active + 1} 章`}
+                  title="上移这一章，顺序立即保存"
+                  onClick={() => onMove(current.id, -1)}
+                >
+                  <Icon name="up" size={13} />
+                  上移
+                </Button>
+                <Button size="sm"
+                  disabled={active >= segments.length - 1}
+                  aria-label={`下移第 ${active + 1} 章`}
+                  title="下移这一章，顺序立即保存"
+                  onClick={() => onMove(current.id, 1)}
+                >
+                  <Icon name="down" size={13} />
+                  下移
+                </Button>
+              </>
+            ) : null}
             <Button size="sm"
               disabled={!rewriteAvailable || running}
               title={

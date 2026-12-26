@@ -5,6 +5,7 @@
 import { Button, CheckboxGroup, Dialog, Input, TextArea } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { PRODUCT_LIMITS } from '../../../pages/foundation-model.ts'
 import type { StudioReference } from '../../../types.ts'
+import { PRODUCT_INTRO_LIMIT } from '../model.ts'
 import {
   PRODUCT_CERTIFICATES_PLACEHOLDER,
   PRODUCT_NAME_PLACEHOLDER,
@@ -18,14 +19,16 @@ export function ProductSupplementDialog(props: {
   readonly form: ProductHubForm
   readonly verifiedRel: string
   readonly hostMaterials: readonly StudioReference[]
+  readonly missingMaterialRefIds?: readonly string[]
   readonly nameInputRef: { current: HTMLInputElement | null }
   readonly intake: ProductIntakePanelProps
-  readonly onFieldChange: (field: 'name' | 'price' | 'specs' | 'certificates', value: string) => void
+  readonly onFieldChange: (field: 'name' | 'price' | 'specs' | 'certificates' | 'intro', value: string) => void
   readonly onToggleMaterial: (id: string) => void
   readonly onClose: () => void
 }) {
   const {
-    form, verifiedRel, hostMaterials, nameInputRef, intake, onFieldChange, onToggleMaterial, onClose,
+    form, verifiedRel, hostMaterials, missingMaterialRefIds = [], nameInputRef, intake,
+    onFieldChange, onToggleMaterial, onClose,
   } = props
   return (
     <Dialog
@@ -47,6 +50,17 @@ export function ProductSupplementDialog(props: {
         maxLength={PRODUCT_LIMITS.name}
         placeholder={PRODUCT_NAME_PLACEHOLDER}
         onChange={(event) => onFieldChange('name', event.currentTarget.value)}
+      />
+      <TextArea
+        label="产品介绍（可选，可直接手改）"
+        hint={`${(form.intro ?? '').length}/${PRODUCT_INTRO_LIMIT} · 只写已知事实；手改只改本字段，不覆盖规格与依据。`}
+        rows={3}
+        value={form.intro ?? ''}
+        maxLength={PRODUCT_INTRO_LIMIT}
+        spellCheck={false}
+        placeholder="例如：一款 330 mL 罐装青柚风味饮品。"
+        data-product-intro=""
+        onChange={(event) => onFieldChange('intro', event.currentTarget.value)}
       />
       <ProductIntakePanel {...intake} />
       <Input
@@ -100,6 +114,25 @@ export function ProductSupplementDialog(props: {
             form.materialRefIds.filter((value) => !next.includes(value)).forEach(onToggleMaterial)
           }}
         />
+      ) : null}
+      {missingMaterialRefIds.length > 0 ? (
+        <div className="ph-gate ph-gate--warn" role="alert" data-product-missing-refs={missingMaterialRefIds.length}>
+          <span>
+            草稿引用了 {missingMaterialRefIds.length} 项当前空间不可用的资料：{missingMaterialRefIds.join('、')}。
+            请移除或重新选择；未移除前 AI 执行与带入对话会被阻止。
+          </span>
+          {missingMaterialRefIds.map((id) => (
+            <Button
+              key={id}
+              variant="secondary"
+              size="sm"
+              onClick={() => onToggleMaterial(id)}
+              data-product-remove-missing-ref={id}
+            >
+              移除 {id}
+            </Button>
+          ))}
+        </div>
       ) : null}
       <div className="ph-stageActions ph-dialogActions">
         <Button

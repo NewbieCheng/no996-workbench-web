@@ -26,14 +26,15 @@ export function InsightReportView(props: { readonly report?: InsightReport }) {
     <section
       className="ph-insightReport"
       data-insight-report={report ? 'validated' : 'empty'}
+      data-insight-report-readonly="true"
       aria-label="结构化洞察报告"
     >
       <div className="ph-insightHead">
         <h4 className="ph-subTitle">结构化洞察报告</h4>
         <span className="ph-insightNote">
           {report
-            ? '仅展示经契约校验的字段；缺失维度如实显示“本次未产出”。'
-            : '本次未产出经校验的结构化字段；上方文档全文可逐字核对。'}
+            ? '只读：仅展示经契约校验的字段；缺失维度如实显示“本次未产出”。不能在此逐项编辑；如需更正，请编辑上方洞察正文并重新确认本阶段。'
+            : '只读：本次未产出经校验的结构化字段；上方文档全文可逐字核对。如需更正，请编辑上方正文并重新确认本阶段。'}
         </span>
       </div>
 

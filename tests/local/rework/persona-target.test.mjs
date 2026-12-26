@@ -118,7 +118,7 @@ test('intro and document drafts label selections vs whole text and preserve thei
 test('archive field drafts map stable field labels and scopes without claiming confirmation or archive', () => {
   const selected = buildPersonaTargetDraftText({
     personaTitle: '轻量茶店',
-    target: { kind: 'field', fieldIndex: 1, excerpt: ' 茶店店长 ', mode: 'selection' },
+    target: { kind: 'field', fieldKey: 'role', excerpt: ' 茶店店长 ', mode: 'selection' },
   })
   assert.equal(selected, [
     '〔指哪改｜建立人设 · 人设档案 · 职业身份｜选段〕',
@@ -129,7 +129,7 @@ test('archive field drafts map stable field labels and scopes without claiming c
   ].join('\n'))
   const whole = buildPersonaTargetDraftText({
     personaTitle: '轻量茶店',
-    target: { kind: 'field', fieldIndex: 11, excerpt: '时间安排较紧', mode: 'whole' },
+    target: { kind: 'field', fieldKey: 'clientObstacles', excerpt: '时间安排较紧', mode: 'whole' },
   })
   assert.ok(whole.startsWith('〔指哪改｜建立人设 · 人设档案 · 障碍｜整项〕\n'))
   assert.ok(whole.includes('\n原文：时间安排较紧\n请只修改这里：'))
@@ -137,7 +137,7 @@ test('archive field drafts map stable field labels and scopes without claiming c
     personaTitle: '轻量茶店',
     target: {
       kind: 'field',
-      fieldIndex: 0,
+      fieldKey: 'industry',
       excerpt: '业'.repeat(PERSONA_TARGET_EXCERPT_MAX + 10),
       mode: 'whole',
     },
@@ -152,8 +152,8 @@ function fixture(options = {}) {
     calls.push([`unexpected-${name}`])
   }
   const actions = options.noActions ? undefined : {
-    bringToConversation(handoff) {
-      calls.push(['bring', handoff])
+    bringToConversation(handoff, handoffOptions) {
+      calls.push(['bring', handoff, handoffOptions])
       if (options.throwBring) throw new Error('offline')
       return options.bringResult ?? true
     },
@@ -172,10 +172,13 @@ function fixture(options = {}) {
       context: { spaceId: 'space-synthetic', projectId: 'project-synthetic' },
       personaTitle: options.personaTitle ?? ' 茶店  主理人 ',
       running: options.running ?? false,
+      targetSessionId: 'targetSessionId' in options
+        ? options.targetSessionId
+        : 'session-verified-synthetic',
       getTargetText: options.getTargetText ?? ((target) => {
         if (target.kind === 'intro') return '我是茶店店长，卖春茶礼盒。'
         if (target.kind === 'templateDraft') return '# 角色草稿\n\n茶店店长'
-        return target.fieldIndex === 1 ? '茶店店长' : ''
+        return target.fieldKey === 'role' ? '茶店店长' : ''
       }),
     },
   }
@@ -213,6 +216,7 @@ test('selected intro is handed off as rewrite intent without changing the draft 
     '请只修改这里：',
   ].join('\n'))
   assert.equal(handoff.form.topic, handoff.draftText)
+  assert.deepEqual(f.calls[0][2], { targetSessionId: 'session-verified-synthetic' })
   assert.equal(f.calls[1][2], 'success')
   assert.equal(f.calls.some(([kind]) => kind.startsWith('unexpected-')), false)
   assert.deepEqual(target, { kind: 'intro', excerpt: ' 卖春茶礼盒 ', mode: 'selection' })
@@ -245,7 +249,7 @@ test('selected archive field carries only that field identity and excerpt withou
   const f = fixture({ personaTitle: '轻量茶店' })
   const outcome = await handoffPersonaTarget(f.deps, {
     kind: 'field',
-    fieldIndex: 1,
+    fieldKey: 'role',
     excerpt: ' 茶店店长 ',
     mode: 'selection',
   })
@@ -255,9 +259,9 @@ test('selected archive field carries only that field identity and excerpt withou
   assert.equal(handoff.title, '轻量茶店 · 职业身份')
   assert.equal(handoff.pageId, 'persona')
   assert.equal(handoff.mode, 'rewrite')
-  assert.deepEqual(handoff.selectedItemIds, ['persona-field-1'])
-  assert.equal(handoff.targetItemId, 'persona-field-1')
-  assert.deepEqual(handoff.items, [{ id: 'persona-field-1', text: '人设档案 · 职业身份：茶店店长' }])
+  assert.deepEqual(handoff.selectedItemIds, ['persona-field-role'])
+  assert.equal(handoff.targetItemId, 'persona-field-role')
+  assert.deepEqual(handoff.items, [{ id: 'persona-field-role', text: '人设档案 · 职业身份：茶店店长' }])
   assert.ok(handoff.draftText.startsWith('〔指哪改｜建立人设 · 人设档案 · 职业身份｜选段〕\n'))
   assert.ok(handoff.draftText.includes('确认、归档与正式档案仍需你单独操作'))
   assert.ok(handoff.draftText.includes('\n原文：茶店店长\n请只修改这里：'))
@@ -269,15 +273,15 @@ test('running AI, missing host and malformed or empty targets refuse without han
   const cases = [
     [fixture({ running: true }), valid],
     [fixture({ noActions: true }), valid],
+    [fixture({ targetSessionId: '' }), valid],
+    [fixture({ targetSessionId: null }), valid],
     [fixture(), { ...valid, kind: 'module' }],
     [fixture(), { ...valid, mode: 'generate' }],
     [fixture(), { ...valid, excerpt: ' \n ' }],
     [fixture(), { ...valid, excerpt: null }],
     [fixture(), { kind: 'field', excerpt: '店长', mode: 'selection' }],
-    [fixture(), { kind: 'field', fieldIndex: -1, excerpt: '店长', mode: 'selection' }],
-    [fixture(), { kind: 'field', fieldIndex: 12, excerpt: '店长', mode: 'selection' }],
-    [fixture(), { kind: 'field', fieldIndex: 1.5, excerpt: '店长', mode: 'selection' }],
-    [fixture(), { kind: 'field', fieldIndex: '1', excerpt: '店长', mode: 'selection' }],
+    [fixture(), { kind: 'field', fieldKey: 'not-a-field', excerpt: '店长', mode: 'selection' }],
+    [fixture(), { kind: 'field', fieldKey: 1, excerpt: '店长', mode: 'selection' }],
     [fixture(), null],
   ]
   for (const [f, target] of cases) {
@@ -320,16 +324,16 @@ test('latest intro, template draft and archive field values decide membership an
   const field = fixture({
     getTargetText: (target) => {
       assert.equal(target.kind, 'field')
-      assert.equal(target.fieldIndex, 1)
+      assert.equal(target.fieldKey, 'role')
       return '职业身份：茶店店长，负责选品。'
     },
   })
   const fieldOutcome = await handoffPersonaTarget(field.deps, {
-    kind: 'field', fieldIndex: 1, excerpt: '负责选品', mode: 'selection',
+    kind: 'field', fieldKey: 'role', excerpt: '负责选品', mode: 'selection',
   })
   assert.equal(fieldOutcome.ok, true)
   assert.deepEqual(field.calls[0][1].items, [{
-    id: 'persona-field-1',
+    id: 'persona-field-role',
     text: '人设档案 · 职业身份：负责选品',
   }])
 })
@@ -347,7 +351,7 @@ test('changed, removed, blank, unreadable or NUL-only persona targets fail befor
     },
     {
       name: 'field removed or cleared',
-      target: { kind: 'field', fieldIndex: 1, excerpt: '茶店店长', mode: 'selection' },
+      target: { kind: 'field', fieldKey: 'role', excerpt: '茶店店长', mode: 'selection' },
       options: { getTargetText: () => '   ' }, message: /不存在或为空/,
     },
     {
@@ -421,7 +425,7 @@ function renderDocument(props = {}) {
 function renderField(props = {}) {
   return renderToStaticMarkup(React.createElement(fieldModule.PersonaArchiveFieldRow, {
     label: '职业身份',
-    index: 1,
+    fieldKey: 'role',
     value: '茶店店长',
     pending: false,
     confirmed: true,
@@ -508,7 +512,7 @@ test('SSR: template-copy draft keeps controls and disables targeting when empty,
 test('SSR: archive field row preserves status/value/edit and gates targeting on content and availability', () => {
   const plain = renderField()
   assert.ok(plain.includes('data-persona-field="职业身份"'))
-  assert.ok(plain.includes('data-persona-field-edit="1"'))
+  assert.ok(plain.includes('data-persona-field-edit="role"'))
   assert.ok(plain.includes('aria-label="编辑职业身份"'))
   assert.ok(plain.includes('class="persona-field-tag is-done">已确认'))
   assert.ok(plain.includes('来自你的描述'))
@@ -520,7 +524,7 @@ test('SSR: archive field row preserves status/value/edit and gates targeting on 
   const active = renderField({ onTarget: never })
   const button = pickButton(active, 'field')
   assert.ok(button.includes('aria-label="指哪改：职业身份"'))
-  assert.ok(button.includes('data-persona-target-field="1"'))
+  assert.ok(button.includes('data-persona-target-field="role"'))
   assert.equal(button.includes('disabled=""'), false)
   assert.ok(active.includes('指哪改'))
   assert.ok(active.includes('aria-label="编辑职业身份"'))
@@ -554,9 +558,10 @@ test('SSR: persona page wires targeting to intro and current archive group only 
   assert.equal((wired.match(/data-persona-target-pick="intro"/g) ?? []).length, 1)
   assert.equal((wired.match(/data-persona-target-pick="field"/g) ?? []).length, 4)
   assert.ok(wired.includes('aria-label="指哪改：所属行业"'))
-  assert.ok(wired.includes('data-persona-target-field="0"'))
+  assert.ok(wired.includes('data-persona-target-field="industry"'))
+  assert.equal(wired.includes('data-persona-target-field="0"'), false)
   assert.ok(wired.includes('aria-label="指哪改：一句话自我介绍"'))
-  assert.equal((wired.match(/role="tab"/g) ?? []).length, 3)
+  assert.equal((wired.match(/data-persona-intro-tab="\d+"/g) ?? []).length, 3)
   assert.ok(wired.includes('data-persona-confirm-group-index="0"'))
   assert.equal(wired.includes('data-persona-target-note='), false)
 })
@@ -568,22 +573,34 @@ test('wiring: persona reads three latest text sources and shares one busy lock w
     'const introTextRef = useRef(introText)',
     'const draftRef = useRef(draft)',
     'const documentDraftRef = useRef(documentDraft)',
-    'const aiStateRef = useRef(aiState)',
+    'const verifiedSessionRef = useRef<string | null>(null)',
     'const handoffBusyRef = useRef(false)',
     'const handlePersonaTarget = async (target: PersonaTarget)',
-    "const runningNow = aiStateRef.current === 'running' || aiStateRef.current === 'pending'",
+    'const runningNow = introRun.isBusy()',
+    'const targetSessionId = verifiedSessionRef.current',
+    'if (!targetSessionId) {',
     'if (handoffBusyRef.current || runningNow) {',
     'setTargetHandoffBusy(true)',
     'personaTitle: personaTitleOf(snapshotRef.current)',
+    'targetSessionId,',
     'getTargetText: (nextTarget) => {',
     "if (nextTarget.kind === 'intro') return introTextRef.current",
     "if (nextTarget.kind === 'templateDraft') return documentDraftRef.current?.content ?? ''",
-    'return field ? introValueOf(draftRef.current, field.key) : \'\'',
+    'return fieldKey ? introValueOf(draftRef.current, fieldKey) : \'\'',
     'if (mountedRef.current) setTargetHandoffBusy(false)',
     'targetBusy={targetHandoffBusy}',
     'targetBusy: targetHandoffBusy,',
+    'onVerifiedSession: recordVerifiedSession',
   ]) {
     assert.ok(entry.includes(marker), marker)
+  }
+  const runHook = readSource('plugins/workbench-brand/src/client/studios/restored/persona/hooks/usePersonaIntroRun.ts')
+  for (const marker of [
+    "actionId: 'persona:intro'",
+    'if (outcome.sessionId) onVerifiedSession?.(outcome.sessionId)',
+    'if (runId !== runSeqRef.current || !mountedRef.current) return',
+  ]) {
+    assert.ok(runHook.includes(marker), marker)
   }
   assert.equal((entry.match(/handoffBusyRef\.current = true/g) ?? []).length, 1)
   assert.equal((entry.match(/handoffBusyRef\.current = false/g) ?? []).length, 1)
@@ -628,4 +645,6 @@ test('wiring: persona reads three latest text sources and shares one busy lock w
   assert.ok(orchestration.includes('getTargetText(target)'))
   assert.ok(orchestration.includes("methodId: 'persona-targeted-selection'"))
   assert.ok(orchestration.includes("mode: 'rewrite'"))
+  assert.ok(orchestration.includes('targetSessionId'))
+  assert.equal(orchestration.includes('fieldIndex'), false)
 })

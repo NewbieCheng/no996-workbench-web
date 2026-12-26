@@ -1,14 +1,16 @@
 /**
  * 产品中心唯一草稿状态与保存队列。
  *
- * 负责本地草稿读写、当前表单归一化快照、首次从业务存储恢复、1 秒防抖
- * 自动暂存与串行保存队列（新快照覆盖排队中的旧快照）。页面与业务 Hook
- * 共享同一个 state/snapshot，不另建第二份可写草稿。
+ * 当前空间只有一份可恢复的本地产品草稿（`product-hub:current`）；多产品草稿
+ * 只在本次页面会话内存中并存，不代表按产品持久化。本 Hook 负责本地草稿读写、
+ * 当前表单归一化快照、首次恢复、1 秒防抖与串行保存队列；切换产品前由页面调用
+ * `flushCurrentDraft()` 先保存当前单稿，失败则阻止切换，避免静默丢稿。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   cloneProductForm,
   createProductState,
+  findReference,
   productEntryKey,
   type ProductForm,
   type ProductLocalState,
@@ -25,10 +27,10 @@ import type { StudioPageProps } from '../../../types.ts'
 import { EMPTY_PRODUCT_FORM } from '../options.ts'
 import {
   clearSellingPointsConfirmation,
-  explicitMaterialIdsOf,
   historySummaryOf,
   historyTitleOf,
   normalizeProductForm,
+  requestedMaterialIdsOf,
 } from '../model.ts'
 import type { ProductHubForm } from '../types.ts'
 
@@ -39,13 +41,32 @@ function createInitialProductState(context: StudioPageProps['context'], scopeKey
   const key = productEntryKey(base.sourceId)
   const seed: ProductForm = {
     ...(base.drafts[key] ?? EMPTY_PRODUCT_FORM),
-    materialRefIds: explicitMaterialIdsOf(context),
+    // Keep explicitly prefilled IDs even when the host cannot resolve them yet;
+    // the page surfaces missing references and blocks submits until resolved.
+    materialRefIds: requestedMaterialIdsOf(context),
   }
   return {
     ...base,
     drafts: { ...base.drafts, [key]: seed },
     baselines: { ...base.baselines, [key]: cloneProductForm(seed) },
   }
+}
+
+function stripDraftOwner(form: ProductHubForm): ProductHubForm {
+  if (!('draftOwner' in form)) return form
+  const { draftOwner: _owner, ...rest } = form as ProductHubForm & { readonly draftOwner?: string }
+  return rest as ProductHubForm
+}
+
+function ownedSnapshot(form: ProductHubForm, ownerKey: string): ProductHubForm {
+  return { ...stripDraftOwner(normalizeProductForm(form)), draftOwner: ownerKey }
+}
+
+export interface FlushDraftResult {
+  readonly ok: boolean
+  /** false when there is no durable storage (draft stays in this page session only). */
+  readonly persisted: boolean
+  readonly reason?: 'no-storage' | 'loading' | 'unavailable' | 'conflict' | 'save-failed'
 }
 
 export function useProductDraft(context: StudioPageProps['context'], scopeKey: string) {
@@ -59,6 +80,7 @@ export function useProductDraft(context: StudioPageProps['context'], scopeKey: s
   const hydratedRef = useRef(false)
   const lastSavedJsonRef = useRef('')
   const savePendingRef = useRef(false)
+  const persistInFlightRef = useRef<Promise<boolean> | null>(null)
   const queuedSnapshotRef = useRef<{
     json: string
     data: ProductHubForm
@@ -68,13 +90,19 @@ export function useProductDraft(context: StudioPageProps['context'], scopeKey: s
   const currentKey = productEntryKey(state.sourceId)
   const currentKeyRef = useRef(currentKey)
   currentKeyRef.current = currentKey
-  const form = (state.drafts[currentKey] ?? EMPTY_PRODUCT_FORM) as ProductHubForm
+  const rawForm = (state.drafts[currentKey] ?? EMPTY_PRODUCT_FORM) as ProductHubForm
+  // Consumers (editors and history writers) see the single-draft owner key for
+  // the currently selected product; the stored object need not carry it.
+  const form = useMemo<ProductHubForm>(
+    () => ({ ...stripDraftOwner(rawForm), draftOwner: currentKey }),
+    [rawForm, currentKey],
+  )
 
   const updateForm = useCallback(
     (updater: (prev: ProductHubForm) => ProductHubForm) => {
       setState((prev) => {
         const key = productEntryKey(prev.sourceId)
-        const base = (prev.drafts[key] ?? EMPTY_PRODUCT_FORM) as ProductHubForm
+        const base = stripDraftOwner((prev.drafts[key] ?? EMPTY_PRODUCT_FORM) as ProductHubForm)
         const nextForm = updater(base)
         // 任何卖点增删改都使既有卖点确认失效；保留最近记录，页面据此显示“待复核”。
         const finalForm = nextForm.analysis
@@ -92,15 +120,22 @@ export function useProductDraft(context: StudioPageProps['context'], scopeKey: s
     [scopeKey],
   )
 
-  const snapshot = useMemo<ProductHubForm>(() => normalizeProductForm(form), [form])
+  const snapshot = useMemo<ProductHubForm>(
+    () => ownedSnapshot(form, currentKey),
+    [form, currentKey],
+  )
   const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot])
   const initialSnapshotJsonRef = useRef(snapshotJson)
   const formRef = useRef<ProductHubForm>(snapshot)
   formRef.current = snapshot
+  const snapshotRef = useRef<ProductHubForm>(snapshot)
+  snapshotRef.current = snapshot
+  const snapshotJsonRef = useRef(snapshotJson)
+  snapshotJsonRef.current = snapshotJson
 
   /** 仅替换当前产品草稿与保存基线；调用方负责清理识别/候选等临时视图状态。 */
   const applyDraftState = useCallback((raw: unknown): ProductHubForm => {
-    const next = normalizeProductForm(raw)
+    const next = stripDraftOwner(normalizeProductForm(raw))
     setState((prev) => {
       const key = productEntryKey(prev.sourceId)
       const updated: ProductLocalState = {
@@ -111,15 +146,41 @@ export function useProductDraft(context: StudioPageProps['context'], scopeKey: s
       writeFoundationDraft(scopeKey, updated)
       return updated
     })
-    lastSavedJsonRef.current = JSON.stringify(next)
+    const ownerKey = productEntryKey(stateRef.current.sourceId)
+    lastSavedJsonRef.current = JSON.stringify(ownedSnapshot(next, ownerKey))
     return next
   }, [scopeKey])
 
   // Hydrate once from the durable draft without clobbering edits made before load finished.
   useEffect(() => {
     if (hydratedRef.current || history.status !== 'ready') return
-    const remote = history.draft?.data
+    const remote = history.draft?.data as ProductHubForm | undefined
     if (remote && snapshotJson === initialSnapshotJsonRef.current) {
+      const rawOwner = typeof remote.draftOwner === 'string' ? remote.draftOwner.trim().slice(0, 160) : ''
+      const ownerKey = rawOwner && !/[\u0000-\u001f\u007f]/.test(rawOwner) ? productEntryKey(rawOwner) : ''
+      if (ownerKey && ownerKey !== currentKeyRef.current) {
+        // The saved single draft belongs to another product key: restore it under
+        // that key when the host still resolves it; otherwise keep it as local new draft.
+        const sourceId = ownerKey === '__new__' || findReference(context?.products ?? [], ownerKey)
+          ? (ownerKey === '__new__' ? '' : ownerKey)
+          : ''
+        const targetKey = productEntryKey(sourceId)
+        const restored = stripDraftOwner(normalizeProductForm(remote))
+        setState((prev) => {
+          const updated: ProductLocalState = {
+            ...prev,
+            sourceId,
+            drafts: { ...prev.drafts, [targetKey]: cloneProductForm(restored) },
+            baselines: { ...prev.baselines, [targetKey]: cloneProductForm(restored) },
+            versions: { ...prev.versions, [targetKey]: prev.versions[targetKey] ?? 0 },
+          }
+          writeFoundationDraft(scopeKey, updated)
+          return updated
+        })
+        lastSavedJsonRef.current = JSON.stringify(ownedSnapshot(restored, targetKey))
+        hydratedRef.current = true
+        return
+      }
       applyDraftState(remote)
     } else if (remote) {
       lastSavedJsonRef.current = ''
@@ -134,29 +195,44 @@ export function useProductDraft(context: StudioPageProps['context'], scopeKey: s
     data: ProductHubForm,
     source?: StudioHistoryEntry<ProductHubForm>['source'],
   ): Promise<boolean> => {
+    const ownerData = ownedSnapshot(data, currentKeyRef.current)
+    const ownedJson = JSON.stringify(ownerData)
     if (savePendingRef.current) {
-      queuedSnapshotRef.current = { json, data, source }
-      return false
+      queuedSnapshotRef.current = { json: ownedJson, data: ownerData, source }
+      const inFlight = persistInFlightRef.current
+      if (!inFlight) return false
+      await inFlight.catch(() => false)
+      return Boolean(
+        lastSavedJsonRef.current === ownedJson
+        && historyRef.current.status === 'ready'
+        && !historyRef.current.conflict,
+      )
     }
     savePendingRef.current = true
-    try {
-      let currentJson = json
-      let currentData = data
+    let allOk = true
+    const run = (async (): Promise<boolean> => {
+      let currentJson = ownedJson
+      let currentData = ownerData
       let currentSource = source
-      let allOk = true
       for (;;) {
         const controller = historyRef.current
         if (controller.status !== 'ready' || controller.conflict) {
           allOk = false
+          queuedSnapshotRef.current = null
           break
         }
-        const ok = await controller.saveDraft(
-          'product-hub:current',
-          historyTitleOf(currentData),
-          currentData,
-          historySummaryOf(currentData),
-          currentSource,
-        )
+        let ok = false
+        try {
+          ok = await controller.saveDraft(
+            'product-hub:current',
+            historyTitleOf(currentData),
+            currentData,
+            historySummaryOf(currentData),
+            currentSource,
+          )
+        } catch {
+          ok = false
+        }
         if (ok) lastSavedJsonRef.current = currentJson
         else allOk = false
         const queued = queuedSnapshotRef.current
@@ -167,10 +243,45 @@ export function useProductDraft(context: StudioPageProps['context'], scopeKey: s
         currentSource = queued.source
       }
       return allOk
+    })()
+    persistInFlightRef.current = run
+    try {
+      return await run
     } finally {
+      if (persistInFlightRef.current === run) persistInFlightRef.current = null
       savePendingRef.current = false
     }
   }, [])
+
+  /**
+   * Immediately save the current single draft (if dirty). Switching products awaits
+   * this and is blocked on failure/conflict; it never cancels an unsaved timer.
+   */
+  const flushCurrentDraft = useCallback(async (): Promise<FlushDraftResult> => {
+    if (!context?.studioStorage) return { ok: true, persisted: false, reason: 'no-storage' }
+    if (!hydratedRef.current) return { ok: false, persisted: false, reason: 'loading' }
+    const controller = historyRef.current
+    if (controller.status === 'loading') return { ok: false, persisted: false, reason: 'loading' }
+    if (controller.status !== 'ready') return { ok: false, persisted: false, reason: 'unavailable' }
+    if (controller.conflict) return { ok: false, persisted: false, reason: 'conflict' }
+    const currentJson = snapshotJsonRef.current
+    if (!savePendingRef.current && lastSavedJsonRef.current === currentJson) {
+      return { ok: true, persisted: true }
+    }
+    let ok = false
+    try {
+      ok = await persistSnapshot(currentJson, snapshotRef.current, { kind: 'manual' })
+    } catch {
+      ok = false
+    }
+    if (ok && lastSavedJsonRef.current === currentJson) return { ok: true, persisted: true }
+    const after = historyRef.current
+    return {
+      ok: false,
+      persisted: false,
+      reason: after.conflict ? 'conflict' : after.status !== 'ready' ? 'unavailable' : 'save-failed',
+    }
+  }, [context?.studioStorage, persistSnapshot])
 
   useEffect(() => {
     if (!context?.studioStorage || history.status !== 'ready' || !hydratedRef.current) return undefined
@@ -196,8 +307,11 @@ export function useProductDraft(context: StudioPageProps['context'], scopeKey: s
     updateForm,
     snapshot,
     snapshotJson,
+    snapshotRef,
+    snapshotJsonRef,
     formRef,
     applyDraftState,
     persistSnapshot,
+    flushCurrentDraft,
   }
 }

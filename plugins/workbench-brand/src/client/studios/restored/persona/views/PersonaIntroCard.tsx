@@ -35,15 +35,14 @@ export function PersonaIntroCard(props: {
   return (
     <section className="persona-intro-card" aria-label="用几句话介绍自己">
       <div className="persona-intro-card__cover">
-        <span className="persona-intro-card__step">01 / 开口</span>
         <h2>用几句话介绍自己</h2>
-        <p>像平时聊天一样说就好，不用逐项填表。</p>
+        <p>像平时聊天一样说就好；AI 结果先进入候选区，不会直接改写档案。</p>
       </div>
       <div className="persona-intro-card__body">
         <p className="persona-intro-card__prompt">可以从三件事说起：你是谁、在做什么、通常帮谁。</p>
         <TextArea
           ref={target.inputRef}
-          rows={9}
+          rows={6}
           aria-label="自我介绍"
           data-persona-intro-input=""
           value={introText}

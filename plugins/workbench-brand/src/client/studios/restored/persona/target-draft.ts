@@ -4,13 +4,16 @@
  * Only a bounded excerpt, stable field identity and rewrite instruction leave
  * the page. Confirmation, archive, knowledge templates and sending are not touched.
  */
+import { INTRO_FIELD_KEYS } from './intro.ts'
 import { INTRO_FIELD_LABELS } from './options.ts'
+import type { IntroFieldKey } from './types.ts'
 
 export type PersonaTargetKind = 'intro' | 'templateDraft' | 'field'
 
 export interface PersonaTarget {
   readonly kind: PersonaTargetKind
-  readonly fieldIndex?: number
+  /** Stable field key for `kind: 'field'`; positional indexes are never accepted. */
+  readonly fieldKey?: IntroFieldKey
   readonly excerpt: string
   readonly mode: 'selection' | 'whole'
 }
@@ -35,6 +38,13 @@ export interface PersonaTargetExcerpt {
 }
 
 export const PERSONA_TARGET_EXCERPT_MAX = 600
+
+/** Resolve the fixed label for a stable field key; unknown keys return ''. */
+export function personaFieldLabelOfKey(key: unknown): string {
+  if (typeof key !== 'string') return ''
+  const index = INTRO_FIELD_KEYS.indexOf(key as IntroFieldKey)
+  return index >= 0 ? INTRO_FIELD_LABELS[index] ?? '' : ''
+}
 
 function oneLine(raw: unknown, max: number): string {
   return typeof raw === 'string'
@@ -86,11 +96,7 @@ export function personaTargetMetaOf(target: PersonaTarget): PersonaTargetMeta {
     }
   }
   if (target.kind === 'field') {
-    const index = target.fieldIndex
-    const fieldLabel = typeof index === 'number' && Number.isInteger(index)
-      && index >= 0 && index < INTRO_FIELD_LABELS.length
-      ? INTRO_FIELD_LABELS[index]
-      : ''
+    const fieldLabel = personaFieldLabelOfKey(target.fieldKey)
     return {
       label: fieldLabel ? `人设档案 · ${fieldLabel}` : '人设档案',
       shortLabel: fieldLabel || '人设档案',

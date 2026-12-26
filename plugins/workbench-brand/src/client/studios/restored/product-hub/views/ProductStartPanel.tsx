@@ -28,8 +28,9 @@ export function ProductStartPanel(props: {
   readonly seedImporting: boolean
   readonly onNewProduct: () => void
   readonly onImportSeeds: () => void
+  readonly onOpenStructuredImport: () => void
 }) {
-  const { pendingSeedCount, seedImporting, onNewProduct, onImportSeeds } = props
+  const { pendingSeedCount, seedImporting, onNewProduct, onImportSeeds, onOpenStructuredImport } = props
   return (
     <section className="ph-start" id="ph-start" aria-label="开始第一份产品档案">
       <div className="ph-start__intro">
@@ -47,6 +48,13 @@ export function ProductStartPanel(props: {
           <Button variant="primary" onClick={onNewProduct}>
             <Plus size={14} aria-hidden="true" />
             <span>新建产品</span>
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={onOpenStructuredImport}
+            data-product-import-structured=""
+          >
+            <span>结构化导入 JSON…</span>
           </Button>
           {pendingSeedCount > 0 ? (
             <Button

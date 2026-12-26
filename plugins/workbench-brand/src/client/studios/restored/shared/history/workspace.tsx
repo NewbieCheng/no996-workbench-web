@@ -18,7 +18,7 @@ import {
   subscribeDeliveries,
 } from '../../../../../../../../shared/workbench-delivery-store.ts'
 import { STUDIO_DELIVERY_FOCUS_EVENT, type StudioDeliveryFocusDetail } from '../../../../../../../../shared/studio-delivery.ts'
-import { openTaskCenterView } from '../../../../stage3/taskCenter/bridge.ts'
+import { dispatchStudioTaskCenterOpen } from '../../../../../../../../shared/studio-task-open.ts'
 import { buildHistoryPreview } from '../history-preview.ts'
 import { useRestoredBodyFit } from '../shell/surface.tsx'
 import { buildHistoryExportMarkdown, downloadHistoryText, historyExportFileName } from './export.ts'
@@ -277,7 +277,7 @@ export function HistoryWorkspace<T>({
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => openTaskCenterView({ status: 'completed', pageId })}
+            onClick={() => dispatchStudioTaskCenterOpen({ status: 'completed', pageId })}
             data-studio-history-open-tasks=""
           >
             全部已完成任务

@@ -1138,3 +1138,78 @@ html.dark .no996-restored.mm-page {
     transition: none;
   }
 }
+
+/* ── 日期分组发布计划 / 手动添加 / 候选来源 ── */
+
+.no996-restored .mm-dayGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.no996-restored .mm-dayGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.no996-restored .mm-dayGroup__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--mm-rule);
+}
+
+.no996-restored .mm-dayGroup__date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mm-ink);
+  font-family: var(--mm-serif);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.no996-restored .mm-dayGroup__date > svg {
+  color: var(--mm-accent);
+}
+
+.no996-restored .mm-planComposer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--mm-rule);
+}
+
+.no996-restored .mm-planComposer__row {
+  display: grid;
+  grid-template-columns: minmax(140px, 180px) minmax(160px, 240px) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.no996-restored .mm-contentCard__tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.no996-restored .mm-sourceTag {
+  color: var(--mm-ink-3);
+  font-family: var(--mm-sans);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 640px) {
+  .no996-restored .mm-planComposer__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

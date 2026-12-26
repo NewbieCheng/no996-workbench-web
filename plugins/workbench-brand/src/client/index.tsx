@@ -81,7 +81,11 @@ import {
 } from './stage3/dispatchContext.ts'
 import type { TeamDispatchContext } from './stage3/dispatchInstruction.ts'
 import { TaskCenterPage } from './stage3/taskCenter/TaskCenterPage.tsx'
-import { STUDIO_OPEN_TASK_CENTER_EVENT, type TaskCenterOpenRequest } from './stage3/taskCenter/bridge.ts'
+import {
+  requestTaskCenterView,
+  STUDIO_OPEN_TASK_CENTER_EVENT,
+  type TaskCenterOpenRequest,
+} from './stage3/taskCenter/bridge.ts'
 import { acquireSharedStyle } from '../../../../shared/workbench-ui/client/ui.tsx'
 
 export const name = 'no996-workbench-brand-client'
@@ -593,6 +597,7 @@ export function apply(ctx: any): void {
     const openTasks = (event: Event): void => {
       const detail = (event as CustomEvent<Partial<TaskCenterOpenRequest>>).detail
       if (!detail || typeof detail !== 'object') return
+      requestTaskCenterView(detail as TaskCenterOpenRequest)
       try {
         ctx.layout.selectPanel('no996.tasks')
       } catch {

@@ -24,6 +24,7 @@ export function ProductListPanel(props: {
   readonly pendingSeedCount: number
   readonly seedImporting: boolean
   readonly onImportSeeds: () => void
+  readonly onOpenStructuredImport: () => void
   readonly onNewProduct: () => void
   readonly rows: readonly ProductListRow[]
   readonly currentKey: string
@@ -32,25 +33,38 @@ export function ProductListPanel(props: {
 }) {
   const {
     hostCount, searchableCount, filteredCount, query, onQueryChange, pendingSeedCount, seedImporting,
-    onImportSeeds, rows, currentKey, hasDraft, onRowClick,
+    onImportSeeds, onOpenStructuredImport, rows, currentKey, hasDraft, onRowClick,
   } = props
   const hasLibrary = searchableCount > 0
-  const actions = hasLibrary && pendingSeedCount > 0 ? (
-    <Button
-      variant="secondary"
-      size="sm"
-      disabled={seedImporting}
-      onClick={onImportSeeds}
-      data-product-import-seeds=""
-    >
-      <Plus size={12} aria-hidden="true" />
-      <span>{seedImporting ? '导入中…' : `导入示例产品（${pendingSeedCount}）`}</span>
-    </Button>
-  ) : null
+  const actions = (
+    <>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={onOpenStructuredImport}
+        data-product-import-structured=""
+      >
+        <FileText size={12} aria-hidden="true" />
+        <span>结构化导入 JSON…</span>
+      </Button>
+      {hasLibrary && pendingSeedCount > 0 ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={seedImporting}
+          onClick={onImportSeeds}
+          data-product-import-seeds=""
+        >
+          <Plus size={12} aria-hidden="true" />
+          <span>{seedImporting ? '导入中…' : `导入示例产品（${pendingSeedCount}）`}</span>
+        </Button>
+      ) : null}
+    </>
+  )
   return (
     <StudioSection
       title="产品台账"
-      subtitle="当前空间的产品档案与本地草稿；点击一行切换，下方载入对应档案、阶段路线与成果。"
+      subtitle="当前空间已载入的知识库产品引用（只读线索）与本地草稿；点击一行切换，下方载入对应档案、阶段路线与成果。"
       badge={`${filteredCount} 款`}
       className="ph-ledger"
       actions={actions}
@@ -67,8 +81,8 @@ export function ProductListPanel(props: {
         />
         <span className="ph-listCount" data-product-list-count="">
           {query.trim()
-            ? `匹配 ${filteredCount} / ${hostCount} 款产品`
-            : `共 ${filteredCount} 款产品 · 含新建草稿`}
+            ? `匹配 ${filteredCount} / 已载入 ${searchableCount} 条（知识库引用 ${hostCount} + 本地草稿）`
+            : `已载入 ${filteredCount} 条 · 知识库引用 ${hostCount} 条 + 本地草稿`}
         </span>
         {query.trim() ? (
           <Button
@@ -115,7 +129,7 @@ export function ProductListPanel(props: {
         />
       )}
       <p className="ph-hint">
-        草稿自动保存在当前空间；点成果卡查看、编辑和确认，归档入库在成果卡中显式操作。
+        本地只保留 1 份可恢复草稿：切换产品前会先保存当前单稿，保存失败会阻止切换；其他产品的修改只在本次页面会话保留，刷新后仅恢复最后保存的单稿。知识库产品引用只读，本页不创建或保存产品记录；归档入库需在成果卡中显式确认。
       </p>
     </StudioSection>
   )

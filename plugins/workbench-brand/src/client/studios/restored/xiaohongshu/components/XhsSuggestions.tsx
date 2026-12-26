@@ -11,12 +11,14 @@ import { XhsTextTargetAction } from './XhsTextTargetAction.tsx'
 function XhsSuggestionItem({
   suggestion,
   index,
+  itemId,
   disabled,
   onAppendTopic,
   onTarget,
 }: {
   readonly suggestion: string
   readonly index: number
+  readonly itemId?: string
   readonly disabled: boolean
   readonly onAppendTopic: (text: string) => void
   readonly onTarget?: XhsTextTargetHandler
@@ -25,6 +27,7 @@ function XhsSuggestionItem({
   const target = useXhsDomTextTarget({
     field: 'suggestion',
     value: suggestion,
+    itemId,
     itemIndex: index,
     rootRef: textRef,
     disabled,
@@ -60,11 +63,13 @@ function XhsSuggestionItem({
 
 export function XhsSuggestions({
   suggestions,
+  itemIds,
   disabled,
   onAppendTopic,
   onTarget,
 }: {
   readonly suggestions: readonly string[]
+  readonly itemIds?: readonly string[]
   readonly disabled: boolean
   readonly onAppendTopic: (text: string) => void
   readonly onTarget?: XhsTextTargetHandler
@@ -76,6 +81,7 @@ export function XhsSuggestions({
           key={`${index}-${suggestion.slice(0, 12)}`}
           suggestion={suggestion}
           index={index}
+          itemId={itemIds?.[index]}
           disabled={disabled}
           onAppendTopic={onAppendTopic}
           onTarget={onTarget}

@@ -279,17 +279,41 @@ test('notice, run notice, pager, process panel and header tabs SSR with exact ro
   assert.match(lastPager, />3 \/ 3<\/span>/)
   assert.ok((lastPager.match(/<button[^>]*aria-label="下一页"[^>]*>/) ?.[0] ?? '').includes('disabled'))
 
-  const processRunning = render(processPanel.ProcessPanel, { mode: 'video', phase: 'running', originAi: false })
+  const processRunning = plain(render(processPanel.ProcessPanel, { mode: 'video', phase: 'running', originAi: false }))
   assert.match(processRunning, /创作过程/)
   assert.match(processRunning, /slr-process__badge">执行中</)
-  assert.equal((processRunning.match(/class="slr-process__step"/g) || []).length, 8)
-  assert.match(processRunning, /本页通过一次官方会话生成视频脚本；不会伪造预填、策划、结构、编剧、校验或评审的分阶段状态。/)
-  assert.match(processRunning, /<small>执行中<\/small>/)
-  const processAi = render(processPanel.ProcessPanel, { mode: 'live', phase: 'done', originAi: true })
+  assert.equal((processRunning.match(/class="slr-process__step"/g) || []).length, 0)
+  assert.match(processRunning, /执行中；尚未收到可展示的步骤。/)
+  assert.match(processRunning, /只展示官方执行桥回传的步骤，不伪造进度/)
+  assert.match(processRunning, /本页只输出脚本文本，不生成视频成片/)
+  const processAi = plain(render(processPanel.ProcessPanel, { mode: 'live', phase: 'done', originAi: true }))
   assert.match(processAi, /slr-process__badge">官方结果已回填</)
-  assert.match(processAi, /上方脚本由一次官方会话返回并回填/)
-  assert.match(processAi, /<small>未回传分阶段状态<\/small>/)
-  assert.match(render(processPanel.ProcessPanel, { mode: 'live', phase: 'idle', originAi: false }), /直播脚本；不会伪造策划/)
+  assert.match(processAi, /本次结果已回填，但宿主没有向本页提供执行步骤快照；不伪造步骤或进度。/)
+  assert.match(processAi, /不生成无依据的价格或库存，也不会自动开播/)
+  const realSnapshot = {
+    phase: 'running',
+    message: '',
+    startedAt: 1700000000000,
+    finishedAt: null,
+    steps: [
+      { id: 's1', message: '正在创建官方会话…', phase: 'running', at: 1700000000000, source: 'bridge', seq: null },
+      { id: 's2', message: '已收到工具结果', phase: 'processing', at: 1700000001000, source: 'session/events', seq: 4 },
+    ],
+  }
+  const processReal = plain(render(processPanel.ProcessPanel, {
+    mode: 'video', phase: 'running', originAi: false, runSnapshot: realSnapshot,
+  }))
+  assert.equal((processReal.match(/class="slr-process__step"/g) || []).length, 2)
+  assert.match(processReal, /正在创建官方会话…/)
+  assert.match(processReal, /已收到工具结果/)
+  assert.match(processReal, /页面执行桥/)
+  assert.match(processReal, /官方事件/)
+  assert.match(processReal, /slr-process__badge">执行中</)
+  const processReview = plain(render(processPanel.ProcessPanel, {
+    mode: 'live', phase: 'pending', originAi: false, reviewing: true,
+  }))
+  assert.match(processReview, /slr-process__badge">等待你复核候选</)
+  assert.match(processReview, /AI 结果已暂存为候选；在上方候选区核对原内容与建议后，选择采用或放弃。/)
 
   const workTabs = render(pageHeader.ScriptViewTabs, { view: 'work', onViewChange: noop })
   assert.match(workTabs, /class="slr-tabs" role="tablist" aria-label="页面视图"/)

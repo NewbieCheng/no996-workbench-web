@@ -14,11 +14,13 @@ import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from 'react'
-import { Copy, Download, ExternalLink, Maximize2, RefreshCw, ShieldAlert, Square } from 'lucide-react'
+import { Copy, Download, Maximize2, RefreshCw, ShieldAlert } from 'lucide-react'
 import type { StudioActions, StudioContext } from '../../types.ts'
-import { Button, Checkbox, Pressable, Segmented } from '../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { Button, Pressable, Segmented } from '../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { handoffDraft, notify, RestoredBody, RestoredHeader, RestoredRoot } from '../shared/restored.tsx'
+import { StudioViewSwitch, type StudioViewMode } from '../shared/history.tsx'
 import { isTallImage, visualTwoPaneCopy } from './config.ts'
 import { downloadFileName, formatImageBytes } from './receipts.ts'
 import type { DisplayImage, OfficialImageSessionController, VisualPageKind } from './useOfficialImageSession.ts'
@@ -28,6 +30,9 @@ import { copyLocalCropPng, cropVerifiedImage, downloadLocalCrop } from './image-
 import { EmptyGallery } from './EmptyGallery.tsx'
 import { ImageViewer, type ViewerState } from './VisualViewer.tsx'
 import { NoticeLine } from './VisualNotice.tsx'
+import { attachVisualCropToSession } from './crop-attach.ts'
+import { VisualChatPane } from './VisualChatPane.tsx'
+import { VisualPlanPanel } from './VisualPlanPanel.tsx'
 
 export interface VisualTwoPaneProps {
   readonly pageId: VisualPageKind
@@ -36,7 +41,23 @@ export interface VisualTwoPaneProps {
   readonly actions?: StudioActions
   readonly session: OfficialImageSessionController
   readonly onOpenLegacy: () => void
-  readonly onOpenAssistant?: () => void
+  /** Optional business draft/history wiring supplied by the page entry. */
+  readonly workbench?: VisualTwoPaneWorkbenchProps
+}
+
+export interface VisualTwoPaneWorkbenchProps {
+  readonly view?: StudioViewMode
+  readonly onViewChange?: (view: StudioViewMode) => void
+  readonly historyCount?: number
+  readonly plan?: string
+  readonly onPlanChange?: (value: string) => void
+  readonly onSaveDraft?: () => void
+  readonly onSaveVersion?: () => void
+  readonly onExportDraft?: () => void
+  readonly saving?: boolean
+  readonly notice?: string
+  readonly persistError?: string
+  readonly historyView?: ReactNode
 }
 
 function versionLabel(pageId: VisualPageKind, index: number): string {
@@ -69,6 +90,7 @@ export function VisualTwoPane({
   actions,
   session,
   onOpenLegacy,
+  workbench,
 }: VisualTwoPaneProps) {
   const copy = visualTwoPaneCopy(pageId)
   const [selectedResultId, setSelectedResultId] = useState<string | null>(null)
@@ -182,7 +204,15 @@ export function VisualTwoPane({
     const ok = viewingReference
       ? downloadVerifiedImage(stageImage, `${pageId}-reference`, Math.max(1, referenceIndex + 1))
       : downloadVerifiedImage(stageImage, pageId, Math.max(1, selectedResultIndex + 1))
-    setDownloadNote(ok ? '已开始下载已核验的图片。' : '下载未能启动，请重试。')
+    if (!ok) {
+      setDownloadNote('下载未能启动，请重试。')
+      return
+    }
+    setDownloadNote(viewingReference
+      ? '已开始下载已核验的授权参考图（只读依据）。'
+      : pageId === 'detail-page'
+        ? '已开始下载当前这一张已核验画面；其他屏未包含，不代表整页完成。'
+        : '已开始下载已核验的图片。')
   }
 
   useEffect(() => {
@@ -196,7 +226,7 @@ export function VisualTwoPane({
     }
     setCropPreview(null)
     setCropNote('')
-  }, [stageImage?.id, viewingReference])
+  }, [stageImage?.id, viewingReference, workbench?.view])
 
   useEffect(() => {
     mountedRef.current = true
@@ -308,9 +338,10 @@ export function VisualTwoPane({
   }
 
   const handleAttachCrop = async (): Promise<void> => {
-    if (!cropPreview || attaching || !actions?.attachDraftFile) return
-    if (!session.sessionId) {
-      setCropNote('尚未绑定当前作品的原生对话，未附加图片；请先打开官方对话。')
+    const attachDraftFile = actions?.attachDraftFile
+    if (!cropPreview || attaching || !attachDraftFile) return
+    if (typeof actions?.openSession !== 'function') {
+      setCropNote('当前宿主不能打开当前作品的原生对话，局部图未加入附件；仍可复制或下载局部图。')
       return
     }
     const preview = cropPreview
@@ -318,20 +349,26 @@ export function VisualTwoPane({
     setAttaching(true)
     setCropNote('正在把局部图加入当前作品的原生输入框附件，尚未发送…')
     try {
-      const result = await actions.attachDraftFile({
+      const outcome = await attachVisualCropToSession({
+        sessionId: session.sessionId,
+        expectedImageId: preview.imageId,
         blob: preview.blob,
         fileName: `${pageId}-局部选区.png`,
-        expectedSessionId: session.sessionId,
+        getCurrentImageId: () => stageImageIdRef.current,
+        // Open the exact tracked session first; the native attachment action
+        // must never write into whichever composer happened to be open.
+        openSession: () => session.openDock(),
+        attachDraftFile: (input) => attachDraftFile(input),
       })
       if (!mountedRef.current || attachRequestRef.current !== requestId) return
       setAttaching(false)
-      if (result.ok) {
-        setCropNote(result.mode === 'upload'
+      if (outcome.result.ok) {
+        setCropNote(outcome.result.mode === 'upload'
           ? '已加入当前原生输入框附件，正在由官方上传；尚未发送，请以原生附件条状态为准，核对后自行发送。'
           : '已加入当前原生输入框附件，尚未发送；发送时会随消息提交，请核对后自行发送。')
         notify(actions, '局部图已加入原生输入框附件，尚未发送。', 'ok')
       } else {
-        setCropNote(`未能附加到原生对话：${result.message}`)
+        setCropNote(outcome.result.message)
         notify(actions, '局部图未加入原生输入框；原稿、图片和选区保持不变。', 'warning')
       }
     } catch {
@@ -391,137 +428,16 @@ export function VisualTwoPane({
           : '等待开始'
 
   const chatPane = (
-    <aside className="vc-chat" aria-label="官方 AI 对话入口" data-vc-pane="chat">
-      <div className="vc-kicker vc-chatKicker">
-        <span className="vc-kickerNo">{copy.index}</span>
-        <span className="vc-kickerText">官方 AI 对话</span>
-        <span className="vc-pill">官方分屏</span>
-        <Pressable
-          type="button"
-          className="vc-collapseToggle"
-          data-vc-action="collapse-chat"
-          onClick={() => setChatCollapsed(true)}
-          title="收起对话引导，只看作品"
-          aria-label="收起对话引导"
-        >
-          收起 <span aria-hidden="true">›</span>
-        </Pressable>
-      </div>
-      <h2 className="vc-chatTitle">{hasBoundSession ? copy.boundTitle : copy.startTitle}</h2>
-      {hasBoundSession ? (
-        <p className="vc-chatLead is-compact">{copy.boundHint}</p>
-      ) : (
-        <p className="vc-chatLead">{copy.chatLead}</p>
-      )}
-      {session.gateRequired ? (
-        <div className="vc-rights">
-          <Checkbox
-            checked={session.confirmRights}
-            data-vc-action="confirm-rights"
-            onChange={(checked) => session.setConfirmRights(checked)}
-            label={<span>我确认拥有或已获授权使用本次复刻的参考图（需在官方对话中上传为附件）。</span>}
-          />
-        </div>
-      ) : null}
-      <div className="vc-chatCard" data-vc-chat-card="">
-        <p className="vc-cardLabel">{hasBoundSession ? '当前官方会话' : '开始创作'}</p>
-        <div className="vc-chatState">
-          <span
-            className={`vc-dot is-${session.running ? 'running' : session.sessionId ? 'ready' : 'idle'}`}
-            aria-hidden="true"
-          />
-          <span data-vc-session-state={session.running ? 'running' : session.sessionId ? 'bound' : 'idle'}>{chatStateText}</span>
-        </div>
-        {session.sessionId ? (
-          <p className="vc-sessionId">已绑定官方会话 <code title={session.sessionId}>{session.sessionId.slice(0, 8)}…</code></p>
-        ) : null}
-        <div className="vc-chatActions">
-          {!session.sessionId ? (
-            <Button
-              type="button"
-              variant="primary"
-              data-vc-action="start"
-              onClick={session.startOrOpen}
-              disabled={session.creating || !entryAvailable || (session.gateRequired && !session.confirmRights)}
-              title={!entryAvailable ? '当前宿主未提供官方对话入口' : session.gateRequired && !session.confirmRights ? '请先勾选授权确认' : undefined}
-            >
-              {session.creating
-                ? '正在创建官方会话…'
-                : !entryAvailable
-                  ? '当前宿主无官方对话入口'
-                  : '开始官方对话'}
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="primary"
-              data-vc-action="open-dock"
-              onClick={session.openDock}
-              icon={<ExternalLink size={14} aria-hidden="true" />}
-            >
-              打开官方对话
-            </Button>
-          )}
-          {session.sessionId && session.running ? (
-            <Button
-              type="button"
-              variant="secondary"
-              data-vc-action="cancel"
-              onClick={session.cancelRun}
-              icon={<Square size={12} aria-hidden="true" />}
-            >
-              取消本轮
-            </Button>
-          ) : null}
-        </div>
-        <p className="vc-fine" data-vc-chat-boundary="">
-          对话输入、附件上传与工具调用都在官方对话分屏中进行；本页不自绘消息气泡、不另设输入框或发送器，只读取该会话真实返回并核验后的图片。
-        </p>
-      </div>
-      {!entryAvailable ? (
-        <p className="vc-message is-warning" role="status" data-vc-entry-missing="">
-          当前宿主未提供打开官方对话分屏的入口：可先保留本页查看能力，但不会创建会话、直连模型或伪造图片。
-        </p>
-      ) : null}
-      {!hasBoundSession ? (
-        <div className="vc-example">
-          <span className="vc-exampleLabel">可以这样说</span>
-          <ul className="vc-tips">
-            {copy.chatTips.map((tip) => <li key={tip}>{tip}</li>)}
-          </ul>
-        </div>
-      ) : null}
-      <ol className="vc-steps" aria-label="使用步骤">
-        {copy.steps.map((step, index) => {
-          const stepNo = index + 1
-          const stateName = stepNo < workflowStep ? 'done' : stepNo === workflowStep ? 'current' : 'todo'
-          return (
-            <li
-              key={step}
-              className={`vc-step is-${stateName}`}
-              data-vc-step={stepNo}
-              data-vc-step-state={stateName}
-              aria-current={stateName === 'current' ? 'step' : undefined}
-            >
-              <span className="vc-stepNo" aria-hidden="true">{`0${stepNo}`}</span>
-              <span className="vc-stepText">{step}</span>
-              {stateName === 'current' ? <span className="vc-stepHere">当前</span> : null}
-            </li>
-          )
-        })}
-      </ol>
-      <div className="vc-chatFoot">
-        <span>模型、订阅与生图能力由当前空间的官方会话与插件提供。</span>
-        <div className="vc-legacyBlock">
-          <span className="vc-legacyKicker">旧版入口</span>
-          <Pressable type="button" className="vc-linkBtn" data-visual-open-legacy="" onClick={onOpenLegacy}>
-            <span>{copy.legacyLabel}</span>
-            <span className="vc-linkArrow" aria-hidden="true">↗</span>
-          </Pressable>
-          <span className="vc-legacyHint">{copy.legacyHint}</span>
-        </div>
-      </div>
-    </aside>
+    <VisualChatPane
+      copy={copy}
+      session={session}
+      entryAvailable={entryAvailable}
+      hasBoundSession={hasBoundSession}
+      chatStateText={chatStateText}
+      workflowStep={workflowStep}
+      onCollapse={() => setChatCollapsed(true)}
+      onOpenLegacy={onOpenLegacy}
+    />
   )
 
   const resultPane = (
@@ -590,9 +506,14 @@ export function VisualTwoPane({
             data-vc-action="download"
             onClick={handleDownload}
             disabled={!stageImage}
+            title={pageId === 'detail-page'
+              ? '仅下载当前这一张已核验画面；其他屏未包含，不代表整页完成'
+              : viewingReference
+                ? '下载当前已核验的授权参考图（只读依据）'
+                : '下载当前已核验图片'}
             icon={<Download size={13} aria-hidden="true" />}
           >
-            下载当前
+            {pageId === 'detail-page' ? '下载当前画面' : '下载当前'}
           </Button>
           <Button
             type="button"
@@ -633,7 +554,7 @@ export function VisualTwoPane({
       {cropNote ? <p className="vc-fine" role="status" data-vc-crop-note="">{cropNote}</p> : null}
       {targeting && stageImage && !viewingReference ? (
         <p className="vc-fine" role="status" data-vc-target-hint="">
-          在图片上拖出要修改的区域。只带位置说明和修改要求，不修改原件，不自动发送。
+          在图片上拖出要修改的区域。只带位置说明和修改要求，不修改原件，不自动发送。本页不提供本地改图；官方若生成新图，将作为整张新图返回，不能保证区域外不变。
         </p>
       ) : null}
 
@@ -760,7 +681,7 @@ export function VisualTwoPane({
                 >
                   下载局部图
                 </Button>
-                {actions?.attachDraftFile ? (
+                {actions?.attachDraftFile && actions?.openSession ? (
                   <Button
                     type="button"
                     variant="primary"
@@ -774,7 +695,7 @@ export function VisualTwoPane({
                 ) : null}
               </div>
               <p className="vc-fine">
-                局部图不会自动发送或设为蒙版。“附到原生输入框”只把这张局部图加入当前作品已绑定的原生对话草稿；是否上传成功以原生附件条为准，发送仍由你确认。
+                局部图不会自动发送或设为蒙版。“附到原生输入框”会先打开当前作品已绑定的原生对话，再把这张局部图加入草稿；是否上传成功以原生附件条为准，发送仍由你确认。本页没有本地改图模型，不会用整图重绘冒充局部编辑。
               </p>
             </div>
           ) : null}
@@ -883,12 +804,26 @@ export function VisualTwoPane({
                 : pageId === 'poster-remake'
                   ? '参考图与核验通过的新结果可分别切换查看与下载；无授权参考图时不会把返回图片当作复刻成品。'
                   : pageId === 'posters'
-                    ? '右栏只展示官方会话真实返回并核验通过的图片；模板选择、文字方案编辑、草稿与历史请从左侧旧版入口进入，文字方案不会当作图片成品。'
+                    ? '右栏只展示官方会话真实返回并核验通过的图片；模板选择与完整分镜仍在显式旧版入口，文字方案、草稿与历史可在本页保存，文字方案不会当作图片成品。'
                     : '同一对话里继续提出修改，官方返回的新图会核验为新版本并保留旧版；未核验通过的返回不会替换当前成品。'}
             </p>
           ) : null}
         </>
       )}
+
+      {workbench?.onPlanChange ? (
+        <VisualPlanPanel
+          plan={workbench.plan ?? ''}
+          ariaLabel={`${copy.title}文字方案`}
+          saving={workbench.saving}
+          notice={workbench.notice}
+          persistError={workbench.persistError}
+          onPlanChange={workbench.onPlanChange}
+          onSaveDraft={workbench.onSaveDraft}
+          onSaveVersion={workbench.onSaveVersion}
+          onExportDraft={workbench.onExportDraft}
+        />
+      ) : null}
 
       {viewer ? (
         <ImageViewer
@@ -901,6 +836,7 @@ export function VisualTwoPane({
   )
 
   const titleId = 'vc-title'
+  const showingHistory = workbench?.view === 'history' && workbench.historyView !== undefined
   return (
     <RestoredRoot pageId={pageId} className="vc-root" labelledBy={titleId}>
       <RestoredHeader
@@ -929,14 +865,54 @@ export function VisualTwoPane({
                 {session.running ? '官方会话运行中' : session.sessionId ? '官方会话已绑定' : '尚未开始官方对话'}
               </span>
               <span className="vc-headHint">{copy.headHint}</span>
+              {workbench?.onViewChange ? (
+                <StudioViewSwitch
+                  view={workbench.view ?? 'work'}
+                  onChange={workbench.onViewChange}
+                  historyCount={workbench.historyCount ?? 0}
+                  ariaLabel={`${copy.title}视图`}
+                />
+              ) : null}
             </span>
           </div>
         }
-        actions={null}
+        actions={workbench?.onSaveDraft || workbench?.onSaveVersion ? (
+          <>
+            {workbench.onSaveDraft ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                data-vc-action="header-save-draft"
+                onClick={workbench.onSaveDraft}
+                disabled={workbench.saving}
+              >
+                {workbench.saving ? '正在保存…' : '保存草稿'}
+              </Button>
+            ) : null}
+            {workbench.onSaveVersion ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                data-vc-action="header-save-version"
+                onClick={workbench.onSaveVersion}
+                disabled={workbench.saving}
+              >
+                保存版本
+              </Button>
+            ) : null}
+          </>
+        ) : null}
         onBack={actions?.onBack}
       />
       <RestoredBody defaultWidth={1600} minWidth={320} innerClassName="vc-bodyInner">
-        <div className="vc-wrap">
+        {showingHistory ? (
+          <div className="vc-historyWrap" data-vc-history="">
+            {workbench?.historyView}
+          </div>
+        ) : (
+          <div className="vc-wrap">
           <div
             className="vc-page"
             data-vc-page={pageId}
@@ -985,7 +961,8 @@ export function VisualTwoPane({
               {resultPane}
             </div>
           </div>
-        </div>
+          </div>
+        )}
       </RestoredBody>
     </RestoredRoot>
   )

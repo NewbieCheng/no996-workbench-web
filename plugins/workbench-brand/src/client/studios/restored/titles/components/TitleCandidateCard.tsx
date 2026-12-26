@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Check, Copy, Pencil, Trash2, Wand2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Copy, Pencil, Star, Trash2, Wand2 } from 'lucide-react'
 import {
   Button,
   Pressable,
@@ -17,6 +17,7 @@ export interface TitleCandidateCardProps {
   readonly editing: boolean
   readonly editingText: string
   readonly copied: boolean
+  readonly total: number
   readonly targetDisabled?: boolean
   readonly onToggleSelect: (id: string) => void
   readonly onStartEdit: (item: ManualTitleItem) => void
@@ -25,6 +26,8 @@ export interface TitleCandidateCardProps {
   readonly onSaveEdit: (event: FormEvent<HTMLFormElement>, id: string) => void
   readonly onRemoveItem: (id: string) => void
   readonly onCopyItem: (item: ManualTitleItem) => void
+  readonly onMoveItem?: (id: string, direction: -1 | 1) => void
+  readonly onToggleFavorite?: (id: string) => void
   /** Optional: carry a selected phrase (or the full title) to the native chat. */
   readonly onTargetItem?: (
     item: ManualTitleItem,
@@ -36,7 +39,7 @@ export interface TitleCandidateCardProps {
 /** One local title row with its edit/copy/delete controls and explicit targeting. */
 export function TitleCandidateCard(props: TitleCandidateCardProps) {
   const {
-    uid, item, index, platform, maxLength, selected, editing, editingText, copied,
+    uid, item, index, total, platform, maxLength, selected, editing, editingText, copied,
     targetDisabled = false,
   } = props
   const titleRef = useRef<HTMLHeadingElement | null>(null)
@@ -139,6 +142,7 @@ export function TitleCandidateCard(props: TitleCandidateCardProps) {
                   <span className={`tl-tag tl-tag--local ${item.origin === 'ai' ? 'tl-tag--ai' : 'tl-tag--manual'}`}>
                     {item.origin === 'ai' ? 'AI 回填' : '手动草稿'}
                   </span>
+                  {item.favorite ? <span className="tl-tag tl-tag--soft">已收藏</span> : null}
                   <span className="tl-tag tl-tag--soft">发在{platform}</span>
                   <span className="tl-card__count">{item.text.length} 字</span>
                   <Pressable
@@ -174,6 +178,42 @@ export function TitleCandidateCard(props: TitleCandidateCardProps) {
                 {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
                 {copied ? '已复制' : '复制'}
               </Pressable>
+              {props.onToggleFavorite ? (
+                <Pressable
+                  className="tl-iconBtn"
+                  aria-pressed={Boolean(item.favorite)}
+                  data-tl-action="favorite"
+                  onClick={() => props.onToggleFavorite?.(item.id)}
+                  title={item.favorite ? '取消收藏' : '收藏这条标题'}
+                >
+                  <Star size={13} aria-hidden="true" />
+                  {item.favorite ? '已收藏' : '收藏'}
+                </Pressable>
+              ) : null}
+              {props.onMoveItem ? (
+                <>
+                  <Pressable
+                    className="tl-iconBtn"
+                    disabled={index === 0}
+                    data-tl-action="move-up"
+                    onClick={() => props.onMoveItem?.(item.id, -1)}
+                    title="上移一位，保持标题身份不变"
+                  >
+                    <ArrowUp size={13} aria-hidden="true" />
+                    上移
+                  </Pressable>
+                  <Pressable
+                    className="tl-iconBtn"
+                    disabled={index >= total - 1}
+                    data-tl-action="move-down"
+                    onClick={() => props.onMoveItem?.(item.id, 1)}
+                    title="下移一位，保持标题身份不变"
+                  >
+                    <ArrowDown size={13} aria-hidden="true" />
+                    下移
+                  </Pressable>
+                </>
+              ) : null}
               <Pressable className="tl-iconBtn" onClick={() => props.onStartEdit(item)}>
                 <Pencil size={13} aria-hidden="true" />
                 编辑

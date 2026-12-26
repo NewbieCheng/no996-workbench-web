@@ -4,10 +4,10 @@
  */
 import type { StudioActions, StudioContext } from '../../types.ts'
 import { handoffDraft, notify } from '../shared/shell/handoff.ts'
-import { INTRO_FIELD_LABELS } from './options.ts'
 import {
   buildPersonaTargetDraftText,
   normalizePersonaTargetExcerpt,
+  personaFieldLabelOfKey,
   normalizePersonaTargetSource,
   personaTargetMetaOf,
   type PersonaTarget,
@@ -20,6 +20,8 @@ export interface PersonaTargetDeps {
   readonly context?: StudioContext
   readonly personaTitle: string
   readonly running: boolean
+  /** Exact official Session already verified for this work; never a borrowed current chat. */
+  readonly targetSessionId?: string | null
   /** Latest text for this intro, template-copy draft or archive field. */
   readonly getTargetText: (target: PersonaTarget) => string | null | undefined
 }
@@ -32,9 +34,7 @@ function validPersonaTarget(target: PersonaTarget | null | undefined): target is
   if (target.mode !== 'selection' && target.mode !== 'whole') return false
   if (typeof target.excerpt !== 'string' || !target.excerpt.trim()) return false
   if (target.kind === 'field') {
-    const index = target.fieldIndex
-    if (typeof index !== 'number' || !Number.isInteger(index)
-      || index < 0 || index >= INTRO_FIELD_LABELS.length) return false
+    if (!personaFieldLabelOfKey(target.fieldKey)) return false
   }
   return true
 }
@@ -47,11 +47,20 @@ export async function handoffPersonaTarget(
   deps: PersonaTargetDeps,
   target: PersonaTarget,
 ): Promise<PersonaTargetResult> {
+  const targetSessionId = typeof deps.targetSessionId === 'string' && deps.targetSessionId.trim()
+    ? deps.targetSessionId.trim()
+    : ''
   if (deps.running) {
     return { ok: false, message: '当前有 AI 任务正在执行或等待回填，请稍候再带入修改说明；人设草稿与档案保持不变。' }
   }
   if (typeof deps.actions?.bringToConversation !== 'function') {
     return { ok: false, message: '当前宿主未提供原生对话入口，未带入修改说明；人设草稿与档案保持不变。' }
+  }
+  if (!targetSessionId) {
+    return {
+      ok: false,
+      message: '尚未绑定本作品已核验的原生会话；请先完成本页生成或从本页历史打开原会话，再使用「指哪改」。未带入修改说明，当前草稿与档案保持不变。',
+    }
   }
   if (!validPersonaTarget(target)) return invalidOutcome()
   let latestRaw: string | null | undefined
@@ -72,7 +81,7 @@ export async function handoffPersonaTarget(
   const personaTitle = deps.personaTitle.replace(/\s+/g, ' ').trim().slice(0, 60)
   const bounded = normalizePersonaTargetExcerpt(source).text
   const itemId = target.kind === 'field'
-    ? `persona-field-${target.fieldIndex}`
+    ? `persona-field-${target.fieldKey}`
     : target.kind === 'templateDraft'
       ? 'persona-template-draft'
       : 'persona-intro'
@@ -90,6 +99,7 @@ export async function handoffPersonaTarget(
     selectedItemIds: [itemId],
     targetItemId: itemId,
     mode: 'rewrite',
+    targetSessionId,
   })
   if (!ok) {
     notify(deps.actions, '未能把人设修改说明带入原生对话，当前草稿、确认状态与正式档案保持不变。', 'warning')

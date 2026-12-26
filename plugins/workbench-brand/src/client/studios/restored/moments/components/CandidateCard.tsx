@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, Copy, Pencil, Wand2 } from 'lucide-react'
+import { Check, Copy, Pencil, Trash2, Wand2 } from 'lucide-react'
 import {
   Button,
   Checkbox,
@@ -12,11 +12,14 @@ export interface CandidateCardProps {
   readonly body: string
   readonly adopted: boolean
   readonly disabled: boolean
+  /** Optional provenance label, e.g. "AI 来源"; omitted for manual text. */
+  readonly sourceLabel?: string
   /** True while another native-draft handoff is in flight; editing stays available. */
   readonly targetDisabled?: boolean
   readonly onSave: (body: string) => void
   readonly onToggleAdopt: (adopted: boolean) => void
   readonly onCopy: () => void
+  readonly onRemove?: () => void
   /** Optional: carry a selected excerpt (or the whole version) to the native chat. */
   readonly onTarget?: (excerpt: string, mode: 'selection' | 'whole') => Promise<{
     readonly ok: boolean
@@ -31,10 +34,12 @@ export function CandidateCard({
   body,
   adopted,
   disabled,
+  sourceLabel,
   targetDisabled = false,
   onSave,
   onToggleAdopt,
   onCopy,
+  onRemove,
   onTarget,
 }: CandidateCardProps) {
   const uid = useId()
@@ -116,7 +121,10 @@ export function CandidateCard({
         <span className="mm-contentCard__order">
           {kindLabel} · {versionLabel}
         </span>
-        <span className={`mm-demoChip${adopted ? ' is-adopted' : ''}`}>{adopted ? '已采纳' : '候选'}</span>
+        <span className="mm-contentCard__tags">
+          {sourceLabel ? <span className="mm-sourceTag">{sourceLabel}</span> : null}
+          <span className={`mm-demoChip${adopted ? ' is-adopted' : ''}`}>{adopted ? '已采纳' : '候选'}</span>
+        </span>
       </header>
       {editing ? (
         <div className="mm-form">
@@ -198,6 +206,17 @@ export function CandidateCard({
               >
                 {targeting ? '正在带入…' : '指哪改'}
               </Button>
+            ) : null}
+            {onRemove ? (
+              <Button
+                size="sm"
+                tone="danger"
+                aria-label={`移除${kindLabel}候选`}
+                title="移除候选；已加入发布计划的文案不受影响"
+                disabled={disabled}
+                onClick={onRemove}
+                icon={<Trash2 size={12} aria-hidden="true" />}
+              />
             ) : null}
           </div>
         </footer>

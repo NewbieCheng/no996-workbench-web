@@ -10,7 +10,7 @@ import { useRestoredStyle } from '../shared/restored.tsx'
 import restoredCss from '../shared/restored.css'
 import visualChatCss from './visual-chat.css'
 import visualChatGalleryCss from './visual-chat-gallery.css'
-import { VisualTwoPane } from './VisualTwoPane.tsx'
+import { VisualTwoPaneStudio } from './VisualTwoPaneStudio.tsx'
 import { useOfficialImageSession, type VisualPageKind } from './useOfficialImageSession.ts'
 
 export interface VisualStudioEntryProps {
@@ -46,7 +46,7 @@ export function VisualStudioEntry({ pageId, title, context, actions, legacy }: V
   }
 
   return (
-    <VisualTwoPane
+    <VisualTwoPaneStudio
       pageId={pageId}
       title={title}
       context={context}

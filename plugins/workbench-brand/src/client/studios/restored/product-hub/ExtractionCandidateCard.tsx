@@ -120,11 +120,14 @@ export function ExtractionCandidateCard({
   }
 
   const showTarget = Boolean(onTarget)
+  const edited = candidate.originalValue !== undefined
+    && candidate.value.trim() !== candidate.originalValue.trim()
   return (
     <div
       className="ph-extractItem"
       data-extract-candidate={candidate.field}
       data-extract-candidate-id={candidate.id}
+      data-extract-manual={edited ? 'true' : undefined}
     >
       <div className="ph-itemHead">
         <Checkbox
@@ -150,6 +153,12 @@ export function ExtractionCandidateCard({
         <span className="ph-extractQuoteLabel">原文依据：</span>
         {candidate.quote}
       </p>
+      {edited ? (
+        <p className="ph-extractCurrent" data-extract-edited="true">
+          <strong>已手改（与官方会话原始识别值不同）</strong>：原识别值为「{candidate.originalValue}」。
+          上方原文依据仍是原始引文，手改后的值不再与原文逐字对应，请自行核对依据后再勾选确认。
+        </p>
+      ) : null}
       {existingValue && existingValue !== candidate.value ? (
         <p className="ph-extractCurrent">当前草稿：{existingValue}（勾选并确认后将替换为上方候选）</p>
       ) : null}

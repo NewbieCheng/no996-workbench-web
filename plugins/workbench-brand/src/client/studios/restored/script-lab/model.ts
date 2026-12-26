@@ -22,6 +22,7 @@ import {
   VIDEO_PLATFORMS,
   VIDEO_STRUCTURES,
 } from './config.ts'
+import { summarizeScriptDurations } from './timing.ts'
 import type {
   DurationOption,
   LiveChecklistItem,
@@ -133,13 +134,39 @@ export function createInitialConfig(mode: ScriptMode, context: StudioPageProps['
 
 export function nextLocalId(prefix: string, existing: readonly { readonly id: string }[]): string {
   const used = new Set(existing.map((item) => item.id))
-  let n = existing.length + 1
+  let max = 0
+  for (const id of used) {
+    const match = /^(.*)-(\d+)$/.exec(id)
+    if (!match || match[1] !== prefix) continue
+    const value = Number(match[2])
+    if (Number.isFinite(value)) max = Math.max(max, value)
+  }
+  let n = Math.max(max, existing.length) + 1
   let id = `${prefix}-${n}`
   while (used.has(id)) {
     n += 1
     id = `${prefix}-${n}`
   }
   return id
+}
+
+/**
+ * Move one stable item up or down without changing any item id. Unknown ids
+ * and out-of-bound moves return the original list unchanged.
+ */
+export function moveItemById<T extends { readonly id: string }>(
+  items: readonly T[],
+  id: string,
+  direction: -1 | 1,
+): T[] {
+  const index = items.findIndex((item) => item.id === id)
+  const target = index + direction
+  if (index < 0 || target < 0 || target >= items.length) return items as T[]
+  const next = items.slice()
+  const [moved] = next.splice(index, 1)
+  if (moved === undefined) return items as T[]
+  next.splice(target, 0, moved)
+  return next
 }
 
 export function optionalFieldCount(config: ScriptDraftConfig): number {
@@ -218,6 +245,7 @@ export function buildVideoDraftText(
   } else {
     lines.push('', '分镜：暂无。请按上面的配置生成可拍摄分镜与口播，不要虚构产品事实。')
   }
+  lines.push('', `合计时长：${summarizeScriptDurations(segments).totalLabel}`)
   return lines.join('\n')
 }
 
@@ -267,6 +295,7 @@ export function buildLiveDraftText(
   } else {
     lines.push('', '环节：暂无。请按上面的配置生成可开播的章节脚本、提词稿与控场清单。')
   }
+  lines.push('', `合计时长：${summarizeScriptDurations(segments).totalLabel}`)
   return lines.join('\n')
 }
 
@@ -372,12 +401,17 @@ export function normalizeVideoSegments(raw: unknown): RestoredVideoSegment[] {
     while (seen.has(id)) id = `${id}-${index + 1}`.slice(0, 80)
     seen.add(id)
     const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '')
+    const rawDuration = Number(record.durationSec)
+    const durationSec = Number.isFinite(rawDuration) && rawDuration > 0
+      ? Math.min(86400, Math.round(rawDuration))
+      : undefined
     result.push({
       id,
       name: text(record.name, 120),
       purpose: text(record.purpose, 300),
       spoken: text(record.spoken, 20000),
       visual: text(record.visual, 2000),
+      ...(durationSec !== undefined ? { durationSec } : {}),
     })
   }
   return result
@@ -395,12 +429,17 @@ export function normalizeLiveSegments(raw: unknown): RestoredLiveSegment[] {
     while (seen.has(id)) id = `${id}-${index + 1}`.slice(0, 80)
     seen.add(id)
     const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '')
+    const rawDuration = Number(record.durationSec)
+    const durationSec = Number.isFinite(rawDuration) && rawDuration > 0
+      ? Math.min(86400, Math.round(rawDuration))
+      : undefined
     result.push({
       id,
       name: text(record.name, 120),
       purpose: text(record.purpose, 300),
       spoken: text(record.spoken, 20000),
       action: text(record.action, 2000),
+      ...(durationSec !== undefined ? { durationSec } : {}),
     })
   }
   return result

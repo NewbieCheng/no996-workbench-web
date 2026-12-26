@@ -3,7 +3,8 @@
  *
  * It owns only container state and official navigation/retention calls:
  * - targets the official main-view Session by default (or an explicit target);
- * - moves between right rail and floating window without remounting content;
+ * - moves between the right rail, a page-scoped left slot, and the floating
+ *   window without remounting content;
  * - restores the official main Conversation (`layout.selectPanel(null)`);
  * - collapses when the official main Conversation takes over so one Session
  *   never has two editable composers;
@@ -22,9 +23,15 @@ import {
   normalizeChatDockTarget,
   normalizeViewport,
   openChatDock,
+  releaseChatLeftDock,
+  requestChatLeftDock,
+  resizeChatDock,
   setChatDockPresentation,
+  setChatLeftDockMeasure,
   setChatDockViewport,
   settleChatDockForMain,
+  type ChatLeftDockMeasure,
+  type ChatLeftDockOptions,
   type ChatDockPresentation,
   type ChatDockState,
   type ChatDockTarget,
@@ -84,6 +91,13 @@ export interface NativeChatDockHandle {
   close(): void
   toggle(options?: NativeChatOpenOptions): void
   setPresentation(presentation: ChatDockPresentation): void
+  /**
+   * Enter the page-scoped left-dock arrangement. Never opens, creates, or
+   * retargets a Session; it only changes where the docked occurrence renders.
+   */
+  requestLeftDock(options?: ChatLeftDockOptions): void
+  /** Leave the page-scoped left-dock arrangement and restore the prior dock geometry. */
+  releaseLeftDock(): void
   restoreMain(): void
   getSnapshot(): ChatDockState
   subscribe(listener: () => void): () => void
@@ -239,6 +253,16 @@ export class NativeChatDockController implements NativeChatDockHandle {
     this.setState(setChatDockPresentation(this.state, presentation))
   }
 
+  requestLeftDock = (options: ChatLeftDockOptions = {}): void => {
+    if (this.disposed) return
+    this.setState(requestChatLeftDock(this.state, options))
+  }
+
+  releaseLeftDock = (): void => {
+    if (this.disposed) return
+    this.setState(releaseChatLeftDock(this.state))
+  }
+
   restoreMain = (): void => {
     if (this.disposed) return
     const saved = this.state
@@ -307,6 +331,18 @@ export class NativeChatDockController implements NativeChatDockHandle {
   moveFloatTo = (x: number, y: number): void => {
     if (this.disposed) return
     this.setState(moveChatFloat(this.state, x, y))
+  }
+
+  /** Publish the left-dock slot measured from the running workbench layout. */
+  setLeftDockMeasure = (measure: ChatLeftDockMeasure): void => {
+    if (this.disposed) return
+    this.setState(setChatLeftDockMeasure(this.state, measure))
+  }
+
+  /** Resize the docked occurrence inside its current placement's bounds. */
+  resizeDock = (width: number): void => {
+    if (this.disposed) return
+    this.setState(resizeChatDock(this.state, width))
   }
 
   /** Retain the target Session through the official Controller; overlay releases it. */

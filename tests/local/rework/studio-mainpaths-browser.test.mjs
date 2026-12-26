@@ -320,6 +320,9 @@ test('P3 moments: one material input generates a daily/opinion pair; editing and
     await setOutcomeQueue(page, [completed(daily, 'run-day-1'), completed(opinion, 'run-day-2')])
     await page.locator('[data-moments-primary]').click()
     await waitText(page, '已生成日常分享与观点表达两版')
+    // AI results enter the shared review queue first; applying them writes the draft.
+    await page.getByRole('button', { name: /采用可应用项/ }).click()
+    await waitText(page, daily.body)
     assert.deepEqual(await page.locator('.mm-contentCard__body').allInnerTexts(), [daily.body, opinion.body])
 
     let snap = await stateOf(page)
@@ -364,9 +367,10 @@ test('P3 moments: one material input generates a daily/opinion pair; editing and
     assert.equal(await page.locator('.mm-planItem').count(), 1)
     assert.match(await page.locator('.mm-planItem').first().innerText(), /这是我手动改写后的朋友圈正文/)
     assert.match(
-      await page.locator('.mm-planItem input[type="datetime-local"]').inputValue(),
-      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/,
+      await page.locator('.mm-planItem input[type="date"]').inputValue(),
+      /^\d{4}-\d{2}-\d{2}$/,
     )
+    assert.equal(await page.locator('.mm-planItem input[aria-label="日常分享时间建议"]').inputValue(), '20:00')
     await page.waitForFunction(() => window.__studioTest.state.draft?.data?.schedules?.length === 1)
     snap = await stateOf(page)
     assert.equal(snap.state.draft.data.schedules[0].kind, 'daily')
@@ -379,6 +383,8 @@ test('P3 moments: one material input generates a daily/opinion pair; editing and
     await setOutcomeQueue(page, [completed(daily2, 'run-day-3'), completed(opinion2, 'run-day-4')])
     await page.getByRole('button', { name: '换一批', exact: true }).click()
     await page.waitForFunction(() => document.body.innerText.includes('今天想记一笔'))
+    await page.getByRole('button', { name: /采用可应用项/ }).click()
+    await page.waitForFunction((text) => document.body.innerText.includes(text), daily2.body)
     assert.deepEqual(await page.locator('.mm-contentCard__body').allInnerTexts(), [daily2.body, opinion2.body])
     assert.equal(await page.locator('.mm-planItem').count(), 1)
     assert.match(await page.locator('.mm-planItem').first().innerText(), /这是我手动改写后的朋友圈正文/)
@@ -424,8 +430,20 @@ test('P4 wechat-article: default idea generates an article; existing body edits,
       ],
     })
     await generateButton.click()
-    // New prototype is preview-first: the generated title/body appear in the
-    // article preview, and the title/body editor only appears after 编辑.
+    // The completed generation is now a reviewable candidate: the untouched
+    // current draft stays visible until the user explicitly applies it.
+    await page.waitForSelector('[data-studio-candidate-review]')
+    const reviewText = await page.locator('[data-studio-candidate-review]').innerText()
+    assert.match(reviewText, /湿雨衣收纳三步/)
+    assert.match(reviewText, /先沥水，再收进防水袋/)
+    assert.equal(
+      await page.locator('.no996-article-title').innerText(),
+      topic,
+      'the preview keeps the old topic-derived heading until the candidate is applied',
+    )
+    await page.click('[data-candidate-apply]')
+    // Applying the candidate updates the preview; the title/body editor only
+    // appears after 编辑.
     await page.waitForFunction(() => document.querySelector('.no996-article-title')?.textContent?.includes('湿雨衣收纳三步'))
     assert.match(await page.locator('.no996-wechat-paper').innerText(), /先沥水，再收进防水袋/)
     assert.equal(await page.locator('.no996-wechat-editor [data-studio-field="title"]').count(), 0)
@@ -460,7 +478,7 @@ test('P4 wechat-article: default idea generates an article; existing body edits,
     assert.match(rich, /第一段已有正文/)
     assert.match(rich, /小标题/)
     assert.match(rich, /第二段已有正文/)
-    assert.match(await page.locator('.wx-bodyCompose').innerText(), /默认直接排版，不改动原文/)
+    assert.match(await page.locator('.wx-bodyCompose').innerText(), /手动编辑不会调用 AI 改写或覆盖内容/)
 
     // Theme color is now an inline dot row in the preview toolbar (no drawer).
     await page.locator('.ssc-theme-dot[aria-label="排版风格：热情红"]').click()

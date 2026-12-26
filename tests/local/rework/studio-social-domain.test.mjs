@@ -30,7 +30,9 @@ for (const [page, actions] of Object.entries(pageActions)) {
     }
     const source = sources.join('\n')
     assert.match(source,/submitStudioAction\(adapter, input/)
-    assert.match(source,/JSON.stringify\(base\) !== snapshotJson/)
+    assert.match(source, page === 'wechat-article'
+      ? /wechatDocumentSnapshot\(base\) !== snapshotJson/
+      : /createXhsCandidate\([\s\S]*state: base/)
     assert.match(source,/studioBinding\(/)
     for (const action of actions) {
       const { inputs, required } = domain(action)

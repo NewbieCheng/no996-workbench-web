@@ -1,0 +1,167 @@
+/*
+ * E06 compact persona workspace overrides. Layout and domain visualization
+ * only; shared workbench-ui controls keep their own skin.
+ */
+
+.no996-restored .persona-page {
+  gap: 14px;
+}
+
+.no996-restored .persona-page .persona-editor-grid {
+  gap: 20px;
+}
+
+.no996-restored .persona-page .persona-intro-card__cover {
+  padding: 14px 18px 0;
+}
+
+.no996-restored .persona-page .persona-intro-card__cover h2 {
+  font-size: 18px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.no996-restored .persona-page .persona-intro-card__cover p {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.no996-restored .persona-page .persona-intro-card__body {
+  gap: 8px;
+  padding: 10px 18px 16px;
+}
+
+.no996-restored .persona-page .persona-tools {
+  gap: 8px;
+  padding-top: 0;
+}
+
+.no996-restored .persona-page .persona-archive-card__headActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Keep latest AI result close to the intro input without a large masthead. */
+.no996-restored .persona-page .persona-left-col > .studio-candidate {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Reference tray: unavailable rows stay visible with per-row remove. */
+.no996-restored .persona-page .persona-refs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--persona-soft-border, var(--border));
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.no996-restored .persona-page .persona-refs__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--foreground);
+  font-size: 12.5px;
+}
+
+.no996-restored .persona-page .persona-refs__meta,
+.no996-restored .persona-page .persona-refs__empty,
+.no996-restored .persona-page .persona-refs__reason {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.no996-restored .persona-page .persona-refs__alert {
+  margin: 0;
+  color: var(--destructive);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.no996-restored .persona-page .persona-refs__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.no996-restored .persona-page .persona-refs__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.no996-restored .persona-page .persona-refs__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.no996-restored .persona-page .persona-refs__row.is-unavailable .persona-refs__name {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.no996-restored .persona-page .persona-refs__kind,
+.no996-restored .persona-page .persona-refs__version {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.no996-restored .persona-page .persona-refs__status {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.no996-restored .persona-page .persona-refs__row.is-unavailable .persona-refs__status {
+  border-color: color-mix(in srgb, var(--destructive) 45%, var(--border));
+  color: var(--destructive);
+}
+
+.no996-restored .persona-page .persona-refs__reason {
+  grid-column: 1 / -1;
+}
+
+.no996-restored .persona-page .persona-refs__picker summary {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.no996-restored .persona-page .persona-refs__pickerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+@container persona-workspace (max-width: 560px) {
+  .no996-restored .persona-page .persona-refs__row {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+
+  .no996-restored .persona-page .persona-refs__version {
+    grid-column: 1 / -1;
+  }
+}

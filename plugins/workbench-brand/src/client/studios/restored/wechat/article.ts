@@ -11,6 +11,8 @@ export interface ImageBlockRef {
   readonly blockIndex: number
   readonly alt: string
   readonly url: string
+  /** Stable block identity when the caller supplies aligned block IDs. */
+  readonly id?: string
 }
 
 export function splitBlocks(content: string): string[] {
@@ -85,11 +87,19 @@ export function buildWechatClipboardHtml(title: string, content: string): string
   return `<section style="font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;color:#37474f;line-height:1.8;">${parts.join('')}</section>`
 }
 
-export function listImages(content: string): ImageBlockRef[] {
+export function listImages(content: string, blockIds?: readonly string[]): ImageBlockRef[] {
   const images: ImageBlockRef[] = []
   splitBlocks(content).forEach((block, blockIndex) => {
     const match = IMAGE_BLOCK.exec(block)
-    if (match) images.push({ blockIndex, alt: match[1] ?? '', url: match[2] ?? '' })
+    if (match) {
+      const id = blockIds?.[blockIndex]
+      images.push({
+        blockIndex,
+        alt: match[1] ?? '',
+        url: match[2] ?? '',
+        ...(typeof id === 'string' && id ? { id } : {}),
+      })
+    }
   })
   return images
 }

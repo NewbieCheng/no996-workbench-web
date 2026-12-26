@@ -924,3 +924,54 @@
 .no996-restored .vc-provenance .vc-mono {
   color: var(--wb-muted);
 }
+
+/* ── Manual text plan + business draft/history actions ── */
+.no996-restored .vc-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--wb-border);
+  background: var(--wb-surface);
+}
+
+.no996-restored .vc-planHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.no996-restored .vc-planTitle {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--wb-fg);
+}
+
+.no996-restored .vc-planMeta {
+  font-size: 11px;
+  color: var(--wb-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.no996-restored .vc-planActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.no996-restored .vc-plan [data-vc-plan-input] {
+  display: flex;
+}
+
+.no996-restored .vc-plan textarea {
+  width: 100%;
+}
+
+.no996-restored .vc-historyWrap {
+  width: 100%;
+  min-width: 0;
+}

@@ -21,6 +21,8 @@ export interface TitlesTargetDeps {
   readonly context?: StudioContext
   readonly title: string
   readonly running: boolean
+  /** Exact original official Session already verified for this work, if any. */
+  readonly targetSessionId?: string | null
   /** Latest local title rows, read at handoff time for identity and membership checks. */
   readonly getItems: () => readonly ManualTitleItem[]
 }
@@ -75,6 +77,9 @@ export async function handoffTitlesTarget(
     selectedItemIds: [itemId],
     targetItemId: itemId,
     mode: 'rewrite',
+    ...(typeof deps.targetSessionId === 'string' && deps.targetSessionId.trim()
+      ? { targetSessionId: deps.targetSessionId.trim() }
+      : {}),
   })
   if (!ok) {
     notify(deps.actions, '未能把这一条标题的修改说明带入原生对话，本地草稿保持不变。', 'warning')

@@ -1,7 +1,7 @@
 /**
  * 视频脚本 / 直播脚本的静态选项与配置。
  *
- * 目标、平台、时长、示例、结构模板与流程阶段集中在这里；新增选项只改本文件
+ * 目标、平台、时长、示例与结构模板集中在这里；新增选项只改本文件
  * 与测试，展示名与旧持久化值保持原样。模块不依赖 React、DOM 或宿主。
  */
 import type {
@@ -261,17 +261,6 @@ export const LIVE_STRUCTURES: readonly StructureOption[] = [
       { name: '复盘收尾', purpose: '总结并预告下一场', share: 0.12 },
     ],
   },
-]
-
-export const PROCESS_STAGES: readonly { readonly no: number; readonly name: string; readonly tag: string }[] = [
-  { no: 1, name: '预填', tag: 'AI 轻量' },
-  { no: 2, name: '策划员', tag: 'AI' },
-  { no: 3, name: '结构师', tag: 'AI + 检索' },
-  { no: 4, name: '编剧', tag: 'AI' },
-  { no: 5, name: '硬校验', tag: '纯算法' },
-  { no: 6, name: '评审', tag: '独立 AI' },
-  { no: 7, name: '编辑', tag: 'AI 循环' },
-  { no: 8, name: '定稿', tag: '纯算法' },
 ]
 
 export const LIVE_CHECKLIST_PAGE_SIZE = 6

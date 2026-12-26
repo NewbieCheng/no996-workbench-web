@@ -21,6 +21,8 @@ export interface ProductStageSummary {
   readonly prevLabel?: string
   /** 三份独立档案的导出/归档入口；未产出的档案只显示“未产出”，不提供假操作。 */
   readonly produced?: boolean
+  readonly confirmed?: boolean
+  readonly exportLabel?: string
   readonly archived?: boolean
   readonly archiveLabel?: string
   readonly onExport?: () => void
@@ -90,8 +92,9 @@ export function ProductStageSummaries(props: {
                   className="ph-summaryAction"
                   onClick={item.onExport}
                   data-product-artifact-export={stateId}
+                  data-product-artifact-export-state={item.confirmed ? 'confirmed' : 'unconfirmed'}
                 >
-                  导出 Markdown
+                  {item.exportLabel ?? (item.confirmed ? '导出 Markdown' : '导出未确认草稿')}
                 </Pressable>
               ) : null}
               {item.onArchive ? (

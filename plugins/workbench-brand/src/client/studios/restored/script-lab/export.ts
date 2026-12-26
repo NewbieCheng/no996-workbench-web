@@ -5,7 +5,14 @@
  * 由本模块决定（沿用原脚本页的 trim 语义），提示文案与语气留在本页。
  */
 import { copyTextToClipboard } from '../../clipboard.ts'
-import type { NoticeTone, RestoredVideoSegment } from './types.ts'
+import { buildLiveCopyText, buildVideoCopyText } from './model.ts'
+import { summarizeScriptDurations } from './timing.ts'
+import type {
+  NoticeTone,
+  RestoredLiveSegment,
+  RestoredVideoSegment,
+  ScriptMode,
+} from './types.ts'
 
 type Announce = (text: string, tone?: NoticeTone) => void
 
@@ -55,4 +62,62 @@ export function downloadTextFile(filename: string, content: string): boolean {
   } catch {
     return false
   }
+}
+
+function safeFileStem(value: string, fallback: string): string {
+  const stem = value.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 48)
+  return stem || fallback
+}
+
+/** Deterministic local filename; no draft content beyond the user-visible title. */
+export function scriptDownloadName(product: string, mode: ScriptMode): string {
+  if (mode === 'video') {
+    const stem = safeFileStem(product.trim(), '原创口播稿')
+    return `${stem}-口播稿与分镜.md`
+  }
+  const stem = safeFileStem(product.trim(), '直播脚本')
+  return `${stem}-直播脚本.md`
+}
+
+function timingLines(segments: readonly (RestoredVideoSegment | RestoredLiveSegment)[]): string[] {
+  const summary = summarizeScriptDurations(segments)
+  return [`> 合计时长：${summary.totalLabel}`, `> 计时口径：${summary.basisNote}`]
+}
+
+/** Markdown download for the video script. Script text only, never a fake video. */
+export function buildVideoDownloadMarkdown(
+  segments: readonly RestoredVideoSegment[],
+  product = '',
+): string {
+  if (segments.length === 0) return ''
+  const title = product.trim() || '未命名主题'
+  return [
+    `# 视频脚本｜${title}`,
+    '',
+    ...timingLines(segments),
+    '',
+    '本页只导出脚本文本，不包含视频成片、配音或数字人。',
+    '',
+    buildVideoCopyText(segments),
+    '',
+  ].join('\n')
+}
+
+/** Markdown download for the live script (copy-only was the previous limit). */
+export function buildLiveDownloadMarkdown(
+  segments: readonly RestoredLiveSegment[],
+  product = '',
+): string {
+  if (segments.length === 0) return ''
+  const title = product.trim() || '未命名主题'
+  return [
+    `# 直播脚本｜${title}`,
+    '',
+    ...timingLines(segments),
+    '',
+    '本脚本仅用于提词与人工开播，不会自动开播，也不包含未填写依据的价格或库存。',
+    '',
+    buildLiveCopyText(segments),
+    '',
+  ].join('\n')
 }

@@ -56,6 +56,8 @@ export interface ScriptInputFormProps {
   readonly executionReady: boolean
   readonly executionReason?: string
   readonly running: boolean
+  /** An AI candidate is waiting for apply/discard; do not start another run. */
+  readonly reviewPending?: boolean
   readonly handoffAvailable: boolean
   readonly canHandoff: boolean
   readonly handoffSending: boolean
@@ -93,6 +95,7 @@ export interface ScriptInputFormProps {
   readonly onAddProduct?: () => void
   readonly onUpdateProduct?: (id: string, patch: Partial<RestoredLiveProduct>) => void
   readonly onRemoveProduct?: (id: string) => void
+  readonly onMoveProduct?: (id: string, direction: -1 | 1) => void
 }
 
 export function ScriptInputForm({
@@ -106,6 +109,7 @@ export function ScriptInputForm({
   executionReady,
   executionReason,
   running,
+  reviewPending = false,
   handoffAvailable,
   canHandoff,
   handoffSending,
@@ -130,6 +134,7 @@ export function ScriptInputForm({
   onAddProduct,
   onUpdateProduct,
   onRemoveProduct,
+  onMoveProduct,
 }: ScriptInputFormProps) {
   const isVideo = mode === 'video'
   const durations = durationOptions(mode)
@@ -148,10 +153,12 @@ export function ScriptInputForm({
   const canSubmit = config.product.trim().length > 0 || (isVideo && material.trim().length > 0)
   const primaryLabel = running
     ? (isVideo ? '正在生成视频脚本…' : '正在生成直播脚本…')
-    : executionReady
-      ? (isVideo ? '生成视频脚本' : '生成直播脚本')
-      : 'AI 执行未就绪'
-  const primaryDisabled = !executionReady || !canSubmit || running
+    : reviewPending
+      ? '有候选待复核'
+      : executionReady
+        ? (isVideo ? '生成视频脚本' : '生成直播脚本')
+        : 'AI 执行未就绪'
+  const primaryDisabled = !executionReady || !canSubmit || running || reviewPending
   const productRefLabel = contextRefs?.productRef?.trim() ?? ''
   const personaRefLabel = contextRefs?.personaRef?.trim() ?? ''
   const prefillProduct = contextRefs?.prefillProduct?.trim() ?? ''
@@ -429,10 +436,12 @@ export function ScriptInputForm({
             </Button>
             {onBreakdown ? (
               <Button variant="primary" size="sm"
-                disabled={!executionReady || breakdownRunning || !config.refCompetitor.trim()}
+                disabled={!executionReady || breakdownRunning || reviewPending || !config.refCompetitor.trim()}
                 title={
                   !executionReady
                     ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
+                    : reviewPending
+                      ? '请先采用或放弃当前候选'
                     : !config.refCompetitor.trim()
                       ? '先在上方粘贴参考口播全文'
                       : '先用 AI 拆解参考稿的结构，再用你自己的素材写稿'
@@ -539,6 +548,8 @@ export function ScriptInputForm({
                 title={
                   !executionReady
                     ? (executionReason || '当前宿主未提供可用的 AI 执行入口')
+                    : reviewPending
+                      ? '请先采用或放弃当前候选'
                     : !canSubmit
                       ? '先填写产品或主题'
                       : '调用官方 AI 执行生成脚本并回填本页'
@@ -558,10 +569,12 @@ export function ScriptInputForm({
             ) : null}
             <Button size="sm"
               data-script-handoff=""
-              disabled={!canHandoff || handoffSending || running}
+              disabled={!canHandoff || handoffSending || running || reviewPending}
               title={
                 !handoffAvailable
                   ? '当前宿主未提供 AI 对话交接入口'
+                  : reviewPending
+                    ? '请先采用或放弃当前候选'
                   : !canHandoff
                     ? '先填写产品或主题，或手动添加内容'
                     : '仅把当前草稿带到官方 AI 对话（不会自动发送）'
@@ -775,6 +788,7 @@ export function ScriptInputForm({
             onAddProduct={onAddProduct}
             onUpdateProduct={onUpdateProduct}
             onRemoveProduct={onRemoveProduct}
+            onMoveProduct={onMoveProduct}
           />
         ) : null}
       </StudioSection>

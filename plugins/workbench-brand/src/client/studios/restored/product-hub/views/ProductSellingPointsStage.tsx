@@ -51,6 +51,7 @@ export function ProductSellingPointsStage(props: {
   readonly onAddPoint: () => void
   readonly onChangePoint: (id: string, patch: { readonly text?: string; readonly evidence?: string }) => void
   readonly onRemovePoint: (id: string) => void
+  readonly onMovePoint?: (id: string, direction: 'up' | 'down') => void
   readonly onConfirm: () => void
   readonly onExtract: () => void
   readonly onCancel: () => void
@@ -67,7 +68,7 @@ export function ProductSellingPointsStage(props: {
     extractState, candidates, pointsExpanded, candidatesExpanded, onPointsExpandedChange,
     onCandidatesExpandedChange, onAddPoint, onChangePoint, onRemovePoint, onConfirm, onExtract,
     onCancel, onToggleCandidate, onUpdateCandidate, onRemoveCandidate, onAdopt, onDismissCandidates,
-    onTargetSellingPoint, targetBusy = false,
+    onMovePoint, onTargetSellingPoint, targetBusy = false,
   } = props
   const busyHere = runState === 'running' && runStep === 2
   const stageThreeOpen = Boolean(analysis.knowledge?.confirmed && analysis.insights?.confirmed)
@@ -203,6 +204,9 @@ export function ProductSellingPointsStage(props: {
                 targetBusy={targetBusy}
                 onChangePoint={onChangePoint}
                 onRemovePoint={onRemovePoint}
+                canMoveUp={primaryPointIndex > 0}
+                canMoveDown={primaryPointIndex < form.sellingPoints.length - 1}
+                onMovePoint={onMovePoint}
                 onTarget={onTargetSellingPoint}
               />
             ) : null}
@@ -227,6 +231,9 @@ export function ProductSellingPointsStage(props: {
                       targetBusy={targetBusy}
                       onChangePoint={onChangePoint}
                       onRemovePoint={onRemovePoint}
+                      canMoveUp={index > 0}
+                      canMoveDown={index < form.sellingPoints.length - 1}
+                      onMovePoint={onMovePoint}
                       onTarget={onTargetSellingPoint}
                     />
                   ))}

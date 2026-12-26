@@ -113,6 +113,7 @@ export interface ManualTitleItem {
   readonly id: string
   readonly text: string
   readonly origin?: 'manual' | 'ai'
+  readonly favorite?: boolean
 }
 
 export interface TitlesDraft {

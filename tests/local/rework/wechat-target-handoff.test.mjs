@@ -13,6 +13,11 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { visualUiStub } from './visual-ui-stub.mjs'
 import { handoffWechatTarget } from '../../../plugins/workbench-brand/src/client/studios/restored/wechat/target-handoff.ts'
+import { splitBlocks } from '../../../plugins/workbench-brand/src/client/studios/restored/wechat/article.ts'
+import {
+  normalizeWechatBlockIds,
+  withWechatContent,
+} from '../../../plugins/workbench-brand/src/client/studios/restored/wechat/model.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(here, '../../..')
@@ -50,7 +55,14 @@ const CONTENT = [
 ].join('\n\n')
 
 function articleState(overrides = {}) {
-  return { title: '第一杯春茶', topic: '春日好茶', content: CONTENT, ...overrides }
+  const content = overrides.content ?? CONTENT
+  return {
+    title: '第一杯春茶',
+    topic: '春日好茶',
+    content,
+    blockIds: normalizeWechatBlockIds([], splitBlocks(content)),
+    ...overrides,
+  }
 }
 
 function fixture(options = {}) {
@@ -108,15 +120,18 @@ test('selected title excerpt hands off rewrite intent with canonical label and n
 })
 
 test('rich, list and quote selections validate against visible text while labels come from current blocks', async () => {
-  for (const [target, expectedId, expectedLabel, expectedExcerpt] of [
-    [{ id: 'content:1', label: '假标签', text: '加粗重点 与普通文字' }, 'content:1', '正文第 2 段', '加粗重点 与普通文字'],
-    [{ id: 'content:2', label: '', text: '列表一 列表二' }, 'content:2', '正文第 3 段', '列表一 列表二'],
-    [{ id: 'content:3', label: '伪造', text: '引用一句话' }, 'content:3', '正文第 4 段', '引用一句话'],
+  for (const [target, blockIndex, expectedLabel, expectedExcerpt] of [
+    [{ id: 'content:1', label: '假标签', text: '加粗重点 与普通文字' }, 1, '正文第 2 段', '加粗重点 与普通文字'],
+    [{ id: 'content:2', label: '', text: '列表一 列表二' }, 2, '正文第 3 段', '列表一 列表二'],
+    [{ id: 'content:3', label: '伪造', text: '引用一句话' }, 3, '正文第 4 段', '引用一句话'],
   ]) {
     const f = fixture()
     const outcome = await handoffWechatTarget(f.deps, target)
     assert.equal(outcome.ok, true, target.id)
     const handoff = f.calls[0][1]
+    // Legacy numeric targets still resolve by index, but the handoff carries
+    // the stable block ID so later reordering cannot retarget it.
+    const expectedId = `content:${f.state.blockIds[blockIndex]}`
     assert.equal(handoff.targetItemId, expectedId)
     assert.ok(handoff.draftText.startsWith(`〔指哪改｜公众号 · 第一杯春茶｜${expectedLabel}〕\n位置内容：${expectedExcerpt}\n`))
     assert.deepEqual(handoff.items, [{ id: expectedId, text: expectedExcerpt }])
@@ -150,8 +165,9 @@ test('image targets derive readable labels and excerpts from current alt text, i
   const firstOutcome = await handoffWechatTarget(first.deps, { id: 'image:4', label: '假标签', text: '茶具图' })
   assert.equal(firstOutcome.ok, true)
   const firstHandoff = first.calls[0][1]
-  assert.equal(firstHandoff.targetItemId, 'image:4')
-  assert.deepEqual(firstHandoff.items, [{ id: 'image:4', text: '茶具图' }])
+  const firstId = `image:${first.state.blockIds[4]}`
+  assert.equal(firstHandoff.targetItemId, firstId)
+  assert.deepEqual(firstHandoff.items, [{ id: firstId, text: '茶具图' }])
   assert.equal(firstHandoff.draftText, '〔指哪改｜公众号 · 第一杯春茶｜配图 1「茶具图」〕\n位置内容：茶具图\n请只修改这里：')
 
   const state = articleState({
@@ -164,12 +180,59 @@ test('image targets derive readable labels and excerpts from current alt text, i
   const emptyHandoff = emptyAlt.calls[0][1]
   assert.equal(emptyHandoff.title, '公众号快捷创作草稿')
   assert.equal(emptyHandoff.draftText, '〔指哪改｜公众号 · 未命名作品｜配图 1〕\n请只修改这里：')
-  assert.deepEqual(emptyHandoff.items, [{ id: 'image:1', text: '配图 1' }])
+  assert.deepEqual(emptyHandoff.items, [{ id: `image:${emptyAlt.state.blockIds[1]}`, text: '配图 1' }])
 
   const second = fixture({ state })
   const secondOutcome = await handoffWechatTarget(second.deps, { id: 'image:2', label: '', text: '第二张' })
   assert.equal(secondOutcome.ok, true)
   assert.ok(second.calls[0][1].draftText.startsWith('〔指哪改｜公众号 · 未命名作品｜配图 2「第二张」〕\n'))
+})
+
+test('stable block IDs follow reordered blocks and block stale identities safely', async () => {
+  const state = articleState({ content: ['甲段', '乙段', '丙段'].join('\n\n') })
+  const [idA, idB, idC] = state.blockIds
+
+  // Reordering keeps each ID attached to its text, so the handoff lands on the
+  // moved block and never on whichever block now occupies the old index.
+  const reordered = withWechatContent(state, ['丙段', '乙段', '甲段'].join('\n\n'))
+  assert.deepEqual(reordered.blockIds, [idC, idB, idA])
+  const moved = fixture({ state: reordered })
+  const movedOutcome = await handoffWechatTarget(moved.deps, {
+    id: `content:${idB}`, label: '旧标签', text: '乙段',
+  })
+  assert.equal(movedOutcome.ok, true)
+  const movedHandoff = moved.calls[0][1]
+  assert.equal(movedHandoff.targetItemId, `content:${idB}`)
+  assert.match(movedHandoff.draftText, /正文第 2 段/)
+  assert.ok(movedHandoff.draftText.includes('位置内容：乙段'))
+
+  // Editing in place keeps the block ID, but an excerpt that no longer exists
+  // still refuses the stale handoff; the fresh text at the same ID succeeds.
+  const edited = withWechatContent(state, ['甲段', '第二段已重写', '丙段'].join('\n\n'))
+  assert.deepEqual(edited.blockIds, [idA, idB, idC])
+  const stale = fixture({ state: edited })
+  const staleOutcome = await handoffWechatTarget(stale.deps, {
+    id: `content:${idB}`, label: '正文第 2 段', text: '乙段',
+  })
+  assert.equal(staleOutcome.ok, false)
+  const fresh = fixture({ state: edited })
+  const freshOutcome = await handoffWechatTarget(fresh.deps, {
+    id: `content:${idB}`, label: '', text: '第二段已重写',
+  })
+  assert.equal(freshOutcome.ok, true)
+
+  // Deleting the block kills its ID; a newly inserted first block gets a new
+  // ID while the surviving blocks keep theirs.
+  const removed = withWechatContent(state, ['甲段', '丙段'].join('\n\n'))
+  assert.deepEqual(removed.blockIds, [idA, idC])
+  const gone = fixture({ state: removed })
+  const goneOutcome = await handoffWechatTarget(gone.deps, {
+    id: `content:${idB}`, label: '正文第 2 段', text: '乙段',
+  })
+  assert.equal(goneOutcome.ok, false)
+  const inserted = withWechatContent(state, ['新段', '甲段', '乙段', '丙段'].join('\n\n'))
+  assert.notEqual(inserted.blockIds[0], idA)
+  assert.deepEqual(inserted.blockIds.slice(1), [idA, idB, idC])
 })
 
 test('stale, malformed and mismatched targets fail before handoff with one warning', async () => {

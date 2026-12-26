@@ -60,6 +60,8 @@ export interface RestoredVideoSegment {
   readonly purpose: string
   readonly spoken: string
   readonly visual: string
+  /** User-entered duration in seconds; absent means derive from spoken text or stay 待填写. */
+  readonly durationSec?: number
 }
 
 export interface RestoredLiveSegment {
@@ -68,6 +70,8 @@ export interface RestoredLiveSegment {
   readonly purpose: string
   readonly spoken: string
   readonly action: string
+  /** User-entered duration in seconds; absent means derive from spoken text or stay 待填写. */
+  readonly durationSec?: number
 }
 
 export interface RestoredLiveProduct {
@@ -104,12 +108,22 @@ export interface LiveScriptDraft {
 export interface RestoredVideoScriptStudioProps extends StudioPageProps {
   /** Optional local seed for previews / SSR verification; never presented as generated output. */
   readonly initialSegments?: readonly RestoredVideoSegment[]
+  /**
+   * Optional real host bridge snapshot. The page maps only observed steps and
+   * never fabricates progress when the snapshot is absent.
+   */
+  readonly runSnapshot?: unknown
 }
 
 export interface RestoredLiveScriptStudioProps extends StudioPageProps {
   /** Optional local seed for previews / SSR verification; never presented as generated output. */
   readonly initialSegments?: readonly RestoredLiveSegment[]
   readonly initialProducts?: readonly RestoredLiveProduct[]
+  /**
+   * Optional real host bridge snapshot. The page maps only observed steps and
+   * never fabricates progress when the snapshot is absent.
+   */
+  readonly runSnapshot?: unknown
 }
 
 export interface PrompterItem {
@@ -124,4 +138,22 @@ export interface LiveChecklistItem {
   readonly key: string
   readonly label: string
   readonly text: string
+}
+
+/** Honest projection of the official execution bridge snapshot for this page. */
+export interface ScriptRunStepView {
+  readonly id: string
+  readonly message: string
+  readonly phase: string
+  readonly at: number | null
+  readonly source: string
+  readonly seq: number | null
+}
+
+export interface ScriptRunSnapshotView {
+  readonly phase: string | null
+  readonly message: string
+  readonly startedAt: number | null
+  readonly finishedAt: number | null
+  readonly steps: readonly ScriptRunStepView[]
 }

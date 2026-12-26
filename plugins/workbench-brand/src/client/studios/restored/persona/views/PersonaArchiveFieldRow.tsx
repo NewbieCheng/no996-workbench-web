@@ -6,10 +6,12 @@ import {
   INTRO_SOURCE_SUGGESTED,
 } from '../options.ts'
 import type { PersonaTargetHandler } from '../target-draft.ts'
+import type { IntroFieldKey } from '../types.ts'
 
 export interface PersonaArchiveFieldRowProps {
   readonly label: string
-  readonly index: number
+  /** Stable field key; targeting and edit callbacks never rely on array position. */
+  readonly fieldKey: IntroFieldKey
   readonly value: string
   readonly pending: boolean
   readonly confirmed: boolean
@@ -17,14 +19,14 @@ export interface PersonaArchiveFieldRowProps {
   readonly targetDisabled: boolean
   /** Another persona handoff is in flight; keep field editing available. */
   readonly targetBusy?: boolean
-  readonly onEditField: (index: number, value: string) => void
+  readonly onEditField: (fieldKey: IntroFieldKey, value: string) => void
   readonly onTarget?: PersonaTargetHandler
 }
 
 /** One displayed archive field with optional native selection/excerpt targeting. */
 export function PersonaArchiveFieldRow({
   label,
-  index,
+  fieldKey,
   value,
   pending,
   confirmed,
@@ -47,7 +49,7 @@ export function PersonaArchiveFieldRow({
     targetRequestRef.current += 1
     setTargeting(false)
     setTargetNote('')
-  }, [index, value, targetDisabled])
+  }, [fieldKey, value, targetDisabled])
 
   useEffect(() => {
     mountedRef.current = true
@@ -79,7 +81,7 @@ export function PersonaArchiveFieldRow({
     const selected = pendingSelectionRef.current || readBodySelection()
     pendingSelectionRef.current = ''
     const mode: 'selection' | 'whole' = selected ? 'selection' : 'whole'
-    const target = { kind: 'field' as const, fieldIndex: index, excerpt: selected || value, mode }
+    const target = { kind: 'field' as const, fieldKey, excerpt: selected || value, mode }
     const requestId = ++targetRequestRef.current
     setTargeting(true)
     setTargetNote('正在把这一项人设信息的修改位置带到原生对话，尚未发送…')
@@ -113,7 +115,7 @@ export function PersonaArchiveFieldRow({
             size="sm"
             aria-label={`指哪改：${label}`}
             data-persona-target-pick="field"
-            data-persona-target-field={index}
+            data-persona-target-field={fieldKey}
               disabled={targetDisabled || targetBusy || targeting || pending || !value}
             title="先选中这一项中的一小段，或在未选中时带入整项；只带到原生对话的修改说明，不改草稿、不自动确认或归档、不发送"
             icon={<Wand2 size={12} aria-hidden="true" />}
@@ -127,8 +129,8 @@ export function PersonaArchiveFieldRow({
           variant="secondary"
           size="sm"
           aria-label={`编辑${label}`}
-          data-persona-field-edit={index}
-          onClick={() => onEditField(index, value)}
+          data-persona-field-edit={fieldKey}
+          onClick={() => onEditField(fieldKey, value)}
         >
           {value ? '编辑' : '填写'}
         </Button>
@@ -146,7 +148,7 @@ export function PersonaArchiveFieldRow({
           className="persona-intro-group__hint"
           role="status"
           data-persona-target-note="field"
-          data-persona-target-field={index}
+          data-persona-target-field={fieldKey}
         >
           {targetNote}
         </p>

@@ -530,6 +530,59 @@ test('SSR: detail page attaches each verified screen and marks a real tall image
   assert.equal(html.includes('data-vc-gate='), false)
 })
 
+test('SSR: the default two-pane exposes manual plan, draft/version save, honest export and the history view', () => {
+  // Without the workbench props the shell stays presentational (legacy tests
+  // and the direct-pane surface must not gain a second form silently).
+  assert.equal(renderPane('product-images', makeSession()).includes('data-vc-plan-editor'), false)
+
+  const historyView = React.createElement('div', { 'data-history-fixture': '' }, '历史视图')
+  const html = renderPane('product-images', makeSession(), {
+    workbench: {
+      view: 'work',
+      onViewChange: () => {},
+      historyCount: 3,
+      plan: '手动方案：保留杯身，只改光影',
+      onPlanChange: () => {},
+      onSaveDraft: () => {},
+      onSaveVersion: () => {},
+      onExportDraft: () => {},
+      saving: false,
+      notice: '已保存到当前空间。',
+      persistError: '草稿已在其他窗口更新',
+      historyView,
+    },
+  })
+  assert.ok(html.includes('data-vc-plan-editor=""'))
+  assert.ok(html.includes('data-vc-plan-input=""'))
+  assert.ok(html.includes('手动方案：保留杯身，只改光影'))
+  assert.ok(html.includes('data-vc-action="save-draft"'))
+  assert.ok(html.includes('data-vc-action="save-version"'))
+  assert.ok(html.includes('data-vc-action="export-draft"'))
+  assert.ok(html.includes('历史 (3)'))
+  assert.ok(html.includes('已保存到当前空间。'))
+  assert.ok(html.includes('草稿已在其他窗口更新'))
+  assert.equal(html.includes('data-history-fixture'), false, 'the work view does not mount the history view')
+  assert.ok(html.includes('只通过官方对话完成'))
+  assert.ok(html.includes('导出是文字与引用清单'))
+  const chatPane = html.slice(html.indexOf('data-vc-pane="chat"'), html.indexOf('data-vc-pane="result"'))
+  assert.equal(chatPane.includes('<textarea'), false, 'the official chat pane never gains a composer')
+
+  const historyHtml = renderPane('product-images', makeSession(), {
+    workbench: {
+      view: 'history',
+      onViewChange: () => {},
+      historyCount: 3,
+      plan: '',
+      onPlanChange: () => {},
+      historyView,
+    },
+  })
+  assert.ok(historyHtml.includes('data-vc-history=""'))
+  assert.ok(historyHtml.includes('data-history-fixture=""'))
+  assert.ok(historyHtml.includes('历史视图'))
+  assert.equal(historyHtml.includes('data-vc-two-pane=""'), false, 'the history view replaces the two-pane layout')
+})
+
 test('entry SSR defers the legacy workbench behind the explicit link for the four pages', () => {
   for (const pageId of ['product-images', 'posters', 'poster-remake', 'detail-page']) {
     const title = configModule.visualTwoPaneCopy(pageId).title
@@ -542,7 +595,13 @@ test('entry SSR defers the legacy workbench behind the explicit link for the fou
     assert.ok(html.includes('data-visual-open-legacy=""'))
     assert.equal(html.includes('data-legacy-fixture='), false, 'legacy workbench is not mounted by default')
     assert.equal(html.includes('旧版文字方案表单'), false)
-    assert.equal((html.match(/<textarea\b/g) ?? []).length, 0)
+    // The default path now owns a manual text-plan editor; the chat pane must
+    // still contain no composer.
+    assert.equal((html.match(/<textarea\b/g) ?? []).length, 1)
+    assert.ok(html.includes('data-vc-plan-editor=""'))
+    assert.ok(html.includes('data-vc-plan-input=""'))
+    const chatPane = html.slice(html.indexOf('data-vc-pane="chat"'), html.indexOf('data-vc-pane="result"'))
+    assert.equal(chatPane.includes('<textarea'), false)
   }
 })
 
@@ -555,7 +614,8 @@ test('posters uses the two-pane route without the reference-image remake gate', 
   const copy = configModule.visualTwoPaneCopy('posters')
   assert.ok(copy.title.includes('模板海报'))
   assert.ok(copy.legacyLabel.includes('模板选择'))
-  assert.ok(copy.chatLead.includes('旧版文字工作台'))
+  assert.ok(copy.chatLead.includes('旧版入口'))
+  assert.ok(copy.chatLead.includes('官方对话'))
   assert.ok(copy.emptyDesc.includes('模板选择'))
   assert.ok(copy.emptyDesc.includes('文字方案'))
   assert.ok(copy.emptyDesc.includes('核验'))

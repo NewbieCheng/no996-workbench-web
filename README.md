@@ -2,7 +2,7 @@
 
 基于官方 DSH Web `0.4.0-alpha.2` 的本地工作台：一个浏览器入口，多个隔离空间。当前从源码运行，不依赖桌面版。自有插件声明兼容 `0.3.0-rc.4` 至 `0.5.x`，不包含 `0.6` 系列；声明范围不代表每个版本均已实测。
 
-**[AI 开工规则](AGENTS.md) · [开发、API 索引与排错总指南](docs/DEVELOPER-GUIDE.md) · [UI 设计规范](docs/UI-DESIGN-SPEC.md) · [来源与许可](MIGRATION_PROVENANCE.md)**
+**[AI 开工规则](AGENTS.md) · [开发、API 索引与排错总指南](docs/DEVELOPER-GUIDE.md) · [UI 设计规范](docs/UI-DESIGN-SPEC.md) · [创作页开发与复用指南](docs/STUDIO-PAGE-DEVELOPMENT.md) · [来源与许可](MIGRATION_PROVENANCE.md)**
 
 ## 快速启动
 

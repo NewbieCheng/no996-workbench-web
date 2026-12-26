@@ -5,6 +5,11 @@
  */
 export type TaskStatusFilter = 'all' | 'pending' | 'in_progress' | 'review' | 'completed' | 'blocked'
 
+import {
+  dispatchStudioTaskCenterOpen,
+  STUDIO_OPEN_TASK_CENTER_EVENT,
+} from '../../../../../../shared/studio-task-open.ts'
+
 export interface TaskCenterOpenRequest {
   readonly status?: TaskStatusFilter
   readonly taskId?: string
@@ -19,7 +24,7 @@ export interface TaskCenterOpenRequest {
   readonly sourceSpaceId?: string
 }
 
-export const STUDIO_OPEN_TASK_CENTER_EVENT = 'no996:studio-open-task-center'
+export { STUDIO_OPEN_TASK_CENTER_EVENT }
 
 let pending: TaskCenterOpenRequest | null = null
 const listeners = new Set<() => void>()
@@ -44,8 +49,7 @@ export function peekTaskCenterViewRequest(): TaskCenterOpenRequest | null {
 /** Navigate through the existing Task Center panel and pass a typed selection. */
 export function openTaskCenterView(request: TaskCenterOpenRequest = {}): void {
   requestTaskCenterView(request)
-  if (typeof window === 'undefined') return
-  window.dispatchEvent(new CustomEvent(STUDIO_OPEN_TASK_CENTER_EVENT, { detail: { ...request } }))
+  dispatchStudioTaskCenterOpen(request)
 }
 
 export function subscribeTaskCenterViewRequests(listener: () => void): () => void {

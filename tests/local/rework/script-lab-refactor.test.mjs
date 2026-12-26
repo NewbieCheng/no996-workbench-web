@@ -53,7 +53,7 @@ const { renderToStaticMarkup } = require('react-dom/server')
 /* Configuration                                                       */
 /* ------------------------------------------------------------------ */
 
-test('script-lab config keeps video/live goals, platforms, durations, examples, structures and stages', () => {
+test('script-lab config keeps video/live goals, platforms, durations, examples and structures without a fixed stage list', () => {
   assert.deepEqual([...config.VIDEO_GOALS], ['获客', '人设', '观点干货', '转化'])
   assert.deepEqual([...config.LIVE_GOALS], ['获客', '流量', '成交'])
   assert.deepEqual([...config.VIDEO_PLATFORMS], ['抖音', '视频号', '小红书', '快手'])
@@ -84,16 +84,7 @@ test('script-lab config keeps video/live goals, platforms, durations, examples, 
   assert.equal(config.LIVE_QUICK_SEGMENTS.length, 9)
   assert.equal(config.LIVE_CHECKLIST_PAGE_SIZE, 6)
   assert.equal(config.LIVE_TIMELINE_PAGE_SIZE, 5)
-  assert.deepEqual(config.PROCESS_STAGES.map((stage) => [stage.no, stage.name, stage.tag]), [
-    [1, '预填', 'AI 轻量'],
-    [2, '策划员', 'AI'],
-    [3, '结构师', 'AI + 检索'],
-    [4, '编剧', 'AI'],
-    [5, '硬校验', '纯算法'],
-    [6, '评审', '独立 AI'],
-    [7, '编辑', 'AI 循环'],
-    [8, '定稿', '纯算法'],
-  ])
+  assert.equal('PROCESS_STAGES' in config, false, 'progress must come from execution events, not a fixed stage list')
   for (const platform of config.VIDEO_PLATFORMS) assert.ok(config.PLATFORM_HINTS.video[platform], platform)
   for (const platform of config.LIVE_PLATFORMS) assert.ok(config.PLATFORM_HINTS.live[platform], platform)
   assert.deepEqual(Object.keys(config.GOAL_HINTS), ['获客', '人设', '观点干货', '转化', '流量', '成交'])

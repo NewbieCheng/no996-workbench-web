@@ -41,11 +41,34 @@ export interface ProductArtifact {
   readonly statusLabel: string
   readonly stateTone: 'ok' | 'draft' | 'warn' | 'empty'
   readonly markdown: string
+  /** 导出用 Markdown：明确写入「已确认」或「未确认草稿」状态头。 */
+  readonly exportMarkdown: string
+  readonly exportFileName: string
+  readonly exportLabel: string
   readonly excerpt: string
   readonly source: string
   readonly archiveDoc: VerifiedKnowledgeDoc | null
   readonly archived: boolean
   readonly archiveLabel: string
+}
+
+const EXPORT_CONFIRMED_HEADER = '> 导出状态：已由用户确认'
+const EXPORT_UNCONFIRMED_HEADER = '> 导出状态：未确认草稿（尚未由用户确认，不得当作已确认事实）'
+
+function finishArtifact(
+  base: Omit<ProductArtifact, 'exportMarkdown' | 'exportFileName' | 'exportLabel'>,
+): ProductArtifact {
+  const exportable = base.produced && Boolean(base.markdown.trim())
+  if (!exportable) {
+    return { ...base, exportMarkdown: '', exportFileName: '', exportLabel: '未产出' }
+  }
+  const confirmed = Boolean(base.confirmed)
+  return {
+    ...base,
+    exportMarkdown: `${confirmed ? EXPORT_CONFIRMED_HEADER : EXPORT_UNCONFIRMED_HEADER}\n\n${base.markdown}`,
+    exportFileName: confirmed ? base.fileName : base.fileName.replace(/\.md$/i, '-未确认草稿.md'),
+    exportLabel: confirmed ? '导出 Markdown' : '导出未确认草稿',
+  }
 }
 
 function excerptOf(raw: string): string {
@@ -226,25 +249,25 @@ function buildOneArtifact(
     const doc = analysis.knowledge
     const state = docState(doc)
     const markdown = doc && state.produced ? buildKnowledgeMarkdown(form, doc, state, archiveDoc) : ''
-    return {
+    return finishArtifact({
       key, order, title, archiveBaseName, fileName: `${archiveBaseName}.md`, ...state,
       markdown,
       excerpt: doc && state.produced ? excerptOf(doc.content) : '尚未生成产品知识母文档。',
       source: doc && state.produced ? docSource(doc) : '',
       ...archive,
-    }
+    })
   }
   if (key === 'insights') {
     const doc = analysis.insights
     const state = docState(doc)
     const markdown = doc && state.produced ? buildInsightsMarkdown(doc, state, archiveDoc) : ''
-    return {
+    return finishArtifact({
       key, order, title, archiveBaseName, fileName: `${archiveBaseName}.md`, ...state,
       markdown,
       excerpt: doc && state.produced ? excerptOf(doc.content) : '尚未生成产品用户洞察确认卡。',
       source: doc && state.produced ? docSource(doc) : '',
       ...archive,
-    }
+    })
   }
   const points = buildPointsMarkdown(form, productRef)
   const produced = points.statusLabel !== INSTANCE_MISSING
@@ -257,7 +280,7 @@ function buildOneArtifact(
   const excerpt = produced
     ? `已采用 ${pointsCount} 条卖点（${substantiveCount} 条有依据） · ${points.statusLabel}`
     : '先确认阶段 1、2，再提炼并确认有依据的核心卖点。'
-  return {
+  return finishArtifact({
     key, order, title, archiveBaseName, fileName: `${archiveBaseName}.md`,
     produced,
     confirmed,
@@ -267,7 +290,7 @@ function buildOneArtifact(
     excerpt,
     source: points.source,
     ...archive,
-  }
+  })
 }
 
 /** 始终按固定顺序返回三份独立档案；未产出的档案 markdown 为空且不可导出/归档。 */

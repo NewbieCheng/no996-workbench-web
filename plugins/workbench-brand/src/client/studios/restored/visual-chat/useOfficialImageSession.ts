@@ -72,7 +72,8 @@ export interface OfficialImageSessionController {
   readonly gateMet: boolean
   readonly heldCount: number
   readonly startOrOpen: () => void
-  readonly openDock: () => void
+  /** Open the exact tracked session and report whether the host confirmed it. */
+  readonly openDock: () => boolean
   readonly refresh: () => void
   readonly cancelRun: () => void
   readonly setConfirmRights: (value: boolean) => void
@@ -163,6 +164,8 @@ export function useOfficialImageSession(options: OfficialImageSessionOptions): O
   const [confirmRights, setConfirmRightsState] = useState(false)
   const confirmRightsRef = useRef(false)
   const [refreshTick, setRefreshTick] = useState(0)
+  const scopeKeyRef = useRef(storageKey)
+  scopeKeyRef.current = storageKey
 
   const mountedRef = useRef(true)
   const generationRef = useRef(0)
@@ -187,6 +190,39 @@ export function useOfficialImageSession(options: OfficialImageSessionOptions): O
     issueRef.current = next
     setIssueState(next)
   }, [])
+  const setConfirmRights = useCallback((value: boolean) => {
+    confirmRightsRef.current = value
+    setConfirmRightsState(value)
+  }, [])
+
+  /**
+   * Clear every state derived from the tracked session/scope, including the
+   * rights confirmation. Called on a scope switch and before binding a new
+   * session so images/references/authorization can never leak across scopes.
+   */
+  const resetSessionDerived = useCallback(() => {
+    for (const url of objectUrlsRef.current) {
+      try { URL.revokeObjectURL(url) } catch { /* ignore */ }
+    }
+    objectUrlsRef.current.clear()
+    seenImagesRef.current.clear()
+    seenReferencesRef.current.clear()
+    failedAttachmentIdsRef.current.clear()
+    setImages([])
+    setReferences([])
+    setIssue(null)
+    setRunNote(null)
+    setNotice(null)
+    setEventsError(null)
+    setTruncated(false)
+    confirmRightsRef.current = false
+    setConfirmRightsState(false)
+    runningRef.current = false
+    setRunning(false)
+    restoringRef.current = false
+    setRestoring(false)
+    runWatchRef.current = { running: false, seqAtStart: -1 }
+  }, [setImages, setReferences, setIssue])
 
   // Unmount: release every local preview URL. Durable data stays in the
   // official session and is re-read after a reload.
@@ -205,6 +241,10 @@ export function useOfficialImageSession(options: OfficialImageSessionOptions): O
   // Restore the exact tracked official session recorded for this scope.
   useEffect(() => {
     generationRef.current += 1
+    // A new space/project/page must never inherit another scope's verified
+    // images, references, notices or rights confirmation.
+    resetSessionDerived()
+    setCreating(false)
     const saved = readSavedSession(storageKey)
     if (saved) {
       sessionIdRef.current = saved
@@ -220,18 +260,18 @@ export function useOfficialImageSession(options: OfficialImageSessionOptions): O
     return () => {
       generationRef.current += 1
     }
-  }, [storageKey])
+  }, [storageKey, resetSessionDerived])
 
-  const openDock = useCallback(() => {
+  const openDock = useCallback((): boolean => {
     const id = sessionIdRef.current
     if (!id) {
       setNotice({ tone: 'warning', message: '还没有可打开的官方会话；请先点击「开始官方对话」。' })
-      return
+      return false
     }
     const open = actionsRef.current?.openSession
     if (typeof open !== 'function') {
       setNotice({ tone: 'warning', message: '当前宿主未提供打开官方对话分屏的入口，无法显示官方 AI 对话；本页不会自绘聊天或直连模型。' })
-      return
+      return false
     }
     let opened = false
     try {
@@ -241,27 +281,11 @@ export function useOfficialImageSession(options: OfficialImageSessionOptions): O
     }
     if (!opened) {
       setNotice({ tone: 'warning', message: '未能打开官方对话分屏：当前宿主没有接管该会话的分屏入口，请稍后重试。' })
-      return
+      return false
     }
     setNotice(null)
+    return true
   }, [title])
-
-  const resetForNewSession = useCallback(() => {
-    for (const url of objectUrlsRef.current) {
-      try { URL.revokeObjectURL(url) } catch { /* ignore */ }
-    }
-    objectUrlsRef.current.clear()
-    seenImagesRef.current.clear()
-    seenReferencesRef.current.clear()
-    failedAttachmentIdsRef.current.clear()
-    setImages([])
-    setReferences([])
-    setIssue(null)
-    setRunNote(null)
-    runningRef.current = false
-    setRunning(false)
-    runWatchRef.current = { running: false, seqAtStart: -1 }
-  }, [setImages, setReferences, setIssue])
 
   const startOrOpen = useCallback(() => {
     if (sessionIdRef.current) {
@@ -283,19 +307,23 @@ export function useOfficialImageSession(options: OfficialImageSessionOptions): O
         : window.confirm('当前官方会话已不可用。开始新会话会把本页当前已核验的图片从视图移除（原图仍保留在官方会话历史中）。继续？')
       if (!confirmed) return
     }
+    const scopeKey = storageKey
+    const generation = generationRef.current
     setCreating(true)
     setNotice(null)
     void (async () => {
       try {
         const created = await channel.createSession()
-        if (!mountedRef.current) return
-        resetForNewSession()
+        // The scope may have changed while the session was being created;
+        // never bind the new session into another space/project/page.
+        if (!mountedRef.current || generationRef.current !== generation || scopeKeyRef.current !== scopeKey) return
+        resetSessionDerived()
         const id = created.sessionId
         sessionIdRef.current = id
         restoringRef.current = false
         setRestoring(false)
         setSessionIdState(id)
-        writeSavedSession(storageKey, id)
+        writeSavedSession(scopeKey, id)
         let opened = false
         try {
           opened = open(id, title)
@@ -309,13 +337,15 @@ export function useOfficialImageSession(options: OfficialImageSessionOptions): O
           })
         }
       } catch (error) {
-        if (!mountedRef.current) return
+        if (!mountedRef.current || generationRef.current !== generation || scopeKeyRef.current !== scopeKey) return
         setNotice({ tone: 'error', message: `无法开始官方生图会话：${textOfError(error)}` })
       } finally {
-        if (mountedRef.current) setCreating(false)
+        if (mountedRef.current && generationRef.current === generation && scopeKeyRef.current === scopeKey) {
+          setCreating(false)
+        }
       }
     })()
-  }, [channel, gateRequired, openDock, resetForNewSession, storageKey, title])
+  }, [channel, gateRequired, openDock, resetSessionDerived, storageKey, title])
 
   // Track exactly one official session: read state, then durable events, then
   // reverify new attachments. Polling is read-only and never sends a prompt.
@@ -527,11 +557,6 @@ export function useOfficialImageSession(options: OfficialImageSessionOptions): O
       }
     })()
   }, [channel])
-
-  const setConfirmRights = useCallback((value: boolean) => {
-    confirmRightsRef.current = value
-    setConfirmRightsState(value)
-  }, [])
 
   const gateMet = !gateRequired || (confirmRights && references.length > 0)
   const heldCount = gateRequired && !gateMet ? images.length : 0

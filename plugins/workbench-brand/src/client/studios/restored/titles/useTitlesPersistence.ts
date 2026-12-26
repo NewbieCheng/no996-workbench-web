@@ -40,12 +40,16 @@ export interface UseTitlesPersistenceOptions {
   readonly snapshotJson: string
   readonly composing: boolean
   readonly setters: TitlesDraftSetters
+  /** Records an officially confirmed Session from this work after a real open. */
+  readonly onVerifiedSession?: (sessionId: string) => void
+  /** Source of the currently edited draft: AI receipt after apply, else manual. */
+  readonly getDraftSource?: () => StudioHistoryEntry<TitlesDraft>['source'] | undefined
 }
 
 export function useTitlesPersistence(options: UseTitlesPersistenceOptions) {
   const {
     context, actions, method, countOptions, products, personas,
-    snapshot, snapshotJson, composing, setters,
+    snapshot, snapshotJson, composing, setters, onVerifiedSession, getDraftSource,
   } = options
   const history = useStudioHistory<TitlesDraft>(context, 'titles')
   const historyRef = useRef(history)
@@ -135,10 +139,10 @@ export function useTitlesPersistence(options: UseTitlesPersistenceOptions) {
     if (!context?.studioStorage || history.status !== 'ready' || !hydratedRef.current) return undefined
     if (history.conflict || composing || snapshotJson === lastSavedJsonRef.current) return undefined
     const timer = setTimeout(() => {
-      void persistSnapshot(snapshotJson, snapshot, { kind: 'manual' })
+      void persistSnapshot(snapshotJson, snapshot, getDraftSource?.() ?? { kind: 'manual' })
     }, 1000)
     return () => clearTimeout(timer)
-  }, [snapshotJson, snapshot, history.status, history.conflict, composing, context?.studioStorage, persistSnapshot])
+  }, [snapshotJson, snapshot, history.status, history.conflict, composing, context?.studioStorage, persistSnapshot, getDraftSource])
 
   const historyTitle = (): string => snapshot.topic.trim() || snapshot.audience.trim() || '爆款标题草稿'
 
@@ -147,19 +151,20 @@ export function useTitlesPersistence(options: UseTitlesPersistenceOptions) {
       historyTitle(),
       snapshot,
       `${snapshot.items.length} 条标题 · ${snapshot.platform}`,
-      { kind: 'manual' },
+      getDraftSource?.() ?? { kind: 'manual' },
     )
     notify(actions, saved ? '已保存到当前空间的业务存储。' : '保存失败，当前内容仍保留，请稍后重试。', saved ? 'ok' : 'error')
-  }, [snapshot, actions])
+  }, [snapshot, actions, getDraftSource])
 
-  const restoreEntry = (entry: StudioHistoryEntry<TitlesDraft>): void => {
+  const restoreEntry = (entry: StudioHistoryEntry<TitlesDraft>): boolean => {
     if (typeof window !== 'undefined' && snapshotJson !== lastSavedJsonRef.current
       && !window.confirm('当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？')) {
-      return
+      return false
     }
     applyDraft(entry.data)
     setters.setPageView('work')
     notify(actions, '已恢复为当前页面副本；原历史版本保持不变。', 'info')
+    return true
   }
 
   const adoptEntry = async (entry: StudioHistoryEntry<TitlesDraft>): Promise<void> => {
@@ -182,6 +187,7 @@ export function useTitlesPersistence(options: UseTitlesPersistenceOptions) {
       return
     }
     const opened = actions.openSession(sessionId, '爆款标题 · 历史原会话')
+    if (opened) onVerifiedSession?.(sessionId)
     notify(actions, opened ? '已打开该版本的原会话，未新增消息。' : '未能打开原会话，请确认它仍可用。', opened ? 'info' : 'error')
   }
 
@@ -198,6 +204,7 @@ export function useTitlesPersistence(options: UseTitlesPersistenceOptions) {
       return
     }
     const result = await actions.referenceResult(sessionId, selected.text)
+    if (result !== 'failed') onVerifiedSession?.(sessionId)
     notify(
       actions,
       result === 'referenced'

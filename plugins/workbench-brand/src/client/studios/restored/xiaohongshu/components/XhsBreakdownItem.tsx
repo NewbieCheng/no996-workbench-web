@@ -10,11 +10,13 @@ import { XhsTextTargetAction } from './XhsTextTargetAction.tsx'
 export function XhsBreakdownItem({
   block,
   index,
+  itemId,
   disabled,
   onTarget,
 }: {
   readonly block: string
   readonly index: number
+  readonly itemId?: string
   readonly disabled: boolean
   readonly onTarget?: XhsTextTargetHandler
 }) {
@@ -22,6 +24,7 @@ export function XhsBreakdownItem({
   const target = useXhsDomTextTarget({
     field: 'breakdown',
     value: block,
+    itemId,
     itemIndex: index,
     rootRef: textRef,
     disabled,

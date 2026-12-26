@@ -20,6 +20,8 @@ export type IconName =
   | 'close'
   | 'list'
   | 'download'
+  | 'up'
+  | 'down'
 
 export function Icon({ name, size = 14, className }: { readonly name: IconName; readonly size?: number; readonly className?: string }) {
   let body: ReactNode = null
@@ -102,6 +104,12 @@ export function Icon({ name, size = 14, className }: { readonly name: IconName; 
           <path d="M4 15.5h12" />
         </>
       )
+      break
+    case 'up':
+      body = <path d="M10 15.5V4.5M5.5 9L10 4.5 14.5 9" />
+      break
+    case 'down':
+      body = <path d="M10 4.5v11M5.5 11l4.5 4.5 4.5-4.5" />
       break
     default:
       body = null

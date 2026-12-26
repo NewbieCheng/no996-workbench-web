@@ -116,7 +116,7 @@ export function XhsFormPane(props: XhsFormPaneProps) {
             <TextArea
               id={`${uid}-reference`}
               label="参考笔记"
-              hint="粘贴整篇笔记（标题、正文、话题与每页图片文字），或从参考库选择；人设与产品在页头切换，换产品后新稿只用当前选择。"
+              hint="粘贴整篇笔记（标题、正文、话题与每页图片文字），或从本页参考草稿选择；人设与产品在页头切换，换产品后新稿只用当前选择。"
               className="xhs-textareaWrap"
               textareaClassName="xhs-textarea"
               data-studio-field="reference"
@@ -125,14 +125,14 @@ export function XhsFormPane(props: XhsFormPaneProps) {
               maxLength={12000}
               value={state.referenceText}
               placeholder="粘贴整篇参考笔记：标题、正文、话题和每页图片文字…"
-              onChange={(event) => props.onUpdate({ referenceText: event.target.value, breakdownBlocks: [] })}
+              onChange={(event) => props.onUpdate({ referenceText: event.target.value, breakdownBlocks: [], breakdownBlockIds: [] })}
             />
             <div className="xhs-formRow">
               <Button size="sm"
                 aria-expanded={libraryOpen}
                 onClick={props.onToggleLibrary}
               >
-                从参考库选择 ›
+                从本页参考选择 ›
               </Button>
               <span className="xhs-hint">先拆解结构，再用你自己的想法与素材复刻，不照搬身份与经历。</span>
             </div>
@@ -177,10 +177,10 @@ export function XhsFormPane(props: XhsFormPaneProps) {
         ) : null}
 
         {libraryOpen ? (
-          <StudioSection title="笔记参考库" badge={`${state.referenceLibrary.length} 篇`}>
+          <StudioSection title="本页参考草稿" badge={`${state.referenceLibrary.length} 篇 · 仅当前草稿`}>
             {state.referenceLibrary.length === 0 ? (
               <p className="xhs-hint">
-                参考库还是空的。在右侧预览点「确认并存入参考库」，定稿会进入这里；上传整篇笔记请在上方粘贴框完成。
+                本页还没有保存参考草稿。在右侧预览点「存入本页参考」，内容只保留在当前草稿里，不是独立参考库；粘贴整篇笔记请在上方输入框完成。
               </p>
             ) : (
               <ul className="xhs-libList">
@@ -189,7 +189,7 @@ export function XhsFormPane(props: XhsFormPaneProps) {
                     <span className="xhs-libItem__title">{item.title}</span>
                     <span className="xhs-libItem__actions">
                       <Pressable className="xhs-text-btn" onClick={() => props.onUseReference(item)}>使用这篇笔记</Pressable>
-                      <Pressable className="xhs-text-btn" aria-label={`删除参考：${item.title}`} onClick={() => props.onDeleteReference(item.id)}>删除参考</Pressable>
+                      <Pressable className="xhs-text-btn" aria-label={`删除本页参考：${item.title}`} onClick={() => props.onDeleteReference(item.id)}>删除本页参考</Pressable>
                     </span>
                   </li>
                 ))}
@@ -242,6 +242,7 @@ export function XhsFormPane(props: XhsFormPaneProps) {
             {state.suggestions.length > 0 ? (
               <XhsSuggestions
                 suggestions={state.suggestions}
+                itemIds={state.suggestionIds}
                 disabled={runState === 'running'}
                 onAppendTopic={props.onAppendTopic}
                 onTarget={props.onTargetText}
@@ -350,7 +351,7 @@ export function XhsFormPane(props: XhsFormPaneProps) {
                   data-studio-primary=""
                   data-studio-action="outline"
                   disabled={outlineDisabled}
-                  title={!executionReady ? (executionReason || '当前宿主未提供可用的 AI 执行入口') : !hasReference ? '请先粘贴参考笔记全文或从参考库选择' : '先拆解参考笔记结构并预览'}
+                  title={!executionReady ? (executionReason || '当前宿主未提供可用的 AI 执行入口') : !hasReference ? '请先粘贴参考笔记全文或从本页参考草稿选择' : '先拆解参考笔记结构并预览'}
                   onClick={props.onBreakdown}
                   icon={<Glyph name={executionReady ? 'wand' : 'lock'} size={13} />}
                 >

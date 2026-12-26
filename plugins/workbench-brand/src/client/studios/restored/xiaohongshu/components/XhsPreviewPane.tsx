@@ -13,7 +13,7 @@ import {
   XHS_TAG_MAX,
   XHS_TITLE_MAX,
 } from '../options.ts'
-import type { XhsExtendedState, XhsImagePage } from '../pages.ts'
+import { isVerifiedXhsPageImage, type XhsExtendedState, type XhsImagePage } from '../pages.ts'
 import type { XhsRunState } from '../useXhsTextRuns.ts'
 import type { StudioDraftFileResult } from '../../../types.ts'
 import { VisualRegionPicker } from '../../visual-chat/VisualRegionPicker.tsx'
@@ -42,7 +42,7 @@ export interface XhsPreviewPaneProps {
   readonly tagInput: string
   readonly tagError: string | null
   readonly onSaveReferenceToLibrary: () => void
-  readonly onRunPageImage: (index: number) => void
+  readonly onRunPageImage: (pageId: string) => void
   readonly onPrevPage: () => void
   readonly onNextPage: () => void
   readonly onSelectPage: (index: number) => void
@@ -57,16 +57,21 @@ export interface XhsPreviewPaneProps {
   readonly onTagInputChange: (value: string) => void
   readonly onAddTag: () => void
   readonly onRemoveTag: (index: number) => void
+  /** Optional whole-draft Markdown download (current draft only, no publish). */
+  readonly onExportMarkdown?: () => void
+  /** Local preview load error for the current verified attachment, if any. */
+  readonly currentLoadError?: string
+  readonly onRetryLoadPage?: () => void
   /** User chose「指哪改」: open this page's source session and hand off a located draft. */
   readonly onTargetRegion?: (
-    pageIndex: number,
+    pageId: string,
     attachmentId: string,
     region: NormalizedRegionRect,
     versionLabel: string,
   ) => Promise<XhsRegionTargetOutcome>
   /** Explicit user click only: open this page's session and stage a local crop attachment. */
   readonly onAttachCrop?: (
-    pageIndex: number,
+    pageId: string,
     attachmentId: string,
     blob: Blob,
     fileName: string,
@@ -81,7 +86,8 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
     uid, state, persistNote, isReferenceMode, pages, safeActivePage, currentPage, currentUrl,
     donePageCount, executionReady, runState, imageBindingReady, editOpen, tagInput, tagError,
   } = props
-  const pageKey = `${safeActivePage}:${currentPage?.status ?? ''}:${currentPage?.attachmentId ?? ''}:${currentPage?.sessionId ?? ''}:${currentUrl}`
+  const currentPageId = state.pages[safeActivePage]?.id ?? currentPage?.id ?? ''
+  const pageKey = `${currentPageId}:${currentPage?.status ?? ''}:${currentPage?.attachmentId ?? ''}:${currentPage?.sessionId ?? ''}:${currentUrl}`
   const pageKeyRef = useRef(pageKey)
   pageKeyRef.current = pageKey
   const [targeting, setTargeting] = useState(false)
@@ -113,12 +119,13 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
     disabled: textTargetDisabled, onTarget: props.onTargetText,
   })
   const captionTarget = useXhsTextTarget({
-    field: 'caption', value: currentPage?.caption ?? '', pageIndex: safeActivePage, inputRef: captionRef,
+    field: 'caption', value: currentPage?.caption ?? '', pageId: currentPageId, pageIndex: safeActivePage, inputRef: captionRef,
     disabled: textTargetDisabled || !editOpen, onTarget: props.onTargetText,
   })
 
+  const currentVerified = Boolean(currentPage && isVerifiedXhsPageImage(currentPage))
   const imageReady = Boolean(
-    currentPage && currentPage.status === 'done' && currentUrl
+    currentPage && currentVerified && currentUrl
     && currentPage.width > 0 && currentPage.height > 0,
   )
   const canTarget = imageReady && typeof props.onTargetRegion === 'function'
@@ -164,7 +171,7 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
   const handleRegionTarget = async (region: NormalizedRegionRect): Promise<void> => {
     if (!canTarget || !currentPage || !props.onTargetRegion) return
     const pageAtPick = currentPage
-    const pageIndex = safeActivePage
+    const pageIdAtPick = pageAtPick.id || currentPageId
     const keyAtPick = pageKey
     const versionLabel = currentVersionLabel
     const requestId = ++cropRequestRef.current
@@ -204,7 +211,7 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
       setCropNote(`${cropResult.reason}；仍只带位置说明，不上传截图。`)
     }
     try {
-      const outcome = await props.onTargetRegion(pageIndex, pageAtPick.attachmentId, region, versionLabel)
+      const outcome = await props.onTargetRegion(pageIdAtPick, pageAtPick.attachmentId, region, versionLabel)
       if (!mountedRef.current || cropRequestRef.current !== requestId || pageKeyRef.current !== keyAtPick) return
       setTargetNote(outcome.message)
     } catch {
@@ -238,17 +245,17 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
       return
     }
     const preview = cropPreview
-    const pageIndex = safeActivePage
+    const pageIdAtPick = currentPageId
     const keyAtPick = pageKey
     const requestId = ++attachRequestRef.current
     setAttaching(true)
     setCropNote('正在打开本页原对话并加入局部图附件，尚未发送…')
     try {
       const result = await props.onAttachCrop(
-        pageIndex,
+        pageIdAtPick,
         preview.pageAttachmentId,
         preview.blob,
-        `xiaohongshu-page-${pageIndex + 1}-局部选区.png`,
+        `xiaohongshu-page-${safeActivePage + 1}-局部选区.png`,
       )
       if (!mountedRef.current || attachRequestRef.current !== requestId || pageKeyRef.current !== keyAtPick) return
       setAttaching(false)
@@ -279,10 +286,10 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
           </span>
           <Button size="sm"
             disabled={!state.title.trim() && !state.content.trim()}
-            title={!state.title.trim() && !state.content.trim() ? '先有标题或正文再存入参考库' : '把当前笔记确认存入参考库，供参考复刻选取'}
+            title={!state.title.trim() && !state.content.trim() ? '先有标题或正文再存入本页参考草稿' : '把当前笔记存入本页参考草稿（仅随当前草稿保存，不是独立参考库）'}
             onClick={props.onSaveReferenceToLibrary}
           >
-            确认并存入参考库
+            存入本页参考
           </Button>
         </div>
       </div>
@@ -292,17 +299,21 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
           <section className="xhs-breakdownCard" aria-label="参考拆解预览">
             <h3>参考拆解（仅文字预览，不是图片）</h3>
             <ol className="xhs-outlineList">
-              {state.breakdownBlocks.map((block, index) => (
-              <li key={`${index}-${block.slice(0, 16)}`} className="xhs-outlineItem">
+              {state.breakdownBlocks.map((block, index) => {
+                const blockId = state.breakdownBlockIds[index] ?? `${index}`
+                return (
+              <li key={blockId} className="xhs-outlineItem">
                 <span className="xhs-outlineItem__no">{String(index + 1).padStart(2, '0')}</span>
                 <XhsBreakdownItem
                   block={block}
                   index={index}
+                  itemId={state.breakdownBlockIds[index]}
                   disabled={textTargetDisabled}
                   onTarget={props.onTargetText}
                 />
               </li>
-              ))}
+                )
+              })}
             </ol>
             <p className="xhs-hint">
               素材对照：参考笔记只借鉴结构；你的主题是「{state.topic.trim() || '未填写'}」，
@@ -318,7 +329,7 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
           <div className="xhs-viewerMat">
           <div className="xhs-viewer" data-xhs-viewer="">
             {currentPage ? (
-              currentPage.status === 'done' && currentUrl ? (
+              currentVerified && currentUrl ? (
                 <>
                   {showTargetTools ? (
                     <div
@@ -369,20 +380,29 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
                       <p className="xhs-hint xhs-hint--warn" role="alert">{currentPage.error || '本页图片生成失败。'}</p>
                       <Button variant="primary" size="sm"
                         disabled={!executionReady || runState === 'running'}
-                        onClick={() => props.onRunPageImage(safeActivePage)}
+                        onClick={() => props.onRunPageImage(currentPageId)}
                       >
                         重试本页
                       </Button>
                     </>
                   ) : currentPage.attachmentId ? (
-                    <p className="xhs-hint" role="status">图片附件已核验，正在恢复本地预览…</p>
+                    <>
+                      <p className="xhs-hint" role={props.currentLoadError ? 'alert' : 'status'}>
+                        {props.currentLoadError || '图片附件已核验，正在恢复本地预览…'}
+                      </p>
+                      {props.currentLoadError && typeof props.onRetryLoadPage === 'function' ? (
+                        <Button variant="primary" size="sm" onClick={props.onRetryLoadPage}>
+                          重试读取图片
+                        </Button>
+                      ) : null}
+                    </>
                   ) : (
                     <>
                       <p className="xhs-hint">本页图片尚未生成（文字大纲不算图片）。</p>
                       <Button variant="primary" size="sm"
                         disabled={!executionReady || runState === 'running'}
                         title={!imageBindingReady ? '生图动作尚未注册（xiaohongshu:image），点击将如实标记失败原因' : '只生成当前这一页图片'}
-                        onClick={() => props.onRunPageImage(safeActivePage)}
+                        onClick={() => props.onRunPageImage(currentPageId)}
                       >
                         生成本页图片
                       </Button>
@@ -472,7 +492,7 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
               <span className="xhs-dots" aria-hidden="true">
                 {pages.map((page, index) => (
                   <Pressable
-                    key={`${page.caption.slice(0, 8)}-${index}`}
+                  key={page.id}
                     tabIndex={-1}
                     aria-pressed={index === safeActivePage}
                     className={`xhs-dot${page.status === 'failed' ? ' is-failed' : ''}`}
@@ -494,7 +514,7 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
             <Button size="sm"
               disabled={!currentPage || currentPage.status === 'running' || runState === 'running'}
               title={currentPage?.status === 'done' ? '只重新生成当前这一页图片' : '生成当前这一页图片'}
-              onClick={() => props.onRunPageImage(safeActivePage)}
+              onClick={() => props.onRunPageImage(currentPageId)}
               icon={<Glyph name="image" size={12} />}
             >
               {currentPage?.status === 'done' ? '更换图片' : '生成本页图片'}
@@ -526,8 +546,8 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
               </Button>
             ) : null}
             <Button size="sm"
-              disabled={!currentPage || currentPage.status !== 'done' || !currentUrl}
-              title={currentPage?.status === 'done' && currentUrl ? '下载本页已核验的真实图片' : '本页图片核验完成后可下载'}
+              disabled={!currentPage || !currentVerified || !currentUrl}
+              title={currentVerified && currentUrl ? '下载本页已核验的真实图片' : '本页图片核验完成后可下载'}
               onClick={props.onDownloadCurrentPage}
             >
               导出本页 PNG
@@ -538,6 +558,15 @@ export function XhsPreviewPane(props: XhsPreviewPaneProps) {
             >
               复制笔记文案
             </Button>
+            {typeof props.onExportMarkdown === 'function' ? (
+              <Button size="sm"
+                disabled={!state.title.trim() && !state.content.trim()}
+                title={!state.title.trim() && !state.content.trim() ? '先有标题或正文再导出 Markdown' : '按当前草稿导出整篇 Markdown（含已核验图片元数据，不含编辑控件；不发布）'}
+                onClick={props.onExportMarkdown}
+              >
+                导出 Markdown
+              </Button>
+            ) : null}
           </div>
 
           {editOpen && currentPage ? (

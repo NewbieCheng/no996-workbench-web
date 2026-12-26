@@ -25,6 +25,7 @@ interface VideoWorkspaceProps {
   readonly onTogglePhonePreview: () => void
   readonly onAdd: () => void
   readonly onRemove: (id: string) => void
+  readonly onMove: (id: string, direction: -1 | 1) => void
   readonly onUpdate: (id: string, patch: Partial<RestoredVideoSegment>) => void
   readonly onCopy: (text: string) => void
   readonly onAlternate: (seg: RestoredVideoSegment) => void
@@ -32,18 +33,27 @@ interface VideoWorkspaceProps {
 
 /** Local preview selection and autoplay timers stay in the page entry. */
 function useVideoWorkspaceState(segments: readonly RestoredVideoSegment[]) {
-  const [active, setActive] = useState(0)
+  const [activeId, setActiveId] = useState<string | null>(() => segments[0]?.id ?? null)
   const [playing, setPlaying] = useState(false)
-  const previousLength = useRef(segments.length)
+  const previousRef = useRef({ ids: segments.map((segment) => segment.id), activeIndex: 0 })
 
   useEffect(() => {
-    if (segments.length > previousLength.current) {
-      setActive(segments.length - 1)
-    } else if (active > segments.length - 1) {
-      setActive(Math.max(0, segments.length - 1))
+    const previous = previousRef.current
+    const ids = segments.map((segment) => segment.id)
+    let nextId = activeId
+    const newIds = ids.filter((id) => !previous.ids.includes(id))
+    if (newIds.length > 0) {
+      // A stable-id addition selects the newly appended item (even while an
+      // older row remains active); existing rows keep their identity.
+      nextId = newIds[newIds.length - 1] ?? null
+      setActiveId(nextId)
+    } else if (!activeId || !ids.includes(activeId)) {
+      nextId = ids.length ? ids[Math.min(previous.activeIndex, ids.length - 1)] ?? null : null
+      setActiveId(nextId)
     }
-    previousLength.current = segments.length
-  }, [segments.length, active])
+    const nextIndex = nextId ? ids.indexOf(nextId) : -1
+    previousRef.current = { ids, activeIndex: nextIndex >= 0 ? nextIndex : 0 }
+  }, [segments, activeId])
 
   useEffect(() => {
     if (!playing || segments.length < 2) return undefined
@@ -51,22 +61,24 @@ function useVideoWorkspaceState(segments: readonly RestoredVideoSegment[]) {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
     if (reduce) return undefined
     const timer = window.setInterval(() => {
-      setActive((prev) => {
-        const next = prev + 1
-        if (next >= segments.length) {
+      setActiveId((previousId) => {
+        const index = segments.findIndex((segment) => segment.id === previousId)
+        if (index >= segments.length - 1) {
           setPlaying(false)
-          return prev
+          return previousId
         }
-        return next
+        return segments[index + 1]?.id ?? previousId
       })
     }, 2300)
     return () => window.clearInterval(timer)
-  }, [playing, segments.length])
+  }, [playing, segments])
 
   useEffect(() => {
     if (segments.length < 2 && playing) setPlaying(false)
   }, [segments.length, playing])
 
+  const active = activeId ? Math.max(0, segments.findIndex((segment) => segment.id === activeId)) : 0
+  const setActive = (index: number) => setActiveId(segments[index]?.id ?? null)
   return { active, setActive, playing, setPlaying }
 }
 
@@ -81,6 +93,7 @@ export function VideoWorkspaceView({
   onTogglePhonePreview,
   onAdd,
   onRemove,
+  onMove,
   onUpdate,
   onCopy,
   onAlternate,
@@ -96,6 +109,7 @@ export function VideoWorkspaceView({
       running={running}
       onSelect={setActive}
       onUpdate={onUpdate}
+      onMove={onMove}
       onAdd={onAdd}
       onCopy={onCopy}
       onAlternate={onAlternate}
@@ -160,6 +174,7 @@ export function VideoWorkspaceView({
           running={running}
           onSelect={setActive}
           onUpdate={onUpdate}
+          onMove={onMove}
           onAdd={onAdd}
           onCopy={onCopy}
           onAlternate={onAlternate}

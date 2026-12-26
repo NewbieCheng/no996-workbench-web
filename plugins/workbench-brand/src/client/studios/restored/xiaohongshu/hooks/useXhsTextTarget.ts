@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import {
   readXhsTextTargetSelection,
   xhsTextTargetFieldLabel,
+  xhsTextTargetKey,
   type XhsTextTarget,
   type XhsTextTargetField,
   type XhsTextTargetHandler,
@@ -15,6 +16,8 @@ import {
 export interface UseXhsTextTargetArgs<T extends HTMLInputElement | HTMLTextAreaElement> {
   readonly field: XhsTextTargetField
   readonly value: string
+  /** Stable page identity for the current page's caption. */
+  readonly pageId?: string
   readonly pageIndex?: number
   readonly itemIndex?: number
   readonly inputRef: RefObject<T | null>
@@ -30,6 +33,7 @@ export interface XhsTextTargetNote {
 export function useXhsTextTarget<T extends HTMLInputElement | HTMLTextAreaElement>({
   field,
   value,
+  pageId,
   pageIndex,
   itemIndex,
   inputRef,
@@ -51,7 +55,7 @@ export function useXhsTextTarget<T extends HTMLInputElement | HTMLTextAreaElemen
     inFlightRef.current = false
     setTargeting(false)
     setNote(null)
-  }, [field, pageIndex, itemIndex, value, disabled])
+  }, [field, pageId, pageIndex, itemIndex, value, disabled])
 
   useEffect(() => {
     mountedRef.current = true
@@ -82,6 +86,8 @@ export function useXhsTextTarget<T extends HTMLInputElement | HTMLTextAreaElemen
       field,
       excerpt: selected || value,
       mode: selected ? 'selection' : 'whole',
+      targetId: xhsTextTargetKey(field, { pageId, pageIndex, itemIndex }),
+      ...(field === 'caption' && pageId ? { pageId } : {}),
       ...(field === 'caption' ? { pageIndex } : {}),
       ...(field === 'suggestion' || field === 'breakdown' ? { itemIndex } : {}),
     }

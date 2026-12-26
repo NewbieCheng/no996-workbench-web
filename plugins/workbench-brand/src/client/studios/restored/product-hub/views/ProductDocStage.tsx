@@ -24,6 +24,7 @@ import type {
   VerifiedKnowledgeDoc,
 } from '../types.ts'
 import type { RunPhase } from '../view-model.ts'
+import type { DocRunConflict } from '../hooks/useProductDocRun.ts'
 
 export function ProductDocStage(props: {
   readonly step: 0 | 1
@@ -49,10 +50,15 @@ export function ProductDocStage(props: {
     excerpt: string,
     mode: 'selection' | 'whole',
   ) => Promise<{ readonly ok: boolean; readonly message: string }>
+  /** A completed AI result that conflicts with manual edits to this stage. */
+  readonly docConflict?: DocRunConflict | null
+  readonly onApplyConflict?: () => void
+  readonly onKeepConflict?: () => void
 }) {
   const {
     step, doc, knowledgeConfirmed, archivedDoc, connected, aiReason, runState, runStep,
     extractState, targetBusy, onEdit, onStartManual, onGenerate, onConfirm, onNext, onCancel, onTargetDoc,
+    docConflict, onApplyConflict, onKeepConflict,
   } = props
   const docLabel = STAGE_DOC_LABELS[step]
   const stageTitle = `阶段 ${step + 1} · ${ARTIFACT_TITLES[step]}`
@@ -108,6 +114,32 @@ export function ProductDocStage(props: {
           <AlertTriangle size={13} aria-hidden="true" />
           <span>上游资料已更新，这份结果基于旧版本生成，建议重新生成后再确认。</span>
         </p>
+      ) : null}
+      {docConflict && docConflict.step === step ? (
+        <div className="ph-gate ph-gate--warn" role="alert" data-product-doc-conflict={step}>
+          <AlertTriangle size={13} aria-hidden="true" />
+          <span>{docConflict.message}</span>
+          {onApplyConflict ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onApplyConflict}
+              data-product-conflict-apply={step}
+            >
+              采用 AI 结果（覆盖当前内容）
+            </Button>
+          ) : null}
+          {onKeepConflict ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onKeepConflict}
+              data-product-conflict-keep={step}
+            >
+              保留当前内容
+            </Button>
+          ) : null}
+        </div>
       ) : null}
       {step === 1 && doc ? <InsightReportView report={doc.report} /> : null}
       {doc ? (

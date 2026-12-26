@@ -19,6 +19,8 @@ import {
   xhsBinding,
 } from '../../../plugins/workbench-brand/src/client/studios/restored/xiaohongshu/execution.ts'
 
+const VERIFIED_ATTACHMENT = `sha256:${'a'.repeat(64)}`
+
 const CONTEXT = {
   spaceId: 'sp-xhs',
   projectId: 'proj-1',
@@ -99,9 +101,12 @@ test('extended-state normalization keeps old drafts as image_text图文 with cap
       caption: `页${index}`,
       role: index === 0 ? 'cover' : 'inner',
       status: index === 2 ? 'running' : index === 3 ? 'done' : index === 4 ? 'failed' : 'idle',
-      attachmentId: index === 3 ? 'att-3' : '',
+      attachmentId: index === 3 ? VERIFIED_ATTACHMENT : '',
       sessionId: index === 3 ? 'sess-3' : '',
+      mediaType: index === 3 ? 'image/png' : '',
       bytes: '10',
+      width: index === 3 ? 900 : 0,
+      height: index === 3 ? 1200 : 0,
     })),
     breakdownBlocks: ['块1', '块2', '块3', '块4', '块5', '块6'],
     suggestions: ['建议1', '建议2', '建议3', '建议4'],
@@ -125,7 +130,7 @@ test('extended-state normalization keeps old drafts as image_text图文 with cap
     'idle', 'idle', 'idle', 'done', 'failed', 'idle', 'idle', 'idle', 'idle',
   ])
   assert.equal(old.pages[3].bytes, 10)
-  assert.equal(old.pages[3].attachmentId, 'att-3')
+  assert.equal(old.pages[3].attachmentId, VERIFIED_ATTACHMENT)
   assert.deepEqual(old.breakdownBlocks, ['块1', '块2', '块3', '块4', '块5'])
   assert.deepEqual(old.suggestions, ['建议1', '建议2', '建议3'])
   assert.equal(old.referenceLibrary.length, 20)

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { Trash2, Wand2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Trash2, Wand2 } from 'lucide-react'
 import {
   Button,
   Checkbox,
@@ -165,6 +165,9 @@ export interface ProductSellingPointRowProps {
   readonly targetBusy?: boolean
   readonly onChangePoint: (id: string, patch: { readonly text?: string; readonly evidence?: string }) => void
   readonly onRemovePoint: (id: string) => void
+  readonly canMoveUp?: boolean
+  readonly canMoveDown?: boolean
+  readonly onMovePoint?: (id: string, direction: 'up' | 'down') => void
   readonly onTarget?: SellingPointTargetHandler
 }
 
@@ -176,6 +179,9 @@ export function ProductSellingPointRow({
   targetBusy = false,
   onChangePoint,
   onRemovePoint,
+  canMoveUp = false,
+  canMoveDown = false,
+  onMovePoint,
   onTarget,
 }: ProductSellingPointRowProps) {
   const textRef = useRef<HTMLInputElement | null>(null)
@@ -208,6 +214,28 @@ export function ProductSellingPointRow({
             onMouseUp={() => target.rememberSelection('text')}
             onKeyUp={() => target.rememberSelection('text')}
           />
+          {onMovePoint ? (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={!canMoveUp || targetDisabled}
+                aria-label={`上移核心卖点 ${index + 1}`}
+                title={canMoveUp ? '上移这条卖点（会清除既有卖点确认，需重新确认）' : '已是第一条'}
+                onClick={() => onMovePoint(point.id, 'up')}
+                icon={<ArrowUp size={13} aria-hidden="true" />}
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={!canMoveDown || targetDisabled}
+                aria-label={`下移核心卖点 ${index + 1}`}
+                title={canMoveDown ? '下移这条卖点（会清除既有卖点确认，需重新确认）' : '已是最后一条'}
+                onClick={() => onMovePoint(point.id, 'down')}
+                icon={<ArrowDown size={13} aria-hidden="true" />}
+              />
+            </>
+          ) : null}
           <Button
             variant="secondary"
             size="sm"

@@ -28,8 +28,11 @@ import { Pressable } from '../../../../../shared/workbench-ui/client/ui.tsx'
 import type { ChatDockOverlayProps } from './contract.ts'
 import { SessionMetaBar, type EmbeddedConversationView } from './SessionMetaBar.tsx'
 import {
-  chatPanelGeometry, chatTargetKey, decideChatEscape,
-  type ChatDockTarget,
+  CHAT_DOCK_RESIZE_LARGE_STEP, CHAT_DOCK_RESIZE_MAX_RATIO, CHAT_DOCK_RESIZE_MIN,
+  CHAT_DOCK_RESIZE_STEP, CHAT_DOCK_WIDTH_MIN,
+  chatDockReservation, chatPanelGeometry, chatTargetKey, clampRightDockWidth,
+  decideChatEscape, resolveChatLeftDock,
+  type ChatDockTarget, type ChatLeftDockMeasure,
 } from './state.ts'
 
 const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
@@ -67,6 +70,62 @@ function insideOfficialConversation(target: EventTarget | null): boolean {
     return (candidate.closest as (selector: string) => unknown)('[data-conversation-content]') !== null
   } catch {
     return false
+  }
+}
+
+/**
+ * Locate the official three-column AppFrame row hosting the workbench:
+ * navigation column, workbench content column, and the rightbar column.
+ * The content column is exactly the element the existing right-rail reserve
+ * styles; keeping the lookup shared avoids a second layout model.
+ */
+function workbenchFrameParts(): {
+  frame: Element
+  sidebar: Element
+  content: Element
+  rightbar: Element
+} | null {
+  if (typeof document === 'undefined') return null
+  const rightbar = document.querySelector('[data-rightbar-col]')
+  if (rightbar === null) return null
+  const content = rightbar.previousElementSibling
+  const sidebar = content === null ? null : content.previousElementSibling
+  const frame = rightbar.parentElement
+  if (content === null || sidebar === null || frame === null) return null
+  if (content.parentElement !== frame) return null
+  return { frame, sidebar, content, rightbar }
+}
+
+function workbenchContentColumn(): HTMLElement | null {
+  const content = workbenchFrameParts()?.content
+  if (content === undefined) return null
+  const column = content as HTMLElement
+  return column.style !== undefined && column.style !== null ? column : null
+}
+
+/**
+ * Measure the real left workspace slot: the navigation column's right edge and
+ * the workbench content track's right edge. A drawer sidebar or any foreign
+ * layout reports `unsupported` so the dock keeps the usable right rail and
+ * never covers the navigation.
+ */
+function measureLeftDockSlot(): ChatLeftDockMeasure {
+  const parts = workbenchFrameParts()
+  if (parts === null) return { phase: 'unsupported' }
+  try {
+    if (parts.frame.hasAttribute('data-sidebar-drawer')) return { phase: 'unsupported' }
+    const frameRect = parts.frame.getBoundingClientRect()
+    const sidebarRect = parts.sidebar.getBoundingClientRect()
+    const rightbarRect = parts.rightbar.getBoundingClientRect()
+    if (!(frameRect.width > 0) || !(frameRect.height > 0)) return { phase: 'unsupported' }
+    const left = Math.round(sidebarRect.right)
+    const right = Math.round(rightbarRect.left)
+    if (!Number.isFinite(left) || !Number.isFinite(right) || left < 0 || right <= left) {
+      return { phase: 'unsupported' }
+    }
+    return { phase: 'ready', left, right }
+  } catch {
+    return { phase: 'unsupported' }
   }
 }
 
@@ -184,6 +243,7 @@ export function ChatDockOverlay({
   targetRef.current = visibleTarget
   const pendingOpen = !state.mainActive && pending.phase !== 'idle'
   const open = (state.mode !== 'closed' && targetKey !== '') || pendingOpen
+  const leftDockRequested = state.leftDock !== undefined
 
   // Reset to Chat view when opening a different session.
   useEffect(() => {
@@ -291,28 +351,102 @@ export function ChatDockOverlay({
   }, [])
 
   const effectivePresentation = pendingOpen ? pending.presentation : state.mode === 'float' ? 'float' : 'dock'
-  const geometry = chatPanelGeometry({
+  const geometryState = {
     ...state,
     mode: effectivePresentation,
     lastPresentation: effectivePresentation,
-  })
+  }
+  const geometry = chatPanelGeometry(geometryState)
+  const leftPlacement = resolveChatLeftDock(geometryState)
+  const reservation = chatDockReservation(open ? geometryState : { ...geometryState, mode: 'closed' as const })
   const fullscreen = geometry.fullscreen
-  const effectiveDockWidth = customDockWidth ?? geometry.width
-  const dockActive = open && !fullscreen && !state.mainActive && geometry.presentation === 'dock'
+  const leftActive = reservation.side === 'left'
+  const effectiveDockWidth = geometry.placement === 'left' ? geometry.width : customDockWidth ?? geometry.width
+  const dockActive = reservation.side !== 'none'
 
-  // Push the main business column left below the 38px global topbar instead of overlapping it.
-  // Must stay BEFORE any early return to satisfy React's Rules of Hooks!
+  // Keep the left-dock slot in sync with the real AppFrame grid while a page
+  // lends it. The measurement itself reads navigation/content/rightbar column
+  // geometry, so it is unaffected by the inline content reserve applied below.
+  useClientLayoutEffect(() => {
+    if (typeof document === 'undefined' || !leftDockRequested) return undefined
+    const publish = (): void => {
+      controller.setLeftDockMeasure(measureLeftDockSlot())
+    }
+    publish()
+    if (typeof window === 'undefined') return undefined
+    let rafId = 0
+    const schedule = (): void => {
+      if (rafId !== 0) return
+      if (typeof requestAnimationFrame !== 'function') {
+        publish()
+        return
+      }
+      rafId = requestAnimationFrame(() => {
+        rafId = 0
+        publish()
+      })
+    }
+    window.addEventListener('resize', publish)
+    const parts = workbenchFrameParts()
+    let observer: ResizeObserver | undefined
+    let mutations: MutationObserver | undefined
+    if (typeof ResizeObserver === 'function' && parts !== null) {
+      observer = new ResizeObserver(schedule)
+      observer.observe(parts.frame)
+      observer.observe(parts.sidebar)
+      observer.observe(parts.rightbar)
+    }
+    if (typeof MutationObserver === 'function' && parts !== null) {
+      mutations = new MutationObserver(schedule)
+      mutations.observe(parts.frame, {
+        attributes: true,
+        attributeFilter: [
+          'data-sidebar-drawer', 'data-sidebar-collapsed',
+          'data-rightbar-collapsed', 'data-rightbar-fullscreen',
+        ],
+      })
+    }
+    return () => {
+      window.removeEventListener('resize', publish)
+      if (rafId !== 0 && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId)
+      observer?.disconnect()
+      mutations?.disconnect()
+    }
+  }, [controller, leftDockRequested])
+
+  // Reserve the workbench content for whichever side actually holds the dock.
+  // Right uses the existing global split contract consumed by sidebar CSS; left
+  // clears that right reservation and reserves width on the content column's
+  // left instead, so the two sides can never reserve at once. Must stay BEFORE
+  // any early return to satisfy React's Rules of Hooks.
   useClientLayoutEffect(() => {
     if (typeof document === 'undefined') return undefined
     const root = document.documentElement
-    root.style.setProperty('--no996-split-width', dockActive ? `${effectiveDockWidth}px` : '0px')
-    if (dockActive) root.dataset.no996SplitOpen = 'true'
+    const rightWidth = reservation.side === 'right' ? effectiveDockWidth : 0
+    root.style.setProperty('--no996-split-width', `${rightWidth}px`)
+    if (reservation.side === 'right') root.dataset.no996SplitOpen = 'true'
     else delete root.dataset.no996SplitOpen
+    const leftWidth = reservation.side === 'left' ? effectiveDockWidth : 0
+    root.style.setProperty('--no996-split-left-width', `${leftWidth}px`)
+    if (reservation.side === 'left') root.dataset.no996SplitSide = 'left'
+    else delete root.dataset.no996SplitSide
+    const content = reservation.side === 'left' ? workbenchContentColumn() : null
+    const previousMarginLeft = content === null ? null : content.style.marginLeft
+    if (content !== null) {
+      content.style.marginLeft = `${leftWidth}px`
+      content.dataset.no996LeftDock = 'true'
+    }
     return () => {
       root.style.setProperty('--no996-split-width', '0px')
+      root.style.setProperty('--no996-split-left-width', '0px')
       delete root.dataset.no996SplitOpen
+      delete root.dataset.no996SplitSide
+      if (content !== null) {
+        content.style.marginLeft = previousMarginLeft ?? ''
+        delete content.dataset.no996LeftDock
+      }
     }
-  }, [dockActive, effectiveDockWidth])
+  }, [reservation.side, effectiveDockWidth])
 
   if (visibleTarget === undefined && !pendingOpen) return null
 
@@ -338,8 +472,10 @@ export function ChatDockOverlay({
       ? {
         position: 'fixed',
         top: 38,
-        right: 0,
         bottom: 0,
+        ...(geometry.placement === 'left'
+          ? { left: `${geometry.x}px` }
+          : { right: 0 }),
         width: `${effectiveDockWidth}px`,
       }
       : {
@@ -354,6 +490,29 @@ export function ChatDockOverlay({
   const hiddenProps: Record<string, unknown> = open
     ? {}
     : { hidden: true, inert: 'inert', 'aria-hidden': 'true' }
+  const placementNotice = (() => {
+    if (!open || state.mainActive || state.leftDock === undefined) return null
+    if (geometry.presentation !== 'dock' || geometry.placement === 'left') return null
+    if (fullscreen || leftPlacement.reason === 'narrow') {
+      return {
+        code: 'narrow',
+        text: '窗口较窄，左栏停靠暂不可用，对话先以全屏显示；窗口放宽后会自动回到左栏。',
+      } as const
+    }
+    if (leftPlacement.reason === 'host-layout' || leftPlacement.reason === 'invalid-bounds') {
+      return {
+        code: 'host-layout',
+        text: '当前宿主布局无法提供左栏位置，已保留可用的右栏对话。',
+      } as const
+    }
+    if (leftPlacement.reason === 'insufficient-space') {
+      return {
+        code: 'insufficient-space',
+        text: '当前剩余空间不足，对话先停在右栏；收起或调整侧栏、放宽窗口后可回到左栏。',
+      } as const
+    }
+    return null
+  })()
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>): void => {
     const decision = decideChatEscape({
@@ -448,6 +607,7 @@ export function ChatDockOverlay({
         data-no996-chat-panel=""
         data-no996-chat-mode={state.mode}
         data-presentation={presentation}
+        data-placement={geometry.placement}
         data-fullscreen={fullscreen ? 'true' : 'false'}
         data-dragging={dragging ? 'true' : undefined}
         data-resizing={resizing ? 'true' : undefined}
@@ -510,7 +670,25 @@ export function ChatDockOverlay({
             className="no996-chat-resize"
             role="separator"
             aria-orientation="vertical"
-            aria-label="调整右侧对话宽度"
+            aria-label={leftActive ? '调整左侧对话宽度' : '调整右侧对话宽度'}
+            aria-valuemin={CHAT_DOCK_WIDTH_MIN}
+            aria-valuemax={leftActive
+              ? leftPlacement.maxWidth
+              : Math.max(CHAT_DOCK_RESIZE_MIN, Math.round(vw * CHAT_DOCK_RESIZE_MAX_RATIO))}
+            aria-valuenow={Math.round(effectiveDockWidth)}
+            tabIndex={0}
+            onKeyDown={(event) => {
+              const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+              if (direction === 0) return
+              event.preventDefault()
+              event.stopPropagation()
+              const step = event.shiftKey ? CHAT_DOCK_RESIZE_LARGE_STEP : CHAT_DOCK_RESIZE_STEP
+              if (leftActive) {
+                controller.resizeDock(effectiveDockWidth + direction * step)
+                return
+              }
+              setCustomDockWidth(clampRightDockWidth(effectiveDockWidth - direction * step, window.innerWidth))
+            }}
             onPointerDown={(event) => {
               if (event.button !== 0) return
               event.preventDefault()
@@ -521,8 +699,12 @@ export function ChatDockOverlay({
             onPointerMove={(event) => {
               const start = resizeStartRef.current
               if (!start || start.pointerId !== event.pointerId) return
-              const next = Math.max(300, Math.min(Math.round(window.innerWidth * 0.65), start.startWidth + (start.startX - event.clientX)))
-              setCustomDockWidth(next)
+              const delta = event.clientX - start.startX
+              if (leftActive) {
+                controller.resizeDock(start.startWidth + delta)
+              } else {
+                setCustomDockWidth(clampRightDockWidth(start.startWidth - delta, window.innerWidth))
+              }
             }}
             onPointerUp={(event) => {
               const start = resizeStartRef.current
@@ -552,7 +734,11 @@ export function ChatDockOverlay({
           onPointerCancel={(event) => endDrag(event as unknown as ReactPointerEvent<HTMLDivElement>)}
           onLostPointerCapture={(event) => endDrag(event as unknown as ReactPointerEvent<HTMLDivElement>)}
         >
-          <div className="no996-chat-tablist" role="tablist" aria-label="右侧面板页签">
+          <div
+            className="no996-chat-tablist"
+            role="tablist"
+            aria-label={leftActive ? '左侧面板页签' : '右侧面板页签'}
+          >
             {presentation === 'float' && !state.narrow ? (
               <div
                 className="no996-chat-drag"
@@ -603,8 +789,12 @@ export function ChatDockOverlay({
               <Pressable
                 className="no996-chat-iconBtn"
                 data-no996-chat-action="toggle-presentation"
-                aria-label={presentation === 'float' ? '贴回右栏' : '切换为悬浮窗'}
-                title={presentation === 'float' ? '贴回右栏' : '切换为悬浮窗'}
+                aria-label={presentation === 'float'
+                  ? (leftPlacement.available ? '贴回左栏' : '贴回右栏')
+                  : '切换为悬浮窗'}
+                title={presentation === 'float'
+                  ? (leftPlacement.available ? '贴回左栏' : '贴回右栏')
+                  : '切换为悬浮窗'}
                 onClick={() => { controller.setPresentation(presentation === 'float' ? 'dock' : 'float') }}
               >
                 <Columns2 size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -622,8 +812,8 @@ export function ChatDockOverlay({
             <Pressable
               className="no996-chat-iconBtn"
               data-no996-chat-action="close"
-              aria-label="收起右栏"
-              title="收起右栏"
+              aria-label={leftActive ? '收起左栏' : '收起右栏'}
+              title={leftActive ? '收起左栏' : '收起右栏'}
               onClick={() => {
                 if (pendingOpen) dismissPending?.()
                 else controller.close()
@@ -641,6 +831,15 @@ export function ChatDockOverlay({
             onOpenFullConversation={() => controller.restoreMain()}
             compact
           />
+        ) : null}
+        {placementNotice !== null ? (
+          <div
+            className="no996-chat-placementNote"
+            role="status"
+            data-no996-chat-placement-note={placementNotice.code}
+          >
+            {placementNotice.text}
+          </div>
         ) : null}
         {retainError !== null ? (
           <div className="no996-chat-error" role="alert" data-no996-chat-error="">
@@ -668,7 +867,7 @@ export function ChatDockOverlay({
                 </span>
                 <span className="no996-chat-guideText">
                   <span className="no996-chat-guideTitle">{pending.team ? '打开团队主管对话' : '新建对话'}</span>
-                  <span className="no996-chat-guideDesc">{pending.team ? '继续使用总控台绑定的团队与任务板' : '在当前右栏开启新的官方 AI 会话'}</span>
+                  <span className="no996-chat-guideDesc">{pending.team ? '继续使用总控台绑定的团队与任务板' : leftActive ? '在当前左栏开启新的官方 AI 会话' : '在当前右栏开启新的官方 AI 会话'}</span>
                 </span>
               </Pressable>
               <Pressable

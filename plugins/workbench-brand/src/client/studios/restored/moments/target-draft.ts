@@ -48,24 +48,24 @@ export function buildMomentsTargetDraftText(input: MomentsTargetDraftInput): str
 }
 
 /**
- * Located draft for an adopted text inside the publish schedule. It describes
- * copy only; the recommended time, schedule entry and manual publishing stay
- * outside the requested edit.
+ * Located draft for a text inside the date-based publish plan. It describes
+ * copy only; the suggested date, time hint, plan entry and manual publishing
+ * stay outside the requested edit.
  */
 export function buildMomentsScheduleTargetDraftText(input: {
   readonly kindLabel: string
   readonly excerpt: string
   readonly mode: 'selection' | 'whole'
 }): string {
-  const kind = input.kindLabel.replace(/\s+/g, ' ').trim().slice(0, 24) || '已采纳文案'
+  const kind = input.kindLabel.replace(/\s+/g, ' ').trim().slice(0, 24) || '计划文案'
   const scope = input.mode === 'selection' ? '选段' : '整条'
   const normalized = normalizeMomentsTargetExcerpt(input.excerpt)
   const excerpt = normalized.text || '（无正文）'
   const originalLabel = normalized.truncated ? '原文（节选）：' : '原文：'
   return [
-    `〔指哪改｜朋友圈快捷创作 · 发布安排｜${kind}｜${scope}〕`,
+    `〔指哪改｜朋友圈快捷创作 · 发布计划｜${kind}｜${scope}〕`,
     `${originalLabel}${excerpt}`,
-    '只修改发布安排中这条已采纳文案的文字；不改建议发布时间、发布安排状态或候选草稿，不保存、不发布、不自动发送。',
+    '只修改发布计划中这条文案的文字；不改建议日期、时间建议、发布计划状态或候选草稿，不保存、不发布、不自动发送。',
     '请只修改这里：',
   ].join('\n')
 }

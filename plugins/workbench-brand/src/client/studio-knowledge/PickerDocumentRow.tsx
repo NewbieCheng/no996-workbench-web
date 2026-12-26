@@ -3,7 +3,7 @@ import {
   type KnowledgeDocumentOption,
   type KnowledgeReferenceCategory,
 } from './refs-config.ts'
-import { Checkbox, Select } from '../../../../../shared/workbench-ui/client/ui.tsx'
+import { Checkbox, Chip, Select } from '../../../../../shared/workbench-ui/client/ui.tsx'
 
 const CATEGORY_OPTIONS = KNOWLEDGE_REFERENCE_CATEGORIES.map((option) => ({
   value: option.key,
@@ -16,6 +16,8 @@ export interface KnowledgePickerDocumentRowProps {
   readonly uid: string
   readonly checked: boolean
   readonly category: KnowledgeReferenceCategory
+  /** This document is already part of the current work's loaded references. */
+  readonly loaded?: boolean
   readonly busy: boolean
   readonly onToggle: (rel: string) => void
   readonly onCategoryChange: (rel: string, value: string) => void
@@ -28,6 +30,7 @@ export function KnowledgePickerDocumentRow({
   uid,
   checked,
   category,
+  loaded = false,
   busy,
   onToggle,
   onCategoryChange,
@@ -37,6 +40,7 @@ export function KnowledgePickerDocumentRow({
     <li
       data-studio-knowledge-doc={entry.rel}
       data-studio-knowledge-suggested={entry.suggestedCategory}
+      {...(loaded ? { 'data-studio-knowledge-doc-loaded': entry.rel } : {})}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -54,7 +58,10 @@ export function KnowledgePickerDocumentRow({
         onChange={() => onToggle(entry.rel)}
       />
       <label htmlFor={checkId} style={{ flex: '1 1 220px', minWidth: 0, cursor: 'pointer' }}>
-        <span style={{ display: 'block', fontWeight: 600 }}>{entry.name}</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <span style={{ fontWeight: 600 }}>{entry.name}</span>
+          {loaded ? <Chip tone="neutral" title="本稿已载入该资料；勾选后再次载入不会重复读取。">已在本稿引用</Chip> : null}
+        </span>
         <span
           className="no996-studio__hint"
           style={{ display: 'block', wordBreak: 'break-all' }}

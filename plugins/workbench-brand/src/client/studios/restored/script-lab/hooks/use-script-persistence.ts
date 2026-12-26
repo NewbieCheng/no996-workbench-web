@@ -107,10 +107,6 @@ export function useScriptPersistence<T>(options: ScriptPersistenceOptions<T>) {
   }, [actions, snapshot, titleOf, summaryOf])
 
   const restoreEntry = useCallback((entry: StudioHistoryEntry<T>): void => {
-    if (typeof window !== 'undefined' && snapshotJson !== lastSavedJsonRef.current
-      && !window.confirm('当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？')) {
-      return
-    }
     const next = normalize(entry.data)
     applyNormalized(next)
     onWork()
@@ -170,7 +166,6 @@ export function useScriptPersistence<T>(options: ScriptPersistenceOptions<T>) {
   }, [actions])
 
   const handleClearHistory = useCallback(async (): Promise<void> => {
-    if (typeof window !== 'undefined' && !window.confirm('清空本页的历史版本？当前草稿和原会话不会被删除。')) return
     const ok = await historyRef.current.clear()
     notify(actions, ok ? '已清空本页历史版本。' : '清空失败，原记录仍保留。', ok ? 'info' : 'error')
   }, [actions])
@@ -200,5 +195,7 @@ export function useScriptPersistence<T>(options: ScriptPersistenceOptions<T>) {
     handleDeleteEntry,
     handleClearHistory,
     persistCompletedVersion,
+    /** True while the page has edits not yet accepted by storage; the page uses it before restore. */
+    isDirty: (): boolean => snapshotJson !== lastSavedJsonRef.current,
   }
 }

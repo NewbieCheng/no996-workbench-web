@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import {
   readXhsTextTargetSelection,
   xhsTextTargetFieldLabel,
+  xhsTextTargetKey,
   type XhsTextTarget,
   type XhsTextTargetHandler,
 } from '../text-target-draft.ts'
@@ -15,6 +16,8 @@ import {
 export interface UseXhsDomTextTargetArgs {
   readonly field: 'suggestion' | 'breakdown'
   readonly value: string
+  /** Stable item identity from the draft; legacy callers may omit it. */
+  readonly itemId?: string
   readonly itemIndex: number
   readonly rootRef: RefObject<HTMLElement | null>
   readonly disabled: boolean
@@ -49,6 +52,7 @@ function readVisibleSelection(root: HTMLElement | null): string {
 export function useXhsDomTextTarget({
   field,
   value,
+  itemId,
   itemIndex,
   rootRef,
   disabled,
@@ -68,7 +72,7 @@ export function useXhsDomTextTarget({
     inFlightRef.current = false
     setTargeting(false)
     setNote(null)
-  }, [field, itemIndex, value, disabled])
+  }, [field, itemId, itemIndex, value, disabled])
 
   useEffect(() => {
     mountedRef.current = true
@@ -92,6 +96,8 @@ export function useXhsDomTextTarget({
       field,
       excerpt: selected || value,
       mode: selected ? 'selection' : 'whole',
+      targetId: xhsTextTargetKey(field, { itemId, itemIndex }),
+      ...(itemId ? { itemId } : {}),
       itemIndex,
     }
     const requestId = ++requestRef.current

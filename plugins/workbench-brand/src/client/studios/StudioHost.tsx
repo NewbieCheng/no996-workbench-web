@@ -172,7 +172,7 @@ function StudioMissing({
   )
 }
 
-export function StudioHost({ pageId, context, actions, injectStyle = true, aiAssistant }: StudioHostProps) {
+export function StudioHost({ pageId, context, actions, injectStyle = true, aiAssistant, runSnapshot }: StudioHostProps) {
   if (pageId === null) {
     return <StudioDirectory actions={actions} injectStyle={injectStyle} />
   }
@@ -182,7 +182,7 @@ export function StudioHost({ pageId, context, actions, injectStyle = true, aiAss
   }
   // Local drafts are scoped by space + project (and page). Remounting the
   // restored page on scope change prevents drafts from leaking across spaces.
-  const restoredScopeKey = `${page.pageId}:${context?.spaceId ?? ''}:${context?.projectId ?? ''}`
+  const restoredScopeKey = `${page.pageId}:${context?.spaceId ?? ''}:${context?.projectId ?? ''}:${context?.documentId ?? ''}`
   if (page.pageId === 'titles') {
     return <RestoredTitlesStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
@@ -222,10 +222,10 @@ export function StudioHost({ pageId, context, actions, injectStyle = true, aiAss
     return <RestoredDetailPageStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
   }
   if (page.pageId === 'video-script') {
-    return <RestoredVideoScriptStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredVideoScriptStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} runSnapshot={runSnapshot} />
   }
   if (page.pageId === 'live-script') {
-    return <RestoredLiveScriptStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />
+    return <RestoredLiveScriptStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} runSnapshot={runSnapshot} />
   }
   if (page.pageId === 'xiaohongshu') {
     return <RestoredXiaohongshuStudio key={restoredScopeKey} context={context} actions={actions} injectStyle={injectStyle} />

@@ -68,6 +68,28 @@
   opacity: 1;
 }
 
+.no996-chat-resize:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #ff6400));
+  outline-offset: -2px;
+}
+
+.no996-chat-resize:focus-visible::after {
+  opacity: 1;
+}
+
+/* Left-docked presentation of the same panel: the outer edge (and its resize
+   separator) mirrors to the content side. The workbench content column
+   reserves the width, so the conversation itself never covers the nav. */
+.no996-chat-panel[data-presentation="dock"][data-placement="left"]:not([data-fullscreen="true"]) {
+  border-right: 1px solid var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.08));
+  border-left: 0;
+}
+
+.no996-chat-panel[data-presentation="dock"][data-placement="left"]:not([data-fullscreen="true"]) .no996-chat-resize {
+  left: auto;
+  right: -3px;
+}
+
 .no996-chat-panel[data-presentation="float"]:not([data-fullscreen="true"]) {
   border-radius: var(--dsw-radius-md, 12px);
 }
@@ -258,6 +280,18 @@
   padding: 16px;
   font-size: 13px;
   color: var(--dsw-alias-label-secondary, #5c5852);
+}
+
+.no996-chat-placementNote {
+  box-sizing: border-box;
+  flex: none;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1, rgba(0, 0, 0, 0.06));
+  background: color-mix(in srgb, var(--dsw-alias-state-warning-primary, #b45309) 9%, transparent);
+  color: var(--dsw-alias-label-secondary, #5c5852);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 :is(html.dark, body[data-ds-dark-theme]) .no996-chat-panel {

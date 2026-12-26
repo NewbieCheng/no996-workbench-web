@@ -443,9 +443,13 @@ test('旧展示组件文件已删、保留组件为受控展示模块，persona.
     'function PersonaSelectView', 'function PersonaMainProfileView', 'function renderQuestionnaire',
     'function runPersonaSkill', 'function runPersonaAi', 'invalidateIntroRun', "actionId: 'persona:intro'",
   ]) {
-    const expected = token === 'invalidateIntroRun' || token.startsWith('actionId')
+    const expected = token === 'invalidateIntroRun'
     assert.equal(source.includes(token), expected, `persona.tsx 与新版预期不符：${token}`)
   }
+  assert.ok(
+    read(`${PERSONA_DIR}/hooks/usePersonaIntroRun.ts`).includes("actionId: 'persona:intro'"),
+    'persona:intro execution lives in its extracted hook',
+  )
 })
 
 test('人设档案只渲染当前页签的一组四项，三个页签可见且各自展示填写/确认进度', () => {
@@ -459,8 +463,10 @@ test('人设档案只渲染当前页签的一组四项，三个页签可见且�
   for (const label of ['个人基础信息', '目标用户画像', '用户特征']) {
     assert.ok(html.includes(`persona-intro-tab__label">${label}<`), `缺少页签 ${label}`)
   }
-  assert.equal((html.match(/role="tab"/g) ?? []).length, 3)
-  assert.equal((html.match(/aria-selected="true"/g) ?? []).length, 1)
+  const introTabButtons = [...html.matchAll(/<button[^>]*data-persona-intro-tab="\d+"[^>]*>/g)].map((match) => match[0])
+  assert.equal(introTabButtons.length, 3)
+  assert.equal(introTabButtons.filter((tag) => tag.includes('role="tab"')).length, 3)
+  assert.equal(introTabButtons.filter((tag) => tag.includes('aria-selected="true"')).length, 1)
   assert.ok(html.includes('data-persona-intro-tab="0"') && html.includes('data-persona-intro-tab-active="true"'))
   // 首屏只渲染第一组 4 项，不再把三组 12 项全部铺开。
   assert.equal((html.match(/data-persona-intro-group="/g) ?? []).length, 1)

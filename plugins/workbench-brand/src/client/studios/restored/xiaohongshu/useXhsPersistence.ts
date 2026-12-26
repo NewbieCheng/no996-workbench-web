@@ -1,8 +1,11 @@
 /**
  * Persistence, hydration and history actions for the Xiaohongshu studio.
  *
- * Keeps the existing `xiaohongshu:current` draft key, image attachment
- * summary and exact messages; page state stays in the entry.
+ * Keeps the existing `xiaohongshu:current` draft key and image attachment
+ * summary. All draft writes share one serial queue so image completion state,
+ * autosave and candidate adoption never race or overwrite each other. No
+ * browser confirm dialogs are used here; history restore/clear confirmation is
+ * handled by the page's shared ConfirmDialog.
  */
 import { useCallback, useEffect, useRef } from 'react'
 import type { StudioContext, StudioPageProps } from '../../types.ts'
@@ -30,9 +33,18 @@ export function useXhsPersistence(options: XhsPersistenceOptions) {
   const hydratedRef = useRef(false)
   const lastSavedJsonRef = useRef('')
   const initialSnapshotJsonRef = useRef(snapshotJson)
-  const savePendingRef = useRef(false)
-  const queuedSnapshotRef = useRef<{ readonly json: string; readonly data: XhsExtendedState } | null>(null)
+  const serialRef = useRef<Promise<void>>(Promise.resolve())
   const draftId = 'xiaohongshu:current'
+
+  /** Serialize every draft/version write; yield a macrotask so revision state settles. */
+  const runSerial = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
+    const run = serialRef.current.then(async () => {
+      await new Promise<void>((resolve) => { setTimeout(resolve, 0) })
+      return task()
+    })
+    serialRef.current = run.then(() => undefined, () => undefined)
+    return run
+  }, [])
 
   useEffect(() => {
     if (hydratedRef.current || history.status !== 'ready') return
@@ -49,38 +61,31 @@ export function useXhsPersistence(options: XhsPersistenceOptions) {
     hydratedRef.current = true
   }, [history.status, history.draft, snapshotJson, normalize, applyNormalized])
 
-  const persistSnapshot = useCallback(async (json: string, data: XhsExtendedState): Promise<boolean> => {
-    if (savePendingRef.current) {
-      queuedSnapshotRef.current = { json, data }
-      return false
-    }
-    savePendingRef.current = true
-    try {
-      let currentJson = json
-      let currentData = data
-      let allOk = true
-      for (;;) {
-        const controller = historyRef.current
-        if (controller.status !== 'ready' || controller.conflict) {
-          allOk = false
-          break
-        }
-        const ok = await controller.saveDraft(
-          draftId, xhsDraftTitle(currentData), currentData, xhsExtSummary(currentData), { kind: 'manual' },
-        )
-        if (ok) lastSavedJsonRef.current = currentJson
-        else allOk = false
-        const queued = queuedSnapshotRef.current
-        queuedSnapshotRef.current = null
-        if (!ok || !queued || queued.json === lastSavedJsonRef.current) break
-        currentJson = queued.json
-        currentData = queued.data
-      }
-      return allOk
-    } finally {
-      savePendingRef.current = false
-    }
-  }, [])
+  const persistSnapshot = useCallback((json: string, data: XhsExtendedState): Promise<boolean> => {
+    return runSerial(async () => {
+      if (json === lastSavedJsonRef.current) return true
+      const controller = historyRef.current
+      if (controller.status !== 'ready' || controller.conflict) return false
+      const ok = await controller.saveDraft(
+        draftId, xhsDraftTitle(data), data, xhsExtSummary(data), { kind: 'manual' },
+      )
+      if (ok) lastSavedJsonRef.current = json
+      return ok
+    })
+  }, [runSerial])
+
+  /** Explicit immediate draft persistence for verified image completion/failure state. */
+  const persistDraftNow = useCallback((data: XhsExtendedState): Promise<boolean> => {
+    return runSerial(async () => {
+      const controller = historyRef.current
+      if (controller.status !== 'ready' || controller.conflict) return false
+      const ok = await controller.saveDraft(
+        draftId, xhsDraftTitle(data), data, xhsExtSummary(data), { kind: 'manual' },
+      )
+      if (ok) lastSavedJsonRef.current = JSON.stringify(data)
+      return ok
+    })
+  }, [runSerial])
 
   useEffect(() => {
     if (!context?.studioStorage || history.status !== 'ready' || !hydratedRef.current) return undefined
@@ -92,34 +97,34 @@ export function useXhsPersistence(options: XhsPersistenceOptions) {
   }, [snapshotJson, snapshot, history.status, history.conflict, composing, context?.studioStorage, persistSnapshot])
 
   const saveCurrentVersion = useCallback(async (): Promise<void> => {
-    const saved = await historyRef.current.save(
-      xhsDraftTitle(snapshot), snapshot, xhsExtSummary(snapshot), { kind: 'manual' },
-    )
+    const saved = await runSerial(async () => {
+      return historyRef.current.save(
+        xhsDraftTitle(snapshot), snapshot, xhsExtSummary(snapshot), { kind: 'manual' },
+      )
+    })
     notify(actions, saved ? '已保存到当前空间的业务存储。' : '保存失败，当前内容仍保留，请稍后重试。', saved ? 'ok' : 'error')
-  }, [actions, snapshot])
+  }, [actions, snapshot, runSerial])
 
   const restoreEntry = useCallback((entry: StudioHistoryEntry<XhsExtendedState>): void => {
-    if (typeof window !== 'undefined' && snapshotJson !== lastSavedJsonRef.current
-      && !window.confirm('当前页面有未保存修改。恢复为创作副本会替换当前页面内容，原历史版本不会改变。继续吗？')) {
-      return
-    }
     applyNormalized(normalize(entry.data))
     onWork()
     notify(actions, '已恢复为当前页面副本；原历史版本保持不变。', 'info')
-  }, [actions, applyNormalized, normalize, onWork, snapshotJson])
+  }, [actions, applyNormalized, normalize, onWork])
 
   const adoptEntry = useCallback(async (entry: StudioHistoryEntry<XhsExtendedState>): Promise<void> => {
     const adopted = normalize(entry.data)
     applyNormalized(adopted)
-    const ok = await historyRef.current.save(
-      xhsDraftTitle(adopted),
-      adopted,
-      `${xhsExtSummary(adopted)} · 采用历史版本为新版`,
-      { kind: 'restored', ...(entry.source?.sessionId ? { sessionId: entry.source.sessionId } : {}) },
-    )
+    const ok = await runSerial(async () => {
+      return historyRef.current.save(
+        xhsDraftTitle(adopted),
+        adopted,
+        `${xhsExtSummary(adopted)} · 采用历史版本为新版`,
+        { kind: 'restored', ...(entry.source?.sessionId ? { sessionId: entry.source.sessionId } : {}) },
+      )
+    })
     onWork()
     notify(actions, ok ? '已采用为新的页面版本；旧版本仍保留。' : '采用版本保存失败，当前页面仍保留恢复内容。', ok ? 'ok' : 'error')
-  }, [actions, applyNormalized, normalize, onWork])
+  }, [actions, applyNormalized, normalize, onWork, runSerial])
 
   const handleContinue = useCallback((entry: StudioHistoryEntry<XhsExtendedState>): void => {
     const sessionId = entry.source?.sessionId
@@ -161,7 +166,6 @@ export function useXhsPersistence(options: XhsPersistenceOptions) {
   }, [actions])
 
   const handleClearHistory = useCallback(async (): Promise<void> => {
-    if (typeof window !== 'undefined' && !window.confirm('清空本页的历史版本？当前草稿和原会话不会被删除。')) return
     const ok = await historyRef.current.clear()
     notify(actions, ok ? '已清空本页历史版本。' : '清空失败，原记录仍保留。', ok ? 'info' : 'error')
   }, [actions])
@@ -171,14 +175,33 @@ export function useXhsPersistence(options: XhsPersistenceOptions) {
     source: StudioHistoryEntry<XhsExtendedState>['source'],
     summarySuffix: string,
   ): Promise<boolean> => {
-    const controller = historyRef.current
-    const title = xhsDraftTitle(data)
-    const summary = `${xhsExtSummary(data)} · ${summarySuffix}`
-    const draftOk = await controller.saveDraft(draftId, title, data, summary, source)
-    if (draftOk) lastSavedJsonRef.current = JSON.stringify(data)
-    const saved = await controller.save(title, data, summary, source)
-    return saved !== null
-  }, [])
+    return runSerial(async () => {
+      const controller = historyRef.current
+      const title = xhsDraftTitle(data)
+      const summary = `${xhsExtSummary(data)} · ${summarySuffix}`
+      const draftOk = await controller.saveDraft(draftId, title, data, summary, source)
+      if (draftOk) lastSavedJsonRef.current = JSON.stringify(data)
+      const saved = await controller.save(title, data, summary, source)
+      return draftOk && saved !== null
+    })
+  }, [runSerial])
+
+  /** Save a separate history version without touching the current draft. */
+  const saveNewVersion = useCallback(async (
+    data: XhsExtendedState,
+    source: StudioHistoryEntry<XhsExtendedState>['source'],
+    summarySuffix: string,
+  ): Promise<boolean> => {
+    return runSerial(async () => {
+      const saved = await historyRef.current.save(
+        xhsDraftTitle(data),
+        data,
+        `${xhsExtSummary(data)} · ${summarySuffix}`,
+        source,
+      )
+      return saved !== null
+    })
+  }, [runSerial])
 
   return {
     history,
@@ -190,5 +213,7 @@ export function useXhsPersistence(options: XhsPersistenceOptions) {
     handleDeleteEntry,
     handleClearHistory,
     persistCompletedVersion,
+    persistDraftNow,
+    saveNewVersion,
   }
 }

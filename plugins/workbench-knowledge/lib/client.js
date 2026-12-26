@@ -52,7 +52,8 @@ var tokens_default = `/* No996 Workbench shared UI layer v3 \u2014 \u8BB0\u5FC6 
  * Both plugin bundles import this file as text and inject it inside their own
  * <style data-plugin="..."> element.
 
- * \u8303\u56F4\u8BF4\u660E\uFF1A\u624B\u673A\u7AEF\u4E0D\u505A\u9002\u914D\uFF08\u5F85\u5B9A\uFF09\uFF1B960px/700px \u65AD\u70B9\u4EC5\u7528\u4E8E\u684C\u9762\u7A84\u7A97\u53E3\uFF0C\u8BE6\u89C1 docs/UI-CONSOLIDATION-REVIEW.md\u3002 */
+ * \u8303\u56F4\u8BF4\u660E\uFF1A\u624B\u673A\u7AEF\u4E0D\u505A\u9002\u914D\uFF08\u5F85\u5B9A\uFF09\uFF1B960px/700px \u65AD\u70B9\u4EC5\u7528\u4E8E\u684C\u9762\u7A84\u7A97\u53E3\uFF0C\u8BE6\u89C1
+ * docs/COMPONENT-LIBRARY.md \u7B2C 4 \u8282\u4E0E docs/WORKBENCH-UNIFICATION-PLAN.md \u7B2C 2 \u8282\u3002 */
 
 .wb-ui {
   --wb-bg: var(--dsw-alias-bg-base, #fbfbfc);

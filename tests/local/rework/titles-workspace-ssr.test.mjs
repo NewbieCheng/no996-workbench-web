@@ -226,7 +226,7 @@ test('titles wiring uses live state for the summary and keeps history and target
     "historyReady={history.status === 'ready'}",
     'onSaveVersion={() => void saveCurrentVersion()}',
     "onOpenHistory={() => setPageView('history')}",
-    'onClearTarget={() => setSelectedId(null)}',
+    'onClearTarget={() => setSelectedNow(null)}',
     '<StudioHistoryView',
     'onTargetItem={typeof actions?.bringToConversation === \'function\' ? handleItemTarget : undefined}',
     'onCopyItem={(item) => void handleCopy(item)}',

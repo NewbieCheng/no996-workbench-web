@@ -1,6 +1,7 @@
 /**
- * 人设工作区受控视图：概览区 → 非对称主工作区（左侧一句话介绍，右侧档案核对）
- * → 底部次级工具（角色/模板目录、历史与归档入口）。历史打开时整页只显示历史。
+ * 人设工作区受控视图：紧凑的非对称主工作区（左侧一句话介绍、AI 候选与引用，
+ * 右侧档案核对）→ 底部次级工具（角色/模板目录、历史与归档入口）。
+ * 历史打开时整页只显示历史。
  * 只做组合与展示，所有状态和写动作归入口与业务 Hook。
  */
 import type { ComponentProps, RefObject } from 'react'
@@ -13,10 +14,9 @@ import { PersonaArchiveCard } from './PersonaArchiveCard.tsx'
 import { PersonaDocumentDraftEditor } from './PersonaDocumentDraftEditor.tsx'
 import { PersonaIntroCard } from './PersonaIntroCard.tsx'
 import { PersonaKnowledgeCatalog } from './PersonaKnowledgeCatalog.tsx'
-import { PersonaStudioHero } from './PersonaStudioHero.tsx'
+import { PersonaReferenceTray } from './PersonaReferenceTray.tsx'
 import { IconChevronDown } from '../components/icons.tsx'
-import { INTRO_GROUPS } from '../options.ts'
-import { introFieldConfirmedOf } from '../intro.ts'
+import { StudioCandidateReview } from '../../shared/candidate/review.tsx'
 import type { PersonaDocumentDraft, PersonaDraft } from '../types.ts'
 import type { PersonaTargetHandler } from '../target-draft.ts'
 
@@ -42,18 +42,21 @@ export function PersonaWorkspaceView(props: {
   readonly onOpenArchive: () => void
   readonly onDocumentContentChange: (value: string) => void
   readonly intro: ComponentProps<typeof PersonaIntroCard>
+  readonly candidateReview: Omit<ComponentProps<typeof StudioCandidateReview>, 'heading' | 'description'>
+  readonly references: ComponentProps<typeof PersonaReferenceTray>
+  readonly undo: {
+    readonly canUndo: boolean
+    readonly label: string
+    readonly onUndo: () => void
+  }
   readonly archiveCard: Omit<ComponentProps<typeof PersonaArchiveCard>, 'uid'>
 }) {
   const {
     uid, templatePickerOpen, templateDrawerRef, currentPersonaTitle, filledIntroCount,
     onTemplateToggle, catalog, historyDetailOpen, onCloseHistory, onOpenHistory, history, documentDraft,
     archiveBusy, targetDisabled, targetBusy = false, onTarget, onNewDraft, onOpenArchive, onDocumentContentChange,
-    intro, archiveCard,
+    intro, candidateReview, references, undo, archiveCard,
   } = props
-  const introFields = INTRO_GROUPS.flatMap((group) => group.fields)
-  const confirmedIntroCount = introFields.filter((_, index) => (
-    introFieldConfirmedOf(archiveCard.draft, archiveCard.introConfirmed, index)
-  )).length
   return (
     <div className="persona-page" data-redesign-page="persona" data-persona-view="home">
       {historyDetailOpen ? (
@@ -76,32 +79,31 @@ export function PersonaWorkspaceView(props: {
         </div>
       ) : (
         <>
-          <PersonaStudioHero
-            uid={uid}
-            currentPersonaTitle={currentPersonaTitle}
-            filledIntroCount={filledIntroCount}
-            confirmedIntroCount={confirmedIntroCount}
-            catalogState={catalog.catalogState}
-            resolutionStatus={catalog.resolvedPersona.status}
-            hasDocumentDraft={documentDraft !== null}
-          />
-
           <div className="persona-editor persona-workspace" data-persona-workspace="">
             {documentDraft ? (
-              <PersonaDocumentDraftEditor
-                documentDraft={documentDraft}
-                archiveBusy={archiveBusy}
-                targetDisabled={targetDisabled}
-                targetBusy={targetBusy}
-                onTarget={onTarget}
-                onNewDraft={onNewDraft}
-                onOpenArchive={onOpenArchive}
-                onContentChange={onDocumentContentChange}
-              />
+              <>
+                <PersonaDocumentDraftEditor
+                  documentDraft={documentDraft}
+                  archiveBusy={archiveBusy}
+                  targetDisabled={targetDisabled}
+                  targetBusy={targetBusy}
+                  onTarget={onTarget}
+                  onNewDraft={onNewDraft}
+                  onOpenArchive={onOpenArchive}
+                  onContentChange={onDocumentContentChange}
+                />
+                <PersonaReferenceTray {...references} />
+              </>
             ) : (
               <div className="persona-editor-grid">
                 <div className="persona-left-col">
                   <PersonaIntroCard {...intro} />
+                  <StudioCandidateReview
+                    heading="AI 字段候选"
+                    description="AI 返回只进入这里，采用后才会改动本页草稿，并可撤销一次。只替换所选字段，其他手改字段保持不动；确认、归档与记忆提案仍需单独操作。"
+                    {...candidateReview}
+                  />
+                  <PersonaReferenceTray {...references} />
                   <details className="persona-home__guide" open>
                     <summary>哪些信息需要我确认？</summary>
                     <p>先看职业身份和服务范围，再核对客户画像，特别是年龄、地区和合作金额。</p>
@@ -114,6 +116,9 @@ export function PersonaWorkspaceView(props: {
                   targetDisabled={targetDisabled}
                   targetBusy={targetBusy}
                   onTarget={onTarget}
+                  canUndo={undo.canUndo}
+                  undoLabel={undo.label}
+                  onUndo={undo.onUndo}
                 />
               </div>
             )}
@@ -122,7 +127,6 @@ export function PersonaWorkspaceView(props: {
           <section className="persona-tools" aria-label="角色、模板与版本工具">
             <header className="persona-tools__head">
               <div className="persona-tools__intro">
-                <span className="persona-tools__eyebrow">03 / 工具</span>
                 <h3>角色、模板与版本</h3>
                 <p>模板与正式角色来自当前知识库；保存版本、查看历史与归档都需要你单独操作，不会自动写入。</p>
               </div>

@@ -23,6 +23,10 @@ export function usePersonaHistoryActions(args: {
   readonly snapshotJson: string
   readonly lastSavedJsonRef: { current: string }
   readonly applyDraft: (raw: unknown) => PersonaDraft
+  /** Source of the currently edited draft: AI receipt after apply, else manual. */
+  readonly getDraftSource?: () => StudioHistoryEntry<PersonaDraft>['source'] | undefined
+  /** Records an officially confirmed Session from this work after a real open/reference. */
+  readonly onVerifiedSession?: (sessionId: string) => void
   readonly setHistoryDetailOpen: (open: boolean) => void
   readonly setSavingVersion: (saving: boolean) => void
   readonly setSaveState: (state: 'idle' | 'saved' | 'error') => void
@@ -30,6 +34,7 @@ export function usePersonaHistoryActions(args: {
 }) {
   const {
     context, actions, historyRef, snapshot, snapshotJson, lastSavedJsonRef, applyDraft,
+    getDraftSource, onVerifiedSession,
     setHistoryDetailOpen, setSavingVersion, setSaveState, setSaveMessage,
   } = args
 
@@ -63,7 +68,7 @@ export function usePersonaHistoryActions(args: {
         personaTitleOf(data),
         data,
         `${personaSummaryOf(data)} · 手动保存`,
-        { kind: 'manual' },
+        getDraftSource?.() ?? { kind: 'manual' },
       )
       if (!saved) {
         const message = '保存失败，当前内容仍保留在页面，请稍后重试。'
@@ -119,6 +124,7 @@ export function usePersonaHistoryActions(args: {
       return
     }
     const opened = actions.openSession(sessionId, '人设账号卡 · 历史原会话')
+    if (opened) onVerifiedSession?.(sessionId)
     notify(actions, opened ? '已打开该版本的原会话，未新增消息。' : '未能打开原会话，请确认它仍可用。', opened ? 'info' : 'error')
   }
 
@@ -134,6 +140,7 @@ export function usePersonaHistoryActions(args: {
       return
     }
     const result = await actions.referenceResult(sessionId, content)
+    if (result !== 'failed') onVerifiedSession?.(sessionId)
     notify(
       actions,
       result === 'referenced'

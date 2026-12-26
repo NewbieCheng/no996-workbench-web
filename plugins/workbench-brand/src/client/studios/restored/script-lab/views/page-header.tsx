@@ -57,6 +57,9 @@ interface HeaderProps {
   readonly personaOn: boolean
   readonly onTogglePersona: () => void
   readonly onBack?: () => void
+  readonly undoAvailable?: boolean
+  readonly undoLabel?: string
+  readonly onUndo?: () => void
 }
 
 export function ScriptPageHeader({
@@ -67,6 +70,9 @@ export function ScriptPageHeader({
   personaOn,
   onTogglePersona,
   onBack,
+  undoAvailable = false,
+  undoLabel = '',
+  onUndo,
 }: HeaderProps) {
   const isVideo = mode === 'video'
   return (
@@ -87,18 +93,33 @@ export function ScriptPageHeader({
         />
       }
       actions={
-        <Pressable
-          className={`slr-persona${personaOn ? ' is-on' : ''}`}
-          aria-pressed={personaOn}
-          aria-label={personaOn ? '已选用人设，点击关闭' : '未选用人设，点击开启'}
-          title="控制本次执行是否附带可用的人设引用或人设文本"
-          data-on={personaOn ? '' : undefined}
-          onClick={onTogglePersona}
-        >
-          <Icon name="user" size={14} />
-          <span>{personaOn ? '已附加人设' : '未附加人设'}</span>
-          <span className="slr-switch" aria-hidden="true" />
-        </Pressable>
+        <>
+          {onUndo ? (
+            <Button
+              size="sm"
+              data-script-undo=""
+              disabled={!undoAvailable}
+              title={undoAvailable ? `撤销：${undoLabel || '上一步'}` : '暂无可撤销的操作'}
+              aria-label={undoAvailable ? `撤销：${undoLabel || '上一步'}` : '撤销（暂无可撤销的操作）'}
+              icon={<Icon name="refresh" size={13} />}
+              onClick={onUndo}
+            >
+              撤销
+            </Button>
+          ) : null}
+          <Pressable
+            className={`slr-persona${personaOn ? ' is-on' : ''}`}
+            aria-pressed={personaOn}
+            aria-label={personaOn ? '已选用人设，点击关闭' : '未选用人设，点击开启'}
+            title="控制本次执行是否附带可用的人设引用或人设文本"
+            data-on={personaOn ? '' : undefined}
+            onClick={onTogglePersona}
+          >
+            <Icon name="user" size={14} />
+            <span>{personaOn ? '已附加人设' : '未附加人设'}</span>
+            <span className="slr-switch" aria-hidden="true" />
+          </Pressable>
+        </>
       }
     />
   )

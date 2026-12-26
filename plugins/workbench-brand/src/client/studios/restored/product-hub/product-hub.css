@@ -829,3 +829,54 @@ html.dark .no996-restored.ph-studio {
   color: var(--muted-foreground);
 }
 
+/* -------------------------- layout: intro / structured import / conflict -------------------------- */
+
+.no996-restored.ph-studio .ph-introEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0;
+  min-width: 0;
+}
+
+.no996-restored.ph-studio .ph-importPreview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  min-width: 0;
+}
+
+.no996-restored.ph-studio .ph-importRows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow: auto;
+  min-width: 0;
+}
+
+.no996-restored.ph-studio .ph-importChanges {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+.no996-restored.ph-studio .ph-importRow .ph-itemHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.no996-restored.ph-studio .ph-gate > .ph-stageActions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}

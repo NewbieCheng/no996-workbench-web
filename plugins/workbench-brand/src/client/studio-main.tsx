@@ -5,7 +5,7 @@
  * asks to continue in the native conversation. No model request is issued here
  * and no chat/input UI is recreated.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Banner, Button, SkeletonRows } from '../../../../shared/workbench-ui/client/ui.tsx'
 import {
   StudioHost,
@@ -21,11 +21,15 @@ import { StudioRunStatusBar } from './studios/StudioRunStatusBar.tsx'
 import { useStudioStyle } from './studios/useStudioStyle.ts'
 import { createStudioStorage } from './studio-storage.ts'
 import { createSerializedRunPersister } from './studio-run-persist.ts'
-import type { NativeChatDockHandle } from './chat/index.ts'
+import { useNativeChatLeftDock, type NativeChatDockHandle } from './chat/index.ts'
 import { resolveDraftImageTarget } from './chat/draft-writer.ts'
 import type { StudioExecutionAdapter, StudioReference, StudioStorage } from './studios/types.ts'
 import { createStudioKnowledgeClient, type StudioKnowledgeClient } from './studio-knowledge.ts'
-import { isConfirmedSessionTarget, placeDraftInOfficialChat } from './studio-handoff-target.ts'
+import {
+  handoffDraftToOfficialChat,
+  isConfirmedSessionTarget,
+  referenceResultInOfficialChat,
+} from './studio-handoff-target.ts'
 import { StudioKnowledgePicker } from './studio-knowledge-picker.tsx'
 import { StudioTopbarExtrasProvider } from './studios/restored/shared/StudioTopbarExtras.tsx'
 import { guardStudioExecutionWithKnowledge } from './studio-knowledge-guard.ts'
@@ -105,6 +109,9 @@ export function StudioPanel({
   knowledgeClient,
 }: StudioPanelProps) {
   useStudioStyle()
+  // The official dock stays the same mounted conversation; this only asks the
+  // host to place it in the left workbench column while a creative page is open.
+  useNativeChatLeftDock(chatDock, pageId !== null, { width: 400 })
   const storage = useMemo(() => studioStorage ?? createStudioStorage(), [studioStorage])
   const defaultKnowledgeClient = useMemo(() => createStudioKnowledgeClient(), [])
   const resolvedKnowledgeClient = knowledgeClient ?? defaultKnowledgeClient
@@ -168,14 +175,15 @@ export function StudioPanel({
     },
     referenceResult: async (sessionId, text) => {
       if (!chatDock || !text.trim()) return 'failed'
-      try {
-        chatDock.open({ presentation: 'dock', target: sessionId, label: '历史结果' })
-        if (!isConfirmedSessionTarget(chatDock.getSnapshot(), sessionId)) return 'failed'
-      } catch {
-        return 'failed'
-      }
-      const copied = await copyHandoffText(text)
-      return copied ? 'copied' : 'failed'
+      const result = await referenceResultInOfficialChat({
+        chatDock,
+        writeDraft,
+        targetSessionId: sessionId,
+        draftText: text,
+        copyText: copyHandoffText,
+      })
+      return result.outcome === 'placed' ? 'referenced'
+        : result.outcome === 'copied' ? 'copied' : 'failed'
     },
     attachDraftFile: async (input) => {
       const target = chatDock?.getSnapshot?.().target
@@ -193,28 +201,18 @@ export function StudioPanel({
     bringToConversation: async (handoff: StudioHandoff, options) => {
       // Prepare the user's draft for transfer, then open the real official
       // conversation. The draft is never auto-sent and no local chat is drawn.
-      const draftText = handoff.draftText ?? ''
-      let placed = false
-      if (chatDock) {
-        const targetSessionId = options?.targetSessionId
-        const strict = Boolean(targetSessionId?.trim()) || handoff.mode === 'rewrite'
-        const result = await placeDraftInOfficialChat({
-          chatDock,
-          writeDraft,
-          draftText,
-          targetSessionId,
-          requireTarget: strict,
-        })
-        if (result.placed) return true
-        // Targeted carries must never borrow another Session or create one just
-        // because the verified target could not be confirmed; report the real
-        // failure so the page keeps its draft and boundary.
-        if (strict) return false
-        return await copyHandoffText(draftText)
-      }
-      const copied = await copyHandoffText(draftText)
-      openConversation()
-      return copied
+      const result = await handoffDraftToOfficialChat({
+        chatDock: chatDock ?? null,
+        writeDraft,
+        draftText: handoff.draftText ?? '',
+        mode: handoff.mode,
+        targetSessionId: options?.targetSessionId,
+        copyText: copyHandoffText,
+        openConversation,
+      })
+      // Legacy boolean contract: only an actual placement counts as brought
+      // into the conversation. Clipboard-only copy must never report true.
+      return result.outcome === 'placed'
     },
   }), [openWorkbench, openStudio, openConversation, chatDock, writeDraft, attachDraftImage])
 
@@ -256,6 +254,11 @@ export function StudioPanel({
   const executionAdapter = useMemo<StudioExecutionAdapter>(() => {
     return guardStudioExecutionWithKnowledge(bridge.adapter, resolvedKnowledgeClient)
   }, [bridge, resolvedKnowledgeClient])
+  const runSnapshot = useSyncExternalStore(
+    useCallback((listener: () => void) => bridge.subscribe(listener), [bridge]),
+    useCallback(() => bridge.getSnapshot(), [bridge]),
+    useCallback(() => bridge.getSnapshot(), [bridge]),
+  )
 
   const context = useMemo(() => ({
     spaceId: spaceId ?? undefined,
@@ -276,6 +279,7 @@ export function StudioPanel({
       onApply={handleKnowledgeApply}
       onClearLoaded={handleKnowledgeClear}
       loadedCount={knowledgeLoadedCount}
+      loadedBuckets={knowledgeBuckets}
       compact
     />
   )
@@ -322,7 +326,7 @@ export function StudioPanel({
             projectId={effectiveProjectId}
           />
         ) : null}
-        <StudioHost pageId={pageId} context={context} actions={actions} aiAssistant={
+        <StudioHost pageId={pageId} context={context} actions={actions} runSnapshot={runSnapshot} aiAssistant={
           pageId === 'persona' && chatDock ? <PersonaAssistantHost bridge={bridge} /> : null
         } />
       </StudioTopbarExtrasProvider>

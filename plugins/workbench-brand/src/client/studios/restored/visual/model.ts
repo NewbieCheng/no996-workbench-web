@@ -47,6 +47,31 @@ import {
   type VisualInput,
   type VisualPageMeta,
 } from './config.ts'
+import {
+  normalizeEvidenceList,
+  type VisualEvidenceFields,
+} from '../visual-chat/visual-evidence.ts'
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+/**
+ * Keep verified image references attached to a draft without changing the
+ * legacy form shape. Invalid/simulated evidence is dropped; references and
+ * outputs remain separate lists.
+ */
+export function withVerifiedEvidence<T extends object>(base: T, raw: unknown): T & VisualEvidenceFields {
+  if (!isRecord(raw)) return base
+  const results = normalizeEvidenceList(raw.results, 'output')
+  const quotes = normalizeEvidenceList(raw.quotes, 'reference')
+  return {
+    ...base,
+    ...(results.length > 0 ? { results } : {}),
+    ...(quotes.length > 0 ? { quotes } : {}),
+  }
+}
+
 export function withPlan<T extends object>(base: T, raw: unknown): T & { aiPlan?: string } {
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
     const plan = (raw as { aiPlan?: unknown }).aiPlan
@@ -58,19 +83,19 @@ export function withPlan<T extends object>(base: T, raw: unknown): T & { aiPlan?
 }
 
 export function normalizeProductImagesDraft(raw: unknown, context?: StudioContext): ProductImagesDraft {
-  return withPlan(sanitizeProductImagesState(raw, context), raw)
+  return withVerifiedEvidence(withPlan(sanitizeProductImagesState(raw, context), raw), raw)
 }
 
 export function normalizePostersDraft(raw: unknown, context?: StudioContext): PostersDraft {
-  return withPlan(sanitizePostersState(raw, context), raw)
+  return withVerifiedEvidence(withPlan(sanitizePostersState(raw, context), raw), raw)
 }
 
 export function normalizePosterRemakeDraft(raw: unknown, context?: StudioContext): PosterRemakeDraft {
-  return withPlan(sanitizePosterRemakeState(raw, context), raw)
+  return withVerifiedEvidence(withPlan(sanitizePosterRemakeState(raw, context), raw), raw)
 }
 
 export function normalizeDetailDraft(raw: unknown, context?: StudioContext): DetailDraft {
-  return withPlan(sanitizeDetailState(raw, context), raw)
+  return withVerifiedEvidence(withPlan(sanitizeDetailState(raw, context), raw), raw)
 }
 
 export function fieldValues(outcome: StudioExecutionOutcome, lengths: number[]): string[] {

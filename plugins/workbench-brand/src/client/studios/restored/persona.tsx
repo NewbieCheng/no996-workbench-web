@@ -1,13 +1,11 @@
 /**
- * 建立人设 studio page（六页重做）：左侧一句话自我介绍一次生成三组 12 项，
- * 右侧人设档案三组页签逐项编辑/确认。真实执行只走 `persona:intro`，
- * 草稿经 `useStudioHistory` 持久化，知识库归档与记忆提案仍为显式单独操作。
+ * 建立人设 studio page：左侧一句话自我介绍发起 `persona:intro`，结果进入
+ * AI 字段候选区，逐字段对照后由用户采用/放弃；右侧三组 12 项档案逐项
+ * 手改、确认。采用与手改都可撤销，草稿经 `useStudioHistory` 持久化。
  *
- * 页面入口保留唯一草稿快照、保存队列与 intro 执行/竞态保护；目录读取、
- * 归档、记忆提案与历史动作见 persona/hooks/，受控视图见 persona/views/。
- * 旧问卷（简易/高级）、五模块编辑、候选采用与 `persona:build`/`persona:profile`
- * 执行分支已删除；`mode`/`phase`/`modules` 等字段仅作旧草稿读取兼容保留在
- * 快照中（normalize/archive 仍可读），界面不再渲染或编辑它们。
+ * AI 回包不直接写草稿或历史版本；知识库归档、记忆提案与提示词交接仍是
+ * 彼此独立的显式动作。目录、归档、候选、撤销与定向交接分别位于
+ * persona/hooks/ 与 persona/ 纯模块，受控视图见 persona/views/。
  */
 import {
   useCallback,
@@ -21,24 +19,22 @@ import {
 import {
   useStudioHistory,
   useStudioDeliveryHistoryFocus,
+  StudioViewCompactSelect,
+  StudioViewSwitch,
   type StudioHistoryEntry,
+  type StudioViewMode,
 } from './shared/history.tsx'
 import { useStudioTopbarExtras } from './shared/StudioTopbarExtras.tsx'
 import { StudioToastStack } from './shared/StudioToast.tsx'
-import { submitStudioAction } from '../studio-action.ts'
 import { withPersonaDocumentKind } from '../../studio-knowledge/persona.ts'
-import type {
-  StudioExecutionInput,
-  StudioExecutionOutcome,
-  StudioFormState,
-  StudioPageProps,
-} from '../types.ts'
+import type { StudioPageProps } from '../types.ts'
 import restoredCss from './shared/restored.css'
 import personaCss from './persona.css'
 import personaWorkspaceCss from './persona-workspace.css'
 import personaRedesignCss from './persona-redesign.css'
 import personaRedesignToolsCss from './persona-redesign-tools.css'
 import personaControlsCss from './shared/shared-controls.css'
+import personaE06Css from './persona/e06.css'
 import { Button, acquireSharedStyle } from '../../../../../../shared/workbench-ui/client/ui.tsx'
 import {
   RestoredBody,
@@ -48,9 +44,9 @@ import {
   useRestoredStyle,
 } from './shared/restored.tsx'
 import type {
+  IntroFieldKey,
   ModuleValues,
   PackagingId,
-  PersonaAiState,
   PersonaDocumentDraft,
   PersonaDraft,
   PersonaMemoryProposalReceipt,
@@ -63,20 +59,16 @@ import type {
 import {
   INTRO_FIELD_LABELS,
   INTRO_GROUPS,
-  INTRO_SOURCE_FROM_USER,
-  PROFILE_TEXT_MAX,
 } from './persona/options.ts'
 import {
   emptyDraft,
   emptyModuleValues,
   findRef,
-  formatRef,
   initDraftFromContext,
   initMaterialIds,
   initPersonaRef,
   initProductRef,
   normalizePersonaDraft,
-  profilePairs,
 } from './persona/draft.ts'
 import {
   buildPersonaArchiveMarkdown,
@@ -84,35 +76,45 @@ import {
   personaTitleOf,
 } from './persona/archive.ts'
 import {
-  buildIntroEvidence,
-  decodeIntroOutcome,
+  introFieldIndexOf,
   introValueOf,
   isIntroPending,
-  resolveIntroSources,
 } from './persona/intro.ts'
+import { createIntroFieldCandidates } from './persona/candidate.ts'
+import {
+  PERSONA_REFERENCE_KIND_LABELS,
+  blockingReferenceMessage,
+  personaReferenceRows,
+  removePersonaReference,
+  setPersonaReference,
+  type PersonaReferenceKind,
+  type PersonaReferenceState,
+} from './persona/references.ts'
+import {
+  restorePersonaEditSnapshot,
+  type PersonaEditSnapshot,
+} from './persona/undo.ts'
 import { IconChevronDown, IconPlus } from './persona/components/icons.tsx'
 import { usePersonaCatalog } from './persona/hooks/usePersonaCatalog.ts'
 import { usePersonaMemoryProposal } from './persona/hooks/usePersonaMemoryProposal.ts'
 import { usePersonaArchive } from './persona/hooks/usePersonaArchive.ts'
 import { usePersonaHistoryActions } from './persona/hooks/usePersonaHistoryActions.ts'
 import { usePersonaIntroEditing } from './persona/hooks/usePersonaIntroEditing.ts'
+import { usePersonaCandidateQueue } from './persona/hooks/usePersonaCandidateQueue.ts'
+import { usePersonaEditUndo } from './persona/hooks/usePersonaEditUndo.ts'
+import {
+  usePersonaIntroRun,
+  type PersonaIntroCompleted,
+} from './persona/hooks/usePersonaIntroRun.ts'
 import { PersonaWorkspaceView } from './persona/views/PersonaWorkspaceView.tsx'
 import { PersonaOverlays } from './persona/views/PersonaOverlays.tsx'
 import { PersonaMoreMenu } from './persona/views/PersonaMoreMenu.tsx'
 import { handoffPersonaTarget } from './persona/target-handoff.ts'
 import type { PersonaTarget } from './persona/target-draft.ts'
 
-const PERSONA_PAGE_CSS = `${restoredCss}\n${personaCss}\n${personaWorkspaceCss}\n${personaRedesignCss}\n${personaRedesignToolsCss}\n${personaControlsCss}`
+const PERSONA_PAGE_CSS = `${restoredCss}\n${personaCss}\n${personaWorkspaceCss}\n${personaRedesignCss}\n${personaRedesignToolsCss}\n${personaControlsCss}\n${personaE06Css}`
 
-function personaAiSourceOf(outcome: StudioExecutionOutcome): StudioHistoryEntry<PersonaDraft>['source'] {
-  return {
-    kind: 'ai',
-    ...(outcome.receiptId ? { runId: outcome.receiptId } : {}),
-    ...(outcome.sessionId ? { sessionId: outcome.sessionId } : {}),
-    ...(outcome.turn !== undefined ? { turn: outcome.turn } : {}),
-    ...(outcome.seq !== undefined ? { seq: outcome.seq } : {}),
-  }
-}
+type PersonaDraftSource = NonNullable<StudioHistoryEntry<PersonaDraft>['source']>
 
 /* ------------------------------------------------------------------ */
 /* Main page                                                           */
@@ -127,6 +129,8 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
 
   const [historyDetailOpen, setHistoryDetailOpen] = useState(false)
   useStudioDeliveryHistoryFocus('persona', () => setHistoryDetailOpen(true))
+  const pageView: StudioViewMode = historyDetailOpen ? 'history' : 'work'
+  const changePageView = (next: StudioViewMode): void => setHistoryDetailOpen(next === 'history')
   const [mode, setMode] = useState<PersonaMode>('simple')
   const [phase, setPhase] = useState<PersonaPhase>('questionnaire')
   const [injectOn, setInjectOn] = useState(false)
@@ -158,7 +162,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
   const [introTab, setIntroTab] = useState(0)
   const [introConfirmed, setIntroConfirmed] = useState<boolean[]>(() => Array(12).fill(false))
   const [introSource, setIntroSource] = useState<string[]>(() => Array(12).fill(''))
-  const [introEditIndex, setIntroEditIndex] = useState<number | null>(null)
+  const [introEditKey, setIntroEditKey] = useState<IntroFieldKey | null>(null)
   const [introEditValue, setIntroEditValue] = useState('')
   const [personaRefId, setPersonaRefId] = useState<string>(() => initPersonaRef(context))
   const [productRefId, setProductRefId] = useState<string>(() => initProductRef(context))
@@ -169,8 +173,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
   const [moduleValues, setModuleValues] = useState<ModuleValues>(() => emptyModuleValues())
 
   const [alert, setAlert] = useState('')
-  const [aiState, setAiState] = useState<PersonaAiState>('idle')
-  const [aiMessage, setAiMessage] = useState('')
   const [savingVersion, setSavingVersion] = useState(false)
   const [targetHandoffBusy, setTargetHandoffBusy] = useState(false)
   const [saveState, setSaveState] = useState<'idle' | 'saved' | 'error'>('idle')
@@ -190,55 +192,30 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     data: PersonaDraft
     source?: StudioHistoryEntry<PersonaDraft>['source']
   } | null>(null)
-  const abortRef = useRef<AbortController | null>(null)
-  const introRunRef = useRef(0)
   const mountedRef = useRef(true)
   const actionsRef = useRef(actions)
   actionsRef.current = actions
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
 
-  /** 切换/新建/恢复人设时作废在途的 intro 生成：递增轮次并中止请求，迟到结果不得覆盖新人设。 */
-  function invalidateIntroRun(): void {
-    introRunRef.current += 1
-    abortRef.current?.abort()
-    abortRef.current = null
-  }
-
-  const rawSnapshot = useMemo<PersonaDraft>(() => ({
-    profile: draft,
-    modules: moduleValues,
-    mode,
-    phase,
-    personaRefId,
-    productRefId,
-    materialIds,
-    injectOn,
-    selectedPositioning,
-    selectedPackaging,
-    candidates: [],
-    ...(knowledgeDoc ? { knowledgeDoc } : {}),
-    ...(documentDraft ? { documentDraft } : {}),
-    ...(memoryReceipt ? { memoryProposal: memoryReceipt } : {}),
-    ...(introText.trim() ? { intro: introText } : {}),
-    introConfirmed,
-    introSource,
-  }), [
-    draft, moduleValues, mode, phase, personaRefId, productRefId, materialIds, injectOn,
-    selectedPositioning, selectedPackaging, knowledgeDoc, documentDraft, memoryReceipt,
-    introText, introConfirmed, introSource,
-  ])
-  const snapshot = useMemo<PersonaDraft>(() => normalizePersonaDraft(rawSnapshot), [rawSnapshot])
-  const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot])
-  const initialSnapshotJsonRef = useRef(snapshotJson)
-  const snapshotRef = useRef<PersonaDraft>(snapshot)
-  snapshotRef.current = snapshot
-  const introTextRef = useRef(introText)
-  introTextRef.current = introText
   const draftRef = useRef(draft)
   draftRef.current = draft
+  const introTextRef = useRef(introText)
+  introTextRef.current = introText
   const documentDraftRef = useRef(documentDraft)
   documentDraftRef.current = documentDraft
-  const aiStateRef = useRef(aiState)
-  aiStateRef.current = aiState
+  const introConfirmedRef = useRef<boolean[]>(introConfirmed)
+  introConfirmedRef.current = introConfirmed
+  const introSourceRef = useRef<string[]>(introSource)
+  introSourceRef.current = introSource
+  /** Per-field manual edit generations used to detect in-flight candidate conflicts. */
+  const fieldRevisionsRef = useRef<Map<string, number>>(new Map())
+  /** Source of the current draft: AI receipt after an explicit candidate apply, else manual. */
+  const draftSourceRef = useRef<PersonaDraftSource>({ kind: 'manual' })
+  /** Exact official Session verified by this page's run or history action. */
+  const verifiedSessionRef = useRef<string | null>(null)
   /** One located persona handoff at a time across intro, template draft and archive fields. */
   const handoffBusyRef = useRef(false)
 
@@ -285,6 +262,142 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     }
   }, [])
 
+  const recordManualSource = useCallback((): void => {
+    draftSourceRef.current = { kind: 'manual' }
+  }, [])
+  const recordAppliedSource = useCallback((source: PersonaDraftSource): void => {
+    draftSourceRef.current = source
+  }, [])
+  const recordVerifiedSession = useCallback((sessionId: string): void => {
+    verifiedSessionRef.current = sessionId
+  }, [])
+  const getDraftSource = useCallback((): StudioHistoryEntry<PersonaDraft>['source'] => (
+    draftSourceRef.current
+  ), [])
+
+  const restoreSnapshot = useCallback((snapshot: PersonaEditSnapshot): void => {
+    draftSourceRef.current = { kind: 'manual' }
+    const restored = restorePersonaEditSnapshot(snapshot)
+    fieldRevisionsRef.current = restored.revisions
+    draftRef.current = restored.profile
+    introConfirmedRef.current = restored.confirmed
+    introSourceRef.current = restored.source
+    setDraft(restored.profile)
+    setIntroConfirmed(restored.confirmed)
+    setIntroSource(restored.source)
+    setIntroEditKey(null)
+    setIntroEditValue('')
+  }, [])
+
+  const undo = usePersonaEditUndo({
+    profileRef: draftRef,
+    confirmedRef: introConfirmedRef,
+    sourceRef: introSourceRef,
+    revisionsRef: fieldRevisionsRef,
+    recordManualSource,
+    restore: restoreSnapshot,
+  })
+  const bumpFieldRevision = useCallback((key: IntroFieldKey): void => {
+    const current = fieldRevisionsRef.current
+    current.set(key, (current.get(key) ?? 0) + 1)
+  }, [])
+
+  const candidates = usePersonaCandidateQueue({
+    profile: draft,
+    profileRef: draftRef,
+    confirmedRef: introConfirmedRef,
+    sourceRef: introSourceRef,
+    revisionsRef: fieldRevisionsRef,
+    rememberBefore: undo.rememberBefore,
+    recordAppliedSource,
+    setProfile: setDraft,
+    setConfirmed: (next) => setIntroConfirmed([...next]),
+    setSource: (next) => setIntroSource([...next]),
+    setTab: setIntroTab,
+    notify: (message, tone) => notify(actions, message, tone),
+  })
+
+  const personas = useMemo(() => context?.personas ?? [], [context?.personas])
+  const products = useMemo(() => context?.products ?? [], [context?.products])
+  const materials = useMemo(() => context?.materials ?? [], [context?.materials])
+  const personaRef = findRef(personas, personaRefId)
+  const productRef = findRef(products, productRefId)
+  const referenceRows = useMemo(() => personaReferenceRows(
+    { personas, products, materials },
+    { personaRefId, productRefId, materialIds },
+  ), [personas, products, materials, personaRefId, productRefId, materialIds])
+  const referenceBlockedMessage = useMemo(
+    () => blockingReferenceMessage(referenceRows),
+    [referenceRows],
+  )
+
+  const handleIntroCompleted = useCallback((input: PersonaIntroCompleted) => {
+    const fresh = createIntroFieldCandidates({
+      workKey: input.workKey,
+      outcome: input.outcome,
+      requestToken: input.requestToken,
+      values: input.values,
+      profile: input.startProfile,
+      revisions: input.startRevisions,
+      sources: input.sources,
+    })
+    const queued = candidates.enqueue(fresh)
+    const pendingCount = fresh.filter((candidate) => isIntroPending(candidate.text)).length
+    const message = fresh.length === 0
+      ? '已生成 12 项人设档案，但与当前草稿一致，未新增候选；当前草稿保持不变。'
+      : queued === 0
+        ? '已生成 12 项人设档案候选，但相同回执已入队，未重复添加候选；当前草稿保持不变。'
+        : `已生成 12 项人设档案候选：其中 ${fresh.length} 个字段有变化${pendingCount > 0 ? `（${pendingCount} 项为待补充）` : ''}，已进入候选区；尚未改动草稿，请核对后采用或放弃。`
+    return { queued, message }
+  }, [candidates.enqueue])
+
+  const introRun = usePersonaIntroRun({
+    context,
+    actions,
+    mountedRef,
+    introText,
+    draftRef,
+    confirmedRef: introConfirmedRef,
+    revisionsRef: fieldRevisionsRef,
+    personaRef,
+    productRef,
+    materials,
+    materialIds,
+    referenceBlockedMessage,
+    onCompleted: handleIntroCompleted,
+    onVerifiedSession: recordVerifiedSession,
+  })
+  const personaTargetBusy = introRun.aiState === 'running' || introRun.aiState === 'pending'
+
+  const rawSnapshot = useMemo<PersonaDraft>(() => ({
+    profile: draft,
+    modules: moduleValues,
+    mode,
+    phase,
+    personaRefId,
+    productRefId,
+    materialIds,
+    injectOn,
+    selectedPositioning,
+    selectedPackaging,
+    candidates: [],
+    ...(knowledgeDoc ? { knowledgeDoc } : {}),
+    ...(documentDraft ? { documentDraft } : {}),
+    ...(memoryReceipt ? { memoryProposal: memoryReceipt } : {}),
+    ...(introText.trim() ? { intro: introText } : {}),
+    introConfirmed,
+    introSource,
+  }), [
+    draft, moduleValues, mode, phase, personaRefId, productRefId, materialIds, injectOn,
+    selectedPositioning, selectedPackaging, knowledgeDoc, documentDraft, memoryReceipt,
+    introText, introConfirmed, introSource,
+  ])
+  const snapshot = useMemo<PersonaDraft>(() => normalizePersonaDraft(rawSnapshot), [rawSnapshot])
+  const snapshotJson = useMemo(() => JSON.stringify(snapshot), [snapshot])
+  const initialSnapshotJsonRef = useRef(snapshotJson)
+  const snapshotRef = useRef<PersonaDraft>(snapshot)
+  snapshotRef.current = snapshot
+
   const memory = usePersonaMemoryProposal({
     context,
     actions,
@@ -298,10 +411,10 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     context,
     actions,
     mountedRef,
-    invalidateIntroRun,
-    aiState,
-    setAiState,
-    setAiMessage,
+    invalidateIntroRun: introRun.invalidateIntroRun,
+    aiState: introRun.aiState,
+    setAiState: introRun.setAiState,
+    setAiMessage: introRun.setAiMessage,
     onTemplateReady: (nextDocument) => {
       createNewDraft({ silent: true })
       setDocumentDraft(nextDocument)
@@ -322,9 +435,14 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
   })
 
   const applyDraft = useCallback((raw: unknown): PersonaDraft => {
-    // 恢复/采用历史版本即切换人设：在途 intro 结果必须作废，不能覆盖恢复后的草稿。
-    invalidateIntroRun()
+    // Restoring/adopting a version switches persona: in-flight results and candidates are void.
+    introRun.invalidateIntroRun()
     const next = normalizePersonaDraft(raw, context)
+    undo.clear()
+    candidates.clear()
+    fieldRevisionsRef.current = new Map()
+    draftSourceRef.current = { kind: 'manual' }
+    verifiedSessionRef.current = null
     setDraft(next.profile)
     setModuleValues(next.modules)
     setMode(next.mode)
@@ -342,9 +460,10 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     setIntroConfirmed(next.introConfirmed ? [...next.introConfirmed] : Array(12).fill(false))
     setIntroSource(next.introSource ? [...next.introSource] : Array(12).fill(''))
     setIntroTab(0)
-    setIntroEditIndex(null)
-    setAiState('idle')
-    setAiMessage('')
+    setIntroEditKey(null)
+    setIntroEditValue('')
+    introRun.setAiState('idle')
+    introRun.setAiMessage('')
     setSaveState('idle')
     setSaveMessage('')
     archive.setArchiveOpen(false)
@@ -353,7 +472,11 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     memory.resetMemoryState()
     lastSavedJsonRef.current = JSON.stringify(next)
     return next
-  }, [context, archive.setArchiveOpen, archive.setKnowledgeError, archive.setKnowledgeMessage, memory.resetMemoryState])
+  }, [
+    context, archive.setArchiveOpen, archive.setKnowledgeError, archive.setKnowledgeMessage,
+    memory.resetMemoryState, introRun.invalidateIntroRun, introRun.setAiState,
+    introRun.setAiMessage, undo.clear, candidates.clear,
+  ])
 
   // Hydrate once from durable storage; edits made while loading must stay visible.
   useEffect(() => {
@@ -373,15 +496,10 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     if (!context?.studioStorage || history.status !== 'ready' || !hydratedRef.current) return undefined
     if (history.conflict || snapshotJson === lastSavedJsonRef.current) return undefined
     const timer = setTimeout(() => {
-      void persistSnapshot(snapshotJson, snapshot, { kind: 'manual' })
+      void persistSnapshot(snapshotJson, snapshot, getDraftSource())
     }, 1000)
     return () => clearTimeout(timer)
-  }, [snapshotJson, snapshot, history.status, history.conflict, context?.studioStorage, persistSnapshot])
-
-  useEffect(() => () => {
-    abortRef.current?.abort()
-    introRunRef.current += 1
-  }, [])
+  }, [snapshotJson, snapshot, history.status, history.conflict, context?.studioStorage, persistSnapshot, getDraftSource])
 
   const archiveContent = useMemo(() => {
     if (documentDraft) {
@@ -390,21 +508,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     }
     return buildPersonaArchiveMarkdown(snapshot)
   }, [archive.archiveName, documentDraft, snapshot])
-
-  const personas = context?.personas ?? []
-  const products = context?.products ?? []
-  const materials = context?.materials ?? []
-  const personaRef = findRef(personas, personaRefId)
-  const productRef = findRef(products, productRefId)
-
-  // A ref that disappears from the host context must not stay silently "selected".
-  const missingRefId =
-    (personaRefId && !personaRef ? `人设：${personaRefId}` : '') ||
-    (productRefId && !productRef ? `产品：${productRefId}` : '')
-  useEffect(() => {
-    if (!missingRefId) return
-    setAlert(`引用的${missingRefId} 在当前空间已不可用，已保留本地草稿内容。`)
-  }, [missingRefId])
 
   function hasDraftContent(): boolean {
     if (documentDraft?.content.trim()) return true
@@ -416,183 +519,6 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     })
   }
 
-  /** One-sentence -> 12-field persona card through the real `persona:intro` Skill. */
-  async function runIntroSkill() {
-    const intro = introText.trim()
-    if (!intro) {
-      setAiMessage('请先介绍自己。')
-      return
-    }
-    if (aiState === 'running') return
-    const adapter = context?.execution
-    if (!adapter || adapter.status().state !== 'ready') {
-      const message = adapter?.status().reason || '当前宿主未提供可用的 AI 执行入口；可手动填写右侧人设档案。'
-      setAiMessage(message)
-      notify(actions, message, 'warning')
-      return
-    }
-    const platform = draft.platforms.trim() || context?.prefill?.platform || '通用'
-    const filledProfile = Object.fromEntries(
-      profilePairs(draft).filter(([, value]) => value.trim()).map(([label, value]) => [label, value.trim()]),
-    )
-    const params: Record<string, string> = {
-      conversation: JSON.stringify([{ role: 'user', text: intro }]),
-      profile: JSON.stringify(filledProfile),
-      guidance: '根据用户的一句话自我介绍补全 12 项人设字段；未提及的字段明确写「待补充：还缺什么」，不要编造资历、案例、数字或客户评价。',
-    }
-    const executionForm: StudioFormState = {
-      topic: intro.slice(0, 200),
-      productRefId: productRef?.id ?? '',
-      productText: productRef ? formatRef(productRef) : '',
-      personaRefId: personaRef?.id ?? '',
-      personaText: personaRef ? formatRef(personaRef) : '',
-      goal: '一句话生成人设卡',
-      platform,
-      params,
-    }
-    const selectedMaterials = materials.filter((ref) => materialIds.includes(ref.id))
-    const input: StudioExecutionInput = {
-      pageId: 'persona',
-      actionId: 'persona:intro',
-      methodId: 'persona-intro',
-      mode: 'generate',
-      form: executionForm,
-      product: productRef ?? null,
-      persona: personaRef ?? null,
-      ...(selectedMaterials.length > 0 ? { materials: selectedMaterials } : {}),
-      goal: 'intro-persona',
-      goalLabel: '一句话生成人设卡',
-      platform,
-      params,
-      projectId: context?.projectId ?? null,
-      spaceId: context?.spaceId ?? null,
-    }
-    const runId = ++introRunRef.current
-    const controller = new AbortController()
-    abortRef.current = controller
-    // 发起时的已确认状态/来源与字段值：完成时据此保留手改与已确认内容。
-    const startProfile = draft
-    const startConfirmed = [...introConfirmed]
-    const startSource = [...introSource]
-    setAiState('running')
-    setAiMessage('正在通过「persona:intro」根据你的一句话生成 12 项人设档案…')
-    setAlert('')
-    try {
-      const outcome = await submitStudioAction(adapter, input, {
-        signal: controller.signal,
-        timeoutMs: context?.executionTimeoutMs ?? 120_000,
-      })
-      // 取消、卸载或被新一轮取代后，迟到的结果不得覆盖现有人设档案。
-      if (runId !== introRunRef.current || !mountedRef.current) return
-      if (controller.signal.aborted) {
-        setAiState('cancelled')
-        setAiMessage('已取消本次生成；现有人设档案保持不变。')
-        return
-      }
-      if (outcome.status === 'cancelled') {
-        setAiState('cancelled')
-        setAiMessage(outcome.message || outcome.error || '已取消本次生成；现有人设档案保持不变。')
-        return
-      }
-      if (outcome.status !== 'completed') {
-        const failed = outcome.status === 'failed' || outcome.status === 'rejected'
-        const message = failed
-          ? `生成人设卡失败：${outcome.error || outcome.message || '请查看官方会话。'}`
-          : (outcome.message || outcome.error || '官方会话仍在处理中；现有人设档案未被修改。')
-        setAiState(failed ? 'error' : 'pending')
-        setAiMessage(message)
-        notify(actions, message, failed ? 'error' : 'info')
-        return
-      }
-      // 领域校验后的 items 已是固定顺序的 12 条文本；仅 items 为空时回退旧版 JSON。
-      const decoded = decodeIntroOutcome(outcome)
-      if (!decoded.ok) {
-        const message = decoded.error
-        setAiState('error')
-        setAiMessage(message)
-        notify(actions, message, 'error')
-        return
-      }
-      const introFields = INTRO_GROUPS.flatMap((group) => group.fields)
-      const materialEvidence = selectedMaterials
-        .map((ref) => (typeof ref.content === 'string' ? ref.content : ''))
-        .filter((text) => text.trim().length > 0)
-      const evidence = buildIntroEvidence(intro, draft, introConfirmed, materialEvidence)
-      const sources = resolveIntroSources(decoded.values, evidence)
-      // 合并规则（后续补充只改相关项、保留手改）：发起时已确认且非待补充的字段，
-      // 以及生成期间被用户改过的字段，保留当前页面值，不被本次结果覆盖。
-      const currentProfile = snapshotRef.current.profile
-      const finalValues = decoded.values.map((decodedValue, index) => {
-        const field = introFields[index]!
-        const startValue = startProfile[field.key]
-        const currentValue = typeof currentProfile[field.key] === 'string' ? (currentProfile[field.key] as string) : ''
-        const wasConfirmed = startConfirmed[index] === true && !isIntroPending(startValue)
-        const editedDuringRun = currentValue !== startValue
-        if ((wasConfirmed || editedDuringRun) && !isIntroPending(currentValue)) return currentValue
-        return decodedValue
-      })
-      const confirmed: boolean[] = introFields.map((field, index) => {
-        const startValue = startProfile[field.key]
-        const currentValue = typeof currentProfile[field.key] === 'string' ? (currentProfile[field.key] as string) : ''
-        const wasConfirmed = startConfirmed[index] === true && !isIntroPending(startValue)
-        const editedDuringRun = currentValue !== startValue
-        if ((wasConfirmed || editedDuringRun) && !isIntroPending(currentValue)) return true
-        return false
-      })
-      const finalSources = sources.map((source, index) => {
-        if (!confirmed[index]) return isIntroPending(finalValues[index]) ? '' : source
-        const field = introFields[index]!
-        const currentValue = typeof currentProfile[field.key] === 'string' ? (currentProfile[field.key] as string) : ''
-        const editedDuringRun = currentValue !== startProfile[field.key]
-        return editedDuringRun ? INTRO_SOURCE_FROM_USER : (startSource[index] || source)
-      })
-      const patch: Partial<PersonaProfile> = {}
-      introFields.forEach((field, index) => {
-        (patch as Record<string, string>)[field.key] = (finalValues[index] ?? '').slice(0, PROFILE_TEXT_MAX)
-      })
-      setDraft((previous) => ({ ...previous, ...patch }))
-      setIntroSource(finalSources)
-      setIntroConfirmed(confirmed)
-      setIntroTab(0)
-      const pendingCount = finalValues.filter((value) => isIntroPending(value)).length
-      const baseMessage = pendingCount > 0
-        ? `已生成 12 项人设档案，其中 ${pendingCount} 项待补充；请逐项核对并确认，采用前不会写入知识库或正式资料。`
-        : '已生成 12 项人设档案候选；请逐项核对并确认，采用前不会写入知识库或正式资料。'
-      setAiState('completed')
-      setAiMessage(baseMessage)
-      const nextSnapshot = normalizePersonaDraft(
-        {
-          ...snapshotRef.current,
-          profile: { ...snapshotRef.current.profile, ...patch },
-          intro,
-          introSource: finalSources,
-          introConfirmed: confirmed,
-        },
-        context,
-      )
-      const saved = await historyRef.current.save(
-        `${personaTitleOf(nextSnapshot)} · 一句话生成人设卡`,
-        nextSnapshot,
-        intro.slice(0, 160),
-        personaAiSourceOf(outcome),
-      )
-      notify(actions, saved ? `${baseMessage}已记入历史。` : baseMessage, saved ? 'ok' : 'info')
-    } catch (error) {
-      if (runId !== introRunRef.current || !mountedRef.current) return
-      if (controller.signal.aborted) {
-        setAiState('cancelled')
-        setAiMessage('已取消本次生成；现有人设档案保持不变。')
-      } else {
-        const message = error instanceof Error ? error.message : '执行失败'
-        setAiState('error')
-        setAiMessage(`生成失败：${message}。现有人设档案未改变。`)
-        notify(actions, `生成失败：${message}`, 'error')
-      }
-    } finally {
-      if (abortRef.current === controller) abortRef.current = null
-    }
-  }
-
   const historyActions = usePersonaHistoryActions({
     context,
     actions,
@@ -601,6 +527,8 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     snapshotJson,
     lastSavedJsonRef,
     applyDraft,
+    getDraftSource,
+    onVerifiedSession: recordVerifiedSession,
     setHistoryDetailOpen,
     setSavingVersion,
     setSaveState,
@@ -617,8 +545,13 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     ) {
       return
     }
-    // 新建即切换到空白人设：在途 intro 结果必须作废，不得落到新草稿上。
-    invalidateIntroRun()
+    // 新建即切换到空白人设：在途 intro 结果与待审候选必须作废。
+    introRun.invalidateIntroRun()
+    undo.clear()
+    candidates.clear()
+    fieldRevisionsRef.current = new Map()
+    draftSourceRef.current = { kind: 'manual' }
+    verifiedSessionRef.current = null
     setDraft(emptyDraft())
     setPersonaRefId('')
     setProductRefId('')
@@ -631,13 +564,13 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     setIntroTab(0)
     setIntroConfirmed(Array(12).fill(false))
     setIntroSource(Array(12).fill(''))
-    setIntroEditIndex(null)
+    setIntroEditKey(null)
     setIntroEditValue('')
     setPhase('questionnaire')
     setHistoryDetailOpen(false)
     setAlert('')
-    setAiState('idle')
-    setAiMessage('')
+    introRun.setAiState('idle')
+    introRun.setAiMessage('')
     setSaveState('idle')
     setSaveMessage('')
     setKnowledgeDoc(null)
@@ -658,27 +591,53 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
     introConfirmed,
     introSource,
     introTab,
-    introEditIndex,
+    introEditKey,
     introEditValue,
     materialIds,
     materials,
+    rememberBefore: undo.rememberBefore,
+    bumpFieldRevision,
     setDraft,
     setIntroConfirmed,
     setIntroSource,
     setIntroTab,
-    setIntroEditIndex,
-    onAllConfirmed: () => void historyActions.saveCurrentVersion(),
+    setIntroEditKey,
   })
 
   const introFields = INTRO_GROUPS.flatMap((group) => group.fields)
   const filledIntroCount = introFields
     .filter((field) => !isIntroPending(introValueOf(draft, field.key))).length
   const activeIntroTab = introTab >= 0 && introTab < INTRO_GROUPS.length ? introTab : 0
-  const personaTargetBusy = aiState === 'running' || aiState === 'pending'
+
+  const applyReferenceState = (next: PersonaReferenceState): void => {
+    setPersonaRefId(next.personaRefId)
+    setProductRefId(next.productRefId)
+    setMaterialIds([...next.materialIds])
+  }
+  const currentReferenceState: PersonaReferenceState = { personaRefId, productRefId, materialIds }
+  const handleReferenceRemove = (kind: PersonaReferenceKind, id: string): void => {
+    applyReferenceState(removePersonaReference(currentReferenceState, kind, id))
+    notify(actions, `已移除${PERSONA_REFERENCE_KIND_LABELS[kind]}引用；当前草稿内容未改变。`, 'info')
+  }
+  const handleReferenceSelect = (kind: PersonaReferenceKind, id: string): void => {
+    applyReferenceState(setPersonaReference(currentReferenceState, kind, id))
+    notify(actions, `已更新本页${PERSONA_REFERENCE_KIND_LABELS[kind]}引用；尚未执行 AI 或保存版本。`, 'info')
+  }
+
   const handlePersonaTarget = async (target: PersonaTarget): Promise<{ readonly ok: boolean; readonly message: string }> => {
-    const runningNow = aiStateRef.current === 'running' || aiStateRef.current === 'pending'
+    const runningNow = introRun.isBusy()
     if (handoffBusyRef.current || runningNow) {
       return { ok: false, message: '当前有 AI 任务或另一份人设修改说明正在处理，请稍候再试；草稿、确认状态与正式档案保持不变。' }
+    }
+    if (referenceBlockedMessage) {
+      return { ok: false, message: referenceBlockedMessage }
+    }
+    const targetSessionId = verifiedSessionRef.current
+    if (!targetSessionId) {
+      return {
+        ok: false,
+        message: '尚未绑定本作品已核验的原生会话；请先完成本页生成或从本页历史打开原会话，再使用「指哪改」。本地草稿保持不变。',
+      }
     }
     handoffBusyRef.current = true
     setTargetHandoffBusy(true)
@@ -689,14 +648,12 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
           context,
           personaTitle: personaTitleOf(snapshotRef.current),
           running: runningNow,
+          targetSessionId,
           getTargetText: (nextTarget) => {
             if (nextTarget.kind === 'intro') return introTextRef.current
             if (nextTarget.kind === 'templateDraft') return documentDraftRef.current?.content ?? ''
-            const index = nextTarget.fieldIndex
-            if (typeof index !== 'number' || !Number.isInteger(index)
-              || index < 0 || index >= introFields.length) return ''
-            const field = introFields[index]
-            return field ? introValueOf(draftRef.current, field.key) : ''
+            const fieldKey = nextTarget.fieldKey
+            return fieldKey ? introValueOf(draftRef.current, fieldKey) : ''
           },
         },
         target,
@@ -722,6 +679,22 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
         title="建立人设"
         titleId={`${uid}-title`}
         hideTopbarExtras
+        leading={
+          <StudioViewSwitch
+            view={pageView}
+            onChange={changePageView}
+            historyCount={history.entries.length}
+            ariaLabel="建立人设视图"
+          />
+        }
+        compact={
+          <StudioViewCompactSelect
+            view={pageView}
+            onChange={changePageView}
+            historyCount={history.entries.length}
+            ariaLabel="建立人设视图"
+          />
+        }
         actions={
           <div className="persona-header-actions">
             <span
@@ -871,14 +844,42 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
           ))}
           intro={{
             introText,
-            aiState,
-            aiMessage,
+            aiState: introRun.aiState,
+            aiMessage: introRun.aiMessage,
             onIntroChange: setIntroText,
             onClear: () => setIntroText(''),
-            onGenerate: () => void runIntroSkill(),
+            onGenerate: () => void introRun.runIntroSkill(),
             targetDisabled: personaTargetBusy,
             targetBusy: targetHandoffBusy,
             onTarget: personaTargetHandler,
+          }}
+          candidateReview={{
+            items: candidates.reviewItems,
+            onApply: candidates.apply,
+            onDiscard: candidates.discard,
+            onApplyAll: candidates.applyAll,
+            onDiscardAll: candidates.discardAll,
+          }}
+          references={{
+            rows: referenceRows,
+            personaRefId,
+            productRefId,
+            materialIds,
+            personas,
+            products,
+            materials,
+            onRemove: handleReferenceRemove,
+            onSelect: handleReferenceSelect,
+          }}
+          undo={{
+            canUndo: undo.canUndo,
+            label: undo.nextLabel,
+            onUndo: () => {
+              const label = undo.handleUndo()
+              if (label) {
+                notify(actions, `已撤销：${label}。当前草稿已恢复到操作前；历史版本与正式档案未改变。`, 'info')
+              }
+            },
           }}
           archiveCard={{
             draft,
@@ -886,8 +887,8 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
             introSource,
             activeIntroTab,
             onTabChange: setIntroTab,
-            onEditField: (index, value) => {
-              setIntroEditIndex(index)
+            onEditField: (fieldKey, value) => {
+              setIntroEditKey(fieldKey)
               setIntroEditValue(value)
             },
             onConfirmGroup: confirmIntroGroup,
@@ -946,11 +947,13 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
             },
           }}
           introField={{
-            open: introEditIndex !== null,
-            title: introEditIndex !== null ? (INTRO_FIELD_LABELS[introEditIndex] ?? '编辑人设字段') : '',
+            open: introEditKey !== null,
+            title: introEditKey !== null
+              ? (INTRO_FIELD_LABELS[introFieldIndexOf(introEditKey)] ?? '编辑人设字段')
+              : '',
             value: introEditValue,
             onValueChange: setIntroEditValue,
-            onCancel: () => setIntroEditIndex(null),
+            onCancel: () => setIntroEditKey(null),
             onConfirm: saveIntroField,
           }}
         />

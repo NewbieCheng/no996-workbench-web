@@ -39,6 +39,7 @@ async function loadTs(relative) {
 const paneModule = await loadTs('plugins/workbench-brand/src/client/studios/restored/xiaohongshu/components/XhsPreviewPane.tsx')
 const pagesModule = await loadTs('plugins/workbench-brand/src/client/studios/restored/xiaohongshu/pages.ts')
 const modelModule = await loadTs('plugins/workbench-brand/src/client/studios/restored/xiaohongshu/model.ts')
+const ATTACHMENT_ID = `sha256:${'a'.repeat(64)}`
 
 function fixturePage(patch = {}) {
   return {
@@ -47,7 +48,7 @@ function fixturePage(patch = {}) {
     status: 'done',
     error: '',
     dirty: false,
-    attachmentId: 'att-test-page-1',
+    attachmentId: ATTACHMENT_ID,
     sessionId: 'session-test-page-1',
     mediaType: 'image/png',
     bytes: 1024,
@@ -118,7 +119,7 @@ test('SSR: verified page exposes targeting action and exact-aspect image frame o
   const html = renderXhsPreview({ onTargetRegion: true, onAttachCrop: true })
   assert.ok(html.includes('data-xhs-action="target-pick"'))
   assert.match(html, /<button\b(?![^>]*disabled="")(?=[^>]*data-xhs-action="target-pick")[^>]*>/)
-  assert.match(html, /data-xhs-target-frame="att-test-page-1"/)
+  assert.ok(html.includes(`data-xhs-target-frame="${ATTACHMENT_ID}"`))
   assert.match(html, /style="height:100%;aspect-ratio:900 \/ 1200"/)
   assert.ok(html.includes('src="blob:test-verified-page"'))
   assert.equal(html.includes('data-vc-region-picker'), false, 'picker only appears after explicit toggle')
@@ -130,7 +131,7 @@ test('SSR: wide verified pages keep their real aspect and unfinished pages never
     onTargetRegion: true,
     page: fixturePage({ width: 1600, height: 900 }),
   })
-  assert.match(wide, /data-xhs-target-frame="att-test-page-1"/)
+  assert.ok(wide.includes(`data-xhs-target-frame="${ATTACHMENT_ID}"`))
   assert.match(wide, /style="width:100%;aspect-ratio:1600 \/ 900"/)
 
   const running = renderXhsPreview({

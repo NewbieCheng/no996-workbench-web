@@ -30,6 +30,7 @@ export function StudioKnowledgePicker(props: StudioKnowledgePickerProps) {
         compact={picker.compact}
         open={picker.open}
         loadedCount={picker.loadedCount}
+        problemCount={picker.problemCount}
         panelId={picker.panelId}
         triggerRef={picker.triggerRef}
         onTriggerClick={picker.handleTriggerClick}
@@ -51,12 +52,22 @@ export function StudioKnowledgePicker(props: StudioKnowledgePickerProps) {
           selectedCount={picker.selectedCount}
           overLimit={picker.overLimit}
           loadedCount={picker.loadedCount}
+          loadedEntries={picker.loadedEntries}
+          loadedKnown={picker.loadedKnown}
+          failures={picker.failures}
+          notice={picker.notice}
+          rechecking={picker.rechecking}
           onRefresh={() => { void picker.loadIndex() }}
           onClearSelection={picker.handleClearSelection}
           onClearLoaded={picker.handleClearLoaded}
           onToggle={picker.handleToggle}
           onCategoryChange={picker.handleCategoryChange}
           onLoadSelected={() => { void picker.handleLoadSelected() }}
+          onRemoveLoaded={picker.handleRemoveLoaded}
+          onRecheckLoaded={() => { void picker.handleRecheckLoaded() }}
+          onAdoptLatest={picker.handleAdoptLatest}
+          onRetryFailure={(rel) => { void picker.handleRetryFailure(rel) }}
+          onRemoveFailure={picker.handleRemoveFailure}
           onClose={picker.handleClose}
         />
       ) : null}

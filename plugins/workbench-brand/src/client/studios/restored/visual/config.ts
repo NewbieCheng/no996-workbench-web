@@ -15,6 +15,7 @@ import type {
   StudioFormState,
   StudioReference,
 } from '../../types.ts'
+import type { VisualEvidenceFields } from '../visual-chat/visual-evidence.ts'
 
 export const VIEW_OPTIONS = [
   { value: 'work', label: '创作' },
@@ -78,10 +79,10 @@ export const IDLE_RESULT: ExecResultState = Object.freeze({
 
 export const MAX_PLAN = 4000
 
-export type ProductImagesDraft = ProductImagesState & { readonly aiPlan?: string }
-export type PostersDraft = PostersState & { readonly aiPlan?: string }
-export type PosterRemakeDraft = PosterRemakeState & { readonly aiPlan?: string }
-export type DetailDraft = DetailState & { readonly aiPlan?: string }
+export type ProductImagesDraft = ProductImagesState & { readonly aiPlan?: string } & VisualEvidenceFields
+export type PostersDraft = PostersState & { readonly aiPlan?: string } & VisualEvidenceFields
+export type PosterRemakeDraft = PosterRemakeState & { readonly aiPlan?: string } & VisualEvidenceFields
+export type DetailDraft = DetailState & { readonly aiPlan?: string } & VisualEvidenceFields
 
 export interface VisualPageMeta {
   readonly title: string

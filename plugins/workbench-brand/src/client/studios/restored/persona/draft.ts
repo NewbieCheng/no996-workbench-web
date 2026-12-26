@@ -87,13 +87,17 @@ export function initProductRef(context: StudioPageProps['context']): string {
   return refs.some((ref) => ref.id === wanted) ? String(wanted) : ''
 }
 
-/** Materials are opt-in: only an explicit prefill may select any by default. */
+/**
+ * Materials are opt-in: only an explicit prefill may select any by default.
+ * Ids that are missing from the current context are kept so the page can show
+ * them as unavailable and let the user remove or reselect them explicitly.
+ */
 export function initMaterialIds(context: StudioPageProps['context']): string[] {
   const raw = context?.prefill?.params?.materialIds ?? context?.prefill?.params?.materialRefIds ?? ''
   if (typeof raw !== 'string' || !raw.trim()) return []
-  const tokens = Array.from(new Set(raw.split(/[,\s，]+/).map((item) => item.trim()).filter(Boolean)))
-  const available = new Set((context?.materials ?? []).map((ref) => ref.id))
-  return Array.isArray(context?.materials) ? tokens.filter((id) => available.has(id)) : tokens
+  return Array.from(new Set(
+    raw.split(/[,\s，]+/).map((item) => item.trim().slice(0, 160)).filter(Boolean),
+  )).slice(0, 50)
 }
 
 export function formatRef(ref: StudioReference): string {
@@ -267,21 +271,17 @@ export function normalizeModuleValues(raw: unknown): ModuleValues {
   return values
 }
 
-export function normalizePersonaDraft(raw: unknown, context?: StudioPageProps['context']): PersonaDraft {
+export function normalizePersonaDraft(raw: unknown, _context?: StudioPageProps['context']): PersonaDraft {
   const value = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
   const profileSource = value.profile !== undefined
     ? value.profile
     : value.modules === undefined ? value : {}
   const rawMaterials = Array.isArray(value.materialIds) ? value.materialIds : []
-  const availableMaterials = context && Array.isArray(context.materials)
-    ? new Set(context.materials.map((ref) => ref.id))
-    : null
   const materialIds: string[] = []
   for (const item of rawMaterials) {
     if (typeof item !== 'string') continue
     const id = item.trim().slice(0, 160)
     if (!id || materialIds.includes(id)) continue
-    if (availableMaterials && !availableMaterials.has(id)) continue
     materialIds.push(id)
     if (materialIds.length >= 50) break
   }

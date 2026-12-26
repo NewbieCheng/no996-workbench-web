@@ -47,11 +47,12 @@ const modelModule = await loadTs(`${XHS}/model.ts`)
 const TITLE = '春茶上新'
 const CONTENT = '第一段正文\n\n第二段正文'
 const CAPTION = '春茶封面短句'
+const VERIFIED_ATTACHMENT = `sha256:${'a'.repeat(64)}`
 
 function stateOf(stateOverrides = {}, pageOverrides = {}) {
   const page = {
     caption: CAPTION, role: 'cover', status: 'done', error: '', dirty: false,
-    attachmentId: 'att-test-page-1', sessionId: 'session-test-page-1', mediaType: 'image/png',
+    attachmentId: VERIFIED_ATTACHMENT, sessionId: 'session-test-page-1', mediaType: 'image/png',
     bytes: 1024, width: 900, height: 1200, ...pageOverrides,
   }
   const raw = {

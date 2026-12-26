@@ -2,7 +2,8 @@
  * Static copy, limits and draft shapes for the Moments studio.
  *
  * Tips/examples only inspire input; nothing here is a real generation result
- * or a history record.
+ * or a history record. The publish plan is plain text grouped by date: the
+ * time hint is a suggestion only and nothing is scheduled or sent.
  */
 
 export const IDEA_MAX_LENGTH = 1200
@@ -26,22 +27,57 @@ export type MomentVariant = Exclude<MomentKind, 'manual'>
 export const KIND_LABEL: Readonly<Record<MomentKind, string>> = {
   daily: '日常分享',
   opinion: '观点表达',
-  manual: '已采纳文案',
+  manual: '手动文案',
+}
+
+/** Real provenance captured from a verified execution outcome (never invented). */
+export interface MomentSource {
+  readonly kind: 'ai'
+  readonly runId?: string
+  readonly sessionId?: string
+  readonly turn?: number
+  readonly seq?: number
 }
 
 export interface MomentCandidate {
+  /** Stable identity across normalization, edits and reordering. */
+  readonly id: string
   readonly batchId: string
   readonly kind: MomentVariant
   readonly body: string
+  readonly source?: MomentSource
 }
 
-export interface MomentSchedule {
+/**
+ * One post inside the publish plan. `date` + `timeHint` replace the old
+ * datetime-local slot: the hint is free text (for example "20:00" or
+ * "晚饭后") and is never used to schedule or auto-send anything.
+ *
+ * There is deliberately no image field: the host exposes no verified image
+ * attachment capability for this page, so the plan stays honest text-only.
+ * Moving a post between dates keeps `id`, `sourceKey` and `source` intact.
+ */
+export interface MomentPlanItem {
   readonly id: string
   readonly sourceKey: string
   readonly kind: MomentKind
   readonly body: string
-  /** datetime-local 值（yyyy-mm-ddThh:mm），只是建议时间，页面不会自动发送。 */
-  readonly scheduledAt: string
+  /** Local calendar day, yyyy-mm-dd. */
+  readonly date: string
+  /** Free-text time suggestion; may be empty. */
+  readonly timeHint: string
+  readonly origin: 'manual' | 'ai'
+  readonly source?: MomentSource
+}
+
+/** Back-compat alias for modules/tests that still import the old name. */
+export type MomentSchedule = MomentPlanItem
+
+/** A date section of the plan; `id` is derived from the date and stable. */
+export interface MomentDayPlan {
+  readonly id: string
+  readonly date: string
+  readonly items: readonly MomentPlanItem[]
 }
 
 export interface MomentsDraft {
@@ -49,7 +85,8 @@ export interface MomentsDraft {
   readonly personaRefId: string
   readonly productRefId: string
   readonly candidates: readonly MomentCandidate[]
-  readonly schedules: readonly MomentSchedule[]
+  /** Flat list of plan items; grouped by date for display/export. */
+  readonly schedules: readonly MomentPlanItem[]
 }
 
-export type MomentsRunState = 'idle' | 'running' | 'cancelled' | 'error' | 'done'
+export type MomentsRunState = 'idle' | 'running' | 'cancelled' | 'error' | 'done' | 'partial'

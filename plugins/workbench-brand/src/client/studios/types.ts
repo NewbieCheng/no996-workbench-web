@@ -449,6 +449,8 @@ export interface StudioHostProps extends StudioPageProps {
   readonly pageId: StudioPageId | null
   /** Official conversation component mounted in the collapsible persona chat drawer. */
   readonly aiAssistant?: ReactNode
+  /** Live local bridge snapshot for pages that display observed run steps. */
+  readonly runSnapshot?: unknown
 }
 
 /* ---------- View-state shapes shared by StudioPage and StudioWorkspace ---------- */

@@ -8,6 +8,7 @@ import { StudioDataTable } from '../../shared/studio-ui.tsx'
 import { Button, Pressable } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { Icon } from '../icons.tsx'
 import type { RestoredVideoSegment } from '../types.ts'
+import { SegmentDurationField } from './duration-field.tsx'
 import { EditableText } from './editable-text.tsx'
 
 interface VideoSegmentToolsProps {
@@ -15,6 +16,10 @@ interface VideoSegmentToolsProps {
   readonly index: number
   readonly rewriteAvailable: boolean
   readonly running: boolean
+  readonly onUpdate: (id: string, patch: Partial<RestoredVideoSegment>) => void
+  readonly onMove?: (id: string, direction: -1 | 1) => void
+  readonly canMoveUp?: boolean
+  readonly canMoveDown?: boolean
   readonly onCopy: (text: string) => void
   readonly onAlternate: (seg: RestoredVideoSegment) => void
   readonly onRemove: (id: string) => void
@@ -25,6 +30,10 @@ function VideoSegmentTools({
   index,
   rewriteAvailable,
   running,
+  onUpdate,
+  onMove,
+  canMoveUp = false,
+  canMoveDown = false,
   onCopy,
   onAlternate,
   onRemove,
@@ -57,8 +66,42 @@ function VideoSegmentTools({
         <Icon name="refresh" size={13} />
         换一版
       </Button>
+      {onMove ? (
+        <>
+          <Button size="sm"
+            disabled={!canMoveUp}
+            aria-label={`上移第 ${index + 1} 段`}
+            title="上移这一段，顺序立即保存"
+            onClick={(event) => {
+              event.stopPropagation()
+              onMove(seg.id, -1)
+            }}
+          >
+            <Icon name="up" size={13} />
+            上移
+          </Button>
+          <Button size="sm"
+            disabled={!canMoveDown}
+            aria-label={`下移第 ${index + 1} 段`}
+            title="下移这一段，顺序立即保存"
+            onClick={(event) => {
+              event.stopPropagation()
+              onMove(seg.id, 1)
+            }}
+          >
+            <Icon name="down" size={13} />
+            下移
+          </Button>
+        </>
+      ) : null}
       {!rewriteAvailable ? <span className="slr-flag slr-flag--muted">换一版需 AI 执行就绪</span> : null}
       <span className="slr-timechip">可手动编辑</span>
+      <SegmentDurationField
+        spoken={seg.spoken}
+        durationSec={seg.durationSec}
+        ariaLabel={`第 ${index + 1} 段时长（秒，留空按字数估算）`}
+        onCommit={(durationSec) => onUpdate(seg.id, { durationSec })}
+      />
       <Button tone="danger" size="sm"
         aria-label={`删除第 ${index + 1} 段`}
         onClick={(event) => {
@@ -172,6 +215,7 @@ export interface VideoScriptReadProps {
   readonly editedIds: ReadonlySet<string>
   readonly rewriteAvailable: boolean
   readonly running: boolean
+  readonly onMove?: (id: string, direction: -1 | 1) => void
   readonly onSelect: (index: number) => void
   readonly onUpdate: (id: string, patch: Partial<RestoredVideoSegment>) => void
   readonly onAdd: () => void
@@ -187,6 +231,7 @@ export function VideoScriptRead({
   editedIds,
   rewriteAvailable,
   running,
+  onMove,
   onSelect,
   onUpdate,
   onAdd,
@@ -253,6 +298,10 @@ export function VideoScriptRead({
               index={index}
               rewriteAvailable={rewriteAvailable}
               running={running}
+              onUpdate={onUpdate}
+              onMove={onMove}
+              canMoveUp={index > 0}
+              canMoveDown={index < segments.length - 1}
               onCopy={onCopy}
               onAlternate={onAlternate}
               onRemove={onRemove}
@@ -270,6 +319,7 @@ export interface VideoStoryboardProps {
   readonly active: number
   readonly rewriteAvailable: boolean
   readonly running: boolean
+  readonly onMove?: (id: string, direction: -1 | 1) => void
   readonly onSelect: (index: number) => void
   readonly onUpdate: (id: string, patch: Partial<RestoredVideoSegment>) => void
   readonly onAdd: () => void
@@ -284,6 +334,7 @@ export function VideoStoryboard({
   active,
   rewriteAvailable,
   running,
+  onMove,
   onSelect,
   onUpdate,
   onAdd,
@@ -374,6 +425,10 @@ export function VideoStoryboard({
                 index={indexOf(seg.id)}
                 rewriteAvailable={rewriteAvailable}
                 running={running}
+                onUpdate={onUpdate}
+                onMove={onMove}
+                canMoveUp={indexOf(seg.id) > 0}
+                canMoveDown={indexOf(seg.id) < segments.length - 1}
                 onCopy={onCopy}
                 onAlternate={onAlternate}
                 onRemove={onRemove}

@@ -1,13 +1,24 @@
 import type { RefObject } from 'react'
 import {
+  KNOWLEDGE_REFERENCE_CATEGORY_LABELS,
   MAX_KNOWLEDGE_DOCUMENT_OPTIONS,
   MAX_KNOWLEDGE_REFERENCES,
   type KnowledgeDocumentOption,
   type KnowledgeReferenceCategory,
 } from './refs-config.ts'
-import type { LoadedReceiptItem, PickerPhase } from './picker-types.ts'
+import type {
+  KnowledgeLoadFailure,
+  LoadedKnowledgeReference,
+  LoadedReceiptItem,
+  PickerPhase,
+} from './picker-types.ts'
 import { KnowledgePickerDocumentRow } from './PickerDocumentRow.tsx'
-import { Button, Pressable } from '../../../../../shared/workbench-ui/client/ui.tsx'
+import {
+  isLoadedReferenceProblem,
+  loadedReferenceRel,
+  loadedReferenceStateLabel,
+} from './picker-state.ts'
+import { Button, Chip, Pressable } from '../../../../../shared/workbench-ui/client/ui.tsx'
 
 export interface KnowledgePickerPanelProps {
   readonly uid: string
@@ -24,13 +35,32 @@ export interface KnowledgePickerPanelProps {
   readonly selectedCount: number
   readonly overLimit: boolean
   readonly loadedCount?: number
+  /** The current work's loaded references with their per-item state. */
+  readonly loadedEntries?: readonly LoadedKnowledgeReference[]
+  /** False when the shell only supplied a count (identities unavailable). */
+  readonly loadedKnown?: boolean
+  /** Checked documents whose last explicit load failed; kept until removed/retried. */
+  readonly failures?: readonly KnowledgeLoadFailure[]
+  readonly notice?: string | null
+  readonly rechecking?: boolean
   readonly onRefresh: () => void
   readonly onClearSelection: () => void
   readonly onClearLoaded?: () => void
   readonly onToggle: (rel: string) => void
   readonly onCategoryChange: (rel: string, value: string) => void
   readonly onLoadSelected: () => void
+  readonly onRemoveLoaded?: (rel: string) => void
+  readonly onRecheckLoaded?: () => void
+  readonly onAdoptLatest?: (rel: string) => void
+  readonly onRetryFailure?: (rel: string) => void
+  readonly onRemoveFailure?: (rel: string) => void
   readonly onClose: () => void
+}
+
+const loadedStateTone = (entry: LoadedKnowledgeReference): 'ok' | 'warn' | 'danger' => {
+  if (entry.state === 'loaded' || entry.state === 'verified') return 'ok'
+  if (entry.state === 'invalid') return 'danger'
+  return 'warn'
 }
 
 /** Controlled picker dialog markup; all state and requests live in the hook. */
@@ -49,14 +79,26 @@ export function KnowledgePickerPanel({
   selectedCount,
   overLimit,
   loadedCount = 0,
+  loadedEntries = [],
+  loadedKnown = true,
+  failures = [],
+  notice = null,
+  rechecking = false,
   onRefresh,
   onClearSelection,
   onClearLoaded,
   onToggle,
   onCategoryChange,
   onLoadSelected,
+  onRemoveLoaded,
+  onRecheckLoaded,
+  onAdoptLatest,
+  onRetryFailure,
+  onRemoveFailure,
   onClose,
 }: KnowledgePickerPanelProps) {
+  const effectiveLoadedCount = Math.max(loadedCount, loadedEntries.length)
+  const loadedRels = new Set(loadedEntries.map((entry) => loadedReferenceRel(entry.reference)))
   return (
     <div
       ref={panelRef}
@@ -157,9 +199,19 @@ export function KnowledgePickerPanel({
           <span className="no996-studio__spinner" aria-hidden="true" /> 正在读取所选资料并校验内容…
         </p>
       ) : null}
+      {rechecking ? (
+        <p role="status" aria-live="polite" data-studio-knowledge-rechecking="">
+          <span className="no996-studio__spinner" aria-hidden="true" /> 正在重新核对已载入资料…
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className="no996-studio__statusLine is-error" data-studio-knowledge-error="">
           {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p role="status" aria-live="polite" className="no996-studio__hint" data-studio-knowledge-notice="">
+          {notice}
         </p>
       ) : null}
       {overLimit ? (
@@ -170,6 +222,189 @@ export function KnowledgePickerPanel({
         >
           一次最多载入 {MAX_KNOWLEDGE_REFERENCES} 篇资料，请取消部分勾选。
         </p>
+      ) : null}
+
+      {effectiveLoadedCount > 0 ? (
+        <section data-studio-knowledge-loaded-section="" style={{ margin: '10px 0' }}>
+          <strong>本稿已载入引用（{effectiveLoadedCount}）</strong>
+          {loadedEntries.length === 0 ? (
+            <p className="no996-studio__hint" data-studio-knowledge-loaded-unknown="">
+              {loadedKnown
+                ? '逐项信息暂不可用；可先清除已载入后重新选择。'
+                : `已载入 ${effectiveLoadedCount} 篇，但当前只知道数量、无法读取逐项信息。为避免覆盖已有引用，追加、移除单篇与重新核对暂不可用；可先清除已载入后重新选择。`}
+            </p>
+          ) : (
+            <>
+              <ul
+                data-studio-knowledge-loaded-list=""
+                style={{ listStyle: 'none', margin: '6px 0', padding: 0 }}
+              >
+                {loadedEntries.map((entry) => {
+                  const rel = loadedReferenceRel(entry.reference)
+                  const hash = entry.reference.contentHash ?? entry.reference.version ?? ''
+                  const stateLabel = loadedReferenceStateLabel(entry.state)
+                  const problem = isLoadedReferenceProblem(entry.state)
+                  const canAdopt = entry.state === 'changed' && Boolean(entry.latestReference) && Boolean(onAdoptLatest)
+                  return (
+                    <li
+                      key={`${rel}\u0000${hash}`}
+                      data-studio-knowledge-loaded-item={rel}
+                      data-studio-knowledge-loaded-state={entry.state}
+                      style={{
+                        padding: '6px 0',
+                        borderBottom: '1px solid var(--dsw-alias-border-l1, rgba(127, 127, 127, .18))',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <strong>{entry.reference.label || rel || '资料'}</strong>
+                        <Chip
+                          tone={loadedStateTone(entry)}
+                          title={entry.state === 'loaded'
+                            ? '载入时已校验正文哈希；生成前会再次核对最新版本。'
+                            : undefined}
+                        >
+                          {stateLabel}
+                        </Chip>
+                        <span className="no996-studio__hint">
+                          {KNOWLEDGE_REFERENCE_CATEGORY_LABELS[entry.category]}
+                        </span>
+                      </div>
+                      <span
+                        className="no996-studio__hint"
+                        style={{ display: 'block', wordBreak: 'break-all' }}
+                      >
+                        {rel}
+                        {hash ? ` · 哈希 ${hash.slice(0, 8)}` : ''}
+                      </span>
+                      {problem && entry.reason ? (
+                        <span
+                          role="status"
+                          data-studio-knowledge-loaded-reason={rel}
+                          style={{ display: 'block', wordBreak: 'break-word' }}
+                        >
+                          {stateLabel}：{entry.reason}
+                        </span>
+                      ) : null}
+                      {entry.state === 'changed' && entry.storedHash && entry.currentHash ? (
+                        <span
+                          className="no996-studio__hint"
+                          data-studio-knowledge-loaded-diff={rel}
+                          style={{ display: 'block' }}
+                        >
+                          本地版本 {entry.storedHash.slice(0, 8)} → 库中当前版本 {entry.currentHash.slice(0, 8)}（未自动替换）
+                        </span>
+                      ) : null}
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                        {canAdopt ? (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            data-studio-knowledge-adopt-latest={rel}
+                            disabled={busy}
+                            title="明确改用重读验证过的知识库当前版本；只替换本稿这一项，不删除旧版本或其它作品。"
+                            onClick={() => onAdoptLatest?.(rel)}
+                          >
+                            改用最新版本
+                          </Button>
+                        ) : null}
+                        {onRemoveLoaded ? (
+                          <Button
+                            variant="secondary"
+                            tone="danger"
+                            size="sm"
+                            data-studio-knowledge-remove-loaded={rel}
+                            disabled={busy}
+                            title="只移除当前创作会话的这一项引用，不删除知识库原件。"
+                            onClick={() => onRemoveLoaded(rel)}
+                          >
+                            移除
+                          </Button>
+                        ) : null}
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+              <p className="no996-studio__hint">
+                「移除」只影响本稿已载入引用，不删除知识库原件；若页面已选用该资料，请在页面重新选择。
+              </p>
+              {onRecheckLoaded ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  data-studio-knowledge-recheck=""
+                  disabled={busy}
+                  title="只核对当前已载入引用在知识库中的最新版本；不会自动替换本地内容。"
+                  onClick={onRecheckLoaded}
+                >
+                  重新核对已载入
+                </Button>
+              ) : null}
+            </>
+          )}
+        </section>
+      ) : null}
+
+      {failures.length > 0 ? (
+        <section data-studio-knowledge-failures="" style={{ margin: '10px 0' }}>
+          <strong>未载入（{failures.length}）</strong>
+          <ul style={{ listStyle: 'none', margin: '6px 0', padding: 0 }}>
+            {failures.map((failure) => (
+              <li
+                key={failure.rel}
+                data-studio-knowledge-failure={failure.rel}
+                style={{
+                  padding: '6px 0',
+                  borderBottom: '1px solid var(--dsw-alias-border-l1, rgba(127, 127, 127, .18))',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <strong>{failure.name || failure.rel}</strong>
+                  <Chip tone={failure.state === 'invalid' ? 'danger' : 'warn'}>
+                    {loadedReferenceStateLabel(failure.state)}
+                  </Chip>
+                </div>
+                <span className="no996-studio__hint" style={{ display: 'block', wordBreak: 'break-all' }}>
+                  {failure.rel}
+                </span>
+                <span
+                  role="status"
+                  data-studio-knowledge-failure-reason={failure.rel}
+                  style={{ display: 'block', wordBreak: 'break-word' }}
+                >
+                  {failure.reason}
+                </span>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                  {onRetryFailure ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      data-studio-knowledge-retry-failure={failure.rel}
+                      disabled={busy}
+                      title="重新读取并校验这一篇资料；不会读取其它未选文档。"
+                      onClick={() => onRetryFailure(failure.rel)}
+                    >
+                      重试
+                    </Button>
+                  ) : null}
+                  {onRemoveFailure ? (
+                    <Button
+                      variant="secondary"
+                      tone="danger"
+                      size="sm"
+                      data-studio-knowledge-remove-failure={failure.rel}
+                      disabled={busy}
+                      title="取消勾选这一篇未载入的资料；不影响其它引用。"
+                      onClick={() => onRemoveFailure(failure.rel)}
+                    >
+                      移除失败项
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {entries !== null && entries.length === 0 && phase !== 'listing' ? (
@@ -191,6 +426,7 @@ export function KnowledgePickerPanel({
               uid={uid}
               checked={selected[entry.rel] === true}
               category={categories[entry.rel] ?? entry.suggestedCategory}
+              loaded={loadedRels.has(entry.rel)}
               busy={busy}
               onToggle={onToggle}
               onCategoryChange={onCategoryChange}
@@ -209,7 +445,10 @@ export function KnowledgePickerPanel({
         <Pressable
           className="no996-studio__btn no996-studio__btn--primary no996-studio__btn--small"
           data-studio-knowledge-load=""
-          disabled={busy || selectedCount === 0 || overLimit}
+          disabled={busy || selectedCount === 0 || overLimit || (!loadedKnown && effectiveLoadedCount > 0)}
+          title={!loadedKnown && effectiveLoadedCount > 0
+            ? '当前只知道已载入数量，无法在保留已有引用的前提下追加；请先清除已载入。'
+            : undefined}
           onClick={onLoadSelected}
         >
           载入所选

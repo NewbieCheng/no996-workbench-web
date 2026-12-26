@@ -4,6 +4,7 @@
 import { Icon } from '../icons.tsx'
 import { Button } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { durationLabelOf } from '../model.ts'
+import type { ScriptDurationSummary } from '../timing.ts'
 import type { ScriptDraftConfig } from '../types.ts'
 
 export interface LiveResultHeaderProps {
@@ -12,9 +13,13 @@ export interface LiveResultHeaderProps {
   readonly resultOrigin: 'manual' | 'ai'
   readonly segmentsCount: number
   readonly productsCount: number
+  /** Real per-segment timing summary; missing fields stay 待填写. */
+  readonly durationSummary?: ScriptDurationSummary
   readonly onAddSegment: () => void
   readonly onOpenPrompter: () => void
   readonly onCopyAll: () => void
+  /** Download the current live script as local Markdown. */
+  readonly onDownload?: () => void
 }
 
 export function LiveResultHeader({
@@ -23,9 +28,11 @@ export function LiveResultHeader({
   resultOrigin,
   segmentsCount,
   productsCount,
+  durationSummary,
   onAddSegment,
   onOpenPrompter,
   onCopyAll,
+  onDownload,
 }: LiveResultHeaderProps) {
   const hint = segmentsCount
     ? resultOrigin === 'ai'
@@ -47,6 +54,11 @@ export function LiveResultHeader({
           ) : null}
           {productsCount ? (
             <span className="slr-badge">{productsCount} 个手写商品</span>
+          ) : null}
+          {durationSummary && segmentsCount ? (
+            <span className="slr-timechip" title={durationSummary.basisNote}>
+              {durationSummary.totalLabel}
+            </span>
           ) : null}
         </div>
         <p className="slr-resultHead__hint">{hint}</p>
@@ -70,6 +82,16 @@ export function LiveResultHeader({
           <Icon name="copy" size={13} />
           复制全文
         </Button>
+        {onDownload ? (
+          <Button size="sm"
+            disabled={!segmentsCount}
+            title="下载当前直播脚本为本地 Markdown 文件"
+            onClick={onDownload}
+          >
+            <Icon name="download" size={13} />
+            下载
+          </Button>
+        ) : null}
       </div>
     </header>
   )

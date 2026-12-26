@@ -9,7 +9,7 @@
 # 品牌不由配置关闭官方 ui-brand-official：@no996/workbench-brand 通过公开
 # single 槽位 priority 遮蔽；停用/卸载品牌插件后官方品牌与首页自动恢复。
 #
-# 升级 DSH 时先按 docs/06-upgrades.md 去掉本覆盖层运行原版，再核对字段是否存在；
+# 升级 DSH 时先按 docs/DEVELOPER-GUIDE.md 的 L0–L4 补丁登记与升级必检项去掉本覆盖层运行原版，再核对字段是否存在；
 # 若上游已提供无需欢迎弹窗的正式配置，应删除对应覆盖项。
 - id: ui-settings-models
   config:

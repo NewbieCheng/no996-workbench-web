@@ -117,6 +117,7 @@ export function parseExtractionItems(
       value,
       quote,
       selected: false,
+      originalValue: value,
     })
   }
   return {
@@ -216,6 +217,9 @@ export function applyExtractionSelection(
     field: candidate.field,
     value: candidate.value,
     quote: candidate.quote,
+    ...(candidate.originalValue !== undefined && candidate.value !== candidate.originalValue
+      ? { edited: true }
+      : {}),
   }))
   const intake = base.intake
   const nextIntake = intake

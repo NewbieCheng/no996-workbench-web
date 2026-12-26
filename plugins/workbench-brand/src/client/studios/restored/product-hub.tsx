@@ -3,7 +3,7 @@
  * 字段识别、归档与历史动作见 product-hub/hooks/，受控面板见 product-hub/views/。
  * 三阶段顺序与确认门禁、草稿/历史/知识库语义保持不变。
  */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import restoredCss from './shared/restored.css'
 // position.css 同时承载产品中心 .ph-* 布局样式，保留引入；深入定位六章 UI 已删除。
 import positionCss from './position.css'
@@ -33,15 +33,9 @@ import {
   StudioSteps,
 } from './shared/studio-ui.tsx'
 import {
-  cloneProductForm,
   findReference,
-  nextFoundationId,
-  productEntryKey,
   validateProduct,
-  withProductSource,
-  type ProductForm,
 } from '../pages/foundation-model.ts'
-import { writeFoundationDraft } from '../pages/foundation-store.ts'
 import { studioScopeKey } from '../draftStore.ts'
 import type { StudioPageProps, StudioReference } from '../types.ts'
 import {
@@ -49,11 +43,12 @@ import {
   ARTIFACT_TITLES,
 } from './product-hub/options.ts'
 import {
-  buildProductArchiveMarkdown,
   buildProductRows,
   confirmedCountOf,
   filledPointCount,
   knowledgeDocOf,
+  missingMaterialRefIdsOf,
+  missingReferenceBlockMessage,
   normalizeAnalysisState,
   normalizeProductForm,
   PRODUCT_INTAKE_LIMIT,
@@ -61,7 +56,6 @@ import {
 } from './product-hub/model.ts'
 import {
   buildProductArtifacts,
-  downloadMarkdownFile,
 } from './product-hub/artifacts.ts'
 import { handoffProductDocTarget } from './product-hub/target-handoff.ts'
 import type { ProductDocTargetKey } from './product-hub/target-draft.ts'
@@ -96,6 +90,11 @@ import { useProductExtraction } from './product-hub/hooks/useProductExtraction.t
 import { useProductArchive } from './product-hub/hooks/useProductArchive.ts'
 import { useProductHistoryActions } from './product-hub/hooks/useProductHistoryActions.ts'
 import { useProductStageActions } from './product-hub/hooks/useProductStageActions.ts'
+import { useProductStructuredImport } from './product-hub/hooks/useProductStructuredImport.ts'
+import { useProductCreateFlow } from './product-hub/hooks/useProductCreateFlow.ts'
+import { useProductHubActions } from './product-hub/hooks/useProductHubActions.ts'
+import { useProductSwitch } from './product-hub/hooks/useProductSwitch.ts'
+import { productDraftHasMeaningfulContent } from './product-hub/structured-import.ts'
 import { ProductListPanel } from './product-hub/views/ProductListPanel.tsx'
 import { ProductProfilePanel } from './product-hub/views/ProductProfilePanel.tsx'
 import { ProductDocStage } from './product-hub/views/ProductDocStage.tsx'
@@ -106,6 +105,8 @@ import { ProductSourceDialog } from './product-hub/views/ProductSourceDialog.tsx
 import { ProductArchiveDialog } from './product-hub/views/ProductArchiveDialog.tsx'
 import { ProductStudioHero } from './product-hub/views/ProductStudioHero.tsx'
 import { ProductStartPanel } from './product-hub/views/ProductStartPanel.tsx'
+import { ProductStructuredImportDialog } from './product-hub/views/ProductStructuredImportDialog.tsx'
+import { ProductNewDraftResetDialog } from './product-hub/views/ProductNewDraftResetDialog.tsx'
 
 /* ------------------------------------------------------------------ */
 /* Page                                                                */
@@ -134,12 +135,8 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const [composing, setComposing] = useState(false)
   const [stageOpen, setStageOpen] = useState(false)
   const [supplementOpen, setSupplementOpen] = useState(false)
-  const [createOpen, setCreateOpen] = useState(false)
   const [sourceOpen, setSourceOpen] = useState(false)
-  const [createText, setCreateText] = useState('')
-  const [createAttachments, setCreateAttachments] = useState<string[]>([])
   const nameInputRef = useRef<HTMLInputElement | null>(null)
-  const createFileRef = useRef<HTMLInputElement | null>(null)
   /** One native-draft handoff at a time for whole-draft and stage-document paths. */
   const handoffBusyRef = useRef(false)
   const runStateRef = useRef(runState)
@@ -157,11 +154,13 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const {
     state, setState, stateRef, history, historyRef, hydratedRef, lastSavedJsonRef, savePendingRef,
     currentKey, currentKeyRef, form, updateForm, snapshot, snapshotJson, formRef, applyDraftState,
-    persistSnapshot,
+    persistSnapshot, flushCurrentDraft, snapshotJsonRef,
   } = draft
   const hostProducts = context?.products ?? []
   const hostMaterials = context?.materials ?? []
   const selectedProductRef = state.sourceId ? findReference(context?.products, state.sourceId) : null
+  const missingMaterialRefIds = missingMaterialRefIdsOf(form, hostMaterials)
+  const missingReferenceMessage = missingReferenceBlockMessage(missingMaterialRefIds)
   const knowledgeDoc = knowledgeDocOf(form)
   const verifiedRel = knowledgeDoc?.rel ?? ''
   const validation = validateProduct(form)
@@ -175,11 +174,6 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     () => buildDraftSummaryText(form, analysis, pointsStatus, verifiedRel),
     [form, verifiedRel, analysis, pointsStatus],
   )
-  const archiveContent = useMemo(
-    () => buildProductArchiveMarkdown(snapshot, selectedProductRef),
-    [snapshot, selectedProductRef],
-  )
-
   const extraction = useProductExtraction({
     context,
     actions,
@@ -193,6 +187,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     currentKeyRef,
     selectedProductRef,
     stateSourceId: state.sourceId,
+    missingReferenceIds: missingMaterialRefIds,
     setNotice,
   })
   const extractionStateRef = useRef(extraction.extractState)
@@ -210,6 +205,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     selectedProductRef,
     stateSourceId: state.sourceId,
     hostMaterials,
+    missingReferenceIds: missingMaterialRefIds,
     runState,
     setRunState,
     setRunMessage,
@@ -239,6 +235,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     setNotice,
     currentKey,
     currentKeyRef,
+    missingReferenceIds: missingMaterialRefIds,
   })
 
   const applyDraft = useCallback((raw: unknown): ProductHubForm => {
@@ -246,11 +243,12 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     selling.setCandidates([])
     selling.setPointsExpanded(false)
     selling.setCandidatesExpanded(false)
+    docRun.clearDocConflict()
     setRunStep(null)
     setRunState('idle')
     setRunMessage('')
     return applyDraftState(raw)
-  }, [applyDraftState, extraction.resetExtraction, selling.setCandidates])
+  }, [applyDraftState, docRun.clearDocConflict, extraction.resetExtraction, selling.setCandidates])
 
   const historyActions = useProductHistoryActions({
     context,
@@ -289,6 +287,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     selectedProductRef,
     updateForm,
     persistSnapshot,
+    setNotice,
   })
   const stageActions = useProductStageActions({
     actions,
@@ -301,6 +300,59 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     setNotice,
   })
   const { selectAnalysisStep, editKnowledge, editInsights, startManualDoc, confirmStage } = stageActions
+  const structuredImport = useProductStructuredImport({
+    context,
+    actions,
+    formRef,
+    updateForm,
+    persistSnapshot,
+    historyRef,
+    snapshotJson,
+    currentKey,
+    currentKeyRef,
+    blockedReason: runState === 'running' || extraction.extractState === 'running'
+      ? '当前有 AI 执行进行中，请等待完成或取消后再导入。'
+      : undefined,
+    onBeforeApply: () => {
+      extraction.resetExtraction()
+      selling.setCandidates([])
+      selling.setPointsExpanded(false)
+      selling.setCandidatesExpanded(false)
+      docRun.clearDocConflict()
+      setRunStep(null)
+      setRunState('idle')
+      setRunMessage('')
+    },
+    setNotice,
+  })
+  const createFlow = useProductCreateFlow({
+    context,
+    actions,
+    formRef,
+    snapshotJsonRef,
+    stateRef,
+    setState,
+    scopeKey,
+    flushCurrentDraft,
+    resetExtraction: extraction.resetExtraction,
+    clearSellingCandidates: () => {
+      selling.setCandidates([])
+      selling.setPointsExpanded(false)
+      selling.setCandidatesExpanded(false)
+    },
+    clearDocConflict: docRun.clearDocConflict,
+    setRunStep,
+    setRunState,
+    setRunMessage,
+    setNotice,
+    selectAnalysisStep,
+    setStageOpen,
+  })
+  const {
+    createOpen, createText, setCreateText, createAttachments, createFileRef,
+    pendingCreateOverwrite, setPendingCreateOverwrite, startNewProduct, handleCreateFiles,
+    submitCreate, confirmOverwriteCreate, closeCreate,
+  } = createFlow
 
   const searchableProducts = useMemo(
     () => [...hostProducts, ...seedImport.seedDraftRefs],
@@ -321,43 +373,28 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     })
   }, [searchableProducts, query, state.drafts])
 
-  const selectSource = useCallback((sourceId: string, ref: StudioReference | null) => {
-    extraction.resetExtraction()
-    selling.setCandidates([])
-    selling.setPointsExpanded(false)
-    selling.setCandidatesExpanded(false)
-    setState((prev) => {
-      const key = productEntryKey(sourceId)
-      const existed = Boolean(prev.drafts[key])
-      let next = withProductSource(prev, sourceId, ref, context)
-      if (!existed) {
-        const created = next.drafts[key]
-        if (created) {
-          const fixed: ProductForm = { ...created, materialRefIds: [] }
-          next = {
-            ...next,
-            drafts: { ...next.drafts, [key]: fixed },
-            baselines: { ...next.baselines, [key]: cloneProductForm(fixed) },
-          }
-        }
-      }
-      writeFoundationDraft(scopeKey, next)
-      return next
-    })
-  }, [context, scopeKey, extraction.resetExtraction, selling.setCandidates, setState])
-
-  /** 新建产品：只打开录入弹窗（粘贴介绍或添加资料），不在列表下展开大表单。 */
-  const startNewProduct = useCallback(() => {
-    setCreateText('')
-    setCreateAttachments([])
-    setCreateOpen(true)
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => {
-        const el = document.getElementById('product-create-text')
-        el?.focus()
-      })
-    }
-  }, [])
+  /** Flush the current single draft, then switch active product (no silent loss). */
+  const switchToProduct = useProductSwitch({
+    actions,
+    context,
+    scopeKey,
+    formRef,
+    stateRef,
+    snapshotJsonRef,
+    flushCurrentDraft,
+    setState,
+    setNotice,
+    setRunStep,
+    setRunState,
+    setRunMessage,
+    resetExtraction: extraction.resetExtraction,
+    clearSelling: () => {
+      selling.setCandidates([])
+      selling.setPointsExpanded(false)
+      selling.setCandidatesExpanded(false)
+    },
+    clearDocConflict: docRun.clearDocConflict,
+  })
 
   const openSupplement = useCallback(() => {
     setSupplementOpen(true)
@@ -366,62 +403,41 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     }
   }, [])
 
-  /** TXT/MD 读取正文并填入录入框；其他附件只记录文件名，提示随任务另附（原型同款边界）。 */
-  const handleCreateFiles = async (files: FileList | null): Promise<void> => {
-    if (!files || files.length === 0) return
-    const texts: string[] = []
-    const others: string[] = []
-    for (const file of Array.from(files)) {
-      const readable = /\.(txt|md)$/i.test(file.name) || file.type.startsWith('text/')
-      if (readable) {
-        try { texts.push(await file.text()) } catch { others.push(file.name) }
-      } else {
-        others.push(file.name)
-      }
-    }
-    if (texts.length > 0) {
-      const joined = texts.join('\n\n')
-      setCreateText((prev) => `${prev ? `${prev.trimEnd()}\n\n` : ''}${joined}`.slice(0, PRODUCT_INTAKE_LIMIT))
-    }
-    if (others.length > 0) setCreateAttachments((prev) => [...prev, ...others])
-  }
-
-  const submitCreate = (openStage: boolean): void => {
-    const text = createText.trim()
-    selectSource('', null)
-    if (text) extraction.updateIntake(createText)
-    setCreateOpen(false)
-    setCreateText('')
-    setCreateAttachments([])
-    if (openStage) {
-      selectAnalysisStep(0)
-      setStageOpen(true)
-    }
-  }
-
-  const toggleMaterial = (id: string): void => {
-    updateForm((prev) => ({
-      ...prev,
-      materialRefIds: prev.materialRefIds.includes(id)
-        ? prev.materialRefIds.filter((item) => item !== id)
-        : [...prev.materialRefIds, id],
-    }))
+  /** Sync row-click entry; the async switch flushes the current draft before changing product. */
+  const selectSource = (sourceId: string, ref: StudioReference | null): void => {
+    void switchToProduct(sourceId, ref)
   }
 
   /* ---------------- three-stage product analysis ---------------- */
 
-  const cancelRun = (): void => {
-    if (runState === 'running') {
-      docRun.cancelDocRun()
-      selling.cancelSellingRun()
-    }
-    if (extraction.extractState === 'running') extraction.cancelExtraction()
-  }
+  const {
+    toggleMaterial, changeIntro, moveSellingPoint, cancelRun, handleSaveClick,
+    handleExportArtifact, handleOpenSummary, addSellingPoint, changeSellingPoint,
+    removeSellingPoint,
+  } = useProductHubActions({
+    actions,
+    artifacts,
+    analysis,
+    runState,
+    updateForm,
+    extraction,
+    selling,
+    docRun,
+    historyActions,
+    selectAnalysisStep,
+    setStageOpen,
+    setNotice,
+  })
 
   const handleHandoff = async (): Promise<void> => {
     if (!actions?.bringToConversation) {
       const message = '当前宿主未接入「带到 AI 对话」。'
       notify(actions, message, 'warning')
+      return
+    }
+    if (missingReferenceMessage) {
+      setNotice(missingReferenceMessage)
+      notify(actions, missingReferenceMessage, 'warning')
       return
     }
     if (
@@ -461,6 +477,10 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     excerpt: string,
     mode: 'selection' | 'whole',
   ): Promise<{ readonly ok: boolean; readonly message: string }> => {
+    if (missingReferenceMessage) {
+      notify(actions, missingReferenceMessage, 'warning')
+      return { ok: false, message: missingReferenceMessage }
+    }
     const busy = handoffBusyRef.current
       || runStateRef.current === 'running'
       || extractionStateRef.current === 'running'
@@ -496,6 +516,10 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const handleSellingPointTarget = async (
     target: ProductSellingPointTarget,
   ): Promise<{ readonly ok: boolean; readonly message: string }> => {
+    if (missingReferenceMessage) {
+      notify(actions, missingReferenceMessage, 'warning')
+      return { ok: false, message: missingReferenceMessage }
+    }
     if (
       handoffBusyRef.current
       || runStateRef.current === 'running'
@@ -526,6 +550,10 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const handleExtractionTarget = async (
     target: ProductExtractionTarget,
   ): Promise<{ readonly ok: boolean; readonly message: string }> => {
+    if (missingReferenceMessage) {
+      notify(actions, missingReferenceMessage, 'warning')
+      return { ok: false, message: missingReferenceMessage }
+    }
     if (
       handoffBusyRef.current
       || runStateRef.current === 'running'
@@ -556,60 +584,6 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     }
   }
 
-  const handleSaveClick = (event?: FormEvent): void => {
-    event?.preventDefault()
-    void historyActions.saveCurrentVersion()
-  }
-
-  const handleExportArtifact = (key: ProductArtifactKey): void => {
-    const artifact = artifacts[key]
-    if (!artifact.produced || !artifact.markdown.trim()) {
-      notify(actions, `「${artifact.title}」尚未产出，暂不能导出。`, 'warning')
-      return
-    }
-    const ok = downloadMarkdownFile(artifact.fileName, artifact.markdown)
-    const message = ok
-      ? `已导出「${artifact.title}」Markdown：${artifact.fileName}`
-      : '当前环境无法直接下载 Markdown；请稍后重试或复制内容。'
-    setNotice(message)
-    notify(actions, message, ok ? 'ok' : 'error')
-  }
-
-  const handleOpenSummary = (step: AnalysisStep): void => {
-    if (step >= 1 && !analysis.knowledge?.confirmed) {
-      notify(actions, '请先确认阶段 1《产品知识母文档》，才能进入阶段 2。', 'warning')
-      return
-    }
-    if (step >= 2 && !analysis.insights?.confirmed) {
-      notify(actions, '请先确认阶段 2《用户画像与消费场景》，才能进入阶段 3。', 'warning')
-      return
-    }
-    selectAnalysisStep(step)
-    setStageOpen(true)
-  }
-
-  const addSellingPoint = (): void => {
-    selling.setPointsExpanded(true)
-    updateForm((prev) => ({
-      ...prev,
-      sellingPoints: [...prev.sellingPoints, { id: nextFoundationId('sp'), text: '', evidence: '' }],
-    }))
-  }
-
-  const changeSellingPoint = (id: string, patch: { readonly text?: string; readonly evidence?: string }): void => {
-    updateForm((prev) => ({
-      ...prev,
-      sellingPoints: prev.sellingPoints.map((item) => (item.id === id ? { ...item, ...patch } : item)),
-    }))
-  }
-
-  const removeSellingPoint = (id: string): void => {
-    updateForm((prev) => ({
-      ...prev,
-      sellingPoints: prev.sellingPoints.filter((item) => item.id !== id),
-    }))
-  }
-
   const productRows: ProductListRow[] = buildProductRows({
     drafts: state.drafts,
     versions: state.versions,
@@ -638,13 +612,9 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
       onArchive: (mode, target) => archive.openArchiveDialog(mode, target),
     },
   })
-  const activeArchiveDoc = archive.archiveTarget === 'legacy'
-    ? knowledgeDoc
-    : (form.artifactDocs?.[archive.archiveTarget] ?? null)
-  const activeArchiveContent = archive.archiveTarget === 'legacy'
-    ? archiveContent
-    : artifacts[archive.archiveTarget].markdown
-  const activeArtifactTitle = archive.archiveTarget === 'legacy' ? '' : artifacts[archive.archiveTarget].title
+  const activeArchiveDoc = archive.archivePreview?.doc ?? null
+  const activeArchiveContent = archive.archivePreview?.content ?? ''
+  const activeArtifactTitle = archive.archivePreview?.artifactTitle ?? ''
   const currentRow = findCurrentRow(productRows, currentKey)
   const runPrefix = runPrefixOf(runState)
   const libraryEmpty = searchableProducts.length === 0
@@ -691,28 +661,34 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
           onCompositionEnd={() => setComposing(false)}
         >
           {view === 'history' ? (
-            <StudioHistoryView
-              pageId="product-hub"
-              pageLabel="产品中心"
-              entries={history.entries}
-              status={history.status}
-              error={history.error}
-              saving={history.saving}
-              conflict={history.conflict}
-              onRetry={() => void history.reload()}
-              onSaveCurrent={() => void historyActions.saveCurrentVersion()}
-              onRestore={historyActions.restoreEntry}
-              onAdopt={(entry) => void historyActions.adoptEntry(entry)}
-              onContinue={historyActions.handleContinue}
-              onReference={(entry) => void historyActions.handleReference(entry)}
-              onDelete={(id) => void historyActions.handleDeleteEntry(id)}
-              onClear={() => void historyActions.handleClearHistory()}
-            />
+            <>
+              <p className="ph-hint" data-product-history-scope="">
+                历史版本按当前页面作用域保存（不按产品隔离）；恢复/采用会写入当前选中产品的本地单份草稿，原历史版本不变。
+              </p>
+              <StudioHistoryView
+                pageId="product-hub"
+                pageLabel="产品中心"
+                entries={history.entries}
+                status={history.status}
+                error={history.error}
+                saving={history.saving}
+                conflict={history.conflict}
+                onRetry={() => void history.reload()}
+                onSaveCurrent={() => void historyActions.saveCurrentVersion()}
+                onRestore={historyActions.restoreEntry}
+                onAdopt={(entry) => void historyActions.adoptEntry(entry)}
+                onContinue={historyActions.handleContinue}
+                onReference={(entry) => void historyActions.handleReference(entry)}
+                onDelete={(id) => void historyActions.handleDeleteEntry(id)}
+                onClear={() => void historyActions.handleClearHistory()}
+              />
+            </>
           ) : (
             <div className="ph-work">
               <ProductStudioHero
                 libraryEmpty={libraryEmpty}
                 productCount={searchableProducts.length}
+                hostProductCount={hostProducts.length}
                 currentName={currentProductName}
                 profileLabel={profileState.label}
                 profileTone={profileState.tone}
@@ -728,6 +704,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                   seedImporting={seedImport.seedImporting}
                   onNewProduct={startNewProduct}
                   onImportSeeds={() => void seedImport.runSeedImport('manual')}
+                  onOpenStructuredImport={structuredImport.openDialog}
                 />
               ) : null}
               <ProductListPanel
@@ -739,6 +716,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                 pendingSeedCount={seedImport.pendingSeedCount}
                 seedImporting={seedImport.seedImporting}
                 onImportSeeds={() => void seedImport.runSeedImport('manual')}
+                onOpenStructuredImport={structuredImport.openDialog}
                 onNewProduct={startNewProduct}
                 rows={productRows}
                 currentKey={currentKey}
@@ -753,11 +731,15 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                 currentRow={currentRow}
                 profileState={profileState}
                 supplementSummary={supplementSummary}
+                introText={form.intro ?? ''}
+                missingMaterialRefIds={missingMaterialRefIds}
                 stageSummaries={stageSummaries}
                 onOpenSummary={handleOpenSummary}
                 onOpenPrev={(step) => selectAnalysisStep(step)}
                 onOpenSupplement={openSupplement}
                 onOpenSource={() => setSourceOpen(true)}
+                onIntroChange={changeIntro}
+                onRemoveMissingMaterial={toggleMaterial}
               />
               {notice ? <p className="ph-notice" role="status" aria-live="polite">{notice}</p> : null}
               <StudioActionBar className="ph-actionBar">
@@ -773,6 +755,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                   <Button
                     variant="secondary"
                     disabled={runState === 'running' || targetHandoffBusy}
+                    title={missingMaterialRefIds.length > 0 ? missingReferenceMessage : undefined}
                     onClick={() => void handleHandoff()}
                   >
                     {targetHandoffBusy ? '正在带入…' : '仅带到 AI 对话'}
@@ -792,13 +775,16 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
               form={form}
               verifiedRel={verifiedRel}
               hostMaterials={hostMaterials}
+              missingMaterialRefIds={missingMaterialRefIds}
               nameInputRef={nameInputRef}
               intake={{
                 text: form.intake?.text ?? '',
                 maxLength: PRODUCT_INTAKE_LIMIT,
                 connected: docRun.connected,
                 unavailableReason: docRun.aiReason,
-                blockedReason: runState === 'running' ? '当前有 AI 生成进行中，请等待完成或先取消' : undefined,
+                blockedReason: runState === 'running'
+                  ? '当前有 AI 生成进行中，请等待完成或先取消'
+                  : missingReferenceMessage || undefined,
                 runState: extraction.extractState,
                 runMessage: extraction.extractMessage,
                 batch: extraction.extractBatch,
@@ -824,13 +810,37 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
             <CreateProductDialog
               createText={createText}
               createAttachments={createAttachments}
+              newDraftHasExistingContent={Boolean(
+                state.drafts.__new__ && productDraftHasMeaningfulContent(state.drafts.__new__ as ProductHubForm),
+              )}
               maxLength={PRODUCT_INTAKE_LIMIT}
               createFileRef={createFileRef}
               onTextChange={setCreateText}
               onFilesSelected={(files) => void handleCreateFiles(files)}
               onCreateDraft={() => submitCreate(false)}
               onStartAnalysis={() => submitCreate(true)}
-              onClose={() => setCreateOpen(false)}
+              onClose={closeCreate}
+            />
+          ) : null}
+
+          <ProductNewDraftResetDialog
+            openStage={pendingCreateOverwrite}
+            onCancel={() => setPendingCreateOverwrite(null)}
+            onConfirm={confirmOverwriteCreate}
+          />
+
+          {structuredImport.open ? (
+            <ProductStructuredImportDialog
+              text={structuredImport.text}
+              preview={structuredImport.preview}
+              parsedError={structuredImport.parsedError}
+              selectedRowNumber={structuredImport.selectedRowNumber}
+              busy={structuredImport.busy}
+              error={structuredImport.error}
+              onTextChange={structuredImport.setText}
+              onSelectRow={structuredImport.selectRow}
+              onApply={() => void structuredImport.applySelected()}
+              onCancel={structuredImport.closeDialog}
             />
           ) : null}
 
@@ -840,6 +850,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
               materialSourceText={materialSourceText}
               knowledgeDoc={knowledgeDoc}
               knowledgeMessage={archive.knowledgeMessage}
+              missingMaterialRefIds={missingMaterialRefIds}
               form={form}
               onClose={() => setSourceOpen(false)}
               onArchiveCreate={() => {
@@ -891,6 +902,9 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                   onNext={() => selectAnalysisStep(1)}
                   onCancel={cancelRun}
                   onTargetDoc={typeof actions?.bringToConversation === 'function' ? handleDocTarget : undefined}
+                  docConflict={docRun.docConflict}
+                  onApplyConflict={() => void docRun.resolveDocConflict('apply')}
+                  onKeepConflict={() => void docRun.resolveDocConflict('keep')}
                 />
               ) : null}
               {analysis.activeStep === 1 ? (
@@ -912,6 +926,9 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                   onNext={() => selectAnalysisStep(2)}
                   onCancel={cancelRun}
                   onTargetDoc={typeof actions?.bringToConversation === 'function' ? handleDocTarget : undefined}
+                  docConflict={docRun.docConflict}
+                  onApplyConflict={() => void docRun.resolveDocConflict('apply')}
+                  onKeepConflict={() => void docRun.resolveDocConflict('keep')}
                 />
               ) : null}
               {analysis.activeStep === 2 ? (
@@ -934,6 +951,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                   onAddPoint={addSellingPoint}
                   onChangePoint={changeSellingPoint}
                   onRemovePoint={removeSellingPoint}
+                  onMovePoint={moveSellingPoint}
                   onConfirm={() => confirmStage(2)}
                   onExtract={() => void selling.handleExtract()}
                   onCancel={cancelRun}
@@ -957,6 +975,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
               activeArtifactTitle={activeArtifactTitle}
               archiveDir={archive.archiveDir}
               archiveName={archive.archiveName}
+              previewFrozenAt={archive.archivePreview?.frozenAt}
               knowledgeError={archive.knowledgeError}
               archiveBusy={archive.archiveBusy}
               onDirChange={archive.setArchiveDir}

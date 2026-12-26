@@ -11,6 +11,7 @@ import {
   ANGLE_CANDIDATE_MAX_LENGTH,
 } from '../shared/editorial/angle-candidates.ts'
 import { normalizeOutlineBlocks } from '../shared/editorial/outline.ts'
+import { splitBlocks } from './article.ts'
 import {
   EXPRESSION_OPTIONS,
   LENGTH_OPTIONS,
@@ -59,6 +60,12 @@ export interface WechatState {
   materialText: string
   title: string
   content: string
+  /**
+   * Stable identity per content block, aligned with splitBlocks(content).
+   * Persisted with the draft so preview targets, handoff items and duplicate
+   * events keep pointing at the same block after edits or reordering.
+   */
+  blockIds: string[]
   angleCandidates: string[]
   angleFingerprint: string
   outlineBlocks: string[]
@@ -118,6 +125,7 @@ export function createInitialWechatState(context?: StudioContext): WechatState {
     materialText: '',
     title: '',
     content: '',
+    blockIds: [],
     angleCandidates: [],
     angleFingerprint: '',
     outlineBlocks: [],
@@ -128,6 +136,34 @@ export function createInitialWechatState(context?: StudioContext): WechatState {
 export function refLabel(refs: readonly StudioReference[] | undefined, id: string): string {
   if (!id) return ''
   return refs?.find((ref) => ref.id === id)?.label ?? id
+}
+
+/**
+ * A genuinely empty draft for「清空草稿」: context defaults (current product /
+ * persona / theme) may stay, but prefilled prose, title, body, material and
+ * candidates are cleared. Clearing never creates or restores content.
+ */
+export function createClearedWechatState(context?: StudioContext): WechatState {
+  const initial = createInitialWechatState(context)
+  return {
+    ...initial,
+    topic: '',
+    goal: '',
+    materialText: '',
+    referenceText: '',
+    creativeRequirements: '',
+    extraParams: '',
+    productText: '',
+    personaText: '',
+    materialRefIds: [],
+    title: '',
+    content: '',
+    blockIds: [],
+    angleCandidates: [],
+    angleFingerprint: '',
+    outlineBlocks: [],
+    outlineFingerprint: '',
+  }
 }
 
 export function buildWechatDraftText(state: WechatState, context?: StudioContext): string {
@@ -208,6 +244,7 @@ export function normalizeWechatState(raw: unknown, context?: StudioContext): Wec
   const materialRefIds = Array.from(new Set(
     rawMaterialIds.filter((id): id is string => typeof id === 'string' && Boolean(pickRefId(context?.materials, id))),
   )).slice(0, 50)
+  const content = text(value.content, 50000)
   return {
     workMode,
     mode,
@@ -235,7 +272,8 @@ export function normalizeWechatState(raw: unknown, context?: StudioContext): Wec
     materialRefIds,
     materialText: text(value.materialText, 1000),
     title: text(value.title, WECHAT_TITLE_MAX),
-    content: text(value.content, 50000),
+    content,
+    blockIds: normalizeWechatBlockIds(value.blockIds, splitBlocks(content)),
     angleCandidates: normalizeGeneratedList(value.angleCandidates, ANGLE_CANDIDATE_LIMIT, ANGLE_CANDIDATE_MAX_LENGTH),
     angleFingerprint: text(value.angleFingerprint, 32),
     outlineBlocks: normalizeOutlineBlocks(value.outlineBlocks),
@@ -251,6 +289,147 @@ export function stableFingerprint(value: unknown): string {
     hash = Math.imul(hash, 16777619)
   }
   return (hash >>> 0).toString(16)
+}
+
+/* ------------------------------------------------------------------ */
+/* Stable article block identities                                    */
+/* ------------------------------------------------------------------ */
+
+const BLOCK_ID_PATTERN = /^b-[A-Za-z0-9]+-[A-Za-z0-9]+$/
+
+/**
+ * Deterministic fallback ID for old drafts that never stored block IDs.
+ * The `b-` prefix keeps stable IDs distinguishable from legacy numeric
+ * indices such as `content:1`.
+ */
+export function createWechatBlockId(block: string, attempt = 0): string {
+  const digest = stableFingerprint(block).slice(0, 10)
+  return `b-${digest}-${attempt.toString(36)}`
+}
+
+function isStableWechatBlockId(value: unknown): value is string {
+  return typeof value === 'string' && BLOCK_ID_PATTERN.test(value)
+}
+
+/**
+ * Align persisted block IDs with blocks re-derived from the content. Old
+ * drafts (no IDs, partial IDs, duplicates or index-like values) get stable
+ * deterministic fallbacks; valid existing IDs are always kept in place.
+ */
+export function normalizeWechatBlockIds(raw: unknown, blocks: readonly string[]): string[] {
+  const candidates = Array.isArray(raw) ? raw : []
+  const result: string[] = []
+  const used = new Set<string>()
+  for (let index = 0; index < blocks.length; index += 1) {
+    const candidate = candidates[index]
+    if (isStableWechatBlockId(candidate) && !used.has(candidate)) {
+      result.push(candidate)
+      used.add(candidate)
+      continue
+    }
+    const block = blocks[index] ?? ''
+    let attempt = 0
+    let id = createWechatBlockId(block, attempt)
+    while (used.has(id)) {
+      attempt += 1
+      id = createWechatBlockId(block, attempt)
+    }
+    result.push(id)
+    used.add(id)
+  }
+  return result
+}
+
+/**
+ * Carry block identities across a content edit. Unchanged blocks keep their
+ * ID wherever they move; in-place edits keep the ID of the block they
+ * replaced (paired in reading order); new blocks get fresh IDs. A removed ID
+ * is never handed to a new block. Pure: the article text is never altered.
+ */
+export function reconcileWechatBlockIds(
+  previousIds: readonly string[],
+  previousContent: string,
+  nextContent: string,
+): string[] {
+  const previousBlocks = splitBlocks(previousContent)
+  const previous = normalizeWechatBlockIds(previousIds, previousBlocks)
+  const nextBlocks = splitBlocks(nextContent)
+  if (nextBlocks.length === 0) return []
+
+  const assigned: Array<string | null> = nextBlocks.map(() => null)
+  const previousUsed = previousBlocks.map(() => false)
+  const anchors: Array<{ readonly nextIndex: number; readonly previousIndex: number }> = []
+  const queues = new Map<string, number[]>()
+  previousBlocks.forEach((block, index) => {
+    const queue = queues.get(block)
+    if (queue) queue.push(index)
+    else queues.set(block, [index])
+  })
+
+  // 1. Unchanged blocks keep their identity in any order.
+  nextBlocks.forEach((block, index) => {
+    const queue = queues.get(block)
+    while (queue && queue.length > 0) {
+      const previousIndex = queue.shift() as number
+      if (previousUsed[previousIndex]) continue
+      previousUsed[previousIndex] = true
+      assigned[index] = previous[previousIndex] ?? null
+      anchors.push({ nextIndex: index, previousIndex })
+      break
+    }
+  })
+
+  // 2. An in-place edit pairs only with an unmatched original block occupying
+  //    the same gap between unchanged anchors. A deleted block followed by a
+  //    new block elsewhere is therefore not misread as "the same block edited".
+  const remainingPrevious = previous
+    .map((_, index) => index)
+    .filter((index) => !previousUsed[index])
+  const pairedPrevious = new Set<number>()
+  for (let index = 0; index < assigned.length; index += 1) {
+    if (assigned[index] !== null) continue
+    const before = anchors.filter((anchor) => anchor.nextIndex < index).at(-1)
+    const after = anchors.find((anchor) => anchor.nextIndex > index)
+    const low = before ? before.previousIndex : -1
+    const high = after ? after.previousIndex : previousBlocks.length
+    if (high <= low) continue
+    const gapPrevious = remainingPrevious.filter((previousIndex) => (
+      previousIndex > low && previousIndex < high && !pairedPrevious.has(previousIndex)
+    ))
+    const previousIndex = gapPrevious[0]
+    if (previousIndex === undefined) continue
+    pairedPrevious.add(previousIndex)
+    assigned[index] = previous[previousIndex] ?? null
+  }
+
+  // 3. Anything left is genuinely new and must not reuse a removed ID.
+  const reserved = new Set(previous)
+  for (let index = 0; index < assigned.length; index += 1) {
+    if (assigned[index] !== null) continue
+    const block = nextBlocks[index] ?? ''
+    let attempt = reserved.size
+    let id = createWechatBlockId(block, attempt)
+    while (reserved.has(id)) {
+      attempt += 1
+      id = createWechatBlockId(block, attempt)
+    }
+    assigned[index] = id
+    reserved.add(id)
+  }
+  return assigned.map((id, index) => id ?? createWechatBlockId(nextBlocks[index] ?? '', index))
+}
+
+/** Replace the article body while carrying block identities forward. */
+export function withWechatContent(state: WechatState, content: string): WechatState {
+  return {
+    ...state,
+    content,
+    blockIds: reconcileWechatBlockIds(state.blockIds, state.content, content),
+  }
+}
+
+export function withWechatTitle(state: WechatState, title: string): WechatState {
+  return { ...state, title: title.slice(0, WECHAT_TITLE_MAX) }
 }
 
 export function wechatAngleFingerprint(data: WechatState): string {

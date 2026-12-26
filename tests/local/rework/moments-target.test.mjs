@@ -171,9 +171,9 @@ test('selected excerpt hands off only that candidate, exact excerpt and rewrite 
     '原文：只应带出选段',
     '请只修改这里：',
   ].join('\n'))
-  assert.equal(handoff.selectedItemIds[0], 'batch-1:opinion')
-  assert.equal(handoff.targetItemId, 'batch-1:opinion')
-  assert.deepEqual(handoff.items, [{ id: 'batch-1:opinion', text: '版本 B：只应带出选段' }])
+  assert.equal(handoff.selectedItemIds[0], 'candidate-1')
+  assert.equal(handoff.targetItemId, 'candidate-1')
+  assert.deepEqual(handoff.items, [{ id: 'candidate-1', text: '版本 B：只应带出选段' }])
   assert.equal(handoff.draftText.includes(CANDIDATE.body), false)
   assert.deepEqual(f.calls.at(-1), [
     'notify',
@@ -342,7 +342,9 @@ const SCHEDULE = {
   sourceKey: 'batch-1:daily',
   kind: 'daily',
   body: '第一段完整正文，只改这一段。',
-  scheduledAt: '2026-12-27T20:00',
+  date: '2026-12-27',
+  timeHint: '20:00',
+  origin: 'manual',
 }
 
 test('schedule draft labels the adopted plan copy separately from version cards and never mentions time', () => {
@@ -352,9 +354,9 @@ test('schedule draft labels the adopted plan copy separately from version cards 
     mode: 'selection',
   })
   assert.equal(selection, [
-    '〔指哪改｜朋友圈快捷创作 · 发布安排｜日常分享｜选段〕',
+    '〔指哪改｜朋友圈快捷创作 · 发布计划｜日常分享｜选段〕',
     '原文：第二句话',
-    '只修改发布安排中这条已采纳文案的文字；不改建议发布时间、发布安排状态或候选草稿，不保存、不发布、不自动发送。',
+    '只修改发布计划中这条文案的文字；不改建议日期、时间建议、发布计划状态或候选草稿，不保存、不发布、不自动发送。',
     '请只修改这里：',
   ].join('\n'))
   const whole = buildMomentsScheduleTargetDraftText({
@@ -362,8 +364,9 @@ test('schedule draft labels the adopted plan copy separately from version cards 
     excerpt: '甲'.repeat(310),
     mode: 'whole',
   })
-  assert.match(whole, /^〔指哪改｜朋友圈快捷创作 · 发布安排｜已采纳文案｜整条〕\n原文（节选）：甲{280}…\n/)
-  assert.equal(whole.includes(SCHEDULE.scheduledAt), false)
+  assert.match(whole, /^〔指哪改｜朋友圈快捷创作 · 发布计划｜计划文案｜整条〕\n原文（节选）：甲{280}…\n/)
+  assert.equal(whole.includes(SCHEDULE.date), false)
+  assert.equal(whole.includes(SCHEDULE.timeHint), false)
 })
 
 function scheduleFixture(options = {}) {
@@ -412,11 +415,12 @@ test('selected adopted schedule copy hands off its own item only with rewrite in
   assert.deepEqual(handoff.items, [{ id: 'schedule:sched-1-1', text: '日常分享：只改这一段' }])
   assert.deepEqual(handoff.selectedItemIds, ['schedule:sched-1-1'])
   assert.equal(handoff.targetItemId, 'schedule:sched-1-1')
-  assert.ok(handoff.draftText.startsWith('〔指哪改｜朋友圈快捷创作 · 发布安排｜日常分享｜选段〕\n原文：只改这一段\n'))
+  assert.ok(handoff.draftText.startsWith('〔指哪改｜朋友圈快捷创作 · 发布计划｜日常分享｜选段〕\n原文：只改这一段\n'))
   assert.equal(handoff.draftText.includes(SCHEDULE.body), false)
-  assert.equal(handoff.draftText.includes(SCHEDULE.scheduledAt), false)
-  assert.equal(handoff.draftText.includes('只修改发布安排中这条已采纳文案的文字'), true)
-  assert.match(outcome.message, /发布时间与发布安排未改变/)
+  assert.equal(handoff.draftText.includes(SCHEDULE.date), false)
+  assert.equal(handoff.draftText.includes(SCHEDULE.timeHint), false)
+  assert.equal(handoff.draftText.includes('只修改发布计划中这条文案的文字'), true)
+  assert.match(outcome.message, /建议日期、时间建议与发布计划未改变/)
   assert.equal(JSON.stringify([SCHEDULE]), before)
   assert.equal(f.calls.some(([kind]) => kind === 'unexpected-send'), false)
 })
@@ -431,7 +435,7 @@ test('whole adopted schedule copy is bounded in draft and item while keeping par
   assert.equal(outcome.ok, true)
   const handoff = f.calls[0][1]
   assert.equal(handoff.title, '朋友圈快捷创作草稿')
-  assert.match(handoff.draftText, /^〔指哪改｜朋友圈快捷创作 · 发布安排｜日常分享｜整条〕\n原文（节选）：开头\n\n长{276}…\n/)
+  assert.match(handoff.draftText, /^〔指哪改｜朋友圈快捷创作 · 发布计划｜日常分享｜整条〕\n原文（节选）：开头\n\n长{276}…\n/)
   assert.equal(handoff.draftText.includes('结尾'), false)
   assert.equal(handoff.draftText.length < 450, true)
   assert.equal(handoff.items[0].text.length < 400, true)
@@ -440,14 +444,15 @@ test('whole adopted schedule copy is bounded in draft and item while keeping par
 
 test('schedule time change does not stale the copy, but removed or altered entries never hand off', async () => {
   const rescheduled = scheduleFixture({
-    schedules: [{ ...SCHEDULE, scheduledAt: '2027-01-03T09:30' }],
+    schedules: [{ ...SCHEDULE, date: '2027-01-03', timeHint: '09:30' }],
   })
   const allowed = await handoffMomentsTargetSchedule(
     rescheduled.deps, SCHEDULE, '只改这一段', 'selection',
   )
   assert.equal(allowed.ok, true)
   assert.equal(rescheduled.calls[0][1].items[0].id, 'schedule:sched-1-1')
-  assert.equal(rescheduled.calls[0][1].draftText.includes('2027-01-03T09:30'), false)
+  assert.equal(rescheduled.calls[0][1].draftText.includes('2027-01-03'), false)
+  assert.equal(rescheduled.calls[0][1].draftText.includes('09:30'), false)
 
   const altered = [
     [],
@@ -501,10 +506,10 @@ test('schedule host refusal or thrown handoff reports failure and never claims s
       f.deps, SCHEDULE, '只改这一段', 'selection',
     )
     assert.equal(outcome.ok, false)
-    assert.match(outcome.message, /文案、时间、发布安排和候选草稿保持不变/)
+    assert.match(outcome.message, /文案、日期、时间建议和候选草稿保持不变/)
     assert.deepEqual(f.calls.at(-1), [
       'notify',
-      '未能把发布安排的修改说明带入原生对话，文案、时间与安排保持不变。',
+      '未能把发布计划的修改说明带入原生对话，文案、日期与时间建议保持不变。',
       'info',
     ])
     assert.equal(f.calls.some(([kind]) => kind === 'unexpected-send'), false)
@@ -516,19 +521,28 @@ function renderPlan(props = {}) {
   return renderToStaticMarkup(React.createElement(planModule.SchedulePlanRow, {
     schedule: SCHEDULE,
     disabled: false,
-    onUpdateTime: noop,
+    onUpdateDate: noop,
+    onUpdateTimeHint: noop,
+    onUpdateBody: noop,
+    onMove: noop,
+    onCopy: noop,
     onRemove: noop,
     ...props,
   }))
 }
 
-test('SSR: schedule rows keep time editing and removal, with targeting only supplied by the host', () => {
+test('SSR: plan rows keep date/time-hint editing, copy, move and removal, with targeting only supplied by the host', () => {
   const plain = renderPlan()
   assert.match(plain, /data-mm-plan-id="sched-1-1"/)
   assert.ok(plain.includes(SCHEDULE.body))
-  assert.ok(plain.includes('datetime-local'))
-  assert.ok(plain.includes('aria-label="日常分享建议发布时间"'))
-  assert.ok(plain.includes('移除安排'))
+  assert.ok(plain.includes('type="date"'))
+  assert.ok(plain.includes('aria-label="日常分享建议日期"'))
+  assert.ok(plain.includes('aria-label="日常分享时间建议"'))
+  assert.ok(plain.includes('aria-label="移除计划"'))
+  assert.ok(plain.includes('aria-label="上移"'))
+  assert.ok(plain.includes('aria-label="下移"'))
+  assert.ok(plain.includes('复制'))
+  assert.ok(plain.includes('编辑'))
   assert.equal(plain.includes('data-mm-action="plan-target-pick"'), false)
   assert.equal(plain.includes('data-mm-plan-target-note'), false)
 
@@ -539,7 +553,7 @@ test('SSR: schedule rows keep time editing and removal, with targeting only supp
   assert.ok(enabled.includes('指哪改'))
   assert.equal(button.includes('disabled=""'), false)
   assert.equal(enabled.includes('data-mm-plan-target-note'), false)
-  assert.ok(enabled.includes('aria-label="移除安排"'))
+  assert.ok(enabled.includes('aria-label="移除计划"'))
   for (const props of [
     { disabled: true },
     { targetDisabled: true },
@@ -551,12 +565,22 @@ test('SSR: schedule rows keep time editing and removal, with targeting only supp
   }
 })
 
-test('wiring: Moments shares one handoff lock across candidates, schedules and whole draft with latest-state checks', () => {
+test('wiring: Moments shares one handoff lock, routes AI through shared review and keeps the plan date-based', () => {
   const root = resolve(here, '../../..')
-  const entry = readFileSync(resolve(root, 'plugins/workbench-brand/src/client/studios/restored/moments.tsx'), 'utf8')
+  const restored = resolve(root, 'plugins/workbench-brand/src/client/studios/restored')
+  const entry = readFileSync(resolve(restored, 'moments.tsx'), 'utf8')
   for (const marker of [
-    "import { SchedulePlanRow } from './moments/components/SchedulePlanRow.tsx'",
     "import { handoffMomentsTargetSchedule } from './moments/schedule-target-handoff.ts'",
+    "import { handoffMomentsTargetCandidate } from './moments/target-handoff.ts'",
+    "import { MomentsPlanPanel } from './moments/components/MomentsPlanPanel.tsx'",
+    "import { MomentsCandidatePanel } from './moments/components/MomentsCandidatePanel.tsx'",
+    "import { MomentsBriefPanel } from './moments/components/MomentsBriefPanel.tsx'",
+    "import { useStudioUndo } from './shared/candidate/use-undo.ts'",
+    'buildMomentCandidateReviewItems',
+    'createMomentCandidateActions',
+    'runMomentDayBatch',
+    'parseMomentDayOutcome',
+    "import { downloadMomentsPlanMarkdown } from './moments/export.ts'",
     'const [targetHandoffBusy, setTargetHandoffBusy] = useState(false)',
     'const handoffBusyRef = useRef(false)',
     'const candidatesRef = useRef(candidates)',
@@ -565,40 +589,103 @@ test('wiring: Moments shares one handoff lock across candidates, schedules and w
     "if (handoffBusyRef.current || runningNow || handoffState === 'sending') {",
     'setTargetHandoffBusy(true)',
     'getCandidates: () => candidatesRef.current',
-    'if (mountedRef.current) setTargetHandoffBusy(false)',
-    '<SchedulePlanRow',
-    'onTarget={handoffAvailable ? handleScheduleTarget : undefined}',
     'getSchedules: () => schedulesRef.current',
-    'onUpdateTime={updateScheduleTimeFor}',
-    'onRemove={removeSchedule}',
-    'disabled={!canHandoff || handoffState === \'sending\' || running || targetHandoffBusy}',
-    'targetDisabled={targetHandoffBusy || handoffState === \'sending\'}',
-    '? (excerpt, mode) => handleCandidateTarget(candidate, excerpt, mode)',
+    'if (mountedRef.current) setTargetHandoffBusy(false)',
+    'onTarget={handoffAvailable ? handleScheduleTarget : undefined}',
+    'onTargetCandidate={handleCandidateTarget}',
+    'pageId="moments"',
+    'StudioHistoryView',
+    'onUndo={handleUndo}',
+    'onDownload={handleDownloadPlan}',
+    'onAddManual={addManualPlanItem}',
+    'onUpdateDate={updatePlanDateFor}',
+    'onUpdateTimeHint={updatePlanTimeHintFor}',
+    'onUpdateBody={updatePlanBodyFor}',
+    'onMove={movePlanItem}',
+    'onCopy={(item) => void copyItem(item.body)}',
+    'onRemove={removePlanItem}',
   ]) {
     assert.ok(entry.includes(marker), marker)
   }
-  assert.equal((entry.match(/handoffBusyRef\.current = true/g) ?? []).length, 3, 'candidate, schedule and whole-draft paths acquire one lock')
+  assert.equal((entry.match(/handoffBusyRef\.current = true/g) ?? []).length, 3, 'candidate, plan and whole-draft paths acquire one lock')
   assert.equal((entry.match(/handoffBusyRef\.current = false/g) ?? []).length, 3, 'all three paths release the lock in finally blocks')
-  const candidateCard = readFileSync(resolve(root, 'plugins/workbench-brand/src/client/studios/restored/moments/components/CandidateCard.tsx'), 'utf8')
+
+  // AI results never auto-apply or auto-save: handleGenerate only queues pending candidates.
+  const generateBody = entry.slice(entry.indexOf('const handleGenerate = async'), entry.indexOf('/* ---------- 候选编辑'))
+  assert.ok(generateBody.length > 0)
+  assert.equal(generateBody.includes('setCandidatesNow'), false, 'generation must not write the draft candidates')
+  assert.equal(generateBody.includes('setSchedulesNow'), false, 'generation must not write the plan')
+  assert.equal(generateBody.includes('persistSnapshot'), false, 'generation must not save a version')
+  assert.equal(generateBody.includes('setPendingNow'), true, 'successes go to the review queue')
+  assert.equal(entry.includes('MomentsMasthead'), false, 'big hero removed')
+  assert.equal(entry.includes('mm-secHead__no'), false, 'section numbering removed')
+  assert.equal(entry.includes('mm-masthead'), false, 'masthead removed')
+  assert.ok(entry.split('\n').length < 1000, 'moments.tsx stays under 1000 lines')
+
+  const candidatePanel = readFileSync(resolve(restored, 'moments/components/MomentsCandidatePanel.tsx'), 'utf8')
+  for (const marker of [
+    'StudioCandidateReview',
+    'onApply={candidateActions.apply}',
+    'onDiscard={candidateActions.discard}',
+    'onApplyAll={candidateActions.applyAll}',
+    'onDiscardAll={candidateActions.discardAll}',
+    'onSaveAsNew={candidateActions.saveAsNew}',
+    "const targetDisabled = targetHandoffBusy || handoffState === 'sending'",
+    'targetDisabled={targetDisabled}',
+    'onTargetCandidate(candidate, excerpt, mode)',
+  ]) {
+    assert.ok(candidatePanel.includes(marker), marker)
+  }
+  const briefPanel = readFileSync(resolve(restored, 'moments/components/MomentsBriefPanel.tsx'), 'utf8')
+  for (const marker of [
+    'data-moments-idea-input=""',
+    'data-moments-primary=""',
+    'data-moments-handoff=""',
+    'data-moments-retry-failed=""',
+    "disabled={!canHandoff || handoffState === 'sending' || running || targetHandoffBusy}",
+    '重试失败项',
+  ]) {
+    assert.ok(briefPanel.includes(marker), marker)
+  }
+  const planPanel = readFileSync(resolve(restored, 'moments/components/MomentsPlanPanel.tsx'), 'utf8')
+  for (const marker of [
+    'groupPlanByDate(schedules)',
+    '下载 Markdown',
+    '撤销',
+    'PlanComposer',
+    'DayPlanSection',
+    '手动发布，不会自动发送',
+  ]) {
+    assert.ok(planPanel.includes(marker), marker)
+  }
+  const candidateCard = readFileSync(resolve(restored, 'moments/components/CandidateCard.tsx'), 'utf8')
   for (const marker of [
     'readonly targetDisabled?: boolean',
     'if (!onTarget || disabled || targetDisabled || targeting || !body.trim()) return',
     'disabled={disabled || targetDisabled || targeting || !body.trim()}',
+    'readonly onRemove?: () => void',
+    'aria-label={`移除${kindLabel}候选`}',
   ]) {
     assert.ok(candidateCard.includes(marker), marker)
   }
-  const scheduleRow = readFileSync(resolve(root, 'plugins/workbench-brand/src/client/studios/restored/moments/components/SchedulePlanRow.tsx'), 'utf8')
+  const scheduleRow = readFileSync(resolve(restored, 'moments/components/SchedulePlanRow.tsx'), 'utf8')
   for (const marker of [
     'readonly targetDisabled?: boolean',
     'if (!onTarget || disabled || targetDisabled || targeting || !schedule.body.trim()) return',
     'disabled={disabled || targetDisabled || targeting || !schedule.body.trim()}',
+    'type="date"',
+    'aria-label={`${KIND_LABEL[schedule.kind]}建议日期`}',
+    'aria-label={`${KIND_LABEL[schedule.kind]}时间建议`}',
+    'aria-label="移除计划"',
+    'aria-label="上移"',
+    'aria-label="下移"',
   ]) {
     assert.ok(scheduleRow.includes(marker), marker)
   }
-  const candidateOrchestration = readFileSync(resolve(root, 'plugins/workbench-brand/src/client/studios/restored/moments/target-handoff.ts'), 'utf8')
+  const candidateOrchestration = readFileSync(resolve(restored, 'moments/target-handoff.ts'), 'utf8')
   assert.equal(/\b(setState|setCandidates|setSchedules|submitStudioAction|fetch|localStorage)\s*\(/.test(candidateOrchestration), false)
   assert.equal(candidateOrchestration.includes('getCandidates()'), true)
-  const orchestration = readFileSync(resolve(root, 'plugins/workbench-brand/src/client/studios/restored/moments/schedule-target-handoff.ts'), 'utf8')
+  const orchestration = readFileSync(resolve(restored, 'moments/schedule-target-handoff.ts'), 'utf8')
   assert.equal(/\b(setSchedules|setCandidates|setIdea|removeScheduleById|updateScheduleTime|submitStudioAction|fetch)\s*\(/.test(orchestration), false)
   assert.equal(/\bactions\?*\.send\s*\(/.test(orchestration), false)
 })

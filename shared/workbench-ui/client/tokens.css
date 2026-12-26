@@ -4,7 +4,8 @@
  * Both plugin bundles import this file as text and inject it inside their own
  * <style data-plugin="..."> element.
 
- * 范围说明：手机端不做适配（待定）；960px/700px 断点仅用于桌面窄窗口，详见 docs/UI-CONSOLIDATION-REVIEW.md。 */
+ * 范围说明：手机端不做适配（待定）；960px/700px 断点仅用于桌面窄窗口，详见
+ * docs/COMPONENT-LIBRARY.md 第 4 节与 docs/WORKBENCH-UNIFICATION-PLAN.md 第 2 节。 */
 
 .wb-ui {
   --wb-bg: var(--dsw-alias-bg-base, #fbfbfc);

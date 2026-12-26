@@ -14,6 +14,7 @@ import {
   splitStructureText,
   structureSummaryLines,
 } from '../model.ts'
+import type { ScriptDurationSummary } from '../timing.ts'
 import type { RestoredVideoSegment, ScriptDraftConfig } from '../types.ts'
 import { withSectionHint } from './section-hint.ts'
 
@@ -29,6 +30,8 @@ export interface VideoResultHeaderProps {
   readonly config: ScriptDraftConfig
   readonly resultOrigin: 'manual' | 'ai'
   readonly segmentsCount: number
+  /** Real per-segment timing summary; missing fields stay 待填写. */
+  readonly durationSummary?: ScriptDurationSummary
   /** False when segments exist but none has real spoken copy yet. */
   readonly hasSpoken?: boolean
   readonly outputTabs: readonly OutputTabOption[]
@@ -49,6 +52,7 @@ export function VideoResultHeader({
   config,
   resultOrigin,
   segmentsCount,
+  durationSummary,
   hasSpoken = true,
   outputTabs,
   activeOutputTab,
@@ -130,6 +134,11 @@ export function VideoResultHeader({
         </span>
         <span className="slr-badge">{resultOrigin === 'ai' ? '可继续手动编辑' : '手动编辑'}</span>
         {segmentsCount ? <span className="slr-badge slr-badge--warn">{segmentsCount} 段分镜</span> : null}
+        {durationSummary && segmentsCount ? (
+          <span className="slr-timechip" title={durationSummary.basisNote}>
+            {durationSummary.totalLabel}
+          </span>
+        ) : null}
       </div>
       <p className="slr-output__hint">{resultHint}</p>
     </>

@@ -173,6 +173,10 @@ async function runIntro(page, intro) {
     const button = document.querySelector('[data-persona-generate]')
     return Boolean(status?.textContent?.includes('已生成 12 项人设档案') && button && !button.disabled)
   })
+  // AI results only enter the candidate queue; explicitly apply them to the draft.
+  await page.waitForSelector('[data-studio-candidate-review]')
+  await page.click('[data-candidate-apply-all]')
+  await page.waitForFunction(() => !document.querySelector('[data-studio-candidate-review]'))
 }
 
 test('合成适配器返回 12 条合法 items：来源区分、页签切换不确认不重跑、逐组确认自动下一组直至全部确认', async (t) => {

@@ -60,11 +60,13 @@ export function useProductSellingPoints(args: {
   readonly setNotice: (message: string) => void
   readonly currentKey: string
   readonly currentKeyRef: { current: string }
+  readonly missingReferenceIds?: readonly string[]
 }) {
   const {
     context, actions, historyRef, form, snapshot, formRef, snapshotJson, selectedProductRef,
     stateSourceId, hostMaterials, updateForm, persistSnapshot, savePendingRef, runState,
     setRunState, setRunMessage, setRunStep, extractState, setNotice, currentKey, currentKeyRef,
+    missingReferenceIds,
   } = args
   const [candidates, setCandidates] = useState<SellingPointCandidate[]>([])
   const [pointsExpanded, setPointsExpanded] = useState(false)
@@ -80,6 +82,12 @@ export function useProductSellingPoints(args: {
 
   const handleExtract = useCallback(async (): Promise<void> => {
     if (runState === 'running' || extractState === 'running') return
+    if (missingReferenceIds && missingReferenceIds.length > 0) {
+      const message = `草稿引用了 ${missingReferenceIds.length} 项当前空间不可用的资料（${missingReferenceIds.join('、')}）；请先移除或重新选择后再提炼卖点，当前卖点与依据保持不变。`
+      setNotice(message)
+      notify(actions, message, 'warning')
+      return
+    }
     const adapter = context?.execution
     if (!adapter || adapter.status().state !== 'ready') {
       const message = adapter?.status().reason || aiReason
@@ -247,7 +255,7 @@ export function useProductSellingPoints(args: {
     }
   }, [
     actions, aiReason, context, currentKey, currentKeyRef, extractState, form, formRef,
-    historyRef, hostMaterials, runState, selectedProductRef, setNotice, setRunMessage,
+    historyRef, hostMaterials, missingReferenceIds, runState, selectedProductRef, setNotice, setRunMessage,
     setRunState, setRunStep, snapshotJson, stateSourceId,
   ])
 
