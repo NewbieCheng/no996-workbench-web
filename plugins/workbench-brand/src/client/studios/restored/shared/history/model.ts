@@ -234,6 +234,7 @@ export function historySaveTitle(status: StudioHistoryStatus, saving: boolean): 
 
 export function sourceLabel(source: StudioHistoryEntry<unknown>['source']): string {
   if (!source) return '手动保存'
+  if (source.demo) return source.demo.label || '示例 · 文档导入'
   if (source.delivery) return 'AI 交付'
   if (source.kind === 'ai') return 'AI 生成'
   if (source.kind === 'restored') return '恢复版本'
@@ -243,6 +244,7 @@ export function sourceLabel(source: StudioHistoryEntry<unknown>['source']): stri
 
 export function provenanceSource(source: StudioHistoryEntry<unknown>['source']): string {
   if (!source) return '手动保存 · 无模型会话'
+  if (source.demo) return `${source.demo.label || '示例 · 文档导入'} · 用户提供文档，非真实 AI 生成/无回执`
   if (source.delivery) return '总控台任务真实交付 · 已核验并保存'
   if (source.kind === 'ai') return 'AI 创作 · 会话来源'
   if (source.kind === 'restored') return '由历史版本恢复'

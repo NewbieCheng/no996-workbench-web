@@ -38,6 +38,8 @@ type StudioSource = {
   turn?: number
   seq?: number
   kind?: 'manual' | 'ai' | 'restored' | 'handoff'
+  /** Explicitly imported demonstration data; never a generation receipt. */
+  demo?: { datasetId: string; datasetVersion: number; workId: string; label: string }
   // Derived locally, never read from a caller-supplied source.
   execution?: {
     actionId:string;skill:string;version:string;adoption:'candidate'|'filled'|'adopted'
@@ -228,6 +230,26 @@ function parseSource(raw: unknown): StudioSource | undefined {
       throw new PanelError('INVALID_INPUT', '来源类型无效')
     }
     source.kind = record.kind as StudioSource['kind']
+  }
+  if (record.demo !== undefined) {
+    if (!record.demo || typeof record.demo !== 'object' || Array.isArray(record.demo)) {
+      throw new PanelError('INVALID_INPUT', '示例来源必须是对象')
+    }
+    const demo = record.demo as JsonRecord
+    const datasetId = cleanText(demo.datasetId, 80, '示例数据集', true)
+    const workId = cleanText(demo.workId, 100, '示例成果标识', true)
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(datasetId) || !/^[a-z0-9][a-z0-9-]*$/.test(workId)) {
+      throw new PanelError('INVALID_INPUT', '示例来源标识格式无效')
+    }
+    if (typeof demo.datasetVersion !== 'number' || !Number.isInteger(demo.datasetVersion) || demo.datasetVersion < 1) {
+      throw new PanelError('INVALID_INPUT', '示例数据集版本无效')
+    }
+    source.demo = {
+      datasetId,
+      workId,
+      datasetVersion: demo.datasetVersion,
+      label: cleanText(demo.label, 40, '示例标签', false) || '示例 · 文档导入',
+    }
   }
   return source
 }

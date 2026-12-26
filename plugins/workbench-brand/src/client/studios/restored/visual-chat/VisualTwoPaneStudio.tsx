@@ -60,6 +60,7 @@ export function VisualTwoPaneStudio({
     onViewChange: workbench.setView,
     historyCount: workbench.historyCount,
     plan: workbench.plan,
+    demo: workbench.demo,
     onPlanChange: workbench.onPlanChange,
     onSaveDraft: workbench.onSaveDraft,
     onSaveVersion: workbench.onSaveVersion,

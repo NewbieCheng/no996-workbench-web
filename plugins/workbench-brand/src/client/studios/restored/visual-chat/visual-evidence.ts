@@ -11,6 +11,7 @@ import {
   parseCodexImageReceipt,
   type CodexImageReceipt,
 } from '../../../../../../../shared/codex-image-receipt.ts'
+import type { DemoGallery } from '../../../../../../../shared/demo-lingzhi.ts'
 import {
   formatImageBytes,
   validateImageAttachmentRef,
@@ -40,6 +41,8 @@ export interface VisualEvidenceFields {
   readonly results?: readonly VisualVerifiedEvidence[]
   /** Verified authorized references (poster-remake), read-only evidence. */
   readonly quotes?: readonly VisualVerifiedEvidence[]
+  /** 用户提供文档的示例图库；与官方回执证据分字段保存，永不填入 results。 */
+  readonly demo?: DemoGallery
 }
 
 export interface VisualEvidenceSnapshot {

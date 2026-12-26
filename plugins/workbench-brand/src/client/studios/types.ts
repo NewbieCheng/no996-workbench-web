@@ -168,6 +168,13 @@ export interface StudioVersionRecord<T = unknown> {
     readonly turn?: number
     readonly seq?: number
     readonly kind?: 'manual' | 'ai' | 'restored' | 'handoff'
+    /** Imported demonstration data. Never a model/session receipt. */
+    readonly demo?: {
+      readonly datasetId: string
+      readonly datasetVersion: number
+      readonly workId: string
+      readonly label: string
+    }
       readonly execution?: {
         actionId:string;skill:string;version:string;adoption:'candidate'|'filled'|'adopted'
         contentHash?:string;presetId?:string;model?:{provider:string;model:string}

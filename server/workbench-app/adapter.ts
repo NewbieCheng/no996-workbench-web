@@ -491,6 +491,8 @@ export function createOfficialRuntimeFactory(options: OfficialRuntimeFactoryOpti
           NO996_SPACE_LABEL: request.label ?? request.spaceId,
           NO996_WORKBENCH_LAYOUT: 'v2',
           NO996_WORKBENCH_DATA_ROOT: request.workbench,
+          // 仅用于读取随仓库发布的演示图片副本；正式业务写入仍只去 request.workbench。
+          NO996_WORKBENCH_REPO_ROOT: repoRoot,
           // 与旧工作台数据根等价：request.workbench 下直接包含 MyBrain/ 与 workbench/，
           // 迁移旧记忆时只复制数据、不改变正式库身份或内部布局。
           WORKBENCH_MEMORY_DATA_ROOT: request.workbench,

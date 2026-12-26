@@ -10,6 +10,7 @@ import { useRestoredStyle } from '../shared/restored.tsx'
 import restoredCss from '../shared/restored.css'
 import visualChatCss from './visual-chat.css'
 import visualChatGalleryCss from './visual-chat-gallery.css'
+import visualDemoCss from './visual-demo.css'
 import { VisualTwoPaneStudio } from './VisualTwoPaneStudio.tsx'
 import { useOfficialImageSession, type VisualPageKind } from './useOfficialImageSession.ts'
 
@@ -24,7 +25,7 @@ export interface VisualStudioEntryProps {
 export function VisualStudioEntry({ pageId, title, context, actions, legacy }: VisualStudioEntryProps) {
   const [mode, setMode] = useState<'two-pane' | 'legacy'>('two-pane')
   useEffect(() => acquireSharedStyle(), [])
-  useRestoredStyle('visual-chat', `${restoredCss}\n${visualChatCss}\n${visualChatGalleryCss}`)
+  useRestoredStyle('visual-chat', `${restoredCss}\n${visualChatCss}\n${visualChatGalleryCss}\n${visualDemoCss}`)
   const session = useOfficialImageSession({ pageId, title, context, actions })
 
   if (mode === 'legacy') {

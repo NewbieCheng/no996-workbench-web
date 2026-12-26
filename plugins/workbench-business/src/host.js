@@ -27,6 +27,7 @@
  * external. No runtime npm dependency is added.
  */
 import { realpathSync, statSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, parse as parsePath, resolve, sep } from 'node:path'
 import { createTeamService, handleTeamRoute } from '../../../server/team/index.ts'
@@ -75,7 +76,10 @@ export const ROUTE_REGISTRATIONS = Object.freeze([
   Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/collaboration` }),
   Object.freeze({ kind: 'prefix', path: STUDIO_DELIVERY_API }),
   Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/v2` }),
+  Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/demo-lingzhi` }),
 ])
+
+const DEMO_ROUTE = `${API_PREFIX}/demo-lingzhi`
 
 function safeHomedir() {
   try {
@@ -249,6 +253,38 @@ export function createBusinessRuntime(options = {}) {
   let studioDelivery = null
   let activityReporter = null
   const lifetime = new AbortController()
+  const repoRoot = typeof env?.NO996_WORKBENCH_REPO_ROOT === 'string' && isAbsolute(env.NO996_WORKBENCH_REPO_ROOT)
+    ? env.NO996_WORKBENCH_REPO_ROOT
+    : null
+  const demoAssetsRoot = repoRoot ? resolve(repoRoot, 'demo-data', 'lingzhi-peptide', 'assets') : null
+
+  async function serveDemoAsset(request, response, url, method) {
+    const prefix = `${DEMO_ROUTE}/assets/`
+    if (!url.pathname.startsWith(prefix)) return false
+    const fileName = url.pathname.slice(prefix.length)
+    if (method !== 'GET' && method !== 'HEAD') {
+      sendFailure(response, 405, 'METHOD_NOT_ALLOWED', '示例图片只支持读取', 'none')
+      return true
+    }
+    if (!/^img-\d{3}\.jpg$/.test(fileName) || !demoAssetsRoot) {
+      sendFailure(response, 404, 'NOT_FOUND', '未找到示例图片', 'none')
+      return true
+    }
+    try {
+      const bytes = await readFile(resolve(demoAssetsRoot, fileName))
+      response.writeHead(200, {
+        'content-type': 'image/jpeg',
+        'content-length': String(bytes.length),
+        'cache-control': 'private, max-age=3600',
+        'x-content-type-options': 'nosniff',
+        'content-security-policy': "default-src 'none'",
+      })
+      response.end(method === 'HEAD' ? undefined : bytes)
+    } catch {
+      sendFailure(response, 404, 'NOT_FOUND', '未找到示例图片', 'none')
+    }
+    return true
+  }
 
   let closed = false
   let routeHandler = null
@@ -404,6 +440,7 @@ export function createBusinessRuntime(options = {}) {
       // 3) Reuse the existing domain router/handlers: bounded 64 KiB JSON,
       //    strict schema validation, CAS/idempotency and shared error bodies.
       const method = String(request.method ?? '').toUpperCase()
+      if (await serveDemoAsset(request, response, url, method)) return
       const deliverySuffix = url.pathname.startsWith(`${STUDIO_DELIVERY_API}/`)
         ? url.pathname.slice(`${STUDIO_DELIVERY_API}/`.length)
         : null

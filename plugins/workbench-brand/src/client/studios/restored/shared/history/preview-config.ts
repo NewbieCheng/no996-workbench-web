@@ -49,6 +49,7 @@ export const HISTORY_PREVIEW_SKIP_KEYS: ReadonlySet<string> = new Set([
   'productImageRefId', 'masterDocRef', 'selectedPositioning', 'selectedPackaging', 'injectOn', 'mode',
   'phase', 'dubMode', 'rate', 'volume', 'pitch', 'skipConfirm', 'templateId', 'structureId', 'role',
   'moduleId', 'field', 'note', 'origin', 'selectedId', 'status', 'placeholder',
+  'demo', 'sourceIds', 'assetIds', 'promptIds', 'dependsOn', 'inputAssetIds',
 ])
 
 export const HISTORY_PREVIEW_TEXT_KEYS: ReadonlySet<string> = new Set([

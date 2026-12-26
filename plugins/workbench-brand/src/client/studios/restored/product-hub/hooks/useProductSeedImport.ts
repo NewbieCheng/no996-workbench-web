@@ -25,6 +25,7 @@ import {
   isBlankProductDraft,
   planSeedImport,
   readSeedLedger,
+  shouldAutoSeedProductExamples,
   writeSeedLedger,
   type ProductSeedLedger,
 } from '../seed-import.ts'
@@ -38,7 +39,7 @@ export function useProductSeedImport(args: {
   readonly stateRef: { current: ProductLocalState }
   readonly setState: Dispatch<SetStateAction<ProductLocalState>>
   readonly history: Pick<StudioHistoryController<ProductHubForm>, 'status'>
-  readonly historyRef: { readonly current: Pick<StudioHistoryController<ProductHubForm>, 'save'> }
+  readonly historyRef: { readonly current: Pick<StudioHistoryController<ProductHubForm>, 'save' | 'draft'> }
   readonly hydratedRef: { current: boolean }
   readonly snapshotJson: string
   readonly setNotice: (message: string) => void
@@ -180,11 +181,15 @@ export function useProductSeedImport(args: {
     if (autoSeedCheckedRef.current) return
     if (history.status !== 'ready' || !hydratedRef.current) return
     autoSeedCheckedRef.current = true
-    if ((hostRef.current ?? []).length > 0) return
-    if ((readSeedLedger(scopeKey) ?? seedLedgerRef.current)) return
-    const meaningful = Object.values(stateRef.current.drafts)
-      .some((draft) => !isBlankProductDraft(draft as ProductHubForm))
-    if (meaningful) return
+    const remoteDraft = historyRef.current.draft?.data as ProductHubForm | undefined
+    // stateRef still holds this commit's pre-hydration value. Include the
+    // durable remote draft so auto-seeding can never race and overwrite it.
+    if (!shouldAutoSeedProductExamples({
+      hostCount: (hostRef.current ?? []).length,
+      hasLedger: Boolean(readSeedLedger(scopeKey) ?? seedLedgerRef.current),
+      remoteDraft,
+      localDrafts: stateRef.current.drafts as Record<string, ProductHubForm>,
+    })) return
     void runSeedImport('auto')
   }, [history.status, scopeKey, runSeedImport, snapshotJson, hydratedRef, stateRef])
 

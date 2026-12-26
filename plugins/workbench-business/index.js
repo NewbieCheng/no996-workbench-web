@@ -9,6 +9,7 @@ var define_STUDIO_SKILL_ASSETS_default = [{ name: "no996-studio-copywriting", de
 
 // src/host.js
 import { realpathSync as realpathSync4, statSync as statSync6 } from "node:fs";
+import { readFile as readFile7 } from "node:fs/promises";
 import { homedir as homedir3 } from "node:os";
 import { basename as basename6, dirname as dirname8, isAbsolute as isAbsolute7, parse as parsePath4, resolve as resolve11, sep as sep4 } from "node:path";
 
@@ -24812,6 +24813,26 @@ function parseSource(raw) {
     }
     source.kind = record2.kind;
   }
+  if (record2.demo !== void 0) {
+    if (!record2.demo || typeof record2.demo !== "object" || Array.isArray(record2.demo)) {
+      throw new PanelError("INVALID_INPUT", "\u793A\u4F8B\u6765\u6E90\u5FC5\u987B\u662F\u5BF9\u8C61");
+    }
+    const demo = record2.demo;
+    const datasetId = cleanText2(demo.datasetId, 80, "\u793A\u4F8B\u6570\u636E\u96C6", true);
+    const workId = cleanText2(demo.workId, 100, "\u793A\u4F8B\u6210\u679C\u6807\u8BC6", true);
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(datasetId) || !/^[a-z0-9][a-z0-9-]*$/.test(workId)) {
+      throw new PanelError("INVALID_INPUT", "\u793A\u4F8B\u6765\u6E90\u6807\u8BC6\u683C\u5F0F\u65E0\u6548");
+    }
+    if (typeof demo.datasetVersion !== "number" || !Number.isInteger(demo.datasetVersion) || demo.datasetVersion < 1) {
+      throw new PanelError("INVALID_INPUT", "\u793A\u4F8B\u6570\u636E\u96C6\u7248\u672C\u65E0\u6548");
+    }
+    source.demo = {
+      datasetId,
+      workId,
+      datasetVersion: demo.datasetVersion,
+      label: cleanText2(demo.label, 40, "\u793A\u4F8B\u6807\u7B7E", false) || "\u793A\u4F8B \xB7 \u6587\u6863\u5BFC\u5165"
+    };
+  }
   return source;
 }
 function parseData(raw) {
@@ -38052,8 +38073,10 @@ var ROUTE_REGISTRATIONS = Object.freeze([
   Object.freeze({ kind: "prefix", path: `${API_PREFIX}/stage3` }),
   Object.freeze({ kind: "prefix", path: `${API_PREFIX}/collaboration` }),
   Object.freeze({ kind: "prefix", path: STUDIO_DELIVERY_API }),
-  Object.freeze({ kind: "prefix", path: `${API_PREFIX}/v2` })
+  Object.freeze({ kind: "prefix", path: `${API_PREFIX}/v2` }),
+  Object.freeze({ kind: "prefix", path: `${API_PREFIX}/demo-lingzhi` })
 ]);
+var DEMO_ROUTE = `${API_PREFIX}/demo-lingzhi`;
 function safeHomedir() {
   try {
     return homedir3();
@@ -38189,6 +38212,35 @@ function createBusinessRuntime(options = {}) {
   let studioDelivery = null;
   let activityReporter = null;
   const lifetime = new AbortController();
+  const repoRoot = typeof env?.NO996_WORKBENCH_REPO_ROOT === "string" && isAbsolute7(env.NO996_WORKBENCH_REPO_ROOT) ? env.NO996_WORKBENCH_REPO_ROOT : null;
+  const demoAssetsRoot = repoRoot ? resolve11(repoRoot, "demo-data", "lingzhi-peptide", "assets") : null;
+  async function serveDemoAsset(request, response, url2, method) {
+    const prefix = `${DEMO_ROUTE}/assets/`;
+    if (!url2.pathname.startsWith(prefix)) return false;
+    const fileName = url2.pathname.slice(prefix.length);
+    if (method !== "GET" && method !== "HEAD") {
+      sendFailure(response, 405, "METHOD_NOT_ALLOWED", "\u793A\u4F8B\u56FE\u7247\u53EA\u652F\u6301\u8BFB\u53D6", "none");
+      return true;
+    }
+    if (!/^img-\d{3}\.jpg$/.test(fileName) || !demoAssetsRoot) {
+      sendFailure(response, 404, "NOT_FOUND", "\u672A\u627E\u5230\u793A\u4F8B\u56FE\u7247", "none");
+      return true;
+    }
+    try {
+      const bytes = await readFile7(resolve11(demoAssetsRoot, fileName));
+      response.writeHead(200, {
+        "content-type": "image/jpeg",
+        "content-length": String(bytes.length),
+        "cache-control": "private, max-age=3600",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'"
+      });
+      response.end(method === "HEAD" ? void 0 : bytes);
+    } catch {
+      sendFailure(response, 404, "NOT_FOUND", "\u672A\u627E\u5230\u793A\u4F8B\u56FE\u7247", "none");
+    }
+    return true;
+  }
   let closed2 = false;
   let routeHandler = null;
   let services = null;
@@ -38324,6 +38376,7 @@ function createBusinessRuntime(options = {}) {
         return;
       }
       const method = String(request.method ?? "").toUpperCase();
+      if (await serveDemoAsset(request, response, url2, method)) return;
       const deliverySuffix = url2.pathname.startsWith(`${STUDIO_DELIVERY_API}/`) ? url2.pathname.slice(`${STUDIO_DELIVERY_API}/`.length) : null;
       const isDeliveryRoute = deliverySuffix !== null && Object.values(STUDIO_DELIVERY_ACTIONS).includes(deliverySuffix);
       const dispatch = isDeliveryRoute ? createBusinessRouteHandler({ backend: {

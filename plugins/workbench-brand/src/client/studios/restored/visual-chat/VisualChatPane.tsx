@@ -9,6 +9,8 @@ import { ExternalLink, Square } from 'lucide-react'
 import { Button, Checkbox, Pressable } from '../../../../../../../shared/workbench-ui/client/ui.tsx'
 import type { VisualTwoPaneCopy } from './config.ts'
 import type { OfficialImageSessionController } from './useOfficialImageSession.ts'
+import type { DemoGallery } from '../../../../../../../shared/demo-lingzhi.ts'
+import { VisualDemoContext } from './VisualDemoContext.tsx'
 
 export interface VisualChatPaneProps {
   readonly copy: VisualTwoPaneCopy
@@ -17,6 +19,9 @@ export interface VisualChatPaneProps {
   readonly hasBoundSession: boolean
   readonly chatStateText: string
   readonly workflowStep: number
+  readonly demo?: DemoGallery
+  readonly demoWorkId?: string
+  readonly onSelectDemoWork?: (workId: string) => void
   readonly onCollapse: () => void
   readonly onOpenLegacy: () => void
 }
@@ -28,6 +33,9 @@ export function VisualChatPane({
   hasBoundSession,
   chatStateText,
   workflowStep,
+  demo,
+  demoWorkId,
+  onSelectDemoWork,
   onCollapse,
   onOpenLegacy,
 }: VisualChatPaneProps) {
@@ -54,6 +62,9 @@ export function VisualChatPane({
       ) : (
         <p className="vc-chatLead">{copy.chatLead}</p>
       )}
+      {demo && demo.works.length > 0 ? (
+        <VisualDemoContext demo={demo} workId={demoWorkId ?? ''} onSelectWork={(workId) => onSelectDemoWork?.(workId)} />
+      ) : null}
       {session.gateRequired ? (
         <div className="vc-rights">
           <Checkbox

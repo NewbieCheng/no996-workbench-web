@@ -1,0 +1,102 @@
+/* Read-only document example context. Uses only shared workbench tokens and controls. */
+.no996-restored .vc-demoContext {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 15px;
+  border: 1px dashed var(--wb-border-strong, var(--wb-border));
+  border-left: 2px solid var(--wb-warning, var(--wb-accent));
+  border-radius: 4px;
+  background: var(--wb-surface-2);
+}
+
+.no996-restored .vc-demoHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.no996-restored .vc-demoContext .vc-fine {
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--wb-muted);
+}
+
+.no996-restored .vc-demoTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--wb-border);
+}
+
+.no996-restored .vc-demoTabs .vc-linkBtn {
+  font-size: 11.5px;
+}
+
+.no996-restored .vc-demoTabs .vc-linkBtn.is-active {
+  color: var(--wb-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.no996-restored .vc-demoDisclosure {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--wb-fg-2);
+}
+
+.no996-restored .vc-demoMessages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 250px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.no996-restored .vc-demoMessage {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--wb-border);
+  border-radius: 3px;
+  background: var(--wb-surface);
+}
+
+.no996-restored .vc-demoMessage[data-vc-demo-message="user"] {
+  border-left: 2px solid var(--wb-accent);
+}
+
+.no996-restored .vc-demoRole {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--wb-muted);
+}
+
+.no996-restored .vc-demoMessage p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--wb-fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.no996-restored .vc-demoAssets {
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--wb-muted);
+}
+
+.no996-restored .vc-demoLimits {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--wb-muted);
+}

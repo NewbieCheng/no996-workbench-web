@@ -51,6 +51,7 @@ import {
   normalizeEvidenceList,
   type VisualEvidenceFields,
 } from '../visual-chat/visual-evidence.ts'
+import { normalizeDemoGallery } from '../../../../../../../shared/demo-lingzhi.ts'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -65,10 +66,12 @@ export function withVerifiedEvidence<T extends object>(base: T, raw: unknown): T
   if (!isRecord(raw)) return base
   const results = normalizeEvidenceList(raw.results, 'output')
   const quotes = normalizeEvidenceList(raw.quotes, 'reference')
+  const demo = normalizeDemoGallery(raw.demo)
   return {
     ...base,
     ...(results.length > 0 ? { results } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
+    ...(demo ? { demo } : {}),
   }
 }
 

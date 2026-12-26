@@ -107,6 +107,12 @@ export interface AnalysisMeta {
   readonly turn?: number
   readonly seq?: number
   readonly mode?: 'generate' | 'rewrite' | 'knowledge' | 'insights'
+  /** 用户提供文档的示例摘要；不是官方会话证据。 */
+  readonly demo?: {
+    readonly datasetId: string
+    readonly datasetVersion: number
+    readonly sourceLabel: string
+  }
 }
 
 export interface AnalysisDoc {

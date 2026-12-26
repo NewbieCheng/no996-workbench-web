@@ -53,8 +53,10 @@ function composeMeta(meta: VisualPageMeta, data: VisualTwoPaneDraft): VisualPage
   const planLine = (data.aiPlan ?? '').trim().split(/\r?\n/)[0]?.replace(/\s+/g, ' ').trim().slice(0, 40) ?? ''
   const outputCount = data.results?.length ?? 0
   const referenceCount = data.quotes?.length ?? 0
+  const demoCount = data.demo?.works.reduce((sum, work) => sum + work.assets.length, 0) ?? 0
   const parts = [
     outputCount > 0 ? `已核验图片 ${outputCount} 张` : '',
+    demoCount > 0 ? `文档示例图 ${demoCount} 张（无回执）` : '',
     referenceCount > 0 ? `授权参考图 ${referenceCount} 张` : '',
     meta.summary,
   ].filter(Boolean)
@@ -70,6 +72,8 @@ function composeReferenceText(data: VisualTwoPaneDraft, base: string): string {
   return [
     ...(data.results ?? []).map((item, index) => `已核验图片 ${index + 1}：${item.title}（${item.summary}）`),
     ...(data.quotes ?? []).map((item, index) => `授权参考图 ${index + 1}（只读依据）：${item.title}`),
+    ...(data.demo?.works ?? []).flatMap((work) =>
+      work.assets.map((asset, index) => `文档示例图 · ${work.title} ${index + 1}：${asset.caption || '未命名图示'}（无生成回执）`)),
   ].join('\n')
 }
 

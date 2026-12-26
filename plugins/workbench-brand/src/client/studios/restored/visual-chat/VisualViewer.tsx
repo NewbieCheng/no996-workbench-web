@@ -10,8 +10,12 @@ import { Button } from '../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { formatImageBytes } from './receipts.ts'
 import type { DisplayImage } from './useOfficialImageSession.ts'
 
+type ViewableImage = Pick<DisplayImage, 'id' | 'objectUrl' | 'attachment'>
+
 export interface ViewerState {
-  readonly image: DisplayImage
+  readonly image: ViewableImage
+  /** 文档示例图；没有官方回执，界面不得标成已核验原图。 */
+  readonly demo?: boolean
   readonly label: string
   readonly tall: boolean
   readonly nameBase: string
@@ -21,7 +25,7 @@ export interface ViewerState {
 export interface ImageViewerProps {
   readonly viewer: ViewerState
   readonly onClose: () => void
-  readonly onDownload: (image: DisplayImage, nameBase: string, version: number) => void
+  readonly onDownload: (image: ViewableImage, nameBase: string, version: number) => void
 }
 
 export function ImageViewer({ viewer, onClose, onDownload }: ImageViewerProps) {
@@ -38,7 +42,7 @@ export function ImageViewer({ viewer, onClose, onDownload }: ImageViewerProps) {
   }, [onClose])
   if (typeof document === 'undefined') return null
   const { image, label, tall, nameBase, version } = viewer
-  const alt = `${label}（已核验官方图片附件）`
+  const alt = `${label}（${viewer.demo ? '文档示例图，无生成回执' : '已核验官方图片附件'}）`
   return createPortal(
     <div className="no996-restored wb-ui vc-viewerMount">
       <div
@@ -60,13 +64,18 @@ export function ImageViewer({ viewer, onClose, onDownload }: ImageViewerProps) {
               icon={<Download size={13} aria-hidden="true" />}
               onClick={() => { onDownload(image, nameBase, version) }}
             >
-              下载原图
+              {viewer.demo ? '下载示例图' : '下载原图'}
             </Button>
             <Button type="button" variant="secondary" size="sm" data-vc-viewer-close="" onClick={onClose}>关闭（Esc）</Button>
           </span>
         </div>
         <div className="vc-viewerScroll">
-          <img className="vc-viewerImg" src={image.objectUrl} alt={alt} data-verified-image-full={image.id} />
+          <img
+            className="vc-viewerImg"
+            src={image.objectUrl}
+            alt={alt}
+            {...(viewer.demo ? { 'data-demo-image-full': image.id } : { 'data-verified-image-full': image.id })}
+          />
         </div>
       </div>
     </div>,

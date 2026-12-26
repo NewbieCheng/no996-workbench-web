@@ -145,6 +145,18 @@ export function isBlankProductDraft(form: ProductForm | ProductHubForm | null | 
   return true
 }
 
+/** Auto-seed only a genuinely empty page, including the just-hydrated remote draft. */
+export function shouldAutoSeedProductExamples(input: {
+  readonly hostCount: number
+  readonly hasLedger: boolean
+  readonly remoteDraft: ProductHubForm | null | undefined
+  readonly localDrafts: Readonly<Record<string, ProductForm | ProductHubForm | undefined>>
+}): boolean {
+  if (input.hostCount > 0 || input.hasLedger) return false
+  if (input.remoteDraft && !isBlankProductDraft(input.remoteDraft)) return false
+  return Object.values(input.localDrafts).every((draft) => isBlankProductDraft(draft))
+}
+
 export interface SeedImportPlanEntry {
   readonly seed: ProductSeedEntry
   /** 已有种子草稿但尚无知识库回执：只重试知识库写入，不重复建本地版本。 */

@@ -9,6 +9,19 @@ export function normalizeAnalysisMeta(raw: unknown): AnalysisMeta {
     metaRaw.mode === 'rewrite' || metaRaw.mode === 'generate' || metaRaw.mode === 'knowledge' || metaRaw.mode === 'insights'
       ? metaRaw.mode
       : undefined
+  const rawDemo = metaRaw.demo && typeof metaRaw.demo === 'object' && !Array.isArray(metaRaw.demo)
+    ? metaRaw.demo as Record<string, unknown>
+    : null
+  const demo = rawDemo
+    && typeof rawDemo.datasetId === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(rawDemo.datasetId)
+    && typeof rawDemo.datasetVersion === 'number' && Number.isInteger(rawDemo.datasetVersion) && rawDemo.datasetVersion > 0
+    && typeof rawDemo.sourceLabel === 'string' && rawDemo.sourceLabel.trim()
+    ? {
+        datasetId: rawDemo.datasetId.slice(0, 80),
+        datasetVersion: rawDemo.datasetVersion,
+        sourceLabel: rawDemo.sourceLabel.trim().slice(0, 250),
+      }
+    : undefined
   return {
     generatedAt,
     ...(typeof metaRaw.receiptId === 'string' && metaRaw.receiptId ? { receiptId: metaRaw.receiptId.slice(0, 200) } : {}),
@@ -16,5 +29,6 @@ export function normalizeAnalysisMeta(raw: unknown): AnalysisMeta {
     ...(typeof metaRaw.turn === 'number' && Number.isFinite(metaRaw.turn) ? { turn: metaRaw.turn } : {}),
     ...(typeof metaRaw.seq === 'number' && Number.isFinite(metaRaw.seq) ? { seq: metaRaw.seq } : {}),
     ...(mode ? { mode } : {}),
+    ...(demo ? { demo } : {}),
   }
 }

@@ -31,11 +31,13 @@ import {
   visualTwoPanePageConfig,
   type VisualTwoPaneDraft,
 } from './visual-page-draft.ts'
+import type { DemoGallery } from '../../../../../../../shared/demo-lingzhi.ts'
 
 export interface VisualTwoPaneWorkbench {
   readonly view: StudioViewMode
   readonly setView: (view: StudioViewMode) => void
   readonly draft: VisualDraftController<VisualTwoPaneDraft>
+  readonly demo?: DemoGallery
   readonly historyActions: VisualHistoryActions<VisualTwoPaneDraft>
   readonly plan: string
   readonly onPlanChange: (value: string) => void
@@ -197,6 +199,7 @@ export function useVisualTwoPaneWorkbench(input: {
     draft,
     historyActions,
     plan: draft.data.aiPlan ?? '',
+    demo: draft.data.demo,
     onPlanChange,
     onSaveDraft,
     onSaveVersion,

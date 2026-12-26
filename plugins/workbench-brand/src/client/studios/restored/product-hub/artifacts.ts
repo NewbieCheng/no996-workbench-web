@@ -97,6 +97,9 @@ function docState(doc: AnalysisDoc | null | undefined): {
 const INSTANCE_MISSING = '未产出'
 
 function docSource(doc: AnalysisDoc): string {
+  if (doc.meta.demo) {
+    return `${doc.meta.demo.sourceLabel} · ${formatAnalysisTime(doc.meta.generatedAt)} · 演示摘要，非真实 AI 生成`
+  }
   return [
     doc.origin === 'manual' ? '本人编辑' : 'AI 生成（经官方会话）',
     formatAnalysisTime(doc.meta.generatedAt),

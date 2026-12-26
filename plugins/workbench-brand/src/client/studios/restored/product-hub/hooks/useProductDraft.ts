@@ -161,7 +161,9 @@ export function useProductDraft(context: StudioPageProps['context'], scopeKey: s
       if (ownerKey && ownerKey !== currentKeyRef.current) {
         // The saved single draft belongs to another product key: restore it under
         // that key when the host still resolves it; otherwise keep it as local new draft.
-        const sourceId = ownerKey === '__new__' || findReference(context?.products ?? [], ownerKey)
+        const sourceId = ownerKey === '__new__'
+          || ownerKey === remote.seed?.seedId
+          || findReference(context?.products ?? [], ownerKey)
           ? (ownerKey === '__new__' ? '' : ownerKey)
           : ''
         const targetKey = productEntryKey(sourceId)

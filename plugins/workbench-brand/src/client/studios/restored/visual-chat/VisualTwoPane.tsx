@@ -22,8 +22,8 @@ import { Button, Pressable, Segmented } from '../../../../../../../shared/workbe
 import { handoffDraft, notify, RestoredBody, RestoredHeader, RestoredRoot } from '../shared/restored.tsx'
 import { StudioViewSwitch, type StudioViewMode } from '../shared/history.tsx'
 import { isTallImage, visualTwoPaneCopy } from './config.ts'
-import { downloadFileName, formatImageBytes } from './receipts.ts'
-import type { DisplayImage, OfficialImageSessionController, VisualPageKind } from './useOfficialImageSession.ts'
+import { formatImageBytes } from './receipts.ts'
+import type { OfficialImageSessionController, VisualPageKind } from './useOfficialImageSession.ts'
 import { VisualRegionPicker } from './VisualRegionPicker.tsx'
 import { buildVisualTargetDraftText, visualRegionLocation, type NormalizedRegionRect } from './target-draft.ts'
 import { copyLocalCropPng, cropVerifiedImage, downloadLocalCrop } from './image-crop.ts'
@@ -33,6 +33,20 @@ import { NoticeLine } from './VisualNotice.tsx'
 import { attachVisualCropToSession } from './crop-attach.ts'
 import { VisualChatPane } from './VisualChatPane.tsx'
 import { VisualPlanPanel } from './VisualPlanPanel.tsx'
+import { VisualResultTray } from './VisualResultTray.tsx'
+import { useDemoFocusSync } from './use-demo-focus.ts'
+import {
+  buildDemoResults,
+  chooseDemo,
+  demoIdentityKey,
+  demoModeAvailable,
+  downloadImageFile,
+  firstDemoAssetId,
+  versionLabel,
+  type DemoResult,
+  type ViewableImage,
+} from './visual-demo.ts'
+import type { DemoGallery } from '../../../../../../../shared/demo-lingzhi.ts'
 
 export interface VisualTwoPaneProps {
   readonly pageId: VisualPageKind
@@ -57,30 +71,9 @@ export interface VisualTwoPaneWorkbenchProps {
   readonly saving?: boolean
   readonly notice?: string
   readonly persistError?: string
+  /** 文档导入的示例图库；与官方核验图片完全分开。 */
+  readonly demo?: DemoGallery
   readonly historyView?: ReactNode
-}
-
-function versionLabel(pageId: VisualPageKind, index: number): string {
-  if (pageId === 'detail-page') return `画面 ${index + 1}`
-  if (pageId === 'poster-remake') return `结果 ${index + 1}`
-  return `第 ${index + 1} 版`
-}
-
-function downloadVerifiedImage(image: DisplayImage, nameBase: string, version: number): boolean {
-  if (typeof document === 'undefined') return false
-  try {
-    const anchor = document.createElement('a')
-    anchor.href = image.objectUrl
-    anchor.download = downloadFileName(nameBase, version, image.attachment.mediaType)
-    anchor.rel = 'noopener'
-    anchor.style.display = 'none'
-    document.body.appendChild(anchor)
-    anchor.click()
-    anchor.remove()
-    return true
-  } catch {
-    return false
-  }
 }
 
 export function VisualTwoPane({
@@ -95,6 +88,7 @@ export function VisualTwoPane({
   const copy = visualTwoPaneCopy(pageId)
   const [selectedResultId, setSelectedResultId] = useState<string | null>(null)
   const [selectedReferenceId, setSelectedReferenceId] = useState<string | null>(null)
+  const [demoFocusWorkId, setDemoFocusWorkId] = useState('')
   const [viewer, setViewer] = useState<ViewerState | null>(null)
   const [mobilePane, setMobilePane] = useState<'result' | 'chat'>('result')
   const [downloadNote, setDownloadNote] = useState('')
@@ -157,16 +151,38 @@ export function VisualTwoPane({
     setChatWidth(clampChatWidth(next))
   }
 
-  const visibleImages = session.gateMet ? session.images : []
+  const demo = workbench?.demo
+  const demoResults: readonly DemoResult[] = buildDemoResults(demo)
+  const demoEnabled = demoModeAvailable({
+    gateRequired: session.gateRequired,
+    sessionId: session.sessionId,
+    running: session.running,
+    restoring: session.restoring,
+    hasOfficialImages: session.gateMet && session.images.length > 0,
+  }, demoResults)
+  const officialImages = session.gateMet ? session.images : []
+  const visibleImages: readonly ViewableImage[] = demoEnabled
+    ? demoResults.map((item) => item.image)
+    : officialImages
   const latest = visibleImages.length > 0 ? visibleImages[visibleImages.length - 1]! : null
+  const demoChoice = chooseDemo(demo, demoResults, selectedResultId, demoFocusWorkId)
+  const demoWork = demoChoice.work
+  const demoKey = demoIdentityKey(demo)
+  const demoShown = demoEnabled ? demoChoice.shown : null
   const selectedReference = selectedReferenceId
     ? session.references.find((item) => item.id === selectedReferenceId) ?? null
     : null
   const viewingReference = selectedReference !== null
-  const selectedResult = selectedResultId
-    ? visibleImages.find((item) => item.id === selectedResultId) ?? latest
-    : latest
+  const selectedResult = demoShown
+    ? demoShown.image
+    : demoEnabled
+      ? null
+      : selectedResultId
+        ? visibleImages.find((item) => item.id === selectedResultId) ?? latest
+        : latest
+  const isDemoStage = Boolean(demoEnabled && demoShown && !viewingReference)
   const stageImage = viewingReference ? selectedReference : selectedResult
+  const stageDemo = isDemoStage ? demoShown : null
   const stageImageIdRef = useRef(stageImage?.id)
   stageImageIdRef.current = stageImage?.id
   const selectedResultIndex = selectedResult ? visibleImages.findIndex((item) => item.id === selectedResult.id) : -1
@@ -176,12 +192,16 @@ export function VisualTwoPane({
     && isTallImage(stageImage.attachment.width, stageImage.attachment.height)
   const stageLabel = viewingReference
     ? `参考图 ${Math.max(1, referenceIndex + 1)}`
+    : stageDemo
+      ? `${stageDemo.work.title} · ${stageDemo.asset.attemptLabel}`
     : selectedResult
       ? versionLabel(pageId, Math.max(0, selectedResultIndex))
       : copy.stageLabel
   const stageAlt = viewingReference
     ? `已核验的授权参考图（${stageImage?.attachment.width}×${stageImage?.attachment.height}）`
-    : `已核验的${copy.title}成品（${stageImage?.attachment.width}×${stageImage?.attachment.height}）`
+    : stageDemo
+      ? `文档示例图（无生成回执）：${stageDemo.asset.caption}（${stageImage?.attachment.width}×${stageImage?.attachment.height}）`
+      : `已核验的${copy.title}成品（${stageImage?.attachment.width}×${stageImage?.attachment.height}）`
 
   const entryAvailable = session.entryAvailable
   const aiStatus: 'ready' | 'unavailable' = entryAvailable ? 'ready' : 'unavailable'
@@ -199,16 +219,23 @@ export function VisualTwoPane({
         ? (session.running ? '官方会话运行中（正在处理本轮）' : '官方会话已绑定，等待你在官方对话中继续')
         : '尚未开始官方对话'
 
+  useDemoFocusSync(demoKey, demo?.works.map((work) => work.workId) ?? [], setDemoFocusWorkId, () => {
+    setSelectedResultId(null)
+    setSelectedReferenceId(null)
+  })
+
   const handleDownload = () => {
     if (!stageImage) return
     const ok = viewingReference
-      ? downloadVerifiedImage(stageImage, `${pageId}-reference`, Math.max(1, referenceIndex + 1))
-      : downloadVerifiedImage(stageImage, pageId, Math.max(1, selectedResultIndex + 1))
+      ? downloadImageFile(stageImage, `${pageId}-reference`, Math.max(1, referenceIndex + 1))
+      : downloadImageFile(stageImage, pageId, Math.max(1, selectedResultIndex + 1))
     if (!ok) {
       setDownloadNote('下载未能启动，请重试。')
       return
     }
-    setDownloadNote(viewingReference
+    setDownloadNote(stageDemo
+      ? '已开始下载文档示例图（无生成回执）；下载的是演示用网页副本，不是已核验的官方附件。'
+      : viewingReference
       ? '已开始下载已核验的授权参考图（只读依据）。'
       : pageId === 'detail-page'
         ? '已开始下载当前这一张已核验画面；其他屏未包含，不代表整页完成。'
@@ -240,7 +267,7 @@ export function VisualTwoPane({
   }, [])
 
   const handleRegionTarget = async (region: NormalizedRegionRect): Promise<void> => {
-    if (!stageImage || viewingReference || !actions?.bringToConversation) return
+    if (!stageImage || viewingReference || isDemoStage || !actions?.bringToConversation) return
     const version = versionLabel(pageId, Math.max(0, selectedResultIndex))
     const location = visualRegionLocation(region)
     const draftText = buildVisualTargetDraftText({
@@ -383,7 +410,10 @@ export function VisualTwoPane({
     if (!stageImage) return
     setViewer({
       image: stageImage,
-      label: viewingReference
+      demo: isDemoStage,
+      label: stageDemo
+        ? `文档示例 · ${stageDemo.work.title} · ${stageDemo.asset.attemptLabel}`
+        : viewingReference
         ? `${copy.title} · 参考图 ${Math.max(1, referenceIndex + 1)}`
         : `${copy.title} · ${selectedResult ? versionLabel(pageId, Math.max(0, selectedResultIndex)) : copy.stageLabel}`,
       tall: pageId === 'detail-page' && isTallImage(stageImage.attachment.width, stageImage.attachment.height),
@@ -410,6 +440,8 @@ export function VisualTwoPane({
   const workflowStep = session.running ? 2 : visibleImages.length > 0 ? 3 : hasBoundSession ? 2 : 1
   const galleryStateKey = session.running
     ? 'running'
+    : stageDemo
+      ? 'demo'
     : viewingReference
       ? 'reference'
       : stageImage
@@ -417,7 +449,9 @@ export function VisualTwoPane({
         : hasBoundSession
           ? 'waiting'
           : 'idle'
-  const galleryStateText = session.running
+  const galleryStateText = stageDemo
+    ? '示例结果 · 文档导入'
+    : session.running
     ? '官方会话运行中'
     : viewingReference
       ? '参考图 · 只读依据'
@@ -435,6 +469,9 @@ export function VisualTwoPane({
       hasBoundSession={hasBoundSession}
       chatStateText={chatStateText}
       workflowStep={workflowStep}
+      demo={demo}
+      demoWorkId={demoWork?.workId ?? ''}
+      onSelectDemoWork={(workId) => { setDemoFocusWorkId(workId); setSelectedResultId(firstDemoAssetId(demo, workId)); setSelectedReferenceId(null) }}
       onCollapse={() => setChatCollapsed(true)}
       onOpenLegacy={onOpenLegacy}
     />
@@ -459,7 +496,9 @@ export function VisualTwoPane({
             <h2 className="vc-resultTitle">{copy.stageLabel}</h2>
             {stageImage ? <span className="vc-resultTag">{stageLabel}</span> : null}
           </div>
-          <span className="vc-resultHint">{copy.galleryHint}</span>
+          <span className="vc-resultHint">
+            {stageDemo ? '示例结果 · 用户提供文档 · 图片无生成回执 · 历史与上下文均为演示回放' : copy.galleryHint}
+          </span>
         </div>
         <div className="vc-resultActions">
           {chatCollapsed ? (
@@ -480,9 +519,9 @@ export function VisualTwoPane({
               size="sm"
               data-vc-action="target-pick"
               aria-pressed={targeting}
-              disabled={!stageImage || viewingReference}
+              disabled={!stageImage || viewingReference || isDemoStage}
               onClick={() => setTargeting((value) => !value)}
-              title={viewingReference ? '参考图只作依据，不能直接修改' : '在图片上拖出要修改的区域'}
+              title={stageDemo ? '示例图只用于展示，不进入官方改图流程' : viewingReference ? '参考图只作依据，不能直接修改' : '在图片上拖出要修改的区域'}
             >
               {targeting ? '取消指哪改' : '指哪改'}
             </Button>
@@ -493,7 +532,7 @@ export function VisualTwoPane({
             size="sm"
             data-vc-action="refresh"
             onClick={session.refresh}
-            disabled={!session.sessionId}
+            disabled={!session.sessionId || isDemoStage}
             title="重新读取并核验当前官方会话返回的图片"
             icon={<RefreshCw size={13} aria-hidden="true" />}
           >
@@ -506,7 +545,9 @@ export function VisualTwoPane({
             data-vc-action="download"
             onClick={handleDownload}
             disabled={!stageImage}
-            title={pageId === 'detail-page'
+            title={stageDemo
+              ? '下载当前文档示例图（无生成回执）'
+              : pageId === 'detail-page'
               ? '仅下载当前这一张已核验画面；其他屏未包含，不代表整页完成'
               : viewingReference
                 ? '下载当前已核验的授权参考图（只读依据）'
@@ -591,7 +632,7 @@ export function VisualTwoPane({
               <div className="vc-stageBar">
                 <span className="vc-stageKind">
                   <span className={`vc-stageKindMark${viewingReference ? ' is-reference' : ''}`} aria-hidden="true" />
-                  {viewingReference ? '参考图 · 只读依据' : '已核验成品'}
+                  {stageDemo ? '示例结果 · 文档导入（无生成回执）' : viewingReference ? '参考图 · 只读依据' : '已核验成品'}
                 </span>
                 <span className="vc-stageMeta">
                   {stageLabel}{stageTall ? ' · 长图整页滚动' : ''}
@@ -600,7 +641,7 @@ export function VisualTwoPane({
               <div
                 className={`vc-stage${stageTall ? ' is-tall' : ''}${viewingReference ? ' is-reference' : ''}`}
                 data-vc-stage=""
-                data-vc-stage-kind={viewingReference ? 'reference' : 'result'}
+                data-vc-stage-kind={stageDemo ? 'demo' : viewingReference ? 'reference' : 'result'}
                 data-vc-stage-tall={stageTall ? 'true' : undefined}
               >
                 <div className="vc-stageFrame">
@@ -608,13 +649,13 @@ export function VisualTwoPane({
                     className="vc-stageImg"
                     src={stageImage.objectUrl}
                     alt={stageAlt}
-                    data-verified-image={stageImage.id}
+                    {...(stageDemo ? { 'data-demo-image': stageDemo.asset.assetId } : { 'data-verified-image': stageImage.id })}
                     data-image-width={stageImage.attachment.width}
                     data-image-height={stageImage.attachment.height}
                     data-image-media-type={stageImage.attachment.mediaType}
                     data-image-bytes={stageImage.attachment.bytes}
                   />
-                  {targeting && !viewingReference ? (
+                  {targeting && !viewingReference && !isDemoStage ? (
                     <VisualRegionPicker
                       width={stageImage.attachment.width}
                       height={stageImage.attachment.height}
@@ -707,55 +748,42 @@ export function VisualTwoPane({
           ) : null}
 
           {stageImage ? (
-            <div className="vc-provenance" data-vc-provenance={viewingReference ? 'reference' : 'result'}>
+            <div className="vc-provenance" data-vc-provenance={stageDemo ? 'demo' : viewingReference ? 'reference' : 'result'}>
               <span>
-                {viewingReference
+                {stageDemo
+                  ? `文档示例图 · ${stageDemo.work.title} · ${stageDemo.asset.attemptLabel}`
+                  : viewingReference
                   ? `参考图 · 来自本会话官方附件`
                   : `${copy.title} · ${versionLabel(pageId, Math.max(0, selectedResultIndex))}${stageImage.turn !== undefined ? ` · 官方会话第 ${stageImage.turn} 回合` : ''}${stageImage.seq !== undefined ? ` · 事件 ${stageImage.seq}` : ''}`}
               </span>
               <span>
                 {stageImage.attachment.width}×{stageImage.attachment.height} · {formatImageBytes(stageImage.attachment.bytes)} · {stageImage.attachment.mediaType}
               </span>
-              <span className="vc-mono" title={stageImage.attachment.attachmentId}>
-                {viewingReference ? '官方附件 ' : '回执附件 '}{stageImage.attachment.attachmentId.slice(0, 19)}…
-              </span>
+              {stageDemo ? (
+                <span>来自用户提供的 Word 文档 · 无生成回执 / 原会话</span>
+              ) : (
+                <span className="vc-mono" title={stageImage.attachment.attachmentId}>
+                  {viewingReference ? '官方附件 ' : '回执附件 '}{stageImage.attachment.attachmentId.slice(0, 19)}…
+                </span>
+              )}
             </div>
           ) : null}
 
-          {visibleImages.length > 0 ? (
-            <div className="vc-tray" data-vc-versions="">
-              <div className="vc-trayHead">
-                <span className="vc-trayTitle">{pageId === 'detail-page' ? '已核验画面（逐次保留）' : '已核验版本'}</span>
-                <span className="vc-trayMeta">{visibleImages.length} 张{pageId === 'poster-remake' ? '' : ' · 可切换查看'}</span>
-              </div>
-              <div className="vc-versions" role="group" aria-label="已核验版本">
-                {visibleImages.map((image, index) => {
-                  const label = versionLabel(pageId, index)
-                  const active = !viewingReference && selectedResult?.id === image.id
-                  return (
-                    <Pressable
-                      key={image.id}
-                      type="button"
-                      className={`vc-versionBtn${active ? ' is-active' : ''}`}
-                      aria-pressed={active}
-                      data-vc-version={index + 1}
-                      data-verified-thumb={image.id}
-                      title={`${label} · ${image.attachment.width}×${image.attachment.height}`}
-                      onClick={() => { setSelectedReferenceId(null); setSelectedResultId(image.id) }}
-                    >
-                      <img src={image.objectUrl} alt={`${label} 缩略图`} loading="lazy" />
-                      <span>{label}</span>
-                    </Pressable>
-                  )
-                })}
-              </div>
-              {selectedResult && selectedResult.id !== latest?.id && !viewingReference ? (
-                <Pressable type="button" className="vc-linkBtn" data-vc-action="latest" onClick={() => { setSelectedReferenceId(null); setSelectedResultId(null) }}>
-                  回到最新一版
-                </Pressable>
-              ) : null}
-            </div>
-          ) : null}
+          <VisualResultTray
+            pageId={pageId}
+            images={visibleImages}
+            demoResults={demoResults}
+            demoEnabled={demoEnabled}
+            selectedId={selectedResult?.id ?? null}
+            latestId={latest?.id ?? null}
+            viewingReference={viewingReference}
+            onSelect={(imageId, demoWorkId) => {
+              setSelectedReferenceId(null)
+              setSelectedResultId(imageId)
+              if (demoWorkId) setDemoFocusWorkId(demoWorkId)
+            }}
+            onLatest={() => { setSelectedReferenceId(null); setSelectedResultId(null) }}
+          />
 
           {session.gateRequired && session.confirmRights && session.references.length > 0 ? (
             <div className="vc-tray is-references" data-vc-references="">
@@ -799,7 +827,9 @@ export function VisualTwoPane({
 
           {stageImage || visibleImages.length > 0 ? (
             <p className="vc-fine vc-resultFoot">
-              {pageId === 'detail-page'
+              {stageDemo
+                ? '这些图片来自用户提供的 Word 文档，仅作演示结果展示；没有系统生成回执，不计入已核验成品，也不会进入真实交付统计。点击「开始官方对话」可另行创建真实会话，示例图与该会话相互独立。'
+                : pageId === 'detail-page'
                 ? '按屏制作/重做时，每张真实返回的画面都会保留为独立已核验画面；整张长图在可滚动视图里完整展示，不裁剪、不拼造。'
                 : pageId === 'poster-remake'
                   ? '参考图与核验通过的新结果可分别切换查看与下载；无授权参考图时不会把返回图片当作复刻成品。'
@@ -829,7 +859,7 @@ export function VisualTwoPane({
         <ImageViewer
           viewer={viewer}
           onClose={() => setViewer(null)}
-          onDownload={(image, nameBase, version) => { downloadVerifiedImage(image, nameBase, version) }}
+          onDownload={(image, nameBase, version) => { downloadImageFile(image, nameBase, version) }}
         />
       ) : null}
     </section>
@@ -864,7 +894,7 @@ export function VisualTwoPane({
                 />
                 {session.running ? '官方会话运行中' : session.sessionId ? '官方会话已绑定' : '尚未开始官方对话'}
               </span>
-              <span className="vc-headHint">{copy.headHint}</span>
+              <span className="vc-headHint">{stageDemo ? '官方对话分屏 · 右栏含文档示例图（无生成回执）' : copy.headHint}</span>
               {workbench?.onViewChange ? (
                 <StudioViewSwitch
                   view={workbench.view ?? 'work'}

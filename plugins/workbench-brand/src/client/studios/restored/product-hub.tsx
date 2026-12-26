@@ -745,7 +745,9 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
               <StudioActionBar className="ph-actionBar">
                 <span className="ph-hint ph-actionHint" data-product-ai-state={docRun.connected ? 'ready' : 'unavailable'}>
                   {docRun.connected
-                    ? 'AI 执行已就绪：三阶段结果均由当前空间官方会话真实生成并回填，本页不伪造模型输出。'
+                    ? form.analysis?.knowledge?.meta.demo || form.analysis?.insights?.meta.demo
+                      ? '当前草稿含文档示例摘要（非真实 AI 生成）；官方执行可用，但示例不计为会话结果。'
+                      : 'AI 执行已就绪：三阶段结果均由当前空间官方会话真实生成并回填，本页不伪造模型输出。'
                     : docRun.aiReason}
                 </span>
                 <Button variant="primary" onClick={() => handleSaveClick()}>
