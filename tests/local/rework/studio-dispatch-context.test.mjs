@@ -12,6 +12,7 @@ import { existsSync } from 'node:fs'
 import test, { after, before } from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
+import { buildStudioBatchTemplate } from '../../../shared/studio-batch-templates.ts'
 import {
   EMPTY_STUDIO_DISPATCH_MEMORY,
   applyStudioPanelChange,
@@ -251,7 +252,7 @@ async function openBrandPage(t) {
   const context = await browser.newContext({ viewport: { width: 1360, height: 940 } })
   const page = await context.newPage()
   const state = {
-    initCalls: [],
+    batchCalls: [],
     rpcCalls: [],
     errors: [],
     projection: { agentPreset: 'no996-team-lead', enabled: true, tasks: [], members: [] },
@@ -270,15 +271,17 @@ async function openBrandPage(t) {
     if (url.pathname === '/local/v1/space/context') {
       return route.fulfill({ json: { ok: true, spaceId: 'space-1', label: '测试空间', controlOrigin: 'http://127.0.0.1' } })
     }
-    if (url.pathname === '/local/v1/stage3/initialize') {
+    if (url.pathname === '/local/v1/stage3/batch/preview' || url.pathname === '/local/v1/stage3/batch/confirm') {
       const body = request.postDataJSON()
-      state.initCalls.push(body)
-      return route.fulfill({
-        json: {
-          ok: true,
-          data: { sessionId: body.sessionId, members: [{ id: 'child-creator', name: 'creator' }], taskIds: ['task-1'] },
-        },
-      })
+      state.batchCalls.push({ method: request.method(), path: url.pathname, body })
+      const data = url.pathname.endsWith('/preview')
+        ? { valid: true, planDigest: 'a'.repeat(64), issues: [] }
+        : {
+            status: 'accepted', rootSessionId: body.leadSessionId,
+            planDigest: body.planDigest, clientMutationId: body.clientMutationId,
+            rows: [{ rowId: 'creator', actionId: 'copy:generate', memberId: 'child-creator', taskId: 'task-1' }],
+          }
+      return route.fulfill({ json: { ok: true, data } })
     }
     if (url.pathname.startsWith('/api/')) {
       const { rpcId, method, payload } = request.postDataJSON()
@@ -318,12 +321,13 @@ async function openBrandPage(t) {
     window.__mountRegisteredWorkbench()
   })
   await page.locator('[data-stage3-team-state="ready"]').waitFor()
-  await page.locator('[data-stage3-dispatch-open="top"]').waitFor()
+  await page.locator('[data-stage3-more-trigger]').waitFor()
   return { context, page, state }
 }
 
 async function openDispatchDialog(page) {
-  await page.locator('[data-stage3-dispatch-open="top"]').click()
+  await page.locator('[data-stage3-more-trigger]').click()
+  await page.locator('[data-stage3-dispatch-open="more"]').click()
   await page.locator('[data-stage3-dispatch-dialog]').waitFor()
 }
 
@@ -359,7 +363,7 @@ test('real client apply() feeds current/last Studio page and board source into S
 
     // 1. No Studio context: dialog opens with empty page/project and no fabricated role.
     await openDispatchDialog(page)
-    assert.equal(state.initCalls.length, 0)
+    assert.equal(state.batchCalls.length, 0)
     assert.equal(await page.locator('[data-stage3-dispatch-project]').inputValue(), '')
     assert.equal(await page.locator('[data-stage3-dispatch-page]').inputValue(), '')
     assert.equal(await page.locator('[data-stage3-dispatch-action]').inputValue(), '')
@@ -380,7 +384,7 @@ test('real client apply() feeds current/last Studio page and board source into S
     assert.match(titlesPreview, /- 页面标识：titles/)
     assert.ok(!titlesPreview.includes('模板参考'))
     assert.ok(!titlesPreview.includes('岗位参考'))
-    assert.equal(state.initCalls.length, 0)
+    assert.equal(state.batchCalls.length, 0)
     await closeDispatchDialog(page)
 
     // 3. Board event with old alias + role/template/source: canonicalized, remembered before
@@ -410,22 +414,26 @@ test('real client apply() feeds current/last Studio page and board source into S
     assert.match(positionPreview, /- 模板参考：ecommerce-launch（仅作背景，不改变收件人）/)
     assert.match(positionPreview, /- 岗位参考：product-planning（仅作背景参考，不改变收件人；收件人始终是团队主管）/)
     assert.match(positionPreview, /将发给：团队主管|收件人：团队主管/)
-    assert.equal(state.initCalls.length, 0, 'background context alone never sends')
+    assert.equal(state.batchCalls.length, 0, 'background context alone never sends')
 
-    // User still must confirm; the unchanged initialize request carries the compiled background.
+    // Only explicit confirmation sends the exact compiled background to the bound lead.
     await page.locator('[data-stage3-dispatch-instruction]').fill('为通勤杯写 3 条标题')
+    const instruction = await page.locator('[data-stage3-dispatch-preview]').textContent()
+    assert.match(instruction, /- 页面：产品中心/)
+    assert.match(instruction, /- 模板参考：ecommerce-launch/)
+    assert.match(instruction, /- 岗位参考：product-planning/)
+    assert.match(instruction, /为通勤杯写 3 条标题/)
+    assert.equal(state.batchCalls.length, 0)
     await page.locator('[data-stage3-dispatch-confirm]').click()
     await page.locator('[data-stage3-dispatch-dialog]').waitFor({ state: 'detached' })
     await page.locator('.no996-s3__toast').filter({ hasText: '已受理 1 项任务' }).waitFor()
-    assert.equal(state.initCalls.length, 1)
-    assert.deepEqual(Object.keys(state.initCalls[0]).sort(), ['architecture', 'instruction', 'quickKind', 'sessionId'])
-    assert.equal(state.initCalls[0].sessionId, 'lead-id')
-    assert.equal(state.initCalls[0].architecture, 'quick')
-    assert.equal(state.initCalls[0].quickKind, 'text')
-    assert.match(state.initCalls[0].instruction, /- 页面：产品定位/)
-    assert.match(state.initCalls[0].instruction, /- 模板参考：ecommerce-launch/)
-    assert.match(state.initCalls[0].instruction, /- 岗位参考：product-planning/)
-    assert.match(state.initCalls[0].instruction, /为通勤杯写 3 条标题/)
+    const rows = buildStudioBatchTemplate('quick', { topic: instruction, draftText: instruction })
+    const clientMutationId = state.batchCalls[1]?.body.clientMutationId
+    assert.match(clientMutationId, /\S/)
+    assert.deepEqual(state.batchCalls, [
+      { method: 'POST', path: '/local/v1/stage3/batch/preview', body: { rows, leadSessionId: 'lead-id' } },
+      { method: 'POST', path: '/local/v1/stage3/batch/confirm', body: { rows, leadSessionId: 'lead-id', planDigest: 'a'.repeat(64), clientMutationId } },
+    ])
 
     // 4. Direct navigation to another Studio page clears the old page's role/template.
     await page.evaluate(() => {
@@ -464,6 +472,7 @@ test('real client apply() feeds current/last Studio page and board source into S
     const aliasPreview = await page.locator('[data-stage3-dispatch-preview]').innerText()
     assert.match(aliasPreview, /- 岗位参考：poster-design/)
     assert.ok(!aliasPreview.includes('templateId') && !aliasPreview.includes('模板参考'))
+    assert.equal(state.batchCalls.length, 2, 'navigation does not repeat the confirmed batch')
     assert.deepEqual(state.errors, [])
   } finally {
     await context.close()

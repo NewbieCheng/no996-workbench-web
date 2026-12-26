@@ -728,7 +728,7 @@ test('extension.tsx keeps the export entry and shared shell while delegating con
   assert.ok(captureView.includes('switchPlatformPatch') === false, 'platform switching stays in the draft hook, not a view')
   assert.ok(captureView.includes('no996-seg') === false)
   const libraryView = read(`${EXTENSION_DIR}/views/MaterialLibraryView.tsx`)
-  assert.ok(libraryView.includes('no996-seg'))
+  assert.ok(libraryView.includes('rext-viewMode'))
   assert.ok(libraryView.includes('同一 ID 与版本只显示一次'))
   const installView = read(`${EXTENSION_DIR}/views/InstallPanel.tsx`)
   assert.ok(installView.includes("from '../tutorial.tsx'"))

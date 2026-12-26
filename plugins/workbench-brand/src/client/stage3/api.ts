@@ -1,6 +1,8 @@
 /** Same-origin clients for the stage-3 template store and official Agent Teams projections. */
 import { TEAM_LEAD_PRESET } from '../../../../../shared/team-presets.ts'
-import { TEAM_ARCHITECTURES, type TeamArchitecture } from '../../../../../shared/team-architectures.ts'
+import type { TeamArchitecture } from '../../../../../shared/team-architectures.ts'
+import { buildStudioBatchTemplate } from '../../../../../shared/studio-batch-templates.ts'
+import { previewStudioBatch, confirmStudioBatch } from './studioBatchApi.ts'
 
 export type Stage3Role = {
   id: string
@@ -299,24 +301,33 @@ export async function getTeamProjection(sessionId: string, signal?: AbortSignal,
 
 export const teamRootKey = (spaceId?: string | null) => `no996:team:root:${spaceId || 'host'}`
 
-/** The business Host can access native Team services that are not browser Remotes. */
-export async function initializeTeam(sessionId: string, architecture: TeamArchitecture, instruction: string, quickKind: 'text' | 'image' | 'video') {
-  const response = await fetch('/local/v1/stage3/initialize', {
-    method: 'POST', credentials: 'same-origin',
-    headers: { accept: 'application/json', 'content-type': 'application/json' },
-    body: JSON.stringify({ sessionId, architecture, instruction, ...(architecture === 'quick' ? { quickKind } : {}) }),
+/** A confirmed form starts a single batch on the verified, empty lead. */
+export async function dispatchTeamBatch(sessionId: string, architecture: TeamArchitecture, instruction: string) {
+  if (!sessionId.trim() || !instruction.trim()) throw new Error('请选择主管并填写工作指令。')
+  if (instruction.length > 6000) throw new Error('合并参考资料后的派工指令超过 6000 字，请精简后再提交。')
+  const rows = buildStudioBatchTemplate(architecture, {
+    topic: instruction, draftText: instruction,
+    criteria: '核对表达是否清楚、是否夸大事实；只给出审核意见，不改写原文。',
   })
-  const body = await readJson(response)
-  const data = body?.data
-  const steps = TEAM_ARCHITECTURES[architecture].steps
-  if (body?.ok !== true || data?.sessionId !== sessionId || !Array.isArray(data.members) || !Array.isArray(data.taskIds)
-    || data.taskIds.length !== steps.length || data.members.length !== steps.length
-    || !data.taskIds.every((id: unknown) => typeof id === 'string' && id) || new Set(data.taskIds).size !== steps.length
-    || !steps.every(step => data.members.some((m: NativeMember) => m?.name === step.id && typeof m.id === 'string' && m.id && m.id !== sessionId))
-    || new Set(data.members.map((m: NativeMember) => m.id)).size !== steps.length) {
-    throw new Error(body?.error?.message || '派工回执不完整，请先核对工作群，不要重复提交。')
+  const preview = await previewStudioBatch(rows, sessionId)
+  if (preview?.valid !== true || !preview.planDigest) {
+    throw new Error(preview?.issues?.[0]?.message || '派工预览未通过，本次未派工。')
   }
-  return data as { sessionId: string; members: { id: string; name: string }[]; taskIds: string[] }
+  const clientMutationId = `batch-${crypto.randomUUID()}`
+  const receipt = await confirmStudioBatch({ rows, leadSessionId: sessionId, clientMutationId, planDigest: preview.planDigest })
+  const invalid = () => new Error('派工回执不完整，请先核对工作群，不要重复提交。')
+  if (receipt?.status !== 'accepted' || receipt.rootSessionId !== sessionId || receipt.planDigest !== preview.planDigest
+    || receipt.clientMutationId !== clientMutationId || !Array.isArray(receipt.rows) || receipt.rows.length !== rows.length) throw invalid()
+  const taskIds = new Set<string>()
+  const members = new Set<string>()
+  for (const row of rows) {
+    const item = receipt.rows.find(r => r?.rowId === row.rowId && r.actionId === row.actionId)
+    if (typeof item?.taskId !== 'string' || !item.taskId.trim() || taskIds.has(item.taskId)
+      || typeof item.memberId !== 'string' || !item.memberId.trim() || item.memberId === sessionId || members.has(item.memberId)) throw invalid()
+    taskIds.add(item.taskId)
+    members.add(item.memberId)
+  }
+  return { sessionId, taskIds: [...taskIds] }
 }
 
 /** Pin the receipt before enabling, so a failed enable can resume the same root. */

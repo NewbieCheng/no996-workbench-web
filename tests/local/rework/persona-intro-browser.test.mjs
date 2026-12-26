@@ -322,9 +322,9 @@ test('待补充值不计确认、不标来自用户，确认本组被中文提�
     assert.match(await page.locator('.persona-archive-card__progress').innerText(), /已确认 0 \/ 12/)
 
     // 点编辑弹窗把待补充改为真实值：确认此项后可正常确认本组并自动进入下一组。
-    await page.click('[data-persona-field="职业身份"] .persona-intro-field__edit')
-    await page.waitForSelector('.persona-create-form__textarea')
-    await page.fill('.persona-create-form__textarea', '茶店店长')
+    await page.click('[data-persona-field="职业身份"] [data-persona-field-edit]')
+    await page.waitForSelector('[data-persona-field-editor]')
+    await page.fill('[data-persona-field-editor]', '茶店店长')
     await page.click('.persona-create-form button:has-text("确认此项")')
     await page.waitForFunction(() => document.querySelector('[data-persona-field="职业身份"] .persona-field-tag')?.textContent === '已确认')
     assert.match(await field('职业身份').innerText(), /来自你的描述/)

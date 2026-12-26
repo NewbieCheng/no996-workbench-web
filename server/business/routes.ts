@@ -25,6 +25,7 @@ export interface BusinessRouteBackend {
   stage3Route?: (request: BusinessRouteRequest) => Promise<BusinessRouteResult | null>
   collaborationRoute?: (request: BusinessRouteRequest) => Promise<BusinessRouteResult | null>
   deliveryRoute?: (request: BusinessRouteRequest) => Promise<BusinessRouteResult | null>
+  v2Route?: (request: BusinessRouteRequest) => BusinessRouteResult | Promise<BusinessRouteResult | null> | null
 }
 
 class BodyError extends Error {
@@ -156,7 +157,7 @@ export function createBusinessRouteHandler(input: {
   path: string
 }) => Promise<boolean> {
   const { backend } = input
-  const known = /^\/local\/v1\/(?:system\/overview|capabilities\/catalog|panels(?:\/|$)|team(?:\/|$)|deliverables(?:\/|$)|stage3(?:\/|$)|collaboration(?:\/|$)|studio-deliveries(?:\/|$))/
+  const known = /^\/local\/v1\/(?:system\/overview|capabilities\/catalog|panels(?:\/|$)|team(?:\/|$)|deliverables(?:\/|$)|stage3(?:\/|$)|collaboration(?:\/|$)|studio-deliveries(?:\/|$)|v2(?:\/|$))/
 
   return async (context) => {
     const { req, res, method, path } = context
@@ -205,6 +206,10 @@ export function createBusinessRouteHandler(input: {
       } else if (path.startsWith(`${API}/studio-deliveries`)) {
         result = backend.deliveryRoute
           ? await backend.deliveryRoute({ method, path, body })
+          : null
+      } else if (path.startsWith(`${API}/v2`)) {
+        result = backend.v2Route
+          ? await backend.v2Route({ method, path, body })
           : null
       }
       if (!result) {

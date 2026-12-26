@@ -2,7 +2,7 @@
  * script-lab 公共控件迁移守卫（纯 Node SSR；无浏览器、模型或真实 Host）。
  *
  * 锁住：无原生 button/input/textarea/select/option；标准控件来自 public
- * shared/workbench-ui/client/ui.tsx；旧视觉类名与 data/aria 钩子仍在 SSR 输出中，
+ * shared/workbench-ui/client/ui.tsx；公共类名与 data/aria 钩子仍在 SSR 输出中，
  * 提词器的全屏/键盘/计时/滚动锁源码语义继续存在。
  */
 import assert from 'node:assert/strict'
@@ -100,10 +100,10 @@ test('script-lab pages SSR shared controls while keeping legacy class hooks and 
     context: { spaceId: 'shared-controls' },
     initialSegments: segments,
   })
-  assert.match(videoHtml, /class="wb-btn wb-btn--ghost slr-btn slr-btn--primary"/)
+  assert.match(videoHtml, /class="wb-btn wb-btn--primary"/)
   assert.match(videoHtml, /data-studio-primary="" data-script-primary=""/)
   assert.match(videoHtml, /data-script-handoff=""/)
-  assert.match(videoHtml, /class="wb-btn wb-btn--ghost slr-btn slr-btn--sm slr-phone__play-btn"/)
+  assert.match(videoHtml, /class="wb-btn wb-btn--secondary wb-btn--sm"/)
   assert.match(videoHtml, /class="slr-box__tag"/)
   assert.match(videoHtml, /class="wb-field[^"]*slr-control"/)
   assert.match(videoHtml, /class="wb-textarea"/)
@@ -125,7 +125,7 @@ test('script-lab pages SSR shared controls while keeping legacy class hooks and 
   assert.match(liveHtml, /class="wb-field wb-checkbox-field"/)
   assert.match(liveHtml, /class="wb-checkbox"/)
   assert.match(liveHtml, /class="wb-checkbox__input"/)
-  assert.match(liveHtml, /class="wb-btn wb-btn--ghost slr-btn slr-btn--sm slr-btn--danger"/)
+  assert.match(liveHtml, /class="wb-btn wb-btn--secondary wb-btn--danger wb-btn--sm"/)
   assert.match(liveHtml, /class="wb-input__el slr-input"/)
 })
 
@@ -138,11 +138,11 @@ test('script page header and teleprompter SSR shared Select/Button/Input with or
     personaOn: true,
     onTogglePersona: noop,
   })
-  assert.match(header, /class="slr-tabs no996-topbarSeg" role="tablist" aria-label="页面视图"/)
-  assert.match(header, /class="wb-btn wb-btn--ghost slr-tab" role="tab" aria-selected="true"/)
+  assert.match(header, /class="slr-tabs" role="tablist" aria-label="页面视图"/)
+  assert.match(header, /class="wb-btn wb-btn--primary wb-btn--sm" role="tab" aria-selected="true"><span class="wb-btn__label">创作<\/span>/)
   assert.match(header, /role="combobox"/)
   assert.match(header, /aria-label="页面视图"/)
-  assert.match(header, /class="wb-btn wb-btn--ghost slr-persona is-on"[^>]*aria-pressed="true"[^>]*data-on=""/)
+  assert.match(header, /class="wb-pressable slr-persona is-on"[^>]*aria-pressed="true"[^>]*data-on=""/)
   assert.equal(header.includes('no996-restored-select'), false)
 
   const items = [
@@ -156,13 +156,12 @@ test('script page header and teleprompter SSR shared Select/Button/Input with or
     onClose: noop,
   })
   assert.match(prompter, /role="dialog" aria-modal="true" aria-label="全屏提词器"/)
-  assert.match(prompter, /class="wb-field[^"]*slr-control"/)
-  assert.equal((prompter.match(/class="wb-input__el"/g) || []).length, 2)
+  assert.match(prompter, /class="wb-field[^"]*slr-control[^"]*"/)
+  assert.equal((prompter.match(/class="wb-input__el\b/g) || []).length, 2)
   assert.match(prompter, /type="range"[^>]*aria-label="滚屏速度"/)
   assert.match(prompter, /type="range"[^>]*aria-label="提词字号"/)
-  assert.match(prompter, /class="wb-btn wb-btn--ghost slr-prompter__btn-play"/)
-  assert.match(prompter, /class="wb-btn wb-btn--ghost slr-prompter__btn-ghost"/)
-  assert.match(prompter, /class="wb-btn wb-btn--ghost slr-prompter__btn-close"/)
+  assert.match(prompter, /class="wb-btn wb-btn--secondary"[^>]*aria-pressed="false"/)
+  assert.match(prompter, /title="回到开头（Home）"/)
   assert.match(prompter, /aria-label="关闭提词器"/)
   assert.match(prompter, /空格键/)
   assert.match(prompter, /Esc/)

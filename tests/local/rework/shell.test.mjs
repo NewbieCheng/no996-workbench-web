@@ -385,8 +385,11 @@ test('壳层注册、文案与设置入口边界：不替换官方侧栏/工作�
   assert.equal(kitTokensCss.includes(':root'), false, 'design-kit/tokens.css must not touch :root')
   assert.ok(kitTokensCss.includes('body[data-ds-dark-theme]'), 'design-kit/tokens.css supports dark mode')
   assert.ok(sharedTokensCss.includes('prefers-reduced-motion'), 'shared workbench-ui tokens respect reduced motion')
-  for (const variant of ['primary', 'outline', 'ghost', 'danger', 'danger-ghost']) {
+  for (const variant of ['primary', 'secondary']) {
     assert.ok(sharedUiConfig.includes(`'${variant}'`), `shared button includes variant ${variant}`)
+  }
+  for (const tone of ['neutral', 'danger']) {
+    assert.ok(sharedUiConfig.includes(`'${tone}'`), `shared button includes tone ${tone}`)
   }
 
   // CSS hygiene for new shell/nav styles.

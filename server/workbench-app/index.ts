@@ -6,7 +6,6 @@
  * - 控制面只负责空间生命周期、窗口绑定与受控跳转，不代理官方 /api 或 WebSocket；
  * - 自有插件（品牌 / 记忆 / 知识库 / 业务）由适配器装配到每个空间 Host；开发预览资产包不再默认装载。
  */
-import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { SpaceActivityProbe, SpaceManager } from '../../shared/space-contract.ts'
 import { createControlServer } from '../control/index.ts'
@@ -14,6 +13,8 @@ import type { ControlServerHandle } from '../control/index.ts'
 import { createSpaceManager } from '../spaces/index.ts'
 import { createOfficialRuntimeFactory, resolveDefaultDataRoot } from './adapter.ts'
 import type { OfficialRuntimeFactoryResult, WorkbenchPluginSpec } from './adapter.ts'
+import { initializeV2Root } from '../workbench-v2/paths.ts'
+import { createFileSpaceActivityProbe } from '../workbench-v2/activity.ts'
 
 export interface WorkbenchServiceEvent {
   readonly type: 'space-created' | 'plugin-skipped' | 'bundle-registered' | 'bundle-enabled' | 'bundle-disabled' | 'bundle-failed' | 'error'
@@ -59,7 +60,10 @@ export interface WorkbenchService {
 export async function startWorkbenchService(options: StartWorkbenchOptions): Promise<WorkbenchService> {
   const repoRoot = resolve(options.repoRoot)
   const dataRoot = resolve(options.dataRoot ?? resolveDefaultDataRoot())
-  mkdirSync(dataRoot, { recursive: true })
+  const rootInitialization = initializeV2Root(dataRoot)
+  if (!rootInitialization.ok) {
+    throw new Error(`WORKBENCH_V2_ROOT_REJECTED: ${rootInitialization.message}`)
+  }
 
   let controlOriginForSpaces: string | null = null
   const runtime = createOfficialRuntimeFactory({
@@ -79,9 +83,10 @@ export async function startWorkbenchService(options: StartWorkbenchOptions): Pro
       else if (event.type === 'bundle-registered' || event.type === 'bundle-enabled' || event.type === 'bundle-disabled') options.onEvent?.({ type: event.type, detail: event.detail })
     },
   })
-  // 保守默认：控制面持有 active/retained 窗口租约，实例不会被闲置回收；显式停止/解除挂载由活动探针保护。
-  // 官方运行时的任务/审批计数尚未接入时为 0（见 docs/DEVELOPER-GUIDE.md 空间隔离边界）。
-  const activityProbe: SpaceActivityProbe = options.activityProbe ?? (async () => ({ activeTasks: 0, pendingApprovals: 0 }))
+  // Host 内业务插件按真实官方服务写入活动快照；缺失、畸形、超时或过期都
+  // 由文件探针评估为 unknown，SpaceManager 据此 fail-closed，绝不冒充零。
+  const activityProbe: SpaceActivityProbe = options.activityProbe
+    ?? createFileSpaceActivityProbe({ dataRoot })
   const manager = createSpaceManager({
     rootDir: dataRoot,
     runtimeFactory: runtime.runtimeFactory,

@@ -1,12 +1,13 @@
 import { useRef, type KeyboardEvent, type RefObject } from 'react'
 import { ChevronDown, House, MoreHorizontal, Send, Sparkles, Users } from 'lucide-react'
-import { Pressable } from '../../../../../../shared/workbench-ui/client/ui.tsx'
+import { Button, Pressable } from '../../../../../../shared/workbench-ui/client/ui.tsx'
 import { TEAM_ARCHITECTURES, type TeamArchitecture } from '../../../../../../shared/team-architectures.ts'
 import type { SessionSummaryLite } from '../api.ts'
 import { ArchitecturePanel } from './ArchitecturePanel.tsx'
 import { ViewMenu } from './ViewMenu.tsx'
 import { stage3ModeLabel, type DisplayMode, type Stage3Mode } from './config.ts'
 import type { resolveComposerRecipient } from './model.ts'
+import type { ScopeIdentity } from '../../../../../../shared/scope-identity.ts'
 
 export interface TopBarProps {
   readonly state: import('./model.ts').HomeState
@@ -58,6 +59,9 @@ export interface TopBarProps {
   readonly onOpenSessionPanel: () => void
   readonly onRefreshFromMenu: () => void
   readonly onOpenPluginsFromMenu: () => void
+  readonly onOpenProject?: () => void
+  /** Verified space / native workspace / project identity, or null before verification. */
+  readonly scopeIdentity?: ScopeIdentity | null
 }
 
 /**
@@ -112,6 +116,8 @@ export function TopBar({
   onOpenSessionPanel,
   onRefreshFromMenu,
   onOpenPluginsFromMenu,
+  onOpenProject,
+  scopeIdentity,
 }: TopBarProps) {
   const moreButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -190,7 +196,32 @@ export function TopBar({
         className="no996-s3__widgetSlot"
         data-no996-widget-menu-slot=""
         data-stage3-widget-menu-slot=""
-      />
+      >
+        {scopeIdentity ? (
+          <div
+            className="no996-s3__scopeIdentity"
+            data-stage3-scope-identity=""
+            data-scope-verified={scopeIdentity.verified ? 'true' : 'false'}
+            title={scopeIdentity.reason ?? `业务空间：${scopeIdentity.labels.space}；文件工作区：${scopeIdentity.labels.nativeWorkspace}；业务项目：${scopeIdentity.labels.project}`}
+            aria-label={`当前作用域：业务空间 ${scopeIdentity.labels.space}，文件工作区 ${scopeIdentity.labels.nativeWorkspace}，业务项目 ${scopeIdentity.labels.project}`}
+          >
+            <span data-scope-kind="space">空间 · {scopeIdentity.labels.space}</span>
+            <span data-scope-kind="workspace">工作区 · {scopeIdentity.labels.nativeWorkspace}</span>
+            <span data-scope-kind="project">项目 · {scopeIdentity.labels.project}</span>
+          </div>
+        ) : null}
+        {onOpenProject ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="no996-s3__projectTrigger"
+            data-stage3-project-trigger=""
+            onClick={onOpenProject}
+          >
+            {scopeIdentity?.project ? '项目设置' : '关联项目'}
+          </Button>
+        ) : null}
+      </div>
 
       <div className="no996-s3__moreWrap" ref={moreRef}>
         <Pressable

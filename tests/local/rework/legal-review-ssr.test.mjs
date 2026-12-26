@@ -6,7 +6,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
@@ -89,16 +89,20 @@ test('SSR 入口：关键控件来自公共库，无原生 select，初始状态
   let called = 0
   const html = render(h(entry.LocalReview, { hidden: false, openReview: () => { called += 1 } }))
   assert.equal(called, 0, '本地初筛/SSR 不自动发起 AI 复核')
-  assert.ok(html.includes('class="dept-review wb-ui"'))
-  assert.ok(html.includes('合规审核'))
-  assert.ok(html.includes('AI 复核与历史'))
+  assert.equal(html.includes('dept-review'), false, '不再自带 .dept-review 第二套外壳/皮肤')
+  assert.ok(html.includes('data-local-review'), '内容根保留 data 钩子，hidden 由父组件控制')
+  assert.equal(/<h1[\s>]/.test(html), false, 'LocalReview 不再渲染 h1（标题归外层 RestoredHeader）')
+  assert.ok(html.includes('待审文案') && html.includes('发布信息'))
+  assert.ok(html.includes('提交文案') && html.includes('检查与修改') && html.includes('复检与导出'), 'StudioSteps 静态步骤展示')
   assert.ok(html.includes('class="wb-btn'))
   assert.ok(html.includes('wb-input__el'))
   assert.ok(html.includes('wb-textarea'))
   assert.ok(html.includes('role="combobox"'))
   assert.ok(html.includes('wb-checkbox'))
+  assert.ok(html.includes('<fieldset') && html.includes('id="platforms"'), '平台多选为 CheckboxGroup fieldset')
+  assert.ok(html.includes('发布到哪里？可多选'))
   assert.equal(/<select[\s>]|<option[\s>]/.test(html), false, '无原生 select/option')
-  for (const id of ['title', 'body', 'notes', 'platformCheck', 'adCheck', 'medical', 'format', 'purpose', 'start', 'tea', 'vitamin', 'course', 'clear', 'import']) {
+  for (const id of ['title', 'body', 'notes', 'medical', 'format', 'purpose', 'start', 'tea', 'vitamin', 'course', 'clear', 'import', 'platforms-0', 'platforms-1', 'platforms-2', 'dept-scope-platformCheck', 'dept-scope-adCheck']) {
     assert.ok(html.includes(`id="${id}"`), `保留既有控件钩子 #${id}`)
   }
   assert.equal((html.match(/id="file"/g) ?? []).length, 1)
@@ -108,7 +112,7 @@ test('SSR 入口：关键控件来自公共库，无原生 select，初始状态
   assert.equal(buttonTags(html).every((tag) => /wb-(btn|select)/.test(tag)), true, '所有按钮使用公共 Button/Select')
 })
 
-test('SSR 设置：三个 Checkbox 受控、Select 为公共 combobox、法定类别按条件渲染', () => {
+test('SSR 设置：六个 Checkbox 受控、Select 为公共 combobox、法定类别按条件渲染', () => {
   const initialForm = sample(0)
   const initialEngine = reviewEngine(initialForm, 0)
   const html = render(h(settingsModule.ReviewSettings, {
@@ -117,9 +121,9 @@ test('SSR 设置：三个 Checkbox 受控、Select 为公共 combobox、法定�
     engine: initialEngine,
     start: () => {},
   }))
-  assert.equal((html.match(/type="checkbox"/g) ?? []).length, 3)
-  assert.ok(/<input[^>]*id="platformCheck"[^>]*checked=""/.test(html))
-  assert.ok(/<input[^>]*id="adCheck"[^>]*checked=""/.test(html))
+  assert.equal((html.match(/type="checkbox"/g) ?? []).length, 6, '平台 3 + 审核范围 2 + 大健康专项 1')
+  assert.ok(/<input[^>]*id="dept-scope-platformCheck"[^>]*checked=""/.test(html))
+  assert.ok(/<input[^>]*id="dept-scope-adCheck"[^>]*checked=""/.test(html))
   assert.ok(/<input[^>]*id="medical"[^>]*checked=""/.test(html))
   assert.ok(html.includes('class="wb-checkbox__input"'))
   assert.ok(html.includes('role="combobox"'))
@@ -164,7 +168,7 @@ test('SSR 修订稿：风险句、维度筛选、替换/删除/批量/撤销/导
   const html = render(h(revisionModule.RevisionPanel, props))
   assert.equal(handedOff, null, 'SSR 不自动调用 openReview')
   assert.equal(pendingCalls, 0, 'SSR 不自动打开确认框')
-  assert.equal((html.match(/class="issue"/g) ?? []).length, 3)
+  assert.equal((html.match(/class="dept-issue"/g) ?? []).length, 3)
   assert.equal((html.match(/data-use="\d+"/g) ?? []).length, 3)
   assert.equal((html.match(/data-remove="\d+"/g) ?? []).length, 3)
   for (const id of ['review', 'back', 'toggle', 'edit', 'undo', 'recheck', 'bulk']) {
@@ -173,9 +177,10 @@ test('SSR 修订稿：风险句、维度筛选、替换/删除/批量/撤销/导
   assert.equal(html.includes('id="report"'), false, '未复检不显示下载复检记录')
   assert.ok(readFileSync(join(repoRoot, legalDir, 'RevisionPanel.tsx'), 'utf8').includes('id="unfilter"'))
   assert.ok(html.includes('role="combobox"') === false, '修订页不重新放原生/自造下拉')
-  assert.ok(html.includes('wb-pressable risk-hit high') === false)
-  assert.ok(/class="wb-pressable risk-hit red"/.test(html) || /class="wb-pressable risk-hit gold"/.test(html))
-  assert.ok(buttonTags(html).every((tag) => tag.includes('wb-btn') || tag.includes('wb-pressable')), '修订页按钮全部来自公共库')
+  assert.ok(html.includes('data-view="0"') && html.includes('data-view="1"'), '平台页签保留 data-view（SegmentedOption.data）')
+  assert.ok(html.includes('data-group="大健康"'), '维度筛选保留 data-group（SegmentedOption.data）')
+  assert.ok(/class="wb-pressable dept-risk-hit dept-risk-hit--danger"/.test(html) || /class="wb-pressable dept-risk-hit dept-risk-hit--warn"/.test(html))
+  assert.ok(buttonTags(html).every((tag) => tag.includes('wb-btn') || tag.includes('wb-pressable') || tag.includes('wb-seg')), '修订页按钮全部来自公共库')
   assert.ok(readFileSync(join(repoRoot, legalDir, 'RevisionPanel.tsx'), 'utf8').includes('openReview(text)'))
 
   const checkedHtml = render(h(revisionModule.RevisionPanel, {
@@ -185,10 +190,10 @@ test('SSR 修订稿：风险句、维度筛选、替换/删除/批量/撤销/导
   for (const id of ['review', 'back', 'continue', 'reviewDraft', 'copy', 'export', 'report']) {
     assert.ok(checkedHtml.includes(`id="${id}"`), `复检态保留 #${id}`)
   }
-  assert.ok(checkedHtml.includes('复检结果 · 建议暂缓发布') || checkedHtml.includes('复检结果 · '))
+  assert.ok(checkedHtml.includes('复检结果') && checkedHtml.includes('建议暂缓发布'), '标题与 Banner verdict 分别呈现')
   assert.ok(checkedHtml.includes('带入 AI 复核'))
   assert.ok(checkedHtml.includes('下载复检记录'))
-  assert.ok(checkedHtml.includes('class="article"'))
+  assert.ok(checkedHtml.includes('class="dept-article"'))
   assert.ok(checkedHtml.includes('大健康专项审核'))
   assert.ok(checkedHtml.includes('小红书 · 人工核对清单'))
 })
@@ -217,10 +222,14 @@ test('源码契约：仅公共控件、单一待确认状态、无 confirm/fetch
   assert.ok(allTsx.find(([file]) => file === 'ReviewEditor.tsx')[1].includes('例外：隐藏原生文件选择器'))
 
   const combinedTsx = allTsx.map(([, source]) => source).join('\n')
-  for (const name of ['Button', 'Input', 'TextArea', 'Select', 'Checkbox', 'ConfirmDialog', 'Dialog', 'Pressable']) {
+  for (const name of ['Button', 'Input', 'TextArea', 'Select', 'Checkbox', 'CheckboxGroup', 'Segmented', 'Banner', 'Chip', 'EmptyState', 'NavRow', 'ConfirmDialog', 'Dialog', 'Pressable']) {
     assert.ok(new RegExp(`\\b${name}\\b`).test(combinedTsx), `uses shared ${name}`)
   }
-  assert.ok(combinedTsx.includes('acquireSharedStyle'))
+  assert.equal(combinedTsx.includes('acquireSharedStyle'), false, '子组件不再重复注入共享样式（宿主/根层唯一 acquire）')
+  assert.ok(
+    readFileSync(join(repoRoot, 'plugins/workbench-brand/src/client/studios/restored/DepartmentSkillStudio.tsx'), 'utf8').includes('acquireSharedStyle'),
+    '外壳层唯一 acquireSharedStyle',
+  )
   assert.ok(combinedTsx.includes("from '../../shared/StudioToast.tsx'"))
   assert.ok(combinedTsx.includes('StudioToastStack'))
   assert.equal(/<div[^>]*id=["']toast["']/.test(combinedTsx), false, '不自写 toast 节点')
@@ -240,42 +249,29 @@ test('源码契约：仅公共控件、单一待确认状态、无 confirm/fetch
     const lines = source.split('\n')
     assert.ok(lines.length <= 500, `${file} 行数 ${lines.length} 应不超过 500`)
   }
-  const css = readFileSync(join(repoRoot, legalDir, 'review.css'), 'utf8')
-  assert.ok(css.split('\n').length <= 500, 'review.css 应不超过 500 行')
+  assert.equal(existsSync(join(repoRoot, legalDir, 'review.css')), false, 'review.css 已删除')
+  const css = readFileSync(join(repoRoot, legalDir, 'layout.css'), 'utf8')
+  assert.ok(css.split('\n').length <= 80, `layout.css 应不超过 80 行（实际 ${css.split('\n').length}）`)
   assert.ok(readFileSync(join(repoRoot, legalDir, 'rules.ts'), 'utf8').includes('buildRules'))
   assert.ok(readFileSync(join(repoRoot, legalDir, 'lexicon.ts'), 'utf8').includes('LEXICON_CATEGORIES'))
   assert.ok(readFileSync(join(repoRoot, legalDir, 'review-engine.ts'), 'utf8').includes('reviewEngine'))
 })
 
-test('样式契约：作用域根类、语义令牌与双深色前缀，不覆盖公共控件元素选择器', () => {
-  const css = readFileSync(join(repoRoot, legalDir, 'review.css'), 'utf8')
+test('样式契约：layout.css 纯布局 + token 风险标注，不覆盖公共控件', () => {
+  const css = readFileSync(join(repoRoot, legalDir, 'layout.css'), 'utf8')
   const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
   assert.equal(/^\s*(:root|html|body)\s*\{/m.test(noComments), false, '不改根元素')
   assert.equal(noComments.includes('!important'), false)
-  assert.ok(noComments.includes('body[data-ds-dark-theme] .no996-restored .dept-review'))
-  assert.ok(noComments.includes('html.dark .no996-restored .dept-review'))
+  assert.equal(noComments.includes('--review-'), false, '无私有 --review-* 色板')
+  assert.equal(noComments.includes('.wb-'), false, '无 .wb-* 公共控件选择器')
+  assert.equal(noComments.includes('.dept-review'), false, '无第二套外壳作用域')
   assert.equal(/(^|[\s,>+~])(button|input|select|textarea|option)(?=[\s,{.#:>+~\[]|$)/m.test(noComments), false, '不存在通用按钮/输入元素选择器')
-  assert.ok(noComments.includes('.risk-hit'))
-  assert.ok(noComments.includes('.article'))
-  assert.ok(noComments.includes('--review-accent'))
-  assert.ok(noComments.includes('var(--dsw-alias-'))
-
-  const preludes = [...noComments.matchAll(/([^{}]+)\{/g)].map((match) => match[1].trim()).filter(Boolean)
-  for (const prelude of preludes) {
-    if (prelude.startsWith('@')) continue
-    for (const selector of prelude.split(',').map((part) => part.trim()).filter(Boolean)) {
-      assert.ok(selector.includes('.dept-review'), `样式选择器限定在页面根类：${selector}`)
-      assert.ok(
-        selector.startsWith('.no996-restored') ||
-          selector.startsWith('body[data-ds-dark-theme] .no996-restored') ||
-          selector.startsWith('html.dark .no996-restored'),
-        `样式选择器满足创作页作用域前缀：${selector}`,
-      )
-    }
-  }
+  assert.ok(noComments.includes('.dept-risk-hit'))
+  assert.ok(noComments.includes('.dept-article'))
+  assert.ok(noComments.includes('var(--wb-danger)') && noComments.includes('var(--wb-warn)'), '风险标注使用 --wb-* token')
   const lines = noComments.split('\n')
   for (const [index, line] of lines.entries()) {
-    if (/#[0-9a-fA-F]{3,8}\b/.test(line) && !/--review-[a-z0-9-]+\s*:/.test(line)) {
+    if (/#[0-9a-fA-F]{3,8}\b/.test(line)) {
       assert.fail(`样式第 ${index + 1} 行存在语义令牌外的硬编码颜色：${line.trim()}`)
     }
   }

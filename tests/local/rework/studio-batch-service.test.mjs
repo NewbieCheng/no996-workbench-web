@@ -340,6 +340,20 @@ test('preview blocks empty, local, blocked, missing-skill, version-mismatch and 
   }
 })
 
+test('disabling the team after preview blocks confirmation before any work starts', async (t) => {
+  const { host, handler } = await setup(t)
+  const input = { rows, leadSessionId: 'root-1' }
+  const preview = await call(handler, PREVIEW, input)
+  assert.equal(preview.body.data.valid, true)
+  host.state.roots.get('root-1').enabled = false
+  const blocked = await call(handler, PREVIEW, input)
+  assert.equal(blocked.body.data.valid, false)
+  assert.ok(blocked.body.data.issues.some(issue => issue.code === 'TEAM_DISABLED'))
+  const confirm = await call(handler, CONFIRM, { ...input, clientMutationId: 'disabled', planDigest: preview.body.data.planDigest })
+  assert.equal(confirm.status, 409)
+  assert.equal(host.state.calls.createTask + host.state.calls.startActivation + host.state.calls.createSession, 0)
+})
+
 test('non-lead or occupied root is rejected before session/task/member writes', async (t) => {
   for (const [overrides, code] of [
     [{ forceRootPreset: 'no996-text' }, 'LEAD_INVALID'],

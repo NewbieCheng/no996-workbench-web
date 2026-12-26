@@ -87,9 +87,18 @@ async function inspectExistingLead(ctx, leadSessionId, required, signal) {
   if (!parent) {
     return { lead: { mode: 'existing', sessionId: leadSessionId, valid: false, presetId: projection?.values?.agentPreset ?? null }, issues, parent: null }
   }
+  let checking = '团队开关'
   try {
+    const enabled = teams.isEnabled(parent)
+    if (!enabled) return {
+      lead: { mode: 'existing', sessionId: leadSessionId, valid: false, presetId: TEAM_LEAD_PRESET, teamEnabled: false },
+      issues: [{ code: 'TEAM_DISABLED', message: '请先在主管会话开启团队，再确认批量计划。' }], parent: null,
+    }
+    checking = '成员列表'
     const descendants = await agents.listDescendants(leadSessionId, signal)
+    checking = '任务板'
     const tasks = teams.listTasks(parent)
+    checking = '会话历史'
     const messages = parent.session.deriveMessages().length
     if (
       descendants.length > 0 ||
@@ -99,12 +108,14 @@ async function inspectExistingLead(ctx, leadSessionId, required, signal) {
     ) {
       issues.push({ code: 'LEAD_OCCUPIED', message: '只能使用空白主管根；该会话已有消息、任务或成员，请新建一批。' })
     }
-    const enabled = teams.isEnabled(parent)
+    checking = '模型'
     const model = parent.model.current()
     if (!model?.provider || !model?.model) {
       issues.push({ code: 'MODEL_UNAVAILABLE', message: '请先在主管会话选择可用模型，再确认批量计划。' })
     }
+    checking = '成员容量'
     const capacity = agents.capacityOf(parent)
+    checking = '成员深度'
     const maxDepth = agents.resolveMaxDepth()
     const available = Math.max(0, Number(capacity?.limit ?? 0) - Number(capacity?.running ?? 0))
     if (maxDepth === 0) {
@@ -132,7 +143,7 @@ async function inspectExistingLead(ctx, leadSessionId, required, signal) {
   } catch {
     return {
       lead: { mode: 'existing', sessionId: leadSessionId, valid: false, presetId: TEAM_LEAD_PRESET },
-      issues: [{ code: 'LEAD_INSPECTION_FAILED', message: '无法核对主管根的原生团队状态，请刷新后重试。' }],
+      issues: [{ code: 'LEAD_INSPECTION_FAILED', message: `无法核对主管的${checking}，请刷新后重试。` }],
       parent: null,
     }
   }

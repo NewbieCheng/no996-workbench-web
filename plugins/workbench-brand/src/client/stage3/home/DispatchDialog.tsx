@@ -6,7 +6,6 @@ import {
   DISPATCH_LIMITS,
   type CompiledTeamDispatch,
   type TeamDispatchContext,
-  type TeamDispatchQuickKind,
   type TeamDispatchReference,
 } from '../dispatchInstruction.ts'
 import type { DispatchBackground, DispatchReceipt } from './types.ts'
@@ -21,7 +20,6 @@ import {
 
 export interface DispatchDialogProps {
   readonly plan: TeamArchitecture
-  readonly quickKind: TeamDispatchQuickKind
   readonly fresh: boolean
   readonly occupied: boolean
   readonly root: string
@@ -58,7 +56,6 @@ export interface DispatchDialogProps {
  */
 export function DispatchDialog({
   plan,
-  quickKind,
   fresh,
   occupied,
   root,
@@ -124,7 +121,7 @@ export function DispatchDialog({
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
             <span style={DISPATCH_PILL_PRIMARY}>将发给：团队主管</span>
             <span style={DISPATCH_PILL}>当前架构：{TEAM_ARCHITECTURES[plan].name}</span>
-            {plan === 'quick' ? <span style={DISPATCH_PILL}>类型：{quickKind === 'image' ? '图片创作' : '文本创作'}</span> : null}
+            <span style={DISPATCH_PILL}>类型：文本创作</span>
           </div>
           <p style={{ margin: 0, fontSize: 12, lineHeight: 1.55, color: 'var(--s3-ink-2)' }}>
             {TEAM_ARCHITECTURES[plan].description}。{fresh || !root
@@ -189,7 +186,7 @@ export function DispatchDialog({
                   aria-label="验收标准"
                   value={acceptance}
                   onChange={(event) => onAcceptanceChange(event.currentTarget.value)}
-                  placeholder="留空则使用默认验收清单（含架构对应的审核/图片要求）"
+                  placeholder="留空则使用当前架构的文字验收清单"
                   rows={3}
                   disabled={starting}
                   style={{ minHeight: 72, resize: 'vertical' }}
@@ -283,7 +280,7 @@ export function DispatchDialog({
 
         <div style={DISPATCH_FIELD_STYLE}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-            <span style={DISPATCH_LABEL_STYLE}>派工指令预览 <span style={{ fontWeight: 500, color: 'var(--s3-ink-3)', fontSize: 11.5 }}>（确认后原样作为 instruction 交给现有派工流程）</span></span>
+            <span style={DISPATCH_LABEL_STYLE}>派工指令预览 <span style={{ fontWeight: 500, color: 'var(--s3-ink-3)', fontSize: 11.5 }}>（确认后作为文字批次的任务说明）</span></span>
             <span style={{ fontSize: 11, color: 'var(--s3-ink-3)' }}>
               {preview.usedDefaultDeliverables ? '交付物使用默认清单' : '交付物使用自定义清单'} · {preview.usedDefaultAcceptance ? '验收使用默认清单' : '验收使用自定义清单'}
               {preview.includedReferences > 0 ? ` · 已授权资料 ${preview.includedReferences} 项` : ''}

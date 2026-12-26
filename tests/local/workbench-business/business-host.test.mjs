@@ -222,7 +222,7 @@ test('install registers only owned /local/v1 prefixes, requires official auth, r
 
   const runtime = install(ctx, {}, { [DATA_ROOT_ENV]: root }, process.platform)
   assert.equal(runtime.resolution.configured, true)
-  assert.equal(routes.size, 7)
+  assert.equal(routes.size, ROUTE_REGISTRATIONS.length)
   assert.deepEqual(
     [...routes.keys()].sort(),
     ROUTE_REGISTRATIONS.map((r) => `${r.kind}:${r.path}`).sort(),
@@ -231,7 +231,7 @@ test('install registers only owned /local/v1 prefixes, requires official auth, r
     assert.equal(route.kind, 'prefix')
     assert.equal(route.auth, 'required')
     assert.ok(
-      ['/local/v1/team', '/local/v1/panels', '/local/v1/deliverables', '/local/v1/capabilities', '/local/v1/system', '/local/v1/stage3', '/local/v1/collaboration'].includes(route.path),
+      ['/local/v1/team', '/local/v1/panels', '/local/v1/deliverables', '/local/v1/capabilities', '/local/v1/system', '/local/v1/stage3', '/local/v1/collaboration', '/local/v1/studio-deliveries', '/local/v1/v2'].includes(route.path),
     )
   }
   for (const path of [

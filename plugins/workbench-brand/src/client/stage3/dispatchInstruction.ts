@@ -2,13 +2,13 @@
  * Pure instruction compiler for the explicit “按当前架构派工” action.
  *
  * This module only turns user-confirmed form fields into plain text for the
- * existing `initializeTeam` request field `instruction`. It never sends a
+ * batch template brief. It never sends a
  * request, never creates a session target and never exposes local paths or
  * secret-like tokens. The recipient is always the current team lead (root);
  * role/template/page context is background only and never selects a recipient.
  */
 import { TEAM_ARCHITECTURES, type TeamArchitecture } from '../../../../../shared/team-architectures.ts'
-import { TEAM_IMAGE_PRESET, TEAM_REVIEW_PRESET } from '../../../../../shared/team-presets.ts'
+import { TEAM_REVIEW_PRESET } from '../../../../../shared/team-presets.ts'
 import { matchTaskRoutingRules } from '../../../../../shared/task-routing-rules.ts'
 import { PAGE_TABS, normalizeBusinessPageId } from './boardEntries.ts'
 
@@ -22,8 +22,6 @@ export const DISPATCH_LIMITS = Object.freeze({
   referenceLabel: 120,
   referenceDetail: 600,
 })
-
-export type TeamDispatchQuickKind = 'text' | 'image' | 'video'
 
 export interface TeamDispatchReference {
   /** Display label only. Never a local path, URL with credentials or token. */
@@ -56,8 +54,6 @@ export interface TeamDispatchInput extends TeamDispatchContext {
   /** Plain-language work instruction written by the user (required). */
   readonly instruction: string
   readonly architecture: TeamArchitecture
-  /** Only meaningful for the `quick` architecture; always sent to the compiler. */
-  readonly quickKind?: TeamDispatchQuickKind
   /** Required deliverables; empty means derive the checklist from the architecture. */
   readonly deliverables?: readonly string[]
   /** Acceptance checklist; empty means derive the checklist from the architecture. */
@@ -65,7 +61,7 @@ export interface TeamDispatchInput extends TeamDispatchContext {
 }
 
 export interface CompiledTeamDispatch {
-  /** The only value that may be passed as `instruction` to `initializeTeam`. */
+  /** Confirmed instruction for the text batch. */
   readonly text: string
   readonly recipient: '团队主管'
   readonly architecture: TeamArchitecture
@@ -166,19 +162,17 @@ function describePage(input: TeamDispatchInput): { label: string; canonicalId: s
   return { label, canonicalId }
 }
 
-function defaultDeliverables(architecture: TeamArchitecture, quickKind: TeamDispatchQuickKind): string[] {
+function defaultDeliverables(architecture: TeamArchitecture): string[] {
   const steps = TEAM_ARCHITECTURES[architecture].steps
   return steps.map(step => {
     if (architecture === 'quick') {
-      return quickKind === 'image'
-        ? `${step.name}：按工作指令生成并提交实际图片附件，附素材使用说明与生成结果`
-        : `${step.name}：按工作指令完成文本成果并直接交付最终内容`
+      return `${step.name}：按工作指令完成文本成果并直接交付最终内容`
     }
     return `${step.name}：完成「${step.duty}」，提交可核验的成果并说明依据`
   })
 }
 
-function defaultAcceptance(architecture: TeamArchitecture, quickKind: TeamDispatchQuickKind): string[] {
+function defaultAcceptance(architecture: TeamArchitecture): string[] {
   const steps = TEAM_ARCHITECTURES[architecture].steps
   const items = [
     '逐项对照工作指令中的任务对象、数量、格式、受众与禁忌核对，不以过程描述代替实际成果。',
@@ -189,17 +183,12 @@ function defaultAcceptance(architecture: TeamArchitecture, quickKind: TeamDispat
   if (steps.some(step => step.preset === TEAM_REVIEW_PRESET)) {
     items.push('独立审核须逐项列出通过项与返工项；未通过验收的项目不得计为完成。')
   }
-  const needsImages = (architecture === 'quick' && quickKind === 'image') || steps.some(step => step.preset === TEAM_IMAGE_PRESET)
-  if (needsImages) {
-    items.push('图片成果须核对实际生成的图片回执与附件；附件缺失或不可读时不视为完成。')
-  }
   return items
 }
 
 function buildCompiled(input: TeamDispatchInput, strict: boolean): CompiledTeamDispatch {
   const architecture = input.architecture
   const arch = TEAM_ARCHITECTURES[architecture]
-  const quickKind: TeamDispatchQuickKind = input.quickKind === 'image' ? 'image' : 'text'
   const instruction = sanitizeText(input.instruction, DISPATCH_LIMITS.instruction, true)
   const project = sanitizeText(input.project, DISPATCH_LIMITS.contextLength, false)
   const action = sanitizeText(input.action, DISPATCH_LIMITS.contextLength, false)
@@ -211,10 +200,10 @@ function buildCompiled(input: TeamDispatchInput, strict: boolean): CompiledTeamD
   const rawAcceptance = cleanList(input.acceptance, DISPATCH_LIMITS.itemLength)
   const deliverables = rawDeliverables.length
     ? rawDeliverables.slice(0, DISPATCH_LIMITS.deliverables)
-    : defaultDeliverables(architecture, quickKind)
+    : defaultDeliverables(architecture)
   const acceptance = rawAcceptance.length
     ? rawAcceptance.slice(0, DISPATCH_LIMITS.acceptance)
-    : defaultAcceptance(architecture, quickKind)
+    : defaultAcceptance(architecture)
 
   const references = (Array.isArray(input.references) ? input.references : [])
     .filter(reference => reference && reference.authorized === true && reference.isolated !== true)
@@ -242,7 +231,7 @@ function buildCompiled(input: TeamDispatchInput, strict: boolean): CompiledTeamD
     ...stepLines,
   ]
   if (architecture === 'quick') {
-    lines.push(`- 快速任务类型：${quickKind === 'image' ? '图片创作' : '文本创作'}`)
+    lines.push('- 快速任务类型：文本创作')
   }
   lines.push(
     '',
@@ -257,6 +246,7 @@ function buildCompiled(input: TeamDispatchInput, strict: boolean): CompiledTeamD
   if (template) lines.push(`- 模板参考：${template}（仅作背景，不改变收件人）`)
   if (role) lines.push(`- 岗位参考：${role}（仅作背景参考，不改变收件人；收件人始终是团队主管）`)
   const matchedRules = matchTaskRoutingRules([instruction, action, page.label].filter(Boolean).join(' '))
+    .filter(rule => rule.id !== 'image-generation' && rule.id !== 'video-editing')
   lines.push(
     '',
     '三、工作指令',

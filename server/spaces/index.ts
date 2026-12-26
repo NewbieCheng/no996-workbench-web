@@ -14,7 +14,6 @@ import {
   readSpaceStartFailure,
 } from '../../shared/space-contract.ts'
 import type {
-  SpaceActivity,
   SpaceEndpoint,
   SpaceFailure,
   SpaceId,
@@ -33,6 +32,7 @@ import type {
 } from '../../shared/space-contract.ts'
 import { CONTROL_LOOPBACK_HOST, isValidSpaceLoopbackHost, nextLoopbackHost } from './loopback.ts'
 import { currentProcessStartedAt, pidMatchesStart } from '../process-identity.ts'
+import { createSpaceActivityReader } from './activity.ts'
 
 interface StoredSpace {
   id: SpaceId
@@ -206,6 +206,7 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
     }
   })
   const slots = new Map<SpaceId, RuntimeSlot>()
+  const { readActivity, isBusy } = createSpaceActivityReader({ probe: options.activityProbe, timeoutMs: options.activityProbeTimeoutMs })
   let records: StoredSpace[] = []
   let readyPromise: Promise<void> | null = null
   let registryTail: Promise<void> = Promise.resolve()
@@ -448,23 +449,6 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
     }
   }
 
-  async function readActivity(id: SpaceId): Promise<SpaceActivity> {
-    try {
-      const activity = await options.activityProbe?.(id)
-      if (activity === undefined || activity === null) return { activeTasks: 0, pendingApprovals: 0 }
-      const count = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0)
-      return { activeTasks: count(activity.activeTasks), pendingApprovals: count(activity.pendingApprovals) }
-    } catch {
-      // 活动状态不可判定时按“有任务”处理（fail-closed），绝不因探测失败误杀实例。
-      return { activeTasks: 1, pendingApprovals: 0 }
-    }
-  }
-
-  async function isBusy(id: SpaceId): Promise<boolean> {
-    const activity = await readActivity(id)
-    return activity.activeTasks > 0 || activity.pendingApprovals > 0
-  }
-
   function slotFor(id: SpaceId): RuntimeSlot {
     let slot = slots.get(id)
     if (slot === undefined) {
@@ -552,7 +536,15 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
   async function retire(id: SpaceId, slot: RuntimeSlot): Promise<void> {
     if (slot.leaseCount > 0 || slot.startPromise !== null) return
     if (slot.closing !== null) return slot.closing
-    if (slot.runtime !== null && await isBusy(id)) {
+    const busy = slot.runtime !== null ? await isBusy(id) : false
+    // A probe can take time. Re-acquire/re-entry during that wait wins over the
+    // earlier idle decision; never close a Host that is now leased or starting.
+    if (slot.leaseCount > 0 || slot.startPromise !== null) {
+      cancelIdle(slot)
+      if (findRecord(id)?.state === 'draining') await updateRecord(id, { state: 'ready', lastError: null })
+      return
+    }
+    if (slot.runtime !== null && busy) {
       // 释放租约后活动状态变忙：撤销待回收，保留实例与 ready 状态。
       cancelIdle(slot)
       if (findRecord(id)?.state === 'draining') await updateRecord(id, { state: 'ready', lastError: null })
@@ -794,9 +786,12 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
           slot.leaseCount = Math.max(0, slot.leaseCount - 1)
           if (slot.leaseCount === 0) {
             if (slot.runtime !== null || slot.startPromise !== null) {
-              if (!shuttingDown && !(await isBusy(spaceId))) {
+              const busy = await isBusy(spaceId)
+              // A new lease may arrive while the probe is in flight. Re-entry
+              // cancels draining instead of leaving a leased Host marked for close.
+              if (!shuttingDown && !busy && slot.leaseCount === 0) {
                 await updateRecord(spaceId, { state: 'draining', lastError: null })
-                if (!shuttingDown) scheduleRetire(spaceId, slot)
+                if (!shuttingDown && slot.leaseCount === 0) scheduleRetire(spaceId, slot)
               }
             }
           }
@@ -824,6 +819,8 @@ export function createSpaceManager(options: SpaceManagerOptions): SpaceManager {
       if (slot !== undefined && slot.closing !== null) retainReasons.push('closing')
       if (activity.activeTasks > 0) retainReasons.push('active-tasks')
       if (activity.pendingApprovals > 0) retainReasons.push('pending-approvals')
+      if ((activity.pluginTasks ?? 0) > 0) retainReasons.push('plugin-tasks')
+      if (activity.status === 'unknown') retainReasons.push('activity-unknown')
       const info: SpaceInstanceInfo = {
         spaceId,
         state: record.state,

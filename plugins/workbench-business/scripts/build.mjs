@@ -57,6 +57,8 @@ for (const marker of [
   'studio-batch',
   'createCollaborationService',
   'handleCollaborationRoute',
+  'createWorkbenchV2Service',
+  'handleV2Route',
 ]) {
   if (!artifact.includes(marker)) {
     throw new Error(`index.js is missing existing module marker: ${marker}`)
@@ -67,7 +69,7 @@ const loaded = await import(pathToFileURL(outfile).href)
 if (loaded.name !== 'no996-workbench-business' || typeof loaded.apply !== 'function') {
   throw new Error('index.js does not expose the expected Host plugin exports')
 }
-if (!Array.isArray(loaded.ROUTE_REGISTRATIONS) || loaded.ROUTE_REGISTRATIONS.length !== 8) {
+if (!Array.isArray(loaded.ROUTE_REGISTRATIONS) || loaded.ROUTE_REGISTRATIONS.length !== 9) {
   throw new Error('index.js route table is incomplete')
 }
 process.stdout.write('index.js ready\n')

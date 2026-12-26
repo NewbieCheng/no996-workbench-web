@@ -469,6 +469,7 @@ export function apply(ctx: any): void {
   ctx.effect(() => ctx.slots.inject('main', () => {
     const sessions = readService('sessions')
     const uiWorkspace = readService('uiWorkspace')
+    const workspaces = readService('workspaces')
     const dispose = ctx.slots.register({
       name: 'main',
       key: PANEL_ID,
@@ -482,7 +483,7 @@ export function apply(ctx: any): void {
         },
       },
       inject: () => ({
-        openConversation, openPlugins, sessions, uiWorkspace, nav, chatDock,
+        openConversation, openPlugins, sessions, uiWorkspace, workspaces, nav, chatDock,
         openPanel: (panelId: string) => ctx?.layout?.selectPanel?.(panelId),
         sessionStatus: readService('uiSession.sessionStatus'),
         getStudioDispatchContext, subscribeStudioDispatchContext,

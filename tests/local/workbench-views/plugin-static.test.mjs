@@ -475,19 +475,20 @@ test('preview host controls use shared workbench-ui primitives with runtime shar
   assert.ok(shell.includes(sharedUiImport), 'SuperWorkbenchPreview imports the shared workbench-ui facade')
   assert.match(
     shell,
-    /import \{ Button, Checkbox, Input, Select, TextArea \} from '\.\.\/\.\.\/\.\.\/shared\/workbench-ui\/client\/ui\.tsx'/,
+    /import \{ Checkbox, Input, Pressable, Select, TextArea \} from '\.\.\/\.\.\/\.\.\/shared\/workbench-ui\/client\/ui\.tsx'/,
   )
-  for (const member of ['Button', 'Checkbox', 'Input', 'Select', 'TextArea']) {
+  for (const member of ['Pressable', 'Checkbox', 'Input', 'Select', 'TextArea']) {
     assert.ok(shell.includes(`<${member}`), `shell renders shared ${member}`)
   }
+  assert.equal(/<Button\b/.test(shell), false, 'shell custom-looking controls use the skinless shared Pressable')
   assert.match(shell, /'swb',\s*'wb-ui'/, 'shell root carries the wb-ui token class')
-  assert.match(shell, /type="submit"/, 'space creation keeps submit semantics on the shared Button')
+  assert.match(shell, /type="submit"/, 'space creation keeps submit semantics on the shared Pressable')
   assert.match(shell, /aria-label="助手草稿"/, 'shared TextArea keeps the assistant draft label')
   assert.match(shell, /onChange=\{setSimulateStartFailure\}/, 'shared Checkbox keeps a boolean onChange handler')
 
   assert.match(
     clientSource,
-    /import \{ Button, acquireSharedStyle \} from '\.\.\/\.\.\/\.\.\/\.\.\/shared\/workbench-ui\/client\/ui\.tsx'/,
+    /import \{ Pressable, acquireSharedStyle \} from '\.\.\/\.\.\/\.\.\/\.\.\/shared\/workbench-ui\/client\/ui\.tsx'/,
   )
   assert.match(clientSource, /className="no996-views-root wb-ui"/, 'portal wrapper carries wb-ui for every preview page')
   assert.equal((clientSource.match(/acquireSharedStyle\(\)/g) ?? []).length, 1, 'shared stylesheet is acquired exactly once')
@@ -508,10 +509,12 @@ test('preview host controls use shared workbench-ui primitives with runtime shar
     assert.ok(externalBlock.includes(`'${external}'`), `esbuild external must include ${external}`)
   }
 
-  assert.match(shellCss, /\.swb \.wb-btn__label\s*\{\s*display:\s*contents;/, 'shared button label wrapper keeps shell flex layouts')
-  assert.match(shellCss, /\.swb-workspace-picker \.wb-select\s*\{/, 'workspace picker adapts the shared Select field')
-  assert.match(shellCss, /\.swb-space-create \.wb-input\s*\{/, 'space creation adapts the shared Input shell')
-  assert.match(shellCss, /\.swb-compose \.wb-textarea\s*\{/, 'assistant compose adapts the shared TextArea shell')
+  assert.match(shellCss, /\.swb \.wb-pressable:focus-visible/, 'shared Pressable keeps visible keyboard focus in the shell')
+  assert.match(shellCss, /\.swb-rail \.swb-rail-item/, 'rail entries style the domain class on shared Pressable')
+  assert.match(shellCss, /\.swb-popover > \.swb-space-option/, 'space options style the domain class on shared Pressable')
+  assert.equal(/\.swb (button|input|textarea|select)\b/.test(shellCss), false, 'shell must not keep element-level control resets')
+  assert.equal(/\.swb-compose \.wb-textarea/.test(shellCss), false, 'assistant compose must not reskin the shared TextArea')
+  assert.equal(/\.swb-workspace-picker \.wb-select/.test(shellCss), false, 'workspace picker must not reskin the shared Select')
   assert.match(bridgeCss, /\.no996-views-open-button:hover:not\(:disabled\)/, 'composer entry hover wins over the shared ghost hover')
 
   const nativeControl = /<(button|input|textarea|select|option)(?=[\s/>])/

@@ -604,7 +604,7 @@ test('ReferenceListEditor SSR keeps fidelity hint, entry rows, material chips an
   assert.equal(html.includes('<img'), false, 'no image preview or fabricated upload')
   assert.equal(html.includes('blob:'), false)
   assert.equal(html.includes('data:image'), false)
-  assert.match(html, /<button[^>]*class="[^"]*\brv-btn\b[^"]*"[^>]*disabled=""[^>]*><span class="wb-btn__icon"[^>]*><svg/, 'empty note disables 添加')
+  assert.match(html, /<button[^>]*class="[^"]*\bwb-btn\b[^"]*"[^>]*disabled=""[^>]*><span class="wb-btn__icon"[^>]*><svg/, 'empty note disables 添加')
   assert.ok(html.includes('+ 参考海报'))
   assert.ok(html.includes('+ 品牌标志'))
   assert.ok(html.includes('<span class="rv-refTag">参考</span>'))
@@ -686,7 +686,7 @@ test('OutputPane SSR keeps idle, running, pending, cancelled and error states ho
   assert.ok(running.includes('正在执行'))
   assert.ok(running.includes('正在通过当前空间官方会话处理，请稍候。取消不会清空已填写的需求。'))
   assert.ok(running.includes('正在保存…'))
-  assert.match(running, /<button[^>]*class="[^"]*\brv-btn\b[^"]*\brv-btn--sm\b[^"]*"[^>]*disabled=""[^>]*><span class="wb-btn__label">正在保存…<\/span><\/button>/)
+  assert.match(running, /<button[^>]*class="[^"]*\bwb-btn\b[^"]*\bwb-btn--sm\b[^"]*"[^>]*disabled=""[^>]*><span class="wb-btn__label">正在保存…<\/span><\/button>/)
   assert.ok(running.includes('取消执行'))
 
   const pending = renderOutput({ result: { ...config.IDLE_RESULT, phase: 'pending', message: '等待官方回填' } })
@@ -739,7 +739,7 @@ test('OutputPane SSR renders editable candidates, rewrite targets, provenance an
   assert.ok(stale.includes('data-visual-result-stale=""'))
   assert.ok(stale.includes('左侧表单已变更，旧候选仅供复制。请重新生成后再改写或采用。'))
   assert.equal((stale.match(/<button\b[^>]*>/g) ?? []).filter((tag) => tag.includes('data-visual-rewrite-target="') && tag.includes('disabled=""')).length, 3, 'stale locks every rewrite target')
-  assert.match(stale, /<button[^>]*class="[^"]*\brv-primaryBtn\b[^"]*"[^>]*disabled=""[^>]*>/)
+  assert.match(stale, /<button[^>]*class="[^"]*\bwb-btn--primary\b[^"]*"[^>]*disabled=""[^>]*>/)
   assert.equal(stale.includes('复制文字'), true, 'stale candidates stay copyable')
 
   const adopted = renderOutput({
@@ -749,7 +749,7 @@ test('OutputPane SSR renders editable candidates, rewrite targets, provenance an
   assert.ok(adopted.includes('来源：官方会话生成'))
   assert.ok(adopted.includes('已采用到当前草稿。'))
   assert.ok(adopted.includes('>再次采用修改</span>'))
-  assert.match(adopted, /<button[^>]*class="[^"]*\brv-primaryBtn\b[^"]*"[^>]*disabled=""[^>]*>/)
+  assert.match(adopted, /<button[^>]*class="[^"]*\bwb-btn--primary\b[^"]*"[^>]*disabled=""[^>]*>/)
   assert.equal(adopted.includes('含人工编辑'), false)
   assert.equal(adopted.includes('第 2 轮'), false)
   assert.equal(adopted.includes('事件 5'), false)
@@ -890,7 +890,7 @@ test('visual-studios keeps four exports, local execution/adoption and delegates 
   assert.ok(frameSource.includes('<VisualShell'))
   assert.ok(frameSource.includes('StudioViewCompactSelect'))
   const leftPaneSource = read(`${VISUAL_DIR}/VisualLeftPane.tsx`)
-  for (const token of ['rv-primaryBtn', 'onGenerate', 'onHandoff']) {
+  for (const token of ['<Button', 'variant="primary"', 'onGenerate', 'onHandoff']) {
     assert.ok(leftPaneSource.includes(token), `left pane chrome missing ${token}`)
   }
   assert.equal(leftPaneSource.includes('useState'), false, 'VisualLeftPane stays controlled')
@@ -1144,8 +1144,8 @@ test('browser: ReferenceListEditor and OutputPane forward every controlled callb
     assert.equal(await page.evaluate(() => window.__visualRefactor.calls.saves), 1)
     await page.getByRole('button', { name: '采用到创作', exact: true }).click()
     assert.equal(await page.evaluate(() => window.__visualRefactor.calls.adopts), 1)
-    await page.waitForFunction(() => document.querySelector('.rv-primaryBtn .wb-btn__label')?.textContent === '再次采用修改')
-    assert.equal(await page.locator('.rv-primaryBtn').isDisabled(), true)
+    await page.waitForFunction(() => document.querySelector('button.wb-btn--primary .wb-btn__label')?.textContent === '再次采用修改')
+    assert.equal(await page.locator('button.wb-btn--primary').isDisabled(), true)
 
     const runningResult = { ...config.IDLE_RESULT, phase: 'running', message: '正在通过当前空间官方会话执行，请稍候…' }
     await page.evaluate(([result, idle]) => window.__mountOutput(result, idle, false), [runningResult, config.IDLE_REWRITE])
@@ -1162,7 +1162,7 @@ test('browser: ReferenceListEditor and OutputPane forward every controlled callb
     await page.evaluate(([result, idle]) => window.__mountOutput(result, idle, true), [doneResult, config.IDLE_REWRITE])
     await page.waitForSelector('[data-visual-result-stale]')
     assert.equal(await page.locator('[data-visual-rewrite-target="screen:0:title"]').isDisabled(), true)
-    assert.equal(await page.locator('.rv-primaryBtn').isDisabled(), true)
+    assert.equal(await page.locator('button.wb-btn--primary').isDisabled(), true)
     assert.equal(await page.getByRole('button', { name: '复制文字', exact: true }).isEnabled(), true)
 
     await page.evaluate(() => window.__unmountVisualRefactor())

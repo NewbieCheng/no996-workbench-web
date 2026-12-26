@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ChatDockPresentation } from '../chat/state.ts'
-import { getTeamProjection, initializeTeam, Stage3ApiError, startTeamRoot, teamRootKey, type NativeMember } from './api.ts'
+import { getTeamProjection, dispatchTeamBatch, Stage3ApiError, startTeamRoot, teamRootKey, type NativeMember } from './api.ts'
 import { registerTeamDockResolver } from '../chat/teamDock.ts'
 import { markTeamEnabled, prepareTeamLead, withTeamLock } from './home/teamBootstrap.ts'
 import { buildNativeTeam, previewTeam } from './nativeTeam.ts'
@@ -72,15 +72,15 @@ import { DispatchDialog } from './home/DispatchDialog.tsx'
 import { HomeFooter } from './home/HomeFooter.tsx'
 import { consumeStage3DispatchRequest, subscribeStage3DispatchRequests } from './home/stage3Requests.ts'
 import { requestTaskCenterView, type TaskCenterOpenRequest } from './taskCenter/bridge.ts'
+import { useWorkbenchScope } from './home/useWorkbenchScope.ts'
 
 export type { NativeChatDockLike, Stage3HomeProps } from './home/types.ts'
-
 /** One exact native root per selection. Keep only the pointer, never a second task board. */
 export function Stage3Home(props: Stage3HomeProps) {
   return <SpaceHome key={teamRootKey(props.spaceId)} {...props} />
 }
 
-function SpaceHome({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, dispatchContext, openPlugins, openPanel, SessionProvider, renderSlot }: Stage3HomeProps) {
+function SpaceHome({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, spaceLabel, hostOrigin, workspaces, dispatchContext, openPlugins, openPanel, SessionProvider, renderSlot }: Stage3HomeProps) {
   const pin = teamRootKey(spaceId)
   const keys = homeStorageKeys(pin)
   const nativeHome = !!(sessions && SessionProvider && renderSlot)
@@ -89,11 +89,11 @@ function SpaceHome({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, di
     try { return localStorage.getItem(pin) || '' } catch { return '' }
   })
   const { roots, running } = useSessionRoster(sessions, sessionStatus)
+  const { scopeIdentity, projectScope, projectDialogOpen, setProjectDialogOpen, projectLayer } = useWorkbenchScope({ spaceId, spaceLabel, hostOrigin, rootSessionId: root, workspaces, pickDirectory: uiWorkspace?.pickDirectory })
   const [defaultMode, setDefaultMode] = useState<Stage3Mode>(() => readDefaultMode(keys.defaultMode))
   const [mode, setMode] = useState<Stage3Mode>(() => readDefaultMode(keys.defaultMode))
   const [defaultPlan, setDefaultPlan] = useState<TeamArchitecture>(() => readPlan(keys.defaultPlan) ?? DEFAULT_ARCHITECTURE)
   const [plan, setPlan] = useState<TeamArchitecture>(() => readPlanForRoot(pin, root, defaultPlan))
-  const [quickKind] = useState<'text' | 'image' | 'video'>('text')
   const [demoEnabled, setDemoEnabled] = useState(false)
   const [demoPlaying, setDemoPlaying] = useState(true)
   const [demoLoop, setDemoLoop] = useState(true)
@@ -197,7 +197,7 @@ function SpaceHome({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, di
     () => buildNativeTeam(projection ? root : '', projection?.members ?? [], projection?.tasks ?? [], projection?.agentPreset, running), [root, projection, running],
   )
   const occupied = members.length > 0 || tasks.length > 0
-  const preview = useMemo(() => previewTeam(plan, quickKind), [plan, quickKind])
+  const preview = useMemo(() => previewTeam(plan), [plan])
   const template = resolveActiveTemplate({ mode, fresh, occupied, root, projection, preview, liveTemplate })
   const roles = template.roles
   const role = resolveSelectedRole(roles, selected)
@@ -248,7 +248,6 @@ function SpaceHome({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, di
   const dispatchInput = useMemo<TeamDispatchInput>(() => ({
     instruction: dispatchInstruction,
     architecture: plan,
-    ...(plan === 'quick' ? { quickKind } : {}),
     project: dispatchBackground.project,
     pageLabel: dispatchBackground.page,
     ...(dispatchContext?.pageId ? { pageId: dispatchContext.pageId } : {}),
@@ -260,7 +259,7 @@ function SpaceHome({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, di
     references: dispatchSelectedReferences,
     deliverables: splitDispatchLines(dispatchDeliverables),
     acceptance: splitDispatchLines(dispatchAcceptance),
-  }), [dispatchInstruction, plan, quickKind, dispatchBackground, dispatchContext, dispatchSelectedReferences, dispatchDeliverables, dispatchAcceptance])
+  }), [dispatchInstruction, plan, dispatchBackground, dispatchContext, dispatchSelectedReferences, dispatchDeliverables, dispatchAcceptance])
   const dispatchIssues = useMemo(() => validateTeamDispatchInput(dispatchInput), [dispatchInput])
   const dispatchPreview = useMemo(() => previewTeamDispatch(dispatchInput), [dispatchInput])
   const dispatchNewRoundRequired = resolveDispatchNewRoundRequired(occupied, fresh, root)
@@ -476,7 +475,7 @@ function SpaceHome({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, di
         if (current.agentPreset !== TEAM_LEAD_PRESET || current.members.length || current.tasks.length) {
           throw new Error('此会话不是空白主管会话。请选择「新一轮」或直接与成员续聊，本次未派工。')
         }
-        const receipt = await initializeTeam(rootId, plan, instruction, quickKind)
+        const receipt = await dispatchTeamBatch(rootId, plan, instruction)
         try { localStorage.setItem(keys.planForRoot(rootId), plan) } catch { /* Host data remains authoritative. */ }
         if (!alive.current) return undefined
         const accepted: DispatchReceipt = {
@@ -485,7 +484,7 @@ function SpaceHome({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, di
           architecture: plan,
           architectureName: TEAM_ARCHITECTURES[plan].name,
         }
-        // Receipt from the existing initializeTeam response; admission, not completion.
+        // Batch admission is not task completion.
         setDispatchReceipt(accepted)
         setNotice(`已受理 ${receipt.taskIds.length} 项任务，可在工作群查看进度。`)
         try {
@@ -1064,7 +1063,8 @@ function SpaceHome({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, di
         onSetDefaultCurrentMode={makeCurrentModeDefault}
         onOpenSessionPanel={() => { setMoreOpen(false); setPanel(true) }}
         onRefreshFromMenu={() => { setMoreOpen(false); void refresh() }}
-        onOpenPluginsFromMenu={() => { setMoreOpen(false); openPlugins() }}
+        onOpenPluginsFromMenu={() => { setMoreOpen(false); openPlugins() }} onOpenProject={() => setProjectDialogOpen(true)}
+        scopeIdentity={scopeIdentity}
       />
       <div className="no996-s3__main">
         <div className={`no996-s3__stage no996-s3__stage--${mode}`} data-stage3-mode={mode} id="no996-s3-stage" role="tabpanel" aria-labelledby={`no996-s3-tab-${mode}`}>
@@ -1173,6 +1173,7 @@ function SpaceHome({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, di
           onApply={applyScenarioDraft}
         />
       ) : null}
+      {projectLayer}
       <HomeToasts
         connecting={connecting}
         connectionError={connectionError}
@@ -1217,7 +1218,6 @@ function SpaceHome({ sessions, sessionStatus, uiWorkspace, chatDock, spaceId, di
       {dispatchOpen ? (
         <DispatchDialog
           plan={plan}
-          quickKind={quickKind}
           fresh={fresh}
           occupied={occupied}
           root={root}

@@ -378,6 +378,7 @@ test('CLI failure never fakes registration or falls back to a second Host source
       ],
       disabledIds: [MEMORY_ID],
       disableAll: false,
+      retryDelayMs: 0,
       runAdd: cli.runAdd,
       onEvent: (event) => events.push(event),
     })
@@ -387,7 +388,9 @@ test('CLI failure never fakes registration or falls back to a second Host source
     assert.equal(cli.calls[1].length, 1)
     assert.equal(cli.calls[2].length, 1)
     const map = outcomeMap(outcomes)
-    const expectedReason = events.filter((e) => e.type === 'bundle-failed').map((e) => `${e.id}: ${e.detail ?? ''}`).join(' | ').slice(0, 600)
+    const failedEvents = events.filter((event) => event.type === 'bundle-failed')
+    const detailFor = (id: string) => failedEvents.find((event) => event.id === id)?.detail ?? ''
+    assert.equal(failedEvents.length, 2)
     assert.deepEqual(map.get(MEMORY_ID), {
       id: MEMORY_ID,
       packageName: MEMORY_ID,
@@ -395,7 +398,9 @@ test('CLI failure never fakes registration or falls back to a second Host source
       installed: false,
       enabled: false,
       overlayFallback: false,
-      reason: expectedReason,
+      reason: detailFor(MEMORY_ID),
+      failureCode: 'registration-cli-failed',
+      ignoredFailure: 'policy-disabled',
     })
     assert.deepEqual(map.get(KNOWLEDGE_ID), {
       id: KNOWLEDGE_ID,
@@ -404,17 +409,99 @@ test('CLI failure never fakes registration or falls back to a second Host source
       installed: false,
       enabled: false,
       overlayFallback: false,
-      reason: expectedReason,
+      reason: detailFor(KNOWLEDGE_ID),
+      failureCode: 'registration-cli-failed',
     })
+    assert.ok(detailFor(MEMORY_ID).includes('<DSH_HOME>'))
+    assert.ok(detailFor(MEMORY_ID).includes('<REPO_ROOT>'))
+    assert.equal(detailFor(MEMORY_ID).includes(dshHome), false)
+    assert.equal(detailFor(MEMORY_ID).includes(process.cwd()), false)
     // 没有伪造 profile 或依赖；事件中的绝对路径均已脱敏为占位符。
     assert.equal(existsSync(join(dshHome, 'profiles')), false)
-    const failed = events.filter((event) => event.type === 'bundle-failed')
-    assert.equal(failed.length, 2)
-    assert.ok(failed[0].detail?.includes('<DSH_HOME>'))
-    assert.ok(failed[0].detail?.includes('<REPO_ROOT>'))
-    assert.equal(failed[0].detail?.includes(dshHome), false)
-    assert.equal(failed[0].detail?.includes(process.cwd()), false)
     assert.equal(sanitizeProcessOutput('\u001b[32m ok \r\n\t yes\u001b[0m'), 'ok yes')
+  })
+})
+
+test('transient registration failure is retried once, succeeds, and emits no bundle-failed event', async () => {
+  await withTempRoot('no996-bundle-retry-ok-', async (root) => {
+    const memoryDir = await createFixturePlugin(root, MEMORY_ID)
+    const dshHome = join(root, 'space-home')
+    let calls = 0
+    const runAdd: OfficialPluginAddRunner = async (input) => {
+      calls += 1
+      if (calls === 1) return { ok: false, exitCode: 1, timedOut: false, output: 'temporary profile lock' }
+      installBundlesLikeCli(input.dshHome, input.pluginDirs)
+      return { ok: true, exitCode: 0, timedOut: false, output: 'registered' }
+    }
+    const events: ManagedBundleEvent[] = []
+    const outcomes = outcomeMap(await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries: [{ id: MEMORY_ID, packageName: MEMORY_ID, pluginDir: memoryDir }],
+      disabledIds: [],
+      disableAll: false,
+      retryDelayMs: 0,
+      runAdd,
+      onEvent: (event) => events.push(event),
+    }))
+    assert.equal(calls, 2)
+    assert.equal(outcomes.get(MEMORY_ID)?.action, 'added')
+    assert.equal(outcomes.get(MEMORY_ID)?.enabled, true)
+    assert.equal(events.some((event) => event.type === 'bundle-failed'), false)
+    assert.ok(events.some((event) => event.type === 'bundle-registered' && event.id === MEMORY_ID))
+    assert.equal(readBundles(dshHome).includes(MEMORY_ID), true)
+  })
+})
+
+test('persistent failure stops at bounded maxAttempts and never fakes registration', async () => {
+  await withTempRoot('no996-bundle-retry-cap-', async (root) => {
+    const memoryDir = await createFixturePlugin(root, MEMORY_ID)
+    const dshHome = join(root, 'space-home')
+    const calls: string[][] = []
+    const runAdd: OfficialPluginAddRunner = async ({ pluginDirs }) => {
+      calls.push([...pluginDirs])
+      return { ok: false, exitCode: null, timedOut: true, output: 'profile lock timeout' }
+    }
+    const outcomes = outcomeMap(await ensureManagedBundles({
+      repoRoot: process.cwd(),
+      dshHome,
+      entries: [{ id: MEMORY_ID, packageName: MEMORY_ID, pluginDir: memoryDir }],
+      disabledIds: [],
+      disableAll: false,
+      maxAttempts: 3,
+      retryDelayMs: 0,
+      runAdd,
+    }))
+    assert.equal(calls.length, 3)
+    assert.equal(outcomes.get(MEMORY_ID)?.action, 'failed')
+    assert.equal(outcomes.get(MEMORY_ID)?.installed, false)
+    assert.equal(outcomes.get(MEMORY_ID)?.failureCode, 'registration-timeout')
+    assert.equal(existsSync(join(dshHome, 'profiles')), false)
+  })
+})
+
+test('failed repair of a user-disabled bundle is marked ignoredFailure and preserves the disabled selection', async () => {
+  await withTempRoot('no996-bundle-user-disabled-fail-', async (root) => {
+    const memoryDir = await createFixturePlugin(root, MEMORY_ID)
+    const dshHome = join(root, 'space-home')
+    const entry = { id: MEMORY_ID, packageName: MEMORY_ID, pluginDir: memoryDir }
+    const installCli = createStubCli()
+    await ensureManagedBundles({
+      repoRoot: process.cwd(), dshHome, entries: [entry], disabledIds: [], disableAll: false, retryDelayMs: 0, runAdd: installCli.runAdd,
+    })
+    // 用户通过官方 UI 停用，随后链接损坏且重装失败：不应被重新启用，也不应视为必须阻断启动的失败。
+    assert.equal(writeProfileBundleSelection(profileDirOf(dshHome), MEMORY_ID, false), true)
+    rmSync(join(profileDirOf(dshHome), 'node_modules', MEMORY_ID), { recursive: true, force: true })
+    const failCli = createStubCli({ fail: true, output: 'disk unavailable' })
+    const outcomes = outcomeMap(await ensureManagedBundles({
+      repoRoot: process.cwd(), dshHome, entries: [entry], disabledIds: [], disableAll: false, retryDelayMs: 0, runAdd: failCli.runAdd,
+    }))
+    assert.equal(failCli.calls.length, 2)
+    assert.equal(outcomes.get(MEMORY_ID)?.action, 'failed')
+    assert.equal(outcomes.get(MEMORY_ID)?.enabled, false)
+    assert.equal(outcomes.get(MEMORY_ID)?.failureCode, 'registration-cli-failed')
+    assert.equal(outcomes.get(MEMORY_ID)?.ignoredFailure, 'user-disabled')
+    assert.equal(readBundles(dshHome).includes(MEMORY_ID), false)
   })
 })
 
@@ -763,5 +850,100 @@ test('preserves user-installed npm registry bundle version without overwriting a
     assert.equal(readDependencies(dshHome)['dsh-codex-subscription'], '3.5.1')
     assert.equal(outcomes.get('no996-video-editor')?.action, 'added')
     assert.equal(outcomes.get('no996-video-editor')?.enabled, true)
+  })
+})
+
+test('inspectProfileBundle resolves a junction link to its real plugin target (Windows regression)', async (t) => {
+  await withTempRoot('no996-bundle-junction-', async (root) => {
+    const pluginDir = await createFixturePlugin(root, MEMORY_ID)
+    const otherDir = await createFixturePlugin(root, KNOWLEDGE_ID)
+    const dshHome = join(root, 'space-home')
+    const profileDir = profileDirOf(dshHome)
+    const entry: ManagedBundleEntry = { id: MEMORY_ID, packageName: MEMORY_ID, pluginDir }
+    mkdirSync(join(profileDir, 'node_modules'), { recursive: true })
+    writeFileSync(
+      join(profileDir, 'package.json'),
+      JSON.stringify({
+        name: 'dsh-profile-web',
+        private: true,
+        dependencies: { [MEMORY_ID]: `link:${pluginDir}` },
+        dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', MEMORY_ID] } },
+      }, null, 2),
+      'utf8',
+    )
+    const linkPath = join(profileDir, 'node_modules', MEMORY_ID)
+    try {
+      // Windows 下官方 CLI 落盘的是 junction；JS 版 realpathSync 对 junction 返回链接自身，
+      // 只有 realpathSync.native 返回真实目标——本用例即回归该误判（KB: bundle-registration-failed）。
+      symlinkSync(pluginDir, linkPath, process.platform === 'win32' ? 'junction' : 'dir')
+    } catch (error) {
+      // Windows 无权限创建 junction 时明确跳过（不把跳过当通过），其余环境必须建链成功。
+      const code = (error as NodeJS.ErrnoException | undefined)?.code
+      if (process.platform === 'win32' && (code === 'EPERM' || code === 'EACCES')) {
+        t.skip(`cannot create junction without elevation (${code}); skipping junction regression`)
+        return
+      }
+      throw error
+    }
+
+    const valid = inspectProfileBundle(profileDir, entry)
+    assert.equal(valid.installed, true)
+    assert.equal(valid.enabled, true)
+    assert.equal(valid.linkValid, true)
+    assert.ok(valid.linkTarget !== null)
+    // linkTarget 必须指向真实插件目录（native 解析后），而非 profile 内的链接自身。
+    const expectedReal = realpathSync.native(pluginDir)
+    const normalize = (p: string) => (process.platform === 'win32' ? resolve(p).toLowerCase() : resolve(p))
+    assert.equal(normalize(valid.linkTarget), normalize(expectedReal))
+
+    // 用户停用（移出 dsh.profile.bundles）：仍 installed/linkValid，但 enabled=false，不被自动恢复。
+    assert.equal(writeProfileBundleSelection(profileDir, MEMORY_ID, false), true)
+    const userDisabled = inspectProfileBundle(profileDir, entry)
+    assert.equal(userDisabled.installed, true)
+    assert.equal(userDisabled.enabled, false)
+    assert.equal(userDisabled.linkValid, true)
+
+    // 损坏链接（指向另一插件目录，包名也不符）：linkValid=false，linkTarget 如实指向被指目标。
+    rmSync(linkPath, { recursive: true, force: true })
+    symlinkSync(otherDir, linkPath, process.platform === 'win32' ? 'junction' : 'dir')
+    const broken = inspectProfileBundle(profileDir, entry)
+    assert.equal(broken.linkValid, false)
+    assert.ok(broken.linkTarget !== null)
+    assert.equal(normalize(broken.linkTarget), normalize(realpathSync.native(otherDir)))
+  })
+
+  test('one-time repair restore re-enables pre-fix removed bundles but respects later user disables', async () => {
+    await withTempRoot('no996-bundle-repair-', async (root) => {
+      const memoryDir = await createFixturePlugin(root, MEMORY_ID)
+      const knowledgeDir = await createFixturePlugin(root, KNOWLEDGE_ID)
+      const dshHome = join(root, 'space-home')
+      const entries: ManagedBundleEntry[] = [
+        { id: MEMORY_ID, packageName: MEMORY_ID, pluginDir: memoryDir },
+        { id: KNOWLEDGE_ID, packageName: KNOWLEDGE_ID, pluginDir: knowledgeDir },
+      ]
+      const cli = createStubCli()
+      const base = { repoRoot: process.cwd(), dshHome, entries, disabledIds: [] as string[], disableAll: false, runAdd: cli.runAdd }
+
+      // 首次登记：安装并启用，恢复标记随之初始化（pending 为空）。
+      const first = outcomeMap(await ensureManagedBundles(base))
+      assert.equal(first.get(MEMORY_ID)?.enabled, true)
+      assert.equal(existsSync(join(profileDirOf(dshHome), '.workbench-bundle-repair.json')), true)
+
+      // 模拟修复前旧代码写出的受损 profile：包被移出 bundles 且没有恢复标记。
+      assert.equal(writeProfileBundleSelection(profileDirOf(dshHome), MEMORY_ID, false), true)
+      rmSync(join(profileDirOf(dshHome), '.workbench-bundle-repair.json'), { force: true })
+
+      const repairEvents: ManagedBundleEvent[] = []
+      const recovered = outcomeMap(await ensureManagedBundles({ ...base, onEvent: (event) => repairEvents.push(event) }))
+      assert.equal(recovered.get(MEMORY_ID)?.enabled, true, 'pre-fix removed bundle is restored once')
+      assert.ok(repairEvents.some((e) => e.type === 'bundle-enabled' && e.id === MEMORY_ID && e.detail === 'repair-restored'))
+      assert.equal(recovered.get(KNOWLEDGE_ID)?.enabled, true)
+
+      // 恢复后用户在官方 UI 停用：标记已存在且 pending 已清空，停用选择被尊重。
+      assert.equal(writeProfileBundleSelection(profileDirOf(dshHome), MEMORY_ID, false), true)
+      const again = outcomeMap(await ensureManagedBundles(base))
+      assert.equal(again.get(MEMORY_ID)?.enabled, false, 'later user disable is respected')
+      assert.equal(again.get(KNOWLEDGE_ID)?.enabled, true)
+    })
   })
 })

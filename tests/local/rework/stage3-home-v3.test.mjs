@@ -10,6 +10,7 @@ import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import { buildStudioBatchTemplate } from '../../../shared/studio-batch-templates.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(here, '../../..')
@@ -363,6 +364,52 @@ test('bridge requests are one-shot in-memory hand-offs (no storage or fake send)
   offDispatch()
 })
 
+test('dispatchTeamBatch confirms only the exact preview and rejects incomplete or mismatched receipts', async t => {
+  const { dispatchTeamBatch } = await loadModule(`${STAGE3}/api.ts`)
+  const { compileTeamDispatchInstruction } = await loadModule(`${STAGE3}/dispatchInstruction.ts`)
+  const leadSessionId = 'root-live'
+  const planDigest = 'b'.repeat(64)
+  const calls = []
+  let amendReceipt = () => {}
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const body = JSON.parse(init.body)
+    calls.push({ url, method: init.method, body })
+    if (url === '/local/v1/stage3/batch/preview') return Response.json({ ok: true, data: { valid: true, planDigest, issues: [] } })
+    const data = {
+      status: 'accepted', rootSessionId: body.leadSessionId, planDigest: body.planDigest, clientMutationId: body.clientMutationId,
+      rows: body.rows.map(({ rowId, actionId }, index) => ({ rowId, actionId, memberId: `child-${rowId}-${index}`, taskId: `task-${index + 1}` })),
+    }
+    amendReceipt(data)
+    return Response.json({ ok: true, data })
+  })
+  await assert.rejects(dispatchTeamBatch(leadSessionId, 'quick', '文'.repeat(6001)), /6000/)
+  assert.deepEqual(calls, [], 'oversized instructions must not be silently truncated by the template')
+  for (const architecture of ['quick', 'parallel', 'delivery']) {
+    const instruction = compileTeamDispatchInstruction({ architecture, instruction: '为通勤杯写 3 条小红书标题，每条不超过 20 字' })
+    const rows = buildStudioBatchTemplate(architecture, {
+      topic: instruction, draftText: instruction,
+      criteria: '核对表达是否清楚、是否夸大事实；只给出审核意见，不改写原文。',
+    })
+    const result = await dispatchTeamBatch(leadSessionId, architecture, instruction)
+    const clientMutationId = calls[1]?.body.clientMutationId
+    assert.match(clientMutationId, /\S/)
+    assert.deepEqual(calls.splice(0), [
+      { url: '/local/v1/stage3/batch/preview', method: 'POST', body: { rows, leadSessionId } },
+      { url: '/local/v1/stage3/batch/confirm', method: 'POST', body: { rows, leadSessionId, planDigest, clientMutationId } },
+    ])
+    assert.deepEqual(result, { sessionId: leadSessionId, taskIds: rows.map((_, index) => `task-${index + 1}`) })
+  }
+  for (amendReceipt of [
+    data => { data.rootSessionId = 'other-lead' }, data => { data.status = 'ambiguous' },
+    data => { data.planDigest = 'other-plan' }, data => { data.clientMutationId = 'other-request' },
+    data => { data.rows.pop() }, data => { data.rows[0].actionId = 'wrong-action' },
+    data => { data.rows[0].memberId = leadSessionId }, data => { data.rows[0].taskId = data.rows[1].taskId },
+  ]) {
+    await assert.rejects(dispatchTeamBatch(leadSessionId, 'parallel', '写两条标题'), /派工回执不完整/)
+    assert.equal(calls.splice(0).length, 2, 'ambiguous receipts must not trigger retries')
+  }
+})
+
 test('Task Center view SSR keeps empty state, filters, read-only detail and source/delivery hooks', () => {
   const emptyData = { rows: [], summary: { total: 0, pending: 0, in_progress: 0, review: 0, completed: 0, blocked: 0, unknown: 0 }, assigneeOptions: [] }
   const baseProps = {
@@ -477,7 +524,8 @@ test('Task Center page SSR, sidebar entry and source wiring are present without 
   assert.equal(taskCenterSource.includes('initializeTeam'), false, 'Task Center never dispatches tasks')
   assert.equal(taskCenterSource.includes('startTeamRoot'), false)
   assert.equal(taskCenterSource.includes('submitDispatch'), false)
-  assert.equal(taskCenterSource.includes('/local/v1/stage3/initialize'), false)
+  assert.doesNotMatch(taskCenterSource, /stage3\/(?:initialize|batch\/(?:preview|confirm))|buildStudioBatchTemplate|dispatchTeamBatch|(?:preview|confirm)StudioBatch/,
+    'Task Center hands off to Stage3Home and never previews or confirms a batch directly')
   assert.ok(taskCenterSource.includes('requestStage3Dispatch'))
   assert.ok(read(`${STAGE3}/Stage3Home.tsx`).includes('openPanel?.(\'no996.tasks\')'))
 })

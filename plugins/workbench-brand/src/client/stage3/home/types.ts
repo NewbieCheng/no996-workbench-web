@@ -5,6 +5,7 @@ import type { getTeamProjection, NativeMember, NativeTask, Stage3Role, Stage3Tem
 import type { TeamArchitecture } from '../../../../../../shared/team-architectures.ts'
 import type { TeamDispatchContext } from '../dispatchInstruction.ts'
 import type { Stage3RunState } from '../Stage3ComposerHost.tsx'
+import type { WorkbenchWorkspacesService } from './scopeIdentity.ts'
 
 export type Projection = Awaited<ReturnType<typeof getTeamProjection>>
 export type Transfer = { from: string; to: string; seq: number; taskId: string; label: string }
@@ -24,9 +25,18 @@ export interface Stage3HomeProps {
   openPanel?: (panelId: string) => void
   sessions?: any
   sessionStatus?: { getSnapshot(): ReadonlyMap<string, {running?: boolean}>; subscribe(listener: () => void): () => void }
-  uiWorkspace?: { openSession?: (target: string | { parentSessionId: string; childSessionId: string; mode: 'continuable' }) => void } | null
+  uiWorkspace?: {
+    openSession?: (target: string | { parentSessionId: string; childSessionId: string; mode: 'continuable' }) => void
+    pickDirectory?: () => Promise<string | null>
+  } | null
   chatDock?: NativeChatDockLike | null
   spaceId?: string | null
+  /** Verified display label for the current business space (never a filesystem path). */
+  spaceLabel?: string | null
+  /** Verified same-origin loopback Host address for this page. */
+  hostOrigin?: string | null
+  /** Optional official Workspace list source; only used to label the root's membership. */
+  workspaces?: WorkbenchWorkspacesService | null
   /**
    * Optional verified business context for the explicit architecture dispatch.
    * It is compiled into the plain-text instruction only: project/page/action

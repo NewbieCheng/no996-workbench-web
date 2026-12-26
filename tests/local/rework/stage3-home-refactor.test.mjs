@@ -14,6 +14,8 @@ import test, { after } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
+import { buildStudioBatchTemplate } from '../../../shared/studio-batch-templates.ts'
+import { TEAM_ARCHITECTURES } from '../../../shared/team-architectures.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(here, '../../..')
@@ -165,7 +167,7 @@ test('home config keeps mode ids, labels, defaults, storage keys and icon mappin
   ])
   assert.equal(config.DEFAULT_STAGE3_MODE, 'panorama')
   assert.equal(config.DEFAULT_ARCHITECTURE, 'parallel')
-  assert.deepEqual(config.TEAM_ARCHITECTURE_IDS, ['quick', 'parallel', 'delivery', 'multimedia'])
+  assert.deepEqual(config.TEAM_ARCHITECTURE_IDS, ['quick', 'parallel', 'delivery'])
   for (const mode of ['panorama', 'plane', 'island', 'group', 'team']) {
     assert.equal(config.isStage3Mode(mode), true)
   }
@@ -176,7 +178,7 @@ test('home config keeps mode ids, labels, defaults, storage keys and icon mappin
   }
   assert.equal(config.isDisplayMode('team'), false)
   assert.equal(config.isDisplayMode('panorama'), true)
-  assert.equal(config.isTeamArchitecture('multimedia'), true)
+  assert.equal(config.isTeamArchitecture('multimedia'), false)
   assert.equal(config.stage3ModeLabel('team'), '我的团队')
   assert.equal(config.stage3ModeLabel('group'), '工作群')
   assert.equal(config.defaultDisplayModeFor('team'), 'panorama')
@@ -200,7 +202,8 @@ test('home model persistence readers stay SSR-safe and reject invalid persisted 
   useStorage(makeStorage({
     'k:mode': 'group',
     'k:plan': 'delivery',
-    'pin:plan:root-1': 'multimedia',
+    'pin:plan:root-1': 'delivery',
+    'pin:plan:old': 'multimedia',
   }))
   try {
     assert.equal(model.readDefaultMode('k:mode'), 'group')
@@ -209,7 +212,8 @@ test('home model persistence readers stay SSR-safe and reject invalid persisted 
     assert.equal(model.readPlan('k:plan'), 'delivery')
     assert.equal(model.readPlan('k:missing'), undefined)
     assert.equal(model.readPlan('k:mode'), undefined)
-    assert.equal(model.readPlanForRoot('pin', 'root-1', 'quick'), 'multimedia')
+    assert.equal(model.readPlanForRoot('pin', 'root-1', 'quick'), 'delivery')
+    assert.equal(model.readPlanForRoot('pin', 'old', 'quick'), 'quick')
     assert.equal(model.readPlanForRoot('pin', 'root-2', 'quick'), 'quick')
 
     const scenario = mod.DEMO_SCENARIO_CAMPAIGN
@@ -433,12 +437,12 @@ test('ArchitecturePanel SSR keeps architecture rows, default badge, session pick
   const html = renderClean(ArchitecturePanel, base)
   assert.ok(html.includes('role="dialog" aria-label="工作群设置"'))
   assert.ok(html.includes('<strong>团队架构</strong><span>切换不中断任务</span>'))
-  assert.deepEqual([...html.matchAll(/data-team-plan="([^"]+)"/g)].map((match) => match[1]), ['quick', 'parallel', 'delivery', 'multimedia'])
+  assert.deepEqual([...html.matchAll(/data-team-plan="([^"]+)"/g)].map((match) => match[1]), ['quick', 'parallel', 'delivery'])
   assert.ok(html.includes('快速创作') && html.includes('2 角色'))
   assert.ok(html.includes('图文协作') && html.includes('3 角色'))
   assert.ok(html.includes('完整交付') && html.includes('5 角色'))
-  assert.ok(html.includes('全案影音交付') && html.includes('6 角色'))
-  assert.ok(html.includes('单项任务，由一位专员完成'))
+  assert.doesNotMatch(html, /全案影音交付|6 角色|图片创作/)
+  for (const plan of ['quick', 'parallel', 'delivery']) assert.ok(html.includes(TEAM_ARCHITECTURES[plan].description))
   assert.ok(html.includes('全景') === false)
   assert.ok(html.includes('设「图文协作」为默认'))
   assert.ok(html.includes('data-stage3-session-select=""'))
@@ -650,7 +654,7 @@ test('ScenarioEditorDialog SSR keeps local-only JSON editor copy, error and appl
 
 test('DispatchDialog SSR keeps every data hook, preview state, reference gate and copy', () => {
   const base = {
-    plan: 'quick', quickKind: 'image', fresh: false, occupied: false, root: 'root-abcdef',
+    plan: 'quick', fresh: false, occupied: false, root: 'root-abcdef',
     starting: false, receipt: null, newRoundRequired: false,
     background: { project: '通勤杯', page: '产品定位', action: '写标题' },
     instruction: '写 3 条标题', deliverables: '', acceptance: '', error: '', attempted: false, blockers: [],
@@ -678,13 +682,18 @@ test('DispatchDialog SSR keeps every data hook, preview state, reference gate an
   assert.ok(html.includes('独立于官方对话输入框：先填写并核对指令，确认后只派发一次。'))
   assert.ok(html.includes('将发给：团队主管'))
   assert.ok(html.includes('当前架构：快速创作'))
-  assert.ok(html.includes('类型：图片创作'))
-  assert.ok(html.includes('单项任务，由一位专员完成。确认后由当前主管会话一次性派工；若该会话已有对话、成员或任务，后端会拒绝，不会重排旧群。'))
-  assert.ok(html.includes('分工：创作专员'))
+  assert.ok(html.includes('类型：文本创作'))
+  assert.doesNotMatch(html, /类型：图片创作|实际图片附件/)
+  assert.ok(html.includes(TEAM_ARCHITECTURES.quick.description))
+  assert.ok(html.includes('确认后由当前主管会话一次性派工；若该会话已有对话、成员或任务，后端会拒绝，不会重排旧群。'))
+  assert.ok(html.includes(`分工：${TEAM_ARCHITECTURES.quick.steps[0].name}`))
   assert.ok(html.includes('写 3 条标题'))
   assert.ok(html.includes('placeholder="写明任务对象、目标、数量、风格与禁忌。例如：为通勤杯新品写 3 条小红书标题，每条不超过 20 字，不使用绝对化用语。"'))
   assert.ok(html.includes('>7/4000</span>'))
   assert.ok(html.includes('交付物、验收标准与背景（可选）'))
+  assert.ok(html.includes('留空则使用当前架构的文字验收清单'))
+  assert.ok(html.includes('（确认后作为文字批次的任务说明）'))
+  assert.doesNotMatch(html, /审核\/图片要求|原样作为 instruction/)
   assert.ok(html.includes('value="通勤杯"'))
   assert.ok(html.includes('value="产品定位"'))
   assert.ok(html.includes('value="写标题"'))
@@ -699,7 +708,7 @@ test('DispatchDialog SSR keeps every data hook, preview state, reference gate an
   assert.ok(html.includes('来源参考（仅作背景，不改变收件人）：电商上新 · 文案专员'))
   assert.ok(html.includes('交付物使用默认清单 · 验收使用自定义清单 · 已授权资料 1 项'))
   assert.ok(html.includes('>预览正文</pre>'))
-  assert.ok(html.includes('确认后只调用一次现有派工流程；成功后显示真实受理回执。若超时或冲突，请先核对任务看板，系统不会自动重发。'))
+  assert.match(html, /受理回执.*系统不会自动重发/)
   assert.ok(html.includes('确认派工（发给团队主管）'))
   assert.ok(html.includes('data-stage3-dispatch-reference="0"') && html.includes('data-stage3-dispatch-reference="3"'))
   const inputTag = (index) => html.match(new RegExp(`<input[^>]*data-stage3-dispatch-reference="${index}"[^>]*>`))?.[0] ?? ''
@@ -721,13 +730,16 @@ test('DispatchDialog SSR keeps every data hook, preview state, reference gate an
   assert.equal(confirm0.includes('disabled=""'), false)
 
   const delivery = renderClean(DispatchDialog, {
-    ...base, plan: 'delivery', quickKind: 'text', fresh: true, occupied: true, root: 'root-abcdef',
+    ...base, plan: 'delivery', fresh: true, occupied: true, root: 'root-abcdef',
   })
-  assert.equal(delivery.includes('类型：文本创作'), false)
+  assert.ok(delivery.includes('类型：文本创作'))
+  assert.ok(delivery.includes('产品图文字方案'))
   assert.ok(delivery.includes('当前架构：完整交付'))
-  assert.ok(delivery.includes('单项任务，由一位专员完成') === false)
-  assert.ok(delivery.includes('先策划，再制作图文，最后独立审核。确认后将新建空白主管会话并派工，不改动现有工作群。'))
-  assert.ok(delivery.includes('分工：策划专员；文案专员（前置：策划专员）；视觉专员（前置：策划专员）；独立审核（前置：文案专员、视觉专员）'))
+  assert.equal(delivery.includes(TEAM_ARCHITECTURES.quick.description), false)
+  assert.ok(delivery.includes(TEAM_ARCHITECTURES.delivery.description))
+  assert.ok(delivery.includes('确认后将新建空白主管会话并派工，不改动现有工作群。'))
+  const [planner, text, visual, review] = TEAM_ARCHITECTURES.delivery.steps.map(step => step.name)
+  assert.ok(delivery.includes(`分工：${planner}；${text}（前置：${planner}）；${visual}（前置：${planner}）；${review}（前置：${text}、${visual}）`))
 
   const occupied = renderClean(DispatchDialog, { ...base, occupied: true })
   assert.ok(occupied.includes('当前工作群已有成员或任务，直接确认会被后端拒绝；请勾选下方「改为新建一轮」。'))
@@ -1161,15 +1173,10 @@ test('browser: real Stage3Home panels, dispatch receipt and subscription cleanup
   const context = await browser.newContext({ viewport: { width: 1360, height: 940 } })
   const page = await context.newPage()
   const pageErrors = []
-  const initCalls = []
+  const batchCalls = []
+  const planDigest = 'b'.repeat(64)
   const rpcCalls = []
   let projection = { agentPreset: 'no996-team-lead', enabled: true, tasks: [], members: [] }
-  const stepIds = {
-    quick: ['creator'],
-    parallel: ['text', 'image'],
-    delivery: ['planner', 'text', 'image', 'review'],
-    multimedia: ['planner', 'text', 'image', 'video', 'review'],
-  }
   page.on('pageerror', (error) => pageErrors.push(error?.stack || String(error)))
   try {
     await page.route('**/*', async (route) => {
@@ -1183,10 +1190,13 @@ test('browser: real Stage3Home panels, dispatch receipt and subscription cleanup
       }
       if (url.pathname === '/favicon.ico') return route.fulfill({ status: 204, body: '' })
       if (url.origin !== 'http://127.0.0.1') return route.abort()
-      if (url.pathname === '/local/v1/stage3/initialize') {
+      if (url.pathname === '/local/v1/stage3/batch/preview' || url.pathname === '/local/v1/stage3/batch/confirm') {
         const body = request.postDataJSON()
-        initCalls.push(body)
-        const steps = stepIds[body.architecture] || []
+        batchCalls.push({ method: request.method(), path: url.pathname, body })
+        if (url.pathname.endsWith('/preview')) {
+          return route.fulfill({ json: { ok: true, data: { valid: true, planDigest, issues: [] } } })
+        }
+        const steps = body.rows.map(row => row.rowId)
         const members = steps.map((name, index) => ({ id: `child-${name}-${index}`, name, label: name, mode: 'continuable', agentPreset: 'no996-text' }))
         const taskIds = steps.map((_, index) => `task-${index + 1}`)
         projection = {
@@ -1195,7 +1205,10 @@ test('browser: real Stage3Home panels, dispatch receipt and subscription cleanup
           tasks: taskIds.map((id, index) => ({ id, status: 'pending', subject: `任务 ${index + 1}`, ownerId: members[index].id })),
           members,
         }
-        return route.fulfill({ json: { ok: true, data: { sessionId: body.sessionId, members, taskIds } } })
+        const rows = body.rows.map(({ rowId, actionId }, index) => ({ rowId, actionId, memberId: members[index].id, taskId: taskIds[index] }))
+        return route.fulfill({ json: { ok: true, data: {
+          status: 'accepted', rootSessionId: body.leadSessionId, planDigest: body.planDigest, clientMutationId: body.clientMutationId, rows,
+        } } })
       }
       if (url.pathname.startsWith('/api/')) {
         const { rpcId, method, payload } = request.postDataJSON()
@@ -1252,11 +1265,11 @@ test('browser: real Stage3Home panels, dispatch receipt and subscription cleanup
     assert.equal(await page.locator('[data-stage3-home]').count(), 1)
     assert.equal(await page.locator('.no996-s3__archTrigger').count(), 0)
 
-    // Architecture lives inside more: four plans, choose quick, persist default, Escape closes + restores focus.
+    // Architecture lives inside more: three plans, choose quick, persist default, Escape closes + restores focus.
     await openMore()
     await page.locator('[data-stage3-more-action="architecture"]').click()
     await page.locator('[data-team-plan="quick"]').waitFor()
-    assert.equal(await page.locator('[data-team-plan]').count(), 4)
+    assert.equal(await page.locator('[data-team-plan]').count(), 3)
     assert.match(await page.locator('[data-stage3-more-action="architecture"]').innerText(), /团队架构：图文协作/)
     await page.locator('[data-team-plan="quick"]').click()
     await page.locator('[data-team-plan]').waitFor({ state: 'detached' })
@@ -1309,18 +1322,26 @@ test('browser: real Stage3Home panels, dispatch receipt and subscription cleanup
     assert.match(await page.locator('[data-stage3-dispatch-recipient]').innerText(), /将发给：团队主管/)
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'detached' })
-    assert.equal(initCalls.length, 0)
+    assert.equal(batchCalls.length, 0)
     await openMore()
     await page.locator('[data-stage3-dispatch-open="more"]').click()
     await dialog.waitFor()
     await page.locator('[data-stage3-dispatch-instruction]').fill('为通勤杯写 3 条小红书标题，每条不超过 20 字')
     await page.waitForFunction(() => document.querySelector('[data-stage3-dispatch-confirm]')?.disabled === false)
+    const instruction = await page.locator('[data-stage3-dispatch-preview]').textContent()
+    assert.ok(instruction.includes('为通勤杯写 3 条小红书标题，每条不超过 20 字'))
+    const rows = buildStudioBatchTemplate('quick', { topic: instruction, draftText: instruction })
     await confirm.click()
+    await page.waitForFunction(() => !document.querySelector('[data-stage3-dispatch-dialog]') || document.querySelector('[data-stage3-dispatch-error]'))
+    assert.deepEqual(await page.locator('[data-stage3-dispatch-error]').allTextContents(), [],
+      `expected a valid receipt after ${batchCalls.map(call => call.path).join(' → ')}`)
     await dialog.waitFor({ state: 'detached' })
-    assert.equal(initCalls.length, 1)
-    assert.equal(initCalls[0].architecture, 'quick')
-    assert.equal(initCalls[0].sessionId, 'root-live')
-    assert.ok(initCalls[0].instruction.includes('为通勤杯写 3 条小红书标题，每条不超过 20 字'))
+    const clientMutationId = batchCalls[1]?.body.clientMutationId
+    assert.match(clientMutationId, /\S/)
+    assert.deepEqual(batchCalls, [
+      { method: 'POST', path: '/local/v1/stage3/batch/preview', body: { rows, leadSessionId: 'root-live' } },
+      { method: 'POST', path: '/local/v1/stage3/batch/confirm', body: { rows, leadSessionId: 'root-live', planDigest, clientMutationId } },
+    ])
     await page.locator('.no996-s3__toast').filter({ hasText: '已受理 1 项任务，可在工作群查看进度。' }).waitFor()
     await openMore()
     await page.locator('[data-stage3-dispatch-open="more"]').click()
@@ -1329,7 +1350,7 @@ test('browser: real Stage3Home panels, dispatch receipt and subscription cleanup
       .includes('上次派工回执：已受理 1 项任务（快速创作，任务 task-1）。受理不代表任务已完成。'))
     await dialog.getByRole('button', { name: '取消' }).click()
     await dialog.waitFor({ state: 'detached' })
-    assert.equal(initCalls.length, 1)
+    assert.equal(batchCalls.length, 2, 'reopening does not preview or confirm again')
 
     // Demo controls and scenario JSON editor.
     await openMore()

@@ -24,9 +24,7 @@ export const DISPLAY_MODE_IDS: readonly DisplayMode[] = DISPLAY_MODE_OPTIONS.map
 /** Default home is the live collaboration panorama; a stored user choice still wins. */
 export const DEFAULT_STAGE3_MODE: Stage3Mode = 'panorama'
 export const DEFAULT_ARCHITECTURE: TeamArchitecture = 'parallel'
-export const TEAM_ARCHITECTURE_IDS: readonly TeamArchitecture[] = ['quick', 'parallel', 'delivery', 'multimedia']
-export const QUICK_KINDS = ['text', 'image', 'video'] as const
-export type Stage3QuickKind = typeof QUICK_KINDS[number]
+export const TEAM_ARCHITECTURE_IDS: readonly TeamArchitecture[] = ['quick', 'parallel', 'delivery']
 
 const isOneOf = <T extends string>(value: string | null, options: readonly T[]): value is T =>
   value !== null && (options as readonly string[]).includes(value)

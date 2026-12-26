@@ -141,7 +141,7 @@ test('buildLiveOrchestrationSnapshot maps real tasks and openfilm node cleanly',
     ],
     runningSessionIds: ['sess-video'],
     rootSessionId: 'sess-root',
-    architectureName: '全案影音交付',
+    architectureName: '视频创作台',
   })
   assert.equal(snapshot.source, 'live')
   assert.equal(snapshot.kpi.runningCount, 1)

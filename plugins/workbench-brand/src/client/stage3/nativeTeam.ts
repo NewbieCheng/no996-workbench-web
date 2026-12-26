@@ -4,16 +4,14 @@ import type { IslandBindingInput } from './island/runtime.ts'
 import { ISLAND_SEAT_COUNT } from './island/seating.ts'
 import { TEAM_ARCHITECTURES, type TeamArchitecture } from '../../../../../shared/team-architectures.ts'
 
-export function previewTeam(id: TeamArchitecture, quickKind: 'text' | 'image' | 'video'): Stage3Template {
+export function previewTeam(id: TeamArchitecture): Stage3Template {
   const plan = TEAM_ARCHITECTURES[id]
-  const quickName = quickKind === 'image' ? '图片生成' : quickKind === 'video' ? '视频剪辑师' : '文本创作'
-  const quickPreset = quickKind === 'video' ? TEAM_VIDEO_PRESET : `no996-${quickKind}`
   return { id: `preview-${id}`, name: plan.name, tagline: `架构预览 · ${plan.description}`, roles: [
     { id: 'lead', lead: true, name: '团队主管', duty: '协调任务，汇总交付', presetId: TEAM_LEAD_PRESET },
     ...plan.steps.map(step => ({
-      id: step.id, name: id === 'quick' ? quickName : step.name,
+      id: step.id, name: step.name,
       duty: step.duty, reviewer: step.preset === TEAM_REVIEW_PRESET,
-      presetId: id === 'quick' ? quickPreset : step.preset,
+      presetId: step.preset,
       managerId: step.after.length ? null : 'lead',
       handoffTo: plan.steps.filter(next => next.after.includes(step.id)).map(next => next.id),
     })),

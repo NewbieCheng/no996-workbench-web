@@ -12,6 +12,14 @@
 export type SpaceId = string
 export type SpaceState = 'stopped' | 'starting' | 'ready' | 'draining' | 'error'
 
+export type SpaceActivityStatus = 'known' | 'unknown'
+
+export interface SpaceActivitySourceState {
+  readonly available: boolean
+  readonly count: number | null
+  readonly reason?: string
+}
+
 /**
  * 自有工作台插件（按空间策略可停用的完整 id 集合）。
  * 与 server/workbench-app/adapter.ts 的 DEFAULT_WORKBENCH_PLUGINS[].id 一一对应；
@@ -177,6 +185,16 @@ export interface SpaceEndpoint {
 export interface SpaceActivity {
   readonly activeTasks: number
   readonly pendingApprovals: number
+  /** Extended V2 fields are optional so existing probes remain source-compatible. */
+  readonly status?: SpaceActivityStatus
+  readonly pluginTasks?: number
+  readonly sampledAt?: string | null
+  readonly sources?: {
+    readonly native: SpaceActivitySourceState
+    readonly approvals: SpaceActivitySourceState
+    readonly plugins: SpaceActivitySourceState
+  }
+  readonly reasons?: readonly string[]
 }
 
 export type SpaceActivityProbe = (spaceId: SpaceId) => SpaceActivity | Promise<SpaceActivity>
@@ -184,6 +202,9 @@ export type SpaceActivityProbe = (spaceId: SpaceId) => SpaceActivity | Promise<S
 export interface SpaceRetainInfo {
   readonly activeTasks: number
   readonly pendingApprovals: number
+  readonly status?: SpaceActivityStatus
+  readonly pluginTasks?: number
+  readonly reasons?: readonly string[]
 }
 
 /** 脱敏实例状态；只暴露给控制面后端与测试，不含目录、令牌、认证 URL。 */
@@ -261,6 +282,8 @@ export interface SpaceManagerOptions {
   readonly pidIsAlive?: (pid: number) => boolean
   /** 注入活跃任务/待审批状态；任一 > 0 时禁止自动回收、显式停止与解除挂载。 */
   readonly activityProbe?: SpaceActivityProbe
+  /** Bound a probe call; timeout is treated as unknown/busy, never as zero. */
+  readonly activityProbeTimeoutMs?: number
   /**
    * 回环地址模式：默认 `same-host`（所有空间 127.0.0.1 + 独立端口 authority；避开控制面→
    * 127.0.0.x 跨站导航被官方 Client 信任栅栏 403）；`per-space-ip` 为显式实验模式。

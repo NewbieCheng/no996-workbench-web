@@ -37,6 +37,7 @@ import {
   nextTypeaheadQuery,
   segmentedClassName,
   segmentedItemClassName,
+  segmentedVariantClassName,
   selectMenuStyle,
   skeletonRowWidth,
   skeletonStyle,
@@ -58,12 +59,12 @@ const runtimeExports = [
   'SHARED_CSS', 'acquireSharedStyle',
   'PageShell', 'PageHeader', 'PageBody',
   'Button', 'IconButton', 'Pressable', 'Segmented',
-  'SearchField', 'Input', 'TextArea', 'Checkbox', 'Select',
+  'SearchField', 'Input', 'TextArea', 'Checkbox', 'CheckboxGroup', 'Switch', 'Select',
   'MenuButton', 'StatsStrip', 'NavRow',
   'Dialog', 'ConfirmDialog', 'SideSheet',
   'Chip', 'Banner', 'EmptyState', 'Skeleton', 'SkeletonRows', 'InfoHelp',
 ].sort()
-const facadeOwned = ['PageShell', 'PageHeader', 'PageBody', 'Button', 'IconButton', 'Pressable', 'Segmented', 'SearchField', 'Input', 'TextArea', 'Checkbox', 'MenuButton', 'StatsStrip', 'NavRow', 'Dialog', 'ConfirmDialog', 'SideSheet', 'Chip', 'Banner', 'EmptyState', 'Skeleton', 'SkeletonRows', 'InfoHelp']
+const facadeOwned = ['PageShell', 'PageHeader', 'PageBody', 'Button', 'IconButton', 'Pressable', 'Segmented', 'SearchField', 'Input', 'TextArea', 'Checkbox', 'CheckboxGroup', 'MenuButton', 'StatsStrip', 'NavRow', 'Dialog', 'ConfirmDialog', 'SideSheet', 'Chip', 'Banner', 'EmptyState', 'Skeleton', 'SkeletonRows', 'InfoHelp']
 
 /* --------------------------- shared esbuild plumbing ----------------------- */
 
@@ -162,12 +163,12 @@ test('facade split: responsibility modules stay small, pure modules stay depende
 /* ---------------------------------- model --------------------------------- */
 
 test('model: class mappings keep shared classes, tone/status variants and icon-only buttons', () => {
-  assert.equal(buttonClassName({ variant: 'ghost', size: 'md', iconOnly: false, className: '' }), 'wb-btn wb-btn--ghost')
+  assert.equal(buttonClassName({ variant: 'secondary', size: 'md', iconOnly: false, className: '' }), 'wb-btn wb-btn--secondary')
   assert.equal(
     buttonClassName({ variant: 'primary', size: 'sm', iconOnly: true, className: 'extra' }),
     'wb-btn wb-btn--primary wb-btn--sm wb-btn--icon extra',
   )
-  assert.equal(buttonClassName({ variant: 'danger-ghost', size: 'lg', iconOnly: false }), 'wb-btn wb-btn--danger-ghost wb-btn--lg')
+  assert.equal(buttonClassName({ variant: 'secondary', tone: 'danger', size: 'sm', iconOnly: false }), 'wb-btn wb-btn--secondary wb-btn--danger wb-btn--sm')
   assert.equal(chipClassName('neutral'), 'wb-chip')
   assert.equal(chipClassName('accent', 'status'), 'wb-chip wb-chip--accent status')
   assert.equal(bannerClassName('warn'), 'wb-banner wb-banner--warn')
@@ -176,6 +177,11 @@ test('model: class mappings keep shared classes, tone/status variants and icon-o
   assert.equal(segmentedClassName('sm', 'extra'), 'wb-seg wb-seg--sm extra')
   assert.equal(segmentedItemClassName(true), 'wb-seg__item is-active')
   assert.equal(segmentedItemClassName(false), 'wb-seg__item')
+  assert.equal(segmentedVariantClassName({}), '')
+  assert.equal(segmentedVariantClassName({ appearance: 'default', mode: 'tabs', wrap: false }), '')
+  assert.equal(segmentedVariantClassName({ appearance: 'toolbar' }), 'wb-seg--toolbar')
+  assert.equal(segmentedVariantClassName({ mode: 'toggle' }), 'wb-seg--toggle')
+  assert.equal(segmentedVariantClassName({ appearance: 'toolbar', mode: 'toggle', wrap: true }), 'wb-seg--toolbar wb-seg--toggle wb-seg--wrap')
 })
 
 test('model: Select popup geometry matches prior positioning, flipping, clamping and max-height rules', () => {
@@ -313,7 +319,7 @@ test('SSR: PageShell/PageHeader/PageBody keep shared classes, accessible tabs, b
   assert.ok(html.includes('<div class="wb-page wb-ui wb-page--fill extra" data-workbench-memory-panel="" data-page="mem">'))
   assert.ok(html.includes('<header class="wb-topbar">'))
   assert.ok(html.includes('<h1 class="wb-topbar__title" id="nwm-title">记忆</h1>'))
-  assert.ok(html.includes('class="wb-btn wb-btn--ghost wb-btn--icon wb-icon-btn wb-topbar__back wb-btn--sm"'), 'back action reuses IconButton classes')
+  assert.ok(html.includes('class="wb-btn wb-btn--secondary wb-btn--sm wb-btn--icon wb-icon-btn wb-topbar__back"'), 'back action reuses IconButton classes')
   assert.ok(html.includes('aria-label="返回设置"'))
   assert.ok(html.includes('data-nwm-secondary-back=""'))
   assert.ok(html.includes('role="tablist" aria-label="记忆页签"'))
@@ -391,7 +397,7 @@ test('SSR: base controls and form fields keep shared classes, aria wiring and st
     h(ui.Button, { variant: 'primary', size: 'sm', loading: true, 'data-action': 'save' }, '保存'),
     h(ui.Button, { icon: h('span', { 'data-icon': 'plus' }), 'aria-label': '添加' }),
     h(ui.Pressable, { type: 'submit', className: 'row', 'data-nwm-row': 'm1' }, '行'),
-    h(ui.IconButton, { label: '刷新', icon: h('span', { 'data-icon': 'refresh' }), variant: 'outline' }),
+    h(ui.IconButton, { label: '刷新', icon: h('span', { 'data-icon': 'refresh' }) }),
     h(ui.Segmented, {
       value: 'grid',
       ariaLabel: '视图',
@@ -430,14 +436,14 @@ test('SSR: base controls and form fields keep shared classes, aria wiring and st
   assert.ok(html.includes('disabled="" data-action="save"'))
   assert.ok(html.includes('<span class="wb-spinner" aria-hidden="true"></span>'))
   assert.ok(html.includes('<span class="wb-btn__label">保存</span>'))
-  assert.ok(html.includes('class="wb-btn wb-btn--ghost wb-btn--icon"'))
+  assert.ok(html.includes('class="wb-btn wb-btn--secondary wb-btn--icon"'))
   assert.ok(html.includes('aria-label="添加"'))
   assert.ok(html.includes('<span class="wb-btn__icon" aria-hidden="true"><span data-icon="plus"></span></span>'))
   assert.ok(html.includes('class="wb-pressable row"'))
   assert.ok(html.includes('type="submit"'))
   assert.ok(html.includes('data-nwm-row="m1"'))
   assert.ok(html.includes('data-stub-tooltip="刷新"'))
-  assert.ok(html.includes('class="wb-btn wb-btn--outline wb-btn--icon wb-icon-btn"'))
+  assert.ok(html.includes('class="wb-btn wb-btn--secondary wb-btn--icon wb-icon-btn"'))
   assert.ok(html.includes('aria-label="刷新"'))
 
   // Segmented.
@@ -585,8 +591,8 @@ test('SSR: Dialog/ConfirmDialog forward modal chrome and SideSheet closed render
   }))
   assert.ok(confirmHtml.includes('data-modal-title="删除记忆"'))
   assert.ok(confirmHtml.includes('<p class="wb-dialog__message">删除后不可恢复</p>'))
-  assert.ok(confirmHtml.includes('class="wb-btn wb-btn--outline"') && confirmHtml.includes('disabled="" data-cancel="delete"'))
-  assert.ok(confirmHtml.includes('class="wb-btn wb-btn--danger"') && confirmHtml.includes('disabled="" data-confirm="delete"'))
+  assert.ok(confirmHtml.includes('class="wb-btn wb-btn--secondary"') && confirmHtml.includes('disabled="" data-cancel="delete"'))
+  assert.ok(confirmHtml.includes('class="wb-btn wb-btn--primary wb-btn--danger"') && confirmHtml.includes('disabled="" data-confirm="delete"'))
   assert.ok(confirmHtml.includes('wb-spinner'))
 
   assert.equal(render(h(ui.SideSheet, { open: false, onClose: () => {}, title: '详情' }, '内容')), '', 'closed SideSheet renders nothing')
@@ -604,7 +610,7 @@ test('SSR: closed MenuButton keeps accessible trigger attributes and tooltip wir
     h(ui.MenuButton, {
       items: [{ key: 'edit', label: '编辑', onSelect: () => {} }],
       label: '编辑',
-      variant: 'outline',
+      variant: 'secondary',
     }),
   ))
   assert.equal(html.includes('role="menu"'), false, 'closed MenuButton renders no portal menu')
@@ -613,7 +619,7 @@ test('SSR: closed MenuButton keeps accessible trigger attributes and tooltip wir
   assert.ok(html.includes('aria-expanded="false"'))
   assert.ok(html.includes('aria-label="更多操作"'))
   assert.ok(html.includes('data-nwm-action="more"'))
-  assert.ok(html.includes('class="wb-btn wb-btn--outline"'))
+  assert.ok(html.includes('class="wb-btn wb-btn--secondary"'))
   assert.ok(html.includes('<span class="wb-btn__label">编辑</span>'))
   assert.equal((html.match(/aria-haspopup="menu"/g) ?? []).length, 2)
 })

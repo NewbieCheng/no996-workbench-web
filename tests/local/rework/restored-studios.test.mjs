@@ -373,12 +373,14 @@ test('all restored pages share one main-branch topbar, centered body and drag ha
   }
   for (const [file, token] of [
     ['titles', 'no996-seg'],
-    ['voice', 'no996-seg'],
     ['digital-human', 'no996-seg'],
-    ['extension', 'no996-seg'],
   ]) {
     assert.ok(readPageSource(file).includes(token), `${file} missing shared secondary tab class ${token}`)
   }
+  assert.ok(readPageSource('extension').includes('rext-viewMode'), 'extension must use the shared Button controls for view modes')
+  assert.equal(readPageSource('extension').includes('no996-seg'), false, 'extension must not keep the legacy no996-seg class')
+  assert.ok(readPageSource('voice').includes('<Segmented'), 'voice must use the shared Segmented control')
+  assert.equal(readPageSource('voice').includes('no996-seg'), false, 'voice must not keep the legacy no996-seg class')
 
   for (const [pageId, file] of [
     ['video-script', 'script-lab'],

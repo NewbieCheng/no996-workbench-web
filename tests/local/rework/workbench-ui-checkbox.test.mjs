@@ -27,7 +27,7 @@ const expectedRuntimeExports = [
   'SHARED_CSS', 'acquireSharedStyle',
   'PageShell', 'PageHeader', 'PageBody',
   'Button', 'IconButton', 'Pressable', 'Segmented',
-  'SearchField', 'Input', 'TextArea', 'Checkbox', 'Switch', 'Select',
+  'SearchField', 'Input', 'TextArea', 'Checkbox', 'CheckboxGroup', 'Switch', 'Select',
   'MenuButton', 'StatsStrip', 'NavRow',
   'Dialog', 'ConfirmDialog', 'SideSheet',
   'Chip', 'Banner', 'EmptyState', 'Skeleton', 'SkeletonRows', 'InfoHelp',
@@ -207,10 +207,107 @@ test('SSR: Checkbox renders controlled, disabled-aware, label-associated markup 
   assert.equal(html.includes('role="checkbox"'), false, 'native checkbox semantics are kept instead of a custom role')
 })
 
+test('SSR: CheckboxGroup renders fieldset/legend, options-order ids, group hint/error and wrap layout', () => {
+  const html = render(h(ui.CheckboxGroup, {
+    id: 'channels',
+    label: '发布到哪里',
+    required: true,
+    hint: '至少选择一个平台',
+    error: '请选择平台',
+    layout: 'wrap',
+    className: 'channels-group',
+    containerClassName: 'channels-wrap',
+    value: ['wechat'],
+    onChange: () => {},
+    options: [
+      { value: 'xiao hongshu', label: '小红书', hint: '图文种草' },
+      { value: 'wechat', label: '公众号' },
+      { value: 'video', label: '视频号', disabled: true },
+    ],
+  }))
+
+  assert.ok(html.includes('<div class="wb-field has-error channels-wrap">'))
+  assert.ok(html.includes('<fieldset id="channels" class="wb-checkbox-group wb-checkbox-group--wrap channels-group" aria-describedby="channels-hint channels-error">'))
+  assert.ok(html.includes('<legend class="wb-checkbox-group__legend">发布到哪里<span aria-hidden="true" class="wb-checkbox-group__required">*</span></legend>'), 'required star is visual-only and legend text stays clean')
+  assert.ok(html.includes('<div class="wb-checkbox-group__options">'))
+  assert.ok(html.includes('for="channels-xiao-hongshu"'), 'non-identifier option value characters are encoded in the item id')
+  assert.ok(html.includes('id="channels-wechat"'))
+  assert.ok(html.includes('id="channels-video"'))
+  assert.ok(/<input[^>]*id="channels-wechat"[^>]*checked=""/.test(html), 'checked state follows the controlled value array')
+  assert.equal(/<input[^>]*id="channels-xiao-hongshu"[^>]*checked=""/.test(html), false)
+  assert.ok(/<input[^>]*id="channels-video"[^>]*disabled=""/.test(html), 'option disabled is forwarded')
+  assert.ok(html.includes('<p id="channels-xiao-hongshu-hint" class="wb-field__hint">图文种草</p>'), 'option hint renders through Checkbox')
+  assert.ok(html.includes('<p id="channels-hint" class="wb-field__hint">至少选择一个平台</p>'))
+  assert.ok(html.includes('<p id="channels-error" class="wb-field__error" role="alert">请选择平台</p>'))
+  assert.equal((html.match(/<fieldset[\s>]/g) ?? []).length, 1)
+  assert.equal((html.match(/<legend/g) ?? []).length, 1)
+})
+
+test('SSR: CheckboxGroup grid columns style, stack default and no-label group fallback', () => {
+  const gridHtml = render(h(ui.CheckboxGroup, {
+    id: 'dims',
+    label: '审查维度',
+    layout: 'grid',
+    columns: 2,
+    value: [],
+    onChange: () => {},
+    options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }],
+  }))
+  assert.ok(gridHtml.includes('class="wb-checkbox-group wb-checkbox-group--grid"'))
+  assert.ok(gridHtml.includes('grid-template-columns:repeat(2, minmax(0, 1fr))'), 'grid columns emits the sole dynamic inline style')
+  assert.equal(gridHtml.includes('wb-checkbox-group__required'), false, 'no required star without required')
+
+  const fallbackHtml = render(h(ui.CheckboxGroup, {
+    id: 'plainGroup',
+    value: ['a'],
+    onChange: () => {},
+    options: [{ value: 'a', label: '甲' }],
+  }))
+  assert.ok(fallbackHtml.includes('<div id="plainGroup" role="group" aria-label="选项组" class="wb-checkbox-group wb-checkbox-group--stack">'), 'no label falls back to a named role=group container with stack default')
+  assert.equal(fallbackHtml.includes('<fieldset'), false)
+  assert.equal(fallbackHtml.includes('<legend'), false)
+  assert.ok(/<input[^>]*id="plainGroup-a"[^>]*checked=""/.test(fallbackHtml))
+})
+
+test('SSR: Segmented toolbar/toggle/wrap variants keep tabs default untouched', () => {
+  const html = render(h('div', null,
+    h(ui.Segmented, {
+      ariaLabel: '页面视图',
+      appearance: 'toolbar',
+      mode: 'toggle',
+      wrap: true,
+      allowClear: true,
+      value: 'history',
+      onChange: () => {},
+      options: [
+        { value: 'create', label: '创作', title: '创作视图' },
+        { value: 'history', label: '历史', disabled: false },
+      ],
+    }),
+    h(ui.Segmented, {
+      ariaLabel: '密度',
+      appearance: 'toolbar',
+      value: 'md',
+      onChange: () => {},
+      options: [{ value: 'md', label: '标准' }, { value: 'lg', label: '宽松', disabled: true, title: '暂不可用' }],
+    }),
+  ))
+
+  assert.ok(html.includes('class="wb-seg wb-seg--toolbar wb-seg--toggle wb-seg--wrap" role="group" aria-label="页面视图"'))
+  assert.ok(html.includes('aria-pressed="false"'))
+  assert.ok(html.includes('aria-pressed="true"'))
+  assert.ok(html.includes('class="wb-seg__item is-active"'), 'active toggle item keeps is-active styling hook')
+  assert.equal((html.match(/role="tablist"/g) ?? []).length, 1, 'only the default tabs variant keeps tablist')
+  assert.equal((html.match(/role="tab"[\s>]/g) ?? []).length, 2)
+  assert.ok(html.includes('class="wb-seg wb-seg--toolbar" role="tablist" aria-label="密度"'))
+  assert.ok(html.includes('title="暂不可用"'))
+  assert.equal(html.includes('wb-seg--toggle" role="tablist"'), false)
+})
+
 test('SSR: legacy Button/Input/TextArea/Select contracts remain compatible', () => {
   const html = render(h('div', null,
     h(ui.Button, { type: 'submit', loading: true, disabled: true, 'data-action': 'save' }, '保存'),
-    h(ui.Button, { variant: 'outline', icon: h('span', { 'data-icon': 'plus' }), 'aria-label': '添加' }),
+    h(ui.Button, { variant: 'secondary', icon: h('span', { 'data-icon': 'plus' }), 'aria-label': '添加' }),
     h(ui.Input, {
       label: '邮箱',
       id: 'email-input',
@@ -245,7 +342,7 @@ test('SSR: legacy Button/Input/TextArea/Select contracts remain compatible', () 
   assert.ok(html.includes('disabled="" data-action="save"'))
   assert.ok(html.includes('<span class="wb-spinner" aria-hidden="true"></span>'))
   assert.ok(html.includes('<span class="wb-btn__label">保存</span>'))
-  assert.ok(html.includes('class="wb-btn wb-btn--outline wb-btn--icon"'))
+  assert.ok(html.includes('class="wb-btn wb-btn--secondary wb-btn--icon"'))
   assert.ok(html.includes('<span class="wb-btn__icon" aria-hidden="true"><span data-icon="plus"></span></span>'))
   assert.ok(html.includes('aria-label="添加"'))
   assert.ok(html.includes('<label class="wb-field__label" for="email-input">邮箱</label>'))
@@ -347,6 +444,89 @@ test('controlled behavior (pure Node probe): onChange emits booleans, rest attrs
   assert.equal(autoLabel.props.htmlFor, 'wb-auto-id')
 })
 
+test('controlled behavior (pure Node probe): CheckboxGroup emits values in options order', () => {
+  const options = [
+    { value: 'a', label: '甲' },
+    { value: 'b', label: '乙' },
+    { value: 'c', label: '丙' },
+  ]
+  const itemsOf = (tree) => collectElements(tree, (node) => node.props && typeof node.props.id === 'string' && node.props.id.startsWith('grp-'))
+
+  const added = []
+  const tree = stubUi.CheckboxGroup({
+    id: 'grp',
+    label: '分组',
+    value: ['c'],
+    options,
+    onChange: (next) => added.push([...next]),
+  })
+  assert.equal(tree.type, 'div')
+  const fieldsets = collectElements(tree, (node) => node.type === 'fieldset')
+  assert.equal(fieldsets.length, 1)
+  assert.equal(fieldsets[0].props.id, 'grp')
+  assert.equal(fieldsets[0].props.className, 'wb-checkbox-group wb-checkbox-group--stack')
+  const items = itemsOf(tree)
+  assert.deepEqual(items.map((item) => item.props.id), ['grp-a', 'grp-b', 'grp-c'])
+  assert.deepEqual(items.map((item) => item.props.checked), [false, false, true])
+  items[0].props.onChange(true)
+  assert.deepEqual(added, [['a', 'c']], 'checking a prepends by options order, not click order')
+  items[2].props.onChange(false)
+  assert.deepEqual(added, [['a', 'c'], []], 'unchecking the only selected option empties the value')
+
+  const noLabel = []
+  const fallbackTree = stubUi.CheckboxGroup({
+    id: 'grp',
+    value: ['b'],
+    options,
+    onChange: (next) => noLabel.push([...next]),
+  })
+  const groups = collectElements(fallbackTree, (node) => node.props && node.props.role === 'group')
+  assert.equal(groups.length, 1)
+  assert.equal(groups[0].type, 'div')
+  assert.equal(groups[0].props['aria-label'], '选项组')
+  assert.equal(collectElements(fallbackTree, (node) => node.type === 'fieldset').length, 0)
+  assert.equal(collectElements(fallbackTree, (node) => node.type === 'legend').length, 0)
+  itemsOf(fallbackTree)[1].props.onChange(false)
+  assert.deepEqual(noLabel, [[]])
+})
+
+test('controlled behavior (pure Node probe): Segmented tabs stay silent on re-click, toggle honors allowClear', () => {
+  const options = [{ value: 'grid', label: '网格' }, { value: 'list', label: '列表' }]
+  const buttonsOf = (tree) => collectElements(tree, (node) => node.type === 'button')
+
+  const tabCalls = []
+  const tabsTree = stubUi.Segmented({ value: 'grid', options, ariaLabel: '视图', onChange: (next) => tabCalls.push(next) })
+  assert.equal(tabsTree.props.role, 'tablist')
+  assert.equal(tabsTree.props.className, 'wb-seg')
+  let buttons = buttonsOf(tabsTree)
+  assert.deepEqual(buttons.map((button) => button.props.role), ['tab', 'tab'])
+  assert.deepEqual(buttons.map((button) => button.props['aria-selected']), [true, false])
+  assert.deepEqual(buttons.map((button) => button.props['aria-pressed']), [undefined, undefined])
+  buttons[0].props.onClick()
+  assert.deepEqual(tabCalls, [], 'tabs: clicking the selected tab never calls back')
+  buttons[1].props.onClick()
+  assert.deepEqual(tabCalls, ['list'])
+
+  const toggleCalls = []
+  const toggleTree = stubUi.Segmented({ value: 'grid', options, ariaLabel: '筛选', mode: 'toggle', appearance: 'toolbar', wrap: true, onChange: (next) => toggleCalls.push(next) })
+  assert.equal(toggleTree.props.role, 'group')
+  assert.equal(toggleTree.props['aria-label'], '筛选')
+  assert.equal(toggleTree.props.className, 'wb-seg wb-seg--toolbar wb-seg--toggle wb-seg--wrap')
+  buttons = buttonsOf(toggleTree)
+  assert.deepEqual(buttons.map((button) => button.props.role), [undefined, undefined])
+  assert.deepEqual(buttons.map((button) => button.props['aria-pressed']), [true, false])
+  assert.deepEqual(buttons.map((button) => button.props['aria-selected']), [undefined, undefined])
+  buttons[0].props.onClick()
+  assert.deepEqual(toggleCalls, [], 'toggle without allowClear: clicking the selected option never calls back')
+  buttons[1].props.onClick()
+  assert.deepEqual(toggleCalls, ['list'])
+
+  const clearCalls = []
+  const clearTree = stubUi.Segmented({ value: 'grid', options, ariaLabel: '筛选', mode: 'toggle', allowClear: true, onChange: (next) => clearCalls.push(next) })
+  buttonsOf(clearTree)[0].props.onClick()
+  assert.deepEqual(clearCalls, [''], 'toggle with allowClear: re-clicking the selected option clears to empty string')
+})
+
 /* -------------------------- single source & facade ------------------------- */
 
 test('source: Checkbox has one implementation, one stylesheet and stable facade exports', async () => {
@@ -389,12 +569,14 @@ test('source: Checkbox has one implementation, one stylesheet and stable facade 
   assert.equal(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/.test(checkboxCss), false, 'checkbox CSS has no hardcoded colors')
   assert.equal(/\b(?:body|html)\b|:root/.test(checkboxCss), false, 'checkbox CSS never targets document roots')
   assert.equal(checkboxCss.includes('!important'), false)
+  assert.ok(checkboxCss.includes('.wb-checkbox-group__legend') && checkboxCss.includes('.wb-checkbox-group--grid .wb-checkbox-group__options'), 'tokens.css owns CheckboxGroup layout skins')
+  assert.ok(tokens.includes('.wb-seg--toolbar') && tokens.includes('.wb-seg--wrap'), 'tokens.css owns Segmented toolbar/wrap variants')
 
   assert.deepEqual(Object.keys(ui).sort(), expectedRuntimeExports, 'real React SSR bundle exposes the complete stable export list')
   assert.deepEqual(Object.keys(stubUi).sort(), expectedRuntimeExports, 'stub bundle exposes the same facade')
   for (const name of [
     'SHARED_CSS', 'acquireSharedStyle', 'PageShell', 'PageHeader', 'PageBody',
-    'Button', 'IconButton', 'Pressable', 'Segmented', 'SearchField', 'Input', 'TextArea', 'Checkbox',
+    'Button', 'IconButton', 'Pressable', 'Segmented', 'SearchField', 'Input', 'TextArea', 'Checkbox', 'CheckboxGroup',
     'Select', 'MenuButton', 'StatsStrip', 'NavRow', 'Dialog', 'ConfirmDialog', 'SideSheet',
     'Chip', 'Banner', 'EmptyState', 'Skeleton', 'SkeletonRows', 'InfoHelp',
   ]) {

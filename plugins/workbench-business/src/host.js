@@ -33,7 +33,6 @@ import { createTeamService, handleTeamRoute } from '../../../server/team/index.t
 import { createPanelService, createStudioService, handlePanelRoute } from '../../../server/panels/index.ts'
 import { createDeliverableService, handleDeliverableRoute } from '../../../server/deliverables/index.ts'
 import { createBusinessRouteHandler } from '../../../server/business/routes.ts'
-import { createTeamInitializer } from './initialize-team.js'
 import { createStudioBatchHandler, STUDIO_BATCH_ROUTES } from './studio-batch.js'
 import { createStudioDeliveryService } from './studio-delivery.js'
 import { STUDIO_DELIVERY_API, STUDIO_DELIVERY_ACTIONS } from '../../../shared/studio-delivery.ts'
@@ -45,6 +44,10 @@ import {
   createCollaborationService,
   handleCollaborationRoute,
 } from '../../../server/business/collaboration.ts'
+import { createWorkbenchV2Service } from '../../../server/workbench-v2/service.ts'
+import { handleV2Route } from '../../../server/workbench-v2/routes.ts'
+import { businessPaths } from '../../../server/workbench-v2/paths.ts'
+import { createHostActivityReporter } from './activity-reporter.js'
 
 export const name = 'no996-workbench-business'
 export const inject = ['webServer', 'connection']
@@ -71,6 +74,7 @@ export const ROUTE_REGISTRATIONS = Object.freeze([
   Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/stage3` }),
   Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/collaboration` }),
   Object.freeze({ kind: 'prefix', path: STUDIO_DELIVERY_API }),
+  Object.freeze({ kind: 'prefix', path: `${API_PREFIX}/v2` }),
 ])
 
 function safeHomedir() {
@@ -240,9 +244,10 @@ export function createBusinessRuntime(options = {}) {
   const platform = options.platform ?? process.platform
   const connection = options.connection ?? null
   const resolution = resolveDataRoot(options.config ?? {}, env, platform)
-  let initializeTeam = null
+  const layout = env?.NO996_WORKBENCH_LAYOUT === 'v2' ? 'v2' : 'legacy'
   let studioBatch = null
   let studioDelivery = null
+  let activityReporter = null
   const lifetime = new AbortController()
 
   let closed = false
@@ -251,6 +256,16 @@ export function createBusinessRuntime(options = {}) {
 
   if (resolution.configured) {
     const rootDir = resolution.root
+    const v2Service = layout === 'v2'
+      ? createWorkbenchV2Service({ businessRoot: rootDir, spaceId: env.NO996_SPACE_ID })
+      : null
+    if (options.ctx && typeof env?.NO996_SPACE_ID === 'string' && env.NO996_SPACE_ID.length > 0) {
+      activityReporter = createHostActivityReporter({
+        ctx: options.ctx,
+        activityDir: businessPaths(rootDir).activity,
+        spaceId: env.NO996_SPACE_ID,
+      })
+    }
     const teamService = createTeamService({
       rootDir,
       principalId: PRINCIPAL_ID,
@@ -261,10 +276,9 @@ export function createBusinessRuntime(options = {}) {
       // return the service's honest 503 without writing a receipt.
     })
     const panelService = createPanelService({ rootDir, principalId: PRINCIPAL_ID })
-    const studioService = createStudioService({ rootDir })
+    const studioService = createStudioService({ rootDir, layout })
     studioBatch = createStudioBatchHandler(options.ctx, { rootDir, studioService })
     studioDelivery = createStudioDeliveryService({ rootDir, studioService, ctx: options.ctx ?? null })
-    initializeTeam = createTeamInitializer(studioBatch)
     const deliverableService = createDeliverableService({ rootDir, principalId: PRINCIPAL_ID })
     const stage3Service = createStage3Service({ rootDir })
     const collaborationService = createCollaborationService({ rootDir })
@@ -309,9 +323,12 @@ export function createBusinessRuntime(options = {}) {
             body: request.body,
             service: collaborationService,
           }),
+        v2Route: (request) => v2Service
+          ? handleV2Route({ ...request, service: v2Service })
+          : null,
       },
     })
-    services = { teamService, panelService, studioService, deliverableService, stage3Service, collaborationService }
+    services = { teamService, panelService, studioService, deliverableService, stage3Service, collaborationService, v2Service }
   }
 
   async function handler(request, response, peer) {
@@ -401,9 +418,6 @@ export function createBusinessRuntime(options = {}) {
         : url.pathname === `${API_PREFIX}/panels/studio/skill`
         ? createBusinessRouteHandler({ backend: {
           panelRoute: action => checkStudioSkill(options.ctx, action, AbortSignal.any([lifetime.signal, admittedPeer.signal])),
-        } }) : url.pathname === `${API_PREFIX}/stage3/initialize`
-        ? createBusinessRouteHandler({ backend: {
-          stage3Route: action => initializeTeam(action, AbortSignal.any([lifetime.signal, admittedPeer.signal])),
         } }) : studioBatch && STUDIO_BATCH_ROUTES.includes(url.pathname)
         ? createBusinessRouteHandler({ backend: {
           stage3Route: action => studioBatch(action, AbortSignal.any([lifetime.signal, admittedPeer.signal])),
@@ -438,13 +452,16 @@ export function createBusinessRuntime(options = {}) {
     closed = true
     lifetime.abort()
     try { studioDelivery?.dispose() } catch { /* already closed */ }
+    try { services?.v2Service?.close() } catch { /* already closed */ }
+    try { activityReporter?.close() } catch { /* already closed */ }
+    activityReporter = null
     studioDelivery = null
     routeHandler = null
     services = null
   }
 
   return {
-    resolution,
+    resolution: { ...resolution, layout },
     handler,
     close,
     watchDelivery: () => studioDelivery?.watch?.() ?? (() => {}),

@@ -149,17 +149,15 @@ async function openPage(context, configure) {
 async function confirmFirstTwoStagesManually(page) {
   // 阶段详情在弹窗中：先点第一张成果卡打开阶段 1。
   await page.click('[data-product-summary-open="0"]')
-  await page.waitForSelector('[data-product-stage-dialog="0"]')
+  await page.waitForSelector('[data-product-stage="0"]')
   await page.locator('[data-product-stage="0"] button', { hasText: '直接手写本阶段' }).click()
   await page.waitForSelector('textarea[data-product-doc="knowledge"]')
   await page.click('[data-product-confirm="0"]')
   // 确认后弹窗切到阶段 2。
-  await page.waitForSelector('[data-product-stage-dialog="1"]')
   await page.waitForSelector('[data-product-stage="1"]')
   await page.locator('[data-product-stage="1"] button', { hasText: '直接手写本阶段' }).click()
   await page.waitForSelector('textarea[data-product-doc="insights"]')
   await page.click('[data-product-confirm="1"]')
-  await page.waitForSelector('[data-product-stage-dialog="2"]')
   await page.waitForSelector('[data-product-stage="2"]')
 }
 
@@ -212,7 +210,7 @@ test('selling points can be confirmed without positioning; edits and upstream ch
     // 改上游母文档 → 第三卡标“上游已更新”，三步完成状态回退（先关阶段弹窗再点第一张卡）。
     await page.click('button[aria-label="关闭阶段详情"]')
     await page.click('[data-product-summary-open="0"]')
-    await page.waitForSelector('[data-product-stage-dialog="0"]')
+    await page.waitForSelector('[data-product-stage="0"]')
     await page.locator('textarea[data-product-doc="knowledge"]').fill('# 更新后的母文档\n\n陶瓷内胆，450ml。')
     await page.waitForFunction(() => {
       const chip = document.querySelector('[data-product-summary-chip="2"]')

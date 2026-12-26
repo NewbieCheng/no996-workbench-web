@@ -23,6 +23,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { startOfficialHost } from '../../../server/native/index.ts'
+import { buildStudioBatchTemplate } from '../../../shared/studio-batch-templates.ts'
 import { TEAM_PRESETS, TEAM_VIDEO_PRESET } from '../../../shared/team-presets.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -301,7 +302,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
     return sessionEvents(client, sessionId, 'turn/start').map((event) => event.data?.turn ?? event.data)
   }
   async function childPage(client, parentSessionId, childSessionId, maxMessages = 250) {
-    return await client.rpc('session/page', {
+    return await client.rpc('session/events', {
       request: {
         address: { kind: 'subagent', parentSessionId, childSessionId, mode: 'continuable' },
         maxMessages,
@@ -547,8 +548,8 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       mentionsCopywriterPresetInJson: pageJson.includes(COPYWRITER_PRESET),
       mentionsCopywriterPersonaInJson: pageJson.includes('你是不加班工作台的文本创作'),
     }
-    check('child session/page (subagent address) exposes durable agent-preset/selected event with no996-text', presetEventsInPage.length >= 1 && presetEventsInPage[0]?.data?.agentPreset === COPYWRITER_PRESET, { events: presetEventsInPage, firstRecord: pageGen1.records?.[0] })
-    check('child session/page also includes the subagent/descriptor event and child history', descriptorEventsInPage.length >= 1 && pageJson.includes('MEMBER_INTRO_ACK'), { descriptor: descriptorEventsInPage, recordCount: facts.childPage.recordCount })
+    check('child session/events (subagent address) exposes durable agent-preset/selected event with no996-text', presetEventsInPage.length >= 1 && presetEventsInPage[0]?.data?.agentPreset === COPYWRITER_PRESET, { events: presetEventsInPage, firstRecord: pageGen1.records?.[0] })
+    check('child session/events also includes the subagent/descriptor event and child history', descriptorEventsInPage.length >= 1 && pageJson.includes('MEMBER_INTRO_ACK'), { descriptor: descriptorEventsInPage, recordCount: facts.childPage.recordCount })
 
     const childProjRaw = await gen1.rpcRaw('session/projections', { request: { sessionId: childId } })
     const childProjRawFile = await saveRpc('gen1-child-projections-raw', childProjRaw)
@@ -796,38 +797,66 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
 
     // A signed-in owner explicitly applies a fixed plan. No root prompt,
     // sidebar retention, invented caller or real model is involved.
-    const applyPlan = async (sessionId, architecture, extra = {}, cookie = gen1.cookie) => {
-      const res = await fetch(gen1.origin + '/local/v1/stage3/initialize', {
+    const batch = async (action, body, cookie = gen1.cookie) => {
+      const res = await fetch(gen1.origin + '/local/v1/stage3/batch/' + action, {
         method: 'POST', headers: { origin: gen1.origin, cookie, 'content-type':'application/json' },
-        body: JSON.stringify({sessionId, architecture, instruction:'合成样例，不调用外部资源', ...extra}),
+        body: JSON.stringify(body),
       })
       return { status: res.status, body: await res.json().catch(() => null) }
     }
-    check('anonymous initialization refused', [401,403].includes((await applyPlan(teamId, 'quick', {}, '')).status))
-    check('child cannot initialize a separate tree', (await applyPlan(author.id, 'quick')).status === 403)
+    const brief = { topic: '合成样例，不调用外部资源', draftText: '合成待审稿：春风入杯。' }
+    const childPlan = { leadSessionId: author.id, rows: buildStudioBatchTemplate('quick', brief) }
+    check('anonymous preview refused', [401,403].includes((await batch('preview', childPlan, '')).status))
+    const childPreview = await batch('preview', childPlan)
+    assert.equal(childPreview.status, 200)
+    assert.equal(childPreview.body.data.valid, false)
+    assert.ok(childPreview.body.data.issues.some(issue => issue.code === 'LEAD_INVALID'))
+    const childConfirm = await batch('confirm', { ...childPlan, clientMutationId: randomUUID(), planDigest: childPreview.body.data.planDigest })
+    check('child cannot start a separate tree', childConfirm.status === 409 && childConfirm.body.error.code === 'BATCH_PLAN_BLOCKED', childConfirm)
     for (const [architecture, names] of [['quick',['creator']], ['parallel',['text','image']], ['delivery',['planner','text','image','review']]]) {
       const {sessionId} = await gen1.rpc('session/create', {request:{agentPreset:COMMANDER_PRESET}})
       await gen1.rpc('session/selectModel', {request:{sessionId,provider:PROVIDER,model:MODEL}})
-      check(`${architecture}: disabled lead rejected`, (await applyPlan(sessionId, architecture)).status === 403)
+      const plan = { leadSessionId: sessionId, rows: buildStudioBatchTemplate(architecture, brief) }
+      const disabled = await batch('preview', plan)
       await gen1.rpc('agentTeams/setEnabled', {agentId:sessionId, enabled:true})
-      check(`${architecture}: cannot provide own caller or preset`, (await applyPlan(sessionId, architecture,{caller:teamId})).status === 400)
-      const attempts = await Promise.all([1,2].map(() => applyPlan(sessionId, architecture, {quickKind:'image'})))
+      check(`${architecture}: cannot provide own caller`, (await batch('preview', { ...plan, caller: teamId })).status === 400)
+      const preview = await batch('preview', plan)
+      check(`${architecture}: preview is valid`, preview.status === 200 && preview.body?.data?.valid === true, preview)
+      check(`${architecture}: disabled lead rejected`, disabled.body?.data?.valid === false && disabled.body.data.issues.some(issue => issue.code === 'TEAM_DISABLED'), disabled)
+      const { planDigest } = preview.body.data
+      assert.match(planDigest, /^[a-f0-9]{64}$/)
+      const before = (await readProjection(gen1, sessionId)).values
+      assert.equal(before.agentTeam.tasks.length, 0)
+      assert.equal(before.subagentCatalog?.length ?? 0, 0)
+      const requests = [1,2].map(() => ({ ...plan, planDigest, clientMutationId: randomUUID() }))
+      check(`${architecture}: anonymous confirm refused`, [401,403].includes((await batch('confirm', requests[0], '')).status))
+      check(`${architecture}: cannot provide own preset`, (await batch('confirm', { ...requests[0], preset: COMMANDER_PRESET })).status === 400)
+      const attempts = await Promise.all(requests.map(body => batch('confirm', body)))
       check(`${architecture}: one admission on double click`, attempts.some(r => r.status === 200) && attempts.some(r => r.status === 409), attempts)
-      const data = attempts.find(r => r.status === 200).body.data
+      const accepted = attempts.findIndex(r => r.status === 200)
+      const data = attempts[accepted].body.data
+      assert.equal(data.status, 'accepted')
+      assert.equal(data.rootSessionId, sessionId)
+      assert.equal(data.clientMutationId, requests[accepted].clientMutationId)
+      assert.equal(data.planDigest, planDigest)
+      assert.deepEqual(data.rows.map(row => row.rowId), names)
+      assert.deepEqual(data.rows.map(row => row.actionId), plan.rows.map(row => row.actionId))
       const board = (await readProjection(gen1, sessionId)).values
       const tasks = board.agentTeam.tasks
-      check(`${architecture}: real native catalog and board`, names.length === board.subagentCatalog.length && names.length === tasks.length && names.every((name,i) => data.members[i].name === name && board.subagentCatalog.some(c => c.id === data.members[i].id && c.name === name) && data.taskIds[i] === tasks[i].id), board.agentTeam)
-      check(`${architecture}: active tasks owned by real child IDs`, tasks.every((task,i) => task.blockedBy.length || task.ownerId === data.members[i].id), tasks)
+      check(`${architecture}: real native catalog and board`, names.length === board.subagentCatalog.length && names.length === tasks.length && data.rows.every((row,i) => board.subagentCatalog.some(c => c.id === row.memberId && c.name === row.memberName) && row.taskId === tasks[i].id), board.agentTeam)
+      check(`${architecture}: active tasks owned by real child IDs`, tasks.every((task,i) => task.blockedBy.length || task.ownerId === data.rows[i].memberId), tasks)
       if (architecture === 'delivery') assert.deepEqual(tasks.map(task => task.blockedBy), [[],[tasks[0].id],[tasks[0].id],[tasks[1].id,tasks[2].id]])
-      for (const member of data.members) {
-        const preset = (await readProjection(gen1, member.id)).values.agentPreset
-        assert.equal(preset, ['creator','image'].includes(member.name) ? 'no996-image' : member.name === 'review' ? 'no996-review' : 'no996-text')
-        if (architecture !== 'delivery') await waitAssistant(gen1, member.id, 'BIND06_PLAIN_REPLY')
+      for (const row of data.rows) {
+        const preset = (await readProjection(gen1, row.memberId)).values.agentPreset
+        assert.equal(preset, row.actionId === 'copy:review' ? 'no996-review' : COPYWRITER_PRESET)
+        assert.equal(preset, row.presetId)
+        if (architecture !== 'delivery') await waitAssistant(gen1, row.memberId, 'BIND06_PLAIN_REPLY')
       }
       if (architecture === 'delivery') {
-        await waitAssistant(gen1, data.members[3].id, 'NATIVE_REVIEW_DONE')
+        await waitAssistant(gen1, data.rows[3].memberId, 'NATIVE_REVIEW_DONE')
         const updated = (await readProjection(gen1, sessionId)).values.agentTeam.tasks
-        check('native handoff unblocks real workers and independent review', updated.every((task,i) => task.status === 'completed' && task.ownerId === data.members[i].id), updated)
+        check('native handoff unblocks real workers and independent review', updated.every((task,i) => task.status === 'completed' && task.ownerId === data.rows[i].memberId), updated)
+        for (const row of data.rows) assert.ok(toolRecords(gen1, row.memberId).some(call => call.name === 'skill' && call.args.name === row.skill.name && !call.isError))
       }
       const leadCalls = entries(gen1).filter(e => e.kind === 'adapter-request' && e.sessionId === sessionId && !e.purpose)
       // A send_message may reactivate an idle worker. DSH can issue a native
@@ -836,9 +865,11 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
       check(`${architecture}: no lead prompt or lead tool dispatch`, toolRecords(gen1, sessionId).length === 0 &&
         (architecture === 'delivery' || leadCalls.length === 0) && leadCalls.every(call => {
           const first = snapshot(gen1, call).messages.find(m => m.role === 'user')
-          return first?.source?.kind === 'subagent-settled' && data.members.some(m => m.id === first.source.senderSessionId)
+          return first?.source?.kind === 'subagent-settled' && data.rows.some(row => row.memberId === first.source.senderSessionId)
         }))
-      check(`${architecture}: later replay refused`, (await applyPlan(sessionId, architecture)).status === 409)
+      assert.deepEqual(await batch('confirm', requests[accepted]), attempts[accepted])
+      const retry = await batch('confirm', { ...requests[accepted], clientMutationId: randomUUID() })
+      check(`${architecture}: new confirmation on occupied lead refused`, retry.status === 409 && retry.body.error.issues.some(issue => issue.code === 'LEAD_OCCUPIED'), retry)
     }
 
     const gen1Summary = {
@@ -883,7 +914,7 @@ test('Phase3 step06: real workspace role presets bind to subagent members throug
     const pageGen2Events = Array.isArray(childPageGen2.records) ? childPageGen2.records.filter((record) => record.type === 'event').map((record) => record.event) : []
     const presetEventsGen2 = pageGen2Events.filter((event) => event?.type === 'agent-preset/selected')
     facts.restart.childPage = { file: childPageGen2File, presetSelectedEvents: presetEventsGen2, mentionsEditAck: JSON.stringify(childPageGen2).includes('MEMBER_DIRECT_EDIT_ACK') }
-    check('after Host restart child session/page still has durable agent-preset/selected and edited history', presetEventsGen2.some((event) => event.data?.agentPreset === COPYWRITER_PRESET) && JSON.stringify(childPageGen2).includes('MEMBER_DIRECT_EDIT_ACK'), facts.restart.childPage)
+    check('after Host restart child session/events still has durable agent-preset/selected and edited history', presetEventsGen2.some((event) => event.data?.agentPreset === COPYWRITER_PRESET) && JSON.stringify(childPageGen2).includes('MEMBER_DIRECT_EDIT_ACK'), facts.restart.childPage)
 
     const composedPrestartGen2 = await gen2.rpcRaw('agentPresets/composed', { agentId: prestartId })
     const prestartProjGen2Raw = await gen2.rpcRaw('session/projections', { request: { sessionId: prestartId } })

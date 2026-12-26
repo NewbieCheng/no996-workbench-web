@@ -322,8 +322,10 @@ export interface StudioStore {
   ): Promise<{ result: unknown; snapshot: StudioScopeState }>
 }
 
-export function createStudioStore(rootDir: string): StudioStore {
-  const dir = join(rootDir, 'workbench', 'studio')
+export type StudioLayout = 'legacy' | 'v2'
+
+export function createStudioStore(rootDir: string, layout: StudioLayout = 'legacy'): StudioStore {
+  const dir = layout === 'v2' ? join(rootDir, 'studio') : join(rootDir, 'workbench', 'studio')
   const statePath = join(dir, 'state.json')
   const backupPath = join(dir, 'state.bak.json')
   let cache: StudioState | null = null
@@ -446,8 +448,8 @@ function publicSnapshot(scope: StudioScope, entry: StudioScopeState): StudioScop
   return { ...structuredClone(entry), scope, available: true }
 }
 
-export function createStudioService(options: { rootDir: string }): StudioService {
-  const store = createStudioStore(options.rootDir)
+export function createStudioService(options: { rootDir: string; layout?: StudioLayout }): StudioService {
+  const store = createStudioStore(options.rootDir, options.layout)
 
   return {
     async snapshot(raw) {

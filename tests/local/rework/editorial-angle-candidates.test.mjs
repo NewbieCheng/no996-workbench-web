@@ -59,7 +59,7 @@ const VARIANTS = [
       item: 'wx-candidate',
       textarea: 'ssc-textarea',
       actions: 'wx-candidateActions',
-      button: 'ssc-btn ssc-btn--secondary ssc-btn--compact',
+      button: 'wb-btn wb-btn--secondary wb-btn--sm',
       add: 'ssc-text-btn',
       stale: 'ssc-action-hint',
       hint: 'ssc-hint',

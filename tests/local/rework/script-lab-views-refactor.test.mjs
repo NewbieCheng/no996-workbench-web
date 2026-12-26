@@ -109,9 +109,18 @@ function flattenText(node) {
 
 const normText = (value) => value.replace(/\s+/g, ' ').trim()
 const textOf = (element) => normText(flattenText(element.props?.children))
-const buttons = (root) => collect(root).filter((el) => (
-  el.type === 'button' || el.type === ui.Button || el.type === ui.Pressable
-))
+const buttons = (root) => collect(root).flatMap((el) => {
+  if (el.type === ui.Segmented) {
+    return el.props.options.map((option) => ({
+      type: 'button',
+      props: {
+        children: option.label,
+        onClick: () => el.props.onChange(option.value),
+      },
+    }))
+  }
+  return el.type === 'button' || el.type === ui.Button || el.type === ui.Pressable ? [el] : []
+})
 const buttonByText = (root, text) => {
   const matches = buttons(root).filter((el) => textOf(el) === text)
   assert.ok(matches.length > 0, `button not found: ${text} (have: ${buttons(root).map(textOf).join(' | ')})`)
@@ -283,11 +292,11 @@ test('notice, run notice, pager, process panel and header tabs SSR with exact ro
   assert.match(render(processPanel.ProcessPanel, { mode: 'live', phase: 'idle', originAi: false }), /直播脚本；不会伪造策划/)
 
   const workTabs = render(pageHeader.ScriptViewTabs, { view: 'work', onViewChange: noop })
-  assert.match(workTabs, /class="slr-tabs no996-topbarSeg" role="tablist" aria-label="页面视图"/)
-  assert.match(workTabs, /aria-selected="true"><span class="wb-btn__label">创作<\/span>/)
-  assert.match(workTabs, /aria-selected="false"><span class="wb-btn__label">历史<\/span>/)
+  assert.match(workTabs, /class="slr-tabs" role="tablist" aria-label="页面视图"/)
+  assert.match(workTabs, /class="wb-btn wb-btn--primary wb-btn--sm" role="tab" aria-selected="true"><span class="wb-btn__label">创作<\/span>/)
+  assert.match(workTabs, /class="wb-btn wb-btn--secondary wb-btn--sm" role="tab" aria-selected="false"><span class="wb-btn__label">历史<\/span>/)
   const historyTabs = render(pageHeader.ScriptViewTabs, { view: 'history', onViewChange: noop })
-  assert.match(historyTabs, /aria-selected="true"><span class="wb-btn__label">历史<\/span>/)
+  assert.match(historyTabs, /class="wb-btn wb-btn--primary wb-btn--sm" role="tab" aria-selected="true"><span class="wb-btn__label">历史<\/span>/)
 })
 
 test('input form SSR keeps shared video/live fields, products, reference and advanced states', () => {
@@ -327,8 +336,8 @@ test('input form SSR keeps shared video/live fields, products, reference and adv
   for (const token of ['自动判断', '获客', '人设', '观点干货', '转化', '按素材决定', '短稿', '深度稿', '人群点名型']) {
     assert.ok(videoHtml.includes(token), `video form missing ${token}`)
   }
-  assert.match(videoHtml, /aria-pressed="true"[^>]*><span class="wb-btn__label">自动判断<\/span><\/button>/)
-  assert.match(videoHtml, /aria-pressed="true"[^>]*><span class="wb-btn__label">按素材决定<\/span><\/button>/)
+  assert.match(videoHtml, /aria-pressed="true"[^>]*>自动判断<\/button>/)
+  assert.match(videoHtml, /aria-pressed="true"[^>]*>按素材决定<\/button>/)
   assert.equal(/>30秒<\/button>/.test(videoHtml), false, 'video form must not render the old duration pills')
   assert.equal(videoHtml.includes('>抖音</button>'), false, 'video form must not render the old platform pills')
   assert.equal(videoHtml.includes('租房投影仪'), false, 'video form must not render the old example-product row')
@@ -482,8 +491,8 @@ test('result headers, breakdown, editable text and workspace views SSR in their 
     onCopyAll: noop,
   }))
   assert.match(videoHeader, /role="tablist" aria-label="结果视图"/)
-  assert.match(videoHeader, /aria-selected="true"><span class="wb-btn__label">口播稿<\/span>/)
-  assert.match(videoHeader, /aria-selected="false"><span class="wb-btn__label">分镜表<\/span>/)
+  assert.match(videoHeader, /aria-selected="true" class="wb-seg__item is-active">口播稿<\/button>/)
+  assert.match(videoHeader, /aria-selected="false" class="wb-seg__item">分镜表<\/button>/)
   assert.match(videoHeader, /春茶礼盒/)
   assert.match(videoHeader, /目标 转化 · 平台 视频号 · 120秒/)
   assert.match(videoHeader, /AI 结果已回填/)
@@ -1464,12 +1473,12 @@ test('browser: extracted views keep video editing, storyboard order, reference m
     assert.match(await page.locator('.slr-script-block.is-active').innerText(), /新分镜 4/)
 
     // Preview play toggles through the controlled view callback and page hook.
-    const playButton = page.locator('.slr-phone__play-btn')
+    const playButton = page.locator('.slr-phone__play button')
     await playButton.click()
-    await page.waitForFunction(() => document.querySelector('.slr-phone__play-btn')?.textContent?.includes('暂停预演'))
+    await page.waitForFunction(() => document.querySelector('.slr-phone__play button')?.textContent?.includes('暂停预演'))
     assert.equal(await playButton.getAttribute('aria-pressed'), 'true')
     await playButton.click()
-    await page.waitForFunction(() => document.querySelector('.slr-phone__play-btn')?.textContent?.includes('预演节奏'))
+    await page.waitForFunction(() => document.querySelector('.slr-phone__play button')?.textContent?.includes('预演节奏'))
     assert.equal(await playButton.getAttribute('aria-pressed'), 'false')
 
     // Reference mode swaps the controlled breakdown view and reference fields.

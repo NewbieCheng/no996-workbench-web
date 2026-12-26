@@ -46,27 +46,30 @@ const SCRIPTS = {
     T('team_task_update', { task_id: 'task-1', expected_revision: 2, action: 'complete' }),
     S('合成简报，不代表真实交付。'),
   ],
-  // Native initialization: independent actors, no script for the root.
-  '你是 planner，': [
+  // Delivery template: stable topological worker names, no script for the root.
+  '，行 planner）。': [
+    T('skill', {name:'no996-studio-xiaohongshu-angles'}),
     T('team_task_update', {task_id:'task-1', expected_revision:2, action:'complete'}),
-    T('send_message', {agent:'text', message:'NATIVE_COPY_HANDOFF: 方案已确认。'}),
-    T('send_message', {agent:'image', message:'NATIVE_IMAGE_HANDOFF: 方案已确认。'}),
+    T('send_message', {agent:'worker-2', message:'NATIVE_COPY_HANDOFF: 方案已确认。'}),
+    T('send_message', {agent:'worker-3', message:'NATIVE_PLAN_HANDOFF: 方案已确认。'}),
     S('NATIVE_PLAN_SENT'),
   ],
   NATIVE_COPY_HANDOFF: [
+    T('skill', {name:'no996-studio-copywriting'}),
     T('team_task_update', {task_id:'task-2', expected_revision:1, action:'claim'}),
     T('team_task_update', {task_id:'task-2', expected_revision:2, action:'complete'}),
-    T('send_message', {agent:'review', message:'NATIVE_COPY_READY: 样例标题。'}),
+    T('send_message', {agent:'worker-4', message:'NATIVE_COPY_READY: 样例标题。'}),
     S('NATIVE_COPY_SENT'),
   ],
-  NATIVE_IMAGE_HANDOFF: [
+  NATIVE_PLAN_HANDOFF: [
+    T('skill', {name:'no996-studio-product-images-plan'}),
     T('team_task_update', {task_id:'task-3', expected_revision:1, action:'claim'}),
     T('team_task_update', {task_id:'task-3', expected_revision:2, action:'complete'}),
-    T('send_message', {agent:'review', message:'NATIVE_IMAGE_READY: 合成占位，不代表出图。'}),
-    S('NATIVE_IMAGE_SENT'),
+    T('send_message', {agent:'worker-4', message:'NATIVE_PLAN_READY: 产品细节文字方案。'}),
+    S('NATIVE_VISUAL_PLAN_SENT'),
   ],
   NATIVE_COPY_READY: [S('已接收样例标题。')],
-  NATIVE_IMAGE_READY: [S('已接收视觉样例。')],
+  NATIVE_PLAN_READY: [S('已接收视觉文字方案。')],
   // ---- root: commander preset tool schema check --------------------------
   ROOT_SCHEMA_CHECK: [
     S('ROOT_SCHEMA_ACK: 总指挥工具模式已读取。'),
@@ -312,9 +315,10 @@ export function apply(ctx) {
         yield* plainTextChunks('BIND06_PLAIN_REPLY: 无脚本标记，仅回复。')
         return
       }
-      if (['NATIVE_COPY_READY','NATIVE_IMAGE_READY'].includes(trigger.key) &&
-          ['NATIVE_COPY_READY','NATIVE_IMAGE_READY'].every(key => options.messages.some(m => m.role === 'user' && textOf(m.content).includes(key)))) {
+      if (['NATIVE_COPY_READY','NATIVE_PLAN_READY'].includes(trigger.key) &&
+          ['NATIVE_COPY_READY','NATIVE_PLAN_READY'].every(key => options.messages.some(m => m.role === 'user' && textOf(m.content).includes(key)))) {
         trigger.script = [
+          T('skill', {name:'no996-studio-review-draft'}),
           T('team_task_update', {task_id:'task-4', expected_revision:1, action:'claim'}),
           T('team_task_update', {task_id:'task-4', expected_revision:2, action:'complete'}),
           S('NATIVE_REVIEW_DONE'),

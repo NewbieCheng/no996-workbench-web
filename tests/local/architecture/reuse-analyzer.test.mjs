@@ -17,17 +17,28 @@ function reuseFixture() {
   return {
     [UI]: [
       'export const Button = (props: any) => <button {...props} />',
+      'export const IconButton = (props: any) => <button {...props} />',
+      'export const MenuButton = (props: any) => <button {...props} />',
       'export const Input = (props: any) => <input {...props} />',
       'export const Pressable = (props: any) => <button {...props} />',
       'export const Select = (props: any) => <div role="combobox" />',
       'export function Dialog() { return null }',
       'export function ConfirmDialog() { return null }',
+      'export const CheckboxGroup = (props: any) => <div {...props} />',
     ].join('\n'),
     'shared/workbench-ui/client/ui/base.tsx': 'export const Button = (props: any) => <button {...props} />\n',
     'shared/workbench-ui/client/ui-mode.tsx': 'export function UiModeSwitch() { return null }\n',
     [`${CLIENT}/good-alias.tsx`]: [
       "import { Button as PrimaryButton, Input as SharedInput } from '../../../../shared/workbench-ui/client/ui.tsx'",
       'export function Good() { return <><PrimaryButton>ok</PrimaryButton><SharedInput value="x" /></> }',
+    ].join('\n'),
+    [`${CLIENT}/good-checkbox-group.tsx`]: [
+      "import { CheckboxGroup } from '../../../../shared/workbench-ui/client/ui.tsx'",
+      'export function GoodGroup() { return <CheckboxGroup id="g" label="组" value={[]} options={[]} onChange={() => {}} /> }',
+    ].join('\n'),
+    [`${CLIENT}/fake-checkbox-group.tsx`]: [
+      'function CheckboxGroup() { return <div className="fake-group" /> }',
+      'export function FakeGroup() { return <CheckboxGroup /> }',
     ].join('\n'),
     [`${CLIENT}/good-namespace.tsx`]: [
       "import * as UI from '../../../../shared/workbench-ui/client/ui.tsx'",
@@ -98,6 +109,22 @@ function reuseFixture() {
       'export function Panel() { return <><Button>ok</Button><button type="button">bad</button><ConfirmDialog /></> }',
     ].join('\n'),
     [`${CLIENT}/panel-extra-native.tsx`]: 'export function Extra() { return <input /> }\n',
+    [`${CLIENT}/button-skin.tsx`]: [
+      "import { Button, IconButton } from '../../../../shared/workbench-ui/client/ui.tsx'",
+      'export function Skin({ flag }: { flag: boolean }) {',
+      '  return (<>',
+      '    <Button variant="primary" size="sm" className="wb-layout">clean</Button>',
+      '    <Button variant="ghost">old-variant</Button>',
+      '    <Button className="slr-btn slr-btn--sm">old-class</Button>',
+      "    <Button variant={flag ? 'primary' : 'secondary'} tone=\"danger\">clean-expr</Button>",
+      "    <Button variant={flag ? 'outline' : 'primary'} size=\"lg\">bad-expr</Button>",
+      '    <Button tone="warn">bad-tone</Button>',
+      '    <IconButton label="x" icon={null} variant="ghost" />',
+      "    <Button className={`row ${flag ? 'x-btn' : ''}`}>tpl</Button>",
+      '    <Button className="wb-btn--sm layout-only">clean-wb</Button>',
+      '  </>)',
+      '}',
+    ].join('\n'),
   }
 }
 
@@ -126,6 +153,15 @@ test('approved primitive: direct import, import alias, namespace import and re-e
     assert.equal(c.approved, 2, `${rel} approved sites`)
     assert.equal(c.violations.length, 0, `${rel} has no violation`)
   }
+})
+
+test('CheckboxGroup: shared facade import counts as reuse, local same-name copy does not', () => {
+  const good = count(scan(`${CLIENT}/good-checkbox-group.tsx`))
+  assert.equal(good.approved, 1, 'shared CheckboxGroup is an approved standard site')
+  assert.equal(good.violations.length, 0)
+  const fake = scan(`${CLIENT}/fake-checkbox-group.tsx`)
+  assert.equal(count(fake).approved, 0, 'local CheckboxGroup copy earns no reuse')
+  assert.ok(fake.sites.some((s) => s.rule === 'non-approved-standard-control' && s.symbol === 'CheckboxGroup'))
 })
 
 test('non-approved look-alikes: same-name local component fails (and its native element is counted)', () => {
@@ -260,6 +296,40 @@ test('historical baseline freezes violations: same count passes, a new native co
   const grown = evaluatePanel(project, panelConfig({ roots: [`${CLIENT}/panel.tsx`, `${CLIENT}/panel-extra-native.tsx`], baseline: base }), zeroRegistry)
   assert.equal(grown.ok, false)
   assert.ok(grown.issues.some((i) => i.includes('violations grew: current 2 > baseline 1')))
+})
+
+test('button skin: domain *btn* classes and closed variant/tone/size vocabularies are flagged on approved sites', () => {
+  const result = scan(`${CLIENT}/button-skin.tsx`)
+  const approved = result.sites.filter((s) => s.approved)
+  assert.equal(approved.length, 9)
+  const skins = approved.map((s) => s.buttonSkin)
+  assert.equal(skins[0], undefined, 'primary/sm/wb-layout is clean')
+  assert.deepEqual(skins[1], { classes: [], variants: ['ghost'], tones: [], sizes: [] })
+  assert.deepEqual(skins[2], { classes: ['slr-btn', 'slr-btn--sm'], variants: [], tones: [], sizes: [] })
+  assert.equal(skins[3], undefined, 'ternary primary/secondary + danger tone is clean')
+  assert.deepEqual(skins[4], { classes: [], variants: ['outline'], tones: [], sizes: ['lg'] })
+  assert.deepEqual(skins[5], { classes: [], variants: [], tones: ['warn'], sizes: [] })
+  assert.deepEqual(skins[6], { classes: [], variants: ['ghost'], tones: [], sizes: [] })
+  assert.deepEqual(skins[7], { classes: ['x-btn'], variants: [], tones: [], sizes: [] })
+  assert.equal(skins[8], undefined, 'wb-* classes are allowed')
+  // Skin never flips approved status or the standard numerator.
+  assert.equal(count(result).violations.length, 0)
+})
+
+test('button skin baseline: absent means zero tolerance, frozen count passes, growth fails', () => {
+  const roots = [`${CLIENT}/button-skin.tsx`]
+  const standard = { numerator: 9, denominator: 9, violations: 0 }
+  const zero = evaluatePanel(project, panelConfig({ roots, baseline: baseline(standard) }), zeroRegistry)
+  assert.equal(zero.buttonSkin.violations, 6)
+  assert.equal(zero.ok, false)
+  assert.ok(zero.issues.some((i) => i.includes('button skin violations grew: current 6 > baseline 0')))
+  const frozenBase = { ...baseline(standard), buttonSkin: { violations: 6 } }
+  const frozen = evaluatePanel(project, panelConfig({ roots, baseline: frozenBase }), zeroRegistry)
+  assert.equal(frozen.ok, true, frozen.issues.join('; '))
+  const shrunkBase = { ...baseline(standard), buttonSkin: { violations: 5 } }
+  const shrunk = evaluatePanel(project, panelConfig({ roots, baseline: shrunkBase }), zeroRegistry)
+  assert.equal(shrunk.ok, false)
+  assert.ok(shrunk.issues.some((i) => i.includes('button skin violations grew: current 6 > baseline 5')))
 })
 
 test('baseline numerator cannot regress even when violation count is frozen', () => {

@@ -13,6 +13,7 @@ import {
 } from '../../../server/workbench-app/adapter.ts'
 import type { RuntimeAdapterEvent } from '../../../server/workbench-app/adapter.ts'
 import { writeProfileBundleSelection } from '../../../server/workbench-app/bundle-registration.ts'
+import type { OfficialPluginAddRunner } from '../../../server/workbench-app/bundle-registration.ts'
 import type { OfficialHost, OfficialHostStartOptions } from '../../../server/native/index.ts'
 import type { SpaceStartRequest } from '../../../shared/space-contract.ts'
 import { SystemOverviewSchema } from '../../../shared/system-contract.ts'
@@ -21,6 +22,20 @@ import { readSystemOverview } from '../../../server/business/system-overview.ts'
 const MEMORY_ID = 'no996-workbench-memory'
 const KNOWLEDGE_ID = 'no996-workbench-knowledge'
 const TEAM_PRESETS_ID = 'no996-workbench-team-presets'
+const CODEX_ID = 'no996-codex-subscription'
+const VIDEO_ID = 'no996-video-editor'
+const MANAGED_BUNDLE_IDS = [MEMORY_ID, KNOWLEDGE_ID, TEAM_PRESETS_ID, CODEX_ID, VIDEO_ID] as const
+const MANAGED_BUNDLE_PACKAGES = [MEMORY_ID, KNOWLEDGE_ID, TEAM_PRESETS_ID, 'dsh-codex-subscription', '@newbiecheng/dsh-no996-editor'] as const
+
+function managedDirs(root: string): string[] {
+  return [
+    resolve(root, 'plugins/workbench-memory'),
+    resolve(root, 'plugins/workbench-knowledge'),
+    resolve(root, 'plugins/workbench-team-presets'),
+    resolve(root, 'node_modules/dsh-codex-subscription'),
+    resolve(root, 'node_modules/@newbiecheng/dsh-no996-editor'),
+  ]
+}
 
 test('discoverPluginRows skips disabled/missing/unbuilt plugins without guessing', async () => {
   const root = await mkdtemp(join(tmpdir(), 'no996-app-adapter-'))
@@ -67,7 +82,7 @@ test('renderPluginOverlay emits absolute quoted host entry paths and escapes sin
   assert.equal(text.includes('\r\n'), false)
 })
 
-test('default plugin list names the six production workbench plugins in stable order and excludes the dev views preview', () => {
+test('default plugin list names the eight production workbench plugins in stable order and excludes the dev views preview', () => {
   assert.deepEqual(DEFAULT_WORKBENCH_PLUGINS.map((item) => item.id), [
     'no996-workbench-sidebar',
     'no996-workbench-brand',
@@ -75,6 +90,8 @@ test('default plugin list names the six production workbench plugins in stable o
     'no996-workbench-knowledge',
     'no996-workbench-business',
     'no996-workbench-team-presets',
+    CODEX_ID,
+    VIDEO_ID,
   ])
   assert.equal(DEFAULT_WORKBENCH_PLUGINS.some((item) => item.id === 'no996-workbench-views'), false)
   assert.equal(DEFAULT_WORKBENCH_PLUGINS.some((item) => item.dir === 'plugins/workbench-views'), false)
@@ -110,9 +127,11 @@ test('dev preview package is loaded only through explicit pluginSpecs and never 
       KNOWLEDGE_ID,
       'no996-workbench-business',
       TEAM_PRESETS_ID,
+      CODEX_ID,
+      VIDEO_ID,
       'no996-workbench-views',
     ])
-    assert.deepEqual([...factory.pluginSummary.managedBundles], [MEMORY_ID, KNOWLEDGE_ID, TEAM_PRESETS_ID])
+    assert.deepEqual([...factory.pluginSummary.managedBundles], [...MANAGED_BUNDLE_IDS])
     const instance = await factory.runtimeFactory.start(spaceRequest(root, 'space-preview'))
     assert.deepEqual(captures[0].overlayIds, [
       'no996-workbench-brand',
@@ -120,11 +139,7 @@ test('dev preview package is loaded only through explicit pluginSpecs and never 
       'no996-workbench-views',
     ])
     // The preview sits in the runtime overlay only; it is never registered as a managed official bundle.
-    assert.deepEqual(cli.calls[0], [
-      resolve(root, 'plugins/workbench-memory'),
-      resolve(root, 'plugins/workbench-knowledge'),
-      resolve(root, 'plugins/workbench-team-presets'),
-    ])
+    assert.deepEqual(cli.calls[0], managedDirs(root))
     await instance.close()
 
     // The default factory on the same fixture must not load the preview package.
@@ -213,6 +228,8 @@ async function writeWorkbenchFixture(root: string): Promise<{ basePatch: string 
   await createBundlePlugin(root, 'plugins/workbench-knowledge', KNOWLEDGE_ID)
   await createBundlePlugin(root, 'plugins/workbench-business', 'no996-workbench-business')
   await createBundlePlugin(root, 'plugins/workbench-team-presets', TEAM_PRESETS_ID)
+  await createBundlePlugin(root, 'node_modules/dsh-codex-subscription', 'dsh-codex-subscription')
+  await createBundlePlugin(root, 'node_modules/@newbiecheng/dsh-no996-editor', '@newbiecheng/dsh-no996-editor')
   const basePatch = join(root, 'base.patch.yml')
   await writeFile(basePatch, '- insert: []\n')
   return { basePatch }
@@ -341,17 +358,15 @@ test('adapter registers memory and knowledge as official bundles and keeps them 
       KNOWLEDGE_ID,
       'no996-workbench-business',
       TEAM_PRESETS_ID,
+      CODEX_ID,
+      VIDEO_ID,
     ])
-    assert.deepEqual([...factory.pluginSummary.managedBundles], [MEMORY_ID, KNOWLEDGE_ID, TEAM_PRESETS_ID])
+    assert.deepEqual([...factory.pluginSummary.managedBundles], [...MANAGED_BUNDLE_IDS])
 
     const request = spaceRequest(root, 'space-a')
     const instance = await factory.runtimeFactory.start(request)
     assert.equal(cli.calls.length, 1)
-    assert.deepEqual(cli.calls[0], [
-      resolve(root, 'plugins/workbench-memory'),
-      resolve(root, 'plugins/workbench-knowledge'),
-      resolve(root, 'plugins/workbench-team-presets'),
-    ])
+    assert.deepEqual(cli.calls[0], managedDirs(root))
     assert.equal(captures.length, 1)
     assert.deepEqual(captures[0].overlayIds, [
       'no996-workbench-brand',
@@ -366,8 +381,14 @@ test('adapter registers memory and knowledge as official bundles and keeps them 
     }
     assert.equal(profile.dependencies[MEMORY_ID], `link:${resolve(root, 'plugins/workbench-memory')}`)
     assert.equal(profile.dependencies[KNOWLEDGE_ID], `link:${resolve(root, 'plugins/workbench-knowledge')}`)
+    assert.equal(typeof profile.dependencies['dsh-codex-subscription'], 'string')
+    assert.equal(typeof profile.dependencies['@newbiecheng/dsh-no996-editor'], 'string')
     assert.ok(profile.dsh.profile.bundles.includes(MEMORY_ID))
     assert.ok(profile.dsh.profile.bundles.includes(KNOWLEDGE_ID))
+    // 默认启用：全部 5 个默认预装受管核心 bundle 首次登记即启用。
+    for (const packageName of MANAGED_BUNDLE_PACKAGES) {
+      assert.ok(profile.dsh.profile.bundles.includes(packageName), `expected ${packageName} enabled by default`)
+    }
     assert.equal(realpathSync(join(profileDir, 'node_modules', MEMORY_ID)), realpathSync(join(root, 'plugins/workbench-memory')))
     assert.equal(captures[0].env.WORKBENCH_MEMORY_DATA_ROOT, request.workbench)
     const overlayEvents = events.filter((event) => event.type === 'plugin-overlay').map((event) => event.detail)
@@ -377,7 +398,13 @@ test('adapter registers memory and knowledge as official bundles and keeps them 
     ])
     assert.deepEqual(
       events.filter((event) => event.type === 'bundle-registered').map((event) => event.detail).sort(),
-      [`${KNOWLEDGE_ID}:${KNOWLEDGE_ID}:added`, `${MEMORY_ID}:${MEMORY_ID}:added`, `${TEAM_PRESETS_ID}:${TEAM_PRESETS_ID}:added`],
+      [
+        `${KNOWLEDGE_ID}:${KNOWLEDGE_ID}:added`,
+        `${MEMORY_ID}:${MEMORY_ID}:added`,
+        `${TEAM_PRESETS_ID}:${TEAM_PRESETS_ID}:added`,
+        `${CODEX_ID}:dsh-codex-subscription:added`,
+        `${VIDEO_ID}:@newbiecheng/dsh-no996-editor:added`,
+      ].sort(),
     )
     await instance.close()
   } finally {
@@ -406,6 +433,8 @@ test('adapter disabledPlugins installs the managed bundle but leaves it disabled
       KNOWLEDGE_ID,
       'no996-workbench-business',
       TEAM_PRESETS_ID,
+      CODEX_ID,
+      VIDEO_ID,
     ])
     assert.deepEqual(factory.pluginSummary.skipped, [
       { id: 'no996-workbench-sidebar', reason: 'not-installed' },
@@ -415,11 +444,7 @@ test('adapter disabledPlugins installs the managed bundle but leaves it disabled
     const request = spaceRequest(root, 'space-a')
     const instance = await factory.runtimeFactory.start(request)
     assert.equal(cli.calls.length, 1)
-    assert.deepEqual(cli.calls[0], [
-      resolve(root, 'plugins/workbench-memory'),
-      resolve(root, 'plugins/workbench-knowledge'),
-      resolve(root, 'plugins/workbench-team-presets'),
-    ])
+    assert.deepEqual(cli.calls[0], managedDirs(root))
     const profileDir = join(request.dshHome, 'profiles', 'web')
     const profile = JSON.parse(readFileSync(join(profileDir, 'package.json'), 'utf8')) as {
       dependencies: Record<string, string>
@@ -441,7 +466,7 @@ test('adapter disabledPlugins installs the managed bundle but leaves it disabled
   }
 })
 
-test('adapter registration failure never injects managed bundles and reports sanitized failure', async () => {
+test('adapter blocks startup with readable sanitized error when a required managed bundle cannot register', async () => {
   const root = await mkdtemp(join(tmpdir(), 'no996-adapter-fail-'))
   try {
     const { basePatch } = await writeWorkbenchFixture(root)
@@ -457,16 +482,193 @@ test('adapter registration failure never injects managed bundles and reports san
       startHost: createFakeHostLauncher(captures),
       onEvent: (event) => events.push(event),
     })
-    const instance = await factory.runtimeFactory.start(request)
+    await assert.rejects(
+      () => factory.runtimeFactory.start(request),
+      (error: unknown) => {
+        assert.ok(error instanceof Error)
+        assert.match(error.message, /工作台核心插件暂不可用/)
+        assert.match(error.message, /知识库/)
+        assert.match(error.message, /registration-cli-failed/)
+        // 被策略停用的记忆不列入阻断原因，错误也只含固定 id/短码，不含路径。
+        assert.equal(error.message.includes(`记忆（${MEMORY_ID}`), false)
+        assert.equal(error.message.includes(request.dshHome), false)
+        assert.equal(error.message.includes(root), false)
+        return true
+      },
+    )
+    assert.equal(captures.length, 0, 'host must not start for a half-broken space')
     assert.equal(existsSync(join(request.dshHome, 'profiles', 'web', 'package.json')), false)
-    assert.deepEqual(captures[0].overlayIds, [
-      'no996-workbench-brand',
-      'no996-workbench-business',
-    ])
-    const failed = events.find((event) => event.type === 'bundle-failed')
-    assert.ok(failed?.detail?.includes('<DSH_HOME>'))
-    assert.equal(failed?.detail?.includes(request.dshHome), false)
-    assert.ok(events.some((event) => event.type === 'plugin-skipped' && event.detail === `${MEMORY_ID}:bundle-registration-failed`))
+    assert.equal(cli.calls.length, 6, 'one batch attempt + one bounded per-entry retry for five managed bundles')
+    assert.deepEqual(cli.calls[0], managedDirs(root))
+    const failed = events.filter((event) => event.type === 'bundle-failed')
+    assert.ok(failed.some((event) => event.detail?.includes('<DSH_HOME>') === true))
+    assert.equal(events.some((event) => event.detail?.includes(request.dshHome) === true), false)
+    assert.ok(failed.some((event) => event.detail?.startsWith('startup-blocked:') === true))
+    assert.ok(events.some((event) => event.type === 'plugin-skipped'
+      && event.detail === `${KNOWLEDGE_ID}:bundle-registration-failed:registration-cli-failed`))
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('adapter retries transient registration failure and starts normally once recovered', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'no996-adapter-retry-'))
+  try {
+    const { basePatch } = await writeWorkbenchFixture(root)
+    let calls = 0
+    const runAdd: OfficialPluginAddRunner = async (input) => {
+      calls += 1
+      if (calls === 1) return { ok: false, exitCode: 1, timedOut: false, output: 'temporary profile lock' }
+      installBundlesLikeCli(input.dshHome, input.pluginDirs)
+      return { ok: true, exitCode: 0, timedOut: false, output: 'registered' }
+    }
+    const captures: CapturedHostStart[] = []
+    const factory = createOfficialRuntimeFactory({
+      repoRoot: root,
+      basePatches: [basePatch],
+      runPluginAdd: runAdd,
+      startHost: createFakeHostLauncher(captures),
+    })
+    const request = spaceRequest(root, 'space-retry')
+    const instance = await factory.runtimeFactory.start(request)
+    assert.equal(calls, 6, 'failed batch is followed by one retry per managed bundle')
+    assert.equal(captures.length, 1)
+    const bundles = readProfileBundles(request.dshHome)
+    for (const packageName of MANAGED_BUNDLE_PACKAGES) {
+      assert.ok(bundles.includes(packageName), `expected ${packageName} enabled after retry`)
+    }
+    await instance.close()
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('adapter blocks startup with sanitized reason when a required managed bundle is missing or unbuilt', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'no996-adapter-missing-required-'))
+  try {
+    const { basePatch } = await writeWorkbenchFixture(root)
+    rmSync(join(root, 'plugins/workbench-memory'), { recursive: true, force: true })
+    const cli = createStubRegistrar()
+    const captures: CapturedHostStart[] = []
+    const factory = createOfficialRuntimeFactory({
+      repoRoot: root,
+      basePatches: [basePatch],
+      runPluginAdd: cli.runPluginAdd,
+      startHost: createFakeHostLauncher(captures),
+    })
+    const request = spaceRequest(root, 'space-missing')
+    await assert.rejects(
+      () => factory.runtimeFactory.start(request),
+      (error: unknown) => {
+        assert.ok(error instanceof Error)
+        assert.match(error.message, /工作台核心插件暂不可用/)
+        assert.match(error.message, /记忆（no996-workbench-memory，not-installed/)
+        assert.equal(error.message.includes(root), false)
+        return true
+      },
+    )
+    assert.equal(captures.length, 0)
+    // 其余 4 个核心 bundle 仍正常登记（不因一个缺失而伪造或跳过其余登记）。
+    assert.equal(cli.calls.length, 1)
+    assert.deepEqual(cli.calls[0], managedDirs(root).slice(1))
+    const bundles = readProfileBundles(request.dshHome)
+    for (const packageName of MANAGED_BUNDLE_PACKAGES.slice(1)) {
+      assert.ok(bundles.includes(packageName), `expected ${packageName} registered`)
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('adapter allows startup when a user-disabled required bundle is broken and cannot be repaired', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'no996-adapter-user-disabled-'))
+  try {
+    const { basePatch } = await writeWorkbenchFixture(root)
+    const request = spaceRequest(root, 'space-a')
+    const firstCli = createStubRegistrar()
+    const firstFactory = createOfficialRuntimeFactory({
+      repoRoot: root,
+      basePatches: [basePatch],
+      runPluginAdd: firstCli.runPluginAdd,
+      startHost: createFakeHostLauncher([]),
+    })
+    const first = await firstFactory.runtimeFactory.start(request)
+    await first.close()
+    const profileDir = join(request.dshHome, 'profiles', 'web')
+    assert.equal(writeProfileBundleSelection(profileDir, MEMORY_ID, false), true)
+    rmSync(join(profileDir, 'node_modules', MEMORY_ID), { recursive: true, force: true })
+
+    const calls: string[][] = []
+    const runAdd: OfficialPluginAddRunner = async (input) => {
+      calls.push([...input.pluginDirs])
+      if (input.pluginDirs.some((dir) => resolve(dir) === resolve(root, 'plugins/workbench-memory'))) {
+        return { ok: false, exitCode: 1, timedOut: false, output: 'repair failed' }
+      }
+      installBundlesLikeCli(input.dshHome, input.pluginDirs)
+      return { ok: true, exitCode: 0, timedOut: false, output: 'registered' }
+    }
+    const captures: CapturedHostStart[] = []
+    const events: RuntimeAdapterEvent[] = []
+    const factory = createOfficialRuntimeFactory({
+      repoRoot: root,
+      basePatches: [basePatch],
+      runPluginAdd: runAdd,
+      startHost: createFakeHostLauncher(captures),
+      onEvent: (event) => events.push(event),
+    })
+    const instance = await factory.runtimeFactory.start({ ...request, signal: new AbortController().signal })
+    assert.equal(calls.length, 2, 'broken user-disabled link is retried once, then tolerated')
+    assert.equal(captures.length, 1)
+    assert.deepEqual(captures[0].overlayIds, ['no996-workbench-brand', 'no996-workbench-business'])
+    assert.equal(readProfileBundles(request.dshHome).includes(MEMORY_ID), false, 'user disable is preserved')
+    assert.equal(readProfileBundles(request.dshHome).includes(KNOWLEDGE_ID), true)
+    assert.ok(events.some((event) => event.type === 'plugin-skipped'
+      && event.detail === `${MEMORY_ID}:bundle-registration-failed:registration-cli-failed`))
+    await instance.close()
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('optional non-core managed bundle failure does not block startup or core bundles', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'no996-adapter-optional-'))
+  try {
+    const { basePatch } = await writeWorkbenchFixture(root)
+    const optionalId = 'no996-workbench-optional'
+    await createBundlePlugin(root, 'plugins/workbench-optional', 'no996-optional-extra')
+    const optionalDir = resolve(root, 'plugins/workbench-optional')
+    const calls: string[][] = []
+    const runAdd: OfficialPluginAddRunner = async (input) => {
+      calls.push([...input.pluginDirs])
+      if (input.pluginDirs.some((dir) => resolve(dir) === optionalDir)) {
+        return { ok: false, exitCode: 1, timedOut: false, output: 'optional broken' }
+      }
+      installBundlesLikeCli(input.dshHome, input.pluginDirs)
+      return { ok: true, exitCode: 0, timedOut: false, output: 'registered' }
+    }
+    const captures: CapturedHostStart[] = []
+    const events: RuntimeAdapterEvent[] = []
+    const factory = createOfficialRuntimeFactory({
+      repoRoot: root,
+      basePatches: [basePatch],
+      pluginSpecs: [...DEFAULT_WORKBENCH_PLUGINS, { id: optionalId, dir: 'plugins/workbench-optional' }],
+      bundlePluginIds: [optionalId],
+      runPluginAdd: runAdd,
+      startHost: createFakeHostLauncher(captures),
+      onEvent: (event) => events.push(event),
+    })
+    const request = spaceRequest(root, 'space-optional')
+    const instance = await factory.runtimeFactory.start(request)
+    assert.equal(captures.length, 1)
+    assert.deepEqual(captures[0].overlayIds, ['no996-workbench-brand', 'no996-workbench-business'])
+    const bundles = readProfileBundles(request.dshHome)
+    for (const packageName of MANAGED_BUNDLE_PACKAGES) {
+      assert.ok(bundles.includes(packageName), `expected required ${packageName} enabled`)
+    }
+    assert.equal(bundles.includes(optionalId), false)
+    assert.ok(calls.some((dirs) => dirs.length === 1 && resolve(dirs[0]) === optionalDir))
+    assert.ok(events.some((event) => event.type === 'plugin-skipped'
+      && event.detail === `${optionalId}:bundle-registration-failed:registration-cli-failed`))
     await instance.close()
   } finally {
     await rm(root, { recursive: true, force: true })
@@ -630,6 +832,8 @@ test('per-space plugin policy isolates concurrent runtime overlays and managed b
       KNOWLEDGE_ID,
       'no996-workbench-business',
       TEAM_PRESETS_ID,
+      CODEX_ID,
+      VIDEO_ID,
     ])
     await instanceA.close()
     await instanceB.close()
@@ -739,7 +943,13 @@ test('global disabledPlugins has priority and unions with per-space policy', asy
       onEvent: (event) => events.push(event),
     })
     // 同步基线摘要仍反映全局选项。
-    assert.deepEqual(factory.pluginSummary.rows.map((row) => row.id), [KNOWLEDGE_ID, 'no996-workbench-business', TEAM_PRESETS_ID])
+    assert.deepEqual(factory.pluginSummary.rows.map((row) => row.id), [
+      KNOWLEDGE_ID,
+      'no996-workbench-business',
+      TEAM_PRESETS_ID,
+      CODEX_ID,
+      VIDEO_ID,
+    ])
     assert.deepEqual(factory.pluginSummary.skipped, [
       { id: 'no996-workbench-sidebar', reason: 'not-installed' },
       { id: 'no996-workbench-brand', reason: 'disabled' },
@@ -780,7 +990,7 @@ test('global disabledPlugins has priority and unions with per-space policy', asy
   }
 })
 
-test('bundle registration failure under per-space policy skips managed overlays in both spaces', async () => {
+test('required bundle registration failure blocks both spaces under per-space policy with sanitized reasons', async () => {
   const root = await mkdtemp(join(tmpdir(), 'no996-adapter-policy-fallback-'))
   try {
     const { basePatch } = await writeWorkbenchFixture(root)
@@ -799,21 +1009,38 @@ test('bundle registration failure under per-space policy skips managed overlays 
       onEvent: (event) => events.push(event),
     })
     const requestB = spaceRequest(root, 'space-b')
-    const instanceA = await factory.runtimeFactory.start(requestA)
-    const instanceB = await factory.runtimeFactory.start(requestB)
-    const captureA = captures.find((item) => item.spaceId === 'space-a')!
-    const captureB = captures.find((item) => item.spaceId === 'space-b')!
-    assert.deepEqual(captureA.overlayIds, ['no996-workbench-brand', 'no996-workbench-business'])
-    assert.deepEqual(captureB.overlayIds, captureA.overlayIds)
-    assert.equal(captureA.overlayIds.includes(MEMORY_ID), false)
+    await assert.rejects(
+      () => factory.runtimeFactory.start(requestA),
+      (error: unknown) => {
+        assert.ok(error instanceof Error)
+        assert.match(error.message, /工作台核心插件暂不可用/)
+        assert.match(error.message, /知识库/)
+        assert.match(error.message, /registration-cli-failed/)
+        assert.equal(error.message.includes(`记忆（${MEMORY_ID}`), false)
+        assert.equal(error.message.includes(requestA.dshHome), false)
+        return true
+      },
+    )
+    await assert.rejects(
+      () => factory.runtimeFactory.start(requestB),
+      (error: unknown) => {
+        assert.ok(error instanceof Error)
+        assert.match(error.message, /记忆（no996-workbench-memory，registration-cli-failed/)
+        assert.equal(error.message.includes(requestA.dshHome), false)
+        assert.equal(error.message.includes(root), false)
+        return true
+      },
+    )
+    assert.equal(captures.length, 0, 'no half-broken host starts in either space')
+    assert.equal(cli.calls.length, 12, 'per space: one batch attempt + one per-entry retry for five bundles')
     assert.equal(existsSync(join(requestA.dshHome, 'profiles', 'web', 'package.json')), false)
     assert.equal(existsSync(join(requestB.dshHome, 'profiles', 'web', 'package.json')), false)
-    assert.ok(events.some((event) => event.spaceId === 'space-a' && event.type === 'plugin-skipped' && event.detail === `${MEMORY_ID}:bundle-registration-failed`))
-    assert.ok(events.some((event) => event.spaceId === 'space-b' && event.type === 'plugin-skipped' && event.detail === `${MEMORY_ID}:bundle-registration-failed`))
+    assert.ok(events.some((event) => event.spaceId === 'space-a' && event.type === 'plugin-skipped'
+      && event.detail === `${KNOWLEDGE_ID}:bundle-registration-failed:registration-cli-failed`))
+    assert.ok(events.some((event) => event.spaceId === 'space-b' && event.type === 'plugin-skipped'
+      && event.detail === `${MEMORY_ID}:bundle-registration-failed:registration-cli-failed`))
     assert.ok(events.some((event) => event.spaceId === 'space-a' && event.type === 'bundle-failed' && event.detail?.includes('<DSH_HOME>') === true))
     assert.equal(events.some((event) => event.detail?.includes(requestA.dshHome) === true), false)
-    await instanceA.close()
-    await instanceB.close()
   } finally {
     await rm(root, { recursive: true, force: true })
   }

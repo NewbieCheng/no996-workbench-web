@@ -8,6 +8,8 @@
 
 **执行入口：** [进度与交接](#tracker) · [六页定稿](#first-six) · [人设](#persona-v1) · [产品与洞察](#product-v1) · [页内执行与生图](#inline-run) · [怎么测试、证据记录](#verification)。
 
+**后续必做｜长期保留，不删除：** [桌面完整版打包与交接计划](DESKTOP-PACKAGING-PLAN.md)（Windows x64 → macOS ARM64 无证书开发测试版；完整内置环境、日志、手动覆盖安装，不做自动更新）。
+
 **架构依据：** [统一任务与提醒](#work-index) · [现状](#audit) · [上下文](#context) · [逐页调用表](#pages) · [接口与 Skill](#contracts) · [UI 规范](UI-DESIGN-SPEC.md) · [旧版架构演示](workbench-blueprint.html)（非本轮排期）。
 
 <a id="tracker"></a>
@@ -23,6 +25,7 @@
 | **P1 六页可用** | 用 P0 的同一套入口完成人设、产品中心、朋友圈、公众号、小红书、短视频；先修死链（人设 12 项回填、卖点确认被定位阻塞），再按原型精简。 | P1/P2/P3–P6 见下表与 §9，按 E06+ 实测更新。 |
 | **P2 团队与任务** | 首页团队先建任务再启动成员；任务中心/交付/提醒读同一工作与交付事实；技能与预设联动。 | 已有既有看板/团队接线（见 §5、§8），统一统计索引仍是后续；不阻塞六页基本验收。 |
 | **P3 复验与交接** | 每步打勾并实测，留下可重放命令、断言和截图；没测到就标“未测”，不写成已验收。 | §9.6 追加日志；本轮以 typecheck、领域单测、浏览器合成测试、构建产物为准。 |
+| **后续 D0–D4 桌面打包** | 先让生产目录脱离开发机，再封装桌面端，按平台验证断网首启、日志与覆盖安装。 | [独立交接计划](DESKTOP-PACKAGING-PLAN.md) · 待实施；完成后保留入口和验收记录。 |
 
 | 顺序 / 固定 ID | 交付项 | 当前差距 → 下一步 | 状态 | 责任人 / 最新记录 |
 |---|---|---|---|---|
@@ -236,7 +239,7 @@ flowchart TB
 | K读 | `/api/workbench-knowledge` 下 `GET /meta`、`/tree`、`/projects`、`/persona/catalog`；`POST /search`、`/document/read` | 显式加载/复核资料；非每轮全库检索。下表“可选”只在用户选择且动作允许时带入。 |
 | K写 | 同前缀 `POST /folder/create`、`/project/create`、`/persona/templates/init`、`/document/create`、`/document/save`、`/document/move`、`/document/delete` | 归档前后核库，更新带 `expectedHash`，写后 `document/read` 核验。模板只初始化可写库一次。 |
 | M | `/api/workbench-memory` 下 `GET /meta`、`/auto/overview?sessionId=…`；`POST /brain/snapshot`、`/brain/entity`、`/brain/proposal/create`、`/brain/proposal/review`、`/engine/binding/get`、`/engine/binding/set`、`/auto/pause` | 管理正式库、候选、会话范围和本轮状态。业务页不自动审核自己的提案。 |
-| T | DSH `session/create`、`agentTeams/setEnabled`、`session/projections`；高级路径 `/local/v1/stage3/initialize` 或 `/local/v1/stage3/batch/preview`、`confirm` | 正常消息走唯一官方输入。高级是不同入口、要求空白主管，不是同一消息的第二次发送。 |
+| T | DSH `session/create`、`agentTeams/setEnabled`、`session/projections`；高级路径 `/local/v1/stage3/batch/preview`、`confirm` | 正常消息走唯一官方输入。高级是不同入口、要求空白主管，不是同一消息的第二次发送。 |
 | D | `GET /local/v1/collaboration/state`，`POST /local/v1/collaboration/{deliveries,reviews}`、`/local/v1/studio-deliveries/{state,viewed,adopted}` | 交付及审核记录。`adopted` 是台账标志，不是草稿写入接口。 |
 
 ### 4.1 创作与专业页

@@ -1,8 +1,7 @@
 import type { StudioBatchRowInput } from './studio-batch.ts'
 
 /**
- * The old quick/parallel/delivery names are kept as entry points, but each one
- * now expands to ordinary validated Skill-action rows in one batch plan. No
+ * Each template expands to validated Skill-action rows in one batch plan. No
  * template has its own task creator, member launcher or prompt dispatcher.
  */
 export type StudioBatchTemplateId = 'quick' | 'parallel' | 'delivery'

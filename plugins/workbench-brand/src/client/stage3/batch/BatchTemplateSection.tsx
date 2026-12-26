@@ -50,7 +50,7 @@ export function BatchTemplateSection({
           </Pressable>
         ))}
       </div>
-      <div style={MUTED}>模板只展开为真实动作行；例如「策划与独立审核」展开为切入点、大纲、审核三行并预置依赖，图片生成、上传和发布不会出现在可确认批次中。</div>
+      <div style={MUTED}>「策划与独立审核」包含切入点、文案、产品图文字方案和审核四项任务。模板只交付文字，不生图、不剪辑、不发布。</div>
     </section>
   )
 }

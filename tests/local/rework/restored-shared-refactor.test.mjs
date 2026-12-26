@@ -907,13 +907,13 @@ test('SSR history workspace keeps rail tags, reader preview and provenance attri
   const viewSwitch = renderToStaticMarkup(h(history.StudioViewSwitch, {
     view: 'history', onChange: () => {}, historyCount: 2, ariaLabel: '切换视图',
   }))
-  assert.ok(viewSwitch.includes('class="no996-topbarSeg"'))
+  assert.ok(viewSwitch.includes('wb-seg--toolbar'))
   assert.ok(viewSwitch.includes('role="tablist"'))
   assert.ok(viewSwitch.includes('aria-label="切换视图"'))
   assert.equal((viewSwitch.match(/role="tab"/g) ?? []).length, 2)
   assert.ok(viewSwitch.includes('aria-selected="false"'))
   assert.ok(viewSwitch.includes('aria-selected="true"'))
-  assert.ok(viewSwitch.includes('class="is-active"'))
+  assert.ok(viewSwitch.includes('wb-seg__item is-active'))
   assert.ok(viewSwitch.includes('历史 (2)'))
   const noCount = renderToStaticMarkup(h(history.StudioViewSwitch, { view: 'work', onChange: () => {} }))
   assert.ok(noCount.includes('aria-label="页面视图"'))
@@ -1220,7 +1220,7 @@ test('browser: history filters, delivery focus, read receipt and reader actions'
     await page.locator('[data-history-action="reference"]').click()
     await page.locator('[data-history-action="adopt"]').click()
     assert.equal(await page.locator('[data-history-action="continue"]').count(), 0, 'entry without session has no continue action')
-    await page.locator('.no996-history__delete').click()
+    await page.locator('[data-history-action="delete"]').click()
     await page.waitForFunction(() => document.querySelectorAll('[role="option"]').length === 2)
     await page.waitForSelector('[data-studio-history-detail="e1"]')
 
@@ -1545,12 +1545,12 @@ test('browser: shared Select keyboard/mouse flow and the view switchers stay con
 
     // Segmented and compact view switchers report changes and follow the controlled value.
     await page.evaluate(() => window.__mountView(2))
-    await page.waitForSelector('.no996-topbarSeg')
-    assert.equal(await page.locator('.no996-topbarSeg [role="tab"]').count(), 2)
-    assert.equal(await page.locator('.no996-topbarSeg [role="tab"][aria-selected="true"]').textContent(), '创作')
-    await page.locator('.no996-topbarSeg [role="tab"]', { hasText: '历史 (2)' }).click()
+    await page.waitForSelector('.wb-seg--toolbar')
+    assert.equal(await page.locator('.wb-seg--toolbar [role="tab"]').count(), 2)
+    assert.equal(await page.locator('.wb-seg--toolbar [role="tab"][aria-selected="true"]').textContent(), '创作')
+    await page.locator('.wb-seg--toolbar [role="tab"]', { hasText: '历史 (2)' }).click()
     await page.waitForFunction(() => document.querySelector('#current-view')?.textContent === 'history')
-    assert.equal(await page.locator('.no996-topbarSeg [role="tab"][aria-selected="true"]').textContent(), '历史 (2)')
+    assert.equal(await page.locator('.wb-seg--toolbar [role="tab"][aria-selected="true"]').textContent(), '历史 (2)')
     assert.deepEqual(await page.evaluate(() => window.__restoredShared.calls.view), ['history'])
     const compact = page.locator('[role="combobox"]')
     assert.ok((await compact.textContent()).includes('历史 (2)'))

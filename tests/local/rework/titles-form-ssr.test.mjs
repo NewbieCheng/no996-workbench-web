@@ -146,7 +146,7 @@ test('rewrite-selected button is hidden while AI execution is not ready', () => 
 test('rewrite-selected button renders only when ready and a title is selected', () => {
   const readyWithSelection = render({ studioReady: true, selectedId: 'title-1' })
   assert.ok(readyWithSelection.includes('改写所选标题'))
-  assert.ok(readyWithSelection.includes('class="wb-btn wb-btn--ghost tl-btn"'))
+  assert.ok(readyWithSelection.includes('class="wb-btn wb-btn--secondary"'))
   assert.ok(readyWithSelection.includes('data-titles-primary=""'))
 
   const readyWithoutSelection = render({ studioReady: true, selectedId: null })

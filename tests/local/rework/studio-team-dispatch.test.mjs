@@ -11,6 +11,7 @@ import { existsSync } from 'node:fs'
 import test, { after, before } from 'node:test'
 import { build } from 'esbuild'
 import { chromium } from 'playwright-core'
+import { buildStudioBatchTemplate } from '../../../shared/studio-batch-templates.ts'
 import {
   DISPATCH_LIMITS,
   compileTeamDispatch,
@@ -48,7 +49,7 @@ test('compileTeamDispatchInstruction emits context, checklist and only authorize
   const rawInstruction = [
     '为通勤杯写 3 条标题，突出轻便和防漏。',
     '草稿路径 C:\\Users\\alice\\Desktop\\brief.md 不要发给团队。',
-    '临时接口 http://127.0.0.1:17257/local/v1/stage3/initialize 也不要出现。',
+    '临时接口 http://127.0.0.1:17257/local/v1/stage3/batch/preview 也不要出现。',
     '备份在 ~/.local/share/draft.json，file:///tmp/secret.txt，token=sk-abcdefghijklmnopqrstuvwxyz123456。',
   ].join('\n')
   const input = {
@@ -72,7 +73,7 @@ test('compileTeamDispatchInstruction emits context, checklist and only authorize
 
   // Architecture, roles and dependency order.
   assert.ok(text.includes('完整交付（delivery）'))
-  assert.ok(text.includes('先策划，再制作图文，最后独立审核'))
+  assert.ok(text.includes('先策划，再撰写文案和产品图文字方案，最后独立审核'))
   for (const step of ['planner', 'text', 'image', 'review']) assert.ok(text.includes(`（${step}）`), `missing step ${step}`)
   assert.ok(text.includes('1. 策划专员（planner）'))
   assert.ok(text.includes('（可先行）'))
@@ -159,7 +160,10 @@ test('compiler rejects missing instruction and unauthorized/isolated reference s
 test('architecture defaults keep quick/parallel/delivery tasks unique and non-duplicated', () => {
   const expected = { quick: 1, parallel: 2, delivery: 4 }
   for (const [architecture, count] of Object.entries(expected)) {
-    const compiled = compileTeamDispatch({ instruction: `执行 ${architecture} 任务`, architecture, ...(architecture === 'quick' ? { quickKind: 'text' } : {}) })
+    const compiled = compileTeamDispatch({ instruction: `执行 ${architecture} 任务`, architecture })
+    assert.doesNotMatch(compiled.text, /实际图片附件|图片成果须核对|生成并提交实际图片|codex_image_generate|openfilm-video-editing/)
+    if (architecture === 'quick') assert.match(compiled.text, /文本创作/)
+    else assert.match(compiled.text, /产品图文字方案/)
     const deliverables = sectionLines(compiled.text, '四、交付物', '五、验收清单')
     assert.equal(deliverables.length, count, `${architecture} deliverable count`)
     assert.equal(new Set(deliverables).size, count, `${architecture} deliverables must not duplicate`)
@@ -170,11 +174,8 @@ test('architecture defaults keep quick/parallel/delivery tasks unique and non-du
     assert.equal(compiled.usedDefaultDeliverables, true)
     assert.equal(compiled.usedDefaultAcceptance, true)
   }
-  const quickImage = compileTeamDispatch({ instruction: '做一张海报', architecture: 'quick', quickKind: 'image' })
-  assert.ok(quickImage.text.includes('快速任务类型：图片创作'))
-  assert.ok(quickImage.text.includes('实际图片附件'))
-  assert.ok(quickImage.text.includes('图片成果须核对实际生成的图片回执与附件'))
-  const delivery = compileTeamDispatch({ instruction: '新品发布', architecture: 'delivery' })
+  const delivery = compileTeamDispatch({ instruction: '新品发布：海报与视频剪辑的文字策划', architecture: 'delivery' })
+  assert.doesNotMatch(delivery.text, /codex_image_generate|openfilm-video-editing|实际图片附件/)
   assert.ok(delivery.text.includes('独立审核须逐项列出通过项与返工项'))
 })
 
@@ -406,34 +407,42 @@ function createMockState(options = {}) {
     rootId: 'lead-id',
     newRootId: 'lead-new',
     projection: { agentPreset: 'no996-team-lead', enabled: true, tasks: [], members: [], ...(options.projection || {}) },
-    initCalls: [],
+    batchCalls: [],
     rpcCalls: [],
     errors: [],
-    initMode: 'ok',
-    holdInit: false,
-    releaseInit: null,
+    batchMode: 'ok',
+    holdConfirm: false,
+    releaseConfirm: null,
   }
 }
 
-function stepIdsFor(architecture) {
-  if (architecture === 'quick') return ['creator']
-  if (architecture === 'parallel') return ['text', 'image']
-  if (architecture === 'delivery') return ['planner', 'text', 'image', 'review']
-  return []
+const planDigest = 'c'.repeat(64)
+function assertBatchCalls(state, plan, instruction, confirmed = true) {
+  const rows = buildStudioBatchTemplate(plan, {
+    topic: instruction, draftText: instruction,
+    criteria: '核对表达是否清楚、是否夸大事实；只给出审核意见，不改写原文。',
+  })
+  const body = { rows, leadSessionId: state.rootId }
+  const expected = [{ method: 'POST', path: '/local/v1/stage3/batch/preview', body }]
+  if (confirmed) {
+    const clientMutationId = state.batchCalls[1]?.body.clientMutationId
+    assert.match(clientMutationId, /\S/)
+    expected.push({ method: 'POST', path: '/local/v1/stage3/batch/confirm', body: { ...body, planDigest, clientMutationId } })
+  }
+  assert.deepEqual(state.batchCalls, expected)
 }
 
 function labelForStep(name) {
-  return { creator: '创作专员', planner: '策划专员', text: '文案专员', image: '视觉专员', review: '独立审核' }[name] || name
+  return { creator: '文本创作', planner: '策划专员', text: '文案专员', image: '视觉专员', review: '独立审核' }[name] || name
 }
 
 function presetForStep(name) {
-  if (name === 'image') return 'no996-image'
   if (name === 'review') return 'no996-review'
   return 'no996-text'
 }
 
-function completedProjection(body) {
-  const names = stepIdsFor(body.architecture)
+function acceptedProjection(body) {
+  const names = body.rows.map(row => row.rowId)
   return {
     agentPreset: 'no996-team-lead',
     enabled: true,
@@ -453,28 +462,33 @@ async function installMock(page, state) {
       })
     }
     if (url.origin !== 'http://127.0.0.1') return route.abort()
-    if (url.pathname === '/local/v1/stage3/initialize') {
+    if (url.pathname === '/local/v1/stage3/batch/preview' || url.pathname === '/local/v1/stage3/batch/confirm') {
       const body = request.postDataJSON()
-      state.initCalls.push(body)
-      if (state.holdInit) {
-        await new Promise(resolve => { state.releaseInit = resolve })
-        state.holdInit = false
+      state.batchCalls.push({ method: request.method(), path: url.pathname, body })
+      if (url.pathname.endsWith('/preview')) {
+        const valid = state.batchMode !== 'blocked'
+        const issues = valid ? [] : [{ code: 'TEST_BLOCKED', message: '预览未通过，缺少审核能力。' }]
+        return route.fulfill({ json: { ok: true, data: { valid, planDigest, issues } } })
       }
-      if (state.initMode === '409') {
+      if (state.holdConfirm) {
+        await new Promise(resolve => { state.releaseConfirm = resolve })
+        state.holdConfirm = false
+      }
+      if (state.batchMode === '409') {
         return route.fulfill({ status: 409, json: { ok: false, error: { message: '工作群已有内容或正在启动，请刷新查看，勿重复执行。' } } })
       }
-      if (state.initMode === 'invalid') {
-        return route.fulfill({ json: { ok: true, data: { sessionId: body.sessionId, members: [], taskIds: [] } } })
-      }
-      const next = completedProjection(body)
+      const next = acceptedProjection(body)
       state.projection = next
+      const rows = body.rows.map(({ rowId, actionId }, index) => ({
+        rowId, actionId, memberId: next.members[index].id, taskId: next.tasks[index].id,
+      }))
+      if (state.batchMode === 'invalid') delete rows[0].taskId
       return route.fulfill({
         json: {
           ok: true,
           data: {
-            sessionId: body.sessionId,
-            members: next.members.map(member => ({ id: member.id, name: member.name })),
-            taskIds: next.tasks.map(task => task.id),
+            status: 'accepted', rootSessionId: body.leadSessionId, rows,
+            planDigest: body.planDigest, clientMutationId: body.clientMutationId,
           },
         },
       })
@@ -542,6 +556,7 @@ async function waitUntil(predicate, timeout = 5000) {
 
 async function switchMode(page, id, labelPattern) {
   if (id === 'team') {
+    await page.locator('[data-stage3-more-trigger]').click()
     await page.locator('[data-stage3-mode-tab="team"]').click()
   } else {
     await page.locator('[data-stage3-mode-tab]').first().click()
@@ -550,7 +565,13 @@ async function switchMode(page, id, labelPattern) {
   await page.waitForFunction(expected => document.querySelector('[data-stage3-root]')?.getAttribute('data-stage3-mode') === expected, id)
 }
 
-test('dispatch dialog opens without RPC, sends one exact initialize request while pending, and shows only real receipts', async (t) => {
+async function openDispatch(page) {
+  await page.locator('[data-stage3-more-trigger]').click()
+  await page.locator('[data-stage3-dispatch-open="more"]').click()
+  await page.locator('[data-stage3-dispatch-dialog]').waitFor()
+}
+
+test('dispatch dialog opens without RPC, previews and confirms exactly once, and shows only real receipts', async (t) => {
   const session = await openApp(t, { plan: 'quick', mount: { dispatchContext: QUICK_MOUNT_CONTEXT } })
   if (!session) return
   const { context, page, state } = session
@@ -561,10 +582,9 @@ test('dispatch dialog opens without RPC, sends one exact initialize request whil
     assert.equal(await footerRecipient.getAttribute('data-stage3-composer-recipient'), 'lead')
     assert.match(await footerRecipient.innerText(), /将发给：团队主管/)
 
-    await page.locator('[data-stage3-dispatch-open="top"]').click()
+    await openDispatch(page)
     const dialog = page.locator('[data-stage3-dispatch-dialog]')
-    await dialog.waitFor()
-    assert.equal(state.initCalls.length, 0, 'opening the dialog must not call initialize')
+    assert.equal(state.batchCalls.length, 0, 'opening the dialog must not preview or confirm a batch')
     assert.equal(state.rpcCalls.filter(call => call.method === 'session/create').length, 0)
     const recipientText = await page.locator('[data-stage3-dispatch-recipient]').innerText()
     assert.match(recipientText, /将发给：团队主管/)
@@ -583,7 +603,7 @@ test('dispatch dialog opens without RPC, sends one exact initialize request whil
     assert.equal(await page.locator('[data-stage3-dispatch-reference="1"]').isChecked(), false)
     assert.equal(await page.locator('[data-stage3-dispatch-reference="2"]').isDisabled(), true)
 
-    const previewText = await page.locator('[data-stage3-dispatch-preview]').innerText()
+    const previewText = await page.locator('[data-stage3-dispatch-preview]').textContent()
     assert.match(previewText, /快速创作（quick）/)
     assert.match(previewText, /- 项目：通勤杯新品/)
     assert.match(previewText, /- 页面：产品定位/)
@@ -598,13 +618,13 @@ test('dispatch dialog opens without RPC, sends one exact initialize request whil
     assert.match(previewText, /四、交付物/)
     assert.match(previewText, /五、验收清单/)
     assert.equal(await confirm.isDisabled(), false)
-    assert.equal(state.initCalls.length, 0, 'typing and preview never initialize a team')
+    assert.equal(state.batchCalls.length, 0, 'typing and local preview never dispatch')
 
     // Hold the response open so repeat clicks happen while the one request is pending.
-    state.holdInit = true
+    state.holdConfirm = true
     await confirm.click()
     await page.waitForFunction(() => document.querySelector('[data-stage3-dispatch-confirm]')?.disabled === true)
-    await waitUntil(() => state.initCalls.length === 1)
+    await waitUntil(() => state.releaseConfirm !== null)
     assert.equal(await page.locator('[data-stage3-dispatch-instruction]').isDisabled(), true)
     await page.evaluate(() => {
       const button = document.querySelector('[data-stage3-dispatch-confirm]')
@@ -614,35 +634,23 @@ test('dispatch dialog opens without RPC, sends one exact initialize request whil
     })
     await confirm.click({ force: true }).catch(() => {})
     await page.waitForTimeout(120)
-    assert.equal(state.initCalls.length, 1, 'repeat clicks while pending must not dispatch twice')
-
-    const request = state.initCalls[0]
-    assert.deepEqual(Object.keys(request).sort(), ['architecture', 'instruction', 'quickKind', 'sessionId'])
-    assert.equal(request.sessionId, 'lead-id')
-    assert.equal(request.architecture, 'quick')
-    assert.equal(request.quickKind, 'text')
-    assert.ok(request.instruction.includes('快速创作（quick）'))
-    assert.ok(request.instruction.includes('为通勤杯写 3 条标题'))
-    assert.ok(request.instruction.includes('「商品资料」：容量 450ml'))
-    assert.ok(!request.instruction.includes('内部成本'))
-    assert.ok(!request.instruction.includes('隔离客单'))
-
-    // Release the only response: success receipt appears only after valid taskIds come back.
-    state.releaseInit?.()
+    assertBatchCalls(state, 'quick', previewText)
+    assert.equal(await page.getByText(/已受理 .* 项任务/).count(), 0)
+    // No receipt before confirmation, even if preview succeeded.
+    state.releaseConfirm()
     await dialog.waitFor({ state: 'detached' })
     const toast = page.locator('.no996-s3__toast').filter({ hasText: '已受理 1 项任务' })
     await toast.waitFor()
-    assert.equal(state.initCalls.length, 1)
+    assertBatchCalls(state, 'quick', previewText)
     assert.equal(state.rpcCalls.filter(call => call.method === 'session/create').length, 0)
     assert.deepEqual(state.errors, [])
 
     // The real receipt is persisted in memory and shown again on reopen.
-    await page.locator('[data-stage3-dispatch-open="top"]').click()
-    await dialog.waitFor()
+    await openDispatch(page)
     const receipt = page.locator('[data-stage3-dispatch-last-receipt]')
     await receipt.waitFor()
     assert.match(await receipt.innerText(), /已受理 1 项任务（快速创作，任务 task-1）/)
-    assert.equal(state.initCalls.length, 1, 'reopening the dialog must not resend')
+    assert.equal(state.batchCalls.length, 2, 'reopening the dialog must not resend')
   } finally {
     await context.close()
   }
@@ -653,11 +661,13 @@ test('backend 409 is shown in the dispatch dialog without automatic retry or fak
   if (!session) return
   const { context, page, state } = session
   try {
-    await page.locator('[data-stage3-dispatch-open="top"]').click()
+    await openDispatch(page)
     const dialog = page.locator('[data-stage3-dispatch-dialog]')
-    await dialog.waitFor()
     await page.locator('[data-stage3-dispatch-instruction]').fill('写两条标题')
-    state.initMode = '409'
+    const instruction = await page.locator('[data-stage3-dispatch-preview]').textContent()
+    assert.match(instruction, /图文协作（parallel）/)
+    assert.match(instruction, /产品图文字方案/)
+    state.batchMode = '409'
     const confirm = page.locator('[data-stage3-dispatch-confirm]')
     await confirm.click()
     const errorBox = page.locator('[data-stage3-dispatch-error]')
@@ -665,12 +675,9 @@ test('backend 409 is shown in the dispatch dialog without automatic retry or fak
     const errorText = await errorBox.innerText()
     assert.match(errorText, /工作群已有内容或正在启动，请刷新查看，勿重复执行。/)
     assert.match(errorText, /系统不会自动重发/)
-    assert.equal(state.initCalls.length, 1)
-    assert.deepEqual(Object.keys(state.initCalls[0]).sort(), ['architecture', 'instruction', 'sessionId'])
-    assert.equal(state.initCalls[0].architecture, 'parallel')
-    assert.ok(state.initCalls[0].instruction.includes('图文协作（parallel）'))
+    assertBatchCalls(state, 'parallel', instruction)
     await page.waitForTimeout(450)
-    assert.equal(state.initCalls.length, 1, '409 must not trigger an automatic retry')
+    assert.equal(state.batchCalls.length, 2, '409 must not trigger an automatic retry')
     assert.equal(await page.getByText(/已受理 .* 项任务/).count(), 0, '409 must not show a success receipt')
     await dialog.waitFor()
     assert.equal(await confirm.isDisabled(), false)
@@ -680,24 +687,45 @@ test('backend 409 is shown in the dispatch dialog without automatic retry or fak
   }
 })
 
-test('an ok initialize response with missing taskIds is rejected as an error, never a success receipt', async (t) => {
+test('a blocked delivery preview sends no confirm and does not fabricate a receipt', async (t) => {
+  const session = await openApp(t, { plan: 'delivery' })
+  if (!session) return
+  const { context, page, state } = session
+  try {
+    await openDispatch(page)
+    await page.locator('[data-stage3-dispatch-instruction]').fill('为通勤杯写宣传文案并独立审核')
+    const instruction = await page.locator('[data-stage3-dispatch-preview]').textContent()
+    assert.match(instruction, /完整交付（delivery）/)
+    state.batchMode = 'blocked'
+    await page.locator('[data-stage3-dispatch-confirm]').click()
+    await page.locator('[data-stage3-dispatch-error]').waitFor()
+    assertBatchCalls(state, 'delivery', instruction, false)
+    assert.equal(await page.locator('[data-stage3-dispatch-last-receipt]').count(), 0)
+    assert.equal(await page.getByText(/已受理 .* 项任务/).count(), 0)
+    assert.deepEqual(state.errors, [])
+  } finally {
+    await context.close()
+  }
+})
+
+test('an accepted batch with a missing taskId is rejected as an error, never a success receipt', async (t) => {
   const session = await openApp(t, { plan: 'quick' })
   if (!session) return
   const { context, page, state } = session
   try {
-    await page.locator('[data-stage3-dispatch-open="top"]').click()
-    await page.locator('[data-stage3-dispatch-dialog]').waitFor()
-    await page.locator('[data-stage3-dispatch-instruction]').fill('做一张海报')
-    state.initMode = 'invalid'
+    await openDispatch(page)
+    await page.locator('[data-stage3-dispatch-instruction]').fill('写一篇宣传文案')
+    const instruction = await page.locator('[data-stage3-dispatch-preview]').textContent()
+    state.batchMode = 'invalid'
     await page.locator('[data-stage3-dispatch-confirm]').click()
     const errorBox = page.locator('[data-stage3-dispatch-error]')
     await errorBox.waitFor()
     const errorText = await errorBox.innerText()
     assert.match(errorText, /派工回执不完整/)
     assert.match(errorText, /系统不会自动重发/)
-    assert.equal(state.initCalls.length, 1)
+    assertBatchCalls(state, 'quick', instruction)
     await page.waitForTimeout(350)
-    assert.equal(state.initCalls.length, 1)
+    assert.equal(state.batchCalls.length, 2)
     assert.equal(await page.locator('[data-stage3-dispatch-last-receipt]').count(), 0)
     assert.equal(await page.getByText(/已受理 .* 项任务/).count(), 0)
     await page.locator('[data-stage3-dispatch-dialog]').waitFor()

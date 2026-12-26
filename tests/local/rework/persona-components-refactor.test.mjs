@@ -84,11 +84,11 @@ function findAll(root, predicate) {
 // assertions above verify the real native controls rendered by those wrappers.
 const sharedInputs = (tree) => findAll(
   tree,
-  (node) => node.props?.inputClassName === 'persona-input' && typeof node.props?.onChange === 'function',
+  (node) => node.props?.type === 'text' && typeof node.props?.onChange === 'function',
 )
-const sharedTextArea = (tree, textareaClassName) => findAll(
+const sharedTextArea = (tree, predicate) => findAll(
   tree,
-  (node) => node.props?.textareaClassName === textareaClassName && typeof node.props?.onChange === 'function',
+  (node) => typeof node.props?.onChange === 'function' && predicate(node.props),
 )[0]
 
 test('知识库归档弹窗内容保持创建/更新两态、预览、错误与禁用', () => {
@@ -295,7 +295,7 @@ test('记忆提案面板内容保持读取/实体选择/创建/提交回调和�
   assert.ok(nameInput && titleInput)
   nameInput.props.onChange({ currentTarget: { value: '新名字' } })
   titleInput.props.onChange({ currentTarget: { value: '新标题' } })
-  const textarea = sharedTextArea(tree, 'persona-textarea persona-textarea--dialog')
+  const textarea = sharedTextArea(tree, (nodeProps) => nodeProps?.['aria-label'] === '记忆提案正文')
   assert.equal(textarea.props?.['aria-label'], '记忆提案正文')
   textarea.props.onChange({ currentTarget: { value: '新正文' } })
   findAll(tree, (node) => node.props?.['data-memory-cancel'] === true)[0].props.onClick()
@@ -321,7 +321,8 @@ test('自我介绍字段编辑弹窗内容保持受控值与按钮禁用（新�
     onConfirm: () => {},
   })
   assert.ok(introHtml.includes('<h2>姓名/昵称</h2>'))
-  assert.ok(introHtml.includes('class="persona-create-form__textarea"'))
+  assert.ok(introHtml.includes('class="wb-textarea"'))
+  assert.ok(introHtml.includes('data-persona-field-editor=""'))
   assert.ok(introHtml.includes('maxLength="4000"') || introHtml.includes('maxlength="4000"'))
   assert.ok(introHtml.includes('林峰'))
   assert.ok(introHtml.includes('取消'))
@@ -335,7 +336,7 @@ test('自我介绍字段编辑弹窗内容保持受控值与按钮禁用（新�
     onCancel: () => introCalls.push(['cancel']),
     onConfirm: () => introCalls.push(['confirm']),
   })
-  const textarea = sharedTextArea(introTree, 'persona-create-form__textarea')
+  const textarea = sharedTextArea(introTree, (nodeProps) => nodeProps?.['data-persona-field-editor'] !== undefined)
   assert.equal(textarea.props.maxLength, 4000)
   textarea.props.onChange({ target: { value: '新内容' } })
   const introButtons = findAll(

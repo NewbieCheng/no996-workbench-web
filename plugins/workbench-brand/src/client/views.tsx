@@ -68,6 +68,8 @@ export function WorkbenchHome({ nav, ...props }: WorkbenchHomeProps) {
   useBrandTitle()
   const snapshot = useSyncExternalStore(nav?.subscribe ?? noSubscription, nav?.getSnapshot ?? noSnapshot, noSnapshot)
   const spaceId = snapshot?.spaceId ?? props.spaceId ?? null
+  const spaceLabel = snapshot?.spaceLabel ?? props.spaceLabel ?? null
+  const hostOrigin = typeof window !== 'undefined' ? window.location.origin : null
   // Guard retained: do not render Stage3Home until the space identity arrives.
   // The pending/error states are local to this content container (skeleton or
   // banner + retry), never a bare full-page connection screen.
@@ -93,7 +95,7 @@ export function WorkbenchHome({ nav, ...props }: WorkbenchHomeProps) {
   }
   return (
     <div style={{ container: 'no996-stage / inline-size', height: '100%', minWidth: 0, width: '100%' }}>
-      <Stage3Home {...props} spaceId={spaceId} />
+      <Stage3Home {...props} spaceId={spaceId} spaceLabel={spaceLabel} hostOrigin={hostOrigin} />
     </div>
   )
 }

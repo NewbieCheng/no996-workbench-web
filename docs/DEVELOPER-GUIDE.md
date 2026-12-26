@@ -115,7 +115,6 @@ npm start (scripts/start-workbench.mjs)
 | `/local/v1/stage3/templates` | GET | 读取可用组织模板 | `server/business/stage3.ts` |
 | `/local/v1/stage3/state` / `adopt` | GET / POST | 当前架构状态与采用 | `server/business/stage3.ts` |
 | `/local/v1/stage3/bindings` / `bindings/resolve` | GET / POST | 读取与解析角色↔真实成员绑定 | `server/business/stage3.ts` |
-| `/local/v1/stage3/initialize` | POST | 按架构（`quick/parallel/delivery/multimedia`）创建真实团队与任务 | `plugins/workbench-business/src/initialize-team.js` |
 | `/local/v1/stage3/batch/preview` / `confirm` | POST | 多行批量 Skill 计划预览与一次确认（一个主管根 + 一张共享板） | `plugins/workbench-business/src/studio-batch.js` |
 | `/local/v1/collaboration/state` / `deliveries` / `reviews` | GET / POST | 交付物、独立审核与退回返工（禁止自审 409；按需拉取，不随对话每轮调用） | `server/business/collaboration.ts` |
 | `/local/v1/studio-deliveries/*` | POST | 任务完成通知与跨包交付台账（未读角标、点击自动切到对应创作页 `历史` 页签） | `plugins/workbench-business/src/studio-delivery.js` |
@@ -161,7 +160,7 @@ npm start (scripts/start-workbench.mjs)
 
 ### 4.3 新建或修改协作团队 / 架构 / 预设
 1. **预设定义**：编辑 `shared/team-presets.ts`（自有 8 个预设，另引用外部 `openfilm-video-editing`）。
-2. **架构定义**：编辑 `shared/team-architectures.ts`（`quick` / `parallel` / `delivery` / `multimedia`）。
+2. **架构定义**：`shared/team-architectures.ts` 定义展示，`shared/studio-batch-templates.ts` 定义实际文字任务与依赖（`quick` / `parallel` / `delivery`）。
 3. **重新生成 presets 包**（**严禁手改 `plugins/workbench-team-presets/`**）：
    ```sh
    node scripts/generate-team-presets.mjs
@@ -169,7 +168,7 @@ npm start (scripts/start-workbench.mjs)
    ```
 4. **实际运行逻辑**：
    - 默认对话：总控台按空间恢复或创建主管，确认 Team 后挂载官方输入框。主管通过原生工具创建共享任务，按需复用或创建总参谋、调度员与六部门员工。普通聊天不自动升级；手动关闭后可在总控台恢复。团队已开启不代表模型已经派工，必须核对任务、成员与实际交付。
-   - 高级派工：前端 `Stage3Home.tsx` → `POST /local/v1/stage3/initialize`（固定架构派工）或 `batch/preview|confirm`（批量计划）→ 后端调用官方 `agentTeams` / `subagents`。该路径要求空白主管，不得在官方消息发送后重复调用。
+   - 高级派工：`Stage3Home.tsx` → `dispatchTeamBatch` → `POST /local/v1/stage3/batch/preview` → `confirm` → 官方 `agentTeams` / `subagents`。要求已启用团队的空白主管，不得在官方消息发送后重复调用。产品图文字方案不是图片附件；生图、视频剪辑不走该模板。
    - 平面指挥（`BoardCanvas`）、3D 空间（`Stage3Island`）、工作群（`GroupWork`）共用同一份 `OrchestrationSnapshot` 与 `runtimeStatus.ts` **7 态状态模型**（严格区分「模型此刻在跑」与「有待办任务」）。
    - **演示模式**：入口收在总控台「更多」分组，用户版默认不显示；演示与正式模式共用唯一官方悬浮输入框（`no996.stage3.composer`），演示数据与真实任务/回执/历史物理隔离。
 

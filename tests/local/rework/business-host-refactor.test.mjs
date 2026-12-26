@@ -521,8 +521,9 @@ async function dispatch(runtime, method, url, body, peer = ownerPeer()) {
 
 test('host runtime keeps route table, admission boundaries and split batch/delivery dispatch', async (t) => {
   const root = await makeTempRoot(t)
-  assert.equal(ROUTE_REGISTRATIONS.length, 8)
+  assert.equal(ROUTE_REGISTRATIONS.length, 9)
   assert.ok(ROUTE_REGISTRATIONS.some((route) => route.path === '/local/v1/studio-deliveries'))
+  assert.ok(ROUTE_REGISTRATIONS.some((route) => route.path === '/local/v1/v2'))
   assert.ok(ROUTE_REGISTRATIONS.some((route) => route.path === '/local/v1/stage3'))
   assert.ok(ROUTE_REGISTRATIONS.every((route) => route.kind === 'prefix'))
 
